@@ -20,13 +20,22 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
       return route.fulfill({path:path.join(root,name),...(/\.(?:js|mjs)$/.test(name)?{contentType:'text/javascript'}:{})});
     }
-    if([...scripts,'modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-sofa-piece-workshop.mjs','cad-sofa-piece-joints.mjs','cad-sofa-joint-fit.mjs','cad-joint-adhesive.mjs','cad-sofa-production-guide.mjs','cad-sofa-production-pdf.mjs','cad-export-language.mjs','modules/gallery/exports.js','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
+    if([...scripts,'modules/cad/photo-casework.mjs','modules/cad/photo-parts.mjs','modules/cad/photo-parts-worker.mjs','cad-photo-contour.mjs','modules/files/model-attachments.js','modules/cad/foam-picker.mjs','cad-assembly-glb.mjs','cad-model-studio.mjs','cad-arc01-sizes.mjs','ui-identity.css','cad-room-ar.mjs','modules/cad/render-direction.mjs','cad-entry.js','cad-assembly-tools.mjs','cad-sofa-part-editor.mjs','cad-sofa-piece-workshop.mjs','cad-sofa-piece-joints.mjs','cad-sofa-joint-fit.mjs','cad-joint-adhesive.mjs','cad-sofa-production-guide.mjs','cad-sofa-production-pdf.mjs','cad-export-language.mjs','modules/gallery/exports.js','cad-seating-preview.mjs','cad-turntable.mjs','cad-sofa-workshop.mjs','cad-curved-suite.mjs','cad-cushion-fabric.mjs','cad-cushion-fabric-view.mjs','mark-designer/web/step-browser.js','mark-designer/web/catalogue-lookup.js','cad-workspace.css','cad-photo-ui.css','cad-face-sketch.mjs','cad-custom-finish.mjs','cad-furniture-finishes.mjs','cad-materials.mjs','cad-sheet-layout.mjs','cad-photo-extrusion.mjs','cad-photo-perspective.mjs','cad-perspective-worker.js','cad-parts-catalog.mjs','cad-design-command.mjs','cad-vector-ui.mjs','cad-vector-worker.js','cad-vector-ui.css','vendor/opencv-4.10/opencv.js','assets/mark-face.svg','assets/cad-mark-welcome.svg','assets/cad-wood-table.jpg','cad-glb.mjs','vendor/earcut/earcut.mjs'].includes(name))return route.fulfill({path:path.join(root,name),...(/\.(mjs|js)$/.test(name)?{contentType:'text/javascript'}:{})});
     if(name)return route.abort();
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="cad-photo-ui.css"><link rel="stylesheet" href="cad-vector-ui.css"><link rel="stylesheet" href="mark-section-motion.css"></head><body style="margin:0"><div id="cad"></div>'+scripts.map(s=>'<script src="'+s+'"></script>').join('')+'</body></html>'});
   });
   await page.goto('https://cad.invalid/');
   await page.evaluate(({language,capability,cloud,canvasRoute,companyAi})=>{
     window.company='aa';window.scope='owner';window.payloads=[];
+    window.stubPhotoWorker=Mock=>{
+      const Native=window.Worker;
+      window.Worker=class {
+        constructor(url,options){
+          return new URL(url,document.baseURI).pathname.endsWith('/cad-photo-worker.js')
+            ?new Mock():new Native(url,options);
+        }
+      };
+    };
     window.cloudCalls=[];
     async function cloudCall(kind,payload,guard){
       guard.assertAuthorized();cloudCalls.push({kind,payload});
@@ -487,11 +496,10 @@ test('corrected photo can be segmented, calibrated and exported as DXF',async t=
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{
     if(typeof window.OffscreenCanvas==='undefined')window.OffscreenCanvas=class{};
-    const Native=window.Worker;window.Worker=class{
-      constructor(url){if(String(url).includes('cad-perspective-worker'))return new Native(url);}
+    window.stubPhotoWorker(class{
       postMessage(data){const w=data.image.width,h=data.image.height;data.image.close();setTimeout(()=>this.onmessage({data:{width:w,height:h,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);}
       terminate(){}
-    };
+    });
   });
   const encoded=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;const g=c.getContext('2d');g.fillStyle='#ddd';g.fillRect(0,0,300,200);return c.toDataURL('image/png').split(',')[1];});
   await btn(p,'photoTrace').click();const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
@@ -520,7 +528,7 @@ test('photo detection uses compatible canvas when OffscreenCanvas is unavailable
       return {width,height,isolated,boundary:[[10,10],[width-10,10],[width-10,height-10],[10,height-10]]};
     }
   `}));
-  await p.evaluate(()=>{window.OffscreenCanvas=undefined;window.Worker=class{constructor(){throw Error('Worker must not be used');}};});
+  await p.evaluate(()=>{window.OffscreenCanvas=undefined;window.stubPhotoWorker(class{constructor(){throw Error('Worker must not be used');}});});
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
   await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
@@ -845,7 +853,7 @@ test('automatic photo outline can precede calibration and can be reset or edited
     }`
   }));
   await p.evaluate(()=>{
-    window.Worker=class{
+    window.stubPhotoWorker(class{
       async postMessage(data){
         if(data.image){this.image=data.image;window.encodedImages=(window.encodedImages||0)+1;}
         const w=this.image.width,h=this.image.height;
@@ -859,7 +867,7 @@ test('automatic photo outline can precede calibration and can be reset or edited
         setTimeout(()=>this.onmessage({data:{width:w,height:h,isolated,boundary:[[w*.2,h*.2],[w*.8,h*.2],[w*.8,h*.8],[w*.2,h*.8]]}}),0);
       }
       terminate(){this.image?.close();window.closedPhotoWorker=true;}
-    };
+    });
   });
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
@@ -933,10 +941,10 @@ test('a detected hole blocks adding a filled piece',async t=>{
   await p.evaluate(()=>{
     // This synthetic worker supplies its own detection result, including on WebKit without worker canvas support.
     window.OffscreenCanvas??=class {};
-    window.Worker=class {
+    window.stubPhotoWorker(class {
       postMessage(data){const w=data.image.width,h=data.image.height;data.image.close();setTimeout(()=>this.onmessage({data:{width:w,height:h,hasInteriorRings:true,boundary:[[20,20],[w-20,20],[w-20,h-20],[20,h-20]]}}),0);}
       terminate(){}
-    };
+    });
   });
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
@@ -955,7 +963,7 @@ test('cancelling detection terminates the worker and makes detection available a
   const p=await fixture(t,{language:'en',width:390});
   await p.evaluate(()=>{
     window.OffscreenCanvas??=class {};
-    window.Worker=class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};
+    window.stubPhotoWorker(class{postMessage(data){data.image.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}});
   });
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
@@ -988,7 +996,7 @@ test('photo detection timeout stops stalled worker and permits retry',async t=>{
     window.OffscreenCanvas??=class {};
     const nativeTimeout=window.setTimeout.bind(window);
     window.setTimeout=(fn,ms,...args)=>nativeTimeout(fn,ms===25000?150:ms,...args);
-    window.Worker=class{postMessage(data){data.image?.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}};
+    window.stubPhotoWorker(class{postMessage(data){data.image?.close();window.workerStarted=true;}terminate(){window.workerStopped=true;}});
   });
   await btn(p,'photoTrace').click();
   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').click()]);
@@ -1082,7 +1090,7 @@ test('photo detection keeps the whole image unobstructed and shows one cancellab
   const page=await fixture(t,{language:'ar',width:390,height:780});
   await page.route('**/cad-photo-main.mjs',route=>route.fulfill({contentType:'text/javascript',body:
     'export async function detectPhotoOnMain(image,{checkCancelled}){for(;;){await new Promise(resolve=>setTimeout(resolve,30));checkCancelled();}}'}));
-  await page.evaluate(()=>{window.Worker=class{postMessage({image}){this.image=image;}terminate(){this.image?.close();}};});
+  await page.evaluate(()=>{window.stubPhotoWorker(class{postMessage({image}){this.image=image;}terminate(){this.image?.close();}});});
   await btn(page,'photoTrace').click();
   const [chooser]=await Promise.all([page.waitForEvent('filechooser'),btn(page,'galleryPhoto').click()]);
   await chooser.setFiles(path.join(root,'assets/galeri-tr/tv-card.webp'));
@@ -4998,4 +5006,119 @@ test('ARC textile PDF uses the reopened face assignments, supplier references an
   const [result]=await Promise.all([p.waitForEvent('download'),dialog.locator('[data-production-download]').click()]);
   const file=await require('node:fs/promises').readFile(await result.path());
   assert.equal(file.subarray(0,8).toString(),'%PDF-1.4');assert.match(result.suggestedFilename(),/textiles-ar\.pdf$/);
+});
+
+test('phone gallery photo yields separately editable calibrated pieces and a nested sheet DXF',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  const sample=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=500;canvas.height=320;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,500,320);
+    ctx.fillStyle='#222';ctx.fillRect(42,50,160,80);ctx.fillRect(295,70,80,125);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await btn(p,'photoTrace').tap();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').tap()]);
+  await chooser.setFiles({name:'separated-panels.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
+  const source=p.locator('.cad-photo-flow[open]'),panel=p.locator('.cad-photo-parts[open]');
+  const openParts=async()=>{
+    await source.locator('[data-cad-action=photoParts]').tap();
+    const choices=panel.locator('.cad-vector-list input[type=checkbox]');
+    await choices.nth(1).waitFor();
+    assert.equal(await choices.count(),2);
+    assert.ok(await choices.first().isChecked());assert.ok(await choices.nth(1).isChecked());
+    return choices;
+  };
+  const choices=await openParts();
+  await choices.last().uncheck();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.cad-board [data-cad-shape]').count(),0);
+  await openParts();
+  const referenceWidth=panel.locator('[data-photo-width]');
+  await referenceWidth.fill('0');
+  await panel.locator('[data-cad-action=applyPhotoParts]').tap();
+  assert.ok(await panel.isVisible());
+  assert.equal(await referenceWidth.evaluate(input=>input.validity.rangeUnderflow),true);
+  await panel.locator('.cad-vector-list input[type=text]').first().fill('Left side panel');
+  await referenceWidth.fill('320');
+  await panel.locator('[data-photo-thickness]').fill('18');
+  await panel.locator('[data-cad-action=applyPhotoParts]').tap();
+  await panel.waitFor({state:'detached'});
+  assert.equal(await p.locator('.cad-board [data-cad-shape=outline]').count(),2);
+  async function save(){
+    const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').tap()]);
+    return JSON.parse(await require('node:fs/promises').readFile(await file.path(),'utf8')).parts;
+  }
+  const bounds=part=>{
+    const axis=i=>Math.max(...part.points.map(point=>point[i]))-Math.min(...part.points.map(point=>point[i]));
+    return [axis(0),axis(1)];
+  };
+  const pieces=await save(),widths=pieces.map(part=>bounds(part)[0]).sort((a,b)=>a-b);
+  assert.ok(pieces.some(part=>part.name==='Left side panel'));
+  assert.ok(pieces.every(part=>part.thickness===18&&part.quantity===1&&part.fabrication!==false));
+  assert.ok(widths.some(width=>Math.abs(width-320)<1));
+  assert.ok(Math.abs(widths[1]/widths[0]-2)<.05);
+  const drawer=p.locator('.cad-command-drawer');
+  if(await drawer.evaluate(node=>node.open))await drawer.locator(':scope > summary').tap();
+  await p.locator('[data-dimension=width]').tap();
+  await p.locator('dialog[open] [data-cad-field=quickDimension]').fill('420');
+  await p.locator('dialog[open] [data-cad-action=apply]').tap();
+  const edited=await save(),changed=edited.filter(part=>Math.abs(bounds(part)[0]-420)<.1);
+  assert.equal(changed.length,1);
+  const other=edited.find(part=>part.id!==changed[0].id);
+  assert.deepEqual(other.points,pieces.find(part=>part.id===other.id).points);
+  await btn(p,'sheetLayout').first().tap();
+  await p.locator('dialog[open] [data-cad-action=sheetLayout]').tap();
+  const preview=p.locator('.cad-sheet-preview');
+  await preview.locator('svg').first().waitFor();
+  assert.equal(await preview.locator('.cad-sheet-piece').count(),2);
+  const [file]=await Promise.all([p.waitForEvent('download'),preview.locator('[data-cad-action=exportDxf]').first().tap()]);
+  assert.match(file.suggestedFilename(),/sheet-1\.dxf$/);
+  const dxf=await require('node:fs/promises').readFile(await file.path(),'utf8');
+  const core=require('../cad-core'),drawing=core.importDxf(dxf);
+  assert.equal(drawing.ok,true);assert.equal(drawing.unit,4);
+  const [stock,...placed]=drawing.parts;
+  assert.equal(placed.length,2);
+  const dimensions=parts=>parts.map(part=>{
+    const {width,height}=core.size(part);
+    return [width,height].sort((a,b)=>a-b).map(x=>Math.round(x*100)/100).join('x');
+  }).sort();
+  assert.deepEqual(dimensions(placed),dimensions(edited));
+  const sheet=core.size(stock),boxes=placed.map(part=>({...core.size(part),x:part.x,y:part.y}));
+  for(const box of boxes)assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=sheet.width&&box.y+box.height<=sheet.height);
+  const [a,b]=boxes;
+  assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y);
+});
+
+test('phone frontal shelf photo opens an editable carcass proposal gated on measured width and depth',async t=>{
+  const p=await fixture(t,{width:390,height:844});
+  const encoded=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=150;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fcfcfc';ctx.fillRect(0,0,160,150);
+    ctx.fillStyle='#282828';
+    for(const x of [20,79,138])ctx.fillRect(x,15,3,121);
+    for(const y of [15,54,94,133])ctx.fillRect(20,y,121,3);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await btn(p,'photoTrace').tap();
+  const [chooser]=await Promise.all([p.waitForEvent('filechooser'),btn(p,'galleryPhoto').tap()]);
+  await chooser.setFiles({name:'front-bookcase.png',mimeType:'image/png',buffer:Buffer.from(encoded,'base64')});
+  await p.locator('.cad-photo-flow [data-cad-action=photoCasework]').tap();
+  const dialog=p.locator('dialog[open]:has([data-cad-field=storageFamily])');
+  const f=key=>dialog.locator('[data-cad-field="'+key+'"]'),apply=dialog.locator('[data-cad-action=apply]');
+  assert.equal(await f('width').inputValue(),'');assert.equal(await f('depth').inputValue(),'');
+  assert.equal(await f('bays').inputValue(),'2');assert.equal(await f('shelves').inputValue(),'2');
+  assert.ok(await apply.isDisabled());
+  await f('width').fill('900');
+  assert.ok(Math.abs(Number(await f('height').inputValue())-900)<45);
+  await f('height').fill('860');await f('width').fill('1060');
+  assert.equal(await f('height').inputValue(),'860');assert.ok(await apply.isDisabled());
+  await f('depth').fill('385');assert.ok(await apply.isEnabled());
+  await apply.tap();
+  const [file]=await Promise.all([p.waitForEvent('download'),btn(p,'save').tap()]);
+  const core=require('../cad-core'),project=core.parseProject(await require('node:fs/promises').readFile(await file.path(),'utf8'));
+  const expected=core.template('openBookcase',key=>key,{width:1060,height:860,depth:385,bays:2,shelves:2,thickness:18,backThickness:6,finish:'plywood'});
+  const cut=part=>({width:part.width,height:part.height,thickness:part.thickness,pose:part.pose});
+  assert.deepEqual(project.parts.map(cut),expected.map(cut));
+  assert.equal(expected.filter(part=>part.id.startsWith('shelf-')).length,4);
 });

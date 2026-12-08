@@ -841,6 +841,59 @@
         const visual=el('div','cad-photo-visual'),detectOverlay=el('div','cad-photo-detect-overlay'),detectMessage=el('p');
         detectOverlay.hidden=true;detectMessage.setAttribute('role','status');detectOverlay.append(detectMessage,stopDetection);visual.append(canvas,preview,previewCaption);
         const detectActions=el('div','cad-photo-actions');detectActions.append(detectAuto,restore,isolate);
+        const partsLife=new AbortController();
+        const photoToolsActive=()=>alive&&owner===epoch&&dialog.open&&guard();
+        let partsJob=null,photoSourceRevision=0;
+        function analyzeParts(){
+          if(partsJob?.source===bitmap)return partsJob.result;
+          const job={source:bitmap,control:new AbortController()};
+          const current=()=>partsJob===job&&!job.control.signal.aborted&&photoToolsActive();
+          partsJob=job;
+          job.result=import(new URL('modules/cad/photo-parts.mjs?v=530',scriptBase)).then(async api=>{
+            if(!current())return null;
+            const analysis=await api.detectPhotoParts(job.source,job.control.signal);
+            if(!current())return null;
+            partsCount.textContent=String(analysis.parts.length);
+            return {api,analysis};
+          }).catch(error=>{
+            if(partsJob!==job)return null;
+            partsJob=null;
+            throw error;
+          });
+          return job.result;
+        }
+        function refreshPhotoSuggestions(){
+          const generation=++photoSourceRevision,source=bitmap;
+          partsJob?.control.abort();partsJob=null;partsCount.textContent='';
+          detectActions.querySelector('[data-cad-action=photoCasework]')?.remove();
+          void analyzeParts().catch(()=>{});
+          const current=()=>generation===photoSourceRevision&&source===bitmap&&photoToolsActive();
+          import(new URL('modules/cad/photo-casework.mjs?v=530',scriptBase)).then(({mountPhotoCasework})=>{
+            if(current())mountPhotoCasework({bitmap:source,host:detectActions,language:lang,active:current,
+              onChoose:proposal=>{if(!current())return;dialog.close();configureStorage('',proposal);}});
+          }).catch(()=>{});
+        }
+        const detectParts=btn('photoParts',async()=>{
+          if(detectParts.disabled)return;
+          detectParts.disabled=true;
+          try{
+            const source=bitmap,found=await analyzeParts();
+            if(!found||source!==bitmap||!photoToolsActive())return;
+            if(!found.analysis.parts.length){applyError('photoPartsEmpty');return;}
+            const version=revision;
+            const current=()=>photoToolsActive()&&source===bitmap&&version===revision;
+            found.api.reviewPhotoParts({analysis:found.analysis,host:dialog,trigger:detectParts,signal:partsLife.signal,
+              t,lang,core,guard:current,onAccept(shapes){
+                if(!current()||!beforeAction())throw Error('scopeChanged');
+                const parts=shapes.map(shape=>({...shape,id:id()}));
+                commit({...project,parts:[...project.parts,...parts]},parts[0].id,{fit:true});
+                dialog.close();onInsert?.();
+              }});
+          }catch{if(photoToolsActive())applyError('photoAiFailed');}
+          finally{detectParts.disabled=false;}
+        },{primary:true});
+        const partsCount=el('output');partsCount.setAttribute('aria-live','polite');detectParts.append(' ',partsCount);
+        detectActions.prepend(detectParts);
         const settings=el('div','cad-photo-settings');
         const recalibrate=btn('photoRecalibrate',()=>{
           if(detecting)return;
@@ -909,7 +962,7 @@
             bitmap.close();bitmap=state.bitmap;canvas.width=state.width;canvas.height=state.height;
             points.splice(0,points.length,...restored);pendingBoundary=boundary;minBaseline=Math.max(4,Math.min(canvas.width,canvas.height)*.025);
             perspectiveState=null;worker?.terminate();worker=null;isolatedImage?.close();isolatedImage=null;isolated=false;restore.hidden=true;isolate.hidden=points.length<5&&!pendingBoundary.length;
-            markCorners.disabled=false;resetPerspective.hidden=true;perspectiveStatus.textContent=t('perspectiveRestored');paintPhoto();
+            markCorners.disabled=false;resetPerspective.hidden=true;perspectiveStatus.textContent=t('perspectiveRestored');paintPhoto();refreshPhotoSuggestions();
           }catch{perspectiveStatus.textContent=t('perspectiveFailed');}
         });
         resetPerspective.hidden=true;
@@ -942,7 +995,7 @@
             perspectiveState={bitmap,width:canvas.width,height:canvas.height,inverse:transforms.inverse};bitmap=corrected;
             canvas.width=w;canvas.height=h;points.splice(0,points.length,...mapped);pendingBoundary=boundary;minBaseline=Math.max(4,Math.min(w,h)*.025);
             worker?.terminate();worker=null;isolatedImage?.close();isolatedImage=null;isolated=false;restore.hidden=true;isolate.hidden=points.length<5&&!pendingBoundary.length;
-            perspectiveMode=false;perspectiveCorners.splice(0);markCorners.disabled=true;resetPerspective.hidden=false;perspectiveStatus.textContent=t('perspectiveApplied');paintPhoto();
+            perspectiveMode=false;perspectiveCorners.splice(0);markCorners.disabled=true;resetPerspective.hidden=false;perspectiveStatus.textContent=t('perspectiveApplied');paintPhoto();refreshPhotoSuggestions();
           }catch(error){if(dialog.open)perspectiveStatus.textContent=t(error.message==='pointsOutside'?'perspectiveOutside':error.message==='cancelled'?'perspectiveCancelled':'perspectiveFailed');}
           finally{perspectiveWorker?.terminate();perspectiveWorker=null;perspectiveReject=null;perspectiveBusy=false;applyPerspective.disabled=false;}
         });
@@ -958,11 +1011,17 @@
         tools.append(settings,reviewActions,adjust,perspective,offline);workspace.append(imagePane,tools);dialog.append(head,stepIndicator,workspace);
         function closePhoto(){
           if(closeCamera!==closePhoto)return;
+          partsLife.abort();partsJob?.control.abort();partsJob=null;photoSourceRevision++;
           cancelAnimationFrame(photoFrame);root.removeEventListener('online',refreshPack);closeCamera=null;cancelRequested=true;worker?.terminate();worker=null;rejectDetection?.(Error('cancelled'));
           perspectiveToken++;perspectiveWorker?.terminate();perspectiveReject?.(Error('cancelled'));isolatedImage?.close();perspectiveState?.bitmap.close();bitmap.close();dialog.remove();restoreTrigger();
         }
         closeCamera?.();closeCamera=closePhoto;dialog.addEventListener('close',closePhoto,{once:true});
         surface.append(dialog);paintPhoto();dialog.showModal();root.addEventListener('online',refreshPack);refreshPack();
+        refreshPhotoSuggestions();
+        import(new URL('modules/cad/photo-shape-reference.mjs?v=530',scriptBase)).then(({mountPhotoReference})=>{
+          if(photoToolsActive())mountPhotoReference({host:reviewActions,dialog,lang,signal:partsLife.signal,active:photoToolsActive,
+            read:()=>({image:isolatedImage||bitmap,masked:Boolean(isolatedImage),outline:outlinePoints(),width:canvas.width,height:canvas.height})});
+        }).catch(()=>{});
       }
       const camera=el('dialog','cad-photo-dialog cad-camera'),video=el('video'),status=el('p','cad-status');
       video.muted=true;video.autoplay=true;video.playsInline=true;
@@ -3661,7 +3720,7 @@
       }}))refresh();
       showPage(compact.matches?'dimensions':'preview');dialog.showModal();showMode(2);
     }
-    function configureStorage(onlyFamily=''){
+    function configureStorage(onlyFamily='',photoProposal=null){
       if(!beforeAction())return;
       const dialog=el('dialog','cad-sheet-dialog cad-sofa-dialog'),heading=el('h3','',t(onlyFamily||'storageStudio'));
       heading.id=prefix+'-storage-heading';dialog.setAttribute('aria-labelledby',heading.id);
@@ -3708,7 +3767,25 @@
       family.input.onchange=loadPreset;settings.addEventListener('input',preview);
       const actions=el('div','cad-photo-actions');actions.append(apply,btn('cancel',()=>dialog.close()));
       dialog.append(heading,categoryCommand(dialog,'storage',selectDesignChoice,t('cabinet')).host,figure,settings,state,actions);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-      surface.append(dialog);loadPreset();if(rememberForm(dialog,onlyFamily||'storageStudio',actions))preview();dialog.showModal();
+      surface.append(dialog);
+      if(photoProposal){
+        family.input.value=photoProposal.ratio<.65?'mediaConsole':'openBookcase';
+        family.label.hidden=true;
+        loadPreset();
+        inputs.bays.value=photoProposal.bays;inputs.shelves.value=photoProposal.shelves;
+        inputs.width.value='';inputs.depth.value='';inputs.height.value='';
+        let deriveHeight=true;
+        inputs.height.addEventListener('input',()=>{deriveHeight=!inputs.height.value;});
+        inputs.width.addEventListener('input',()=>{
+          if(deriveHeight)inputs.height.value=inputs.width.value?Math.round(inputs.width.valueAsNumber*photoProposal.ratio):'';
+        });
+        heading.after(el('p','cad-muted',photoProposal.notice));
+        preview();
+      }else{
+        loadPreset();if(rememberForm(dialog,onlyFamily||'storageStudio',actions))preview();
+      }
+      dialog.showModal();
+      if(photoProposal)inputs.width.focus({preventScroll:true});
     }
     function configureConsoleOrMirror(key,requested={}){
       if(!beforeAction())return;

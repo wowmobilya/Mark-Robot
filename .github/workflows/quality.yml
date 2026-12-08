@@ -34,7 +34,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
-          git diff --exit-code -- ../shortcut-guide.web.mjs ../shortcut-guide.LICENSE.txt
+          git diff --exit-code -- ../shortcut-guide.web.mjs ../floating-picker.web.mjs ../shortcut-guide.LICENSE.txt
       - name: Install pinned dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install server verification dependencies
@@ -98,7 +98,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 4
         # Synthetic company operations; original public audio assets, no customer sends.
-        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs tests/designer-navigation.browser.cjs mark-designer/tests/studio-stages.browser.cjs tests/designer-chair-photo.browser.cjs tests/designer-chair-voice.browser.cjs tests/designer-isolation.browser.cjs tests/workshop-ideas.browser.cjs tests/timber-plan.browser.cjs tests/designer-template-finder.browser.cjs tests/designer-catalogue-lookup.browser.cjs mark-designer/tests/catalog-scene.browser.cjs tests/cad-catalog-image.browser.cjs
@@ -181,7 +181,7 @@ jobs:
         timeout-minutes: 4
         env:
           BROWSER_ENGINE: webkit
-        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs
