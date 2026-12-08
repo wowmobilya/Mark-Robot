@@ -2854,3 +2854,27 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 }
 
 .cad-wardrobe-files {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+
+.cad-wardrobe-viewport {position:relative;min-inline-size:0;height:clamp(150px,37vh,360px);border-radius:13px}
+.cad-wardrobe-viewport>.cad-wardrobe-preview {position:relative;z-index:1;height:100%}
+.cad-wardrobe-material-view {position:absolute;inset:0;overflow:hidden;background:#eee9e0;border:1px solid var(--hairline,var(--cad-rule));border-radius:inherit}
+.cad-wardrobe-material-view model-viewer,.cad-wardrobe-material-view canvas {display:block;width:100%;height:100%}
+.cad-wardrobe-panel:has(.cad-wardrobe-finish-palette) {grid-template-columns:1fr}
+.cad-wardrobe-finish-palette {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.cad-wardrobe-finish-palette .cad-wardrobe-chip {display:flex;flex-direction:column;gap:4px;padding:5px;align-self:stretch;font-size:.8em}
+.cad-wardrobe-chip-sample {inline-size:100%;block-size:22px;border-radius:5px;background-position:center;background-size:cover}
+[data-wardrobe-swatch=oak] .cad-wardrobe-chip-sample {background-color:#bf9969;background-image:url("assets/cad-materials/wardrobe/oak.jpg")}
+[data-wardrobe-swatch=plywood] .cad-wardrobe-chip-sample {background-color:#d5b98b;background-image:url("assets/cad-materials/wardrobe/plywood.jpg")}
+[data-wardrobe-swatch=turkish-walnut] .cad-wardrobe-chip-sample {background-color:#8a633e;background-image:url("assets/cad-materials/wardrobe/turkish-walnut.jpg")}
+[data-wardrobe-swatch=american-walnut] .cad-wardrobe-chip-sample {background-color:#715040;background-image:url("assets/cad-materials/wardrobe/american-walnut.jpg")}
+@container (max-width:760px) {
+  .cad-wardrobe-stage :is(.cad-wardrobe-viewport,.cad-wardrobe-render-status) {grid-column:1/-1}
+  .cad-wardrobe-viewport {height:clamp(120px,24dvh,220px)}
+}
+@container (max-width:400px) {
+  .cad-wardrobe-finish-palette {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.cad-wardrobe-light {display:flex;align-items:center;justify-content:center;gap:8px}
+.cad-wardrobe-light select {min-height:44px}
+.cad-wardrobe-panel .cad-field:has([data-wardrobe-model]) {grid-column:1/-1}

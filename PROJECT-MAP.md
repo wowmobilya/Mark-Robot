@@ -4,7 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
-| مصمّم خزائن غرف النوم | [واجهة التحكم](modules/cad/bedroom-studio.mjs) · [هندسة القطع](modules/cad/bedroom-wardrobe.mjs) · [حفظ التصميم](modules/cad/bedroom-design-file.mjs) · [حزمة الورشة](modules/cad/bedroom-workshop.mjs) |
+| مصمّم خزائن غرف النوم | [واجهة التحكم](modules/cad/bedroom-studio.mjs) · [المعاينة الواقعية](modules/cad/bedroom-realistic.mjs) · [مصادر خامات الخشب](assets/cad-materials/wardrobe/SOURCES.md) · [هندسة القطع](modules/cad/bedroom-wardrobe.mjs) · [حفظ التصميم](modules/cad/bedroom-design-file.mjs) · [حزمة الورشة](modules/cad/bedroom-workshop.mjs) |
 | واجهة التطبيق الرئيسية | [صفحة البداية](index.html) |
 | رموز الأقسام وأدوات الواجهة | [كتالوج رموز مارك](mark-section-icons.js) · [الحجم واللون وحركة الواجهة](ui-identity.css) · [ربط القائمة والبحث والعناوين](ui-navigation.js) |
 | تطبيق أندرويد الأساسي | [مشروع أندرويد](android/) · [المصدر والموارد](android/app/src/main/) |
