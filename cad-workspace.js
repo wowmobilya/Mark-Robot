@@ -1499,6 +1499,41 @@
       seatingActions.hidden=true;
       const count=el('output'),notice=el('p','cad-status'),configure=el('section','cad-catalog-size');
       const sampleLabels={ar:'جرّب نموذجًا في غرفتك',en:'Try a model in your room',tr:'Odanızda bir model deneyin',fr:'Essayer un modèle dans votre pièce',ru:'Примерить модель в комнате'};
+      const tvActions=el('div','cad-seating-entry-actions');
+      const tvUrl=new URL('assets/cad-home/tv-200.markcad.json?v=531',scriptBase);
+      const openTv=btn('open',async()=>{
+        if(!guard()||category?.id!=='tv-stand'||openTv.disabled)return;
+        const owner=epoch,section=category,attachment=originCard;
+        const current=()=>alive&&epoch===owner&&category===section&&originCard===attachment&&guard();
+        openTv.disabled=true;
+        try{
+          const response=await fetch(tvUrl,{mode:'same-origin',redirect:'error'});
+          if(!response.ok)throw Error('invalidProject');
+          const model=core.parseProject(await response.text());
+          if(current()&&insertTemplate('templates',{},model.parts,model.name))previewSelectedPart(3);
+        }catch{if(current())notice.textContent=t('invalidProject');}
+        finally{openTv.disabled=false;}
+      },{primary:true});
+      openTv.dataset.cadAction='openTv200';openTv.textContent='TV 200 · '+t('open');
+      const downloadTv=btn('save',async()=>{
+        if(!guard()||category?.id!=='tv-stand'||downloadTv.disabled)return;
+        const owner=epoch;
+        downloadTv.disabled=true;
+        try{
+          const response=await fetch(tvUrl,{mode:'same-origin',redirect:'error'});
+          if(!response.ok)throw Error('invalidProject');
+          const source=await response.text();
+          core.parseProject(source);
+          if(!alive||owner!==epoch||!guard()||category?.id!=='tv-stand')return;
+          const url=URL.createObjectURL(new Blob([source],{type:'application/json'}));
+          const link=el('a');link.href=url;link.download='TV-200.markcad.json';
+          document.body.append(link);
+          try{link.click();}finally{link.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}
+        }catch{if(guard()&&category?.id==='tv-stand')notice.textContent=t('invalidProject');}
+        finally{downloadTv.disabled=false;}
+      });
+      downloadTv.textContent='TV 200 · '+t('save');downloadTv.dataset.cadAction='downloadTv200';
+      tvActions.append(openTv,downloadTv);
       const roomSample=roomArControl(()=>referenceFurniture(category.id==='tv-stand'?'mediaConsole':category.families[0]),notice,sampleLabels[lang]||sampleLabels.en);
       roomSample.dataset.cadAction='categoryRoomAR';
       notice.setAttribute('role','status');
@@ -1512,7 +1547,8 @@
       function moveContent(host){
         host.append(header);
         if(host===page){hero.hidden=false;host.append(hero,modeBar);modeBar.hidden=category?.id!=='sofa';}
-        host.append(selectors,body,configure,notice);
+        tvActions.hidden=host!==page||category?.id!=='tv-stand';
+        host.append(tvActions,selectors,body,configure,notice);
         pageBack.hidden=host===modal;close.hidden=host===page;
         roomSample.hidden=host===modal;
         selectors.append(roomSample);roomSample.hidden=host===modal||category?.id==='sofa';

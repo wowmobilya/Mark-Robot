@@ -14,6 +14,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
+    if(name==='assets/cad-home/tv-200.markcad.json')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-materials\/[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
@@ -5121,4 +5122,18 @@ test('phone frontal shelf photo opens an editable carcass proposal gated on meas
   const cut=part=>({width:part.width,height:part.height,thickness:part.thickness,pose:part.pose});
   assert.deepEqual(project.parts.map(cut),expected.map(cut));
   assert.equal(expected.filter(part=>part.id.startsWith('shelf-')).length,4);
+});
+
+test('TV 200 opens with sixteen editable parts and downloads its native project',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const fs=require('node:fs'),core=require('../cad-core.js');
+  await page.locator('.cad-category-card[data-cad-category=tv-stand]').tap();
+  const [file]=await Promise.all([page.waitForEvent('download'),page.locator('[data-cad-action=downloadTv200]').tap()]);
+  assert.equal(file.suggestedFilename(),'TV-200.markcad.json');
+  const model=core.parseProject(fs.readFileSync(await file.path(),'utf8'));
+  assert.equal(model.name,'TV 200');
+  assert.equal(model.parts.length,16);
+  await page.locator('[data-cad-action=openTv200]').tap();
+  await page.locator('.cad-inline-preview [data-solid-face]').first().waitFor();
+  assert.equal(await page.locator('.cad-board [data-cad-shape]').count(),16);
 });
