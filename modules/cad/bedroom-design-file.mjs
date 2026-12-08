@@ -1,4 +1,4 @@
-import {buildWardrobe} from './bedroom-wardrobe.mjs?v=536';
+import {buildWardrobe} from './bedroom-wardrobe.mjs?v=537';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -15,6 +15,8 @@ function cleanSpec(spec){
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
     ...(spec.led!==undefined?{led:spec.led}:{}),
+    ...(spec.joinery!==undefined?{joinery:spec.joinery}:{}),
+    ...(spec.joineryPilotDepth!==undefined?{joineryPilotDepth:spec.joineryPilotDepth}:{}),
     bays:spec.bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials})=>{
       const bay={weight,shelves,drawers,doors,rail};
       if(leafMaterials)bay.leafMaterials=[...leafMaterials];
@@ -26,18 +28,30 @@ function cleanSpec(spec){
       return bay;
     })};
 }
-export function serializeWardrobeDesign(spec){
-  return JSON.stringify({format,version:1,units:'mm',spec:cleanSpec(spec)},null,2);
+function cleanName(value){
+  if(value===undefined||value==='')return '';
+  if(typeof value!=='string'||value.length>160||/[\u0000-\u001f\u007f]/.test(value))throw Error('invalid');
+  return value.trim();
 }
-export function parseWardrobeDesign(text){
+export function wardrobeFilename(value){
+  const name=cleanName(value).replace(/[<>:"/\\|?*]/g,'_').replace(/[. ]+$/,'').slice(0,100)||'Wardrobe';
+  return /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i.test(name)?'_'+name:name;
+}
+export function serializeWardrobeDesign(spec,name){
+  return JSON.stringify({format,version:1,units:'mm',...(cleanName(name)?{name:cleanName(name)}:{}),spec:cleanSpec(spec)},null,2);
+}
+function readDocument(text){
   if(typeof text!=='string')throw Error('invalid');
   if(text.length>maxBytes||new TextEncoder().encode(text).length>maxBytes)throw Error('size');
   const file=JSON.parse(text);
   if(file?.format!==format||file.version!==1||file.units!=='mm')throw Error('invalid');
-  return cleanSpec(file.spec);
+  return {spec:cleanSpec(file.spec),name:cleanName(file.name)};
+}
+export function parseWardrobeDesign(text){
+  return readDocument(text).spec;
 }
 
-export function mountWardrobeFiles({host,lang,getSpec,restore,isCurrent}){
+export function mountWardrobeFiles({host,lang,getSpec,getName=()=>'',setName=()=>{},restore,isCurrent}){
   const doc=host.ownerDocument;
   const language=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const label=key=>captions[key][language];
@@ -57,10 +71,10 @@ export function mountWardrobeFiles({host,lang,getSpec,restore,isCurrent}){
   save.onclick=()=>{
     if(!current())return;
     try{
-      const blob=new Blob([serializeWardrobeDesign(getSpec())],{type:'application/json'});
+      const blob=new Blob([serializeWardrobeDesign(getSpec(),getName())],{type:'application/json'});
       const url=URL.createObjectURL(blob),link=doc.createElement('a');
       try{
-        link.href=url;link.download='Wardrobe.markwardrobe.json';host.append(link);link.click();
+        link.href=url;link.download=wardrobeFilename(getName())+'.markwardrobe.json';host.append(link);link.click();
       }finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
       status('');
     }catch{status('savedError');}
@@ -73,14 +87,14 @@ export function mountWardrobeFiles({host,lang,getSpec,restore,isCurrent}){
     const id=++generation,file=input.files?.[0];
     if(!current()||!file)return;
     input.value='';
-    const startingSpec=JSON.stringify(getSpec());
+    const startingSpec=JSON.stringify(getSpec()),startingName=getName();
     const active=()=>id===generation&&current();
     if(file.size>maxBytes){status('size');return;}
     try{
       const text=await file.text();
-      if(!active()||JSON.stringify(getSpec())!==startingSpec)return;
-      const spec=parseWardrobeDesign(text);
-      restore(spec);
+      if(!active()||JSON.stringify(getSpec())!==startingSpec||getName()!==startingName)return;
+      const record=readDocument(text);
+      restore(record.spec);setName(record.name);
       if(active())status('restored');
     }catch{if(active())status('invalid');}
   };

@@ -36,13 +36,13 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
   const workWidth=width-2*margin,workHeight=height-2*margin;
   const groups=new Map();let total=0;
   for(const source of parts){
-    const part=source.drilling?.length?core.validatePart(source):source;
+    const part=(source.drilling?.length||source.edgeDrilling?.length)?core.validatePart(source):source;
     const key=sheetStockKey(part);
     if(part.fabrication===false||(woodOnly&&!isWoodStock(part))||(stockKey&&key!==stockKey))continue;
     if(!Number.isSafeInteger(part.quantity)||part.quantity<1)throw Error('badQuantity');
     total+=part.quantity*sets;if(total>maxBatchPieces)throw Error('tooLarge');
     const item={part,...core.size(part),rotated:false},options=[item];
-    if(rotateMdf&&item.width!==item.height&&plainMdf(part))options.push(turned(item));
+    if(rotateMdf&&item.width!==item.height&&!part.edgeDrilling?.length&&plainMdf(part))options.push(turned(item));
     const fits=options.filter(o=>o.width<=workWidth&&o.height<=workHeight);
     if(!fits.length)throw Error('badGeometry');
     if(!groups.has(key))groups.set(key,[]);
@@ -146,7 +146,8 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top'
   if(batch.length)flush();
   for(const op of sheetDrills(sheet,width)){
     if(op.face!==face)continue;
-    const layer='BLUM_'+face.toUpperCase()+'_D'+op.diameter+'_Z'+op.depth;
+    const family=op.role.startsWith('minifix')?'MINIFIX':'BLUM';
+    const layer=family+'_'+face.toUpperCase()+'_D'+op.diameter+'_Z'+op.depth;
     layers.set(layer,flipped?6:5);
     sections.push([0,'CIRCLE',5,(nextHandle++).toString(16).toUpperCase(),100,'AcDbEntity',8,layer,
       100,'AcDbCircle',10,op.setupX,20,op.setupY,30,0,40,op.diameter/2].join('\r\n')+'\r\n');

@@ -1,4 +1,5 @@
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=536';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=537';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=537';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -43,6 +44,7 @@ const names={
     'matte-rose':["Dusty rose", "وردي مطفي", "Pudra", "Rose poudré", "Пыльная роза"],
     'matte-sage':["Sage", "أخضر مريمي", "Adaçayı", "Sauge", "Шалфей"],
     'brushed-aluminium':["Aluminium front (purchased)", "واجهة ألمنيوم جاهزة", "Hazır alüminyum kapak", "Façade aluminium achetée", "Покупной алюминиевый фасад"],
+  mirror:['Mirrored door assembly','ضلفة مرآة جاهزة','Aynalı kapak','Porte miroir équipée','Зеркальная дверца в сборе'],
   metal:['Aluminium','ألمنيوم','Alüminyum','Aluminium','Алюминий']
 };
 function invalid(code) {
@@ -56,12 +58,12 @@ function inRange(key,value,integer=false) {
 }
 
 export function buildWardrobe(spec,lang='en') {
-  if(!spec||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
+  if(!spec||!validJoinerySpec(spec)||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
     (spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
     if(!bay||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
-      (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>k==='aluminium'||k==='wood')))||
+      (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>['aluminium','mirror','wood'].includes(k))))||
       typeof bay.rail!=='boolean'||!validWardrobeSelection(bay.hardware)||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
   }
 
@@ -142,19 +144,24 @@ export function buildWardrobe(spec,lang='en') {
       const right=last?width-reveal:x+clear+gauge/2-reveal/2;
       const leaf=(right-left-(bay.doors-1)*reveal)/bay.doors;
       for(let i=0;i<bay.doors;i++){
-        const metal=bay.leafMaterials?.[i]==='aluminium';
+        const surface=bay.leafMaterials?.[i]||'wood';
         panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,height-2*reveal,gauge,
-          [left+i*(leaf+reveal),gauge,reveal],across,metal?'brushed-aluminium':exteriorFinish);
-        if(metal)parts.at(-1).fabrication=false;
+          [left+i*(leaf+reveal),gauge,reveal],across,surface==='aluminium'?'brushed-aluminium':surface==='mirror'?'mirror':exteriorFinish);
+        if(surface!=='wood')parts.at(-1).fabrication=false;
       }
     }
     edge=x+clear;
   }
   panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth,insideHeight,gauge,
     [width-gauge,faceY,gauge],upright,exteriorFinish);
-  if(bays.some(bay=>bay.hardware)){
+  if(spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)){
     const lookup=new Map(parts.map(part=>[part.id,part]));
-    for(const {partId,...op} of buildWardrobeHardware(spec,parts).operations){
+    const plan=buildWardrobeHardware(spec,parts);
+    for(const {partId,...op} of plan.edgeOperations){
+      const part=lookup.get(partId);
+      (part.edgeDrilling??=[]).push(op);
+    }
+    for(const {partId,...op} of plan.operations){
       const part=lookup.get(partId);
       (part.drilling??=[]).push(op);
     }

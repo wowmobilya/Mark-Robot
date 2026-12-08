@@ -1,3 +1,4 @@
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=537';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 const hingeSources=[
   'https://d2.blum.com/services/BEC003/clp0001-td-032_td_dok_bau_%24sen_%24aof_%24v4.pdf#page=3',
@@ -30,7 +31,9 @@ function hingeCount(door){
 const mm=n=>Math.round(n*1000)/1000;
 export function buildWardrobeHardware(spec,parts){
   const byId=new Map(parts.map(part=>[part.id,part]));
-  const operations=[],manualFasteners=[],issues=[],counts=new Map(),sources=new Set(),manual=new Set();
+  const joinery=wardrobeJoinery(spec,parts);
+  const {operations,edgeOperations,issues}=joinery,manualFasteners=[];
+  const counts=new Map(joinery.items.map(item=>[item.code,item.quantity])),sources=new Set(joinery.sources),manual=new Set(joinery.manual);
   function item(code,quantity){counts.set(code,(counts.get(code)||0)+quantity);}
   function problem(code,bay,partId){issues.push({code,bay,partId});}
   function put(part,face,x,y,diameter,depth,hardware,role){
@@ -45,7 +48,8 @@ export function buildWardrobeHardware(spec,parts){
     const collides=other=>other.partId===op.partId&&
       (other.face===op.face||penetration(other)+penetration(op)>=part.thickness)&&
       Math.hypot(other.x-op.x,other.y-op.y)<(other.diameter+op.diameter)/2+0.001;
-    return operations.some(collides)||manualFasteners.some(collides);
+    return operations.some(collides)||manualFasteners.some(collides)||
+      edgeOperations.some(edge=>joinsEdgeBore({...op,depth:penetration(op)},edge,part));
   }
   // Fixed runner rows take precedence over the movable vertical hinge positions.
   for(const [i,bay] of spec.bays.entries()){
@@ -80,7 +84,7 @@ export function buildWardrobeHardware(spec,parts){
     const shelves=parts.filter(part=>part.id.startsWith(prefix+'shelf-'));
     for(let leaf=0;leaf<bay.doors;leaf++){
       const door=byId.get(prefix+'door-'+(leaf+1)),side=byId.get('upright-'+(n+leaf));
-      if(door.fabrication===false){problem('metalDoor',n,door.id);continue;}
+      if(door.fabrication===false){problem(door.finish==='mirror'?'mirrorDoor':'metalDoor',n,door.id);continue;}
       const count=hingeCount(door);
       if(!count){problem('hingeSize',n,door.id);continue;}
       const outer=leaf===0?i===0:n===spec.bays.length;
@@ -106,6 +110,6 @@ export function buildWardrobeHardware(spec,parts){
       }
     }
   }
-  return {operations:issues.length?[]:operations,items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
+  return {operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     issues,sources:[...sources],manual:[...manual]};
 }

@@ -401,6 +401,21 @@
     return accepted;
   }
   // Blind bores use panel-local XY. Top is +local Z, bottom is Z=0.
+  function validateEdgeDrilling(part,ops,stock){
+    if(!Array.isArray(ops)||ops.length>128)fail('badGeometry');
+    if(!ops.length)return;
+    if(part.type!=='panel'||!part.thickness)fail('badGeometry');
+    if(stock&&(stock.width!==part.width||stock.height!==part.height||stock.thickness!==part.thickness))fail('drillingResize');
+    const accepted=[];
+    for(const op of ops){
+      if(!op||!['yMin','yMax'].includes(op.edge))fail('badGeometry');
+      const x=coordinate(op.x),z=coordinate(op.z),diameter=length(op.diameter),depth=length(op.depth),r=diameter/2;
+      if(x<=r||x+r>=part.width||z<=r||z+r>=part.thickness||depth>=part.height)fail('badGeometry');
+      if(accepted.some(h=>(h.edge===op.edge||h.depth+depth>=part.height)&&Math.hypot(h.x-x,h.z-z)<r+h.diameter/2))fail('badGeometry');
+      accepted.push({edge:op.edge,x,z,diameter,depth,hardware:label(op.hardware),role:label(op.role)});
+    }
+    part.edgeDrilling=accepted;part.drillingStock={width:part.width,height:part.height,thickness:part.thickness};
+  }
   function validateDrilling(part,operations,stock){
     if(!Array.isArray(operations)||operations.length>128)fail('tooLarge');
     if(!operations.length)return;
@@ -515,6 +530,7 @@
     }
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
     if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
+    if(p.edgeDrilling!==undefined)validateEdgeDrilling(out,p.edgeDrilling,p.drillingStock);
     if(p.sofaCatalog!==undefined)out.sofaCatalog=sofaCatalogRecipe(p.sofaCatalog);
     if(p.edgeConstraints!==undefined){
       if(out.type!=='outline')fail('sketchConflict');
@@ -546,7 +562,7 @@
     const parts=p.parts.map(part=>{
       vertices+=(part?.points?.length||0);if(vertices>limits.totalVertices) fail('tooLarge');
       const value=validatePart(part);
-      vertices+=(value.holes?.length||0)+(value.drilling?.length||0);
+      vertices+=(value.holes?.length||0)+(value.drilling?.length||0)+(value.edgeDrilling?.length||0);
       for(const sketch of value.faceSketches||[])vertices+=sketch.points.length;
       if(vertices>limits.totalVertices)fail('tooLarge');
       if(ids.has(value.id)) fail('invalidProject');ids.add(value.id);return value;
@@ -1170,7 +1186,7 @@
   }
   function exportDxf(project,{firstHandle=256}={}) {
     const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
-    if(p.parts.some(part=>part.drilling?.length))fail('drillingSetups');
+    if(p.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length))fail('drillingSetups');
     const pairs=[];const put=(...v)=>pairs.push(...v);
     if(!Number.isSafeInteger(firstHandle)||firstHandle<256||firstHandle>0x7fffffff)fail('invalidDxf');
     let next=firstHandle;const handle=()=>(next++).toString(16).toUpperCase(),layers=new Map([['0',7]]);
@@ -1301,7 +1317,7 @@
       try{
         const p=readEntity(entity,unitFactors.get(unit),i);
         const layer=entity.groups.find(([code])=>code===8)?.[1]||'0';
-        if(/^BLUM_(TOP|BOTTOM)_D/.test(layer))fail('drillingSetups');
+        if(/^(?:BLUM|MINIFIX)_(TOP|BOTTOM)_D/.test(layer))fail('drillingSetups');
         const bore=holeLayer.exec(layer);
         if(bore){
           if(p.type!=='circle')fail('badEntity');

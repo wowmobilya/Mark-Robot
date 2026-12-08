@@ -163,6 +163,57 @@ function topLighting(model,bin,part,panel,parts,append){
   return {attributes,indices:idx,material,extras:{accessory:'display-led'}};
 }
 
+// A silvered face and four ground bevels reflect the HDR environment. The exposed
+// glass perimeter and opaque rear carrier have their own optical response.
+function silverMirror(model,bin,part,panel,append,material){
+  const pos=model.accessors[panel.attributes.POSITION],view=model.bufferViews[pos.bufferView];
+  const xyz=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(pos.byteOffset||0),pos.count*3);
+  const origin=Array.from(xyz.slice(12,15));
+  function axis(a,b){
+    const v=[0,1,2].map(i=>xyz[3*b+i]-xyz[3*a+i]);
+    return v.map(n=>n/Math.hypot(...v));
+  }
+  const u=axis(4,5),v=axis(4,7),out=axis(0,4),glass=Math.min(4,part.thickness/3);
+  const bevel=Math.min(1.6,glass*.4,part.width/10,part.height/10);
+  function ring(inset,depth){
+    return [[inset,inset],[part.width-inset,inset],[part.width-inset,part.height-inset],[inset,part.height-inset]].map(([x,y])=>
+      origin.map((value,i)=>value+(x*u[i]+y*v[i]-depth*out[i])/1000));
+  }
+  function bridge(lower,upper){
+    return lower.map((p,i)=>[p,lower[(i+1)%4],upper[(i+1)%4],upper[i]]);
+  }
+  function surface(quads,key){
+    const positions=[],normals=[],indices=[],min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const quad of quads){
+      const a=quad[1].map((x,i)=>x-quad[0][i]),b=quad[2].map((x,i)=>x-quad[0][i]);
+      const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const normal=cross.map(n=>n/Math.hypot(...cross)),offset=positions.length/3;
+      for(const point of quad){
+        const vertex=point.map(Math.fround);positions.push(...vertex);normals.push(...normal);
+        for(let i=0;i<3;i++){min[i]=Math.min(min[i],vertex[i]);max[i]=Math.max(max[i],vertex[i]);}
+      }
+      indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    }
+    const attr=(data,extra={})=>model.accessors.push({bufferView:append(new Float32Array(data),34962),
+      componentType:5126,type:'VEC3',count:data.length/3,...extra})-1;
+    return {attributes:{POSITION:attr(positions,{min,max}),NORMAL:attr(normals)},
+      indices:model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,count:indices.length,type:'SCALAR'})-1,
+      material:material(key)};
+  }
+  const face=ring(bevel,0),rim=ring(0,bevel),rear=ring(0,glass);
+  // Shorten the original carrier only after the handle and animated hinge pivot are
+  // located on the original front. The finished door retains its specified thickness.
+  for(let i=0;i<pos.count;i++){
+    if((i>=4&&i<8)||(i>=8&&(i-8)%4>=2)){
+      for(let k=0;k<3;k++)xyz[3*i+k]-=glass*out[k]/1000;
+    }
+  }
+  pos.min=[Infinity,Infinity,Infinity];pos.max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<xyz.length;i++){const k=i%3;pos.min[k]=Math.min(pos.min[k],xyz[i]);pos.max[k]=Math.max(pos.max[k],xyz[i]);}
+  panel.material=material('Mirror backing');
+  return [surface([face,...bridge(rim,face)],'mirror'),surface(bridge(rear,rim),'Polished glass edge')];
+}
+
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false){
@@ -191,7 +242,11 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false)
     let item;
     if(key==='aluminium'){
       item={name:key,pbrMetallicRoughness:{baseColorFactor:[.67,.70,.74,1],metallicFactor:1,roughnessFactor:.29}};
-    }else if(finishes[key]?.solid){
+    }else if(key==='Mirror backing'||key==='Polished glass edge'){
+      const edge=key==='Polished glass edge';
+      item={name:key,pbrMetallicRoughness:{baseColorFactor:edge?[.20,.36,.32,1]:[.13,.15,.15,1],
+        metallicFactor:0,roughnessFactor:edge?.14:.73}};
+    }else if(finishes[key]?.solid||key==='mirror'){
       item={name:key,pbrMetallicRoughness:{baseColorFactor:[...linearColor(finishes[key].color.slice(1)),1],metallicFactor:finishes[key].metallic??0,roughnessFactor:finishes[key].roughness}};
     }else{
       const maps=textures.get(key);
@@ -217,6 +272,11 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false)
     }
   }
   if(animateDoors)addHingeClips(model,bin,parts,append);
+  for(const [i,part] of parts.entries()){
+    if(part.finish==='mirror'&&doorId.test(part.id)){
+      const mesh=model.meshes[i];mesh.primitives.push(...silverMirror(model,bin,part,mesh.primitives[0],append,material));
+    }
+  }
   return packRoomGlb(model,chunks,size);
 }
 
@@ -250,9 +310,30 @@ function updateHinges(item,states,immediate=false){
     viewer.dataset.doorMotion=moving?'moving':'idle';
     if(moving){item.frame=requestAnimationFrame(tick);return;}
     // Let the viewer evaluate the last pose, then stop its mixer while the display is at rest.
-    item.frame=requestAnimationFrame(()=>{item.frame=requestAnimationFrame(()=>{viewer.pause();item.frame=0;});});
+    item.frame=0;pauseWhenStill(item);
   }
   tick(now);
+}
+
+// The mixer is shared with the person's skeletal action. A door finishing must
+// not pause an actively moving person, or leave the renderer running for a frozen pose.
+function pauseWhenStill(item){
+  cancelAnimationFrame(item.pauseFrame);
+  item.pauseFrame=requestAnimationFrame(()=>{item.pauseFrame=requestAnimationFrame(()=>{
+    if(!item.personPlaying&&![...item.hinges.values()].some(h=>h.moving))item.viewer.pause();
+    item.pauseFrame=0;
+  });});
+}
+function updatePersonPlayback(item,requested){
+  if(!item||item.personKey==='off')return;
+  const viewer=item.viewer,playing=!!requested&&!viewer.ownerDocument.hidden;
+  if(item.personPlaying===playing)return;
+  if(!viewer.availableAnimations.includes('mark-person-wave'))throw Error('WARDROBE_PERSON_CLIP');
+  const initial=item.personPlaying===undefined;
+  item.personPlaying=playing;viewer.dataset.personPlaying=String(playing);
+  viewer.appendAnimation('mark-person-wave',{timeScale:playing?1:0,weight:1,...(initial?{time:0}:{})});
+  if(playing)cancelAnimationFrame(item.pauseFrame);
+  else pauseWhenStill(item);
 }
 
 function configureLighting(viewer,lighting){
@@ -266,9 +347,11 @@ function configureLighting(viewer,lighting){
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
+  let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
+  const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
     if(!item)return;
-    cancelAnimationFrame(item.frame);item.viewer.remove();URL.revokeObjectURL(item.url);
+    cancelAnimationFrame(item.frame);cancelAnimationFrame(item.pauseFrame);item.viewer.remove();URL.revokeObjectURL(item.url);
   }
   function textureSet(key){
     if(!wood[key])throw Error('WARDROBE_TEXTURE');
@@ -285,12 +368,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function current(id){return !life.signal.aborted&&sequence===id&&host.isConnected;}
   function update(parts){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
-    const {closed,states}=wardrobeDoorScene(parts),signature=JSON.stringify(closed);
+    latestParts=parts;
+    const {closed,states}=wardrobeDoorScene(parts),layout=personKey(person),signature=layout+'|'+JSON.stringify(closed);
     if(request?.signature===signature){request.states=states;return request.promise;}
     const id=++sequence;
     stopWaiting?.();stopWaiting=null;discard(pending);pending=null;request=null;
     if(loaded?.signature===signature){updateHinges(loaded,states);return Promise.resolve();}
-    const job={signature,states};request=job;
+    const job={signature,states,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start;
       function finish(error){
@@ -311,7 +395,13 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           if(done||!current(id)){finish();return;}
           const component=customElements.get('model-viewer');
           if(!component)throw Error('WARDROBE_RENDER_ENGINE');
-          const glb=makeRealisticWardrobeGlb(closed,core,new Map(textures),true);
+          let glb=makeRealisticWardrobeGlb(closed,core,new Map(textures),true);
+          if(job.person.enabled){
+            const {addPersonToGlb}=await import('./bedroom-person.mjs?v=537');
+            if(done||!current(id)){finish();return;}
+            glb=await addPersonToGlb(glb,job.person);
+            if(done||!current(id)){finish();return;}
+          }
           const viewer=host.ownerDocument.createElement('model-viewer');
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';
           viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;--poster-color:transparent;';
@@ -321,7 +411,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           if(matchMedia('(prefers-reduced-motion: reduce)').matches)viewer.interpolationDecay=0;
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
-          const item={viewer,signature,hinges:new Map(),frame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';
+          const item={viewer,signature,personKey:layout,hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           pending=item;viewer.tabIndex=-1;
           viewer.addEventListener('error',()=>{
             if(loaded===item&&!life.signal.aborted){loaded.viewer.dataset.state='error';host.dispatchEvent(new Event('wardrobe-preview-error'));}
@@ -329,6 +420,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           });
           viewer.addEventListener('load',()=>{
             if(!current(id)||pending!==item||done){finish();return;}
+            try{updatePersonPlayback(item,person.playing);}catch(error){finish(error);return;}
             updateHinges(item,job.states,true);
             // Keep the inspection viewpoint through finish and layout edits. The
             // assembly exporter re-centres each model, so scale pan by the new extents.
@@ -339,13 +431,14 @@ export function mountRealisticWardrobe(host,core,lang='en'){
               if(Number.isFinite(scale)&&scale>0){
                 viewer.cameraOrbit=previous.theta+'rad '+previous.phi+'rad '+previous.radius*scale+'m';
                 viewer.fieldOfView=prior.getFieldOfView()+'deg';
-                viewer.cameraTarget=['x','y','z'].map(axis=>target[axis]*after[axis]/before[axis]+'m').join(' ');
+                const oldCenter=prior.getBoundingBoxCenter(),newCenter=viewer.getBoundingBoxCenter();
+                viewer.cameraTarget=['x','y','z'].map(axis=>(newCenter[axis]+(target[axis]-oldCenter[axis])*after[axis]/before[axis])+'m').join(' ');
                 viewer.jumpCameraToGoal();
               }
             }
             drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(()=>{
               if(current(id)&&pending===item&&!done){
-                updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
+                updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
                 viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
               }
               finish();
@@ -357,6 +450,18 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     });
     return job.promise;
   }
+  function setPerson(settings={}){
+    const next={enabled:!!settings.enabled,playing:!!settings.playing,side:settings.side==='right'?'right':'left',
+      height:Number.isFinite(settings.height)?Math.min(2500,Math.max(500,settings.height)):1750};
+    const oldKey=personKey(person);person=next;
+    if(life.signal.aborted)return Promise.resolve();
+    if(oldKey!==personKey(person)&&latestParts)return update(latestParts);
+    if(loaded?.personKey===personKey(person))updatePersonPlayback(loaded,person.playing);
+    return request?.promise??Promise.resolve();
+  }
+  host.ownerDocument.addEventListener('visibilitychange',()=>{
+    if(loaded?.personKey===personKey(person))updatePersonPlayback(loaded,person.playing);
+  },{signal:life.signal});
   function setLighting(mode){
     lighting=mode==='soft'?'soft':'studio';
     for(const item of [loaded,pending])if(item)configureLighting(item.viewer,lighting);
@@ -369,8 +474,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setLighting,fit,zoom,destroy(){
+  return {update,setPerson,setLighting,fit,zoom,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;
-    discard(pending);discard(loaded);pending=loaded=request=null;cache.clear();
+    discard(pending);discard(loaded);pending=loaded=request=null;latestParts=null;cache.clear();
   }};
 }

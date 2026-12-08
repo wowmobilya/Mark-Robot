@@ -1170,7 +1170,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=536',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=537',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1247,7 +1247,7 @@
             });
             const exports=el('div','cad-sheet-controls');
             const bores=module.sheetDrills(sheet,w);
-            if(bores.length){
+            if(bores.length||sheet.placements.some(p=>p.part.edgeDrilling?.length)){
               for(const op of bores){
                 const point=svg('circle',{cx:op.face==='bottom'?w-op.setupX:op.setupX,cy:op.setupY,r:op.diameter/2,
                   fill:op.face==='top'?'#136bb1':'#b34225','pointer-events':'none',stroke:'currentColor','stroke-width':1});
@@ -1257,11 +1257,11 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=536',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=537',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
-                  a.href=url;a.download='sheet-'+(index+1)+'-Blum.zip';dialog.append(a);
+                  a.href=url;a.download='sheet-'+(index+1)+(sheet.placements.some(p=>p.part.drilling?.some(o=>o.role.startsWith('minifix')))?'-Fittings.zip':'-Blum.zip');dialog.append(a);
                   try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
                 }catch{notice.textContent=t('sheetError');}
                 finally{pack.disabled=false;}
@@ -1579,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=536',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=537',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1590,11 +1590,11 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=536',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=537',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
-                const link=el('a');link.href=url;link.download='Wardrobe.zip';document.body.append(link);
+                const link=el('a');link.href=url;link.download=wardrobeFilename(name)+'.zip';document.body.append(link);
                 try{link.click();}finally{link.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}
               }catch{if(current())notice.textContent=t('invalidProject');}
               finally{delete trigger.dataset.packing;trigger.removeAttribute('aria-busy');}
@@ -1644,7 +1644,7 @@
         cancelCategoryFlight?.();
         category=section;originCard=card;resetItem();
         if(category){
-          if(category.id!=='sofa')heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;
+          if(category.id!=='sofa')heroImage.src=source?.currentSrc||source?.src||new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-showroom':category.id)+'.webp',scriptBase).href;
           page.dataset.cadCategory=category.id;surface.dataset.cadCategoryPage=category.id;
           for(const node of surface.children){
             if(node===page||node.tagName==='DIALOG'||node.hidden)continue;
@@ -2090,7 +2090,7 @@
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
-          const file=new File([makeCadAssemblyGlb(scene,core)],(modelName||project.name||'Mark CAD')+'.glb',{type:'model/gltf-binary'});
+          const file=new File([makeCadAssemblyGlb(scene,core)],((typeof modelName==='function'?modelName():modelName)||project.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'.glb',{type:'model/gltf-binary'});
           // Existing Android installations accept the compact, same-origin room link when opening their browser.
           let externalURL;
           try{externalURL=new URL(room.roomUrl(scene,core,scriptBase));}
@@ -5812,7 +5812,7 @@
     }
     function download(kind){
       if(!beforeAction())return;
-      if(kind!=='project'&&project.parts.some(part=>part.drilling?.length)){sheetLayout(project.parts,{portrait:true});return;}
+      if(kind!=='project'&&project.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length)){sheetLayout(project.parts,{portrait:true});return;}
       const text=kind==='project'?core.exportProject(project):core.exportDxf(project);
       const url=URL.createObjectURL(new Blob([text],{type:kind==='project'?'application/json':'application/dxf'}));
       const a=el('a');a.href=url;a.download=filename(kind==='project'?'.markcad.json':'.dxf');
@@ -6793,7 +6793,7 @@
           const arrow=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':2});
           arrow.append(svg('path',{d:'m9 5 7 7-7 7'}));
           card.type='button';card.dataset.cadCategory=category.id;card.setAttribute('aria-controls',prefix+'-category-page');
-          image.src=new URL('assets/cad-home/'+category.id+'.webp',scriptBase).href;image.alt='';image.decoding='async';
+          image.src=new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-showroom':category.id)+'.webp',scriptBase).href;image.alt='';image.decoding='async';
           art.append(image);caption.append(name,arrow);card.append(art,caption);
           card.addEventListener('click',()=>openHomeCategory(category,card));actions.append(card);
         }
