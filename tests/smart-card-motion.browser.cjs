@@ -161,7 +161,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       return {wasTurning, stillTurning:!!document.querySelector('[data-smart-leaving]')};
     });
     assert.deepEqual(beforeLeave, {wasTurning:true,stillTurning:false});
-    const surfaces = await page.evaluate(() => {
+    const surfaces = await page.evaluate(async () => {
       const capture = element => {
         const animation = element.getAnimations()[0];
         return animation && {
@@ -169,6 +169,8 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
           frames: animation.effect.getKeyframes().map(frame => [frame.transform || 'none', Number(frame.opacity)])
         };
       };
+      // Exercise a single normal entry separately from the rapid-route regression below.
+      await new Promise(resolve => setTimeout(resolve, 220));
       showPage('companies');
       const route = capture(document.getElementById('page-companies'));
       const sidebar = document.getElementById('sidebar');
@@ -345,4 +347,28 @@ test('compact drawer and its shade move together, reverse in place and close acc
     }
     await page.close();
   }
+});
+
+test('rapid phone navigation does not queue page fades or stagger the next home cards', async t => {
+  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await loadShell(page);
+  const result = await page.evaluate(async () => {
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+    const sequence = ['companies','products','dashboard','products','companies','dashboard'];
+    const visits = [];
+    for (const route of sequence) {
+      showPage(route);
+      const active = document.querySelector('.page.active');
+      visits.push(active.id);
+      await new Promise(requestAnimationFrame);
+    }
+    const home = document.getElementById('page-dashboard');
+    return {visits,rapid:home.hasAttribute('data-wf-rapid-entry'),animations:home.getAnimations().length,
+      delay:getComputedStyle(home.querySelector('.stats-grid .stat-card:nth-child(2)')).animationDelay};
+  });
+  assert.deepEqual(result.visits,['page-companies','page-products','page-dashboard','page-products','page-companies','page-dashboard']);
+  assert.deepEqual([result.rapid,result.animations,result.delay],[true,0,'0s']);
 });

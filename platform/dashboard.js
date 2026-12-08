@@ -1266,6 +1266,7 @@
         panels[key].hidden=key!==id;
         if(key===id)links[key]?.setAttribute('aria-current','page');else links[key]?.removeAttribute('aria-current');
       }
+      if(changed)window.WFNavigationMotion?.enterPage?.(panels[id]);
       if(changed&&lastPage==='server-guide'){guideView?.close();guideView=null;}
       if(id==='server-guide'&&!guideView)guideView=window.WFPlatformServerGuide?.mount(guidePanel,lang.value,request,hostingBilling);
       if(id==='manufacturing'&&!manufacturingControl){

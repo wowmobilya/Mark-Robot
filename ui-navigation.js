@@ -655,6 +655,7 @@
     if(drawer.classList.contains('wf-icon-rail')!==rail)drawer.classList.toggle('wf-icon-rail',rail);
     submenus.forEach(entry=>{
       const {parent,submenu,expander}=entry,open=permittedSet.has(parent)&&!rail&&entry===expandedSubmenu&&parent.closest('.wf-nav-group')===expanded;
+      if(submenu.inert!==!open)submenu.inert=!open;
       if(submenu.hidden!==!open)submenu.hidden=!open;
       if(parent.getAttribute('aria-expanded')!==String(open))parent.setAttribute('aria-expanded',String(open));
       if(expander.getAttribute('aria-expanded')!==String(open))expander.setAttribute('aria-expanded',String(open));

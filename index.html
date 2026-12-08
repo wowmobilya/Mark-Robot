@@ -6556,8 +6556,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=524"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=524" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=524" defer></script><script src="cad-workspace.js?v=525" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=522" defer></script><script src="mark-designer-entry.js?v=498" defer></script><script src="modules/cad/smart-studio-entry.js?v=444" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=527" defer></script>
-<script src="ui-navigation.js?v=497" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=528" defer></script>
+<script src="ui-navigation.js?v=528" defer></script>
 <script src="bottomnav-fit.js?v=488" defer></script>
 <script src="context-nav.js?v=433" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=487">
@@ -6749,9 +6749,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=527" defer data-release="527"></script>
+<script src="app-updates.js?v=528" defer data-release="528"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=527" defer data-surface="main" data-release="527"></script>
+<script src="release-notes-browser.js?v=528" defer data-surface="main" data-release="528"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6773,7 +6773,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
 <link rel="stylesheet" href="vendor/animista/slide-bottom.css?v=487">
-<link rel="stylesheet" href="ui-motion.css?v=526">
+<link rel="stylesheet" href="ui-motion.css?v=528">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -14045,7 +14045,10 @@ function showPage(id,pushHistory=true){
   const pg=document.getElementById('page-'+id);
   document.querySelectorAll('.page.active').forEach(p=>{if(p!==pg)p.classList.remove('active');});
   document.querySelectorAll('.nav-item.active').forEach(n=>n.classList.remove('active'));
-  if(pg&&!pg.classList.contains('active'))pg.classList.add('active');
+  if(pg&&!pg.classList.contains('active')){
+    pg.classList.add('active');
+    window.WFNavigationMotion?.enterPage?.(pg);
+  }
   if(root.classList.contains('wf-booting'))root.classList.remove('wf-booting');
   const selectedRoute=({'add-company':'select-client-type','create-invoice':'select-invoice-type','payment-management':'invoices'})[id]||id;
   const menuItem=Array.from(document.querySelectorAll('#wf-nav-main .nav-item')).find(item=>

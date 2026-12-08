@@ -39,3 +39,7 @@ For new mobile screens in Mark Robot and Mark Robot Admin, use stable Flutter an
 ## Permanent folder organization
 
 Keep source grouped by product and feature for every future change. Put shared components in the existing shared area only when used across features. In Flutter targets, group UI, state and platform integration under the feature that owns them, and keep tests easy to find. Use dedicated folders for native source, web, backend, tests, tools, release artifacts and documentation. Keep entry points and build paths valid when moving files. Update PROJECT-MAP.md when a feature, authoritative path or build entry point changes. Add new editable files to the corresponding project before the backup sync.
+
+## Shared motion for future features
+
+For every new screen, card, window, menu or visible command, integrate with the existing ui-motion.css and WFNavigationMotion lifecycle. Use the pinned local Motion distribution for scripted transitions. Preserve immediate input and focus, RTL, reduced motion and interrupted navigation. Mark direct custom page cards with data-mark-motion="card" when they use the shared entrance. Keep per-component effects scoped and avoid stacking entrance animations on the same element. Document a new library's version, license and offline delivery and verify its actual UI entry point. Exercise rapid open, close, back and reopen on a touch viewport before release.

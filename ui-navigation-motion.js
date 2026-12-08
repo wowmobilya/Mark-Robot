@@ -3,6 +3,26 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const enabled = () => !document.hidden && !motion.matches && document.documentElement.dataset.wfMotion !== 'reduced';
   const orbitAnimations = new Map();
+  let entry, lastEntry = -Infinity;
+  function enterPage(page) {
+    if (!page) return;
+    entry?.cancel();
+    entry = null;
+    const now = performance.now();
+    const rapid = now - lastEntry < 200;
+    lastEntry = now;
+    page.toggleAttribute('data-wf-rapid-entry', rapid);
+    const managed = enabled() && !!window.Motion?.animate && page.id !== 'platform-page-settings';
+    page.toggleAttribute('data-wf-motion-entry', managed);
+    if (!managed || rapid) return;
+    const original = page.style.opacity;
+    const animation = window.Motion.animate(page, {opacity:[.94,1]}, {duration:.11,ease:'easeOut'});
+    const handle = {cancel(){animation.cancel();page.style.opacity=original;}};
+    entry = handle;
+    animation.finished.then(() => {
+      if (entry === handle) {page.style.opacity=original;entry=null;}
+    }, () => {});
+  }
 
   function animateTransform(element, from, to, duration) {
     if (!window.Motion?.animate) return element.animate([{transform:from},{transform:to}],
@@ -55,11 +75,14 @@
   }
   function stopInactiveMotion() {
     if (enabled()) return;
+    entry?.cancel();
+    entry = null;
+    lastEntry = -Infinity;
     for (const animation of orbitAnimations.values()) animation.cancel();
     for (const animation of glyphAnimations.values()) animation.cancel();
   }
   motion.addEventListener('change', stopInactiveMotion);
   document.addEventListener('visibilitychange', stopInactiveMotion);
   new MutationObserver(stopInactiveMotion).observe(document.documentElement, {attributes:true,attributeFilter:['data-wf-motion']});
-  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph});
+  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph, enterPage});
 })();

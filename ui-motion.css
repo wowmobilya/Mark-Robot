@@ -38,13 +38,19 @@
 }
 
 @media screen and (prefers-reduced-motion:no-preference) {
- html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)) {
+ html body :is(.page.active,.platform-page:not([hidden]))[data-wf-motion-entry] {animation:none!important;}
+ html body [data-wf-rapid-entry] {
+  --wf-appearance-time:80ms;
+  --wf-appearance-step:0ms;
+ }
+ html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)):not([data-wf-motion-entry]) {
   animation:wf-page-fade-in var(--wf-turn-time) ease-out!important;
  }
  /* Animate a few stable sections without moving the route, sticky bars or scroll container. */
  html:not([data-wf-motion="reduced"]) :is(
   #page-dashboard.active .wf-greeting-flip,
   #page-dashboard.active .stats-grid > .stat-card,
+  :is(.page.active,.platform-page:not([hidden])) > :is(.card,[data-mark-motion="card"]),
   .page.active .co-toolbar-row > .co-toolbar-title,
   #platform-page-home:not([hidden]) .platform-home-shortcut
  ) {animation:wf-content-appear var(--wf-appearance-time) var(--wf-turn-ease) backwards;}
@@ -107,16 +113,27 @@
  }
 
  @supports (transition-behavior:allow-discrete) {
+  html:not([data-wf-motion="reduced"]) body #sidebar .wf-context-actions {
+   opacity:1;translate:none;
+   transition:opacity 120ms ease-out,translate 120ms var(--wf-turn-ease),display 120ms allow-discrete;
+  }
+  html:not([data-wf-motion="reduced"]) body #sidebar .wf-context-actions:not([hidden]) {animation:none!important;}
+  html:not([data-wf-motion="reduced"]) body #sidebar .wf-context-actions[hidden] {opacity:0;translate:0 -4px;pointer-events:none;}
+  @starting-style {
+   html:not([data-wf-motion="reduced"]) body #sidebar .wf-context-actions:not([hidden]) {opacity:0;translate:0 -4px;}
+  }
   html:not([data-wf-motion="reduced"]) body #wfDevDialog {
    opacity:0;
-   transform:var(--wf-panel-start);
-   transition:opacity var(--wf-turn-time) var(--wf-turn-ease),transform var(--wf-turn-time) var(--wf-turn-ease),
-     display var(--wf-turn-time) allow-discrete,overlay var(--wf-turn-time) allow-discrete;
+   translate:0 4px;
+   --wf-dev-time:var(--wf-window-close);
+   transition:opacity var(--wf-dev-time) var(--wf-turn-ease),translate var(--wf-dev-time) var(--wf-turn-ease),
+     display var(--wf-dev-time) allow-discrete,overlay var(--wf-dev-time) allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {
+   --wf-dev-time:var(--wf-window-time);
    animation:none!important;
    opacity:1;
-   transform:none;
+   translate:none;
   }
   html:not([data-wf-motion="reduced"]) body .platform-side-drawer {
    translate:0 0;
@@ -153,7 +170,7 @@
   @starting-style {
    html:not([data-wf-motion="reduced"]) body #wfDevDialog[open] {
     opacity:var(--wf-turn-opacity);
-    transform:var(--wf-panel-start);
+    translate:0 4px;
    }
    html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {
     translate:var(--wf-drawer-shift,-100%) 0;
@@ -168,14 +185,14 @@
  @supports (transition-behavior:allow-discrete) {
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
    --wf-settings-time:var(--wf-settings-close);
-   opacity:0;transform:var(--wf-settings-shift);flex-direction:column;
-   transition:opacity var(--wf-settings-time) ease,transform var(--wf-settings-time) var(--wf-turn-ease),
+   opacity:0;translate:0 16px;flex-direction:column;
+   transition:opacity var(--wf-settings-time) ease,translate var(--wf-settings-time) var(--wf-turn-ease),
      display var(--wf-settings-time) allow-discrete,overlay var(--wf-settings-time) allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
    --wf-settings-time:var(--wf-settings-open);
    animation:none!important;
-   opacity:1;transform:none;
+   opacity:1;translate:none;
   }
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog::backdrop {
    opacity:0;
@@ -184,14 +201,14 @@
   html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:1;}
   @starting-style {
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
-    opacity:.6;transform:var(--wf-settings-shift);
+    opacity:.6;translate:0 16px;
    }
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open]::backdrop {opacity:0;}
   }
   @supports not (overlay:auto) {
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog {
     display:flex;position:fixed;inset:0;z-index:20;visibility:hidden;
-    transition:opacity var(--wf-settings-time) ease,transform var(--wf-settings-time) var(--wf-turn-ease),
+    transition:opacity var(--wf-settings-time) ease,translate var(--wf-settings-time) var(--wf-turn-ease),
       visibility 0s var(--wf-settings-time);
    }
    html:not([data-wf-motion="reduced"]) body #wfSettingsDialog[open] {
