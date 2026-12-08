@@ -1,0 +1,82 @@
+import {buildWardrobe} from './bedroom-wardrobe.mjs?v=532';
+
+const maxBytes=16*1024;
+const format='mark-wardrobe-design';
+const captions={
+  save:['Download design','تنزيل تصميم الخزانة','Tasarımı indir','Télécharger le projet','Скачать проект'],
+  open:['Open design file','فتح ملف تصميم خزانة','Tasarım dosyasını aç','Ouvrir un projet','Открыть файл проекта'],
+  invalid:['Choose a valid Mark wardrobe design file.','اختر ملف تصميم خزانة صالحًا من مارك.','Geçerli bir Mark gardırop tasarımı seçin.','Choisissez un fichier de dressing Mark valide.','Выберите корректный файл проекта шкафа Mark.'],
+  size:['This file exceeds the 16 KB design limit.','حجم الملف يتجاوز حد التصميم البالغ 16 كيلوبايت.','Dosya 16 KB tasarım sınırını aşıyor.','Le fichier dépasse la limite de 16 Ko.','Размер файла превышает 16 КБ.'],
+  savedError:['Check the wardrobe settings before downloading.','راجع إعدادات الخزانة قبل تنزيلها.','İndirmeden önce gardırop ayarlarını kontrol edin.','Vérifiez les réglages du dressing avant le téléchargement.','Перед скачиванием проверьте параметры шкафа.'],
+  restored:['Design opened.','تم فتح تصميم الخزانة.','Tasarım açıldı.','Projet ouvert.','Проект открыт.']
+};
+function cleanSpec(spec){
+  buildWardrobe(spec);
+  const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
+  return {width,height,depth,back,interiorFinish,exteriorFinish,
+    bays:spec.bays.map(({weight=1,shelves,drawers,doors,rail})=>({weight,shelves,drawers,doors,rail}))};
+}
+export function serializeWardrobeDesign(spec){
+  return JSON.stringify({format,version:1,units:'mm',spec:cleanSpec(spec)},null,2);
+}
+export function parseWardrobeDesign(text){
+  if(typeof text!=='string')throw Error('invalid');
+  if(text.length>maxBytes||new TextEncoder().encode(text).length>maxBytes)throw Error('size');
+  const file=JSON.parse(text);
+  if(file?.format!==format||file.version!==1||file.units!=='mm')throw Error('invalid');
+  return cleanSpec(file.spec);
+}
+
+export function mountWardrobeFiles({host,lang,getSpec,restore,isCurrent}){
+  const doc=host.ownerDocument;
+  const language=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
+  const label=key=>captions[key][language];
+  const save=doc.createElement('button'),open=doc.createElement('button'),input=doc.createElement('input');
+  const message=doc.createElement('p');
+  let generation=0,disposed=false;
+  const current=()=>!disposed&&host.isConnected&&host.contains(input)&&isCurrent();
+  for(const [button,key] of [[save,'save'],[open,'open']]){
+    button.type='button';button.className='cad-button';button.textContent=label(key);button.dataset.wardrobeFile=key;
+  }
+  input.type='file';input.accept='.markwardrobe.json,application/json';input.hidden=true;
+  message.className='cad-status';message.setAttribute('role','status');message.hidden=true;
+  function status(key){
+    message.textContent=key?label(key):'';
+    message.hidden=!key;
+  }
+  save.onclick=()=>{
+    if(!current())return;
+    try{
+      const blob=new Blob([serializeWardrobeDesign(getSpec())],{type:'application/json'});
+      const url=URL.createObjectURL(blob),link=doc.createElement('a');
+      try{
+        link.href=url;link.download='Wardrobe.markwardrobe.json';host.append(link);link.click();
+      }finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+      status('');
+    }catch{status('savedError');}
+  };
+  open.onclick=()=>{
+    if(!current())return;
+    generation++;input.value='';status('');input.click();
+  };
+  input.onchange=async()=>{
+    const id=++generation,file=input.files?.[0];
+    if(!current()||!file)return;
+    input.value='';
+    const startingSpec=JSON.stringify(getSpec());
+    const active=()=>id===generation&&current();
+    if(file.size>maxBytes){status('size');return;}
+    try{
+      const text=await file.text();
+      if(!active()||JSON.stringify(getSpec())!==startingSpec)return;
+      const spec=parseWardrobeDesign(text);
+      restore(spec);
+      if(active())status('restored');
+    }catch{if(active())status('invalid');}
+  };
+  host.append(save,open,input,message);
+  return {dispose(){
+    disposed=true;generation++;input.onchange=save.onclick=open.onclick=null;
+    for(const el of [save,open,input,message])el.remove();
+  }};
+}

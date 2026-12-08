@@ -1,0 +1,62 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
+import {serializeWardrobeDesign,parseWardrobeDesign,mountWardrobeFiles} from '../modules/cad/bedroom-design-file.mjs';
+
+test('complete sized wardrobe and different bay proportions round-trip across locales',()=>{
+  const spec=defaultWardrobe();
+  Object.assign(spec,{height:2400,depth:496,back:false,interiorFinish:'american-walnut'});
+  Object.assign(spec.bays[0],{weight:.75,doors:2,drawers:2});
+  const source=serializeWardrobeDesign(spec);
+  assert.deepEqual(parseWardrobeDesign(source),spec);
+  assert.deepEqual(parseWardrobeDesign(source).bays[0],spec.bays[0]);
+});
+test('invalid format, oversized strings, bad geometry and unsupported version fail before restore',()=>{
+  const file=JSON.parse(serializeWardrobeDesign(defaultWardrobe()));
+  for(const x of [null,'{','[]',' '.repeat(16385),'ا'.repeat(8300),
+    JSON.stringify({...file,version:2}),JSON.stringify({...file,units:'cm'}),
+    JSON.stringify({...file,spec:{...file.spec,width:450}}),
+    JSON.stringify({...file,format:'mark-furniture-cad'})]){
+    assert.throws(()=>parseWardrobeDesign(x));
+  }
+  file.spec.foreignData='unrelated';file.spec.bays[0].foreignData=true;
+  assert.deepEqual(parseWardrobeDesign(JSON.stringify(file)),defaultWardrobe());
+});
+function mount(){
+  class Element{
+    constructor(){this.children=[];this.dataset={};this.isConnected=true;}
+    append(...kids){this.children.push(...kids);for(const kid of kids)kid.parent=this;}
+    contains(child){return this.children.includes(child);}
+    remove(){if(this.parent)this.parent.children=this.parent.children.filter(el=>el!==this);}
+    setAttribute(){}
+  }
+  const host=new Element();host.ownerDocument={createElement:()=>new Element()};
+  const restored=[],spec=defaultWardrobe();let active=true;
+  const tools=mountWardrobeFiles({host,lang:'ar',getSpec:()=>spec,restore:s=>restored.push(s),isCurrent:()=>active});
+  const [save,open,input,message]=host.children;
+  function change(file){input.files=[file];return input.onchange();}
+  return {host,spec,restored,stop:()=>{active=false;},dispose:()=>tools.dispose(),save,open,message,change};
+}
+test('newer file selection, teardown, detached host and closed session invalidate a pending read',async()=>{
+  for(const reason of ['newer','dispose','detach','inactive','edited']){
+    const ui=mount(),spec=defaultWardrobe(),file=serializeWardrobeDesign(spec);let receive;
+    const pending=ui.change({size:1200,text:()=>new Promise(r=>{receive=r;})});
+    if(reason==='newer'){
+      spec.width+=100;
+      await ui.change({size:1200,text:async()=>serializeWardrobeDesign(spec)});
+    }else if(reason==='detach')ui.host.isConnected=false;
+    else if(reason==='dispose')ui.dispose();
+    else if(reason==='edited')ui.spec.width+=150;
+    else ui.stop();
+    receive(file);await pending;
+    assert.deepEqual(ui.restored,reason==='newer'?[spec]:[]);
+  }
+});
+test('oversized selections are rejected before reading bytes and invalid input preserves current design',async()=>{
+  const ui=mount();
+  await ui.change({size:18000,text:()=>assert.fail('file was read')});
+  assert.match(ui.message.textContent,/16/);
+  await ui.change({size:10,text:async()=>'{bad'});
+  assert.match(ui.message.textContent,/صالح/);
+  assert.deepEqual(ui.restored,[]);
+});

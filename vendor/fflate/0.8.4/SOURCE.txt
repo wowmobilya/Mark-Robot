@@ -1,0 +1,2 @@
+https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz
+sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==
