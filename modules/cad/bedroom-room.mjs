@@ -119,8 +119,10 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps){
     const normal=axis==='z'?[0,0,sign]:axis==='x'?[sign,0,0]:[0,sign,0];
     face(mat,coords,normal,uv,shade&&coords.map(p=>shade(...p)));
   }
-  const x0=cabinet.minX,x1=cabinet.maxX,windowLeft=bounds.corner?Math.max(left+.18,x0-1.65):x1+.27;
-  const windowRight=bounds.corner?x0-.27:Math.min(right-.18,windowLeft+1.38);
+  const x0=cabinet.minX,x1=cabinet.maxX;
+  // Keep window furniture at the far end of the wall, clear of the wardrobe presentation.
+  const windowLeft=bounds.corner?left+.18:right-1.56;
+  const windowRight=windowLeft+1.38;
   const sill=.64,head=Math.min(height-.25,2.43);
   const middle=(windowLeft+windowRight)/2,slope=bounds.corner?.50:-.50;
   // A stationary daylight footprint follows the actual window and its mullions,

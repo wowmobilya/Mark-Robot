@@ -1,135 +1,98 @@
 .wf-cad dialog.cad-wardrobe-type-dialog {
-  box-sizing: border-box;
-  width: min(720px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  margin: auto;
-  padding: clamp(16px, 3.2vw, 32px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--cad-rule);
-  border-radius: 24px;
-  background: var(--surface, var(--card, #fff));
-  color: var(--cad-ink);
-  box-shadow: 0 24px 78px rgb(24 38 43 / 22%);
+  --picker-surface:var(--surface,var(--card,#fff));
+  --picker-outline:color-mix(in srgb,var(--cad-rule,#bac5c9) 70%,transparent);
+  box-sizing:border-box;inline-size:min(640px,calc(100vw - 24px));max-inline-size:100%;
+  max-block-size:calc(100dvh - 24px);margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;
+  color:var(--cad-ink);background:var(--picker-surface);border:1px solid var(--picker-outline);border-radius:22px;
+  box-shadow:0 22px 70px rgb(20 33 37 / 25%);font:inherit;
 }
-.cad-wardrobe-type-dialog::backdrop { background: rgb(20 30 35 / 45%); }
-.cad-wardrobe-type-dialog header, .cad-wardrobe-type-dialog footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+dialog.cad-wardrobe-type-dialog::backdrop {background:rgb(19 33 38 / 49%);backdrop-filter:blur(3px)}
+.cad-wardrobe-type-dialog .cad-wardrobe-type-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 6px 20px;
 }
-.cad-wardrobe-type-dialog header { align-items: flex-start; }
-.wf-cad .cad-wardrobe-type-intro h3 {
-  margin: 1px 0 5px;
-  color: inherit;
-  font-size: clamp(1.22rem, 3.4vw, 1.65rem);
-  line-height: 1.35;
+.cad-wardrobe-type-dialog .cad-wardrobe-type-heading h3 {
+  margin:0;color:inherit;text-align:start;font-size:clamp(1.1rem,3vw,1.38rem);line-height:1.35;font-weight:700;
 }
-.cad-wardrobe-type-intro p, .cad-wardrobe-type-card span, .cad-wardrobe-type-note {
-  margin: 0;
-  color: var(--cad-muted);
-  font-size: .9rem;
-  line-height: 1.5;
+#page-cad.active .wf-cad .cad-wardrobe-type-dialog button.cad-wardrobe-type-close {
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;
+  color:var(--cad-ink);border:0;border-radius:50%;background:transparent;font:inherit;font-size:1.6rem;line-height:1;
 }
-.wf-cad .cad-wardrobe-type-dialog button.cad-wardrobe-type-close {
-  flex: 0 0 44px;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  border: 0;
-  background: var(--cad-selection);
-  color: var(--cad-ink);
-  font-size: 1.45rem;
-  line-height: 1;
-  justify-content: center;
+.cad-wardrobe-type-dialog .cad-wardrobe-type-cards {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px;padding:4px 20px 16px;
 }
-.cad-wardrobe-type-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(8px, 2.2vw, 18px);
-  margin-block: clamp(15px, 3vw, 25px);
+.cad-wardrobe-type-dialog label.cad-wardrobe-type-card {
+  display:grid;grid-template-rows:auto 1fr;gap:0;position:relative;isolation:isolate;box-sizing:border-box;
+  min-inline-size:0;margin:0;padding:0;border:1.5px solid var(--picker-outline);border-radius:14px;
+  color:var(--cad-ink);background:var(--picker-surface);text-align:start;cursor:pointer;touch-action:manipulation;
 }
-.cad-wardrobe-type-card {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  align-content: start;
-  min-width: 0;
-  overflow: hidden;
-  gap: 3px;
-  padding-bottom: 14px;
-  border: 2px solid var(--cad-rule);
-  border-radius: 16px;
-  background: var(--surface, var(--card, #fff));
-  color: var(--cad-ink);
-  text-align: start;
-  cursor: pointer;
-  touch-action: manipulation;
+.cad-wardrobe-type-dialog label.cad-wardrobe-type-card[data-selected=true] {
+  border-color:var(--cad-accent);box-shadow:0 0 0 1px var(--cad-accent);
 }
-.cad-wardrobe-type-card[data-selected=true] {
-  border-color: var(--cad-accent);
-  background: color-mix(in srgb, var(--cad-selection) 62%, var(--surface, #fff));
+.cad-wardrobe-type-dialog label.cad-wardrobe-type-card:has(input:focus-visible) {
+  outline:2px solid var(--cad-accent);outline-offset:3px;
 }
-.cad-wardrobe-type-card:has(input:focus-visible) { outline: 2px solid var(--cad-accent); outline-offset: 2px; }
-.cad-wardrobe-type-image {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1.4;
-  isolation: isolate;
-  margin-bottom: 7px;
-  background: radial-gradient(ellipse at 42% 18%, #fffdf9 0%, #f0ece6 63%, #ded9d1 100%);
+.cad-wardrobe-type-dialog .cad-wardrobe-type-image {
+  position:relative;display:block;inline-size:100%;aspect-ratio:1.45;overflow:hidden;
+  border-radius:12px 12px 0 0;background:linear-gradient(150deg,#faf8f4 5%,#eee9e2 86%);
 }
-.cad-wardrobe-type-image img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 3px rgb(74 54 34 / 14%));
+.cad-wardrobe-type-dialog .cad-wardrobe-type-image img {
+  box-sizing:border-box;position:absolute;display:block;margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:clamp(7px,2vw,14px);object-fit:contain;object-position:center;border:0;border-radius:0;transform:none;
 }
-.cad-wardrobe-type-card input {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 8px;
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  accent-color: var(--cad-accent);
+.cad-wardrobe-type-dialog .cad-wardrobe-type-copy {
+  display:grid;grid-template-columns:minmax(0,1fr) 18px;grid-template-rows:auto auto;align-content:start;align-items:center;
+  gap:3px 6px;padding:11px 12px 13px;
 }
-.cad-wardrobe-type-card strong, .cad-wardrobe-type-card span {
-  padding-inline: clamp(8px, 2vw, 15px);
-  overflow-wrap: anywhere;
+.cad-wardrobe-type-dialog .cad-wardrobe-type-title {
+  grid-column:1;grid-row:1;min-width:0;margin:0;font-size:clamp(.93rem,2vw,1.05rem);line-height:1.35;overflow-wrap:anywhere;
 }
-.cad-wardrobe-type-card strong { font-size: clamp(.95rem, 2.5vw, 1.1rem); line-height: 1.4; }
-.cad-wardrobe-type-note { margin-block: -6px 16px; }
-.cad-wardrobe-type-dialog footer {
-  justify-content: end;
-  flex-wrap: wrap;
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--cad-rule);
+.cad-wardrobe-type-dialog .cad-wardrobe-type-detail {
+  grid-column:1/-1;grid-row:2;color:var(--cad-muted);font-size:.84rem;line-height:1.45;overflow-wrap:anywhere;
 }
-.wf-cad .cad-wardrobe-type-dialog footer button {
-  min-height: 44px;
-  justify-content: center;
-  white-space: normal;
-  border-radius: 11px;
-  padding-inline: 20px;
+.cad-wardrobe-type-dialog .cad-wardrobe-type-check {
+  display:grid;place-content:center;grid-row:1;grid-column:2;width:17px;height:17px;box-sizing:border-box;border-radius:50%;
+  border:1px solid var(--picker-outline);color:var(--cad-on-accent,#fff);background:var(--picker-surface);
 }
-.wf-cad .cad-wardrobe-type-dialog [data-wardrobe-type-confirm] { background: var(--cad-accent); color: var(--cad-on-accent); border-color: var(--cad-accent); }
-@media (max-width: 480px) {
-  .cad-wardrobe-type-dialog footer button { flex: 1 1 0; }
-  .cad-wardrobe-type-image { aspect-ratio: 1.18; }
-  .cad-wardrobe-type-card span, .cad-wardrobe-type-intro p { font-size: .83rem; }
+.cad-wardrobe-type-card[data-selected=true] .cad-wardrobe-type-check {background:var(--cad-accent);border-color:var(--cad-accent)}
+.cad-wardrobe-type-card[data-selected=true] .cad-wardrobe-type-check::after {
+  content:"";width:7px;height:3.5px;margin-top:-2px;border:solid currentColor;border-width:0 0 1.8px 1.8px;transform:rotate(-45deg);
 }
-@media (max-height: 480px) {
-  .cad-wardrobe-type-image { max-height: 86px; width: 100%; }
-  .cad-wardrobe-type-cards { margin-block: 10px; }
+#page-cad.active .wf-cad .cad-wardrobe-type-dialog label.cad-wardrobe-type-card>input[type=radio] {
+  appearance:none;position:absolute;inset:0;z-index:1;display:block;box-sizing:border-box;
+  width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0;opacity:0;border:none;cursor:pointer;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-wf-motion=reduced]) .cad-wardrobe-type-dialog[open] { animation: cad-wardrobe-picker-in 140ms ease-out; }
-  @keyframes cad-wardrobe-picker-in {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+.cad-wardrobe-type-dialog .cad-wardrobe-type-note {margin:0 20px 13px;color:var(--cad-muted);font-size:.86rem;line-height:1.45;}
+.cad-wardrobe-type-dialog .cad-wardrobe-type-note[hidden] {display:none}
+.cad-wardrobe-type-dialog .cad-wardrobe-type-actions {
+  display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 20px 14px;
+  border-top:1px solid var(--picker-outline);background:var(--picker-surface);
+}
+#page-cad.active .wf-cad .cad-wardrobe-type-dialog .cad-wardrobe-type-actions button.cad-button {
+  min-height:44px;padding:7px 18px;border:1px solid var(--picker-outline);border-radius:10px;
+  justify-content:center;white-space:normal;background:var(--picker-surface);color:var(--cad-ink);font-weight:600;
+}
+#page-cad.active .wf-cad .cad-wardrobe-type-dialog .cad-wardrobe-type-actions button[data-wardrobe-type-confirm] {
+  color:var(--cad-on-accent,#fff);background:var(--cad-accent);border-color:var(--cad-accent);
+}
+@media (max-width:480px) {
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-heading {padding:7px 12px 4px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-cards {gap:9px;padding:4px 12px 13px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-image {aspect-ratio:1.18}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-copy {padding:8px 9px 10px;column-gap:3px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-actions {padding:10px 12px 12px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-actions button {flex:1;min-width:0}
+}
+@media (max-height:480px) and (min-width:481px) {
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-heading {padding-block:3px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-image {max-height:clamp(65px,28dvh,112px)}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-cards {padding-bottom:8px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-copy {padding-block:5px}
+  .cad-wardrobe-type-dialog .cad-wardrobe-type-actions {padding-block:6px}
+}
+@media (forced-colors:active) {
+  .cad-wardrobe-type-card[data-selected=true] .cad-wardrobe-type-check {forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .cad-wardrobe-type-dialog[open] {animation:cad-wardrobe-picker-in 140ms ease-out}
+  @keyframes cad-wardrobe-picker-in {from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:translateY(0)}}
 }

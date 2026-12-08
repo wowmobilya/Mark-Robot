@@ -12,3 +12,5 @@ Resampled from Poly Haven 1K diffuse, OpenGL normal and packed ambient occlusion
 The preview room's 512 px limewash and limed timber colour maps are locally graded derivatives of [White Plaster 02 by Rob Tuytel](https://polyhaven.com/a/white_plaster_02) and [Wood Floor Deck by Dimitrios Savva](https://polyhaven.com/a/wood_floor_deck). The floor's ORM derivative retains the original occlusion with roughness adjusted for an oiled matte finish. Normal maps and the plaster ORM use the original licensed showroom assets.
 
 The window panorama, `room-garden.jpg`, is a resized, colour-graded derivative of [Symmetrical Garden by Greg Zaal](https://polyhaven.com/a/symmetrical_garden), distributed under [CC0 1.0](https://polyhaven.com/license). The local 1536 × 768 JPEG comes from Poly Haven’s tonemapped photographic panorama. It is used on the exterior preview geometry.
+
+The wardrobe gallery oak cover is a local Cycles render of the native 1800 x 2200 x 600 mm studio wardrobe using these finish maps and an original plaster-wall and stone-floor scene.

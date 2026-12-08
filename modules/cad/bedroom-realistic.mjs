@@ -3,7 +3,7 @@ import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=536';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=538';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=539';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -396,7 +396,7 @@ function configureLighting(viewer,lighting){
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
-  let room=false,roomMaps=null,walking=false,inspectionPose=null;
+  let room=false,roomMaps=null,walking=false,inspectionPose=null,roomView='default';
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
@@ -456,7 +456,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';
           viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;--poster-color:transparent;';
           for(const [k,v] of Object.entries({'camera-controls':'','loading':'eager','interaction-prompt':'none',
-            'touch-action':'pan-y','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
+            'touch-action':'none','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
           if(reducedDoorMotion(viewer))viewer.interpolationDecay=0;
           configureLighting(viewer,lighting);
@@ -553,6 +553,12 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     v.cameraTarget=pose.target.map(n=>n+'m').join(' ');
     v.cameraOrbit=pose.theta+'rad '+pose.phi+'rad '+pose.radius+'m';setVerticalFov(v,pose.fov);
   }
+  const radians=degrees=>degrees*Math.PI/180;
+  function inspectionRadius(b,targetHeight){
+    // Leave enough height over a tall Grid cabinet to see its top without crossing the ceiling.
+    if(roomView==='grid6'&&!b.corner)return Math.min(b.radius,(b.height-targetHeight-.19)/Math.cos(radians(60))/1.04);
+    return b.radius;
+  }
   function configureRoomControls(item){
     const {viewer:v,bounds:b}=item;
     v.dataset.walk=String(walking);
@@ -563,24 +569,48 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       v.minFieldOfView='12deg';v.maxFieldOfView='95deg';
       return;
     }
-    const maxRadius=b.radius*1.04;
+    const targetHeight=Math.max(b.cabinet.height,item.person.enabled?item.person.height/1000:0)*.51;
+    const maxRadius=inspectionRadius(b,targetHeight)*1.04;
     // Limit elevation and orbit so the inspection camera stays indoors.
-    const phi=Math.acos(Math.min(.75,(b.height-b.cabinet.height*.51-.12)/maxRadius))*180/Math.PI;
-    v.minCameraOrbit=(b.corner?181:118)+'deg '+Math.max(37,phi)+'deg '+Math.max(.50,-b.cabinet.minZ+.20)+'m';
+    const phi=Math.max(37,Math.acos(Math.min(.75,(b.height-targetHeight-.12)/maxRadius))*180/Math.PI);
+    let minRadius=Math.max(.50,-b.cabinet.minZ+.20);
+    if(roomView==='grid6'&&!b.corner){
+      const c=b.cabinet,targetZ=c.minZ*.45;
+      const nearestFront=c.minZ-(c.maxX-c.minX)*.25-.12;
+      const frontal=Math.sin(radians(phi))*Math.cos(radians(62));
+      minRadius=Math.min(maxRadius,(targetZ-nearestFront)/frontal);
+    }
+    v.minCameraOrbit=(b.corner?181:118)+'deg '+phi+'deg '+minRadius+'m';
     v.maxCameraOrbit=(b.corner?246:242)+'deg 91deg '+maxRadius+'m';
     v.minFieldOfView='12deg';v.maxFieldOfView='85deg';
   }
-  function frameRoom(item,theta=(item.bounds.corner?207:164)*Math.PI/180,phi=83*Math.PI/180){
+  function frameRoom(item,theta,phi){
     const {viewer:v,bounds:b,person:p}=item;
+    const raised=roomView==='grid6'&&!b.corner;
+    theta??=radians(raised?213:b.corner?207:164);phi??=radians(raised?62:83);
     const c=b.cabinet,extra=p.enabled?.78:0,mid=(c.minX+c.maxX)/2+(p.enabled?(p.side==='right'?-1:1)*extra*.5:0);
     const height=Math.max(c.height,p.enabled?p.height/1000:0),aspect=Math.max(.35,v.clientWidth/Math.max(1,v.clientHeight));
-    const radius=b.radius;
+    const radius=inspectionRadius(b,height*.51);
     const halfSize=Math.max(height*.59,(c.maxX-c.minX+extra)*.62/aspect);
-    const fov=2*Math.atan(halfSize/Math.max(.1,radius+.90*c.minZ));
+    let halfAngle=halfSize/Math.max(.1,radius+.90*c.minZ);
+    const targetZ=raised?c.minZ*.45:0;
+    if(raised){
+      // Project the open leaf envelope onto this oblique camera. Account for both aspect
+      // and perspective so the outer handles and roof stay inside the inspection frame.
+      const st=Math.sin(theta),ct=Math.cos(theta),sp=Math.sin(phi),cp=Math.cos(phi);
+      const leafReach=(c.maxX-c.minX)*.25+.03;
+      halfAngle=0;
+      for(const x of [c.minX-extra,c.maxX+extra])for(const y of [0,height])for(const z of [c.minZ-leafReach,c.maxZ]){
+        const dx=x-mid,dy=y-height*.51,dz=z-targetZ,along=dx*st+dz*ct;
+        const depth=Math.max(.10,radius-(along*sp+dy*cp));
+        halfAngle=Math.max(halfAngle,Math.abs(dx*ct-dz*st)/(depth*aspect),Math.abs(dy*sp-along*cp)/depth);
+      }
+      halfAngle*=1.10;
+    }
     // model-viewer widens the requested field when its auto-framed whole scene
     // exceeds the viewport aspect. Undo that adaptation for the cabinet fit.
-    setVerticalFov(v,fov*180/Math.PI);
-    v.cameraTarget=mid+'m '+(height*.51)+'m 0m';
+    setVerticalFov(v,2*Math.atan(halfAngle)*180/Math.PI);
+    v.cameraTarget=mid+'m '+(height*.51)+'m '+targetZ+'m';
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius+'m';
   }
   function setRoom(enabled){
@@ -588,6 +618,10 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     if(next===room)return request?.promise??Promise.resolve();
     room=next;if(!room){walking=false;inspectionPose=null;}
     return latestParts?update(latestParts):Promise.resolve();
+  }
+  function setRoomViewPreset(preset){
+    roomView=preset==='grid6'?'grid6':'default';
+    if(loaded?.bounds&&!walking){configureRoomControls(loaded);frameRoom(loaded);loaded.viewer.jumpCameraToGoal();}
   }
   function setWalkMode(enabled){
     const item=loaded;if(!item?.bounds)return false;
@@ -628,7 +662,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.bounds||null,destroy(){
+  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;
     discard(pending);discard(loaded);pending=loaded=request=null;roomMaps=inspectionPose=latestParts=null;cache.clear();
   }};
