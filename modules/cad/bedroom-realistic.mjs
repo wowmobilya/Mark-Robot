@@ -1,6 +1,6 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=551';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=547';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=552';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=551';
@@ -642,7 +642,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=551',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=552',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

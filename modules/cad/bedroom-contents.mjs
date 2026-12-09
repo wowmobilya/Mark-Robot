@@ -86,21 +86,30 @@ const clothColours=[[.55,.43,.34],[.73,.67,.56],[.29,.36,.33],[.37,.41,.47],[.58
 const artwork={
   folded:[2.8,[[.0,.88,.9],[.11,1,1],[.85,1,1],[1,.85,.91]]],
   box:[7,[[0,.95,.96],[.045,1,1],[.96,1,1],[1,.97,.97]]],
-  hanging:[1.65,[[0,.54,.62],[.06,.76,.72],[.25,.88,.8],[.74,1,1],[.92,.65,.65],[1,.12,.15]]],
-  shoe:[2.6,[[0,1,1],[.12,1,1],[.58,.98,.91],[.86,.77,.66],[1,.58,.46]]]
+  shirt:[2.4,[[0,.60,.88],[.025,.84,.95],[.20,.92,.96],[.47,1,.88],[.70,.86,.95],[.87,.88,1],[.92,.73,.90],[.97,.50,.57],[1,.35,.24]]],
+  sleeve:[2.3,[[0,.75,.73],[.06,.92,.83],[.40,1,.94],[.83,.98,1],[.97,.53,.57],[1,.26,.25]]],
+  collar:[2,[[0,1,1],[.55,.96,.98],[1,.75,.87]]],
+  sole:[2.45,[[0,.92,.93],[.12,1,1],[.69,.96,.98],[1,.86,.87]]],
+  shoe:[2.5,[[0,.85,.94],[.2,1,1],[.60,.93,.86],[.84,.79,.72],[1,.64,.48]]]
 };
 function volume(batch,{x,y,z,width,depth,height},kind,colour,transform){
-  const [exponent,rings]=artwork[kind],steps=16,start=batch.positions.length/3;
+  const [exponent,rings]=artwork[kind],steps=32,start=batch.positions.length/3;
   const signed=(value,power)=>Math.sign(value)*Math.abs(value)**power;
   for(const [level,sx,sy] of rings){
     for(let i=0;i<steps;i++){
       const a=i*Math.PI*2/steps,cos=Math.cos(a),sin=Math.sin(a);
       const dx=signed(cos,2/exponent),dy=signed(sin,2/exponent);
-      batch.positions.push(...transform.point([x+width/2*sx*dx,y+depth/2*sy*dy,z+height*level]));
-      const tilt=level===0?-.65:level===1?.75:0,n=Math.hypot(cos,sin,tilt);
-      batch.normals.push(...transform.normal([cos/n,sin/n,tilt/n]));
-      const tint=1+Math.cos(a*5+level*10)*(kind==='box'?.02:.065);
-      batch.colors.push(...colour.map(c=>c*tint));
+      const cloth=kind==='shirt'||kind==='sleeve'||kind==='folded';
+      const ripple=cloth?1+.055*Math.sin(5*a+level*18)+.027*Math.cos(9*a-level*10):1;
+      const shoe=kind==='shoe';
+      const shift=shoe?18*level:0;
+      const rise=shoe?level*(.63+.37*dy):level;
+      batch.positions.push(...transform.point([x+width/2*sx*dx*ripple,y+shift+depth/2*sy*dy*ripple,z+height*rise]));
+      const tilt=level===0?-.62:level===1?.82:0;
+      const nx=signed(dx,exponent-1)*depth,ny=signed(dy,exponent-1)*width;
+      batch.normals.push(...transform.normal(unit([nx,ny,tilt*Math.hypot(nx,ny)])));
+      const grain=cloth?.085*Math.sin(a*11+level*36)+.04*Math.cos(a*15-level*59):.02*Math.cos(a*7+level*35);
+      batch.colors.push(...tint(colour,1+grain));
     }
   }
   const head=start+(rings.length-1)*steps;
@@ -111,6 +120,95 @@ function volume(batch,{x,y,z,width,depth,height},kind,colour,transform){
     }
     if(i>0&&i<steps-1)batch.indices.push(start,start+i+1,start+i,head,head+i,head+i+1);
   }
+}
+
+
+function trim(batch,path,radius,colour,transform){
+  const sides=8,start=batch.positions.length/3;
+  for(const [i,point] of path.entries()){
+    const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+    const tangent=unit(b.map((v,j)=>v-a[j]));
+    const reference=Math.abs(tangent[2])>.9?[0,1,0]:[0,0,1];
+    const u=unit(cross(tangent,reference)),v=cross(tangent,u);
+    for(let j=0;j<sides;j++){
+      const angle=j*2*Math.PI/sides,normal=u.map((x,k)=>x*Math.cos(angle)+v[k]*Math.sin(angle));
+      batch.positions.push(...transform.point(point.map((x,k)=>x+normal[k]*radius)));
+      batch.normals.push(...transform.normal(normal));batch.colors.push(...colour);
+      if(i+1<path.length){
+        const p=start+i*sides+j,q=start+i*sides+(j+1)%sides;
+        batch.indices.push(p,q,p+sides,q,q+sides,p+sides);
+      }
+    }
+  }
+}
+const unit=v=>{const length=Math.hypot(...v)||1;return v.map(x=>x/length);};
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const tint=(colour,factor)=>colour.map(c=>Math.min(1,c*factor));
+
+function foldedStack(batch,item,transform,index){
+  for(let i=0;i<3;i++){
+    const layer={...item,x:item.x+(i-1)*3,y:item.y+5*i,z:item.z+i*26,height:26,width:item.width-16-10*i,depth:item.depth-15-14*i};
+    const fabric=clothColours[(index+i)%clothColours.length];
+    volume(batch,layer,'folded',fabric,transform);
+    const {x,y,z,width:w,depth:d}=layer;
+    for(const h of [7,16]){
+      trim(batch,[[x-w*.40,y-d*.39,z+h],[x-w*.26,y-d*.49,z+h+1],[x,y-d*.50,z+h],
+        [x+w*.30,y-d*.485,z+h-1],[x+w*.42,y-d*.40,z+h]],1.2,tint(fabric,h===7?.67:1.1),transform);
+    }
+  }
+}
+
+function storageBox(batch,item,colour,transform){
+  volume(batch,{...item,width:item.width-12,depth:item.depth-12,height:item.height-18},'box',colour,transform);
+  volume(batch,{...item,z:item.z+item.height-18,height:18},'box',tint(colour,.70),transform);
+  const {x,y,z,depth}=item,front=y-depth/2+5;
+  volume(batch,{x,y:front,z:z+72,width:69,depth:3,height:28},'box',[.25,.20,.13],transform);
+  volume(batch,{x,y:front-2,z:z+76,width:60,depth:2,height:20},'box',[.80,.75,.64],transform);
+  trim(batch,[[x-16,front-3,z+85],[x+16,front-3,z+85]],.8,[.30,.26,.20],transform);
+}
+
+function sneakerPair(batch,item,transform){
+  for(const side of [-1,1]){
+    const x=item.x+side*54,y=item.y+side*4,z=item.z,sole={x,y,z,width:102,depth:275,height:22};
+    volume(batch,sole,'sole',[.72,.68,.58],transform);
+    volume(batch,{...sole,z:z+2,width:103,depth:277,height:5},'sole',[.15,.12,.085],transform);
+    volume(batch,{...sole,z:z+18,width:99,depth:269,height:80},'shoe',[.13,.17,.16],transform);
+    volume(batch,{x,y:y+96,z:z+84,width:62,depth:59,height:11},'sole',[.045,.042,.036],transform);
+    for(let i=0;i<5;i++){
+      const start=y-29+i*16,top=z+65+i*4;
+      for(const diagonal of [-1,1])trim(batch,[[x-18,start-diagonal*7,top-3],[x,start,top+3],[x+18,start+diagonal*7,top-3]],1.9,[.76,.71,.59],transform);
+    }
+    trim(batch,[[x-43,y-70,z+34],[x-47,y-4,z+33],[x-46,y+45,z+41],[x-39,y+91,z+62]],1.3,[.39,.41,.34],transform);
+  }
+}
+
+function hangingShirt(batch,item,colour,transform){
+  const {x,y,z,depth,height}=item,shoulder=height-95;
+  volume(batch,{...item,width:58,depth:326,height:height-48},'shirt',colour,transform);
+  for(const side of [-1,1]){
+    const sleeveTransform={normal:n=>transform.normal(n),point:([a,b,c])=>
+      transform.point([a,b+side*(z+shoulder-c)*.085,c])};
+    volume(batch,{x,y:y+side*119,z:z+156,width:54,depth:98,height:shoulder-156},'sleeve',tint(colour,.94),sleeveTransform);
+    volume(batch,{x,y:y+side*119,z:z+156,width:49,depth:81,height:22},'folded',tint(colour,.78),sleeveTransform);
+  }
+  const top=z+height;
+  volume(batch,{x,y,z:top-83,width:43,depth:117,height:33},'collar',tint(colour,.84),transform);
+  for(const side of [-1,1]){
+    trim(batch,[[x-24,y+side*57,top-69],[x-32,y+side*33,top-106],[x-28,y+side*12,top-82]],2,tint(colour,1.20),transform);
+  }
+  trim(batch,[[x-27,y,top-93],[x-30,y+1,z+285],[x-26,y,z+9]],1.4,tint(colour,.76),transform);
+  for(let i=0;i<7;i++){
+    const level=z+91+i*69;
+    trim(batch,[[-29,-2],[-31,-2],[-31,2],[-29,2]].map(([dx,dy])=>[x+dx,y+dy,level]),2.5,tint(colour,1.30),transform);
+  }
+  // Rail, hanger and shirt have independent surfaces. Keep the hook below the rail's crest.
+  const hook=[];
+  for(let i=0;i<=16;i++){
+    const theta=-1.25+i*4.05/16;
+    hook.push([x,y+15*Math.cos(theta),top-17+14*Math.sin(theta)]);
+  }
+  trim(batch,[[x,y-1,top-62],...hook],2,[.49,.43,.32],transform);
+  trim(batch,[[x,y-depth*.33,top-91],[x,y,top-58],[x,y+depth*.33,top-91]],3.2,[.45,.30,.15],transform);
 }
 
 export function addWardrobeContents(model,bin,parts,core,append){
@@ -137,28 +235,11 @@ function contentsPrimitive(model,append,contents,transform,material){
   const batch={positions:[],normals:[],colors:[],indices:[]};
   for(const [i,item] of contents.entries()){
     const colour=clothColours[i%clothColours.length];
-    if(item.kind==='folded'){
-      for(let layer=0;layer<3;layer++){
-        const local={...item,x:item.x+(layer-1)*3,z:item.z+layer*26,height:26,width:item.width-12*layer,depth:item.depth-layer*6};
-        volume(batch,local,'folded',clothColours[(i+layer)%clothColours.length],transform);
-      }
-    }else if(item.kind==='box'){
-      volume(batch,{...item,width:item.width-14,depth:item.depth-12,height:item.height-18},'box',colour,transform);
-      volume(batch,{...item,z:item.z+item.height-18,height:18},'box',colour.map(c=>c*.81),transform);
-    }else if(item.kind==='shoes'){
-      for(const side of [-1,1]){
-        const base={...item,x:item.x+side*56,width:95,depth:280,height:18};
-        volume(batch,base,'shoe',[.55,.53,.48],transform);
-        volume(batch,{...base,z:base.z+14,width:92,depth:272,height:78},'shoe',[.12,.145,.135],transform);
-        volume(batch,{...base,y:base.y+50,z:base.z+47,width:67,depth:116,height:56},'shoe',[.126,.142,.136],transform);
-      }
-    }else{
-      volume(batch,{...item,depth:item.depth*.76,height:item.height-27},'hanging',colour,transform);
-      for(const side of [-1,1]){
-        volume(batch,{...item,y:item.y+side*item.depth*.38,z:item.z+140,width:item.width*.8,depth:item.depth*.18,height:370},
-          'folded',colour.map(c=>c*.94),transform);
-      }
-      volume(batch,{...item,z:item.z+item.height-27,width:13,depth:13,height:27},'box',[.27,.23,.17],transform);
+    switch(item.kind){
+      case 'folded':foldedStack(batch,item,transform,i);break;
+      case 'box':storageBox(batch,item,colour,transform);break;
+      case 'shoes':sneakerPair(batch,item,transform);break;
+      case 'hanging':hangingShirt(batch,item,colour,transform);break;
     }
   }
   const position=new Float32Array(batch.positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];

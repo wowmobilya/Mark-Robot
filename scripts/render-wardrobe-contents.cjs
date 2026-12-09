@@ -4,11 +4,13 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 
 async function main(){
-  const root=path.resolve(__dirname,'..'),out=path.join(root,'assets/cad-home/wardrobe-contents');
+  const root=path.resolve(__dirname,'..');
+  if(!process.argv[2])throw Error('Usage: node scripts/render-wardrobe-contents.cjs OUTPUT_DIRECTORY');
+  const out=path.resolve(process.argv[2]);
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
   try{
     const page=await browser.newPage();
-    await page.route('https://wardrobe.invalid/**',route=>{
+    await page.context().route('https://wardrobe.invalid/**',route=>{
       const name=new URL(route.request().url()).pathname.slice(1);
       if(!name)return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
       const file=path.resolve(root,name);
@@ -19,7 +21,7 @@ async function main(){
     const cards=await page.evaluate(async()=>{
       const {wardrobeContentTypes,wardrobeContentSampleGlb}=await import('/modules/cad/bedroom-contents.mjs');
       const env=await (await fetch('/mark-designer/web/showroom-materials/studio_small_09_1k.hdr')).arrayBuffer();
-      const width=320,height=250;
+      const width=640,height=500;
       return Promise.all(wardrobeContentTypes.map(async kind=>{
         const worker=new Worker('/modules/cad/bedroom-photo-worker.mjs',{type:'module'});
         try{

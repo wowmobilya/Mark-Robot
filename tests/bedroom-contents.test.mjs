@@ -6,7 +6,7 @@ import {buildWardrobe,defaultWardrobe,wardrobePlinth} from '../modules/cad/bedro
 import {buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {gridLayoutById} from '../modules/cad/bedroom-module-library.mjs';
 import {endSetback} from '../modules/cad/bedroom-end-angle.mjs';
-import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSampleGlb} from '../modules/cad/bedroom-contents.mjs';
+import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes,wardrobeContentSampleGlb} from '../modules/cad/bedroom-contents.mjs';
 
 test('smart contents keep fixed sample sizes, avoid raised drawers and count both corner runs',()=>{
   const recipe=gridLayoutById('grid-hang-raised');
@@ -41,5 +41,23 @@ test('recessed rail follows the real tapered front by a perpendicular setback on
     }
     assert.equal(base.pose.origin[2],wardrobePlinth.height);
     assert.equal(core.parseProject(core.exportProject({...core.emptyProject('Plinth'),parts})).parts.length,parts.length);
+  }
+});
+
+test('each detailed preview fits the same storage envelope used by the capacity planner',()=>{
+  for(const kind of wardrobeContentTypes){
+    const glb=wardrobeContentSampleGlb(kind);
+    const length=new DataView(glb.buffer,glb.byteOffset,glb.byteLength).getUint32(12,true);
+    const model=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+length)));
+    const mesh=model.meshes[0].primitives[0];
+    const position=model.accessors[mesh.attributes.POSITION];
+    const [width,depth,height]=wardrobeContentSizes[kind];
+    const [w,d]=kind==='hanging'?[depth,width]:[width,depth];
+    const lower=[-w/2000,0,-d/2000],upper=[w/2000,height/1000,d/2000];
+    for(let i=0;i<3;i++){
+      assert.ok(position.min[i]>=lower[i]-.0001,kind+' minimum '+i+' '+position.min[i]);
+      assert.ok(position.max[i]<=upper[i]+.0001,kind+' maximum '+i+' '+position.max[i]);
+    }
+    assert.ok(position.count>400&&position.count<65536,kind);
   }
 });

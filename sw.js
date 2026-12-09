@@ -1,7 +1,21 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v551-cloud';
+const CACHE_NAME = 'wow-furniture-v552-cloud';
 const urlsToCache = [
+  './modules/cad/bedroom-capacity-report.mjs?v=552',
+  './modules/cad/bedroom-contents.mjs?v=552',
+  './modules/cad/bedroom-photo-ray.mjs?v=552',
+  './modules/cad/bedroom-photo.mjs?v=552',
+  './modules/cad/bedroom-live-build-worker.mjs?v=552',
+  './modules/cad/bedroom-realistic.mjs?v=552',
+  './modules/cad/bedroom-studio.mjs?v=552',
+  './app-updates.js?v=552',
+  './cad-workspace.js?v=552',
+  './release-notes-browser.js?v=552',
+  './assets/cad-home/wardrobe-contents/box.webp?v=552',
+  './assets/cad-home/wardrobe-contents/folded.webp?v=552',
+  './assets/cad-home/wardrobe-contents/hanging.webp?v=552',
+  './assets/cad-home/wardrobe-contents/shoes.webp?v=552',
   './app-updates.js?v=551',
   './assets/cad-home/wardrobes/gallery-mark-riwaq-smoked-walnut.webp?v=550',
   './assets/cad-home/wardrobes/room-adaptive.webp',

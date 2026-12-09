@@ -6679,7 +6679,7 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   await report.evaluate(el=>{el.close();document.querySelector('[data-wardrobe-capacity-open]').click();});
   await report.locator('.cad-wardrobe-capacity-photo').waitFor({timeout:55000});
   assert.equal(await report.locator('.cad-wardrobe-capacity-photo').evaluate(image=>image.naturalWidth),960);
-  assert.equal(await report.locator('.cad-wardrobe-capacity-sample').evaluateAll(images=>images.every(image=>image.naturalWidth===320)),true);
+  assert.equal(await report.locator('.cad-wardrobe-capacity-sample').evaluateAll(images=>images.every(image=>image.naturalWidth===640&&image.naturalHeight===500)),true);
   assert.equal(await report.locator('.cad-wardrobe-capacity-sample').count(),4);
   assert.equal(await report.locator('.cad-wardrobe-capacity-bays li').count(),3);
   assert.ok(await report.evaluate(el=>el.clientWidth===innerWidth&&el.clientHeight===innerHeight));

@@ -21,4 +21,6 @@ The 252 showroom finish photographs are locally rendered in Cycles with the nati
 
 The adaptive room thumbnail is a capture of the interactive room in daylight. The smoked walnut material uses the supplied WOW Atelier colour and relief maps.
 
+The capacity report sample photos are generated product images for illustration. Its wardrobe image is rendered from the current design with the same dimensioned 3D garment, shoe and storage models as the interactive wardrobe.
+
 The suite porcelain map is a locally desaturated and graded derivative of the bundled travertine scan used for the stone room. Bedroom upholstery, quilts, folded throws, bedside furniture, curtains and architecture are procedurally modelled for Mark CAD.
