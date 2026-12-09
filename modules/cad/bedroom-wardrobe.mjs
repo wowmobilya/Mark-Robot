@@ -203,15 +203,21 @@ export function buildWardrobe(spec,lang='en') {
   if(recessed){
     // Keep the overall height constant. Joinery and light fixtures use the finished poses.
     for(const part of parts)part.pose.origin[2]+=lift;
-    const front=Math.max(faceY+10,wardrobePlinth.frontSetback+(spec.endAngle?endSetback(spec):0));
+    const front=Math.max(faceY+10,wardrobePlinth.frontSetback);
     const side=wardrobePlinth.sideSetback,backEdge=depth-backGauge-side;
-    panel('plinth-front',label('plinth'),width-side*2,lift,gauge,[side,front+gauge,0],across,exteriorFinish);
+    const slope=spec.endAngle?(spec.endAngle==='left'?1:-1)*endSetback(spec)/width:0;
+    const span=Math.hypot(1,slope),at=x=>Math.max(0,-slope*width)+slope*x+(front+gauge)*span;
+    // Keep the front face a perpendicular 35 mm behind the diagonal. Both
+    // square-cut ends remain inside the side setback across the panel thickness.
+    const shift=gauge*slope/span,start=side-Math.min(0,shift),end=width-side-Math.max(0,shift);
+    panel('plinth-front',label('plinth'),(end-start)*span,lift,gauge,[start,at(start),0],[90,0,Math.atan(slope)*180/Math.PI],exteriorFinish);
     panel('plinth-back',label('bearer'),width-side*2,lift,gauge,[side,backEdge,0],across,interiorFinish);
     const supports=parts.filter(part=>/^upright-\d+$/.test(part.id));
     for(const [i,p] of supports.entries()){
       const x=Math.min(width-side-gauge,Math.max(side,p.pose.origin[0]));
-      panel('plinth-support-'+(i+1),label('bearer')+' '+(i+1),backEdge-front-2*gauge,lift,gauge,
-        [x,front+gauge,0],upright,interiorFinish);
+      const seat=Math.max(at(x),at(x+gauge));
+      panel('plinth-support-'+(i+1),label('bearer')+' '+(i+1),backEdge-gauge-seat,lift,gauge,
+        [x,seat,0],upright,interiorFinish);
     }
   }
   const fixtures=bays.flatMap((bay,index)=>{

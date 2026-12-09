@@ -1,14 +1,11 @@
+import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
+
 const translations={
   en:['Choose a wardrobe shape','Straight wardrobe','Along one wall','Corner wardrobe','Along two adjoining walls','Cancel','Start designing','Close','Switching to straight removes the return wing and keeps the main wardrobe.'],
   ar:['اختر شكل الخزانة','خزانة مستقيمة','على حائط واحد','خزانة زاوية','على حائطين متعامدين','إلغاء','ابدأ التصميم','إغلاق','عند اختيار الخزانة المستقيمة يُحذف الجناح الجانبي وتبقى الخزانة الرئيسية.'],
   tr:['Dolap şeklini seçin','Düz dolap','Tek duvar boyunca','Köşe dolap','Birleşen iki duvar boyunca','İptal','Tasarıma başla','Kapat','Düz dolabı seçmek yan kolu kaldırır ve ana dolabı korur.'],
   fr:['Choisir la forme de l’armoire','Armoire droite','Le long d’un mur','Armoire d’angle','Le long de deux murs','Annuler','Commencer','Fermer','Passer au modèle droit supprime le retour et conserve l’armoire principale.'],
   ru:['Выберите форму шкафа','Прямой шкаф','Вдоль одной стены','Угловой шкаф','Вдоль двух смежных стен','Отмена','Начать проект','Закрыть','При переходе к прямой форме боковая секция будет удалена, а основная сохранится.']
-};
-
-const productImages={
-  straight:new URL('../../assets/cad-home/wardrobe-cutout.webp',import.meta.url).href,
-  corner:new URL('../../assets/cad-home/wardrobe-corner-cutout.webp',import.meta.url).href
 };
 
 let sequence=0;
@@ -45,12 +42,11 @@ export function mountWardrobeTypePicker(root,{lang='en',onChoose}){
     check.setAttribute('aria-hidden','true');copy.append(title,detail,check);
     title.id=id+'-'+key;detail.id=title.id+'-detail';
     radio.setAttribute('aria-labelledby',title.id);radio.setAttribute('aria-describedby',detail.id);
-    const stage=element('div','cad-wardrobe-type-image'),image=element('img');
-    image.alt='';image.width=560;image.height=376;image.decoding='async';image.loading='lazy';
-    stage.append(image);
+    const stage=element('div','cad-wardrobe-type-image');
+    stage.append(wardrobeCardArt(doc,'shape',{shape:key}));
     label.append(stage,copy,radio);
     radio.addEventListener('change',sync);cards.append(label);
-    options.set(key,{radio,label,image});
+    options.set(key,{radio,label});
   }
   const footer=element('div','cad-wardrobe-type-actions'),cancel=element('button','cad-button',t[5]),start=element('button','cad-button cad-primary',t[6]);
   cancel.type=start.type='button';cancel.dataset.wardrobeTypeCancel='';start.dataset.wardrobeTypeConfirm='';
@@ -66,9 +62,6 @@ export function mountWardrobeTypePicker(root,{lang='en',onChoose}){
     open(type,opener=doc.activeElement){
       if(dialog.open)return;
       current=type==='corner'?'corner':'straight';trigger=opener;
-      for(const [key,{image}] of options){
-        if(!image.hasAttribute('src'))image.src=productImages[key];
-      }
       const radio=options.get(current).radio;radio.checked=true;sync();
       dialog.showModal();radio.focus({preventScroll:true});
     },

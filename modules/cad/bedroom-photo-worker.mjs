@@ -14,7 +14,7 @@ function readGeometry(buffer,images){
   function data(id){
     const a=model.accessors[id],v=model.bufferViews[a.bufferView];
     const type={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array}[a.componentType];
-    return new type(buffer,base+(v.byteOffset||0)+(a.byteOffset||0),a.count*({SCALAR:1,VEC2:2,VEC3:3}[a.type]));
+    return new type(buffer,base+(v.byteOffset||0)+(a.byteOffset||0),a.count*({SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type]));
   }
   const materials=model.materials.map((m,id)=>{
     const p=m.pbrMetallicRoughness;
@@ -23,7 +23,10 @@ function readGeometry(buffer,images){
   const list=[],scale=model.nodes[0].scale;
   for(const mesh of model.meshes)for(const p of mesh.primitives){
     const pos=data(p.attributes.POSITION),normal=data(p.attributes.NORMAL),uv=p.attributes.TEXCOORD_0!==undefined?data(p.attributes.TEXCOORD_0):null;
-    const indices=data(p.indices);
+    const indices=data(p.indices),colorId=p.attributes.COLOR_0;
+    const colours=colorId===undefined?null:data(colorId);
+    const stride=model.accessors[colorId]?.type==='VEC4'?4:3,range=colours instanceof Uint8Array?255:colours instanceof Uint16Array?65535:1;
+    const colourAt=idx=>[0,1,2].map(k=>colours[idx*stride+k]/range);
     function vertex(idx,arr){return [arr[idx*3]*scale[0],arr[idx*3+1]*scale[1],arr[idx*3+2]*scale[2]];}
     for(let i=0;i<indices.length;i+=3){
       const a=indices[i],b=indices[i+1],c=indices[i+2],origin=vertex(a,pos),bPos=vertex(b,pos),cPos=vertex(c,pos);
@@ -40,7 +43,9 @@ function readGeometry(buffer,images){
         }
       }
       const lo=origin.map((v,k)=>Math.min(v,bPos[k],cPos[k])-1e-7),hi=origin.map((v,k)=>Math.max(v,bPos[k],cPos[k])+1e-7);
-      list.push({origin,first,second,na,nb:sub(nb,na),nc:sub(nc,na),tex,tangent,bitangent,lo,hi,mid:mul(add(lo,hi),.5),mat:materials[p.material]});
+      const ca=colours?colourAt(a):null;
+      list.push({origin,first,second,na,nb:sub(nb,na),nc:sub(nc,na),tex,tangent,bitangent,lo,hi,
+        color:ca?[ca,sub(colourAt(b),ca),sub(colourAt(c),ca)]:null,mid:mul(add(lo,hi),.5),mat:materials[p.material]});
     }
   }
   if(!list.length)throw Error('PHOTO_EMPTY');
@@ -145,6 +150,10 @@ function surface(hit,d){
       n=unit(add(add(n,mul(t.tangent,(2*bump[0]-1)*.42)),mul(t.bitangent,(2*bump[1]-1)*.42)));
     }
   }
+  if(t.color){
+    const rgb=add(at(t.color[0],t.color[1],u),mul(t.color[2],v));
+    base=base.map((value,i)=>value*rgb[i]);
+  }
   return {id:m.id,n,geometric,base,rough,metal:m.metal,transmission:m.transmission,emit:m.emit};
 }
 
@@ -186,7 +195,7 @@ function render({geometry,images,environment,width,height,corner}){
   function guide(hit){
     const i=guidePixel,s=hit?.s,id=s?.id||1;
     if(guideSample!==0){if(materialIds[i]!==id)materialIds[i]=-1;return;}
-    materialIds[i]=id;depthGuide[i]=hit?.dist||0;reflective[i]=s?.metal>.5;
+    materialIds[i]=id;depthGuide[i]=hit?.dist||0;reflective[i]=s?.transmission>0?2:s?.metal>.5?1:0;
     for(let c=0;c<3;c++){
       normalGuide[3*i+c]=Math.round((s?.geometric[c]||0)*127);
       albedo[3*i+c]=s&&s.metal<.5?Math.max(.035,s.base[c]):1;
@@ -299,7 +308,7 @@ function render({geometry,images,environment,width,height,corner}){
     for(let i=0;i<total;i++){
       const k=i*3,id=materialIds[i],x=i%width,y=Math.floor(i/width);
       let r=illumination[k]*4,g=illumination[k+1]*4,b=illumination[k+2]*4,sum=4;
-      if(id>1&&(!reflective[i]||step===1)){
+      if(id>1&&(!reflective[i]||reflective[i]===1&&step===1)){
         for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
           if(!dx&&!dy)continue;
           const nx=x+dx*step,ny=y+dy*step;if(nx<0||nx>=width||ny<0||ny>=height)continue;

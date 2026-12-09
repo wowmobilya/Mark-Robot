@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-type-picker.css?v=539");
+@import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
   --cad-ink:#182d38; --cad-muted:#4d6572; --cad-rule:#d4dfe3;
@@ -3411,7 +3411,7 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
   border-radius:12px;background:var(--ward-surface);color:var(--cad-ink);
   font:650 .72rem/1.2 system-ui;white-space:normal;overflow-wrap:anywhere;text-align:center;scroll-snap-align:start;
 }
-.cad-wardrobe-light-card>.cad-wardrobe-card-photo {block-size:60px}
+.cad-wardrobe-light-card>.cad-wardrobe-card-art {block-size:60px}
 #page-cad .wf-cad .cad-wardrobe-light-card[aria-pressed=true],.cad-wardrobe-bay-light .cad-wardrobe-light-card[aria-pressed=true] {
   background:var(--cad-selection);border-color:var(--cad-accent);color:var(--cad-selection-ink);box-shadow:inset 0 0 0 1px var(--cad-accent);
 }
@@ -3499,9 +3499,24 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
 .cad-wardrobe-door-count>.cad-button[aria-pressed=true] {
  background:var(--cad-selection);color:var(--cad-selection-ink);border-color:var(--cad-accent)
 }
-.cad-wardrobe-card-photo {
- display:block;inline-size:100%;block-size:64px;min-inline-size:0;object-fit:contain;border-radius:7px;background:#e6e1da;
+.cad-wardrobe-card-art {
+ display:block;inline-size:100%;block-size:66px;min-inline-size:0;border-radius:7px;
+ background:var(--ward-menu-fill,var(--cad-selection));overflow:hidden;pointer-events:none;
+ stroke:var(--cad-ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;
 }
+.cad-wardrobe-card-art .ward-art-body {fill:var(--ward-surface,var(--card,#fff))}
+.cad-wardrobe-card-art .ward-art-inset {fill:var(--cad-selection)}
+.cad-wardrobe-card-art .ward-art-outside {fill:var(--cad-accent);stroke:var(--cad-accent)}
+.cad-wardrobe-card-art .ward-art-inverse {stroke:var(--cad-on-accent,#fff)}
+.cad-wardrobe-card-art .ward-art-rail {stroke:var(--cad-accent);stroke-width:2.5}
+.cad-wardrobe-card-art .ward-art-detail {stroke:var(--cad-muted)}
+.cad-wardrobe-card-art .ward-art-guide {stroke:var(--cad-muted);stroke-dasharray:2.5 3}
+.cad-wardrobe-card-art .ward-art-glass {fill:color-mix(in srgb,var(--cad-accent) 33%,var(--ward-surface,var(--card,#fff)))}
+.cad-wardrobe-card-art .ward-art-light {stroke:var(--cad-ink);stroke-width:3.5}
+.cad-wardrobe-size-card h4 {align-items:center;justify-content:start;gap:5px}
+.cad-wardrobe-size-card h4 .cad-wardrobe-card-art {inline-size:29px;block-size:25px}
+.cad-wardrobe-size-card h4 .cad-wardrobe-size-unit {margin-inline-start:auto}
+.cad-wardrobe-stage .cad-wardrobe-bay-strip .cad-wardrobe-card-art {inline-size:21px;block-size:21px;background:none}
 .cad-wardrobe-door-panel [data-wardrobe-preview-door] {grid-column:1/-1;min-block-size:44px}
 .cad-wardrobe-door-panel [data-wardrobe-preview-door][aria-pressed=true] {background:var(--cad-selection);color:var(--cad-selection-ink)}
 .cad-wardrobe-door-panel [data-wardrobe-preview-door][hidden],.cad-wardrobe-door-section[hidden] {display:none!important}
@@ -3525,6 +3540,68 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
 #page-cad .wf-cad .cad-wardrobe-base-cards .cad-button[aria-pressed=true],.cad-wardrobe-base-cards .cad-button[aria-pressed=true] {
   background:var(--cad-selection);color:var(--cad-selection-ink);border-color:var(--cad-accent)
 }
-.cad-wardrobe-base-cards .cad-wardrobe-card-photo {block-size:62px;object-fit:cover}
+.cad-wardrobe-base-cards .cad-wardrobe-card-art {block-size:62px}
 .cad-wardrobe-studio [data-wardrobe-hardware-preview][aria-pressed=true] {background:var(--cad-selection);color:var(--cad-selection-ink);border-color:var(--cad-accent)}
 .cad-wardrobe-base-cards .cad-button:focus-visible {outline:2px solid var(--cad-accent);outline-offset:-3px}
+
+.cad-wardrobe-studio .cad-wardrobe-report-open,.cad-wardrobe-capacity-dialog .cad-button {
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-block-size:44px;
+}
+.cad-wardrobe-report-open .cad-wardrobe-card-art,.cad-wardrobe-capacity-dialog .cad-button .cad-wardrobe-card-art {
+ flex:none;inline-size:23px;block-size:23px;background:transparent;
+}
+.cad-wardrobe-capacity-dialog .cad-primary .ward-art-rail {stroke:currentColor}
+.cad-wardrobe-capacity-dialog {
+ box-sizing:border-box;position:fixed;inset:0;margin:0;inline-size:100%;block-size:100%;
+ max-inline-size:none;max-block-size:none;padding:0;border:0;
+ background:var(--ward-surface,var(--card,#fff));color:var(--cad-ink);
+}
+.cad-wardrobe-capacity-dialog[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.cad-wardrobe-capacity-dialog>header,.cad-wardrobe-capacity-dialog>footer {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
+ border-block-end:1px solid var(--ward-rule);background:var(--ward-surface);
+}
+.cad-wardrobe-capacity-dialog>header h3 {margin:0;font:700 clamp(1.08rem,3vw,1.5rem)/1.35 system-ui}
+.cad-wardrobe-capacity-dialog>footer {
+ justify-content:flex-end;flex-wrap:wrap;border-block-end:0;border-block-start:1px solid var(--ward-rule);
+ padding-block-end:max(10px,env(safe-area-inset-bottom));
+}
+.cad-wardrobe-capacity-dialog>footer p {flex:1 1 160px;margin:0;font-size:.83rem}
+.cad-wardrobe-capacity-dialog>footer p:empty {display:none}
+.cad-wardrobe-capacity-body {
+ box-sizing:border-box;overflow-y:auto;overscroll-behavior-y:contain;
+ padding:14px max(14px,calc((100% - 820px)/2));min-inline-size:0;
+}
+.cad-wardrobe-capacity-body figure {margin:0;text-align:center;font-weight:650}
+.cad-wardrobe-capacity-body figcaption {padding-block:7px 12px;overflow-wrap:anywhere}
+.cad-wardrobe-capacity-hero {border-radius:16px;overflow:hidden;background:var(--ward-menu-fill);min-block-size:64px}
+.cad-wardrobe-capacity-photo {display:block;inline-size:100%;max-block-size:54dvh;object-fit:contain}
+.cad-wardrobe-capacity-photo[hidden],.cad-wardrobe-capacity-hero[hidden] {display:none}
+.cad-wardrobe-capacity-cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:450px) {
+ .cad-wardrobe-capacity-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.cad-wardrobe-capacity-item {
+ display:grid;justify-items:center;align-content:start;gap:4px;box-sizing:border-box;padding:7px;
+ min-inline-size:0;border:1px solid var(--ward-rule);border-radius:12px;text-align:center;
+}
+.cad-wardrobe-capacity-item h4 {font:650 .83rem/1.35 system-ui;overflow-wrap:anywhere;margin:0}
+.cad-wardrobe-capacity-sample {inline-size:100%;block-size:82px;object-fit:contain;background:#e6e4df;border-radius:8px}
+.cad-wardrobe-capacity-item strong {color:var(--cad-accent);font-size:1.2rem}
+.cad-wardrobe-capacity-item small {font-size:.72rem;color:var(--cad-muted);direction:ltr}
+.cad-wardrobe-capacity-bays {list-style:none;display:grid;gap:6px;padding:0}
+.cad-wardrobe-capacity-bays li {display:grid;gap:3px;padding:8px 11px;border-radius:8px;background:var(--ward-menu-fill)}
+.cad-wardrobe-capacity-bays span {font-size:.82rem}
+.cad-wardrobe-capacity-breakdown {display:flex;flex-wrap:wrap;gap:5px}
+.cad-wardrobe-capacity-breakdown span {padding:3px 6px;border-radius:6px;background:var(--ward-surface)}
+@media (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion=reduced]) .cad-wardrobe-capacity-dialog[open] .cad-wardrobe-capacity-body {
+   animation:cad-wardrobe-report-in var(--wf-turn-time,180ms) var(--wf-turn-ease,ease-out);
+ }
+ html:not([data-wf-motion=reduced]) :is(.cad-wardrobe-base-cards,.cad-wardrobe-material-choices,.cad-wardrobe-door-count) .cad-wardrobe-card-art {
+   transition:transform var(--wf-turn-time,110ms) var(--wf-turn-ease,ease-out);
+ }
+ html:not([data-wf-motion=reduced]) :is(.cad-wardrobe-base-cards,.cad-wardrobe-material-choices,.cad-wardrobe-door-count) .cad-button:active .cad-wardrobe-card-art {transform:scale(.95)}
+ @keyframes cad-wardrobe-report-in {from {opacity:.7;transform:translateY(6px)} to {opacity:1;transform:translateY(0)}}
+}

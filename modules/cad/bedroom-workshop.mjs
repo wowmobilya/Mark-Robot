@@ -1,9 +1,9 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=537';
 import {minifix} from './bedroom-joinery.mjs?v=538';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=546';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=546';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=546';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=547';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=547';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=547';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -58,6 +58,10 @@ export function workshopZip(core,parts,spec,name){
       'Plinth: assemble the rails and the supports below the uprights using the assembly model. Select plinth fasteners for the stock and load. Exported Minifix holes apply to the cabinet carcass.',
       'Adjustable concealed feet and a clip-on fascia are an alternative when the installation needs levelling.',
       'https://www.hettich.com/fileadmin/Media_Center/Catalogue/HBL_Sockelverstellsysteme_en.pdf'
+    );
+    if(spec.baseStyle==='recessed'&&spec.endAngle)notes.push(
+      'الطرف المائل: واجهة الكاصة توازي الحافة الأمامية المائلة. زاوية وضع اللوح في ملف التجميع تحدّد اتجاه التركيب.',
+      'Tapered end: the plinth fascia is parallel to the cabinet front. Use its assembly rotation to align the square-ended fascia on site.'
     );
     if(purchased.some(item=>item.item==='aluminium-smoked-glass-door-assembly'))notes.push(
       'الضلفة الزجاجية: مقاسات الحزمة هي المقاسات الخارجية للضلفة. اطلب الإطار والزجاج كتجميعة، وحدّد المفصلات والتثقيب حسب قالب مورّد البروفيل.',

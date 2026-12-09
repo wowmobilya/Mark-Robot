@@ -1,4 +1,4 @@
-import {makeRealisticWardrobeGlb,loadWardrobeTextureSet,wardrobeWoodKeys} from './bedroom-realistic.mjs?v=546';
+import {makeRealisticWardrobeGlb,loadWardrobeTextureSet,wardrobeWoodKeys} from './bedroom-realistic.mjs?v=547';
 
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url);
 
@@ -28,7 +28,7 @@ export async function renderStudioRays(parts,core,doc,signal,onProgress){
   const environment=await light.arrayBuffer();
   signal.throwIfAborted();
   const geometry=makeRealisticWardrobeGlb(parts,core,textures,false,null,{lightLimit:Infinity});
-  const worker=new Worker(new URL('./bedroom-photo-worker.mjs?v=546',import.meta.url),{type:'module',name:'mark-wardrobe-studio'});
+  const worker=new Worker(new URL('./bedroom-photo-worker.mjs?v=547',import.meta.url),{type:'module',name:'mark-wardrobe-studio'});
   const width=960,height=800;
   const cancel=()=>worker.terminate();
   try{

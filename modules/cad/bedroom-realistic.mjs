@@ -1,5 +1,6 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=524';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=547';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=546';
@@ -483,6 +484,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material));
     }
   }
+  addWardrobeContents(model,bin,parts,core,append);
   if(animateDoors)addHingeClips(model,bin,parts,append);
   for(const [i,part] of parts.entries()){
     if(part.finish==='smoked-glass'){
