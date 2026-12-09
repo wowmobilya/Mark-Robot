@@ -1,7 +1,7 @@
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=538';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=547';
-import {mountWardrobeShowroom} from './bedroom-showroom.mjs?v=540';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=549';
+import {mountWardrobeShowroom} from './bedroom-showroom.mjs?v=549';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=540';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=547';
@@ -11,7 +11,7 @@ import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=536';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=546';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth} from './bedroom-wardrobe.mjs?v=547';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=538';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=547';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=549';
 import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=547';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
@@ -1693,14 +1693,15 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       const entry=modelChoices.find(item=>item.id===id);if(!entry)return;
       const saved=structuredClone(quick?.spec||(quick?{...entry.spec,bays:quick.bays}:entry.spec));
       if(wardrobeFinishes.includes(finish))saved.exteriorFinish=finish;
-      chosenModel=quick||id==='custom'?'':id;customDraft=null;model.value=chosenModel;nameInput.value=quick?.name||'';
+      const named=quick?.kind==='mark'&&id!=='custom';
+      chosenModel=named?id:'';customDraft=null;model.value=chosenModel;nameInput.value=named?'':quick?.name||'';
       const grid6=quick?.entryView==='grid6';
       clearHistory();startProductView();restoreSpec(saved,grid6?'grid6':'default');
       if(grid6){
         selectStage('layout');
         preview.fit();preview.orbit(1.04,.04);
       }
-      const reveal=Math.min(1,currentRun().bays.length-1);if(!quick&&currentRun().bays[reveal].doors)openBays.add(reveal);
+      const reveal=Math.min(1,currentRun().bays.length-1);if(quick?.kind==='mark'&&currentRun().bays[reveal].doors)openBays.add(reveal);
       enterEditor();
     },onResume:enterEditor,getDraft:()=>hasDraft?{name:designName()}:null});
   const categoryBack=host.closest('.cad-category-page')?.querySelector('[data-cad-action=categoryBack]');

@@ -20,14 +20,18 @@ function readGeometry(buffer,images){
     const p=m.pbrMetallicRoughness;
     return {id:id+3,base:p.baseColorFactor.slice(0,3),metal:p.metallicFactor,rough:p.roughnessFactor,maps:images[m.name],transmission:m.extensions?.KHR_materials_transmission?.transmissionFactor??0,emit:m.emissiveFactor||[0,0,0]};
   });
-  const list=[],scale=model.nodes[0].scale;
+  const list=[],scale=model.nodes[0].scale,subjectMin=[Infinity,Infinity,Infinity],subjectMax=[-Infinity,-Infinity,-Infinity];
+  let studio=false;
   for(const mesh of model.meshes)for(const p of mesh.primitives){
+    const architecture=mesh.extras?.previewOnly&&mesh.extras.roomPreset==='studio';
+    if(architecture)studio=true;
+    const basis=architecture?[1,1,1]:scale;
     const pos=data(p.attributes.POSITION),normal=data(p.attributes.NORMAL),uv=p.attributes.TEXCOORD_0!==undefined?data(p.attributes.TEXCOORD_0):null;
     const indices=data(p.indices),colorId=p.attributes.COLOR_0;
     const colours=colorId===undefined?null:data(colorId);
     const stride=model.accessors[colorId]?.type==='VEC4'?4:3,range=colours instanceof Uint8Array?255:colours instanceof Uint16Array?65535:1;
     const colourAt=idx=>[0,1,2].map(k=>colours[idx*stride+k]/range);
-    function vertex(idx,arr){return [arr[idx*3]*scale[0],arr[idx*3+1]*scale[1],arr[idx*3+2]*scale[2]];}
+    function vertex(idx,arr){return [arr[idx*3]*basis[0],arr[idx*3+1]*basis[1],arr[idx*3+2]*basis[2]];}
     for(let i=0;i<indices.length;i+=3){
       const a=indices[i],b=indices[i+1],c=indices[i+2],origin=vertex(a,pos),bPos=vertex(b,pos),cPos=vertex(c,pos);
       const first=sub(bPos,origin),second=sub(cPos,origin);
@@ -43,6 +47,9 @@ function readGeometry(buffer,images){
         }
       }
       const lo=origin.map((v,k)=>Math.min(v,bPos[k],cPos[k])-1e-7),hi=origin.map((v,k)=>Math.max(v,bPos[k],cPos[k])+1e-7);
+      if(!architecture){
+        for(let k=0;k<3;k++){subjectMin[k]=Math.min(subjectMin[k],lo[k]);subjectMax[k]=Math.max(subjectMax[k],hi[k]);}
+      }
       const ca=colours?colourAt(a):null;
       list.push({origin,first,second,na,nb:sub(nb,na),nc:sub(nc,na),tex,tangent,bitangent,lo,hi,
         color:ca?[ca,sub(colourAt(b),ca),sub(colourAt(c),ca)]:null,mid:mul(add(lo,hi),.5),mat:materials[p.material]});
@@ -65,7 +72,7 @@ function readGeometry(buffer,images){
     return [{...light,direction,position:node.translation.map((n,i)=>n*scale[i]),
       inner:Math.cos(light.spot.innerConeAngle),outer:Math.cos(light.spot.outerConeAngle)}];
   });
-  return {...branch(list),spots};
+  return {...branch(list),spots,studio,subjectMin,subjectMax};
 }
 
 function intersect(tree,o,d,limit=Infinity,shadow=false){
@@ -159,13 +166,14 @@ function surface(hit,d){
 
 function render({geometry,images,environment,width,height,corner}){
   const world=readGeometry(geometry,images),studio=readEnvironment(environment);
-  const span=sub(world.hi,world.lo),mid=mul(add(world.hi,world.lo),.5),floor=world.lo[1]-.00015;
-  const size=Math.max(...span),turn=(corner?207:158)*Math.PI/180,elev=7*Math.PI/180;
+  const lo=world.subjectMin,hi=world.subjectMax;
+  const span=sub(hi,lo),mid=mul(add(hi,lo),.5),floor=lo[1]-.00015;
+  const size=Math.max(...span),turn=(corner?207:world.studio?164:158)*Math.PI/180,elev=(world.studio?9:7)*Math.PI/180;
   const outward=[Math.sin(turn)*Math.cos(elev),Math.sin(elev),Math.cos(turn)*Math.cos(elev)];
   const front=mul(outward,-1),right=unit(cross(front,[0,1,0])),up=cross(right,front);
   const slope=Math.tan(25*Math.PI/360),aspect=width/height;
   let distance=0;
-  for(const x of [world.lo[0],world.hi[0]])for(const y of [world.lo[1],world.hi[1]])for(const z of [world.lo[2],world.hi[2]]){
+  for(const x of [lo[0],hi[0]])for(const y of [lo[1],hi[1]])for(const z of [lo[2],hi[2]]){
     const p=sub([x,y,z],mid),forward=dot(p,outward);
     distance=Math.max(distance,forward+Math.max(Math.abs(dot(p,up))/(slope*.82),Math.abs(dot(p,right))/(aspect*slope*.85)));
   }
@@ -177,7 +185,7 @@ function render({geometry,images,environment,width,height,corner}){
   let seed=1;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
   function first(o,d){
-    const floorT=d[1]<-1e-6?(floor-o[1])/d[1]:Infinity;
+    const floorT=!world.studio&&d[1]<-1e-6?(floor-o[1])/d[1]:Infinity;
     const hit=intersect(world,o,d,floorT>epsilon?floorT:Infinity);
     if(hit)return {p:at(o,d,hit.dist),s:surface(hit,d),dist:hit.dist};
     if(floorT>epsilon&&Number.isFinite(floorT))return {p:at(o,d,floorT),s:floorSurface,dist:floorT,ground:true};

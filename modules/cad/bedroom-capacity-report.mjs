@@ -1,6 +1,5 @@
 import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes} from './bedroom-contents.mjs?v=547';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
-import {renderStudioRays} from './bedroom-photo-ray.mjs?v=547';
 import '../gallery/exports.js';
 
 const copy={
@@ -102,6 +101,8 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign}){
     body.replaceChildren(figure,cards,element('p','cad-muted',text[7]),rows,element('p','cad-muted',text[8]));
     status.textContent=text[12];save.disabled=share.disabled=true;dialog.showModal();close.focus();
     try{
+      const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=549');
+      current.signal.throwIfAborted();
       const blob=await renderStudioRays(design.parts.map(part=>({...part,previewContents:true})),core,doc,current.signal,()=>{});
       if(current.signal.aborted)return;
       photo.src=photoUrl=URL.createObjectURL(blob);await photo.decode();
