@@ -11,6 +11,10 @@ const pairs=[
   ['warm','plywood','matte-greige'],['light','oak','matte-ivory'],
   ['dark','american-walnut','matte-graphite'],['natural','plywood','turkish-walnut']
 ];
+export function wardrobePalettePair(key){
+  const pair=pairs.find(([id])=>id===key);
+  return pair&&{interiorFinish:pair[1],exteriorFinish:pair[2]};
+}
 const matches={
   'matte-sage':['oak','plywood','matte-ivory'],'matte-rose':['matte-ivory','oak','american-walnut'],
   'matte-greige':['plywood','oak','american-walnut'],'matte-ivory':['oak','turkish-walnut','plywood'],

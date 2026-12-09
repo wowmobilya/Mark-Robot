@@ -564,11 +564,13 @@ function updatePersonPlayback(item,requested){
 
 function configureLighting(viewer,lighting){
   const soft=lighting==='soft';
+  const studio=viewer.dataset.roomPreset==='studio';
   const daylight={walnut:1.05,travertine:.98,sage:1.03,loft:1.09}[viewer.dataset.roomPreset]??1;
   viewer.setAttribute('environment-image',soft?'neutral':studioLight);
-  viewer.setAttribute('exposure',String((soft?1.06:1)*daylight));
-  viewer.setAttribute('shadow-intensity',soft?'.66':'1.05');
-  viewer.setAttribute('shadow-softness',soft?'1':'.72');
+  const exposure=soft?1.06:studio?0.9:1;
+  viewer.setAttribute('exposure',String(exposure*daylight));
+  viewer.setAttribute('shadow-intensity',soft?'.66':studio?'1.3':'1.05');
+  viewer.setAttribute('shadow-softness',soft?'1':studio?'.58':'.72');
 }
 
 export function mountRealisticWardrobe(host,core,lang='en'){
@@ -590,8 +592,12 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     return cache.get(key);
   }
   function current(id){return !life.signal.aborted&&sequence===id&&host.isConnected;}
-  function update(parts){
+  function update(parts,backdrop){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
+    if(backdrop){
+      room=backdrop.room;studio=backdrop.studio;roomPreset=wardrobeRoomPresetId(backdrop.preset);
+      if(!room){walking=false;inspectionPose=null;}
+    }
     latestParts=parts;
     const {closed,leaves:states}=wardrobeDoorScene(parts),layout=personKey(person),signature=(room?roomPreset:studio?'studio':'isolated')+'|'+layout+'|'+JSON.stringify(closed);
     if(request?.signature===signature){request.states=states;return request.promise;}
@@ -658,7 +664,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             // assembly exporter re-centres each model, so scale pan by the new extents.
             if(item.bounds){
               // Architectural extents never determine the framing of the cabinet.
-              if(loaded?.bounds&&loaded.studio===item.studio&&(walking||loaded.personKey===layout)){
+              if(loaded?.bounds&&(walking||loaded.personKey===layout)){
                 const previous=cameraPose(loaded.viewer),old=loaded.bounds,next=item.bounds;
                 if(walking||Math.abs(old.radius-next.radius)<.00001)applyPose(viewer,previous);
                 else frameRoom(item,previous.theta,previous.phi);
@@ -678,8 +684,10 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             }
             drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(()=>{
               if(current(id)&&pending===item&&!done){
+                const hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
                 updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
                 viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
+                if(hadFocus)viewer.focus({preventScroll:true});
               }
               finish();
             });});

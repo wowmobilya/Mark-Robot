@@ -58,6 +58,20 @@ test('perspective correction code is available after installation without a netw
     assert.equal((await f.request(file)).ok,true,`${file} unavailable offline`);
   }
 });
+test('wardrobe gallery serves its current card offline if a higher resolution is unavailable',async()=>{
+  const standard='./assets/cad-home/wardrobes/gallery-mark-custom-matte-greige.webp?v=550';
+  const high=standard.replace('/wardrobes/','/wardrobes/hd/');
+  let offline=false;
+  const f=fixture({fail:()=>offline,networkResponse:request=>url(request)===url(high)?
+    new Response('high resolution',{headers:{'Content-Type':'image/webp'}}):undefined});
+  await f.install();
+  offline=true;
+  assert.equal((await f.request(high)).tag,'network:'+url(standard));
+  offline=false;
+  assert.equal(await (await f.request(high)).text(),'high resolution');
+  offline=true;
+  assert.equal(await (await f.request(high)).text(),'high resolution');
+});
 test('all bundled adhan recordings are retained for offline playback across releases',async()=>{
   const {recordings}=require('../prayer-card.js');
   const assets=Object.values(recordings).map(({file})=>'./assets/prayer/'+file+'.mp3');

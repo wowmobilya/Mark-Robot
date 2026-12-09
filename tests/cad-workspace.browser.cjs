@@ -18,7 +18,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^modules\/cad\/bedroom-[a-z-]+\.(mjs|css)$/.test(name)&&require('node:fs').existsSync(path.join(root,name)))return route.fulfill({path:path.join(root,name),contentType:name.endsWith('.css')?'text/css':'text/javascript'});
-    if(/^assets\/cad-home\/wardrobes\/[a-z0-9-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
+    if(/^assets\/cad-home\/wardrobes\/(?:hd\/)?[a-z0-9-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
     if(/^assets\/cad-home\/wardrobe-(?:cards|contents)\/[a-z0-9-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
     if(name==='assets/cad-people/scale-person-face.glb')return route.fulfill({path:path.join(root,name),contentType:'model/gltf-binary'});
     if(/^assets\/cad-materials\/(?:wardrobe\/)?[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
@@ -5212,13 +5212,16 @@ test('bedroom showroom opens before the 3D engine, presents complete model cards
     }else assert.ok(Math.abs(leading[0].y-leading[1].y)<2&&leading.every(x=>x.w>=112&&x.y+x.h<=height),JSON.stringify(leading));
     await visible.first().locator('img').evaluate(img=>img.decode());
     await visible.nth(1).locator('img').evaluate(img=>img.decode());
+    const codeBox=await visible.first().locator('.cad-wardrobe-product-code').boundingBox();
+    const planBox=await visible.first().locator('[data-showroom-plan]').boundingBox();
+    assert.ok(codeBox.x+codeBox.width<=planBox.x||planBox.x+planBox.width<=codeBox.x,'model code and 2D action have separate space');
     const swatches=await visible.first().locator('[data-showroom-swatch]').evaluateAll(nodes=>{
       const r=nodes[0].closest('article').getBoundingClientRect();
       return nodes.map(n=>{const b=n.getBoundingClientRect();return {width:b.width,height:b.height,contained:b.x>=r.x-1&&b.right<=r.right+1,label:n.getAttribute('aria-label')};});
     });
     assert.equal(swatches.length,6);
     assert.ok(swatches.every(b=>b.width>=44&&b.height>=44&&b.contained&&b.label),'six labelled, complete touch targets');
-    if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-549-catalog-'+width+'.png')});
+    if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-550-catalog-'+width+'.png')});
     for(const [key,count] of [['shape',9],['straight',9],['grid',6],['mark',11],['all',35]]){
       const choice=showroom.locator('[data-showroom-filter='+key+']');await choice.tap();
       assert.equal(await choice.getAttribute('aria-pressed'),'true');assert.equal(await visible.count(),count);
@@ -5233,14 +5236,14 @@ test('bedroom showroom opens before the 3D engine, presents complete model cards
     }));
     assert.ok(clipping.every(v=>!v));
     assert.ok(!loaded.some(name=>/bedroom-realistic|model-viewer\.min\.js|scale-person-face\.glb/.test(name)),JSON.stringify(loaded));
-    const swatch=card.locator('[data-showroom-swatch=matte-sage]');
+    const swatch=card.locator('[data-showroom-swatch=turkish-walnut]');
     await swatch.click();
-    await card.locator('img').evaluate(el=>el.decode());
-    assert.match(await card.locator('img').getAttribute('src'),/gallery-mark-twin-matte-sage\.webp\?v=549$/);
+    await showroom.locator('[data-showroom-model=twin][data-showroom-rendered=turkish-walnut]').waitFor();
+    assert.match(await card.locator('img').getAttribute('src'),/gallery-mark-twin-turkish-walnut\.webp\?v=550$/);
     await card.locator('[data-showroom-design=twin]').click();
     const studio=page.locator('[data-wardrobe-studio]');
     await studio.locator('[data-wardrobe-tab=finishes]').click();
-    assert.equal(await studio.locator('[data-wardrobe-field=exteriorFinish]').inputValue(),'matte-sage');
+    assert.equal(await studio.locator('[data-wardrobe-field=exteriorFinish]').inputValue(),'turkish-walnut');
     await studio.locator('[data-wardrobe-tab=dimensions]').click();
     const field=studio.locator('[data-wardrobe-field=width]');
     await field.fill('1900');
@@ -6935,12 +6938,13 @@ test('mobile Grid quick selection opens and downloads six Grid and nine straight
   assert.deepEqual(sortedWidths,[490,590,590,590,1240,1510]);
   for(const [id,series,size,modules] of cases){
     const button=showroom.locator('[data-showroom-quick='+id+']'),label='Grid '+series+' · '+size.join(' × ')+' cm';
-    assert.deepEqual(await button.locator('.cad-wardrobe-product-caption bdi').allTextContents(),label.split(' · '));
+    assert.match(await button.locator('.cad-wardrobe-product-name').textContent(),new RegExp('^Grid '+series+' · '));
+    assert.equal(await button.locator('.cad-wardrobe-product-measure bdi').textContent(),size.join(' × ')+' cm');
     assert.equal(await button.locator('.cad-wardrobe-product-code').textContent(),'GR-'+String(series).padStart(2,'0'));
     await button.tap();
     const {spec,name}=await readCurrent();assert.equal(name,label);
     assert.deepEqual([spec.width,spec.height,spec.depth],size.map(cm=>cm*10));
-    assert.equal(spec.interiorFinish,'matte-ivory');assert.equal(spec.exteriorFinish,'matte-ivory');
+    assert.equal(spec.interiorFinish,'plywood');assert.equal(spec.exteriorFinish,'matte-greige');
     assert.deepEqual(spec.bays.map(b=>[b.shelves,b.drawers,b.doors,b.rail]),modules);
     if(id==='twin')assert.deepEqual(spec.bays.map(b=>b.moduleLayout),['grid-hang-two','grid-double-hang']);
     if(id==='open'||id==='entry'){
@@ -6970,7 +6974,7 @@ test('mobile Grid quick selection opens and downloads six Grid and nine straight
     await showroom.locator('[data-showroom-straight="'+id+'"]').tap();
     const {spec}=await readCurrent();assert.deepEqual([spec.width,spec.height,spec.depth],[id.startsWith('v')?1000:Number(id)*10,2250,600]);
     assert.ok(spec.bays.every(b=>b.moduleLayout.startsWith('straight-')));
-    assert.equal(spec.interiorFinish,'matte-ivory');assert.equal(spec.exteriorFinish,'matte-ivory');
+    assert.equal(spec.interiorFinish,'plywood');assert.equal(spec.exteriorFinish,'matte-greige');
     assert.equal(spec.bays.length,['v2','v3','v4'].includes(id)?2:1);
     await studio.locator('[data-wardrobe-gallery-toggle]').tap();
   }
@@ -7029,10 +7033,10 @@ test('wardrobe oak and walnut cards open the chosen finish and reversed compartm
   const gallery=page.locator('[data-wardrobe-showroom]'),card=gallery.locator('[data-showroom-model=custom]');
   const studio=page.locator('[data-wardrobe-studio]'),tab=id=>studio.locator('[data-wardrobe-tab='+id+']');
   await card.locator('img').evaluate(el=>el.decode());
-  assert.match(await card.locator('img').getAttribute('src'),/gallery-mark-custom-matte-ivory\.webp\?v=549$/);
+  assert.match(await card.locator('img').getAttribute('src'),/gallery-mark-custom-matte-greige\.webp\?v=550$/);
   await card.locator('[data-showroom-swatch=american-walnut]').tap();
-  await card.locator('img').evaluate(el=>el.decode());
-  assert.match(await card.locator('img').getAttribute('src'),/custom-american-walnut\.webp\?v=549$/);
+  await gallery.locator('[data-showroom-model=custom][data-showroom-rendered=american-walnut]').waitFor();
+  assert.match(await card.locator('img').getAttribute('src'),/custom-american-walnut\.webp\?v=550$/);
   await card.locator('[data-showroom-design]').tap();
   await tab('layout').tap();assert.equal(await studio.locator('[data-wardrobe-module-family]').getAttribute('data-wardrobe-module-family'),'grid');
   await studio.locator('[data-wardrobe-module=grid-long-hang]').tap();
@@ -7062,7 +7066,7 @@ test('wardrobe specialty shapes are editable across runs, and change to ordinary
   const [dl]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
   const {spec}=JSON.parse(await require('node:fs/promises').readFile(await dl.path(),'utf8'));
   assert.equal(spec.bays[0].doors,1);assert.equal(spec.bays[0].doorMotion,undefined);
-  assert.equal(spec.interiorFinish,'matte-ivory');assert.equal(spec.exteriorFinish,'matte-ivory');
+  assert.equal(spec.interiorFinish,'plywood');assert.equal(spec.exteriorFinish,'matte-greige');
   assert.equal(spec.returnWing.bays[0].doorMotion,'bifold');
 });
 test('touching either panel of a bifold pair drives both physical hinges and preserves the loaded scene',async t=>{
@@ -7315,8 +7319,8 @@ test('interactive bedroom rooms preserve the customized cabinet, open hinge and 
   const ready=key=>studio.locator('model-viewer[data-state=ready][data-room-preset="'+key+'"]').waitFor({timeout:45000});
   const select=async key=>{await picker.tap();await option(key).tap();await dialog.waitFor({state:'hidden'});};
   const camera=key=>activateWardrobeTool(studio,'[data-wardrobe-camera="'+key+'"]');
-  async function read(){
-    return viewer.evaluate(async v=>{
+  async function read(element=viewer){
+    return element.evaluate(async v=>{
       await v.updateComplete;v.jumpCameraToGoal();await new Promise(requestAnimationFrame);
       const world=v[Object.getOwnPropertySymbols(v).find(key=>key.description==='scene')];
       const hinged=world.getObjectByName('bay-1-door-1-hinge');
@@ -7352,7 +7356,7 @@ test('interactive bedroom rooms preserve the customized cabinet, open hinge and 
   await picker.tap();
   assert.equal(await dialog.evaluate(d=>d.matches(':modal')),true);
   assert.equal(await picker.getAttribute('aria-expanded'),'true');
-  assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.wardrobeRoomPreset)),rooms);
+  assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.wardrobeRoomPreset)),['studio',...rooms]);
   await choices.locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   assert.equal(await option('linen').evaluate(b=>b===document.activeElement),true);
   for(const size of [{width:320,height:640},{width:390,height:844}]){
@@ -7385,6 +7389,14 @@ test('interactive bedroom rooms preserve the customized cabinet, open hinge and 
     await page.keyboard.press('Escape');
   }
   assert.equal(signatures.size,5,'each selection puts a distinct material/geometry combination in the live 3D scene');
+  await select('studio');await ready('studio');
+  const studioView=studio.locator('model-viewer[data-state=ready][data-room-preset=studio]');
+  const product=await read(studioView);
+  assert.equal(await studioView.getAttribute('shadow-intensity'),'1.3');
+  assert.deepEqual(product.hinge,before.hinge);
+  assert.deepEqual(product.position,before.position);
+  product.pose.forEach((value,i)=>assert.ok(Math.abs(value-before.pose[i])<.018,'camera component '+i+' in studio'));
+  await select('loft');await ready('loft');
   // Deliberately select again before prior models have finished decoding.
   await page.evaluate(()=>{
     window.roomSwapFrames=[];
@@ -7444,10 +7456,10 @@ test('wardrobe gallery supplies six distinct decoded finish pictures for each of
   const gallery=page.locator('[data-wardrobe-showroom]'),studio=page.locator('[data-wardrobe-studio]');
   const items=gallery.locator('[data-showroom-family]');
   await items.first().waitFor();
-  assert.equal(await items.locator('[data-showroom-swatch=matte-ivory][aria-pressed=true]').count(),35);
+  assert.equal(await items.locator('[data-showroom-swatch=matte-greige][aria-pressed=true]').count(),35);
   const codes=await items.locator('.cad-wardrobe-product-code').allTextContents();
   assert.equal(new Set(codes).size,35);assert.ok(codes.includes('GR-06')&&codes.includes('MK-01')&&codes.includes('SH-01'));
-  const finishes=['matte-greige','matte-ivory','matte-rose','matte-sage','oak','american-walnut'];
+  const finishes=['matte-greige','matte-ivory','matte-rose','oak','turkish-walnut','american-walnut'];
   // Read the card's decoded product pixels, before the clear selection outline is drawn by CSS.
   const variants=await items.evaluateAll(async cards=>{
     const thumb=document.createElement('canvas');thumb.width=40;thumb.height=30;
@@ -7456,7 +7468,16 @@ test('wardrobe gallery supplies six distinct decoded finish pictures for each of
       const img=card.querySelector('img');card.scrollIntoView({block:'center'});img.loading='eager';
       const previews=[];
       for(const swatch of card.querySelectorAll('[data-showroom-swatch]')){
-        swatch.click();await img.decode();ctx.drawImage(img,0,0,thumb.width,thumb.height);
+        const finish=swatch.dataset.showroomSwatch;
+        swatch.click();
+        if(card.dataset.showroomRendered!==finish)await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{observer.disconnect();reject(Error('Render did not change to '+finish));},3500);
+          const observer=new MutationObserver(()=>{
+            if(card.dataset.showroomRendered===finish){clearTimeout(timer);observer.disconnect();resolve();}
+          });
+          observer.observe(card,{attributeFilter:['data-showroom-rendered']});
+        });
+        await img.decode();ctx.drawImage(img,0,0,thumb.width,thumb.height);
         const bytes=ctx.getImageData(0,0,thumb.width,thumb.height).data;
         let hash=2166136261;for(const byte of bytes)hash=Math.imul(hash^byte,16777619);
         previews.push({finish:swatch.dataset.showroomSwatch,picture:new URL(img.currentSrc).pathname.split('/').pop(),
@@ -7472,7 +7493,8 @@ test('wardrobe gallery supplies six distinct decoded finish pictures for each of
     assert.deepEqual(previews.map(p=>p.finish),finishes,family+'/'+id);
     assert.equal(new Set(previews.map(p=>p.hash)).size,6,'six different rendered finishes for '+family+'/'+id);
     for(const p of previews){
-      assert.equal(p.active,'true');assert.ok(p.width>=390&&p.height>=235);
+      assert.equal(p.active,'true');
+      assert.ok(p.width>=320&&Math.abs(p.height/p.width-.7)<.01,'responsive preview retains the native aspect ratio');
       assert.equal(p.picture,'gallery-'+family+'-'+id+'-'+p.finish+'.webp');files.add(p.picture);
     }
   }
@@ -7682,18 +7704,37 @@ test('the full wardrobe gallery and editor use the mobile viewport and allow nat
   await fullSize(gallery);
   const firstCard=gallery.locator('[data-showroom-code=MK-01]');
   const image=firstCard.locator('img');
+  await image.evaluate(el=>el.decode());
+  const firstFrame=await image.boundingBox();
+  const highResolution=await image.evaluate(async el=>{
+    const url=el.srcset.match(/,\s*(.+) 1600w$/)[1];
+    const img=await createImageBitmap(await (await fetch(url)).blob());
+    const size=[img.width,img.height];img.close();return size;
+  });
+  assert.deepEqual(highResolution,[1600,1120]);
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await firstCard.locator('[data-showroom-swatch=matte-sage]').tap();
-  await image.evaluate(el=>el.decode());
-  await page.waitForFunction(el=>el.getAnimations().some(animation=>animation.playState==='running'),await image.elementHandle(),{timeout:2000});
-  await firstCard.locator('[data-showroom-swatch=oak]').tap();
+  await firstCard.locator('[data-showroom-swatch=turkish-walnut]').tap();
+  const layer=firstCard.locator('.cad-wardrobe-previous-photo');
+  await page.waitForFunction(el=>el.getAnimations().some(animation=>animation.playState==='running'),await layer.elementHandle(),{timeout:2000});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await firstCard.locator('[data-showroom-swatch=matte-ivory]').tap();
-  await image.evaluate(el=>el.decode());
-  assert.equal(await image.evaluate(el=>el.getAnimations().some(animation=>animation.playState==='running')),false);
+  await page.route('**/gallery-mark-custom-matte-rose.webp*',async route=>{await new Promise(resolve=>setTimeout(resolve,270));await route.fallback();});
+  await firstCard.locator('[data-showroom-swatch=matte-rose]').tap();
+  await firstCard.locator('[data-showroom-swatch=oak]').tap();
+  await firstCard.locator('[data-showroom-swatch=matte-greige]').tap();
+  await gallery.locator('[data-showroom-code=MK-01][data-showroom-rendered=matte-greige]').waitFor();
+  assert.equal(await layer.isHidden(),true);
+  assert.deepEqual(await image.boundingBox(),firstFrame);
+  const projection=studio.locator('[data-wardrobe-tool=projection]');
+  await firstCard.locator('[data-showroom-plan]').tap();
+  await studio.locator('svg[data-wardrobe-elevation]:visible').waitFor();
+  assert.equal(await projection.getAttribute('aria-pressed'),'true');
+  assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'1800');
+  assert.equal(await studio.locator('[data-wardrobe-field=interiorFinish]').inputValue(),'plywood');
+  await studio.locator('[data-wardrobe-gallery-toggle]').tap();
+  await gallery.waitFor();
   if(process.env.CAD_HOME_CAPTURE){
     await gallery.locator('article img').first().evaluate(img=>img.decode());
-    await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-549-full-bleed-gallery-390.png')});
+    await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-550-full-bleed-gallery-390.png')});
   }
   if(cdp){
     const rail=gallery.locator('.cad-wardrobe-collection-filters');
