@@ -6793,8 +6793,15 @@
           const arrow=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':2});
           arrow.append(svg('path',{d:'m9 5 7 7-7 7'}));
           card.type='button';card.dataset.cadCategory=category.id;card.setAttribute('aria-controls',prefix+'-category-page');
-          image.src=new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-cutout':category.id)+'.webp',scriptBase).href;image.alt='';image.decoding='async';
-          art.append(image);caption.append(name,arrow);card.append(art,caption);
+          image.src=new URL('assets/cad-home/'+(category.id==='bedroom'?'wardrobe-entry':category.id)+'.webp',scriptBase).href;image.alt='';image.decoding='async';
+          art.append(image);
+          if(category.id==='bedroom'){
+            const measures=svg('svg',{viewBox:'0 0 624 416',class:'cad-wardrobe-entry-guides','aria-hidden':'true',focusable:'false',fill:'none',stroke:'currentColor','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'});
+            measures.append(svg('path',{d:'M43 28v351m-9-340 9-11 9 11m-18 329 9 11 9-11M31 28h25M31 379h25M66 397h493m-482-8-11 8 11 8m471-16 11 8-11 8M66 388v18m493-18v18'}));
+            const adjust=svg('svg',{viewBox:'0 0 24 24',class:'cad-wardrobe-entry-adjust','aria-hidden':'true',focusable:'false',fill:'none',stroke:'currentColor','stroke-width':1.55,'stroke-linecap':'round','stroke-linejoin':'round'});
+            adjust.append(svg('path',{d:'M4 7h9m-9 10h16m-9-3v6M7 4v6m11-8 1.25 2.75L22 6l-2.75 1.25L18 10l-1.25-2.75L14 6l2.75-1.25z'}));art.append(measures,adjust);
+          }
+          caption.append(name,arrow);card.append(art,caption);
           card.addEventListener('click',()=>openHomeCategory(category,card));actions.append(card);
         }
         const contextAction=btn('properties',()=>{

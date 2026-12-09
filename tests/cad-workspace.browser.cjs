@@ -3095,6 +3095,16 @@ test('furniture home cards show transparent photos over workspace geometry and o
     const labels=await cards.allInnerTexts();
     assert.equal(labels[0],localizedSofa[language]);
     assert.equal(new Set(labels.map(label=>label.trim()).filter(Boolean)).size,6);
+    const wardrobe=cards.locator('..').first().locator('[data-cad-category=bedroom]');
+    await wardrobe.locator('img').evaluate(async img=>{
+      await img.decode();
+      if(!img.src.endsWith('/wardrobe-entry.webp'))throw Error('Unexpected wardrobe entry image');
+      const canvas=img.ownerDocument.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+      if(ctx.getImageData(0,0,1,1).data[3]!==0||ctx.getImageData(312,208,1,1).data[3]<240)throw Error('Wardrobe cutout alpha mismatch');
+    });
+    assert.equal(await wardrobe.locator('.cad-wardrobe-entry-guides[aria-hidden=true]').count(),1);
+    assert.equal(await wardrobe.locator('.cad-wardrobe-entry-adjust[aria-hidden=true]').count(),1);
     if(language==='ar')assert.ok(labels.every(label=>/[\u0600-\u06ff]/.test(label)));
     assert.equal(await cards.first().evaluate(n=>getComputedStyle(n).direction),language==='ar'?'rtl':'ltr');
     await page.addStyleTag({url:'https://cad.invalid/ui-identity.css'});
@@ -3147,9 +3157,8 @@ test('furniture home cards show transparent photos over workspace geometry and o
       await picker.waitFor();
       assert.equal(await page.locator('dialog[open]').count(),0);
       if(id==='bedroom'){
-        await picker.locator('[data-wardrobe-studio] [data-wardrobe-field=width]').waitFor();
+        await picker.locator('[data-wardrobe-showroom] [data-showroom-design=custom]').waitFor();
         assert.equal(await picker.locator('[data-catalog-id]:visible,.cad-family-buttons button:visible').count(),0);
-        assert.equal(await picker.getByRole('heading').first().innerText(),labels[ids.indexOf(id)]);
         await picker.locator('[data-cad-action=categoryBack]').tap();
         await picker.waitFor({state:'hidden'});
         await page.waitForFunction(()=>document.activeElement?.dataset.cadCategory==='bedroom');

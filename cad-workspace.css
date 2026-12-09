@@ -2376,6 +2376,37 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-empty .cad-category-art::after {
   inset-inline-end:8px;inset-block-end:7px;border-inline-end-width:1px;border-block-end-width:1px;
 }
+.cad-wardrobe-entry-guides {
+  grid-area:1 / 1;
+  box-sizing:border-box;
+  display:block;
+  inline-size:100%;
+  block-size:100%;
+  min-block-size:0;
+  max-block-size:min(180px,100%);
+  padding:clamp(4px,1vw,12px);
+  color:var(--cad-category-accent);
+  pointer-events:none;
+}
+.cad-wardrobe-entry-adjust {
+  box-sizing:border-box;
+  position:absolute;
+  inset-block-start:6px;
+  inset-inline-end:6px;
+  inline-size:clamp(22px,4.6vw,30px);
+  block-size:clamp(22px,4.6vw,30px);
+  padding:4px;
+  border:1px solid var(--cad-category-edge);
+  border-radius:8px;
+  background:var(--cad-category-paper);
+  color:var(--cad-category-accent);
+  pointer-events:none;
+}
+@media (max-width:420px) {
+  .cad-empty .cad-category-card[data-cad-category=bedroom] .cad-category-art img,.cad-wardrobe-entry-guides {padding:0;}
+  .cad-empty[dir=rtl] .cad-category-card[data-cad-category=bedroom] .cad-category-name {font-size:.82rem;line-height:1.2;}
+  .cad-empty .cad-wardrobe-entry-adjust {inset-block-start:3px;inline-size:20px;block-size:20px;padding:3px;}
+}
 
 /* Keep navigation in place while results and size settings scroll. */
 #page-cad.active .wf-cad > .cad-category-page:not([hidden]) {
