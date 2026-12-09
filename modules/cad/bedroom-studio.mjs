@@ -49,6 +49,11 @@ const captions = {
   personNoClosed:['There are no closed doors on this run.','كل أبواب هذا الجناح مفتوحة أو أُزيلت.','Bu kolda kapalı kapak yok.','Ce côté ne comporte aucune porte fermée.','На этой стороне нет закрытых дверец.'],
   personOutOfReach:['No handle is within reach in this configuration.','لا يوجد مقبض يمكن للشخص الوصول إليه بهذا الترتيب.','Bu düzende erişilebilir kulp yok.','Aucune poignée accessible dans cette configuration.','В этой конфигурации нет доступной ручки.'],
   personError:['The person could not be loaded.','تعذّر تحميل مجسّم الشخص.','Kişi modeli yüklenemedi.','Impossible de charger la personne.','Не удалось загрузить модель человека.'],
+  previousStep:['Previous','السابق','Önceki','Précédent','Назад'],
+  nextStep:['Next','التالي','Sonraki','Suivant','Далее'],
+  designSteps:['Design steps','خطوات التصميم','Tasarım adımları','Étapes du projet','Этапы проекта'],
+  manualLayout:['Compartment adjustments','ضبط الخانة','Bölme ayarları','Réglages du module','Настройки секции'],
+  layoutActions:['Layout tools','أدوات التوزيع','Düzen araçları','Outils d’aménagement','Инструменты наполнения'],
   designFiles:['Design files','ملفات التصميم','Tasarım dosyaları','Fichiers de conception','Файлы проекта'],
   previewPhotos:['Preview photos','صور المعاينة','Önizleme fotoğrafları','Photos de présentation','Снимки проекта'],
   production:['Workshop','الورشة','Atölye','Atelier','Мастерская'],
@@ -270,6 +275,29 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
     const line=document.createElementNS(icon.namespaceURI,'path');line.setAttribute('d',path);icon.append(line);return icon;
   };
+  const actionIcons={
+    sliders:'M4 7h5m4 0h7M4 17h9m4 0h3 M9 4v6m4 4v6',
+    cabinets:'M4 4h16v16H4zM4 10h16M12 10v10',
+    door:'M4 4h8v16H4z M12 4l7-2v20l-7-2z M15 11v2',
+    drawer:'M4 5h16v14H4zM4 11h16M10 8h4m-4 7h4',
+    copy:'M9 8h11v12H9zM5 16H4V4h11v1',
+    swap:'M4 8h16l-4-4m4 12H4l4 4',
+    palette:'M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1-4c-1-.6-.6-2 1-2h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM7 10h.1m3-3h.1m4 0h.1',
+    file:'M6 3h9l4 4v14H6zM14 3v5h5',
+    open:'M3 7h6l2 2h10l-2 10H3zM3 9V5h6l2 2h8',
+    download:'M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4',
+    camera:'M3 7h5l2-3h4l2 3h5v13H3zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    workshop:'M7 4l4 4-3 3-4-4v5l4 3 8 7 4-4-7-8 1-4z',
+    grid:'M4 4h16v16H4zM4 12h16M12 4v16',
+    wood:'M5 4h14v16H5zM8 8c3-4 7-2 8 1s-3 3-5 1-4 1-3 4 4 4 8 2',
+    metal:'M5 4h14v16H5zM8 15l7-7m-4 9 5-5',
+    mirror:'M5 4h14v16H5zM9 12l4-4m-1 8 4-4'
+  };
+  function decorate(control,icon){
+    control.classList.add('cad-wardrobe-icon-action');
+    control.prepend(graphic(actionIcons[icon]));
+    return control;
+  }
   const toolButtons=new Map();
   function viewportTool(key,title,path,text,action){
     const control=cameraButton('',action);control.dataset.wardrobeTool=key;control.title=title;control.setAttribute('aria-label',title);
@@ -320,7 +348,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   const activePreview=()=>elevation?elevationCamera:root.dataset.wardrobeRenderer==='realistic'&&session?.controller?session.controller:preview;
   const walk=createWardrobeWalk(surface,{getController:()=>session?.controller});
   let walking=false;
-  const tour=cameraButton(label('tour'),()=>setTour(!walking));
+  const tour=decorate(cameraButton('',()=>setTour(!walking)),'camera'),tourCaption=node('span','',label('tour'));
+  tour.append(tourCaption);
   tour.dataset.wardrobeTour='';tour.classList.add('cad-wardrobe-tour');
   const walkTools=node('div','cad-wardrobe-walk-tools');
   walkTools.setAttribute('role','group');walkTools.setAttribute('aria-label',label('tourHint'));
@@ -343,7 +372,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     const available=!elevation&&!exploded&&sceneChoice.value==='room'&&!!session?.host.querySelector('model-viewer[data-state=ready][data-room=true]')&&root.dataset.wardrobeRenderer==='realistic';
     if(!available&&walking){walk.exit();walking=false;}
     root.dataset.wardrobeNavigation=walking?'walk':'orbit';
-    tour.hidden=!available;tour.textContent=label(walking?'endTour':'tour');tour.setAttribute('aria-pressed',String(walking));
+    tour.hidden=!available;tourCaption.textContent=label(walking?'endTour':'tour');tour.setAttribute('aria-pressed',String(walking));
     walkTools.hidden=!walking;
   }
   function turnCamera(degrees){
@@ -351,8 +380,16 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(current===preview)preview.orbit(degrees*Math.PI/180,0);
     else current.turnCamera?.(degrees);
   }
-  for(const [key,glyph,name,action] of [['left','‹',label('turnLeft'),()=>turnCamera(-22.5)],['zoomOut','−',t('zoomOut'),()=>activePreview().zoom(1/1.2)],['fit','⤢',t('fit'),()=>activePreview()===preview?frontCamera():activePreview().fit()],['zoomIn','+',t('zoomIn'),()=>activePreview().zoom(1.2)],['right','›',label('turnRight'),()=>turnCamera(22.5)]]){
-    const control=cameraButton(glyph,action);control.dataset.wardrobeCamera=key;control.title=name;control.setAttribute('aria-label',name);navigation.append(control);
+  const cameraCommands=[
+    ['left','M14 5l-7 7 7 7',label('turnLeft'),()=>turnCamera(-22.5)],
+    ['zoomOut','M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-3 6h6m1 5 6 6',t('zoomOut'),()=>activePreview().zoom(1/1.2)],
+    ['fit','M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M9 9h6v6H9z',t('fit'),()=>activePreview()===preview?frontCamera():activePreview().fit()],
+    ['zoomIn','M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-3 6h6m-3-3v6m4 2 6 6',t('zoomIn'),()=>activePreview().zoom(1.2)],
+    ['right','M10 5l7 7-7 7',label('turnRight'),()=>turnCamera(22.5)]
+  ];
+  for(const [key,path,name,action] of cameraCommands){
+    const control=cameraButton('',action);control.classList.add('cad-wardrobe-icon-action');
+    control.append(graphic(path));control.dataset.wardrobeCamera=key;control.title=name;control.setAttribute('aria-label',name);navigation.append(control);
   }
   navigation.classList.add('cad-wardrobe-camera-tools');
   const viewSettings=node('div','cad-wardrobe-view-settings');
@@ -542,7 +579,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       }
       previousView=null;
     }
-    active=key;root.dataset.wardrobePanel=key;
+    active=key;root.dataset.wardrobePanel=key;syncStepControls();
     for(const item of allStages){
       const current=item===key,tab=tabButtons.get(item);
       panels.get(item).hidden=!current;
@@ -557,7 +594,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       panelAnimation=animateTool(panels.get(key),{transform:['translateX('+start+'px)','translateX(0)'],opacity:[.92,1]});
       if(old==='layout'||key==='layout')draw();
     }
-    if(focus)tabButtons.get(key).focus();
+    if(focus)tabButtons.get(key).focus({preventScroll:true});
   }
   const swipeHandle=node('div','cad-wardrobe-swipe-handle');swipeHandle.dataset.wardrobeSwipeHandle='';
   swipeHandle.setAttribute('aria-hidden','true');tabs.prepend(swipeHandle);
@@ -651,7 +688,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       const value=type==='number'?input.valueAsNumber:type==='checkbox'?input.checked:input.value;
       if(key!=='bay'&&key!=='model'&&key!=='hardwareBay'&&key!=='doorBay'){chosenModel='';model.value='';}
       onChange(value);
-      if(key!=='model'&&key!=='bay'&&key!=='hardwareBay'&&key!=='doorBay')refresh();
+      if(key!=='model'&&key!=='bay'&&key!=='hardwareBay'&&key!=='doorBay')refresh(type==='number'?wall+':'+key:'');
     });
     fields[key]=input;return input;
   }
@@ -680,8 +717,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     const dims=[item.spec.width,item.spec.height,item.spec.depth].map(n=>format.format(n)).join(' × ');
     choice(model,item.id,(item.name[lang]||item.name.en)+' · '+dims+' mm');
   }
-  const galleryToggle=button(label('models'),browseModels);
-  const typeButton=button('',()=>typePicker.open(spec.returnWing?'corner':'straight',typeButton));
+  const galleryToggle=decorate(button(label('models'),browseModels),'cabinets');
+  const typeButton=decorate(button('',()=>typePicker.open(spec.returnWing?'corner':'straight',typeButton)),'cabinets'),typeCaption=node('span');
+  typeButton.append(typeCaption);
   typeButton.dataset.wardrobeTypeTrigger='';
   const wallSwitch=node('div','cad-wardrobe-wall-switch');
   wallSwitch.setAttribute('role','group');wallSwitch.setAttribute('aria-label',label('layoutTab'));
@@ -698,7 +736,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   function syncType(){
     const type=spec.returnWing?'corner':'straight';
     root.dataset.wardrobeType=type;root.dataset.wardrobeWall=wall;
-    typeButton.textContent=label('shape')+' · '+label(type);
+    typeCaption.textContent=label('shape')+' · '+label(type);
     wallSwitch.hidden=!spec.returnWing;
     for(const control of wallSwitch.children)control.setAttribute('aria-pressed',String(control.dataset.wardrobeWall===wall));
     toolButtons.get('projection').setAttribute('aria-label',label(spec.returnWing||spec.endAngle?'floorPlan':'projection'));
@@ -997,7 +1035,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   function doorSection(key,caption,initiallyOpen){
     const section=node('details','cad-wardrobe-door-section'),summary=node('summary'),body=node('div','cad-wardrobe-door-body');
     section.dataset.wardrobeDoorSection=key;section.open=initiallyOpen;
-    summary.append(node('span','',label(caption)));section.append(summary,body);doorPanel.append(section);
+    summary.append(graphic(actionIcons[key==='configuration'?'sliders':'palette']),node('span','cad-wardrobe-door-label',label(caption)));section.append(summary,body);doorPanel.append(section);
     return {section,summary,body};
   }
   const configSection=doorSection('configuration','doorConfiguration',false);
@@ -1037,6 +1075,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
         if(input.disabled||input.value===material)return;
         input.value=material;input.dispatchEvent(new Event('change',{bubbles:true}));
       });
+      decorate(control,material==='aluminium'?'metal':material);
       control.dataset.wardrobeDoorMaterial=material;control.setAttribute('role','radio');group.append(control);
     }
     group.addEventListener('keydown',event=>{
@@ -1185,10 +1224,21 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(inspection.drawers)view=allDoors||openBays.has(selected)?'exterior':'interior';
       draw();
     });
+    decorate(control,key==='doors'?'door':'drawer');
     control.dataset.wardrobeInspect=key;
     inspectControls.set(key,control);inspectTools.append(control);
   }
-  panels.get('layout').append(inspectTools);
+  function editorGroup(panel,key,icon,...children){
+    const group=node('section','cad-wardrobe-editor-group'),heading=node('h4','cad-wardrobe-group-heading',label(key));
+    heading.id=uid+'-'+key;heading.prepend(graphic(actionIcons[icon]));
+    group.setAttribute('aria-labelledby',heading.id);group.append(heading,...children);panel.append(group);return group;
+  }
+  const layoutPanel=panels.get('layout'),manualFields=['bay','shelves','drawers','doors','rail','weight'].map(key=>fields[key].parentElement);
+  const manualGrid=node('div','cad-wardrobe-manual-grid');manualGrid.append(...manualFields);
+  editorGroup(layoutPanel,'manualLayout','sliders',manualGrid);
+  for(const [control,icon] of [[copyBay,'copy'],[flipBays,'swap']])decorate(control,icon);
+  const layoutActions=node('div','cad-wardrobe-compact-actions');layoutActions.append(copyBay,flipBays);
+  editorGroup(layoutPanel,'layoutActions','grid',inspectTools,layoutActions);
   function syncBay(){
     const layoutId=currentRun().bays[selected].moduleLayout;
     if(layoutId){
@@ -1334,7 +1384,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       const sample=node('span','cad-wardrobe-chip-sample');sample.setAttribute('aria-hidden','true');
       chip.prepend(sample);finishes.append(chip);swatches.push(chip);
     }
-    panels.get('finishes').append(finishes);
+    editorGroup(panels.get('finishes'),key,'palette',input.parentElement,finishes);
     input.value=spec[key];
   }
   const smartPalette=mountWardrobePalettes(panels.get('finishes'),{
@@ -1344,10 +1394,15 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       chosenModel='';model.value='';refresh();
     }
   });
+  const finishPanel=panels.get('finishes');
+  decorate(finishPanel.querySelector('[data-wardrobe-match]'),'palette');
+  decorate(finishPanel.querySelector('[data-wardrobe-swap]'),'swap');
   const review=panels.get('review'),list=node('ul','cad-wardrobe-list');
   function reviewGroup(key){
     const group=node('section','cad-wardrobe-review-group'),heading=node('h4','',label(key));
     const body=node('div','cad-wardrobe-files');
+    heading.classList.add('cad-wardrobe-group-heading');
+    heading.prepend(graphic(actionIcons[{designFiles:'file',previewPhotos:'camera',production:'workshop'}[key]]));
     heading.id=uid+'-'+key;group.setAttribute('aria-labelledby',heading.id);
     group.append(heading,body);review.append(group);
     return body;
@@ -1363,22 +1418,30 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   review.append(nameField);
   const fileActions=reviewGroup('designFiles'),photoActions=reviewGroup('previewPhotos'),workshop=reviewGroup('production');
   workshop.append(tabButtons.get('hardware'),nesting,bundle);
-  review.append(list);
+  const partDetails=node('details','cad-wardrobe-review-group cad-wardrobe-parts-details');
+  const partTitle=node('summary','cad-wardrobe-group-heading'),partCount=node('span');
+  partTitle.append(graphic(actionIcons.cabinets),node('span','',t('parts')),partCount);
+  partDetails.append(partTitle,list);review.append(partDetails);
+  function useSpec(saved){
+    for(const key of Object.keys(spec))delete spec[key];
+    Object.assign(spec,{led:false},structuredClone(saved));
+  }
+  function syncDesignFields(){
+    syncDimensions();
+    for(const key of ['interiorFinish','exteriorFinish'])fields[key].value=spec[key];
+    fields.bays.value=String(currentRun().bays.length);fields.back.checked=spec.back;
+  }
   function restoreSpec(saved,entryView='default'){
-    const next=structuredClone(saved);
     pendingEntryView=entryView;unit=entryView==='grid6'?'cm':preferredUnit;
     setTour(false);personOpened.clear();wall='main';openBays=openedByWall.main;openedByWall.return.clear();
-    delete spec.returnWing;delete spec.endAngle;
-    delete spec.joinery;delete spec.joineryPilotDepth;spec.led=false;Object.assign(spec,next);
-    syncDimensions();for(const key of ['interiorFinish','exteriorFinish'])fields[key].value=spec[key];
-    fields.bays.value=String(currentRun().bays.length);fields.back.checked=spec.back;
+    useSpec(saved);syncDesignFields();
     moduleFamily='grid';
     drawerFilter='all';fillModuleStrip();moduleRail.reset();
     selected=0;preset='';view='exterior';allDoors=false;openBays.clear();exploded=false;syncBay();frontCamera();session?.controller?.fit();refresh();
   }
   const fileTools=mountWardrobeFiles({host:fileActions,lang,getSpec:()=>spec,getName:designName,setName:name=>{nameInput.value=name||'';},
     isCurrent:()=>alive&&root.isConnected&&active==='review',
-    restore:saved=>{chosenModel='';model.value='';restoreSpec(saved);}
+    restore:saved=>{clearHistory();chosenModel='';model.value='';restoreSpec(saved);}
   });
   const photoTools=mountWardrobePhoto(photoActions,{lang,getParts:()=>parts.length?materialParts(visibleParts()):[],getCore:()=>core,getName:designName,
     getRoomPreset:()=>currentRoomKey,
@@ -1390,14 +1453,94 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       row.append(node('span','',part.name),node('bdi','', [dims.width,dims.height,part.thickness].map(value=>format.format(value)).join(' × ')+' mm'));
       return row;
     });
-    list.replaceChildren(...rows);
+    list.replaceChildren(...rows);partCount.textContent=format.format(rows.length);
   }
   const actions=node('div','cad-wardrobe-actions'),status=node('p','cad-status');
   status.id=uid+'-status';status.setAttribute('role','status');
   const open=button(label('apply'),()=>{if(parts.length)apply(parts,designName());});
   open.classList.add('cad-primary');open.dataset.cadAction='applyWardrobe';
   const roomButton=room(()=>parts,label('room'),designName);actions.append(open,roomButton);
-  fileActions.parentElement.after(actions);controls.append(status);
+  for(const [control,icon] of [[open,'cabinets'],[roomButton,'camera'],[tabButtons.get('hardware'),'workshop'],
+    [nesting,'grid'],[bundle,'download'],[fileActions.querySelector('[data-wardrobe-file=save]'),'download'],
+    [fileActions.querySelector('[data-wardrobe-file=open]'),'open']])decorate(control,icon);
+  for(const control of photoActions.querySelectorAll('button:not([data-wardrobe-photo-cancel])'))decorate(control,'camera');
+  let history=[],cursor=-1,historyInvalid=false,historyMerge='',historyTime=0;
+  const footer=node('nav','cad-wardrobe-stepbar');footer.setAttribute('aria-label',label('designSteps'));
+  const historyTools=node('div','cad-wardrobe-history');
+  const undo=button('',()=>stepHistory(-1)),redo=button('',()=>stepHistory(1));
+  const undoArrow='M9 6 4 11l5 5 M4 11h10a5 5 0 0 1 0 10';
+  for(const [control,key] of [[undo,'undo'],[redo,'redo']]){
+    control.dataset.wardrobeHistory=key;control.title=t(key);control.setAttribute('aria-label',t(key));
+    const icon=graphic(undoArrow);if((key==='redo')!==(lang==='ar'))icon.classList.add('cad-wardrobe-flipped-icon');
+    control.append(icon);historyTools.append(control);
+  }
+  const backStep=button('',()=>goStep(-1)),forwardStep=button('',()=>goStep(1));
+  backStep.dataset.wardrobeStep='previous';forwardStep.dataset.wardrobeStep='next';
+  forwardStep.classList.add('cad-primary');
+  for(const [control,path] of [[backStep,'M14 5l-7 7 7 7'],[forwardStep,'M10 5l7 7-7 7']]){
+    const icon=graphic(path);
+    if(lang==='ar')icon.classList.add('cad-wardrobe-flipped-icon');
+    control.append(icon,node('span'));
+  }
+  footer.append(historyTools,backStep,forwardStep);
+  function syncStepControls(){
+    const i=stages.indexOf(active),last=i===stages.length-1;
+    backStep.disabled=i===0;backStep.lastElementChild.textContent=label('previousStep');
+    backStep.setAttribute('aria-label',label('previousStep'));
+    const target=stages[i+1];
+    const name=target?label(target==='review'?'details':target==='layout'?'layoutTab':target):'';
+    forwardStep.hidden=active==='hardware';
+    forwardStep.lastElementChild.textContent=last?label('designFiles'):label('nextStep')+' · '+name;
+    forwardStep.setAttribute('aria-label',forwardStep.lastElementChild.textContent);
+  }
+  function goStep(direction){
+    const i=stages.indexOf(active);
+    if(active==='hardware'){selectStage('review',true);return;}
+    if(direction>0&&active==='review'){
+      fileActions.querySelector('[data-wardrobe-file=save]').focus();return;
+    }
+    const target=stages[i+direction];if(!target)return;
+    selectStage(target,true);panels.get(target).scrollTop=0;
+  }
+  function syncHistory(){
+    undo.setAttribute('aria-disabled',String(cursor<0||(!historyInvalid&&cursor===0)));
+    redo.setAttribute('aria-disabled',String(historyInvalid||cursor>=history.length-1));
+  }
+  function clearHistory(){history=[];cursor=-1;historyInvalid=false;historyMerge='';syncHistory();}
+  function recordHistory(merge){
+    historyInvalid=!parts.length;
+    if(!historyInvalid){
+      const snapshot={json:JSON.stringify({led:false,...spec}),model:chosenModel};
+      if(history[cursor]?.json!==snapshot.json){
+        const now=performance.now(),atTip=cursor===history.length-1;
+        history.splice(cursor+1);
+        if(atTip&&cursor>0&&merge&&merge===historyMerge&&now-historyTime<700)history[cursor]=snapshot;
+        else{
+          history.push(snapshot);
+          if(history.length>30)history.shift();
+          cursor=history.length-1;
+        }
+        historyMerge=merge;historyTime=now;
+      }
+    }
+    syncHistory();
+  }
+  function stepHistory(direction){
+    if((direction<0?undo:redo).getAttribute('aria-disabled')==='true')return;
+    if(!historyInvalid)cursor+=direction;
+    const entry=history[cursor];if(!entry)return;
+    historyInvalid=false;historyMerge='';
+    session?.controller?.settlePersonDoor();
+    setTour(false);personOpened.clear();
+    useSpec(JSON.parse(entry.json));chosenModel=entry.model;model.value=chosenModel;preset='';
+    if(wall==='return'&&!spec.returnWing){wall='main';openBays=openedByWall.main;}
+    for(const [key,run] of [['main',spec],['return',spec.returnWing]]){
+      for(const index of openedByWall[key])if(!run?.bays[index]?.doors)openedByWall[key].delete(index);
+    }
+    selected=Math.min(selected,currentRun().bays.length-1);
+    syncDesignFields();syncBay();refresh('',false);syncHistory();
+  }
+  fileActions.parentElement.after(actions);controls.append(status,footer);
   stage.append(galleryToggle);root.append(stage,controls);host.replaceChildren(root);
   function browseModels(){
     if(!alive)return;
@@ -1426,7 +1569,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(type==='corner')next.returnWing??=defaultReturnWing();else delete next.returnWing;
     if(!hasDraft||spec.endAngle||Boolean(spec.returnWing)!==Boolean(next.returnWing)){
       chosenModel='';model.value='';customDraft=null;
-      if(fromGallery)startProductView();else selectStage('dimensions');
+      if(fromGallery){clearHistory();startProductView();}else selectStage('dimensions');
       restoreSpec(next);
       if(!hasDraft){openedByWall.main.add(1);draw();}
     }
@@ -1440,7 +1583,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(wardrobeFinishes.includes(finish))saved.exteriorFinish=finish;
       chosenModel=quick||id==='custom'?'':id;customDraft=null;model.value=chosenModel;nameInput.value=quick?.name||'';
       const grid6=quick?.entryView==='grid6';
-      startProductView();restoreSpec(saved,grid6?'grid6':'default');
+      clearHistory();startProductView();restoreSpec(saved,grid6?'grid6':'default');
       if(grid6){
         selectStage('layout');
         preview.fit();preview.orbit(1.04,.04);
@@ -1669,7 +1812,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(session&&!elevation)syncMaterial(visible);
     realism.disabled=!parts.length&&!session;
   }
-  function refresh(){
+  function refresh(merge='',remember=true){
     syncType();smartPalette.sync();syncOptions();
     title.textContent=namedModel();nameInput.placeholder=title.textContent;
     for(const chip of swatches)chip.setAttribute('aria-pressed',String(spec[chip.dataset.wardrobeSurface]===chip.dataset.wardrobeSwatch));
@@ -1707,6 +1850,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     if(hardware.issues.length)status.textContent=label(issues[hardware.issues[0].code]||'issueGeneral');
     if(active==='hardware')showHardware();
     if(active==='review')showReview();
+    if(remember)recordHistory(merge);
     draw();
   }
   adaptCamera();showRenderer(false);syncBay();selectStage('dimensions');refresh();

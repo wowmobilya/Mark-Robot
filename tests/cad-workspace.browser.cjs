@@ -5349,7 +5349,8 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   assert.equal(await room.isVisible(),false);
   const remaining=await studio.evaluate(el=>{
     const sheet=el.querySelector('.cad-wardrobe-controls'),panel=el.querySelector('[role=tabpanel]:not([hidden])');
-    return sheet.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom;
+    const travel=sheet.querySelector('.cad-wardrobe-stepbar').getBoundingClientRect().height;
+    return sheet.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom-travel;
   });
   assert.ok(remaining<35,'unused bottom margin in size panel: '+remaining);
   await review.tap();
@@ -6552,6 +6553,41 @@ test('illustrated lighting cards install independent lights under real shelves a
     await studio.locator('[data-wardrobe-light-strip]').scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-shelf-light-cards.png')});
   }
+});
+
+test('wardrobe step bar guides all five sections and undoes edits without leaving the current section',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),step=key=>studio.locator('[data-wardrobe-step='+key+']');
+  const history=key=>studio.locator('[data-wardrobe-history='+key+']'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  await tab('dimensions').tap();
+  const width=studio.locator('[data-wardrobe-field=width]');
+  assert.equal(await history('undo').getAttribute('aria-disabled'),'true');
+  await width.fill('1805');await width.fill('1820');
+  await step('next').tap();assert.equal(await tab('layout').getAttribute('aria-selected'),'true');
+  const rail=studio.locator('[data-wardrobe-module-strip]'),choice=rail.locator('[data-wardrobe-module=grid-five-shelves]');
+  await choice.tap();assert.equal(await choice.getAttribute('aria-pressed'),'true');
+  await history('undo').tap();assert.equal(await choice.getAttribute('aria-pressed'),'false');
+  assert.equal(await tab('layout').getAttribute('aria-selected'),'true');
+  await history('redo').tap();assert.equal(await choice.getAttribute('aria-pressed'),'true');
+  await step('next').tap();assert.equal(await tab('finishes').getAttribute('aria-selected'),'true');
+  await step('next').tap();assert.equal(await tab('doors').getAttribute('aria-selected'),'true');
+  await step('next').tap();assert.equal(await tab('review').getAttribute('aria-selected'),'true');
+  await step('next').tap();
+  assert.ok(await studio.locator('[data-wardrobe-file=save]').evaluate(el=>el===document.activeElement));
+  await tab('dimensions').tap();
+  await width.fill('100');assert.equal(await width.getAttribute('aria-invalid'),'true');
+  await history('undo').tap();assert.equal(await width.inputValue(),'1820');
+  await history('undo').tap(); // Layout only.
+  assert.equal(await width.inputValue(),'1820');
+  await history('undo').tap();assert.equal(await width.inputValue(),'1800');
+  await history('redo').tap();assert.equal(await width.inputValue(),'1820');
+  await width.fill('1840');
+  assert.equal(await history('redo').getAttribute('aria-disabled'),'true');
+  const targets=await studio.locator('.cad-wardrobe-stepbar button:visible').evaluateAll(nodes=>nodes.map(el=>{
+    const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
+  }));
+  assert.ok(targets.every(Boolean));
 });
 
 test('bedroom RTL phone panel swipes switch tabs and vertical gestures scroll the active panel independently',async t=>{
