@@ -1,8 +1,8 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {minifix} from './bedroom-joinery.mjs?v=538';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=538';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=538';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=538';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=544';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=544';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=544';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -34,8 +34,14 @@ export function workshopZip(core,parts,spec,name){
   }));
   for(const [run,assembly] of [['main',spec],['return',spec.returnWing]]){
     if(!assembly)continue;
-    const lit=assembly.bays.flatMap((bay,i)=>(bay.led??spec.led)?[i+1]:[]);
-    if(lit.length)purchased.push({item:'warm-led-strip',quantity:1,run,bays:lit,location:'under-top-front',
+    const top=parts.find(part=>part.id===(run==='main'?'top':'wing-top'));
+    const locations=new Map();
+    for(const {key,bay,length} of top?.previewLedFixtures??[]){
+      if(!locations.has(key))locations.set(key,[]);
+      locations.get(key).push({bay:bay+1,nominalLengthMm:Math.round(length)});
+    }
+    for(const [key,strips] of locations)purchased.push({item:'warm-led-strip',quantity:1,run,
+      bays:strips.map(strip=>strip.bay),location:key==='top'?'under-top-front':key,stripCount:strips.length,strips,
       installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
     assembly.bays.forEach((bay,i)=>{
       if(bay.doorMotion==='bifold')purchased.push({item:'bi-fold-track-and-hinge-kit',quantity:1,run,bay:i+1,

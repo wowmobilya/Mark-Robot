@@ -175,7 +175,7 @@ function addHingeClips(model,bin,parts,append){
   if(clips.size)model.animations=[...clips.values(),...leaves];
 }
 // A short, downward light pool makes the diffuser illuminate its own compartment.
-function addCompartmentLight(model,position,direction,width){
+function addCompartmentLight(model,position,direction,width,reach,lightLimit){
   const extension='KHR_lights_punctual';
   model.extensions??={};
   if(!model.extensions[extension]){
@@ -183,38 +183,37 @@ function addCompartmentLight(model,position,direction,width){
     model.extensions[extension]={lights:[]};
   }
   const lights=model.extensions[extension].lights;
-  const cone=Math.min(.59,Math.atan(width/.95));
+  // Keep the real-time spot count bounded on mobile GPUs. Every installed diffuser still emits.
+  if(lights.length>=lightLimit)return;
+  const cone=Math.min(.59,Math.atan(width/Math.max(.5,reach)));
   const light=lights.push({name:'Wardrobe warm LED',type:'spot',color:[1,.77,.51],
-    intensity:6,range:1.08,spot:{innerConeAngle:cone*.58,outerConeAngle:cone}})-1;
+    intensity:reach<.8?3.4:6,range:reach,spot:{innerConeAngle:cone*.58,outerConeAngle:cone}})-1;
   // Quaternion rotating glTF's forward axis (-Z) toward the interior.
   const [dx,dy,dz]=direction,q=[dy,-dx,0,1-dz],length=Math.hypot(...q);
   const node=model.nodes.push({name:'Compartment LED',translation:position,rotation:q.map(v=>v/length),
     extensions:{[extension]:{light}}})-1;
   model.nodes[0].children.push(node);
 }
-function topLighting(model,bin,part,panel,parts,append){
+function topLighting(model,bin,part,panel,core,append,lightLimit){
   const pos=model.accessors[panel.attributes.POSITION],v=model.bufferViews[pos.bufferView];
-  const xyz=new Float32Array(bin.buffer,bin.byteOffset+v.byteOffset+(pos.byteOffset||0),pos.count*3);
-  const axis=(a,b,length)=>[0,1,2].map(i=>(xyz[3*b+i]-xyz[3*a+i])/length);
-  const x=axis(0,1,part.width),y=axis(0,3,part.height),z=axis(0,4,part.thickness);
+  const xyz=new Float32Array(bin.buffer,bin.byteOffset+v.byteOffset+(pos.byteOffset||0),3);
+  // The export rotates the return run by -90° and reflects Z at the scene root.
+  const angle=(part.wardrobeRunAngle??0)*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+  const vector=([x,y,z])=>[x*cos-y*sin,z,-x*sin-y*cos];
+  const first=core.partVertices(part)[0],origin=localPose(part).origin;
+  const datum=[origin[0]+first[0],origin[1]+first[1],origin[2]];
+  const point=value=>vector(value.map((n,i)=>n-datum[i])).map((n,i)=>xyz[i]+n/1000);
   const positions=[],normals=[],indices=[];
-  // Individual warm diffusers stop inside each bay; their lower faces sit below the top.
-  const posts=parts.filter(p=>p.wardrobeRun===part.wardrobeRun&&/^upright-\d+$/.test(localId(p))).sort((a,b)=>localPose(a).origin[0]-localPose(b).origin[0]);
-  for(let i=0;i<posts.length-1;i++){
-    if(part.previewLedBays&&!part.previewLedBays.includes(i))continue;
-    const left=Math.max(20,localPose(posts[i]).origin[0]+posts[i].thickness-localPose(part).origin[0]+8);
-    const right=Math.min(part.width-20,localPose(posts[i+1]).origin[0]-localPose(part).origin[0]-8);
-    if(right<=left)continue;
-    const offset=positions.length/3,front=Math.min(38,part.height*.15);
-    for(const [u,w] of [[left,front],[left,front+10],[right,front+10],[right,front]]){
-      for(let n=0;n<3;n++){positions.push(xyz[n]+x[n]*u+y[n]*w-z[n]*2);normals.push(-z[n]*1000);}
+  for(const {center,axis,normal,length,beam,reach} of part.previewLedFixtures){
+    const offset=positions.length/3;
+    for(const [end,edge] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+      positions.push(...point(center.map((n,i)=>n+axis[i]*end*length/2+(i===1?edge*5:0))));
+      normals.push(...vector(normal));
     }
     indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
-    // Put the source below and behind the diffuser, angled away from the doors.
-    const source=[0,1,2].map(n=>xyz[n]+x[n]*(left+right)/2+y[n]*(front+10)-z[n]*28);
-    const depthLength=Math.hypot(...y);
-    const beam=[0,1,2].map(n=>y[n]/depthLength*Math.sin(.37)-z[n]*1000*Math.cos(.37));
-    addCompartmentLight(model,source,beam,(right-left)/1000);
+    const source=point(center.map((n,i)=>n+normal[i]*23));
+    const magnitude=Math.hypot(...beam);
+    addCompartmentLight(model,source,vector(beam.map(n=>n/magnitude)),length/1000,reach,lightLimit);
   }
   if(!indices.length)return null;
   const a=new Float32Array(positions),mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
@@ -222,7 +221,7 @@ function topLighting(model,bin,part,panel,parts,append){
   const attributes={POSITION:model.accessors.push({bufferView:append(a,34962),componentType:5126,count:a.length/3,type:'VEC3',min:mins,max:maxs})-1,
     NORMAL:model.accessors.push({bufferView:append(new Float32Array(normals),34962),componentType:5126,count:a.length/3,type:'VEC3'})-1};
   const idx=model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,count:indices.length,type:'SCALAR'})-1;
-  const material=model.materials.push({name:'Warm LED diffuser',emissiveFactor:[1,.78,.5],pbrMetallicRoughness:{baseColorFactor:[1,.92,.73,1],metallicFactor:0,roughnessFactor:.65}})-1;
+  const material=model.materials.push({name:'Warm LED diffuser',doubleSided:true,emissiveFactor:[1,.78,.5],pbrMetallicRoughness:{baseColorFactor:[1,.92,.73,1],metallicFactor:0,roughnessFactor:.65}})-1;
   return {attributes,indices:idx,material,extras:{accessory:'display-led'}};
 }
 
@@ -279,7 +278,7 @@ function silverMirror(model,bin,part,panel,append,material){
 
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
-export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null){
+export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null,{lightLimit=24}={}){
   const base=makeCadAssemblyGlb(parts,core),reader=new DataView(base.buffer,base.byteOffset,base.byteLength);
   const jsonSize=reader.getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(base.subarray(20,20+jsonSize)));
@@ -332,8 +331,8 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
     if((doorId.test(localId(part))&&!(part.doorMotion==='bifold'&&localId(part).endsWith('-1')))||part.previewExternalDrawer)
       mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
-    if(localId(part)==='top'&&part.previewLed===true){
-      const light=topLighting(model,bin,part,primitive,parts,append);if(light)mesh.primitives.push(light);
+    if(part.previewLedFixtures?.length){
+      const light=topLighting(model,bin,part,primitive,core,append,lightLimit);if(light)mesh.primitives.push(light);
     }
   }
   if(animateDoors)addHingeClips(model,bin,parts,append);

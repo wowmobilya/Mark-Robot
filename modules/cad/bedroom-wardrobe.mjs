@@ -60,12 +60,38 @@ function inRange(key,value,integer=false) {
   return Number.isFinite(value)&&value>=min&&value<=max&&(!integer||Number.isInteger(value));
 }
 
+const lightingPosition=/^(?:top|left|right|shelf-[1-8])$/;
+
+export function wardrobeLightMounts(parts,bay){
+  const top=parts.find(p=>p.id==='top'),left=parts.find(p=>p.id==='upright-'+(bay+1)),right=parts.find(p=>p.id==='upright-'+(bay+2));
+  if(!top||!left||!right)return [];
+  const start=left.pose.origin[0]+left.thickness+9,end=right.pose.origin[0]-9;
+  const shelves=parts.filter(p=>p.id.startsWith('bay-'+(bay+1)+'-shelf-')).sort((a,b)=>a.pose.origin[2]-b.pose.origin[2]);
+  const horizontal=(panel,key)=>{
+    const [x,y,z]=panel.pose.origin;
+    const a=Math.max(start,x+8),b=Math.min(end,x+panel.width-8);
+    // Put the whole strip behind the deepest part of a sloping front.
+    const front=panel.points?Math.max(panel.points[0][1],panel.points[1][1]):0;
+    return {key,center:[(a+b)/2,y+front+35,z-2],axis:[1,0,0],normal:[0,0,-1],length:b-a,
+      beam:[0,.362,-.932],reach:key==='top'?1.08:.56};
+  };
+  const side=(key,panel,sign)=>{
+    const [x,y,z]=panel.pose.origin;
+    return {key,center:[x+(sign>0?panel.thickness+2:-2),y+36,z+panel.height*.58],axis:[0,0,1],normal:[sign,0,0],
+      length:Math.min(900,panel.height*.54),beam:[.87*sign,.35,-.34],reach:.7};
+  };
+  return [horizontal(top,'top'),side('left',left,1),side('right',right,-1),
+    ...shelves.map(panel=>horizontal(panel,panel.id.slice(panel.id.lastIndexOf('-shelf-')+1)))].filter(item=>item.length>=40);
+}
+
 export function buildWardrobe(spec,lang='en') {
   if(!spec||!validEndAngle(spec)||!validJoinerySpec(spec)||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
     (spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
-    if(!bay||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
+    if(!bay||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
+      (bay.ledMounts!==undefined&&(!Array.isArray(bay.ledMounts)||bay.ledMounts.length>11||new Set(bay.ledMounts).size!==bay.ledMounts.length||
+        !bay.ledMounts.every(key=>typeof key==='string'&&lightingPosition.test(key))))||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
       (bay.doorMotion!==undefined&&(bay.doorMotion!=='bifold'||bay.doors!==2))||
       (bay.hingeSide!==undefined&&!['left','right'].includes(bay.hingeSide))||
       (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>['aluminium','mirror','wood'].includes(k))))||
@@ -95,8 +121,7 @@ export function buildWardrobe(spec,lang='en') {
   const insideHeight=height-2*gauge;
   panel('base',label('base'),width,bodyDepth,gauge,[0,faceY,0],flat,exteriorFinish);
   panel('top',label('top'),width,bodyDepth,gauge,[0,faceY,height-gauge],flat,exteriorFinish);
-  const litBays=bays.flatMap((bay,index)=>(bay.led??spec.led)?[index]:[]);
-  if(litBays.length)Object.assign(parts.at(-1),{previewLed:true,previewLedBays:litBays});
+  const top=parts.at(-1);
   if(back)panel('back',label('back'),width,height,backGauge,[0,depth,0],across,interiorFinish);
 
   const weightSum=bays.reduce((sum,b)=>sum+(b.weight??1),0);
@@ -169,6 +194,13 @@ export function buildWardrobe(spec,lang='en') {
   panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth,insideHeight,gauge,
     [width-gauge,faceY,gauge],upright,exteriorFinish);
   shapeWardrobeEnd(parts,spec);
+  const fixtures=bays.flatMap((bay,index)=>{
+    if(!(bay.led??spec.led))return [];
+    const available=wardrobeLightMounts(parts,index),wanted=bay.ledMounts??['top'];
+    const selected=available.filter(item=>wanted.includes(item.key));
+    return (selected.length?selected:available.slice(0,1)).map(item=>({...item,bay:index}));
+  });
+  if(fixtures.length)top.previewLedFixtures=fixtures;
   if(spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)){
     const lookup=new Map(parts.map(part=>[part.id,part]));
     const plan=buildWardrobeHardware(spec,parts);

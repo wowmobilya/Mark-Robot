@@ -6501,6 +6501,59 @@ test('wardrobe preview rail prioritizes the LED toggle and only lights the selec
   assert.ok(await more.evaluate(el=>el===document.activeElement));
 });
 
+test('illustrated lighting cards install independent lights under real shelves and preserve their bay on reload',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  const bay=index=>studio.locator('[data-wardrobe-bay="'+index+'"]');
+  const card=key=>studio.locator('[data-wardrobe-led-mount='+key+']');
+  const ready=studio.locator('model-viewer[data-state=ready]');
+  await tab('layout').tap();await bay(0).focus();
+  const key=await bay(0).evaluate(el=>getComputedStyle(el.parentElement).direction==='rtl'?'ArrowLeft':'ArrowRight');
+  await page.keyboard.press(key);
+  assert.equal(await bay(1).getAttribute('aria-pressed'),'true');
+  assert.ok(await bay(1).evaluate(el=>el===document.activeElement));
+  assert.ok(await studio.locator('.cad-wardrobe-modules + .cad-wardrobe-bay-light').isVisible());
+  assert.equal(await studio.locator('[data-wardrobe-led-mount^=shelf-]').count(),3);
+  await card('shelf-1').tap();await card('shelf-2').tap();
+  assert.equal(await card('shelf-1').getAttribute('aria-pressed'),'true');
+  assert.equal(await card('top').getAttribute('aria-pressed'),'false');
+  await ready.waitFor();
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('model-viewer[data-state=ready]');
+    const world=v?.[Object.getOwnPropertySymbols(v).find(key=>key.description==='scene')];
+    const positions=[];world?.traverse(o=>{if(o.isSpotLight&&o.name.startsWith('Compartment_LED'))positions.push(o.position.y);});
+    return positions.length===2&&Math.abs(positions[0]-positions[1])>.1;
+  });
+  await bay(2).tap();
+  assert.equal(await card('none').getAttribute('aria-pressed'),'true');
+  await bay(1).tap();await card('allShelves').tap();
+  assert.equal(await card('shelf-3').getAttribute('aria-pressed'),'true');
+  await tab('review').tap();
+  const [file]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
+  const json=await require('node:fs/promises').readFile(await file.path());
+  const saved=JSON.parse(json).spec;
+  assert.deepEqual(saved.bays[1].ledMounts,['shelf-1','shelf-2','shelf-3']);
+  assert.equal(saved.bays[0].ledMounts,undefined);
+  const [archive]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await archive.path()));
+  const purchased=JSON.parse(strFromU8(files['Purchased-accessories.json']));
+  assert.deepEqual(purchased.filter(item=>item.item==='warm-led-strip').map(item=>[item.location,item.bays]),
+    [['shelf-1',[2]],['shelf-2',[2]],['shelf-3',[2]]]);
+  await tab('layout').tap();await card('none').tap();await tab('review').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'lights.markwardrobe.json',mimeType:'application/json',buffer:json});
+  await studio.getByText('Design opened.',{exact:true}).waitFor();
+  await tab('layout').tap();await bay(1).tap();
+  assert.equal(await card('allShelves').getAttribute('aria-pressed'),'true');
+  if(process.env.CAD_HOME_CAPTURE){
+    await studio.locator('[data-wardrobe-light-strip]').scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-shelf-light-cards.png')});
+  }
+});
+
 test('bedroom RTL phone panel swipes switch tabs and vertical gestures scroll the active panel independently',async t=>{
   if(process.env.BROWSER_ENGINE&&process.env.BROWSER_ENGINE!=='chromium')return t.skip('CDP touch injection requires Chromium');
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
@@ -7067,8 +7120,12 @@ test('wardrobe five-tab sheet keeps all labels, touch targets and editable measu
       }
       const dimension=studio.locator('[data-wardrobe-field=width]');
       await dimension.fill('1700');assert.equal(await dimension.inputValue(),'1700');
-      const fieldRow=await studio.locator('[data-wardrobe-field=width],[data-wardrobe-field=depth],[data-wardrobe-field=height]').evaluateAll(fields=>fields.map(e=>e.getBoundingClientRect().top));
-      assert.ok(Math.max(...fieldRow)-Math.min(...fieldRow)<=2,'all three dimensions should share a row');
+      const sliders=studio.locator('[data-wardrobe-size-slider]');
+      assert.deepEqual(await sliders.evaluateAll(fields=>fields.map(e=>e.dataset.wardrobeSizeSlider)),['width','height','depth']);
+      assert.equal(await sliders.first().inputValue(),'1700');
+      await studio.locator('[data-wardrobe-size-step=width-up]').tap();
+      assert.equal(await dimension.inputValue(),'1710');
+      await sliders.first().press('ArrowUp');assert.equal(await dimension.inputValue(),'1711');
       const stage=await studio.locator('.cad-wardrobe-stage').boundingBox();
       if(width<500)assert.ok(stage.height/height>.5,'camera stage must keep at least half of the mobile viewport');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {packRoomGlb} from '../mark-designer/web/room-mesh-glb.mjs';
 import core from '../cad-core.js';
 import {makeCadAssemblyGlb} from '../cad-assembly-glb.mjs';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
@@ -107,4 +109,26 @@ test('the preview room floor and rear wall meet the native cabinet and remain ou
     assert.ok(Math.abs(room.bounds.cabinet.height-spec.height/1000)<.00001);
     assert.ok(room.bounds.right-room.bounds.left>width/1000);
   }
+});
+
+test('the ray renderer casts warm light onto wood below two distinct shelves',()=>{
+  const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:'matte-ivory'};
+  spec.bays=spec.bays.map(bay=>({...bay,doors:0}));
+  spec.bays[1].led=true;spec.bays[1].ledMounts=['shelf-1','shelf-2'];
+  const mesh=makeRealisticWardrobeGlb(buildWardrobe(spec),core,new Map());
+  const env=readFileSync(new URL('../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url));
+  const runtime=readFileSync(new URL('../modules/cad/bedroom-photo-worker.mjs',import.meta.url),'utf8');
+  const context=runInNewContext(runtime+'\n({render,readGeometry});',{self:{},TextDecoder,postMessage(){}});
+  const tree=context.readGeometry(mesh.buffer,{});
+  assert.equal(tree.spots.length,2);
+  assert.ok(Math.abs(tree.spots[0].position[1]-tree.spots[1].position[1])>.1);
+  const args={geometry:mesh.buffer,environment:env.buffer.slice(env.byteOffset,env.byteOffset+env.byteLength),images:{},width:48,height:48};
+  const on=context.render(args);
+  // Remove spot extensions without touching diffuser geometry, to isolate cast light.
+  const {model,bin}=unpack(mesh);delete model.extensions.KHR_lights_punctual;
+  const off=packRoomGlb(model,[{bytes:bin,offset:0}],bin.length);
+  const ambient=context.render({...args,geometry:off.buffer});
+  let brighter=0;
+  for(let i=0;i<on.length;i+=4)if(on[i]>ambient[i]+5)brighter++;
+  assert.ok(brighter>5,'warm light changes the pixels on nearby wood');
 });

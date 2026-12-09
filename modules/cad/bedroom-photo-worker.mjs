@@ -51,7 +51,16 @@ function readGeometry(buffer,images){
     const span=sub(hi,lo),axis=span.indexOf(Math.max(...span));tris.sort((a,b)=>a.mid[axis]-b.mid[axis]);
     const middle=tris.length>>1;return {lo,hi,a:branch(tris.slice(0,middle)),b:branch(tris.slice(middle))};
   }
-  return branch(list);
+  const extension='KHR_lights_punctual',source=model.extensions?.[extension]?.lights??[];
+  const spots=model.nodes.flatMap(node=>{
+    const light=source[node.extensions?.[extension]?.light];
+    if(light?.type!=='spot')return [];
+    const [x,y,z,w]=node.rotation;
+    const direction=[-2*(x*z+w*y),-2*(y*z-w*x),2*(x*x+y*y)-1].map((n,i)=>n*scale[i]);
+    return [{...light,direction,position:node.translation.map((n,i)=>n*scale[i]),
+      inner:Math.cos(light.spot.innerConeAngle),outer:Math.cos(light.spot.outerConeAngle)}];
+  });
+  return {...branch(list),spots};
 }
 
 function intersect(tree,o,d,limit=Infinity,shadow=false){
@@ -212,6 +221,16 @@ function render({geometry,images,environment,width,height,corner}){
           sum[c]+=box.radiance[c]*gain*(s.base[c]*(1-F)*(1-s.metal)+specular);
         }
       }
+    }
+    for(const light of world.spots){
+      if(Math.abs(light.position[1]-p[1])>=light.range||Math.abs(light.position[0]-p[0])>=light.range)continue;
+      const to=sub(light.position,p),r2=dot(to,to);
+      if(r2>light.range**2||r2<epsilon)continue;
+      const r=Math.sqrt(r2),dir=mul(to,1/r),nl=dot(n,dir),angle=-dot(dir,light.direction);
+      if(nl<=0||angle<=light.outer||intersect(world,orig,dir,r-epsilon,true))continue;
+      const t=clamp((angle-light.outer)/(light.inner-light.outer));
+      const gain=light.intensity*nl*t*t*(3-2*t)*(1-(r/light.range)**4)**2/(Math.PI*r2);
+      for(let c=0;c<3;c++)sum[c]+=s.base[c]*(1-s.metal)*light.color[c]*gain;
     }
     // A cosine-sampled diffuse bounce gives recessed shelves real occlusion and
     // lets light reflected from a neighbouring board tint the receiving surface.

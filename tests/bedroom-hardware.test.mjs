@@ -105,7 +105,7 @@ test('purchased leaf and LED choices persist, and timber cup drills cannot be ex
   assert.deepEqual(restored.bays[0].leafMaterials,['wood','aluminium']);
   assert.equal(restored.led,true);
   const parts=buildWardrobe(restored);
-  assert.equal(parts.find(p=>p.id==='top').previewLed,true);
+  assert.deepEqual(parts.find(p=>p.id==='top').previewLedFixtures.map(item=>item.key),['top','top','top']);
   const right=parts.find(p=>p.id==='bay-1-door-2');
   assert.equal(right.fabrication,false);assert.equal(right.finish,'brushed-aluminium');
   restored.bays[0].hardware={hinge};
