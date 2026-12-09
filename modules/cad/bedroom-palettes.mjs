@@ -1,3 +1,4 @@
+import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 const names={
   title:['Coordinated finishes','تنسيق الخامات','Uyumlu yüzeyler','Accords de finitions','Сочетания отделок'],
   match:['Match this exterior','نسّق مع لون الواجهة','Dış renkle eşleştir','Assortir à la façade','Подобрать к фасаду'],
@@ -25,7 +26,8 @@ const matches={
   'turkish-walnut':['plywood','matte-greige','matte-ivory']
 };
 export function nextWardrobeMatch(inside,outside){
-  const options=matches[outside];
+  const supplier=supplierFinishes[outside];
+  const options=matches[supplier?.grain||outside]||(supplier?matches['matte-ivory']:null);
   return options?options[(options.indexOf(inside)+1)%options.length]:inside;
 }
 export function mountWardrobePalettes(host,{lang,getSpec,apply}){

@@ -1,5 +1,6 @@
+import {edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=537';
+import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=555';
 
 function csv(cells){
   return cells.map(row=>row.map(v=>{
@@ -11,7 +12,11 @@ export function drillSheetPack(sheet,width,height,core,index){
   const drills=sheetDrills(sheet,width);
   const edgeRows=[['piece','part_id','part_name','set','copy','edge','entry_x_panel_mm','entry_y_panel_mm','entry_z_panel_mm','axis_inward','diameter_mm','depth_mm','hardware','role']];
   sheet.placements.forEach(({part,set,copy},index)=>{
-    for(const op of part.edgeDrilling||[])edgeRows.push([index+1,part.id,part.name,set,copy,op.edge,op.x,op.edge==='yMin'?0:part.height,op.z,op.edge==='yMin'?'+Y':'-Y',op.diameter,op.depth,op.hardware,op.role]);
+    for(const op of part.edgeDrilling||[]){
+      const {entry,axis}=edgeBoreFrame(op,part);
+      const direction=axis[0]?(axis[0]>0?'+X':'-X'):(axis[1]>0?'+Y':'-Y');
+      edgeRows.push([index+1,part.id,part.name,set,copy,op.edge,...entry,direction,op.diameter,op.depth,op.hardware,op.role]);
+    }
   });
   if(!drills.length&&edgeRows.length===1)throw Error('badGeometry');
   const file='sheet-'+index;
@@ -34,7 +39,7 @@ export function drillSheetPack(sheet,width,height,core,index){
   if(back)files[file+'-back.dxf']=strToU8(sheetDxf(sheet,width,height,core,'bottom'));
   if(edgeRows.length>1){
     files['edge-drilling.csv']=strToU8('\uFEFF'+csv(edgeRows));
-    files['edge-setup.txt']=strToU8('Secondary setup on individual finished-size panels. All coordinates are panel-local millimetres. X from local x=0. Z from the bottom face. Y-min drills toward +Y; Y-max toward -Y. Confirm the front, orientation, drill stop and registration on a test panel.\r\nعملية منفصلة على حافة كل قطعة بعد القص. الإحداثيات من مرجع القطعة بالمليمتر. الارتفاع من الوجه السفلي. تحقّق من اتجاه الحافة وحاجز العمق على عينة.');
+    files['edge-setup.txt']=strToU8('Secondary setup on individual finished-size panels. All coordinates are panel-local millimetres. X from local x=0. Z from the bottom face. Minimum edges drill toward the positive named axis, maximum edges toward its negative direction. Confirm the front, orientation, drill stop and registration on a test panel.\r\nعملية منفصلة على حافة كل قطعة بعد القص. الإحداثيات من مرجع القطعة بالمليمتر. الارتفاع من الوجه السفلي. تحقّق من اتجاه الحافة وحاجز العمق على عينة.');
   }
   return zipSync(files);
 }

@@ -153,6 +153,13 @@ def render(args, item):
             raise RuntimeError("No OptiX device available. Run with --cpu.")
     scene = scene_settings(args)
     bpy.ops.import_scene.gltf(filepath=str(args.workspace / (item["name"] + ".glb")))
+    if item["id"].startswith("attic-low-"):
+        # The GLB preview root reverses depth. From the front of this studio
+        # that also reverses handedness relative to the dimensioned elevation.
+        # Preserve the physical low side when photographing directional roofs.
+        for root in [obj for obj in scene.objects if obj.parent is None and obj.type in ("EMPTY", "MESH")]:
+            root.scale.x *= -1
+        bpy.context.view_layer.update()
     objects = [obj for obj in scene.objects if obj.type == "MESH"]
     if not objects:
         raise ValueError(f"No product geometry for {item['name']}")

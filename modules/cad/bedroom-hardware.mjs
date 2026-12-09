@@ -1,4 +1,4 @@
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=538';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 const hingeSources=[

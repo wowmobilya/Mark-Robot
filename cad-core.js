@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['matte-sage','matte-rose','brushed-aluminium','smoked-glass','matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','smoked-walnut','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
+  const finishes = new Set(['sw-102','sw-53','sw-72','sw-28','ye-vt-014','ye-vt-275','ye-vt-302','ye-vt-068','ye-yt-10v','raw-mdf','matte-sage','matte-rose','brushed-aluminium','smoked-glass','matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','smoked-walnut','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
   const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
   function isMirrorGlass(part){
     return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&
@@ -407,12 +407,27 @@
     if(part.type!=='panel'||!part.thickness)fail('badGeometry');
     if(stock&&(stock.width!==part.width||stock.height!==part.height||stock.thickness!==part.thickness))fail('drillingResize');
     const accepted=[];
+    function axisBounds(h){
+      if(h.edge==='xMin')return [0,h.depth,h.y,h.y];
+      if(h.edge==='xMax')return [part.width-h.depth,part.width,h.y,h.y];
+      if(h.edge==='yMin')return [h.x,h.x,0,h.depth];
+      return [h.x,h.x,part.height-h.depth,part.height];
+    }
     for(const op of ops){
-      if(!op||!['yMin','yMax'].includes(op.edge))fail('badGeometry');
-      const x=coordinate(op.x),z=coordinate(op.z),diameter=length(op.diameter),depth=length(op.depth),r=diameter/2;
-      if(x<=r||x+r>=part.width||z<=r||z+r>=part.thickness||depth>=part.height)fail('badGeometry');
-      if(accepted.some(h=>(h.edge===op.edge||h.depth+depth>=part.height)&&Math.hypot(h.x-x,h.z-z)<r+h.diameter/2))fail('badGeometry');
-      accepted.push({edge:op.edge,x,z,diameter,depth,hardware:label(op.hardware),role:label(op.role)});
+      if(!op||!['yMin','yMax','xMin','xMax'].includes(op.edge))fail('badGeometry');
+      const alongX=op.edge[0]==='x',key=alongX?'y':'x',transverse=coordinate(op[key]),z=coordinate(op.z);
+      const diameter=length(op.diameter),depth=length(op.depth),r=diameter/2;
+      const span=alongX?part.height:part.width,lengthAlongAxis=alongX?part.width:part.height;
+      if(transverse<=r||transverse+r>=span||z<=r||z+r>=part.thickness||depth>=lengthAlongAxis)fail('badGeometry');
+      const hole={edge:op.edge,[key]:transverse,z,diameter,depth,hardware:label(op.hardware),role:label(op.role)};
+      const a=axisBounds(hole);
+      if(accepted.some(h=>{
+        const b=axisBounds(h);
+        const dx=Math.max(0,b[0]-a[1],a[0]-b[1]),dy=Math.max(0,b[2]-a[3],a[2]-b[3]);
+        if(h.edge[0]===op.edge[0]&&(alongX?dx:dy)>0)return false;
+        return Math.hypot(dx,dy,h.z-z)<r+h.diameter/2;
+      }))fail('badGeometry');
+      accepted.push(hole);
     }
     part.edgeDrilling=accepted;part.drillingStock={width:part.width,height:part.height,thickness:part.thickness};
   }

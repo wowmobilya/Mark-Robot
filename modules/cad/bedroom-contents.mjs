@@ -39,7 +39,8 @@ export function planWardrobeContents(parts){
       const dividers=rest.filter(part=>localId(part).includes('-cubby-divider-'));
       const fronts=rest.filter(part=>/drawer-\d+-front$/.test(localId(part)));
       const drawerTop=Math.max(0,...fronts.map(part=>localPose(part).origin[2]+part.height));
-      const topZ=localPose(top).origin[2],totals=Object.fromEntries(wardrobeContentTypes.map(key=>[key,0]));
+      const overhead=find(prefix+'roof-cleat-1')||top;
+      const topZ=localPose(overhead).origin[2],totals=Object.fromEntries(wardrobeContentTypes.map(key=>[key,0]));
       function store(kind,x,y,z,variant){
         items.push({kind,anchor:base.id,bay:number,run,x,y,z,...prototypes[kind],
           ...(variant?{variant,height:garmentLengths[variant]}:{})});

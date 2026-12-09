@@ -28,6 +28,7 @@ export function wardrobeCardArt(doc,kind,options={}){
     if(!stations)return svg;
     const y=z=>81-(z+lift)*74/height;
     for(const z of stations.shelves)shelf(y(z),'shelf');
+    for(const divider of stations.dividers??[])path('M48 '+y(divider.z)+'V'+y(divider.z+divider.height),'line','divider');
     for(const z of stations.rails)path('M30 '+y(z)+'h36','rail','rail');
     for(const {z,pitch,external} of stations.drawers){
       const top=y(z+pitch)+.8,bottom=y(z)-.8;

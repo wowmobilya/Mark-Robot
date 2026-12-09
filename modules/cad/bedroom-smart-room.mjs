@@ -1,4 +1,4 @@
-import {finishes} from '../../cad-materials.mjs?v=551';
+import {finishes} from '../../cad-materials.mjs?v=555';
 
 const name=part=>'Mark room / '+part;
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -49,10 +49,13 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   const enclosure=bounds?Math.min(1,runLength*bounds.cabinet.height/12):0;
   const wallColor=paintColor(colors?.wall,mix(plaster,[.93,.92,.89],.14*enclosure));
   const floorColor=paintColor(colors?.floor,mix(tile,[.73,.71,.68],.11*enclosure));
+  // A horizontal stone surface receives broad ceiling bounce. Keep the stone
+  // veins and contact shadow visible while preserving the selected paint hue.
+  const floorLight=night?mix([.77,.71,.65],[.89,.83,.76],darkness):[1,1,1];
   const coating=(color,glow=dark)=>({color:tint(color,tone),glow});
   return {
     [name('Lime plaster')]:coating(wallColor,night?[.56,.25,.085]:[.045,.036,.026]),
-    [name('Honed marble')]:coating(floorColor),
+    [name('Honed marble')]:{color:tint(floorColor,floorLight),glow:dark},
     [name('Tray ceiling')]:coating(mix([.91,.88,.81],wallColor,.17),night?[.65,.34,.14]:[.07,.058,.041]),
     [name('Brushed reveal')]:coating(mix([.20,.16,.12],tile,.12)),
     [name('Recessed track')]:coating([.037,.034,.03]),
@@ -75,9 +78,13 @@ export function addAdaptiveRoomLights(model,roomRoot,fixtures,height){
   model.extensionsUsed=[...new Set([...(model.extensionsUsed||[]),ext])];
   model.extensions??={};
   model.extensions[ext]??={lights:[]};
+  // Closely spaced targets in an L share illumination from both ceiling spots.
+  const [first,second]=fixtures;
+  const spread=first&&second&&first.alongX!==second.alongX?
+    Math.min(1,Math.hypot(first.aim[0]-second.aim[0],first.aim[2]-second.aim[2])/2):1;
   const light=model.extensions[ext].lights.push({
-    name:'Recessed ceiling light',type:'spot',color:[1,.78,.55],intensity:15,range:5.2,
-    spot:{innerConeAngle:.41,outerConeAngle:.84}
+    name:'Recessed ceiling light',type:'spot',color:[1,.78,.55],intensity:7+8*spread,range:5.2,
+    spot:{innerConeAngle:.25+.16*spread,outerConeAngle:.98-.14*spread}
   })-1;
   const root=model.nodes[roomRoot];
   root.children??=[];

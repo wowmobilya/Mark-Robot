@@ -1,4 +1,4 @@
-import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
+import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 
 const translations={
   en:['Choose a wardrobe shape','Straight wardrobe','Along one wall','Corner wardrobe','Along two adjoining walls','Cancel','Start designing','Close','Switching to straight removes the return wing and keeps the main wardrobe.'],

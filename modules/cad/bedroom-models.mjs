@@ -1,4 +1,5 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=551';
+import {modernWardrobes} from './bedroom-modern-models.mjs?v=555';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=555';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 
@@ -47,7 +48,11 @@ export const wardrobeModels=[
      })),{interiorFinish:'smoked-walnut',baseStyle:'recessed',led:true}),signatureFinish:'smoked-walnut'},
   model('display',['رفوف عريضة','Wide shelving','Geniş raflar','Rangements larges','Широкий стеллаж'],1510,2300,400,'oak',[
     bay(4,0,0,false),bay(3,2,0,false,1.25),bay(4,0,0,false)
-  ])
+  ]),
+  ...modernWardrobes.map(({id,number,names,width,height,depth,bays})=>({
+    ...model(id,names,width,height,depth,'matte-greige',bays,{interiorFinish:'turkish-walnut',baseStyle:'recessed'}),
+    showroomNumber:number
+  }))
 ];
 
 /** Preview poses use the front edge as the hinge axis. The manufacturing model stays assembled. */

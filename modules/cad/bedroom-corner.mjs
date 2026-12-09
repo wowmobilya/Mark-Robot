@@ -1,7 +1,7 @@
-import {matchingGridLayout} from './bedroom-module-library.mjs?v=551';
+import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=551';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=546';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=555';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=555';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -21,7 +21,7 @@ function invalid(code) {
 export function returnSpec(spec) {
   if (spec?.returnWing===undefined) return null;
   const {returnWing,...shared}=spec;
-  if (!returnWing || typeof returnWing!=='object' || Array.isArray(returnWing) || returnWing.endAngle!==undefined ||
+  if (!returnWing || typeof returnWing!=='object' || Array.isArray(returnWing) || returnWing.endAngle!==undefined || returnWing.atticRoof!==undefined ||
       !Number.isFinite(returnWing.width) || returnWing.width<wardrobeLimits.width[0] || returnWing.width>wardrobeLimits.width[1] ||
       !Array.isArray(returnWing.bays) || returnWing.bays.length<1 || returnWing.bays.length>wardrobeLimits.bays[1]) invalid('size');
   return {...shared,width:returnWing.width,bays:returnWing.bays};
@@ -42,6 +42,7 @@ export function validateConfiguredPartCount(spec, suppliedCount) {
       if(!bay||!['shelves','drawers','doors'].every(k=>Number.isInteger(bay[k])&&bay[k]>=0&&bay[k]<=wardrobeLimits[k][1])||
         typeof bay.rail!=='boolean')invalid('size');
       const layout=matchingGridLayout(bay);
+      if(run.atticRoof)count+=2;
       count+=bay.shelves+6*bay.drawers+bay.doors+(layout?.rails??Number(bay.rail))+(layout?.dividers??0);
       if(bridgedLoft(run.bays,index))count--;
     }
@@ -73,7 +74,7 @@ function cornerTrim(spec,template,lang) {
   const names=labels[lang]||labels.en;
   function panel(id,i,width,height,origin,rotation) {
     return {type:'panel',id:'corner-'+id,name:names[i],furnitureUnit:{id:'wardrobe-corner',name:names[1]},
-      thickness:t,finish:spec.exteriorFinish,quantity:1,material:template.material,width,height,
+      thickness:t,finish:template.finish,quantity:1,material:template.material,width,height,
       x:0,y:0,pose:{origin,rotation}};
   }
   const trim=[

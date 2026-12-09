@@ -115,6 +115,16 @@ test('ceiling spots aim into each displayed front and larger models select coord
   assert.ok(b[1]<0 && b[0]>0 && Math.abs(b[2])<1e-6);
 });
 
+test('close corner luminaires spread their overlapping beams while keeping the straight room calibrated',()=>{
+  const light=scene=>scene.model.extensions.KHR_lights_punctual.lights[0];
+  const compact=light(scene('matte-ivory','night',1000,true)),wide=light(scene('matte-ivory','night',3200,true));
+  const straight=light(scene('matte-ivory','night',1000));
+  assert.ok(compact.intensity>0&&compact.intensity<wide.intensity);
+  assert.ok(compact.spot.outerConeAngle>wide.spot.outerConeAngle);
+  assert.ok(compact.spot.innerConeAngle<wide.spot.innerConeAngle);
+  assert.equal(straight.intensity,15);
+});
+
 test('manual floor and paint operate independently, follow night illumination and restore automatic colors',()=>{
   const wall='Mark room / Lime plaster',floor='Mark room / Honed marble';
   const palette=colors=>smartRoomAppearance('matte-ivory','day',undefined,colors);
@@ -147,4 +157,13 @@ test('night cove bounce, ceiling wash and cool skylight share a linear-filtered 
   assert.equal(model.images[texture.source].mimeType,'image/png');
   assert.equal(model.samplers[texture.sampler].wrapS,33071);
   assert.equal(surfaces.length,8);
+});
+
+test('night floor retains marble detail for pale and dark doors without emitting light',()=>{
+  const stone='Mark room / Honed marble';
+  for(const finish of ['matte-ivory','smoked-walnut','matte-graphite']){
+    const day=smartRoomAppearance(finish,'day')[stone],night=smartRoomAppearance(finish,'night')[stone];
+    for(let i=0;i<3;i++)assert.ok(night.color[i]/day.color[i]>=.65 && night.color[i]<day.color[i]);
+    assert.deepEqual(night.glow,[0,0,0]);
+  }
 });

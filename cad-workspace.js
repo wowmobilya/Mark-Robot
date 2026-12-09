@@ -1143,7 +1143,8 @@
         const previous=storedStock||stock.input.value,choices=new Map();storedStock='';
         for(const part of allowedParts()){
           const text=(part.material||t('unassigned'))+(part.thickness?' · '+pretty(part.thickness)+' mm':'');
-          choices.set(planner.sheetStockKey(part),part.finish&&!text.includes(t('material_'+part.finish))?text+' · '+t('material_'+part.finish):text);
+          const materialKey='material_'+part.finish,finishLabel=t(materialKey);
+          choices.set(planner.sheetStockKey(part),part.finish&&finishLabel!==materialKey&&!text.includes(finishLabel)?text+' · '+finishLabel:text);
         }
         stock.input.replaceChildren(option('',t('sheetAllStock')),...Array.from(choices,([key,label])=>option(key,label)));
         if(choices.has(previous))stock.input.value=previous;
@@ -1222,6 +1223,19 @@
               const batchLabel=batch>1?' · '+t('sheetBatchNumber')+' '+pretty(item.set):'';
               const row=el('li'),button=el('button','cad-button',part.name+batchLabel+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm'+(item.rotated?' · 90°':''));
               button.type='button';button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectPiece(partIndex));
+              if(preferences.draftKey==='sheet:bedroom'){
+                list.classList.add('cad-wardrobe-cut-placements');
+                const glyph=svg('svg',{viewBox:[item.x,item.y,item.width,item.height].join(' '),'aria-hidden':'true',focusable:'false'});
+                const outline=shape.cloneNode(false);
+                outline.removeAttribute('class');outline.removeAttribute('stroke-width');
+                outline.setAttribute('vector-effect','non-scaling-stroke');
+                outline.setAttribute('transform','translate(0 '+(2*item.y+item.height)+') scale(1 -1)');
+                glyph.append(outline);
+                const name=el('strong','',part.name+batchLabel);
+                const dimensions=el('bdi','',pretty(item.width)+' x '+pretty(item.height)+' mm'+(item.rotated?' / 90°':''));
+                const position=el('bdi','cad-sheet-piece-index',String(partIndex+1));
+                button.replaceChildren(position,glyph,name,dimensions);
+              }
               rows.push(button);row.append(button);list.append(row);
             }
             const exportButton=btn('exportDxf',()=>{
@@ -1257,7 +1271,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=537',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=555',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1579,7 +1593,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=554',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=555',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1590,7 +1604,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=554',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=555',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));

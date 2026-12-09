@@ -19,12 +19,40 @@ function partBounds(part){
   const points=core.partVertices(part).flatMap(([x,y])=>[0,part.thickness].map(z=>transform.point([x,y,z])));
   return [0,1,2].map(axis=>[Math.min(...points.map(p=>p[axis])),Math.max(...points.map(p=>p[axis]))]);
 }
-test('all sixteen Grid choices produce disjoint, measurable, nestable real parts and stable IDs',()=>{
-  assert.equal(gridModuleLayouts.length,16);
-  assert.equal(gridModuleLayouts.filter(p=>p.external).length,4);
+test('saved Grid layouts keep their original rails, shelf levels and drawer positions',()=>{
+  // Original 2200 mm case, measured from the ground to the nearest millimetre.
+  const levels=[
+    ['long-hang','1894','1829',''],['double-hang','947/1894','882/1829',''],
+    ['hang-shoe','390/1894','1829',''],['hang-two','390/1894','1829','18/204'],
+    ['hang-cubbies','386/772/1894','1829',''],['hang-raised','386/772/1894','1829','404/588'],
+    ['hang-four','761/1894','1829','18/204/390/575'],['four-shelves','379/757/1136/1515/1894','',''],
+    ['five-shelves','316/631/947/1262/1578/1893','',''],['shelves-raised','379/757/1136/1515/1894','','397/577'],
+    ['shelves-four','747/1129/1511/1894','','18/200/382/564'],['shelves-six','1122/1508/1894','','18/202/386/570/754/938'],
+    ['outer-hang','594/1894','1829','18/352'],['outer-hang-one','780/1894','1829','18/352/594'],
+    ['outer-shelves-one','757/1136/1515/1894','','18/343/577'],['outer-shelves-three','1129/1511/1894','','18/346/583/765/947']
+  ];
+  const millimetres=values=>values.map(Math.round).join('/');
+  for(const [id,...expected] of levels){
+    const layout=gridLayoutById('grid-'+id),spec={...defaultWardrobe(),width:800,bays:[bayFor(layout)]};
+    const reopened=parseWardrobeDesign(serializeWardrobeDesign(spec)).bays[0];
+    const stations=resolveWardrobeStations(reopened,2200);
+    assert.deepEqual([millimetres(stations.shelves),millimetres(stations.rails),millimetres(stations.drawers.map(d=>d.z))],expected,id);
+  }
+});
+test('all 36 Grid choices produce disjoint, measurable, nestable real parts and distinct station arrangements',()=>{
+  assert.equal(gridModuleLayouts.length,36);
+  assert.equal(new Set(gridModuleLayouts.map(p=>p.id)).size,36);
+  const signatures=new Set();
   for(const layout of gridModuleLayouts){
     const bay=bayFor(layout),spec={...defaultWardrobe(),width:800,bays:[bay]};
+    const stations=resolveWardrobeStations(bay,spec.height),signature=JSON.stringify(stations);
+    assert.ok(!signatures.has(signature),layout.id+' duplicates another layout');signatures.add(signature);
     const parts=buildWardrobe(spec),bounds=parts.map(partBounds);
+    assert.deepEqual(parts.filter(p=>p.id.includes('-shelf-')).map(p=>p.pose.origin[2]),stations.shelves,layout.id);
+    assert.deepEqual(parts.filter(p=>p.id.endsWith('-rail')).map(p=>p.pose.origin[2]+p.diameter/2),stations.rails,layout.id);
+    assert.deepEqual(parts.filter(p=>p.id.endsWith('-bottom')).map(p=>p.pose.origin[2]),stations.drawers.map(d=>d.z+12),layout.id);
+    const dividers=parts.filter(p=>p.id.includes('-cubby-divider-'));
+    assert.deepEqual(dividers.map(p=>[p.pose.origin[2],p.height]),(stations.dividers||[]).map(d=>[d.z,d.height]),layout.id);
     for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
       assert.ok(!bounds[i].every(([lo,hi],a)=>Math.min(hi,bounds[j][a][1])-Math.max(lo,bounds[j][a][0])>.001),
         [layout.id,parts[i].id,parts[j].id].join(' '));

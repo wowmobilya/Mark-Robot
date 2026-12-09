@@ -1,5 +1,5 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=554';
+import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=555';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z
@@ -13,6 +13,7 @@ const variantMaps={
   walnut:['american-walnut.jpg','american-walnut-normal.jpg','american-walnut-orm.jpg'].map(name=>'../../../assets/cad-materials/wardrobe/'+name),
   stone:['../../../assets/cad-materials/travertine.jpg']
 };
+const honedMarble=['room-honed-marble.jpg','room-honed-marble-normal.jpg','room-honed-marble-orm.jpg'].map(name=>'../../../assets/cad-materials/wardrobe/'+name);
 export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map()){
   function cached(key,read){
     if(!cache.has(key))cache.set(key,read().catch(error=>{cache.delete(key);throw error;}));
@@ -35,7 +36,7 @@ export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map())
     }catch(error){if(signal?.aborted)throw error;return null;}
   }
   const required={...surfaces};
-  if(preset==='adaptive')required.floor=['marble_rock_02-color.jpg','marble_rock_02-normal.jpg','marble_rock_02-arm.jpg'];
+  if(preset==='adaptive')required.floor=honedMarble;
   if(preset==='linen')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
   if(preset==='walnut')required.walnut=variantMaps.walnut;
   if(preset==='travertine')required.stone=variantMaps.stone;

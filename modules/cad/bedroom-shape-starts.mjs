@@ -1,4 +1,4 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=551';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=555';
 
 const dimensions = {height:2200, depth:600};
 const bay=(doors,rail=false,fold=false)=>({weight:1,shelves:rail?1:4,drawers:0,doors,rail,...(fold?{doorMotion:'bifold'}:{})});
@@ -16,4 +16,8 @@ export const shapeStarts=[
   ['corner-accordion-four',['Four-door folding corner','زاوية أكورديون بأربع ضلف','Dört kapılı katlanır köşe','Angle pliant à quatre portes','Складной угол на четыре дверцы'],()=>({width:1000,bays:[bay(2,true,true)],returnWing:wing(1000,[bay(2,false,true)])})],
   ['angled-left',['Angled left · 50 cm','طرف مائل يسار · ٥٠ سم','Eğimli sol · 50 cm','Biais gauche · 50 cm','Левый скос · 50 см'],()=>({width:500,endAngle:'left',bays:[angledBay()]})],
   ['angled-right',['Angled right · 50 cm','طرف مائل يمين · ٥٠ سم','Eğimli sağ · 50 cm','Biais droit · 50 cm','Правый скос · 50 см'],()=>({width:500,endAngle:'right',bays:[angledBay()]})]
+  ,...['left','right'].map((side,i)=>['attic-low-'+side,
+    i?['Attic · low right','دوبلكس · الجانب المنخفض يمين','Çatı katı · sağ alçak','Sous-pente · droite basse','Мансарда · низ справа']:
+      ['Attic · low left','دوبلكس · الجانب المنخفض يسار','Çatı katı · sol alçak','Sous-pente · gauche basse','Мансарда · низ слева'],
+    ()=>({width:1600,atticRoof:{lowSide:side,lowHeight:1350},bays:i?[bay(0,true),bay(0)]:[bay(0),bay(0,true)]})])
 ].map(([id,names,make])=>({id,names,create:()=>({...defaultWardrobe(),...dimensions,...make()})}));

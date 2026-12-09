@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import core from '../cad-core.js';
+import {rigidTransform} from '../cad-face-sketch.mjs';
+import {makeCadAssemblyGlb} from '../cad-assembly-glb.mjs';
+import {sheetDxf} from '../cad-sheet-layout.mjs';
+import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
+import {shapeStarts} from '../modules/cad/bedroom-shape-starts.mjs';
+import {buildConfiguredWardrobe,validateConfiguredPartCount} from '../modules/cad/bedroom-corner.mjs';
+import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+import {planWardrobeContents} from '../modules/cad/bedroom-contents.mjs';
+import {wardrobeClearDimensions} from '../modules/cad/bedroom-viewport.mjs';
+import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
+
+const attic=side=>shapeStarts.find(e=>e.id==='attic-low-'+side).create();
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' ≠ '+b);
+function vertices(part){
+  const tf=rigidTransform(part.pose);
+  return core.partVertices(part).flatMap(([x,y])=>[0,part.thickness].map(z=>tf.point([x,y,z])));
+}
+
+test('left and right attic units keep pitched roof, shaped back and support rails tangent at both ends through resize, plinth and machining export',()=>{
+  for(const side of ['left','right'])for(const style of ['straight','recessed']){
+    const spec=attic(side);
+    Object.assign(spec,{width:1820,height:2350,baseStyle:style});
+    spec.atticRoof.lowHeight=1460;
+    spec.bays[0].doors=1;
+    assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+    const parts=buildConfiguredWardrobe(spec),p=id=>parts.find(e=>e.id===id),top=p('top');
+    assert.equal(parts.length,validateConfiguredPartCount(spec));
+    const surface=rigidTransform(top.pose);
+    const [px,,pz]=surface.point([0,0,0]),[qx,,qz]=surface.point([top.width,0,0]);
+    const slope=(qz-pz)/(qx-px),under=x=>pz+(x-px)*slope;
+    near(slope,(side==='left'?1:-1)*(2350-1460)/(1820-36));
+    near(p('upright-1').pose.origin[2]+p('upright-1').height,side==='left'?1460:2350);
+    near(p('upright-3').pose.origin[2]+p('upright-3').height,side==='right'?1460:2350);
+    const all=parts.flatMap(vertices);
+    near(Math.min(...all.map(v=>v[0])),0);near(Math.min(...all.map(v=>v[2])),0);
+    near(Math.max(...all.map(v=>v[0])),spec.width);near(Math.max(...all.map(v=>v[2])),spec.height);
+    for(const cleat of parts.filter(e=>e.id.includes('roof-cleat'))){
+      const tf=rigidTransform(cleat.pose);
+      for(const [x,y] of cleat.points.slice(2)){
+        const [wx,,wz]=tf.point([x,y,0]);near(wz,under(wx));
+      }
+    }
+    for(const part of parts.filter(e=>e.id.includes('-shelf-')||e.id.endsWith('-rail'))){
+      for(const [x,,z] of vertices(part))assert.ok(z<under(x)-54.99);
+    }
+    const door=p('bay-1-door-1'),doorZ=door.pose.origin[2]+door.height;
+    for(const [x] of vertices(door))assert.ok(doorZ<under(x)+18*Math.hypot(1,slope));
+    for(const bay of wardrobeClearDimensions(parts)){
+      near(bay.openings.at(-1).high,p('bay-'+(bay.index+1)+'-roof-cleat-1').pose.origin[2]);
+    }
+    for(const item of planWardrobeContents(parts).items){
+      const min=Math.min(under(item.x-item.width/2),under(item.x+item.width/2));
+      assert.ok(item.z+item.height<min);
+    }
+    const glb=makeCadAssemblyGlb(parts,core);
+    assert.ok(glb.length>1000);
+    const zip=unzipSync(workshopZip(core,parts,spec,'Duplex'));
+    const setup=JSON.parse(strFromU8(zip['Attic-assembly.json']));
+    near(setup.capBlankLength,top.width);
+    assert.equal(setup.lowSide,side);
+    const exported=core.parseProject(strFromU8(zip['Wardrobe.markcad.json']));
+    const backing=exported.parts.find(e=>e.id==='back');
+    assert.equal(backing.type,'outline');
+    const dxf=sheetDxf({material:backing.material,placements:[{part:backing,x:0,y:0,set:1,copy:1}]},spec.width,spec.height,core);
+    assert.equal(core.importDxf(dxf).ok,true);
+  }
+});
+
+test('attic validator excludes impossible pitches, mixed horizontal/vertical templates and auto-drilling of the roof assembly',()=>{
+  for(const props of [{atticRoof:{lowSide:'other',lowHeight:1400}},{atticRoof:{lowSide:'left',lowHeight:2201}},
+    {atticRoof:{lowSide:'right',lowHeight:130}},{width:480},{endAngle:'right'},
+    {returnWing:{width:500,bays:attic('left').bays}},{joinery:'zikon-808'},{joinery:'minifix-15'}]){
+    assert.throws(()=>buildConfiguredWardrobe({...attic('left'),...props}),RangeError);
+  }
+});

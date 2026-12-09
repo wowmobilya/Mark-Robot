@@ -1,5 +1,5 @@
 import {endSetback} from './bedroom-end-angle.mjs?v=538';
-import {cornerClearance} from './bedroom-corner.mjs?v=551';
+import {cornerClearance} from './bedroom-corner.mjs?v=555';
 
 // Plan coordinates use millimetres from the two outside wall faces.
 export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wallLabels}){
@@ -13,7 +13,8 @@ export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wa
   if(spec.endAngle){
     const width=spec.width,depth=spec.depth,offset=endSetback(spec),right=spec.endAngle==='right';
     const scale=Math.min(274/width,220/depth),left=(400-width*scale)/2,top=(340-depth*scale)/2;
-    const X=x=>left+x*scale,Y=y=>top+y*scale;
+    Object.assign(svg.dataset,{cadLeft:left,cadTop:top,cadScale:scale});
+  const X=x=>left+x*scale,Y=y=>top+y*scale;
     const leftDepth=right?depth-offset:depth,rightDepth=right?depth:depth-offset;
     svg.replaceChildren();svg.setAttribute('viewBox','0 0 400 340');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
     const g=add(svg,'g',{'data-bedroom-bay':0,'data-bedroom-wall':'main'});
@@ -33,6 +34,7 @@ export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wa
   const gap=cornerClearance,depth=spec.depth;
   const width=spec.width+gap+depth,height=spec.returnWing.width+gap+depth;
   const scale=Math.min(298/width,232/height),left=(400-width*scale)/2,top=(340-height*scale)/2;
+  Object.assign(svg.dataset,{cadLeft:left,cadTop:top,cadScale:scale});
   const X=x=>left+x*scale,Y=y=>top+y*scale;
   const rect=(parent,x,y,w,h,attrs)=>add(parent,'rect',{x:X(x),y:Y(y),width:w*scale,height:h*scale,...attrs});
   svg.replaceChildren();svg.setAttribute('viewBox','0 0 400 340');svg.setAttribute('preserveAspectRatio','xMidYMid meet');

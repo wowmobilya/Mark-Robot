@@ -38,7 +38,7 @@ export function roomPhotoSettings(view,key,period,colors){
 export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhoto?3840:1440,height=roomPhoto?2160:1200) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=554')
+    import('./bedroom-realistic.mjs?v=555')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -47,7 +47,7 @@ export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhot
   signal.throwIfAborted();
   let architecture=null;
   if(roomPhoto){
-    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=554');
+    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=555');
     architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key,period:roomPhoto.period,colors:roomPhoto.colors};
   }
   const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto});
@@ -72,7 +72,20 @@ export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhot
       for(const [key,value] of Object.entries(roomPhoto.lighting))if(value!==null)model.setAttribute(key,value);
       model.minCameraOrbit='auto 0deg 0.01m';model.maxCameraOrbit='auto 180deg 100m';
       model.minFieldOfView='2deg';model.maxFieldOfView='170deg';
-      model.cameraOrbit=roomPhoto.orbit;model.cameraTarget=roomPhoto.target;
+      if(roomPhoto.orbit&&roomPhoto.target){
+        model.cameraOrbit=roomPhoto.orbit;model.cameraTarget=roomPhoto.target;
+      }else{
+        // Frame the product inside the architectural shell even when the editor is showing a drawing.
+        const {cabinet,corner,returnSide,radius}=architecture.bounds;
+        model.cameraTarget=[(cabinet.minX+cabinet.maxX)/2,cabinet.height*.52,(cabinet.minZ+cabinet.maxZ)/2].map(v=>v+'m').join(' ');
+        model.cameraOrbit=(corner?(returnSide==='right'?207:153):161)+'deg 85deg '+radius+'m';
+        if(architecture.preset==='adaptive'){
+          const {smartRoomLightProfile}=await import('./bedroom-smart-room.mjs?v=555');
+          const profile=smartRoomLightProfile(architecture.finish),night=roomPhoto.period==='night';
+          model.exposure=night?profile.nightExposure:profile.dayExposure;
+          model.shadowIntensity=night?profile.nightShadow:profile.dayShadow;
+        }
+      }
     }
     const ready=new Promise((resolve,reject)=>{
       model.addEventListener('load',resolve,{once:true,signal});
@@ -147,13 +160,13 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=554');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=555');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=554');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=555');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;

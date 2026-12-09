@@ -85,3 +85,96 @@ test('editable records and actual nested sheet DXF packs preserve plate bores an
   }
   assert.equal(circles,32);assert.equal(edgeRows,16);
 });
+
+test('the Zikon kit rebuilds machining and purchase quantities from the current wardrobe and is removable',()=>{
+  const spec={...defaultWardrobe(),joinery:'zikon-808'};
+  const pack=s=>unzipSync(workshopZip(core,buildWardrobe(s),s,'Resize'));
+  const getPlan=s=>buildWardrobeHardware(s,buildWardrobe(s));
+  const initial=getPlan(spec);
+  const resized={...spec,width:2000,height:2400,depth:670};
+  const updated=getPlan(resized);
+  assert.deepEqual(initial.issues,[]);assert.deepEqual(updated.issues,[]);
+  assert.equal(initial.edgeOperations.length,16);
+  assert.equal(updated.edgeOperations.length,16);
+  const maximum=(ops,id,axis)=>Math.max(...ops.filter(op=>op.partId===id).map(op=>op[axis]));
+  assert.equal(maximum(updated.operations,'upright-1','y')-maximum(initial.operations,'upright-1','y'),200);
+  assert.equal(maximum(updated.edgeOperations,'upright-1','x')-maximum(initial.edgeOperations,'upright-1','x'),70);
+  assert.equal(maximum(updated.operations,'base','x')-maximum(initial.operations,'base','x'),200);
+  const enabled=pack(resized),shopping=strFromU8(enabled['Shopping-list.csv']);
+  assert.deepEqual(updated.items.map(i=>i.code).sort(),['ZIKON-808-CAM','ZIKON-808-CAP','ZIKON-808-INSERT','ZIKON-808-STUD']);
+  for(const {code,quantity} of updated.items){
+    assert.equal(quantity,16);assert.ok(shopping.includes(code+',,16,'));
+  }
+  assert.ok(enabled['CNC-Panels/upright-1-front.dxf']);assert.ok(enabled['Minifix-edge-bores.csv']);
+  assert.ok(enabled['Zikon-808.json']);assert.ok(!enabled['Hafele-Minifix.json']);
+  for(const clean of [defaultWardrobe(),{...resized,joinery:'none'}]){
+    const disabled=getPlan(clean),zip=pack(clean);
+    assert.deepEqual(disabled.operations,[]);assert.deepEqual(disabled.edgeOperations,[]);assert.deepEqual(disabled.items,[]);
+    assert.ok(Object.keys(zip).every(name=>!name.startsWith('CNC-Panels/')&&!/minifix|zikon/i.test(name)));
+  }
+});
+
+test('fixed Zikon shelf edge entries meet real insert centres on both supporting panels in sheet and workshop coordinates',()=>{
+  const spec={...defaultWardrobe(),joinery:'zikon-808',joineryShelves:true};
+  const parts=buildWardrobe(spec),by=ids(parts),plan=buildWardrobeHardware(spec,parts);
+  assert.deepEqual(plan.issues,[]);
+  const edges=plan.edgeOperations.filter(op=>op.edge==='xMin'||op.edge==='xMax');
+  assert.ok(edges.length>0);assert.deepEqual(new Set(edges.map(op=>op.edge)),new Set(['xMin','xMax']));
+  const exportParts=core.parseProject(core.exportProject({...core.emptyProject('808 shelves'),parts})).parts;
+  assert.equal(exportParts.flatMap(p=>p.edgeDrilling||[]).filter(e=>['xMin','xMax'].includes(e.edge)).length,edges.length);
+  const inserts=plan.operations.filter(op=>op.role==='minifix-insert');
+  const used=new Set(),zip=unzipSync(workshopZip(core,parts,spec,'808'));
+  const exportRows=strFromU8(zip['Minifix-edge-bores.csv']).trim().split(/\r?\n/).slice(1).map(row=>row.split(','));
+  for(const edge of edges){
+    const part=by.get(edge.partId),left=edge.edge==='xMin',localX=left?0:part.width;
+    const world=rigidTransform(part.pose).point([localX,edge.y,edge.z]);
+    assert.equal(edge.diameter,8);assert.ok(edge.depth>=28.272);
+    const cam=part.drilling.find(op=>op.role==='minifix-cam'&&Math.abs(op.x-(localX+(left?1:-1)*28.272))<.002&&op.y===edge.y);
+    assert.ok(cam);assert.equal(cam.diameter,15);assert.equal(cam.depth,13.5);
+    assert.ok(Math.abs(edge.z-(cam.face==='bottom'?6.372:part.thickness-6.372))<.002);
+    const mate=inserts.find(op=>{
+      const upright=by.get(op.partId),entry=rigidTransform(upright.pose).point([op.x,op.y,op.face==='bottom'?0:upright.thickness]);
+      return Math.hypot(...entry.map((value,i)=>value-world[i]))<.002;
+    });
+    assert.ok(mate);assert.ok(!used.has(mate));used.add(mate);
+    assert.equal(mate.diameter,8);assert.equal(mate.depth,10);
+    const csv=exportRows.find(r=>r[0]===part.id&&r[2]===edge.edge&&Number(r[4])===edge.y);
+    assert.ok(csv);assert.deepEqual(csv.slice(3,9).map(Number),[localX,edge.y,edge.z,left?1:-1,0,0]);
+  }
+  const sheets=planSheets(exportParts,{width:2800,height:2440,kerf:6,margin:10,woodOnly:true},core);
+  const scoped=[];let cncCircles=0;
+  for(const [i,sheet] of sheets.entries()){
+    if(!sheet.placements.some(p=>p.part.drilling?.length||p.part.edgeDrilling?.length))continue;
+    const files=unzipSync(drillSheetPack(sheet,2800,2440,core,i+1));
+    for(const [name,data] of Object.entries(files)){
+      if(name.endsWith('.dxf'))cncCircles+=(strFromU8(data).match(/\r?\nCIRCLE\r?\n/g)||[]).length;
+    }
+    if(!files['edge-drilling.csv'])continue;
+    const data=strFromU8(files['edge-drilling.csv']).trim().split(/\r?\n/).slice(1)
+      .map(row=>row.split(',').map(value=>value.replace(/^"|"$/g,'')));
+    for(const row of data.filter(r=>r[5]==='xMin'||r[5]==='xMax')){
+      const p=by.get(row[1]),left=row[5]==='xMin';
+      assert.equal(Number(row[6]),left?0:p.width);assert.equal(row[9].replace(/^'/,''),left?'+X':'-X');
+      const op=edges.find(e=>e.partId===p.id&&e.edge===row[5]&&e.y===Number(row[7]));
+      assert.ok(op);scoped.push(op);
+    }
+  }
+  assert.equal(new Set(scoped).size,edges.length);
+  assert.equal(cncCircles,plan.operations.length);
+});
+
+test('opposing ten-millimetre Zikon inserts on one eighteen-millimetre shared panel never break into each other',()=>{
+  const bay={weight:1,shelves:3,drawers:0,doors:0,rail:false};
+  const spec={...defaultWardrobe(),joinery:'zikon-808',joineryShelves:true,bays:[{...bay},{...bay}]};
+  const parts=buildWardrobe(spec),plan=buildWardrobeHardware(spec,parts);
+  assert.deepEqual(plan.issues,[]);
+  const inserts=plan.operations.filter(o=>o.partId==='upright-2'&&o.role==='minifix-insert');
+  const front=inserts.filter(o=>o.face==='top'),back=inserts.filter(o=>o.face==='bottom');
+  assert.equal(front.length,6);assert.equal(back.length,6);
+  for(const first of front)for(const second of back){
+    assert.ok(Math.hypot(first.x-second.x,first.y-second.y)>(first.diameter+second.diameter)/2);
+  }
+  const unfixed={...spec,joineryShelves:false};
+  const shell=buildWardrobeHardware(unfixed,buildWardrobe(unfixed));
+  assert.equal(shell.edgeOperations.length,12);assert.ok(shell.edgeOperations.every(o=>o.partId.startsWith('upright-')));
+});

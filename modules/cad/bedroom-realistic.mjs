@@ -1,25 +1,30 @@
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=551';
+import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=555';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=554';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=555';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
-import {finishes} from '../../cad-materials.mjs?v=551';
+import {finishes} from '../../cad-materials.mjs?v=555';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=554';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=555';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
-import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=554';
+import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
 const surfaceMaps={color:'',orm:'-orm',normal:'-normal'};
 const wood={
+  'raw-mdf':{repeat:180,grain:'x'},
   plywood:{repeat:500,grain:'x'},
   oak:{repeat:1830,grain:'y'},
   'american-walnut':{repeat:1000,grain:'x'},
   'smoked-walnut':{repeat:1000,grain:'x'},
   'turkish-walnut':{repeat:1000,grain:'x'}
 };
+for(const [key,{grain}] of Object.entries(supplierFinishes)){
+  if(grain)wood[key]=wood[grain];
+}
 function displayHex(linear){
   return '#'+linear.map(v=>{
     const srgb=v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055;
@@ -64,7 +69,8 @@ export function wardrobeWoodKeys(parts){
 export async function loadWardrobeTextureSet(key,signal){
   if(!Object.hasOwn(wood,key))throw Error('WARDROBE_TEXTURE');
   const entries=await Promise.all(Object.entries(surfaceMaps).map(async([slot,suffix])=>{
-    const response=await fetch(new URL(key+suffix+'.jpg',materialRoot),{signal,mode:'same-origin',redirect:'error'});
+    const source=slot==='color'?key:(supplierFinishes[key]?.grain||key);
+    const response=await fetch(new URL(source+suffix+'.jpg',materialRoot),{signal,mode:'same-origin',redirect:'error'});
     if(!response.ok)throw Error('WARDROBE_TEXTURE');
     return [slot,new Uint8Array(await response.arrayBuffer())];
   }));
@@ -416,31 +422,35 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
     const add=(values,type,count,componentType,target,extra={})=>model.accessors.push({
       bufferView:append(values,target),componentType,count,type,...extra
     })-1;
+    const wide=data.length/3>65535;
     return {attributes:{
       POSITION:add(data,'VEC3',data.length/3,5126,34962,{min,max}),
       NORMAL:add(new Float32Array(normals),'VEC3',data.length/3,5126,34962)
-    },indices:add(new Uint16Array(indices),'SCALAR',indices.length,5123,34963),
+    },indices:add(wide?new Uint32Array(indices):new Uint16Array(indices),'SCALAR',indices.length,wide?5125:5123,34963),
     material:material(key),extras:{accessory,partId:part.id}};
   };
   const centers=[],normals=[],triangles=[];
-  function mark(center,radius,edge,sign){
-    const start=centers.length/3,normal=direction(edge?[0,sign,0]:[0,0,sign]);
+  function mark(center,radius,axis,sign){
+    const vector=[0,0,0];vector[axis]=sign;
+    const start=centers.length/3,normal=direction(vector);
     centers.push(...point(center));normals.push(...normal);
     const segments=16;
     for(let i=0;i<segments;i++){
       const a=i*Math.PI*2/segments,dx=radius*Math.cos(a),dy=radius*Math.sin(a);
-      centers.push(...point([center[0]+dx,center[1]+(edge?0:dy),center[2]+(edge?dy:0)]));
+      const offset=axis===2?[dx,dy,0]:axis===1?[dx,0,dy]:[0,dx,dy];
+      centers.push(...point(center.map((v,k)=>v+offset[k])));
       normals.push(...normal);
       triangles.push(start,start+i+1,start+(i+1)%segments+1);
     }
   }
   for(const hole of faceHoles){
     const top=hole.face==='top';
-    mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,false,top?1:-1);
+    mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,2,top?1:-1);
   }
   for(const hole of edgeHoles){
-    const low=hole.edge==='yMin';
-    mark([hole.x,low?-.14:part.height+.14,hole.z],hole.diameter/2,true,low?-1:1);
+    const onX=hole.edge==='xMin'||hole.edge==='xMax',low=hole.edge==='xMin'||hole.edge==='yMin';
+    const entry=onX?[low?-.14:part.width+.14,hole.y,hole.z]:[hole.x,low?-.14:part.height+.14,hole.z];
+    mark(entry,hole.diameter/2,onX?0:1,low?-1:1);
   }
   const rows=new Map();
   for(const hole of faceHoles){
@@ -450,8 +460,83 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
   }
   const rails=[],railNormals=[],railTriangles=[];
   const fittings=[],fittingNormals=[],fittingTriangles=[];
+  const fasteners=[],fastenerNormals=[],fastenerTriangles=[];
+  const plates=[],plateNormals=[],plateTriangles=[];
+  const studs=[],studNormals=[],studTriangles=[];
+  const inserts=[],insertNormals=[],insertTriangles=[];
+  function facePoint(hole,x,y,height){
+    const z=hole.face==='top'?part.thickness+height:-height;
+    return point([hole.x+x,hole.y+y,z]);
+  }
+  function faceQuad(hole,corners,positions,surfaceNormals,indices){
+    const vertices=corners.map(([x,y,h])=>facePoint(hole,x,y,h));
+    const [a,b,c]=vertices;
+    const ab=b.map((n,i)=>n-a[i]),ac=c.map((n,i)=>n-a[i]);
+    const normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    const length=Math.hypot(...normal),sign=hole.face==='top'?1:-1;
+    if(!length)return;
+    const start=positions.length/3;
+    for(const vertex of vertices){
+      positions.push(...vertex);surfaceNormals.push(...normal.map(n=>sign*n/length));
+    }
+    if(sign===1)indices.push(start,start+1,start+2,start,start+2,start+3);
+    else indices.push(start,start+2,start+1,start,start+3,start+2);
+  }
+  // The pitch and position come exclusively from the active drilling plan.
+  // Draw a shallow bevel and open cross recess rather than a painted cross.
+  function driverHead(hole,radius,top){
+    const segments=24;
+    function section(i){
+      const angle=i*Math.PI*2/segments,c=Math.cos(angle),s=Math.sin(angle);
+      const inner=Math.min(radius*.54,radius*.095/Math.max(.001,Math.min(Math.abs(c),Math.abs(s))));
+      return [[radius*c,radius*s,top-.24],[radius*.90*c,radius*.90*s,top],
+        [inner*c,inner*s,top],[inner*.77*c,inner*.77*s,top-.32]];
+    }
+    for(let i=0;i<segments;i++){
+      const a=section(i),b=section(i+1);
+      for(let j=0;j<3;j++)faceQuad(hole,[a[j],b[j],b[j+1],a[j+1]],fasteners,fastenerNormals,fastenerTriangles);
+    }
+  }
+  function turnedPart(hole,profile,positions,surfaceNormals,indices){
+    const sections=16;
+    for(let i=0;i<sections;i++){
+      const a=2*Math.PI*i/sections,b=2*Math.PI*(i+1)/sections;
+      for(let j=1;j<profile.length;j++){
+        const [r,h]=profile[j-1],[r2,h2]=profile[j];
+        faceQuad(hole,[[r*Math.cos(a),r*Math.sin(a),h],[r*Math.cos(b),r*Math.sin(b),h],
+          [r2*Math.cos(b),r2*Math.sin(b),h2],[r2*Math.cos(a),r2*Math.sin(a),h2]],positions,surfaceNormals,indices);
+      }
+    }
+  }
   for(const hole of faceHoles){
-    if(!['hinge-cup','hinge-plate','minifix-cam'].includes(hole.role))continue;
+    if(hole.role==='minifix-cam'){
+      // An un-capped inspection face shows the drive of the installed housing.
+      driverHead(hole,hole.hardware==='ZIKON-808-CAM'?7.45:hole.diameter*.49,.36);
+      continue;
+    }
+    if(hole.role==='minifix-pilot'&&hole.hardware==='262.28.020'){
+      // S100 B34, nominal 7 mm pin, 8 mm fixing thread.
+      turnedPart(hole,[[1.8,-8],[2.5,-7],[2.5,-.2],[3.2,0],[3.2,1],
+        [2.45,1.5],[2.45,27],[1.8,28],[1.8,30.9],[3.45,32],[3.4,34],[.1,34.8]],studs,studNormals,studTriangles);
+      continue;
+    }
+    if(hole.role==='minifix-insert'&&hole.hardware==='ZIKON-808-INSERT'){
+      // Axial silhouette of the owner's 808 reference STEP, sampled in mm.
+      // The Ø7.8 insert and threaded stud stay on their mating panel in an exploded view.
+      const pin=[[2.3,-9.3],[2.5,-9.1],[2.5,-.1],[3.65,.47],[3.7,.97],[3.2,1.47],[3.08,1.97],
+        [3.08,22.47],[1.99,24.47],[1.99,26.97],[2.62,27.47],[3.65,28.07],
+        [3.65,29.47],[3.27,30.17],[2.72,30.45],[.08,30.472]];
+      const sleeve=[[3.68,-10],[3.9,-9.55],[3.9,-9.25],[3.41,-8.5],[3.79,-8.0],
+        [2.97,-7.2],[2.97,-7.0],[3.79,-6.2],[3.79,-6.0],[2.97,-5.0],[3.74,-4.5],
+        [3.74,-4.0],[2.97,-3.5],[3.79,-2.5],[2.97,-1.5],[2.78,0],[2.6,0],[2.6,-7.64]];
+      turnedPart(hole,pin,studs,studNormals,studTriangles);
+      turnedPart(hole,sleeve,inserts,insertNormals,insertTriangles);
+      continue;
+    }
+    if(hole.role==='runner-system'||hole.role==='hinge-plate'){
+      driverHead(hole,hole.diameter*.77,hole.role==='hinge-plate'?2.05:.90);
+    }
+    if(hole.role!=='hinge-cup'&&hole.role!=='hinge-plate')continue;
     const sign=hole.face==='top'?1:-1,z=sign===1?part.thickness:0;
     const inside=hole.diameter/2,outside=inside+(hole.role==='hinge-cup'?2.8:1.2),start=fittings.length/3;
     const count=20;
@@ -463,6 +548,20 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
       }
       const a=start+i*2,b=start+(i+1)%count*2;
       fittingTriangles.push(a,b,a+1,b,b+1,a+1);
+    }
+  }
+  // The CLIP plate bridges its own two 32 mm mounting centres. It follows
+  // the face orientation even on the opposite hand and on a return wing.
+  const hingeMounts=faceHoles.filter(h=>h.role==='hinge-plate');
+  for(const hole of hingeMounts){
+    if(!hingeMounts.some(h=>h.face===hole.face&&h.x===hole.x&&Math.abs(h.y-hole.y-32)<.01))continue;
+    const sides=[[-8,0],[-5,-5],[5,-5],[8,0],[8,32],[5,37],[-5,37],[-8,32]];
+    for(let i=0;i<sides.length;i++){
+      const [x,y]=sides[i],[nextX,nextY]=sides[(i+1)%sides.length];
+      faceQuad(hole,[[x,y,.18],[nextX,nextY,.18],[nextX,nextY,1.25],[x,y,1.25]],plates,plateNormals,plateTriangles);
+    }
+    for(const [start,end,halfStart,halfEnd] of [[-5,0,5,8],[0,32,8,8],[32,37,8,5]]){
+      faceQuad(hole,[[-halfStart,start,1.25],[halfStart,start,1.25],[halfEnd,end,1.25],[-halfEnd,end,1.25]],plates,plateNormals,plateTriangles);
     }
   }
   for(const [key,minX] of rows){
@@ -482,7 +581,11 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
   return [
     primitive(centers,normals,triangles,'Machined drill locations','drill-locations'),
     primitive(rails,railNormals,railTriangles,'Satin runner steel','drawer-runners'),
-    primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-and-cam-seats')
+    primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-cup-seats'),
+    primitive(fasteners,fastenerNormals,fastenerTriangles,'Satin runner steel','hinge-and-cam-seats'),
+    primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
+    primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
+    primitive(inserts,insertNormals,insertTriangles,'Satin runner steel','minifix-inserts')
   ].filter(Boolean);
 }
 
@@ -680,7 +783,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=554',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=555',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -801,7 +904,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
               // Architectural extents never determine the framing of the cabinet.
               if(loaded?.bounds&&(walking||loaded.personKey===layout)){
                 const previous=cameraPose(loaded.viewer),old=loaded.bounds,next=item.bounds;
-                if(walking||Math.abs(old.radius-next.radius)<.00001)applyPose(viewer,previous);
+                if(walking||sameRoomFrame(old,next))applyPose(viewer,previous);
                 else frameRoom(item,previous.theta,previous.phi);
               }else frameRoom(item);
               viewer.jumpCameraToGoal();
@@ -820,7 +923,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(()=>{
               if(current(id)&&pending===item&&!done){
                 const hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
-                if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&Math.abs(item.bounds.radius-loaded.bounds.radius)<.00001){
+                if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds))){
                   applyPose(viewer,cameraPose(loaded.viewer));viewer.jumpCameraToGoal();
                 }
                 updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
@@ -947,6 +1050,12 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     v.cameraOrbit=pose.theta+'rad '+pose.phi+'rad '+pose.radius+'m';setVerticalFov(v,pose.fov);
   }
   const radians=degrees=>degrees*Math.PI/180;
+  function sameRoomFrame(a,b){
+    if(a.corner!==b.corner||Math.abs(a.radius-b.radius)>.00001)return false;
+    // The room radius can stay at its minimum when a compact L changes height or width.
+    return !a.corner||(a.returnSide===b.returnSide&&['height','minX','maxX','minZ','maxZ']
+      .every(key=>Math.abs(a.cabinet[key]-b.cabinet[key])<.00001));
+  }
   function inspectionRadius(b,targetHeight){
     // Leave enough height over a tall Grid cabinet to see its top without crossing the ceiling.
     if(roomView==='grid6'&&!b.corner)return Math.min(b.radius,(b.height-targetHeight-.19)/Math.cos(radians(60))/1.04);
@@ -977,9 +1086,46 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     v.maxCameraOrbit='auto 90deg '+maxRadius+'m';
     v.minFieldOfView='12deg';v.maxFieldOfView='85deg';
   }
+  function frameCorner(viewer,bounds,theta,phi){
+    const c=bounds.cabinet,aspect=viewportAspect(viewer),width=viewer.clientWidth;
+    const radius=Math.min(bounds.radius,Math.max(2.05,1.55*c.height,
+      1.62*(c.maxX-c.minX),1.62*(c.maxZ-c.minZ)));
+    const st=Math.sin(theta),ct=Math.cos(theta),sp=Math.sin(phi),cp=Math.cos(phi);
+    const target=[(c.minX+c.maxX)/2,c.height*.5,(c.minZ+c.maxZ)/2];
+    // Fit the actual runs, excluding the empty aisle in their combined bounds.
+    function project(){
+      let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+      for(const run of bounds.footprints)for(const x of [run.minX,run.maxX])
+        for(const z of [run.minZ,run.maxZ])for(const y of [0,c.height]){
+          const dx=x-target[0],dy=y-target[1],dz=z-target[2],along=dx*st+dz*ct;
+          const depth=Math.max(.1,radius-along*sp-dy*cp);
+          const u=(dx*ct-dz*st)/depth,v=(dy*sp-along*cp)/depth;
+          left=Math.min(left,u);right=Math.max(right,u);bottom=Math.min(bottom,v);top=Math.max(top,v);
+        }
+      return {left,right,bottom,top};
+    }
+    // Recenter the silhouette in the clear area beside the mobile view controls.
+    const rail=width>0&&width<=600?Math.min(.32,120/width):0;
+    const rightLimit=.94-rail,leftLimit=-.94;
+    for(let i=0;i<3;i++){
+      const {left,right,bottom,top}=project();
+      const span=Math.max((right-left)/(aspect*(rightLimit-leftLimit)),(top-bottom)/1.59);
+      const shiftX=radius*((right+left)/2-(rightLimit+leftLimit)*.5*aspect*span);
+      const shiftY=radius*(top+bottom)*.5;
+      target[0]+=shiftX*ct-shiftY*st*cp;target[1]+=shiftY*sp;target[2]-=shiftX*st+shiftY*ct*cp;
+    }
+    const {left,right,bottom,top}=project();
+    const tangent=Math.max(left/(aspect*leftLimit),right/(aspect*rightLimit),top/.795,-bottom/.795);
+    setVerticalFov(viewer,2*Math.atan(tangent)*180/Math.PI);
+    viewer.cameraTarget=target.map(n=>n+'m').join(' ');
+    viewer.cameraOrbit=theta+'rad '+phi+'rad '+radius+'m';
+  }
   function frameRoom(item,theta,phi){
     const {viewer:v,bounds:b,person:p}=item;
     const raised=roomView==='grid6'&&!item.studio&&!b.corner;
+    if(b.corner&&!item.studio&&!p.enabled&&b.footprints?.length===2){
+      return frameCorner(v,b,theta??radians(b.returnSide==='right'?214:146),phi??radians(b.cabinet.height<1.3?69:76));
+    }
     theta??=radians(raised?213:b.corner?207:164);phi??=radians(raised?62:83);
     const c=b.cabinet,extra=p.enabled?.78:0,mid=(c.minX+c.maxX)/2+(p.enabled?(p.side==='right'?-1:1)*extra*.5:0);
     const height=Math.max(c.height,p.enabled?p.height/1000:0);

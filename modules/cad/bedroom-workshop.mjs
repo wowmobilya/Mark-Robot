@@ -1,9 +1,10 @@
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=555';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=537';
-import {minifix} from './bedroom-joinery.mjs?v=538';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=551';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=554';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=554';
+import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=555';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=555';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=555';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=555';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -17,8 +18,18 @@ export function workshopZip(core,parts,spec,name){
   const files={
     'Wardrobe.markcad.json':strToU8(project),
     'Wardrobe.markwardrobe.json':strToU8(serializeWardrobeDesign(spec,name)),
+    'Edge-banding.csv':strToU8('\uFEFF'+wardrobeEdgeBandCsv(core,parts,spec)),
+    'Edge-banding-notes.txt':strToU8(wardrobeEdgeBandNotes),
     'Parts.csv':strToU8('\uFEFF'+csv)
   };
+  if(spec.atticRoof){
+    const top=parts.find(part=>part.id==='top');
+    files['Attic-assembly.json']=strToU8(JSON.stringify({units:'mm',lowSide:spec.atticRoof.lowSide,
+      lowHeight:spec.atticRoof.lowHeight,highHeight:spec.height,capBlankLength:top.width,
+      pitchDegrees:Math.abs(top.pose.rotation[1]),joint:'Square-ended cap fitted between the outer jambs on paired pitched cleats.',
+      setup:'Cut cleats and backing to their profiles. Measure the ceiling and installation clearance on site. Verify cleat fixing, substrate and anchorage before machining or installation.',
+      setupAr:'قصّ الدعامات والظهر حسب المسارات. راجع ميل السقف وفراغ التركيب في الموقع، وحدد تثبيت الدعامات والحائط حسب الخامة قبل التشغيل.'},null,2));
+  }
   if(spec.returnWing){
     files['Corner-assembly.json']=strToU8(JSON.stringify({units:'mm',axes:{x:'primary width',y:'primary front to back',z:'up'},
       primary:{width:spec.width,origin:[0,0,0]},returnWing:{width:spec.returnWing.width,partPrefix:'wing-',
@@ -88,36 +99,55 @@ export function workshopZip(core,parts,spec,name){
       'ملفات DXF بالمليمتر وإحداثياتها من مرجع كل قطعة. حرف D للقطر وZ لعمق الحفر الأعمى. ملف الوجه الخلفي معكوس حول عرض القطعة. ثقوب الحواف في جدول Minifix منفصل.',
     ].join('\r\n'));
   }
-  const minifixItem=code=>code===minifix.housing||code===minifix.bolt;
+  const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;
+  const minifixItem=code=>[profile.housing,profile.bolt,profile.insert,profile.cap].includes(code);
   const blumItems=plan.items.filter(it=>!minifixItem(it.code));
   if(blumItems.length){
-    files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,sources:plan.sources.filter(url=>!minifix.sources.includes(url)),
+    files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,sources:plan.sources.filter(url=>!profile.sources.includes(url)),
       operations:plan.operations.filter(op=>!minifixItem(op.hardware)),manual:plan.manual.filter(key=>!key.startsWith('minifix'))},null,2));
   }
   if(plan.edgeOperations.length){
     const lookup=new Map(parts.map(part=>[part.id,part]));
     const edges=plan.edgeOperations.map(op=>{
-      const part=lookup.get(op.partId),fromTop=op.edge==='yMax';
-      return [part.id,part.quantity,op.edge,op.x,fromTop?part.height:0,op.z,0,fromTop?-1:1,0,op.diameter,op.depth,op.hardware,op.role];
+      const part=lookup.get(op.partId),{entry,axis}=edgeBoreFrame(op,part);
+      return [part.id,part.quantity,op.edge,...entry,...axis,op.diameter,op.depth,op.hardware,op.role];
     });
     const rows=[['part_id','quantity','entry_edge','local_x_mm','local_y_mm','local_z_mm','local_axis_x','local_axis_y','local_axis_z','diameter_mm','depth_mm','bolt_code','operation'],...edges];
     files['Minifix-edge-bores.csv']=strToU8('\uFEFF'+rows.map(row=>row.join(',')).join('\r\n'));
-    files['Hafele-Minifix.json']=strToU8(JSON.stringify({units:'mm',items:plan.items.filter(it=>minifixItem(it.code)),
-      sources:minifix.sources,faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
-      housing:{diameterMm:15,nominalDepthMm:13.5,depthToleranceMm:[0,.5],edgeBoreCenterFromFaceMm:9},
-      bolt:{edgeToPocketCenterMm:34,shaftBoreDiameterMm:7,pilotDiameterMm:5,threadLengthMm:8,shopPilotDepthMm:spec.joineryPilotDepth},
-      placement:{boardThicknessMm:18,stationDistanceFromFrontAndRearMm:80}},null,2));
-    files['Minifix-setup.txt']=strToU8([
-      'Häfele Minifix 15 · 262.26.034 + S100 262.28.020 · mm',
-      'اجمع الهيكل قبل تركيب الأدراج. اختر خامة مناسبة للبرغي وأكد عمق ثقب التثبيت بتجربة على قصاصة من نفس اللوح.',
-      'حفر الحافة عملية مستقلة بعد قص القطعة. ملف Minifix-edge-bores.csv يبيّن نقطة الدخول والمحور في إحداثيات القطعة نفسها. لا تُسقط ثقب الحافة على الوجه المسطّح.',
-      'على القائم يبدأ X عند الحافة الأمامية ويتجه إلى الخلف، ويبدأ Y عند طرف القاعدة ويتجه إلى السقف. يبدأ Z عند الوجه المحلي السفلي، والثقب في منتصف السماكة عند Z = 9 مم.',
-      'Shop layout: two stations per upright end, 80 mm from front and rear. Verify substrate, design loads and actual hardware on a stock sample. No structural load rating is assigned.',
-      'Cut the panel outline and identify its local front, base and top ends. Machine each edge entry ONCE after sheet cutting, independently of the top/bottom face DXFs. A horizontal boring unit or appropriate edge jig is required.',
-      'On an upright, panel X runs front to rear and panel Y runs base to top. Z is measured from the local bottom broad face. yMin is the lower end (drill +Y), yMax the upper end (drill -Y).',
-      'Cam centre and Ø7 passage intersect intentionally. Stop the edge operation at the Ø15 pocket centre (B34). Orient the housing opening toward the bolt. Assemble carcass before fitting drawers.',
-      'The 80 mm station layout is a project choice. Manufacturer data specifies Ø5 for the bolt pilot. Its depth is supplied by the workshop for this stock: '+spec.joineryPilotDepth+' mm.'
-    ].join('\r\n'));
+    if(zikon){
+      files['Zikon-808.json']=strToU8(JSON.stringify({units:'mm',profile:'zikon-808',sources:profile.sources,
+        items:plan.items.filter(it=>minifixItem(it.code)),faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
+        boardThicknessMm:18,camDiameterMm:15,camDepthMm:13.5,camCenterFromJointMm:profile.offset,axisFromCamFaceMm:profile.axisFromCamFace,
+        insertDiameterMm:8,insertDepthMm:10,edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
+        includesFixedShelves:spec.joineryShelves===true},null,2));
+      files['Minifix-setup.txt']=strToU8([
+        'WOW Zikon 808 · R18 cam, stud, insert and cover · mm',
+        'Cabinet adaptation for 18 mm stock. Match the supplied components and check the open cam direction and retention on a stock offcut. Trial assemble before production.',
+        'Machine broad faces on the named front/back setup. Use Minifix-edge-bores.csv for secondary individual-edge boring; the local entry coordinates and direction are explicit for each panel.',
+        'Sleeve sockets are Ø8 × 10. Covered cam sockets are Ø15 × 13.5; the Ø8 edge passage stops within the cam pocket. Two fittings per joined edge. Opposed shelf inserts are staggered.',
+        'The cabinet uses cams at both ends of each upright. The 5 x 50 mm screw in the table reference secures its separate 25 mm base.',
+        'وصلات زيكون 808 لجسم الخزانة بسماكة 18 مم. تحقق من طقم العدة الفعلي على عينة من اللوح نفسه ثم جرّب التجميع.',
+        'تجويف الكامة قطره 15 مم وعمقه 13.5 مم. جلبة المسمار تحتاج ثقباً بقطر 8 مم وعمق 10 مم. يفتح ثقب الحافة بقطر 8 مم داخل تجويف الكامة.',
+        'بعد القص استخدم جدول الحواف لضبط نقطة دخول الثقب واتجاهه في كل قطعة. تتزحزح تثبيتات الرفوف المتقابلة على القائم المشترك.'
+      ].join('\r\n'));
+    }else{
+      files['Hafele-Minifix.json']=strToU8(JSON.stringify({units:'mm',items:plan.items.filter(it=>minifixItem(it.code)),
+        sources:minifix.sources,faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
+        housing:{diameterMm:15,nominalDepthMm:13.5,depthToleranceMm:[0,.5],edgeBoreCenterFromFaceMm:9},
+        bolt:{edgeToPocketCenterMm:34,shaftBoreDiameterMm:7,pilotDiameterMm:5,threadLengthMm:8,shopPilotDepthMm:spec.joineryPilotDepth},
+        placement:{boardThicknessMm:18,stationDistanceFromFrontAndRearMm:80}},null,2));
+      files['Minifix-setup.txt']=strToU8([
+        'Häfele Minifix 15 · 262.26.034 + S100 262.28.020 · mm',
+        'اجمع الهيكل قبل تركيب الأدراج. اختر خامة مناسبة للبرغي وأكد عمق ثقب التثبيت بتجربة على قصاصة من نفس اللوح.',
+        'حفر الحافة عملية مستقلة بعد قص القطعة. ملف Minifix-edge-bores.csv يبيّن نقطة الدخول والمحور في إحداثيات القطعة نفسها. لا تُسقط ثقب الحافة على الوجه المسطّح.',
+        'على القائم يبدأ X عند الحافة الأمامية ويتجه إلى الخلف، ويبدأ Y عند طرف القاعدة ويتجه إلى السقف. يبدأ Z عند الوجه المحلي السفلي، والثقب في منتصف السماكة عند Z = 9 مم.',
+        'Shop layout: two stations per upright end, 80 mm from front and rear. Verify substrate, design loads and actual hardware on a stock sample. No structural load rating is assigned.',
+        'Cut the panel outline and identify its local front, base and top ends. Machine each edge entry ONCE after sheet cutting, independently of the top/bottom face DXFs. A horizontal boring unit or appropriate edge jig is required.',
+        'On an upright, panel X runs front to rear and panel Y runs base to top. Z is measured from the local bottom broad face. yMin is the lower end (drill +Y), yMax the upper end (drill -Y).',
+        'Cam centre and Ø7 passage intersect intentionally. Stop the edge operation at the Ø15 pocket centre (B34). Orient the housing opening toward the bolt. Assemble carcass before fitting drawers.',
+        'The 80 mm station layout is a project choice. Manufacturer data specifies Ø5 for the bolt pilot. Its depth is supplied by the workshop for this stock: '+spec.joineryPilotDepth+' mm.'
+      ].join('\r\n'));
+    }
   }
   const accessories=[...purchased.map(p=>[p.item,p.partId||'',p.quantity,p.nominalWidthMm||'',p.nominalHeightMm||'']),
     ...plan.items.map(p=>[p.code,'',p.quantity,'','']),
