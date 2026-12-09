@@ -5641,9 +5641,26 @@ test('new MARK wardrobes open an interactive room after a 2D draft, and studio s
     const initial=await angle('theta');await drag(65,0);
     await page.waitForFunction(a=>Math.abs(document.querySelector('model-viewer[data-state=ready]').getCameraOrbit().theta-a)>.03,initial);
   }
+
+  async function checkRearOrbit(){
+    await viewer.evaluate(v=>{
+      const {phi,radius}=v.getCameraOrbit();
+      v.cameraOrbit='375deg '+phi+'rad '+radius+'m';
+    });
+    await page.waitForFunction(()=>Math.cos(document.querySelector('model-viewer[data-state=ready]').getCameraOrbit().theta)>.95);
+    const hit=await viewer.evaluate(v=>{
+      const rect=v.getBoundingClientRect();
+      const hit=v.positionAndNormalFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+      return {normal:hit?.normal.z,z:hit?.position.z};
+    });
+    assert.ok(hit.normal>.9&&hit.z>0&&hit.z<.5,JSON.stringify(hit));
+  }
+  await checkRearOrbit();
   await activateWardrobeTool(studio,'[data-wardrobe-backdrop-select]',el=>el.selectOption('studio'));
   await studio.locator('model-viewer[data-state=ready][data-room=false]').waitFor({timeout:30000});
   assert.equal(await viewer.getAttribute('touch-action'),'none');
+  assert.ok(await viewer.evaluate(v=>v.model.materials.some(m=>m.name==='Mark studio / Floor')));
+  await checkRearOrbit();
   if(client){
     const before=await angle('phi');await drag(0,60);
     await page.waitForFunction(a=>Math.abs(document.querySelector('model-viewer[data-state=ready]').getCameraOrbit().phi-a)>.03,before);

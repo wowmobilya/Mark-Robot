@@ -3065,7 +3065,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-wardrobe-view-settings:has(.cad-wardrobe-camera-details[open]) .cad-wardrobe-person-options{display:none}
 
 .cad-wardrobe-tour[hidden],.cad-wardrobe-walk-tools[hidden],.cad-wardrobe-wall-switch[hidden]{display:none!important}
-.cad-wardrobe-studio[data-wardrobe-renderer=realistic][data-wardrobe-backdrop=room] .cad-wardrobe-viewport{background:#e6e3dd}
+.cad-wardrobe-studio[data-wardrobe-renderer=realistic]:is([data-wardrobe-backdrop=room],[data-wardrobe-backdrop=studio]) .cad-wardrobe-viewport{background:#e6e3dd}
 .cad-wardrobe-tour{white-space:normal;line-height:1.12;font:inherit}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-stage>.cad-wardrobe-tour{
  position:absolute;z-index:5;inset-block-start:6px;inset-inline-start:calc(50% + 5px);transform:translateX(-50%);

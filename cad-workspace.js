@@ -1579,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=540',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=541',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,

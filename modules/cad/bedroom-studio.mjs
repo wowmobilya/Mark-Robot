@@ -9,7 +9,7 @@ import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=536';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=538';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes} from './bedroom-wardrobe.mjs?v=538';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=538';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=540';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=541';
 import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=538';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
@@ -1407,14 +1407,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     Promise.resolve().then(()=>{
       if(alive&&session===current&&revision===tick){
         const inRoom=sceneChoice.value==='room'&&!exploded;
-        const presetChange=current.controller.setRoomPreset(currentRoomKey),roomChange=current.controller.setRoom(inRoom);
+        const presetChange=current.controller.setRoomPreset(currentRoomKey),roomChange=current.controller.setRoom(inRoom,sceneChoice.value==='studio'&&!exploded);
         return Promise.all([presetChange,roomChange,current.controller.update(materialParts(visible))]);
       }
     }).then(()=>{
       if(alive&&session===current&&revision===tick){
         current.readyRevision=tick;
         if(pendingEntryView){current.controller.setRoomViewPreset(pendingEntryView);pendingEntryView=null;}
-        if(!current.framed){current.framed=true;if(sceneChoice.value==='studio')current.controller.zoom(1.15);}
+
         showRenderer(true);
       }
     }).catch(()=>{
@@ -1431,7 +1431,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=540');
+      const module=await import('./bedroom-realistic.mjs?v=541');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}

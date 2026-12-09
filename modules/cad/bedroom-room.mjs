@@ -106,7 +106,7 @@ const finishes={
   loft:{wall:[.74,.72,.68],floor:[.64,.62,.58],sill:.38,width:1.57,columns:4}
 };
 export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'){
-  preset=wardrobeRoomPresetId(preset);
+  if(preset!=='studio')preset=wardrobeRoomPresetId(preset);
   const finish=finishes[preset],textures=new Map();
   const groups=new Map(),{left,right,front,back,height,cabinet}=bounds;
   function texture(bytes){
@@ -115,7 +115,7 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
   }
   function surface(name,tint,roughness,map,glow){
     const pbr={baseColorFactor:[...tint,1],roughnessFactor:roughness,metallicFactor:0};
-    const m={name:roomPrefix+name,pbrMetallicRoughness:pbr};
+    const m={name:(preset==='studio'?'Mark studio / ':roomPrefix)+name,pbrMetallicRoughness:pbr};
     if(map&&maps[map]){
       const [color,normal,orm]=maps[map].map(texture);
       pbr.baseColorTexture={index:color};
@@ -127,16 +127,6 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?1.8:1};
     groups.set(index,batch);return batch;
   }
-  const plaster=surface('Mineral plaster',finish.wall,.97,'wall');
-  const floor=preset==='linen'?surface('Porcelain floor',finish.floor,.62,'floor'):
-    preset==='travertine'?surface('Honed travertine',finish.floor,.59,'stone'):
-    preset==='loft'?surface('Microcement floor',finish.floor,.74,'wall'):surface('Oak floor',finish.floor,1,'floor');
-  const trim=surface('Painted trim',[.68,.63,.53],.67);
-  const ceiling=surface('Ceiling',[.86,.84,.79],.97);
-  const frame=surface('Window frame',preset==='linen'?[.12,.10,.075]:[.30,.26,.20],.52);
-  const glass=surface('Daylight glazing',[.81,.9,.98],.39,null,[.38,.44,.54]);
-  const mount=surface('Canvas',[.8,.74,.61],.86);
-  const ink=surface('Printed pigment',[.21,.26,.23],.91);
   function face(mat,points,normal,uv,shades){
     const offset=mat.positions.length/3;
     for(let i=0;i<points.length;i++){
@@ -155,6 +145,35 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     const normal=axis==='z'?[0,0,sign]:axis==='x'?[sign,0,0]:[0,sign,0];
     face(mat,coords,normal,uv,shade&&coords.map(p=>shade(...p)));
   }
+  if(preset==='studio'){
+    const floor=surface('Floor',[.63,.62,.60],.92);
+    const wall=surface('Wall',[.85,.84,.82],.96);
+    const fade=(distance,radius)=>Math.max(0,1-distance/radius)**2;
+    const spread=.34;
+    const {minX,maxX,minZ,height:caseHeight}=cabinet;
+    const xCuts=[Math.min(left,minX-spread-.01),minX-spread,minX,maxX,maxX+spread,Math.max(-left,right,maxX+spread+.01)];
+    const zCuts=[front,minZ-spread,minZ,back,back+spread,back+bounds.radius*1.5];
+    const yCuts=[0,caseHeight,caseHeight+spread,height];
+    const across=x=>Math.max(minX-x,0,x-maxX);
+    const floorShade=(x,y,z)=>1-.32*fade(Math.hypot(across(x),Math.max(0,minZ-z,z-back)),spread);
+    const wallShade=(x,y)=>1-.22*fade(Math.hypot(across(x),Math.max(0,y-caseHeight)),spread);
+    for(let x=1;x<xCuts.length;x++){
+      for(let z=1;z<zCuts.length;z++)panel(floor,'y',0,xCuts[x-1],xCuts[x],zCuts[z-1],zCuts[z],1,floorShade);
+      for(let y=1;y<yCuts.length;y++)panel(wall,'z',back+.012,xCuts[x-1],xCuts[x],yCuts[y-1],yCuts[y],-1,wallShade);
+    }
+    appendArchitecture();
+    return;
+  }
+  const plaster=surface('Mineral plaster',finish.wall,.97,'wall');
+  const floor=preset==='linen'?surface('Porcelain floor',finish.floor,.62,'floor'):
+    preset==='travertine'?surface('Honed travertine',finish.floor,.59,'stone'):
+    preset==='loft'?surface('Microcement floor',finish.floor,.74,'wall'):surface('Oak floor',finish.floor,1,'floor');
+  const trim=surface('Painted trim',[.68,.63,.53],.67);
+  const ceiling=surface('Ceiling',[.86,.84,.79],.97);
+  const frame=surface('Window frame',preset==='linen'?[.12,.10,.075]:[.30,.26,.20],.52);
+  const glass=surface('Daylight glazing',[.81,.9,.98],.39,null,[.38,.44,.54]);
+  const mount=surface('Canvas',[.8,.74,.61],.86);
+  const ink=surface('Printed pigment',[.21,.26,.23],.91);
   const x0=cabinet.minX,x1=cabinet.maxX;
   // Keep window furniture at the far end of the wall, clear of the wardrobe presentation.
   const windowLeft=bounds.corner?left+.18:right-.18-finish.width;
@@ -365,17 +384,20 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
   panel(leaf,'x',left+.020,doorZ-.46,doorZ+.46,.012,doorH,1);
   panel(frame,'x',left+.036,doorZ+.22,doorZ+.40,.97,1,1);
   addSuiteFurniture({surface,panel,bounds,preset});
-  const attr=(data,type,count,min,max)=>model.accessors.push({bufferView:append(data,34962),componentType:5126,type,count,...(min?{min,max}:{})})-1;
-  const primitives=[];
-  for(const {index,positions,normals,uv,colors,indices} of groups.values()){
-    const p=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-    p.forEach((v,i)=>{const a=i%3;min[a]=Math.min(min[a],v);max[a]=Math.max(max[a],v);});
-    const count=p.length/3;
-    primitives.push({material:index,attributes:{POSITION:attr(p,'VEC3',count,min,max),NORMAL:attr(new Float32Array(normals),'VEC3',count),
-      TEXCOORD_0:attr(new Float32Array(uv),'VEC2',count),COLOR_0:attr(new Float32Array(colors),'VEC3',count)},
-      indices:model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,type:'SCALAR',count:indices.length})-1});
+  appendArchitecture();
+  function appendArchitecture(){
+    const attr=(data,type,count,min,max)=>model.accessors.push({bufferView:append(data,34962),componentType:5126,type,count,...(min?{min,max}:{})})-1;
+    const primitives=[];
+    for(const {index,positions,normals,uv,colors,indices} of groups.values()){
+      const p=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      p.forEach((v,i)=>{const a=i%3;min[a]=Math.min(min[a],v);max[a]=Math.max(max[a],v);});
+      const count=p.length/3;
+      primitives.push({material:index,attributes:{POSITION:attr(p,'VEC3',count,min,max),NORMAL:attr(new Float32Array(normals),'VEC3',count),
+        TEXCOORD_0:attr(new Float32Array(uv),'VEC2',count),COLOR_0:attr(new Float32Array(colors),'VEC3',count)},
+        indices:model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,type:'SCALAR',count:indices.length})-1});
+    }
+    const mesh=model.meshes.push({name:preset==='studio'?'Studio architecture':'Bedroom architecture',primitives,extras:{previewOnly:true,roomPreset:preset}})-1;
+    const node=model.nodes.push({name:preset==='studio'?'Fixed studio':'Fixed bedroom',mesh,extras:{previewOnly:true,roomPreset:preset}})-1;
+    model.scenes[model.scene||0].nodes.push(node);
   }
-  const mesh=model.meshes.push({name:'Bedroom architecture',primitives,extras:{previewOnly:true,roomPreset:preset}})-1;
-  const node=model.nodes.push({name:'Fixed bedroom',mesh,extras:{previewOnly:true,roomPreset:preset}})-1;
-  model.scenes[model.scene||0].nodes.push(node);
 }
