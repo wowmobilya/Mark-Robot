@@ -1,9 +1,10 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=524';
+import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
-import {finishes} from '../../cad-materials.mjs?v=536';
+import {finishes} from '../../cad-materials.mjs?v=546';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=541';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=546';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=540';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -51,6 +52,8 @@ function remapGrain(model,bin,primitive,part,profile,offset){
   }
 }
 
+const glassFrameWidth=part=>Math.min(29,part.width*.2,part.height*.18);
+
 // Sweep one continuous satin-metal pull in the local coordinates of the door's outer face.
 // Its axes come from the already posed CAD panel, including the module's display/explode transform.
 function doorPull(model,bin,part,panel,metal,append){
@@ -64,7 +67,7 @@ function doorPull(model,bin,part,panel,metal,append){
   }
   const horizontal=part.previewExternalDrawer===true;
   const width=horizontal?direction(4,7):direction(4,5),height=horizontal?direction(4,5):direction(4,7),out=direction(0,4);
-  const freeEdge=Math.min(38,part.width*.2),x=horizontal?part.height*.5:isRightHinged(part)&&part.doorMotion!=='bifold'?freeEdge:part.width-freeEdge;
+  const freeEdge=part.finish==='smoked-glass'?glassFrameWidth(part)*.52:Math.min(38,part.width*.2),x=horizontal?part.height*.5:isRightHinged(part)&&part.doorMotion!=='bifold'?freeEdge:part.width-freeEdge;
   const mid=horizontal?part.width*.5:Math.min(1050,part.height*.5),half=horizontal?Math.min(80,part.width*.22):Math.min(110,part.height*.2),bend=12,radius=6;
   const low=mid-half,high=mid+half,stand=24;
   const path=[[low,-.35,0,1]];
@@ -276,6 +279,135 @@ function silverMirror(model,bin,part,panel,append,material){
   return [surface([face,...bridge(rim,face)],'mirror'),surface(bridge(rear,rim),'Polished glass edge')];
 }
 
+// The glass sits in a genuine opening. All three surfaces belong to the leaf mesh
+// and inherit its hinge pose, including return wings and folding leaves.
+function glazedLeaf(model,bin,part,panel,append,material){
+  const pos=model.accessors[panel.attributes.POSITION],view=model.bufferViews[pos.bufferView];
+  const xyz=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(pos.byteOffset||0),pos.count*3);
+  const origin=Array.from(xyz.slice(12,15));
+  function direction(a,b){
+    const delta=[0,1,2].map(i=>xyz[b*3+i]-xyz[a*3+i]),length=Math.hypot(...delta);
+    return delta.map(n=>n/length);
+  }
+  const u=direction(4,5),v=direction(4,7),out=direction(0,4),border=glassFrameWidth(part);
+  const thick=part.thickness,bevel=Math.min(1.2,thick*.12),gasket=2.2;
+  const aperture=border+gasket,paneDepth=thick*.45;
+  const ring=(edge,depth)=>[[edge,edge],[part.width-edge,edge],[part.width-edge,part.height-edge],[edge,part.height-edge]]
+    .map(([x,y])=>origin.map((val,i)=>val+(x*u[i]+y*v[i]-depth*out[i])/1000));
+  const bridge=(a,b)=>a.map((p,i)=>[p,a[(i+1)%4],b[(i+1)%4],b[i]]);
+  function surface(quads,key,kind){
+    const vertices=[],normals=[],indices=[],min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const quad of quads){
+      const a=quad[1].map((x,i)=>x-quad[0][i]),b=quad[2].map((x,i)=>x-quad[0][i]);
+      const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const normal=cross.map(x=>x/Math.hypot(...cross)),offset=vertices.length/3;
+      for(const point of quad){
+        const vertex=point.map(Math.fround);vertices.push(...vertex);normals.push(...normal);
+        for(let i=0;i<3;i++){min[i]=Math.min(min[i],vertex[i]);max[i]=Math.max(max[i],vertex[i]);}
+      }
+      indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    }
+    const attr=(items,bounds={})=>model.accessors.push({bufferView:append(new Float32Array(items),34962),componentType:5126,
+      count:items.length/3,type:'VEC3',...bounds})-1;
+    return {attributes:{POSITION:attr(vertices,{min,max}),NORMAL:attr(normals)},
+      indices:model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,count:indices.length,type:'SCALAR'})-1,
+      material:material(key),extras:{accessory:kind}};
+  }
+  const front=ring(bevel,0),inside=ring(border-bevel,0),reveal=ring(border,bevel),back=ring(0,thick),innerBack=ring(border,thick);
+  const frame=surface([...bridge(front,inside),...bridge(inside,reveal),...bridge(reveal,innerBack),
+    ...bridge(innerBack,back),...bridge(back,ring(0,bevel)),...bridge(ring(0,bevel),front)],'Satin glazed-door aluminium','glass-frame');
+  const seal=surface(bridge(ring(border,paneDepth),ring(aperture,paneDepth)),'Glazing gasket','glass-gasket');
+  const glass=surface([ring(aperture,paneDepth)],'Smoked door glazing','smoked-glass');
+  return [frame,seal,glass];
+}
+
+function fittingGeometry(model,bin,part,panel,core,append,material){
+  const faceHoles=part.drilling??[],edgeHoles=part.edgeDrilling??[];
+  const accessor=model.accessors[panel.attributes.POSITION],view=model.bufferViews[accessor.bufferView];
+  const origin=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(accessor.byteOffset||0),3);
+  const [x0,y0]=core.partVertices(part)[0],transform=rigidTransform(part.pose);
+  function direction(local){
+    const [x,y,z]=transform.vector(local);
+    return [x,z,-y];
+  }
+  const point=([x,y,z])=>direction([x-x0,y-y0,z]).map((n,i)=>origin[i]+n/1000);
+  const primitive=(positions,normals,indices,key,accessory)=>{
+    if(!indices.length)return null;
+    const data=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<data.length;i++){const k=i%3;min[k]=Math.min(min[k],data[i]);max[k]=Math.max(max[k],data[i]);}
+    const add=(values,type,count,componentType,target,extra={})=>model.accessors.push({
+      bufferView:append(values,target),componentType,count,type,...extra
+    })-1;
+    return {attributes:{
+      POSITION:add(data,'VEC3',data.length/3,5126,34962,{min,max}),
+      NORMAL:add(new Float32Array(normals),'VEC3',data.length/3,5126,34962)
+    },indices:add(new Uint16Array(indices),'SCALAR',indices.length,5123,34963),
+    material:material(key),extras:{accessory,partId:part.id}};
+  };
+  const centers=[],normals=[],triangles=[];
+  function mark(center,radius,edge,sign){
+    const start=centers.length/3,normal=direction(edge?[0,sign,0]:[0,0,sign]);
+    centers.push(...point(center));normals.push(...normal);
+    const segments=16;
+    for(let i=0;i<segments;i++){
+      const a=i*Math.PI*2/segments,dx=radius*Math.cos(a),dy=radius*Math.sin(a);
+      centers.push(...point([center[0]+dx,center[1]+(edge?0:dy),center[2]+(edge?dy:0)]));
+      normals.push(...normal);
+      triangles.push(start,start+i+1,start+(i+1)%segments+1);
+    }
+  }
+  for(const hole of faceHoles){
+    const top=hole.face==='top';
+    mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,false,top?1:-1);
+  }
+  for(const hole of edgeHoles){
+    const low=hole.edge==='yMin';
+    mark([hole.x,low?-.14:part.height+.14,hole.z],hole.diameter/2,true,low?-1:1);
+  }
+  const rows=new Map();
+  for(const hole of faceHoles){
+    if(hole.role!=='runner-system')continue;
+    const key=hole.face+':'+hole.y;
+    rows.set(key,Math.min(hole.x,rows.get(key)??Infinity));
+  }
+  const rails=[],railNormals=[],railTriangles=[];
+  const fittings=[],fittingNormals=[],fittingTriangles=[];
+  for(const hole of faceHoles){
+    if(!['hinge-cup','hinge-plate','minifix-cam'].includes(hole.role))continue;
+    const sign=hole.face==='top'?1:-1,z=sign===1?part.thickness:0;
+    const inside=hole.diameter/2,outside=inside+(hole.role==='hinge-cup'?2.8:1.2),start=fittings.length/3;
+    const count=20;
+    for(let i=0;i<count;i++){
+      const angle=i*Math.PI*2/count;
+      for(const radius of [inside,outside]){
+        fittings.push(...point([hole.x+radius*Math.cos(angle),hole.y+radius*Math.sin(angle),z+sign*.85]));
+        fittingNormals.push(...direction([0,0,sign]));
+      }
+      const a=start+i*2,b=start+(i+1)%count*2;
+      fittingTriangles.push(a,b,a+1,b,b+1,a+1);
+    }
+  }
+  for(const [key,minX] of rows){
+    const [face,height]=key.split(':'),y=Number(height),sign=face==='top'?1:-1;
+    const z=sign===1?part.thickness:0,x=minX-37;
+    // Cabinet-side channel. The open center keeps its four drilling positions inspectable.
+    const profile=[[3,.35],[3,8],[10,8],[10,.35],[-3,.35],[-3,8],[-10,8],[-10,.35]];
+    for(const index of [0,1,2,4,5,6]){
+      const [a,b]=profile[index],[c,d]=profile[index+1],start=rails.length/3;
+      const length=Math.hypot(c-a,d-b),normal=direction([0,(d-b)/length,(a-c)*sign/length]);
+      for(const [depth,offset,projection] of [[x,a,b],[x+450,a,b],[x+450,c,d],[x,c,d]]){
+        rails.push(...point([depth,y+offset,z+projection*sign]));railNormals.push(...normal);
+      }
+      railTriangles.push(start,start+1,start+2,start,start+2,start+3);
+    }
+  }
+  return [
+    primitive(centers,normals,triangles,'Machined drill locations','drill-locations'),
+    primitive(rails,railNormals,railTriangles,'Satin runner steel','drawer-runners'),
+    primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-and-cam-seats')
+  ].filter(Boolean);
+}
+
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null,{lightLimit=24}={}){
@@ -304,6 +436,19 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     let item;
     if(key==='aluminium'){
       item={name:key,pbrMetallicRoughness:{baseColorFactor:[.67,.70,.74,1],metallicFactor:1,roughnessFactor:.29}};
+    }else if(key==='Machined drill locations'||key==='Satin runner steel'){
+      const steel=key==='Satin runner steel';
+      item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:steel?[.47,.48,.50,1]:[.022,.019,.017,1],
+        metallicFactor:steel?.79:0,roughnessFactor:steel?.34:.89}};
+    }else if(key==='Smoked door glazing'){
+      const extension='KHR_materials_transmission';
+      if(!(model.extensionsUsed??=[]).includes(extension))model.extensionsUsed.push(extension);
+      item={name:key,doubleSided:true,extensions:{[extension]:{transmissionFactor:.91}},
+        pbrMetallicRoughness:{baseColorFactor:[.65,.69,.71,1],metallicFactor:0,roughnessFactor:.12}};
+    }else if(key==='Satin glazed-door aluminium'||key==='Glazing gasket'){
+      const frame=key==='Satin glazed-door aluminium';
+      item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:frame?[.34,.32,.29,1]:[.035,.037,.038,1],
+        metallicFactor:frame?.82:0,roughnessFactor:frame?.29:.78}};
     }else if(key==='Mirror backing'||key==='Polished glass edge'){
       const edge=key==='Polished glass edge';
       item={name:key,pbrMetallicRoughness:{baseColorFactor:edge?[.20,.36,.32,1]:[.13,.15,.15,1],
@@ -334,9 +479,16 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(part.previewLedFixtures?.length){
       const light=topLighting(model,bin,part,primitive,core,append,lightLimit);if(light)mesh.primitives.push(light);
     }
+    if(part.previewHardware&&(part.drilling?.length||part.edgeDrilling?.length)){
+      mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material));
+    }
   }
   if(animateDoors)addHingeClips(model,bin,parts,append);
   for(const [i,part] of parts.entries()){
+    if(part.finish==='smoked-glass'){
+      const mesh=model.meshes[i],panel=mesh.primitives[0];
+      mesh.primitives.splice(0,1,...glazedLeaf(model,bin,part,panel,append,material));
+    }
     if(part.finish==='mirror'&&doorId.test(localId(part))){
       const mesh=model.meshes[i];mesh.primitives.push(...silverMirror(model,bin,part,mesh.primitives[0],append,material));
     }
@@ -621,7 +773,9 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const raised=roomView==='grid6'&&!item.studio&&!b.corner;
     theta??=radians(raised?213:b.corner?207:164);phi??=radians(raised?62:83);
     const c=b.cabinet,extra=p.enabled?.78:0,mid=(c.minX+c.maxX)/2+(p.enabled?(p.side==='right'?-1:1)*extra*.5:0);
-    const height=Math.max(c.height,p.enabled?p.height/1000:0),aspect=Math.max(.35,viewportAspect(v));
+    const height=Math.max(c.height,p.enabled?p.height/1000:0);
+    const viewportWidth=v.clientWidth,railClearance=viewportWidth>0&&viewportWidth<=600?76:0;
+    const aspect=Math.max(.35,viewportAspect(v)*(viewportWidth?(viewportWidth-railClearance)/viewportWidth:1));
     const radius=item.studio?b.radius:inspectionRadius(b,height*.51);
     const halfSize=Math.max(height*.59,(c.maxX-c.minX+extra)*.62/aspect);
     let halfAngle=halfSize/Math.max(.1,radius+.90*c.minZ);

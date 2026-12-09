@@ -42,7 +42,7 @@ export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map())
   return Object.fromEntries(await Promise.all(entries));
 }
 
-const structural=p=>p&&/^(?:base|top|back|upright-\d+|corner-.+)$/.test(p.wardrobeLocalId||p.id);
+const structural=p=>p&&/^(?:base|top|back|upright-\d+|plinth-.+|corner-.+)$/.test(p.wardrobeLocalId||p.id);
 
 // The generic export centres the union of everything, including pulled-out drawers.
 // In a room the immovable carcass is the datum. Rebase every vertex buffer once,

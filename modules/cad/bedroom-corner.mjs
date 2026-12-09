@@ -1,15 +1,15 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=538';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits} from './bedroom-wardrobe.mjs?v=544';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=538';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=546';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=546';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
-  en:['Return','Corner','Front filler','Return filler','Front cap','Return cap'],
-  ar:['الجناح الجانبي','الزاوية','حشوة الواجهة','حشوة الجناح','غطاء الواجهة','غطاء الجناح'],
-  tr:['Dönüş','Köşe','Ön dolgu','Yan dolgu','Ön üst kapama','Yan üst kapama'],
-  fr:['Retour','Angle','Fileur avant','Fileur de retour','Dessus avant','Dessus du retour'],
-  ru:['Боковое крыло','Угол','Передняя планка','Боковая планка','Передняя крышка','Боковая крышка']
+  en:['Return','Corner','Front filler','Return filler','Front cap','Return cap','Front plinth return','Side plinth return'],
+  ar:['الجناح الجانبي','الزاوية','حشوة الواجهة','حشوة الجناح','غطاء الواجهة','غطاء الجناح','وصلة الكاصة الأمامية','وصلة الكاصة الجانبية'],
+  tr:['Dönüş','Köşe','Ön dolgu','Yan dolgu','Ön üst kapama','Yan üst kapama','Ön baza dönüşü','Yan baza dönüşü'],
+  fr:['Retour','Angle','Fileur avant','Fileur de retour','Dessus avant','Dessus du retour','Retour de socle avant','Retour de socle latéral'],
+  ru:['Боковое крыло','Угол','Передняя планка','Боковая планка','Передняя крышка','Боковая крышка','Стык переднего цоколя','Стык бокового цоколя']
 };
 export function defaultReturnWing() {
   return {width:1000,bays:[{weight:1,shelves:3,drawers:0,doors:1,rail:false},
@@ -34,10 +34,10 @@ function checkPartCount(count) {
 export function validateConfiguredPartCount(spec, suppliedCount) {
   if(suppliedCount!==undefined)checkPartCount(suppliedCount);
   const wing=returnSpec(spec);
-  let count=wing?4:0; // two corner fillers and two caps
+  let count=wing?(spec.baseStyle==='recessed'?6:4):0; // fillers, caps and optional plinth extensions
   for(const run of wing?[spec,wing]:[spec]){
     if(!Array.isArray(run?.bays)||run.bays.length<1||run.bays.length>wardrobeLimits.bays[1])invalid('size');
-    count+=3+Number(run.back===true)+run.bays.length; // base, top, optional back and n+1 uprights
+    count+=3+Number(run.back===true)+run.bays.length+(run.baseStyle==='recessed'?run.bays.length+3:0); // base, top, optional back and n+1 uprights
     for(const [index,bay] of run.bays.entries()){
       if(!bay||!['shelves','drawers','doors'].every(k=>Number.isInteger(bay[k])&&bay[k]>=0&&bay[k]<=wardrobeLimits[k][1])||
         typeof bay.rail!=='boolean')invalid('size');
@@ -69,18 +69,26 @@ export function placeReturnParts(parts,spec,lang='en') {
 // They are fitted trim, separately cut; the cabinet drilling rules do not apply to them.
 function cornerTrim(spec,template,lang) {
   const {width:w,depth:d,height:h}=spec, gap=cornerClearance,t=18;
+  const lift=spec.baseStyle==='recessed'?wardrobePlinth.height:0;
   const names=labels[lang]||labels.en;
   function panel(id,i,width,height,origin,rotation) {
     return {type:'panel',id:'corner-'+id,name:names[i],furnitureUnit:{id:'wardrobe-corner',name:names[1]},
       thickness:t,finish:spec.exteriorFinish,quantity:1,material:template.material,width,height,
       x:0,y:0,pose:{origin,rotation}};
   }
-  return [
-    panel('front-filler',2,gap,h-t,[w,t,0],[90,0,0]),
-    panel('return-filler',3,gap,h-t,[w+gap,-gap,0],[90,0,90]),
+  const trim=[
+    panel('front-filler',2,gap,h-t-lift,[w,t,lift],[90,0,0]),
+    panel('return-filler',3,gap,h-t-lift,[w+gap,-gap,lift],[90,0,90]),
     panel('front-cap',4,gap,d,[w,0,h-t],[0,0,0]),
     panel('return-cap',5,d,d+gap,[w+gap,-gap,h-t],[0,0,0])
   ];
+  if(lift){
+    const {frontSetback:front,sideSetback:side}=wardrobePlinth;
+    // The fascia extensions butt together inside the actual L and touch both run rails.
+    trim.push(panel('plinth-front',6,gap+front+t+side,lift,[w-side,front+t,0],[90,0,0]),
+      panel('plinth-return',7,gap+side+front,lift,[w+gap+front,-gap-side,0],[90,0,90]));
+  }
+  return trim;
 }
 export function buildConfiguredWardrobe(spec,lang='en') {
   validateConfiguredPartCount(spec);
@@ -91,10 +99,10 @@ export function buildConfiguredWardrobe(spec,lang='en') {
 }
 export function assembleConfiguredWardrobe(spec,lang,primary,returnLocal){
   validateConfiguredPartCount(spec);
-  checkPartCount(primary.length+(spec.returnWing===undefined?0:returnLocal.length+4));
   if(spec.returnWing===undefined)return primary;
   const returned=placeReturnParts(returnLocal,spec,lang);
   const extra=[...returned,...cornerTrim(spec,primary[0],lang)];
+  checkPartCount(primary.length+extra.length);
   let sheetX=Math.max(...primary.map(p=>p.x+(p.width??p.diameter)))+35;
   for(const part of extra) {
     part.x=sheetX; sheetX+=(part.width??part.diameter)+35;

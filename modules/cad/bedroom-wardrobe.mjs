@@ -1,8 +1,8 @@
-import {validEndAngle,shapeWardrobeEnd} from './bedroom-end-angle.mjs?v=538';
+import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=538';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=538';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=538';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=546';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -10,6 +10,8 @@ export const wardrobeLimits = Object.freeze({
   bays:[1,6], shelves:[0,8], drawers:[0,6], doors:[0,2], weight:[0.5,2]
 });
 export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','matte-greige','matte-ivory','matte-graphite','matte-sage','matte-rose']);
+
+export const wardrobePlinth={height:65,frontSetback:35,sideSetback:9};
 
 export function defaultWardrobe() {
   return {width:1800,height:2200,depth:600,back:true,interiorFinish:'plywood',exteriorFinish:'matte-greige',
@@ -25,6 +27,8 @@ const names={
   bay:['Bay','خانة','Bölme','Module','Секция'],
   top:['Top','سقف','Üst tabla','Dessus','Верх'],
   base:['Base','قاعدة','Taban','Socle','Дно'],
+  plinth:['Recessed plinth','الكاصة الراجعة','Geri çekilmiş baza','Socle en retrait','Утопленный цоколь'],
+  bearer:['Plinth support','دعامة الكاصة','Baza desteği','Appui du socle','Опора цоколя'],
   back:['Back panel','لوح خلفي','Arkalık','Panneau arrière','Задняя стенка'],
   side:['Side panel','جانب الخزانة','Yan panel','Joue','Боковина'],
   divider:['Divider','فاصل','Dikme','Séparation','Перегородка'],
@@ -46,6 +50,7 @@ const names={
     'matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
     'matte-rose':["Dusty rose", "وردي مطفي", "Pudra", "Rose poudré", "Пыльная роза"],
     'matte-sage':["Sage", "أخضر مريمي", "Adaçayı", "Sauge", "Шалфей"],
+    'smoked-glass':['Aluminium and smoked glass door','ضلفة ألمنيوم وزجاج دخاني','Alüminyum çerçeveli füme cam kapak','Vantail aluminium et verre fumé','Дверца с алюминиевой рамой и дымчатым стеклом'],
     'brushed-aluminium':["Aluminium front (purchased)", "واجهة ألمنيوم جاهزة", "Hazır alüminyum kapak", "Façade aluminium achetée", "Покупной алюминиевый фасад"],
   mirror:['Mirrored door assembly','ضلفة مرآة جاهزة','Aynalı kapak','Porte miroir équipée','Зеркальная дверца в сборе'],
   metal:['Aluminium','ألمنيوم','Alüminyum','Aluminium','Алюминий']
@@ -86,7 +91,7 @@ export function wardrobeLightMounts(parts,bay){
 
 export function buildWardrobe(spec,lang='en') {
   if(!spec||!validEndAngle(spec)||!validJoinerySpec(spec)||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
-    (spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
+    (spec.baseStyle!==undefined&&!['straight','recessed'].includes(spec.baseStyle))||(spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
     if(!bay||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
@@ -94,11 +99,12 @@ export function buildWardrobe(spec,lang='en') {
         !bay.ledMounts.every(key=>typeof key==='string'&&lightingPosition.test(key))))||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
       (bay.doorMotion!==undefined&&(bay.doorMotion!=='bifold'||bay.doors!==2))||
       (bay.hingeSide!==undefined&&!['left','right'].includes(bay.hingeSide))||
-      (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>['aluminium','mirror','wood'].includes(k))))||
+      (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>['aluminium','smoked-glass','mirror','wood'].includes(k))))||
       typeof bay.rail!=='boolean'||!validWardrobeSelection(bay.hardware)||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
   }
 
-  const {width,height,depth,bays,back,interiorFinish,exteriorFinish}=spec;
+  const {width,depth,bays,back,interiorFinish,exteriorFinish}=spec;
+  const recessed=spec.baseStyle==='recessed',lift=recessed?wardrobePlinth.height:0,height=spec.height-lift;
   const language=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const label=key=>names[key][language];
   const unit={id:'wardrobe',name:label('wardrobe')};
@@ -183,7 +189,7 @@ export function buildWardrobe(spec,lang='en') {
       for(let i=0;i<bay.doors;i++){
         const surface=bay.leafMaterials?.[i]||'wood';
         panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,height-externalTop-2*reveal,gauge,
-          [left+i*(leaf+reveal),gauge,externalTop+reveal],across,surface==='aluminium'?'brushed-aluminium':surface==='mirror'?'mirror':exteriorFinish);
+          [left+i*(leaf+reveal),gauge,externalTop+reveal],across,surface==='aluminium'?'brushed-aluminium':surface==='wood'?exteriorFinish:surface);
         if(bay.doorMotion)parts.at(-1).doorMotion=bay.doorMotion;
         if(bay.doors===1&&bay.hingeSide==='right')parts.at(-1).hingeSide='right';
         if(surface!=='wood')parts.at(-1).fabrication=false;
@@ -194,6 +200,20 @@ export function buildWardrobe(spec,lang='en') {
   panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth,insideHeight,gauge,
     [width-gauge,faceY,gauge],upright,exteriorFinish);
   shapeWardrobeEnd(parts,spec);
+  if(recessed){
+    // Keep the overall height constant. Joinery and light fixtures use the finished poses.
+    for(const part of parts)part.pose.origin[2]+=lift;
+    const front=Math.max(faceY+10,wardrobePlinth.frontSetback+(spec.endAngle?endSetback(spec):0));
+    const side=wardrobePlinth.sideSetback,backEdge=depth-backGauge-side;
+    panel('plinth-front',label('plinth'),width-side*2,lift,gauge,[side,front+gauge,0],across,exteriorFinish);
+    panel('plinth-back',label('bearer'),width-side*2,lift,gauge,[side,backEdge,0],across,interiorFinish);
+    const supports=parts.filter(part=>/^upright-\d+$/.test(part.id));
+    for(const [i,p] of supports.entries()){
+      const x=Math.min(width-side-gauge,Math.max(side,p.pose.origin[0]));
+      panel('plinth-support-'+(i+1),label('bearer')+' '+(i+1),backEdge-front-2*gauge,lift,gauge,
+        [x,front+gauge,0],upright,interiorFinish);
+    }
+  }
   const fixtures=bays.flatMap((bay,index)=>{
     if(!(bay.led??spec.led))return [];
     const available=wardrobeLightMounts(parts,index),wanted=bay.ledMounts??['top'];

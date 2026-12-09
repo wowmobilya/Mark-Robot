@@ -25,7 +25,7 @@ function guide(svg,x1,y1,x2,y2,text){
   svg.append(element('text',{'pointer-events':'none',x,y:y-4,'text-anchor':'middle','font-size':12,fill:'currentColor',direction:'ltr',
     transform:vertical?`rotate(-90 ${x} ${y})`:''},text));
 }
-const palette={'matte-rose':'#d5c2bf','matte-sage':'#becac5','brushed-aluminium':'#abb1b6','matte-greige':'#b4a6a1','matte-ivory':'#e5e0d6','matte-graphite':'#44454a',oak:'#b88d60',plywood:'#d4ba92','american-walnut':'#785945','turkish-walnut':'#896949'};
+const palette={'matte-rose':'#d5c2bf','matte-sage':'#becac5','brushed-aluminium':'#abb1b6','smoked-glass':'#566268','matte-greige':'#b4a6a1','matte-ivory':'#e5e0d6','matte-graphite':'#44454a',oak:'#b88d60',plywood:'#d4ba92','american-walnut':'#785945','turkish-walnut':'#896949'};
 function vertices(part,core){
   const [a,b,c]=part.pose.rotation.map(n=>n*Math.PI/180),[ox,oy,oz]=part.pose.origin;
   const ring=core.partVertices(part);

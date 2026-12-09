@@ -20,6 +20,32 @@ function data(asset,accessor){
   const a=asset.model.accessors[accessor],v=asset.model.bufferViews[a.bufferView];
   return asset.bin.subarray(v.byteOffset,v.byteOffset+v.byteLength);
 }
+test('hardware preview keeps drill centres at their CNC face and edge coordinates',()=>{
+  const spec={...defaultWardrobe(),width:612,baseStyle:'recessed',joinery:'minifix-15',joineryPilotDepth:11,
+    bays:[{weight:1,shelves:1,drawers:1,doors:0,rail:false,hardware:{runner:'blum-230m4500',runnerPilotDepth:12}}]};
+  const parts=buildWardrobe(spec),upright=parts.findIndex(part=>part.id==='upright-1');
+  const panel=parts[upright],assets=maps(['plywood']);
+  assert.ok(panel.drilling.some(op=>op.role==='runner-system'));
+  const plain=unpack(makeRealisticWardrobeGlb(parts,core,assets));
+  assert.ok(!plain.model.meshes[upright].primitives.some(p=>p.extras?.accessory==='drill-locations'));
+  const visible=unpack(makeRealisticWardrobeGlb(parts.map(p=>({...p,previewHardware:true})),core,assets));
+  const [board]=visible.model.meshes[upright].primitives;
+  const byAccessory=name=>visible.model.meshes[upright].primitives.find(p=>p.extras?.accessory===name);
+  const coords=primitive=>{
+    const bytes=data(visible,primitive.attributes.POSITION);
+    return new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
+  };
+  const boardOrigin=coords(board).slice(0,3),holes=coords(byAccessory('drill-locations'));
+  const face=panel.drilling[0],edge=panel.edgeDrilling[0];
+  // The upright's local X points toward the rear, Y up, and +Z into the cabinet.
+  const check=(index,expected)=>expected.forEach((value,k)=>
+    assert.ok(Math.abs((holes[index*17*3+k]-boardOrigin[k])*1000-value)<.001));
+  check(0,[panel.thickness+.14,face.y,-face.x]);
+  check(panel.drilling.length,[edge.z,-.14,-edge.x]);
+  const rails=coords(byAccessory('drawer-runners'));
+  assert.ok(Math.abs((Math.max(...rails.filter((_,i)=>i%3===2))-Math.min(...rails.filter((_,i)=>i%3===2)))*1000-450)<.001);
+  assert.ok(byAccessory('hinge-and-cam-seats'));
+});
 test('real wardrobe uses registered PBR surface maps once per finish and exact native poses/geometry',()=>{
   for(const pair of [['plywood','oak'],['american-walnut','turkish-walnut']]){
     const spec={...defaultWardrobe(),interiorFinish:pair[0],exteriorFinish:pair[1]};

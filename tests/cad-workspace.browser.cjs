@@ -19,7 +19,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
     if(/^modules\/cad\/bedroom-[a-z-]+\.(mjs|css)$/.test(name)&&require('node:fs').existsSync(path.join(root,name)))return route.fulfill({path:path.join(root,name),contentType:name.endsWith('.css')?'text/css':'text/javascript'});
     if(/^assets\/cad-home\/wardrobes\/[a-z0-9-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
-    if(/^assets\/cad-home\/wardrobe-layouts\/[a-z0-9-]+\.svg$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/svg+xml'});
+    if(/^assets\/cad-home\/wardrobe-cards\/[a-z0-9-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
     if(name==='assets/cad-people/scale-person-face.glb')return route.fulfill({path:path.join(root,name),contentType:'model/gltf-binary'});
     if(/^assets\/cad-materials\/(?:wardrobe\/)?[a-z-]+\.jpg$/.test(name))return route.fulfill({path:path.join(root,name)});
     if(/^mark-designer\/web\/[a-z0-9./_-]+\.(?:js|mjs|html|css|svg|jpg|hdr|webp)$/.test(name)&&require('node:fs').existsSync(path.join(root,name))){
@@ -6234,6 +6234,12 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
   await joinery.selectOption('minifix-15');
   await studio.locator('[data-wardrobe-edge-setup]').waitFor();
   await pilot.fill('11');
+  const preview=studio.locator('[data-wardrobe-hardware-preview]');
+  assert.equal(await preview.getAttribute('aria-pressed'),'false');
+  await preview.tap();
+  assert.equal(await preview.getAttribute('aria-pressed'),'true');
+  await preview.tap();
+  assert.equal(await preview.getAttribute('aria-pressed'),'false');
   await tab('review').tap();
   const fetchDownload=async click=>{
     const [download]=await Promise.all([page.waitForEvent('download'),click()]);
@@ -6250,6 +6256,9 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
   const pack=unzipSync(await fetchDownload(()=>studio.locator('[data-cad-action=wardrobePack]').tap()));
   const edgeCsv=strFromU8(pack['Minifix-edge-bores.csv']).trim().split(/\r?\n/);
+  const singlePanel=rawDxfEntities(strFromU8(pack['CNC-Panels/upright-1-front.dxf']));
+  assert.ok(singlePanel.some(e=>e.kind==='CIRCLE'&&e[8]==='MINIFIX_TOP_D15_Z13.5'&&Number(e[10])===80&&Number(e[20])===34));
+  assert.ok(!singlePanel.some(e=>e.kind==='CIRCLE'&&Number(e[40])===3.5));
   assert.equal(edgeCsv.length,17,'four uprights × two ends × two drilling stations');
   const decodeCsv=rows=>{
     const cells=row=>row.replace(/^\uFEFF/,'').split(',').map(value=>value.replace(/^"|"$/g,''));
@@ -6555,6 +6564,59 @@ test('illustrated lighting cards install independent lights under real shelves a
   }
 });
 
+test('mobile wardrobe keeps the recessed base and real glazed leaf through design, preview, download and reopening',async t=>{
+  const page=await fixture(t,{width:360,height:780,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  const next=studio.locator('[data-wardrobe-step=next]');
+  await studio.locator('[data-wardrobe-size-step=width-up]').tap();
+  const recessed=studio.locator('[data-wardrobe-base=recessed]');
+  await recessed.tap();
+  await recessed.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==256)throw Error('Plinth render missing');});
+  await next.tap();
+  const layout=studio.locator('[data-wardrobe-module=grid-five-shelves]');
+  await layout.tap();assert.equal(await layout.getAttribute('aria-pressed'),'true');
+  await next.tap();
+  await studio.locator('[data-wardrobe-surface=exteriorFinish][data-wardrobe-swatch=matte-ivory]').tap();
+  await next.tap();
+  await studio.locator('[data-wardrobe-door-count="2"]').tap();
+  const glass=studio.locator('[data-wardrobe-leaf="1"] [data-wardrobe-door-material=smoked-glass]');
+  await glass.tap();assert.equal(await glass.getAttribute('aria-checked'),'true');
+  await glass.locator('img').evaluate(async img=>{await img.decode();if(img.naturalWidth!==256)throw Error('Glass render missing');});
+  const live=studio.locator('model-viewer[data-state=ready]');
+  await page.waitForFunction(()=>{
+    const v=document.querySelector('model-viewer[data-state=ready]');
+    return v?.model.materials.some(m=>m.name==='Smoked door glazing');
+  });
+  const preview=studio.locator('[data-wardrobe-preview-door]');
+  const wasOpen=await preview.getAttribute('aria-pressed');
+  await preview.tap();assert.notEqual(await preview.getAttribute('aria-pressed'),wasOpen);
+  assert.ok(await live.evaluate(v=>v.availableAnimations.some(name=>name==='mark-leaf-bay-1-door-1')));
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-glass-and-recessed-base.png')});
+  await studio.locator('[data-wardrobe-bay="2"]').tap();await studio.locator('[data-wardrobe-door-count="0"]').tap();
+  assert.equal(await studio.locator('[data-wardrobe-door-count="0"]').getAttribute('aria-pressed'),'true');
+  assert.ok(await studio.locator('[data-wardrobe-door-section=materials]').isHidden());
+  await next.tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),next.tap()]);
+  const data=await require('node:fs/promises').readFile(await download.path()),saved=JSON.parse(data).spec;
+  assert.equal(saved.baseStyle,'recessed');assert.equal(saved.width,1810);
+  assert.equal(saved.exteriorFinish,'matte-ivory');assert.equal(saved.bays[0].leafMaterials[0],'smoked-glass');
+  assert.equal(saved.bays[2].doors,0);
+  await tab('dimensions').tap();await studio.locator('[data-wardrobe-base=straight]').tap();
+  await tab('review').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'mobile.markwardrobe.json',mimeType:'application/json',buffer:data});
+  await studio.getByText('تم فتح تصميم الخزانة.',{exact:true}).waitFor();
+  await tab('dimensions').tap();
+  assert.equal(await studio.locator('[data-wardrobe-base=recessed]').getAttribute('aria-pressed'),'true');
+  await tab('doors').tap();assert.equal(await glass.getAttribute('aria-checked'),'true');
+  await studio.locator('[data-wardrobe-door-section=configuration] summary').tap();
+  await studio.locator('[data-wardrobe-open-cabinet]').tap();
+  await studio.locator('[data-wardrobe-bay="1"]').tap();
+  assert.equal(await studio.locator('[data-wardrobe-door-count="0"]').getAttribute('aria-pressed'),'true');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
 test('wardrobe step bar guides all five sections and undoes edits without leaving the current section',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
@@ -6573,8 +6635,8 @@ test('wardrobe step bar guides all five sections and undoes edits without leavin
   await step('next').tap();assert.equal(await tab('finishes').getAttribute('aria-selected'),'true');
   await step('next').tap();assert.equal(await tab('doors').getAttribute('aria-selected'),'true');
   await step('next').tap();assert.equal(await tab('review').getAttribute('aria-selected'),'true');
-  await step('next').tap();
-  assert.ok(await studio.locator('[data-wardrobe-file=save]').evaluate(el=>el===document.activeElement));
+  const [savedByFooter]=await Promise.all([page.waitForEvent('download'),step('next').tap()]);
+  assert.match(savedByFooter.suggestedFilename(),/\.markwardrobe\.json$/);
   await tab('dimensions').tap();
   await width.fill('100');assert.equal(await width.getAttribute('aria-invalid'),'true');
   await history('undo').tap();assert.equal(await width.inputValue(),'1820');
@@ -7475,14 +7537,14 @@ async function openFullArabicWardrobeApp(t){
   await gallery.waitFor();return {page,route,gallery,studio};
 }
 
-test('real Arabic application keeps painted and tappable layout diagrams on both walls of a corner wardrobe',async t=>{
+test('real Arabic application keeps rendered layout cards tappable on both walls of a corner wardrobe',async t=>{
   const {page,gallery,studio}=await openFullArabicWardrobeApp(t);
   await gallery.locator('[data-showroom-shape=expand-core]').tap();
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   const strip=studio.locator('[data-wardrobe-module-strip]'),carousel=strip.locator('..');
   const filter=key=>studio.locator('[data-wardrobe-drawer-layout='+key+']'),arrow=key=>carousel.locator('[data-wardrobe-module-page='+key+']');
   async function checkArtwork(){
-    await strip.locator('button:not([hidden]) img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+    await strip.locator('button:not([hidden]) img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode();})));
     const shot=await strip.screenshot({animations:'disabled'});
     return strip.evaluate(async (rail,encoded)=>{
       const img=new Image();img.src='data:image/png;base64,'+encoded;await img.decode();
@@ -7514,7 +7576,7 @@ test('real Arabic application keeps painted and tappable layout diagrams on both
     const visited=new Set();
     for(let p=0;p<16;p++){
       const artwork=await checkArtwork();
-      assert.ok(artwork.length>0&&artwork.every(a=>a.width>=40&&a.height>=75&&a.opacity>.9&&a.painted&&a.hit&&a.label),'actual painted diagram area and hit targets for '+wall+': '+JSON.stringify(artwork));
+      assert.ok(artwork.length>0&&artwork.every(a=>a.width>=40&&a.height>=75&&a.opacity>.9&&a.painted&&a.hit&&a.label),'rendered image area and hit targets for '+wall+': '+JSON.stringify(artwork));
       artwork.forEach(a=>visited.add(a.id));
       if(wall==='return'&&p===0&&process.env.CAD_HOME_CAPTURE)
         await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-540-corner-return-layout-390.png')});

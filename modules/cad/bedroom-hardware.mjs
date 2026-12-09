@@ -78,6 +78,7 @@ export function buildWardrobeHardware(spec,parts){
     }
   }
   for(const [i,bay] of spec.bays.entries()){
+    const n=i+1,prefix='bay-'+n+'-';
     if(bay.doorMotion==='bifold'){
       manual.add('foldingKit');
       if(bay.hardware?.hinge===hinge)problem('foldingKit',n,prefix+'door-1');
@@ -85,7 +86,6 @@ export function buildWardrobeHardware(spec,parts){
     }
     if(bay.hardware?.hinge!==hinge)continue;
     hingeSources.forEach(s=>sources.add(s));manual.add('hingeWeight');
-    const n=i+1,prefix='bay-'+n+'-';
     if(!bay.doors){problem('noDoor',n,'upright-'+n);continue;}
     const hasInset=Array.from({length:bay.drawers},(_,d)=>byId.get(prefix+'drawer-'+(d+1)+'-front')).some(p=>!p?.previewExternalDrawer);
     if(hasInset){problem('hingeDrawer',n,'upright-'+n);continue;}

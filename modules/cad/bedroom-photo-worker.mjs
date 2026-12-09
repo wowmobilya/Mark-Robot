@@ -18,7 +18,7 @@ function readGeometry(buffer,images){
   }
   const materials=model.materials.map((m,id)=>{
     const p=m.pbrMetallicRoughness;
-    return {id:id+3,base:p.baseColorFactor.slice(0,3),metal:p.metallicFactor,rough:p.roughnessFactor,maps:images[m.name],emit:m.emissiveFactor||[0,0,0]};
+    return {id:id+3,base:p.baseColorFactor.slice(0,3),metal:p.metallicFactor,rough:p.roughnessFactor,maps:images[m.name],transmission:m.extensions?.KHR_materials_transmission?.transmissionFactor??0,emit:m.emissiveFactor||[0,0,0]};
   });
   const list=[],scale=model.nodes[0].scale;
   for(const mesh of model.meshes)for(const p of mesh.primitives){
@@ -77,6 +77,7 @@ function intersect(tree,o,d,limit=Infinity,shadow=false){
       return visit(node.b);
     }
     for(const tri of node.tris){
+      if(shadow&&tri.mat.transmission>.8)continue;
       const e=tri.first,f=tri.second,px=d[1]*f[2]-d[2]*f[1],py=d[2]*f[0]-d[0]*f[2],pz=d[0]*f[1]-d[1]*f[0];
       const det=e[0]*px+e[1]*py+e[2]*pz;if(Math.abs(det)<1e-12)continue;
       const tx=o[0]-tri.origin[0],ty=o[1]-tri.origin[1],tz=o[2]-tri.origin[2],u=(tx*px+ty*py+tz*pz)/det;
@@ -144,7 +145,7 @@ function surface(hit,d){
       n=unit(add(add(n,mul(t.tangent,(2*bump[0]-1)*.42)),mul(t.bitangent,(2*bump[1]-1)*.42)));
     }
   }
-  return {id:m.id,n,geometric,base,rough,metal:m.metal,emit:m.emit};
+  return {id:m.id,n,geometric,base,rough,metal:m.metal,transmission:m.transmission,emit:m.emit};
 }
 
 function render({geometry,images,environment,width,height,corner}){
@@ -201,6 +202,12 @@ function render({geometry,images,environment,width,height,corner}){
     const reach=ground?Math.hypot(p[0]-mid[0],p[2]-mid[2])/size:0;
     if(depth&&ground&&reach>2.8)return studio(d);
     if(ground&&(Math.abs(p[0]-mid[0])>size*4||Math.abs(p[2]-mid[2])>size*4))return backdrop(d[1]);
+    if(s.transmission>0&&depth<4){
+      const through=shade(at(p,d,epsilon*4),d,depth+1);
+      const reflected=studio(sub(d,mul(n,2*dot(d,n))));
+      const fresnel=.04+.96*(1-nv)**5;
+      return through.map((value,c)=>value*s.base[c]*s.transmission*(1-fresnel)+reflected[c]*fresnel);
+    }
     const f0=s.base.map(c=>.039*(1-s.metal)+c*s.metal);
     const sum=[...s.emit],a2=Math.max(.008,s.rough*s.rough)**2;
     for(let l=0;l<lights.length;l++){
@@ -274,12 +281,12 @@ function render({geometry,images,environment,width,height,corner}){
       // Supersampling is deterministic, so an identical design is repeatable.
       seed=((Math.imul(x+1,73856093)^Math.imul(y+1,19349663))>>>0)||1;
       const rgb=[0,0,0];guidePixel=y*width+x;
-      for(let sample=0;sample<2;sample++){
+      for(let sample=0;sample<4;sample++){
         guideSample=sample;
-        const xx=(2*(x+(sample+.5)/2)/width-1)*slope*aspect;
-        const yy=(1-2*(y+(sample===0?.75:.25))/height)*slope;
+        const xx=(2*(x+((sample%2)+.5)/2)/width-1)*slope*aspect;
+        const yy=(1-2*(y+(Math.floor(sample/2)+.5)/2)/height)*slope;
         const dir=unit(add(at(front,right,xx),mul(up,yy))),color=shade(eye,dir);
-        for(let c=0;c<3;c++)rgb[c]+=color[c]*.5;
+        for(let c=0;c<3;c++)rgb[c]+=color[c]*.25;
       }
       const q=guidePixel*3;
       for(let c=0;c<3;c++)illumination[q+c]=rgb[c]/albedo[q+c];

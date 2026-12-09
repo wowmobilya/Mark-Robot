@@ -1,8 +1,9 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
+import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=537';
 import {minifix} from './bedroom-joinery.mjs?v=538';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=544';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=544';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=544';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=546';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=546';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=546';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -28,9 +29,10 @@ export function workshopZip(core,parts,spec,name){
       installationAr:'تضبط حشوتا الزاوية وغطاءاها وتثبيتهما بعد قياس الحائط. تُفتح الضلف المتقابلة عند الزاوية بالتتابع ويُراجع خلوص المقابض والمفصلات قبل التصنيع.'
     },null,2));
   }
-  const purchased=parts.filter(part=>['brushed-aluminium','mirror'].includes(part.finish)).map(part=>({
-    partId:part.id,item:part.finish==='mirror'?'mirrored-door-assembly':'aluminium-front',quantity:part.quantity,
-    nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false
+  const purchased=parts.filter(part=>['brushed-aluminium','smoked-glass','mirror'].includes(part.finish)).map(part=>({
+    partId:part.id,item:part.finish==='mirror'?'mirrored-door-assembly':part.finish==='smoked-glass'?'aluminium-smoked-glass-door-assembly':'aluminium-front',quantity:part.quantity,
+    nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false,
+    ...(part.finish==='smoked-glass'?{installation:'Order the complete framed glazing assembly to the nominal leaf dimensions. Select profile-compatible hinges from the supplier template.'}:{})
   }));
   for(const [run,assembly] of [['main',spec],['return',spec.returnWing]]){
     if(!assembly)continue;
@@ -49,8 +51,39 @@ export function workshopZip(core,parts,spec,name){
     });
   }
   if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
+  if(spec.baseStyle==='recessed'||purchased.some(item=>item.item==='aluminium-smoked-glass-door-assembly')){
+    const notes=['Mark CAD · Base and glazed door assembly · mm'];
+    if(spec.baseStyle==='recessed')notes.push(
+      'الكاصة: جمّع العارضتين الأمامية والخلفية والدعامات تحت القوائم وفق ملف التجميع. راجع اختيار مثبتات القاعدة بحسب اللوح والحمل. ثقوب مينفيكس المخرجة تخص وصلات جسم الخزانة.',
+      'Plinth: assemble the rails and the supports below the uprights using the assembly model. Select plinth fasteners for the stock and load. Exported Minifix holes apply to the cabinet carcass.',
+      'Adjustable concealed feet and a clip-on fascia are an alternative when the installation needs levelling.',
+      'https://www.hettich.com/fileadmin/Media_Center/Catalogue/HBL_Sockelverstellsysteme_en.pdf'
+    );
+    if(purchased.some(item=>item.item==='aluminium-smoked-glass-door-assembly'))notes.push(
+      'الضلفة الزجاجية: مقاسات الحزمة هي المقاسات الخارجية للضلفة. اطلب الإطار والزجاج كتجميعة، وحدّد المفصلات والتثقيب حسب قالب مورّد البروفيل.',
+      'Glazed doors: the export gives overall leaf sizes. Order the framed assembly and use the profile supplier’s hinge and drilling template.',
+      'https://www.blum.com/aa/en/products/hingesystems/clip-top/programme/'
+    );
+    files['Base-and-glazed-doors.txt']=strToU8(notes.join('\r\n'));
+  }
   const plan=buildConfiguredHardware(spec,parts);
   if(plan.issues.length)throw Error('badGeometry');
+  const drilledPanels=parts.filter(p=>isWoodStock(p)&&(p.drilling?.length||p.edgeDrilling?.length));
+  if(drilledPanels.length){
+    for(const part of drilledPanels){
+      const {width,height}=core.size(part);
+      const sheet={material:part.material,placements:[{part,x:0,y:0,set:1,copy:1}]};
+      files['CNC-Panels/'+part.id+'-front.dxf']=strToU8(sheetDxf(sheet,width,height,core,'top'));
+      if(part.drilling?.some(op=>op.face==='bottom'))
+        files['CNC-Panels/'+part.id+'-back.dxf']=strToU8(sheetDxf(sheet,width,height,core,'bottom'));
+    }
+    files['CNC-Panels/Setup.txt']=strToU8([
+      'Millimetres. Each DXF uses the individual panel as its datum. STOCK_REFERENCE is a positioning guide.',
+      'Select drilling layers by diameter (D) and blind depth (Z). Back views are already mirrored left to right around the panel width.',
+      'Use Minifix-edge-bores.csv for the separate horizontal edge setup. The front/back DXF circles do not schedule edge drilling.',
+      'ملفات DXF بالمليمتر وإحداثياتها من مرجع كل قطعة. حرف D للقطر وZ لعمق الحفر الأعمى. ملف الوجه الخلفي معكوس حول عرض القطعة. ثقوب الحواف في جدول Minifix منفصل.',
+    ].join('\r\n'));
+  }
   const minifixItem=code=>code===minifix.housing||code===minifix.bolt;
   const blumItems=plan.items.filter(it=>!minifixItem(it.code));
   if(blumItems.length){
