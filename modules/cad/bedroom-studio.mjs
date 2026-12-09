@@ -653,7 +653,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   function switchWall(key){
     if(!spec.returnWing||key===wall)return;
     wall=key;openBays=openedByWall[wall];selected=0;preset='';
-    modulePages.reset();
+    moduleRail.reset();
     syncDimensions();fields.bays.value=String(currentRun().bays.length);syncBay();refresh();
   }
   function syncType(){
@@ -801,76 +801,93 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       trigger.title=name;trigger.setAttribute('aria-label',name);trigger.append(diagram,caption);
       moduleButtons.set(layout.id,trigger);moduleStrip.append(trigger);
     }
-    return [...moduleButtons.values()];
   }
-  const modulePages=completePages(moduleStrip,carousel,fillModuleStrip(),72,6,['modulePrev','moduleNext']);
-  function filterModules(){modulePages.replace(fillModuleStrip());syncModuleCards();}
+  fillModuleStrip();
+  const moduleRail=mountModuleRail();
+  function filterModules(){fillModuleStrip();moduleRail.reset();syncModuleCards();}
   panels.get('layout').append(libraryToggle);
-  function completePages(rail,tools,cards,minWidth,maxCount,labels){
-    let page=0,count=1,touch=null,swiped=false;
-    const rtl=lang==='ar';
-    const arrows=labels.map((key,i)=>{
+  function mountModuleRail(){
+    const rail=moduleStrip,direction=lang==='ar'?-1:1;
+    let count=1,goal=null,drag=null,suppressClick=false;
+    const arrows=['modulePrev','moduleNext'].map((key,i)=>{
       const step=i===0?-1:1;
-      const control=button((rtl?-step:step)<0?'‹':'›',()=>move(page+step));
+      const control=button(step*direction<0?'‹':'›',()=>page(step));
       control.title=label(key);control.setAttribute('aria-label',label(key));
-      control.dataset.wardrobeModulePage=step<0?'prev':'next';
+      control.dataset.wardrobeModulePage=i===0?'prev':'next';
       return control;
     });
-    tools.replaceChildren(arrows[0],rail,arrows[1]);
-    function move(next,index){
-      const last=Math.ceil(cards.length/count)-1;
-      const old=cards.indexOf(document.activeElement);
-      page=Math.max(0,Math.min(last,next));rail.dataset.wardrobeLayoutPage=String(page);
-      const start=rail===moduleStrip&&moduleFamily==='grid'?Math.min(page*count,Math.max(0,cards.length-count)):page*count,end=start+count;
-      cards.forEach((card,i)=>{card.hidden=i<start||i>=end;});
-      arrows[0].setAttribute('aria-disabled',String(page===0));
-      arrows[1].setAttribute('aria-disabled',String(page===last));
-      if(index!==undefined||old>=0&&cards[old].hidden){
-        cards[Math.min(cards.length-1,index??start+old%count)].focus({preventScroll:true});
-      }
+    carousel.prepend(arrows[0]);carousel.append(arrows[1]);
+    const extent=()=>Math.max(0,rail.scrollWidth-rail.clientWidth);
+    const offset=()=>Math.max(0,direction*rail.scrollLeft);
+    function updateArrows(){
+      const position=offset(),end=extent();
+      arrows[0].setAttribute('aria-disabled',String(position<2));
+      arrows[1].setAttribute('aria-disabled',String(position>end-2));
+      if(goal!==null&&Math.abs(position-goal)<2)goal=null;
     }
-    function resize(){
-      if(!rail.clientWidth)return;
-      const next=Math.max(1,Math.min(maxCount,Math.floor((rail.clientWidth+6)/(minWidth+6))));
-      if(next===count)return;
-      const oldStart=page*count;
-      const focused=cards.indexOf(document.activeElement);
-      count=next;rail.style.setProperty('--ward-page-count',String(count));
-      move(Math.floor((focused>=0?focused:oldStart)/count));
+    function scrollTo(position,smooth=false){
+      goal=Math.min(extent(),Math.max(0,position));
+      const animate=smooth&&!reduced.matches&&document.documentElement.dataset.wfMotion!=='reduced';
+      rail.scrollTo({left:direction*goal,behavior:animate?'smooth':'instant'});
+      updateArrows();
     }
-    rail.addEventListener('keydown',event=>{
-      const index=cards.indexOf(event.target.closest('button'));if(index<0)return;
-      const keys={ArrowRight:index+(rtl?-1:1),ArrowLeft:index+(rtl?1:-1),PageUp:index-count,PageDown:index+count,Home:0,End:cards.length-1};
-      if(!Object.hasOwn(keys,event.key))return;
-      event.preventDefault();const target=Math.max(0,Math.min(cards.length-1,keys[event.key]));
-      move(Math.floor(target/count),target);
-    });
-    rail.addEventListener('pointerdown',event=>{
-      swiped=false;
-      if(!event.isPrimary||event.pointerType==='mouse'){touch=null;return;}
-      touch={id:event.pointerId,x:event.clientX,y:event.clientY};
-    });
-    rail.addEventListener('pointercancel',()=>{touch=null;});
-    rail.addEventListener('pointerup',event=>{
-      const start=touch;touch=null;if(start?.id!==event.pointerId)return;
-      const dx=event.clientX-start.x,dy=event.clientY-start.y;
-      if(Math.abs(dx)<40||Math.abs(dx)<1.5*Math.abs(dy))return;
-      swiped=true;move(page+Math.sign(dx)*(rtl?1:-1));
-    });
-    rail.addEventListener('click',event=>{
-      if(swiped&&event.detail){event.preventDefault();event.stopImmediatePropagation();swiped=false;}
-    },true);
-    let resizeFrame=0;
+    const stride=()=>rail.firstElementChild?rail.firstElementChild.getBoundingClientRect().width+8:0;
+    function page(step){
+      const width=stride();if(!width)return;
+      scrollTo((Math.round((goal??offset())/width)+step*count)*width,true);
+    }
+    function reveal(index){
+      const card=rail.children[index];
+      if(!card||!rail.clientWidth)return;
+      const frame=rail.getBoundingClientRect(),item=card.getBoundingClientRect();
+      if(item.left>=frame.left-1&&item.right<=frame.right+1)return;
+      scrollTo(index*stride());
+    }
     const observer=new ResizeObserver(()=>{
-      if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize();});
+      if(!rail.clientWidth)return;
+      const focused=[...rail.children].indexOf(document.activeElement);
+      count=Math.max(1,Math.min(6,Math.floor((rail.clientWidth+8)/88)));
+      rail.style.setProperty('--ward-page-count',String(count));
+      reveal(focused);updateArrows();
     });
     observer.observe(rail);
-    move(0);return {
-      reset(){move(0);resize();},
-      reveal(index){if(index>=0)move(Math.floor(index/count));},
-      replace(nextCards){cards=nextCards;move(0);resize();},
-      dispose(){observer.disconnect();cancelAnimationFrame(resizeFrame);}
-    };
+    rail.addEventListener('scroll',updateArrows,{passive:true});
+    rail.addEventListener('wheel',()=>{goal=null;},{passive:true});
+    rail.addEventListener('keydown',event=>{
+      const index=[...rail.children].indexOf(event.target.closest('button'));if(index<0)return;
+      const last=rail.children.length-1;
+      const keys={ArrowRight:index+direction,ArrowLeft:index-direction,PageUp:index-count,PageDown:index+count,Home:0,End:last};
+      if(!Object.hasOwn(keys,event.key))return;
+      event.preventDefault();
+      const next=Math.max(0,Math.min(last,keys[event.key]));
+      reveal(next);rail.children[next].focus({preventScroll:true});
+    });
+    rail.addEventListener('pointerdown',event=>{
+      goal=null;suppressClick=false;
+      if(event.pointerType==='mouse'&&event.button===0){
+        drag={id:event.pointerId,x:event.clientX,position:rail.scrollLeft};
+      }
+    });
+    rail.addEventListener('pointermove',event=>{
+      if(drag?.id!==event.pointerId||!event.buttons)return;
+      const delta=event.clientX-drag.x;
+      if(!suppressClick&&Math.abs(delta)<6)return;
+      if(!suppressClick){
+        suppressClick=true;rail.dataset.dragging='';rail.setPointerCapture(event.pointerId);
+      }
+      rail.scrollLeft=drag.position-delta;
+    });
+    function stopDrag(){
+      drag=null;delete rail.dataset.dragging;
+    }
+    rail.addEventListener('pointerup',stopDrag);
+    rail.addEventListener('pointercancel',stopDrag);
+    rail.addEventListener('lostpointercapture',stopDrag);
+    rail.addEventListener('click',event=>{
+      if(suppressClick&&event.detail){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;}
+    },true);
+    updateArrows();
+    return {reset(){scrollTo(0);},reveal,dispose(){observer.disconnect();}};
   }
   function syncModuleCards(){
     const bay=currentRun().bays[selected];
@@ -1033,7 +1050,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(!activeModules.some(layout=>layout.id===layoutId)){
         moduleFamily='grid';drawerFilter='all';filterModules();
       }
-      modulePages.reveal(activeModules.findIndex(layout=>layout.id===layoutId));
+      moduleRail.reveal(activeModules.findIndex(layout=>layout.id===layoutId));
     }
     inspection.drawers=false;
     for(const input of [fields.bay,fields.hardwareBay,fields.doorBay]){
@@ -1201,7 +1218,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     syncDimensions();for(const key of ['interiorFinish','exteriorFinish'])fields[key].value=spec[key];
     fields.bays.value=String(currentRun().bays.length);fields.back.checked=spec.back;
     moduleFamily='grid';
-    drawerFilter='all';modulePages.replace(fillModuleStrip());
+    drawerFilter='all';fillModuleStrip();moduleRail.reset();
     selected=0;preset='';view='exterior';allDoors=false;openBays.clear();exploded=false;syncBay();frontCamera();session?.controller?.fit();refresh();
   }
   const fileTools=mountWardrobeFiles({host:fileActions,lang,getSpec:()=>spec,getName:designName,setName:name=>{nameInput.value=name||'';},
@@ -1531,5 +1548,5 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   }
   adaptCamera();showRenderer(false);syncBay();selectStage('dimensions');refresh();
   browseModels();
-  return {destroy(){alive=false;setTour(false);walk.destroy();personLife.abort();modulePages.dispose();typePicker.destroy();showroom.destroy();delete host.dataset.wardrobeScreen;cameraLayout.disconnect();panelAnimation?.cancel?.();stopRealism();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
+  return {destroy(){alive=false;setTour(false);walk.destroy();personLife.abort();moduleRail.dispose();typePicker.destroy();showroom.destroy();delete host.dataset.wardrobeScreen;cameraLayout.disconnect();panelAnimation?.cancel?.();stopRealism();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
 }

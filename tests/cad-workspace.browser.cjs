@@ -6390,71 +6390,68 @@ test('bedroom modules update only the selected bay and its cut parts, and preser
   assert.doesNotMatch(csv,/"bay-1-(drawer|rail)/);
 });
 
-test('bedroom mobile layout carousel shows complete card pages through the final option and supports swipe in both directions',async t=>{
+test('bedroom layout cards track RTL and LTR touch drags, preserve selection and support keyboard and mouse',async t=>{
   if(process.env.BROWSER_ENGINE&&process.env.BROWSER_ENGINE!=='chromium')return t.skip('CDP touch injection requires Chromium');
-  const all=['hanging','shelves','drawer-stack','shelf-drawers','hanging-drawers','open'];
-  for(const [width,language] of [[360,'en'],[390,'ar']]){
+  for(const [width,language] of [[360,'en'],[390,'ar'],[1100,'en']]){
     const page=await fixture(t,{width,height:844,language,canvasRoute:true,drawerOpen:false});
     await enterWardrobe(page);
     const studio=page.locator('[data-wardrobe-studio]');
     await studio.locator('[data-wardrobe-tab=layout]').tap();
-    await studio.locator('[data-wardrobe-module-family=grid]').tap();
-    const strip=studio.locator('[data-wardrobe-module-strip]'),prev=studio.locator('[data-wardrobe-module-page=prev]'),next=studio.locator('[data-wardrobe-module-page=next]');
-    await page.waitForFunction(()=>document.querySelectorAll('[data-wardrobe-module]:not([hidden])').length>=2);
-    const count=await strip.locator('[data-wardrobe-module]:not([hidden])').count();
-    assert.ok(count===2||count===3);
-    const sets=Array.from({length:Math.ceil(all.length/count)},(_,i)=>all.slice(i*count,(i+1)*count));
-    async function assertPage(expected){
-      await page.waitForFunction(id=>{
-        const card=document.querySelector('[data-wardrobe-module="'+id+'"]');
-        return card?.getBoundingClientRect().width>0;
-      },expected[0]);
-      const geometry=await strip.evaluate(el=>{
-        const strip=el.getBoundingClientRect(),visible=[],partial=[],cutLabels=[];
-        for(const btn of el.querySelectorAll('[data-wardrobe-module]')){
-          const r=btn.getBoundingClientRect();if(!r.width||!r.height)continue;
-          visible.push(btn.dataset.wardrobeModule);
-          if(r.left<strip.left-.75||r.right>strip.right+.75||r.left<-.75||r.right>innerWidth+.75)partial.push(btn.dataset.wardrobeModule);
-          const graphic=btn.querySelector('img.cad-wardrobe-layout-art')?.getBoundingClientRect();
-          if(!graphic||graphic.left<r.left-1||graphic.right>r.right+1||graphic.bottom>r.bottom+1||!btn.getAttribute('aria-label'))partial.push(btn.dataset.wardrobeModule);
-        }
-        const tabs=Array.from(document.querySelectorAll('[data-wardrobe-studio] [role=tablist] [role=tab]'));
-        for(const tab of tabs){
-          const r=tab.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(tab);
-          for(const line of range.getClientRects())if(line.left<r.left-1||line.right>r.right+1||line.bottom>r.bottom+1)cutLabels.push(tab.textContent);
-        }
-        return {visible,partial,cutLabels};
-      });
-      assert.deepEqual(geometry,{visible:expected,partial:[],cutLabels:[]},language+' '+JSON.stringify(geometry));
-    }
-    await assertPage(sets[0]);
-    for(const group of sets.slice(1)){await next.tap();await assertPage(group);}
-    assert.equal(await next.getAttribute('aria-disabled'),'true');
-    await studio.locator('[data-wardrobe-module=open]').tap();
-    assert.equal(await studio.locator('[data-wardrobe-module=open]').getAttribute('aria-pressed'),'true');
-    for(const group of sets.slice(0,-1).reverse()){await prev.tap();await assertPage(group);}
-    assert.equal(await prev.getAttribute('aria-disabled'),'true');
+    const strip=studio.locator('[data-wardrobe-module-strip]'),cards=strip.locator('[data-wardrobe-module]');
+    const prev=studio.locator('[data-wardrobe-module-page=prev]'),next=studio.locator('[data-wardrobe-module-page=next]');
+    const offset=()=>strip.evaluate(el=>Math.abs(el.scrollLeft));
+    await cards.first().tap();
+    const picked=await strip.locator('[aria-pressed=true]').getAttribute('data-wardrobe-module');
+    assert.ok(await cards.count()>6);
+    await next.tap();assert.ok(await offset()>30);
+    await prev.tap();assert.ok(await offset()<2);
     const client=await page.context().newCDPSession(page);
+    const direction=language==='ar'?1:-1;
     async function swipe(forward){
-      const p=await strip.boundingBox();
-      const dx=p.width*.52*(language==='ar'?1:-1)*(forward?1:-1),x=p.x+p.width/2-dx/2,y=p.y+p.height/2;
-      const send=(type,at)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{id:1,x:at,y,radiusX:4,radiusY:4,force:1}]});
+      const p=await strip.boundingBox(),initial=await offset();
+      const dx=Math.min(130,p.width*.55)*direction*(forward?1:-1);
+      const x=p.x+p.width/2-dx/2,y=p.y+p.height*.45;
+      const send=(type,at)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{id:1,x:at,y}]});
       await send('touchStart',x);
-      for(let i=1;i<=6;i++)await send('touchMove',x+dx*i/6);
+      for(let i=1;i<=8;i++)await send('touchMove',x+dx*i/8);
+      assert.ok((await offset()-initial)*(forward?1:-1)>15,'cards move before touch release');
       await send('touchEnd');
     }
-    for(const group of sets.slice(1)){await swipe(true);await assertPage(group);}
-    assert.equal(await studio.locator('[data-wardrobe-module=open]').getAttribute('aria-pressed'),'true','swiping across cards preserves chosen layout');
-    if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-537-cards-'+width+'.png')});
-    for(const group of sets.slice(0,-1).reverse()){await swipe(false);await assertPage(group);}
-    await studio.locator('[data-wardrobe-module=hanging]').focus();
-    await page.keyboard.press('End');await assertPage(sets.at(-1));
-    assert.equal(await page.evaluate(()=>document.activeElement.dataset.wardrobeModule),'open');
-    await page.keyboard.press('Home');await assertPage(sets[0]);
-    assert.equal(await page.evaluate(()=>document.activeElement.dataset.wardrobeModule),'hanging');
-    assert.equal(await studio.locator('[data-wardrobe-module=open]').getAttribute('aria-pressed'),'true','keyboard focus does not apply a different layout');
+    await swipe(true);
+    await swipe(false);
+    assert.equal(await strip.locator('[aria-pressed=true]').getAttribute('data-wardrobe-module'),picked);
+    await cards.first().focus();
+    await page.keyboard.press('End');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.wardrobeModule),await cards.last().getAttribute('data-wardrobe-module'));
+    assert.equal(await next.getAttribute('aria-disabled'),'true');
+    await page.keyboard.press('Home');assert.ok(await offset()<2);
+    const box=await strip.boundingBox(),delta=direction*100;
+    const x=box.x+box.width/2-delta/2,y=box.y+box.height*.45;
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+delta,y,{steps:6});
+    assert.ok(await offset()>30);await page.mouse.up();
+    assert.equal(await strip.locator('[aria-pressed=true]').getAttribute('data-wardrobe-module'),picked);
     assert.equal(await studio.locator('[data-wardrobe-tab=layout]').getAttribute('aria-selected'),'true');
-
+    assert.ok(await cards.first().locator('img').evaluate(img=>getComputedStyle(img).transitionDuration==='0s'));
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.ok(await cards.first().locator('img').evaluate(img=>getComputedStyle(img).transitionDuration!=='0s'));
+    if(width===1100){
+      await cards.first().focus();await page.keyboard.press('Home');
+      const movement=await next.evaluate(async arrow=>{
+        const rail=arrow.parentElement.querySelector('[data-wardrobe-module-strip]');
+        const start=rail.scrollLeft;
+        arrow.click();
+        const immediate=rail.scrollLeft;
+        await new Promise((resolve,reject)=>{
+          const limit=setTimeout(()=>reject(Error('Layout rail did not settle')),1500);
+          rail.addEventListener('scrollend',()=>{clearTimeout(limit);resolve();},{once:true});
+        });
+        return {start,immediate,end:rail.scrollLeft};
+      });
+      assert.equal(movement.immediate,movement.start);
+      assert.ok(movement.end>movement.start+40);
+    }
+    if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-layout-'+width+'.png')});
+    await page.close();
   }
 });
 
@@ -6510,12 +6507,13 @@ test('bedroom RTL phone panel swipes switch tabs and vertical gestures scroll th
   await swipe(100,0);
   await studio.locator('[data-wardrobe-tab=layout][aria-selected=true]').waitFor();
   const pressed=()=>panel.locator('[data-wardrobe-module][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.dataset.wardrobeModule));
-  const before=await pressed(),pageIndex=await studio.locator('[data-wardrobe-module-strip]').getAttribute('data-wardrobe-layout-page');
+  const scrollLeft=()=>studio.locator('[data-wardrobe-module-strip]').evaluate(rail=>rail.scrollLeft);
+  const before=await pressed(),start=await scrollLeft();
   await swipe(0,-95);
   await page.waitForFunction(()=>document.querySelector('[data-wardrobe-studio] [role=tabpanel]:not([hidden])').scrollTop>0);
   assert.equal(await studio.getAttribute('data-wardrobe-panel'),'layout');
   assert.deepEqual(await pressed(),before);
-  assert.equal(await studio.locator('[data-wardrobe-module-strip]').getAttribute('data-wardrobe-layout-page'),pageIndex);
+  assert.equal(await scrollLeft(),start);
 });
 
 test('bedroom color palettes set both live finishes and swap their roles',async t=>{
@@ -7352,7 +7350,9 @@ test('real Arabic application keeps painted and tappable layout diagrams on both
       const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
       const c=canvas.getContext('2d');c.drawImage(img,0,0);
       const frame=rail.getBoundingClientRect(),sx=img.width/frame.width,sy=img.height/frame.height;
-      return [...rail.querySelectorAll('button:not([hidden])')].map(b=>{
+      return [...rail.querySelectorAll('button')].filter(b=>{
+        const r=b.getBoundingClientRect();return r.left>=frame.left-1&&r.right<=frame.right+1;
+      }).map(b=>{
         const art=b.querySelector('img.cad-wardrobe-layout-art'),r=b.getBoundingClientRect(),a=art?.getBoundingClientRect();
         const label=b.querySelector('.cad-wardrobe-layout-name'),text=label?.innerText.trim();
         const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
