@@ -9,6 +9,10 @@ const prototypes={
   hanging:{width:70,depth:420,height:680},
   shoes:{width:216,depth:298,height:103}
 };
+// All variants share the rail pitch and hanger depth. Length controls which
+// pieces can sit above a drawer or a shelf in a shorter compartment.
+const garmentLengths={shirt:680,knit:605,trousers:535};
+const garmentOrder=Object.keys(garmentLengths);
 export const wardrobeContentTypes=Object.keys(prototypes);
 export const wardrobeContentSizes=Object.freeze(Object.fromEntries(
   Object.entries(prototypes).map(([kind,{width,depth,height}])=>[kind,Object.freeze([width,depth,height])])
@@ -36,18 +40,24 @@ export function planWardrobeContents(parts){
       const fronts=rest.filter(part=>/drawer-\d+-front$/.test(localId(part)));
       const drawerTop=Math.max(0,...fronts.map(part=>localPose(part).origin[2]+part.height));
       const topZ=localPose(top).origin[2],totals=Object.fromEntries(wardrobeContentTypes.map(key=>[key,0]));
-      function store(kind,x,y,z){
-        items.push({kind,anchor:base.id,bay:number,run,x,y,z,...prototypes[kind]});
+      function store(kind,x,y,z,variant){
+        items.push({kind,anchor:base.id,bay:number,run,x,y,z,...prototypes[kind],
+          ...(variant?{variant,height:garmentLengths[variant]}:{})});
         counts[kind]++;totals[kind]++;
       }
-      for(const rail of rails){
+      for(const [railIndex,rail] of rails.entries()){
         const [x,front,z]=localPose(rail).origin,half=rail.diameter/2;
         const y=front+half,upper=z+half,hanging=prototypes.hanging;
-        const lower=Math.max(drawerTop,...surfaces.filter(s=>localPose(s).origin[2]<upper).map(s=>localPose(s).origin[2]+s.thickness));
-        if(upper-lower<hanging.height+38||y-hanging.depth/2<y0||y+hanging.depth/2>y1)continue;
+        const lowerRails=rails.filter(other=>localPose(other).origin[2]<z).map(other=>localPose(other).origin[2]+other.diameter);
+        const lower=Math.max(drawerTop,...lowerRails,...surfaces.filter(s=>localPose(s).origin[2]<upper).map(s=>localPose(s).origin[2]+s.thickness));
+        const available=garmentOrder.filter(key=>garmentLengths[key]+38<=upper-lower);
+        if(!available.length||y-hanging.depth/2<y0||y+hanging.depth/2>y1)continue;
         const start=Math.max(x+16,x0),end=Math.min(x+rail.thickness-16,x1),pitch=hanging.width+20;
         const n=Math.min(5,Math.floor((end-start)/pitch));
-        for(let i=0;i<n;i++)store('hanging',(start+end+(2*i-n+1)*pitch)/2,y,upper-hanging.height);
+        for(let i=0;i<n;i++){
+          const variant=available[(i+number-1+railIndex+(run==='return'?1:0))%available.length];
+          store('hanging',(start+end+(2*i-n+1)*pitch)/2,y,upper-garmentLengths[variant],variant);
+        }
       }
       for(const [index,part] of surfaces.entries()){
         const [x,y,z]=localPose(part).origin,bottom=z+part.thickness;
@@ -66,13 +76,20 @@ export function planWardrobeContents(parts){
           let leftEdge=lo;
           const order=bottom<=580?['shoes','folded','box']:bottom>=1450?['box','folded']:['folded','box'];
           for(const kind of order){
-            const shape=prototypes[kind],center=leftEdge+shape.width/2,centerY=(front+rear)/2;
+            const shape=prototypes[kind],centerY=(front+rear)/2;
             if(leftEdge+shape.width>hi||rear-front<shape.depth||bottom+shape.height+25>ceiling)continue;
-            const collision=items.some(item=>item.kind==='hanging'&&item.anchor===base.id&&item.bay===number&&
-              bottom+shape.height+18>item.z&&bottom<item.z+item.height&&
-              Math.abs(center-item.x)<(item.width+shape.width)/2&&Math.abs(centerY-item.y)<(item.depth+shape.depth)/2);
-            if(collision)continue;
-            store(kind,center,centerY,bottom+.2);leftEdge+=shape.width+24;
+            // Try the space alongside a hanging garment if the first position
+            // overlaps it. Later, shorter items can still use the original gap.
+            let edge=leftEdge;
+            const blocked=items.filter(item=>item.kind==='hanging'&&item.anchor===base.id&&item.bay===number&&
+              bottom+shape.height+18>item.z&&bottom<item.z+item.height&&Math.abs(centerY-item.y)<(item.depth+shape.depth)/2)
+              .sort((a,b)=>a.x-b.x);
+            for(const item of blocked){
+              if(edge+shape.width<=item.x-item.width/2-10)break;
+              edge=Math.max(edge,item.x+item.width/2+10);
+            }
+            if(edge+shape.width>hi)continue;
+            store(kind,edge+shape.width/2,centerY,bottom+.2);leftEdge=edge+shape.width+24;
           }
         }
       }
@@ -87,19 +104,21 @@ const artwork={
   folded:[2.8,[[.0,.88,.9],[.11,1,1],[.85,1,1],[1,.85,.91]]],
   box:[7,[[0,.95,.96],[.045,1,1],[.96,1,1],[1,.97,.97]]],
   shirt:[2.4,[[0,.60,.88],[.025,.84,.95],[.20,.92,.96],[.47,1,.88],[.70,.86,.95],[.87,.88,1],[.92,.73,.90],[.97,.50,.57],[1,.35,.24]]],
+  knit:[2.1,[[0,.82,.86],[.07,.85,.87],[.12,.97,.98],[.40,1,.94],[.72,.98,.96],[.86,.90,1],[.95,.68,.56],[1,.43,.32]]],
+  trouserLeg:[2.2,[[0,.81,.68],[.025,.88,.68],[.40,.91,.80],[.71,.98,.91],[.94,1,1],[1,.94,.99]]],
   sleeve:[2.3,[[0,.75,.73],[.06,.92,.83],[.40,1,.94],[.83,.98,1],[.97,.53,.57],[1,.26,.25]]],
   collar:[2,[[0,1,1],[.55,.96,.98],[1,.75,.87]]],
   sole:[2.45,[[0,.92,.93],[.12,1,1],[.69,.96,.98],[1,.86,.87]]],
   shoe:[2.5,[[0,.85,.94],[.2,1,1],[.60,.93,.86],[.84,.79,.72],[1,.64,.48]]]
 };
 function volume(batch,{x,y,z,width,depth,height},kind,colour,transform){
-  const [exponent,rings]=artwork[kind],steps=32,start=batch.positions.length/3;
+  const [exponent,rings]=artwork[kind],steps=kind==='box'?28:kind==='collar'?16:24,start=batch.positions.length/3;
+  const cloth=['shirt','knit','trouserLeg','sleeve','folded'].includes(kind);
   const signed=(value,power)=>Math.sign(value)*Math.abs(value)**power;
   for(const [level,sx,sy] of rings){
     for(let i=0;i<steps;i++){
       const a=i*Math.PI*2/steps,cos=Math.cos(a),sin=Math.sin(a);
       const dx=signed(cos,2/exponent),dy=signed(sin,2/exponent);
-      const cloth=kind==='shirt'||kind==='sleeve'||kind==='folded';
       const ripple=cloth?1+.055*Math.sin(5*a+level*18)+.027*Math.cos(9*a-level*10):1;
       const shoe=kind==='shoe';
       const shift=shoe?18*level:0;
@@ -183,7 +202,7 @@ function sneakerPair(batch,item,transform){
 }
 
 function hangingShirt(batch,item,colour,transform){
-  const {x,y,z,depth,height}=item,shoulder=height-95;
+  const {x,y,z,height}=item,shoulder=height-95;
   volume(batch,{...item,width:58,depth:326,height:height-48},'shirt',colour,transform);
   for(const side of [-1,1]){
     const sleeveTransform={normal:n=>transform.normal(n),point:([a,b,c])=>
@@ -201,7 +220,38 @@ function hangingShirt(batch,item,colour,transform){
     const level=z+91+i*69;
     trim(batch,[[-29,-2],[-31,-2],[-31,2],[-29,2]].map(([dx,dy])=>[x+dx,y+dy,level]),2.5,tint(colour,1.30),transform);
   }
-  // Rail, hanger and shirt have independent surfaces. Keep the hook below the rail's crest.
+}
+
+function hangingKnit(batch,item,colour,transform){
+  const {x,y,z,height}=item,top=z+height;
+  volume(batch,{...item,width:59,depth:315,height:height-50},'knit',colour,transform);
+  // Ribbed waist and cuffs, a rounded neckline and tapered full-length sleeves.
+  for(const side of [-1,1]){
+    const drape={normal:transform.normal,point:([a,b,c])=>transform.point([a,b+side*(top-96-c)*.065,c])};
+    volume(batch,{x,y:y+side*130,z:z+51,width:49,depth:81,height:height-150},'sleeve',colour,drape);
+    volume(batch,{x,y:y+side*130,z:z+51,width:43,depth:60,height:31},'collar',tint(colour,.81),drape);
+  }
+  for(const dz of [11,17,23]){
+    trim(batch,[[x-19,y-103,z+dz],[x-26,y-44,z+dz-1],[x-26,y+44,z+dz],[x-19,y+103,z+dz]],1.4,tint(colour,.79),transform);
+  }
+  trim(batch,[[x-9,y-57,top-56],[x-19,y-39,top-76],[x-24,y,top-85],[x-19,y+39,top-76],[x-9,y+57,top-56]],4,tint(colour,.73),transform);
+}
+
+function hangingTrousers(batch,item,colour,transform){
+  const {x,y,z,height}=item,top=z+height,barZ=top-92;
+  // Two trouser legs hang over a wooden hanger bar, with creases and stitched hems.
+  for(const side of [-1,1]){
+    const legY=y+side*68,hem=z+(side+1)*6;
+    volume(batch,{x,y:legY,z:hem,width:46,depth:134,height:barZ-hem},'trouserLeg',colour,transform);
+    trim(batch,[[x-17,legY,hem+6],[x-22,legY-2,hem+140],[x-22,legY+3,barZ-6]],1.3,tint(colour,1.12),transform);
+    trim(batch,[[x-10,legY-40,hem+8],[x-18,legY,hem+7],[x-10,legY+40,hem+8]],1.2,tint(colour,.76),transform);
+  }
+  trim(batch,[[x,y-159,barZ],[x,y+159,barZ]],4,[.45,.30,.15],transform);
+}
+
+function garmentHanger(batch,{x,y,z,height,depth},transform){
+  const top=z+height;
+  // Keep the hook below the rail's crest.
   const hook=[];
   for(let i=0;i<=16;i++){
     const theta=-1.25+i*4.05/16;
@@ -239,7 +289,12 @@ function contentsPrimitive(model,append,contents,transform,material){
       case 'folded':foldedStack(batch,item,transform,i);break;
       case 'box':storageBox(batch,item,colour,transform);break;
       case 'shoes':sneakerPair(batch,item,transform);break;
-      case 'hanging':hangingShirt(batch,item,colour,transform);break;
+      case 'hanging':
+        if(item.variant==='trousers')hangingTrousers(batch,item,tint(colour,.67),transform);
+        else if(item.variant==='knit')hangingKnit(batch,item,colour,transform);
+        else hangingShirt(batch,item,colour,transform);
+        garmentHanger(batch,item,transform);
+        break;
     }
   }
   const position=new Float32Array(batch.positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
@@ -253,7 +308,8 @@ function contentsPrimitive(model,append,contents,transform,material){
   return {attributes:{POSITION:attribute(position,'VEC3',count,5126,{min,max}),
     NORMAL:attribute(new Float32Array(batch.normals),'VEC3',count,5126),
     COLOR_0:attribute(new Float32Array(batch.colors),'VEC3',count,5126)},
-    indices:attribute(new Uint16Array(batch.indices),'SCALAR',batch.indices.length,5123),material,
+    indices:count>65535?attribute(new Uint32Array(batch.indices),'SCALAR',batch.indices.length,5125):
+      attribute(new Uint16Array(batch.indices),'SCALAR',batch.indices.length,5123),material,
     extras:{accessory:'sized-wardrobe-contents'}};
 }
 

@@ -26,11 +26,19 @@ function encode(canvas) {
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PHOTO_ENCODE')),'image/png'));
 }
 
-async function studioImage(parts,core,doc,signal,roomPhoto) {
-  const width=roomPhoto?3840:1440,height=roomPhoto?2160:1200;
+export function roomPhotoSettings(view,key,period,colors){
+  const {theta,phi,radius}=view.getCameraOrbit(),{x,y,z}=view.getCameraTarget();
+  const lighting=Object.fromEntries(['tone-mapping','environment-image','exposure','shadow-intensity','shadow-softness'].map(attr=>[attr,view.getAttribute(attr)]));
+  if(Number.isFinite(view.exposure))lighting.exposure=String(view.exposure);
+  if(Number.isFinite(view.shadowIntensity))lighting['shadow-intensity']=String(view.shadowIntensity);
+  return {key,period,colors:key==='adaptive'&&colors?{wall:colors.wall,floor:colors.floor}:null,
+    orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
+}
+
+export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhoto?3840:1440,height=roomPhoto?2160:1200) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=553')
+    import('./bedroom-realistic.mjs?v=554')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -39,8 +47,8 @@ async function studioImage(parts,core,doc,signal,roomPhoto) {
   signal.throwIfAborted();
   let architecture=null;
   if(roomPhoto){
-    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=553');
-    architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key,period:roomPhoto.period};
+    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=554');
+    architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key,period:roomPhoto.period,colors:roomPhoto.colors};
   }
   const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto});
   const model=doc.createElement('model-viewer');
@@ -111,7 +119,7 @@ const rayCopy={
   fr:['Photo studio par lancer de rayons · 960 × 800','Préparation de l’éclairage…','Rendu de la photo studio','Annuler le rendu','Rendu annulé.','Photo studio téléchargée · 960 × 800'],
   ru:['Студийное фото с трассировкой · 960 × 800','Подготовка студийного света…','Визуализация фото','Отменить рендеринг','Рендеринг отменён.','Студийное фото скачано · 960 × 800']
 };
-export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomView,getRoomPreset,getRoomPeriod=()=>'day'}) {
+export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomView,getRoomPreset,getRoomPeriod=()=>'day',getRoomColors=()=>null}) {
   const doc=host.ownerDocument,labels=copy[lang]||copy.en,ray=rayCopy[lang]||rayCopy.en;
   function makeButton(text){const el=doc.createElement('button');el.type='button';el.className='cad-button';el.textContent=text;return el;}
   const roomLabels=roomCopy[lang]||roomCopy.en,roomButton=makeButton(roomLabels[0]);
@@ -128,9 +136,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
     if(isRoom){
       const view=getRoomView?.();
       if(!view){status.hidden=false;status.textContent=roomLabels[1];return;}
-      const {theta,phi,radius}=view.getCameraOrbit(),{x,y,z}=view.getCameraTarget();
-      const lighting=Object.fromEntries(['tone-mapping','environment-image','exposure','shadow-intensity','shadow-softness'].map(key=>[key,view.getAttribute(key)]));
-      roomPhoto={key:getRoomPreset(),period:getRoomPeriod(),orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
+      roomPhoto=roomPhotoSettings(view,getRoomPreset(),getRoomPeriod(),getRoomColors());
     }
     const job=new AbortController();active=job;
     const timeout=setTimeout(()=>job.abort(Error('PHOTO_TIMEOUT')),highQuality||isRoom?120000:45000);
@@ -141,16 +147,19 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=553');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=554');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=551');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=554');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
-      if((isRoom&&(getRoomPreset()!==roomPhoto.key||(roomPhoto.key==='adaptive'&&getRoomPeriod()!==roomPhoto.period)))||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
+      const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;
+      const changedRoom=isRoom&&(getRoomPreset()!==roomPhoto.key||(roomPhoto.key==='adaptive'&&
+        (getRoomPeriod()!==roomPhoto.period||colors?.wall!==roomPhoto.colors?.wall||colors?.floor!==roomPhoto.colors?.floor)));
+      if(changedRoom||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
       const link=doc.createElement('a'),url=URL.createObjectURL(blob);
       link.href=url;link.download=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');host.append(link);
       try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}

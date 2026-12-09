@@ -1,13 +1,13 @@
 import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=551';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=552';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=554';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=551';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=553';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=554';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
-import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=553';
+import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=554';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -20,6 +20,44 @@ const wood={
   'smoked-walnut':{repeat:1000,grain:'x'},
   'turkish-walnut':{repeat:1000,grain:'x'}
 };
+function displayHex(linear){
+  return '#'+linear.map(v=>{
+    const srgb=v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055;
+    return Math.min(255,Math.max(0,Math.round(255*srgb))).toString(16).padStart(2,'0');
+  }).join('');
+}
+// Estimate the visible finish of each run from panel areas in the closed design.
+function roomFinishFromParts(parts){
+  const runs=new Map(),areas=new Map();
+  function add(key,area){
+    if(finishes[key]&&area>0)areas.set(key,(areas.get(key)||0)+area);
+  }
+  for(const part of parts){
+    const key=part.wardrobeRun||'main',id=localId(part);
+    if(!runs.has(key))runs.set(key,{front:0});
+    const run=runs.get(key),area=part.width*part.height;
+    if(id==='base')run.base=part;
+    if(id==='back')run.back=part;
+    if(doorId.test(id)||part.previewExternalDrawer){
+      add(part.finish,area);
+      run.front+=area;
+    }
+  }
+  for(const {base,back,front} of runs.values()){
+    if(base)add(base.finish,base.width*base.height);
+    if(back){
+      const total=back.width*back.height,open=Math.max(0,total-front);
+      if(open>total*.04)add(back.finish,open);
+    }
+  }
+  if(areas.size<2)return areas.keys().next().value;
+  const linear=[0,0,0],total=[...areas.values()].reduce((a,b)=>a+b,0);
+  for(const [key,area] of areas){
+    const color=linearColor(finishes[key].color.slice(1));
+    for(let i=0;i<3;i++)linear[i]+=color[i]*area/total;
+  }
+  return displayHex(linear);
+}
 export function wardrobeWoodKeys(parts){
   return [...new Set(parts.map(p=>p.finish).filter(key=>Object.hasOwn(wood,key)))];
 }
@@ -537,8 +575,8 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
   }
   if(room){
     room.bounds=bedroomRoomBounds(model,parts,room.preset);
-    room.finish=parts.find(p=>localId(p)==='base')?.finish;
-    addBedroomRoom(model,append,appendMap,room.bounds,room.maps,room.preset,{finish:room.finish,period:room.period});
+    room.finish=room.preset==='adaptive'?roomFinishFromParts(parts):parts.find(p=>localId(p)==='base')?.finish;
+    addBedroomRoom(model,append,appendMap,room.bounds,room.maps,room.preset,{finish:room.finish,period:room.period,colors:room.colors});
   }
   if(panelLighting)shadeWardrobePanels(model,bin,parts,append);
   return packRoomGlb(model,chunks,size);
@@ -642,7 +680,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=553',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=554',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -663,7 +701,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
   const roomMaps=new Map(),builder=liveMeshBuilder();
-  let roomPeriod='day';
+  let roomPeriod='day',roomColors=null;
   let room=false,studio=false,roomPreset='linen',walking=false,inspectionPose=null,roomView='default';
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
@@ -715,7 +753,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           if(done||!current(id)){finish();return;}
           const component=customElements.get('model-viewer');
           if(!component)throw Error('WARDROBE_RENDER_ENGINE');
-          const architecture=job.studio?{maps:{},preset:'studio'}:maps?{maps,preset:job.roomPreset,period:roomPeriod}:null;
+          const architecture=job.studio?{maps:{},preset:'studio'}:maps?{maps,preset:job.roomPreset,period:roomPeriod,colors:roomColors}:null;
           const built=core===globalThis.WFCadCore?await builder.build(closed,textures,architecture):null;
           if(done||!current(id)){finish();return;}
           if(architecture&&built){architecture.bounds=built.bounds;architecture.finish=built.finish;}
@@ -742,7 +780,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           const item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
             item.lightProfile=smartRoomLightProfile(architecture.finish);
-            item.day=smartRoomAppearance(architecture.finish,'day');item.night=smartRoomAppearance(architecture.finish,'night');
+            item.finish=architecture.finish;
+            setRoomPalette(item);
             item.lightMix=architecture.period==='night'?1:0;
           }
           viewer.dataset.room=String(job.room);viewer.dataset.walk=String(!!item.bounds&&walking);
@@ -824,27 +863,55 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     if(loaded?.personKey===personKey(person))updatePersonPlayback(loaded,person.playing);
   },{signal:life.signal});
   function setLighting(mode){
-    lighting=mode==='soft'?'soft':'studio';
+    const next=mode==='soft'?'soft':'studio';
+    if(lighting===next)return;
+    lighting=next;
     for(const item of [loaded,pending])if(item){
       configureLighting(item.viewer,lighting);
       if(item.day&&item.viewer.model)applyRoomPeriod(item,true);
+    }
+  }
+  function setRoomPalette(item){
+    item.day=smartRoomAppearance(item.finish,'day',item.bounds,roomColors);
+    item.night=smartRoomAppearance(item.finish,'night',item.bounds,roomColors);
+    item.coatings=null;
+  }
+  function getAutoRoomColors(){
+    const item=loaded?.day?loaded:pending;
+    if(!item?.day)return null;
+    const palette=smartRoomAppearance(item.finish,'day',item.bounds);
+    return {wall:displayHex(palette['Mark room / Lime plaster'].color),
+      floor:displayHex(palette['Mark room / Honed marble'].color)};
+  }
+  function setRoomColors(value){
+    const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
+    const wall=hex(value?.wall),floor=hex(value?.floor);
+    if((roomColors?.wall??null)===wall&&(roomColors?.floor??null)===floor)return;
+    roomColors=wall||floor?{wall,floor}:null;
+    for(const item of [loaded,pending]){
+      if(!item?.day)continue;
+      setRoomPalette(item);
+      applyRoomPeriod(item,true);
     }
   }
   function applyRoomPeriod(item,immediate=false){
     const v=item.viewer;
     if(!item.day||!v.model)return;
     const start=item.lightMix,target=roomPeriod==='night'?1:0,clock=performance.now();
-    const coatings=item.coatings??=v.model.materials.filter(m=>Object.hasOwn(item.day,m.name));
+    const coatings=item.coatings??=v.model.materials.filter(m=>Object.hasOwn(item.day,m.name)).map(material=>{
+      const day=item.day[material.name],night=item.night[material.name];
+      return {material,day,night,changeColor:day.color.some((x,i)=>x!==night.color[i]),
+        changeGlow:day.glow.some((x,i)=>x!==night.glow[i])};
+    });
     cancelAnimationFrame(item.lightFrame);v.dataset.roomTime=roomPeriod;
     const duration=immediate||reducedDoorMotion(v)?0:Math.round(300*Math.abs(start-target));
     const mix=(a,b,k)=>a.map((value,i)=>value+(b[i]-value)*k);
     function step(time){
       const t=duration?Math.min(1,(time-clock)/duration):1;
       const amount=start+(target-start)*(t*t*(3-2*t));item.lightMix=amount;
-      for(const m of coatings){
-        const day=item.day[m.name],night=item.night[m.name];
-        m.pbrMetallicRoughness.setBaseColorFactor([...mix(day.color,night.color,amount),1]);
-        m.setEmissiveFactor(mix(day.glow,night.glow,amount));
+      for(const {material,day,night,changeColor,changeGlow} of coatings){
+        if(changeColor)material.pbrMetallicRoughness.setBaseColorFactor([...mix(day.color,night.color,amount),1]);
+        if(changeGlow)material.setEmissiveFactor(mix(day.glow,night.glow,amount));
       }
       const {dayExposure,nightExposure,dayShadow,nightShadow}=item.lightProfile;
       v.exposure=(lighting==='soft'?1.06:1)*(dayExposure+(nightExposure-dayExposure)*amount);
@@ -996,7 +1063,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
+  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;builder.dispose();
     discard(pending);discard(loaded);pending=loaded=request=null;inspectionPose=latestParts=null;roomMaps.clear();cache.clear();
   }};

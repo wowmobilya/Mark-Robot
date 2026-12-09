@@ -9,7 +9,8 @@ const dark=[0,0,0];
 // actual panel hue, with a brighter surround for darker lacquer and walnut.
 // glTF material factors and the model-viewer facade both use linear RGB.
 function finishLighting(finish){
-  const hex=(finishes[finish]?.color||finishes['matte-greige'].color).slice(1);
+  const color=/^#[0-9a-f]{6}$/i.test(finish)?finish:finishes[finish]?.color;
+  const hex=(color||finishes['matte-greige'].color).slice(1);
   const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
   const linear=rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
@@ -24,7 +25,15 @@ export function smartRoomLightProfile(finish){
     dayShadow:1.12-.18*darkness,nightShadow:.96-.25*darkness};
 }
 
-export function smartRoomAppearance(finish,period='day'){
+function paintColor(hex,automatic){
+  if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))return automatic;
+  return [1,3,5].map(i=>{
+    const c=parseInt(hex.slice(i,i+2),16)/255;
+    return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+  });
+}
+
+export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   const {darkness,warmth}=finishLighting(finish);
   const night=period==='night';
   // Let pale doors read against deeper plaster and give dark timber a lighter surround.
@@ -34,15 +43,21 @@ export function smartRoomAppearance(finish,period='day'){
   const tile=mix(mix([.43,.34,.27],[.32,.34,.35],warmth),
     mix([.84,.74,.62],[.75,.72,.67],warmth),darkness);
   const tone=night?mix([.29,.26,.25],[.46,.41,.35],darkness):[1,1,1];
+  // Larger elevations and a return wall occupy more of the daylight opening.
+  // Select lighter mineral finishes so the architectural surround still reads.
+  const runLength=bounds?.footprints.reduce((sum,b,i)=>sum+(i===0?b.maxX-b.minX:b.maxZ-b.minZ),0)??0;
+  const enclosure=bounds?Math.min(1,runLength*bounds.cabinet.height/12):0;
+  const wallColor=paintColor(colors?.wall,mix(plaster,[.93,.92,.89],.14*enclosure));
+  const floorColor=paintColor(colors?.floor,mix(tile,[.73,.71,.68],.11*enclosure));
   const coating=(color,glow=dark)=>({color:tint(color,tone),glow});
   return {
-    [name('Lime plaster')]:coating(plaster),
-    [name('Honed marble')]:coating(tile),
-    [name('Tray ceiling')]:coating([.85,.82,.77]),
+    [name('Lime plaster')]:coating(wallColor,night?[.56,.25,.085]:[.045,.036,.026]),
+    [name('Honed marble')]:coating(floorColor),
+    [name('Tray ceiling')]:coating(mix([.91,.88,.81],wallColor,.17),night?[.65,.34,.14]:[.07,.058,.041]),
     [name('Brushed reveal')]:coating(mix([.20,.16,.12],tile,.12)),
     [name('Recessed track')]:coating([.037,.034,.03]),
     [name('Daylight screen')]:night?
-      {color:[.07,.095,.135],glow:[.01,.017,.03]}:
+      {color:[.019,.034,.068],glow:[.016,.041,.10]}:
       {color:[.91,.88,.81],glow:[.48,.47,.44]},
     [name('Cove diffuser')]:{color:[.93,.79,.57],glow:night?[.98,.56,.24]:[.46,.31,.16]},
     [name('Reflector lens')]:{color:[.98,.88,.70],glow:night?[1,.78,.48]:[.54,.46,.34]}
@@ -55,7 +70,7 @@ function intervalCuts(values,lo,hi){
 
 // Downlights are shared with the visual ceiling trim. Mount both to the
 // architecture, outside the cabinet's inverse-Z manufacturing coordinate frame.
-export function addAdaptiveRoomLights(model,roomRoot,centers,height){
+export function addAdaptiveRoomLights(model,roomRoot,fixtures,height){
   const ext='KHR_lights_punctual';
   model.extensionsUsed=[...new Set([...(model.extensionsUsed||[]),ext])];
   model.extensions??={};
@@ -66,18 +81,21 @@ export function addAdaptiveRoomLights(model,roomRoot,centers,height){
   })-1;
   const root=model.nodes[roomRoot];
   root.children??=[];
-  for(const [x,z] of centers){
+  for(const {x,z,aim} of fixtures){
+    // Rotate the glTF light's local -Z onto the vector to the displayed facade.
+    const dx=aim[0]-x,dy=aim[1]-(height-.031),dz=aim[2]-z;
+    const distance=Math.hypot(dx,dy,dz),norm=Math.hypot(dy,dx,distance-dz);
     root.children.push(model.nodes.push({name:'Recessed ceiling light',translation:[x,height-.031,z],
-      rotation:[-Math.SQRT1_2,0,0,Math.SQRT1_2],extensions:{[ext]:{light}},extras:{previewOnly:true,roomPreset:'adaptive'}})-1);
+      rotation:[dy/norm,-dx/norm,0,(distance-dz)/norm],extensions:{[ext]:{light}},extras:{previewOnly:true,roomPreset:'adaptive'}})-1);
   }
 }
 
 // Preview-only architectural shell with single-sided, inward-facing walls.
 // No interior props are introduced. The side opening and coves are real
 // recesses, so the window and ceiling lines have parallax in orbit and walk.
-export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
+export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,period,colors}){
   const {left,right,front,back,height,cabinet,corner}=bounds;
-  const appearance=smartRoomAppearance(finish,period);
+  const appearance=smartRoomAppearance(finish,period,bounds,colors);
   const material=(key,roughness,map)=>{
     const {color,glow}=appearance[name(key)];
     return surface(key,color,roughness,map,glow);
@@ -86,6 +104,16 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
   const ceiling=material('Tray ceiling',.93),trim=material('Brushed reveal',.54);
   const track=material('Recessed track',.73),glass=material('Daylight screen',.82);
   const cove=material('Cove diffuser',.68),lens=material('Reflector lens',.44);
+  // Indirect illumination from the perimeter slot reaches the upper plaster.
+  // It ramps independently of the room's exposure during a day/night transition.
+  const inset=.33,gap=.095,innerL=left+inset,innerR=right-inset,innerF=front+inset,innerB=back-inset;
+  const lip=height-.12;
+  lightWash(plaster,(_x,y)=>(y-lip+1.05)/1.05);
+  lightWash(ceiling,(x,_y,z)=>{
+    const edgeDistance=Math.min(x-innerL,innerR-x,z-innerF,innerB-z);
+    return 1-Math.abs(edgeDistance)/.54;
+  });
+  lightWash(glass,(_x,y)=>(y-.095)/(height-.365));
   const {minX,maxX,minZ,maxZ,height:caseHeight}=cabinet;
 
   const across=(v,lo,hi)=>Math.max(lo-v,0,v-hi);
@@ -94,7 +122,7 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
   const cuts=(lo,hi)=>[lo-.65,lo-.21,lo-.055,lo,hi,hi+.055,hi+.21,hi+.65];
   const xs=intervalCuts(footprints.flatMap(b=>cuts(b.minX,b.maxX)),left,right);
   const zs=intervalCuts(footprints.flatMap(b=>cuts(b.minZ,b.maxZ)),front,back);
-  const heightCuts=intervalCuts([.10,.30,caseHeight,caseHeight+.09,caseHeight+.30,height-.16],0,height);
+  const heightCuts=intervalCuts([.10,.30,caseHeight,caseHeight+.09,caseHeight+.30,lip-1.05,lip-.42,lip],0,height);
   const floorShade=(x,y,z)=>.98-.33*contact(Math.min(...footprints.map(b=>Math.hypot(across(x,b.minX,b.maxX),across(z,b.minZ,b.maxZ)))));
   const rearShade=(x,y)=>.97-.21*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.06*contact(y);
   for(let i=1;i<xs.length;i++){
@@ -141,8 +169,6 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
 
   // Lowered perimeter with a 95 mm shadow gap and an independently
   // emissive inner reveal around the raised central ceiling panel.
-  const inset=.33,gap=.095,innerL=left+inset,innerR=right-inset,innerF=front+inset,innerB=back-inset;
-  const lip=height-.12;
   panel(ceiling,'y',height,left,right,front,back,-1);
   for(const [xa,xb,za,zb] of [[left,innerL,front,back],[innerR,right,front,back],[innerL,innerR,front,innerF],[innerL,innerR,innerB,back]]){
     panel(ceiling,'y',lip,xa,xb,za,zb,-1);
@@ -155,30 +181,46 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
     panel(trim,'z',z,innerL,innerR,lip,lip+.031,n);
     panel(cove,'z',z-n*.012,innerL,innerR,lip+.031,lip+.053,n);
   }
-  panel(ceiling,'y',height-.023,innerL+gap,innerR-gap,innerF+gap,innerB-gap,-1);
+  const trayX=intervalCuts([innerL+.54,innerR-.54],innerL+gap,innerR-gap);
+  const trayZ=intervalCuts([innerF+.54,innerB-.54],innerF+gap,innerB-gap);
+  for(let i=1;i<trayX.length;i++)for(let j=1;j<trayZ.length;j++){
+    panel(ceiling,'y',height-.023,trayX[i-1],trayX[i],trayZ[j-1],trayZ[j],-1);
+  }
 
-  // Flush magnetic tracks and grouped recessed lenses. An inward-facing disc
-  // disappears from cameras above the cutaway ceiling just like the ceiling.
-  const litCenters=[];
-  const frontOfCase=Math.max(innerF+.28,minZ-.58);
-  const span=Math.max(.28,Math.min((maxX-minX)*.39,(innerR-innerL)*.23));
-  const middle=(minX+maxX)/2;
-  const centers=corner?[
-    [(footprints[0].minX+footprints[0].maxX)/2,footprints[0].minZ-.58],
-    [bounds.returnSide==='right'?footprints[1].minX-.58:footprints[1].maxX+.58,(footprints[1].minZ+footprints[1].maxZ)/2]
-  ]:[[middle-span,frontOfCase],[middle+span,frontOfCase]];
-  for(const [x,z] of centers){
-    const y=height-.026;
-    panel(track,'y',y,x-.040,x+.040,z-.29,z+.29,-1);
-    for(let i=-2;i<=2;i++){
-      const cz=z+i*.096,points=[],uv=[];
+  // Linear recessed luminaires run parallel to each front. Pair a diffuse blade
+  // with three anti-glare lenses per fixture, sharing the existing material batches.
+  const [main,wing]=footprints;
+  const centerX=(main.minX+main.maxX)/2,mainWidth=main.maxX-main.minX;
+  const setback=Math.min(.85,Math.max(.48,height*.23));
+  const frontLight=(x,length)=>({x,z:main.minZ-setback,length,alongX:true,
+    aim:[x,caseHeight*.61,main.minZ]});
+  const fixtures=wing?[frontLight(centerX,mainWidth*.66)]:[
+    frontLight(centerX-mainWidth*.25,mainWidth*.38),frontLight(centerX+mainWidth*.25,mainWidth*.38)
+  ];
+  if(wing){
+    const z=(wing.minZ+wing.maxZ)/2;
+    const sideFace=bounds.returnSide==='right'?wing.minX:wing.maxX;
+    fixtures.push({x:sideFace+(bounds.returnSide==='right'?-setback:setback),z,
+      length:(wing.maxZ-wing.minZ)*.66,alongX:false,aim:[sideFace,caseHeight*.61,z]});
+  }
+  for(const {x,z,length,alongX} of fixtures){
+    const half=Math.min(.82,length/2),y=height-.026;
+    const bar=(mat,offset,start,end,width)=>{
+      if(alongX)panel(mat,'y',y-offset,x+start,x+end,z-width,z+width,-1);
+      else panel(mat,'y',y-offset,x-width,x+width,z+start,z+end,-1);
+    };
+    bar(track,0,-half,half,.035);
+    bar(cove,.001,-half*.86,-half*.12,.012);
+    const radius=Math.min(.019,half*.10);
+    for(const position of [.20,.47,.74]){
+      const cx=x+(alongX?position*half:0),cz=z+(alongX?0:position*half);
+      const points=[],uv=[];
       for(let n=0;n<12;n++){
-        const a=n*Math.PI/6,px=x+.023*Math.cos(a),pz=cz+.023*Math.sin(a);
+        const a=n*Math.PI/6,px=cx+radius*Math.cos(a),pz=cz+radius*Math.sin(a);
         points.push([px,y-.001,pz]);uv.push([px,pz]);
       }
       face(lens,points,[0,-1,0],uv);
     }
-    litCenters.push([x,z]);
   }
-  return litCenters;
+  return fixtures;
 }

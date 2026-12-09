@@ -7298,7 +7298,7 @@ test('all sixteen wardrobe pictures apply directly by touch and the final bay ch
     const target=strip.locator('[data-wardrobe-module="'+id+'"]');
     if(!await target.isVisible())await next.tap();
     await target.tap();assert.equal(await target.getAttribute('aria-pressed'),'true');
-    assert.equal(await pictures.locator('img').count(),16);
+    assert.equal(await pictures.locator('svg.cad-wardrobe-layout-art').count(),16);
   }
   const visible=pictures.filter({visible:true}),first=visible.first(),last=visible.last();
   for(const target of [first,last,first,last])await target.tap();
@@ -7811,4 +7811,53 @@ test('corner catalogue picture labels both walls in centimetres and Riwaq opens 
   const studio=page.locator('[data-wardrobe-studio]');
   assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'2400');
   assert.equal(await studio.locator('[data-wardrobe-field=interiorFinish]').inputValue(),'smoked-walnut');
+});
+
+test('manual room paint reaches 4K and capacity photographs, persists, and restores automatic coatings',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),mode='[data-wardrobe-room-color-mode]';
+  await studio.locator('[data-wardrobe-room-picker]').tap();
+  await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+  const viewer=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');
+  await viewer.waitFor({timeout:45000});
+  const wall=()=>viewer.evaluate(v=>Array.from(v.model.materials.find(m=>m.name==='Mark room / Lime plaster').pbrMetallicRoughness.baseColorFactor));
+  const original=await wall();
+  await activateWardrobeTool(studio,mode,m=>m.selectOption('manual'));
+  for(const [surface,color] of [['wall','#228844'],['floor','#804444']]){
+    await activateWardrobeTool(studio,'[data-wardrobe-room-color='+surface+']',c=>c.fill(color));
+  }
+  const painted=await wall();
+  assert.ok(painted[1]>painted[0]*2);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('markcad.wardrobe.room-colors'))),{wall:'#228844',floor:'#804444'});
+  await page.evaluate(()=>{
+    const create=URL.createObjectURL.bind(URL);window.exportPaint=[];
+    URL.createObjectURL=function(blob){
+      if(blob.type==='model/gltf-binary')blob.arrayBuffer().then(buf=>{
+        const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true))));
+        const color=name=>model.materials.find(m=>m.name==='Mark room / '+name)?.pbrMetallicRoughness.baseColorFactor;
+        if(color('Lime plaster'))exportPaint.push([color('Lime plaster'),color('Honed marble')]);
+      });
+      return create(blob);
+    };
+  });
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),studio.locator('[data-wardrobe-room-photo]').tap()]);
+  const bytes=await require('node:fs/promises').readFile(await download.path());
+  assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[3840,2160]);
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  await studio.locator('[data-wardrobe-capacity-open]').tap();
+  const report=studio.locator('[data-wardrobe-capacity-report][open]');
+  await report.locator('.cad-wardrobe-capacity-photo').waitFor({timeout:55000});
+  assert.equal(await report.locator('.cad-wardrobe-capacity-photo').evaluate(img=>img.naturalWidth),960);
+  const captures=await page.evaluate(()=>window.exportPaint);
+  assert.ok(captures.length>=2);
+  for(const [walls,floor] of [captures[0],captures.at(-1)]){
+    assert.ok(Math.abs(walls[1]-painted[1])<.00001);
+    assert.ok(floor[0]>floor[1]*2);
+  }
+  await report.evaluate(el=>el.close());
+  await activateWardrobeTool(studio,mode,m=>m.selectOption('auto'));
+  assert.deepEqual(await wall(),original);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('markcad.wardrobe.room-colors')),null);
 });

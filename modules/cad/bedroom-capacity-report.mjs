@@ -1,4 +1,4 @@
-import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes} from './bedroom-contents.mjs?v=552';
+import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes} from './bedroom-contents.mjs?v=554';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
 import '../gallery/exports.js';
 
@@ -11,7 +11,7 @@ const copy={
 };
 const shoes={en:'Pairs of shoes',ar:'أزواج أحذية',tr:'Ayakkabı çiftleri',fr:'Paires de chaussures',ru:'Пары обуви'};
 
-export function mountWardrobeCapacityReport(host,{lang,core,getDesign}){
+export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomView,getRoomPeriod,getRoomColors}){
   const doc=host.ownerDocument,win=doc.defaultView,text=copy[lang]||copy.en;
   const number=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
   const n=value=>number.format(value);
@@ -101,9 +101,20 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign}){
     body.replaceChildren(figure,cards,element('p','cad-muted',text[7]),rows,element('p','cad-muted',text[8]));
     status.textContent=text[12];save.disabled=share.disabled=true;dialog.showModal();close.focus();
     try{
-      const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=553');
-      current.signal.throwIfAborted();
-      const blob=await renderStudioRays(design.parts.map(part=>({...part,previewContents:true})),core,doc,current.signal,()=>{});
+      const displayParts=design.parts.map(part=>({...part,previewContents:true}));
+      const view=getRoomView?.(),colors=getRoomColors?.();
+      let blob;
+      if(view?.dataset.roomPreset==='adaptive'){
+        const period=getRoomPeriod?.()||'day';
+        const {studioImage,roomPhotoSettings}=await import('./bedroom-photo.mjs?v=554');
+        current.signal.throwIfAborted();
+        const room=roomPhotoSettings(view,'adaptive',period,colors);
+        blob=await studioImage(displayParts,core,doc,current.signal,room,960,800);
+      }else{
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=554');
+        current.signal.throwIfAborted();
+        blob=await renderStudioRays(displayParts,core,doc,current.signal,()=>{});
+      }
       if(current.signal.aborted)return;
       photo.src=photoUrl=URL.createObjectURL(blob);await photo.decode();
       if(current.signal.aborted)return;

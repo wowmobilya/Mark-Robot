@@ -1579,7 +1579,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=553',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=554',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1590,7 +1590,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=551',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=554',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));

@@ -60,3 +60,15 @@ test('oversized selections are rejected before reading bytes and invalid input p
   assert.match(ui.message.textContent,/صالح/);
   assert.deepEqual(ui.restored,[]);
 });
+
+test('optional adaptive paint and time of day round-trip independently of cabinet geometry',()=>{
+  const spec=defaultWardrobe();
+  for(const period of ['day','night'])for(const colors of [null,{wall:'#aaccee',floor:'#443322'}]){
+    const adaptiveRoom={period,colors};
+    assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign({...spec,adaptiveRoom})),{...spec,adaptiveRoom});
+  }
+  for(const adaptiveRoom of [null,{period:'noon',colors:null},{period:'night',colors:{wall:'red',floor:'#ffffff'}},
+    {period:'day',colors:{wall:'#ffffff'}}]){
+    assert.throws(()=>serializeWardrobeDesign({...spec,adaptiveRoom}));
+  }
+});

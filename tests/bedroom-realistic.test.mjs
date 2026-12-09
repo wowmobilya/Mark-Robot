@@ -158,3 +158,19 @@ test('the ray renderer casts warm light onto wood below two distinct shelves',()
   for(let i=0;i<on.length;i+=4)if(on[i]>ambient[i]+5)brighter++;
   assert.ok(brighter>5,'warm light changes the pixels on nearby wood');
 });
+
+test('room finish follows mixed facade area and exposed backing through the live mesh builder',()=>{
+  function finish(open,glazed){
+    const spec={...defaultWardrobe(),exteriorFinish:'matte-ivory',interiorFinish:'matte-graphite'};
+    for(const bay of spec.bays){
+      if(open)bay.doors=0;
+      else if(glazed)bay.leafMaterials=['aluminium'];
+    }
+    const room={preset:'adaptive',maps:{}};
+    makeRealisticWardrobeGlb(buildWardrobe(spec),core,new Map(),true,room);
+    return room.finish;
+  }
+  assert.equal(finish(false,false),'matte-ivory');
+  assert.match(finish(true,false),/^#[0-9a-f]{6}$/);
+  assert.notEqual(finish(false,true),finish(true,false));
+});

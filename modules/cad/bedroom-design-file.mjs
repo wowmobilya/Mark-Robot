@@ -10,10 +10,22 @@ const captions={
   savedError:['Check the wardrobe settings before downloading.','راجع إعدادات الخزانة قبل تنزيلها.','İndirmeden önce gardırop ayarlarını kontrol edin.','Vérifiez les réglages du dressing avant le téléchargement.','Перед скачиванием проверьте параметры шкафа.'],
   restored:['Design opened.','تم فتح تصميم الخزانة.','Tasarım açıldı.','Projet ouvert.','Проект открыт.']
 };
+export function cleanRoomColors(value){
+  if(!value||typeof value!=='object')return null;
+  const valid=key=>typeof value[key]==='string'&&/^#[0-9a-f]{6}$/i.test(value[key]);
+  return valid('wall')&&valid('floor')?{wall:value.wall.toLowerCase(),floor:value.floor.toLowerCase()}:null;
+}
+function cleanAdaptiveRoom(room){
+  if(!room||!['day','night'].includes(room.period))throw Error('invalid');
+  const colors=cleanRoomColors(room.colors);
+  if(room.colors!==null&&!colors)throw Error('invalid');
+  return {period:room.period,colors};
+}
 function cleanSpec(spec){
   buildConfiguredWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
+    ...(spec.adaptiveRoom!==undefined?{adaptiveRoom:cleanAdaptiveRoom(spec.adaptiveRoom)}:{}),
     ...(spec.baseStyle!==undefined?{baseStyle:spec.baseStyle}:{}),
     ...(spec.endAngle?{endAngle:spec.endAngle}:{}),
     ...(spec.led!==undefined?{led:spec.led}:{}),

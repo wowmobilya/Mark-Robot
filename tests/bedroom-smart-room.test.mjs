@@ -72,8 +72,8 @@ test('the corner wardrobe places glazing on the free return wall and reserves bo
 
 test('adaptive room coatings follow the selected outer finish and preserve a distinct day and night window',()=>{
   for(const [finish,period] of [['matte-greige','day'],['matte-graphite','day'],['matte-sage','night']]){
-    const {model}=scene(finish,period);
-    const samples=smartRoomAppearance(finish,period);
+    const {model,room}=scene(finish,period);
+    const samples=smartRoomAppearance(finish,period,room.bounds);
     for(const [name,{color,glow}] of Object.entries(samples)){
       const mat=model.materials.find(m=>m.name===name);
       assert.deepEqual(mat.pbrMetallicRoughness.baseColorFactor,[...color,1]);
@@ -96,4 +96,55 @@ test('night exposure lifts dark finishes and the corner has a ceiling light in f
   const [first,second]=model.nodes.filter(n=>n.extensions?.KHR_lights_punctual);
   assert.ok(first.translation[2]<main.minZ);
   assert.ok(second.translation[0]<wing.minX && second.translation[2]>wing.minZ && second.translation[2]<wing.maxZ);
+});
+
+test('ceiling spots aim into each displayed front and larger models select coordinated coatings',()=>{
+  assert.deepEqual(smartRoomAppearance('#BECAC5'),smartRoomAppearance('matte-sage'));
+  const narrow=scene('matte-sage','day',1200);
+  const corner=scene('matte-sage','day',2400,true);
+  for(const name of ['Lime plaster','Honed marble']){
+    const color=scene=>scene.model.materials.find(m=>m.name==='Mark room / '+name).pbrMetallicRoughness.baseColorFactor;
+    assert.notDeepEqual(color(narrow),color(corner));
+  }
+  const [main,wing]=corner.model.nodes.filter(n=>n.extensions?.KHR_lights_punctual);
+  function lightDirection({rotation:[x,y,z,w]}){
+    return [-2*(x*z+w*y),-2*(y*z-w*x),2*(x*x+y*y)-1];
+  }
+  const a=lightDirection(main),b=lightDirection(wing);
+  assert.ok(a[1]<0 && a[2]>0 && Math.abs(a[0])<1e-6);
+  assert.ok(b[1]<0 && b[0]>0 && Math.abs(b[2])<1e-6);
+});
+
+test('manual floor and paint operate independently, follow night illumination and restore automatic colors',()=>{
+  const wall='Mark room / Lime plaster',floor='Mark room / Honed marble';
+  const palette=colors=>smartRoomAppearance('matte-ivory','day',undefined,colors);
+  const auto=palette(),red=palette({wall:'#ff0000'}),green=palette({floor:'#00ff00'});
+  assert.deepEqual(red[wall].color,[1,0,0]);
+  assert.deepEqual(red[floor],auto[floor]);
+  assert.deepEqual(green[floor].color,[0,1,0]);
+  assert.deepEqual(green[wall],auto[wall]);
+  const night=smartRoomAppearance('matte-ivory','night',undefined,{floor:'#00ff00'});
+  assert.ok(night[floor].color[1]>0 && night[floor].color[1]<green[floor].color[1]);
+  assert.deepEqual(palette({wall:'auto',floor:null}),auto);
+});
+
+test('night cove bounce, ceiling wash and cool skylight share a linear-filtered falloff without extra draws',()=>{
+  const {model,bin}=scene('matte-ivory','night');
+  const surfaces=model.meshes.find(m=>m.extras?.roomPreset==='adaptive').primitives;
+  const masks=new Set();
+  for(const label of ['Lime plaster','Tray ceiling','Daylight screen']){
+    const primitive=surfaces.find(p=>model.materials[p.material].name==='Mark room / '+label);
+    const mat=model.materials[primitive.material],mask=mat.emissiveTexture;
+    assert.equal(mask.texCoord,1);masks.add(mask.index);
+    const attr=model.accessors[primitive.attributes.TEXCOORD_1],v=model.bufferViews[attr.bufferView];
+    const uv=new Float32Array(bin.buffer,bin.byteOffset+v.byteOffset,attr.count*2).filter((_,i)=>i%2===0);
+    assert.ok(Math.min(...uv)<.15 && Math.max(...uv)>.80,label);
+    assert.ok(label==='Daylight screen'?mat.emissiveFactor[2]>mat.emissiveFactor[0]:
+      mat.emissiveFactor[0]>mat.emissiveFactor[2],label);
+  }
+  assert.equal(masks.size,1);
+  const texture=model.textures[[...masks][0]];
+  assert.equal(model.images[texture.source].mimeType,'image/png');
+  assert.equal(model.samplers[texture.sampler].wrapS,33071);
+  assert.equal(surfaces.length,8);
 });

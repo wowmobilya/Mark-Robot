@@ -1,6 +1,6 @@
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=551';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=553';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=554';
 import {mountWardrobeShowroom,wardrobeGallerySpec} from './bedroom-showroom.mjs?v=551';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
@@ -11,8 +11,8 @@ import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=551';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=551';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth} from './bedroom-wardrobe.mjs?v=551';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=551';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=553';
-import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=551';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=554';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=554';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
@@ -21,6 +21,11 @@ const captions = {
   contentsShow:['Show what fits','اعرض الأغراض التي تسعها الخزانة','Sığan eşyaları göster','Afficher les objets qui rentrent','Показать подходящие вещи'],
   contentsHide:['Empty wardrobe','خزانة فارغة','Boş dolap','Dressing vide','Пустой шкаф'],
   chooseRoom:['Choose a room','اختر الغرفة','Oda seç','Choisir une pièce','Выбрать комнату'],
+  roomColors:['Room colours','ألوان الغرفة','Oda renkleri','Couleurs de la pièce','Цвета комнаты'],
+  automaticRoom:['Automatic','تلقائي','Otomatik','Automatique','Автоматически'],
+  manualRoom:['Manual','يدوي','Manuel','Manuel','Вручную'],
+  roomWallPaint:['Wall paint','دهان الجدران','Duvar boyası','Peinture des murs','Цвет стен'],
+  roomFloorTone:['Floor colour','لون الأرضية','Zemin rengi','Teinte du sol','Цвет пола'],
   roomLighting:['Room lighting','إضاءة الغرفة','Oda aydınlatması','Éclairage de la pièce','Освещение комнаты'],
   matchesCabinet:['Adapts to your finish','تتناسق مع لون الخزانة','Dolap rengine uyum sağlar','S’accorde à votre finition','Подстраивается под отделку'],
   day:['Day','نهار','Gündüz','Jour','День'],
@@ -462,11 +467,13 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   sceneChoice.onchange=()=>{setTour(false);root.dataset.wardrobeBackdrop=sceneChoice.value;syncRoomPicker();draw();};
   const roomPreference='markcad.wardrobe.room';
   const periodPreference='markcad.wardrobe.room-period';
-  let currentRoomKey='linen',roomPeriod='day';
+  const colorsPreference='markcad.wardrobe.room-colors';
+  let currentRoomKey='linen',roomPeriod='day',roomColors=null;
   try{
     const saved=localStorage.getItem(roomPreference);
     if(wardrobeRoomPresets.some(p=>p.id===saved))currentRoomKey=saved;
     if(localStorage.getItem(periodPreference)==='night')roomPeriod='night';
+    roomColors=cleanRoomColors(JSON.parse(localStorage.getItem(colorsPreference)));
   }catch{}
   const roomDialog=node('dialog','cad-wardrobe-room-dialog'),roomGrid=node('div','cad-wardrobe-room-grid');
   const roomHeading=node('h3','',label('chooseRoom')),roomHeader=node('header');
@@ -500,8 +507,37 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     control.dataset.wardrobeRoomPeriod=period;control.title=label(period);
     control.append(graphic(path),node('span','',label(period)));periodGroup.append(control);
   }
+  const roomPaint=node('div'),paintMode=node('select');
+  paintMode.dataset.wardrobeRoomColorMode='';
+  choice(paintMode,'auto',label('automaticRoom'));choice(paintMode,'manual',label('manualRoom'));
+  roomPaint.append(settingNode(label('roomColors'),paintMode));
+  const paintFields=node('div'),inputs={};
+  function persistPaint(){
+    try{
+      if(roomColors)localStorage.setItem(colorsPreference,JSON.stringify(roomColors));
+      else localStorage.removeItem(colorsPreference);
+    }catch{}
+  }
+  function applyPaint(value,persist=true){
+    roomColors=value;
+    session?.controller?.setRoomColors(roomColors);
+    if(persist)persistPaint();
+    syncRoomLighting();
+  }
+  for(const [key,title] of [['wall','roomWallPaint'],['floor','roomFloorTone']]){
+    const input=node('input');input.type='color';input.dataset.wardrobeRoomColor=key;
+    input.oninput=()=>{if(roomColors)applyPaint({...roomColors,[key]:input.value},false);};
+    input.onchange=()=>{if(roomColors)applyPaint({...roomColors,[key]:input.value});};
+    inputs[key]=input;paintFields.append(settingNode(label(title),input));
+  }
+  roomPaint.append(paintFields);
+  paintMode.onchange=()=>applyPaint(paintMode.value==='manual'?
+    (session?.controller?.getAutoRoomColors()??{wall:'#d2ccc2',floor:'#b8afa0'}):null);
   function syncRoomLighting(){
     periodGroup.hidden=sceneChoice.value!=='room'||currentRoomKey!=='adaptive'||elevation||exploded;
+    roomPaint.hidden=periodGroup.hidden;paintFields.hidden=!roomColors;
+    paintMode.value=roomColors?'manual':'auto';
+    if(roomColors)for(const key of ['wall','floor'])if(inputs[key].value!==roomColors[key])inputs[key].value=roomColors[key];
     for(const control of periodGroup.children)control.setAttribute('aria-pressed',String(control.dataset.wardrobeRoomPeriod===roomPeriod));
   }
   const closeRooms=button(label('closeRooms'),()=>roomDialog.close());
@@ -555,7 +591,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   askOpen.dataset.wardrobePerson='open';commandStatus.setAttribute('role','status');commandStatus.hidden=true;
   let personCommand=null;
   personOptions.append(settingNode(label('personHeight'),heightControl),settingNode(label('personSide'),sideControl),play,askOpen,commandStatus);
-  sceneBox.append(settingNode(label('scene'),sceneChoice),settingNode(label('person'),actorToggle),personOptions);
+  sceneBox.append(settingNode(label('scene'),sceneChoice),roomPaint,settingNode(label('person'),actorToggle),personOptions);
   viewSettings.append(extraTools,sceneBox,cameraDetails);
   function openPersonDoor(){
     if(!person.enabled||personCommand||root.hidden||elevation||exploded||view!=='exterior'||active==='layout')return;
@@ -1298,7 +1334,13 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   });
   carousel.after(bayLight);
   const contentsTray=node('div','cad-wardrobe-base-cards');
-  const capacityReport=mountWardrobeCapacityReport(root,{lang,core,getDesign:()=>{
+  function getRoomView(){
+    return elevation||exploded||sceneChoice.value!=='room'||root.dataset.wardrobeRenderer!=='realistic'||session?.readyRevision!==revision?null:
+      session?.host.querySelector('model-viewer[data-state=ready][data-room=true][data-room-preset="'+currentRoomKey+'"]')||null;
+  }
+  const getRoomColors=()=>sceneChoice.value==='room'&&currentRoomKey==='adaptive'?roomColors:null;
+  const roomCaptureOptions={getRoomView,getRoomColors,getRoomPreset:()=>currentRoomKey,getRoomPeriod:()=>roomPeriod};
+  const capacityReport=mountWardrobeCapacityReport(root,{lang,core,...roomCaptureOptions,getDesign:()=>{
     const openRun=(key,bays)=>bays.reduce((displayed,bay,i)=>bay.doors?inspectBay(displayed,i,{doors:true}):displayed,localParts[key]);
     const main=openRun('main',spec.bays);
     const reportParts=spec.returnWing&&main.length?assembleConfiguredWardrobe(spec,lang,main,openRun('return',spec.returnWing.bays)):main;
@@ -1601,14 +1643,22 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     drawerFilter='all';fillModuleStrip();moduleRail.reset();
     selected=0;preset='';view='exterior';allDoors=false;openBays.clear();exploded=false;syncBay();frontCamera();session?.controller?.fit();refresh();
   }
-  const fileTools=mountWardrobeFiles({host:fileActions,lang,getSpec:()=>spec,getName:designName,setName:name=>{nameInput.value=name||'';},
+  const fileTools=mountWardrobeFiles({host:fileActions,lang,getSpec:()=>sceneChoice.value==='room'&&currentRoomKey==='adaptive'?
+      {...spec,adaptiveRoom:{period:roomPeriod,colors:roomColors}}:spec,getName:designName,setName:name=>{nameInput.value=name||'';},
     isCurrent:()=>alive&&root.isConnected&&active==='review',
-    restore:saved=>{clearHistory();chosenModel='';model.value='';restoreSpec(saved);}
+    restore:saved=>{
+      const {adaptiveRoom,...cabinet}=saved;
+      if(adaptiveRoom){
+        currentRoomKey='adaptive';roomPeriod=adaptiveRoom.period;
+        sceneChoice.value='room';root.dataset.wardrobeBackdrop='room';
+        try{localStorage.setItem(roomPreference,currentRoomKey);localStorage.setItem(periodPreference,roomPeriod);}catch{}
+        applyPaint(adaptiveRoom.colors);syncRoomPicker();session?.controller?.setRoomPeriod(roomPeriod);
+      }
+      clearHistory();chosenModel='';model.value='';restoreSpec(cabinet);
+    }
   });
   const photoTools=mountWardrobePhoto(photoActions,{lang,getParts:()=>parts.length?withContents(materialParts(visibleParts())):[],getCore:()=>core,getName:designName,
-    getRoomPreset:()=>currentRoomKey,getRoomPeriod:()=>roomPeriod,
-    getRoomView:()=>elevation||exploded||sceneChoice.value!=='room'||root.dataset.wardrobeRenderer!=='realistic'||session?.readyRevision!==revision?null:
-      session?.host.querySelector('model-viewer[data-state=ready][data-room=true][data-room-preset="'+currentRoomKey+'"]')||null});
+    ...roomCaptureOptions});
   function showReview(){
     const rows=parts.map(part=>{
       const row=node('li'),dims=core.size(part);
@@ -1914,11 +1964,11 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=553');
+      const module=await import('./bedroom-realistic.mjs?v=554');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
-      current.controller=renderer;renderer.setLighting(lighting);syncPerson();
+      current.controller=renderer;renderer.setRoomColors(roomColors);renderer.setLighting(lighting);syncPerson();
       syncMaterial(visibleParts());
     }catch{if(alive&&session===current)stopRealism(label('fallback'));}
   }

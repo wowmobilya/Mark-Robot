@@ -61,3 +61,23 @@ test('each detailed preview fits the same storage envelope used by the capacity 
     assert.ok(position.count>400&&position.count<65536,kind);
   }
 });
+
+test('rail clearance selects stable garment silhouettes and shelf objects clear their true lengths',()=>{
+  const parts=buildWardrobe({...defaultWardrobe(),width:900,bays:[{weight:1,doors:0,rail:true,drawers:0,shelves:0}]});
+  const rail=parts.find(p=>p.id==='bay-1-rail'),base=parts.find(p=>p.id==='base');
+  function contents(clearance){
+    const upper=base.pose.origin[2]+base.thickness+clearance;
+    const adjusted=parts.map(p=>p===rail?{...p,pose:{...p.pose,origin:[...p.pose.origin.slice(0,2),upper-p.diameter/2]}}:p);
+    const plan=planWardrobeContents(adjusted);
+    const garments=plan.items.filter(item=>item.kind==='hanging');
+    for(const item of garments)assert.equal(item.z+item.height,upper);
+    for(const other of plan.items.filter(item=>item.kind!=='hanging'))for(const item of garments){
+      assert.ok(other.z+other.height<=item.z||Math.abs(other.x-item.x)>=(other.width+item.width)/2);
+    }
+    return [...new Set(garments.map(item=>item.variant))];
+  }
+  assert.deepEqual(contents(900),['shirt','knit','trousers']);
+  assert.deepEqual(contents(650),['knit','trousers']);
+  assert.deepEqual(contents(575),['trousers']);
+  assert.deepEqual(contents(570),[]);
+});

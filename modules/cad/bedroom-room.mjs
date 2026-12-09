@@ -1,5 +1,5 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=553';
+import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=554';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z
@@ -138,10 +138,27 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?(preset==='adaptive'?2.00208:1.8):1};
     groups.set(index,batch);return batch;
   }
+  // Shared 32-by-1 grayscale PNG with a quadratic light falloff. A second UV
+  // channel preserves the physical scale of the plaster's scanned textures.
+  let falloffTexture;
+  function lightWash(mat,coordinate){
+    if(falloffTexture===undefined){
+      const pixels=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAACAAAAABCAAAAACa4fO7AAAAKklEQVR4nGNgYGTlEZVV0zd38AyMSs4uqW3rm75gxcZdh05fufP03bf/AJ7dDyfqQVwGAAAAAElFTkSuQmCC'),ch=>ch.charCodeAt(0));
+      const source=model.images.push({bufferView:append(pixels),mimeType:'image/png'})-1;
+      const sampler=model.samplers.push({wrapS:33071,wrapT:33071,magFilter:9729,minFilter:9729})-1;
+      falloffTexture=model.textures.push({source,sampler})-1;
+    }
+    model.materials[mat.index].emissiveTexture={index:falloffTexture,texCoord:1};
+    mat.lightCoordinate=coordinate;mat.lightUV=[];
+  }
   function face(mat,points,normal,uv,shades){
     const offset=mat.positions.length/3;
     for(let i=0;i<points.length;i++){
       mat.positions.push(...points[i]);mat.normals.push(...normal);
+      if(mat.lightUV){
+        const strength=mat.lightCoordinate(...points[i]);
+        mat.lightUV.push((.5+31*strength)/32,.5);
+      }
       mat.uv.push(...uv[i].map(n=>n/mat.repeat));const v=shades?.[i]??1;
       mat.colors.push(v,v,v);
     }
@@ -157,8 +174,8 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     face(mat,coords,normal,uv,shade&&coords.map(p=>shade(...p)));
   }
   if(preset==='adaptive'){
-    const centers=addAdaptiveRoom({bounds,surface,panel,face,finish:settings.finish,period:settings.period});
-    addAdaptiveRoomLights(model,appendArchitecture(),centers,height);
+    const fixtures=addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish:settings.finish,period:settings.period,colors:settings.colors});
+    addAdaptiveRoomLights(model,appendArchitecture(),fixtures,height);
     return;
   }
   if(preset==='studio'){
@@ -404,12 +421,13 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
   function appendArchitecture(){
     const attr=(data,type,count,min,max)=>model.accessors.push({bufferView:append(data,34962),componentType:5126,type,count,...(min?{min,max}:{})})-1;
     const primitives=[];
-    for(const {index,positions,normals,uv,colors,indices} of groups.values()){
+    for(const {index,positions,normals,uv,lightUV,colors,indices} of groups.values()){
       const p=new Float32Array(positions),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
       p.forEach((v,i)=>{const a=i%3;min[a]=Math.min(min[a],v);max[a]=Math.max(max[a],v);});
       const count=p.length/3;
       primitives.push({material:index,attributes:{POSITION:attr(p,'VEC3',count,min,max),NORMAL:attr(new Float32Array(normals),'VEC3',count),
-        TEXCOORD_0:attr(new Float32Array(uv),'VEC2',count),COLOR_0:attr(new Float32Array(colors),'VEC3',count)},
+        TEXCOORD_0:attr(new Float32Array(uv),'VEC2',count),
+        ...(lightUV?{TEXCOORD_1:attr(new Float32Array(lightUV),'VEC2',count)}:{}),COLOR_0:attr(new Float32Array(colors),'VEC3',count)},
         indices:model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,type:'SCALAR',count:indices.length})-1});
     }
     const mesh=model.meshes.push({name:preset==='studio'?'Studio architecture':'Bedroom architecture',primitives,extras:{previewOnly:true,roomPreset:preset}})-1;
