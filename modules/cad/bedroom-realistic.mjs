@@ -174,6 +174,24 @@ function addHingeClips(model,bin,parts,append){
   if(nested.size)model.nodes[0].children=model.nodes[0].children.filter(node=>!nested.has(node));
   if(clips.size)model.animations=[...clips.values(),...leaves];
 }
+// A short, downward light pool makes the diffuser illuminate its own compartment.
+function addCompartmentLight(model,position,direction,width){
+  const extension='KHR_lights_punctual';
+  model.extensions??={};
+  if(!model.extensions[extension]){
+    (model.extensionsUsed??=[]).push(extension);
+    model.extensions[extension]={lights:[]};
+  }
+  const lights=model.extensions[extension].lights;
+  const cone=Math.min(.59,Math.atan(width/.95));
+  const light=lights.push({name:'Wardrobe warm LED',type:'spot',color:[1,.77,.51],
+    intensity:6,range:1.08,spot:{innerConeAngle:cone*.58,outerConeAngle:cone}})-1;
+  // Quaternion rotating glTF's forward axis (-Z) toward the interior.
+  const [dx,dy,dz]=direction,q=[dy,-dx,0,1-dz],length=Math.hypot(...q);
+  const node=model.nodes.push({name:'Compartment LED',translation:position,rotation:q.map(v=>v/length),
+    extensions:{[extension]:{light}}})-1;
+  model.nodes[0].children.push(node);
+}
 function topLighting(model,bin,part,panel,parts,append){
   const pos=model.accessors[panel.attributes.POSITION],v=model.bufferViews[pos.bufferView];
   const xyz=new Float32Array(bin.buffer,bin.byteOffset+v.byteOffset+(pos.byteOffset||0),pos.count*3);
@@ -192,6 +210,11 @@ function topLighting(model,bin,part,panel,parts,append){
       for(let n=0;n<3;n++){positions.push(xyz[n]+x[n]*u+y[n]*w-z[n]*2);normals.push(-z[n]*1000);}
     }
     indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    // Put the source below and behind the diffuser, angled away from the doors.
+    const source=[0,1,2].map(n=>xyz[n]+x[n]*(left+right)/2+y[n]*(front+10)-z[n]*28);
+    const depthLength=Math.hypot(...y);
+    const beam=[0,1,2].map(n=>y[n]/depthLength*Math.sin(.37)-z[n]*1000*Math.cos(.37));
+    addCompartmentLight(model,source,beam,(right-left)/1000);
   }
   if(!indices.length)return null;
   const a=new Float32Array(positions),mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];

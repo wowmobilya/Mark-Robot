@@ -6423,7 +6423,7 @@ test('bedroom layout cards track RTL and LTR touch drags, preserve selection and
     await cards.first().focus();
     await page.keyboard.press('End');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.wardrobeModule),await cards.last().getAttribute('data-wardrobe-module'));
-    assert.equal(await next.getAttribute('aria-disabled'),'true');
+    await page.waitForFunction(()=>document.querySelector('[data-wardrobe-module-page=next]').getAttribute('aria-disabled')==='true');
     await page.keyboard.press('Home');assert.ok(await offset()<2);
     const box=await strip.boundingBox(),delta=direction*100;
     const x=box.x+box.width/2-delta/2,y=box.y+box.height*.45;
@@ -6453,6 +6453,52 @@ test('bedroom layout cards track RTL and LTR touch drags, preserve selection and
     if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-layout-'+width+'.png')});
     await page.close();
   }
+});
+
+test('wardrobe preview rail prioritizes the LED toggle and only lights the selected compartment',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),led=studio.locator('[data-wardrobe-tool=led]');
+  const ready=studio.locator('model-viewer[data-state=ready]');
+  await ready.waitFor({timeout:30000});
+  const rail=studio.locator('.cad-wardrobe-stage-tools');
+  assert.deepEqual(await rail.locator('[data-wardrobe-tool]').evaluateAll(controls=>controls.slice(0,3).map(b=>b.dataset.wardrobeTool)),['doors','led','dimensions']);
+  async function waitForLight(expected){
+    await page.waitForFunction(count=>{
+      const viewer=document.querySelector('model-viewer[data-state=ready]');
+      const world=viewer?.[Object.getOwnPropertySymbols(viewer).find(key=>key.description==='scene')];
+      if(!world)return false;
+      let spots=0;world.traverse(node=>{if(node.isSpotLight&&node.name==='Compartment_LED')spots++;});
+      return spots===count&&(viewer.model.materials.some(m=>m.name==='Warm LED diffuser')===(count>0));
+    },expected);
+  }
+  await studio.locator('[data-wardrobe-bay="0"]').tap();
+  assert.equal(await led.getAttribute('aria-pressed'),'false');
+  await led.tap();assert.equal(await led.getAttribute('aria-pressed'),'true');
+  assert.ok((await studio.getAttribute('data-wardrobe-open-bays')).split(',').includes('0'));
+  await waitForLight(1);
+  await studio.locator('[data-wardrobe-bay="1"]').tap();
+  assert.equal(await led.getAttribute('aria-pressed'),'false');
+  await studio.locator('[data-wardrobe-bay="0"]').tap();
+  await led.tap();assert.equal(await led.getAttribute('aria-pressed'),'false');
+  await waitForLight(0);
+  await page.setViewportSize({width:390,height:570});
+  await page.waitForFunction(()=>!document.querySelector('.cad-wardrobe-extra-tools').hidden);
+  await page.addScriptTag({path:path.join(root,'vendor/motion-15.0.2/dom-mini.js')});
+  await page.emulateMedia({reducedMotion:'no-preference',colorScheme:'dark'});
+  const more=studio.locator('[data-wardrobe-more]');
+  const animated=await more.evaluate(async btn=>{
+    btn.click();
+    const panel=document.getElementById(btn.getAttribute('aria-controls'));
+    await new Promise(requestAnimationFrame);
+    return panel.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.transform?.includes('translateY')));
+  });
+  assert.ok(animated);
+  assert.equal(await more.getAttribute('aria-expanded'),'true');
+  assert.ok(await studio.locator('.cad-wardrobe-extra-tools .cad-wardrobe-tool-caption:visible').count()>0);
+  await page.keyboard.press('Escape');
+  assert.equal(await more.getAttribute('aria-expanded'),'false');
+  assert.ok(await more.evaluate(el=>el===document.activeElement));
 });
 
 test('bedroom RTL phone panel swipes switch tabs and vertical gestures scroll the active panel independently',async t=>{
@@ -6908,7 +6954,7 @@ test('Grid 6 enters its open two-bay CM module inspection and preserves a touch 
   assert.equal(await studio.getAttribute('data-wardrobe-selected-bay'),'0');
   assert.equal(await studio.locator('[data-wardrobe-module^="grid-"]').count(),16);
   await studio.locator('[data-wardrobe-module=grid-hang-two]:visible').waitFor();
-  const unit=studio.locator('[data-wardrobe-tool=units]');assert.equal(await unit.textContent(),'CM');
+  const unit=studio.locator('[data-wardrobe-tool=units]');assert.equal(await unit.locator('bdi').textContent(),'CM');
   const viewer=studio.locator('model-viewer[data-state=ready][data-room=true]');await viewer.waitFor({timeout:40000});
   const orbit=()=>viewer.evaluate(async v=>{
     await v.updateComplete;v.jumpCameraToGoal();await new Promise(requestAnimationFrame);
@@ -6936,16 +6982,16 @@ test('Grid 6 enters its open two-bay CM module inspection and preserves a touch 
   const end=await orbit();assert.equal(end.url,start.url);assert.ok(Math.abs(end.theta-rotated.theta)<.2);
   assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),'0,1');
   await studio.locator('[data-wardrobe-gallery-toggle]').tap();await gallery.locator('[data-showroom-quick=display]').tap();
-  assert.equal(await studio.getAttribute('data-wardrobe-panel'),'dimensions');assert.equal(await unit.textContent(),'MM');
+  assert.equal(await studio.getAttribute('data-wardrobe-panel'),'dimensions');assert.equal(await unit.locator('bdi').textContent(),'MM');
   await studio.locator('[data-wardrobe-gallery-toggle]').tap();await grid6.tap();
-  await activateWardrobeTool(studio,'[data-wardrobe-tool=units]');assert.equal(await unit.textContent(),'IN');
-  await studio.locator('[data-wardrobe-bay="1"]').tap();assert.equal(await unit.textContent(),'IN');
+  await activateWardrobeTool(studio,'[data-wardrobe-tool=units]');assert.equal(await unit.locator('bdi').textContent(),'IN');
+  await studio.locator('[data-wardrobe-bay="1"]').tap();assert.equal(await unit.locator('bdi').textContent(),'IN');
   await studio.locator('[data-wardrobe-tab=review]').tap();
   const [saved]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
   const [picker]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
   await picker.setFiles({name:saved.suggestedFilename(),mimeType:'application/json',buffer:require('node:fs').readFileSync(await saved.path())});
   await studio.getByText('تم فتح تصميم الخزانة.',{exact:true}).waitFor();
-  assert.equal(await studio.getAttribute('data-wardrobe-panel'),'review');assert.equal(await unit.textContent(),'IN');
+  assert.equal(await studio.getAttribute('data-wardrobe-panel'),'review');assert.equal(await unit.locator('bdi').textContent(),'IN');
   assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),'');
 });
 
