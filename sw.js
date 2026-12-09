@@ -1,7 +1,21 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v552-cloud';
+const CACHE_NAME = 'wow-furniture-v553-cloud';
 const urlsToCache = [
+  './modules/cad/bedroom-smart-room.mjs?v=553',
+  './modules/cad/bedroom-room.mjs?v=553',
+  './modules/cad/bedroom-realistic.mjs?v=553',
+  './modules/cad/bedroom-live-build-worker.mjs?v=553',
+  './modules/cad/bedroom-photo-ray.mjs?v=553',
+  './modules/cad/bedroom-photo.mjs?v=553',
+  './modules/cad/bedroom-capacity-report.mjs?v=553',
+  './modules/cad/bedroom-studio.mjs?v=553',
+  './app-updates.js?v=553',
+  './cad-workspace.js?v=553',
+  './release-notes-browser.js?v=553',
+  './mark-designer/web/showroom-materials/marble_rock_02-color.jpg',
+  './mark-designer/web/showroom-materials/marble_rock_02-normal.jpg',
+  './mark-designer/web/showroom-materials/marble_rock_02-arm.jpg',
   './modules/cad/bedroom-capacity-report.mjs?v=552',
   './modules/cad/bedroom-contents.mjs?v=552',
   './modules/cad/bedroom-photo-ray.mjs?v=552',

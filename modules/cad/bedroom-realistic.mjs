@@ -5,9 +5,9 @@ import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=551';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=551';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=553';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
-import {smartRoomAppearance} from './bedroom-smart-room.mjs?v=551';
+import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=553';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -642,7 +642,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=552',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=553',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -741,6 +741,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
           const item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
+            item.lightProfile=smartRoomLightProfile(architecture.finish);
             item.day=smartRoomAppearance(architecture.finish,'day');item.night=smartRoomAppearance(architecture.finish,'night');
             item.lightMix=architecture.period==='night'?1:0;
           }
@@ -845,7 +846,9 @@ export function mountRealisticWardrobe(host,core,lang='en'){
         m.pbrMetallicRoughness.setBaseColorFactor([...mix(day.color,night.color,amount),1]);
         m.setEmissiveFactor(mix(day.glow,night.glow,amount));
       }
-      v.exposure=(lighting==='soft'?1.06:1)*(1-.39*amount);
+      const {dayExposure,nightExposure,dayShadow,nightShadow}=item.lightProfile;
+      v.exposure=(lighting==='soft'?1.06:1)*(dayExposure+(nightExposure-dayExposure)*amount);
+      v.shadowIntensity=(lighting==='soft'?.66:1)*(dayShadow+(nightShadow-dayShadow)*amount);
       v.dataset.roomLighting=t<1?'changing':'idle';
       if(t<1)item.lightFrame=requestAnimationFrame(step);
     }

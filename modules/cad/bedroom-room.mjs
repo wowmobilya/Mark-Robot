@@ -1,5 +1,5 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=551';
+import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=553';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z
@@ -35,7 +35,8 @@ export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map())
     }catch(error){if(signal?.aborted)throw error;return null;}
   }
   const required={...surfaces};
-  if(preset==='linen'||preset==='adaptive')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
+  if(preset==='adaptive')required.floor=['marble_rock_02-color.jpg','marble_rock_02-normal.jpg','marble_rock_02-arm.jpg'];
+  if(preset==='linen')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
   if(preset==='walnut')required.walnut=variantMaps.walnut;
   if(preset==='travertine')required.stone=variantMaps.stone;
   const entries=Object.entries(required).map(async([key,names])=>[key,await Promise.all(names.map(load))]);
@@ -70,7 +71,7 @@ export function anchorBedroomFrame(model,bin,parts){
 
 export function bedroomRoomBounds(model,parts=[],preset='linen'){
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
-  const boxes=new Map();
+  const boxes=new Map(),runs=new Map();
   for(const [i,mesh] of model.meshes.entries())for(const primitive of mesh.primitives){
     const a=model.accessors[primitive.attributes.POSITION];
     if(!parts.length||structural(parts[i])){
@@ -78,6 +79,12 @@ export function bedroomRoomBounds(model,parts=[],preset='linen'){
     }
     const run=parts[i]?.wardrobeRun==='return'?'return':'main';
     if(!boxes.has(run))boxes.set(run,{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
+    if(structural(parts[i])){
+      const footprint=runs.get(run)??{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
+      footprint.minX=Math.min(footprint.minX,a.min[0]);footprint.maxX=Math.max(footprint.maxX,a.max[0]);
+      footprint.minZ=Math.min(footprint.minZ,-a.max[2]);footprint.maxZ=Math.max(footprint.maxZ,-a.min[2]);
+      runs.set(run,footprint);
+    }
     const box=boxes.get(run);
     box.minX=Math.min(box.minX,a.min[0]);box.maxX=Math.max(box.maxX,a.max[0]);
     box.minZ=Math.min(box.minZ,-a.max[2]);box.maxZ=Math.max(box.maxZ,-a.min[2]);
@@ -87,8 +94,11 @@ export function bedroomRoomBounds(model,parts=[],preset='linen'){
   const radius=Math.max(3.25,h*1.9+d*.46,w*1.55+d*.46);
   const half=Math.max(3.3,w/2+3.12,radius*.91+.45);
   const corner=boxes.has('return');
-  const bounds={left:-half,right:corner?cabinet.maxX:half,front:-radius*1.35-.5,back:cabinet.maxZ,height:Math.max(2.85,h+.58),
-    radius,cabinet,corner,obstacles:[...boxes.values()]};
+  const main=runs.get('main')??cabinet,wing=runs.get('return');
+  const returnSide=wing&&wing.minX+wing.maxX<main.minX+main.maxX?'left':'right';
+  const footprints=wing?[main,wing]:[main];
+  const bounds={left:corner&&returnSide==='left'?cabinet.minX:-half,right:corner&&returnSide==='right'?cabinet.maxX:half,front:-radius*1.35-.5,back:cabinet.maxZ,height:Math.max(2.85,h+.58),
+    radius,cabinet,corner,returnSide,footprints,obstacles:[...boxes.values()]};
   const suite=preset==='adaptive'?null:suiteObstacle(bounds);
   if(suite)bounds.obstacles.push(suite);
   return bounds;
@@ -125,7 +135,7 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     }
     if(glow)m.emissiveFactor=glow;
     const index=model.materials.push(m)-1;
-    const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?1.8:1};
+    const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?(preset==='adaptive'?2.00208:1.8):1};
     groups.set(index,batch);return batch;
   }
   function face(mat,points,normal,uv,shades){

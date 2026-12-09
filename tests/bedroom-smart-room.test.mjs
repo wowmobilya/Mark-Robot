@@ -4,7 +4,7 @@ import core from '../cad-core.js';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
-import {smartRoomAppearance} from '../modules/cad/bedroom-smart-room.mjs';
+import {smartRoomAppearance,smartRoomLightProfile} from '../modules/cad/bedroom-smart-room.mjs';
 
 function scene(finish,period,width=1800,corner=false){
   const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:finish,width};
@@ -52,7 +52,7 @@ test('empty adaptive room geometry and light sources are outside fabrication and
       }
     }
     const byName=name=>batch.find(p=>model.materials[p.material].name==='Mark room / '+name);
-    const floor=model.accessors[byName('Honed porcelain').attributes.POSITION];
+    const floor=model.accessors[byName('Honed marble').attributes.POSITION];
     assert.equal(floor.min[1],0);
     assert.equal(floor.max[1],0);
     assert.ok(model.accessors[byName('Tray ceiling').attributes.POSITION].min[1]>room.bounds.cabinet.height);
@@ -85,4 +85,15 @@ test('adaptive room coatings follow the selected outer finish and preserve a dis
   assert.notDeepEqual(day[wall],smartRoomAppearance('matte-sage')[wall]);
   assert.ok(day[screen].glow[0]>night[screen].glow[0]);
   assert.ok(night[diffuser].glow[0]>day[diffuser].glow[0]);
+});
+
+test('night exposure lifts dark finishes and the corner has a ceiling light in front of each run',()=>{
+  const dark=smartRoomLightProfile('matte-graphite'),pale=smartRoomLightProfile('matte-ivory');
+  assert.ok(dark.nightExposure>pale.nightExposure && pale.dayExposure>pale.nightExposure);
+  assert.ok(dark.nightShadow<pale.nightShadow);
+  const {model,room}=scene('matte-graphite','night',1800,true);
+  const [main,wing]=room.bounds.footprints;
+  const [first,second]=model.nodes.filter(n=>n.extensions?.KHR_lights_punctual);
+  assert.ok(first.translation[2]<main.minZ);
+  assert.ok(second.translation[0]<wing.minX && second.translation[2]>wing.minZ && second.translation[2]<wing.maxZ);
 });

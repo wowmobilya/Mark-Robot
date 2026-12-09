@@ -30,7 +30,7 @@ async function studioImage(parts,core,doc,signal,roomPhoto) {
   const width=roomPhoto?3840:1440,height=roomPhoto?2160:1200;
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=552')
+    import('./bedroom-realistic.mjs?v=553')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -39,7 +39,7 @@ async function studioImage(parts,core,doc,signal,roomPhoto) {
   signal.throwIfAborted();
   let architecture=null;
   if(roomPhoto){
-    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=551');
+    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=553');
     architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key,period:roomPhoto.period};
   }
   const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto});
@@ -141,7 +141,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=552');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=553');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}

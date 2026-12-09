@@ -1,6 +1,6 @@
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=551';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=547';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=552';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=553';
 import {mountWardrobeShowroom,wardrobeGallerySpec} from './bedroom-showroom.mjs?v=551';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
@@ -11,7 +11,7 @@ import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=551';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=551';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth} from './bedroom-wardrobe.mjs?v=551';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=551';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=552';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=553';
 import {mountWardrobeFiles} from './bedroom-design-file.mjs?v=551';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
@@ -1914,7 +1914,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=552');
+      const module=await import('./bedroom-realistic.mjs?v=553');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}

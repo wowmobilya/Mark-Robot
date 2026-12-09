@@ -8,27 +8,38 @@ const dark=[0,0,0];
 // Room coatings are neutral mineral finishes. Borrow a small amount of the
 // actual panel hue, with a brighter surround for darker lacquer and walnut.
 // glTF material factors and the model-viewer facade both use linear RGB.
-export function smartRoomAppearance(finish,period='day'){
+function finishLighting(finish){
   const hex=(finishes[finish]?.color||finishes['matte-greige'].color).slice(1);
-  const linear=[0,2,4].map(i=>{
-    const srgb=parseInt(hex.slice(i,i+2),16)/255;
-    return srgb<=.04045?srgb/12.92:((srgb+.055)/1.055)**2.4;
-  });
+  const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  const linear=rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
-  const contrast=1-Math.sqrt(luminance);
-  // Transfer chroma independently of brightness. A dark carcass therefore
-  // gets a brighter backdrop even when the paint takes on its undertone.
-  const undertone=(base,weight)=>base.map((c,i)=>Math.min(1,Math.max(0,c+(linear[i]-luminance)*weight)));
-  const plaster=undertone(mix([.53,.50,.47],[.94,.89,.81],contrast),.22);
-  const tile=undertone(mix([.46,.43,.40],[.72,.68,.61],contrast),.15);
+  const darkness=1-Math.min(1,Math.sqrt(luminance));
+  const warmth=Math.max(0,Math.min(1,.42+(rgb[0]-rgb[2])*1.65));
+  return {darkness,warmth};
+}
+
+export function smartRoomLightProfile(finish){
+  const {darkness}=finishLighting(finish);
+  return {dayExposure:.93+.18*darkness,nightExposure:.72+.20*darkness,
+    dayShadow:1.12-.18*darkness,nightShadow:.96-.25*darkness};
+}
+
+export function smartRoomAppearance(finish,period='day'){
+  const {darkness,warmth}=finishLighting(finish);
   const night=period==='night';
-  const tone=night?[.52,.44,.36]:[1,1,1];
+  // Let pale doors read against deeper plaster and give dark timber a lighter surround.
+  // Warm veneers pick a quiet mineral ground; cool lacquer picks warmer limestone tones.
+  const plaster=mix(mix([.46,.40,.34],[.41,.42,.42],warmth),
+    mix([.94,.84,.73],[.90,.87,.82],warmth),darkness);
+  const tile=mix(mix([.43,.34,.27],[.32,.34,.35],warmth),
+    mix([.84,.74,.62],[.75,.72,.67],warmth),darkness);
+  const tone=night?mix([.29,.26,.25],[.46,.41,.35],darkness):[1,1,1];
   const coating=(color,glow=dark)=>({color:tint(color,tone),glow});
   return {
     [name('Lime plaster')]:coating(plaster),
-    [name('Honed porcelain')]:coating(tile),
+    [name('Honed marble')]:coating(tile),
     [name('Tray ceiling')]:coating([.85,.82,.77]),
-    [name('Brushed reveal')]:coating(mix([.20,.16,.12],linear,.12)),
+    [name('Brushed reveal')]:coating(mix([.20,.16,.12],tile,.12)),
     [name('Recessed track')]:coating([.037,.034,.03]),
     [name('Daylight screen')]:night?
       {color:[.07,.095,.135],glow:[.01,.017,.03]}:
@@ -71,7 +82,7 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
     const {color,glow}=appearance[name(key)];
     return surface(key,color,roughness,map,glow);
   };
-  const plaster=material('Lime plaster',.92,'wall'),floor=material('Honed porcelain',.68,'floor');
+  const plaster=material('Lime plaster',.92,'wall'),floor=material('Honed marble',.86,'floor');
   const ceiling=material('Tray ceiling',.93),trim=material('Brushed reveal',.54);
   const track=material('Recessed track',.73),glass=material('Daylight screen',.82);
   const cove=material('Cove diffuser',.68),lens=material('Reflector lens',.44);
@@ -79,10 +90,12 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
 
   const across=(v,lo,hi)=>Math.max(lo-v,0,v-hi);
   const contact=r=>Math.exp(-r*10);
-  const xs=intervalCuts([minX-.65,minX-.21,minX-.055,minX,maxX,maxX+.055,maxX+.21,maxX+.65],left,right);
-  const zs=intervalCuts([minZ-.65,minZ-.21,minZ-.055,minZ,maxZ],front,back);
+  const footprints=bounds.footprints;
+  const cuts=(lo,hi)=>[lo-.65,lo-.21,lo-.055,lo,hi,hi+.055,hi+.21,hi+.65];
+  const xs=intervalCuts(footprints.flatMap(b=>cuts(b.minX,b.maxX)),left,right);
+  const zs=intervalCuts(footprints.flatMap(b=>cuts(b.minZ,b.maxZ)),front,back);
   const heightCuts=intervalCuts([.10,.30,caseHeight,caseHeight+.09,caseHeight+.30,height-.16],0,height);
-  const floorShade=(x,y,z)=>.98-.33*contact(Math.hypot(across(x,minX,maxX),across(z,minZ,maxZ)));
+  const floorShade=(x,y,z)=>.98-.33*contact(Math.min(...footprints.map(b=>Math.hypot(across(x,b.minX,b.maxX),across(z,b.minZ,b.maxZ)))));
   const rearShade=(x,y)=>.97-.21*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.06*contact(y);
   for(let i=1;i<xs.length;i++){
     for(let j=1;j<zs.length;j++)panel(floor,'y',0,xs[i-1],xs[i],zs[j-1],zs[j],1,floorShade);
@@ -98,13 +111,14 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
   for(const [a,b] of [[left,minX],[maxX,right]])if(b>a){
     panel(trim,'z',back+.005,a,b,.048,.054,-1,()=>.68);
   }
-  // Fine joints on physical 1200 × 900 mm porcelain slabs.
+  // Fine joints on physical 1200 × 900 mm stone slabs.
   for(let x=left+1.2;x<right-.003;x+=1.2)panel(trim,'y',.0007,x,x+.0023,front,back,1);
   for(let z=front+.9;z<back-.003;z+=.9)panel(trim,'y',.0007,left,right,z,z+.0023,1);
 
   // On a right-hand return the window belongs on the free left wall.
-  const side=corner?left:right,sign=corner?1:-1;
-  const other=corner?right:left;
+  const windowOnLeft=corner&&bounds.returnSide==='right';
+  const side=windowOnLeft?left:right,sign=windowOnLeft?1:-1;
+  const other=windowOnLeft?right:left;
   const openNear=Math.max(front+.42,back-Math.min((back-front)*.68,4.8));
   const openFar=back-.32,sill=.095,head=height-.27;
   panel(plaster,'x',other,front,back,0,height,-sign);
@@ -149,8 +163,12 @@ export function addAdaptiveRoom({bounds,surface,panel,face,finish,period}){
   const frontOfCase=Math.max(innerF+.28,minZ-.58);
   const span=Math.max(.28,Math.min((maxX-minX)*.39,(innerR-innerL)*.23));
   const middle=(minX+maxX)/2;
-  for(const x of [middle-span,middle+span]){
-    const z=frontOfCase,y=height-.026;
+  const centers=corner?[
+    [(footprints[0].minX+footprints[0].maxX)/2,footprints[0].minZ-.58],
+    [bounds.returnSide==='right'?footprints[1].minX-.58:footprints[1].maxX+.58,(footprints[1].minZ+footprints[1].maxZ)/2]
+  ]:[[middle-span,frontOfCase],[middle+span,frontOfCase]];
+  for(const [x,z] of centers){
+    const y=height-.026;
     panel(track,'y',y,x-.040,x+.040,z-.29,z+.29,-1);
     for(let i=-2;i<=2;i++){
       const cz=z+i*.096,points=[],uv=[];
