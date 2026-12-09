@@ -2,6 +2,7 @@ const names={
   title:['Coordinated finishes','تنسيق الخامات','Uyumlu yüzeyler','Accords de finitions','Сочетания отделок'],
   match:['Match this exterior','نسّق مع لون الواجهة','Dış renkle eşleştir','Assortir à la façade','Подобрать к фасаду'],
   swap:['Swap inside and outside','بدّل لون الداخل والخارج','İç ve dış rengi değiştir','Inverser intérieur et extérieur','Поменять отделки местами'],
+  smoked:['Smoked walnut','جوز مدخّن','Füme ceviz','Noyer fumé','Дымчатый орех'],
   warm:['Warm neutrals','درجات دافئة','Sıcak nötrler','Tons chauds','Тёплые тона'],
   light:['Ivory and oak','عاجي وبلوط','Fildişi ve meşe','Ivoire et chêne','Слоновая кость и дуб'],
   dark:['Graphite and walnut','غرافيت وجوز','Grafit ve ceviz','Graphite et noyer','Графит и орех'],
@@ -9,13 +10,14 @@ const names={
 };
 const pairs=[
   ['warm','plywood','matte-greige'],['light','oak','matte-ivory'],
-  ['dark','american-walnut','matte-graphite'],['natural','plywood','turkish-walnut']
+  ['dark','american-walnut','matte-graphite'],['natural','plywood','turkish-walnut'],['smoked','smoked-walnut','smoked-walnut']
 ];
 export function wardrobePalettePair(key){
   const pair=pairs.find(([id])=>id===key);
   return pair&&{interiorFinish:pair[1],exteriorFinish:pair[2]};
 }
 const matches={
+  'smoked-walnut':['smoked-walnut','matte-ivory','oak'],
   'matte-sage':['oak','plywood','matte-ivory'],'matte-rose':['matte-ivory','oak','american-walnut'],
   'matte-greige':['plywood','oak','american-walnut'],'matte-ivory':['oak','turkish-walnut','plywood'],
   'matte-graphite':['american-walnut','oak','matte-ivory'],oak:['matte-ivory','plywood','matte-graphite'],

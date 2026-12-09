@@ -128,8 +128,14 @@ def scene_settings(args):
     scene.view_settings.exposure = -0.48
     scene.world = bpy.data.worlds.new("Studio fill")
     scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.78, 0.82, 0.88, 1)
-    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.12
+    tree = scene.world.node_tree
+    background = next((n for n in tree.nodes if n.type == "BACKGROUND"), None)
+    if background is None:
+        background = tree.nodes.new("ShaderNodeBackground")
+        output = next((n for n in tree.nodes if n.type == "OUTPUT_WORLD"), None) or tree.nodes.new("ShaderNodeOutputWorld")
+        tree.links.new(background.outputs[0], output.inputs["Surface"])
+    background.inputs["Color"].default_value = (0.78, 0.82, 0.88, 1)
+    background.inputs["Strength"].default_value = 0.12
     return scene
 
 

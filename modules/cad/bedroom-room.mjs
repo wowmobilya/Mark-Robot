@@ -1,5 +1,6 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=540';
+import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=551';
+import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z
 // basis. Architectural nodes belong to the world scene, outside that root.
@@ -34,11 +35,11 @@ export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map())
     }catch(error){if(signal?.aborted)throw error;return null;}
   }
   const required={...surfaces};
-  if(preset==='linen')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
+  if(preset==='linen'||preset==='adaptive')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
   if(preset==='walnut')required.walnut=variantMaps.walnut;
   if(preset==='travertine')required.stone=variantMaps.stone;
   const entries=Object.entries(required).map(async([key,names])=>[key,await Promise.all(names.map(load))]);
-  entries.push(cached('decoded-garden',optionalGarden).then(image=>['garden',image]));
+  if(preset!=='adaptive')entries.push(cached('decoded-garden',optionalGarden).then(image=>['garden',image]));
   return Object.fromEntries(await Promise.all(entries));
 }
 
@@ -67,7 +68,7 @@ export function anchorBedroomFrame(model,bin,parts){
   }
 }
 
-export function bedroomRoomBounds(model,parts=[]){
+export function bedroomRoomBounds(model,parts=[],preset='linen'){
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   const boxes=new Map();
   for(const [i,mesh] of model.meshes.entries())for(const primitive of mesh.primitives){
@@ -88,7 +89,7 @@ export function bedroomRoomBounds(model,parts=[]){
   const corner=boxes.has('return');
   const bounds={left:-half,right:corner?cabinet.maxX:half,front:-radius*1.35-.5,back:cabinet.maxZ,height:Math.max(2.85,h+.58),
     radius,cabinet,corner,obstacles:[...boxes.values()]};
-  const suite=suiteObstacle(bounds);
+  const suite=preset==='adaptive'?null:suiteObstacle(bounds);
   if(suite)bounds.obstacles.push(suite);
   return bounds;
 }
@@ -105,7 +106,7 @@ const finishes={
   sage:{wall:[.86,.87,.79],floor:[.88,.77,.60],sill:.84,width:1.27,columns:2},
   loft:{wall:[.74,.72,.68],floor:[.64,.62,.58],sill:.38,width:1.57,columns:4}
 };
-export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'){
+export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen',settings={}){
   if(preset!=='studio')preset=wardrobeRoomPresetId(preset);
   const finish=finishes[preset],textures=new Map();
   const groups=new Map(),{left,right,front,back,height,cabinet}=bounds;
@@ -144,6 +145,11 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     const coords=uv.map(([u,v])=>axis==='z'?[u,v,k]:axis==='x'?[k,v,u]:[u,k,v]);
     const normal=axis==='z'?[0,0,sign]:axis==='x'?[sign,0,0]:[0,sign,0];
     face(mat,coords,normal,uv,shade&&coords.map(p=>shade(...p)));
+  }
+  if(preset==='adaptive'){
+    const centers=addAdaptiveRoom({bounds,surface,panel,face,finish:settings.finish,period:settings.period});
+    addAdaptiveRoomLights(model,appendArchitecture(),centers,height);
+    return;
   }
   if(preset==='studio'){
     const floor=surface('Floor',[.63,.62,.60],.92);
@@ -399,5 +405,6 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     const mesh=model.meshes.push({name:preset==='studio'?'Studio architecture':'Bedroom architecture',primitives,extras:{previewOnly:true,roomPreset:preset}})-1;
     const node=model.nodes.push({name:preset==='studio'?'Fixed studio':'Fixed bedroom',mesh,extras:{previewOnly:true,roomPreset:preset}})-1;
     model.scenes[model.scene||0].nodes.push(node);
+    return node;
   }
 }

@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=547';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=551';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -23,8 +23,9 @@ function cleanSpec(spec){
     bays:cleanBays(spec.bays)};
 }
 function cleanBays(bays){
-  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,ledMounts,hingeSide,doorMotion})=>{
+  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,ledMounts,hingeSide,doorMotion,frontDetail})=>{
       const bay={weight,shelves,drawers,doors,rail};
+      if(frontDetail!==undefined)bay.frontDetail=frontDetail;
       if(doorMotion!==undefined)bay.doorMotion=doorMotion;
       if(hingeSide!==undefined)bay.hingeSide=hingeSide;
       if(moduleLayout!==undefined)bay.moduleLayout=moduleLayout;

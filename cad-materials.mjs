@@ -9,6 +9,7 @@ export const finishes = Object.freeze({
   'smoked-glass': {color:'#536067',metallic:0,roughness:.16,tile:[100,100],procedural:true,solid:true},
   'brushed-aluminium': {color:'#abb1b6',metallic:.8,roughness:.34,tile:[100,100],procedural:true,solid:true},
   oak: {color:'#bf9969',roughness:.62,tile:[300,300],file:'assets/cad-wood-table.jpg'},
+  'smoked-walnut': {color:'#77543e',roughness:.40,tile:[380,380],file:'assets/cad-materials/wardrobe/smoked-walnut.jpg'},
   'american-walnut': {color:'#715040',roughness:.56,tile:[380,380]},
   'turkish-walnut': {color:'#8a633e',roughness:.53,tile:[380,380]},
   'veined-veneer': {color:'#ae8256',roughness:.54,tile:[330,330]},

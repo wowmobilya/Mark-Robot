@@ -29,7 +29,12 @@ export const gridModuleLayouts=Object.freeze(grid.map(([slug,stack,names])=>Obje
   drawers:stack.filter(isDrawer).length,rails:stack.filter(t=>t===hang).length,
   rail:stack.includes(hang),external:stack.some(isExternal)
 })));
-const index=new Map(gridModuleLayouts.map(p=>[p.id,p]));
+// The Riwaq starts use the rack and shelf stations of the 2360 mm reference.
+const riwaqLayouts=[
+  {id:'riwaq-hang',shelves:1,drawers:0,rail:true},
+  {id:'riwaq-store',shelves:4,drawers:2,rail:false}
+];
+const index=new Map([...gridModuleLayouts,...riwaqLayouts].map(p=>[p.id,p]));
 export const gridLayoutById=id=>index.get(id)||straightLayoutById.get(id);
 export function matchingGridLayout(bay){
   const layout=gridLayoutById(bay?.moduleLayout);
@@ -52,6 +57,14 @@ export function resolveWardrobeStations(bay,height,gauge=18){
   }
   const preset=matchingGridLayout(bay);
   if(!preset)throw Object.assign(new RangeError('size'),{code:'size'});
+  if(riwaqLayouts.includes(preset)){
+    const scale=(height-2*gauge)/(2295-2*18),z=mm=>gauge+(mm-65-18)*scale;
+    const shelves=(bay.rail?[1950]:[700,1120,1540,1950]).map(z);
+    const rails=bay.rail?[z(1820)]:[],pitch=216*scale;
+    if((bay.rail&&rails[0]-gauge<520)||(!bay.rail&&pitch<95))invalidHeight();
+    const drawers=Array.from({length:bay.drawers},(_,i)=>({z:z(116)+i*pitch,pitch,external:false}));
+    return {shelves,rails,drawers,externalTop};
+  }
   if(preset.recipe)return straightStations(preset,height,gauge);
   const loft=Math.min(300,inside*.125),stack=preset.stack;
   const available=inside-loft-gauge*preset.shelves;

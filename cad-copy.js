@@ -370,6 +370,7 @@
     realisticView:['Materials and lighting','الخامات والإضاءة','Malzeme ve ışık','Matières et éclairage','Материалы и освещение'],
     previewMaterial:['Preview material','خامة المعاينة','Önizleme malzemesi','Matière de prévisualisation','Материал предпросмотра'],
     previewLight:['Lighting','الإضاءة','Aydınlatma','Éclairage','Освещение'],
+    'material_smoked-walnut':['Smoked walnut','جوز مدخّن','Füme ceviz','Noyer fumé','Дымчатый орех'],
     'material_american-walnut':['American walnut','جوز أمريكي','Amerikan cevizi','Noyer américain','Американский орех'],
     'material_turkish-walnut':['Turkish walnut','جوز تركي','Türk cevizi','Noyer de Turquie','Турецкий орех'],
     'material_veined-veneer':['Figured veneer','قشرة معرّقة','Damarlı kaplama','Placage veiné','Фигурный шпон'],

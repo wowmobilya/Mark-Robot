@@ -1,11 +1,12 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=538';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=551';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 
 // Outside dimensions in millimetres. Each starting model is a normal editable design.
-function model(id,names,width,height,depth,finish,bays){
+function model(id,names,width,height,depth,finish,bays,options={}){
   const [ar,en,tr,fr,ru]=names;
-  return {id,name:{ar,en,tr,fr,ru},spec:{...defaultWardrobe(),width,height,depth,exteriorFinish:finish,bays}};
+  return {id,name:{ar,en,tr,fr,ru},spec:{...defaultWardrobe(),width,height,depth,exteriorFinish:finish,
+    ...options,bays}};
 }
 function bay(shelves,drawers,doors,rail,weight=1){
   return {shelves,drawers,doors,rail,weight};
@@ -38,6 +39,12 @@ export const wardrobeModels=[
   model('walkin-400',['غرفة ملابس مفتوحة 400','Open dressing wall 400','Açık giyinme dolabı 400','Dressing ouvert 400','Открытая гардеробная 400'],4000,2750,500,'plywood',[
     bay(2,0,0,true),bay(5,0,0,false),bay(3,3,0,false),bay(2,0,0,true),bay(5,0,0,false),bay(3,2,0,false)
   ]),
+  {...model('riwaq',['رِواق · خزانة الجوز','Riwaq · walnut wardrobe','Riwaq · ceviz gardırop','Riwaq · dressing en noyer','Ривак · ореховый шкаф'],2400,2360,600,'smoked-walnut',
+    Array.from({length:4},(_,i)=>({
+      ...bay(i%2?4:1,i%2?2:0,1,i%2===0),moduleLayout:i%2?'riwaq-store':'riwaq-hang',
+      hingeSide:i%2?'right':'left',leafMaterials:[i===1||i===2?'smoked-glass':'wood'],
+      frontDetail:i===0||i===3?'ribbed':'plain',led:true,ledMounts:['left']
+     })),{interiorFinish:'smoked-walnut',baseStyle:'recessed',led:true}),signatureFinish:'smoked-walnut'},
   model('display',['رفوف عريضة','Wide shelving','Geniş raflar','Rangements larges','Широкий стеллаж'],1510,2300,400,'oak',[
     bay(4,0,0,false),bay(3,2,0,false,1.25),bay(4,0,0,false)
   ])

@@ -17,6 +17,8 @@ The wardrobe gallery oak cover is a local Cycles render of the native 1800 x 220
 
 The five room picker photographs are Cycles renders of the same native wardrobe and room meshes used by the interactive editor. They use the local finish maps, plaster, flooring, and the licensed garden panorama listed above.
 
-The 210 showroom finish photographs are locally rendered in Cycles with the native wardrobe geometry. Within each set of six the studio architecture, product pose and framing are fixed.
+The 252 showroom finish photographs are locally rendered in Cycles with the native wardrobe geometry. Within each set of seven the studio architecture, product pose and framing are fixed.
+
+The adaptive room thumbnail is a capture of the interactive room in daylight. The smoked walnut material uses the supplied WOW Atelier colour and relief maps.
 
 The suite porcelain map is a locally desaturated and graded derivative of the bundled travertine scan used for the stone room. Bedroom upholstery, quilts, folded throws, bedside furniture, curtains and architecture are procedurally modelled for Mark CAD.

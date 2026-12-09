@@ -1,9 +1,9 @@
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=537';
 import {minifix} from './bedroom-joinery.mjs?v=538';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=547';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=547';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=547';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=551';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=551';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=551';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);

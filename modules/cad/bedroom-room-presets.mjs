@@ -1,4 +1,5 @@
 export const wardrobeRoomPresets=[
+  {id:'adaptive',name:{en:'Room',ar:'الغرفة',tr:'Oda',fr:'Pièce',ru:'Комната'}},
   {id:'linen',name:{en:'Modern Suite',ar:'الجناح المودرن',tr:'Modern Süit',fr:'Suite contemporaine',ru:'Современная спальня'}},
   {id:'walnut',name:{en:'Walnut Atelier',ar:'غرفة الجوز',tr:'Ceviz Atölye',fr:'Atelier noyer',ru:'Ореховое ателье'}},
   {id:'travertine',name:{en:'Travertine House',ar:'بيت الترافرتين',tr:'Traverten Ev',fr:'Maison travertin',ru:'Дом из травертина'}},

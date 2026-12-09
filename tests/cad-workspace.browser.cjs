@@ -5201,7 +5201,7 @@ test('bedroom showroom opens before the 3D engine, presents complete model cards
     assert.equal(await showroom.locator('h3').textContent(),language==='ar'?'موديلات خزائن الملابس':'Wardrobe collection');
     const cards=showroom.locator('[data-showroom-model]'),card=showroom.locator('[data-showroom-model=twin]');
     const visible=showroom.locator('[data-showroom-family]:visible');
-    assert.equal(await visible.count(),35);
+    assert.equal(await visible.count(),36);
     const leading=await visible.evaluateAll(nodes=>nodes.slice(0,2).map(n=>{
       const r=n.querySelector('img').getBoundingClientRect();return {family:n.dataset.showroomFamily,x:r.x,y:r.y,w:r.width,h:r.height};
     }));
@@ -5219,16 +5219,16 @@ test('bedroom showroom opens before the 3D engine, presents complete model cards
       const r=nodes[0].closest('article').getBoundingClientRect();
       return nodes.map(n=>{const b=n.getBoundingClientRect();return {width:b.width,height:b.height,contained:b.x>=r.x-1&&b.right<=r.right+1,label:n.getAttribute('aria-label')};});
     });
-    assert.equal(swatches.length,6);
-    assert.ok(swatches.every(b=>b.width>=44&&b.height>=44&&b.contained&&b.label),'six labelled, complete touch targets');
+    assert.equal(swatches.length,7);
+    assert.ok(swatches.every(b=>b.width>=44&&b.height>=44&&b.contained&&b.label),'seven labelled, complete touch targets');
     if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-550-catalog-'+width+'.png')});
-    for(const [key,count] of [['shape',9],['straight',9],['grid',6],['mark',11],['all',35]]){
+    for(const [key,count] of [['shape',9],['straight',9],['grid',6],['mark',12],['all',36]]){
       const choice=showroom.locator('[data-showroom-filter='+key+']');await choice.tap();
       assert.equal(await choice.getAttribute('aria-pressed'),'true');assert.equal(await visible.count(),count);
       assert.equal(await showroom.locator('[data-showroom-filter][aria-pressed=true]').count(),1);
     }
     await showroom.locator('[data-showroom-filter=mark]').tap();
-    assert.equal(await cards.count(),11);
+    assert.equal(await cards.count(),12);
     await card.locator('img').evaluate(el=>el.decode());
     const clipping=await cards.evaluateAll(els=>els.map(el=>{
       const r=el.getBoundingClientRect();
@@ -7309,7 +7309,7 @@ test('all sixteen wardrobe pictures apply directly by touch and the final bay ch
   assert.equal(spec.bays[0].moduleLayout,expected);assert.equal(spec.bays[1].moduleLayout,undefined);
 });
 
-test('interactive bedroom rooms preserve the customized cabinet, open hinge and inspection camera across all five environments',async t=>{
+test('interactive bedroom rooms preserve the customized cabinet, open hinge and inspection camera across all six environments',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]'),picker=studio.locator('[data-wardrobe-room-picker]');
@@ -7351,12 +7351,12 @@ test('interactive bedroom rooms preserve the customized cabinet, open hinge and 
     const scene=v[Object.getOwnPropertySymbols(v).find(k=>k.description==='scene')];
     return Math.abs(scene.getObjectByName('bay-1-door-1-hinge')?.quaternion.y)>.25;
   },null,{timeout:45000});
-  const before=await read(),roomFeatures={linen:'Porcelain floor',walnut:'Fluted walnut',travertine:'Honed travertine',sage:'Sage wall panelling',loft:'Loft brickwork'};
+  const before=await read(),roomFeatures={linen:'Porcelain floor',walnut:'Fluted walnut',travertine:'Honed travertine',sage:'Sage wall panelling',loft:'Loft brickwork',adaptive:'Lime plaster'};
   const rooms=Object.keys(roomFeatures),signatures=new Set();
   await picker.tap();
   assert.equal(await dialog.evaluate(d=>d.matches(':modal')),true);
   assert.equal(await picker.getAttribute('aria-expanded'),'true');
-  assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.wardrobeRoomPreset)),['studio',...rooms]);
+  assert.deepEqual(await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.wardrobeRoomPreset)),['studio','adaptive',...rooms.filter(r=>r!=='adaptive')]);
   await choices.locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   assert.equal(await option('linen').evaluate(b=>b===document.activeElement),true);
   for(const size of [{width:320,height:640},{width:390,height:844}]){
@@ -7388,7 +7388,7 @@ test('interactive bedroom rooms preserve the customized cabinet, open hinge and 
     assert.equal(await dialog.locator('[aria-pressed=true][data-wardrobe-room-preset]').getAttribute('data-wardrobe-room-preset'),key);
     await page.keyboard.press('Escape');
   }
-  assert.equal(signatures.size,5,'each selection puts a distinct material/geometry combination in the live 3D scene');
+  assert.equal(signatures.size,6,'each selection puts a distinct material/geometry combination in the live 3D scene');
   await select('studio');await ready('studio');
   const studioView=studio.locator('model-viewer[data-state=ready][data-room-preset=studio]');
   const product=await read(studioView);
@@ -7450,7 +7450,7 @@ test('Details exports the selected live bedroom as a nonempty 3840 by 2160 PNG',
   assert.equal(await studio.getAttribute('data-wardrobe-panel'),'layout');
 });
 
-test('wardrobe gallery supplies six distinct decoded finish pictures for each of 35 models and opens the chosen native finish',async t=>{
+test('wardrobe gallery supplies seven distinct decoded finish pictures for each of 36 models and opens the chosen native finish',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   const gallery=page.locator('[data-wardrobe-showroom]'),studio=page.locator('[data-wardrobe-studio]');
@@ -7458,8 +7458,8 @@ test('wardrobe gallery supplies six distinct decoded finish pictures for each of
   await items.first().waitFor();
   assert.equal(await items.locator('[data-showroom-swatch=matte-greige][aria-pressed=true]').count(),35);
   const codes=await items.locator('.cad-wardrobe-product-code').allTextContents();
-  assert.equal(new Set(codes).size,35);assert.ok(codes.includes('GR-06')&&codes.includes('MK-01')&&codes.includes('SH-01'));
-  const finishes=['matte-greige','matte-ivory','matte-rose','oak','turkish-walnut','american-walnut'];
+  assert.equal(new Set(codes).size,36);assert.ok(codes.includes('GR-06')&&codes.includes('MK-01')&&codes.includes('SH-01'));
+  const finishes=['matte-greige','matte-ivory','matte-rose','oak','turkish-walnut','american-walnut','smoked-walnut'];
   // Read the card's decoded product pixels, before the clear selection outline is drawn by CSS.
   const variants=await items.evaluateAll(async cards=>{
     const thumb=document.createElement('canvas');thumb.width=40;thumb.height=30;
@@ -7487,18 +7487,18 @@ test('wardrobe gallery supplies six distinct decoded finish pictures for each of
     }
     return result;
   });
-  assert.equal(variants.length,35);
+  assert.equal(variants.length,36);
   const files=new Set();
   for(const {family,id,previews} of variants){
     assert.deepEqual(previews.map(p=>p.finish),finishes,family+'/'+id);
-    assert.equal(new Set(previews.map(p=>p.hash)).size,6,'six different rendered finishes for '+family+'/'+id);
+    assert.equal(new Set(previews.map(p=>p.hash)).size,7,'seven different rendered finishes for '+family+'/'+id);
     for(const p of previews){
       assert.equal(p.active,'true');
       assert.ok(p.width>=320&&Math.abs(p.height/p.width-.7)<.01,'responsive preview retains the native aspect ratio');
       assert.equal(p.picture,'gallery-'+family+'-'+id+'-'+p.finish+'.webp');files.add(p.picture);
     }
   }
-  assert.equal(files.size,210);
+  assert.equal(files.size,252);
   const seenFamilies=new Set();
   for(const [index,{family,id}] of variants.entries()){
     const finish=finishes[index%finishes.length],card=gallery.locator('[data-showroom-family="'+family+'"][data-showroom-id="'+id+'"]');
@@ -7724,14 +7724,18 @@ test('the full wardrobe gallery and editor use the mobile viewport and allow nat
   await gallery.locator('[data-showroom-code=MK-01][data-showroom-rendered=matte-greige]').waitFor();
   assert.equal(await layer.isHidden(),true);
   assert.deepEqual(await image.boundingBox(),firstFrame);
-  const projection=studio.locator('[data-wardrobe-tool=projection]');
-  await firstCard.locator('[data-showroom-plan]').tap();
-  await studio.locator('svg[data-wardrobe-elevation]:visible').waitFor();
-  assert.equal(await projection.getAttribute('aria-pressed'),'true');
-  assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'1800');
-  assert.equal(await studio.locator('[data-wardrobe-field=interiorFinish]').inputValue(),'plywood');
-  await studio.locator('[data-wardrobe-gallery-toggle]').tap();
-  await gallery.waitFor();
+  const plan=firstCard.locator('[data-showroom-plan]');
+  await plan.tap();
+  const diagram=firstCard.locator('.cad-wardrobe-card-elevation');
+  const labels=await diagram.evaluate(async img=>{
+    if(!img.complete)await new Promise((resolve,reject)=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',reject,{once:true});});
+    const doc=new DOMParser().parseFromString(decodeURIComponent(img.src.split(',')[1]),'image/svg+xml');
+    return {width:img.naturalWidth,text:doc.documentElement.textContent};
+  });
+  assert.equal(labels.width,1600);assert.match(labels.text,/cm/);assert.doesNotMatch(labels.text,/\bmm\b/);
+  await diagram.tap();assert.ok(await gallery.isVisible());assert.equal(await plan.getAttribute('aria-pressed'),'true');
+  if(process.env.CAD_551_CAPTURE)await firstCard.screenshot({path:path.join(process.env.CAD_551_CAPTURE,'Wardrobe-CM.png')});
+  await plan.tap();assert.equal(await diagram.count(),0);
   if(process.env.CAD_HOME_CAPTURE){
     await gallery.locator('article img').first().evaluate(img=>img.decode());
     await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-550-full-bleed-gallery-390.png')});
@@ -7789,4 +7793,22 @@ test('the full wardrobe gallery and editor use the mobile viewport and allow nat
   await route.locator('.cad-category-card[data-cad-category=bedroom]').waitFor();
   assert.equal(await route.locator('.cad-category-page[data-cad-category=bedroom]:not([hidden])').count(),0);
   await cdp?.detach();
+});
+
+test('corner catalogue picture labels both walls in centimetres and Riwaq opens independently',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.locator('[data-cad-category=bedroom]').tap();
+  const gallery=page.locator('[data-wardrobe-showroom]');
+  const card=gallery.locator('[data-showroom-id=expand-core]');
+  await card.locator('[data-showroom-plan]').tap();
+  const diagram=card.locator('.cad-wardrobe-card-elevation');
+  await page.waitForFunction(img=>img.complete&&img.naturalWidth===1600,await diagram.elementHandle());
+  const labels=await diagram.evaluate(img=>new DOMParser().parseFromString(decodeURIComponent(img.src.split(',')[1]),'image/svg+xml').documentElement.textContent);
+  assert.match(labels,/الجدار الأول/);assert.match(labels,/الجدار الثاني/);assert.match(labels,/cm/);
+  const riwaq=gallery.locator('[data-showroom-id=riwaq]');
+  assert.equal(await riwaq.locator('[data-showroom-swatch=smoked-walnut]').getAttribute('aria-pressed'),'true');
+  await riwaq.locator('[data-showroom-design]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'2400');
+  assert.equal(await studio.locator('[data-wardrobe-field=interiorFinish]').inputValue(),'smoked-walnut');
 });

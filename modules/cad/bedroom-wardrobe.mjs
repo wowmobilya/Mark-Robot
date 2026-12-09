@@ -1,5 +1,5 @@
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
-import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=538';
+import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=551';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=538';
 import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=546';
@@ -9,7 +9,7 @@ export const wardrobeLimits = Object.freeze({
   width:[250,4800], height:[600,3000], depth:[280,1000],
   bays:[1,6], shelves:[0,8], drawers:[0,6], doors:[0,2], weight:[0.5,2]
 });
-export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','matte-greige','matte-ivory','matte-graphite','matte-sage','matte-rose']);
+export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','smoked-walnut','matte-greige','matte-ivory','matte-graphite','matte-sage','matte-rose']);
 
 export const wardrobePlinth={height:65,frontSetback:35,sideSetback:9};
 
@@ -44,6 +44,7 @@ const names={
   plywood:['Plywood','خشب رقائقي','Kontrplak','Contreplaqué','Фанера'],
   oak:['Oak','بلوط','Meşe','Chêne','Дуб'],
   'turkish-walnut':['Turkish walnut','جوز تركي','Türk cevizi','Noyer de Turquie','Турецкий орех'],
+  'smoked-walnut':['Smoked walnut','جوز مدخّن','Füme ceviz','Noyer fumé','Дымчатый орех'],
   'american-walnut':['American walnut','جوز أمريكي','Amerikan cevizi','Noyer américain','Американский орех'],
     'matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
     'matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
@@ -97,6 +98,7 @@ export function buildWardrobe(spec,lang='en') {
     if(!bay||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
       (bay.ledMounts!==undefined&&(!Array.isArray(bay.ledMounts)||bay.ledMounts.length>11||new Set(bay.ledMounts).size!==bay.ledMounts.length||
         !bay.ledMounts.every(key=>typeof key==='string'&&lightingPosition.test(key))))||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
+      (bay.frontDetail!==undefined&&!['plain','ribbed'].includes(bay.frontDetail))||
       (bay.doorMotion!==undefined&&(bay.doorMotion!=='bifold'||bay.doors!==2))||
       (bay.hingeSide!==undefined&&!['left','right'].includes(bay.hingeSide))||
       (bay.leafMaterials!==undefined&&(!Array.isArray(bay.leafMaterials)||bay.leafMaterials.length>2||!bay.leafMaterials.every(k=>['aluminium','smoked-glass','mirror','wood'].includes(k))))||
@@ -190,6 +192,10 @@ export function buildWardrobe(spec,lang='en') {
         const surface=bay.leafMaterials?.[i]||'wood';
         panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,height-externalTop-2*reveal,gauge,
           [left+i*(leaf+reveal),gauge,externalTop+reveal],across,surface==='aluminium'?'brushed-aluminium':surface==='wood'?exteriorFinish:surface);
+        if(bay.frontDetail){
+          parts.at(-1).frontDetail=surface==='wood'?bay.frontDetail:'plain';
+          parts.at(-1).pullStyle='long-brass';
+        }
         if(bay.doorMotion)parts.at(-1).doorMotion=bay.doorMotion;
         if(bay.doors===1&&bay.hingeSide==='right')parts.at(-1).hingeSide='right';
         if(surface!=='wood')parts.at(-1).fabrication=false;
