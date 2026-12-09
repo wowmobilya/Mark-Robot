@@ -23,6 +23,15 @@ test('gallery keeps typed IDs and exact minor units across quantities and curren
  assert.equal(document.rows[0].priceMinor,null);assert.equal(document.totals.size,0);assert.equal(document.rows[0].quantity,2);
  assert.equal(documents.dimsText({name:'Table',dims:[{l:40,w:50,h:60}],specs:{finish:'Oak',hidden:'Private'}},{fields:[{id:'finish',label:'Finish',unit:''},{id:'hidden',visible:false}]},'en').includes('Private'),false);
 });
+test('PDF export keeps each photograph at its supplied resolution and aspect ratio beside legacy pages',async()=>{
+ const jpeg=new Uint8Array([255,216,255,217]);
+ const blob=documents.pdfBlob(['data:image/jpeg;base64,/9j/2Q==',{jpeg,width:1800,height:1200}]);
+ const pdf=Buffer.from(await blob.arrayBuffer()).toString('latin1');
+ assert.match(pdf,/\/Width 900 \/Height 1273/);
+ assert.match(pdf,/\/Width 1800 \/Height 1200/);
+ assert.match(pdf,/\/MediaBox \[0 0 595\.28 396\.85\]/);
+ assert.throws(()=>documents.pdfBlob([{jpeg,width:0,height:1200}]),/INVALID_PAGE_SIZE/);
+});
 test('PDF export uses a distinct page tree and valid byte offsets for each page',async()=>{
  const blob=documents.pdfBlob(['data:image/jpeg;base64,/9j/2Q==','data:image/jpeg;base64,/9j/2Q==']);
  const bytes=Buffer.from(await blob.arrayBuffer()),data=bytes.toString('latin1');

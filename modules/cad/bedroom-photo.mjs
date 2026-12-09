@@ -104,32 +104,106 @@ export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,hei
 }
 
 export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhoto?3840:1440,height=roomPhoto?2160:1200) {
-  return withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,async(model,size)=>{
-    let scale=1;
-    for(let pass=0;pass<2;pass++){
-      await nextFrame(signal);await nextFrame(signal);await nextFrame(signal);
-      const layer=await whileActive(model.toBlob({mimeType:'image/png'}),signal);
-      const image=await createImageBitmap(layer);
-      try{
-        signal.throwIfAborted();
-        if(image.width<width||image.height<height){
-          if(pass===1)throw Error('PHOTO_RESOLUTION');
-          scale*=Math.max(width/image.width,height/image.height)*1.02;
-          size(scale);continue;
-        }
-        const sample=doc.createElement('canvas');sample.width=sample.height=24;
-        const probe=sample.getContext('2d',{willReadFrequently:true});probe.drawImage(image,0,0,24,24);
-        if(!probe.getImageData(0,0,24,24).data.some((v,i)=>i%4===3&&v>190))throw Error('PHOTO_EMPTY');
-        const canvas=doc.createElement('canvas');canvas.width=width;canvas.height=height;
-        const ctx=canvas.getContext('2d');
-        const background=ctx.createRadialGradient(width*.42,height*.28,0,width*.5,height*.5,width*.85);
-        background.addColorStop(0,'#faf8f3');background.addColorStop(.7,'#eae6dd');background.addColorStop(1,'#d9d3c9');
-        ctx.fillStyle=background;ctx.fillRect(0,0,width,height);
-        ctx.drawImage(image,0,0,width,height);
-        return await whileActive(encode(canvas),signal);
-      } finally {image.close();}
+  return withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,(model,size)=>captureFrame(model,size,doc,signal,width,height));
+}
+
+async function captureFrame(model,size,doc,signal,width,height,{horizontalCrop=1,elevation=false}={}){
+  let scale=1;
+  for(let pass=0;pass<2;pass++){
+    await nextFrame(signal);await nextFrame(signal);await nextFrame(signal);
+    const layer=await whileActive(model.toBlob({mimeType:'image/png'}),signal);
+    const image=await createImageBitmap(layer);
+    try{
+      signal.throwIfAborted();
+      if(image.width<width||image.height<height){
+        if(pass===1)throw Error('PHOTO_RESOLUTION');
+        scale*=Math.max(width/image.width,height/image.height)*1.02;
+        size(scale);continue;
+      }
+      const sample=doc.createElement('canvas');sample.width=sample.height=24;
+      const probe=sample.getContext('2d',{willReadFrequently:true});probe.drawImage(image,0,0,24,24);
+      if(!probe.getImageData(0,0,24,24).data.some((v,i)=>i%4===3&&v>190))throw Error('PHOTO_EMPTY');
+      const canvas=doc.createElement('canvas');canvas.width=Math.max(1,Math.round(width*horizontalCrop));canvas.height=height;
+      const ctx=canvas.getContext('2d');
+      const background=ctx.createRadialGradient(canvas.width*.42,height*.28,0,canvas.width*.5,height*.5,Math.max(canvas.width,height)*.85);
+      background.addColorStop(0,'#faf8f3');background.addColorStop(.7,'#eae6dd');background.addColorStop(1,'#d9d3c9');
+      ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,height);
+      // The CAD export reflects depth at the scene root. Its front camera
+      // therefore projects CAD +X leftward; the dimensioned elevation uses +X right.
+      if(elevation){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
+      const inset=(1-horizontalCrop)/2;
+      ctx.drawImage(image,inset*image.width,0,horizontalCrop*image.width,image.height,0,0,canvas.width,height);
+      return await whileActive(encode(canvas),signal);
+    } finally {image.close();}
+  }
+}
+
+// Each physical run is photographed in its own local front elevation so a
+// perpendicular wing or a closed door cannot obscure the buyer's selected bay.
+export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{width=1080,height=900,contentRun}={}){
+  if(!regions.length)return [];
+  const [{planWardrobeContents},{rigidTransform}]=await whileActive(Promise.all([
+    import('./bedroom-contents.mjs?v=555'),import('../../cad-face-sketch.mjs?v=350')
+  ]),signal);
+  const runs=new Set(parts.filter(p=>!p.id.startsWith('corner-')).map(p=>p.wardrobeRun||contentRun||'main'));
+  const jobs=new Map(),photos=new Array(regions.length);
+  for(const [index,region] of regions.entries()){
+    const run=runs.size===1?[...runs][0]:region.run||'main';
+    if(!runs.has(run))throw Error('REPORT_UNKNOWN_RUN');
+    if(!jobs.has(run))jobs.set(run,[]);
+    jobs.get(run).push({region,index});
+  }
+  for(const [run,shots] of jobs){
+    const shown=parts.filter(p=>(p.wardrobeRun||contentRun||'main')===run&&!p.id.startsWith('corner-')&&!/^bay-\d+-door-\d+$/.test(p.wardrobeLocalId||p.id))
+      .map(p=>({...p,id:p.wardrobeLocalId||p.id,wardrobeRun:run,pose:p.wardrobeLocalPose||p.pose,wardrobeRunAngle:0,previewContents:true}));
+    const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity],panels=new Map();
+    for(const p of shown){
+      const transform=rigidTransform(p.pose),vertices=[];
+      for(const point of core.partVertices(p))for(const z of [0,p.thickness??18]){
+        const v=transform.point([...point,z]);vertices.push(v);
+        for(let i=0;i<3;i++){low[i]=Math.min(low[i],v[i]);high[i]=Math.max(high[i],v[i]);}
+      }
+      if(/^upright-\d+$/.test(p.id))panels.set(Number(p.id.slice(8)),vertices);
     }
-  });
+    const {items}=planWardrobeContents(shown);
+    const origin=[(low[0]+high[0])/2,(low[1]+high[1])/2,low[2]];
+    await withStudioCamera(shown,core,doc,signal,room,width,height,async(model,size)=>{
+      model.minCameraOrbit='auto 1deg 0.01m';model.maxCameraOrbit='auto 179deg 100m';
+      model.minFieldOfView='2deg';model.maxFieldOfView='170deg';
+      const tan=Math.tan(37*Math.PI/360);
+      const correction=Math.max(1,model.getIdealAspect()/(width/height));
+      model.fieldOfView=2*Math.atan(tan/correction)*180/Math.PI+'deg';
+      for(const {region,index} of shots){
+        signal.throwIfAborted();
+        const first=region.firstBay??region.bay??1,last=region.lastBay??region.bay??panels.size-1;
+        if(!Number.isInteger(first)||!Number.isInteger(last)||last<first||!panels.has(first)||!panels.has(last+1))throw Error('REPORT_UNKNOWN_BAY');
+        const ends=[...panels.get(first),...panels.get(last+1)];
+        let x0=Math.min(...ends.map(v=>v[0])),x1=Math.max(...ends.map(v=>v[0]));
+        let z0=low[2],z1=Math.min(high[2],Math.max(...ends.map(v=>v[2]))+18),targetY=low[1],nearestY=low[1];
+        if(region.item||region.kind){
+          const sample=region.item;
+          const matches=items.filter(i=>i.bay>=first&&i.bay<=last&&i.kind===(sample?.kind||region.kind));
+          const hero=sample?matches.find(i=>i.bay===sample.bay&&Math.abs(i.x-sample.x)<1&&Math.abs(i.z-sample.z)<1):matches[0];
+          if(!hero)throw Error('REPORT_UNKNOWN_ITEM');
+          const group=hero.kind==='hanging'?matches.filter(i=>i.bay===hero.bay&&Math.abs((i.z+i.height)-(hero.z+hero.height))<2&&Math.abs(i.x-hero.x)<300):[hero];
+          x0=Math.min(...group.map(i=>i.x-i.width/2))-32;x1=Math.max(...group.map(i=>i.x+i.width/2))+32;
+          z0=Math.min(...group.map(i=>i.z))-24;z1=Math.max(...group.map(i=>i.z+i.height))+42;
+          targetY=hero.y;nearestY=Math.min(...group.map(i=>i.y-i.depth/2));
+        }
+        const cx=(x0+x1)/2,cz=(z0+z1)/2;
+        model.cameraTarget=[(cx-origin[0])/1000,(cz-origin[2])/1000,(targetY-origin[1])/1000].map(n=>n+'m').join(' ');
+        const radius=((targetY-nearestY)+Math.max((x1-x0)*height/width,z1-z0)*.55/tan)/1000;
+        model.cameraOrbit='180deg 90deg '+radius+'m';model.jumpCameraToGoal();
+        // A full-height pair often occupies only half of a square page. Restrict
+        // that photograph to its physical front edges so adjacent bays cannot
+        // be mistaken for part of the specified pair.
+        const subset=!region.item&&!region.kind&&(first>1||last<panels.size-1);
+        const fraction=subset?Math.min(1,(x1-x0)/1000/(2*radius*tan*width/height)):1;
+        photos[index]=await captureFrame(model,size,doc,signal,width,height,{horizontalCrop:fraction,elevation:true});
+      }
+    });
+  }
+  return photos;
 }
 
 const rayCopy={

@@ -127,11 +127,15 @@
     add('%PDF-1.4\n');
     object(1,['<< /Type /Catalog /Pages 2 0 R >>']);
     object(2,['<< /Type /Pages /Count '+jpegs.length+' /Kids ['+jpegs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
-    jpegs.forEach((uri,i)=>{
-      const base=3+i*3,data=Uint8Array.from(atob(uri.split(',')[1]),c=>c.charCodeAt(0));
-      const draw='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
-      object(base,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(base+1)+' 0 R >> >> /Contents '+(base+2)+' 0 R >>']);
-      object(base+1,['<< /Type /XObject /Subtype /Image /Width 900 /Height 1273 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+data.length+' >>\nstream\n',data,'\nendstream']);
+    jpegs.forEach((page,i)=>{
+      const classic=typeof page==='string',w=classic?900:page.width,h=classic?1273:page.height;
+      if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w>16384||h>16384)throw Error('INVALID_PAGE_SIZE');
+      const data=classic?Uint8Array.from(atob(page.split(',')[1]),c=>c.charCodeAt(0)):page.jpeg;
+      if(!(data instanceof Uint8Array)||!data.length)throw Error('INVALID_PAGE_IMAGE');
+      const base=3+i*3,paperHeight=classic?'841.89':(595.28*h/w).toFixed(2);
+      const draw='q 595.28 0 0 '+paperHeight+' 0 0 cm /Im0 Do Q';
+      object(base,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 '+paperHeight+'] /Resources << /XObject << /Im0 '+(base+1)+' 0 R >> >> /Contents '+(base+2)+' 0 R >>']);
+      object(base+1,['<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+data.length+' >>\nstream\n',data,'\nendstream']);
       object(base+2,['<< /Length '+draw.length+' >>\nstream\n'+draw+'\nendstream']);
     });
     const xref=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');

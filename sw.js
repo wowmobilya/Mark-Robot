@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v556-cloud';
+const CACHE_NAME = 'wow-furniture-v557-cloud';
 const urlsToCache = [
   './assets/cad-home/wardrobes/gallery-shape-attic-low-front-matte-greige.webp?v=550',
   './assets/cad-home/wardrobes/gallery-shape-attic-low-back-matte-greige.webp?v=550',
@@ -85,9 +85,9 @@ const urlsToCache = [
   './mark-designer/web/model-preview.js?v=556',
   './mark-designer/web/camera-room.mjs?v=556',
   './mark-designer/web/model-preview-language.js?v=556',
-  './modules/cad/bedroom-video.mjs?v=556',
+  './modules/cad/bedroom-video.mjs?v=557',
   './modules/cad/bedroom-photo-gallery.mjs?v=556',
-  './modules/cad/bedroom-showroom.mjs?v=556', './modules/cad/bedroom-controls.css?v=556', './cad-workspace.css?v=556', './modules/cad/bedroom-photo.mjs?v=556', './modules/cad/bedroom-capacity-report.mjs?v=556', './modules/cad/bedroom-studio.mjs?v=556', './cad-workspace.js?v=556', './release-notes-browser.js?v=556', './app-updates.js?v=556',
+  './modules/cad/bedroom-showroom.mjs?v=556', './modules/cad/bedroom-controls.css?v=557', './cad-workspace.css?v=557', './modules/cad/bedroom-photo.mjs?v=557', './modules/cad/bedroom-capacity-report.mjs?v=557', './modules/cad/bedroom-studio.mjs?v=557', './cad-workspace.js?v=557', './release-notes-browser.js?v=557', './app-updates.js?v=557',
   './modules/cad/bedroom-workshop.mjs?v=554',
   './modules/cad/bedroom-design-file.mjs?v=554',
   './modules/cad/bedroom-smart-room.mjs?v=554',
@@ -269,7 +269,7 @@ const urlsToCache = [
   './modules/files/core.js?v=1',
   './modules/chat/core.js?v=282',
   './modules/gallery/core.js?v=282',
-  './modules/cad/model-booklet.mjs?v=478', './modules/gallery/exports.js', './modules/gallery/exports.js?v=282',
+  './modules/cad/model-booklet.mjs?v=478', './modules/gallery/exports.js', './modules/gallery/exports.js?v=557', './modules/gallery/exports.js?v=282',
   './modules/gallery/public-share.js?v=1',
   './modules/gallery/music.js?v=1',
   './modules/gallery/legacy-layout.js?v=2',

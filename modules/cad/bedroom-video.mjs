@@ -70,7 +70,7 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
   const fps=24,config=await codecFor(width,height,fps),frames=[],total=fps*seconds;
-  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=556');
+  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=557');
   return withStudioCamera(parts,core,doc,signal,room,width,height,async(model,resize,bounds)=>{
     const win=doc.defaultView,canvas=doc.createElement('canvas');
     canvas.width=width;canvas.height=height;
@@ -211,7 +211,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     const task=new AbortController();previewJob=task;
     previewTimer=setTimeout(async()=>{
       try{
-        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=556');task.signal.throwIfAborted();
+        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=557');task.signal.throwIfAborted();
         const view=getView?.(),roomView=getRoomView?.(),parts=getParts();
         const orbit=view?.getCameraOrbit(),target=view?.getCameraTarget();
         const current=view?{theta:orbit.theta,phi:orbit.phi,radius:orbit.radius,target:[target.x,target.y,target.z],fov:view.getFieldOfView()}:null;
@@ -268,7 +268,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       let room=null;
       if(environment.value==='room'){
         const roomView=getRoomView?.();if(!roomView)throw Error('VIDEO_ROOM');
-        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=556');
+        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=557');
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');

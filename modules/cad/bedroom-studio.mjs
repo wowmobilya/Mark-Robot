@@ -4,7 +4,7 @@ import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=556';
 import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=556';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=557';
 import {mountWardrobeShowroom,wardrobeGallerySpec} from './bedroom-showroom.mjs?v=556';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
@@ -16,8 +16,8 @@ import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.m
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth} from './bedroom-wardrobe.mjs?v=556';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=556';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=556';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=556';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=557';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=557';
 import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=556';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
@@ -1429,7 +1429,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
       ['exteriorFinish',main.find(part=>part.id==='base')],
       ['interiorFinish',main.find(part=>part.id==='back')||main.find(part=>part.id.startsWith('bay-')&&part.id.includes('-shelf-'))]
     ].filter(([,part])=>part).map(([key,part])=>label(key)+' · '+part.material);
-    return {name:designName(),surfaces,dimensions:measures.map(([key,value])=>[label(key),value]),parts:withHardware(reportParts)};
+    const interiors=(run,runSpec)=>({
+      run,width:runSpec.width,height:runSpec.height,depth:runSpec.depth,bayCount:runSpec.bays.length,
+      parts:withHardware(localParts[run].filter(part=>!/^bay-\d+-door-\d+$/.test(part.id)))
+        .map(part=>({...part,wardrobeRun:run,previewContents:true}))
+    });
+    const interiorRuns=[interiors('main',spec)];
+    if(spec.returnWing)interiorRuns.push(interiors('return',returnSpec(spec)));
+    return {name:designName(),surfaces,interiorRuns,dimensions:measures.map(([key,value])=>[label(key),value]),parts:withHardware(reportParts)};
   }});
   const contentsCards=[true,false].map(filled=>{
     const control=button(label(filled?'contentsShow':'contentsHide'),()=>{

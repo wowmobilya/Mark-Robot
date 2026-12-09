@@ -6787,12 +6787,25 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   assert.match(pdf.suggestedFilename(),/-capacity\.pdf$/);
   const bytes=await require('node:fs/promises').readFile(await pdf.path());
   assert.equal(bytes.subarray(0,8).toString(),'%PDF-1.4');assert.ok(bytes.length>20000);
-  assert.match(bytes.toString('latin1'),/\/Type \/Pages \/Count 2\b/);
+  const pdfSource=bytes.toString('latin1');
+  const pageCount=Number(/\/Type \/Pages \/Count (\d+)/.exec(pdfSource)?.[1]);
+  const photographs=report.locator('[data-wardrobe-report-photo]');
+  const groups=report.locator('[data-wardrobe-report-photo=bays]');
+  assert.equal(await groups.count(),3);
+  assert.equal(pageCount,2+await photographs.count(),'each rendered photograph has a dedicated page');
+  assert.ok(await photographs.locator('img').evaluateAll(images=>images.every(image=>image.naturalWidth>0&&Math.max(image.naturalWidth,image.naturalHeight)>=1600)));
+  await groups.first().tap();
+  const zoom=page.locator('.cad-wardrobe-report-zoom[open]');
+  await zoom.waitFor();await page.keyboard.press('Escape');
+  assert.ok(await report.isVisible());
+  const highResSheets=[...pdfSource.matchAll(/\/Subtype \/Image[^>]*?\/Width (\d+) \/Height (\d+)/g)]
+    .filter(([,w,h])=>Math.max(Number(w),Number(h))>=1600);
+  assert.ok(highResSheets.length>=3,'full-resolution detail sheets survive PDF export');
   if(process.env.CAD_HOME_CAPTURE){
-    await pdf.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-room-report-555-ar.pdf'));
+    await pdf.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-interior-report-557-ar.pdf'));
     const stream=/\/Filter \/DCTDecode \/Length (\d+) >>\nstream\n/.exec(bytes.toString('latin1'));
     const first=stream.index+stream[0].length;
-    await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-room-report-555-ar-cover.jpg'),
+    await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-interior-report-557-ar-cover.jpg'),
       bytes.subarray(first,first+Number(stream[1])));
   }
   await page.evaluate(()=>{
@@ -8040,8 +8053,8 @@ test('manual room paint reaches 4K and capacity photographs, persists, and resto
   const firstByte=header.index+header[0].length;
   const cover=pdfBytes.subarray(firstByte,firstByte+Number(header[1])).toString('base64');
   if(process.env.CAD_HOME_CAPTURE){
-    await pdf.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-capacity-room-555.pdf'));
-    await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-capacity-room-555-cover.jpg'),Buffer.from(cover,'base64'));
+    await pdf.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-capacity-room-557.pdf'));
+    await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-capacity-room-557-cover.jpg'),Buffer.from(cover,'base64'));
   }
   const meanError=await report.locator('.cad-wardrobe-capacity-photo').evaluate(async(photo,data)=>{
     const image=new Image();image.src='data:image/jpeg;base64,'+data;await image.decode();
@@ -8632,4 +8645,53 @@ test('return-wing bay guide projects from the actual L-shaped face and switches 
   assert.equal(await studio.locator('[data-wardrobe-elevation] [data-wardrobe-bay-guide=main-0]').count(),1);
   await activateWardrobeTool(studio,'[data-wardrobe-selection-toggle]');
   assert.equal(await studio.locator('[data-wardrobe-elevation] [data-wardrobe-bay-guide]').count(),0);
+});
+
+
+test('corner capacity photographs each wing front-on at print resolution',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.locator('[data-cad-category=bedroom]').tap();
+  await page.locator('[data-showroom-type]').tap();
+  const picker=page.locator('[data-wardrobe-type-picker]');
+  await picker.locator('[data-wardrobe-type-option=corner]').check();
+  await picker.locator('[data-wardrobe-type-confirm]').tap();
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  await studio.locator('[data-wardrobe-capacity-open]').tap();
+  const report=studio.locator('[data-wardrobe-capacity-report][open]');
+  await report.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:120000});
+  const wings=report.locator('[data-wardrobe-report-photo=overview]');
+  assert.deepEqual(await wings.evaluateAll(cards=>cards.map(card=>card.dataset.reportWing)),['main','return']);
+  const images=await wings.locator('img').evaluateAll(images=>images.map(img=>[img.naturalWidth,img.naturalHeight,img.currentSrc]));
+  assert.ok(images.every(([w,h])=>w>=1600&&h>=1600));
+  assert.notEqual(images[0][2],images[1][2]);
+  if(process.env.CAD_HOME_CAPTURE)await report.locator('[data-wardrobe-report-photo=overview][data-report-wing=return]').screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-interior-return-557.png')});
+});
+
+test('front-on report photos frame actual bays and packed items on a local return elevation without moving the editor camera',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const v=page.locator('[data-wardrobe-studio] model-viewer[data-state=ready]');await v.waitFor({timeout:45000});
+  const result=await page.evaluate(async()=>{
+    const {defaultWardrobe,buildWardrobe}=await import('/modules/cad/bedroom-wardrobe.mjs');
+    const {renderWardrobeDetails}=await import('/modules/cad/bedroom-photo.mjs');
+    const {planWardrobeContents}=await import('/modules/cad/bedroom-contents.mjs');
+    const live=document.querySelector('[data-wardrobe-studio] model-viewer[data-state=ready]');
+    const camera=JSON.stringify(live.getCameraOrbit());
+    const parts=buildWardrobe(defaultWardrobe()).map(p=>({...p,wardrobeRun:'return'}));
+    const {items}=planWardrobeContents(parts),item=items.find(i=>i.bay===1&&i.kind==='hanging');
+    const ctrl=new AbortController(),room={key:'adaptive',period:'day',colors:null,lighting:{},fov:38};
+    const blobs=await renderWardrobeDetails(parts,window.WFCadCore,document,ctrl.signal,room,[{run:'return'},{firstBay:2,lastBay:3},{bay:1,item}],{width:1600,height:1600});
+    const sheet=document.createElement('canvas');sheet.width=960;sheet.height=320;const ctx=sheet.getContext('2d');
+    const sizes=[],signatures=[];
+    for(const [i,blob] of blobs.entries()){
+      const image=await createImageBitmap(blob);sizes.push([image.width,image.height]);const w=320*image.width/image.height;ctx.fillStyle="#f5f4f1";ctx.fillRect(i*320,0,320,320);ctx.drawImage(image,i*320+(320-w)/2,0,w,320);image.close();
+      const d=ctx.getImageData(i*320+80,50,130,175).data;let signature=0;for(let k=0;k<d.length;k+=4)signature+=d[k]*3+d[k+1]+d[k+2]*2;
+      signatures.push(signature);
+    }
+    return {sizes,signatures,data:sheet.toDataURL('image/jpeg',.9),unchanged:camera===JSON.stringify(live.getCameraOrbit()),leases:document.querySelectorAll('[data-wardrobe-photo-renderer]').length};
+  });
+  assert.deepEqual(result.sizes[0],[1600,1600]);assert.ok(result.sizes[1][0]>600&&result.sizes[1][0]<1100);assert.equal(result.sizes[1][1],1600);assert.deepEqual(result.sizes[2],[1600,1600]);assert.equal(result.leases,0);assert.ok(result.unchanged);
+  assert.equal(new Set(result.signatures).size,3);
+  if(process.env.CAD_HOME_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-report-photographs.jpg'),Buffer.from(result.data.split(',')[1],'base64'));
 });
