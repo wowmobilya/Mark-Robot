@@ -8,6 +8,8 @@ import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
 import {shapeStarts} from '../modules/cad/bedroom-shape-starts.mjs';
 import {buildConfiguredWardrobe,validateConfiguredPartCount} from '../modules/cad/bedroom-corner.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+import {atticLowLimit} from '../modules/cad/bedroom-attic.mjs';
+import {wardrobeLightMounts} from '../modules/cad/bedroom-wardrobe.mjs';
 import {planWardrobeContents} from '../modules/cad/bedroom-contents.mjs';
 import {wardrobeClearDimensions} from '../modules/cad/bedroom-viewport.mjs';
 import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
@@ -75,4 +77,89 @@ test('attic validator excludes impossible pitches, mixed horizontal/vertical tem
     {returnWing:{width:500,bays:attic('left').bays}},{joinery:'zikon-808'},{joinery:'minifix-15'}]){
     assert.throws(()=>buildConfiguredWardrobe({...attic('left'),...props}),RangeError);
   }
+});
+
+test('front and rear roof planes constrain sides, cap, supports, lighting, rectangular doors and clear storage through configuration and CAD export',()=>{
+  for(const side of ['front','back'])for(const style of ['straight','recessed'])for(const back of [false,true]){
+    const spec=attic(side);Object.assign(spec,{width:1800,height:2350,depth:650,back,baseStyle:style});
+    spec.atticRoof.lowHeight=1870;spec.bays[0].doors=1;
+    assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+    const parts=buildConfiguredWardrobe(spec),p=id=>parts.find(e=>e.id===id),top=p('top'),first=p('upright-1');
+    assert.equal(parts.length,validateConfiguredPartCount(spec));
+    const frontY=first.pose.origin[1],run=first.width,front=side==='front'?1870:2350,rear=side==='back'?1870:2350;
+    const slope=(rear-front)/run,surface=y=>front+slope*(y-frontY),scale=Math.hypot(1,slope),under=y=>surface(y)-18*scale;
+    const cap=rigidTransform(top.pose);
+    for(const z of [0,18])for(const v of [[0,0,z],[0,top.height,z],[top.width,0,z],[top.width,top.height,z]]){
+      const [x,y,h]=cap.point(v);near(h,z?surface(y):under(y));assert.ok(y>=frontY-1e-6&&y<=frontY+run+1e-6);assert.ok(x>=18-1e-6&&x<=spec.width-18+1e-6);
+    }
+    const sides=parts.filter(e=>/^upright-\d+$/.test(e.id));
+    for(const [i,part] of sides.entries()){
+      assert.equal(part.type,'outline');
+      for(const [u,v] of part.points.slice(2)){
+        const [,y,h]=rigidTransform(part.pose).point([u,v,0]);near(h,i===0||i===sides.length-1?surface(y):under(y));
+      }
+    }
+    if(back){const panel=p('back');near(panel.pose.origin[2]+panel.height,rear);assert.equal(panel.type,'panel');}
+    else assert.equal(p('back'),undefined);
+    const door=p('bay-1-door-1');near(door.pose.origin[2]+door.height,front-2);assert.equal(door.type,'panel');
+    for(const support of parts.filter(e=>e.id.includes('-roof-cleat-'))){
+      const tf=rigidTransform(support.pose);
+      for(const [u,v] of support.points.slice(2)){
+        const [,y,h]=tf.point([u,v,0]);near(h,under(y));
+      }
+    }
+    for(const [index,bay] of wardrobeClearDimensions(parts).entries()){
+      const clear=p('bay-'+(index+1)+'-roof-cleat-1').pose.origin[2];
+      near(bay.openings.at(-1).high,clear);
+      const light=wardrobeLightMounts(parts,index).find(item=>item.key==='top');
+      const [,y,z]=light.center;near((under(y)-z)/scale,2);near(light.normal[1],slope/scale);
+    }
+    for(const part of parts.filter(e=>e.id.includes('-shelf-')||e.id.endsWith('-rail'))){
+      for(const [,y,h] of vertices(part))assert.ok(h<under(y));
+    }
+    for(const item of planWardrobeContents(parts).items)assert.ok(item.z+item.height<Math.min(under(frontY),under(frontY+run)));
+    near(Math.max(...parts.flatMap(vertices).map(v=>v[2])),spec.height);
+    const zip=unzipSync(workshopZip(core,parts,spec,'Roof'));
+    const setup=JSON.parse(strFromU8(zip['Attic-assembly.json']));
+    assert.equal(setup.slopeAxis,'depth');assert.equal(setup.lowSide,side);
+    near(setup.pitchDegrees,Math.abs(Math.atan(slope)*180/Math.PI));near(setup.capBlankLength,top.height);near(setup.capBlankWidth,top.width);
+    const exported=core.parseProject(strFromU8(zip['Wardrobe.markcad.json'])),sideBlank=exported.parts.find(e=>e.id==='upright-1');
+    assert.deepEqual(sideBlank.points,first.points);
+    const dxf=sheetDxf({material:first.material,placements:[{part:sideBlank,x:0,y:0,set:1,copy:1}]},first.width,first.height,core);
+    assert.equal(core.importDxf(dxf).ok,true);
+    assert.ok(makeCadAssemblyGlb(parts,core).length>1000);
+    const limit=atticLowLimit(spec);spec.atticRoof.lowHeight=limit;assert.doesNotThrow(()=>buildConfiguredWardrobe(spec));
+    spec.atticRoof.lowHeight=limit-1;assert.throws(()=>buildConfiguredWardrobe(spec),RangeError);
+  }
+});
+
+test('editable CAD blanks use the finished size for every attic profile',()=>{
+  for(const entry of shapeStarts.filter(entry=>entry.id.startsWith('attic-low-'))){
+    const parts=buildConfiguredWardrobe(entry.create());
+    for(let i=1;i<parts.length;i++){
+      const prev=parts[i-1];assert.ok(prev.x+core.size(prev).width<=parts[i].x,entry.id+' '+prev.id+' / '+parts[i].id);
+    }
+  }
+});
+
+test('rear-slope cabinet hinges stay clear of the pitched cleat and traced cut edge at the maximum allowed slope',()=>{
+  const spec=attic('back');
+  Object.assign(spec,{width:600,height:2200,depth:600,back:true,bays:[{doors:1,shelves:2,drawers:0,rail:false,hardware:{hinge:'blum-clip-110-inserta'}}]});
+  spec.atticRoof.lowHeight=atticLowLimit(spec);
+  const parts=buildConfiguredWardrobe(spec),side=parts.find(p=>p.id==='upright-1'),cleat=parts.find(p=>p.id==='bay-1-roof-cleat-1');
+  const holes=side.drilling.filter(op=>op.role==='hinge-plate');assert.ok(holes.length>=4);
+  const tan=(cleat.points[1][1]-cleat.points[0][1])/cleat.width;
+  for(const op of holes){
+    const y=op.x+side.pose.origin[1]-cleat.pose.origin[1];
+    const lower=cleat.pose.origin[2]+cleat.points[0][1]+tan*y;
+    assert.ok(side.pose.origin[2]+op.y+op.diameter/2*Math.hypot(1,tan)<lower);
+  }
+  const project={...core.emptyProject('Roof hinge'),parts:[side]};
+  const parsed=core.parseProject(core.exportProject(project));
+  assert.deepEqual(parsed.parts[0].drillingStock,{...core.size(side),thickness:18});
+  assert.deepEqual(parsed.parts[0].drilling,holes);
+  const p=parsed.parts[0];p.drilling[0].x=p.points[1][0]-10;p.drilling[0].y=p.points[3][1]-50;
+  assert.throws(()=>core.exportProject(parsed)); // Inside the rectangular blank but outside the cut trapezoid.
+  p.drilling=holes;p.points[1][0]+=1;p.points[2][0]+=1;
+  assert.throws(()=>core.exportProject(parsed)); // A different stock size needs new drilling.
 });

@@ -15,7 +15,7 @@ export function seatingFootprint(parts,core){
   }
   return {width:maxX-minX,depth:maxY-minY};
 }
-export function roomUrl(parts,core,base) {
+export function roomGeometry(parts,core) {
   if(!parts.length||parts.length>256)throw Error('AR_PART_LIMIT');
   const outlines=[],bases=[],outlinesByKey=new Map(),basesByKey=new Map();
   function index(list,keys,value){
@@ -52,9 +52,13 @@ export function roomUrl(parts,core,base) {
       stack+=layer.thickness;
     }
   }
-  const bytes=new TextEncoder().encode(JSON.stringify({v:1,outlines,bases,items}));
+  return {v:1,outlines,bases,items};
+}
+export function roomDataUrl(data,base){
+  const bytes=new TextEncoder().encode(JSON.stringify(data));
   if(bytes.length>47000)throw Error('AR_SIZE_LIMIT');
   const url=new URL('mark-designer/web/room-ar.html',base);
   url.hash='model='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   return url.href;
 }
+export function roomUrl(parts,core,base){return roomDataUrl(roomGeometry(parts,core),base);}

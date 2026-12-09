@@ -1,3 +1,4 @@
+import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=556';
 const roomCopy={
   en:['Save room photo · 4K','Open the 3D room view and wait for it to load.','Room photo downloaded · 3840 × 2160'],
   ar:['تنزيل صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','تم تنزيل صورة الغرفة · 3840 × 2160'],
@@ -35,7 +36,7 @@ export function roomPhotoSettings(view,key,period,colors){
     orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
 }
 
-export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhoto?3840:1440,height=roomPhoto?2160:1200) {
+export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,capture) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
     import('./bedroom-realistic.mjs?v=555')
@@ -98,6 +99,12 @@ export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhot
       model.fieldOfView=2*Math.atan(Math.tan(roomPhoto.fov*Math.PI/360)/correction)*180/Math.PI+'deg';
     }
     model.jumpCameraToGoal();
+    return await capture(model,size,architecture?.bounds);
+  } finally {model.remove();URL.revokeObjectURL(src);}
+}
+
+export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhoto?3840:1440,height=roomPhoto?2160:1200) {
+  return withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,async(model,size)=>{
     let scale=1;
     for(let pass=0;pass<2;pass++){
       await nextFrame(signal);await nextFrame(signal);await nextFrame(signal);
@@ -122,7 +129,7 @@ export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhot
         return await whileActive(encode(canvas),signal);
       } finally {image.close();}
     }
-  } finally {model.remove();URL.revokeObjectURL(src);}
+  });
 }
 
 const rayCopy={
@@ -141,6 +148,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
   button.dataset.wardrobePhoto='';traced.dataset.wardrobePhotoRays='';cancel.dataset.wardrobePhotoCancel='';cancel.hidden=true;
   status.className='cad-status';status.setAttribute('role','status');status.hidden=true;
   host.append(roomButton,button,traced,cancel,status);
+  const gallery=mountStillGallery(host,lang);
   let active=null,disposed=false;
   async function capture(mode){
     const highQuality=mode==='ray',isRoom=mode==='room';
@@ -166,7 +174,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=555');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=556');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;
@@ -175,6 +183,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(changedRoom||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
       const link=doc.createElement('a'),url=URL.createObjectURL(blob);
       link.href=url;link.download=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');host.append(link);
+      gallery.add(blob,link.download,name);
       try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
       status.textContent=isRoom?roomLabels[2]:highQuality?ray[5]:labels[2];
     }catch{if(!disposed&&host.isConnected)status.textContent=job.signal.reason?.message==='PHOTO_CANCEL'?ray[4]:labels[4];}
@@ -184,5 +193,5 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
     }
   }
   roomButton.onclick=()=>capture('room');button.onclick=()=>capture('studio');traced.onclick=()=>capture('ray');cancel.onclick=()=>active?.abort(Error('PHOTO_CANCEL'));
-  return {dispose(){disposed=true;active?.abort();for(const el of [roomButton,button,traced,cancel,status]){el.onclick=null;el.remove();}}};
+  return {dispose(){disposed=true;active?.abort();gallery.dispose();for(const el of [roomButton,button,traced,cancel,status]){el.onclick=null;el.remove();}}};
 }

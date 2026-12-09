@@ -434,8 +434,9 @@
   function validateDrilling(part,operations,stock){
     if(!Array.isArray(operations)||operations.length>128)fail('tooLarge');
     if(!operations.length)return;
-    if(part.type!=='panel'||!part.thickness)fail('badGeometry');
-    if(stock&&(stock.width!==part.width||stock.height!==part.height||stock.thickness!==part.thickness))fail('drillingResize');
+    if(!['panel','outline'].includes(part.type)||!part.thickness)fail('badGeometry');
+    const {width,height}=size(part);
+    if(stock&&(stock.width!==width||stock.height!==height||stock.thickness!==part.thickness))fail('drillingResize');
     const accepted=[];
     for(const op of operations){
       if(!op||!['top','bottom'].includes(op.face))fail('badGeometry');
@@ -446,7 +447,7 @@
       accepted.push({x,y,diameter,depth,face:op.face,hardware:label(op.hardware),role:label(op.role)});
     }
     part.drilling=accepted;
-    part.drillingStock={width:part.width,height:part.height,thickness:part.thickness};
+    part.drillingStock={width,height,thickness:part.thickness};
   }
   function sofaCatalogRecipe(value){
     if(!value||typeof value.id!=='string'||!/^[a-z0-9-]{1,64}$/.test(value.id)||!value.settings||

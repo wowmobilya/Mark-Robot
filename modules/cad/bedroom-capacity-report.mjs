@@ -163,7 +163,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
       current.signal.addEventListener('abort',cancel,{once:true});
       const timeout=setTimeout(cancel,90000);
       try{
-        const {studioImage,roomPhotoSettings}=await import('./bedroom-photo.mjs?v=555');
+        const {studioImage,roomPhotoSettings}=await import('./bedroom-photo.mjs?v=556');
         capture.signal.throwIfAborted();
         const room=view?.dataset.roomPreset===key?roomPhotoSettings(view,key,period,colors):{key,period,colors,lighting:{},fov:38};
         const blob=await studioImage(displayParts,core,doc,capture.signal,room,960,800);

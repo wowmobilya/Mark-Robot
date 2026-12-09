@@ -250,3 +250,67 @@ test('salon composition, extras and room fit use the selected design and respect
   await page.goto(guest.href);
   assert.equal(await page.locator('#room-fit-check').isVisible(),false);
 });
+test('wardrobe room handoff renders slope and return at full scale and requests floor AR only on tap',async t=>{
+  const {wardrobeRoomLink}=await import('../modules/cad/bedroom-room-ar.mjs');
+  const {shapeStarts}=await import('../modules/cad/bedroom-shape-starts.mjs');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  for(const id of ['attic-low-left','expand-core']){
+    const spec=shapeStarts.find(s=>s.id===id).create();
+    spec.exteriorFinish='turkish-walnut';
+    if(spec.returnWing)spec.bays[0].leafMaterials=['smoked-glass'];
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    try{
+      await serveRoomFiles(page);
+      await page.addInitScript(()=>{
+        window.xrCalls=[];window.cameraCalls=[];
+        window.XRSession=class{requestHitTestSource(){}};
+        Object.defineProperty(navigator,'xr',{configurable:true,value:Object.assign(new EventTarget(),{
+          isSessionSupported:async mode=>mode==='immersive-ar',
+          requestSession:async(mode,options)=>{
+            window.xrCalls.push({mode,hit:options.optionalFeatures.includes('hit-test'),gesture:navigator.userActivation.isActive});
+            throw new DOMException('Simulated runtime refusal','NotSupportedError');
+          }
+        })});
+        Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async options=>{
+          window.cameraCalls.push({audio:options.audio,face:options.video.facingMode.ideal,gesture:navigator.userActivation.isActive});
+          throw new DOMException('Simulated user refusal','NotAllowedError');
+        }});
+      });
+      await page.goto(wardrobeRoomLink(spec,origin+'/'));
+      const frame=page.frameLocator('#ar-orbit'),viewer=frame.locator('model-viewer');
+      await frame.locator('#tools:not([hidden])').waitFor();
+      assert.equal(await frame.locator('#filename').innerText(),'Mark-Wardrobe.glb');
+      const model=await viewer.evaluate(async el=>{
+        const buffer=await (await fetch(el.src)).arrayBuffer();
+        const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,new DataView(buffer).getUint32(12,true))));
+        return {dims:el.getDimensions(),center:el.getBoundingBoxCenter(),textures:gltf.images.length,materials:gltf.materials.map(m=>m.name),placement:el.arPlacement,scale:el.arScale};
+      });
+      assert.ok(model.textures>=3);
+      assert.ok(model.materials.includes('turkish-walnut')||model.materials.includes('plywood'));
+      assert.ok(Math.abs(model.dims.y-spec.height/1000)<.003);
+      assert.ok(Math.abs(model.center.y-model.dims.y/2)<.001,'wardrobe rests on y=0');
+      if(spec.returnWing){
+        assert.ok(model.dims.z>1.5);
+        assert.ok(model.materials.includes('Smoked door glazing'));
+      }else{
+        assert.ok(Math.abs(model.dims.x-1.6)<.02);
+        assert.ok(Math.abs(model.dims.z-.6)<.02);
+      }
+      assert.equal(model.placement,'floor');assert.equal(model.scale,'fixed');
+      assert.equal(await frame.locator('#placement-options').isVisible(),false);
+      await frame.locator('#camera-fallback:not([hidden])').waitFor();
+      assert.deepEqual(await viewer.evaluate(()=>[window.xrCalls,window.cameraCalls]),[[],[]]);
+      await frame.locator('#launch').tap();
+      await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.xrCalls.length===1);
+      assert.deepEqual(await viewer.evaluate(()=>window.xrCalls),[{mode:'immersive-ar',hit:true,gesture:true}]);
+      assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[]);
+      // The independent manual path may still be offered while the vendor processes the rejection.
+      const fallback=frame.locator('#camera-fallback');
+      if(await fallback.isVisible())await fallback.tap();else await frame.locator('#launch').tap();
+      await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.cameraCalls.length===1);
+      assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[{audio:false,face:'environment',gesture:true}]);
+      assert.equal(await viewer.isVisible(),true);
+    }finally{await page.close();}
+  }
+});

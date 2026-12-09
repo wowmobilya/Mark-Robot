@@ -62,7 +62,10 @@
     const encoded=hash.slice(7);
     if(!hash.startsWith('#model=')||encoded.length>64000||!/^[a-zA-Z0-9_-]+$/.test(encoded))throw Error('رابط الموديل غير صالح.');
     const bytes=Uint8Array.from(atob(encoded.replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0));
-    const parts=JSON.parse(new TextDecoder().decode(bytes));
+    return decodeGeometry(JSON.parse(new TextDecoder().decode(bytes)));
+  }
+  function decodeGeometry(parts){
+    if(parts?.v===2&&parts.wardrobe?.format==='mark-wardrobe-design')return {wardrobe:parts.wardrobe};
     if(parts?.v===1){
       const {items,outlines,bases}=parts;
       const xyz=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
@@ -103,8 +106,8 @@
         };
       }
     }
-    const {mountRoomStudio}=await import('./room-studio.mjs?v=511');
-    await mountRoomStudio({frame,mesh,geometry:sceneParts(mesh),query});
+    const {mountRoomStudio}=await import('./room-studio.mjs?v=556');
+    await mountRoomStudio({frame,mesh,geometry:sceneParts(mesh),query,wardrobeFile:spec.wardrobeFile,spreadFile:spec.spreadFile});
   }
   if(typeof module!=='undefined' && module.exports){module.exports={sceneParts,usdz,handoff,readHandoff};return;}
   window.MarkRoomViewer={urlFor:spec=>handoff(spec,location.href)};
@@ -308,6 +311,11 @@
       const salon=new URLSearchParams(location.search).get('salon');
       const modelHash=location.hash||(salon?await loadSalonExample(salon):history.state?.markRoomModel||'');
       received=readHandoff(modelHash);
+      if(received.wardrobe){
+        const {restoreRoomWardrobe}=await import('../../modules/cad/bedroom-room-ar.mjs?v=556');
+        const {geometry,file,spreadFile}=await restoreRoomWardrobe(received.wardrobe);
+        received={...decodeGeometry(geometry),wardrobeFile:file,spreadFile};
+      }
       const shared=new URL(location.pathname,location.origin);shared.hash=modelHash;
       const viewQuery=location.search||history.state?.markRoomView||'';
       if(new URLSearchParams(viewQuery).get('guest')==='1')configureRecipientView(viewQuery);

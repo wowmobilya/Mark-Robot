@@ -29,7 +29,7 @@ export function cameraRoom({stage,video,tools,move,close,onStatus,onChange}){
       if(session!==active)return;
       video.hidden=false;tools.hidden=false;stage.dataset.cameraRoom='';
       active.viewer.setAttribute('touch-action','none');
-      onStatus(tr('هذه معاينة بالكاميرا. ضع الكنبة يدويًا، والمقاس على الشاشة تقريبي ويتغيّر مع زاوية الهاتف.'));
+      onStatus(tr('هذه معاينة بالكاميرا. ضع القطعة يدويًا، والمقاس على الشاشة تقريبي ويتغيّر مع زاوية الهاتف.'));
       stage.scrollIntoView({block:'nearest'});
       for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{
         if(session!==active)return;stop();onStatus(tr('توقفت الكاميرا. اضغط «عرض في غرفتي» لفتحها مجددًا.'));
@@ -44,7 +44,7 @@ export function cameraRoom({stage,video,tools,move,close,onStatus,onChange}){
     if(!session?.stream)return;
     const active=stage.toggleAttribute('data-room-move');
     move.setAttribute('aria-pressed',String(active));
-    onStatus(active?tr('اسحب الكنبة إلى المكان المناسب على الصورة.'):tr('اسحب لتدوير الكنبة، واستخدم إصبعين للتقريب والإبعاد.'));
+    onStatus(active?tr('اسحب القطعة إلى المكان المناسب على الصورة.'):tr('اسحب لتدوير القطعة، واستخدم إصبعين للتقريب والإبعاد.'));
   };
   close.onclick=stop;
   stage.addEventListener('pointerdown',event=>{

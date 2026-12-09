@@ -1,7 +1,7 @@
 const tr=globalThis.MarkPreviewI18n?.t??(value=>value);
 import {findArcSize} from '../../cad-arc01-sizes.mjs?v=509';
 import {explodedView} from './model-explode.mjs?v=523';
-import {cameraRoom} from './camera-room.mjs?v=515';
+import {cameraRoom} from './camera-room.mjs?v=556';
 import {modelColors} from './model-colors.mjs?v=524';
 import {workshopRendering} from './model-workshop-render.mjs?v=512';
 // Validate the GLB manifest before giving the renderer a URL. Private models may only
@@ -12,6 +12,7 @@ const setExplodedModel=explodedView();
 const arcQuery = new URLSearchParams(location.search);
 const source = arcQuery.get('source');
 const linkedRoom=source==='cad'&&arcQuery.get('mode')==='room';
+const floorOnly=linkedRoom&&arcQuery.get('placement')==='floor';
 const guest=linkedRoom&&arcQuery.get('guest')==='1';
 const sharedFeatures=new Set((arcQuery.get('show')||'').split(','));
 const permits=feature=>!guest||sharedFeatures.has(feature);
@@ -240,10 +241,10 @@ function updateAR() {
   get('camera-fallback').hidden = !supported || !room.capable() || room.active();
   if(room.active())return;
   // WebXR supports both wall and floor anchors. Quick Look controls placement natively.
-  get('placement-options').hidden = !supported || !current.webXR || current.arc;
+  get('placement-options').hidden = !supported || !current.webXR || current.arc || floorOnly;
   const guidance = current.element.arPlacement === 'wall'
     ? tr('وجّه الكاميرا نحو الجدار لوضع التصميم.')
-    : tr('وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.');
+    : floorOnly?tr('حرّك الهاتف ببطء نحو الأرض، ثم اضغط على موضع الخزانة عند ظهور مؤشر التثبيت.'):tr('وجّه الكاميرا نحو سطح مستوٍ لوضع المجسّم بحجم التصميم.');
   get('ar-hint').textContent = supported ? guidance
     : room.capable() ? tr('يفتح مارك معاينة بالكاميرا مع وضع يدوي على الأجهزة التي لا تدعم تتبع الأسطح.')
       : tr('الكاميرا غير متاحة في هذا المتصفح. يمكنك متابعة العرض ثلاثي الأبعاد.');
@@ -444,7 +445,7 @@ get('file').onchange = event => {
 };
 get('light').onchange = () => setLight();
 get('placement').onchange = () => {
-  if (current) current.element.arPlacement = get('placement').value;
+  if (current) current.element.arPlacement = floorOnly?'floor':get('placement').value;
   updateAR();
 };
 get('frame').onclick = () => {

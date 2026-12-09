@@ -1,7 +1,7 @@
 import {makeRoomMeshGlb} from './room-mesh-glb.mjs';
 
 // Keep historical room links and their sharing controls attached to the current studio.
-export function mountRoomStudio({frame,mesh,geometry,query}){
+export function mountRoomStudio({frame,mesh,geometry,query,wardrobeFile,spreadFile}){
   const get=id=>document.getElementById(id);
   const options=new URLSearchParams(query);
   const guest=options.get('guest')==='1';
@@ -10,6 +10,7 @@ export function mountRoomStudio({frame,mesh,geometry,query}){
   const url=new URL('./model-preview.html',location.href);
   url.searchParams.set('source','cad');
   url.searchParams.set('mode','room');
+  if(wardrobeFile)url.searchParams.set('placement','floor');
   if(guest){
     url.searchParams.set('guest','1');
     url.searchParams.set('show',['ar','dimensions','export'].filter(allows).join(','));
@@ -36,7 +37,7 @@ export function mountRoomStudio({frame,mesh,geometry,query}){
   function sendModel(){
     if(!ready||!bound())return;
     const spread=allows('explode')?Number(amount.value)*.0055:0;
-    const parts=spread?geometry.map((part,i)=>{
+    const parts=!wardrobeFile&&spread?geometry.map((part,i)=>{
       const [x,y,z]=mesh.parts[i].offset;
       const vertices=part.vertices.slice();
       for(let j=0;j<vertices.length;j+=6){
@@ -44,7 +45,7 @@ export function mountRoomStudio({frame,mesh,geometry,query}){
       }
       return {...part,vertices};
     }):geometry;
-    const file=new File([makeRoomMeshGlb(parts,names)],'Mark-Room.glb',{type:'model/gltf-binary'});
+    const file=wardrobeFile?(spread?spreadFile(mesh.parts,spread):wardrobeFile):new File([makeRoomMeshGlb(parts,names)],'Mark-Room.glb',{type:'model/gltf-binary'});
     frame.contentWindow.postMessage({type:'mark-model-preview-file',file},url.origin);
   }
   function updateSpread(){

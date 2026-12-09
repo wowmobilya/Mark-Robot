@@ -1,10 +1,10 @@
-import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=555';
+import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=556';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=555';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=555';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=556';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -86,10 +86,17 @@ export function wardrobeLightMounts(parts,bay){
   };
   const side=(key,panel,sign)=>{
     const [x,y,z]=panel.pose.origin;
-    return {key,center:[x+(sign>0?panel.thickness+2:-2),y+36,z+panel.height*.58],axis:[0,0,1],normal:[sign,0,0],
-      length:Math.min(900,panel.height*.54),beam:[.87*sign,.35,-.34],reach:.7};
+    const available=top.pose.rotation[0]&&panel.type==='outline'?panel.points[3][1]+(panel.points[2][1]-panel.points[3][1])*36/panel.width:panel.height;
+    return {key,center:[x+(sign>0?panel.thickness+2:-2),y+36,z+available*.58],axis:[0,0,1],normal:[sign,0,0],
+      length:Math.min(900,available*.54),beam:[.87*sign,.35,-.34],reach:.7};
   };
   const overhead=horizontal(top,'top');
+  if(top.pose.rotation[0]){
+    const angle=top.pose.rotation[0]*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    const [,y,z]=top.pose.origin;
+    overhead.center=[(start+end)/2,y+45*c+2*s,z+45*s-2*c];
+    overhead.axis=[1,0,0];overhead.normal=[0,s,-c];overhead.beam=[0,.362*c+.932*s,.362*s-.932*c];
+  }
   if(top.pose.rotation[1]){
     const angle=-top.pose.rotation[1]*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
     const mx=(start+end)/2;
@@ -141,11 +148,11 @@ export function buildWardrobe(spec,lang='en') {
   }
 
   const flat=[0,0,0],across=[90,0,0],upright=[90,0,90];
-  const gauge=18,backGauge=6,reveal=2,attic=atticProfile(spec,gauge,lift);
+  const gauge=18,backGauge=6,reveal=2;
   // Doors and carcass share an overall depth datum, including in a mixed open/closed design.
   const faceY=bays.some(b=>b.doors>0||gridLayoutById(b.moduleLayout)?.external)?gauge+reveal:0;
   const bodyDepth=depth-faceY-(back?backGauge:0);
-  const insideHeight=height-2*gauge;
+  const attic=atticProfile(spec,gauge,lift,faceY,bodyDepth),insideHeight=height-2*gauge;
   panel('base',label('base'),width,bodyDepth,gauge,[0,faceY,0],flat,exteriorFinish);
   panel('top',label('top'),width,bodyDepth,gauge,[0,faceY,height-gauge],flat,exteriorFinish);
   const top=parts.at(-1);
@@ -215,7 +222,8 @@ export function buildWardrobe(spec,lang='en') {
       const leaf=(right-left-(bay.doors-1)*reveal)/bay.doors;
       for(let i=0;i<bay.doors;i++){
         const surface=bay.leafMaterials?.[i]||'wood';
-        panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,(attic?Math.min(attic.surface(left),attic.surface(right),height):height)-externalTop-2*reveal,gauge,
+        const doorTop=attic?.depthwise?attic.front:attic?Math.min(attic.surface(left),attic.surface(right),height):height;
+        panel(bayId+'door-'+(i+1),bayName+label('door')+' '+(i+1),leaf,doorTop-externalTop-2*reveal,gauge,
           [left+i*(leaf+reveal),gauge,externalTop+reveal],across,surface==='aluminium'?'brushed-aluminium':surface==='wood'?exteriorFinish:surface);
         if(bay.frontDetail){
           parts.at(-1).frontDetail=surface==='wood'?bay.frontDetail:'plain';
@@ -270,6 +278,11 @@ export function buildWardrobe(spec,lang='en') {
       const part=lookup.get(partId);
       (part.drilling??=[]).push(op);
     }
+  }
+  if(attic){
+    // Blanks are dimensioned after roof fitting. Space the editable flat pattern using those final sizes.
+    cutX=0;
+    for(const part of parts){part.x=cutX;cutX+=(part.width??part.diameter)+35;}
   }
   return parts;
 }

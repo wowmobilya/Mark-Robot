@@ -1593,7 +1593,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=555',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=556',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1604,7 +1604,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=555',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=556',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -1613,8 +1613,8 @@
               }catch{if(current())notice.textContent=t('invalidProject');}
               finally{delete trigger.dataset.packing;trigger.removeAttribute('aria-busy');}
             },
-            room:(getParts,label,name)=>{
-              const button=roomArControl(getParts,notice,label,name,current);
+            room:(getParts,label,name,getWardrobeSpec)=>{
+              const button=roomArControl(getParts,notice,label,name,current,getWardrobeSpec);
               button.dataset.cadAction='categoryRoomAR';return button;
             }});
         }catch{
@@ -2081,7 +2081,7 @@
       };
       return control;
     }
-    function roomArControl(parts,status,label,modelName,isCurrent=()=>true){
+    function roomArControl(parts,status,label,modelName,isCurrent=()=>true,getWardrobeSpec){
       const language=document.documentElement.lang.split('-')[0];
       const labels={ar:['عرض في غرفتي','تعذّر تحميل عارض الغرفة.','الطقم أكبر من سعة رابط الغرفة.'],
         en:['View in my room','Room viewer unavailable.','This assembly exceeds the room link capacity.'],
@@ -2096,18 +2096,22 @@
         const owner=epoch;if(pending||viewer?.open||!guard())return;
         pending=true;
         try{
+          const wardrobeSpec=getWardrobeSpec?structuredClone(getWardrobeSpec()):null;
           const scene=await parts();
-          const [{makeCadAssemblyGlb},{openCadModelStudio},room]=await Promise.all([
+          const [{makeCadAssemblyGlb},{openCadModelStudio},room,wardrobe]=await Promise.all([
             import(new URL('cad-assembly-glb.mjs?v=551',scriptBase)),
-            import(new URL('cad-model-studio.mjs?v=524',scriptBase)),
-            import(new URL('cad-room-ar.mjs?v=499',scriptBase))
+            import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
+            import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=556',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
-          const file=new File([makeCadAssemblyGlb(scene,core)],((typeof modelName==='function'?modelName():modelName)||project.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'.glb',{type:'model/gltf-binary'});
+          const bytes=wardrobe?await wardrobe.wardrobeRoomGlb(scene,core):makeCadAssemblyGlb(scene,core);
+          if(!allowed())return;
+          const file=new File([bytes],((typeof modelName==='function'?modelName():modelName)||project.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_')+'.glb',{type:'model/gltf-binary'});
           // Existing Android installations accept the compact, same-origin room link when opening their browser.
           let externalURL;
-          try{externalURL=new URL(room.roomUrl(scene,core,scriptBase));}
+          try{externalURL=new URL(wardrobe?wardrobe.wardrobeRoomLink(wardrobeSpec,scriptBase):room.roomUrl(scene,core,scriptBase));}
           catch(error){if(!error.message?.startsWith('AR_'))throw error;}
           const names={ar:'فتح العارض في المتصفح',en:'Open viewer in browser',tr:'Görüntüleyiciyi tarayıcıda aç',fr:'Ouvrir la visionneuse dans le navigateur',ru:'Открыть просмотр в браузере'};
           const extraControl=externalURL&&externalURL.origin===location.origin?({dialog})=>{
@@ -2127,6 +2131,7 @@
             return external;
           }:undefined;
           const studioURL=new URL('mark-designer/web/model-preview.html',scriptBase);studioURL.searchParams.set('lang',language);
+          if(wardrobe){studioURL.searchParams.set('mode','room');studioURL.searchParams.set('placement','floor');}
           viewer=openCadModelStudio({host:document.body,trigger:link,url:studioURL,file,allowed,
             closeLabel:t('closeToolPanel'),title:words[0],extraControl});
         }catch(error){status.textContent=error.message?.startsWith('AR_')?words[2]:words[1];}

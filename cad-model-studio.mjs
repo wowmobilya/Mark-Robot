@@ -11,6 +11,7 @@ export function openCadModelStudio({host=document.body,trigger,url,file,allowed,
     target.search='?source=cad';target.hash='';
     if(['ar','en','tr','fr','ru'].includes(input.get('lang')))target.searchParams.set('lang',input.get('lang'));
     if(input.get('mode')==='room')target.searchParams.set('mode','room');
+    if(input.get('mode')==='room'&&input.get('placement')==='floor')target.searchParams.set('placement','floor');
     if(input.get('guest')==='1'){
       target.searchParams.set('mode','room');target.searchParams.set('guest','1');
       const show=(input.get('show')||'').split(',').filter(key=>['ar','dimensions','export'].includes(key));

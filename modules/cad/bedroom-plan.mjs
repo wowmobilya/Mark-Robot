@@ -1,8 +1,8 @@
 import {endSetback} from './bedroom-end-angle.mjs?v=538';
-import {cornerClearance} from './bedroom-corner.mjs?v=555';
+import {cornerClearance} from './bedroom-corner.mjs?v=556';
 
 // Plan coordinates use millimetres from the two outside wall faces.
-export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wallLabels}){
+export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,guide=true,dimensions,wallLabels}){
   const ns=svg.namespaceURI;
   function add(parent,tag,attrs,text){
     const element=document.createElementNS(ns,tag);
@@ -19,7 +19,8 @@ export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wa
     svg.replaceChildren();svg.setAttribute('viewBox','0 0 400 340');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
     const g=add(svg,'g',{'data-bedroom-bay':0,'data-bedroom-wall':'main'});
     add(g,'polygon',{points:[[0,0],[width,0],[width,rightDepth],[0,leftDepth]].map(([x,y])=>X(x)+','+Y(y)).join(' '),
-      fill:'#c3d9dd',stroke:'#295d70','stroke-width':2.4});
+      fill:guide?'#c3d9dd':'#efe9e0',stroke:guide?'#295d70':'#7d7972','stroke-width':guide?2.4:1.4});
+    if(guide)g.dataset.wardrobeBayGuide='main-0';
     add(g,'path',{d:'M '+X(0)+' '+Y(leftDepth)+' L '+X(width)+' '+Y(rightDepth),stroke:'#6f4e37','stroke-width':4});
     if(dimensions){
       const format=new Intl.NumberFormat(lang,{maximumFractionDigits:2}),mm=n=>format.format(n/({mm:1,cm:10,in:25.4}[unit]))+' '+unit;
@@ -48,7 +49,8 @@ export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,dimensions,wa
       const along=end-start,main=key==='main',x=main?start:spec.width+gap,y=main?0:depth+gap+start;
       const w=main?along:depth,h=main?depth:along;
       const g=add(svg,'g',{'data-bedroom-bay':index,'data-bedroom-wall':key});
-      const active=key===wall&&index===selected;
+      const active=guide&&key===wall&&index===selected;
+      if(active)g.dataset.wardrobeBayGuide=key+'-'+index;
       rect(g,x,y,w,h,{fill:active?'#c3d9dd':'#efe9e0',stroke:active?'#295d70':'#7d7972','stroke-width':active?2.4:1.4});
       const inset=2,face=main?'M '+(X(x)+inset)+' '+(Y(y+h)-3)+' h '+Math.max(0,scale*w-2*inset):
         'M '+(X(x)+3)+' '+(Y(y)+inset)+' v '+Math.max(0,scale*h-2*inset);

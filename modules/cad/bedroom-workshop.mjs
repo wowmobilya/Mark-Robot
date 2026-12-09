@@ -1,10 +1,10 @@
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=555';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=556';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=555';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=555';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=555';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=555';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=556';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=556';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=556';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -24,10 +24,11 @@ export function workshopZip(core,parts,spec,name){
   };
   if(spec.atticRoof){
     const top=parts.find(part=>part.id==='top');
+    const depthwise=Boolean(top.pose.rotation[0]);
     files['Attic-assembly.json']=strToU8(JSON.stringify({units:'mm',lowSide:spec.atticRoof.lowSide,
-      lowHeight:spec.atticRoof.lowHeight,highHeight:spec.height,capBlankLength:top.width,
-      pitchDegrees:Math.abs(top.pose.rotation[1]),joint:'Square-ended cap fitted between the outer jambs on paired pitched cleats.',
-      setup:'Cut cleats and backing to their profiles. Measure the ceiling and installation clearance on site. Verify cleat fixing, substrate and anchorage before machining or installation.',
+      lowHeight:spec.atticRoof.lowHeight,highHeight:spec.height,slopeAxis:depthwise?'depth':'width',capBlankLength:depthwise?top.height:top.width,capBlankWidth:depthwise?top.width:top.height,
+      pitchDegrees:Math.abs(top.pose.rotation[depthwise?0:1]),joint:'Square-ended cap fitted between the outer jambs on paired pitched cleats.',
+      setup:'Cut uprights, cleats and backing to their supplied profiles. Measure the ceiling and installation clearance on site. Verify cleat fixing, substrate and anchorage before machining or installation.',
       setupAr:'قصّ الدعامات والظهر حسب المسارات. راجع ميل السقف وفراغ التركيب في الموقع، وحدد تثبيت الدعامات والحائط حسب الخامة قبل التشغيل.'},null,2));
   }
   if(spec.returnWing){

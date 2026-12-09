@@ -40,10 +40,29 @@ export function buildWardrobeHardware(spec,parts){
   function put(part,face,x,y,diameter,depth,hardware,role){
     return {partId:part.id,face,x:mm(x),y:mm(y),diameter,depth,hardware,role};
   }
+  const depthRoof=['back','front'].includes(spec.atticRoof?.lowSide);
+  const roofCleats=depthRoof?parts.filter(part=>part.id.includes('-roof-cleat-')):[];
+  function blockedRoofFixing(op,part,r){
+    if(!depthRoof||!/^upright-\d+$/.test(part.id))return false;
+    const [x,y,z]=part.pose.origin;
+    const pitch=(part.points[2][1]-part.points[3][1])/part.width;
+    const top=part.points[3][1]+pitch*op.x,margin=r*Math.hypot(1,pitch);
+    if(op.y+margin>top)return true;
+    // A hinge plate or runner cannot mount through the support on that face.
+    return roofCleats.some(cleat=>{
+      const [cx,cy,cz]=cleat.pose.origin;
+      if(Math.abs(op.face==='top'?cx-x-part.thickness:cx+cleat.thickness-x)>.001)return false;
+      const position=y+op.x-cy;
+      if(position < -r||position>cleat.width+r)return false;
+      const bottom=cz+cleat.points[0][1]+position*pitch,high=cz+cleat.points[3][1]+position*pitch;
+      const world=z+op.y;
+      return world+margin>=bottom&&world-margin<=high;
+    });
+  }
   function conflict(op){
     const part=byId.get(op.partId),r=op.diameter/2;
     if(op.depth<=0||op.depth>=part.thickness||op.x<r||op.x+r>part.width||
-       op.y<r||op.y+r>part.height)return true;
+       op.y<r||op.y+r>part.height||blockedRoofFixing(op,part,r))return true;
     // A short shop pilot does not shorten the fastener installed in it.
     const penetration=hole=>hole.role==='runner-system'?Math.max(14.5,hole.depth):hole.depth;
     const collides=other=>other.partId===op.partId&&

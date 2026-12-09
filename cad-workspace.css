@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=555");
+@import url("modules/cad/bedroom-controls.css?v=556");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -3109,7 +3109,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-wardrobe-product-shades [data-showroom-swatch=turkish-walnut]::before{background:var(--wardrobe-swatch) url("assets/cad-materials/wardrobe/turkish-walnut.jpg") center/48px}
 .cad-wardrobe-product-shades button[aria-pressed=true]::before{outline:2px solid var(--cad-accent,#427e90);outline-offset:2px}
 .cad-wardrobe-showroom button:focus-visible{outline:3px solid var(--cad-accent,#427e90);outline-offset:-3px}
-@media(hover:hover){.cad-wardrobe-product-open:hover .cad-wardrobe-product-caption{background:var(--cad-selection)}}
+@media(hover:hover){.cad-wardrobe-product-open:hover{filter:brightness(.94)}}
 @media(max-width:559px){
  .cad-wardrobe-showroom{scrollbar-gutter:auto}
  .cad-wardrobe-showroom-grid{grid-template-columns:minmax(0,1fr);gap:10px}

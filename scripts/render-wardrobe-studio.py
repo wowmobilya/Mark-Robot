@@ -64,6 +64,8 @@ def backdrop(left, right, back, floor, span):
 
 
 def view_angles(item):
+    if item["id"] in ("attic-low-back", "attic-low-front"):
+        return -32, 13.0
     if item["corner"]:
         return (-36 if item["id"] == "corner-accordion-four" else -32), 9.0
     if item["angle"]:
@@ -153,7 +155,7 @@ def render(args, item):
             raise RuntimeError("No OptiX device available. Run with --cpu.")
     scene = scene_settings(args)
     bpy.ops.import_scene.gltf(filepath=str(args.workspace / (item["name"] + ".glb")))
-    if item["id"].startswith("attic-low-"):
+    if item["id"].startswith(("attic-low-left", "attic-low-right")):
         # The GLB preview root reverses depth. From the front of this studio
         # that also reverses handedness relative to the dimensioned elevation.
         # Preserve the physical low side when photographing directional roofs.
