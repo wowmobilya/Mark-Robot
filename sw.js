@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v561-cloud';
+const CACHE_NAME = 'wow-furniture-v562-cloud';
 const urlsToCache = [
   './assets/cad-home/wardrobes/gallery-shape-attic-low-front-matte-greige.webp?v=550',
   './assets/cad-home/wardrobes/gallery-shape-attic-low-back-matte-greige.webp?v=550',
@@ -75,7 +75,7 @@ const urlsToCache = [
   './modules/cad/bedroom-attic.mjs?v=556',
   './modules/cad/bedroom-contents.mjs?v=555',
   './modules/cad/bedroom-edgeband.mjs?v=558',
-  './modules/cad/bedroom-scroll-tools.mjs?v=558',
+  './modules/cad/bedroom-scroll-tools.mjs?v=562',
   './modules/cad/bedroom-selection.mjs?v=558',
   './modules/cad/bedroom-room-ar.mjs?v=558',
   './cad-room-ar.mjs?v=556',
@@ -87,7 +87,7 @@ const urlsToCache = [
   './mark-designer/web/model-preview-language.js?v=556',
   './modules/cad/bedroom-video.mjs?v=558',
   './modules/cad/bedroom-photo-gallery.mjs?v=558',
-  './modules/cad/bedroom-showroom.mjs?v=561', './modules/cad/bedroom-motion.mjs?v=561', './modules/cad/bedroom-controls.css?v=559', './cad-workspace.css?v=559', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=561', './cad-workspace.js?v=561', './release-notes-browser.js?v=561', './app-updates.js?v=561',
+  './modules/cad/bedroom-showroom.mjs?v=562', './modules/cad/bedroom-motion.mjs?v=561', './modules/cad/bedroom-controls.css?v=562', './cad-workspace.css?v=562', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=562', './cad-workspace.js?v=562', './release-notes-browser.js?v=562', './app-updates.js?v=562',
   './modules/cad/bedroom-workshop.mjs?v=554',
   './modules/cad/bedroom-design-file.mjs?v=554',
   './modules/cad/bedroom-smart-room.mjs?v=554',

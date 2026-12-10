@@ -290,18 +290,20 @@
   display:inline-flex;align-items:center;flex:none;gap:0;border-radius:11px;
   color:var(--cad-ink);background:var(--ward-surface,var(--card,#fff));box-shadow:inset 0 0 0 1px var(--cad-rule);
 }
-/* Reserve space for the gallery control so it never intercepts a swatch or card action. */
+/* The gallery scroll button uses the existing header row. */
 .cad-bedroom-host .cad-wardrobe-showroom-shell {
-  display:grid;grid-template-rows:minmax(0,1fr) auto;min-inline-size:0;min-block-size:0;
+  display:grid;grid-template-rows:minmax(0,1fr);min-inline-size:0;min-block-size:0;
 }
 .cad-bedroom-host .cad-wardrobe-showroom-shell[hidden] {display:none}
 .cad-bedroom-host .cad-wardrobe-showroom-shell>.cad-wardrobe-showroom {
   max-width:none;margin:0;padding:0;scrollbar-gutter:auto;
   scroll-padding-block-start:calc(56px + env(safe-area-inset-top));
 }
-.cad-bedroom-host [data-wardrobe-scroll-tools=gallery] {
-  justify-content:center;padding-block:3px max(3px,env(safe-area-inset-bottom));
-  border-radius:0;border-block-start:1px solid var(--cad-rule);box-shadow:none;
+.cad-bedroom-host .cad-wardrobe-collection-tools>[data-wardrobe-scroll-tools=gallery] {
+  margin-inline-start:auto;
+}
+.cad-bedroom-host .cad-wardrobe-collection-tools:has(>[data-wardrobe-scroll-tools=gallery]:not([hidden]))>[data-wardrobe-choose-shape] {
+  flex:0 1 auto;max-inline-size:none;
 }
 .cad-bedroom-host .cad-wardrobe-scroll-tools [data-wardrobe-scroll=up] svg {transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){.cad-bedroom-host .cad-wardrobe-scroll-tools svg {transition:transform .18s ease}}

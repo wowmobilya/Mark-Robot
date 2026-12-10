@@ -1,7 +1,7 @@
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=561';
 import {wardrobeModels} from './bedroom-models.mjs?v=558';
 import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
-import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=558';
+import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=562';
 import {cardElevationImage} from './bedroom-card-elevation.mjs?v=558';
 import {shapeStarts} from './bedroom-shape-starts.mjs?v=558';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
@@ -491,7 +491,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   modelCount.textContent=new Intl.NumberFormat(lang).format(entries.length);
   chooseShape('');
   host.append(shell);let previous=null,scrollTop=0;
-  const galleryScroll=mountWardrobeScrollTools(shell,lang,'gallery',header);
+  const galleryScroll=mountWardrobeScrollTools(tools,lang,'gallery',header);
   galleryScroll.bind(root);
   root.addEventListener('click',event=>{
     const trigger=event.target.closest('button');if(trigger)previous=trigger;

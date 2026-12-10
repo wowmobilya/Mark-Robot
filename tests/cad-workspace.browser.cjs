@@ -8491,8 +8491,22 @@ test('wardrobe scroll arrows page only the active gallery or panel and preserve 
     await firstCard.locator('.cad-wardrobe-product-name').tap();
     assert.ok(await gallery.isVisible(),'preview and caption keep the catalogue open');
     assert.equal(await page.locator('[data-wardrobe-studio]').isVisible(),false);
-    const [listBox,dockBox]=await Promise.all([gallery.boundingBox(),galleryArrows.boundingBox()]);
-    assert.ok(listBox&&dockBox&&listBox.y+listBox.height<=dockBox.y+1,'the gallery dock cannot cover card controls');
+    const header=gallery.locator(':scope > header');
+    assert.equal(await header.locator('[data-wardrobe-scroll-tools=gallery]').count(),1);
+    const scrollButton=galleryArrows.locator('button');
+    await scrollButton.waitFor();
+    const [listBox,headerBox,buttonBox]=await Promise.all([gallery.boundingBox(),header.boundingBox(),scrollButton.boundingBox()]);
+    assert.ok(listBox&&headerBox&&buttonBox&&buttonBox.y>=headerBox.y&&buttonBox.y+buttonBox.height<=headerBox.y+headerBox.height);
+    const corner=language==='ar'?buttonBox.x-listBox.x:listBox.x+listBox.width-buttonBox.x-buttonBox.width;
+    assert.ok(corner>=0&&corner<=25,'scroll control stays in the header corner');
+    assert.ok(await scrollButton.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }));
+    await galleryArrows.evaluate(el=>el.hidden=true);
+    assert.equal((await gallery.boundingBox()).height,listBox.height,'gallery keeps all available height');
+    assert.equal((await header.boundingBox()).height,headerBox.height,'no extra toolbar row');
+    await galleryArrows.evaluate(el=>el.hidden=false);
     await exercise(gallery,galleryArrows);
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.ok(await gallery.evaluate(s=>s.scrollWidth<=s.clientWidth+1));
