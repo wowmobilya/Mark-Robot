@@ -1,4 +1,4 @@
-import {shopStages} from './bedroom-shop-plan.mjs?v=571';
+import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=572';
 
 const copy={
   ar:['بطاقات القص والتجميع','كل القطع','ألواح القص','القطع المورّدة','تثقيب','تلبيس الحواف','ابحث بالاسم أو كود القطعة','لا توجد قطع مطابقة.','الكمية','السماكة','العروق','العرض','الطول','الوجه A','الوجه B · معكوس','حفر الحافة','القاعدة والكاصة','جسم الخزانة','الظهر','الرفوف والتعليق','الأدراج','الأبواب','أبعاد نهائية بالمليمتر. استخدم DXF للقص وجدول التثقيب لضبط الماكينة.','الحواف الملوّنة في الرسم تحتاج تلبيساً حسب الخامة.','العمق','عبر اللوح','الجدار الأول','الجدار الثاني','محيط غير مستطيل'],
@@ -9,11 +9,13 @@ const copy={
 };
 const svgNS='http://www.w3.org/2000/svg';
 const assemblyCopy={ar:['تتصل مع','أمامي','خلفي'],en:['Joins to','Front station','Rear station'],tr:['Bağlandığı parça','Ön bağlantı','Arka bağlantı'],fr:['À assembler avec','Point avant','Point arrière'],ru:['Соединяется с','Передняя точка','Задняя точка']};
+const inspectionCopy={ar:['فحص بعد القص','قطرا المستطيل','الحافة'],en:['Check after cutting','Both rectangle diagonals','Edge'],tr:['Kesim sonrası kontrol','İki köşegen','Kenar'],fr:['Contrôle après découpe','Les deux diagonales','Chant'],ru:['Контроль после раскроя','Обе диагонали','Кромка']};
 export const wardrobeCutCardsTitle=lang=>(copy[lang]||copy.en)[0];
 
 function context(lang){
   const text=copy[lang]||copy.en,format=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
-  return {text,assembly:assemblyCopy[lang]||assemblyCopy.en,number:n=>format.format(n),mm:n=>format.format(n)+' mm'};
+  return {text,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
+    number:n=>format.format(n),mm:n=>format.format(n)+' mm'};
 }
 
 function diagrams(card,core,setup,svg){
@@ -32,6 +34,20 @@ function diagrams(card,core,setup,svg){
     if(setup==='edge')svg('line',{x1:a,y1:y(b),x2:a+op.axis[0]*op.depth,y2:y(b+op.axis[1]*op.depth),class:'shop-edge'});
     else svg('circle',{cx:a,cy:y(b),r:op.diameter/2});
   }
+  if(setup==='inspection'){
+    const {diagonal,edges}=cutInspection(core,card);
+    if(diagonal){
+      for(const [start,end] of [[0,width],[width,0]])svg('line',{x1:start,x2:end,y1:height,y2:0,class:'shop-edge'});
+    }else for (const e of edges)svg('text',{x:(e.x+e.endX)/2,y:y((e.y+e.endY)/2),
+      'font-size':pad*.7,'text-anchor':'middle','dominant-baseline':'central',class:'shop-edge-index'},e.index);
+  }
+}
+
+function inspectionLines(core,card,local){
+  const data=cutInspection(core,card);
+  if(!data)return [];
+  if(data.diagonal)return [local.inspection[1]+' · '+local.mm(data.diagonal)];
+  return data.edges.map(edge=>local.inspection[2]+' '+local.number(edge.index)+' · '+local.mm(edge.length));
 }
 
 function setupRows(card){
@@ -68,9 +84,10 @@ export function mountWardrobeCutCards(list,core,lang,{icon,animate=()=>{}}={}){
   const buttons=new Map(),rows=new Map(),opened=new Set();
   const charts=(card,setup)=>{
     let root;
-    diagrams(card,core,setup,(tag,attrs)=>{
+    diagrams(card,core,setup,(tag,attrs,caption)=>{
       const el=doc.createElementNS(svgNS,tag);
       for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+      if(caption!==undefined)el.textContent=caption;
       if(tag==='svg'){root=el;root.classList.add('cad-wardrobe-cut-drawing');}else root.append(el);
     });
     return root;
@@ -125,6 +142,13 @@ export function mountWardrobeCutCards(list,core,lang,{icon,animate=()=>{}}={}){
         section.append(node('h5',local.assembly[0]),connections);body.append(section);
       }
       if(!cut)return;
+      const checks=inspectionLines(core,card,local);
+      if(checks.length){
+        const section=node('details'),list=node('ul');section.dataset.wardrobeCutInspection='';
+        section.className='cad-wardrobe-cut-inspection';
+        for(const line of checks)list.append(node('li',line));
+        section.append(node('summary',local.inspection[0]),charts(card,'inspection'),list);body.append(section);
+      }
       const groups=setupRows(card);
       for(const {setup,index,ops} of groups){
         const section=node('section'),heading=node('h5',text[index]+' · '+number(ops.length)),figure=charts(card,setup);
@@ -155,8 +179,9 @@ export function printableWardrobeCutCards(cards,core,name,lang='en'){
   const cleanLang=Object.hasOwn(copy,lang)?lang:'en';
   const chart=(card,setup)=>{
     let content='';
-    diagrams(card,core,setup,(tag,attrs)=>{
+    diagrams(card,core,setup,(tag,attrs,caption)=>{
       const values=Object.entries(attrs).map(([key,value])=>key+'="'+escape(value)+'"').join(' ');
+      if(caption!==undefined){content+=`<${tag} ${values}>${escape(caption)}</${tag}>`;return;}
       content+='<'+tag+' '+values+(tag==='svg'?'>':'/>');
     });
     return content+'</svg>';
@@ -169,7 +194,8 @@ export function printableWardrobeCutCards(cards,core,name,lang='en'){
       const drawings=(cut?setupRows(card):[{setup:'front',index:3,ops:[]}]).map(({setup,index,ops})=>
         `<figure>${chart(card,setup)}<figcaption>${escape(text[index])}${cut?' · '+number(ops.length):''}</figcaption></figure>`).join('');
       const connections=[...new Set(mates.map(mate=>mate.id))];
-      return `<article><h3>${escape(part.name)}</h3><p><bdi>${escape(part.id)}</bdi> · ${escape(part.material)}</p><p><bdi>${escape(dimensions(card,local))}</bdi> · ${escape(text[8])} ${number(quantity)}</p>${bands.length?`<p>${escape(text[5])} ${number(bands.length)} · ${mm(bands.reduce((sum,b)=>sum+b.length,0))}</p>`:''}<div class="diagrams">${drawings}</div>${connections.length?`<p>${escape(local.assembly[0])} · <bdi>${escape(connections.join(' / '))}</bdi></p>`:''}</article>`;
+      const checks=inspectionLines(core,card,local);
+      return `<article><h3>${escape(part.name)}</h3><p><bdi>${escape(part.id)}</bdi> · ${escape(part.material)}</p><p><bdi>${escape(dimensions(card,local))}</bdi> · ${escape(text[8])} ${number(quantity)}</p>${bands.length?`<p>${escape(text[5])} ${number(bands.length)} · ${mm(bands.reduce((sum,b)=>sum+b.length,0))}</p>`:''}<div class="diagrams">${drawings}</div>${checks.length===1?`<p>${escape(checks[0])}</p>`:''}${connections.length?`<p>${escape(local.assembly[0])} · <bdi>${escape(connections.join(' / '))}</bdi></p>`:''}</article>`;
     }).join('')}</div></section>`;
   }).join('');
   return `<!doctype html><html lang="${cleanLang}" dir="${cleanLang==='ar'?'rtl':'ltr'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(text[0])} · ${escape(name)}</title><style>

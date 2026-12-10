@@ -4,7 +4,7 @@ import core from '../cad-core.js';
 import {planSheets,sheetDrills} from '../cad-sheet-layout.mjs';
 import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,buildConfiguredHardware,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
-import {wardrobeShopPlan} from '../modules/cad/bedroom-shop-plan.mjs';
+import {cutInspection,wardrobeShopPlan} from '../modules/cad/bedroom-shop-plan.mjs';
 import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
 import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
 
@@ -55,4 +55,21 @@ test('sheet planning identifies the oversized panel after deducting trim without
     assert.deepEqual(error.unfitPart,{id:base.id,name:base.name,...core.size(base)});
     return true;
   });
+});
+
+test('cut inspection uses equal rectangle diagonals and the true diagonal edge of an angled cabinet',()=>{
+  const spec=defaultWardrobe(),normal=wardrobeShopPlan(core,buildWardrobe(spec),spec);
+  const base=normal.find(card=>card.part.id==='base');
+  const rectangular=cutInspection(core,base);
+  assert.equal(rectangular.diagonal,Math.hypot(base.width,base.height));
+  assert.equal(rectangular.edges.length,4);
+  assert.ok(rectangular.edges[0].band);
+  const angled={...spec,endAngle:'left',bays:[{doors:0,drawers:0,shelves:4,rail:false}]};
+  const parts=buildWardrobe(angled),shaped=wardrobeShopPlan(core,parts,angled).find(card=>card.part.id==='base');
+  const cut=cutInspection(core,shaped),front=cut.edges[0];
+  assert.equal(cut.diagonal,null);
+  assert.ok(front.length>shaped.width);
+  assert.ok(front.band);
+  const files=unzipSync(workshopZip(core,parts,angled,'Angled'));
+  assert.match(strFromU8(files['Cut-inspection.csv']),/"base","main","1","outline","[\d.]+","[\d.]+","","1"/);
 });

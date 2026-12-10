@@ -4,7 +4,7 @@ import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=570';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,sametRunner} from './bedroom-hardware.mjs?v=570';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=572';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -212,8 +212,8 @@ export function buildWardrobe(spec,lang='en') {
       // Overlay fronts place the box at the cabinet rail datum. For inset
       // fronts both members start at the recessed box datum.
       const sametBoxY=external?railFront:standardBoxY;
-      const samet=bay.hardware?.runner===sametRunner.id&&canFitSideRunner&&
-        railRear-Math.max(railFront,sametBoxY)>=sametRunner.minDepth;
+      const sametRunner=findSametRunner(bay.hardware?.runner);
+      const samet=sametRunner&&canFitSideRunner&&railRear-Math.max(railFront,sametBoxY)+.001>=sametRunner.minDepth;
       const boxY=samet?sametBoxY:standardBoxY;
       const sideGauge=blum?16:samet?sametRunner.sideThickness:12;
       const runGap=blum?12.5:samet?sametRunner.sideClearance:13,baseGauge=blum?16:6;

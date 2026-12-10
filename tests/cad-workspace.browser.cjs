@@ -6386,6 +6386,8 @@ test('wardrobe workshop cards filter by drill setup, expose mating codes and kee
   await card.locator('[data-wardrobe-cut-setup=back]').waitFor();
   await card.locator('[data-wardrobe-cut-setup=edge]').waitFor();
   assert.match(await card.locator('[data-wardrobe-cut-mates]').innerText(),/base/);
+  await card.locator('[data-wardrobe-cut-inspection] > summary').tap();
+  assert.equal(await card.locator('[data-wardrobe-cut-inspection] svg line').count(),2);
   await search.fill('');await studio.locator('[data-wardrobe-cut-filter=supply]').tap();
   assert.ok(await studio.locator('[data-wardrobe-purchased=true]:visible').count()>0);
   assert.equal(await studio.locator('[data-wardrobe-purchased=false]:visible').count(),0);
@@ -6395,11 +6397,40 @@ test('wardrobe workshop cards filter by drill setup, expose mating codes and kee
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
   const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
   assert.ok(files['CNC-Panels/back-front.dxf']);
+  assert.match(strFromU8(files['Cut-inspection.csv']),/rectangular_diagonal_mm/);
   assert.match(strFromU8(files['Workshop-cards.html']),/lang="ar" dir="rtl"/);
   await studio.locator('[data-cad-action=wardrobeCnc]').tap();
   const dialog=page.locator('dialog.cad-sheet-dialog[open]');
   await dialog.locator('[data-wardrobe-sheet-offcuts]').first().waitFor();
   assert.ok(await dialog.locator('.cad-wardrobe-cut-code').count()>0);
+});
+
+test('wardrobe SAMET setup shows the actual drawer size and blocks a rail that is too deep on touch',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=k=>studio.locator('[data-wardrobe-tab='+k+']');
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const spec=defaultWardrobe();spec.depth=451;
+  Object.assign(spec.bays[0],{doors:0,drawers:1,rail:false});
+  await tab('review').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'SAMET.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  await studio.getByText('Design opened.',{exact:true}).waitFor();
+  await tab('hardware').tap();
+  const runner=studio.locator('[data-wardrobe-hardware=runners]');
+  assert.equal(await runner.locator('option[value^=samet-so-class]').count(),10);
+  await runner.selectOption('samet-so-class-46-500');
+  assert.match(await studio.locator('.cad-wardrobe-hardware-status').innerText(),/Available 403 mm.*Required 503 mm/);
+  assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isDisabled());
+  await runner.selectOption('samet-so-class-46-400');
+  assert.match(await studio.locator('[data-wardrobe-runner-boxes]').innerText(),/550 × 400 mm/);
+  assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isEnabled());
+  await tab('review').tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
+  assert.match(strFromU8(files['SAMET-fitting-dimensions.csv']),/"11661454000","576","550","400","403","rail-template"/);
 });
 
 test('bedroom Minifix plan reopens with its workshop pilot and separates nested blind face holes from horizontal edge boring',async t=>{

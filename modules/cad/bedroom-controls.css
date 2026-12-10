@@ -213,6 +213,9 @@
 .cad-wardrobe-cut-content h5 {margin:0 0 6px;font-size:.86rem}
 .cad-wardrobe-cut-content ul {padding:0;margin:4px 0;list-style:none}
 .cad-wardrobe-cut-content ul > li {display:block;padding-inline:0;overflow-wrap:anywhere}
+.cad-wardrobe-cut-inspection {margin-block:6px 10px;border:1px solid var(--ward-control-line);border-radius:var(--ward-control-radius);padding-inline:8px}
+.cad-wardrobe-cut-inspection > summary {min-block-size:44px;align-content:center;cursor:pointer}
+.cad-wardrobe-cut-drawing .shop-edge-index {fill:currentColor;stroke:var(--ward-menu-fill);stroke-width:3px;vector-effect:non-scaling-stroke;paint-order:stroke;font-weight:700}
 
 .cad-bedroom-host .cad-wardrobe-cut-cards li bdi {
   justify-self: start;

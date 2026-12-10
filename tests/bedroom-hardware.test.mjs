@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildWardrobeHardware} from '../modules/cad/bedroom-hardware.mjs';
 import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
+import {buildConfiguredHardware,buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
@@ -96,6 +97,40 @@ test('SAMET SO CLASS uses 13 mm side gaps and a 450 mm box with manual runner fa
   assert.equal(make({...spec,depth:500}).issues[0].code,'sametRunnerDepth');
   spec.bays[0].doors=1;
   assert.equal(make(spec).issues[0].code,'runnerDoor');
+});
+
+test('all ten catalogue SAMET lengths dimension the drawer correctly and reject 1 mm below the clear depth',()=>{
+  const spec=newRunner();
+  for(const [index,length] of [250,300,350,400,450,500,550,600,650,700].entries()){
+    spec.bays[0].hardware={runner:'samet-so-class-46-'+length};
+    spec.depth=length+51;
+    const plan=make(spec);
+    assert.deepEqual(plan.issues,[]);
+    const code='116614'+(51+index)+'000';
+    assert.deepEqual(plan.items,[{code,quantity:1}]);
+    assert.equal(plan.runnerMounts.length,1);
+    const [{sku,boxWidthMm,clearWidthMm,boxDepthMm,availableDepthMm}]=plan.runnerMounts;
+    assert.deepEqual([sku,boxWidthMm,clearWidthMm,boxDepthMm,availableDepthMm],[code,550,576,length,length+3]);
+    assert.equal(parseWardrobeDesign(serializeWardrobeDesign(spec)).bays[0].hardware.runner,spec.bays[0].hardware.runner);
+    const blocked=make({...spec,depth:spec.depth-1});
+    assert.equal(blocked.issues[0].requiredMm,length+3);
+    assert.equal(blocked.issues[0].availableMm,length+2);
+    assert.deepEqual(blocked.runnerMounts,[]);
+  }
+});
+
+test('mixed SAMET SKUs export separate quantities and return-wall panel codes',()=>{
+  const spec=newRunner();
+  spec.bays[0].hardware={runner:'samet-so-class-46-400'};
+  spec.returnWing=defaultReturnWing();
+  Object.assign(spec.returnWing.bays[0],{doors:0,drawers:1,rail:false,hardware:{runner:'samet-so-class-46-500'}});
+  const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
+  assert.deepEqual(plan.issues,[]);
+  const zip=unzipSync(workshopZip(core,parts,spec,'Corner'));
+  const json=JSON.parse(strFromU8(zip['SAMET-runners.json']));
+  assert.deepEqual(json.profiles.map(p=>[p.sku,p.purchasedSets]),[['11661454000',1],['11661456000',1]]);
+  assert.match(strFromU8(zip['SAMET-fitting-dimensions.csv']),/"return","1","1","wing-bay-1-drawer-1-bottom","wing-upright-1","wing-upright-2","11661456000"/);
+  assert.ok(!zip['Machining-setups.csv']);
 });
 test('cannot cut an unsupported selection or a shared-divider pair with colliding fixed runner rows',()=>{
   const cases=[

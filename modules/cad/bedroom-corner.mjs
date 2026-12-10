@@ -1,7 +1,7 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=570';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=570';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=572';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=572';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -132,6 +132,8 @@ export function buildConfiguredHardware(spec,parts) {
   return {issues,operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
     edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],
     joints:issues.length?[]:[...main.joints,...wingJoints],
+    runnerMounts:issues.length?[]:[...main.runnerMounts,...wing.runnerMounts.map(mount=>({...qualify(mount),
+      leftPanel:encodeWingPart(mount.leftPanel),rightPanel:encodeWingPart(mount.rightPanel)}))],
     items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     sources:[...new Set([...main.sources,...wing.sources])],manual:[...new Set([...main.manual,...wing.manual])]};
 }

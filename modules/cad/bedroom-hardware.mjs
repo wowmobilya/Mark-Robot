@@ -12,20 +12,27 @@ const runnerSources=[
   'https://drawerdepot.com/uploaded_pdfs/Standard230M12InchWhite/Blum_standard%20pdf.pdf#page=4',
   'https://publications.blum.com/2024/catalogue/en/426/'
 ];
-export const sametRunner={
-  id:'samet-so-class-46-450',code:'11661455000',name:'SAMET SO CLASS · 46 × 450 mm',
-  length:450,height:46,sideClearance:13,minDepth:453,frontSetback:2,sideThickness:18,
+const samet46={
+  height:46,sideClearance:13,frontSetback:2,sideThickness:18,
   screw:{diameter:3.5,length:16},
   sources:[
     'https://www.samet.com.tr/uploads/products/files/1600952871761e.pdf',
     'https://www.samet.com.tr/uploads/katalog/files/163307485803f2.pdf#page=51'
   ]
 };
+// Each entry is the matte, galvanised, full-extension 46 mm SKU in SAMET's catalogue.
+export const sametRunners=[
+  [250,'11661451000'],[300,'11661452000'],[350,'11661453000'],[400,'11661454000'],[450,'11661455000'],
+  [500,'11661456000'],[550,'11661457000'],[600,'11661458000'],[650,'11661459000'],[700,'11661460000']
+].map(([length,code])=>({...samet46,id:'samet-so-class-46-'+length,code,length,minDepth:length+3,
+  name:'SAMET SO CLASS · 46 × '+length+' mm'}));
+const sametById=new Map(sametRunners.map(profile=>[profile.id,profile]));
+export const findSametRunner=id=>sametById.get(id);
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth'].includes(key)))return false;
-  return [undefined,'none',hinge].includes(value.hinge)&&[undefined,'none',runner,sametRunner.id].includes(value.runner)&&
+  return [undefined,'none',hinge].includes(value.hinge)&&([undefined,'none',runner].includes(value.runner)||sametById.has(value.runner))&&
     (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
 }
 export function fitsWardrobeRunner(bodyDepth){
@@ -42,7 +49,7 @@ const mm=n=>Math.round(n*1000)/1000;
 export function buildWardrobeHardware(spec,parts){
   const byId=new Map(parts.map(part=>[part.id,part]));
   const joinery=wardrobeJoinery(spec,parts);
-  const {operations,edgeOperations,issues}=joinery,manualFasteners=[];
+  const {operations,edgeOperations,issues}=joinery,manualFasteners=[],runnerMounts=[];
   const counts=new Map(joinery.items.map(item=>[item.code,item.quantity])),sources=new Set(joinery.sources),manual=new Set(joinery.manual);
   function item(code,quantity){counts.set(code,(counts.get(code)||0)+quantity);}
   function problem(code,bay,partId){issues.push({code,bay,partId});}
@@ -82,9 +89,9 @@ export function buildWardrobeHardware(spec,parts){
   }
   // Fixed Blum runner rows take precedence over the movable vertical hinge positions.
   for(const [i,bay] of spec.bays.entries()){
-    const manualSamet=bay.hardware?.runner===sametRunner.id;
-    if(!manualSamet&&bay.hardware?.runner!==runner)continue;
-    if(manualSamet){
+    const sametRunner=findSametRunner(bay.hardware?.runner);
+    if(!sametRunner&&bay.hardware?.runner!==runner)continue;
+    if(sametRunner){
       sametRunner.sources.forEach(s=>sources.add(s));manual.add('sametRunnerTemplate');
     }else{
       runnerSources.forEach(s=>sources.add(s));manual.add('runnerMemberFix');manual.add('runnerPilotDepth');
@@ -93,14 +100,15 @@ export function buildWardrobeHardware(spec,parts){
     if(!bay.drawers){problem('noDrawer',n,left.id);continue;}
     const hiddenDrawers=Array.from({length:bay.drawers},(_,d)=>byId.get('bay-'+n+'-drawer-'+(d+1)+'-front')).some(p=>!p?.previewExternalDrawer);
     if(bay.doors&&hiddenDrawers){problem('runnerDoor',n,left.id);continue;}
-    if(manualSamet){
+    if(sametRunner){
       const front=Math.max(left.pose.origin[1],right.pose.origin[1]);
       const rear=Math.min(left.pose.origin[1]+left.width,right.pose.origin[1]+right.width);
       for(let d=1;d<=bay.drawers;d++){
         const prefix='bay-'+n+'-drawer-'+d+'-';
         const bottom=byId.get(prefix+'bottom');
-        if(!bottom||bottom.height!==sametRunner.length||rear-Math.max(front,bottom.pose.origin[1])<sametRunner.minDepth){
-          problem('sametRunnerDepth',n,left.id);break;
+        const available=bottom?rear-Math.max(front,bottom.pose.origin[1]):0;
+        if(!bottom||bottom.height!==sametRunner.length||available+.001<sametRunner.minDepth){
+          issues.push({code:'sametRunnerDepth',bay:n,partId:left.id,requiredMm:sametRunner.minDepth,availableMm:mm(available)});break;
         }
         const gapLeft=bottom.pose.origin[0]-(left.pose.origin[0]+left.thickness);
         const gapRight=right.pose.origin[0]-(bottom.pose.origin[0]+bottom.width);
@@ -109,6 +117,9 @@ export function buildWardrobeHardware(spec,parts){
           problem('sametRunnerFit',n,left.id);break;
         }
         item(sametRunner.code,1);
+        runnerMounts.push({run:'main',bay:n,drawer:d,partId:bottom.id,leftPanel:left.id,rightPanel:right.id,
+          sku:sametRunner.code,clearWidthMm:mm(right.pose.origin[0]-left.pose.origin[0]-left.thickness),
+          boxWidthMm:mm(bottom.width),boxDepthMm:bottom.height,availableDepthMm:mm(available)});
       }
       continue;
     }
@@ -173,6 +184,7 @@ export function buildWardrobeHardware(spec,parts){
     }
   }
   return {operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
+    runnerMounts:issues.length?[]:runnerMounts,
     items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     issues,sources:[...sources],manual:[...manual]};
 }

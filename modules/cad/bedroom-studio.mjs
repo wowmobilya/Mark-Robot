@@ -3,27 +3,27 @@ import {atticLowLimit} from './bedroom-attic.mjs?v=556';
 import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
 import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=568';
-import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=571';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=571';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=572';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=572';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=570';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=570';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=572';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=570';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=572';
 import {drawWardrobePlan} from './bedroom-plan.mjs?v=558';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=555';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=570';
-import {sametRunner} from './bedroom-hardware.mjs?v=570';
+import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=572';
+import {sametRunners} from './bedroom-hardware.mjs?v=572';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=570';
 import {mountWardrobePhoto} from './bedroom-photo.mjs?v=570';
 import {mountWardrobeVideo} from './bedroom-video.mjs?v=570';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=570';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=572';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
@@ -145,7 +145,10 @@ const captions = {
   hingeWeight: ['Weigh the finished door before installation.','تحقّق من الوزن الفعلي للباب بعد التشطيب.','Montajdan önce bitmiş kapağı tartın.','Pesez la porte finie avant le montage.','Взвесьте готовую дверь перед монтажом.'],
   runnerFix: ['Fit the front flange and drawer members through the metal with #6 screws.','ثبّت الشفة الأمامية وسكك الدرج عبر المعدن ببراغي رقم 6.','Ön flanşı ve çekmece raylarını metal üzerinden #6 vidalarla sabitleyin.','Fixez la bride avant et les coulisses de tiroir à travers le métal avec des vis nº 6.','Закрепите фланец и детали ящика через металл шурупами № 6.'],
   sametRunnerTemplate:['Full extension, side-mounted. Leave 13 mm on each side and set the rail members back 2 mm from their front datums. Use the actual rails as templates with Ø3.5 × 16 mm screws.','سكة جانبية بفتح كامل. اترك 13 مم لكل جانب، وأرجع قطعتَي السكة 2 مم عن مرجع الواجهة لكل منهما. استخدم السكة الفعلية قالبًا للتثبيت ببراغي قطر 3.5 وطول 16 مم.','Yandan montajlı, tam açılım. Her yanda 13 mm boşluk bırakın ve ray parçalarını kendi ön referanslarından 2 mm geriye alın. Ø3,5 × 16 mm vidalarla gerçek rayları montaj şablonu olarak kullanın.','Coulisse latérale à sortie totale. Laissez 13 mm de chaque côté. Reculez chaque élément de 2 mm de son repère avant. Utilisez les coulisses comme gabarit avec des vis Ø3,5 × 16 mm.','Боковые направляющие полного выдвижения. Оставьте по 13 мм с обеих сторон. Отступите на 2 мм от передних баз. Используйте направляющие как шаблон крепления с винтами Ø3,5 × 16 мм.'],
-  sametRunnerDepth:['This SAMET runner needs 453 mm of usable depth at the drawer.','تحتاج سكة SAMET إلى عمق صافي لا يقل عن 453 مم عند الدرج.','Bu SAMET rayı için çekmece konumunda en az 453 mm net derinlik gerekir.','Cette coulisse SAMET exige 453 mm de profondeur utile au tiroir.','Для этой направляющей SAMET у ящика нужна полезная глубина не менее 453 мм.'],
+  sametRunnerDepth:['Usable depth is too small for this SAMET runner.','العمق الصافي ما بكفّي للسكة المختارة.','Net derinlik bu SAMET rayı için yetersiz.','La profondeur utile est insuffisante pour cette coulisse SAMET.','Недостаточно полезной глубины для этой направляющей SAMET.'],
+  sametAvailable:['Available','المتاح','Mevcut','Disponible','Доступно'],
+  sametRequired:['Required','المطلوب','Gerekli','Requis','Требуется'],
+  sametBox:['Drawer box','صندوق الدرج','Çekmece kutusu','Caisse du tiroir','Короб ящика'],
   sametRunnerFit:['Check the SAMET drawer width and the 18 mm drawer side panels.','راجع عرض الدرج وألواحه الجانبية بسماكة 18 مم لسكة SAMET.','SAMET çekmecesinin genişliğini ve 18 mm yan panellerini kontrol edin.','Vérifiez la largeur du tiroir SAMET et ses panneaux latéraux de 18 mm.','Проверьте ширину ящика SAMET и боковины толщиной 18 мм.'],
   metalDoor:['Choose a wood leaf for this hinge drilling pattern, or remove this hinge from the aluminium front.','اختر ضلفة خشبية لاستخدام مخطط تثقيب هذه المفصلة، أو ألغِ المفصلة عن واجهة الألمنيوم الجاهزة.','Bu menteşe delik şeması için ahşap kapak seçin veya hazır alüminyum kapaktaki menteşeyi kaldırın.','Choisissez un vantail en bois pour ce perçage, ou retirez cette charnière de la façade en aluminium.','Выберите деревянную створку для этой схемы сверления или снимите петлю с алюминиевого фасада.'],
   issueGeneral: ['Review the marked fitting before export.','راجع التجهيز المحدد قبل التصدير.','Dışa aktarmadan önce donanımı kontrol edin.','Vérifiez la ferrure avant l’export.','Проверьте фурнитуру перед экспортом.'],
@@ -1739,7 +1742,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     });
     input.dataset.wardrobeHardware=key==='hinge'?'hinges':'runners';
     choice(input,'none',label('none'));choice(input,id,caption);
-    if(key==='runner')choice(input,sametRunner.id,sametRunner.name);
+    if(key==='runner')for(const profile of sametRunners)choice(input,profile.id,profile.name);
     hardwareControls[key]=input;
   }
   const pilotDepth=field('hardware','runnerPilotDepth',label('pilot'),'number',value=>{
@@ -1748,7 +1751,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     bay.hardware=h;
   });
   pilotDepth.min='1';pilotDepth.max='16';pilotDepth.step='any';
-  const hardwareStatus=node('div','cad-wardrobe-hardware-status'),shopping=node('ul','cad-wardrobe-list');
+  const hardwareStatus=node('div','cad-wardrobe-hardware-status'),shopping=node('ul','cad-wardrobe-list'),runnerBoxes=node('ul','cad-wardrobe-list');
+  runnerBoxes.dataset.wardrobeRunnerBoxes='';
   hardwareStatus.setAttribute('role','status');hardwareStatus.dataset.wardrobeHardwareStatus='';
   const hardwareParts=node('select'),drillLabel=node('label','cad-field'),drillView=node('div','cad-wardrobe-drill-view');
   drillLabel.append(node('span','',label('item')),hardwareParts);hardwareParts.dataset.wardrobeDrillPart='';
@@ -1818,7 +1822,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     stock:()=>localParts.main.find(part=>part.id==='base')?.thickness??18});
   hardwarePanel.prepend(hardwarePreview,stockGuide);
   hardwarePanel.append(wardrobeFittingGuide({lang,node,icon:graphic(actionIcons.door)}));
-  hardwarePanel.append(hardwareStatus,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
+  hardwarePanel.append(hardwareStatus,runnerBoxes,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
   hardwareParts.onchange=()=>{drillGroup=hardwareParts.value;showHardware();};
   const issues={foldingKit:'foldingKit',joineryPilotDepth:'minifixPilot',joineryStock:'minifixStock',mirrorDoor:'mirrorDoor',metalDoor:'metalDoor',hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',sametRunnerDepth:'sametRunnerDepth',sametRunnerFit:'sametRunnerFit',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing'};
   const joineryItemNames={'ZIKON-808-CAM':'joineryCam','ZIKON-808-STUD':'joineryBolt','ZIKON-808-INSERT':'joinerySleeve','ZIKON-808-CAP':'joineryCap'};
@@ -1883,16 +1887,27 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(document.activeElement!==jointPilot)jointPilot.value=spec.joineryPilotDepth??'';
     pilotDepth.parentElement.hidden=bay.hardware?.runner!=='blum-230m4500';
     if(document.activeElement!==pilotDepth)pilotDepth.value=bay.hardware?.runnerPilotDepth??'';
-    hardwareStatus.replaceChildren(...hardware.issues.map(issue=>node('p','',(issue.bay?label('bay')+' '+issue.bay+' · ':'')+label(issues[issue.code]||'issueGeneral'))));
+    const mm=value=>format.format(value)+' mm';
+    hardwareStatus.replaceChildren(...hardware.issues.map(issue=>{
+      const row=node('p','',(issue.bay?label('bay')+' '+issue.bay+' · ':'')+label(issues[issue.code]||'issueGeneral'));
+      if(issue.code==='sametRunnerDepth')row.append(' '+label('sametAvailable')+' '+mm(issue.availableMm)+' · '+label('sametRequired')+' '+mm(issue.requiredMm));
+      return row;
+    }));
+    const boxes=(hardware.runnerMounts??[]).filter(mount=>mount.run===wall&&mount.bay===selected+1);
+    runnerBoxes.hidden=!boxes.length;
+    runnerBoxes.replaceChildren(...boxes.map(mount=>{
+      const row=node('li'),dims=node('bdi','',format.format(mount.boxWidthMm)+' × '+mm(mount.boxDepthMm));
+      row.append(node('span','',label('sametBox')+' '+format.format(mount.drawer)),dims);return row;
+    }));
     for(const entry of hardware.manual||[]){
       const key=typeof entry==='string'?entry:entry.code;
       const caption={foldingKit:'foldingKit',runnerMemberFix:'runnerFix',runnerPilotDepth:'pilotHint',hingeWeight:'hingeWeight',sametRunnerTemplate:'sametRunnerTemplate'}[key];
       if(caption)hardwareStatus.append(node('p','cad-muted',label(caption)));
     }
     shopping.replaceChildren(...hardware.items.map(item=>{
-      const row=node('li',''),localized=joineryItemNames[item.code];
+      const row=node('li',''),localized=joineryItemNames[item.code],profile=sametRunners.find(candidate=>candidate.code===item.code);
       if(localized)row.append(node('span','',label(localized)));
-      else if(item.code===sametRunner.code)row.append(node('span','',sametRunner.name));
+      else if(profile)row.append(node('span','',profile.name));
       row.append(node('bdi','',item.code+' × '+format.format(item.quantity)));
       return row;
     }));

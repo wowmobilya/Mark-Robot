@@ -2,12 +2,12 @@ import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf} from '../../cad-sheet-layout.mjs?v=571';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
-import {sametRunner} from './bedroom-hardware.mjs?v=570';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=570';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=570';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=570';
-import {shopCardCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=571';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=571';
+import {sametRunners} from './bedroom-hardware.mjs?v=572';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=572';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=572';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=572';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=572';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=572';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
@@ -28,6 +28,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     'Edge-banding-notes.txt':strToU8(wardrobeEdgeBandNotes),
     'Parts.csv':strToU8('\uFEFF'+csv),
     'Panel-workcards.csv':strToU8(shopCardCsv(cards)),
+    'Cut-inspection.csv':strToU8(shopInspectionCsv(core,cards)),
     'Workshop-cards.html':strToU8(printableWardrobeCutCards(cards,core,name,lang))
   };
   if(cards.some(card=>card.operations.length))files['Machining-setups.csv']=strToU8(shopSetupCsv(cards));
@@ -106,31 +107,43 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       'Select drilling layers by diameter (D) and blind depth (Z). Back views are already mirrored left to right around the panel width.',
       'Machining-setups.csv, when present: front/back X and Y match their DXF views, Z starts at the working face and depth goes inward. Edge rows use the original local panel axes with Z measured from the bottom face. Use the inward vector for the separate horizontal setup.',
       'Open Workshop-cards.html in a browser to print or save as PDF. Dimensions are nominal finished sizes. Apply shop-specific kerf, trim and edge band allowances in the matching CAM or saw setup.',
+      'Cut-inspection.csv gives finished dimensions, both equal target diagonals for rectangles, and numbered edge lengths for polygon profiles. Confirm tolerances against your shop setup.',
       'طابق كود القطعة مع اسم DXF. استخدم طبقة CUT_PROFILES للمحيط النهائي. الوجه B معكوس بالفعل، وحفر الحواف عملية أفقية مستقلة حسب المحور في جدول التثقيب.',
       'افتح Workshop-cards.html للطباعة أو الحفظ PDF. الأبعاد نهائية، واضبط بدل القص والتشذيب والتلبيس حسب ماكينة الورشة.',
+      'ملف Cut-inspection.csv يبيّن مقاس القطرين المتساويين للقطعة المستطيلة، أو أطوال الحواف المرقّمة للقطعة المشكّلة بعد القص.'
     ].join('\r\n'));
   }
   const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;
   const minifixItem=code=>[profile.housing,profile.bolt,profile.insert,profile.cap].includes(code);
-  const sametItem=plan.items.find(it=>it.code===sametRunner.code);
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&it.code!==sametRunner.code);
+  const sametCodes=new Set(sametRunners.map(profile=>profile.code));
+  const sametItems=plan.items.filter(it=>sametCodes.has(it.code));
+  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code));
   if(blumItems.length){
     files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
-      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunner.sources.includes(url)),
+      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)),
       operations:plan.operations.filter(op=>!minifixItem(op.hardware)),manual:plan.manual.filter(key=>!key.startsWith('minifix')&&key!=='sametRunnerTemplate')},null,2));
   }
-  if(sametItem){
-    files['SAMET-runners.json']=strToU8(JSON.stringify({
-      units:'mm',profile:sametRunner.id,model:sametRunner.name,finish:'matte galvanized',
-      purchasedSets:sametItem.quantity,sku:sametItem.code,nominalLengthMm:sametRunner.length,
-      profileHeightMm:sametRunner.height,sideClearancePerSideMm:sametRunner.sideClearance,
-      minimumUsableDepthMm:sametRunner.minDepth,frontSetbackMm:sametRunner.frontSetback,
-      drawerSideThicknessMm:sametRunner.sideThickness,
-      recommendedScrewMm:sametRunner.screw,
-      frontDatum:'Align both member setbacks to the drawer-box front plane in the closed assembly. The cabinet datum moves back with an inset box.',
-      setup:'Use the physical rail as the drilling and fastening template. Fit and check the actual screws on a stock offcut. Verify clearances to existing bores and opposed fasteners in a shared panel. No runner screw holes are generated in CNC.',
-      sources:sametRunner.sources
-    },null,2));
+  if(sametItems.length){
+    const profiles=sametItems.map(sametItem=>{
+      const sametRunner=sametRunners.find(candidate=>candidate.code===sametItem.code);
+      return {
+        units:'mm',profile:sametRunner.id,model:sametRunner.name,finish:'matte galvanized',
+        purchasedSets:sametItem.quantity,sku:sametItem.code,nominalLengthMm:sametRunner.length,
+        profileHeightMm:sametRunner.height,sideClearancePerSideMm:sametRunner.sideClearance,
+        minimumUsableDepthMm:sametRunner.minDepth,frontSetbackMm:sametRunner.frontSetback,
+        drawerSideThicknessMm:sametRunner.sideThickness,
+        recommendedScrewMm:sametRunner.screw,
+        frontDatum:'Align both member setbacks to the drawer-box front plane in the closed assembly. The cabinet datum moves back with an inset box.',
+        setup:'Use the physical rail as the drilling and fastening template. Fit and check the actual screws on a stock offcut. Verify clearances to existing bores and opposed fasteners in a shared panel. No runner screw holes are generated in CNC.',
+        sources:sametRunner.sources
+      };
+    });
+    const runnerFile=profiles.length===1?profiles[0]:{units:'mm',profiles};
+    files['SAMET-runners.json']=strToU8(JSON.stringify(runnerFile,null,2));
+    files['SAMET-fitting-dimensions.csv']=strToU8(shopCsv([
+      ['run','bay','drawer','box_bottom_id','left_upright','right_upright','sku','opening_width_mm','box_width_mm','box_depth_mm','usable_depth_mm','mounting'],
+      ...plan.runnerMounts.map(m=>[m.run,m.bay,m.drawer,m.partId,m.leftPanel,m.rightPanel,m.sku,m.clearWidthMm,m.boxWidthMm,m.boxDepthMm,m.availableDepthMm,'rail-template'])
+    ]));
   }
   if(plan.edgeOperations.length){
     const lookup=new Map(parts.map(part=>[part.id,part]));

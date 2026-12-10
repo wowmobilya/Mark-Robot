@@ -312,7 +312,7 @@
       const modelHash=location.hash||(salon?await loadSalonExample(salon):history.state?.markRoomModel||'');
       received=readHandoff(modelHash);
       if(received.wardrobe){
-        const {restoreRoomWardrobe}=await import('../../modules/cad/bedroom-room-ar.mjs?v=566');
+        const {restoreRoomWardrobe}=await import('../../modules/cad/bedroom-room-ar.mjs?v=572');
         const {geometry,file,spreadFile}=await restoreRoomWardrobe(received.wardrobe);
         received={...decodeGeometry(geometry),wardrobeFile:file,spreadFile};
       }

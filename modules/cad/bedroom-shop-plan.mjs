@@ -70,3 +70,28 @@ export function shopSetupCsv(cards){
     ]))
   ]);
 }
+
+export function cutInspection(core,{part,cut,width,height,bands}){
+  if(!cut)return null;
+  const outline=core.partVertices(part);
+  const straight=part.type==='panel'||part.type==='outline';
+  const edges=straight?outline.map(([x,y],index)=>{
+    const [endX,endY]=outline[(index+1)%outline.length];
+    return {index:index+1,x,y,endX,endY,length:Math.hypot(endX-x,endY-y),band:bands.some(edge=>edge.index===index)};
+  }):[];
+  return {diagonal:part.type==='panel'?Math.hypot(width,height):null,edges};
+}
+
+export function shopInspectionCsv(core,cards){
+  const round=n=>n==null?'':Number(n.toFixed(3));
+  return shopCsv([
+    ['part_id','run','quantity','profile','width_mm','length_mm','rectangular_diagonal_mm','edge_number','start_x_mm','start_y_mm','end_x_mm','end_y_mm','edge_length_mm','edge_band'],
+    ...cards.filter(card=>card.cut).flatMap(card=>{
+      const inspection=cutInspection(core,card);
+      const fields=[card.part.id,card.run,card.quantity,card.part.type,round(card.width),round(card.height),round(inspection.diagonal)];
+      return inspection.edges.length?inspection.edges.map(e=>[
+        ...fields,e.index,round(e.x),round(e.y),round(e.endX),round(e.endY),round(e.length),e.band
+      ]):[fields];
+    })
+  ]);
+}

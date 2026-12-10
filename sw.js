@@ -1,7 +1,20 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v571-cloud';
+const CACHE_NAME = 'wow-furniture-v572-cloud';
 const urlsToCache = [
+  './modules/cad/bedroom-studio.mjs?v=572',
+  './modules/cad/bedroom-workshop.mjs?v=572',
+  './modules/cad/bedroom-shop-plan.mjs?v=572',
+  './modules/cad/bedroom-cut-cards.mjs?v=572',
+  './modules/cad/bedroom-corner.mjs?v=572',
+  './modules/cad/bedroom-wardrobe.mjs?v=572',
+  './modules/cad/bedroom-hardware.mjs?v=572',
+  './modules/cad/bedroom-design-file.mjs?v=572',
+  './modules/cad/bedroom-room-ar.mjs?v=572',
+  './modules/cad/bedroom-showroom.mjs?v=572',
+  './modules/cad/bedroom-card-elevation.mjs?v=572',
+  './modules/cad/bedroom-controls.css?v=572',
+  './mark-designer/web/room-ar.js?v=572',
   './modules/cad/bedroom-studio.mjs?v=571',
   './modules/cad/bedroom-workshop.mjs?v=571',
   './modules/cad/bedroom-shop-plan.mjs?v=571',
@@ -120,7 +133,7 @@ const urlsToCache = [
   './mark-designer/web/model-preview-language.js?v=556',
   './modules/cad/bedroom-video.mjs?v=558',
   './modules/cad/bedroom-photo-gallery.mjs?v=558',
-  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=571', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=571', './release-notes-browser.js?v=571', './app-updates.js?v=571',
+  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=572', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=572', './release-notes-browser.js?v=572', './app-updates.js?v=572',
   './modules/cad/bedroom-workshop.mjs?v=554',
   './modules/cad/bedroom-design-file.mjs?v=554',
   './modules/cad/bedroom-smart-room.mjs?v=554',
