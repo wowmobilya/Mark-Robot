@@ -5174,6 +5174,7 @@ async function selectDoorOption(studio,key,value){
 async function enterWardrobe(page){
   await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   await page.locator('[data-showroom-design=custom]').tap();
+  await page.locator('[data-wardrobe-studio]').waitFor();
 }
 async function leaveWardrobe(page){
   const back=page.locator('[data-cad-action=categoryBack]:visible');
