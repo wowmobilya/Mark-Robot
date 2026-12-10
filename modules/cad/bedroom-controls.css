@@ -261,6 +261,10 @@
   border: 1px solid var(--ward-control-line);
 }
 
+.cad-wardrobe-fitting-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-block:0 3px}
+.cad-bedroom-host .cad-wardrobe-fitting-modes > .cad-button {min-block-size:44px;min-inline-size:0;white-space:normal}
+.cad-bedroom-host .cad-wardrobe-fitting-modes > .cad-button[aria-pressed=true] {border-color:var(--cad-accent);color:var(--cad-selection-ink);background:var(--cad-selection)}
+.cad-wardrobe-fitting-modes + small {display:block;line-height:1.35;margin-block:0 6px}
 .cad-wardrobe-fitting-choice > legend {padding-inline:5px;font-weight:700}
 .cad-wardrobe-fitting-grid,.cad-wardrobe-manual-filters,.cad-wardrobe-manual-results {
   display:grid;

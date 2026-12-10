@@ -22,6 +22,17 @@ test('invalid format, oversized strings, bad geometry and unsupported version fa
   file.spec.foreignData='unrelated';file.spec.bays[0].foreignData=true;
   assert.deepEqual(parseWardrobeDesign(JSON.stringify(file)),defaultWardrobe());
 });
+test('automatic and manual fittings round-trip independently for both walls',()=>{
+  const spec=defaultWardrobe();
+  spec.joinery='zikon-808';
+  spec.fittingModes={joinery:'auto'};
+  spec.bays[0].hardware={hinge:'none'};
+  spec.bays[0].fittingModes={hinge:'manual',shelfSupport:'auto'};
+  spec.returnWing={width:1000,bays:[{...spec.bays[1],fittingModes:{runner:'auto'}}]};
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+  spec.bays[0].fittingModes.hinge='sometimes';
+  assert.throws(()=>serializeWardrobeDesign(spec));
+});
 function mount(){
   class Element{
     constructor(){this.children=[];this.dataset={};this.isConnected=true;}

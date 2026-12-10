@@ -2,10 +2,10 @@ import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf} from '../../cad-sheet-layout.mjs?v=573';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
-import {sametRunners} from './bedroom-hardware.mjs?v=573';
+import {sametRunners} from './bedroom-hardware.mjs?v=584';
 import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=573';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=573';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=573';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=584';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=584';
 import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=573';
 import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=573';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';

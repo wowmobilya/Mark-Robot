@@ -1639,7 +1639,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=583',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=584',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
@@ -1649,7 +1649,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=574',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=584',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name,lang);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -1665,7 +1665,7 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=582',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=584',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
@@ -2157,10 +2157,10 @@
           const wardrobeSpec=getWardrobeSpec?structuredClone(getWardrobeSpec()):null;
           const scene=await parts();
           const [{makeCadAssemblyGlb},{openCadModelStudio},room,wardrobe]=await Promise.all([
-            import(new URL('cad-assembly-glb.mjs?v=570',scriptBase)),
+            import(new URL('cad-assembly-glb.mjs?v=584',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=582',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=584',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
@@ -5005,7 +5005,7 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=570',scriptBase));
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=584',scriptBase));
           const key=material.input.value||(core.isMirrorGlass?.(part)?'mirror':part.finish||'oak'),image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);

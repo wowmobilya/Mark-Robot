@@ -1,10 +1,11 @@
 import {finishes} from './cad-materials.mjs?v=555';
+import {buildDrilledPanel} from './cad-bore-preview.mjs';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = [], blind = []) {
+export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = [], blind = [], explodedEdges) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -25,7 +26,8 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
   const caps = earcut(capPoints.flat(),bores.map((_,i)=>n+i*segments));
   if (!caps.length) throw Error('Invalid mesh');
   const finish=finishes[material]||finishes.oak,[tileWidth,tileHeight]=finish.tile;
-  const positions=[], uv=[], normals=[], indices=[];
+  const drilled=explodedEdges&&(holes.length||blind.length||explodedEdges.length)&&buildDrilledPanel(points,thickness,holes,blind,explodedEdges,[tileWidth,tileHeight]);
+  const {positions,uv,normals,indices}=drilled||{positions:[],uv:[],normals:[],indices:[]};
   function flat(ring,z,sign){
     const start=positions.length/3;
     for(const [x,y] of ring){
@@ -47,33 +49,35 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
       indices.push(...(sign===1?[a,b,c]:[c,b,a]).map(index=>start+index));
     }
   }
-  if(pockets.length){
-    cutFace(0,-1);cutFace(thickness,1);
-  }else{
-    flat(capPoints,0,-1);flat(capPoints,thickness,1);
-    for(let i=0;i<caps.length;i+=3){
-      const [a,b,c]=caps.slice(i,i+3);indices.push(c,b,a,a+capSize,b+capSize,c+capSize);
-    }
-  }
-  function walls(ring,low,high){
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],b=ring[(i+1)%ring.length],offset=positions.length/3;
-      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      for(const [p,z,u] of [[a,low,0],[b,low,length],[b,high,length],[a,high,0]]){
-        positions.push(p[0]/1000,z/1000,-p[1]/1000);uv.push(u/tileWidth,z/tileHeight);
-        normals.push((b[1]-a[1])/length,0,(b[0]-a[0])/length);
+  if(!drilled){
+    if(pockets.length){
+      cutFace(0,-1);cutFace(thickness,1);
+    }else{
+      flat(capPoints,0,-1);flat(capPoints,thickness,1);
+      for(let i=0;i<caps.length;i+=3){
+        const [a,b,c]=caps.slice(i,i+3);indices.push(c,b,a,a+capSize,b+capSize,c+capSize);
       }
-      indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
     }
-  }
-  for(const ring of rings)walls(ring,0,thickness);
-  for(const op of pockets){
-    const top=op.face==='top',floor=top?thickness-op.depth:op.depth;
-    walls(op.ring,top?floor:0,top?thickness:floor);
-    const start=flat(op.ring,floor,top?1:-1),floorIndices=earcut(op.ring.flat());
-    for(let i=0;i<floorIndices.length;i+=3){
-      const [a,b,c]=floorIndices.slice(i,i+3);
-      indices.push(...(top?[a,b,c]:[c,b,a]).map(index=>start+index));
+    function walls(ring,low,high){
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length],offset=positions.length/3;
+        const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        for(const [p,z,u] of [[a,low,0],[b,low,length],[b,high,length],[a,high,0]]){
+          positions.push(p[0]/1000,z/1000,-p[1]/1000);uv.push(u/tileWidth,z/tileHeight);
+          normals.push((b[1]-a[1])/length,0,(b[0]-a[0])/length);
+        }
+        indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+      }
+    }
+    for(const ring of rings)walls(ring,0,thickness);
+    for(const op of pockets){
+      const top=op.face==='top',floor=top?thickness-op.depth:op.depth;
+      walls(op.ring,top?floor:0,top?thickness:floor);
+      const start=flat(op.ring,floor,top?1:-1),floorIndices=earcut(op.ring.flat());
+      for(let i=0;i<floorIndices.length;i+=3){
+        const [a,b,c]=floorIndices.slice(i,i+3);
+        indices.push(...(top?[a,b,c]:[c,b,a]).map(index=>start+index));
+      }
     }
   }
   const chunks=[],views=[];let binSize=0;
@@ -105,19 +109,31 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
     function addTriangles(face,start,count){
       const color=faceColors[face]||'';
       if(!groups.has(color))groups.set(color,[]);
-      groups.get(color).push(...indices.slice(start,start+count));
+      const group=groups.get(color);
+      for(let i=start;i<start+count;i++)group.push(indices[i]);
     }
-    for(let i=0;i<caps.length;i+=3){
-      addTriangles('bottom',i*2,3);addTriangles('top',i*2+3,3);
+    if(drilled){
+      for(const group of drilled.groups){
+        let face=group.face;
+        if(face.startsWith('side:')&&area<0){
+          const edge=Number(face.slice(5));
+          face='side:'+outline.indexOf(points[(edge+1)%n]);
+        }
+        addTriangles(face,group.start,group.count);
+      }
+    }else{
+      for(let i=0;i<caps.length;i+=3){
+        addTriangles('bottom',i*2,3);addTriangles('top',i*2+3,3);
+      }
+      for(let i=0;i<n;i++){
+        const start=area<0?points[(i+1)%n]:points[i];
+        let edge=outline.indexOf(start);
+        while(Math.hypot(outline[(edge+1)%outline.length][0]-start[0],outline[(edge+1)%outline.length][1]-start[1])<=1e-8)edge=(edge+1)%outline.length;
+        addTriangles('side:'+edge,caps.length*2+i*6,6);
+      }
+      // New interior walls show the cut core material, independently of paint on either cap.
+      if(bores.length)addTriangles('bore',caps.length*2+n*6,bores.length*segments*6);
     }
-    for(let i=0;i<n;i++){
-      const start=area<0?points[(i+1)%n]:points[i];
-      let edge=outline.indexOf(start);
-      while(Math.hypot(outline[(edge+1)%outline.length][0]-start[0],outline[(edge+1)%outline.length][1]-start[1])<=1e-8)edge=(edge+1)%outline.length;
-      addTriangles('side:'+edge,caps.length*2+i*6,6);
-    }
-    // New interior walls show the cut core material, independently of paint on either cap.
-    if(bores.length)addTriangles('bore',caps.length*2+n*6,bores.length*segments*6);
     const attributes=gltf.meshes[0].primitives[0].attributes;
     gltf.meshes[0].primitives=[];
     for(const [hex,triangles] of groups){

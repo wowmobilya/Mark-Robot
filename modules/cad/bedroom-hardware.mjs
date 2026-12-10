@@ -41,7 +41,7 @@ export function fitsWardrobeRunner(bodyDepth){
   // Inset drawer face, 18 mm, with the box front 4 mm farther back.
   return bodyDepth-22>=453;
 }
-function hingeCount(door){
+export function wardrobeHingeCount(door){
   const kg=door.width*door.height*door.thickness*800/1e9+0.5;
   if(door.width>600.000001||door.thickness!==18)return 0;
   const threshold=[[750,6,2],[1500,12,3],[2100,17,4],[2500,22,5]];
@@ -161,7 +161,7 @@ export function buildWardrobeHardware(spec,parts){
       const right=leaf===1||(bay.doors===1&&bay.hingeSide==='right');
       const door=byId.get(prefix+'door-'+(leaf+1)),side=byId.get('upright-'+(right?n+1:n));
       if(door.fabrication===false){problem(door.finish==='mirror'?'mirrorDoor':'metalDoor',n,door.id);continue;}
-      const count=hingeCount(door);
+      const count=wardrobeHingeCount(door);
       if(!count){problem('hingeSize',n,door.id);continue;}
       const outer=right?n===spec.bays.length:i===0;
       const profile=outer?'71B3590':'71B3690';

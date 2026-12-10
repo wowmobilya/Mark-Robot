@@ -1,5 +1,5 @@
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=570';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=584';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {addWardrobeContents} from './bedroom-contents.mjs?v=555';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
@@ -97,7 +97,7 @@ function remapGrain(model,bin,primitive,part,profile,offset){
   const values=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(uv.byteOffset||0),uv.count*2);
   const [tileX,tileY]=finishes[part.finish].tile;
   let normals,out;
-  if(part.previewBlindBores?.length){
+  if(part.previewBlindBores?.length||part.previewEdgeBores?.length){
     const attr=model.accessors[primitive.attributes.NORMAL],buffer=model.bufferViews[attr.bufferView];
     normals=new Float32Array(bin.buffer,bin.byteOffset+buffer.byteOffset,uv.count*3);
     const [x,y,z]=rigidTransform(part.pose).vector([0,0,1]);
@@ -219,6 +219,7 @@ const clipBay=(part,id)=>(part.wardrobeRun==='return'?'wing-':'')+id[1];
 export function wardrobeDoorScene(parts){
   const states=new Map(),leaves=new Map();
   const closed=parts.map(part=>{
+    if(part.previewExplodedBores)return part;
     const id=doorId.exec(localId(part));
     if(!id){
       if(!part.previewHingeLinks)return part;
@@ -511,6 +512,8 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
 
 function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
   const faceHoles=part.drilling??[],edgeHoles=part.edgeDrilling??[];
+  const gap=part.previewExplodedBores?24:0;
+  const faceZ=(face,height=0)=>face==='top'?part.thickness+gap+height:-gap-height;
   const accessor=model.accessors[panel.attributes.POSITION],view=model.bufferViews[accessor.bufferView];
   const origin=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(accessor.byteOffset||0),3);
   const [x0,y0]=core.partVertices(part)[0],transform=rigidTransform(part.pose);
@@ -548,11 +551,11 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
   }
   for(const hole of faceHoles){
-    if(zikonBore(hole)||hole.role==='hinge-cup'||hole.role==='hinge-inserta')continue;
+    if(gap||zikonBore(hole)||hole.role==='hinge-cup'||hole.role==='hinge-inserta')continue;
     const top=hole.face==='top';
     mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,2,top?1:-1);
   }
-  for(const hole of edgeHoles){
+  for(const hole of gap?[]:edgeHoles){
     const onX=hole.edge==='xMin'||hole.edge==='xMax',low=hole.edge==='xMin'||hole.edge==='yMin';
     const entry=onX?[low?-.14:part.width+.14,hole.y,hole.z]:[hole.x,low?-.14:part.height+.14,hole.z];
     mark(entry,hole.diameter/2,onX?0:1,low?-1:1);
@@ -570,7 +573,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   const studs=[],studNormals=[],studTriangles=[];
   const pins=[],pinNormals=[],pinTriangles=[];
   function facePoint(hole,x,y,height){
-    const z=hole.face==='top'?part.thickness+height:-height;
+    const z=faceZ(hole.face,height);
     return point([hole.x+x,hole.y+y,z]);
   }
   function faceQuad(hole,corners,positions,surfaceNormals,indices){
@@ -616,7 +619,8 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     const top=hole.face==='top',sign=top?1:-1;
     const along=towardMate||[0,sign,0];
     const basis=[[along[1]*sign,-along[0]*sign,0],along,[0,0,sign]].map(direction);
-    addZikonMesh(model,append,material,zikonLibrary,key,point([hole.x,hole.y,top?part.thickness:0]),basis,part.id);
+    const extra=gap&&(key==='stud'||key==='cap')?gap:0;
+    addZikonMesh(model,append,material,zikonLibrary,key,point([hole.x,hole.y,faceZ(hole.face,extra)]),basis,part.id);
   }
   for(const hole of faceHoles){
     if(hole.role==='shelf-pin'){
@@ -669,7 +673,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
       continue;
     }
     if(hole.role!=='hinge-plate')continue;
-    const sign=hole.face==='top'?1:-1,z=sign===1?part.thickness:0;
+    const sign=hole.face==='top'?1:-1,z=faceZ(hole.face);
     const inside=hole.diameter/2,outside=inside+1.2,start=fittings.length/3;
     const count=20;
     for(let i=0;i<count;i++){
@@ -705,9 +709,10 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   }
   for(const {face,plate,hingeCup,doorId} of part.previewHingeLinks || []){
     const sign=face==='top'?1:-1;
-    const from=point([plate[0],plate[1],sign===1?part.thickness+8.5:-8.5]);
+    const from=point([plate[0],plate[1],faceZ(face,8.5)]);
     const [tx,ty,tz]=transform.point([x0,y0,0]);
-    const to=[hingeCup[0]-tx,hingeCup[2]-tz,ty-hingeCup[1]].map((n,i)=>origin[i]+n/1000);
+    const displacement=direction([0,0,gap*sign]);
+    const to=[hingeCup[0]-tx,hingeCup[2]-tz,ty-hingeCup[1]].map((n,i)=>origin[i]+(n+displacement[i])/1000);
     const [dx,,dz]=to.map((n,i)=>n-from[i]),distance=Math.hypot(dx,dz);
     if(distance>.012){
       const across=[-dz/distance,0,dx/distance],area=[[-7,-3],[7,-3],[7,2],[4,4],[-4,4],[-7,2]];
@@ -729,7 +734,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   }
   for(const [key,minX] of rows){
     const [face,height]=key.split(':'),y=Number(height),sign=face==='top'?1:-1;
-    const z=sign===1?part.thickness:0,x=minX-37;
+    const z=faceZ(face),x=minX-37;
     // Cabinet-side channel. The open center keeps its four drilling positions inspectable.
     const profile=[[3,.35],[3,8],[10,8],[10,.35],[-3,.35],[-3,8],[-10,8],[-10,.35]];
     for(const index of [0,1,2,4,5,6]){
@@ -745,7 +750,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   // selected nominal length and exact 13 mm fitting gap. Fastening remains
   // tied to the supplier's rail template, so no holes are inferred here.
   for(const rail of part.previewRunnerMembers || []){
-    const sign=rail.face==='top'?1:-1,z=sign===1?part.thickness:0;
+    const sign=rail.face==='top'?1:-1,z=faceZ(rail.face);
     const half=rail.height*(rail.member==='cabinet'?.5:.34),lip=1.4,depth=rail.clearance/2-.18,bevel=.52;
     const profile=[[-half+bevel,depth],[-half,depth-bevel],[-half,.35+bevel],[-half+bevel,.35],
       [half-bevel,.35],[half,.35+bevel],[half,depth-bevel],[half-bevel,depth],
@@ -784,6 +789,10 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null,{lightLimit=24,panelLighting=false}={}){
   parts=parts.map(part=>{
+    if(part.previewExplodedBores){
+      const previewEdgeBores=(part.edgeDrilling||[]).map(op=>({...edgeBoreFrame(op,part),diameter:op.diameter,depth:op.depth}));
+      return {...part,previewBlindBores:part.drilling||[],previewEdgeBores};
+    }
     const bores=part.previewHardware&&part.drilling?.filter(hole=>zikonBore(hole)||['hinge-cup','hinge-inserta'].includes(hole.role));
     return bores?.length?{...part,previewBlindBores:bores}:part;
   });
@@ -877,7 +886,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     }
   }
   addWardrobeContents(model,bin,parts,core,append);
-  if(animateDoors)addHingeClips(model,bin,parts,append);
+  if(animateDoors&&!parts.some(part=>part.previewExplodedBores))addHingeClips(model,bin,parts,append);
   for(const [i,part] of parts.entries()){
     if(part.finish==='smoked-glass'){
       const mesh=model.meshes[i],panel=mesh.primitives[0];
@@ -994,7 +1003,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=582',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=584',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

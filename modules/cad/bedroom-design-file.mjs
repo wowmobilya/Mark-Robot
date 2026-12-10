@@ -22,10 +22,22 @@ function cleanAdaptiveRoom(room){
   if(room.colors!==null&&!colors)throw Error('invalid');
   return {period:room.period,colors};
 }
+function cleanFittingModes(modes,keys){
+  if(modes===undefined)return {};
+  if(!modes||typeof modes!=='object'||Array.isArray(modes))throw Error('invalid');
+  const selected={};
+  for(const key of keys){
+    if(!Object.hasOwn(modes,key))continue;
+    if(!['auto','manual'].includes(modes[key]))throw Error('invalid');
+    selected[key]=modes[key];
+  }
+  return Object.keys(selected).length?{fittingModes:selected}:{};
+}
 function cleanSpec(spec){
   buildConfiguredWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
+    ...cleanFittingModes(spec.fittingModes,['joinery']),
     ...(spec.boardStock!==undefined?{boardStock:spec.boardStock}:{}),
     ...(spec.adaptiveRoom!==undefined?{adaptiveRoom:cleanAdaptiveRoom(spec.adaptiveRoom)}:{}),
     ...(spec.baseStyle!==undefined?{baseStyle:spec.baseStyle}:{}),
@@ -39,8 +51,8 @@ function cleanSpec(spec){
     bays:cleanBays(spec.bays)};
 }
 function cleanBays(bays){
-  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,hingeSide,doorMotion,frontDetail})=>{
-      const bay={weight,shelves,drawers,doors,rail};
+  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,fittingModes,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,hingeSide,doorMotion,frontDetail})=>{
+      const bay={weight,shelves,drawers,doors,rail,...cleanFittingModes(fittingModes,['hinge','runner','shelfSupport'])};
       if(frontDetail!==undefined)bay.frontDetail=frontDetail;
       if(doorMotion!==undefined)bay.doorMotion=doorMotion;
       if(hingeSide!==undefined)bay.hingeSide=hingeSide;

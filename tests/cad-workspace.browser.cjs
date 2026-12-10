@@ -14,6 +14,7 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
+    if(name==='cad-bore-preview.mjs')return route.fulfill({path:path.join(root,name),contentType:'text/javascript'});
     if(name==='assets/cad-home/tv-200.markcad.json')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
     if(name==='assets/mark-section/cad.webp'||name==='mark-section-motion.css')return route.fulfill({path:path.join(root,name)});
@@ -6369,7 +6370,7 @@ test('Zikon selection on a phone preserves fixed shelves on reopening and remove
     return require('node:fs/promises').readFile(await file.path());
   };
   await tab('review').tap();await tab('hardware').tap();
-  assert.equal(await kit.inputValue(),'none');assert.equal(await shelves.isVisible(),false);
+  assert.equal(await kit.inputValue(),'zikon-808');assert.equal(await shelves.isVisible(),true);
   await chooseWardrobeFitting(studio,'joinery','zikon-808');assert.equal(await shelves.isChecked(),false);
   assert.equal(await studio.locator('[data-wardrobe-joinery-pilot]').isVisible(),false);
   const preview=studio.locator('[data-wardrobe-hardware-preview]');
@@ -6622,10 +6623,10 @@ test('installed Minifix visibility survives touch edits and inspection restores 
   const studio=page.locator('[data-wardrobe-studio]');
   const quick='[data-wardrobe-tool=fittings]',viewerSelector='model-viewer[data-wardrobe-renderer][data-state=ready]';
   const control=studio.locator(quick),viewer=studio.locator(viewerSelector);
-  assert.equal(await control.getAttribute('aria-label'),'Choose fittings');
-  await waitForWardrobeFittingMeshes(page,{absent:['minifix-studs','zikon-cam']});
-  await activateWardrobeTool(studio,quick);
+  await waitForWardrobeFittingMeshes(page,{present:['zikon-cam'],absent:['minifix-studs']});
+  await studio.locator('[data-wardrobe-tab=hardware]').tap();
   assert.equal(await studio.getAttribute('data-wardrobe-panel'),'hardware');
+  assert.equal(await studio.locator('[data-wardrobe-fitting-cards=joinery] [data-wardrobe-fitting-mode=auto]').getAttribute('aria-pressed'),'true');
   await chooseWardrobeFitting(studio,'joinery','minifix-15');
   await studio.locator('[data-wardrobe-joinery-pilot]').fill('11');
   await viewer.waitFor({timeout:45000});
@@ -6731,7 +6732,7 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
       if(row)assert.deepEqual([row.entry_y_panel_mm,row.entry_z_panel_mm,row.axis_inward.replace(/^'/,''),row.diameter_mm,row.depth_mm],['0','9','+Y','7','34']);
     }
     const rows=decodeCsv(strFromU8(archive['drilling.csv']).trim().split(/\r?\n/));
-    faceTotal+=rows.length;
+    faceTotal+=rows.filter(row=>row.role==='minifix-cam'||row.role==='minifix-pilot').length;
     const file=Object.keys(archive).find(name=>name.endsWith('-front.dxf'));
     if(process.env.CAD_SETUP_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_SETUP_CAPTURE,'Minifix-'+file.replace('-front.dxf','.zip')),bytes);
     const entities=rawDxfEntities(strFromU8(archive[file]));
@@ -9374,4 +9375,53 @@ test('wardrobe capacity report preserves completed photographs when a later capt
   await dialog.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:60000});
   assert.equal(await overview.getAttribute('src'),photograph);
   assert.equal(await dialog.locator('[data-wardrobe-report-photo=bays]').count(),3);
+});
+
+test('automatic wardrobe fittings resize on touch and a fixed runner or empty choice survives resizing and reopening',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=name=>studio.locator('[data-wardrobe-tab='+name+']');
+  const bay=studio.locator('[data-wardrobe-bay="1"]'),runner=studio.locator('[data-wardrobe-fitting-cards=runner]');
+  const mode=(group,id)=>group.locator('[data-wardrobe-fitting-mode='+id+']');
+  const current=()=>studio.locator('[data-wardrobe-hardware=runners]').inputValue();
+  const pressed=async control=>assert.equal(await control.getAttribute('aria-pressed'),'true');
+  const sku=length=>'samet-so-class-46-'+length;
+  const viewer=studio.locator('[data-wardrobe-material-view][aria-busy=false] model-viewer[data-state=ready]');
+  const orbit=()=>viewer.evaluate(v=>{const o=v.getCameraOrbit();return [o.theta,o.phi,o.radius];});
+  const changeDepth=async value=>{
+    await tab('dimensions').tap();await studio.locator('[data-wardrobe-field=depth]').fill(String(value));await tab('hardware').tap();
+  };
+  await tab('hardware').tap();
+  const connector=studio.locator('[data-wardrobe-fitting-cards=joinery]');
+  await pressed(mode(connector,'auto'));
+  await pressed(connector.locator('[data-wardrobe-fitting-option=zikon-808]'));
+  await tab('layout').tap();await bay.tap();await studio.locator('[data-wardrobe-field=doors]').selectOption('0');await tab('hardware').tap();
+  await pressed(mode(runner,'auto'));assert.equal(await current(),sku(500));
+  await changeDepth(451);assert.equal(await current(),sku(400));
+  await changeDepth(600);assert.equal(await current(),sku(500));
+  await viewer.waitFor({timeout:45000});
+  await waitForWardrobeFittingMeshes(page,{present:['drawer-runners']});
+  const beforeSrc=await viewer.getAttribute('src');
+  await viewer.evaluate(v=>{const o=v.getCameraOrbit();v.cameraOrbit='-105deg 77deg '+o.radius+'m';v.jumpCameraToGoal();});
+  await page.waitForFunction(()=>{const o=document.querySelector('model-viewer[data-state=ready]')?.getCameraOrbit();return o&&Math.abs(o.theta+105*Math.PI/180)<.005&&Math.abs(o.phi-77*Math.PI/180)<.005;});
+  const before=await orbit();
+  await chooseWardrobeFitting(studio,'runner',sku(350));await pressed(mode(runner,'manual'));
+  await waitForWardrobeFittingMeshes(page,{present:['drawer-runners'],previousSrc:beforeSrc});
+  (await orbit()).forEach((value,i)=>assert.ok(Math.abs(value-before[i])<.02,'Camera component '+i+' moved from '+before[i]+' to '+value+' after choosing a runner'));
+  await changeDepth(451);assert.equal(await current(),sku(350));
+  await chooseWardrobeFitting(studio,'runner','none');await changeDepth(600);
+  await pressed(mode(runner,'manual'));assert.equal(await current(),'none');
+  await tab('review').tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
+  const buffer=await require('node:fs/promises').readFile(await download.path());
+  const saved=JSON.parse(buffer).spec;
+  assert.equal(saved.bays[1].fittingModes.runner,'manual');assert.equal(saved.bays[1].hardware.runner,'none');
+  await tab('hardware').tap();await mode(runner,'auto').tap();
+  assert.equal(await current(),sku(500));await pressed(mode(runner,'auto'));
+  await tab('review').tap();
+  const [file]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await file.setFiles({name:download.suggestedFilename(),mimeType:'application/json',buffer});
+  await studio.getByText('Design opened.',{exact:true}).waitFor();
+  await tab('hardware').tap();await bay.tap();await pressed(mode(runner,'manual'));assert.equal(await current(),'none');
+  await mode(runner,'auto').tap();assert.equal(await current(),sku(500));await pressed(mode(runner,'auto'));
 });
