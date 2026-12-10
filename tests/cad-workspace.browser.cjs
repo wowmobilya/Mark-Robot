@@ -8746,6 +8746,53 @@ test('preview-first Arabic video studio displays the selected design and respond
   }
 });
 
+test('rapid wardrobe shelf taps keep the realistic camera and commit the latest geometry across a tab switch',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const viewer=studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready]');
+  await viewer.waitFor({timeout:45000});
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  await viewer.evaluate(v=>{v.cameraOrbit='42deg 80deg auto';v.jumpCameraToGoal();});
+  const before=await viewer.evaluate(v=>({src:v.src,orbit:v.getCameraOrbit(),target:v.getCameraTarget(),dimensions:[v.offsetWidth,v.offsetHeight]}));
+  const shelf=studio.locator('[data-wardrobe-adjust=shelves]');
+  const plus=shelf.locator('[data-wardrobe-adjust-step="1"]'),minus=shelf.locator('[data-wardrobe-adjust-step="-1"]');
+  const select=shelf.locator('select'), tap=async control=>{
+    const box=await control.boundingBox();
+    assert.ok(box);
+    await page.touchscreen.tap(Math.round(box.x+box.width/2),Math.round(box.y+box.height/2));
+  };
+  await plus.scrollIntoViewIfNeeded();
+  const initial=Number(await select.inputValue());
+  const lens=await page.evaluateHandle(()=>{
+    const studio=document.querySelector('[data-wardrobe-studio]');
+    const trace={missing:0,frame:0};
+    function watch(){
+      if(studio.dataset.wardrobeRenderer!=='realistic'||!studio.querySelector('model-viewer[data-state=ready]')?.loaded)trace.missing++;
+      trace.frame=requestAnimationFrame(watch);
+    }
+    trace.frame=requestAnimationFrame(watch);
+    return trace;
+  });
+  for(const control of [plus,plus,minus,plus,plus])await tap(control);
+  assert.equal(await select.inputValue(),String(initial+3));
+  await studio.locator('[data-wardrobe-tab=dimensions]').tap();
+  await page.waitForFunction(src=>document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]')?.src!==src,before.src);
+  const after=await viewer.evaluate(async v=>{
+    const bytes=await (await fetch(v.src)).arrayBuffer();
+    const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+    return {orbit:v.getCameraOrbit(),target:v.getCameraTarget(),dimensions:[v.offsetWidth,v.offsetHeight],
+      shelves:gltf.meshes.filter(m=>m.name?.startsWith('خانة 1 · رف ')).length,
+      textured:v.model.materials.some(m=>m.pbrMetallicRoughness.baseColorTexture?.texture)};
+  });
+  assert.equal(await lens.evaluate(trace=>{cancelAnimationFrame(trace.frame);return trace.missing;}),0);
+  assert.equal(after.shelves,initial+3);
+  assert.equal(after.textured,true);
+  assert.deepEqual(after.dimensions,before.dimensions);
+  for(const key of ['theta','phi','radius'])assert.ok(Math.abs(after.orbit[key]-before.orbit[key])<.025,key);
+  for(const key of ['x','y','z'])assert.ok(Math.abs(after.target[key]-before.target[key])<.025,key);
+});
+
 test('wardrobe layout assist lets a beginner measure, save, copy and batch light bays on a touch phone',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   const studio=page.locator('[data-wardrobe-studio]');

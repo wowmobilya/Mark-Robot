@@ -839,6 +839,11 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     return cache.get(key);
   }
   function current(id){return !life.signal.aborted&&sequence===id&&host.isConnected;}
+  function cancelPending(){
+    if(!request)return;
+    sequence++;
+    stopWaiting?.();stopWaiting=null;discard(pending);pending=null;request=null;
+  }
   function update(parts,backdrop,{settle=60}={}){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
     if(backdrop){
@@ -856,8 +861,16 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const job={signature,states,room,studio,roomPreset,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start,item;
+      const park=settle===0?'translateX(200vw)':'';
       function queueSwap(){
+        if(!current(id)||pending!==item||done){finish();return;}
+        if(activePointers.size){
+          clearTimeout(timer);
+          resumeSwap=queueSwap;
+          return;
+        }
         resumeSwap=null;
+        if(park)item.viewer.style.transform='';
         drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(present);});
       }
       function present(){
@@ -866,6 +879,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           // The replacement is already loaded. Keep the canvas that owns the
           // touch gesture until release, even when the user holds to inspect.
           clearTimeout(timer);
+          if(park&&loaded)item.viewer.style.transform=park;
           resumeSwap=queueSwap;
           return;
         }
@@ -916,6 +930,9 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           const viewer=host.ownerDocument.createElement('model-viewer');
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';viewer.dataset.meshBuild=built?'worker':'local';
           viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;--poster-color:transparent;';
+          // Opacity does not exclude a viewer from the shared render pass.
+          // Preload outside the intersection until it is ready to replace the live one.
+          if(park&&loaded)viewer.style.transform=park;
           for(const [k,v] of Object.entries({'camera-controls':'','loading':'eager','interaction-prompt':'none',
             'touch-action':'none','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
@@ -1242,7 +1259,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
+  return {update,cancelPending,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;builder.dispose();
     discard(pending);discard(loaded);pending=loaded=request=null;inspectionPose=latestParts=null;roomMaps.clear();cache.clear();
   }};

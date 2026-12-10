@@ -1383,7 +1383,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     ledMotion=animateTool(quickLight.firstElementChild,{transform:enabled?
       ['scale(.84)','scale(1.13)','scale(1)']:['scale(1)','scale(.89)','scale(1)']});
   }
-  let lightCardSignature='',lightCards=new Map(),lightCardTimer=0;
+  let lightCardSignature='',lightCards=new Map();
   const mountTitles={none:'lightOff',top:'lightTop',left:'lightLeft',right:'lightRight',allShelves:'lightShelves'};
   function activeMounts(bay,available){
     if(!(bay.led??spec.led))return [];
@@ -2048,6 +2048,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   stage.append(galleryToggle);root.append(stage,controls);root.hidden=true;host.append(root);
   function browseModels(){
     if(!alive)return;
+    clearTimeout(shelfFrameTimer);shelfFrameTimer=0;
     setTour(false);
     if(root.hasAttribute('data-wardrobe-presentation'))leavePreview();
     motion.stopAll();
@@ -2263,7 +2264,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     old?.controller?.destroy();old?.host.remove();
     realism.setAttribute('aria-pressed','false');showRenderer(false,message);
   }
-  function syncMaterial(visible,shelfOnly=false){
+  function syncMaterial(visible,settle){
     const current=session,tick=++revision;
     if(!current?.controller)return;
     if(!visible.length){showRenderer(false);return;}
@@ -2272,7 +2273,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
         const backdrop={room:sceneChoice.value==='room'&&!exploded,studio:sceneChoice.value==='studio'&&!exploded,preset:currentRoomKey,period:roomPeriod};
         const displayed=withContents(materialParts(visible));
         const withFittings=withHardware(displayed);
-        return current.controller.update(withFittings,backdrop,{settle:shelfOnly?140:60});
+        return current.controller.update(withFittings,backdrop,{settle});
       }
     }).then(()=>{
       if(alive&&session===current&&revision===tick){
@@ -2295,7 +2296,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=568');
+      const module=await import('./bedroom-realistic.mjs?v=569');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
@@ -2316,16 +2317,30 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     drawingDirty=false;
     preview.setParts(visible,'full');preview.setSeparation(exploded?55:0);
   }
-  function draw({selectionOnly=false,viewOnly=false,shelfOnly=false}={}){
+  let shelfFrameTimer=0;
+  function queueShelfDraw(){
+    if(!shelfFrameTimer){
+      revision++;
+      session?.controller?.cancelPending();
+    }
+    clearTimeout(shelfFrameTimer);
+    shelfFrameTimer=setTimeout(()=>{
+      shelfFrameTimer=0;
+      draw({settle:0});
+    },150);
+  }
+  function draw({selectionOnly=false,viewOnly=false,settle}={}){
+    // When a bay or tab is changed before the queued update, apply the latest
+    // geometry along with that action. A selection-only redraw must not lose it.
+    if(shelfFrameTimer){
+      clearTimeout(shelfFrameTimer);shelfFrameTimer=0;
+      selectionOnly=false;viewOnly=false;
+      settle??=0;
+    }
     syncTour();syncRoomLighting();
     if(active==='layout')layoutAssist.sync();
     if(!viewOnly){
-      syncModuleCards();
-      clearTimeout(lightCardTimer);
-      // Shelf steppers update the model and measurements immediately. Wait for
-      // a rapid sequence to settle before rebuilding the LED preview artwork.
-      if(shelfOnly)lightCardTimer=setTimeout(syncLightCards,140);
-      else syncLightCards();
+      syncModuleCards();syncLightCards();
       contentsCards.forEach((card,i)=>{
         card.disabled=!parts.length;
         card.setAttribute('aria-pressed',String(showContents===(i===0)));
@@ -2381,7 +2396,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(!selectionOnly){
       const visible=visibleParts();
       if(canvas.hidden)drawingDirty=true;else drawFast(visible);
-      if(session&&!elevation)syncMaterial(visible,shelfOnly);
+      if(session&&!elevation)syncMaterial(visible,settle);
     }
     realism.disabled=!parts.length&&!session;
   }
@@ -2452,14 +2467,18 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     nesting.disabled=bundle.disabled=open.disabled=!parts.length||hardware.issues.length>0;
     const saveDesign=fileActions.querySelector('[data-wardrobe-file=save]');
     saveDesign.disabled=!parts.length;
-    syncStepControls();
+    if(!shelfOnly||!parts.length)syncStepControls();
     roomButton.disabled=!parts.length;
     if(hardware.issues.length)status.textContent=label(issues[hardware.issues[0].code]||'issueGeneral');
     if(active==='hardware')showHardware();
     if(active==='review')showReview();
     if(remember)recordHistory(merge);
-    draw({shelfOnly});
+    if(shelfOnly&&parts.length&&root.dataset.wardrobeRenderer==='realistic'&&!elevation&&!measured){
+      // Keep the exact design/history in sync while coalescing the PBR and
+      // advisory cards, whose changing height can move the touch controls.
+      queueShelfDraw();
+    }else draw();
   }
   adaptCamera();showRenderer(false);syncBay();selectStage('dimensions');refresh();
-  return {openType,openDesign,resume:enterEditor,getDraft:()=>hasDraft?{name:designName()}:null,destroy(){alive=false;clearTimeout(lightCardTimer);setTour(false);walk.destroy();personLife.abort();moduleRail.dispose();lightCarousel.dispose();capacityReport.destroy();typePicker.destroy();cameraLayout.disconnect();motion.destroy();panelAnimation?.cancel?.();toolsMotion?.cancel?.();ledMotion?.cancel?.();stopRealism();videoTools.dispose();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
+  return {openType,openDesign,resume:enterEditor,getDraft:()=>hasDraft?{name:designName()}:null,destroy(){alive=false;clearTimeout(shelfFrameTimer);shelfFrameTimer=0;setTour(false);walk.destroy();personLife.abort();moduleRail.dispose();lightCarousel.dispose();capacityReport.destroy();typePicker.destroy();cameraLayout.disconnect();motion.destroy();panelAnimation?.cancel?.();toolsMotion?.cancel?.();ledMotion?.cancel?.();stopRealism();videoTools.dispose();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
 }
