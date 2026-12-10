@@ -1,4 +1,4 @@
-import {isWoodStock} from '../../cad-sheet-layout.mjs?v=571';
+import {isWoodStock} from '../../cad-sheet-layout.mjs?v=573';
 import {wardrobeEdgeBands} from './bedroom-edgeband.mjs?v=558';
 import {edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
 

@@ -81,6 +81,21 @@ test('real wardrobe uses registered PBR surface maps once per finish and exact n
     }
   }
 });
+
+test('Mesan pin inspection uses the same upright as the CAD bore and the nominal 17 mm turned body',()=>{
+  const spec={...defaultWardrobe(),exteriorFinish:'plywood',interiorFinish:'plywood'};
+  spec.bays[0].hardware={shelfSupport:'mesan-103-02-05'};
+  const parts=buildWardrobe(spec),stock=maps(['plywood']);
+  const ordinary=unpack(makeRealisticWardrobeGlb(parts,core,stock));
+  assert.ok(ordinary.model.meshes.every(mesh=>!mesh.primitives.some(p=>p.extras?.accessory==='mesan-shelf-pins')));
+  const inspected=unpack(makeRealisticWardrobeGlb(parts.map(part=>({...part,previewHardware:true})),core,stock));
+  const pins=inspected.model.meshes.flatMap(mesh=>mesh.primitives).filter(p=>p.extras?.accessory==='mesan-shelf-pins');
+  assert.deepEqual(pins.map(p=>p.extras.partId),['upright-1','upright-2']);
+  for(const pin of pins){
+    const {min,max}=inspected.model.accessors[pin.attributes.POSITION];
+    assert.ok(Math.abs(1000*(max[0]-min[0])-17)<.002);
+  }
+});
 test('texture grain follows the long face axis and photographs repeat at nominal physical size',()=>{
   for(const [finish,repeat,grain] of [['oak',1830,1],['plywood',500,0],['american-walnut',1000,0],['turkish-walnut',1000,0]]){
     const parts=buildWardrobe({...defaultWardrobe(),interiorFinish:finish,exteriorFinish:finish});

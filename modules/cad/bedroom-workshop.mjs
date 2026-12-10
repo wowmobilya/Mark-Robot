@@ -1,13 +1,15 @@
 import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=558';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf} from '../../cad-sheet-layout.mjs?v=571';
+import {sheetDxf} from '../../cad-sheet-layout.mjs?v=573';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
-import {sametRunners} from './bedroom-hardware.mjs?v=572';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=572';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=572';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=572';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=572';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=572';
+import {sametRunners} from './bedroom-hardware.mjs?v=573';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=573';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=573';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=573';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=573';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=573';
+import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
+import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=573';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
@@ -29,6 +31,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     'Parts.csv':strToU8('\uFEFF'+csv),
     'Panel-workcards.csv':strToU8(shopCardCsv(cards)),
     'Cut-inspection.csv':strToU8(shopInspectionCsv(core,cards)),
+    'Turkish-assembly-manuals.txt':strToU8(turkishManualsText(lang)),
     'Workshop-cards.html':strToU8(printableWardrobeCutCards(cards,core,name,lang))
   };
   if(cards.some(card=>card.operations.length))files['Machining-setups.csv']=strToU8(shopSetupCsv(cards));
@@ -117,12 +120,19 @@ export function workshopZip(core,parts,spec,name,lang='en'){
   const minifixItem=code=>[profile.housing,profile.bolt,profile.insert,profile.cap].includes(code);
   const sametCodes=new Set(sametRunners.map(profile=>profile.code));
   const sametItems=plan.items.filter(it=>sametCodes.has(it.code));
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code));
+  const pinItem=plan.items.find(it=>it.code===mesanShelfPin.code);
+  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&it.code!==mesanShelfPin.code);
   if(blumItems.length){
     files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
-      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)),
-      operations:plan.operations.filter(op=>!minifixItem(op.hardware)),manual:plan.manual.filter(key=>!key.startsWith('minifix')&&key!=='sametRunnerTemplate')},null,2));
+      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==mesanShelfPin.source),
+      operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&op.hardware!==mesanShelfPin.code),
+      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='sametRunnerTemplate')},null,2));
   }
+  if(pinItem)files['MESAN-shelf-pins.json']=strToU8(JSON.stringify({
+    units:'mm',...mesanShelfPin,quantity:pinItem.quantity,shelves:pinItem.quantity/4,
+    faceOperations:plan.operations.filter(op=>op.hardware===mesanShelfPin.code),
+    setup:'One position per modeled removable shelf. Press-fit four pins into the uprights and set the shelf on them. Verify diameter and blind depth on the actual stock and pin sample. The catalogue pin enters 8 mm, and the plan allows 0.2 mm additional bore depth.'
+  },null,2));
   if(sametItems.length){
     const profiles=sametItems.map(sametItem=>{
       const sametRunner=sametRunners.find(candidate=>candidate.code===sametItem.code);

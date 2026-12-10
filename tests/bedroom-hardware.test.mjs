@@ -132,6 +132,34 @@ test('mixed SAMET SKUs export separate quantities and return-wall panel codes',(
   assert.match(strFromU8(zip['SAMET-fitting-dimensions.csv']),/"return","1","1","wing-bay-1-drawer-1-bottom","wing-upright-1","wing-upright-2","11661456000"/);
   assert.ok(!zip['Machining-setups.csv']);
 });
+
+test('Mesan supports lift-out shelves on four exact aligned seats and export their own bore family',()=>{
+  const spec=defaultWardrobe();
+  spec.bays[0].hardware={shelfSupport:'mesan-103-02-05'};
+  spec.bays[1].hardware={shelfSupport:'mesan-103-02-05'};
+  const plan=make(spec);
+  assert.deepEqual(plan.issues,[]);
+  assert.equal(plan.items[0].code,'103-02-05');
+  const shelves=plan.parts.filter(p=>/^bay-[12]-shelf-/.test(p.id));
+  assert.equal(plan.operations.length,4*shelves.length);
+  const first=plan.operations.slice(0,4),{parts}=plan;
+  for(const [index,op] of first.entries()){
+    const side=parts.find(p=>p.id===op.partId);
+    assert.equal(side.pose.origin[2]+op.y,shelves[0].pose.origin[2]-2.5);
+    assert.equal(side.pose.origin[1]+op.x,shelves[0].pose.origin[1]+(index<2?37:shelves[0].height-37));
+    assert.deepEqual([op.face,op.diameter,op.depth],[index%2?'bottom':'top',5,8.2]);
+    core.validatePart(side);
+  }
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+  const files=unzipSync(workshopZip(core,parts,spec,'Pins','tr'));
+  assert.equal(JSON.parse(strFromU8(files['MESAN-shelf-pins.json'])).quantity,4*shelves.length);
+  assert.ok(!files['Blum-hardware.json']);
+  assert.match(strFromU8(files['CNC-Panels/upright-2-back.dxf']),/MESAN_BOTTOM_D5_Z8\.2/);
+  assert.match(strFromU8(files['Turkish-assembly-manuals.txt']),/STARAX/i);
+  const fixed=make({...spec,joinery:'zikon-808',joineryShelves:true});
+  assert.ok(fixed.manual.includes('shelfPinFixed'));
+  assert.ok(!fixed.items.some(item=>item.code==='103-02-05'));
+});
 test('cannot cut an unsupported selection or a shared-divider pair with colliding fixed runner rows',()=>{
   const cases=[
     [s=>{s.depth=360;},'runnerDepth'],

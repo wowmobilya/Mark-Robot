@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=572';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=573';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -51,7 +51,7 @@ function cleanBays(bays){
       if(leafMaterials)bay.leafMaterials=[...leafMaterials];
       if(hardware){
         const selected={};
-        for(const key of ['hinge','runner','runnerPilotDepth'])if(hardware[key]!==undefined)selected[key]=hardware[key];
+        for(const key of ['hinge','runner','runnerPilotDepth','shelfSupport'])if(hardware[key]!==undefined)selected[key]=hardware[key];
         if(Object.keys(selected).length)bay.hardware=selected;
       }
       return bay;

@@ -156,7 +156,7 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top'
   if(batch.length)flush();
   for(const op of sheetDrills(sheet,width)){
     if(op.face!==face)continue;
-    const family=op.role.startsWith('minifix')?'MINIFIX':'BLUM';
+    const family=op.role.startsWith('minifix')?'MINIFIX':op.role==='shelf-pin'?'MESAN':'BLUM';
     const layer=family+'_'+face.toUpperCase()+'_D'+op.diameter+'_Z'+op.depth;
     layers.set(layer,flipped?6:5);
     sections.push([0,'CIRCLE',5,(nextHandle++).toString(16).toUpperCase(),100,'AcDbEntity',8,layer,

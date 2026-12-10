@@ -1,6 +1,6 @@
 import {edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=558';
+import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=573';
 
 function csv(cells){
   return cells.map(row=>row.map(v=>{
@@ -31,7 +31,7 @@ export function drillSheetPack(sheet,width,height,core,index){
       'DRAWING UNITS: millimetres. DXF circles mark bore centre and diameter. Depth is measured into the material from the named face. Assign blind drilling in CAM; the circles do not encode a machine toolpath.',
       'TOP setup: panel local +Z face up, origin lower-left. STOCK_REFERENCE and PIECE_REFERENCE are positioning guides. CUT_PROFILES is the final through-cut layer.',
       back?'BOTTOM setup: before cutting profiles flip the WHOLE intact sheet left-to-right about its vertical centre line; Xback = sheet width - Xfront, Y unchanged. Register the sheet using the same stock edges. The back file is already mirrored. Drill its BOTTOM machining layers; return the sheet to TOP for final cuts.':'Single-face drilling. No back setup required.',
-      'BLUM / MINIFIX layers (TOP or BOTTOM): D = cutting diameter, Z = positive blind depth. Confirm fixture registration and CAM tooling against a test piece.',
+      'BLUM / MINIFIX / MESAN layers (TOP or BOTTOM): D = cutting diameter, Z = positive blind depth. Confirm fixture registration and CAM tooling against a test piece.',
       'الحفر الأعمى بالمليمتر من سطح الوجه المحدد. D قطر الثقب وZ عمقه. حدّد عمليات الحفر في CAM. حدود STOCK_REFERENCE وPIECE_REFERENCE للمحاذاة.',
       back?'اقلب اللوح كاملًا يمينًا ويسارًا قبل قص القطع. ملف الظهر معكوس مسبقًا حول عرض اللوح. بعد حفر الوجهين أعد اللوح لوضعه الأمامي ثم قص المحيط.':'جميع الثقوب في الوجه الأمامي.',
     ].join('\r\n'))

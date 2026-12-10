@@ -12,6 +12,7 @@ import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mj
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
 import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
+import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -526,6 +527,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   const fasteners=[],fastenerNormals=[],fastenerTriangles=[];
   const plates=[],plateNormals=[],plateTriangles=[];
   const studs=[],studNormals=[],studTriangles=[];
+  const pins=[],pinNormals=[],pinTriangles=[];
   function facePoint(hole,x,y,height){
     const z=hole.face==='top'?part.thickness+height:-height;
     return point([hole.x+x,hole.y+y,z]);
@@ -577,6 +579,13 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     addZikonMesh(model,append,material,zikonLibrary,key,point([hole.x,hole.y,top?part.thickness:0]),basis,part.id);
   }
   for(const hole of faceHoles){
+    if(hole.role==='shelf-pin'){
+      const r=mesanShelfPin.diameter/2,c=mesanShelfPin.collar/2;
+      turnedPart(hole,[[r-.22,-mesanShelfPin.insertion],[r,-mesanShelfPin.insertion+.3],[r,0],
+        [c,0],[c,1],[r,1],[r,mesanShelfPin.projection-.3],[r-.22,mesanShelfPin.projection],
+        [0,mesanShelfPin.projection]],pins,pinNormals,pinTriangles);
+      continue;
+    }
     if(hole.role==='minifix-cam'){
       if(hole.hardware===zikon808.housing){
         const passage=edgeHoles.find(op=>{
@@ -654,7 +663,8 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-cup-seats'),
     primitive(fasteners,fastenerNormals,fastenerTriangles,'Satin runner steel','hinge-and-cam-seats'),
     primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
-    primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs')
+    primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
+    primitive(pins,pinNormals,pinTriangles,'Satin runner steel','mesan-shelf-pins')
   ].filter(Boolean);
 }
 
@@ -860,7 +870,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=570',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=573',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

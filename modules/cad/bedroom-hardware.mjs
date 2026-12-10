@@ -1,5 +1,6 @@
 import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=570';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
+import {mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=573';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 const hingeSources=[
   'https://d2.blum.com/services/BEC003/clp0001-td-032_td_dok_bau_%24sen_%24aof_%24v4.pdf#page=3',
@@ -31,8 +32,9 @@ export const findSametRunner=id=>sametById.get(id);
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
-  if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth'].includes(key)))return false;
+  if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth','shelfSupport'].includes(key)))return false;
   return [undefined,'none',hinge].includes(value.hinge)&&([undefined,'none',runner].includes(value.runner)||sametById.has(value.runner))&&
+    [undefined,'none',mesanShelfPin.id].includes(value.shelfSupport)&&
     (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
 }
 export function fitsWardrobeRunner(bodyDepth){
@@ -84,7 +86,8 @@ export function buildWardrobeHardware(spec,parts){
     const collides=other=>other.partId===op.partId&&
       (other.face===op.face||penetration(other)+penetration(op)>=part.thickness)&&
       Math.hypot(other.x-op.x,other.y-op.y)<(other.diameter+op.diameter)/2+0.001;
-    return operations.some(collides)||manualFasteners.some(collides)||
+    return operations.some(collides)||manualFasteners.some(collides)||(part.holes||[]).some(hole=>
+      Math.hypot(hole.x-op.x,hole.y-op.y)<=(hole.diameter+op.diameter)/2)||
       edgeOperations.some(edge=>joinsEdgeBore({...op,depth:penetration(op)},edge,part));
   }
   // Fixed Blum runner rows take precedence over the movable vertical hinge positions.
@@ -181,6 +184,21 @@ export function buildWardrobeHardware(spec,parts){
         if(!placed){problem('drillConflict',n,side.id);break;}
         item(profile,1);item('174H7100E',1);
       }
+    }
+  }
+  for(const [i,bay] of spec.bays.entries()){
+    if(bay.hardware?.shelfSupport!==mesanShelfPin.id)continue;
+    if(spec.joinery==='zikon-808'&&spec.joineryShelves){manual.add('shelfPinFixed');continue;}
+    const n=i+1,left=byId.get('upright-'+n),right=byId.get('upright-'+(n+1));
+    const shelves=parts.filter(part=>part.id.startsWith('bay-'+n+'-shelf-'));
+    for(const shelf of shelves){
+      if(bridgedLoft(spec.bays,i)&&shelf===shelves.at(-1)){manual.add('shelfPinBridge');continue;}
+      if(![shelf,left,right].every(p=>p?.type==='panel')){problem('shelfPinFit',n,shelf.id);continue;}
+      const bores=shelfPinStations(shelf,left,right,put,conflict);
+      if(!bores){problem('shelfPinFit',n,shelf.id);continue;}
+      operations.push(...bores);
+      item(mesanShelfPin.code,bores.length);
+      sources.add(mesanShelfPin.source);manual.add('shelfPinSetup');
     }
   }
   return {operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
