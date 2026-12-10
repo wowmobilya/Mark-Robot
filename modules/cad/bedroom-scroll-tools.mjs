@@ -14,6 +14,7 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
   path.setAttribute('d','m6 9 6 6 6-6');svg.append(path);button.append(svg);
   group.append(button);host.append(group);
   let target=null,frame=0,destination=null,events=null,goingUp=false,lastTop=0;
+  let height=0,limit=0,measure=true;
   button.addEventListener('click',()=>{
     if(!target||group.hidden)return;
     const reduced=doc.documentElement.dataset.wfMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,31 +26,40 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
     schedule();
   });
   function update(){
-    const height=target?.clientHeight||0,limit=height?target.scrollHeight-height:0;
-    if(target&&!height)return;
-    group.hidden=limit<=2;
+    if(measure){
+      height=target?.clientHeight||0;
+      limit=height?target.scrollHeight-height:0;
+      measure=false;
+      if(target&&!height)return;
+      group.hidden=limit<=2;
+    }
+    if(!height)return;
     const top=target?.scrollTop||0;
     if(destination!==null&&Math.abs(top-Math.min(limit,destination))<=1)destination=null;
     if(top<=1)goingUp=false;
     else if(top>=limit-1)goingUp=true;
     else if(destination===null&&Math.abs(lastTop-top)>1)goingUp=top<lastTop;
     lastTop=top;
-    button.dataset.wardrobeScroll=goingUp?'up':'down';
-    button.title=goingUp?names[0]:names[1];button.setAttribute('aria-label',button.title);
+    const direction=goingUp?'up':'down';
+    if(button.dataset.wardrobeScroll!==direction){
+      button.dataset.wardrobeScroll=direction;
+      button.title=goingUp?names[0]:names[1];button.setAttribute('aria-label',button.title);
+    }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;update();});}
-  const sizes=new ResizeObserver(schedule);
+  function resize(){measure=true;schedule();}
+  const sizes=new ResizeObserver(resize);
   function watchContent(){
     sizes.disconnect();
     if(target){
       sizes.observe(target);
       for(const child of target.children)sizes.observe(child);
     }
-    schedule();
+    resize();
   }
   const children=new MutationObserver(watchContent);
   function bind(scroller){
-    if(target===scroller){schedule();return;}
+    if(target===scroller){resize();return;}
     events?.abort();children.disconnect();target=scroller;destination=null;lastTop=scroller?.scrollTop||0;goingUp=false;
     if(target){
       events=new AbortController();

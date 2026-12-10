@@ -1,4 +1,5 @@
-const ease=[.2,.72,.25,1];
+const ease=[.22,1,.36,1];
+const entrance={transform:['translateY(12px)','translateY(0)'],opacity:[.24,1]};
 
 export function createWardrobeMotion(doc){
   const win=doc.defaultView,query='(prefers-reduced-motion: reduce)';
@@ -11,7 +12,7 @@ export function createWardrobeMotion(doc){
   function stopAll(){
     for(const handle of running.values())handle.cancel();
   }
-  function play(element,keyframes,{duration=300,delay=0,done,resume=false}={}){
+  function play(element,keyframes,{duration=320,delay=0,done,resume=false}={}){
     if(!element?.isConnected||!enabled()){stop(element);done?.();return null;}
     if(resume&&running.has(element)){
       const current=win.getComputedStyle(element);
@@ -49,4 +50,45 @@ export function createWardrobeMotion(doc){
   preference.addEventListener('change',stopIfReduced,{signal:life.signal});
   doc.addEventListener('visibilitychange',stopIfReduced,{signal:life.signal});
   return {enabled,play,stop,stopAll,destroy(){life.abort();observer.disconnect();stopAll();}};
+}
+
+/** Reveal each caption as it enters this scrollport. The image and its hit
+ * area are never animated, and content stays visible without observation. */
+export function createWardrobeReveals(root,header,motion){
+  const win=root.ownerDocument.defaultView;
+  const active=new Set();
+  let pending=new Set();
+  let observer;
+  function pause(){
+    observer?.disconnect();
+    observer=null;
+  }
+  function resume(){
+    pause();
+    if(!pending.size||!motion.enabled()||!win.IntersectionObserver)return;
+    const current=new win.IntersectionObserver(entries=>{
+      if(observer!==current)return;
+      let stagger=0;
+      for(const {target,isIntersecting,intersectionRatio} of entries){
+        if(!isIntersecting||intersectionRatio<.2||!pending.delete(target))continue;
+        current.unobserve(target);
+        const handle=motion.play(target,entrance,{
+          delay:Math.min(stagger++,3)*40,resume:true,done:()=>active.delete(target)
+        });
+        if(handle)active.add(target);
+      }
+      if(!pending.size)pause();
+    },{root,rootMargin:`-${header.offsetHeight}px 0px 0px`,threshold:.2});
+    observer=current;
+    for(const target of pending)current.observe(target);
+  }
+  return {
+    replace(targets){
+      pending=new Set(targets);
+      for(const target of active)if(!pending.has(target))motion.stop(target);
+      resume();
+    },
+    resume,pause,
+    destroy(){pause();pending.clear();}
+  };
 }

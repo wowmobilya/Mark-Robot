@@ -1,7 +1,7 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=561';
+import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=563';
 import {wardrobeModels} from './bedroom-models.mjs?v=558';
 import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
-import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=562';
+import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=563';
 import {cardElevationImage} from './bedroom-card-elevation.mjs?v=558';
 import {shapeStarts} from './bedroom-shape-starts.mjs?v=558';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
@@ -310,26 +310,29 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const initial=deck.childElementCount===0;
     let visibleImages=0;
     const order=kind==='all'?(a,b)=>rank(a)-rank(b)||compareModels(a,b):compareModels;
-    const matchesShape=card=>!selectedShape||selectedShape==='all'||card.dataset.shapeGroups.split(' ').includes(selectedShape);
+    const eligible=cards.filter(card=>selectedShape==='all'||card.dataset.shapeGroups.split(' ').includes(selectedShape));
+    const familiesInShape=new Set(eligible.map(card=>card.dataset.showroomFamily));
+    const visible=eligible.filter(card=>kind==='all'||kind===card.dataset.showroomFamily).sort(order);
+    const displayed=new Set(visible);
+    dismissCue();
     for(const chip of filters.children){
       const group=chip.dataset.showroomFilter;
-      chip.hidden=group!=='all'&&!cards.some(card=>matchesShape(card)&&card.dataset.showroomFamily===group);
+      chip.hidden=group!=='all'&&!familiesInShape.has(group);
       chip.setAttribute('aria-pressed',String(group===kind));
     }
+    for(const card of cards)card.hidden=!displayed.has(card);
     let next=deck.firstElementChild;
-    cards.sort(order).forEach(card=>{
-      card.hidden=!matchesShape(card)||(kind!=='all'&&kind!==card.dataset.showroomFamily);
-      if(initial&&!card.hidden&&visibleImages++<2)card.querySelector('img').loading='eager';
-      // A card that is already in position keeps its in-flight responsive image.
+    for(const card of visible){
+      if(initial&&visibleImages++<2)card.querySelector('img').loading='eager';
+      // Leave filtered cards in place and skip them when ordering visible cards.
+      while(next?.hidden)next=next.nextElementSibling;
       if(card===next)next=next.nextElementSibling;
       else deck.insertBefore(card,next);
-    });
-    root.scrollTop=0;
+    }
+    if(initial)deck.append(...cards.filter(card=>card.hidden));
+    root.scrollTo({top:0,behavior:'instant'});
+    captions.replace(visible.map(card=>card.querySelector('.cad-wardrobe-product-info')));
     motion.play(filters.querySelector('[aria-pressed=true] svg'),{transform:['scale(.7)','scale(1.08)','scale(1)']});
-    const visible=cards.filter(card=>!card.hidden).slice(0,5);
-    visible.forEach((card,i)=>motion.play(card.querySelector('.cad-wardrobe-product-info'),{
-      transform:['translateY(10px)','translateY(0)'],opacity:[.32,1]
-    },{delay:i*35,resume:true}));
   }
   for(const [kind,names] of Object.entries(filterNames)){
     const chip=el('button','cad-wardrobe-collection-chip');chip.type='button';chip.dataset.showroomFilter=kind;
@@ -348,11 +351,9 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     img.onload=img.onerror=()=>{warming=false;};img.src=url;
   }
   const motion=createWardrobeMotion(doc);
+  const captions=createWardrobeReveals(root,header,motion);
   function animateChoices(){
-    motion.play(shapeHeading,{transform:['translateY(9px)','translateY(0)'],opacity:[.45,1]});
-    Array.from(choices.querySelectorAll('.cad-shape-label')).forEach((label,i)=>{
-      motion.play(label,{transform:['translateY(10px)','translateY(0)'],opacity:[.36,1]},{delay:i*40});
-    });
+    captions.replace([shapeHeading,...choices.querySelectorAll('.cad-shape-caption'),showAll.querySelector('span')]);
   }
   root.addEventListener('pointerdown',dismissCue,{passive:true});
   root.addEventListener('keydown',dismissCue);
@@ -502,10 +503,13 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     resume.setAttribute('aria-label',resumeLabel);resume.title=resumeLabel;resume.replaceChildren(glyph('resume'));
     root.scrollTop=scrollTop;previous?.focus({preventScroll:true});
     if(!chooser.hidden)animateChoices();
-    else motion.play(changeShape,{opacity:[.35,1]});
+    else{
+      captions.resume();
+      motion.play(changeShape.querySelector('svg'),{transform:['scale(.78)','scale(1)'],opacity:[.45,1]});
+    }
   }
   function hide(){
-    dismissCue();closeTurntable();scrollTop=root.scrollTop;shell.hidden=true;root.hidden=true;motion.stopAll();
+    dismissCue();closeTurntable();scrollTop=root.scrollTop;shell.hidden=true;root.hidden=true;captions.pause();motion.stopAll();
   }
-  show();return {show,hide,destroy(){dismissCue();closeTurntable();reveal.disconnect();galleryScroll.destroy();motion.destroy();shell.remove();}};
+  show();return {show,hide,destroy(){dismissCue();closeTurntable();reveal.disconnect();captions.destroy();galleryScroll.destroy();motion.destroy();shell.remove();}};
 }

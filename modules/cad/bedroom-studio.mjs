@@ -1,12 +1,12 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=561';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {atticLowLimit} from './bedroom-attic.mjs?v=556';
 import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=558';
-import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=562';
+import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=563';
 import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=558';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=562';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=563';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
@@ -749,8 +749,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(key==='finishes'&&!attempted&&parts.length)startRealism();
     if(changed){
       panelAnimation?.cancel?.();panelAnimation=null;
-      const start=(lang==='ar'?-1:1)*(allStages.indexOf(key)>allStages.indexOf(old)?20:-20);
-      panelAnimation=animateTool(panels.get(key),{transform:['translateX('+start+'px)','translateX(0)'],opacity:[.62,1]});
+      const start=(lang==='ar'?-1:1)*(allStages.indexOf(key)>allStages.indexOf(old)?16:-16);
+      panelAnimation=animateTool(panels.get(key),{transform:['translateX('+start+'px)','translateX(0)'],opacity:[.38,1]});
       const icon=tabButtons.get(key==='hardware'?'review':key).querySelector('svg');
       animateTool(icon,{transform:['scale(.76)','scale(1.1)','scale(1)']});
       if(old==='layout'||key==='layout')draw();

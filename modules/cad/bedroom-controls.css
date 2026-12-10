@@ -84,14 +84,21 @@
 /* Move glyphs independently so hit areas stay under the pointer, including
    when the Arabic back/forward arrows already carry a mirrored transform. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-wf-motion=reduced]) .cad-bedroom-host :is(.cad-button, .cad-wardrobe-collection-chip,
-      .cad-wardrobe-product-plan) > svg:not(.cad-wardrobe-card-art, .cad-wardrobe-layout-art) {
-    transition: scale var(--wf-turn-time, 110ms) var(--wf-turn-ease, ease-out);
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host button
+      > svg:not(.cad-wardrobe-card-art, .cad-wardrobe-layout-art),
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host .cad-wardrobe-product-shades button::before {
+    transition: scale 160ms cubic-bezier(.22,1,.36,1);
   }
   html:not([data-wf-motion=reduced]) .cad-bedroom-host button:active:not(:disabled, [aria-disabled=true])
-      > svg:not(.cad-wardrobe-card-art, .cad-wardrobe-layout-art) {
-    scale: .91;
+      > svg:not(.cad-wardrobe-card-art, .cad-wardrobe-layout-art),
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host .cad-wardrobe-product-shades button:active::before {
+    scale: .95;
+    transition-duration: 65ms;
   }
+}
+
+.cad-bedroom-host :is(.cad-wardrobe-collection-chip,.cad-wardrobe-tabs button):active:not(:disabled,[aria-disabled=true]) {
+  background: var(--cad-selection);
 }
 
 @media (max-width: 520px) {
@@ -306,7 +313,11 @@
   flex:0 1 auto;max-inline-size:none;
 }
 .cad-bedroom-host .cad-wardrobe-scroll-tools [data-wardrobe-scroll=up] svg {transform:rotate(180deg)}
-@media(prefers-reduced-motion:no-preference){.cad-bedroom-host .cad-wardrobe-scroll-tools svg {transition:transform .18s ease}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host .cad-wardrobe-scroll-tools svg {
+    transition:transform .18s cubic-bezier(.22,1,.36,1),scale 160ms cubic-bezier(.22,1,.36,1)
+  }
+}
 .cad-bedroom-host .cad-wardrobe-scroll-tools[hidden] {display:none}
 .cad-bedroom-host .cad-wardrobe-scroll-tools button {
   box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;

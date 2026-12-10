@@ -7817,16 +7817,41 @@ test('wardrobe motion loads in the real app and product photographs stay still',
   for(const blockMotion of [false,true])await t.test(blockMotion?'native fallback':'bundled Motion',async t=>{
     const {page,gallery,studio}=await openFullArabicWardrobeApp(t,{reducedMotion:'no-preference',blockMotion});
     assert.equal(await page.evaluate(()=>typeof window.Motion?.animate==='function'),!blockMotion);
+    await gallery.locator('[data-showroom-filter=mark]').tap();
+    await page.waitForFunction(()=>{
+      const el=document.querySelector('[data-wardrobe-showroom]');
+      return el.getAnimations({subtree:true}).some(a=>a.effect.target.matches('.cad-wardrobe-product-info')&&
+        a.effect.getKeyframes().some(frame=>/12px/.test(frame.transform)));
+    });
     const result=await gallery.evaluate(el=>{
-      el.querySelector('[data-showroom-filter=mark]').click();
       const activities=el.getAnimations({subtree:true});
       return {
         captions:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-info')).map(a=>a.effect.getKeyframes()[0].transform),
         photos:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-photo')).length
       };
     });
-    assert.ok(result.captions.some(transform=>/10px/.test(transform)));
+    assert.ok(result.captions.some(transform=>/12px/.test(transform)));
     assert.equal(result.photos,0);
+    const laterCaption=gallery.locator('.cad-wardrobe-product:not([hidden]) .cad-wardrobe-product-info').nth(5);
+    const offscreenReveal=await laterCaption.evaluate(el=>{
+      const before=el.getAnimations().length;
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      return before;
+    });
+    assert.equal(offscreenReveal,0);
+    await page.waitForFunction(el=>el.getAnimations().some(animation=>
+      animation.effect.getKeyframes().some(frame=>/12px/.test(frame.transform))),await laterCaption.elementHandle());
+    await laterCaption.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
+    const playedAgain=await laterCaption.evaluate(async el=>{
+      const list=el.closest('[data-wardrobe-showroom]');
+      const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      list.scrollTo({top:0,behavior:'instant'});
+      await paint();
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      await paint();
+      return el.getAnimations().length;
+    });
+    assert.equal(playedAgain,0);
     const repeat=await gallery.evaluate(el=>{
       const filter=el.querySelector('[data-showroom-filter=mark]');
       const captions=()=>el.getAnimations({subtree:true}).filter(animation=>
