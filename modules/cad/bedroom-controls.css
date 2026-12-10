@@ -814,6 +814,12 @@
 .cad-wardrobe-assist-body {display:grid;gap:8px;padding:8px;min-inline-size:0}
 .cad-wardrobe-assist-body .cad-wardrobe-assist-body {padding:0}
 .cad-wardrobe-assist-body .cad-wardrobe-light-hint {margin:0}
+.cad-wardrobe-fitting-assist {
+  grid-column:1/-1;
+  border:1px solid var(--ward-menu-line);
+  border-radius:var(--ward-card-radius,12px);
+}
+.cad-wardrobe-fitting-assist .cad-wardrobe-list {overflow-wrap:anywhere}
 .cad-wardrobe-assist-field {display:grid;gap:4px;font-size:.86rem}
 .cad-wardrobe-assist-field :is(input,select) {min-block-size:44px;min-inline-size:0;width:100%}
 .cad-wardrobe-assist-actions,.cad-wardrobe-assist-targets {display:flex;flex-wrap:wrap;gap:6px}

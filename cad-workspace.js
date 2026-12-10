@@ -1639,7 +1639,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=579',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=580',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {buildWardrobeHardware} from '../modules/cad/bedroom-hardware.mjs';
 import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredHardware,buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
+import {planWardrobeFittings} from '../modules/cad/bedroom-fitting-assist.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
@@ -22,6 +23,34 @@ function newRunner(){
   Object.assign(spec.bays[0],{doors:0,drawers:1,rail:false,hardware:{runner,runnerPilotDepth:12}});
   return spec;
 }
+test('fitting suggestions use the actual clear depth and keep chosen parts and other bays intact',()=>{
+  const spec=defaultWardrobe();
+  spec.depth=451;
+  Object.assign(spec.bays[0],{doors:0,drawers:2});
+  const original=structuredClone(spec);
+  const parts=buildConfiguredWardrobe(spec,'en');
+  const result=planWardrobeFittings(spec,{side:'main',index:0,lang:'en',parts});
+  assert.deepEqual(spec,original);
+  assert.deepEqual(result.spec.bays[1],spec.bays[1]);
+  assert.equal(result.spec.bays[0].hardware.runner,'samet-so-class-46-400');
+  assert.deepEqual(result.additions.find(item=>item.code==='11661454000'),{code:'11661454000',quantity:2});
+  assert.equal(result.plan.runnerMounts[0].boxDepthMm,400);
+  assert.deepEqual(result.plan,buildConfiguredHardware(result.spec,buildConfiguredWardrobe(result.spec,'en')));
+  const repeated=planWardrobeFittings(result.spec,{side:'main',index:0,lang:'en',parts:result.parts});
+  assert.deepEqual(repeated.changes,[]);
+  assert.deepEqual(repeated.additions,[]);
+});
+test('fitting suggestions explain a door conflict and apply per bay on the return wing',()=>{
+  const spec=defaultWardrobe();
+  spec.returnWing=defaultReturnWing();
+  const parts=buildConfiguredWardrobe(spec,'en');
+  const conflicted=planWardrobeFittings(spec,{side:'main',index:1,lang:'en',parts});
+  assert.deepEqual(conflicted.unavailable.map(item=>item.issue.code),['hingeDrawer','runnerDoor']);
+  const returned=planWardrobeFittings(spec,{side:'return',index:0,lang:'en',parts});
+  assert.deepEqual(returned.spec.bays,spec.bays);
+  assert.equal(returned.spec.returnWing.bays[0].hardware.hinge,hinge);
+  assert.ok(returned.plan.operations.some(op=>op.partId.startsWith('wing-')&&op.role==='hinge-cup'));
+});
 test('actual outer INSERTA hinge and EXPANDO plate axes share the assembly datum',()=>{
   const spec=defaultWardrobe();spec.bays[0].hardware={hinge};
   const plan=make(spec);

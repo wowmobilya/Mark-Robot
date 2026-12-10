@@ -23,6 +23,7 @@ import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
 import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=574';
 import {mountWardrobeFittingCards} from './bedroom-fitting-cards.mjs?v=574';
 import {fittingInspectionTargets,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=578';
+import {planWardrobeFittings} from './bedroom-fitting-assist.mjs?v=580';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=570';
 import {mountWardrobePhoto} from './bedroom-photo.mjs?v=573';
@@ -212,6 +213,12 @@ const captions = {
   fittingSection: ['Section view · installed position','مقطع شفاف · موقع التركيب','Kesit · montaj konumu','Coupe · position de montage','Разрез · положение крепежа'],
   fittingSectionToggle: ['Transparent section','مقطع شفاف','Saydam kesit','Coupe transparente','Прозрачный разрез'],
   chooseFittings: ['Choose fittings','اختر العُدّة','Donanım seçin','Choisir les ferrures','Выбрать фурнитуру'],
+  fittingSuggest: ['Suggest fittings','اقترح العُدّة','Donanım öner','Proposer des ferrures','Подобрать фурнитуру'],
+  fittingSuggestHint: ['Connectors for the whole cabinet. Hinges, runners and shelf supports for the selected bay.','وصلات لكامل جسم الخزانة، ومفصلات وسكك وحوامل رفوف للخانة المحددة.','Tüm gövde için bağlantılar, seçili bölme için menteşe, ray ve raf pimi.','Connecteurs pour tout le caisson. Charnières, coulisses et supports pour le module sélectionné.','Стяжки для всего корпуса. Петли, направляющие и полкодержатели для выбранной секции.'],
+  fittingApply: ['Apply suggested fittings','طبّق العُدّة المقترحة','Önerilen donanımı uygula','Appliquer les ferrures proposées','Применить подбор'],
+  fittingReady: ['Review the suggested parts and quantities.','راجع القطع والكميات المقترحة.','Önerilen parçaları ve miktarları inceleyin.','Vérifiez les pièces et les quantités proposées.','Проверьте предложенные детали и количество.'],
+  fittingApplied: ['Fittings applied. See the parts and quantities below.','تم تركيب العُدّة. القطع والكميات تحت.','Donanım uygulandı. Parçalar ve miktarlar aşağıda.','Ferrures appliquées. Voir les pièces et quantités ci-dessous.','Фурнитура применена. Детали и количество указаны ниже.'],
+  fittingNone: ['No new compatible fittings to add.','ما في عُدّة إضافية متوافقة لهالتصميم.','Eklenecek yeni uyumlu donanım yok.','Aucune nouvelle ferrure compatible à ajouter.','Нет новой совместимой фурнитуры.'],
   fittingsHint: ['Use 3D fittings to open the selected bay for inspection. Zoom in, or separate the panels to see hidden joints.','اضغط «العُدّة 3D» لمعاينة الخانة المحددة. قرّب المشهد أو فرّق الألواح لرؤية الوصلات المخفية.','Seçili bölmeyi incelemek için 3B donanımı açın. Gizli bağlantıları görmek için yakınlaştırın veya panelleri ayırın.','Ouvrez la ferrure 3D pour examiner le module sélectionné. Zoomez ou séparez les panneaux pour voir les raccords cachés.','Откройте фурнитуру 3D для осмотра выбранной секции. Приблизьте или раздвиньте панели, чтобы увидеть скрытые соединения.'],
   faceTop: ['Top face','الوجه العلوي','Üst yüz','Face supérieure','Верхняя сторона'],
   faceBottom: ['Bottom face','الوجه السفلي','Alt yüz','Face inférieure','Нижняя сторона'],
@@ -1905,6 +1912,60 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   hardwarePanel.append(hardwareStatus,runnerBoxes,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
   hardwareParts.onchange=()=>{drillGroup=hardwareParts.value;showHardware();};
   const issues={foldingKit:'foldingKit',joineryPilotDepth:'minifixPilot',joineryStock:'minifixStock',mirrorDoor:'mirrorDoor',metalDoor:'metalDoor',hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',sametRunnerDepth:'sametRunnerDepth',sametRunnerFit:'sametRunnerFit',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing',shelfPinFit:'shelfPinFit'};
+  const suggestion=node('section','cad-wardrobe-assist cad-wardrobe-assist-body cad-wardrobe-fitting-assist');
+  const suggestionStatus=node('p','cad-wardrobe-assist-status');
+  suggestionStatus.setAttribute('role','status');
+  suggestionStatus.classList.add('cad-muted');
+  const suggestionList=node('ul','cad-wardrobe-list'),suggestionQuantities=node('ul','cad-wardrobe-list');
+  let proposedFittings=null;
+  const clearSuggestion=()=>{
+    proposedFittings=null;
+    suggestionList.replaceChildren();
+    suggestionQuantities.replaceChildren();
+    suggestionList.hidden=suggestionQuantities.hidden=applyFittings.hidden=true;
+    suggestionStatus.textContent='';
+  };
+  const suggestFittings=decorate(button(label('fittingSuggest'),()=>{
+    clearSuggestion();
+    const result=planWardrobeFittings(spec,{side:wall,index:selected,lang,parts});
+    if(!result)return;
+    if(result.blocked){
+      suggestionStatus.textContent=label(issues[result.blocked.code]||'issueGeneral');
+      return;
+    }
+    for(const {key,caption} of result.changes){
+      const line=node('li','',label(key)+' · ');
+      line.append(node('bdi','',caption));
+      suggestionList.append(line);
+    }
+    for(const {key,issue} of result.unavailable){
+      suggestionList.append(node('li','',label(key)+' · '+label(issue?.code==='shelfPinShape'?'shelfPinShape':issues[issue?.code]||'fittingNone')));
+    }
+    for(const {code,quantity} of result.additions){
+      const line=node('li','');
+      if(joineryItemNames[code])line.append(document.createTextNode(label(joineryItemNames[code])+' · '));
+      line.append(node('bdi','',code),document.createTextNode(' × '+format.format(quantity)));
+      suggestionQuantities.append(line);
+    }
+    suggestionList.hidden=!suggestionList.childElementCount;
+    suggestionQuantities.hidden=!result.additions.length;
+    if(!result.changes.length){suggestionStatus.textContent=label('fittingNone');return;}
+    proposedFittings={result,parts,wall,selected};
+    applyFittings.hidden=false;
+    suggestionStatus.textContent=label('fittingReady');
+  }),'workshop');
+  suggestFittings.dataset.wardrobeSuggestFittings='';
+  const applyFittings=decorate(button(label('fittingApply'),()=>{
+    if(!proposedFittings||proposedFittings.parts!==parts||proposedFittings.wall!==wall||proposedFittings.selected!==selected)return;
+    Object.assign(spec,proposedFittings.result.spec);
+    preset='';syncBay();refresh();
+    suggestFittings.focus({preventScroll:true});
+    suggestionStatus.textContent=label('fittingApplied');
+  }),'check');
+  applyFittings.dataset.wardrobeApplyFittings='';
+  suggestion.append(suggestFittings,node('p','cad-muted cad-wardrobe-light-hint',label('fittingSuggestHint')),suggestionList,suggestionQuantities,applyFittings,suggestionStatus);
+  clearSuggestion();
+  hardwarePreview.after(suggestion);
   const joineryItemNames={'ZIKON-808-CAM':'joineryCam','ZIKON-808-STUD':'joineryBolt','ZIKON-808-INSERT':'joinerySleeve','ZIKON-808-CAP':'joineryCap'};
   const edgeName={xMin:'X−',xMax:'X+',yMin:'Y−',yMax:'Y+'};
   let assemblyPlan;
@@ -1947,6 +2008,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   assemblyMap.addEventListener('toggle',showAssemblyMap);
   function showHardware(){
     const bay=currentRun().bays[selected];
+    if(proposedFittings&&(proposedFittings.parts!==parts||proposedFittings.wall!==wall||proposedFittings.selected!==selected))clearSuggestion();
+    suggestFittings.disabled=!parts.length;
     hardwarePreview.disabled=!showHardwareGeometry&&!fittingsReady();
     hardwarePreview.setAttribute('aria-pressed',String(showHardwareGeometry));
     for(const [key,input] of Object.entries(hardwareControls)){

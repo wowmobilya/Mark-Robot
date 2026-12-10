@@ -6468,7 +6468,17 @@ test('wardrobe SAMET setup shows the actual drawer size and blocks a rail that i
   await chooseWardrobeFitting(studio,'runner','samet-so-class-46-500');
   assert.match(await studio.locator('.cad-wardrobe-hardware-status').innerText(),/Available 403 mm.*Required 503 mm/);
   assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isDisabled());
-  await chooseWardrobeFitting(studio,'runner','samet-so-class-46-400');
+  const suggest=studio.locator('[data-wardrobe-suggest-fittings]'),apply=studio.locator('[data-wardrobe-apply-fittings]');
+  await suggest.tap();
+  assert.equal(await apply.isVisible(),false);
+  await chooseWardrobeFitting(studio,'runner','none');
+  await suggest.tap();
+  assert.equal(await runner.inputValue(),'none');
+  assert.match(await studio.locator('.cad-wardrobe-fitting-assist').innerText(),/46 × 400 mm/);
+  assert.ok((await apply.boundingBox()).height>=44);
+  await apply.tap();
+  assert.equal(await runner.inputValue(),'samet-so-class-46-400');
+  assert.match(await studio.locator('.cad-wardrobe-fitting-assist').innerText(),/Fittings applied/);
   assert.match(await studio.locator('[data-wardrobe-runner-boxes]').innerText(),/550 × 400 mm/);
   assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isEnabled());
   await activateWardrobeTool(studio,'[data-wardrobe-tool=fittings]');
