@@ -203,6 +203,9 @@ const captions = {
   sources: ['Manufacturer documentation','مراجع المصنّع','Üretici belgeleri','Documentation du fabricant','Документация производителя'],
   drilling: ['Drilling plan','مخطط التثقيب','Delik planı','Plan de perçage','Карта сверления'],
   hardwarePreview: ["Show fittings and drilling", "إظهار العتاد والثقوب", "Donanım ve delikleri göster", "Afficher les ferrures et les perçages", "Показать фурнитуру и отверстия"],
+  fittings3d: ['3D fittings','العُدّة 3D','3B donanım','Ferrures 3D','Фурнитура 3D'],
+  chooseFittings: ['Choose fittings','اختر العُدّة','Donanım seçin','Choisir les ferrures','Выбрать фурнитуру'],
+  fittingsHint: ['Use 3D fittings to open the selected bay for inspection. Zoom in, or separate the panels to see hidden joints.','اضغط «العُدّة 3D» لمعاينة الخانة المحددة. قرّب المشهد أو فرّق الألواح لرؤية الوصلات المخفية.','Seçili bölmeyi incelemek için 3B donanımı açın. Gizli bağlantıları görmek için yakınlaştırın veya panelleri ayırın.','Ouvrez la ferrure 3D pour examiner le module sélectionné. Zoomez ou séparez les panneaux pour voir les raccords cachés.','Откройте фурнитуру 3D для осмотра выбранной секции. Приблизьте или раздвиньте панели, чтобы увидеть скрытые соединения.'],
   faceTop: ['Top face','الوجه العلوي','Üst yüz','Face supérieure','Верхняя сторона'],
   faceBottom: ['Bottom face','الوجه السفلي','Alt yüz','Face inférieure','Нижняя сторона'],
   diameter: ['Diameter','القطر','Çap','Diamètre','Диаметр'],
@@ -306,7 +309,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const uid='cad-wardrobe-'+(++sequence);
   const spec=defaultWardrobe();
   let alive=true, selected=0, active='dimensions', view='exterior', exploded=false, parts=[], preset='';
-  let showHardwareGeometry=false,showJoineryCaps=false;
+  let showHardwareGeometry=false,showJoineryCaps=false,inspectFittings=false;
   let showContents=false;
   const art=(kind,options)=>wardrobeCardArt(host.ownerDocument,kind,options);
   let unit='mm',preferredUnit='mm',elevation=false,measured=false,allDoors=false,flatZoom=1;
@@ -394,6 +397,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   viewportTool('doors',label('inspectDoors'),'M4 4h8v16H4z M12 4l7-2v20l-7-2z M15 11v2','',()=>{
     allDoors=!allDoors;personOpened.clear();openedByWall.main.clear();openedByWall.return.clear();inspection.drawers=false;view='exterior';draw();
   });
+  const fittingsTool=viewportTool('fittings',label('fittings3d'),'','3D',toggleFittings3d);
+  fittingsTool.querySelector('.cad-wardrobe-tool-glyph').prepend(graphic(actionIcons.workshop));
   const quickLight=viewportTool('led',label('bayLight'),'M9 18h6m-5 3h4m-5-5v-1.2A5 5 0 1 1 15 15v1','',()=>{
     const enabled=!(currentRun().bays[selected].led??spec.led);
     setBayLight(enabled);
@@ -893,7 +898,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const slots=Math.max(0,Math.min(toolButtons.size,Math.floor((surface.clientHeight-64)/44)));
     if(slots===railSlots)return;
     railSlots=slots;
-    const order=['doors','led','dimensions','projection','units','explode','person'];
+    const order=['doors','led','dimensions','projection','fittings','units','explode','person'];
     const primary=new Set(order.slice(0,slots));
     // Keep the same reading order in the rail and in the overflow panel.
     const focused=document.activeElement;
@@ -1294,7 +1299,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const closeDrawers=inspection.drawers;
     selected=Number(value);guideActive=true;
     syncBay();
-    draw({selectionOnly:!closeDrawers});
+    draw({selectionOnly:!closeDrawers&&!inspectFittings});
     if(focusBay){
       const current=baySwitch.querySelector('[aria-pressed=true]');
       current?.focus({preventScroll:true});
@@ -1800,11 +1805,33 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   fixedShelves.parentElement.after(joineryCaps,assemblyGuide);
   function toggleHardwarePreview(){
     showHardwareGeometry=!showHardwareGeometry;
-    if(!showHardwareGeometry)showJoineryCaps=false;
+    if(!showHardwareGeometry){showJoineryCaps=false;inspectFittings=false;}
     if(showHardwareGeometry&&!elevation&&!session)startRealism();
-    showHardware();draw();
+    if(active==='hardware')showHardware();
+    draw({settle:0});
+  }
+  function fittingsReady(){
+    return !hardware.issues.length&&Boolean(hardware.operations.length||hardware.edgeOperations?.length);
+  }
+  function toggleFittings3d(){
+    if(!fittingsReady()){
+      setMore(false);
+      if(active==='hardware'){
+        hardwarePanel.scrollTop=0;hardwarePanel.focus({preventScroll:true});
+      }else selectStage('hardware');
+      return;
+    }
+    if(!elevation&&inspectFittings&&showHardwareGeometry){toggleHardwarePreview();return;}
+    setTour(false);setMore(false);dismissGuide();
+    if(fittingsTool.closest('[hidden]'))more.focus({preventScroll:true});
+    elevation=false;inspectFittings=showHardwareGeometry=true;
+    if(!session)startRealism();
+    if(active==='hardware')showHardware();
+    draw({settle:0});
   }
   const hardwarePreview=decorate(button(label('hardwarePreview'),toggleHardwarePreview),'workshop');
+  const fittingInspection=decorate(button(label('fittings3d'),toggleFittings3d),'workshop');
+  fittingInspection.dataset.wardrobeFittingInspect='';
   const viewFittings=decorate(button(label('hardwarePreview'),toggleHardwarePreview),'workshop');
   viewFittings.dataset.wardrobeViewFittings='';viewSettings.insertBefore(viewFittings,cameraDetails);
   const bayGuide=liveBaySelection(),guideKey='markcad.wardrobe.selection-guide';
@@ -1839,7 +1866,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   hardwareCnc.dataset.cadAction='wardrobeHardwareCnc';
   const stockGuide=wardrobeStockGuide({lang,node,button,icon:graphic(actionIcons.workshop),
     stock:()=>localParts.main.find(part=>part.id==='base')?.thickness??18});
-  hardwarePanel.prepend(hardwarePreview,stockGuide);
+  const fittingsHelp=node('p','cad-muted cad-wardrobe-hardware-status',label('fittingsHint'));
+  hardwarePanel.prepend(fittingInspection,hardwarePreview,fittingsHelp,stockGuide);
   hardwarePanel.append(wardrobeFittingGuide({lang,node,icon:graphic(actionIcons.door)}));
   hardwarePanel.append(mountWardrobeTurkishManuals({lang,node,icon:graphic(actionIcons.workshop)}));
   hardwarePanel.append(hardwareStatus,runnerBoxes,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
@@ -2106,7 +2134,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   }
   function restoreSpec(saved,entryView='default'){
     pendingEntryView=entryView;unit=entryView==='grid6'?'cm':preferredUnit;
-    showHardwareGeometry=false;showJoineryCaps=false;showContents=false;
+    showHardwareGeometry=false;showJoineryCaps=false;inspectFittings=false;showContents=false;
     setTour(false);personOpened.clear();wall='main';openBays=openedByWall.main;openedByWall.return.clear();
     useSpec(saved);syncDesignFields();
     moduleFamily='grid';
@@ -2288,11 +2316,13 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(!root.hidden){event.preventDefault();event.stopImmediatePropagation();browseModels();}
   },{capture:true,signal:personLife.signal});
   function visibleParts(){
+    const inspect=!elevation&&inspectFittings&&showHardwareGeometry&&fittingsReady();
     function displayRun(key,bays){
       let displayed=localParts[key];
       for(const [index,bay] of bays.entries()){
-        const doors=bay.doors&&(allDoors||openedByWall[key].has(index));
-        const drawers=wall===key&&selected===index&&inspection.drawers;
+        const selectedBay=wall===key&&selected===index;
+        const doors=bay.doors&&(allDoors||openedByWall[key].has(index)||inspect&&selectedBay);
+        const drawers=selectedBay&&(inspection.drawers||inspect&&bay.hardware?.runner&&bay.hardware.runner!=='none');
         const leaves=new Set();
         for(let n=1;n<=bay.doors;n++)if(personOpened.has(leafId(key,index,n)))leaves.add('bay-'+(index+1)+'-door-'+n);
         if(doors||drawers||leaves.size){
@@ -2300,7 +2330,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
           displayed=doors||!leaves.size?posed:posed.map((p,i)=>p.id.startsWith('bay-'+(index+1)+'-door-')&&!leaves.has(p.id)?displayed[i]:p);
         }
       }
-      return view==='exterior'?displayed:displayed.filter(part=>!/^bay-\d+-door-/.test(part.id));
+      return view==='exterior'||inspect?displayed:displayed.filter(part=>!/^bay-\d+-door-/.test(part.id));
     }
     const main=displayRun('main',spec.bays);
     return spec.returnWing&&main.length?assembleConfiguredWardrobe(spec,lang,main,displayRun('return',spec.returnWing.bays)):main;
@@ -2521,6 +2551,15 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       settle??=0;
     }
     syncTour();syncRoomLighting();
+    const readyFittings=fittingsReady();
+    const fittingAction=label(readyFittings?'fittings3d':'chooseFittings');
+    if(fittingsTool.title!==fittingAction){
+      fittingsTool.title=fittingAction;fittingsTool.setAttribute('aria-label',fittingAction);
+      fittingsTool.lastElementChild.textContent=fittingAction;
+    }
+    const fittingPressed=String(!elevation&&inspectFittings&&showHardwareGeometry&&readyFittings);
+    fittingInspection.disabled=!readyFittings;
+    for(const control of [fittingsTool,fittingInspection])if(control.getAttribute('aria-pressed')!==fittingPressed)control.setAttribute('aria-pressed',fittingPressed);
     if(active==='layout')layoutAssist.sync();
     if(!viewOnly){
       syncModuleCards();syncLightCards();

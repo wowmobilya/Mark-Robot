@@ -6478,6 +6478,48 @@ test('wardrobe SAMET setup shows the actual drawer size and blocks a rail that i
   assert.match(strFromU8(files['SAMET-fitting-dimensions.csv']),/"11661454000","576","550","400","403","rail-template"/);
 });
 
+test('3D fitting tool reveals real Minifix meshes and restores the customer view without changing orbit',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const quick='[data-wardrobe-tool=fittings]',viewerSelector='model-viewer[data-wardrobe-renderer][data-state=ready]';
+  const control=studio.locator(quick),viewer=studio.locator(viewerSelector);
+  assert.equal(await control.getAttribute('aria-label'),'Choose fittings');
+  await activateWardrobeTool(studio,quick);
+  assert.equal(await studio.getAttribute('data-wardrobe-panel'),'hardware');
+  await chooseWardrobeFitting(studio,'joinery','minifix-15');
+  await studio.locator('[data-wardrobe-joinery-pilot]').fill('11');
+  await viewer.waitFor({timeout:45000});
+  const orbit=()=>viewer.evaluate(model=>{
+    const {theta,phi}=model.getCameraOrbit();return [theta,phi];
+  });
+  const firstOrbit=await orbit();
+  await activateWardrobeTool(studio,'[data-wardrobe-camera=right]');
+  await page.waitForFunction(({viewerSelector,theta})=>Math.abs(document.querySelector(viewerSelector).getCameraOrbit().theta-theta)>.25,
+    {viewerSelector,theta:firstOrbit[0]});
+  const before=await viewer.evaluate(model=>{model.jumpCameraToGoal();const {theta,phi}=model.getCameraOrbit();return [theta,phi];});
+  const waitForMinifix=on=>page.waitForFunction(async({viewerSelector,on})=>{
+    const model=document.querySelector(viewerSelector);
+    if(!model?.loaded||!model.src?.startsWith('blob:'))return false;
+    try{
+      const bytes=await (await fetch(model.src)).arrayBuffer();
+      const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+      const accessories=new Set(gltf.meshes.flatMap(mesh=>mesh.primitives.map(p=>p.extras?.accessory)));
+      return on?accessories.has('minifix-studs')&&accessories.has('hinge-and-cam-seats'):!accessories.has('minifix-studs');
+    }catch{return false;}
+  },{viewerSelector,on},{timeout:45000});
+  const openBays=await studio.getAttribute('data-wardrobe-open-bays');
+  await activateWardrobeTool(studio,quick);
+  assert.equal(await control.getAttribute('aria-pressed'),'true');
+  await waitForMinifix(true);
+  const inspection=await orbit();
+  await activateWardrobeTool(studio,quick);
+  await waitForMinifix(false);
+  assert.equal(await control.getAttribute('aria-pressed'),'false');
+  assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),openBays);
+  for(const after of [inspection,await orbit()])for(const [i,angle] of after.entries())assert.ok(Math.abs(angle-before[i])<.02);
+});
+
 test('bedroom Minifix plan reopens with its workshop pilot and separates nested blind face holes from horizontal edge boring',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
