@@ -256,13 +256,16 @@ export function buildWardrobe(spec,lang='en') {
     // square-cut ends remain inside the side setback across the panel thickness.
     const shift=gauge*slope/span,start=side-Math.min(0,shift),end=width-side-Math.max(0,shift);
     panel('plinth-front',label('plinth'),(end-start)*span,lift,gauge,[start,at(start),0],[90,0,Math.atan(slope)*180/Math.PI],exteriorFinish);
-    panel('plinth-back',label('bearer'),width-side*2,lift,gauge,[side,backEdge,0],across,interiorFinish);
+    // The faces visible from the side share one finish, including the exposed
+    // ends of the front and rear rails. Only the hidden intermediate ribs differ.
+    panel('plinth-back',label('bearer'),width-side*2,lift,gauge,[side,backEdge,0],across,exteriorFinish);
     const supports=parts.filter(part=>/^upright-\d+$/.test(part.id));
     for(const [i,p] of supports.entries()){
       const x=Math.min(width-side-gauge,Math.max(side,p.pose.origin[0]));
       const seat=Math.max(at(x),at(x+gauge));
+      const outside=i===0||i===supports.length-1;
       panel('plinth-support-'+(i+1),label('bearer')+' '+(i+1),backEdge-gauge-seat,lift,gauge,
-        [x,seat,0],upright,interiorFinish);
+        [x,seat,0],upright,outside?exteriorFinish:interiorFinish);
     }
   }
   const fixtures=bays.flatMap((bay,index)=>{

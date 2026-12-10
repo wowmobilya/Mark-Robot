@@ -5464,9 +5464,13 @@ test('wardrobe realistic materials render on the actual model and support phone 
   assert.ok(surface.size.x>1&&surface.size.y>1&&surface.textured&&surface.pixels>0,JSON.stringify(surface));
   const stageSize=()=>viewer.evaluate(v=>[v.offsetWidth,v.offsetHeight]);
   const initialStageSize=await stageSize();
+  const layoutPanel=studio.locator('[data-wardrobe-layout-panel]');
+  assert.equal(await layoutPanel.isVisible(),false);
+  assert.ok(await layoutPanel.evaluate(panel=>panel.inert));
   for(const tab of ['layout','doors','finishes','dimensions']){
     await studio.locator('[data-wardrobe-tab='+tab+']').tap();
     assert.deepEqual(await stageSize(),initialStageSize,'tab switches reuse the same view dimensions');
+    assert.equal(await layoutPanel.evaluate(panel=>panel.inert),tab!=='layout');
   }
   await viewer.scrollIntoViewIfNeeded();
   const rect=await viewer.boundingBox();

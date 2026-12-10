@@ -51,6 +51,16 @@ test('open backless case keeps exact depth and all woodland parts nest and expor
   assert.deepEqual(sheetIds,parts.filter(p=>p.fabrication!==false).map(p=>p.id).sort());
   for(const sheet of sheets)assert.match(sheetDxf(sheet,2800,2440,core),/LWPOLYLINE/);
 });
+test('recessed plinth has a uniform finish on its exposed perimeter',()=>{
+  const spec={...defaultWardrobe(),baseStyle:'recessed',exteriorFinish:'oak',interiorFinish:'matte-ivory'};
+  const parts=verifyAssembly(spec);
+  const supports=parts.filter(p=>p.id.startsWith('plinth-support-'));
+  for(const part of [parts.find(p=>p.id==='plinth-front'),parts.find(p=>p.id==='plinth-back'),supports[0],supports.at(-1)]){
+    assert.equal(part.finish,'oak',part.id);
+    assert.equal(part.pose.origin[2],0);
+  }
+  assert.ok(supports.slice(1,-1).every(part=>part.finish==='matte-ivory'));
+});
 test('maximum configuration fits native project limits and validates as disjoint solids',()=>{
   const spec={...defaultWardrobe(),width:4700,height:3000,bays:Array.from({length:6},()=>({drawers:4,shelves:8,rail:true,doors:2}))};
   const parts=verifyAssembly(spec);

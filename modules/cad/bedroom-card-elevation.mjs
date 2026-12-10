@@ -1,5 +1,5 @@
-import {buildWardrobe} from './bedroom-wardrobe.mjs?v=558';
-import {returnSpec} from './bedroom-corner.mjs?v=558';
+import {buildWardrobe} from './bedroom-wardrobe.mjs?v=566';
+import {returnSpec} from './bedroom-corner.mjs?v=566';
 import {drawWardrobeElevation,formatWardrobeMeasure} from './bedroom-viewport.mjs?v=555';
 
 const walls={

@@ -257,6 +257,14 @@
 .cad-bedroom-host .cad-wardrobe-wall-switch {gap:8px;padding-block:6px}
 .cad-bedroom-host .cad-wardrobe-panel :is(.cad-wardrobe-actions,.cad-wardrobe-presets,.cad-wardrobe-compact-actions,.cad-wardrobe-review-group,.cad-wardrobe-editor-group) {gap:8px}
 .cad-bedroom-host .cad-wardrobe-controls > .cad-wardrobe-panel {row-gap:10px;scroll-padding-block:12px}
+/* Keep the expensive layout form measured in the same scrollport. The
+   inactive version stays hidden and inert when the editor swaps tabs. */
+.cad-bedroom-host .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-controls > .cad-wardrobe-panel {
+  grid-column:1;
+}
+.cad-bedroom-host .cad-wardrobe-studio[data-wardrobe-compact=true] [data-wardrobe-layout-panel][hidden] {
+  display:grid!important;visibility:hidden;pointer-events:none;
+}
 @media(max-width:420px){
   .cad-wardrobe-scene-bar .cad-wardrobe-tour span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
