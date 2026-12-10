@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=563");
+@import url("modules/cad/bedroom-controls.css?v=564");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -2972,7 +2972,6 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-wardrobe-panel {touch-action:pan-y pinch-zoom}
 .cad-wardrobe-panel [data-wardrobe-copy-bay] {grid-column:1/-1}
 @container (max-width:760px){
- .cad-wardrobe-studio[data-wardrobe-panel=layout] {grid-template-rows:minmax(0,1.45fr) minmax(0,1fr)}
  .cad-wardrobe-stage>.cad-wardrobe-bay-strip>.cad-button {min-height:44px}
 }
 .cad-wardrobe-tabs {touch-action:pan-y pinch-zoom}
@@ -3000,6 +2999,8 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-wardrobe-view-settings .cad-wardrobe-light{position:static;background:transparent;color:inherit;max-width:none;justify-content:space-between}
 .cad-wardrobe-view-settings .cad-wardrobe-light select{min-height:44px}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-controls{border:0;border-block-start:1px solid var(--ward-rule);border-radius:0;margin-top:0}
+/* The scrolling controls share one stage size across tabs, preserving the
+   live WebGL buffer while switching from measurements to layout or finishes. */
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-preview,.cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-material-view{top:38px;height:calc(100% - 38px)}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-viewport>[data-wardrobe-elevation]{top:40px;height:calc(100% - 42px)}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 5px;padding-top:0;background:transparent}
@@ -3010,8 +3011,6 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-gallery>summary{min-height:44px!important;border-radius:12px}
 [data-wardrobe-swatch=matte-sage] .cad-wardrobe-chip-sample{background:#becac5}
 [data-wardrobe-swatch=matte-rose] .cad-wardrobe-chip-sample{background:#d5c2bf}
-.cad-wardrobe-studio[data-wardrobe-compact=true][data-wardrobe-panel=layout] .cad-wardrobe-material-view,
-.cad-wardrobe-studio[data-wardrobe-compact=true][data-wardrobe-panel=layout] .cad-wardrobe-preview{left:0;right:47px;width:calc(100% - 47px)}
 
 /* Gallery cards keep their existing whole-page navigation. */
 .cad-wardrobe-gallery-rail{display:grid;grid-template-columns:repeat(var(--ward-page-count,1),minmax(0,1fr));gap:6px;overflow:visible;touch-action:pan-y pinch-zoom;scroll-snap-type:none}

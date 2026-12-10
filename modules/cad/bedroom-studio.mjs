@@ -733,15 +733,21 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       }
       previousView=null;
     }
+    // Moving the tab stop can make the browser check focusability immediately.
+    // Do it before exposing the new panel and invalidating its layout.
+    const selectedTab=key==='hardware'?'review':key;
+    for(const item of stages){
+      const tab=tabButtons.get(item),index=item===selectedTab?0:-1;
+      if(tab.tabIndex!==index)tab.tabIndex=index;
+    }
     active=key;root.dataset.wardrobePanel=key;syncStepControls();
     for(const item of allStages){
-      const current=item===key,tab=tabButtons.get(item);
-      panels.get(item).hidden=!current;
-      if(item!=='hardware'){
-        const selectedTab=current||(item==='review'&&key==='hardware');
-        tab.setAttribute('aria-selected',String(selectedTab));
-        tab.tabIndex=selectedTab?0:-1;
-      }
+      const panel=panels.get(item),hidden=item!==key;
+      if(panel.hidden!==hidden)panel.hidden=hidden;
+    }
+    for(const item of stages){
+      const tab=tabButtons.get(item),pressed=String(item===selectedTab);
+      if(tab.getAttribute('aria-selected')!==pressed)tab.setAttribute('aria-selected',pressed);
     }
     panelScroll.bind(panels.get(key));
     if(key==='review')showReview();
@@ -1169,11 +1175,15 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       pendingCard=index;
       if(!cardFrame)cardFrame=requestAnimationFrame(positionNewCards);
     }
-    const observer=new ResizeObserver(()=>{
-      if(!rail.clientWidth)return;
+    const observer=new ResizeObserver(([entry])=>{
+      const width=entry.contentRect.width;
+      if(!width)return;
       const focused=[...rail.children].indexOf(document.activeElement);
-      count=Math.max(1,Math.min(6,Math.floor((rail.clientWidth+8)/88)));
-      rail.style.setProperty('--ward-page-count',String(count));
+      const nextCount=Math.max(1,Math.min(6,Math.floor((width+8)/88)));
+      if(count!==nextCount){
+        count=nextCount;
+        rail.style.setProperty('--ward-page-count',String(count));
+      }
       if(pendingCard!==null)scheduleCardPosition(pendingCard);
       else {reveal(focused);updateArrows();}
     });

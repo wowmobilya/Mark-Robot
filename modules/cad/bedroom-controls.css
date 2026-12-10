@@ -102,11 +102,6 @@
 }
 
 @media (max-width: 520px) {
-  /* A pair of leaves exposes two independently editable material rows. Give
-     them room while keeping the selected fronts visible above the sheet. */
-  .cad-bedroom-host .cad-wardrobe-studio[data-wardrobe-compact=true][data-wardrobe-panel=doors] {
-    grid-template-rows: minmax(0, min(44%, 324px)) minmax(0, 1fr);
-  }
   #page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-door-panel :is(.cad-wardrobe-door-count, .cad-wardrobe-material-choices) button.cad-button {
     min-block-size: 56px;
     gap: 2px;

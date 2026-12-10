@@ -5462,6 +5462,12 @@ test('wardrobe realistic materials render on the actual model and support phone 
     size:v.getDimensions(),pixels:v.shadowRoot.querySelector('canvas')?.width
   }));
   assert.ok(surface.size.x>1&&surface.size.y>1&&surface.textured&&surface.pixels>0,JSON.stringify(surface));
+  const stageSize=()=>viewer.evaluate(v=>[v.offsetWidth,v.offsetHeight]);
+  const initialStageSize=await stageSize();
+  for(const tab of ['layout','doors','finishes','dimensions']){
+    await studio.locator('[data-wardrobe-tab='+tab+']').tap();
+    assert.deepEqual(await stageSize(),initialStageSize,'tab switches reuse the same view dimensions');
+  }
   await viewer.scrollIntoViewIfNeeded();
   const rect=await viewer.boundingBox();
   assert.ok(rect.width>=180&&rect.height>=100,JSON.stringify(rect));
