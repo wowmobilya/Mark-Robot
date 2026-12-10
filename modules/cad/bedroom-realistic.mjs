@@ -803,6 +803,25 @@ function liveMeshBuilder(){
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
   let lighting='studio',sequence=0,loaded=null,pending=null,stopWaiting=null,request=null;
+  const activePointers=new Set(),window=host.ownerDocument.defaultView;
+  let resumeSwap=null;
+  const pointerEvents={capture:true,passive:true,signal:life.signal};
+  host.addEventListener('pointerdown',event=>{
+    if(loaded&&event.button===0&&event.composedPath().includes(loaded.viewer))activePointers.add(event.pointerId);
+  },pointerEvents);
+  function releasePointer(event){
+    if(activePointers.delete(event.pointerId)&&!activePointers.size)resumeSwap?.();
+  }
+  function releasePointers(){
+    activePointers.clear();
+    resumeSwap?.();
+  }
+  window.addEventListener('pointerup',releasePointer,pointerEvents);
+  window.addEventListener('pointercancel',releasePointer,pointerEvents);
+  window.addEventListener('blur',releasePointers,pointerEvents);
+  host.ownerDocument.addEventListener('visibilitychange',()=>{
+    if(host.ownerDocument.hidden)releasePointers();
+  },pointerEvents);
   const roomMaps=new Map(),builder=liveMeshBuilder();
   let roomPeriod='day',roomColors=null;
   let room=false,studio=false,roomPreset='linen',walking=false,inspectionPose=null,roomView='default';
@@ -836,10 +855,35 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     loaded?.command?.stop(true);
     const job={signature,states,room,studio,roomPreset,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
-      let done=false,drawFrame=0,start;
+      let done=false,drawFrame=0,start,item;
+      function queueSwap(){
+        resumeSwap=null;
+        drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(present);});
+      }
+      function present(){
+        if(!current(id)||pending!==item||done){finish();return;}
+        if(activePointers.size){
+          // The replacement is already loaded. Keep the canvas that owns the
+          // touch gesture until release, even when the user holds to inspect.
+          clearTimeout(timer);
+          resumeSwap=queueSwap;
+          return;
+        }
+        const viewer=item.viewer,hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
+        if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds))){
+          applyPose(viewer,cameraPose(loaded.viewer));viewer.jumpCameraToGoal();
+        }else if(loaded&&!loaded.bounds&&!item.bounds){
+          keepIsolatedCamera(viewer,loaded.viewer);
+        }
+        updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
+        viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
+        if(hadFocus)viewer.focus({preventScroll:true});
+        finish();
+      }
       function finish(error){
         if(done)return;
         done=true;clearTimeout(timer);clearTimeout(start);cancelAnimationFrame(drawFrame);
+        if(resumeSwap===queueSwap)resumeSwap=null;
         if(sequence===id){stopWaiting=null;request=null;if(error){discard(pending);pending=null;}}
         if(error&&current(id))reject(error);else resolve();
       }
@@ -880,7 +924,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
-          const item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
             item.lightProfile=smartRoomLightProfile(architecture.finish);
             item.finish=architecture.finish;
@@ -908,30 +952,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
                 else frameRoom(item,previous.theta,previous.phi);
               }else frameRoom(item);
               viewer.jumpCameraToGoal();
-            }else if(loaded&&!loaded.bounds){
-              const prior=loaded.viewer,previous=prior.getCameraOrbit(),target=prior.getCameraTarget();
-              const before=prior.getDimensions(),after=viewer.getDimensions();
-              const scale=Math.hypot(after.x,after.y,after.z)/Math.hypot(before.x,before.y,before.z);
-              if(Number.isFinite(scale)&&scale>0){
-                viewer.cameraOrbit=previous.theta+'rad '+previous.phi+'rad '+previous.radius*scale+'m';
-                setVerticalFov(viewer,prior.getFieldOfView());
-                const oldCenter=prior.getBoundingBoxCenter(),newCenter=viewer.getBoundingBoxCenter();
-                viewer.cameraTarget=['x','y','z'].map(axis=>(newCenter[axis]+(target[axis]-oldCenter[axis])*after[axis]/before[axis])+'m').join(' ');
-                viewer.jumpCameraToGoal();
-              }
-            }
-            drawFrame=requestAnimationFrame(()=>{drawFrame=requestAnimationFrame(()=>{
-              if(current(id)&&pending===item&&!done){
-                const hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
-                if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds))){
-                  applyPose(viewer,cameraPose(loaded.viewer));viewer.jumpCameraToGoal();
-                }
-                updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
-                viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
-                if(hadFocus)viewer.focus({preventScroll:true});
-              }
-              finish();
-            });});
+            }else if(loaded&&!loaded.bounds)keepIsolatedCamera(viewer,loaded.viewer);
+            queueSwap();
           },{once:true});
           host.append(viewer);viewer.src=item.url;
         }catch(error){finish(error);}
@@ -1048,6 +1070,17 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function applyPose(v,pose){
     v.cameraTarget=pose.target.map(n=>n+'m').join(' ');
     v.cameraOrbit=pose.theta+'rad '+pose.phi+'rad '+pose.radius+'m';setVerticalFov(v,pose.fov);
+  }
+  function keepIsolatedCamera(viewer,prior){
+    const {theta,phi,radius}=prior.getCameraOrbit(),target=prior.getCameraTarget();
+    const before=prior.getDimensions(),after=viewer.getDimensions();
+    const scale=Math.hypot(after.x,after.y,after.z)/Math.hypot(before.x,before.y,before.z);
+    if(!Number.isFinite(scale)||scale<=0)return;
+    viewer.cameraOrbit=theta+'rad '+phi+'rad '+radius*scale+'m';
+    setVerticalFov(viewer,prior.getFieldOfView());
+    const oldCenter=prior.getBoundingBoxCenter(),newCenter=viewer.getBoundingBoxCenter();
+    viewer.cameraTarget=['x','y','z'].map(axis=>(newCenter[axis]+(target[axis]-oldCenter[axis])*after[axis]/before[axis])+'m').join(' ');
+    viewer.jumpCameraToGoal();
   }
   const radians=degrees=>degrees*Math.PI/180;
   function sameRoomFrame(a,b){

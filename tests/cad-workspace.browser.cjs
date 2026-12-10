@@ -5554,7 +5554,21 @@ test('wardrobe realistic materials render on the actual model and support phone 
     const v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
     return v?.loaded&&v.model.materials.some(m=>m.name==='matte-greige'&&!m.pbrMetallicRoughness.baseColorTexture?.texture);
   },null,{timeout:45000});
+  const beforeDrag=await viewer.evaluate(v=>v.src);
   await pick('oak').tap();
+  const box=await viewer.boundingBox(),x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+  await touch('touchStart',[[1,x-24,y]]);
+  try{
+    await touch('touchMove',[[1,x-5,y]]);
+    await page.waitForFunction(()=>document.querySelector('model-viewer[data-wardrobe-renderer][data-state=loading]')?.loaded);
+    await touch('touchMove',[[1,x+20,y]]);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await viewer.evaluate(v=>v.src),beforeDrag,'a ready replacement must wait for the orbit gesture to finish');
+  }finally{await touch('touchEnd',[]);}
+  await page.waitForFunction(source=>{
+    const v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
+    return v?.loaded&&v.src!==source&&v.model.materials.some(m=>m.name==='oak');
+  },beforeDrag);
   await leaveWardrobe(page);
   await page.locator('.cad-category-card[data-cad-category=tv-stand]').tap();
   await page.locator('[data-cad-action=openTv200]').waitFor();
