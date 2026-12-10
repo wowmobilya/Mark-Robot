@@ -1171,7 +1171,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=537',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=558',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1271,7 +1271,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=555',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=558',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1593,7 +1593,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=557',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=558',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
@@ -1604,7 +1604,7 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=556',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=558',scriptBase));
                 if(!current()||!trigger.isConnected)return;
                 const bytes=workshopZip(core,parts,capturedSpec,name);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
@@ -2102,7 +2102,7 @@
             import(new URL('cad-assembly-glb.mjs?v=551',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=556',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=558',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;

@@ -5234,7 +5234,8 @@ test('bedroom showroom opens before the 3D engine, presents complete model cards
     await showroom.locator('[data-showroom-filter=mark]').tap();
     assert.equal(await cards.count(),32);
     await card.scrollIntoViewIfNeeded();
-    await card.locator('img').evaluate(el=>el.decode());
+    const photo=card.locator('.cad-wardrobe-product-photo');
+    await page.waitForFunction(el=>el.complete&&el.naturalWidth>0,await photo.elementHandle());
     const clipping=await cards.evaluateAll(els=>els.map(el=>{
       const r=el.getBoundingClientRect();
       return el.scrollWidth>el.clientWidth+1||r.left<-.75||r.right>innerWidth+.75;
@@ -7100,9 +7101,10 @@ test('mobile Grid quick selection opens and downloads six Grid and nine straight
   assert.deepEqual(sortedWidths,[490,590,590,590,1240,1510]);
   for(const [id,series,size,modules] of cases){
     const button=showroom.locator('[data-showroom-quick='+id+']'),title=['تعليق وأدراج','رفوف عمودية','رفوف للمساحات الضيقة','رفوف مفتوحة بخانتين','خزانة تعليق مزدوجة','تعليق للملابس الطويلة'][series-2],label=title+' · '+size.join(' × ')+' cm';
-    assert.equal(await button.locator('.cad-wardrobe-product-name').textContent(),title);
-    assert.equal(await button.locator('.cad-wardrobe-product-measure bdi').textContent(),size.join(' × ')+' cm');
-    assert.equal(await button.locator('.cad-wardrobe-product-code').textContent(),'GR-'+String(series).padStart(2,'0'));
+    const product=button.locator('xpath=ancestor::article[1]');
+    assert.equal(await product.locator('.cad-wardrobe-product-name').textContent(),title);
+    assert.equal(await product.locator('.cad-wardrobe-product-measure bdi').textContent(),size.join(' × ')+' cm');
+    assert.equal(await product.locator('.cad-wardrobe-product-code').textContent(),'GR-'+String(series).padStart(2,'0'));
     await button.tap();
     const {spec,name}=await readCurrent();assert.equal(name,label);
     assert.deepEqual([spec.width,spec.height,spec.depth],size.map(cm=>cm*10));
@@ -7892,7 +7894,7 @@ test('the full wardrobe gallery and editor use the mobile viewport and allow nat
     await touchDrag(p.x,p.y,0,-p.distance);
     await page.waitForFunction(({el,original})=>el.scrollTop>original+14,{el:await scroller.elementHandle(),original},{timeout:4500});
   }
-  await fullSize(gallery);
+  await fullSize(page.locator('.cad-wardrobe-showroom-shell'));
   const firstCard=gallery.locator('[data-showroom-code=MK-01]');
   const image=firstCard.locator('img');
   await image.evaluate(el=>el.decode());
@@ -8137,6 +8139,10 @@ test('wardrobe entry filters real model cards by selected shape on RTL and LTR t
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await gallery.locator('[data-wardrobe-choose-shape]').tap();
       assert.equal(await chooser.isVisible(),true);
+      assert.ok(await chooser.locator('h3').evaluate(el=>{
+        const bounds=el.getBoundingClientRect();
+        return document.activeElement===el&&bounds.top>=0&&bounds.bottom<=innerHeight;
+      }),'focus returns to the visible shape heading');
     }
     await page.close();
   }
@@ -8376,7 +8382,7 @@ test('wardrobe scroll arrows page only the active gallery or panel and preserve 
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
     const gallery=page.locator('[data-wardrobe-showroom]');
-    const galleryArrows=gallery.locator('[data-wardrobe-scroll-tools=gallery]');
+    const galleryArrows=page.locator('[data-wardrobe-scroll-tools=gallery]');
     const direction=(group,dir)=>group.locator('[data-wardrobe-scroll='+dir+']');
     async function exercise(scroller,group){
       await scroller.evaluate(s=>s.scrollTop=0);
@@ -8407,6 +8413,8 @@ test('wardrobe scroll arrows page only the active gallery or panel and preserve 
     await firstCard.locator('.cad-wardrobe-product-name').tap();
     assert.ok(await gallery.isVisible(),'preview and caption keep the catalogue open');
     assert.equal(await page.locator('[data-wardrobe-studio]').isVisible(),false);
+    const [listBox,dockBox]=await Promise.all([gallery.boundingBox(),galleryArrows.boundingBox()]);
+    assert.ok(listBox&&dockBox&&listBox.y+listBox.height<=dockBox.y+1,'the gallery dock cannot cover card controls');
     await exercise(gallery,galleryArrows);
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.ok(await gallery.evaluate(s=>s.scrollWidth<=s.clientWidth+1));
@@ -8694,4 +8702,68 @@ test('front-on report photos frame actual bays and packed items on a local retur
   assert.deepEqual(result.sizes[0],[1600,1600]);assert.ok(result.sizes[1][0]>600&&result.sizes[1][0]<1100);assert.equal(result.sizes[1][1],1600);assert.deepEqual(result.sizes[2],[1600,1600]);assert.equal(result.leases,0);assert.ok(result.unchanged);
   assert.equal(new Set(result.signatures).size,3);
   if(process.env.CAD_HOME_CAPTURE)await require('node:fs/promises').writeFile(path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-report-photographs.jpg'),Buffer.from(result.data.split(',')[1],'base64'));
+});
+
+
+test('wardrobe keeps workshop keyboard focus and prevents saving invalid dimensions',async t=>{
+  const page=await fixture(t,{width:360,height:780,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const review=studio.locator('[data-wardrobe-tab=review]');
+  const hardware=studio.locator('[data-wardrobe-tab=hardware]');
+  await review.tap();
+  await hardware.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await hardware.getAttribute('role'),null);
+  assert.ok(await studio.locator('[role=region][tabindex="-1"]:visible').evaluate(el=>el===document.activeElement));
+  assert.equal(await review.getAttribute('aria-selected'),'true');
+  await studio.locator('[data-wardrobe-step=previous]').tap();
+  assert.ok(await review.evaluate(el=>el===document.activeElement));
+  const widthTab=studio.locator('[data-wardrobe-tab=dimensions]');
+  await widthTab.tap();
+  const width=studio.locator('[data-wardrobe-field=width]');
+  await width.fill('1');
+  await review.tap();
+  const footerSave=studio.locator('[data-wardrobe-step=next]');
+  assert.ok(await footerSave.isDisabled());
+  assert.ok(await studio.locator('[data-wardrobe-file=save]').isDisabled());
+  await widthTab.tap();
+  await width.fill('1800');
+  await review.tap();
+  const [file]=await Promise.all([page.waitForEvent('download'),footerSave.tap()]);
+  assert.match(file.suggestedFilename(),/\.markwardrobe\.json$/);
+  assert.equal(await studio.locator('[data-wardrobe-file-status]').textContent(),'بدأ تنزيل تصميم الخزانة.');
+});
+
+
+test('wardrobe capacity report preserves completed photographs when a later capture fails',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-field=bays]').selectOption('6',{force:true});
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  await page.waitForFunction(()=>customElements.get('model-viewer'));
+  await page.evaluate(()=>{
+    const prototype=customElements.get('model-viewer').prototype,original=prototype.toBlob;
+    let captures=0;
+    prototype.toBlob=function(...args){
+      if(this.hasAttribute('data-wardrobe-photo-renderer')&&++captures===3){
+        return new Promise((resolve,reject)=>{window.failWardrobePhoto=()=>reject(Error('SIMULATED_CAPTURE_FAILURE'));});
+      }
+      return original.apply(this,args);
+    };
+  });
+  await studio.locator('[data-wardrobe-capacity-open]').tap();
+  const dialog=studio.locator('[data-wardrobe-capacity-report][open]');
+  await page.waitForFunction(()=>window.failWardrobePhoto,null,{timeout:50000});
+  const overview=dialog.locator('[data-wardrobe-report-photo=overview] img');
+  assert.equal(await overview.count(),1);
+  const photograph=await overview.getAttribute('src');
+  await page.evaluate(()=>window.failWardrobePhoto());
+  const retry=dialog.locator('[data-wardrobe-capacity-retry]');
+  await retry.waitFor({timeout:15000});
+  await retry.tap();
+  await dialog.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:60000});
+  assert.equal(await overview.getAttribute('src'),photograph);
+  assert.equal(await dialog.locator('[data-wardrobe-report-photo=bays]').count(),3);
 });

@@ -27,8 +27,9 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
   function update(){
     const height=target?.clientHeight||0,limit=height?target.scrollHeight-height:0;
     if(target&&!height)return;
-    const ownSpace=target===group.parentElement&&!group.hidden
-      ?group.offsetHeight+parseFloat(getComputedStyle(group).marginBlockStart||0)+parseFloat(getComputedStyle(group).marginBlockEnd||0):0;
+    // When the gallery dock has a row of its own, use the space the list would
+    // regain if the dock disappeared. Deck content that fits should keep it hidden.
+    const ownSpace=scope==='gallery'&&!group.hidden?group.offsetHeight:0;
     group.hidden=limit-ownSpace<=2;
     const top=target?.scrollTop||0;
     if(destination!==null&&Math.abs(top-Math.min(limit,destination))<=1)destination=null;

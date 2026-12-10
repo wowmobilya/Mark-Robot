@@ -107,6 +107,16 @@ export function sheetDrills(sheet,width){
   })));
 }
 
+function mirrorContourGroups(entities,width){
+  const lines=entities.split('\r\n');
+  for(let i=0;i+1<lines.length;i+=2){
+    const code=lines[i],value=Number(lines[i+1]);
+    if(code==='10')lines[i+1]=String(width-value);
+    if(code==='42')lines[i+1]=String(-value);
+  }
+  return lines.join('\r\n');
+}
+
 export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top') {
   if(!['top','bottom'].includes(face))throw Error('badGeometry');
   const flipped=face==='bottom';
@@ -129,8 +139,7 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top'
   function flush(){
     const text=core.exportDxf({...project,parts:batch},{firstHandle:nextHandle});
     const entities=text.slice(text.indexOf(entityStart)+entityStart.length,-end.length);
-    const contours=flipped?entities.replace(/\r\n(10|42)\r\n([^\r\n]+)/g,(_,code,n)=>
-      '\r\n'+code+'\r\n'+(code==='10'?width-Number(n):-Number(n))):entities;
+    const contours=flipped?mirrorContourGroups(entities,width):entities;
     sections.push(contours.replace(/\r\n5\r\n([0-9A-F]+)\r\n100\r\nAcDbEntity\r\n8\r\n([^\r\n]+)\r\n/g,(_,id,layer)=>{
       nextHandle=parseInt(id,16)+1;
       if(layer==='0')layer=id==='100'?'STOCK_REFERENCE':flipped?'PIECE_REFERENCE':'CUT_PROFILES';

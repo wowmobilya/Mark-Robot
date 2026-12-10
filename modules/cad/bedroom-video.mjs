@@ -70,7 +70,7 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
   const fps=24,config=await codecFor(width,height,fps),frames=[],total=fps*seconds;
-  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=557');
+  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=558');
   return withStudioCamera(parts,core,doc,signal,room,width,height,async(model,resize,bounds)=>{
     const win=doc.defaultView,canvas=doc.createElement('canvas');
     canvas.width=width;canvas.height=height;
@@ -211,7 +211,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     const task=new AbortController();previewJob=task;
     previewTimer=setTimeout(async()=>{
       try{
-        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=557');task.signal.throwIfAborted();
+        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=558');task.signal.throwIfAborted();
         const view=getView?.(),roomView=getRoomView?.(),parts=getParts();
         const orbit=view?.getCameraOrbit(),target=view?.getCameraTarget();
         const current=view?{theta:orbit.theta,phi:orbit.phi,radius:orbit.radius,target:[target.x,target.y,target.z],fov:view.getFieldOfView()}:null;
@@ -236,9 +236,13 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     player.hidden=full.hidden=download.hidden=share.hidden=true;
   }
   function busy(on){if(on)stopPreview();dialog.toggleAttribute('data-busy',on);for(const f of options.querySelectorAll('select'))f.disabled=on;start.disabled=on;cancel.hidden=!on;}
-  function closeDialog(){job?.abort();player.pause();dialog.close();}
+  function closeDialog(){job?.abort();stopPreview();player.pause();dialog.close();}
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
-  dialog.addEventListener('close',()=>{job?.abort();stopPreview();showPoster('');player.pause();if(!disposed)launch.focus({preventScroll:true});});
+  dialog.addEventListener('close',()=>{
+    if(dialog.open)return;
+    job?.abort();stopPreview();showPoster('');player.pause();
+    if(!disposed)launch.focus({preventScroll:true});
+  });
   full.onclick=async()=>{try{if(player.requestFullscreen)await player.requestFullscreen();else player.webkitEnterFullscreen?.();}catch{}};
   share.onclick=async()=>{if(!file)return;try{const data={files:[file]};if(!win.navigator.canShare?.(data)){status.textContent=t[22];return;}await win.navigator.share(data);}
     catch(error){if(error?.name!=='AbortError')status.textContent=t[22];}};
@@ -250,8 +254,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     angle.options[0].disabled=!getView?.();
     if(!file||angle.options[0].disabled)angle.value=angle.options[0].disabled?'three':'current';
     if(!file)status.textContent='';busy(!!job);dialog.showModal();close.focus({preventScroll:true});
-    let immediate=getPoster?.()||'';
-    if(!file){try{immediate=getView?.()?.toDataURL('image/png')||immediate;}catch{}showPoster(immediate);}
+    if(!file)showPoster(getPoster?.()||'');
     schedulePreview();
   };
   start.onclick=async()=>{
@@ -268,13 +271,13 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       let room=null;
       if(environment.value==='room'){
         const roomView=getRoomView?.();if(!roomView)throw Error('VIDEO_ROOM');
-        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=557');
+        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=558');
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');
       const blob=await renderWardrobeVideo({parts,core:getCore(),doc,signal:controller.signal,room,width,height,seconds:Number(duration.value),angle:angle.value,current,orbit:movement.value==='orbit',onProgress:p=>{status.textContent=t[10]+' · '+p+'%';}});
       controller.signal.throwIfAborted();
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=556');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=558');
       controller.signal.throwIfAborted();
       const nextFile=new File([blob],wardrobeFilename(name)+'-'+width+'x'+height+'.webm',{type:blob.type});
       pendingUrl=URL.createObjectURL(nextFile);

@@ -107,7 +107,12 @@ export function mountStillGallery(host,lang){
   };
   function dismiss(){dialog.close();}
   close.onclick=dismiss;
-  dialog.onclose=()=>{if(doc.fullscreenElement===shell)doc.exitFullscreen().catch(()=>{});fullscreenState(false);image.removeAttribute('src');pointers.clear();gesture=null;if(open.isConnected)open.focus({preventScroll:true});};
+  dialog.onclose=()=>{
+    if(dialog.open)return;
+    if(doc.fullscreenElement===shell)doc.exitFullscreen().catch(()=>{});
+    fullscreenState(false);image.removeAttribute('src');pointers.clear();gesture=null;
+    if(open.isConnected)open.focus({preventScroll:true});
+  };
   dialog.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&immersive){e.preventDefault();full.click();}
     if(e.key==='+'||e.key==='='){e.preventDefault();zoomIn.click();}

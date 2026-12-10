@@ -1,10 +1,10 @@
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=556';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=558';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=555';
+import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=558';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=556';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=556';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=556';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=558';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=558';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=558';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);

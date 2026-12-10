@@ -1,6 +1,6 @@
 import {edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=555';
+import {sheetDxf,sheetDrills} from '../../cad-sheet-layout.mjs?v=558';
 
 function csv(cells){
   return cells.map(row=>row.map(v=>{

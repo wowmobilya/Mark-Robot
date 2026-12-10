@@ -1,4 +1,4 @@
-import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=556';
+import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=558';
 const roomCopy={
   en:['Save room photo · 4K','Open the 3D room view and wait for it to load.','Room photo downloaded · 3840 × 2160'],
   ar:['تنزيل صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','تم تنزيل صورة الغرفة · 3840 × 2160'],
@@ -140,7 +140,7 @@ async function captureFrame(model,size,doc,signal,width,height,{horizontalCrop=1
 
 // Each physical run is photographed in its own local front elevation so a
 // perpendicular wing or a closed door cannot obscure the buyer's selected bay.
-export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{width=1080,height=900,contentRun}={}){
+export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{width=1080,height=900,contentRun,onPhoto}={}){
   if(!regions.length)return [];
   const [{planWardrobeContents},{rigidTransform}]=await whileActive(Promise.all([
     import('./bedroom-contents.mjs?v=555'),import('../../cad-face-sketch.mjs?v=350')
@@ -199,7 +199,9 @@ export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{
         // be mistaken for part of the specified pair.
         const subset=!region.item&&!region.kind&&(first>1||last<panels.size-1);
         const fraction=subset?Math.min(1,(x1-x0)/1000/(2*radius*tan*width/height)):1;
-        photos[index]=await captureFrame(model,size,doc,signal,width,height,{horizontalCrop:fraction,elevation:true});
+        const photo=await captureFrame(model,size,doc,signal,width,height,{horizontalCrop:fraction,elevation:true});
+        if(onPhoto)await onPhoto(photo,index);
+        else photos[index]=photo;
       }
     });
   }
@@ -236,7 +238,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
     const job=new AbortController();active=job;
     const timeout=setTimeout(()=>job.abort(Error('PHOTO_TIMEOUT')),highQuality||isRoom?120000:45000);
     const current=isRoom?roomButton:highQuality?traced:button;
-    roomButton.disabled=button.disabled=traced.disabled=true;cancel.hidden=!(highQuality||isRoom);current.setAttribute('aria-busy','true');status.hidden=false;status.textContent=highQuality?ray[1]:labels[1];
+    roomButton.disabled=button.disabled=traced.disabled=true;cancel.hidden=false;current.setAttribute('aria-busy','true');status.hidden=false;status.textContent=highQuality?ray[1]:labels[1];
     try{
       const parts=getParts(),name=getName?.()||'Wardrobe',snapshot=JSON.stringify(parts);
       if(!parts?.length)throw Error('PHOTO_EMPTY');
@@ -248,7 +250,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=556');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=558');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;

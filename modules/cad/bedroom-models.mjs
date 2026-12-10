@@ -1,5 +1,5 @@
 import {modernWardrobes} from './bedroom-modern-models.mjs?v=555';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=556';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 

@@ -75,7 +75,12 @@ export function wardrobeLightMounts(parts,bay){
   const top=parts.find(p=>p.id==='top'),left=parts.find(p=>p.id==='upright-'+(bay+1)),right=parts.find(p=>p.id==='upright-'+(bay+2));
   if(!top||!left||!right)return [];
   const start=left.pose.origin[0]+left.thickness+9,end=right.pose.origin[0]-9;
-  const shelves=parts.filter(p=>p.id.startsWith('bay-'+(bay+1)+'-shelf-')).sort((a,b)=>a.pose.origin[2]-b.pose.origin[2]);
+  // A loft shelf can span two bays while its panel ID belongs to only one.
+  const shelves=parts.filter(part=>{
+    if(!/^bay-\d+-shelf-\d+$/.test(part.id))return false;
+    const [x]=part.pose.origin;
+    return x<end&&x+part.width>start;
+  }).sort((a,b)=>a.pose.origin[2]-b.pose.origin[2]);
   const horizontal=(panel,key)=>{
     const [x,y,z]=panel.pose.origin;
     const a=Math.max(start,x+8),b=Math.min(end,x+panel.width-8);
@@ -105,7 +110,7 @@ export function wardrobeLightMounts(parts,bay){
     overhead.beam=[s*.932,.362,-c*.932];
   }
   return [overhead,side('left',left,1),side('right',right,-1),
-    ...shelves.map(panel=>horizontal(panel,panel.id.slice(panel.id.lastIndexOf('-shelf-')+1)))].filter(item=>item.length>=40);
+    ...shelves.map((panel,index)=>horizontal(panel,'shelf-'+(index+1)))].filter(item=>item.length>=40);
 }
 
 export function buildWardrobe(spec,lang='en') {

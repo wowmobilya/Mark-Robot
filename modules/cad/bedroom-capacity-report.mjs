@@ -57,7 +57,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
   const zoom=element('dialog','cad-wardrobe-report-zoom'),zoomCaption=element('h3'),zoomPhoto=element('img'),zoomClose=element('button','cad-button',text[11]);
   zoom.dir=dialog.dir;zoom.setAttribute('aria-label',imageText[6]);zoomClose.type='button';zoomClose.onclick=()=>zoom.close();
   const zoomHead=element('header');zoomHead.append(zoomCaption,zoomClose);zoom.append(zoomHead,zoomPhoto);dialog.append(zoom);
-  zoom.addEventListener('close',()=>zoomPhoto.removeAttribute('src'));
+  zoom.addEventListener('close',()=>{if(!zoom.open)zoomPhoto.removeAttribute('src');});
   let job,file,summary;
   const urls=new Set();
   function urlFor(blob){const url=URL.createObjectURL(blob);urls.add(url);return url;}
@@ -93,7 +93,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
     for(const [i,kind] of wardrobeContentTypes.entries()){
       const y=810+i*37;
       ctx.fillStyle='#eff5f5';ctx.fillRect(50,y-27,800,34);
-      if(samples[i]?.naturalWidth)ctx.drawImage(samples[i],rtl?55:799,y-26,42,32);
+      if(samples[i]?.complete&&samples[i].naturalWidth)ctx.drawImage(samples[i],rtl?55:799,y-26,42,32);
       line(itemName(kind)+'   '+n(plan.counts[kind])+'     ·     '+size(kind),y,20,true);
     }
     const pages=[];
@@ -205,7 +205,8 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
           const pairWidth=boundaries.get(i+2)-boundaries.get(i);
           const pair=run.bayCount>2&&i<run.bayCount&&pairWidth<=1350;
           const j=pair?i+1:i;
-          add('bays',i===j?text[5]+' '+n(i):imageText[3]+' '+n(i)+'–'+n(j),{firstBay:i,lastBay:j});
+          const label=i===j?text[5]+' '+n(i):imageText[3]+' '+isolate(n(i)+'–'+n(j));
+          add('bays',label,{firstBay:i,lastBay:j});
           i=j+1;
         }
       }
@@ -248,7 +249,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
       const armTimeout=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,120000);};
       armTimeout();
       try{
-        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=557');
+        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=558');
         capture.signal.throwIfAborted();
         const room=view?.dataset.roomPreset===key?roomPhotoSettings(view,key,period,colors):{key,period,colors,lighting:{},fov:38};
         if(photo.hidden){
@@ -263,17 +264,20 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
         for(const set of photoSets){
           const pending=set.photos.filter(s=>!s.page);if(!pending.length)continue;
           armTimeout();progress();
-          const blobs=await renderWardrobeDetails(set.run.parts,core,doc,capture.signal,room,
-            pending.map(s=>s.region),{width:1600,height:1600,contentRun:set.run.run});
-          if(blobs.length!==pending.length)throw Error('REPORT_INTERIOR_COUNT');
-          for(const [index,shot] of pending.entries()){
-            armTimeout();capture.signal.throwIfAborted();
-            const page=await imagePage(blobs[index],shot.caption,design.name+' · '+dimensions,capture.signal);
-            capture.signal.throwIfAborted();
-            showInterior(set,shot,blobs[index],page.photoWidth,page.photoHeight);shot.page=page;done++;progress();
-          }
+          await renderWardrobeDetails(set.run.parts,core,doc,capture.signal,room,pending.map(shot=>shot.region),{
+            width:1600,height:1600,contentRun:set.run.run,
+            async onPhoto(blob,index){
+              armTimeout();
+              const shot=pending[index];
+              const page=await imagePage(blob,shot.caption,design.name+' · '+dimensions,capture.signal);
+              capture.signal.throwIfAborted();
+              showInterior(set,shot,blob,page.photoWidth,page.photoHeight);
+              shot.page=page;
+              done++;
+              progress();
+            }
+          });
         }
-        await Promise.all(samples.map(img=>img.decode().catch(()=>{})));
         capture.signal.throwIfAborted();
         const pages=summaryPages(photo,design,plan,dimensions,samples);
         for(const set of photoSets)for(const shot of set.photos)pages.push(shot.page);
@@ -319,11 +323,11 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
   };
   share.onclick=async()=>{
     if(!file)return;
-    const data={files:[file],title:text[1]};
+    const current=job,data={files:[file],title:text[1]};
     try{
       if(win.navigator.canShare?.(data)){await win.navigator.share(data);return;}
       download();status.textContent=text[15];
-    }catch(error){if(error.name!=='AbortError')status.textContent=text[15];}
+    }catch(error){if(error.name!=='AbortError'&&current===job)status.textContent=text[15];}
   };
   dialog.addEventListener('close',()=>{
     if(dialog.open)return;

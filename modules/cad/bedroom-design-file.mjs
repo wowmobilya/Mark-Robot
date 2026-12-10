@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=556';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=558';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -8,6 +8,7 @@ const captions={
   invalid:['Choose a valid Mark wardrobe design file.','اختر ملف تصميم خزانة صالحًا من مارك.','Geçerli bir Mark gardırop tasarımı seçin.','Choisissez un fichier de dressing Mark valide.','Выберите корректный файл проекта шкафа Mark.'],
   size:['This file exceeds the 16 KB design limit.','حجم الملف يتجاوز حد التصميم البالغ 16 كيلوبايت.','Dosya 16 KB tasarım sınırını aşıyor.','Le fichier dépasse la limite de 16 Ko.','Размер файла превышает 16 КБ.'],
   savedError:['Check the wardrobe settings before downloading.','راجع إعدادات الخزانة قبل تنزيلها.','İndirmeden önce gardırop ayarlarını kontrol edin.','Vérifiez les réglages du dressing avant le téléchargement.','Перед скачиванием проверьте параметры шкафа.'],
+  downloaded:['Design download started.','بدأ تنزيل تصميم الخزانة.','Gardırop tasarımı indiriliyor.','Téléchargement du projet lancé.','Скачивание проекта началось.'],
   restored:['Design opened.','تم فتح تصميم الخزانة.','Tasarım açıldı.','Projet ouvert.','Проект открыт.']
 };
 export function cleanRoomColors(value){
@@ -90,7 +91,7 @@ export function mountWardrobeFiles({host,lang,getSpec,getName=()=>'',setName=()=
     button.type='button';button.className='cad-button';button.textContent=label(key);button.dataset.wardrobeFile=key;
   }
   input.type='file';input.accept='.markwardrobe.json,application/json';input.hidden=true;
-  message.className='cad-status';message.setAttribute('role','status');message.hidden=true;
+  message.className='cad-status';message.dataset.wardrobeFileStatus='';message.setAttribute('role','status');message.hidden=true;
   function status(key){
     message.textContent=key?label(key):'';
     message.hidden=!key;
@@ -103,7 +104,7 @@ export function mountWardrobeFiles({host,lang,getSpec,getName=()=>'',setName=()=
       try{
         link.href=url;link.download=wardrobeFilename(getName())+'.markwardrobe.json';host.append(link);link.click();
       }finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-      status('');
+      status('downloaded');
     }catch{status('savedError');}
   };
   open.onclick=()=>{

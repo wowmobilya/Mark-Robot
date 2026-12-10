@@ -49,3 +49,18 @@ test('a DXF entity limit never forces the purchase of a second sheet; large cut 
   assert.throws(()=>planSheets([panel('tab',30,30)],{...stock,sets:4097},core),/tooLarge/);
   for(const sets of [0,-1,1.5,Infinity])assert.throws(()=>planSheets([panel('tab',30,30)],{...stock,sets},core),/badQuantity/);
 });
+
+test('rear-face DXF retains the closed panel at offsets equal to DXF group codes',()=>{
+  for(const margin of [10,42]){
+    const options={...stock,margin};
+    const [sheet]=planSheets([panel('gate',100,120)],options,core);
+    const drawing=core.importDxf(sheetDxf(sheet,options.width,options.height,core,'bottom'));
+    assert.equal(drawing.ok,true);
+    assert.equal(drawing.unit,4);
+    const mirrored=drawing.parts.find(item=>item.name.includes('PIECE_REFERENCE'));
+    assert.deepEqual(core.size(mirrored),{width:100,height:120});
+    assert.equal(core.partVertices(mirrored).length,4);
+    assert.equal(mirrored.x,options.width-margin-100);
+    assert.equal(mirrored.y,margin);
+  }
+});

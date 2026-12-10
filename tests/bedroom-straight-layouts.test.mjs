@@ -5,6 +5,7 @@ import {wardrobeModels} from '../modules/cad/bedroom-models.mjs';
 import {buildConfiguredWardrobe,validateConfiguredPartCount,buildConfiguredHardware} from '../modules/cad/bedroom-corner.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {wardrobeClearDimensions} from '../modules/cad/bedroom-viewport.mjs';
+import {wardrobeLightMounts} from '../modules/cad/bedroom-wardrobe.mjs';
 import core from '../cad-core.js';
 import {planSheets} from '../cad-sheet-layout.mjs';
 
@@ -38,5 +39,27 @@ test('split and raised storage use separate cut parts, accurate clear heights, a
     assert.equal(hardware.operations.filter(h=>h.partId===board.id&&h.role==='minifix-pilot').length,2);
     const levels=wardrobeClearDimensions(parts).map(b=>b.openings.at(-1).mm);
     assert.equal(levels[0],levels[1]);assert.equal(validateConfiguredPartCount(spec),parts.length);
+  }
+});
+
+test('shared loft accepts separate LED strips on both sides, including mirrored layouts',()=>{
+  for(const id of ['v3','v4'])for(const reversed of [false,true]){
+    const spec=structuredClone(starts.find(start=>start.id===id).spec);
+    if(reversed)spec.bays.reverse();
+    spec.bays.forEach(bay=>{bay.led=true;bay.ledMounts=['shelf-'+bay.shelves];});
+    const parts=buildConfiguredWardrobe(spec);
+    const loft=parts.find(part=>part.id==='bay-1-shelf-'+spec.bays[0].shelves);
+    const {previewLedFixtures:fixtures}=parts.find(part=>part.id==='top');
+    assert.equal(fixtures.length,2);
+    const bays=wardrobeClearDimensions(parts);
+    for(const [index,bay] of spec.bays.entries()){
+      const shelves=wardrobeLightMounts(parts,index).filter(mount=>mount.key.startsWith('shelf-'));
+      assert.equal(shelves.length,bay.shelves);
+      const fixture=fixtures[index],bounds=bays[index];
+      assert.equal(fixture.bay,index);
+      assert.equal(fixture.center[2],loft.pose.origin[2]-2);
+      assert.ok(fixture.center[0]-fixture.length/2>=bounds.start+8.999);
+      assert.ok(fixture.center[0]+fixture.length/2<=bounds.end-8.999);
+    }
   }
 });
