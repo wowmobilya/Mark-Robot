@@ -13,7 +13,7 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
   path.setAttribute('d','m6 9 6 6 6-6');svg.append(path);button.append(svg);
   group.append(button);host.append(group);
-  let target=null,frame=0,destination=null,events=null,goingUp=false,lastTop=0;
+  let target=null,frame=0,destination=null,events=null,goingUp=false,lastTop=null;
   let height=0,limit=0,measure=true;
   button.addEventListener('click',()=>{
     if(!target||group.hidden)return;
@@ -38,7 +38,7 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
     if(destination!==null&&Math.abs(top-Math.min(limit,destination))<=1)destination=null;
     if(top<=1)goingUp=false;
     else if(top>=limit-1)goingUp=true;
-    else if(destination===null&&Math.abs(lastTop-top)>1)goingUp=top<lastTop;
+    else if(destination===null&&lastTop!==null&&Math.abs(lastTop-top)>1)goingUp=top<lastTop;
     lastTop=top;
     const direction=goingUp?'up':'down';
     if(button.dataset.wardrobeScroll!==direction){
@@ -60,7 +60,9 @@ export function mountWardrobeScrollTools(host,lang,scope,stickyHeader=null){
   const children=new MutationObserver(watchContent);
   function bind(scroller){
     if(target===scroller){resize();return;}
-    events?.abort();children.disconnect();target=scroller;destination=null;lastTop=scroller?.scrollTop||0;goingUp=false;
+    // The scheduled measurement will read scrollTop after the new panel's
+    // visibility and selection changes have been applied.
+    events?.abort();children.disconnect();target=scroller;destination=null;lastTop=null;goingUp=false;
     if(target){
       events=new AbortController();
       const passive={passive:true,signal:events.signal};
