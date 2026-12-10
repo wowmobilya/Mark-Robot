@@ -90,7 +90,8 @@ test('SAMET SO CLASS uses 13 mm side gaps and a 450 mm box with manual runner fa
   assert.equal(note.purchasedSets,2);assert.equal(note.minimumUsableDepthMm,453);
   assert.deepEqual(note.recommendedScrewMm,{diameter:3.5,length:16});
   assert.ok(!zip['Blum-hardware.json']);
-  assert.ok(!Object.keys(zip).some(name=>name.startsWith('CNC-Panels/')));
+  assert.ok(!zip['Machining-setups.csv']);
+  assert.ok(!strFromU8(zip['CNC-Panels/bay-1-drawer-1-side-1-front.dxf']).includes('BLUM_'));
   assert.match(strFromU8(zip['Shopping-list.csv']),/11661455000,,2,/);
   assert.equal(make({...spec,depth:500}).issues[0].code,'sametRunnerDepth');
   spec.bays[0].doors=1;

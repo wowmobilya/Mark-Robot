@@ -112,7 +112,9 @@ test('the Zikon kit rebuilds machining and purchase quantities from the current 
   for(const clean of [defaultWardrobe(),{...resized,joinery:'none'}]){
     const disabled=getPlan(clean),zip=pack(clean);
     assert.deepEqual(disabled.operations,[]);assert.deepEqual(disabled.edgeOperations,[]);assert.deepEqual(disabled.items,[]);
-    assert.ok(Object.keys(zip).every(name=>!name.startsWith('CNC-Panels/')&&!/minifix|zikon/i.test(name)));
+    assert.ok(Object.keys(zip).every(name=>!/minifix|zikon/i.test(name)));
+    assert.ok(!zip['Machining-setups.csv']);
+    assert.ok(!strFromU8(zip['CNC-Panels/upright-1-front.dxf']).includes('MINIFIX_'));
   }
 });
 

@@ -1118,6 +1118,10 @@
     function sheetLayout(source,preferences={}){
       const parts=Array.isArray(source)?source:project.parts;
       if(!beforeAction()||!parts.length)return;
+      const wardrobe=preferences.draftKey==='sheet:bedroom';
+      const offcutLabel={ar:'قصاصات مستطيلة قابلة لإعادة الاستخدام',en:'Reusable rectangular offcuts',tr:'Yeniden kullanılabilir dikdörtgen parçalar',fr:'Chutes rectangulaires réutilisables',ru:'Пригодные прямоугольные остатки'};
+      const unusedLabel={ar:'مساحة غير مستعملة',en:'Unused area',tr:'Kullanılmayan alan',fr:'Surface inutilisée',ru:'Свободная площадь'};
+      const unfitLabel={ar:'القطعة أكبر من المساحة المتاحة في اللوح',en:'Part exceeds the usable sheet area',tr:'Parça kullanılabilir levha alanına sığmıyor',fr:'Pièce hors de la zone utile',ru:'Деталь не помещается в рабочую зону листа'};
       const owner=epoch,version=revision;
       const dialog=el('dialog','cad-photo-dialog'),heading=el('h3','',t('sheetLayout'));
       const preset=field('sheetPreset',undefined,'select',t('sheetLayout'));
@@ -1171,7 +1175,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=558',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=571',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1192,7 +1196,7 @@
             const index=start+offset;
             const used=sheet.placements.reduce((sum,item)=>sum+core.area(item.part),0);
             const waste=Math.max(0,100*(1-used/(w*h)));
-            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+(sheet.thickness?' · '+pretty(sheet.thickness)+' mm':'')+' · '+t('sheetWaste')+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
+            const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+(sheet.thickness?' · '+pretty(sheet.thickness)+' mm':'')+' · '+(wardrobe?(unusedLabel[lang]||unusedLabel.en):t('sheetWaste'))+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
             const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
             view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
             const geometry=svg('g',{transform:'translate(0 '+h+') scale(1 -1)'});view.append(geometry);
@@ -1201,7 +1205,9 @@
             function selectPiece(index){
               shapes.forEach((shape,i)=>shape.classList.toggle('is-selected',i===index));
               rows.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-              const item=sheet.placements[index];selectedInfo.textContent=rows[index].textContent+
+              const item=sheet.placements[index];
+              const title=wardrobe?`${item.part.name} · ${item.part.id} · ${pretty(item.width)} × ${pretty(item.height)} mm`:rows[index].textContent;
+              selectedInfo.textContent=title+
                 ' · X '+pretty(item.x)+' mm · Y '+pretty(item.y)+' mm';
             }
             for(const [partIndex,item] of sheet.placements.entries()){
@@ -1223,7 +1229,7 @@
               const batchLabel=batch>1?' · '+t('sheetBatchNumber')+' '+pretty(item.set):'';
               const row=el('li'),button=el('button','cad-button',part.name+batchLabel+' · '+pretty(item.width)+' × '+pretty(item.height)+' mm'+(item.rotated?' · 90°':''));
               button.type='button';button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectPiece(partIndex));
-              if(preferences.draftKey==='sheet:bedroom'){
+              if(wardrobe){
                 list.classList.add('cad-wardrobe-cut-placements');
                 const glyph=svg('svg',{viewBox:[item.x,item.y,item.width,item.height].join(' '),'aria-hidden':'true',focusable:'false'});
                 const outline=shape.cloneNode(false);
@@ -1231,10 +1237,11 @@
                 outline.setAttribute('vector-effect','non-scaling-stroke');
                 outline.setAttribute('transform','translate(0 '+(2*item.y+item.height)+') scale(1 -1)');
                 glyph.append(outline);
-                const name=el('strong','',part.name+batchLabel);
+                const name=el('strong','',part.name+batchLabel),code=el('bdi','cad-wardrobe-cut-code',part.id);
+                const identity=el('span','');identity.append(name,code);
                 const dimensions=el('bdi','',pretty(item.width)+' x '+pretty(item.height)+' mm'+(item.rotated?' / 90°':''));
                 const position=el('bdi','cad-sheet-piece-index',String(partIndex+1));
-                button.replaceChildren(position,glyph,name,dimensions);
+                button.replaceChildren(position,glyph,identity,dimensions);
               }
               rows.push(button);row.append(button);list.append(row);
             }
@@ -1252,8 +1259,8 @@
                 const protectedText=typeof value==='string'&&/^[\s]*[=+@-]/.test(text)?"'"+text:text;
                 return '"'+protectedText.replace(/"/g,'""')+'"';
               };
-              const rows=[['Sheet','Piece','Set','Copy','Rotation (deg)','Name','Material','Thickness (mm)','Width (mm)','Height (mm)','X (mm)','Y (mm)'],
-                ...sheet.placements.map(({part,width,height,x,y,set,copy,rotated},i)=>[index+1,i+1,set,copy,rotated?90:0,part.name,part.material,part.thickness??'',width,height,x,y])];
+              const rows=[['Sheet','Piece','Set','Copy','Rotation (deg)','Name','Material','Thickness (mm)','Width (mm)','Height (mm)','X (mm)','Y (mm)',...(wardrobe?['Part ID']:[])],
+                ...sheet.placements.map(({part,width,height,x,y,set,copy,rotated},i)=>[index+1,i+1,set,copy,rotated?90:0,part.name,part.material,part.thickness??'',width,height,x,y,...(wardrobe?[part.id]:[])])];
               const csv='\uFEFF'+rows.map(row=>row.map(safe).join(',')).join('\r\n')+'\r\n';
               const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=el('a');
               link.href=url;link.download='sheet-'+(index+1)+'.csv';dialog.append(link);
@@ -1282,11 +1289,28 @@
               },{primary:true});
               exports.append(pack,exportCsv);
             }else exports.append(exportButton,exportCsv);
-            section.append(label,view,selectedInfo,list,exports);results.append(section);
+            section.append(label,view,selectedInfo);
+            if(wardrobe){
+              const offcuts=sheet.free.filter(rect=>Math.min(rect.w,rect.h)>=100).sort((a,b)=>b.w*b.h-a.w*a.h);
+              if(offcuts.length){
+                const details=el('details','cad-wardrobe-sheet-offcuts'),items=el('ul','');
+                details.dataset.wardrobeSheetOffcuts='';
+                details.append(el('summary','',`${offcutLabel[lang]||offcutLabel.en} (≥ 100 × 100 mm) · ${pretty(offcuts.length)} · ${pretty(offcuts.reduce((area,r)=>area+r.w*r.h,0)/1e6)} m²`),items);
+                for(const r of offcuts)items.append(el('li','',`${pretty(r.w)} × ${pretty(r.h)} mm · X ${pretty(r.x)} · Y ${pretty(r.y)}`));
+                section.append(details);
+              }
+            }
+            section.append(list,exports);results.append(section);
           });
           }
           present();
-        }catch(error){if(request===planRequest){results.replaceChildren();notice.textContent=['badQuantity','tooLarge'].includes(error.message)?t('sheetCountLimit')+' · '+pretty(Number(sets.input.max)||0):t('sheetError');}}
+        }catch(error){if(request===planRequest){
+          results.replaceChildren();
+          if(wardrobe&&error.unfitPart){
+            const {id,name,width,height}=error.unfitPart;
+            notice.textContent=`${unfitLabel[lang]||unfitLabel.en} · ${name} (${id}) · ${pretty(width)} × ${pretty(height)} mm`;
+          }else notice.textContent=['badQuantity','tooLarge'].includes(error.message)?t('sheetCountLimit')+' · '+pretty(Number(sets.input.max)||0):t('sheetError');
+        }}
       },{primary:true});
       const cancel=btn('cancel',()=>dialog.close());
       const settings=el('div','cad-sheet-settings'),actions=el('div','cad-sheet-controls');
@@ -1615,7 +1639,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=570',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=571',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
@@ -1625,9 +1649,9 @@
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=570',scriptBase));
+                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=571',scriptBase));
                 if(!current()||!trigger.isConnected)return;
-                const bytes=workshopZip(core,parts,capturedSpec,name);
+                const bytes=workshopZip(core,parts,capturedSpec,name,lang);
                 const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
                 const link=el('a');link.href=url;link.download=wardrobeFilename(name)+'.zip';document.body.append(link);
                 try{link.click();}finally{link.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}

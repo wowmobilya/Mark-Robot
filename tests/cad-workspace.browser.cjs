@@ -6371,6 +6371,37 @@ test('Zikon selection on a phone preserves fixed shelves on reopening and remove
   assert.match(strFromU8(machined['Minifix-edge-bores.csv']),/bay-\d+-shelf-\d+,1,xMax,/);
 });
 
+test('wardrobe workshop cards filter by drill setup, expose mating codes and keep cut-only panels in the bundle',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=k=>studio.locator('[data-wardrobe-tab='+k+']');
+  await tab('review').tap();await tab('hardware').tap();
+  await studio.locator('[data-wardrobe-hardware=joinery]').selectOption('zikon-808');
+  await tab('review').tap();await studio.locator('.cad-wardrobe-parts-details > summary').tap();
+  await studio.locator('[data-wardrobe-cut-filter=bore]').tap();
+  const search=studio.locator('[data-wardrobe-cut-search]');
+  await search.fill('upright-4');
+  const card=studio.locator('[data-wardrobe-cut-part=upright-4]');
+  await card.locator('summary').tap();
+  await card.locator('[data-wardrobe-cut-setup=back]').waitFor();
+  await card.locator('[data-wardrobe-cut-setup=edge]').waitFor();
+  assert.match(await card.locator('[data-wardrobe-cut-mates]').innerText(),/base/);
+  await search.fill('');await studio.locator('[data-wardrobe-cut-filter=supply]').tap();
+  assert.ok(await studio.locator('[data-wardrobe-purchased=true]:visible').count()>0);
+  assert.equal(await studio.locator('[data-wardrobe-purchased=false]:visible').count(),0);
+  await tab('dimensions').tap();await tab('review').tap();
+  assert.equal(await studio.locator('[data-wardrobe-cut-filter=supply]').getAttribute('aria-pressed'),'true');
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
+  assert.ok(files['CNC-Panels/back-front.dxf']);
+  assert.match(strFromU8(files['Workshop-cards.html']),/lang="ar" dir="rtl"/);
+  await studio.locator('[data-cad-action=wardrobeCnc]').tap();
+  const dialog=page.locator('dialog.cad-sheet-dialog[open]');
+  await dialog.locator('[data-wardrobe-sheet-offcuts]').first().waitFor();
+  assert.ok(await dialog.locator('.cad-wardrobe-cut-code').count()>0);
+});
+
 test('bedroom Minifix plan reopens with its workshop pilot and separates nested blind face holes from horizontal edge boring',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
@@ -6391,6 +6422,8 @@ test('bedroom Minifix plan reopens with its workshop pilot and separates nested 
   assert.equal(await preview.getAttribute('aria-pressed'),'false');
   await tab('review').tap();
   assert.equal(await studio.locator('[data-wardrobe-fittings]').count(),0);
+  await studio.locator('.cad-wardrobe-parts-details > summary').tap();
+  await studio.locator('[data-wardrobe-cut-part]').first().waitFor();
   assert.ok(await studio.locator('[data-wardrobe-cut-part] .cad-wardrobe-cut-drawing circle').count()>0);
   const fetchDownload=async click=>{
     const [download]=await Promise.all([page.waitForEvent('download'),click()]);

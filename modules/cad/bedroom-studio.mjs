@@ -3,7 +3,8 @@ import {atticLowLimit} from './bedroom-attic.mjs?v=556';
 import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
 import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=568';
-import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=571';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=571';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=570';
@@ -2044,8 +2045,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   workshop.append(tabButtons.get('hardware'),nesting,bundle);
   const partDetails=node('details','cad-wardrobe-review-group cad-wardrobe-parts-details');
   const partTitle=node('summary','cad-wardrobe-group-heading'),partCount=node('span');
-  partTitle.append(graphic(actionIcons.cabinets),node('span','',t('parts')),partCount);
+  partTitle.append(graphic(actionIcons.cabinets),node('span','',wardrobeCutCardsTitle(lang)),partCount);
   partDetails.append(partTitle,list);review.append(partDetails);
+  const updateCutCards=mountWardrobeCutCards(list,core,lang,{
+    icon:()=>graphic('M6 9l6 6 6-6'),
+    animate:(body,open)=>open?animateTool(body,{opacity:[.65,1],transform:['translateY(8px)','translateY(0)']},{duration:240}):motion.stop(body)
+  });
+  let listedParts;
+  partDetails.addEventListener('toggle',()=>{if(partDetails.open)showReview();});
   function useSpec(saved){
     for(const key of Object.keys(spec))delete spec[key];
     Object.assign(spec,{led:false},structuredClone(saved));
@@ -2083,7 +2090,10 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const videoTools=mountWardrobeVideo(photoActions,{...captureOptions,getPoster:()=>entryPhotoPending?entryPhoto.getAttribute('src'):'',getView:()=>!elevation&&!exploded&&session?.readyRevision===revision?
     session.host.querySelector('model-viewer[data-state=ready]'):null});
   function showReview(){
-    renderWardrobeCutCards(list,parts,core,lang);partCount.textContent=format.format(parts.length);
+    partCount.textContent=format.format(parts.length);
+    if(!partDetails.open||listedParts===parts)return;
+    listedParts=parts;
+    updateCutCards(wardrobeShopPlan(core,parts,spec,hardware.joints),Boolean(spec.returnWing));
   }
   const actions=node('div','cad-wardrobe-actions'),status=node('p','cad-status');
   status.id=uid+'-status';status.setAttribute('role','status');

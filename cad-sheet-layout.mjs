@@ -45,7 +45,7 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
     const item={part,...core.size(part),rotated:false},options=[item];
     if(rotateMdf&&item.width!==item.height&&!part.edgeDrilling?.length&&plainMdf(part))options.push(turned(item));
     const fits=options.filter(o=>o.width<=workWidth&&o.height<=workHeight);
-    if(!fits.length)throw Error('badGeometry');
+    if(!fits.length)throw Object.assign(Error('badGeometry'),{unfitPart:{id:part.id,name:part.name,width:item.width,height:item.height}});
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push({item,options:fits});
   }

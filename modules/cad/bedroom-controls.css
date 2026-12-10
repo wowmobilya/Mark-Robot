@@ -148,22 +148,71 @@
 }
 
 .cad-bedroom-host .cad-wardrobe-cut-cards > li {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  padding: 8px;
+  display: block;
+  align-self: start;
+  padding: 0;
   border: 1px solid var(--ward-control-line);
   border-radius: var(--ward-control-radius);
   background: var(--ward-surface);
 }
 
-.cad-bedroom-host .cad-wardrobe-cut-cards li > div {
+.cad-bedroom-host .cad-wardrobe-cut-cards > li[hidden] {display:none}
+
+.cad-wardrobe-shop-tools {
+  display: grid;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.cad-wardrobe-shop-tools input {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--ward-surface);
+  border: 1px solid var(--ward-control-line);
+  border-radius: var(--ward-control-radius);
+}
+
+.cad-wardrobe-shop-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cad-wardrobe-shop-filters > button {min-block-size:44px}
+.cad-wardrobe-shop-filters > button[aria-pressed=true] {background:var(--cad-selection);color:var(--cad-selection-ink)}
+.cad-wardrobe-shop-tools > output {color:var(--cad-muted);font-size:.86rem}
+
+.cad-wardrobe-cut-summary {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.cad-wardrobe-cut-summary::-webkit-details-marker {display:none}
+.cad-wardrobe-cut-summary > svg:last-child:not(:first-child) {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.cad-wardrobe-cut-cards details[open] > summary > svg:last-child {transform:rotate(180deg)}
+
+.cad-wardrobe-cut-summary > div {
   display: grid;
   gap: 3px;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+.cad-wardrobe-cut-code {color:var(--cad-muted);font-family:ui-monospace,monospace}
+.cad-wardrobe-cut-content {padding:0 10px 10px;font-size:.86rem}
+.cad-wardrobe-cut-content > p {margin-block:2px 6px}
+.cad-wardrobe-cut-content > section {padding-block:8px;border-block-start:1px solid var(--ward-control-line)}
+.cad-wardrobe-cut-content h5 {margin:0 0 6px;font-size:.86rem}
+.cad-wardrobe-cut-content ul {padding:0;margin:4px 0;list-style:none}
+.cad-wardrobe-cut-content ul > li {display:block;padding-inline:0;overflow-wrap:anywhere}
 
 .cad-bedroom-host .cad-wardrobe-cut-cards li bdi {
   justify-self: start;
@@ -191,7 +240,9 @@
   color: var(--cad-selection-ink);
 }
 
-.cad-bedroom-host .cad-wardrobe-cut-drawing polygon {
+.cad-bedroom-host .cad-wardrobe-cut-content .cad-wardrobe-cut-drawing {width:100%;height:108px}
+
+.cad-bedroom-host .cad-wardrobe-cut-drawing :is(polygon,.shop-profile) {
   fill: var(--cad-selection);
   stroke: currentColor;
   stroke-width: 1;
@@ -201,6 +252,10 @@
 .cad-bedroom-host .cad-wardrobe-cut-drawing circle {
   fill: currentColor;
 }
+
+.cad-bedroom-host .cad-wardrobe-cut-drawing .shop-profile {fill:var(--cad-selection)}
+.cad-wardrobe-cut-drawing :is(.shop-band,.shop-edge) {stroke:currentColor;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.cad-wardrobe-cut-drawing .shop-edge {stroke-dasharray:3 2}
 
 .cad-wardrobe-raw-stock > :not([data-wardrobe-stock-control]) { display:none !important }
 

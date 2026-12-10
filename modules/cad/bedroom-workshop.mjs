@@ -1,14 +1,19 @@
 import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=558';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=558';
+import {sheetDxf} from '../../cad-sheet-layout.mjs?v=571';
 import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
 import {sametRunner} from './bedroom-hardware.mjs?v=570';
 import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=570';
 export {wardrobeFilename} from './bedroom-design-file.mjs?v=570';
 import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=570';
+import {shopCardCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=571';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=571';
 
-export function workshopZip(core,parts,spec,name){
+export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
+  const plan=buildConfiguredHardware(spec,parts);
+  if(plan.issues.length)throw Error('badGeometry');
+  const cards=wardrobeShopPlan(core,parts,spec,plan.joints);
   const project=core.exportProject({...core.emptyProject(name),parts});
   const rows=[['id','name','material','finish','width_mm','height_mm','thickness_mm','quantity','sheet_cut']];
   for(const p of parts){
@@ -21,8 +26,11 @@ export function workshopZip(core,parts,spec,name){
     'Wardrobe.markwardrobe.json':strToU8(serializeWardrobeDesign(spec,name)),
     'Edge-banding.csv':strToU8('\uFEFF'+wardrobeEdgeBandCsv(core,parts,spec)),
     'Edge-banding-notes.txt':strToU8(wardrobeEdgeBandNotes),
-    'Parts.csv':strToU8('\uFEFF'+csv)
+    'Parts.csv':strToU8('\uFEFF'+csv),
+    'Panel-workcards.csv':strToU8(shopCardCsv(cards)),
+    'Workshop-cards.html':strToU8(printableWardrobeCutCards(cards,core,name,lang))
   };
+  if(cards.some(card=>card.operations.length))files['Machining-setups.csv']=strToU8(shopSetupCsv(cards));
   if(spec.atticRoof){
     const top=parts.find(part=>part.id==='top');
     const depthwise=Boolean(top.pose.rotation[0]);
@@ -85,22 +93,21 @@ export function workshopZip(core,parts,spec,name){
     );
     files['Base-and-glazed-doors.txt']=strToU8(notes.join('\r\n'));
   }
-  const plan=buildConfiguredHardware(spec,parts);
-  if(plan.issues.length)throw Error('badGeometry');
-  const drilledPanels=parts.filter(p=>isWoodStock(p)&&(p.drilling?.length||p.edgeDrilling?.length));
-  if(drilledPanels.length){
-    for(const part of drilledPanels){
-      const {width,height}=core.size(part);
+  const cutPanels=cards.filter(card=>card.cut);
+  if(cutPanels.length){
+    for(const {part,width,height,operations} of cutPanels){
       const sheet={material:part.material,placements:[{part,x:0,y:0,set:1,copy:1}]};
       files['CNC-Panels/'+part.id+'-front.dxf']=strToU8(sheetDxf(sheet,width,height,core,'top'));
-      if(part.drilling?.some(op=>op.face==='bottom'))
+      if(operations.some(op=>op.setup==='back'))
         files['CNC-Panels/'+part.id+'-back.dxf']=strToU8(sheetDxf(sheet,width,height,core,'bottom'));
     }
     files['CNC-Panels/Setup.txt']=strToU8([
-      'Millimetres. Each DXF uses the individual panel as its datum. STOCK_REFERENCE is a positioning guide.',
+      'Millimetres. Match the DXF filename to the part_id on the card. CUT_PROFILES contains the finished outlines. STOCK_REFERENCE and PIECE_REFERENCE are positioning guides.',
       'Select drilling layers by diameter (D) and blind depth (Z). Back views are already mirrored left to right around the panel width.',
-      'Use Minifix-edge-bores.csv for the separate horizontal edge setup. The front/back DXF circles do not schedule edge drilling.',
-      'ملفات DXF بالمليمتر وإحداثياتها من مرجع كل قطعة. حرف D للقطر وZ لعمق الحفر الأعمى. ملف الوجه الخلفي معكوس حول عرض القطعة. ثقوب الحواف في جدول Minifix منفصل.',
+      'Machining-setups.csv, when present: front/back X and Y match their DXF views, Z starts at the working face and depth goes inward. Edge rows use the original local panel axes with Z measured from the bottom face. Use the inward vector for the separate horizontal setup.',
+      'Open Workshop-cards.html in a browser to print or save as PDF. Dimensions are nominal finished sizes. Apply shop-specific kerf, trim and edge band allowances in the matching CAM or saw setup.',
+      'طابق كود القطعة مع اسم DXF. استخدم طبقة CUT_PROFILES للمحيط النهائي. الوجه B معكوس بالفعل، وحفر الحواف عملية أفقية مستقلة حسب المحور في جدول التثقيب.',
+      'افتح Workshop-cards.html للطباعة أو الحفظ PDF. الأبعاد نهائية، واضبط بدل القص والتشذيب والتلبيس حسب ماكينة الورشة.',
     ].join('\r\n'));
   }
   const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;

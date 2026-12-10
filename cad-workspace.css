@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=570");
+@import url("modules/cad/bedroom-controls.css?v=571");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -3708,4 +3708,8 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
 .cad-wardrobe-cut-placements .cad-sheet-piece-index,.cad-wardrobe-cut-placements svg{grid-row:span 2}
 .cad-wardrobe-cut-placements svg{width:2.2rem;height:2.2rem;padding:.2rem}
 .cad-wardrobe-cut-placements strong{overflow-wrap:anywhere}
-.cad-wardrobe-cut-placements bdi:last-child{grid-column:3;direction:ltr;font-variant-numeric:tabular-nums;font-size:.85em}
+.cad-wardrobe-cut-placements .cad-button > span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.cad-wardrobe-cut-placements .cad-button > bdi:last-child{grid-column:3;direction:ltr;font-variant-numeric:tabular-nums;font-size:.85em}
+.cad-wardrobe-sheet-offcuts{border:1px solid var(--cad-line);border-radius:10px;padding:4px 12px}
+.cad-wardrobe-sheet-offcuts summary{min-block-size:44px;align-content:center;cursor:pointer}
+.cad-wardrobe-sheet-offcuts ul{margin-block:0 8px}
