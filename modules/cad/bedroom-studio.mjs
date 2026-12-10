@@ -20,7 +20,8 @@ import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
 import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=573';
 import {sametRunners} from './bedroom-hardware.mjs?v=573';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
-import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=573';
+import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=574';
+import {mountWardrobeFittingCards} from './bedroom-fitting-cards.mjs?v=574';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=570';
 import {mountWardrobePhoto} from './bedroom-photo.mjs?v=573';
@@ -1760,6 +1761,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   });
   shelfSupport.dataset.wardrobeHardware='shelf-support';
   choice(shelfSupport,'none',label('none'));choice(shelfSupport,mesanShelfPin.id,'Mesan · 103-02-05 · Ø5 mm');
+  const syncFittingCards=[['joinery',joinery],['hinge',hardwareControls.hinge],['runner',hardwareControls.runner],['shelf',shelfSupport]].map(([kind,input])=>
+    mountWardrobeFittingCards(input,{kind,lang,profiles:kind==='runner'?sametRunners:[],
+      animate:(body,open)=>open?animateTool(body,{opacity:[.72,1],transform:['translateY(6px)','translateY(0)']},{duration:200}):motion.stop(body)}));
   const pilotDepth=field('hardware','runnerPilotDepth',label('pilot'),'number',value=>{
     const bay=currentRun().bays[selected],h={...bay.hardware};
     if(Number.isFinite(value))h.runnerPilotDepth=value;else delete h.runnerPilotDepth;
@@ -1903,6 +1907,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     assemblyMap.hidden=!hardware.joints?.length;
     showAssemblyMap();
     for(const option of joinery.options)option.disabled=Boolean(spec.endAngle||spec.atticRoof)&&option.value!=='none';
+    for(const sync of syncFittingCards)sync();
     if(document.activeElement!==jointPilot)jointPilot.value=spec.joineryPilotDepth??'';
     pilotDepth.parentElement.hidden=bay.hardware?.runner!=='blum-230m4500';
     if(document.activeElement!==pilotDepth)pilotDepth.value=bay.hardware?.runnerPilotDepth??'';

@@ -9,7 +9,7 @@ import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=573';
 import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=573';
 import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=573';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
-import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=573';
+import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=574';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);

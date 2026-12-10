@@ -184,27 +184,141 @@ const supportedKinds = new Set(['drawer-rail', 'hinge', 'shelf-pin']);
 const entryStatus = kind => supportedKinds.has(kind) ? captions.supported : captions.reference;
 const label = (translations, lang) => Object.hasOwn(translations, lang) ? translations[lang] : translations.en;
 
+const categoryLabel = localized('أنواع القطع', 'Hardware categories', 'Donanım kategorileri', 'Catégories de ferrures', 'Категории фурнитуры');
+const manualCategories = [
+  {
+    id:'all',
+    title:localized('الكل', 'All', 'Tümü', 'Tout', 'Все'),
+    art:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    kinds:[]
+  },
+  {
+    id:'joinery',
+    title:localized('الوصلات والبراغي', 'Joinery and screws', 'Bağlantılar ve vidalar', 'Assemblages et vis', 'Стяжки и винты'),
+    art:'M3 6h6v4h10l3 2-3 2H9v4H3zM6 9v6m5-5 2 4m1-4 2 4m1-4 2 4',
+    kinds:['cam','screw-fastener','screw']
+  },
+  {
+    id:'doors-drawers',
+    title:localized('الأبواب والأدراج', 'Doors and drawers', 'Kapaklar ve çekmeceler', 'Portes et tiroirs', 'Двери и ящики'),
+    art:'M4 3h16v18H4zM4 14h16M12 3v11m-3-5v2m6-2v2m-5 7h4',
+    kinds:['drawer-rail','hinge']
+  },
+  {
+    id:'shelves',
+    title:localized('حوامل الرفوف', 'Shelf supports', 'Raf destekleri', 'Supports de tablette', 'Полкодержатели'),
+    art:'M4 4v16m16-16v16M4 8h16M4 13h16m-12 0v4m8-4v4',
+    kinds:['shelf-pin','shelf-clip']
+  },
+  {
+    id:'storage',
+    title:localized('علاقات الملابس', 'Clothes storage', 'Askı sistemleri', 'Rangement des vêtements', 'Хранение одежды'),
+    art:'M3 4h18m-9 8V9a2 2 0 1 1 2-2m-2 5 8 5a1 1 0 0 1-.5 2h-15a1 1 0 0 1-.5-2z',
+    kinds:['lift','pullout']
+  },
+  {
+    id:'lighting',
+    title:localized('الإضاءة والحسّاسات', 'Lighting and sensors', 'Aydınlatma ve sensörler', 'Éclairage et capteurs', 'Подсветка и датчики'),
+    art:'M3 6h18v4H3zM7 13l-2 4m7-4v6m5-6 2 4',
+    kinds:['lighting','sensor']
+  },
+  {
+    id:'panels-floor',
+    title:localized('الألواح والقاعدة', 'Panels and base', 'Levhalar ve baza', 'Panneaux et socle', 'Плиты и цоколь'),
+    art:'M3 7l12-4 6 3-12 5zM3 7v6l6 4 12-5V6M9 11v6m-2-2v4m10-5v4M3 21h18',
+    kinds:['plinth','panel','stock','edge']
+  }
+];
+
+const fittingArt = {
+  'drawer-rail':'M3 7h18v10H3zM6 10h14v4H6m4-2h.1m4 0h.1m4 0h.1',
+  hinge:'M3 8h7v8H3zM10 10h4l2-4h5v12h-5l-2-4h-4m7-4h1m-1 4h1',
+  'shelf-pin':'M4 9h11v6H4zM15 10h4v4h-4M7 9v6m3-6v6',
+  'shelf-clip':'M4 5v14h16v-4H8V5zM12 15v-3h6v3',
+  cam:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-4 9h8m-4-4v8m5-8 2 2',
+  plinth:'M4 4h16v6H4zM9 10v7m6-7v7m-7 0h8v3H8zM3 21h18',
+  lift:'M4 7v12m16-12v12M4 8h16m-8 0v10m-2 0h4m-11 1h3m12 0h3',
+  pullout:'M4 6h16v4H4zM6 10v8m4-8v8m4-8v8m4-8v8m-13 2h14',
+  sensor:'M3 8h9v8H3zm5 4h.1m7-3a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10',
+  panel:'M3 8l12-5 6 3-12 5zM3 8v7l6 5 12-5V6M9 11v9m3-6 5-2',
+  stock:'M4 5h16v4H4zm0 5h16v4H4zm0 5h16v4H4z',
+  edge:'M5 3h10v6h5v10H5zM5 3H3v18h17v-2'
+};
+
+function manualIllustration(doc, drawing) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'cad-wardrobe-manual-illustration');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '32');
+  svg.setAttribute('height', '32');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = doc.createElementNS(ns, 'path');
+  path.setAttribute('d', drawing);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.4');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path);
+  return svg;
+}
+
 export function mountWardrobeTurkishManuals({node, icon, lang}) {
   const guide = node('details', 'cad-wardrobe-door-section cad-wardrobe-assist');
+  const doc = guide.ownerDocument;
   guide.dataset.wardrobeTurkishManuals = '';
   const summary = node('summary', '', label(captions.title, lang));
   if (icon) summary.prepend(icon);
   const body = node('div', 'cad-wardrobe-assist-body');
-  body.append(node('p', 'cad-wardrobe-light-hint', label(captions.help, lang)));
+  const filters = node('div', 'cad-wardrobe-manual-filters');
+  filters.setAttribute('role', 'group');
+  filters.setAttribute('aria-label', label(categoryLabel, lang));
+  const results = node('div', 'cad-wardrobe-manual-results');
+  const filterButtons = new Map();
+  const cards = new Map();
+  for (const {id, title, art} of manualCategories) {
+    const button = node('button', 'cad-button cad-wardrobe-manual-filter');
+    button.type = 'button';
+    button.dataset.wardrobeManualFilter = id;
+    button.setAttribute('aria-pressed', String(id === 'all'));
+    button.append(manualIllustration(doc, art), node('span', '', label(title, lang)));
+    button.addEventListener('click', () => {
+      for (const [filter, option] of filterButtons) option.setAttribute('aria-pressed', String(filter === id));
+      for (const [card, category] of cards) card.hidden = id !== 'all' && id !== category;
+    });
+    filterButtons.set(id, button);
+    filters.append(button);
+  }
   for (const {title, kind, hint, url} of wardrobeTurkishManuals) {
-    const card = node('section', 'cad-wardrobe-stock-info');
-    const link = node('a', 'cad-button', label(title, lang));
+    const category = manualCategories.find(item => item.kinds.includes(kind)) ?? manualCategories[0];
+    const card = node('article', 'cad-wardrobe-manual-card');
+    card.dataset.wardrobeManualCard = kind;
+    card.dataset.wardrobeManualCategory = category.id;
+    const status = node('small', 'cad-wardrobe-manual-status', label(entryStatus(kind), lang));
+    status.dataset.supported = String(supportedKinds.has(kind));
+    const header = node('div', 'cad-wardrobe-manual-card-head');
+    header.append(manualIllustration(doc, fittingArt[kind] ?? category.art), status);
+    const link = node('a', 'cad-button cad-wardrobe-manual-link');
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.dataset.wardrobeManualKind = kind;
+    const external = manualIllustration(doc, 'M13 3h8v8m0-8-10 10m10 0v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6');
+    external.setAttribute('width', '16');
+    external.setAttribute('height', '16');
+    external.classList.add('cad-wardrobe-manual-external');
+    link.append(node('span', '', label(title, lang)), external);
     card.append(
-      node('strong', '', label(entryStatus(kind), lang)),
-      node('p', 'cad-wardrobe-light-hint', label(hint, lang)),
-      link
+      header,
+      link,
+      node('p', 'cad-wardrobe-light-hint', label(hint, lang))
     );
-    body.append(card);
+    cards.set(card, category.id);
+    results.append(card);
   }
+  body.append(node('p', 'cad-wardrobe-light-hint', label(captions.help, lang)), filters, results);
   guide.append(summary, body);
   return guide;
 }
