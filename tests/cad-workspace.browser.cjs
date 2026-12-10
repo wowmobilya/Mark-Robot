@@ -6424,11 +6424,24 @@ test('wardrobe fitting and manual cards stay reachable on a narrow Arabic touch 
   const selected=studio.locator('[data-wardrobe-fitting-option=mesan-103-02-05]');
   assert.equal(await selected.locator('svg').count(),1);
   assert.ok((await selected.boundingBox()).height>=44);
+  const shelfCards=await selected.evaluate(card=>{
+    const group=card.closest('fieldset');
+    return {
+      display:getComputedStyle(card).display,
+      groupWidth:group.clientWidth,
+      panelWidth:group.closest('.cad-wardrobe-panel').clientWidth,
+      cardsOnFirstRow:[...card.parentElement.children].filter(option=>Math.abs(option.offsetTop-card.parentElement.firstElementChild.offsetTop)<1).length
+    };
+  });
+  assert.equal(shelfCards.display,'grid');
+  assert.ok(shelfCards.groupWidth>=shelfCards.panelWidth*.88);
+  assert.equal(shelfCards.cardsOnFirstRow,2);
   const guide=studio.locator('[data-wardrobe-turkish-manuals]');
   await guide.locator(':scope > summary').tap();
   const lighting=guide.locator('[data-wardrobe-manual-filter=lighting]');
   await lighting.tap();await lighting.press('Enter');
   assert.equal(await lighting.getAttribute('aria-pressed'),'true');
+  assert.equal(await lighting.evaluate(el=>getComputedStyle(el).display),'grid');
   assert.deepEqual(await guide.locator('[data-wardrobe-manual-card]:visible').evaluateAll(cards=>cards.map(c=>c.dataset.wardrobeManualCategory)),['lighting','lighting']);
   assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   await guide.locator('[data-wardrobe-manual-filter=all]').tap();

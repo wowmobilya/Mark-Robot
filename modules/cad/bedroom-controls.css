@@ -218,6 +218,7 @@
 .cad-wardrobe-cut-drawing .shop-edge-index {fill:currentColor;stroke:var(--ward-menu-fill);stroke-width:3px;vector-effect:non-scaling-stroke;paint-order:stroke;font-weight:700}
 
 .cad-wardrobe-fitting-choice {
+  grid-column: 1 / -1;
   min-inline-size: 0;
   margin: 0;
   padding: 8px;
@@ -233,11 +234,14 @@
   grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
   gap:6px;
 }
-.cad-wardrobe-fitting-grid .cad-wardrobe-fitting-card,.cad-wardrobe-manual-filters .cad-wardrobe-manual-filter {
+.wf-cad .cad-wardrobe-fitting-grid > .cad-wardrobe-fitting-card,
+.wf-cad .cad-wardrobe-manual-filters > .cad-wardrobe-manual-filter {
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   justify-items:center;
   align-content:start;
   text-align:center;
+  white-space:normal;
   font:inherit;
   min-block-size:44px;
   min-inline-size:0;
@@ -256,7 +260,7 @@
   stroke-linecap:round;
   stroke-linejoin:round;
 }
-.cad-wardrobe-fitting-card[aria-pressed=true],.cad-wardrobe-manual-filter[aria-pressed=true],.cad-wardrobe-fitting-lengths > summary.is-selected {
+.wf-cad .cad-wardrobe-fitting-card[aria-pressed=true],.wf-cad .cad-wardrobe-manual-filter[aria-pressed=true],.cad-wardrobe-fitting-lengths > summary.is-selected {
   background:var(--cad-selection);
   color:var(--cad-selection-ink);
 }
@@ -291,7 +295,7 @@
 }
 .cad-wardrobe-manual-card[hidden] {display:none}
 .cad-wardrobe-manual-card-head {display:flex;align-items:center;gap:6px}
-.cad-wardrobe-manual-card .cad-wardrobe-manual-link {display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:6px;min-block-size:44px;white-space:normal;text-align:start}
+.wf-cad .cad-wardrobe-manual-card > .cad-wardrobe-manual-link {display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:6px;min-block-size:44px;white-space:normal;text-align:start}
 .cad-wardrobe-manual-link .cad-wardrobe-manual-external {inline-size:16px;block-size:16px}
 .cad-wardrobe-manual-status {justify-self:start;padding:2px 6px;border-radius:5px;color:var(--cad-muted);font-size:.78rem}
 .cad-wardrobe-manual-status[data-supported=true] {background:var(--cad-selection);color:var(--cad-selection-ink)}
