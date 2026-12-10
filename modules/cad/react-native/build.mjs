@@ -22,6 +22,7 @@ for (const name of [...packages].sort()) {
   const file = (await readdir(dir)).find(entry => /^licen[sc]e(?:\.(txt|md))?$/i.test(entry));
   const licensePath=file?join(dir,file):name==='@react-native/normalize-colors'?join(base,'normalize-colors.LICENSE.txt'):name==='react-remove-scroll-bar'?join(base,'react-remove-scroll-bar.LICENSE.txt'):null;
   if (!licensePath) throw Error('Missing license for '+name);
-  licenses.push(name+'\n'+(await readFile(licensePath,'utf8')).trim());
+  const license = (await readFile(licensePath,'utf8')).replace(/\r\n?/g,'\n').trim();
+  licenses.push(name+'\n'+license);
 }
 await writeFile(join(base,'../shortcut-guide.LICENSE.txt'), licenses.join('\n\n')+'\n');

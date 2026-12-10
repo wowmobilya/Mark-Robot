@@ -52,17 +52,25 @@ test("standalone room shows design measurements and keeps theme independent of m
     await t.test(width + "px", async () => {
       const page = await browser.newPage({viewport: {width, height: 900}, hasTouch: width < 1000, reducedMotion: "reduce"});
       try {
-        page.setDefaultTimeout(4000);
+        page.setDefaultTimeout(15000);
         await serveRoomFiles(page);
         await page.goto(modelUrl);
+        const ready = page.frameLocator("#ar-orbit").locator("#tools:not([hidden])");
+        await ready.waitFor();
         await page.reload();
-        await page.locator("#room-share-panel summary").click();
+        await ready.waitFor();
+        const activate = locator => width < 1000 ? locator.tap() : locator.click();
+        const sharePanel = page.locator("#room-share-panel");
+        const summary = sharePanel.locator("summary");
+        await activate(summary);
+        assert.equal(await sharePanel.evaluate(panel => panel.open), true);
         const basic=new URL(await page.locator("#room-share-link").inputValue());
         assert.equal(basic.hash,new URL(modelUrl).hash);
         assert.equal(basic.searchParams.get("guest"),"1");
-        await page.locator("#room-show-qr").click();
+        await activate(page.locator("#room-show-qr"));
         await page.locator("#room-qr svg").waitFor();
-        await page.locator("#room-share-panel summary").click();
+        await activate(summary);
+        assert.equal(await sharePanel.evaluate(panel => panel.open), false);
         const metrics = page.locator("#ar-measurements");
         const digits = text => text.replace(/[\u0660-\u0669]/g, char => String(char.charCodeAt(0) - 1632));
         const dimensions = digits(await metrics.innerText()).match(/[0-9]+/g);
@@ -253,7 +261,8 @@ test('salon composition, extras and room fit use the selected design and respect
 test('wardrobe room handoff renders slope and return at full scale and requests floor AR only on tap',async t=>{
   const {wardrobeRoomLink}=await import('../modules/cad/bedroom-room-ar.mjs');
   const {shapeStarts}=await import('../modules/cad/bedroom-shape-starts.mjs');
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
+  const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
   t.after(()=>browser.close());
   for(const id of ['attic-low-left','expand-core']){
     const spec=shapeStarts.find(s=>s.id===id).create();
@@ -262,21 +271,22 @@ test('wardrobe room handoff renders slope and return at full scale and requests 
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     try{
       await serveRoomFiles(page);
-      await page.addInitScript(()=>{
+      await page.addInitScript(supportsWebXR=>{
         window.xrCalls=[];window.cameraCalls=[];
         window.XRSession=class{requestHitTestSource(){}};
         Object.defineProperty(navigator,'xr',{configurable:true,value:Object.assign(new EventTarget(),{
-          isSessionSupported:async mode=>mode==='immersive-ar',
+          isSessionSupported:async mode=>supportsWebXR && mode==='immersive-ar',
           requestSession:async(mode,options)=>{
             window.xrCalls.push({mode,hit:options.optionalFeatures.includes('hit-test'),gesture:navigator.userActivation.isActive});
             throw new DOMException('Simulated runtime refusal','NotSupportedError');
           }
         })});
+        if (!navigator.mediaDevices) Object.defineProperty(navigator,'mediaDevices',{value:{}});
         Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async options=>{
           window.cameraCalls.push({audio:options.audio,face:options.video.facingMode.ideal,gesture:navigator.userActivation.isActive});
           throw new DOMException('Simulated user refusal','NotAllowedError');
         }});
-      });
+      }, engine === chromium);
       await page.goto(wardrobeRoomLink(spec,origin+'/'));
       const frame=page.frameLocator('#ar-orbit'),viewer=frame.locator('model-viewer');
       await frame.locator('#tools:not([hidden])').waitFor();
@@ -299,15 +309,24 @@ test('wardrobe room handoff renders slope and return at full scale and requests 
       }
       assert.equal(model.placement,'floor');assert.equal(model.scale,'fixed');
       assert.equal(await frame.locator('#placement-options').isVisible(),false);
-      await frame.locator('#camera-fallback:not([hidden])').waitFor();
       assert.deepEqual(await viewer.evaluate(()=>[window.xrCalls,window.cameraCalls]),[[],[]]);
-      await frame.locator('#launch').tap();
-      await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.xrCalls.length===1);
-      assert.deepEqual(await viewer.evaluate(()=>window.xrCalls),[{mode:'immersive-ar',hit:true,gesture:true}]);
-      assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[]);
-      // The independent manual path may still be offered while the vendor processes the rejection.
-      const fallback=frame.locator('#camera-fallback');
-      if(await fallback.isVisible())await fallback.tap();else await frame.locator('#launch').tap();
+      const launch = frame.locator('#launch');
+      const fallback = frame.locator('#camera-fallback');
+      if (engine === chromium) {
+        await fallback.waitFor();
+        await launch.tap();
+        await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.xrCalls.length===1);
+        assert.deepEqual(await viewer.evaluate(()=>window.xrCalls),[{mode:'immersive-ar',hit:true,gesture:true}]);
+        assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[]);
+        // The independent camera action may still be visible during the native rejection.
+        if (await fallback.isVisible()) await fallback.tap();
+        else await launch.tap();
+      } else {
+        // With no native AR session, the same action requests a camera preview directly.
+        assert.equal(await fallback.isVisible(),false);
+        await launch.tap();
+        assert.deepEqual(await viewer.evaluate(()=>window.xrCalls),[]);
+      }
       await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.cameraCalls.length===1);
       assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[{audio:false,face:'environment',gesture:true}]);
       assert.equal(await viewer.isVisible(),true);

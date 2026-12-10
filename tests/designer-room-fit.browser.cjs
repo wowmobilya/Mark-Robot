@@ -1,12 +1,15 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs/promises");
-const {chromium,webkit}=require("playwright");
+const {chromium,webkit,devices}=require("playwright");
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const root=path.resolve(__dirname,"../mark-designer/web"),origin="https://room-fit.test";
 for(const width of [390,1280])test("room planner uses current model, keeps geometry unchanged and localizes on "+width+"px",async t=>{
   const browser=await engine.launch(engine===chromium&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width,height:844},hasTouch:width<800,reducedMotion:"reduce",serviceWorkers:"block"});
+  const phone = width < 800;
+  const device = phone ? devices["iPhone 13"] : {viewport:{width,height:844}};
+  const page=await browser.newPage({...device,reducedMotion:"reduce",serviceWorkers:"block"});
+  const activate = locator => phone ? locator.tap() : locator.click();
   page.setDefaultTimeout(10000);
   await page.route("**/*",async route=>{
     const u=new URL(route.request().url());
@@ -18,14 +21,14 @@ for(const width of [390,1280])test("room planner uses current model, keeps geome
   await page.goto(origin+"/");
   await page.locator(".studio-ready").waitFor();
   await page.locator("#studioLanguage").selectOption("en");
-  await page.getByRole("tab",{name:"Design",exact:true}).click();
-  await page.locator("#designerRoomFit>summary").click();
+  await activate(page.getByRole("tab",{name:"Design",exact:true}));
+  await activate(page.locator("#designerRoomFit>summary"));
   const snapshot=()=>page.evaluate(()=>JSON.stringify(model().parts));
   const before=await snapshot(),shape=await page.evaluate(()=>MarkRoomFit.footprint(orbitMesh(model())));
   await page.evaluate(()=>{document.querySelector("#review").checked=true;});
   await page.locator("#roomFitWidth").fill(String(Math.ceil(shape.width+1200)));
   await page.locator("#roomFitDepth").fill(String(Math.ceil(shape.depth+1200)));
-  await page.locator("#roomFitCenter").click();
+  await activate(page.locator("#roomFitCenter"));
   assert.match(await page.locator("#roomFitStatus").innerText(),/meets the selected clearance/);
   assert.equal(await page.locator("#roomFitPlan").isVisible(),true);
   // Delayed native change on blur must not erase a calculation with unchanged fields.
@@ -41,10 +44,10 @@ for(const width of [390,1280])test("room planner uses current model, keeps geome
   await page.locator("#roomFitWidth").press("Enter");
   assert.match(await page.locator("#roomFitStatus").innerText(),/extends outside/);
   await page.locator("#roomFitWidth").fill("0x100");
-  await page.locator("#roomFitCheck").click();
+  await activate(page.locator("#roomFitCheck"));
   assert.match(await page.locator("#roomFitStatus").innerText(),/Cannot calculate/);
   await page.locator("#roomFitWidth").fill(String(Math.ceil(shape.width+1200)));
-  await page.locator("#roomFitBest").click();
+  await activate(page.locator("#roomFitBest"));
   assert.match(await page.locator("#roomFitStatus").innerText(),/meets the selected clearance/);
   await page.locator("#studioLanguage").selectOption("ar");
   assert.match(await page.locator("#roomFitMargins").innerText(),/يمين/);
