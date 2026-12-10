@@ -507,7 +507,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
   }
   for(const hole of faceHoles){
-    if(zikonBore(hole))continue;
+    if(zikonBore(hole)||hole.role==='hinge-cup'||hole.role==='hinge-inserta')continue;
     const top=hole.face==='top';
     mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,2,top?1:-1);
   }
@@ -615,9 +615,20 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     if(hole.role==='runner-system'||hole.role==='hinge-plate'){
       driverHead(hole,hole.diameter*.77,hole.role==='hinge-plate'?2.05:.90);
     }
-    if(hole.role!=='hinge-cup'&&hole.role!=='hinge-plate')continue;
+    if(hole.role==='hinge-cup'){
+      const r=hole.diameter/2;
+      turnedPart(hole,[[0,-11.5],[r-2,-11.5],[r-.15,-8],[r-.15,-.3],[r+2.75,.15],
+        [r+2.75,.9],[r-1.5,.9],[r-1.7,-7.2],[0,-7.2]],fittings,fittingNormals,fittingTriangles);
+      continue;
+    }
+    if(hole.role==='hinge-inserta'){
+      const r=hole.diameter/2;
+      turnedPart(hole,[[0,-hole.depth],[r-.4,-hole.depth],[r-.15,-1],[r+.65,0],[r+.55,.8],[0,.8]],fittings,fittingNormals,fittingTriangles);
+      continue;
+    }
+    if(hole.role!=='hinge-plate')continue;
     const sign=hole.face==='top'?1:-1,z=sign===1?part.thickness:0;
-    const inside=hole.diameter/2,outside=inside+(hole.role==='hinge-cup'?2.8:1.2),start=fittings.length/3;
+    const inside=hole.diameter/2,outside=inside+1.2,start=fittings.length/3;
     const count=20;
     for(let i=0;i<count;i++){
       const angle=i*Math.PI*2/count;
@@ -643,6 +654,26 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
       faceQuad(hole,[[-halfStart,start,1.25],[halfStart,start,1.25],[halfEnd,end,1.25],[-halfEnd,end,1.25]],plates,plateNormals,plateTriangles);
     }
   }
+  if(part.previewHingeLink){
+    const {face,plate,hingeCup}=part.previewHingeLink,sign=face==='top'?1:-1;
+    const from=point([plate[0],plate[1],sign===1?part.thickness+5:-5]);
+    const [tx,ty,tz]=transform.point([x0,y0,0]);
+    const to=[hingeCup[0]-tx,hingeCup[2]-tz,ty-hingeCup[1]].map((n,i)=>origin[i]+n/1000);
+    const [dx,,dz]=to.map((n,i)=>n-from[i]),distance=Math.hypot(dx,dz);
+    if(distance>.012){
+      const across=[-dz/distance,0,dx/distance],area=[[-7,-3],[7,-3],[7,2],[4,4],[-4,4],[-7,2]];
+      const armPoint=(center,[u,v])=>center.map((n,i)=>n+across[i]*u*.001+(i===1?v*.001:0));
+      for(const [i,first] of area.entries()){
+        const second=area[(i+1)%area.length],start=plates.length/3;
+        const normal=[...across];
+        const u=second[0]-first[0],v=second[1]-first[1],norm=Math.hypot(u,v);
+        for(const vertex of [armPoint(from,first),armPoint(to,first),armPoint(to,second),armPoint(from,second)]){
+          plates.push(...vertex);plateNormals.push(normal[0]*v/norm,-u/norm,normal[2]*v/norm);
+        }
+        plateTriangles.push(start,start+1,start+2,start,start+2,start+3);
+      }
+    }
+  }
   for(const [key,minX] of rows){
     const [face,height]=key.split(':'),y=Number(height),sign=face==='top'?1:-1;
     const z=sign===1?part.thickness:0,x=minX-37;
@@ -655,6 +686,22 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
         rails.push(...point([depth,y+offset,z+projection*sign]));railNormals.push(...normal);
       }
       railTriangles.push(start,start+1,start+2,start,start+2,start+3);
+    }
+  }
+  // The SO CLASS members follow the registered 46 mm profile envelope,
+  // selected nominal length and exact 13 mm fitting gap. Fastening remains
+  // tied to the supplier's rail template, so no holes are inferred here.
+  for(const rail of part.previewRunnerMembers || []){
+    const sign=rail.face==='top'?1:-1,z=sign===1?part.thickness:0;
+    const half=rail.height*(rail.member==='cabinet'?.5:.34),lip=1.4,depth=rail.clearance/2-.18;
+    const profile=[[-half,depth],[-half,.35],[half,.35],[half,depth],[half-lip,depth],[half-lip,1.6],[-half+lip,1.6],[-half+lip,depth]];
+    for(const [i,[a,b]] of profile.entries()){
+      const [c,d]=profile[(i+1)%profile.length],first=rails.length/3;
+      const normal=direction([0,(d-b)/Math.hypot(c-a,d-b),(a-c)*sign/Math.hypot(c-a,d-b)]);
+      for(const [x,y,v] of [[rail.start,a,b],[rail.start+rail.length,a,b],[rail.start+rail.length,c,d],[rail.start,c,d]]){
+        rails.push(...point([x,rail.center+y,z+v*sign]));railNormals.push(...normal);
+      }
+      railTriangles.push(first,first+1,first+2,first,first+2,first+3);
     }
   }
   return [
@@ -672,7 +719,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null,{lightLimit=24,panelLighting=false}={}){
   parts=parts.map(part=>{
-    const bores=part.previewHardware&&part.drilling?.filter(zikonBore);
+    const bores=part.previewHardware&&part.drilling?.filter(hole=>zikonBore(hole)||['hinge-cup','hinge-inserta'].includes(hole.role));
     return bores?.length?{...part,previewBlindBores:bores}:part;
   });
   const base=makeCadAssemblyGlb(parts,core),reader=new DataView(base.buffer,base.byteOffset,base.byteLength);
@@ -736,11 +783,23 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     return index;
   }
   if(room)anchorBedroomFrame(model,bin,parts);
+  if(parts.some(part=>part.previewHardware)){
+    const part=parts[0],point=core.partVertices(part)[0];
+    const [x,y,z]=rigidTransform(part.pose).point([point[0],point[1],0]);
+    const a=model.accessors[model.meshes[0].primitives[0].attributes.POSITION],view=model.bufferViews[a.bufferView];
+    const [u,v,w]=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(a.byteOffset||0),3);
+    model.extras={...model.extras,wardrobeFittingOrigin:[u-x/1000,v-z/1000,-w-y/1000]};
+  }
   for(const [i,part] of parts.entries()){
     const mesh=model.meshes[i],key=part.finish||'aluminium';
     if(mesh?.primitives.length!==1)throw Error('WARDROBE_MESH');
     mesh.name=part.name;
     const primitive=mesh.primitives[0];primitive.material=material(key);
+    if(part.previewFittingSection){
+      const finish=model.materials[primitive.material];
+      primitive.material=model.materials.push({...finish,name:'Fitting section / '+key,alphaMode:'BLEND',
+        pbrMetallicRoughness:{...finish.pbrMetallicRoughness,baseColorFactor:[...finish.pbrMetallicRoughness.baseColorFactor.slice(0,3),.16]}})-1;
+    }
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
     if((doorId.test(localId(part))&&!(part.doorMotion==='bifold'&&localId(part).endsWith('-1')))||part.previewExternalDrawer)
       mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
@@ -748,7 +807,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(part.previewLedFixtures?.length){
       mesh.primitives.push(...topLighting(model,bin,part,primitive,core,append,lightLimit));
     }
-    if(part.previewHardware&&(part.drilling?.length||part.edgeDrilling?.length)){
+    if(part.previewHardware&&(part.drilling?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length)){
       mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material,zikonLibrary));
     }
   }
@@ -870,7 +929,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=573',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=578',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -912,6 +971,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   const roomMaps=new Map(),builder=liveMeshBuilder();
   let roomPeriod='day',roomColors=null;
   let room=false,studio=false,roomPreset='linen',walking=false,inspectionPose=null,roomView='default';
+  let fittingReturn=null;
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
@@ -971,6 +1031,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           return;
         }
         const viewer=item.viewer,hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
+        if(fittingReturn)allowFittingCamera(viewer);
         if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds))){
           applyPose(viewer,cameraPose(loaded.viewer));viewer.jumpCameraToGoal();
         }else if(loaded&&!loaded.bounds&&!item.bounds){
@@ -1014,6 +1075,11 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             glb=await addPersonToGlb(glb,job.person,architecture?.bounds);
             if(done||!current(id)){finish();return;}
           }
+          let fittingOrigin;
+          if(closed.some(part=>part.previewHardware)){
+            const size=new DataView(glb.buffer,glb.byteOffset).getUint32(12,true);
+            fittingOrigin=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+size))).extras?.wardrobeFittingOrigin;
+          }
           const viewer=host.ownerDocument.createElement('model-viewer');
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';viewer.dataset.meshBuild=built?'worker':'local';
           viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;--poster-color:transparent;';
@@ -1028,7 +1094,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
-          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,fittingOrigin,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
             item.lightProfile=smartRoomLightProfile(architecture.finish);
             item.finish=architecture.finish;
@@ -1174,6 +1240,41 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function applyPose(v,pose){
     v.cameraTarget=pose.target.map(n=>n+'m').join(' ');
     v.cameraOrbit=pose.theta+'rad '+pose.phi+'rad '+pose.radius+'m';setVerticalFov(v,pose.fov);
+  }
+  const fittingLimits=['minCameraOrbit','maxCameraOrbit','minFieldOfView','maxFieldOfView'];
+  function allowFittingCamera(viewer){
+    viewer.minCameraOrbit='auto 15deg 0.10m';viewer.maxCameraOrbit='auto 160deg 20m';
+    viewer.minFieldOfView='12deg';viewer.maxFieldOfView='85deg';
+  }
+  function prepareFittingFocus(){
+    if(!fittingReturn&&loaded){
+      const viewer=loaded.viewer;
+      fittingReturn={pose:cameraPose(viewer),limits:fittingLimits.map(key=>viewer[key])};
+    }
+  }
+  function focusFitting(target){
+    const viewer=loaded?.viewer;
+    if(!viewer)return;
+    if(!target){
+      if(!fittingReturn)return;
+      fittingLimits.forEach((key,i)=>{viewer[key]=fittingReturn.limits[i];});
+      applyPose(viewer,fittingReturn.pose);fittingReturn=null;delete viewer.dataset.fittingDetail;
+    }else{
+      if(!loaded.fittingOrigin)return;
+      const key=JSON.stringify(target);
+      if(loaded.fittingFocus===key)return;
+      prepareFittingFocus();allowFittingCamera(viewer);
+      const [x,y,z]=target.position,[dx,dy,dz]=target.direction;
+      const point=[x,z,y].map((value,i)=>value/1000+loaded.fittingOrigin[i]);
+      const phi=Math.acos(Math.max(-.98,Math.min(.98,dz/Math.hypot(dx,dy,dz))));
+      const theta=Math.atan2(dx,dy);
+      const fov=34,halfWidth=Math.max(.42,Math.min(1,viewportAspect(viewer)));
+      const radius=Math.max(.19, target.span/1000/(2*Math.tan(fov*Math.PI/360)*halfWidth));
+      applyPose(viewer,{target:point,theta,phi,radius,fov});
+      viewer.dataset.fittingDetail=target.kind;loaded.fittingFocus=key;
+    }
+    if(!target)loaded.fittingFocus=null;
+    if(reducedDoorMotion(viewer))viewer.jumpCameraToGoal();
   }
   function keepIsolatedCamera(viewer,prior){
     const {theta,phi,radius}=prior.getCameraOrbit(),target=prior.getCameraTarget();
@@ -1346,7 +1447,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,cancelPending,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
+  return {update,cancelPending,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,prepareFittingFocus,focusFitting,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;builder.dispose();
     discard(pending);discard(loaded);pending=loaded=request=null;inspectionPose=latestParts=null;roomMaps.clear();cache.clear();
   }};

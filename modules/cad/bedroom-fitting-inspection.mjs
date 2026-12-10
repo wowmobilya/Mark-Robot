@@ -1,0 +1,75 @@
+import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
+import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
+import {findSametRunner} from './bedroom-hardware.mjs?v=573';
+import {zikon808} from './bedroom-joinery.mjs?v=570';
+
+export function sametPreviewMembers(parts, plan, spec) {
+  const result = new Map();
+  const byId = new Map(parts.map(part => [part.id, part]));
+  function add(part, face, start, center, profile, member) {
+    if (!result.has(part.id)) result.set(part.id, []);
+    result.get(part.id).push({face, start, center, length:profile.length, height:profile.height,
+      clearance:profile.sideClearance, member, sku:profile.code});
+  }
+  for (const mount of plan.runnerMounts || []) {
+    const run = mount.run === 'return' ? spec.returnWing : spec;
+    const profile = findSametRunner(run?.bays[mount.bay - 1]?.hardware?.runner);
+    const left = byId.get(mount.leftPanel), right = byId.get(mount.rightPanel);
+    const drawer = mount.partId.replace(/bottom$/, '');
+    const leftDrawer = byId.get(drawer + 'side-1'), rightDrawer = byId.get(drawer + 'side-2');
+    if (!profile || !left || !right || !leftDrawer || !rightDrawer) continue;
+    // In each run local X follows the rail. The manual centres the slide on the
+    // drawer side and sets both members back 2 mm from their front datum.
+    const origin = part => (part.wardrobeLocalPose || part.pose).origin;
+    const front = Math.max(origin(left)[1], origin(right)[1], origin(leftDrawer)[1]);
+    const center = origin(leftDrawer)[2] + leftDrawer.height / 2;
+    add(left, 'top', front - origin(left)[1] + profile.frontSetback, center - origin(left)[2], profile, 'cabinet');
+    add(right, 'bottom', front - origin(right)[1] + profile.frontSetback, center - origin(right)[2], profile, 'cabinet');
+    add(leftDrawer, 'bottom', profile.frontSetback, leftDrawer.height / 2, profile, 'drawer');
+    add(rightDrawer, 'top', profile.frontSetback, rightDrawer.height / 2, profile, 'drawer');
+  }
+  return result;
+}
+
+export function fittingInspectionTargets(parts, plan, members, run, bay) {
+  const prefix = run === 'return' ? 'wing-' : '';
+  const byId = new Map(parts.map(part => [part.id, part]));
+  const left = byId.get(prefix + 'upright-' + (bay + 1));
+  const right = byId.get(prefix + 'upright-' + (bay + 2));
+  const result = {};
+  if (!left || !right || plan.issues.length) return result;
+  function view(panel, hole, span, code, section = []) {
+    const transform = rigidTransform(panel.pose);
+    const sign = hole.face === 'bottom' ? -1 : 1;
+    return {position:transform.point([hole.x, hole.y, sign < 0 ? 0 : panel.thickness]),
+      direction:transform.vector([-1, .12, sign * (span > 350 ? .32 : .65)]), span, code, section};
+  }
+  const joints = (plan.joints || []).filter(joint => joint.run === run && joint.station === 'front');
+  const joint = joints.find(j => j.cam.partId === left.id && j.passage.edge === 'yMin') ||
+    joints.find(j => j.cam.partId === right.id && j.passage.edge === 'yMin');
+  if (joint) {
+    const zikon = joint.cam.hardware === zikon808.housing;
+    const cam = byId.get(joint.cam.partId), receiver = byId.get(joint.receiver.partId);
+    if (cam && receiver) result.joinery = view(cam, joint.cam, 126, zikon ? 'WOW Zikon 808 / 810' : 'Häfele Minifix 15', [cam.id, receiver.id]);
+  }
+  const bayPrefix = prefix + 'bay-' + (bay + 1) + '-';
+  const cups = plan.operations.filter(op => op.role === 'hinge-cup' && op.partId.startsWith(bayPrefix + 'door-1'));
+  const cup = cups[Math.floor(cups.length / 2)];
+  if (cup) {
+    const door = byId.get(cup.partId), panel = isRightHinged(door) ? right : left;
+    const height = door.pose.origin[2] + cup.y - panel.pose.origin[2];
+    const face = panel === left ? 'top' : 'bottom';
+    const plate = plan.operations.find(op => op.role === 'hinge-plate' && op.partId === panel.id && op.face === face && Math.abs(op.y - height + 16) < .01);
+    if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 15, y:height}, 190, 'Blum ' + cup.hardware, [door.id]),
+      link:{panel:panel.id, face, plate:[plate.x,height], cup}};
+  }
+  const drawerSection = parts.filter(part => part.id.startsWith(bayPrefix + 'drawer-')).map(part => part.id);
+  const rail = members.get(left.id)?.find(m => m.face === 'top' && m.member === 'cabinet');
+  if (rail) result.runner = view(left, {face:rail.face, x:rail.start + rail.length * .43, y:rail.center}, rail.length + 115, 'SAMET ' + rail.sku, drawerSection);
+  else {
+    const bore = plan.operations.find(op => op.role === 'runner-system' && op.partId === left.id && op.face === 'top');
+    if (bore) result.runner = view(left, {...bore, x:bore.x - 37 + 450 * .43}, 565, 'Blum ' + bore.hardware, drawerSection);
+  }
+  if(result.runner)result.runner.direction=rigidTransform(left.pose).vector([-.56,.68,.58]);
+  return result;
+}

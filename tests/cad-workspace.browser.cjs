@@ -6471,11 +6471,78 @@ test('wardrobe SAMET setup shows the actual drawer size and blocks a rail that i
   await chooseWardrobeFitting(studio,'runner','samet-so-class-46-400');
   assert.match(await studio.locator('[data-wardrobe-runner-boxes]').innerText(),/550 × 400 mm/);
   assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isEnabled());
+  await activateWardrobeTool(studio,'[data-wardrobe-tool=fittings]');
+  assert.ok(await studio.locator('[data-wardrobe-fitting-focus=runner]').isVisible());
   await tab('review').tap();
   const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
   const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
   assert.match(strFromU8(files['SAMET-fitting-dimensions.csv']),/"11661454000","576","550","400","403","rail-template"/);
+});
+
+test('fitting close-ups locate Zikon, Blum hinge and SAMET rail on a touch viewport and restore the camera',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const spec=defaultWardrobe();spec.joinery='zikon-808';
+  spec.bays[0].hardware={hinge:'blum-clip-110-inserta'};
+  spec.bays[1].doors=0;spec.bays[1].hardware={runner:'samet-so-class-46-400'};
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'Fittings.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  const quick='[data-wardrobe-tool=fittings]',viewerSelector='model-viewer[data-wardrobe-renderer][data-state=ready]';
+  const viewer=studio.locator(viewerSelector);
+  await page.waitForFunction(()=>document.querySelector('[data-wardrobe-tool=fittings]')?.getAttribute('aria-label')==='العُدّة 3D');
+  await activateWardrobeTool(studio,quick);
+  await viewer.waitFor({timeout:45000});
+  const snap=()=>viewer.evaluate(v=>{const {theta,phi,radius}=v.getCameraOrbit(),{x,y,z}=v.getCameraTarget();return [theta,phi,radius,x,y,z];});
+  const overview=await snap();
+  const focus=async kind=>{
+    const target=studio.locator('[data-wardrobe-fitting-focus='+kind+']');
+    assert.ok((await target.boundingBox()).height>=44);
+    await target.tap();
+    await studio.locator(viewerSelector+'[data-fitting-detail='+kind+']').waitFor({timeout:45000});
+    return snap();
+  };
+  const closeJoinery=await focus('joinery');
+  assert.ok(closeJoinery[2]<overview[2]*.5);
+  const readGlb=()=>viewer.evaluate(async v=>{
+    const bytes=await (await fetch(v.src)).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+  });
+  const joinery=await readGlb();
+  for(const kind of ['cam','stud','insert','cap'])assert.ok(joinery.nodes.some(n=>n.extras?.accessory==='zikon-'+kind),kind);
+  assert.ok(joinery.materials.some(m=>m.alphaMode==='BLEND'&&m.name.startsWith('Fitting section /')));
+  const expectedJoinery=[.018,.046272,.100].map((n,i)=>n+joinery.extras.wardrobeFittingOrigin[i]);
+  for(const [i,n] of expectedJoinery.entries())assert.ok(Math.abs(closeJoinery[i+3]-n)<.002);
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-joinery-closeup.png')});
+  const closeHinge=await focus('hinge');
+  assert.ok(Math.hypot(...closeHinge.slice(3).map((n,i)=>n-closeJoinery[i+3]))>.075);
+  assert.ok((await readGlb()).meshes.some(m=>m.primitives.some(p=>p.extras?.accessory==='hinge-plates')));
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-hinge-closeup.png')});
+  const choose=kind=>studio.locator('[data-wardrobe-fitting-focus='+kind+']');
+  for(const kind of ['joinery','hinge','joinery','hinge']){
+    await choose(kind).tap();
+    assert.equal(await choose(kind).getAttribute('aria-pressed'),'true');
+  }
+  await studio.locator(viewerSelector+'[data-fitting-detail=hinge]').waitFor();
+  await studio.locator('[data-wardrobe-fitting-back]').tap();
+  await viewer.locator('xpath=.').waitFor();
+  await page.waitForFunction(selector=>!document.querySelector(selector)?.dataset.fittingDetail,viewerSelector);
+  const back=await snap();
+  for(const [i,n] of back.entries())assert.ok(Math.abs(n-overview[i])<.027,JSON.stringify({index:i,back,overview}));
+  await studio.locator('[data-wardrobe-bay="1"]').tap();
+  await focus('runner');
+  const rail=await readGlb();
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-runner-closeup.png')});
+  const elongated=rail.meshes.flatMap(m=>m.primitives).filter(p=>p.extras?.accessory==='drawer-runners');
+  assert.ok(elongated.some(p=>{
+    const a=rail.accessors[p.attributes.POSITION];
+    return Math.abs(a.max[2]-a.min[2]-.4)<.001;
+  }));
+  assert.ok(elongated.length>=4,'cabinet and drawer members are rendered');
 });
 
 test('3D fitting tool reveals real Minifix meshes and restores the customer view without changing orbit',async t=>{
