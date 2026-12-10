@@ -7640,6 +7640,17 @@ test('touching either panel of a bifold pair drives both physical hinges and pre
   assert.ok(Math.abs((await page.evaluate(()=>window.bifoldAngles()))[0]+Math.sin(85.5*Math.PI/360))<.006);
   assert.equal(await viewer.evaluate(v=>v.src),initial.src);
   if(process.env.CAD_STUDIO_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.CAD_STUDIO_CAPTURE_DIR,'Bedroom-bifold-touch-390.png')});
+  // From the starting room angle the folded leaf is edge-on behind the phone toolbar.
+  // Orbit to expose its actual surface, then touch the leaf to close the pair.
+  for(let turn=0;turn<2;turn++){
+    const before=await viewer.evaluate(v=>v.getCameraOrbit().theta);
+    await activateWardrobeTool(studio,'[data-wardrobe-camera=right]');
+    await page.waitForFunction(before=>{
+      const theta=document.querySelector('model-viewer[data-state=ready]').getCameraOrbit().theta;
+      const turn=Math.atan2(Math.sin(theta-before),Math.cos(theta-before));
+      return Math.abs(turn-Math.PI/8)<.015;
+    },before);
+  }
   const lead=await page.evaluate(()=>window.bifoldHit(0));assert.ok(lead,'the pinned folded panel can be picked to close both');
   await page.touchscreen.tap(...lead);await page.waitForFunction(()=>window.bifoldAngles().every(v=>Math.abs(v)<.001));
   assert.equal(await viewer.evaluate(v=>v.src),initial.src);
