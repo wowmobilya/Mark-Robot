@@ -5,6 +5,9 @@ import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
+import core from '../cad-core.js';
+import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
+import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
 
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 function make(spec){
@@ -67,6 +70,31 @@ test('230M4500 adapts drawer geometry and uses a workshop-specified bore depth o
   assert.ok(holes.slice(0,4).every(h=>h.partId==='upright-1'&&h.face==='top'));
   assert.ok(holes.slice(4).every(h=>h.partId==='upright-2'&&h.face==='bottom'));
   assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+});
+test('SAMET SO CLASS uses 13 mm side gaps and a 450 mm box with manual runner fastening',()=>{
+  const spec=newRunner(),samet='samet-so-class-46-450';
+  Object.assign(spec.bays[0],{drawers:2,hardware:{runner:samet}});
+  // Mixed fronts reserve 20 mm for fascia, 6 mm for backing and 22 mm for the
+  // inset front. The remaining 453 mm is the installation minimum.
+  spec.depth=501;
+  const plan=make(spec),bottom=plan.parts.find(p=>p.id==='bay-1-drawer-1-bottom');
+  assert.deepEqual(plan.issues,[]);
+  assert.deepEqual(plan.items,[{code:'11661455000',quantity:2}]);
+  assert.deepEqual([bottom.pose.origin[0],bottom.width,bottom.height,bottom.previewDrawerTravel],[31,550,450,450]);
+  assert.equal(plan.parts.find(p=>p.id==='bay-1-drawer-1-side-1').thickness,18);
+  assert.deepEqual(plan.operations,[]);
+  assert.ok(plan.manual.includes('sametRunnerTemplate'));
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+  const zip=unzipSync(workshopZip(core,plan.parts,spec,'Cabinet'));
+  const note=JSON.parse(strFromU8(zip['SAMET-runners.json']));
+  assert.equal(note.purchasedSets,2);assert.equal(note.minimumUsableDepthMm,453);
+  assert.deepEqual(note.recommendedScrewMm,{diameter:3.5,length:16});
+  assert.ok(!zip['Blum-hardware.json']);
+  assert.ok(!Object.keys(zip).some(name=>name.startsWith('CNC-Panels/')));
+  assert.match(strFromU8(zip['Shopping-list.csv']),/11661455000,,2,/);
+  assert.equal(make({...spec,depth:500}).issues[0].code,'sametRunnerDepth');
+  spec.bays[0].doors=1;
+  assert.equal(make(spec).issues[0].code,'runnerDoor');
 });
 test('cannot cut an unsupported selection or a shared-divider pair with colliding fixed runner rows',()=>{
   const cases=[

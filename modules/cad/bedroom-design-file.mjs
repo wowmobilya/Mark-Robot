@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=558';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=570';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -39,7 +39,7 @@ function cleanSpec(spec){
     bays:cleanBays(spec.bays)};
 }
 function cleanBays(bays){
-  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,ledMounts,hingeSide,doorMotion,frontDetail})=>{
+  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,hingeSide,doorMotion,frontDetail})=>{
       const bay={weight,shelves,drawers,doors,rail};
       if(frontDetail!==undefined)bay.frontDetail=frontDetail;
       if(doorMotion!==undefined)bay.doorMotion=doorMotion;
@@ -47,6 +47,7 @@ function cleanBays(bays){
       if(moduleLayout!==undefined)bay.moduleLayout=moduleLayout;
       if(led!==undefined)bay.led=led;
       if(ledMounts!==undefined)bay.ledMounts=[...ledMounts];
+      if(ledTemperature!==undefined)bay.ledTemperature=ledTemperature;
       if(leafMaterials)bay.leafMaterials=[...leafMaterials];
       if(hardware){
         const selected={};

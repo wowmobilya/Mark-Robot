@@ -1,5 +1,5 @@
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=555';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=570';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {addWardrobeContents} from './bedroom-contents.mjs?v=555';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
@@ -10,10 +10,13 @@ import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps}
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
+import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
 const surfaceMaps={color:'',orm:'-orm',normal:'-normal'};
+const zikonBore=hole=>hole.hardware===zikon808.housing||hole.hardware===zikon808.insert;
 const wood={
   'raw-mdf':{repeat:180,grain:'x'},
   plywood:{repeat:500,grain:'x'},
@@ -89,11 +92,19 @@ function remapGrain(model,bin,primitive,part,profile,offset){
   const uv=model.accessors[primitive.attributes.TEXCOORD_0],view=model.bufferViews[uv.bufferView];
   const values=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(uv.byteOffset||0),uv.count*2);
   const [tileX,tileY]=finishes[part.finish].tile;
+  let normals,out;
+  if(part.previewBlindBores?.length){
+    const attr=model.accessors[primitive.attributes.NORMAL],buffer=model.bufferViews[attr.bufferView];
+    normals=new Float32Array(bin.buffer,bin.byteOffset+buffer.byteOffset,uv.count*3);
+    const [x,y,z]=rigidTransform(part.pose).vector([0,0,1]);
+    out=[x,z,-y];
+  }
   // BuildMaterialMesh puts the two four-corner panel faces before the edge strips.
   // The grain follows the long direction on each face, and follows the perimeter on the edges.
   for(let i=0;i<uv.count;i++){
     let u=values[i*2]*tileX/profile.repeat,v=values[i*2+1]*tileY/profile.repeat;
-    const grainAlongU=i>=8||part.width>=part.height;
+    const edge=normals?Math.abs(out.reduce((sum,n,axis)=>sum+n*normals[3*i+axis],0))<.99:i>=8;
+    const grainAlongU=edge||part.width>=part.height;
     if(grainAlongU===(profile.grain==='y'))[u,v]=[v,u];
     values[i*2]=u+offset*.173%1;
     values[i*2+1]=v+offset*.281%1;
@@ -262,7 +273,13 @@ function addHingeClips(model,bin,parts,append){
   if(clips.size)model.animations=[...clips.values(),...leaves];
 }
 // A short, downward light pool makes the diffuser illuminate its own compartment.
-function addCompartmentLight(model,position,direction,width,reach,lightLimit){
+// Linear RGB preview tints. Keep the existing 3000 K appearance for old designs.
+const ledStyles={
+  3000:{name:'Warm',light:[1,.77,.51],glow:[1,.78,.5],surface:[1,.92,.73,1]},
+  4000:{name:'Neutral',light:[1,.88,.72],glow:[1,.89,.73],surface:[1,.97,.89,1]},
+  5000:{name:'Cool white',light:[1,.96,.89],glow:[1,.96,.91],surface:[1,.99,.97,1]}
+};
+function addCompartmentLight(model,position,direction,width,reach,lightLimit,style){
   const extension='KHR_lights_punctual';
   model.extensions??={};
   if(!model.extensions[extension]){
@@ -273,7 +290,7 @@ function addCompartmentLight(model,position,direction,width,reach,lightLimit){
   // Keep the real-time spot count bounded on mobile GPUs. Every installed diffuser still emits.
   if(lights.length>=lightLimit)return;
   const cone=Math.min(.59,Math.atan(width/Math.max(.5,reach)));
-  const light=lights.push({name:'Wardrobe warm LED',type:'spot',color:[1,.77,.51],
+  const light=lights.push({name:'Wardrobe '+style.name.toLowerCase()+' LED',type:'spot',color:style.light,
     intensity:reach<.8?3.4:6,range:reach,spot:{innerConeAngle:cone*.58,outerConeAngle:cone}})-1;
   // Quaternion rotating glTF's forward axis (-Z) toward the interior.
   const [dx,dy,dz]=direction,q=[dy,-dx,0,1-dz],length=Math.hypot(...q);
@@ -290,8 +307,11 @@ function topLighting(model,bin,part,panel,core,append,lightLimit){
   const first=core.partVertices(part)[0],origin=localPose(part).origin;
   const datum=[origin[0]+first[0],origin[1]+first[1],origin[2]];
   const point=value=>vector(value.map((n,i)=>n-datum[i])).map((n,i)=>xyz[i]+n/1000);
-  const positions=[],normals=[],indices=[];
-  for(const {center,axis,normal,length,beam,reach} of part.previewLedFixtures){
+  const groups=new Map();
+  for(const {center,axis,normal,length,beam,reach,temperature=3000} of part.previewLedFixtures){
+    const style=ledStyles[temperature]??ledStyles[3000];
+    if(!groups.has(style))groups.set(style,{positions:[],normals:[],indices:[]});
+    const {positions,normals,indices}=groups.get(style);
     const offset=positions.length/3;
     for(const [end,edge] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
       positions.push(...point(center.map((n,i)=>n+axis[i]*end*length/2+(i===1?edge*5:0))));
@@ -300,16 +320,20 @@ function topLighting(model,bin,part,panel,core,append,lightLimit){
     indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
     const source=point(center.map((n,i)=>n+normal[i]*23));
     const magnitude=Math.hypot(...beam);
-    addCompartmentLight(model,source,vector(beam.map(n=>n/magnitude)),length/1000,reach,lightLimit);
+    addCompartmentLight(model,source,vector(beam.map(n=>n/magnitude)),length/1000,reach,lightLimit,style);
   }
-  if(!indices.length)return null;
-  const a=new Float32Array(positions),mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
-  for(let i=0;i<a.length;i++){const j=i%3;mins[j]=Math.min(mins[j],a[i]);maxs[j]=Math.max(maxs[j],a[i]);}
-  const attributes={POSITION:model.accessors.push({bufferView:append(a,34962),componentType:5126,count:a.length/3,type:'VEC3',min:mins,max:maxs})-1,
-    NORMAL:model.accessors.push({bufferView:append(new Float32Array(normals),34962),componentType:5126,count:a.length/3,type:'VEC3'})-1};
-  const idx=model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,count:indices.length,type:'SCALAR'})-1;
-  const material=model.materials.push({name:'Warm LED diffuser',doubleSided:true,emissiveFactor:[1,.78,.5],pbrMetallicRoughness:{baseColorFactor:[1,.92,.73,1],metallicFactor:0,roughnessFactor:.65}})-1;
-  return {attributes,indices:idx,material,extras:{accessory:'display-led'}};
+  return [...groups].map(([style,{positions,normals,indices}])=>{
+    const a=new Float32Array(positions),mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<a.length;i++){const j=i%3;mins[j]=Math.min(mins[j],a[i]);maxs[j]=Math.max(maxs[j],a[i]);}
+    const attributes={POSITION:model.accessors.push({bufferView:append(a,34962),componentType:5126,count:a.length/3,type:'VEC3',min:mins,max:maxs})-1,
+      NORMAL:model.accessors.push({bufferView:append(new Float32Array(normals),34962),componentType:5126,count:a.length/3,type:'VEC3'})-1};
+    const idx=model.accessors.push({bufferView:append(new Uint16Array(indices),34963),componentType:5123,count:indices.length,type:'SCALAR'})-1;
+    const name=style.name+' LED diffuser';
+    let material=model.materials.findIndex(item=>item.name===name);
+    if(material===-1)material=model.materials.push({name,doubleSided:true,emissiveFactor:style.glow,
+      pbrMetallicRoughness:{baseColorFactor:style.surface,metallicFactor:0,roughnessFactor:.65}})-1;
+    return {attributes,indices:idx,material,extras:{accessory:'display-led'}};
+  });
 }
 
 // A silvered face and four ground bevels reflect the HDR environment. The exposed
@@ -405,7 +429,45 @@ function glazedLeaf(model,bin,part,panel,append,material){
   return [frame,seal,glass];
 }
 
-function fittingGeometry(model,bin,part,panel,core,append,material){
+function addZikonMesh(model,append,material,library,key,center,basis,partId){
+  let mesh=library.get(key);
+  if(mesh===undefined){
+    const unpack=(encoded,signed)=>{
+      const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+      const view=new DataView(bytes.buffer);
+      return signed?Float32Array.from({length:bytes.length/2},(_,i)=>view.getInt16(i*2,true)*1e-6):
+        Uint16Array.from({length:bytes.length/2},(_,i)=>view.getUint16(i*2,true));
+    };
+    const [vertices,faces]=zikon810Meshes[key],positions=unpack(vertices,true),indices=unpack(faces,false);
+    const normals=new Float32Array(positions.length),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(let i=0;i<indices.length;i+=3){
+      const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+      const ab=[0,1,2].map(n=>positions[b+n]-positions[a+n]),ac=[0,1,2].map(n=>positions[c+n]-positions[a+n]);
+      const cross=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      for(const at of [a,b,c])for(let n=0;n<3;n++)normals[at+n]+=cross[n];
+    }
+    for(let i=0;i<positions.length;i+=3){
+      const length=Math.hypot(normals[i],normals[i+1],normals[i+2]);
+      for(let n=0;n<3;n++){
+        min[n]=Math.min(min[n],positions[i+n]);max[n]=Math.max(max[n],positions[i+n]);
+        normals[i+n]=length?normals[i+n]/length:Number(n===2);
+      }
+    }
+    const attr=(array,type,count,componentType,target,extra={})=>model.accessors.push({
+      bufferView:append(array,target),type,count,componentType,...extra
+    })-1;
+    const kind={insert:'Zikon ivory plastic insert',cap:'Zikon cream cover',cam:'Satin runner steel',stud:'Satin runner steel'};
+    const primitive={attributes:{POSITION:attr(positions,'VEC3',positions.length/3,5126,34962,{min,max}),
+      NORMAL:attr(normals,'VEC3',normals.length/3,5126,34962)},
+      indices:attr(indices,'SCALAR',indices.length,5123,34963),material:material(kind[key])};
+    mesh=model.meshes.push({name:'Zikon '+key,primitives:[primitive]})-1;
+    library.set(key,mesh);
+  }
+  const matrix=[...basis.flatMap(column=>[...column,0]),...center,1];
+  model.nodes[0].children.push(model.nodes.push({mesh,matrix,name:'Zikon '+key+' · '+partId,extras:{accessory:'zikon-'+key,partId}})-1);
+}
+
+function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
   const faceHoles=part.drilling??[],edgeHoles=part.edgeDrilling??[];
   const accessor=model.accessors[panel.attributes.POSITION],view=model.bufferViews[accessor.bufferView];
   const origin=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset+(accessor.byteOffset||0),3);
@@ -444,6 +506,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
     }
   }
   for(const hole of faceHoles){
+    if(zikonBore(hole))continue;
     const top=hole.face==='top';
     mark([hole.x,hole.y,top?part.thickness+.14:-.14],hole.diameter/2,2,top?1:-1);
   }
@@ -463,7 +526,6 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
   const fasteners=[],fastenerNormals=[],fastenerTriangles=[];
   const plates=[],plateNormals=[],plateTriangles=[];
   const studs=[],studNormals=[],studTriangles=[];
-  const inserts=[],insertNormals=[],insertTriangles=[];
   function facePoint(hole,x,y,height){
     const z=hole.face==='top'?part.thickness+height:-height;
     return point([hole.x+x,hole.y+y,z]);
@@ -508,10 +570,26 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
       }
     }
   }
+  function placeZikon(key,hole,towardMate){
+    const top=hole.face==='top',sign=top?1:-1;
+    const along=towardMate||[0,sign,0];
+    const basis=[[along[1]*sign,-along[0]*sign,0],along,[0,0,sign]].map(direction);
+    addZikonMesh(model,append,material,zikonLibrary,key,point([hole.x,hole.y,top?part.thickness:0]),basis,part.id);
+  }
   for(const hole of faceHoles){
     if(hole.role==='minifix-cam'){
-      // An un-capped inspection face shows the drive of the installed housing.
-      driverHead(hole,hole.hardware==='ZIKON-808-CAM'?7.45:hole.diameter*.49,.36);
+      if(hole.hardware===zikon808.housing){
+        const passage=edgeHoles.find(op=>{
+          if(op.hardware!==zikon808.bolt)return false;
+          const {entry:[x,y],axis:[dx,dy]}=edgeBoreFrame(op,part);
+          return Math.hypot(hole.x-x-dx*zikon808.offset,hole.y-y-dy*zikon808.offset)<.01;
+        });
+        if(passage){
+          const towardMate=edgeBoreFrame(passage,part).axis.map(value=>-value);
+          placeZikon('cam',hole,towardMate);
+          if(part.previewJoineryCaps)placeZikon('cap',hole,towardMate);
+        }
+      }else driverHead(hole,hole.diameter*.49,.36);
       continue;
     }
     if(hole.role==='minifix-pilot'&&hole.hardware==='262.28.020'){
@@ -520,17 +598,9 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
         [2.45,1.5],[2.45,27],[1.8,28],[1.8,30.9],[3.45,32],[3.4,34],[.1,34.8]],studs,studNormals,studTriangles);
       continue;
     }
-    if(hole.role==='minifix-insert'&&hole.hardware==='ZIKON-808-INSERT'){
-      // Axial silhouette of the owner's 808 reference STEP, sampled in mm.
-      // The Ø7.8 insert and threaded stud stay on their mating panel in an exploded view.
-      const pin=[[2.3,-9.3],[2.5,-9.1],[2.5,-.1],[3.65,.47],[3.7,.97],[3.2,1.47],[3.08,1.97],
-        [3.08,22.47],[1.99,24.47],[1.99,26.97],[2.62,27.47],[3.65,28.07],
-        [3.65,29.47],[3.27,30.17],[2.72,30.45],[.08,30.472]];
-      const sleeve=[[3.68,-10],[3.9,-9.55],[3.9,-9.25],[3.41,-8.5],[3.79,-8.0],
-        [2.97,-7.2],[2.97,-7.0],[3.79,-6.2],[3.79,-6.0],[2.97,-5.0],[3.74,-4.5],
-        [3.74,-4.0],[2.97,-3.5],[3.79,-2.5],[2.97,-1.5],[2.78,0],[2.6,0],[2.6,-7.64]];
-      turnedPart(hole,pin,studs,studNormals,studTriangles);
-      turnedPart(hole,sleeve,inserts,insertNormals,insertTriangles);
+    if(hole.role==='minifix-insert'&&hole.hardware===zikon808.insert){
+      placeZikon('stud',hole);
+      placeZikon('insert',hole);
       continue;
     }
     if(hole.role==='runner-system'||hole.role==='hinge-plate'){
@@ -584,14 +654,17 @@ function fittingGeometry(model,bin,part,panel,core,append,material){
     primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-cup-seats'),
     primitive(fasteners,fastenerNormals,fastenerTriangles,'Satin runner steel','hinge-and-cam-seats'),
     primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
-    primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
-    primitive(inserts,insertNormals,insertTriangles,'Satin runner steel','minifix-inserts')
+    primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs')
   ].filter(Boolean);
 }
 
 // Keep actual CAD transforms, independent part meshes and metre units. Each photographed
 // surface carries one shared set of embedded maps, regardless of the number of panels.
 export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,room=null,{lightLimit=24,panelLighting=false}={}){
+  parts=parts.map(part=>{
+    const bores=part.previewHardware&&part.drilling?.filter(zikonBore);
+    return bores?.length?{...part,previewBlindBores:bores}:part;
+  });
   const base=makeCadAssemblyGlb(parts,core),reader=new DataView(base.buffer,base.byteOffset,base.byteLength);
   const jsonSize=reader.getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(base.subarray(20,20+jsonSize)));
@@ -600,7 +673,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
   let size=bin.length;
   model.materials=[];model.images=[];model.textures=[];
   model.samplers=[{wrapS:10497,wrapT:10497,magFilter:9729,minFilter:9987}];
-  const materialIndex=new Map();
+  const materialIndex=new Map(),zikonLibrary=new Map();
   function append(data,target){
     const bytes=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);
     const id=model.bufferViews.push({buffer:0,byteOffset:size,byteLength:bytes.length,...(target?{target}:{})})-1;
@@ -621,6 +694,10 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       const steel=key==='Satin runner steel';
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:steel?[.47,.48,.50,1]:[.022,.019,.017,1],
         metallicFactor:steel?.79:0,roughnessFactor:steel?.34:.89}};
+    }else if(key==='Zikon ivory plastic insert'||key==='Zikon cream cover'){
+      const sleeve=key==='Zikon ivory plastic insert';
+      item={name:key,pbrMetallicRoughness:{baseColorFactor:sleeve?[.77,.71,.59,1]:[.86,.81,.71,1],
+        metallicFactor:0,roughnessFactor:sleeve?.5:.66}};
     }else if(key==='Smoked door glazing'){
       const extension='KHR_materials_transmission';
       if(!(model.extensionsUsed??=[]).includes(extension))model.extensionsUsed.push(extension);
@@ -659,10 +736,10 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
     if(part.frontDetail==='ribbed')mesh.primitives.push(ribbedFace(model,bin,part,primitive,append));
     if(part.previewLedFixtures?.length){
-      const light=topLighting(model,bin,part,primitive,core,append,lightLimit);if(light)mesh.primitives.push(light);
+      mesh.primitives.push(...topLighting(model,bin,part,primitive,core,append,lightLimit));
     }
     if(part.previewHardware&&(part.drilling?.length||part.edgeDrilling?.length)){
-      mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material));
+      mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material,zikonLibrary));
     }
   }
   addWardrobeContents(model,bin,parts,core,append);
@@ -783,7 +860,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=555',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=570',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

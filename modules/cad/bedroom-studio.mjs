@@ -6,21 +6,23 @@ import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v
 import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=558';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=567';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=570';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=570';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=566';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=570';
 import {drawWardrobePlan} from './bedroom-plan.mjs?v=558';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=555';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth} from './bedroom-wardrobe.mjs?v=566';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=558';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=558';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=558';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=558';
+import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=570';
+import {sametRunner} from './bedroom-hardware.mjs?v=570';
+import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=570';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=570';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=570';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=570';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
@@ -103,8 +105,22 @@ const captions = {
   forward:['Step forward','تقدّم','İleri','Avancer','Вперёд'],
   backward:['Step back','تراجع','Geri','Reculer','Назад'],
   tourHint:['Drag to look around. Use the arrows to turn or walk.','اسحب لتلتفت حولك، واستخدم الأسهم للدوران أو المشي.','Etrafa bakmak için sürükleyin. Oklarla dönün veya yürüyün.','Faites glisser pour regarder autour de vous. Les flèches permettent de tourner et de marcher.','Проведите по экрану для обзора. Стрелки позволяют поворачивать и идти.'],
-  fixedShelfKit:["Fix solid shelves with the 808 kit", "تثبيت الرفوف الثابتة بطقم 808", "Sabit rafları 808 setiyle bağla", "Fixer les tablettes avec le kit 808", "Крепить стационарные полки комплектом 808"],
+  fixedShelfKit:['Fix solid shelves with the Zikon kit','تثبيت الرفوف الثابتة بطقم زيكون','Sabit rafları Zikon setiyle bağla','Fixer les tablettes avec le kit Zikon','Крепить стационарные полки комплектом Zikon'],
   joinery:['Carcass connectors','وصلات جسم الخزانة','Gövde bağlantısı','Assemblage du caisson','Соединители корпуса'],
+  joineryCaps:['Show cam caps · Ø18 mm','إظهار أغطية الكامة · قطر 18 مم','Minifiks kapaklarını göster · Ø18 mm','Afficher les caches · Ø18 mm','Показать заглушки · Ø18 мм'],
+  joineryAssembly:['Assemble the cabinet','طريقة تجميع الخزانة','Dolap montajı','Montage du caisson','Сборка корпуса'],
+  joineryCam:['Cam','كامة القفل','Eksantrik gövde','Boîtier excentrique','Эксцентрик'],
+  joineryBolt:['Threaded connector bolt','برغي الوصلة الملولب','Bağlantı mili','Goujon fileté','Резьбовой шток'],
+  joinerySleeve:['Plastic threaded insert','جلبة برغي بلاستيكية','Plastik dişli kovan','Insert fileté en plastique','Пластиковая резьбовая втулка'],
+  joineryCap:['Cam cover cap','غطاء الكامة','Minifiks kapağı','Cache de l’excentrique','Заглушка эксцентрика'],
+  joineryFit:['Use the drilling datums for each panel. Install the cams with their opening toward the edge passage. Seat the plastic insert in the mating panel and screw in the connector bolt.','اتّبع مراجع التثقيب لكل لوح. وجّه فتحة الكامة نحو ثقب الحافة. ركّب الجلبة البلاستيكية في اللوح المقابل وثبّت برغي الوصلة فيها.','Her panelin delme referansını izleyin. Eksantriğin ağzını kenar deliğine yöneltin. Plastik kovanı karşı panele oturtup bağlantı milini vidalayın.','Respectez les origines de perçage de chaque panneau. Orientez l’ouverture de l’excentrique face au perçage de chant. Posez l’insert en plastique dans le panneau opposé et vissez le goujon.','Соблюдайте базы сверления каждого щита. Поверните проём эксцентрика к отверстию в кромке. Вставьте пластиковую втулку в ответный щит и ввинтите шток.'],
+  joineryLock:['Bring the panels together, then tighten the cams by hand with a screwdriver. Fit the caps after the joints close.','ضمّ الألواح، ثم أدر الكامات بمفك يدوي حتى تنغلق الوصلات. ركّب الأغطية في النهاية.','Panelleri birleştirin, ardından eksantrikleri tornavidayla elle sıkın. Birleşimler kapandıktan sonra kapakları takın.','Rapprochez les panneaux, puis serrez les excentriques à la main au tournevis. Posez les caches une fois les assemblages fermés.','Соедините щиты и затяните эксцентрики ручной отвёрткой. Установите заглушки после смыкания стыков.'],
+  joineryTrial:['Check the supplied fittings on a scrap of the same 18 mm stock and trial-assemble one joint before machining the cabinet.','تحقّق من العتاد المورّد على قصاصة من اللوح نفسه بسماكة 18 مم، وجرّب تجميع وصلة قبل تشغيل الخزانة.','Dolabı işlemeden önce gelen donanımı aynı 18 mm levhanın bir parçasında sınayın ve bir bağlantıyı deneyin.','Avant d’usiner le caisson, vérifiez les ferrures livrées sur une chute du même panneau de 18 mm et testez un assemblage.','Перед обработкой корпуса проверьте комплект на обрезке того же щита 18 мм и соберите пробный стык.'],
+  joineryTableBase:['The 5 × 50 mm screw from the Zikon 810 reference fastens the table legs to their base.','برغي 5 × 50 مم في مرجع زيكون 810 يثبّت أرجل الطاولة بقاعدتها.','Zikon 810 referansındaki 5 × 50 mm vida masa ayaklarını tabana bağlar.','La vis de 5 × 50 mm du dossier Zikon 810 fixe les pieds de table à leur base.','Винт 5 × 50 мм из проекта Zikon 810 крепит ножки стола к основанию.'],
+  joineryMap:['Joint locations per panel (mm)','مواقع الوصلات لكل لوح (مم)','Panel bazında bağlantı konumları (mm)','Emplacements des assemblages par panneau (mm)','Координаты соединений по щитам (мм)'],
+  joineryFront:['Front','أمام','Ön','Avant','Спереди'],
+  joineryRear:['Rear','خلف','Arka','Arrière','Сзади'],
+  joineryPassage:['Edge passage','ممر الحافة','Kenar deliği','Passage de chant','Отверстие в кромке'],
   minifixPilot:['Enter the workshop pilot depth (8–16 mm) for the Minifix bolt.','أدخل عمق الثقب المعتمد في الورشة لمسمار Minifix، بين 8 و16 مم.','Minifix mili için atölye kılavuz delik derinliğini girin (8–16 mm).','Saisissez la profondeur de perçage validée pour le goujon Minifix (8–16 mm).','Укажите глубину отверстия для штока Minifix, принятую в мастерской (8–16 мм).'],
   minifixStock:['This Minifix layout requires 18 mm panels.','يتطلب توزيع Minifix ألواحًا بسماكة 18 مم.','Bu Minifix düzeni için 18 mm levha gerekir.','Cet assemblage Minifix nécessite des panneaux de 18 mm.','Эта схема Minifix рассчитана на панели толщиной 18 мм.'],
   edgeList:['Edge drilling (mm)','تثقيب الحواف (مم)','Kenar delme (mm)','Perçages de chant (mm)','Сверление кромок (мм)'],
@@ -127,6 +143,9 @@ const captions = {
   hingeDrawer: ['Internal drawers need verified hinge clearance.','تتطلب الأدراج الداخلية خلوصًا مؤكّدًا عن المفصلة.','İç çekmece için menteşe boşluğunu doğrulayın.','Vérifiez le dégagement de la charnière pour les tiroirs intérieurs.','Проверьте зазор петли для внутренних ящиков.'],
   hingeWeight: ['Weigh the finished door before installation.','تحقّق من الوزن الفعلي للباب بعد التشطيب.','Montajdan önce bitmiş kapağı tartın.','Pesez la porte finie avant le montage.','Взвесьте готовую дверь перед монтажом.'],
   runnerFix: ['Fit the front flange and drawer members through the metal with #6 screws.','ثبّت الشفة الأمامية وسكك الدرج عبر المعدن ببراغي رقم 6.','Ön flanşı ve çekmece raylarını metal üzerinden #6 vidalarla sabitleyin.','Fixez la bride avant et les coulisses de tiroir à travers le métal avec des vis nº 6.','Закрепите фланец и детали ящика через металл шурупами № 6.'],
+  sametRunnerTemplate:['Full extension, side-mounted. Leave 13 mm on each side and set the rail members back 2 mm from their front datums. Use the actual rails as templates with Ø3.5 × 16 mm screws.','سكة جانبية بفتح كامل. اترك 13 مم لكل جانب، وأرجع قطعتَي السكة 2 مم عن مرجع الواجهة لكل منهما. استخدم السكة الفعلية قالبًا للتثبيت ببراغي قطر 3.5 وطول 16 مم.','Yandan montajlı, tam açılım. Her yanda 13 mm boşluk bırakın ve ray parçalarını kendi ön referanslarından 2 mm geriye alın. Ø3,5 × 16 mm vidalarla gerçek rayları montaj şablonu olarak kullanın.','Coulisse latérale à sortie totale. Laissez 13 mm de chaque côté. Reculez chaque élément de 2 mm de son repère avant. Utilisez les coulisses comme gabarit avec des vis Ø3,5 × 16 mm.','Боковые направляющие полного выдвижения. Оставьте по 13 мм с обеих сторон. Отступите на 2 мм от передних баз. Используйте направляющие как шаблон крепления с винтами Ø3,5 × 16 мм.'],
+  sametRunnerDepth:['This SAMET runner needs 453 mm of usable depth at the drawer.','تحتاج سكة SAMET إلى عمق صافي لا يقل عن 453 مم عند الدرج.','Bu SAMET rayı için çekmece konumunda en az 453 mm net derinlik gerekir.','Cette coulisse SAMET exige 453 mm de profondeur utile au tiroir.','Для этой направляющей SAMET у ящика нужна полезная глубина не менее 453 мм.'],
+  sametRunnerFit:['Check the SAMET drawer width and the 18 mm drawer side panels.','راجع عرض الدرج وألواحه الجانبية بسماكة 18 مم لسكة SAMET.','SAMET çekmecesinin genişliğini ve 18 mm yan panellerini kontrol edin.','Vérifiez la largeur du tiroir SAMET et ses panneaux latéraux de 18 mm.','Проверьте ширину ящика SAMET и боковины толщиной 18 мм.'],
   metalDoor:['Choose a wood leaf for this hinge drilling pattern, or remove this hinge from the aluminium front.','اختر ضلفة خشبية لاستخدام مخطط تثقيب هذه المفصلة، أو ألغِ المفصلة عن واجهة الألمنيوم الجاهزة.','Bu menteşe delik şeması için ahşap kapak seçin veya hazır alüminyum kapaktaki menteşeyi kaldırın.','Choisissez un vantail en bois pour ce perçage, ou retirez cette charnière de la façade en aluminium.','Выберите деревянную створку для этой схемы сверления или снимите петлю с алюминиевого фасада.'],
   issueGeneral: ['Review the marked fitting before export.','راجع التجهيز المحدد قبل التصدير.','Dışa aktarmadan önce donanımı kontrol edin.','Vérifiez la ferrure avant l’export.','Проверьте фурнитуру перед экспортом.'],
   flipBays:['Reverse compartment order','اعكس ترتيب الخانات','Bölme sırasını ters çevir','Inverser l’ordre des modules','Развернуть порядок секций'],
@@ -163,6 +182,10 @@ const captions = {
   hardware: ['Hardware','التجهيزات','Aksesuarlar','Ferrures','Фурнитура'],
   hinge: ['Door hinges','مفصلات الأبواب','Kapak menteşeleri','Charnières de porte','Дверные петли'],
   runner: ['Drawer runners','سكك الأدراج','Çekmece rayları','Coulisses de tiroir','Направляющие'],
+  lightTemperature:['Light colour','لون الضوء','Işık rengi','Couleur de la lumière','Цвет света'],
+  lightWarm:['Warm','دافئ','Sıcak','Chaud','Тёплый'],
+  lightNeutral:['Neutral','محايد','Nötr','Neutre','Нейтральный'],
+  lightCool:['Cool white','أبيض بارد','Soğuk beyaz','Blanc froid','Холодный белый'],
   none: ['None','بدون','Yok','Aucun','Нет'],
   sources: ['Manufacturer documentation','مراجع المصنّع','Üretici belgeleri','Documentation du fabricant','Документация производителя'],
   drilling: ['Drilling plan','مخطط التثقيب','Delik planı','Plan de perçage','Карта сверления'],
@@ -270,7 +293,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const uid='cad-wardrobe-'+(++sequence);
   const spec=defaultWardrobe();
   let alive=true, selected=0, active='dimensions', view='exterior', exploded=false, parts=[], preset='';
-  let showHardwareGeometry=false;
+  let showHardwareGeometry=false,showJoineryCaps=false;
   let showContents=false;
   const art=(kind,options)=>wardrobeCardArt(host.ownerDocument,kind,options);
   let unit='mm',preferredUnit='mm',elevation=false,measured=false,allDoors=false,flatZoom=1;
@@ -1367,7 +1390,22 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const lightStrip=node('div','cad-wardrobe-module-strip');
   lightStrip.dataset.wardrobeLightStrip='';lightRail.append(lightStrip);
   const lightLegend=node('legend','',label('bayLight'));lightLegend.prepend(graphic('M9 18h6m-5 3h4m-5-5v-1.2A5 5 0 1 1 15 15v1 M12 1v1m8 3-1 1M4 5l1 1'));
-  bayLight.append(lightLegend,node('p','cad-wardrobe-light-hint',label('lightHelp')),lightRail);
+  const temperatureGroup=node('div','cad-wardrobe-led-temperatures');
+  const toneTitle=node('p','cad-wardrobe-light-hint',label('lightTemperature'));
+  toneTitle.id=uid+'-light-temperature';temperatureGroup.setAttribute('role','group');temperatureGroup.setAttribute('aria-labelledby',toneTitle.id);
+  const temperatureCards=new Map();
+  for(const [index,temperature] of wardrobeLedTemperatures.entries()){
+    const card=button('',()=>{
+      const bay=currentRun().bays[selected];
+      if((bay.ledTemperature??3000)===temperature)return;
+      bay.ledTemperature=temperature;guideActive=true;refresh();
+    });
+    card.dataset.wardrobeLedTemperature=temperature;
+    const dot=node('span','cad-wardrobe-led-tone');dot.setAttribute('aria-hidden','true');
+    card.append(dot,node('span','',label(['lightWarm','lightNeutral','lightCool'][index])),node('bdi','',temperature+' K'));
+    temperatureCards.set(temperature,card);temperatureGroup.append(card);
+  }
+  bayLight.append(lightLegend,node('p','cad-wardrobe-light-hint',label('lightHelp')),lightRail,toneTitle,temperatureGroup);
   const lightCarousel=mountCardRail(lightStrip,lightRail,'wardrobeLightPage');
   function setBayLight(enabled){
     const bay=currentRun().bays[selected];
@@ -1416,6 +1454,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       }
     }
     const selectedMounts=activeMounts(bay,available);
+    for(const [temperature,card] of temperatureCards){
+      card.setAttribute('aria-pressed',String(temperature===(bay.ledTemperature??3000)));card.disabled=!available.length;
+    }
     for(const [key,card] of lightCards){
       const active=key==='none'?!selectedMounts.length:key==='allShelves'?shelves.every(item=>selectedMounts.includes(item.key)):selectedMounts.includes(key);
       card.setAttribute('aria-pressed',String(active));card.disabled=!available.length;
@@ -1613,14 +1654,15 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       return true;
     },
     applyLighting:targets=>{
-      const keys=activeMounts(currentRun().bays[selected],wardrobeLightMounts(localParts[wall],selected));
+      const source=currentRun().bays[selected];
+      const keys=activeMounts(source,wardrobeLightMounts(localParts[wall],selected));
       let changed=0,adjusted=0;
       for(const {side,index} of targets){
         const lighting=matchBayLighting(keys,wardrobeLightMounts(localParts[side],index));
         if(keys.length&&lighting?.ledMounts?.length!==keys.length)adjusted++;
         if(!lighting)continue;
         const run=side==='main'?spec:spec.returnWing;
-        Object.assign(run.bays[index],lighting);changed++;
+        Object.assign(run.bays[index],lighting,{ledTemperature:source.ledTemperature??3000});changed++;
       }
       if(changed){guideActive=true;refresh();}
       return {changed,adjusted};
@@ -1675,8 +1717,11 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     syncOptions();fields.rail.checked=currentRun().bays[selected].rail;
   }
   const hardwarePanel=panels.get('hardware'),hardwareControls={};
-  const joinery=field('hardware','joinery',label('joinery'),'select',value=>{spec.joinery=value;if(value!=='zikon-808')delete spec.joineryShelves;});
-  joinery.dataset.wardrobeHardware='joinery';choice(joinery,'none',label('none'));choice(joinery,'minifix-15','Häfele Minifix 15');choice(joinery,'zikon-808','WOW Zikon 808');
+  const joinery=field('hardware','joinery',label('joinery'),'select',value=>{
+    spec.joinery=value;
+    if(value!=='zikon-808'){delete spec.joineryShelves;showJoineryCaps=false;}
+  });
+  joinery.dataset.wardrobeHardware='joinery';choice(joinery,'none',label('none'));choice(joinery,'minifix-15','Häfele Minifix 15');choice(joinery,'zikon-808','WOW Zikon 808 / 810');
   const fixedShelves=field('hardware','joineryShelves',label('fixedShelfKit'),'checkbox',enabled=>{
     if(enabled)spec.joineryShelves=true;else delete spec.joineryShelves;
   });
@@ -1692,7 +1737,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       const bay=currentRun().bays[selected];bay.hardware={...bay.hardware,[key]:value};preset='';
     });
     input.dataset.wardrobeHardware=key==='hinge'?'hinges':'runners';
-    choice(input,'none',label('none'));choice(input,id,caption);hardwareControls[key]=input;
+    choice(input,'none',label('none'));choice(input,id,caption);
+    if(key==='runner')choice(input,sametRunner.id,sametRunner.name);
+    hardwareControls[key]=input;
   }
   const pilotDepth=field('hardware','runnerPilotDepth',label('pilot'),'number',value=>{
     const bay=currentRun().bays[selected],h={...bay.hardware};
@@ -1705,8 +1752,31 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const hardwareParts=node('select'),drillLabel=node('label','cad-field'),drillView=node('div','cad-wardrobe-drill-view');
   drillLabel.append(node('span','',label('item')),hardwareParts);hardwareParts.dataset.wardrobeDrillPart='';
   const sourceLinks=node('details','cad-wardrobe-sources');
+  const assemblyGuide=node('details','cad-wardrobe-door-section cad-wardrobe-assist');
+  assemblyGuide.dataset.wardrobeAssemblyGuide='';assemblyGuide.hidden=true;
+  const assemblyHeading=node('summary','');assemblyHeading.append(graphic(actionIcons.workshop),node('span','',label('joineryAssembly')));
+  const assemblyBody=node('div','cad-wardrobe-assist-body');
+  const assemblySteps=node('ol','');
+  for(const key of ['joineryTrial','joineryFit','joineryLock'])assemblySteps.append(node('li','',label(key)));
+  const assemblyMap=node('details','cad-wardrobe-door-section cad-wardrobe-assist'),assemblyGroups=node('div','cad-wardrobe-assist-body');
+  assemblyMap.dataset.wardrobeAssemblyMap='';assemblyMap.hidden=true;
+  assemblyMap.append(node('summary','',label('joineryMap')),assemblyGroups);
+  assemblyBody.append(assemblySteps,node('p','cad-muted',label('joineryTableBase')),assemblyMap);
+  assemblyGuide.append(assemblyHeading,assemblyBody);
+  const joineryCaps=decorate(button(label('joineryCaps'),()=>{
+    showJoineryCaps=!showJoineryCaps;
+    if(showJoineryCaps){
+      showHardwareGeometry=true;
+      if(elevation){elevation=false;measured=false;}
+      if(!session)startRealism();
+    }
+    showHardware();draw();
+  }),'check');
+  joineryCaps.dataset.wardrobeJoineryCaps='';joineryCaps.hidden=true;
+  fixedShelves.parentElement.after(joineryCaps,assemblyGuide);
   function toggleHardwarePreview(){
     showHardwareGeometry=!showHardwareGeometry;
+    if(!showHardwareGeometry)showJoineryCaps=false;
     if(showHardwareGeometry&&!elevation&&!session)startRealism();
     showHardware();draw();
   }
@@ -1743,10 +1813,53 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   hardwarePreview.dataset.wardrobeHardwarePreview='';
   const hardwareCnc=decorate(button(label('cut'),()=>{if(!hardware.issues.length&&parts.length)cut(parts);}),'grid');
   hardwareCnc.dataset.cadAction='wardrobeHardwareCnc';
-  hardwarePanel.prepend(hardwarePreview);
+  const stockGuide=wardrobeStockGuide({lang,node,button,icon:graphic(actionIcons.workshop),
+    stock:()=>localParts.main.find(part=>part.id==='base')?.thickness??18});
+  hardwarePanel.prepend(hardwarePreview,stockGuide);
+  hardwarePanel.append(wardrobeFittingGuide({lang,node,icon:graphic(actionIcons.door)}));
   hardwarePanel.append(hardwareStatus,shopping,drillLabel,drillView,sourceLinks,hardwareCnc);
   hardwareParts.onchange=()=>{drillGroup=hardwareParts.value;showHardware();};
-  const issues={foldingKit:'foldingKit',joineryPilotDepth:'minifixPilot',joineryStock:'minifixStock',mirrorDoor:'mirrorDoor',metalDoor:'metalDoor',hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing'};
+  const issues={foldingKit:'foldingKit',joineryPilotDepth:'minifixPilot',joineryStock:'minifixStock',mirrorDoor:'mirrorDoor',metalDoor:'metalDoor',hingeDrawer:'hingeDrawer',runnerPilotDepth:'pilotHint',hingeSize:'issueHinge',runnerDepth:'issueDepth',sametRunnerDepth:'sametRunnerDepth',sametRunnerFit:'sametRunnerFit',runnerDoor:'issueDoor',drillConflict:'issueConflict',noDoor:'issueMissing',noDrawer:'issueMissing'};
+  const joineryItemNames={'ZIKON-808-CAM':'joineryCam','ZIKON-808-STUD':'joineryBolt','ZIKON-808-INSERT':'joinerySleeve','ZIKON-808-CAP':'joineryCap'};
+  const edgeName={xMin:'X−',xMax:'X+',yMin:'Y−',yMax:'Y+'};
+  let assemblyPlan;
+  function showAssemblyMap(){
+    if(!assemblyMap.open||assemblyPlan===hardware.joints)return;
+    assemblyPlan=hardware.joints;
+    const names=new Map(parts.map(part=>[part.id,part.name])),groups=new Map();
+    for(const joint of assemblyPlan??[]){
+      const key=JSON.stringify([joint.run,joint.cam.partId,joint.receiver.partId]);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(joint);
+    }
+    const face=op=>label(op.face==='bottom'?'faceBottom':'faceTop');
+    const point=(x,y)=>'X '+format.format(x)+' · Y '+format.format(y);
+    const checkLine=(name,values)=>{
+      const line=node('div','',name+' · ');
+      line.append(node('bdi','',values));
+      return line;
+    };
+    const grouped=[];
+    for(const joints of groups.values()){
+      const {run,cam,receiver}=joints[0],group=node('section',''),list=node('ol','');
+      const title=[spec.returnWing?label(run==='return'?'returnWall':'mainWall'):'',
+        (names.get(cam.partId)||cam.partId)+' ↔ '+(names.get(receiver.partId)||receiver.partId)].filter(Boolean).join(' · ');
+      const heading=node('h4','',title+' ');
+      heading.append(node('bdi','','× '+format.format(joints.length)));group.append(heading,list);
+      for(const {station,cam,receiver,passage} of joints){
+        const item=node('li','');
+        const edge=passage.edge==='xMin'||passage.edge==='xMax'?'Y '+format.format(passage.y):'X '+format.format(passage.x);
+        item.append(node('strong','',label(station==='front'?'joineryFront':'joineryRear')),
+          checkLine(label('joineryCam')+' · '+face(cam),point(cam.x,cam.y)),
+          checkLine(label('joinerySleeve')+' · '+face(receiver),point(receiver.x,receiver.y)),
+          checkLine(label('joineryPassage'),edgeName[passage.edge]+' · '+edge+' · Z '+format.format(passage.z)));
+        list.append(item);
+      }
+      grouped.push(group);
+    }
+    assemblyGroups.replaceChildren(...grouped);
+  }
+  assemblyMap.addEventListener('toggle',showAssemblyMap);
   function showHardware(){
     const bay=currentRun().bays[selected];
     hardwarePreview.disabled=!showHardwareGeometry&&!hardware.operations.length&&!hardware.edgeOperations?.length;
@@ -1757,7 +1870,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     }
     joinery.value=spec.joinery||'none';edgeNote.hidden=joinery.value==='none';
     jointPilot.parentElement.hidden=joinery.value!=='minifix-15';
-    fixedShelves.parentElement.hidden=joinery.value!=='zikon-808';fixedShelves.checked=spec.joineryShelves===true;
+    const zikon=joinery.value==='zikon-808';
+    fixedShelves.parentElement.hidden=!zikon;fixedShelves.checked=spec.joineryShelves===true;
+    joineryCaps.hidden=!zikon;
+    joineryCaps.disabled=!!hardware.issues.length||!hardware.operations.some(op=>op.role==='minifix-cam');
+    joineryCaps.setAttribute('aria-pressed',String(zikon&&showHardwareGeometry&&showJoineryCaps&&!joineryCaps.disabled));
+    assemblyGuide.hidden=!zikon;
+    assemblyMap.hidden=!hardware.joints?.length;
+    showAssemblyMap();
     for(const option of joinery.options)option.disabled=Boolean(spec.endAngle||spec.atticRoof)&&option.value!=='none';
     if(document.activeElement!==jointPilot)jointPilot.value=spec.joineryPilotDepth??'';
     pilotDepth.parentElement.hidden=bay.hardware?.runner!=='blum-230m4500';
@@ -1765,10 +1885,16 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     hardwareStatus.replaceChildren(...hardware.issues.map(issue=>node('p','',(issue.bay?label('bay')+' '+issue.bay+' · ':'')+label(issues[issue.code]||'issueGeneral'))));
     for(const entry of hardware.manual||[]){
       const key=typeof entry==='string'?entry:entry.code;
-      const caption={foldingKit:'foldingKit',runnerMemberFix:'runnerFix',runnerPilotDepth:'pilotHint',hingeWeight:'hingeWeight'}[key];
+      const caption={foldingKit:'foldingKit',runnerMemberFix:'runnerFix',runnerPilotDepth:'pilotHint',hingeWeight:'hingeWeight',sametRunnerTemplate:'sametRunnerTemplate'}[key];
       if(caption)hardwareStatus.append(node('p','cad-muted',label(caption)));
     }
-    shopping.replaceChildren(...hardware.items.map(item=>node('li','',item.code+' × '+format.format(item.quantity))));
+    shopping.replaceChildren(...hardware.items.map(item=>{
+      const row=node('li',''),localized=joineryItemNames[item.code];
+      if(localized)row.append(node('span','',label(localized)));
+      else if(item.code===sametRunner.code)row.append(node('span','',sametRunner.name));
+      row.append(node('bdi','',item.code+' × '+format.format(item.quantity)));
+      return row;
+    }));
     shopping.hidden=!hardware.items.length;
     const groups=new Map();
     for(const op of hardware.operations){
@@ -1804,7 +1930,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       table.append(head);
       for(const op of hardware.edgeOperations){
         const row=node('tr'),part=parts.find(p=>p.id===op.partId);
-        for(const value of [part?.name||op.partId,({xMin:'X−',xMax:'X+',yMin:'Y−',yMax:'Y+'})[op.edge],op.y??op.x,op.z,op.diameter,op.depth]){
+        for(const value of [part?.name||op.partId,edgeName[op.edge],op.y??op.x,op.z,op.diameter,op.depth]){
           row.append(node('td','',typeof value==='number'?format.format(value):value));
         }
         table.append(row);
@@ -1816,7 +1942,10 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(!url.startsWith('https://')){
         sourceLinks.append(node('p','cad-muted',url));continue;
       }
-      const manufacturer=new URL(url).hostname.includes('hafele')?'Häfele':'Blum';
+      const hostName=new URL(url).hostname;
+      const manufacturer=hostName.includes('hafele')?'Häfele':hostName.includes('blum')?'Blum':
+        hostName.includes('samet')?'SAMET':hostName.includes('moparsa')?'MOPARSA':hostName.includes('mesan')?'Mesan':
+          hostName.endsWith('.meb.gov.tr')?'MEB':hostName.replace(/^www\./,'');
       const ref=node('a','cad-button',manufacturer+' · '+format.format(i+1));ref.href=url;ref.target='_blank';ref.rel='noopener noreferrer';sourceLinks.append(ref);
     }
     sourceLinks.hidden=!hardware.sources.length;hardwareCnc.disabled=!parts.length||!!hardware.issues.length;
@@ -1928,7 +2057,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   }
   function restoreSpec(saved,entryView='default'){
     pendingEntryView=entryView;unit=entryView==='grid6'?'cm':preferredUnit;
-    showHardwareGeometry=false;showContents=false;
+    showHardwareGeometry=false;showJoineryCaps=false;showContents=false;
     setTour(false);personOpened.clear();wall='main';openBays=openedByWall.main;openedByWall.return.clear();
     useSpec(saved);syncDesignFields();
     moduleFamily='grid';
@@ -2212,7 +2341,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       origin:part.pose.origin.map((x,axis)=>x+(centers[i][axis]-center[axis])*.55)}}));
   }
   function withHardware(displayed){
-    return showHardwareGeometry&&!hardware.issues.length?displayed.map(part=>({...part,previewHardware:true})):displayed;
+    if(!showHardwareGeometry||hardware.issues.length)return displayed;
+    const showCaps=showJoineryCaps&&spec.joinery==='zikon-808';
+    return displayed.map(part=>({...part,previewHardware:true,...(showCaps?{previewJoineryCaps:true}:{})}));
   }
   function drawFittingLocations(displayed,isPlan){
     if(!showHardwareGeometry||hardware.issues.length)return;
@@ -2296,7 +2427,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=569');
+      const module=await import('./bedroom-realistic.mjs?v=570');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}

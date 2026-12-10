@@ -1,7 +1,7 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=566';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=556';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=570';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=570';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -124,10 +124,14 @@ export function buildConfiguredHardware(spec,parts) {
   const wing=buildWardrobeHardware(returnSpec(spec),returned);
   const qualify=op=>({...op,partId:encodeWingPart(op.partId),run:'return'});
   const issues=[...main.issues,...wing.issues.map(qualify)];
+  const wingJoints=wing.joints.map(({station,cam,receiver,passage})=>({
+    run:'return',station,cam:qualify(cam),receiver:qualify(receiver),passage:qualify(passage)
+  }));
   const counts=new Map();
   for (const {code,quantity} of [...main.items,...wing.items]) counts.set(code,(counts.get(code)||0)+quantity);
   return {issues,operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
     edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],
+    joints:issues.length?[]:[...main.joints,...wingJoints],
     items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     sources:[...new Set([...main.sources,...wing.sources])],manual:[...new Set([...main.manual,...wing.manual])]};
 }

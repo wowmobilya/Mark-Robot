@@ -3,8 +3,8 @@ import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=555';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner} from './bedroom-hardware.mjs?v=556';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=570';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,sametRunner} from './bedroom-hardware.mjs?v=570';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -70,6 +70,7 @@ function inRange(key,value,integer=false) {
 }
 
 const lightingPosition=/^(?:top|left|right|shelf-[1-8])$/;
+export const wardrobeLedTemperatures=Object.freeze([3000,4000,5000]);
 
 export function wardrobeLightMounts(parts,bay){
   const top=parts.find(p=>p.id==='top'),left=parts.find(p=>p.id==='upright-'+(bay+1)),right=parts.find(p=>p.id==='upright-'+(bay+2));
@@ -119,6 +120,7 @@ export function buildWardrobe(spec,lang='en') {
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   for(const bay of spec.bays){
     if(!bay||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
+      (bay.ledTemperature!==undefined&&!wardrobeLedTemperatures.includes(bay.ledTemperature))||
       (bay.ledMounts!==undefined&&(!Array.isArray(bay.ledMounts)||bay.ledMounts.length>11||new Set(bay.ledMounts).size!==bay.ledMounts.length||
         !bay.ledMounts.every(key=>typeof key==='string'&&lightingPosition.test(key))))||!['shelves','drawers','doors'].every(key=>inRange(key,bay[key],true))||
       (bay.frontDetail!==undefined&&!['plain','ribbed'].includes(bay.frontDetail))||
@@ -201,16 +203,29 @@ export function buildWardrobe(spec,lang='en') {
 
     for(const [i,{z,pitch,external}] of drawers.entries()){
       const id=bayId+'drawer-'+(i+1)+'-',name=bayName+label('drawer')+' '+(i+1)+' · ';
-      const blum=bay.hardware?.runner==='blum-230m4500'&&(!bay.doors||drawers.every(d=>d.external))&&fitsWardrobeRunner(bodyDepth);
-      const sideGauge=blum?16:12,runGap=blum?12.5:13,baseGauge=blum?16:6;
+      const canFitSideRunner=!bay.doors||drawers.every(d=>d.external);
+      const blum=bay.hardware?.runner==='blum-230m4500'&&canFitSideRunner&&fitsWardrobeRunner(bodyDepth);
+      const standardBoxY=external?gauge:faceY+gauge+4;
+      // A bridging loft shortens its shared supporting upright by 12 mm
+      // while bringing its front datum back by 10 mm.
+      const railFront=faceY+(underLoft||acrossLoft?10:0),railRear=faceY+bodyDepth-(underLoft||acrossLoft?2:0);
+      // Overlay fronts place the box at the cabinet rail datum. For inset
+      // fronts both members start at the recessed box datum.
+      const sametBoxY=external?railFront:standardBoxY;
+      const samet=bay.hardware?.runner===sametRunner.id&&canFitSideRunner&&
+        railRear-Math.max(railFront,sametBoxY)>=sametRunner.minDepth;
+      const boxY=samet?sametBoxY:standardBoxY;
+      const sideGauge=blum?16:samet?sametRunner.sideThickness:12;
+      const runGap=blum?12.5:samet?sametRunner.sideClearance:13,baseGauge=blum?16:6;
       const sideHeight=bay.moduleLayout?Math.max(48,pitch-12-baseGauge-20):115;
-      const boxX=x+runGap,boxWidth=clear-2*runGap,boxY=external?gauge:faceY+gauge+4;
-      const boxLength=blum?450:bodyDepth-gauge-24,sideZ=z+12+baseGauge;
+      const boxX=x+runGap,boxWidth=clear-2*runGap;
+      const boxLength=blum?450:samet?sametRunner.length:bodyDepth-gauge-24,sideZ=z+12+baseGauge;
       const faceBase=external&&i===0?0:z;
       panel(id+'front',name+label('front'),external?leafEnd-leafStart:clear-4,z+pitch-faceBase-4,gauge,
         [external?leafStart:x+2,boxY,faceBase+2],across,exteriorFinish);
       if(external)parts.at(-1).previewExternalDrawer=true;
       panel(id+'bottom',name+label('bottom'),boxWidth,boxLength,baseGauge,[boxX,boxY,z+12],flat,interiorFinish);
+      if(samet)parts.at(-1).previewDrawerTravel=sametRunner.length;
       for(const [n,pos] of [boxX,boxX+boxWidth-sideGauge].entries()){
         panel(id+'side-'+(n+1),name+label('boxSide')+' '+(n+1),boxLength,sideHeight,sideGauge,
           [pos,boxY,sideZ],upright,interiorFinish);
@@ -272,7 +287,7 @@ export function buildWardrobe(spec,lang='en') {
     if(!(bay.led??spec.led))return [];
     const available=wardrobeLightMounts(parts,index),wanted=bay.ledMounts??['top'];
     const selected=available.filter(item=>wanted.includes(item.key));
-    return (selected.length?selected:available.slice(0,1)).map(item=>({...item,bay:index}));
+    return (selected.length?selected:available.slice(0,1)).map(item=>({...item,bay:index,temperature:bay.ledTemperature??3000}));
   });
   if(fixtures.length)top.previewLedFixtures=fixtures;
   if(spec.joinery==='zikon-808'||spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)){

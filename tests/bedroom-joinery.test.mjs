@@ -19,7 +19,7 @@ test('each 18 mm Minifix screw axis connects the exact edge passage, housing axi
   assert.deepEqual(plan.issues,[]);assert.equal(plan.operations.length,32);assert.equal(plan.edgeOperations.length,16);
   assert.deepEqual(plan.items,[{code:'262.26.034',quantity:16},{code:'262.28.020',quantity:16}]);
   assert.deepEqual(by.get('upright-1').drilling[0],{face:'top',x:80,y:34,diameter:15,depth:13.5,role:'minifix-cam',hardware:'262.26.034'});
-  assert.deepEqual(by.get('base').drilling[0],{face:'top',x:9,y:80,diameter:5,depth:11,role:'minifix-pilot',hardware:'262.28.020'});
+  assert.deepEqual(by.get('base').drilling[0],{face:'top',x:9,y:80,diameter:3,depth:11,role:'minifix-pilot',hardware:'262.28.020'});
   assert.ok(by.get('upright-4').drilling.every(op=>op.face==='bottom'));
   const mates=new Set();
   for(const op of plan.edgeOperations){
@@ -62,6 +62,8 @@ test('workshop ZIP separates Häfele edge setups from broad-face bores and other
   assert.match(rows[2],/^upright-1,1,yMax,80,2164,9,0,-1,0,7,34,262\.28\.020/);
   const minifix=JSON.parse(strFromU8(zip['Hafele-Minifix.json'])),blum=JSON.parse(strFromU8(zip['Blum-hardware.json']));
   assert.equal(minifix.faceOperations.length,32);assert.equal(minifix.edgeOperations.length,16);
+  assert.equal(minifix.bolt.pilotDiameterMm,3);
+  assert.equal(strFromU8(zip['Minifix-assembly-map.csv']).trim().split(/\r?\n/).length,17);
   assert.equal(blum.operations.length,25);assert.ok(blum.items.every(p=>!p.code.startsWith('262.')));
   assert.ok(strFromU8(zip['Shopping-list.csv']).includes('262.26.034,,16,'));
   assert.ok(minifix.sources.includes('https://files.hafele.co.uk/catalogfiles/www/14CFC299.pdf'));

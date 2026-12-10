@@ -663,3 +663,21 @@
 .cad-wardrobe-assist-status {margin:0;color:var(--cad-accent);font-size:.85rem}
 .cad-wardrobe-assist-status:empty {display:none}
 .cad-wardrobe-space-card [hidden],.cad-wardrobe-assist [hidden] {display:none}
+.cad-wardrobe-stock-options {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+}
+.cad-wardrobe-stock-options .cad-button {
+  display:grid;justify-items:center;min-block-size:58px;padding:4px;font-size:.8rem;
+}
+.cad-wardrobe-stock-options svg {width:min(100%,55px);height:32px;pointer-events:none}
+.cad-wardrobe-stock-info {display:grid;gap:6px}
+.cad-wardrobe-stock-info .cad-button {justify-self:start;min-block-size:44px}
+.cad-wardrobe-led-temperatures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cad-wardrobe-led-temperatures>.cad-button {
+  display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:1px 4px;
+  min-inline-size:0;min-block-size:44px;padding:5px;text-align:start;font-size:.75rem
+}
+.cad-wardrobe-led-temperatures bdi {grid-column:2;font-size:.68rem;color:var(--cad-muted)}
+.cad-wardrobe-led-tone {inline-size:10px;block-size:10px;border-radius:50%;border:1px solid #69645b;background:#ffc585}
+[data-wardrobe-led-temperature="4000"] .cad-wardrobe-led-tone {background:#ffe8c9}
+[data-wardrobe-led-temperature="5000"] .cad-wardrobe-led-tone {background:#f3f7ff}

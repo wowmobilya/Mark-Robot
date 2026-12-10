@@ -1,6 +1,6 @@
 import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=563';
-import {wardrobeModels} from './bedroom-models.mjs?v=558';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
+import {wardrobeModels} from './bedroom-models.mjs?v=570';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=570';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
 import {cardElevationImage} from './bedroom-card-elevation.mjs?v=566';
 import {shapeStarts} from './bedroom-shape-starts.mjs?v=558';
@@ -210,7 +210,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=555'),import('./bedroom-corner.mjs?v=566')
+        import('./bedroom-realistic.mjs?v=570'),import('./bedroom-corner.mjs?v=570')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);

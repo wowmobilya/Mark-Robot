@@ -4,7 +4,7 @@ import {sketchWorldPoints} from './cad-face-sketch.mjs';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = []) {
+export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = [], blind = []) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -26,20 +26,55 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
   if (!caps.length) throw Error('Invalid mesh');
   const finish=finishes[material]||finishes.oak,[tileWidth,tileHeight]=finish.tile;
   const positions=[], uv=[], normals=[], indices=[];
-  for (const depth of [0, thickness]) for (const [x,y] of capPoints) {
-    positions.push(x/1000, depth/1000, -y/1000); uv.push(x/tileWidth,y/tileHeight);normals.push(0,depth===0?-1:1,0);
-  }
-  for (let i=0;i<caps.length;i+=3) {
-    const [a,b,c]=caps.slice(i,i+3); indices.push(c,b,a,a+capSize,b+capSize,c+capSize);
-  }
-  for(const ring of rings)for(let i=0;i<ring.length;i++){
-    const a=ring[i],b=ring[(i+1)%ring.length],offset=positions.length/3;
-    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    for(const [p,z,u] of [[a,0,0],[b,0,length],[b,thickness,length],[a,thickness,0]]){
-      positions.push(p[0]/1000,z/1000,-p[1]/1000);uv.push(u/tileWidth,z/tileHeight);
-      normals.push((b[1]-a[1])/length,0,(b[0]-a[0])/length);
+  function flat(ring,z,sign){
+    const start=positions.length/3;
+    for(const [x,y] of ring){
+      positions.push(x/1000,z/1000,-y/1000);uv.push(x/tileWidth,y/tileHeight);normals.push(0,sign,0);
     }
-    indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    return start;
+  }
+  const pockets=blind.map(op=>({...op,ring:Array.from({length:32},(_,i)=>{
+    const angle=-2*Math.PI*i/32, radius=op.diameter/2;
+    return [op.x+radius*Math.cos(angle),op.y+radius*Math.sin(angle)];
+  })}));
+  function cutFace(z,sign){
+    const openings=pockets.filter(op=>op.face===(sign===1?'top':'bottom')).map(op=>op.ring);
+    const face=capPoints.concat(...openings);
+    const triangles=earcut(face.flat(),[...bores.map((_,i)=>n+i*segments),...openings.map((_,i)=>capSize+i*32)]);
+    const start=flat(face,z,sign);
+    for(let i=0;i<triangles.length;i+=3){
+      const [a,b,c]=triangles.slice(i,i+3);
+      indices.push(...(sign===1?[a,b,c]:[c,b,a]).map(index=>start+index));
+    }
+  }
+  if(pockets.length){
+    cutFace(0,-1);cutFace(thickness,1);
+  }else{
+    flat(capPoints,0,-1);flat(capPoints,thickness,1);
+    for(let i=0;i<caps.length;i+=3){
+      const [a,b,c]=caps.slice(i,i+3);indices.push(c,b,a,a+capSize,b+capSize,c+capSize);
+    }
+  }
+  function walls(ring,low,high){
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],offset=positions.length/3;
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(const [p,z,u] of [[a,low,0],[b,low,length],[b,high,length],[a,high,0]]){
+        positions.push(p[0]/1000,z/1000,-p[1]/1000);uv.push(u/tileWidth,z/tileHeight);
+        normals.push((b[1]-a[1])/length,0,(b[0]-a[0])/length);
+      }
+      indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    }
+  }
+  for(const ring of rings)walls(ring,0,thickness);
+  for(const op of pockets){
+    const top=op.face==='top',floor=top?thickness-op.depth:op.depth;
+    walls(op.ring,top?floor:0,top?thickness:floor);
+    const start=flat(op.ring,floor,top?1:-1),floorIndices=earcut(op.ring.flat());
+    for(let i=0;i<floorIndices.length;i+=3){
+      const [a,b,c]=floorIndices.slice(i,i+3);
+      indices.push(...(top?[a,b,c]:[c,b,a]).map(index=>start+index));
+    }
   }
   const chunks=[],views=[];let binSize=0;
   function append(array,target) {

@@ -2,15 +2,21 @@ import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 /* Panel-local coordinates in millimetres. X points from front to rear on an
    upright, Y from base to top, Z through the board from its bottom face. */
 export const minifix={
-  housing:'262.26.034',bolt:'262.28.020',sources:[
+  housing:'262.26.034',bolt:'262.28.020',pilotDiameter:3,sources:[
     'https://files.hafele.co.uk/catalogfiles/www/14CFC294.pdf',
     'https://files.hafele.co.uk/catalogfiles/www/14CFC299.pdf'
   ]
 };
-// Zikon 808 R18 CAD dimensions. The panel layout adapts the fitting axes to 18 mm cabinet stock.
+// Shared 808 / 810 fittings. Keep the original persisted profile ID and
+// cabinet datums; the table's separate leg screw is not part of this joint.
 export const zikon808={
   housing:'ZIKON-808-CAM',bolt:'ZIKON-808-STUD',insert:'ZIKON-808-INSERT',cap:'ZIKON-808-CAP',
-  sources:['WOW ZIKON 808 R18 assembled STEP and leg reference','WOW ZIKON 808 R14 hardware BOM'],
+  sources:['WOW Zikon 808 / 810 R14 hardware STEP and shared BOM (owner reference)',
+    'https://www.samet.com.tr/uploads/katalog/files/15571333332762.pdf#page=152',
+    'https://moparsa.com/wp-content/uploads/2025/05/tanitim-katalogu-2025.pdf#page=4',
+    'https://meslek.meb.gov.tr/upload/dersmateryali/pdf/MIT2024MUI1216.pdf#page=125',
+    'https://www.mesan.com.tr/Products/Detail?culture=tr&id=266'],
+  cover:{diameter:18,thickness:.5},
   offset:28.272,axisFromCamFace:6.372,edgeDepth:30.472
 };
 export function edgeBoreFrame(op,part){
@@ -35,11 +41,11 @@ export function joinsEdgeBore(op,hole,stock){
   return Math.hypot(op.x-x-dx*travel,op.y-y-dy*travel)<radius+edgeRadius+.001;
 }
 export function wardrobeJoinery(spec,parts){
-  const plan={operations:[],edgeOperations:[],items:[],issues:[],manual:[],sources:[]};
+  const plan={operations:[],edgeOperations:[],joints:[],items:[],issues:[],manual:[],sources:[]};
   const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;
   if(!zikon&&spec.joinery!=='minifix-15')return plan;
   const offset=zikon?zikon808.offset:34,axis=zikon?zikon808.axisFromCamFace:9;
-  const diameter=zikon?8:5,edgeDiameter=zikon?8:7,edgeDepth=zikon?zikon808.edgeDepth:34;
+  const diameter=zikon?8:minifix.pilotDiameter,edgeDiameter=zikon?8:7,edgeDepth=zikon?zikon808.edgeDepth:34;
   plan.sources=profile.sources;plan.manual=zikon?['minifixEdge','minifixLayout']:['minifixEdge','minifixPilot','minifixLayout'];
   const byId=new Map(parts.map(part=>[part.id,part])),base=byId.get('base'),top=byId.get('top');
   const pilot=zikon?10:spec.joineryPilotDepth;
@@ -49,6 +55,11 @@ export function wardrobeJoinery(spec,parts){
   const stock=part=>part?.type==='panel'&&part.fabrication!==false&&part.thickness===18;
   const issue=(id,bay)=>plan.issues.push({code:'joineryStock',partId:id,bay});
   const orientation=(part,rotation)=>part?.pose?.rotation?.every((v,i)=>v===rotation[i])&&part.pose.rotation.length===3;
+  function addJoint(cam,receiver,passage,station){
+    plan.operations.push(cam,receiver);
+    plan.edgeOperations.push(passage);
+    plan.joints.push({run:'main',cam,receiver,passage,station});
+  }
   if(!stock(base)||!stock(top)||![base,top].every(p=>orientation(p,[0,0,0]))){issue('base',1);return plan;}
   for(let i=0;i<=spec.bays.length;i++){
     const part=byId.get('upright-'+(i+1)),bay=Math.max(1,i);
@@ -66,10 +77,12 @@ export function wardrobeJoinery(spec,parts){
         if(Math.abs(entryWorldZ-mateWorldZ)>.001||mateX<=diameter/2||mateX>=mate.width-diameter/2||mateY<=diameter/2||mateY>=mate.height-diameter/2){
           issue(part.id,bay);continue;
         }
-        plan.operations.push({partId:part.id,face:camFace,x:mm(x),y:mm(camY),diameter:15,depth:13.5,hardware:profile.housing,role:'minifix-cam'},
-          {partId:mate.id,face,x:mm(mateX),y:mm(mateY),diameter,depth:pilot,hardware:zikon?profile.insert:profile.bolt,role:zikon?'minifix-insert':'minifix-pilot'});
         // The edge passage intentionally opens into this joint's cam pocket.
-        plan.edgeOperations.push({partId:part.id,edge,x:mm(x),z,diameter:edgeDiameter,depth:edgeDepth,hardware:profile.bolt,role:'minifix-bolt-passage'});
+        addJoint(
+          {partId:part.id,face:camFace,x:mm(x),y:mm(camY),diameter:15,depth:13.5,hardware:profile.housing,role:'minifix-cam'},
+          {partId:mate.id,face,x:mm(mateX),y:mm(mateY),diameter,depth:pilot,hardware:zikon?profile.insert:profile.bolt,role:zikon?'minifix-insert':'minifix-pilot'},
+          {partId:part.id,edge,x:mm(x),z,diameter:edgeDiameter,depth:edgeDepth,hardware:profile.bolt,role:'minifix-bolt-passage'},
+          x<part.width/2?'front':'rear');
       }
     }
   }
@@ -91,8 +104,8 @@ export function wardrobeJoinery(spec,parts){
             diameter:15,depth:13.5,hardware:profile.housing,role:'minifix-cam'};
           const insert={partId:mate.id,face:left?'top':'bottom',x:mm(sy+y-mate.pose.origin[1]),y:mm(sz+axis-mate.pose.origin[2]),
             diameter,depth:pilot,hardware:profile.insert,role:'minifix-insert'};
-          plan.operations.push(cam,insert);
-          plan.edgeOperations.push({partId:shelf.id,edge,y:mm(y),z:axis,diameter:edgeDiameter,depth:edgeDepth,hardware:profile.bolt,role:'minifix-bolt-passage'});
+          addJoint(cam,insert,{partId:shelf.id,edge,y:mm(y),z:axis,diameter:edgeDiameter,
+            depth:edgeDepth,hardware:profile.bolt,role:'minifix-bolt-passage'},y<shelf.height/2?'front':'rear');
         }
       }
     }
@@ -129,7 +142,7 @@ export function wardrobeJoinery(spec,parts){
       plan.issues.push({code:'drillConflict',partId:stock.id,bay:1});
     }
   }
-  if(plan.issues.length){plan.operations=[];plan.edgeOperations=[];return plan;}
+  if(plan.issues.length){plan.operations=[];plan.edgeOperations=[];plan.joints=[];return plan;}
   plan.items=(zikon?[profile.housing,profile.bolt,profile.insert,profile.cap]:[profile.housing,profile.bolt]).map(code=>({code,quantity:plan.edgeOperations.length}));
   return plan;
 }

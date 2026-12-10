@@ -1,10 +1,11 @@
 import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=558';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf,isWoodStock} from '../../cad-sheet-layout.mjs?v=558';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=555';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=558';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=558';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=558';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
+import {sametRunner} from './bedroom-hardware.mjs?v=570';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=570';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=570';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=570';
 
 export function workshopZip(core,parts,spec,name){
   validateConfiguredPartCount(spec,parts.length);
@@ -50,11 +51,13 @@ export function workshopZip(core,parts,spec,name){
     if(!assembly)continue;
     const top=parts.find(part=>part.id===(run==='main'?'top':'wing-top'));
     const locations=new Map();
-    for(const {key,bay,length} of top?.previewLedFixtures??[]){
-      if(!locations.has(key))locations.set(key,[]);
-      locations.get(key).push({bay:bay+1,nominalLengthMm:Math.round(length)});
+    for(const {key,bay,length,temperature=3000} of top?.previewLedFixtures??[]){
+      const id=key+'/'+temperature;
+      if(!locations.has(id))locations.set(id,{key,temperature,strips:[]});
+      locations.get(id).strips.push({bay:bay+1,nominalLengthMm:Math.round(length)});
     }
-    for(const [key,strips] of locations)purchased.push({item:'warm-led-strip',quantity:1,run,
+    const codes={3000:'warm-led-strip',4000:'neutral-led-strip',5000:'cool-white-led-strip'};
+    for(const {key,temperature,strips} of locations.values())purchased.push({item:codes[temperature],quantity:1,run,temperatureK:temperature,
       bays:strips.map(strip=>strip.bay),location:key==='top'?'under-top-front':key,stripCount:strips.length,strips,
       installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
     assembly.bays.forEach((bay,i)=>{
@@ -102,10 +105,25 @@ export function workshopZip(core,parts,spec,name){
   }
   const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;
   const minifixItem=code=>[profile.housing,profile.bolt,profile.insert,profile.cap].includes(code);
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code));
+  const sametItem=plan.items.find(it=>it.code===sametRunner.code);
+  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&it.code!==sametRunner.code);
   if(blumItems.length){
-    files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,sources:plan.sources.filter(url=>!profile.sources.includes(url)),
-      operations:plan.operations.filter(op=>!minifixItem(op.hardware)),manual:plan.manual.filter(key=>!key.startsWith('minifix'))},null,2));
+    files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
+      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunner.sources.includes(url)),
+      operations:plan.operations.filter(op=>!minifixItem(op.hardware)),manual:plan.manual.filter(key=>!key.startsWith('minifix')&&key!=='sametRunnerTemplate')},null,2));
+  }
+  if(sametItem){
+    files['SAMET-runners.json']=strToU8(JSON.stringify({
+      units:'mm',profile:sametRunner.id,model:sametRunner.name,finish:'matte galvanized',
+      purchasedSets:sametItem.quantity,sku:sametItem.code,nominalLengthMm:sametRunner.length,
+      profileHeightMm:sametRunner.height,sideClearancePerSideMm:sametRunner.sideClearance,
+      minimumUsableDepthMm:sametRunner.minDepth,frontSetbackMm:sametRunner.frontSetback,
+      drawerSideThicknessMm:sametRunner.sideThickness,
+      recommendedScrewMm:sametRunner.screw,
+      frontDatum:'Align both member setbacks to the drawer-box front plane in the closed assembly. The cabinet datum moves back with an inset box.',
+      setup:'Use the physical rail as the drilling and fastening template. Fit and check the actual screws on a stock offcut. Verify clearances to existing bores and opposed fasteners in a shared panel. No runner screw holes are generated in CNC.',
+      sources:sametRunner.sources
+    },null,2));
   }
   if(plan.edgeOperations.length){
     const lookup=new Map(parts.map(part=>[part.id,part]));
@@ -115,27 +133,33 @@ export function workshopZip(core,parts,spec,name){
     });
     const rows=[['part_id','quantity','entry_edge','local_x_mm','local_y_mm','local_z_mm','local_axis_x','local_axis_y','local_axis_z','diameter_mm','depth_mm','bolt_code','operation'],...edges];
     files['Minifix-edge-bores.csv']=strToU8('\uFEFF'+rows.map(row=>row.join(',')).join('\r\n'));
+    const joints=[['run','station','cam_part','cam_face','cam_x_mm','cam_y_mm','bolt_entry_edge','receiver_part','receiver_face','receiver_x_mm','receiver_y_mm'],
+      ...plan.joints.map(({run,station,cam,passage,receiver})=>[
+        run,station,cam.partId,cam.face,cam.x,cam.y,passage.edge,receiver.partId,receiver.face,receiver.x,receiver.y
+      ])];
+    files['Minifix-assembly-map.csv']=strToU8('\uFEFF'+joints.map(row=>row.join(',')).join('\r\n'));
     if(zikon){
       files['Zikon-808.json']=strToU8(JSON.stringify({units:'mm',profile:'zikon-808',sources:profile.sources,
+        fittingFamily:'WOW Zikon 808 / 810',insertMaterial:'plastic',cover:{diameterMm:profile.cover.diameter,thicknessMm:profile.cover.thickness},
         items:plan.items.filter(it=>minifixItem(it.code)),faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
         boardThicknessMm:18,camDiameterMm:15,camDepthMm:13.5,camCenterFromJointMm:profile.offset,axisFromCamFaceMm:profile.axisFromCamFace,
         insertDiameterMm:8,insertDepthMm:10,edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
         includesFixedShelves:spec.joineryShelves===true},null,2));
       files['Minifix-setup.txt']=strToU8([
-        'WOW Zikon 808 · R18 cam, stud, insert and cover · mm',
-        'Cabinet adaptation for 18 mm stock. Match the supplied components and check the open cam direction and retention on a stock offcut. Trial assemble before production.',
+        'WOW Zikon 808 / 810 · cam, stud, plastic insert and cover · mm',
+        'Cabinet adaptation for 18 mm stock. Verify the supplied plastic sleeve fits the Ø8 × 10 seat and retains the matching stud on an offcut of the same stock. Trial assemble before production.',
         'Machine broad faces on the named front/back setup. Use Minifix-edge-bores.csv for secondary individual-edge boring; the local entry coordinates and direction are explicit for each panel.',
         'Sleeve sockets are Ø8 × 10. Covered cam sockets are Ø15 × 13.5; the Ø8 edge passage stops within the cam pocket. Two fittings per joined edge. Opposed shelf inserts are staggered.',
-        'The cabinet uses cams at both ends of each upright. The 5 x 50 mm screw in the table reference secures its separate 25 mm base.',
+        'The cabinet uses cams at both ends of each upright. Minifix-assembly-map.csv lists each part pair and front/rear location. Fit the covers after hand-tightening. The 5 x 50 mm screw in the table reference secures its separate 25 mm base.',
         'وصلات زيكون 808 لجسم الخزانة بسماكة 18 مم. تحقق من طقم العدة الفعلي على عينة من اللوح نفسه ثم جرّب التجميع.',
-        'تجويف الكامة قطره 15 مم وعمقه 13.5 مم. جلبة المسمار تحتاج ثقباً بقطر 8 مم وعمق 10 مم. يفتح ثقب الحافة بقطر 8 مم داخل تجويف الكامة.',
+        'تجويف الكامة قطره 15 مم وعمقه 13.5 مم. تحقّق من ثبات الجلبة البلاستيكية المطابقة في تجويف 8 × 10 مم على قصاصة قبل القص. يفتح ثقب الحافة بقطر 8 مم داخل تجويف الكامة. ركّب الغطاء بعد الشد اليدوي.',
         'بعد القص استخدم جدول الحواف لضبط نقطة دخول الثقب واتجاهه في كل قطعة. تتزحزح تثبيتات الرفوف المتقابلة على القائم المشترك.'
       ].join('\r\n'));
     }else{
       files['Hafele-Minifix.json']=strToU8(JSON.stringify({units:'mm',items:plan.items.filter(it=>minifixItem(it.code)),
         sources:minifix.sources,faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
         housing:{diameterMm:15,nominalDepthMm:13.5,depthToleranceMm:[0,.5],edgeBoreCenterFromFaceMm:9},
-        bolt:{edgeToPocketCenterMm:34,shaftBoreDiameterMm:7,pilotDiameterMm:5,threadLengthMm:8,shopPilotDepthMm:spec.joineryPilotDepth},
+        bolt:{edgeToPocketCenterMm:34,shaftBoreDiameterMm:7,pilotDiameterMm:minifix.pilotDiameter,threadLengthMm:8,shopPilotDepthMm:spec.joineryPilotDepth},
         placement:{boardThicknessMm:18,stationDistanceFromFrontAndRearMm:80}},null,2));
       files['Minifix-setup.txt']=strToU8([
         'Häfele Minifix 15 · 262.26.034 + S100 262.28.020 · mm',
@@ -146,7 +170,7 @@ export function workshopZip(core,parts,spec,name){
         'Cut the panel outline and identify its local front, base and top ends. Machine each edge entry ONCE after sheet cutting, independently of the top/bottom face DXFs. A horizontal boring unit or appropriate edge jig is required.',
         'On an upright, panel X runs front to rear and panel Y runs base to top. Z is measured from the local bottom broad face. yMin is the lower end (drill +Y), yMax the upper end (drill -Y).',
         'Cam centre and Ø7 passage intersect intentionally. Stop the edge operation at the Ø15 pocket centre (B34). Orient the housing opening toward the bolt. Assemble carcass before fitting drawers.',
-        'The 80 mm station layout is a project choice. Manufacturer data specifies Ø5 for the bolt pilot. Its depth is supplied by the workshop for this stock: '+spec.joineryPilotDepth+' mm.'
+        'The 80 mm station layout is a project choice. S100 262.28.020 uses a Ø3 mm direct pilot. The Ø5 option requires the matching press-fit dowel. Re-export any earlier Ø5 direct plan. Stock-tested pilot depth: '+spec.joineryPilotDepth+' mm.'
       ].join('\r\n'));
     }
   }

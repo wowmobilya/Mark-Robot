@@ -6303,6 +6303,40 @@ test('Blum hinge CNC package carries independently located blind cup and plate h
   assert.ok(checkedCup&&checkedPlate,JSON.stringify({checkedCup,checkedPlate}));
 });
 
+test('Zikon assembly guide and illustrated stock choices keep preview and machining distinct on touch',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=k=>studio.locator('[data-wardrobe-tab='+k+']');
+  await tab('review').tap();await tab('hardware').tap();
+  const stock=studio.locator('[data-wardrobe-stock-guide]');
+  await stock.locator('summary').tap();
+  assert.equal(await stock.locator('[data-wardrobe-stock-measure="18"]').getAttribute('aria-pressed'),'true');
+  await stock.locator('[data-wardrobe-stock-measure="12"]').tap();
+  assert.match(await stock.innerText(),/Reference only/);
+  await stock.locator('summary').tap();
+  await studio.locator('[data-wardrobe-hardware=joinery]').selectOption('zikon-808');
+  assert.equal(await studio.locator('[data-wardrobe-field=joineryShelves]').isChecked(),false);
+  const guide=studio.locator('[data-wardrobe-assembly-guide]');
+  await guide.locator(':scope > summary').tap();
+  const map=guide.locator('[data-wardrobe-assembly-map]');
+  await map.locator('summary').tap();
+  assert.match(await map.innerText(),/80/);
+  const caps=studio.locator('[data-wardrobe-joinery-caps]');
+  assert.equal(await caps.getAttribute('aria-pressed'),'false');
+  await caps.tap();
+  const viewer=studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready]');
+  await page.waitForFunction(()=>document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]')
+    ?.model?.materials.some(m=>m.name==='Zikon cream cover'),null,{timeout:45000});
+  const counts=await viewer.evaluate(async v=>{
+    const bytes=await (await fetch(v.src)).arrayBuffer();
+    const model=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+    return Object.fromEntries(['cam','stud','insert','cap'].map(kind=>[
+      kind,model.nodes.filter(node=>node.extras?.accessory==='zikon-'+kind).length
+    ]));
+  });
+  assert.deepEqual(counts,{cam:16,stud:16,insert:16,cap:16});
+});
+
 test('Zikon selection on a phone preserves fixed shelves on reopening and removes all kit purchases and holes when disabled',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
@@ -8824,7 +8858,16 @@ test('wardrobe layout assist lets a beginner measure, save, copy and batch light
   assert.equal(await shelves.inputValue(),'8');
 
   const lighting=studio.locator('[data-wardrobe-layout-assist=lighting]');
+  const tones=studio.locator('[data-wardrobe-led-temperature]');
+  assert.equal(await tones.count(),3);
+  assert.equal(await studio.locator('[data-wardrobe-led-temperature="3000"]').getAttribute('aria-pressed'),'true');
+  const cool=studio.locator('[data-wardrobe-led-temperature="5000"]');
+  await cool.tap();
+  assert.equal(await cool.getAttribute('aria-pressed'),'true');
+  assert.equal(await studio.locator('[data-wardrobe-led-mount=none]').getAttribute('aria-pressed'),'true');
   await studio.locator('[data-wardrobe-led-mount=top]').tap();
+  await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.model.materials.some(
+    material=>material.name==='Cool white LED diffuser'&&material.emissiveFactor[2]>.9));
   await lighting.locator('summary').tap();
   await lighting.locator('input[value=main-0]').tap();
   await lighting.locator('input[value=main-1]').tap();
@@ -8833,6 +8876,7 @@ test('wardrobe layout assist lets a beginner measure, save, copy and batch light
   for(const index of [0,1]){
     await studio.locator('[data-wardrobe-bay="'+index+'"]').tap();
     assert.equal(await studio.locator('[data-wardrobe-led-mount=top]').getAttribute('aria-pressed'),'true');
+    assert.equal(await cool.getAttribute('aria-pressed'),'true');
   }
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mark-wardrobe-layout-templates-v1')));
   assert.equal(stored[0].name,'Eight shelves');

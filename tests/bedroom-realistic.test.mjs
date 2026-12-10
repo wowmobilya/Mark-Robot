@@ -7,6 +7,9 @@ import core from '../cad-core.js';
 import {makeCadAssemblyGlb} from '../cad-assembly-glb.mjs';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 import {defaultWardrobe,buildWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
+import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
+import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
 
 function maps(keys){
   return new Map(keys.map(key=>[key,Object.fromEntries([['color',''],['orm','-orm'],['normal','-normal']].map(([slot,suffix])=>
@@ -157,6 +160,32 @@ test('the ray renderer casts warm light onto wood below two distinct shelves',()
   let brighter=0;
   for(let i=0;i<on.length;i+=4)if(on[i]>ambient[i]+5)brighter++;
   assert.ok(brighter>5,'warm light changes the pixels on nearby wood');
+});
+
+test('wardrobe LED temperatures round-trip by compartment and tint the strip and its spotlight',()=>{
+  const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:'matte-ivory',led:true};
+  spec.bays[1].ledTemperature=4000;spec.bays[2].ledTemperature=5000;
+  assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec)),spec);
+  const parts=buildWardrobe(spec),topIndex=parts.findIndex(part=>part.id==='top');
+  assert.deepEqual(parts[topIndex].previewLedFixtures.map(f=>f.temperature),[3000,4000,5000]);
+  const {model}=unpack(makeRealisticWardrobeGlb(parts,core,new Map()));
+  const diffusers=model.meshes[topIndex].primitives.filter(primitive=>primitive.extras?.accessory==='display-led')
+    .map(primitive=>model.materials[primitive.material]);
+  assert.deepEqual(diffusers.map(item=>item.name),['Warm LED diffuser','Neutral LED diffuser','Cool white LED diffuser']);
+  const spots=model.extensions.KHR_lights_punctual.lights;
+  for(let i=1;i<3;i++){
+    assert.ok(diffusers[i].emissiveFactor[2]>diffusers[i-1].emissiveFactor[2]);
+    assert.ok(spots[i].color[2]>spots[i-1].color[2]);
+  }
+  const zip=unzipSync(workshopZip(core,parts,spec,'LED'));
+  const purchased=JSON.parse(strFromU8(zip['Purchased-accessories.json']));
+  assert.deepEqual(purchased.filter(item=>item.temperatureK).map(item=>[item.item,item.temperatureK,item.bays]),
+    [['warm-led-strip',3000,[1]],['neutral-led-strip',4000,[2]],['cool-white-led-strip',5000,[3]]]);
+  spec.bays[2].led=false;
+  assert.equal(parseWardrobeDesign(serializeWardrobeDesign(spec)).bays[2].ledTemperature,5000);
+  assert.equal(buildWardrobe(spec).find(part=>part.id==='top').previewLedFixtures.length,2);
+  spec.bays[2].ledTemperature=6500;
+  assert.throws(()=>serializeWardrobeDesign(spec),RangeError);
 });
 
 test('room finish follows mixed facade area and exposed backing through the live mesh builder',()=>{

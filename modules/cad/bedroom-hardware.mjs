@@ -1,4 +1,4 @@
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=555';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=570';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 const hingeSources=[
@@ -12,11 +12,20 @@ const runnerSources=[
   'https://drawerdepot.com/uploaded_pdfs/Standard230M12InchWhite/Blum_standard%20pdf.pdf#page=4',
   'https://publications.blum.com/2024/catalogue/en/426/'
 ];
+export const sametRunner={
+  id:'samet-so-class-46-450',code:'11661455000',name:'SAMET SO CLASS · 46 × 450 mm',
+  length:450,height:46,sideClearance:13,minDepth:453,frontSetback:2,sideThickness:18,
+  screw:{diameter:3.5,length:16},
+  sources:[
+    'https://www.samet.com.tr/uploads/products/files/1600952871761e.pdf',
+    'https://www.samet.com.tr/uploads/katalog/files/163307485803f2.pdf#page=51'
+  ]
+};
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth'].includes(key)))return false;
-  return [undefined,'none',hinge].includes(value.hinge)&&[undefined,'none',runner].includes(value.runner)&&
+  return [undefined,'none',hinge].includes(value.hinge)&&[undefined,'none',runner,sametRunner.id].includes(value.runner)&&
     (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
 }
 export function fitsWardrobeRunner(bodyDepth){
@@ -71,14 +80,38 @@ export function buildWardrobeHardware(spec,parts){
     return operations.some(collides)||manualFasteners.some(collides)||
       edgeOperations.some(edge=>joinsEdgeBore({...op,depth:penetration(op)},edge,part));
   }
-  // Fixed runner rows take precedence over the movable vertical hinge positions.
+  // Fixed Blum runner rows take precedence over the movable vertical hinge positions.
   for(const [i,bay] of spec.bays.entries()){
-    if(bay.hardware?.runner!==runner)continue;
-    runnerSources.forEach(s=>sources.add(s));manual.add('runnerMemberFix');manual.add('runnerPilotDepth');
+    const manualSamet=bay.hardware?.runner===sametRunner.id;
+    if(!manualSamet&&bay.hardware?.runner!==runner)continue;
+    if(manualSamet){
+      sametRunner.sources.forEach(s=>sources.add(s));manual.add('sametRunnerTemplate');
+    }else{
+      runnerSources.forEach(s=>sources.add(s));manual.add('runnerMemberFix');manual.add('runnerPilotDepth');
+    }
     const n=i+1,left=byId.get('upright-'+n),right=byId.get('upright-'+(n+1));
     if(!bay.drawers){problem('noDrawer',n,left.id);continue;}
     const hiddenDrawers=Array.from({length:bay.drawers},(_,d)=>byId.get('bay-'+n+'-drawer-'+(d+1)+'-front')).some(p=>!p?.previewExternalDrawer);
     if(bay.doors&&hiddenDrawers){problem('runnerDoor',n,left.id);continue;}
+    if(manualSamet){
+      const front=Math.max(left.pose.origin[1],right.pose.origin[1]);
+      const rear=Math.min(left.pose.origin[1]+left.width,right.pose.origin[1]+right.width);
+      for(let d=1;d<=bay.drawers;d++){
+        const prefix='bay-'+n+'-drawer-'+d+'-';
+        const bottom=byId.get(prefix+'bottom');
+        if(!bottom||bottom.height!==sametRunner.length||rear-Math.max(front,bottom.pose.origin[1])<sametRunner.minDepth){
+          problem('sametRunnerDepth',n,left.id);break;
+        }
+        const gapLeft=bottom.pose.origin[0]-(left.pose.origin[0]+left.thickness);
+        const gapRight=right.pose.origin[0]-(bottom.pose.origin[0]+bottom.width);
+        if([gapLeft,gapRight].some(gap=>Math.abs(gap-sametRunner.sideClearance)>.001)||
+            ['side-1','side-2'].some(side=>byId.get(prefix+side)?.thickness!==sametRunner.sideThickness)){
+          problem('sametRunnerFit',n,left.id);break;
+        }
+        item(sametRunner.code,1);
+      }
+      continue;
+    }
     if(!fitsWardrobeRunner(left.width)){problem('runnerDepth',n,left.id);continue;}
     const depth=bay.hardware.runnerPilotDepth;
     if(!(Number.isFinite(depth)&&depth>=1&&depth<=16)){problem('runnerPilotDepth',n,left.id);continue;}
@@ -139,6 +172,7 @@ export function buildWardrobeHardware(spec,parts){
       }
     }
   }
-  return {operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
+  return {operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
+    items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     issues,sources:[...sources],manual:[...manual]};
 }
