@@ -11,9 +11,15 @@ export function createWardrobeMotion(doc){
   function stopAll(){
     for(const handle of running.values())handle.cancel();
   }
-  function play(element,keyframes,{duration=300,delay=0,done}={}){
+  function play(element,keyframes,{duration=300,delay=0,done,resume=false}={}){
+    if(!element?.isConnected||!enabled()){stop(element);done?.();return null;}
+    if(resume&&running.has(element)){
+      const current=win.getComputedStyle(element);
+      keyframes=Object.fromEntries(Object.entries(keyframes).map(([key,values])=>
+        [key,[current[key],...values.slice(1)]]));
+      delay=0;
+    }
     stop(element);
-    if(!element?.isConnected||!enabled()){done?.();return null;}
     const original=Object.keys(keyframes).map(key=>[key,element.style[key]]);
     let animation;
     try{

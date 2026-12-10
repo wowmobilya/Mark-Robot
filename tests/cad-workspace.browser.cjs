@@ -7827,17 +7827,41 @@ test('wardrobe motion loads in the real app and product photographs stay still',
     });
     assert.ok(result.captions.some(transform=>/10px/.test(transform)));
     assert.equal(result.photos,0);
+    const repeat=await gallery.evaluate(el=>{
+      const filter=el.querySelector('[data-showroom-filter=mark]');
+      const captions=()=>el.getAnimations({subtree:true}).filter(animation=>
+        animation.effect.target.matches('.cad-wardrobe-product-info'));
+      for(const animation of captions())animation.finish();
+      el.scrollTop=36;
+      const before=el.scrollTop;
+      filter.click();
+      return {before,after:el.scrollTop,restarted:captions().some(animation=>animation.playState==='running')};
+    });
+    assert.deepEqual(repeat,{before:36,after:36,restarted:false});
     const chosen=gallery.locator('article[data-showroom-model=custom]'),photo=chosen.locator('img.cad-wardrobe-product-photo');
-    const swatch=chosen.locator('[data-showroom-swatch=turkish-walnut]');
-    await swatch.scrollIntoViewIfNeeded();
-    const photoPosition=()=>photo.evaluate(el=>{
+    const swatch=key=>chosen.locator('[data-showroom-swatch='+key+']');
+    await swatch('matte-rose').scrollIntoViewIfNeeded();
+    await photo.evaluate(image=>image.decode());
+    let unpause;
+    const delayed=new Promise(resolve=>{unpause=resolve;});
+    await page.route('**/gallery-mark-custom-matte-rose.webp*',async route=>{
+      await delayed;
+      await route.fallback();
+    });
+    function photoPosition(el){
       const image=el.getBoundingClientRect(),stage=el.parentElement.getBoundingClientRect();
       return [image.x-stage.x,image.y-stage.y,image.width,image.height,getComputedStyle(el).transform];
-    });
-    const before=await photoPosition();
-    await swatch.tap();
-    await gallery.locator('[data-showroom-model=custom][data-showroom-rendered=turkish-walnut]').waitFor();
-    assert.deepEqual(await photoPosition(),before);
+    }
+    const before=await photo.evaluate(photoPosition);
+    try{
+      for(const color of ['matte-rose','oak','matte-ivory','turkish-walnut']){
+        await swatch(color).tap();
+        assert.deepEqual(await photo.evaluate(photoPosition),before);
+      }
+      await gallery.locator('[data-showroom-model=custom][data-showroom-rendered=turkish-walnut]').waitFor();
+    }finally{unpause();}
+    assert.equal(await swatch('turkish-walnut').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await photo.evaluate(photoPosition),before);
     await chosen.locator('[data-showroom-design]').tap();
     await studio.locator('[data-wardrobe-tab=finishes]').waitFor();
     assert.ok(await studio.evaluate(el=>{

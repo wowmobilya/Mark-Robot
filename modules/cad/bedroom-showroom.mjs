@@ -1,4 +1,4 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=560';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=561';
 import {wardrobeModels} from './bedroom-models.mjs?v=558';
 import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=558';
@@ -329,12 +329,15 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const visible=cards.filter(card=>!card.hidden).slice(0,5);
     visible.forEach((card,i)=>motion.play(card.querySelector('.cad-wardrobe-product-info'),{
       transform:['translateY(10px)','translateY(0)'],opacity:[.32,1]
-    },{delay:i*35}));
-
+    },{delay:i*35,resume:true}));
   }
   for(const [kind,names] of Object.entries(filterNames)){
     const chip=el('button','cad-wardrobe-collection-chip');chip.type='button';chip.dataset.showroomFilter=kind;
-    chip.append(glyph(kind),doc.createTextNode(names[index]));chip.onclick=()=>selectFilter(kind);filters.append(chip);
+    chip.append(glyph(kind),doc.createTextNode(names[index]));
+    chip.onclick=()=>{
+      if(chip.getAttribute('aria-pressed')!=='true')selectFilter(kind);
+    };
+    filters.append(chip);
   }
   function asset(path){return new URL('../../assets/cad-home/'+path,import.meta.url).href;}
   const preloaded=new Set();let warming=false;

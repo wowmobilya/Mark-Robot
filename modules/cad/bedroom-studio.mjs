@@ -1,4 +1,4 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=560';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=561';
 import {atticLowLimit} from './bedroom-attic.mjs?v=556';
 import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=558';
@@ -6,7 +6,7 @@ import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=558';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=560';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=561';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
