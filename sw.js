@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v582-cloud';
+const CACHE_NAME = 'wow-furniture-v583-cloud';
 const urlsToCache = [
   './modules/cad/bedroom-photo-ray.mjs?v=582',
   './modules/cad/bedroom-photo.mjs?v=582',
@@ -8,9 +8,9 @@ const urlsToCache = [
   './modules/cad/bedroom-showroom.mjs?v=582',
   './modules/cad/bedroom-video.mjs?v=582',
   './modules/cad/bedroom-capacity-report.mjs?v=582',
-  './modules/cad/bedroom-studio.mjs?v=582', './modules/cad/bedroom-fitting-assist.mjs?v=580',
+  './modules/cad/bedroom-studio.mjs?v=583', './modules/cad/bedroom-fitting-assist.mjs?v=580',
   './modules/cad/bedroom-fitting-cards.mjs?v=582',
-  './modules/cad/bedroom-fitting-inspection.mjs?v=582', './modules/cad/bedroom-realistic.mjs?v=582', './modules/cad/bedroom-live-build-worker.mjs?v=582',
+  './modules/cad/bedroom-fitting-inspection.mjs?v=583', './modules/cad/bedroom-realistic.mjs?v=582', './modules/cad/bedroom-live-build-worker.mjs?v=582',
   './modules/cad/bedroom-workshop.mjs?v=574',
   './modules/cad/bedroom-turkish-manuals.mjs?v=574',
   './modules/cad/bedroom-controls.css?v=582',
@@ -165,7 +165,7 @@ const urlsToCache = [
   './mark-designer/web/model-preview-language.js?v=556',
   './modules/cad/bedroom-video.mjs?v=558',
   './modules/cad/bedroom-photo-gallery.mjs?v=558',
-  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=582', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=582', './release-notes-browser.js?v=582', './app-updates.js?v=582',
+  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=582', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=583', './release-notes-browser.js?v=583', './app-updates.js?v=583',
   './modules/cad/bedroom-workshop.mjs?v=554',
   './modules/cad/bedroom-design-file.mjs?v=554',
   './modules/cad/bedroom-smart-room.mjs?v=554',

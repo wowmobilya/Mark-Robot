@@ -5,6 +5,8 @@ import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs
 import {buildConfiguredHardware,buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {planWardrobeFittings} from '../modules/cad/bedroom-fitting-assist.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
+import {fittingInspectionTargets} from '../modules/cad/bedroom-fitting-inspection.mjs';
+import {rigidTransform} from '../cad-face-sketch.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
 import core from '../cad-core.js';
@@ -51,6 +53,40 @@ test('fitting suggestions explain a door conflict and apply per bay on the retur
   assert.equal(returned.spec.returnWing.bays[0].hardware.hinge,hinge);
   assert.ok(returned.plan.operations.some(op=>op.partId.startsWith('wing-')&&op.role==='hinge-cup'));
 });
+test('Zikon section camera looks behind either cap and across the stud in both cabinet runs',()=>{
+  const spec={...defaultWardrobe(),joinery:'zikon-808',returnWing:defaultReturnWing()};
+  const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
+  assert.deepEqual(plan.issues,[]);
+  const unit=v=>v.map(value=>value/Math.hypot(...v));
+  const difference=(a,b)=>a.map((n,i)=>n-b[i]);
+  const dot=(a,b)=>a.reduce((total,n,i)=>total+n*b[i],0);
+  for(const run of ['main','return']){
+    const bays=run==='main'?spec.bays:spec.returnWing.bays;
+    for(const side of ['left','right']){
+      const bay=side==='left'?0:bays.length-1;
+      const id=(run==='main'?'':'wing-')+'upright-'+(side==='left'?1:bays.length+1);
+      // Exercise the right-hand fallback with the workshop's actual opposite-face joints.
+      const joints=plan.joints.filter(j=>j.run===run&&j.cam.partId===id);
+      const front=joints.find(j=>j.station==='front'&&j.passage.edge==='yMin');
+      const rear=joints.find(j=>j.station==='rear'&&j.passage.edge==='yMin');
+      assert.equal(front.cam.face,side==='left'?'top':'bottom');
+      const target=fittingInspectionTargets(parts,{...plan,joints},new Map(),run,bay).joinery;
+      const panel=parts.find(p=>p.id===id),world=rigidTransform(panel.pose);
+      const capZ=front.cam.face==='top'?panel.thickness:0;
+      const cap=world.point([front.cam.x,front.cam.y,capZ]);
+      const stud=world.point([front.passage.x,front.cam.y,front.passage.z]);
+      const entry=world.point([front.passage.x,0,front.passage.z]);
+      const back=world.point([rear.cam.x,rear.cam.y,capZ]);
+      const eye=unit(target.direction),label=run+' '+side;
+      assert.ok(Math.hypot(...difference(target.position,cap))<.001,label+' camera target in mm');
+      assert.deepEqual(target.section,[id,front.receiver.partId]);
+      assert.ok(dot(eye,unit(difference(stud,cap)))>.25,label+' eye on the stud side of the cap');
+      assert.ok(dot(eye,unit(difference(cap,back)))>.5,label+' visible from the front of the cabinet');
+      assert.ok(Math.abs(dot(eye,unit(difference(stud,entry))))<.8,label+' see the stud across its axis');
+    }
+  }
+});
+
 test('actual outer INSERTA hinge and EXPANDO plate axes share the assembly datum',()=>{
   const spec=defaultWardrobe();spec.bays[0].hardware={hinge};
   const plan=make(spec);

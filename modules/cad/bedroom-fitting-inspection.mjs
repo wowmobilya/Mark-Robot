@@ -65,11 +65,11 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
   const right = byId.get(prefix + 'upright-' + (bay + 2));
   const result = {};
   if (!left || !right || plan.issues.length) return result;
-  function view(panel, hole, span, code, section = []) {
+  function view(panel, hole, span, code, section = [], localDirection) {
     const transform = rigidTransform(panel.pose);
     const sign = hole.face === 'bottom' ? -1 : 1;
     return {position:transform.point([hole.x, hole.y, sign < 0 ? 0 : panel.thickness]),
-      direction:transform.vector([-1, .12, sign * (span > 350 ? .32 : .65)]), span, code, section};
+      direction:transform.vector(localDirection ?? [-1, .12, sign * (span > 350 ? .32 : .65)]), span, code, section};
   }
   const joints = (plan.joints || []).filter(joint => joint.run === run && joint.station === 'front');
   const joint = joints.find(j => j.cam.partId === left.id && j.passage.edge === 'yMin') ||
@@ -77,7 +77,13 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
   if (joint) {
     const zikon = joint.cam.hardware === zikon808.housing;
     const cam = byId.get(joint.cam.partId), receiver = byId.get(joint.receiver.partId);
-    if (cam && receiver) result.joinery = view(cam, joint.cam, 126, zikon ? 'WOW Zikon 808 / 810' : 'Häfele Minifix 15', [cam.id, receiver.id]);
+    if (cam && receiver) {
+      // Look across the section from behind the cap so the cam, stud and
+      // receiver are visible together. Mirror this view for the opposite face.
+      const acrossBore = joint.cam.face === 'bottom' ? .72 : -.72;
+      result.joinery = view(cam, joint.cam, 126, zikon ? 'WOW Zikon 808 / 810' : 'Häfele Minifix 15',
+        [cam.id, receiver.id], [-1, .35, acrossBore]);
+    }
   }
   const bayPrefix = prefix + 'bay-' + (bay + 1) + '-';
   const cups = plan.operations.filter(op => op.role === 'hinge-cup' && op.partId.startsWith(bayPrefix + 'door-1'));
