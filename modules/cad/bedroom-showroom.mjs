@@ -1,3 +1,4 @@
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=560';
 import {wardrobeModels} from './bedroom-models.mjs?v=558';
 import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=558';
@@ -178,7 +179,8 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     cueShown=true;rotationCue=el('span','cad-showroom-rotate-cue');
     rotationCue.setAttribute('aria-hidden','true');
     const icon=el('bdi','','↔');rotationCue.append(icon,doc.createTextNode(copy.swipe[index]));
-    stage.append(rotationCue);animate(icon,{x:[0,-3,3,0]});
+    stage.append(rotationCue);
+    motion.play(icon,{transform:['translateX(0)','translateX(-5px)','translateX(5px)','translateX(0)']},{duration:650});
     cueTimer=setTimeout(dismissCue,3600);
   }
   function closeTurntable(){
@@ -263,7 +265,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const caption=current?.[1][index]||allShapes[index];
     changeShape.replaceChildren(glyph(current?'shape-'+key:'all'),el('span','',caption),glyph('down'));
     changeShape.title=chooseTitle+' · '+caption;changeShape.setAttribute('aria-label',changeShape.title);
-    if(!picking){selectFilter('all');changeShape.focus({preventScroll:true});animate(deck,{opacity:[.9,1],y:[4,0]});}
+    if(!picking){selectFilter('all');changeShape.focus({preventScroll:true});}
     else{
       root.scrollTop=0;
       for(const card of chooser.querySelectorAll('[data-shape-browse]')){
@@ -271,7 +273,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       }
       if(chooser.isConnected){
         shapeHeading.focus({preventScroll:true});
-        animate(choices,{opacity:[.82,1],y:[5,0]});
+        animateChoices();
       }
     }
   }
@@ -323,10 +325,12 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       else deck.insertBefore(card,next);
     });
     root.scrollTop=0;
-    if(!initial){
-      animate(filters.querySelector('[aria-pressed=true] svg'),{scale:[.91,1]});
-      if(!deck.hidden)animate(deck,{opacity:[.9,1],y:[4,0]});
-    }
+    motion.play(filters.querySelector('[aria-pressed=true] svg'),{transform:['scale(.7)','scale(1.08)','scale(1)']});
+    const visible=cards.filter(card=>!card.hidden).slice(0,5);
+    visible.forEach((card,i)=>motion.play(card.querySelector('.cad-wardrobe-product-info'),{
+      transform:['translateY(10px)','translateY(0)'],opacity:[.32,1]
+    },{delay:i*35}));
+
   }
   for(const [kind,names] of Object.entries(filterNames)){
     const chip=el('button','cad-wardrobe-collection-chip');chip.type='button';chip.dataset.showroomFilter=kind;
@@ -340,37 +344,19 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const img=new doc.defaultView.Image();img.fetchPriority='low';
     img.onload=img.onerror=()=>{warming=false;};img.src=url;
   }
-  const motion=doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)'),running=new Map();
-  function motionAvailable(){
-    return !motion.matches&&doc.documentElement.dataset.wfMotion!=='reduced'&&doc.defaultView.Motion?.animate;
+  const motion=createWardrobeMotion(doc);
+  function animateChoices(){
+    motion.play(shapeHeading,{transform:['translateY(9px)','translateY(0)'],opacity:[.45,1]});
+    Array.from(choices.querySelectorAll('.cad-shape-label')).forEach((label,i)=>{
+      motion.play(label,{transform:['translateY(10px)','translateY(0)'],opacity:[.36,1]},{delay:i*40});
+    });
   }
-  function stopMotion(element){
-    const run=running.get(element);if(!run)return;
-    running.delete(element);run.animation.cancel();run.done?.();
-  }
-  function animate(element,frames,done){
-    stopMotion(element);
-    if(!motionAvailable()){done?.();return;}
-    const animation=doc.defaultView.Motion.animate(element,frames,{duration:.17,ease:[.18,.72,.28,1]});
-    const run={animation,done};running.set(element,run);
-    const finish=()=>{if(running.get(element)===run){running.delete(element);done?.();}};
-    animation.finished.then(finish,finish);
-  }
-  function stopAllMotion(){
-    for(const element of running.keys())stopMotion(element);
-  }
-  const motionLife=new AbortController();
-  motion.addEventListener('change',()=>{if(motion.matches)stopAllMotion();},{signal:motionLife.signal});
   root.addEventListener('pointerdown',dismissCue,{passive:true});
   root.addEventListener('keydown',dismissCue);
   const reveal=new IntersectionObserver(entries=>{
     for(const item of entries)if(item.isIntersecting){
       showCue(item.target);
       reveal.unobserve(item.target);
-      const photo=item.target.querySelector('img');
-      photo.decode().then(()=>{
-        if(!root.hidden)animate(photo,{opacity:[.72,1],transform:['translateY(3px)','translateY(0)']});
-      },()=>{});
     }
   },{root,threshold:.2});
   function product({kind,id,code},label,spec){
@@ -423,10 +409,10 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
         return;
       }
       if(turn!==request||!root.isConnected)return;
-      stopMotion(photo);stopMotion(previousPhoto);
+      motion.stop(previousPhoto);
       const old=photo.complete&&photo.naturalWidth?photo.currentSrc:'';
       useSource(photo,key);
-      if(old&&!root.hidden&&motionAvailable()){
+      if(old&&!root.hidden&&motion.enabled()){
         previousPhoto.style.backgroundImage='url("'+old+'")';
         previousPhoto.hidden=false;
       }
@@ -440,7 +426,9 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       }
       if(!photo.currentSrc.includes('-'+key+'.webp'))return;
       card.dataset.showroomRendered=key;
-      if(!previousPhoto.hidden)animate(previousPhoto,{opacity:[1,0]},()=>{previousPhoto.hidden=true;previousPhoto.style.backgroundImage='';});
+      if(!previousPhoto.hidden)motion.play(previousPhoto,{opacity:[1,0]},{
+        duration:240,done(){previousPhoto.hidden=true;previousPhoto.style.backgroundImage='';}
+      });
     }
     finishes.forEach((key,k)=>{
       const b=el('button');b.type='button';b.dataset.showroomSwatch=key;b.setAttribute('aria-label',copy.shades[k][index]);
@@ -501,7 +489,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   chooseShape('');
   host.append(shell);let previous=null,scrollTop=0;
   const galleryScroll=mountWardrobeScrollTools(shell,lang,'gallery',header);
-  galleryScroll.bind(root);motionLife.signal.addEventListener('abort',galleryScroll.destroy,{once:true});
+  galleryScroll.bind(root);
   root.addEventListener('click',event=>{
     const trigger=event.target.closest('button');if(trigger)previous=trigger;
   },true);
@@ -510,10 +498,11 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const resumeLabel=copy.resume[index]+(draft?.name?' · '+draft.name:'');
     resume.setAttribute('aria-label',resumeLabel);resume.title=resumeLabel;resume.replaceChildren(glyph('resume'));
     root.scrollTop=scrollTop;previous?.focus({preventScroll:true});
-    if(!chooser.hidden)animate(choices,{opacity:[.82,1],y:[5,0]});
+    if(!chooser.hidden)animateChoices();
+    else motion.play(changeShape,{opacity:[.35,1]});
   }
   function hide(){
-    dismissCue();closeTurntable();scrollTop=root.scrollTop;shell.hidden=true;root.hidden=true;stopAllMotion();
+    dismissCue();closeTurntable();scrollTop=root.scrollTop;shell.hidden=true;root.hidden=true;motion.stopAll();
   }
-  show();return {show,hide,destroy(){dismissCue();closeTurntable();reveal.disconnect();motionLife.abort();stopAllMotion();shell.remove();}};
+  show();return {show,hide,destroy(){dismissCue();closeTurntable();reveal.disconnect();galleryScroll.destroy();motion.destroy();shell.remove();}};
 }

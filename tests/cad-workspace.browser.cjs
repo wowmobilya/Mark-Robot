@@ -7777,16 +7777,17 @@ test('phone can scroll the complete wardrobe gallery by dragging its images and 
   }
 });
 
-async function openFullArabicWardrobeApp(t){
+async function openFullArabicWardrobeApp(t,{reducedMotion='reduce',blockMotion=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
-  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion,serviceWorkers:'block'});
   const origin='https://mark-cad.test',fs=require('node:fs');
   const workspace='60000000-0000-4000-8000-000000000068';
   const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'مصمم تجريبي',username:'wardrobe_inspector',status:'active',sessionVersion:1,permissions:['reports.view','manufacturing.view','invoices.view']};
   await ctx.route('**/*',route=>{
     const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();
+    if(blockMotion&&url.pathname.endsWith('/dom-mini.js'))return route.abort();
     if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,endpoint:origin+'/service',workspaceId:workspace,publishableKey:'fixture'})});
     if(url.pathname==='/service'){
       const action=route.request().postDataJSON()?.action;
@@ -7811,6 +7812,49 @@ async function openFullArabicWardrobeApp(t){
   const gallery=route.locator('[data-wardrobe-showroom]'),studio=route.locator('[data-wardrobe-studio]');
   await gallery.waitFor();await gallery.locator('[data-shape-browse=all]').tap();return {page,route,gallery,studio};
 }
+
+test('wardrobe motion loads in the real app and product photographs stay still',async t=>{
+  for(const blockMotion of [false,true])await t.test(blockMotion?'native fallback':'bundled Motion',async t=>{
+    const {page,gallery,studio}=await openFullArabicWardrobeApp(t,{reducedMotion:'no-preference',blockMotion});
+    assert.equal(await page.evaluate(()=>typeof window.Motion?.animate==='function'),!blockMotion);
+    const result=await gallery.evaluate(el=>{
+      el.querySelector('[data-showroom-filter=mark]').click();
+      const activities=el.getAnimations({subtree:true});
+      return {
+        captions:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-info')).map(a=>a.effect.getKeyframes()[0].transform),
+        photos:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-photo')).length
+      };
+    });
+    assert.ok(result.captions.some(transform=>/10px/.test(transform)));
+    assert.equal(result.photos,0);
+    const chosen=gallery.locator('article[data-showroom-model=custom]'),photo=chosen.locator('img.cad-wardrobe-product-photo');
+    const swatch=chosen.locator('[data-showroom-swatch=turkish-walnut]');
+    await swatch.scrollIntoViewIfNeeded();
+    const photoPosition=()=>photo.evaluate(el=>{
+      const image=el.getBoundingClientRect(),stage=el.parentElement.getBoundingClientRect();
+      return [image.x-stage.x,image.y-stage.y,image.width,image.height,getComputedStyle(el).transform];
+    });
+    const before=await photoPosition();
+    await swatch.tap();
+    await gallery.locator('[data-showroom-model=custom][data-showroom-rendered=turkish-walnut]').waitFor();
+    assert.deepEqual(await photoPosition(),before);
+    await chosen.locator('[data-showroom-design]').tap();
+    await studio.locator('[data-wardrobe-tab=finishes]').waitFor();
+    assert.ok(await studio.evaluate(el=>{
+      el.querySelector('[data-wardrobe-tab=finishes]').click();
+      return el.querySelector('[data-wardrobe-tab=finishes] svg').getAnimations().length>0;
+    }));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    assert.equal(await studio.evaluate(el=>{
+      const tab=el.querySelector('[data-wardrobe-tab=doors]');
+      tab.click();
+      const panel=el.querySelector('#'+tab.getAttribute('aria-controls'));
+      return [...panel.getAnimations(),...tab.querySelector('svg').getAnimations()].filter(animation=>
+        animation.effect.getKeyframes().some(frame=>frame.transform!==undefined)).length;
+    }),0);
+  });
+});
 
 test('real Arabic application keeps illustrated layout cards tappable on both walls of a corner wardrobe',async t=>{
   const {page,gallery,studio}=await openFullArabicWardrobeApp(t);
