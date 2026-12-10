@@ -1585,18 +1585,39 @@
       const pageBack=btn('stepBack',categoryBack);pageBack.dataset.cadAction='categoryBack';
       const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       const bedroomHost=el('div','cad-bedroom-host');
-      let bedroomStudio=null,bedroomLoad=0;
+      let bedroomStudio=null,bedroomCatalog=null,bedroomLoad=0;
       disposeBedroom=()=>{
-        bedroomLoad++;bedroomStudio?.destroy();bedroomStudio=null;bedroomHost.remove();
+        bedroomLoad++;
+        bedroomStudio?.destroy();bedroomStudio=null;
+        bedroomCatalog?.destroy();bedroomCatalog=null;
+        delete bedroomHost.dataset.wardrobeScreen;
+        bedroomHost.remove();
       };
       async function openBedroom(){
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
-        try{
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=558',scriptBase));
-          if(!current())return;
-          bedroomHost.replaceChildren();
-          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,
+        let editorRequest=null,command=0;
+        async function loadEditor(models){
+          if(bedroomStudio)return bedroomStudio;
+          if(editorRequest)return editorRequest;
+          editorRequest=createEditor(models);
+          try{return await editorRequest;}
+          finally{editorRequest=null;}
+        }
+        async function runEditor(models,action,trigger){
+          const request=++command;
+          if(trigger)trigger.setAttribute('aria-busy','true');
+          try{
+            const editor=await loadEditor(models);
+            if(current()&&request===command&&editor){notice.textContent='';action(editor);}
+          }catch{
+            if(current()&&request===command)notice.textContent=t('catalogLoadError');
+          }finally{trigger?.removeAttribute('aria-busy');}
+        }
+        async function createEditor(models){
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=559',scriptBase));
+          if(!current())return null;
+          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
             cut:parts=>{if(current())sheetLayout(parts,{woodOnly:true,portrait:true,draftKey:'sheet:bedroom'});},
             pack:async(parts,spec,name,trigger)=>{
@@ -1617,6 +1638,19 @@
               const button=roomArControl(getParts,notice,label,name,current,getWardrobeSpec);
               button.dataset.cadAction='categoryRoomAR';return button;
             }});
+          return bedroomStudio;
+        }
+        try{
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=559',scriptBase));
+          if(!current())return;
+          bedroomHost.replaceChildren();
+          const models=wardrobeCatalogModels(lang);
+          bedroomHost.dataset.wardrobeScreen='showroom';
+          bedroomCatalog=mountWardrobeShowroom(bedroomHost,{lang,core,models,
+            getDraft:()=>bedroomStudio?.getDraft(),
+            onResume:()=>bedroomStudio?.resume(),
+            onType:trigger=>runEditor(models,editor=>editor.openType(trigger),trigger),
+            onDesign:(id,finish,model,trigger)=>runEditor(models,editor=>editor.openDesign(id,finish,model),trigger)});
         }catch{
           if(current()){
             notice.textContent=t('catalogLoadError');

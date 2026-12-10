@@ -5,7 +5,7 @@ import {renderWardrobeCutCards} from './bedroom-cut-cards.mjs?v=555';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=558';
-import {mountWardrobeShowroom,wardrobeGallerySpec} from './bedroom-showroom.mjs?v=558';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=559';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
@@ -261,7 +261,7 @@ function cameraButton(label,action){
   return el;
 }
 
-export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
+export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroom,modelChoices}){
   const index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const label=key=>captions[key][index];
   const format=new Intl.NumberFormat(lang,{maximumFractionDigits:3,useGrouping:false});
@@ -720,7 +720,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',label('title'));
   const panels=new Map(),tabButtons=new Map(),fields={};
   let chosenModel='',customDraft=null;
-  let previousView=null,panelAnimation=null;
+  let previousView=null,panelAnimation=null,editorEntryMotion=null;
   function selectStage(key,focus=false){
     const old=active,changed=old!==key;
     if(changed&&key==='layout'){
@@ -919,9 +919,6 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     toolButtons.get('projection').setAttribute('aria-label',label(spec.returnWing||spec.endAngle?'floorPlan':'projection'));
   }
   galleryToggle.classList.add('cad-wardrobe-collection-trigger');galleryToggle.dataset.wardrobeGalleryToggle='';
-  const featured=['family-200','twin'];
-  const modelChoices=[{id:'custom',name:{[lang]:label('custom')},spec:defaultWardrobe()},
-    ...featured.map(id=>wardrobeModels.find(item=>item.id===id)).filter(Boolean),...wardrobeModels.filter(item=>!featured.includes(item.id))];
   const heightTray=node('div','cad-wardrobe-height-presets');
   const heightButtons=new Map();
   for(const value of ['2000','2200','custom']){
@@ -1980,20 +1977,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     syncDesignFields();syncBay();refresh('',false);syncHistory();
   }
   fileActions.parentElement.after(actions);controls.append(status,footer);
-  stage.append(galleryToggle);root.append(stage,controls);host.replaceChildren(root);
+  stage.append(galleryToggle);root.append(stage,controls);root.hidden=true;host.append(root);
   function browseModels(){
     if(!alive)return;
     setTour(false);
     if(root.hasAttribute('data-wardrobe-presentation'))leavePreview();
+    editorEntryMotion?.cancel?.();
     setMore(false);root.hidden=true;syncPerson();
     host.dataset.wardrobeScreen='showroom';showroom.show();
-    const doc=host.ownerDocument;
-    if(!navigator.connection?.saveData && !doc.querySelector('link[data-wardrobe-engine]')){
-      const engine=doc.createElement('link');
-      engine.rel='modulepreload';engine.fetchPriority='low';engine.dataset.wardrobeEngine='';
-      engine.href=new URL('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',import.meta.url).href;
-      doc.head.append(engine);
-    }
   }
   function startProductView(){
     selectStage('dimensions');
@@ -2006,6 +1997,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
   function enterEditor(){
     showroom.hide();root.hidden=false;hasDraft=true;host.dataset.wardrobeScreen='editor';
     adaptCamera();draw();galleryToggle.focus({preventScroll:true});
+    editorEntryMotion?.cancel?.();
+    editorEntryMotion=animateTool(controls,{opacity:[.84,1],transform:['translateY(8px)','translateY(0)']});
     if(!elevation&&!attempted&&parts.length)startRealism();
   }
   const typePicker=mountWardrobeTypePicker(host,{lang,onChoose:type=>{
@@ -2021,25 +2014,24 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     }
     if(fromGallery)enterEditor();
   }});
-  const showroom=mountWardrobeShowroom(host,{lang,core,models:modelChoices,
-    typeLabel:label('shape'),onType:trigger=>typePicker.open(hasDraft?(spec.returnWing?'corner':'straight'):null,trigger),
-    onDesign:(id,finish,quick)=>{
-      const entry=modelChoices.find(item=>item.id===id);if(!entry)return;
-      const saved=structuredClone(quick?.spec||(quick?{...entry.spec,bays:quick.bays}:entry.spec));
-      if(wardrobeFinishes.includes(finish))saved.exteriorFinish=finish;
-      const named=quick?.kind==='mark'&&id!=='custom';
-      chosenModel=named?id:'';customDraft=null;model.value=chosenModel;nameInput.value=named?'':quick?.name||'';
-      const grid6=quick?.entryView==='grid6';
-      entryPhotoPending=Boolean(quick?.photoUrl);
-      if(entryPhotoPending)entryPhoto.src=quick.photoUrl;
-      clearHistory();startProductView();restoreSpec(saved,grid6?'grid6':'default');
-      if(grid6){
-        selectStage('layout');
-        preview.fit();preview.orbit(1.04,.04);
-      }
-      const reveal=Math.min(1,currentRun().bays.length-1);if(quick?.kind==='mark'&&currentRun().bays[reveal].doors)openBays.add(reveal);
-      enterEditor();
-    },onResume:enterEditor,getDraft:()=>hasDraft?{name:designName()}:null});
+  function openType(trigger){typePicker.open(hasDraft?(spec.returnWing?'corner':'straight'):null,trigger);}
+  function openDesign(id,finish,quick){
+    const entry=modelChoices.find(item=>item.id===id);if(!entry)return;
+    const saved=structuredClone(quick?.spec||(quick?{...entry.spec,bays:quick.bays}:entry.spec));
+    if(wardrobeFinishes.includes(finish))saved.exteriorFinish=finish;
+    const named=quick?.kind==='mark'&&id!=='custom';
+    chosenModel=named?id:'';customDraft=null;model.value=chosenModel;nameInput.value=named?'':quick?.name||'';
+    const grid6=quick?.entryView==='grid6';
+    entryPhotoPending=Boolean(quick?.photoUrl);
+    if(entryPhotoPending)entryPhoto.src=quick.photoUrl;
+    clearHistory();startProductView();restoreSpec(saved,grid6?'grid6':'default');
+    if(grid6){
+      selectStage('layout');
+      preview.fit();preview.orbit(1.04,.04);
+    }
+    const reveal=Math.min(1,currentRun().bays.length-1);if(quick?.kind==='mark'&&currentRun().bays[reveal].doors)openBays.add(reveal);
+    enterEditor();
+  }
   const categoryBack=host.closest('.cad-category-page')?.querySelector('[data-cad-action=categoryBack]');
   categoryBack?.addEventListener('click',event=>{
     if(!root.hidden){event.preventDefault();event.stopImmediatePropagation();browseModels();}
@@ -2366,6 +2358,5 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack}){
     draw();
   }
   adaptCamera();showRenderer(false);syncBay();selectStage('dimensions');refresh();
-  browseModels();
-  return {destroy(){alive=false;setTour(false);walk.destroy();personLife.abort();moduleRail.dispose();lightCarousel.dispose();capacityReport.destroy();typePicker.destroy();showroom.destroy();delete host.dataset.wardrobeScreen;cameraLayout.disconnect();panelAnimation?.cancel?.();toolsMotion?.cancel?.();ledMotion?.cancel?.();stopRealism();videoTools.dispose();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
+  return {openType,openDesign,resume:enterEditor,getDraft:()=>hasDraft?{name:designName()}:null,destroy(){alive=false;setTour(false);walk.destroy();personLife.abort();moduleRail.dispose();lightCarousel.dispose();capacityReport.destroy();typePicker.destroy();cameraLayout.disconnect();editorEntryMotion?.cancel?.();panelAnimation?.cancel?.();toolsMotion?.cancel?.();ledMotion?.cancel?.();stopRealism();videoTools.dispose();photoTools.dispose();fileTools?.dispose?.();preview.destroy();root.remove();}};
 }

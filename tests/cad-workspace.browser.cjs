@@ -5339,7 +5339,16 @@ test('leaving Bedrooms while the wardrobe studio loads cannot mount it into anot
   await page.route('**/modules/cad/bedroom-studio.mjs*',async route=>{
     seen();await gate;await route.fallback();
   });
-  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();await pending;
+  let editorFetches=0;
+  page.on('request',request=>{if(request.url().includes('bedroom-studio.mjs'))editorFetches++;});
+  await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
+  const gallery=page.locator('[data-wardrobe-showroom]');
+  const design=gallery.locator('[data-showroom-design=custom]');
+  await design.waitFor();
+  assert.equal(editorFetches,0,'the gallery and its product cards do not wait for the editor module');
+  assert.equal(await page.locator('[data-wardrobe-studio]').count(),0);
+  await design.tap();await pending;
+  assert.equal(await design.getAttribute('aria-busy'),'true');
   const section=page.locator('.cad-category-page');
   await section.locator('[data-cad-action=categoryBack]').tap();
   await page.locator('.cad-category-card[data-cad-category=tv-stand]').tap();

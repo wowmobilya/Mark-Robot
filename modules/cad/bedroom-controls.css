@@ -602,3 +602,8 @@
 .cad-wardrobe-report-zoom h3{margin:0;font:650 1rem/1.4 system-ui}
 .cad-wardrobe-report-zoom img{display:block;width:100%;min-height:0;flex:1;object-fit:contain}
 @media(max-width:620px){.cad-wardrobe-capacity-dialog .cad-report-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+.cad-bedroom-host .cad-wardrobe-showroom button[aria-busy=true] {
+  cursor:progress;
+  box-shadow:inset 0 0 0 2px var(--cad-accent);
+}

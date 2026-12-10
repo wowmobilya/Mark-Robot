@@ -1,3 +1,5 @@
+import {wardrobeModels} from './bedroom-models.mjs?v=558';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=558';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=558';
 import {cardElevationImage} from './bedroom-card-elevation.mjs?v=558';
 import {shapeStarts} from './bedroom-shape-starts.mjs?v=558';
@@ -89,7 +91,15 @@ export function wardrobeGallerySpec(entry,finish=entry.signatureFinish||wardrobe
     {interiorFinish:finish==='oak'?'oak':'matte-ivory',exteriorFinish:finish};
   return {...entry.spec,...palette};
 }
-export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,getDraft,typeLabel,onType}){
+export function wardrobeCatalogModels(lang){
+  const index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
+  const custom=['Custom measurements','مقاسات مخصّصة','Özel ölçüler','Sur mesure','Свои размеры'][index];
+  const featured=['family-200','twin'];
+  return [{id:'custom',name:{[lang]:custom},spec:defaultWardrobe()},
+    ...featured.map(id=>wardrobeModels.find(model=>model.id===id)).filter(Boolean),
+    ...wardrobeModels.filter(model=>!featured.includes(model.id))];
+}
+export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,getDraft,onType}){
   const doc=host.ownerDocument,index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
   const shell=el('div','cad-wardrobe-showroom-shell');
@@ -97,6 +107,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   shell.append(root);
   const header=el('header'),title=el('h3','',copy.title[index]),resume=el('button','cad-button');
   resume.dataset.showroomResume='';resume.type='button';resume.onclick=onResume;header.append(title,resume);
+  const typeLabel=['Wardrobe type','شكل الخزانة','Dolap tipi','Forme du dressing','Форма шкафа'][index];
   const type=el('button','cad-button',typeLabel);type.type='button';type.dataset.showroomType='';
   type.onclick=()=>onType(type);header.insertBefore(type,resume);
   const filterNames={
@@ -267,6 +278,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   for(const [key,names,path] of shapeOptions){
     const b=el('button','cad-button'),img=el('img');b.type='button';b.dataset.shapeBrowse=key;
     img.alt='';img.decoding='async';img.width=800;img.height=560;
+    img.loading=choices.childElementCount<2?'eager':'lazy';
     img.src=asset('wardrobes/gallery-'+path.replace('/','-')+'-matte-greige.webp?v=550');
     const media=el('span','cad-shape-image'),caption=el('span','cad-shape-caption');
     const descriptor=shapeDescriptions[key][index],text=el('span','cad-shape-label');
@@ -292,7 +304,9 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   }
   function selectFilter(kind){
     closeTurntable();
+    buildProductCards();
     const initial=deck.childElementCount===0;
+    let visibleImages=0;
     const order=kind==='all'?(a,b)=>rank(a)-rank(b)||compareModels(a,b):compareModels;
     const matchesShape=card=>!selectedShape||selectedShape==='all'||card.dataset.shapeGroups.split(' ').includes(selectedShape);
     for(const chip of filters.children){
@@ -301,15 +315,18 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       chip.setAttribute('aria-pressed',String(group===kind));
     }
     let next=deck.firstElementChild;
-    cards.sort(order).forEach((card,index)=>{
+    cards.sort(order).forEach(card=>{
       card.hidden=!matchesShape(card)||(kind!=='all'&&kind!==card.dataset.showroomFamily);
-      if(initial&&index<2)card.querySelector('img').loading='eager';
+      if(initial&&!card.hidden&&visibleImages++<2)card.querySelector('img').loading='eager';
       // A card that is already in position keeps its in-flight responsive image.
       if(card===next)next=next.nextElementSibling;
       else deck.insertBefore(card,next);
     });
     root.scrollTop=0;
-    if(!initial)animate(filters.querySelector('[aria-pressed=true] svg'),{scale:[.91,1]});
+    if(!initial){
+      animate(filters.querySelector('[aria-pressed=true] svg'),{scale:[.91,1]});
+      if(!deck.hidden)animate(deck,{opacity:[.9,1],y:[4,0]});
+    }
   }
   for(const [kind,names] of Object.entries(filterNames)){
     const chip=el('button','cad-wardrobe-collection-chip');chip.type='button';chip.dataset.showroomFilter=kind;
@@ -437,47 +454,51 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     setChoice(initial);useSource(photo,initial);card.dataset.showroomRendered=initial;
     return ()=>card.dataset.showroomFinish;
   }
-  for(const entry of wardrobeGalleryEntries(models)){
-    const {kind,id,model}=entry;
-    const baseLabel=kind==='mark'?(id==='custom'?copy.starter[index]:(entry.names[lang]||entry.names.en)):
-      kind==='shape'?entry.names[index]:entry.title;
-    const subtitle=catalogNames[kind]?.[id]?.[index];
-    const title=subtitle||baseLabel;
-    const item=product(entry,title,entry.spec),{card,design,plan,size}=item,finish=finishOptions(item,entry.signatureFinish||wardrobeGalleryDefault);
-    attachRotation(item,entry);
-    design.dataset[{mark:'showroomDesign',grid:'showroomQuick',straight:'showroomStraight',shape:'showroomShape'}[kind]]=id;
-    const groups=[id.startsWith('attic-')?'attic':entry.spec.endAngle?'angled':entry.spec.returnWing?'corner':'straight'];
-    if([...entry.spec.bays,...(entry.spec.returnWing?.bays||[])].some(bay=>bay.doorMotion==='bifold'))groups.push('folding');
-    card.dataset.shapeGroups=groups.join(' ');
-    if(kind==='mark')card.dataset.showroomModel=id;
-    const name=kind==='grid'?title+' · '+size.textContent:kind==='straight'?baseLabel:title;
-    design.onclick=()=>onDesign(model,finish(),{kind,photoUrl:
-      item.photo.currentSrc.includes('-'+finish()+'.webp')?item.photo.currentSrc:
-      asset('wardrobes/gallery-'+kind+'-'+id+'-'+finish()+'.webp?v=550'),spec:wardrobeGallerySpec(entry,finish()),name,
-      entryView:kind==='grid'&&id==='twin'?'grid6':undefined});
-    let drawing=null;
-    item.refreshElevation=key=>{
-      if(!drawing)return;
-      drawing.src=cardElevationImage(wardrobeGallerySpec(entry,key),core,lang);
-    };
-    plan.onclick=()=>{
-      if(turntable?.item===item)closeTurntable();
-      if(drawing){
-        drawing.remove();drawing=null;
-        delete item.stage.dataset.elevation;
-      }else{
-        drawing=el('img','cad-wardrobe-card-elevation');
-        drawing.alt=copy.plan[index]+' · '+title+' · '+size.textContent;drawing.draggable=false;
-        item.refreshElevation(finish());item.stage.dataset.elevation='';item.stage.prepend(drawing);
-      }
-      plan.setAttribute('aria-pressed',String(!!drawing));
-      item.rotationTools.hidden=!!drawing;
-      const label=(drawing?copy.photo[index]:copy.plan[index])+' · '+title;
-      plan.title=label;plan.setAttribute('aria-label',label);plan.lastChild.textContent=drawing?'3D':'2D';
-    };
+  const entries=wardrobeGalleryEntries(models);
+  function buildProductCards(){
+    if(cards.length)return;
+    for(const entry of entries){
+      const {kind,id,model}=entry;
+      const baseLabel=kind==='mark'?(id==='custom'?copy.starter[index]:(entry.names[lang]||entry.names.en)):
+        kind==='shape'?entry.names[index]:entry.title;
+      const subtitle=catalogNames[kind]?.[id]?.[index];
+      const title=subtitle||baseLabel;
+      const item=product(entry,title,entry.spec),{card,design,plan,size}=item,finish=finishOptions(item,entry.signatureFinish||wardrobeGalleryDefault);
+      attachRotation(item,entry);
+      design.dataset[{mark:'showroomDesign',grid:'showroomQuick',straight:'showroomStraight',shape:'showroomShape'}[kind]]=id;
+      const groups=[id.startsWith('attic-')?'attic':entry.spec.endAngle?'angled':entry.spec.returnWing?'corner':'straight'];
+      if([...entry.spec.bays,...(entry.spec.returnWing?.bays||[])].some(bay=>bay.doorMotion==='bifold'))groups.push('folding');
+      card.dataset.shapeGroups=groups.join(' ');
+      if(kind==='mark')card.dataset.showroomModel=id;
+      const name=kind==='grid'?title+' · '+size.textContent:kind==='straight'?baseLabel:title;
+      design.onclick=()=>onDesign(model,finish(),{kind,photoUrl:
+        item.photo.currentSrc.includes('-'+finish()+'.webp')?item.photo.currentSrc:
+        asset('wardrobes/gallery-'+kind+'-'+id+'-'+finish()+'.webp?v=550'),spec:wardrobeGallerySpec(entry,finish()),name,
+        entryView:kind==='grid'&&id==='twin'?'grid6':undefined},design);
+      let drawing=null;
+      item.refreshElevation=key=>{
+        if(!drawing)return;
+        drawing.src=cardElevationImage(wardrobeGallerySpec(entry,key),core,lang);
+      };
+      plan.onclick=()=>{
+        if(turntable?.item===item)closeTurntable();
+        if(drawing){
+          drawing.remove();drawing=null;
+          delete item.stage.dataset.elevation;
+        }else{
+          drawing=el('img','cad-wardrobe-card-elevation');
+          drawing.alt=copy.plan[index]+' · '+title+' · '+size.textContent;drawing.draggable=false;
+          item.refreshElevation(finish());item.stage.dataset.elevation='';item.stage.prepend(drawing);
+        }
+        plan.setAttribute('aria-pressed',String(!!drawing));
+        item.rotationTools.hidden=!!drawing;
+        const label=(drawing?copy.photo[index]:copy.plan[index])+' · '+title;
+        plan.title=label;plan.setAttribute('aria-label',label);plan.lastChild.textContent=drawing?'3D':'2D';
+      };
+    }
   }
-  modelCount.textContent=new Intl.NumberFormat(lang).format(cards.length);
-  selectFilter('all');chooseShape('');
+  modelCount.textContent=new Intl.NumberFormat(lang).format(entries.length);
+  chooseShape('');
   host.append(shell);let previous=null,scrollTop=0;
   const galleryScroll=mountWardrobeScrollTools(shell,lang,'gallery',header);
   galleryScroll.bind(root);motionLife.signal.addEventListener('abort',galleryScroll.destroy,{once:true});
