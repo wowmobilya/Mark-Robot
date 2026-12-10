@@ -839,7 +839,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     return cache.get(key);
   }
   function current(id){return !life.signal.aborted&&sequence===id&&host.isConnected;}
-  function update(parts,backdrop){
+  function update(parts,backdrop,{settle=60}={}){
     if(life.signal.aborted||!host.isConnected)return Promise.resolve();
     if(backdrop){
       room=backdrop.room;studio=backdrop.studio;roomPreset=wardrobeRoomPresetId(backdrop.preset);
@@ -957,7 +957,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           },{once:true});
           host.append(viewer);viewer.src=item.url;
         }catch(error){finish(error);}
-      },loaded?60:0);
+      },loaded?settle:0);
     });
     return job.promise;
   }

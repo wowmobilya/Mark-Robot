@@ -5377,7 +5377,7 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   assert.equal(await apply.isVisible(),false);
   assert.equal(await room.isVisible(),false);
   const remaining=await studio.evaluate(el=>{
-    const sheet=el.querySelector('.cad-wardrobe-controls'),panel=el.querySelector('[role=tabpanel]:not([hidden])');
+    const sheet=el.querySelector('.cad-wardrobe-controls'),panel=el.querySelector('[data-wardrobe-sheet="'+el.dataset.wardrobePanel+'"]');
     const travel=sheet.querySelector('.cad-wardrobe-stepbar').getBoundingClientRect().height;
     return sheet.getBoundingClientRect().bottom-panel.getBoundingClientRect().bottom-travel;
   });
@@ -5464,13 +5464,12 @@ test('wardrobe realistic materials render on the actual model and support phone 
   assert.ok(surface.size.x>1&&surface.size.y>1&&surface.textured&&surface.pixels>0,JSON.stringify(surface));
   const stageSize=()=>viewer.evaluate(v=>[v.offsetWidth,v.offsetHeight]);
   const initialStageSize=await stageSize();
-  const layoutPanel=studio.locator('[data-wardrobe-layout-panel]');
+  const layoutPanel=studio.locator('[data-wardrobe-sheet=layout]');
   assert.equal(await layoutPanel.isVisible(),false);
-  assert.ok(await layoutPanel.evaluate(panel=>panel.inert));
   for(const tab of ['layout','doors','finishes','dimensions']){
     await studio.locator('[data-wardrobe-tab='+tab+']').tap();
     assert.deepEqual(await stageSize(),initialStageSize,'tab switches reuse the same view dimensions');
-    assert.equal(await layoutPanel.evaluate(panel=>panel.inert),tab!=='layout');
+    assert.equal(await layoutPanel.isVisible(),tab==='layout');
   }
   await viewer.scrollIntoViewIfNeeded();
   const rect=await viewer.boundingBox();
@@ -6909,7 +6908,7 @@ test('bedroom RTL phone panel swipes switch tabs and vertical gestures scroll th
   const scrollLeft=()=>studio.locator('[data-wardrobe-module-strip]').evaluate(rail=>rail.scrollLeft);
   const before=await pressed(),start=await scrollLeft();
   await swipe(0,-95);
-  await page.waitForFunction(()=>document.querySelector('[data-wardrobe-studio] [role=tabpanel]:not([hidden])').scrollTop>0);
+  await page.waitForFunction(()=>document.querySelector('[data-wardrobe-sheet=layout]').scrollTop>0);
   assert.equal(await studio.getAttribute('data-wardrobe-panel'),'layout');
   assert.deepEqual(await pressed(),before);
   assert.equal(await scrollLeft(),start);
@@ -8360,7 +8359,7 @@ test('wardrobe upper and lower controls remain unobstructed and usable in every 
       const tab=studio.locator('[data-wardrobe-tab='+key+']');await tab.tap();
       assert.equal(await tab.getAttribute('aria-selected'),'true');
       const problems=await visible.evaluateAll(nodes=>{
-        const controls=nodes.map(n=>({n,r:n.getBoundingClientRect(),name:n.getAttribute('aria-label')||n.title||n.innerText}));
+        const controls=nodes.filter(n=>n.getClientRects().length).map(n=>({n,r:n.getBoundingClientRect(),name:n.getAttribute('aria-label')||n.title||n.innerText}));
         const bad=[];
         for(const [i,{n,r,name}] of controls.entries()){
           const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);
@@ -8576,7 +8575,8 @@ test('wardrobe scroll arrows page only the active gallery or panel and preserve 
     await panel.evaluate(n=>n.scrollTop=n.scrollHeight);
     await page.setViewportSize({width,height:height-90});
     await page.waitForFunction(()=>{
-      const n=document.querySelector('.cad-wardrobe-panel:not([hidden])');
+      const studio=document.querySelector('[data-wardrobe-studio]');
+      const n=studio.querySelector('[data-wardrobe-sheet="'+studio.dataset.wardrobePanel+'"]');
       return n.scrollTop<n.scrollHeight-n.clientHeight-1||!!document.querySelector('[data-wardrobe-scroll-tools=panel] [data-wardrobe-scroll=up]');
     });
     await page.setViewportSize({width,height});
@@ -8746,6 +8746,51 @@ test('preview-first Arabic video studio displays the selected design and respond
   }
 });
 
+test('wardrobe layout assist lets a beginner measure, save, copy and batch light bays on a touch phone',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
+  const studio=page.locator('[data-wardrobe-studio]');
+  await enterWardrobe(page);
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  const values=studio.locator('[data-wardrobe-space] dd');
+  await values.first().waitFor();
+  assert.equal(await values.count(),3);
+  assert.match(await values.first().innerText(),/mm/);
+  assert.ok(await studio.getByText('Clear hanging height',{exact:true}).isVisible());
+  const shelves=studio.locator('[data-wardrobe-adjust=shelves] select');
+  await shelves.selectOption('8');
+  await studio.locator('[data-wardrobe-shelf-warning]').waitFor();
+  const templates=studio.locator('[data-wardrobe-layout-assist=templates]');
+  await templates.locator('summary').tap();
+  const name=templates.locator('[data-wardrobe-template-name]');
+  await name.fill('Eight shelves');
+  await templates.getByRole('button',{name:'Save template',exact:true}).tap();
+  assert.match(await templates.getByRole('status').innerText(),/saved on this device/);
+  const destination=templates.locator('[data-wardrobe-copy-target]');
+  await destination.selectOption('main-2');
+  await templates.getByRole('button',{name:'Copy layout',exact:true}).tap();
+  assert.match(await templates.getByRole('status').innerText(),/Layout copied/);
+  await studio.locator('[data-wardrobe-bay="2"]').tap();
+  assert.equal(await shelves.inputValue(),'8');
+  await shelves.selectOption('2');
+  await templates.locator('[data-wardrobe-template]').selectOption('0');
+  await templates.getByRole('button',{name:'Apply to this compartment'}).tap();
+  assert.equal(await shelves.inputValue(),'8');
+
+  const lighting=studio.locator('[data-wardrobe-layout-assist=lighting]');
+  await studio.locator('[data-wardrobe-led-mount=top]').tap();
+  await lighting.locator('summary').tap();
+  await lighting.locator('input[value=main-0]').tap();
+  await lighting.locator('input[value=main-1]').tap();
+  await lighting.getByRole('button',{name:'Apply lighting',exact:true}).tap();
+  assert.match(await lighting.getByRole('status').innerText(),/updated: 2/);
+  for(const index of [0,1]){
+    await studio.locator('[data-wardrobe-bay="'+index+'"]').tap();
+    assert.equal(await studio.locator('[data-wardrobe-led-mount=top]').getAttribute('aria-pressed'),'true');
+  }
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mark-wardrobe-layout-templates-v1')));
+  assert.equal(stored[0].name,'Eight shelves');
+});
+
 test('bay guide follows editable compartments in 3D and 2D, and its switch persists on a touch phone',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   const studio=page.locator('[data-wardrobe-studio]');
@@ -8757,9 +8802,25 @@ test('bay guide follows editable compartments in 3D and 2D, and its switch persi
     const p=document.querySelector('.cad-wardrobe-guide-overlay polygon');
     return p?.dataset.wardrobeBayGuide===key&&p.getAttribute('points')?.split(' ').length===4&&getComputedStyle(p).visibility==='visible';
   },key,{timeout:12000});
-  await viewer.waitFor({timeout:45000});await selected('main-0');
+  await viewer.waitFor({timeout:45000});
+  assert.equal(await guide.count(),0,'preview opens without a selection mark');
+  await bay(0).tap();await selected('main-0');
   const first=await guide.getAttribute('points');
-  await bay(1).tap();await selected('main-1');assert.notEqual(await guide.getAttribute('points'),first);
+  await bay(1).tap();await selected('main-1');
+  await page.waitForFunction(points=>document.querySelector('.cad-wardrobe-guide-overlay polygon')?.getAttribute('points')!==points,first);
+  const empty=await viewer.evaluate(v=>{
+    const r=v.getBoundingClientRect();
+    for(const fx of [.15,.2,.3,.7,.8,.85])for(const fy of [.75,.65,.35,.2]){
+      const x=Math.round(r.left+r.width*fx),y=Math.round(r.top+r.height*fy);
+      if(document.elementFromPoint(x,y)===v&&(!v.surfaceFromPoint(x,y)||v.materialFromPoint(x,y)?.name?.startsWith('Mark room /')))return [x,y];
+    }
+    return null;
+  });
+  assert.ok(empty,'found floor or wall outside the wardrobe');
+  await page.touchscreen.tap(...empty);
+  assert.equal(await guide.count(),0,'touching the room dismisses the marker');
+  assert.equal(await bay(1).getAttribute('aria-pressed'),'true');
+  await bay(1).tap();await selected('main-1');
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-bay-guide-390-ar.png')});
   const toggle=()=>activateWardrobeTool(studio,'[data-wardrobe-selection-toggle]');
   await toggle();assert.equal(await guide.count(),0);assert.equal(await bay(1).getAttribute('aria-pressed'),'true');
