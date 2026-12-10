@@ -7067,7 +7067,7 @@ test('mobile wardrobe keeps the recessed base and real glazed leaf through desig
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
 
-test('wardrobe step bar guides all five sections and undoes edits without leaving the current section',async t=>{
+test('wardrobe step bar guides all six sections and undoes edits without leaving the current section',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]'),step=key=>studio.locator('[data-wardrobe-step='+key+']');
@@ -7084,6 +7084,7 @@ test('wardrobe step bar guides all five sections and undoes edits without leavin
   await history('redo').tap();assert.equal(await choice.getAttribute('aria-pressed'),'true');
   await step('next').tap();assert.equal(await tab('finishes').getAttribute('aria-selected'),'true');
   await step('next').tap();assert.equal(await tab('doors').getAttribute('aria-selected'),'true');
+  await step('next').tap();assert.equal(await tab('hardware').getAttribute('aria-selected'),'true');
   await step('next').tap();assert.equal(await tab('review').getAttribute('aria-selected'),'true');
   const [savedByFooter]=await Promise.all([page.waitForEvent('download'),step('next').tap()]);
   assert.match(savedByFooter.suggestedFilename(),/\.markwardrobe\.json$/);
@@ -7780,12 +7781,12 @@ test('door dock keeps numbered bays above tabs and provides separate complete ke
   if(process.env.CAD_DOORS_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_DOORS_CAPTURE,'Wardrobe-Doors-'+(process.env.BROWSER_ENGINE||'edge')+'-1280.png')});
 });
 
-test('wardrobe five-tab sheet keeps all labels, touch targets and editable measurements in view',async t=>{
+test('wardrobe six-tab sheet keeps all labels, touch targets and editable measurements in view',async t=>{
   for(const [width,height,language] of [[320,640,'ar'],[390,844,'ar'],[820,1024,'tr'],[1366,820,'en']]){
     await t.test(width+'px '+language,async t=>{
       const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});await enterWardrobe(page);
       const studio=page.locator('[data-wardrobe-studio]'),tabs=studio.getByRole('tablist'),tools=tabs.getByRole('tab');
-      assert.equal(await tools.count(),5);
+      assert.equal(await tools.count(),6);
       const data=await tools.evaluateAll(list=>list.map(el=>{
         const r=el.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);
         const text=range.getBoundingClientRect();return {w:r.width,h:r.height,textFits:text.left>=r.left-1&&text.right<=r.right+1&&text.top>=r.top-1&&text.bottom<=r.bottom+1,
@@ -7793,7 +7794,7 @@ test('wardrobe five-tab sheet keeps all labels, touch targets and editable measu
       }));
       for(const b of data)assert.ok(b.w>=44&&b.h>=44&&b.textFits&&b.nowrap&&b.x>=0&&b.right<=width,JSON.stringify(b));
       const panels=studio.getByRole('tabpanel');
-      for(const key of ['layout','finishes','doors','review','dimensions']){
+      for(const key of ['layout','finishes','doors','hardware','review','dimensions']){
         const tab=tabs.locator('[data-wardrobe-tab='+key+']');await tab.tap();assert.equal(await tab.getAttribute('aria-selected'),'true');
         assert.equal(await panels.count(),1);
       }
