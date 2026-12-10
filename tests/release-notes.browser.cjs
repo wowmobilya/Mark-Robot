@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {chromium,webkit}=require('playwright'),root=path.resolve(__dirname,'..');
+const {chromium,webkit,devices}=require('playwright'),root=path.resolve(__dirname,'..');
 const {notesFor,seenKey}=require('../release-notes.js');
 const launch=()=>process.env.BROWSER_ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
 async function fixture(context,surface,lang='en',authenticated=true,persistence=true,release='270'){
@@ -137,10 +137,11 @@ test('unlocked local workspaces and restricted roles receive notes while account
   }finally{await browser.close();}
 });
 
-test('real mobile login clears only the completed sign-in draft, and Escape returns to the restricted sidebar',async()=>{
+test('iPhone touch sign-in keeps personal settings and release notes reachable in the restricted sidebar',async()=>{
   const browser=await launch(),origin='https://signed-in-notes.test/';
   try{
-    const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+    const {defaultBrowserType,...phone}=devices['iPhone 13'];
+    const page=await browser.newPage({...phone,serviceWorkers:'block'});
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin!==new URL(origin).origin)return route.abort();
@@ -166,19 +167,35 @@ test('real mobile login clears only the completed sign-in draft, and Escape retu
       form.id='fixture-unsaved-business-form';form.hidden=true;form.append(field);document.body.append(form);
       field.value='unfinished entry';field.dispatchEvent(new Event('input',{bubbles:true}));
     });
-    await page.locator('#wfAccountLoginForm button[type=submit]').click();
+    await page.locator('#wfAccountLoginForm button[type=submit]').tap();
     await page.waitForFunction(()=>WFAccountAccess.actor()?.username==='notes_sales'&&document.documentElement.dataset.wfAccountState==='ready'&&document.querySelector('.page.active')?.id==='page-invoices');
     await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
     assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),true,'unrelated drafts stay protected across sign-in');
     await page.evaluate(()=>document.getElementById('fixture-unsaved-business-form').remove());
     assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),false,'the hidden completed login must leave the updater clean');
     await page.locator(dlg).waitFor({timeout:12000});
-    await page.locator('.wf-release-done').click();
-    await page.evaluate(()=>toggleSidebar());
-    const settingsGroup=page.locator('#sidebar.open .wf-nav-settings');
+    await page.locator('.wf-release-done').tap();
+    await page.locator('#page-invoices .wf-section-menu').tap();
+    const sidebar=page.locator('#sidebar.open');
+    const settingsGroup=sidebar.locator('[data-wf-section=settings]');
     const heading=settingsGroup.locator('.wf-group-toggle');
-    if(await heading.getAttribute('aria-expanded')==='false')await heading.click();
-    const launcher=settingsGroup.locator('#wfSidebarReleaseNotes');await launcher.click();
+    await heading.tap();
+    const device=settingsGroup.locator('#wfSidebarDeviceSettings');
+    assert.equal(await device.getAttribute('aria-haspopup'),'dialog');
+    assert.equal(await settingsGroup.locator('[data-page=settings]').isVisible(),false);
+    await device.tap();
+    const privacy=page.locator('#wfDevicePrivacy[open]');
+    await privacy.locator('.wf-permissions-trigger').waitFor();
+    assert.equal(await privacy.locator('.wf-location-owner-list').count(),0);
+    await page.keyboard.press('Escape');
+    await privacy.waitFor({state:'detached'});
+    assert.equal(await device.evaluate(el=>el===document.activeElement),true);
+    await device.tap();
+    await privacy.locator('.wf-device-close').tap();
+    await privacy.waitFor({state:'detached'});
+    const resources=sidebar.locator('[data-wf-section=resources]');
+    await resources.locator('.wf-group-toggle').tap();
+    const launcher=resources.locator('#wfSidebarReleaseNotes');await launcher.tap();
     await page.evaluate(()=>showToast('First message'));
     assert.equal(await page.locator(dlg+' #toastBox').count(),1);
     await page.keyboard.press('Escape');

@@ -678,6 +678,7 @@ test('staff without company settings can open device privacy from their permitte
   const {page}=await app(context,false,{keepOwner:true});
   const gear=page.locator('#headerSettingsBtn'),entry=page.locator('#wfPersonalDeviceSettings'),privacy=page.locator('#wfDevicePrivacy');
   await page.evaluate(()=>{setLang('en');wfBackupCloseRestoreModal?.();});
+  await page.locator('#headerSettingsBtn[aria-label="Settings"]').waitFor();
   assert.equal(await gear.getAttribute('aria-label'),'Settings');
   assert.equal(await entry.count(),0);
   await gear.click();await page.locator('#page-settings.active').waitFor();assert.equal(await privacy.count(),0);
@@ -760,8 +761,11 @@ test('Arabic employee enters both drawing workspaces without a standalone privac
   await openRoute('cad');await page.locator('#page-cad .cad-board').waitFor();
   await noDrawingGear();
   await page.locator('#page-cad [data-cad-action="backToMain"]').tap();
-  await page.locator('.cad-exit-dialog .cad-exit-actions button').last().tap();
-  await page.locator('#page-dashboard.active').waitFor();
+  const dashboard=page.locator('#page-dashboard.active');
+  const confirmExit=page.locator('.cad-exit-dialog[open] .cad-exit-actions button').last();
+  await dashboard.or(confirmExit).first().waitFor();
+  if(await confirmExit.isVisible())await confirmExit.tap();
+  await dashboard.waitFor();
   await openRoute('mark-designer');
   const frame=page.frameLocator('dialog[open] iframe[src*="mark-designer/web/index.html"]');
   const designerExit=frame.getByRole('button',{name:'العودة إلى مارك',exact:true});

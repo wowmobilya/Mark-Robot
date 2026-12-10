@@ -5,6 +5,7 @@
  const settings={ar:'الإعدادات',en:'Settings',tr:'Ayarlar',fr:'Paramètres',ru:'Настройки'};
  const home=document.getElementById('headerSettingsBtn'),main=document.getElementById('mainContent');
  if(!home||!main)return;
+ const shortcut=document.getElementById('wfSidebarDeviceSettings');
  const trigger=document.createElement('button'),caption=document.createElement('span');
  trigger.type='button';trigger.id='wfPersonalDeviceSettings';trigger.className='btn btn-s btn-sm wf-employee-settings';
  const icon=window.WFDeviceUI?.icon('settings');if(icon){icon.setAttribute('width','18');icon.setAttribute('height','18');trigger.append(icon);}
@@ -14,9 +15,17 @@
   if(access?.can('settings.view'))return 'company';
   return access?.can('@personal:device')?'device':'';
  }
+ function showDeviceSettings(opener){
+  if(mode()==='device'&&!root.hasAttribute('data-wf-chat-app'))window.WFLocationShare.openDeviceSettings(opener);
+ }
+ if(shortcut){
+  const symbol=window.WFDeviceUI?.icon('settings');
+  if(symbol)shortcut.firstElementChild.append(symbol);
+  shortcut.addEventListener('click',()=>showDeviceSettings(shortcut));
+ }
  trigger.addEventListener('click',()=>{
   const action=mode();if(action==='company')window.openSettingsPage();
-  else if(action==='device')window.WFLocationShare.openDeviceSettings(trigger);
+  else showDeviceSettings(trigger);
  });
  let current=null,queued=false,settingsMenuBox=null,settingsBackBox=null;
  const pageChanges=new MutationObserver(schedule),pageLayout=new MutationObserver(schedule);
@@ -28,10 +37,20 @@
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(sync);}}
  function sync(){
-  queued=false;const lang=root.lang||'ar',action=mode();
+  queued=false;
+  if(window.WFAccountAccess?.isRevalidating?.())return;
+  const lang=root.lang||'ar',action=mode();
   const label=action==='device'?window.WFLocationShare.deviceLabel(lang):settings[lang]||settings.en;
   home.setAttribute('aria-label',label);home.title=label;
   if(action==='device')home.setAttribute('aria-haspopup','dialog');else home.removeAttribute('aria-haspopup');
+  if(shortcut){
+   const available=action==='device'&&!root.hasAttribute('data-wf-chat-app');
+   if(available){
+    if(shortcut.lastElementChild.textContent!==label)shortcut.lastElementChild.textContent=label;
+    shortcut.setAttribute('aria-label',label);shortcut.title=label;
+   }
+   if(shortcut.dataset.wfNavUnavailable!==String(!available))shortcut.dataset.wfNavUnavailable=String(!available);
+  }
   const account=window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount;
   const page=main.querySelector(':scope > .page.active');
   if(page!==current){
