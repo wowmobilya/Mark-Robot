@@ -18,6 +18,9 @@ const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.ur
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
 const surfaceMaps={color:'',orm:'-orm',normal:'-normal'};
 const zikonBore=hole=>hole.hardware===zikon808.housing||hole.hardware===zikon808.insert;
+// Triangulation of the folded SO CLASS preview channel, including the bevels.
+const slideEndTriangles=[[13,0,1],[13,1,2],[13,2,3],[3,4,5],[5,6,7],[5,7,8],
+  [5,8,9],[5,9,10],[3,5,10],[3,10,11],[3,11,12],[3,12,13]];
 const wood={
   'raw-mdf':{repeat:180,grain:'x'},
   plywood:{repeat:500,grain:'x'},
@@ -561,8 +564,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
       for(let j=0;j<3;j++)faceQuad(hole,[a[j],b[j],b[j+1],a[j+1]],fasteners,fastenerNormals,fastenerTriangles);
     }
   }
-  function turnedPart(hole,profile,positions,surfaceNormals,indices){
-    const sections=16;
+  function turnedPart(hole,profile,positions,surfaceNormals,indices,sections=16){
     for(let i=0;i<sections;i++){
       const a=2*Math.PI*i/sections,b=2*Math.PI*(i+1)/sections;
       for(let j=1;j<profile.length;j++){
@@ -617,13 +619,15 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
     if(hole.role==='hinge-cup'){
       const r=hole.diameter/2;
-      turnedPart(hole,[[0,-11.5],[r-2,-11.5],[r-.15,-8],[r-.15,-.3],[r+2.75,.15],
-        [r+2.75,.9],[r-1.5,.9],[r-1.7,-7.2],[0,-7.2]],fittings,fittingNormals,fittingTriangles);
+      turnedPart(hole,[[0,-11.5],[r-2,-11.5],[r-.34,-9],[r-.15,-7.9],[r-.15,-.3],[r+2.58,.1],
+        [r+2.75,.45],[r+2.6,.85],[r+2.25,.9],[r-1.5,.9],[r-1.7,-6.6],[r-2.4,-7.2],[0,-7.2]],
+        fittings,fittingNormals,fittingTriangles,40);
       continue;
     }
     if(hole.role==='hinge-inserta'){
       const r=hole.diameter/2;
-      turnedPart(hole,[[0,-hole.depth],[r-.4,-hole.depth],[r-.15,-1],[r+.65,0],[r+.55,.8],[0,.8]],fittings,fittingNormals,fittingTriangles);
+      turnedPart(hole,[[0,-hole.depth],[r-.4,-hole.depth],[r-.15,-1],[r+.65,0],[r+.55,.8],[0,.8]],
+        fittings,fittingNormals,fittingTriangles,24);
       continue;
     }
     if(hole.role!=='hinge-plate')continue;
@@ -653,10 +657,17 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     for(const [start,end,halfStart,halfEnd] of [[-5,0,5,8],[0,32,8,8],[32,37,8,5]]){
       faceQuad(hole,[[-halfStart,start,1.25],[halfStart,start,1.25],[halfEnd,end,1.25],[-halfEnd,end,1.25]],plates,plateNormals,plateTriangles);
     }
+    // Keep the specified 8.5 mm envelope of the 174H7100E clip-on seat.
+    const seat=[[-5,8],[5,8],[5,24],[-5,24]];
+    for(const [i,[x,y]] of seat.entries()){
+      const [nx,ny]=seat[(i+1)%seat.length];
+      faceQuad(hole,[[x,y,1.25],[nx,ny,1.25],[nx*.82,16+(ny-16)*.91,8.5],[x*.82,16+(y-16)*.91,8.5]],plates,plateNormals,plateTriangles);
+    }
+    faceQuad(hole,seat.map(([x,y])=>[x*.82,16+(y-16)*.91,8.5]),plates,plateNormals,plateTriangles);
   }
   if(part.previewHingeLink){
     const {face,plate,hingeCup}=part.previewHingeLink,sign=face==='top'?1:-1;
-    const from=point([plate[0],plate[1],sign===1?part.thickness+5:-5]);
+    const from=point([plate[0],plate[1],sign===1?part.thickness+8.5:-8.5]);
     const [tx,ty,tz]=transform.point([x0,y0,0]);
     const to=[hingeCup[0]-tx,hingeCup[2]-tz,ty-hingeCup[1]].map((n,i)=>origin[i]+n/1000);
     const [dx,,dz]=to.map((n,i)=>n-from[i]),distance=Math.hypot(dx,dz);
@@ -693,8 +704,10 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   // tied to the supplier's rail template, so no holes are inferred here.
   for(const rail of part.previewRunnerMembers || []){
     const sign=rail.face==='top'?1:-1,z=sign===1?part.thickness:0;
-    const half=rail.height*(rail.member==='cabinet'?.5:.34),lip=1.4,depth=rail.clearance/2-.18;
-    const profile=[[-half,depth],[-half,.35],[half,.35],[half,depth],[half-lip,depth],[half-lip,1.6],[-half+lip,1.6],[-half+lip,depth]];
+    const half=rail.height*(rail.member==='cabinet'?.5:.34),lip=1.4,depth=rail.clearance/2-.18,bevel=.52;
+    const profile=[[-half+bevel,depth],[-half,depth-bevel],[-half,.35+bevel],[-half+bevel,.35],
+      [half-bevel,.35],[half,.35+bevel],[half,depth-bevel],[half-bevel,depth],
+      [half-lip,depth],[half-lip,1.85],[half-lip-bevel,1.6],[-half+lip+bevel,1.6],[-half+lip,1.85],[-half+lip,depth]];
     for(const [i,[a,b]] of profile.entries()){
       const [c,d]=profile[(i+1)%profile.length],first=rails.length/3;
       const normal=direction([0,(d-b)/Math.hypot(c-a,d-b),(a-c)*sign/Math.hypot(c-a,d-b)]);
@@ -702,6 +715,16 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
         rails.push(...point([x,rail.center+y,z+v*sign]));railNormals.push(...normal);
       }
       railTriangles.push(first,first+1,first+2,first,first+2,first+3);
+    }
+    for(const end of [0,rail.length]){
+      const first=rails.length/3,normal=direction([end?1:-1,0,0]);
+      for(const [y,v] of profile){
+        rails.push(...point([rail.start+end,rail.center+y,z+v*sign]));railNormals.push(...normal);
+      }
+      for(const [a,b,c] of slideEndTriangles){
+        if(Boolean(end)===(sign===1))railTriangles.push(first+a,first+b,first+c);
+        else railTriangles.push(first+a,first+c,first+b);
+      }
     }
   }
   return [
@@ -929,7 +952,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=578',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=579',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -971,7 +994,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   const roomMaps=new Map(),builder=liveMeshBuilder();
   let roomPeriod='day',roomColors=null;
   let room=false,studio=false,roomPreset='linen',walking=false,inspectionPose=null,roomView='default';
-  let fittingReturn=null;
+  let fittingReturn=null,showFittingSection=true;
   let person={enabled:false,playing:false,side:'left',height:1750},latestParts=null;
   const personKey=p=>p.enabled?p.side+'-'+p.height:'off';
   function discard(item){
@@ -1037,7 +1060,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
         }else if(loaded&&!loaded.bounds&&!item.bounds){
           keepIsolatedCamera(viewer,loaded.viewer);
         }
-        updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);discard(loaded);loaded=item;pending=null;
+        updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);applyFittingSection(item);discard(loaded);loaded=item;pending=null;
         viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
         if(hadFocus)viewer.focus({preventScroll:true});
         finish();
@@ -1252,6 +1275,22 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       fittingReturn={pose:cameraPose(viewer),limits:fittingLimits.map(key=>viewer[key])};
     }
   }
+  function applyFittingSection(item){
+    const viewer=item?.viewer;
+    if(!viewer?.model||item.sectionVisible===showFittingSection)return;
+    const materials=item.sectionMaterials??=viewer.model.materials.filter(material=>material.name.startsWith('Fitting section /'));
+    if(!materials.length)return;
+    for(const material of materials){
+      const pbr=material.pbrMetallicRoughness;
+      material.setAlphaMode(showFittingSection?'BLEND':'OPAQUE');
+      pbr.setBaseColorFactor([...pbr.baseColorFactor.slice(0,3),showFittingSection ? .16 : 1]);
+    }
+    item.sectionVisible=showFittingSection;
+    viewer.dataset.fittingSection=String(showFittingSection);
+  }
+  function setFittingSection(value){
+    showFittingSection=Boolean(value);applyFittingSection(loaded);
+  }
   function focusFitting(target){
     const viewer=loaded?.viewer;
     if(!viewer)return;
@@ -1447,7 +1486,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     const {theta,phi,radius}=v.getCameraOrbit();
     v.cameraOrbit=theta+'rad '+phi+'rad '+radius/factor+'m';
   }
-  return {update,cancelPending,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,prepareFittingFocus,focusFitting,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
+  return {update,cancelPending,setPerson,openWithPerson,settlePersonDoor:()=>loaded?.command?.stop(true),setLighting,setRoom,setRoomPreset,setRoomPeriod,setRoomColors,getAutoRoomColors,setRoomViewPreset,setWalkMode,fit,resetCamera:fit,turnCamera,zoom,pickCabinet,prepareFittingFocus,focusFitting,setFittingSection,getRoomBounds:()=>loaded?.studio?null:loaded?.bounds||null,destroy(){
     life.abort();sequence++;stopWaiting?.();stopWaiting=null;builder.dispose();
     discard(pending);discard(loaded);pending=loaded=request=null;inspectionPose=latestParts=null;roomMaps.clear();cache.clear();
   }};

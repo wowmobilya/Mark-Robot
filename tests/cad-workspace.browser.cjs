@@ -6517,6 +6517,16 @@ test('fitting close-ups locate Zikon, Blum hinge and SAMET rail on a touch viewp
   assert.ok(joinery.materials.some(m=>m.alphaMode==='BLEND'&&m.name.startsWith('Fitting section /')));
   const expectedJoinery=[.018,.046272,.100].map((n,i)=>n+joinery.extras.wardrobeFittingOrigin[i]);
   for(const [i,n] of expectedJoinery.entries())assert.ok(Math.abs(closeJoinery[i+3]-n)<.002);
+  const section=studio.locator('[data-wardrobe-fitting-section]');
+  const meshSource=await viewer.getAttribute('src');
+  await section.tap();assert.equal(await section.getAttribute('aria-pressed'),'false');
+  await studio.locator(viewerSelector+'[data-fitting-detail=joinery][data-fitting-section=false]').waitFor();
+  assert.equal(await viewer.getAttribute('src'),meshSource);
+  assert.ok(await viewer.evaluate(v=>v.model.materials.filter(m=>m.name.startsWith('Fitting section /'))
+    .every(m=>m.getAlphaMode()==='OPAQUE'&&m.pbrMetallicRoughness.baseColorFactor[3]===1)));
+  const assembled=await snap();
+  for(const [i,n] of assembled.entries())assert.ok(Math.abs(n-closeJoinery[i])<.027);
+  await section.tap();assert.equal(await section.getAttribute('aria-pressed'),'true');
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-joinery-closeup.png')});
   const closeHinge=await focus('hinge');
   assert.ok(Math.hypot(...closeHinge.slice(3).map((n,i)=>n-closeJoinery[i+3]))>.075);
