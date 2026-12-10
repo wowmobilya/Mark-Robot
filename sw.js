@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=282');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v580-cloud';
+const CACHE_NAME = 'wow-furniture-v581-cloud';
 const urlsToCache = [
   './modules/cad/bedroom-studio.mjs?v=580', './modules/cad/bedroom-fitting-assist.mjs?v=580',
   './modules/cad/bedroom-fitting-cards.mjs?v=574',
@@ -158,7 +158,7 @@ const urlsToCache = [
   './mark-designer/web/model-preview-language.js?v=556',
   './modules/cad/bedroom-video.mjs?v=558',
   './modules/cad/bedroom-photo-gallery.mjs?v=558',
-  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=580', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=580', './release-notes-browser.js?v=580', './app-updates.js?v=580',
+  './modules/cad/bedroom-showroom.mjs?v=567', './modules/cad/bedroom-motion.mjs?v=563', './modules/cad/bedroom-controls.css?v=568', './cad-workspace.css?v=580', './modules/cad/bedroom-photo.mjs?v=558', './modules/cad/bedroom-capacity-report.mjs?v=558', './modules/cad/bedroom-studio.mjs?v=569', './cad-workspace.js?v=580', './release-notes-browser.js?v=581', './app-updates.js?v=581',
   './modules/cad/bedroom-workshop.mjs?v=554',
   './modules/cad/bedroom-design-file.mjs?v=554',
   './modules/cad/bedroom-smart-room.mjs?v=554',

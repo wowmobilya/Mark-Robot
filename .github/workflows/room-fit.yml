@@ -7,6 +7,7 @@ on:
       - 'tests/room-ar*'
       - 'tests/cad-room-ar*'
       - 'cad-room-ar.mjs'
+      - 'modules/cad/bedroom-room-ar.mjs'
       - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
   push:
@@ -17,6 +18,7 @@ on:
       - 'tests/room-ar*'
       - 'tests/cad-room-ar*'
       - 'cad-room-ar.mjs'
+      - 'modules/cad/bedroom-room-ar.mjs'
       - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
 permissions:
