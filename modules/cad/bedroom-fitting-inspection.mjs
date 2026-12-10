@@ -31,6 +31,33 @@ export function sametPreviewMembers(parts, plan, spec) {
   return result;
 }
 
+// Connect a door cup only to its own installed plate, using the actual drilling
+// positions (including shelf-clearance shifts and either side of a divider).
+export function mountedHingeLinks(parts,plan){
+  const byPanel=new Map();
+  if(plan.issues.length)return byPanel;
+  const byId=new Map(parts.map(part=>[part.id,part]));
+  const plates=new Map();
+  for(const op of plan.operations){
+    if(op.role==='hinge-plate')plates.set(op.partId+':'+op.face+':'+Math.round(op.y*100),op);
+  }
+  for(const cup of plan.operations){
+    if(cup.role!=='hinge-cup')continue;
+    const match=/^(wing-)?bay-(\d+)-door-\d+$/.exec(cup.partId);
+    const door=byId.get(cup.partId);
+    if(!match||!door)continue;
+    const right=isRightHinged(door),face=right?'bottom':'top';
+    const panel=byId.get((match[1]||'')+'upright-'+(Number(match[2])+(right?1:0)));
+    if(!panel)continue;
+    const height=door.pose.origin[2]+cup.y-panel.pose.origin[2];
+    const plate=plates.get(panel.id+':'+face+':'+Math.round((height-16)*100));
+    if(!plate)continue;
+    if(!byPanel.has(panel.id))byPanel.set(panel.id,[]);
+    byPanel.get(panel.id).push({face,plate:[plate.x,height],cup,closedCup:rigidTransform(door.pose).point([cup.x,cup.y,-3])});
+  }
+  return byPanel;
+}
+
 export function fittingInspectionTargets(parts, plan, members, run, bay) {
   const prefix = run === 'return' ? 'wing-' : '';
   const byId = new Map(parts.map(part => [part.id, part]));

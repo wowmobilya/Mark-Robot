@@ -217,6 +217,39 @@
 .cad-wardrobe-cut-inspection > summary {min-block-size:44px;align-content:center;cursor:pointer}
 .cad-wardrobe-cut-drawing .shop-edge-index {fill:currentColor;stroke:var(--ward-menu-fill);stroke-width:3px;vector-effect:non-scaling-stroke;paint-order:stroke;font-weight:700}
 
+.cad-wardrobe-fitting-nav {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  grid-column:1 / -1;
+}
+.wf-cad .cad-wardrobe-fitting-nav > .cad-button {
+  min-inline-size:0;
+  min-block-size:48px;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  padding:5px 2px;
+  gap:2px;
+  font-size:.78rem;
+  line-height:1.2;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:center;
+}
+.cad-wardrobe-fitting-nav svg {
+  inline-size:26px;
+  block-size:23px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.cad-wardrobe-fitting-choice:focus-visible {
+  outline:2px solid var(--cad-accent);
+  outline-offset:1px;
+}
 .cad-wardrobe-fitting-choice {
   grid-column: 1 / -1;
   min-inline-size: 0;

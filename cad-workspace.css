@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=580");
+@import url("modules/cad/bedroom-controls.css?v=582");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -3003,7 +3003,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
    live WebGL buffer while switching from measurements to layout or finishes. */
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-preview,.cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-material-view{top:38px;height:calc(100% - 38px)}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-viewport>[data-wardrobe-elevation]{top:40px;height:calc(100% - 42px)}
-.cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 5px;padding-top:0;background:transparent}
+.cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 5px;padding-top:0;background:transparent}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-swipe-handle{display:grid;place-items:center;grid-column:1/-1;height:15px;align-self:stretch;touch-action:pan-y pinch-zoom}
 .cad-wardrobe-swipe-handle::after{content:"";width:35px;height:3px;border-radius:3px;background:var(--ward-rule)}
 .cad-wardrobe-studio[data-wardrobe-compact=true] .cad-wardrobe-tabs [role=tab]{border:0;border-bottom:2px solid transparent;border-radius:0}
@@ -3208,7 +3208,7 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   --ward-menu-line:color-mix(in srgb,var(--ward-surface) 81%,var(--cad-ink));
 }
 #page-cad.active .wf-cad .cad-wardrobe-tabs {
-  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
   gap:0;margin:8px 9px 0;padding:3px;background:var(--ward-menu-fill);border:1px solid var(--ward-menu-line);border-radius:12px;
 }
 #page-cad.active .wf-cad .cad-wardrobe-tabs button.cad-button[role=tab] {

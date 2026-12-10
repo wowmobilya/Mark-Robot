@@ -220,7 +220,11 @@ export function wardrobeDoorScene(parts){
   const states=new Map(),leaves=new Map();
   const closed=parts.map(part=>{
     const id=doorId.exec(localId(part));
-    if(!id)return part;
+    if(!id){
+      if(!part.previewHingeLinks)return part;
+      // Door movement uses the existing animation clip on a cached cabinet.
+      return {...part,previewHingeLinks:part.previewHingeLinks.map(({closedCup,...link})=>({...link,hingeCup:closedCup??link.hingeCup}))};
+    }
     const pose=localPose(part),right=isRightHinged(part),angle=pose.rotation[2];
     const bifold=part.doorMotion==='bifold',open=bifold?!!part.wardrobeClosedPose:angle===(right?90:-90);
     if(pose.rotation[0]!==90||pose.rotation[1]!==0||(!open&&angle!==0))return part;
@@ -273,8 +277,42 @@ function addHingeClips(model,bin,parts,append){
     clip.channels.push({target:{node,path:'rotation'},sampler});
     leaves.push({name:'mark-leaf-'+part.id,samplers:[clip.samplers[sampler]],channels:[{target:{node,path:'rotation'},sampler:0}]});
   }
+  bindHingeArms(model,append);
   if(nested.size)model.nodes[0].children=model.nodes[0].children.filter(node=>!nested.has(node));
   if(clips.size)model.animations=[...clips.values(),...leaves];
+}
+// Two rigid attachments: the plate end stays bolted to the side panel and
+// the cup end follows the leaf pivot during native model-viewer animation.
+function bindHingeArms(model,append){
+  const arms=model.nodes.filter(node=>node.extras?.hingeArmDoor);
+  if(!arms.length)return;
+  const pivots=new Map(model.nodes.map((node,index)=>[node.name,index]));
+  const skins=new Map();
+  const fixed=model.nodes.push({name:'Fixed hinge plates'})-1;
+  model.nodes[0].children.push(fixed);
+  const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  for(const arm of arms){
+    const pivot=pivots.get(arm.extras.hingeArmDoor+'-hinge');
+    if(pivot===undefined)continue;
+    if(!skins.has(pivot)){
+      const inverse=[...identity],origin=model.nodes[pivot].translation;
+      for(let axis=0;axis<3;axis++)inverse[12+axis]=-origin[axis];
+      const matrices=model.accessors.push({bufferView:append(new Float32Array([...identity,...inverse])),
+        componentType:5126,count:2,type:'MAT4'})-1;
+      model.skins??=[];
+      skins.set(pivot,model.skins.push({joints:[fixed,pivot],inverseBindMatrices:matrices})-1);
+    }
+    arm.skin=skins.get(pivot);
+    const primitive=model.meshes[arm.mesh].primitives[0],attrs=primitive.attributes,count=model.accessors[attrs.POSITION].count;
+    const joints=new Uint8Array(count*4),weights=new Float32Array(count*4);
+    for(let i=0;i<count;i++){
+      // Quad vertices run plate, cup, cup, plate.
+      joints[i*4]=i%4===1||i%4===2?1:0;
+      weights[i*4]=1;
+    }
+    attrs.JOINTS_0=model.accessors.push({bufferView:append(joints,34962),componentType:5121,count,type:'VEC4'})-1;
+    attrs.WEIGHTS_0=model.accessors.push({bufferView:append(weights,34962),componentType:5126,count,type:'VEC4'})-1;
+  }
 }
 // A short, downward light pool makes the diffuser illuminate its own compartment.
 // Linear RGB preview tints. Keep the existing 3000 K appearance for old designs.
@@ -665,8 +703,8 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
     faceQuad(hole,seat.map(([x,y])=>[x*.82,16+(y-16)*.91,8.5]),plates,plateNormals,plateTriangles);
   }
-  if(part.previewHingeLink){
-    const {face,plate,hingeCup}=part.previewHingeLink,sign=face==='top'?1:-1;
+  for(const {face,plate,hingeCup,doorId} of part.previewHingeLinks || []){
+    const sign=face==='top'?1:-1;
     const from=point([plate[0],plate[1],sign===1?part.thickness+8.5:-8.5]);
     const [tx,ty,tz]=transform.point([x0,y0,0]);
     const to=[hingeCup[0]-tx,hingeCup[2]-tz,ty-hingeCup[1]].map((n,i)=>origin[i]+n/1000);
@@ -674,15 +712,19 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     if(distance>.012){
       const across=[-dz/distance,0,dx/distance],area=[[-7,-3],[7,-3],[7,2],[4,4],[-4,4],[-7,2]];
       const armPoint=(center,[u,v])=>center.map((n,i)=>n+across[i]*u*.001+(i===1?v*.001:0));
+      const arm=[],armNormals=[],armTriangles=[];
       for(const [i,first] of area.entries()){
-        const second=area[(i+1)%area.length],start=plates.length/3;
+        const second=area[(i+1)%area.length],start=arm.length/3;
         const normal=[...across];
         const u=second[0]-first[0],v=second[1]-first[1],norm=Math.hypot(u,v);
         for(const vertex of [armPoint(from,first),armPoint(to,first),armPoint(to,second),armPoint(from,second)]){
-          plates.push(...vertex);plateNormals.push(normal[0]*v/norm,-u/norm,normal[2]*v/norm);
+          arm.push(...vertex);armNormals.push(normal[0]*v/norm,-u/norm,normal[2]*v/norm);
         }
-        plateTriangles.push(start,start+1,start+2,start,start+2,start+3);
+        armTriangles.push(start,start+1,start+2,start,start+2,start+3);
       }
+      const mesh=model.meshes.push({primitives:[primitive(arm,armNormals,armTriangles,'Satin runner steel','hinge-arm')]})-1;
+      const armNode=model.nodes.push({name:doorId+'-arm-'+plate[1],mesh,extras:{hingeArmDoor:doorId}})-1;
+      model.nodes[0].children.push(armNode);
     }
   }
   for(const [key,minX] of rows){
@@ -952,7 +994,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=579',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=582',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

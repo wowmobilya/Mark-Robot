@@ -210,7 +210,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=573'),import('./bedroom-corner.mjs?v=573')
+        import('./bedroom-realistic.mjs?v=582'),import('./bedroom-corner.mjs?v=573')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);
