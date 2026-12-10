@@ -272,20 +272,31 @@ test('wardrobe room handoff renders slope and return at full scale and requests 
     try{
       await serveRoomFiles(page);
       await page.addInitScript(supportsWebXR=>{
-        window.xrCalls=[];window.cameraCalls=[];
-        window.XRSession=class{requestHitTestSource(){}};
+        window.xrCalls = [];
+        window.cameraCalls = [];
+        window.inputTrace = [];
+        for (const type of ['pointerdown','pointerup','click']) {
+          window.addEventListener(type,event=>{
+            if (window.inputTrace.length === 12) window.inputTrace.shift();
+            window.inputTrace.push({type, target:event.target.id || event.target.tagName, trusted:event.isTrusted});
+          },true);
+        }
+        function gesture() { return navigator.userActivation?.isActive ?? window.event?.isTrusted ?? false; }
+        const getUserMedia = async options => {
+          window.cameraCalls.push({audio:options.audio,face:options.video?.facingMode?.ideal,gesture:gesture()});
+          throw new DOMException('Simulated user refusal','NotAllowedError');
+        };
+        // Install the device interface on the test navigator. Some ports have no
+        // mediaDevices, while others expose a native host object.
+        Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia}});
+        if (supportsWebXR) window.XRSession = class {requestHitTestSource(){}};
         Object.defineProperty(navigator,'xr',{configurable:true,value:Object.assign(new EventTarget(),{
           isSessionSupported:async mode=>supportsWebXR && mode==='immersive-ar',
           requestSession:async(mode,options)=>{
-            window.xrCalls.push({mode,hit:options.optionalFeatures.includes('hit-test'),gesture:navigator.userActivation.isActive});
+            window.xrCalls.push({mode,hit:options.optionalFeatures.includes('hit-test'),gesture:gesture()});
             throw new DOMException('Simulated runtime refusal','NotSupportedError');
           }
         })});
-        if (!navigator.mediaDevices) Object.defineProperty(navigator,'mediaDevices',{value:{}});
-        Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async options=>{
-          window.cameraCalls.push({audio:options.audio,face:options.video.facingMode.ideal,gesture:navigator.userActivation.isActive});
-          throw new DOMException('Simulated user refusal','NotAllowedError');
-        }});
       }, engine === chromium);
       await page.goto(wardrobeRoomLink(spec,origin+'/'));
       const frame=page.frameLocator('#ar-orbit'),viewer=frame.locator('model-viewer');
@@ -324,10 +335,23 @@ test('wardrobe room handoff renders slope and return at full scale and requests 
       } else {
         // With no native AR session, the same action requests a camera preview directly.
         assert.equal(await fallback.isVisible(),false);
+        await launch.evaluate(button=>button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
         await launch.tap();
         assert.deepEqual(await viewer.evaluate(()=>window.xrCalls),[]);
       }
-      await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.cameraCalls.length===1);
+      try {
+        await page.waitForFunction(()=>document.querySelector('#ar-orbit').contentWindow.cameraCalls.length>0,undefined,{timeout:5000});
+      } catch (cause) {
+        const diagnostics = await viewer.evaluate(el => ({
+          events:window.inputTrace, requests:window.cameraCalls, xr:window.xrCalls,
+          active:document.activeElement?.id, hint:document.querySelector('#ar-hint')?.textContent,
+          launch:document.querySelector('#launch')?.getBoundingClientRect().toJSON(),
+          secure:isSecureContext, camera:typeof navigator.mediaDevices?.getUserMedia,
+          activation:typeof navigator.userActivation, nativeAR:el.canActivateAR,
+          quickLook:document.createElement('a').relList.supports('ar'),viewport:[innerWidth, innerHeight]
+        }));
+        throw new Error('Camera request after touch: '+JSON.stringify(diagnostics),{cause});
+      }
       assert.deepEqual(await viewer.evaluate(()=>window.cameraCalls),[{audio:false,face:'environment',gesture:true}]);
       assert.equal(await viewer.isVisible(),true);
     }finally{await page.close();}
