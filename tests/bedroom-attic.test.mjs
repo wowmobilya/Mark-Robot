@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import core from '../cad-core.js';
 import {rigidTransform} from '../cad-face-sketch.mjs';
 import {makeCadAssemblyGlb} from '../cad-assembly-glb.mjs';
-import {sheetDxf} from '../cad-sheet-layout.mjs';
+import {planSheets,sheetDxf} from '../cad-sheet-layout.mjs';
+import {drillSheetPack} from '../modules/cad/bedroom-drill-pack.mjs';
 import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
 import {shapeStarts} from '../modules/cad/bedroom-shape-starts.mjs';
 import {buildConfiguredWardrobe,validateConfiguredPartCount} from '../modules/cad/bedroom-corner.mjs';
@@ -13,6 +14,7 @@ import {wardrobeLightMounts} from '../modules/cad/bedroom-wardrobe.mjs';
 import {planWardrobeContents} from '../modules/cad/bedroom-contents.mjs';
 import {wardrobeClearDimensions} from '../modules/cad/bedroom-viewport.mjs';
 import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
+import {wardrobeJoinery,zikon808} from '../modules/cad/bedroom-joinery.mjs';
 
 const attic=side=>shapeStarts.find(e=>e.id==='attic-low-'+side).create();
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' ≠ '+b);
@@ -74,9 +76,82 @@ test('left and right attic units keep pitched roof, shaped back and support rail
 test('attic validator excludes impossible pitches, mixed horizontal/vertical templates and auto-drilling of the roof assembly',()=>{
   for(const props of [{atticRoof:{lowSide:'other',lowHeight:1400}},{atticRoof:{lowSide:'left',lowHeight:2201}},
     {atticRoof:{lowSide:'right',lowHeight:130}},{width:480},{endAngle:'right'},
-    {returnWing:{width:500,bays:attic('left').bays}},{joinery:'zikon-808'},{joinery:'minifix-15'}]){
+    {returnWing:{width:500,bays:attic('left').bays}},{joinery:'minifix-15'}]){
     assert.throws(()=>buildConfiguredWardrobe({...attic('left'),...props}),RangeError);
   }
+});
+
+test('each roof direction traces only the lower Zikon joint through real 18 mm stock and exports each edge once',()=>{
+  for(const side of ['left','right','front','back'])for(const baseStyle of ['straight','recessed']){
+    const spec={...attic(side),joinery:'zikon-808',joineryShelves:true,baseStyle};
+    if(baseStyle==='recessed'){
+      spec.width=side==='left'||side==='right'?1000:800;spec.depth=280;spec.height=1200;
+      spec.atticRoof.lowHeight=atticLowLimit(spec);
+    }
+    const parts=buildConfiguredWardrobe(spec),by=new Map(parts.map(p=>[p.id,p])),base=by.get('base');
+    const plan=wardrobeJoinery(spec,parts),count=2*(spec.bays.length+1);
+    assert.deepEqual(plan.issues,[]);assert.ok(plan.manual.includes('atticTopJointReview'));
+    assert.equal(plan.joints.length,count);assert.equal(plan.edgeOperations.length,count);
+    for(const {cam,passage,receiver} of plan.joints){
+      const upright=by.get(cam.partId),toWorld=rigidTransform(upright.pose),baseFrame=rigidTransform(base.pose);
+      assert.match(upright.id,/^upright-\d+$/);assert.equal(receiver.partId,'base');
+      assert.equal(passage.edge,'yMin');assert.equal(cam.partId,passage.partId);
+      assert.equal(cam.y,zikon808.offset);assert.equal(cam.x,passage.x);
+      assert.equal(receiver.face,'top');assert.equal(receiver.diameter,8);assert.equal(receiver.depth,10);
+      const delta=toWorld.point([passage.x,0,passage.z]).map((v,i)=>v-baseFrame.point([receiver.x,receiver.y,base.thickness])[i]);
+      assert.ok(Math.hypot(...delta)<.001);assert.ok(passage.z-passage.diameter/2>0&&passage.z+passage.diameter/2<upright.thickness);
+      const strip=upright.type==='outline'?Math.min(upright.points[2][1],upright.points[3][1]):upright.height;
+      assert.ok(cam.y+cam.diameter/2<strip&&passage.depth<strip);
+    }
+    assert.equal(parts.filter(p=>p.shelfRole==='fixed').length,0);
+    assert.ok(parts.filter(p=>p.id==='top'||p.id.includes('roof-cleat')).every(p=>!p.drilling&&!p.edgeDrilling));
+    const zip=unzipSync(workshopZip(core,parts,spec,'Duplex', 'en'));
+    const json=JSON.parse(strFromU8(zip['Zikon-808.json']));
+    assert.equal(json.jointScope,'upright-bottom-to-base');assert.equal(json.includesFixedShelves,false);
+    assert.deepEqual(json.manual,['atticTopJointReview']);assert.equal(json.faceOperations.length,count*2);
+    const csv=strFromU8(zip['Minifix-edge-bores.csv']).trim().split(/\r?\n/).slice(1);
+    assert.equal(csv.length,count);assert.ok(csv.every(row=>row.includes(',yMin,')));
+    assert.doesNotMatch(strFromU8(zip['Minifix-setup.txt']),/both ends/i);
+    const cad=core.parseProject(strFromU8(zip['Wardrobe.markcad.json']));
+    for(const p of cad.parts.filter(p=>/^upright-\d+$/.test(p.id))){
+      assert.equal(p.edgeDrilling.length,2);assert.deepEqual(p.drillingStock,{...core.size(p),thickness:18});
+    }
+    const sheets=planSheets(cad.parts,{width:2800,height:2440,kerf:6,margin:10,woodOnly:true},core);
+    let edgeBores=0,faceBores=0;
+    for(const [i,sheet] of sheets.entries()){
+      if(!sheet.placements.some(({part})=>part.edgeDrilling?.length||part.drilling?.length))continue;
+      const pack=unzipSync(drillSheetPack(sheet,2800,2440,core,i+1));
+      if(pack['edge-drilling.csv'])edgeBores+=strFromU8(pack['edge-drilling.csv']).trim().split(/\r?\n/).length-1;
+      for(const [filename,data] of Object.entries(pack))if(filename.endsWith('.dxf'))faceBores+=(strFromU8(data).match(/\r?\nCIRCLE\r?\n/g)||[]).length;
+    }
+    assert.equal(edgeBores,count);assert.equal(faceBores,count*2);
+    assert.ok(makeCadAssemblyGlb(parts,core).length>1000);
+  }
+});
+
+test('roof joinery refuses a shared loft, notched or floating stock, a collision and an undersized edge land',()=>{
+  const spec={...attic('front'),joinery:'zikon-808'},plain=buildConfiguredWardrobe({...spec,joinery:'none'});
+  const bridged=structuredClone(spec);
+  bridged.bays[0].moduleLayout='straight-long-shelves';bridged.bays[1].moduleLayout='straight-short-hang';
+  assert.throws(()=>buildConfiguredWardrobe(bridged),RangeError);
+  assert.equal(wardrobeJoinery(bridged,plain).joints.length,0);
+  for(const [id,mutate] of [
+    ['base',p=>p.pose.rotation[0]=1],['upright-1',p=>p.pose.origin[2]+=2],['upright-2',p=>p.thickness=16],
+    ['upright-1',p=>p.points.splice(1,0,[80,16])],['upright-1',p=>p.points[3][1]=28],
+    ['upright-1',p=>p.pose.origin[1]-=5],['upright-1',p=>p.holes=[{x:80,y:14,diameter:5}]]
+  ]){
+    const parts=structuredClone(plain);mutate(parts.find(p=>p.id===id));
+    const plan=wardrobeJoinery(spec,parts);
+    assert.ok(plan.issues.length,id);assert.deepEqual(plan.joints,[]);assert.deepEqual(plan.operations,[]);assert.deepEqual(plan.edgeOperations,[]);
+  }
+  const good=buildConfiguredWardrobe(spec).find(p=>p.id==='upright-1');
+  function reject(change){
+    const part=structuredClone(good);change(part);
+    assert.throws(()=>core.exportProject({...core.emptyProject('Guard'),parts:[part]}));
+  }
+  reject(p=>p.edgeDrilling[0].edge='yMax');
+  reject(p=>p.edgeDrilling[0].depth=Math.min(p.points[2][1],p.points[3][1]));
+  reject(p=>p.points.splice(1,0,[80,12]));
 });
 
 test('front and rear roof planes constrain sides, cap, supports, lighting, rectangular doors and clear storage through configuration and CAD export',()=>{

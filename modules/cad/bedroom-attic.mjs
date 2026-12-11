@@ -14,7 +14,7 @@ export function validAttic(spec){
   const roof=spec.atticRoof;
   return roof&&['left','right','back','front'].includes(roof.lowSide)&&Number.isFinite(roof.lowHeight)&&roof.lowHeight>=atticLowLimit(spec)&&
     roof.lowHeight<=spec.height-50&&
-    !spec.endAngle&&!spec.returnWing&&(!spec.joinery||spec.joinery==='none')&&Array.isArray(spec.bays)&&
+    !spec.endAngle&&!spec.returnWing&&(!spec.joinery||['none','zikon-808'].includes(spec.joinery))&&Array.isArray(spec.bays)&&
     !spec.bays.some((bay,index)=>bay&&bridgedLoft(spec.bays,index));
 }
 

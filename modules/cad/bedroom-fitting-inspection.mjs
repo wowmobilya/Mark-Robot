@@ -2,8 +2,8 @@ import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-sock
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {findSametRunner} from './bedroom-hardware.mjs?v=586';
-import {zikon808} from './bedroom-joinery.mjs?v=586';
+import {findSametRunner} from './bedroom-hardware.mjs?v=588';
+import {zikon808} from './bedroom-joinery.mjs?v=588';
 
 export function sametPreviewMembers(parts, plan, spec) {
   const result = new Map();

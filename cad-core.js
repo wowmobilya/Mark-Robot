@@ -404,20 +404,31 @@
   function validateEdgeDrilling(part,ops,stock){
     if(!Array.isArray(ops)||ops.length>128)fail('badGeometry');
     if(!ops.length)return;
-    if(part.type!=='panel'||!part.thickness)fail('badGeometry');
-    if(stock&&(stock.width!==part.width||stock.height!==part.height||stock.thickness!==part.thickness))fail('drillingResize');
+    if(!['panel','outline'].includes(part.type)||!part.thickness)fail('badGeometry');
+    const {width,height}=size(part);
+    if(stock&&(stock.width!==width||stock.height!==height||stock.thickness!==part.thickness))fail('drillingResize');
+    // A traced attic jamb has one square entry edge and a continuous strip
+    // of stock below BOTH ends of its slope. Never drill from its sloping edge.
+    let bottomStrip;
+    if(part.type==='outline'){
+      const [a,b,c,d]=part.points;
+      if(part.points.length!==4||a[0]!==0||a[1]!==0||b[0]!==width||b[1]!==0||
+        c[0]!==width||d[0]!==0||Math.min(c[1],d[1])<=0)fail('badGeometry');
+      bottomStrip=Math.min(c[1],d[1]);
+    }
     const accepted=[];
     function axisBounds(h){
       if(h.edge==='xMin')return [0,h.depth,h.y,h.y];
-      if(h.edge==='xMax')return [part.width-h.depth,part.width,h.y,h.y];
+      if(h.edge==='xMax')return [width-h.depth,width,h.y,h.y];
       if(h.edge==='yMin')return [h.x,h.x,0,h.depth];
-      return [h.x,h.x,part.height-h.depth,part.height];
+      return [h.x,h.x,height-h.depth,height];
     }
     for(const op of ops){
       if(!op||!['yMin','yMax','xMin','xMax'].includes(op.edge))fail('badGeometry');
       const alongX=op.edge[0]==='x',key=alongX?'y':'x',transverse=coordinate(op[key]),z=coordinate(op.z);
       const diameter=length(op.diameter),depth=length(op.depth),r=diameter/2;
-      const span=alongX?part.height:part.width,lengthAlongAxis=alongX?part.width:part.height;
+      if(bottomStrip!==undefined&&(op.edge!=='yMin'||depth>=bottomStrip))fail('badGeometry');
+      const span=alongX?height:width,lengthAlongAxis=alongX?width:height;
       if(transverse<=r||transverse+r>=span||z<=r||z+r>=part.thickness||depth>=lengthAlongAxis)fail('badGeometry');
       const hole={edge:op.edge,[key]:transverse,z,diameter,depth,hardware:label(op.hardware),role:label(op.role)};
       const a=axisBounds(hole);
@@ -429,7 +440,7 @@
       }))fail('badGeometry');
       accepted.push(hole);
     }
-    part.edgeDrilling=accepted;part.drillingStock={width:part.width,height:part.height,thickness:part.thickness};
+    part.edgeDrilling=accepted;part.drillingStock={width,height,thickness:part.thickness};
   }
   function validateDrilling(part,operations,stock){
     if(!Array.isArray(operations)||operations.length>128)fail('tooLarge');

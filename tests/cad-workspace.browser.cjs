@@ -9571,3 +9571,118 @@ test('touch buyer inspects the original plastic sleeve and equips an open bay wi
   assert.equal(saved.bays[0].hardware.shelfSupport,'ayder-a1810-white');
   assert.equal(saved.bays[0].railSocket,'hafele-803-05-640');
 });
+
+test('wardrobe assembly order opens on touch and stays in step with the selected fittings',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=hardware]').tap();
+  const order=studio.locator('[data-wardrobe-assembly-order]'),steps=order.locator('[data-wardrobe-assembly-step]');
+  assert.equal(await steps.count(),0);
+  await order.locator('summary').tap();
+  await steps.first().waitFor();
+  assert.match(await steps.first().innerText(),/[\u0600-\u06ff]/);
+  const rail=order.locator('[data-wardrobe-assembly-step=rail]');
+  assert.match(await rail.innerText(),/105-51-04/);
+  await studio.locator('[data-wardrobe-rail-socket=hafele-803-05-640]').tap();
+  assert.match(await rail.innerText(),/803\.05\.640/);
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const empty={...defaultWardrobe(),back:false,bays:[{weight:1,shelves:0,drawers:0,doors:0,rail:false}]};
+  const review=studio.locator('[data-wardrobe-tab=review]');
+  await review.tap();
+  const [load]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await load.setFiles({name:'empty.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(empty))});
+  await studio.locator('[data-wardrobe-tab=hardware]').tap();
+  assert.deepEqual(await steps.evaluateAll(items=>items.map(item=>item.dataset.wardrobeAssemblyStep)),['body','square']);
+  const uiLines=await steps.evaluateAll(items=>items.flatMap((item,i)=>[(i+1)+'. '+item.querySelector('strong').textContent,item.querySelector('p').textContent]));
+  await order.locator('summary').tap();
+  assert.equal(await steps.first().isVisible(),false);
+  await review.tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
+  assert.deepEqual(strFromU8(files['Assembly-order.txt']).split(/\r?\n/).filter(Boolean),uiLines);
+});
+
+test('mobile orbit, two-axis pan, pinch and tapping actual wardrobe hardware reuse the mounted scene',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const spec=defaultWardrobe();
+  spec.fittingModes={joinery:'auto'};spec.shelfConstruction='auto';spec.joinery='zikon-808';
+  spec.bays[0]={...spec.bays[0],doors:1,shelves:4,drawers:0,rail:false};
+  spec.bays[1]={...spec.bays[1],doors:0,shelves:1,drawers:2,rail:false};
+  spec.bays[2]={...spec.bays[2],doors:0,shelves:0,drawers:0,rail:true};
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'hardware.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  const tools=studio.locator('[data-wardrobe-tab=hardware]');await tools.tap();
+  await waitForWardrobeFittingMeshes(page,{present:['display-pull','zikon-insert','mesan-shelf-pins']});
+  const selector='model-viewer[data-wardrobe-renderer][data-state=ready]',viewer=studio.locator(selector);
+  const original=await viewer.elementHandle(),src=await viewer.getAttribute('src'),doors=await studio.getAttribute('data-wardrobe-open-bays');
+  const camera=()=>viewer.evaluate(async v=>{
+    v.jumpCameraToGoal();await new Promise(requestAnimationFrame);
+    const {theta,phi,radius}=v.getCameraOrbit(),{x,y,z}=v.getCameraTarget();return {theta,phi,radius,x,y,z,fov:v.getFieldOfView()};
+  });
+  const rect=await viewer.boundingBox(),cx=Math.round(rect.x+rect.width*.54),cy=Math.round(rect.y+rect.height*.55);
+  const chromium=page.context().browser().browserType().name()==='chromium';
+  const cdp=chromium?await page.context().newCDPSession(page):null;
+  async function gesture(paths){
+    if(cdp){
+      const send=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],i)=>({id:i+1,x,y,radiusX:5,radiusY:5,force:1}))});
+      await send('touchStart',paths.map(p=>p[0]));
+      for(let i=1;i<=8;i++){
+        await send('touchMove',paths.map(([[x,y],[u,v]])=>[x+(u-x)*i/8,y+(v-y)*i/8]));await page.waitForTimeout(18);
+      }
+      await send('touchEnd',[]);
+    }else{
+      // Playwright WebKit exposes tap, but no OS-level multi-touch injection.
+      // Exercise the same viewer pointer pipeline through its public simulation.
+      await viewer.evaluate(async(v,paths)=>{
+        const r=v.getBoundingClientRect();
+        const axis=(a,b)=>({initialValue:a,keyframes:[{frames:1,value:b}]});
+        const ready=new Promise(ok=>v.addEventListener('interact-stopped',ok,{once:true}));
+        v.interact(220,...paths.map(([[x,y],[u,w]])=>({x:axis((x-r.x)/r.width,(u-r.x)/r.width),y:axis((y-r.y)/r.height,(w-r.y)/r.height)})));
+        await ready;
+      },paths);
+    }
+    await page.waitForTimeout(150);
+    assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),doors);
+  }
+  const initial=await camera();
+  await gesture([[[cx-25,cy],[cx+35,cy+4]]]);
+  assert.ok(Math.abs((await camera()).theta-initial.theta)>.05);
+  for(const [dx,dy] of [[28,0],[0,28]]){
+    const start=await camera();
+    await gesture([[[cx-22,cy],[cx-22+dx,cy+dy]],[[cx+22,cy],[cx+22+dx,cy+dy]]]);
+    const after=await camera();assert.ok(Math.hypot(after.x-start.x,after.y-start.y,after.z-start.z)>.002,'two fingers pan on either axis');
+  }
+  const pre=await camera();await gesture([[[cx-18,cy],[cx-42,cy]],[[cx+18,cy],[cx+42,cy]]]);
+  const post=await camera();assert.ok(Math.abs(pre.fov-post.fov)>.02||Math.abs(pre.radius-post.radius)>.005,'pinch changes actual lens');
+  if(cdp)await cdp.detach();
+  // Return to the original front camera and independently raycast the visible handle.
+  const hit=await viewer.evaluate(async(v,c)=>{
+    v.cameraOrbit=c.theta+'rad '+c.phi+'rad '+c.radius+'m';v.fieldOfView=c.fov+'deg';v.cameraTarget=[c.x,c.y,c.z].map(n=>n+'m').join(' ');
+    await v.updateComplete;v.jumpCameraToGoal();await new Promise(requestAnimationFrame);
+    const b=await(await fetch(v.src)).arrayBuffer(),g=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,new DataView(b).getUint32(12,true))));
+    const r=v.getBoundingClientRect();
+    for(const step of [10,3])for(let y=Math.ceil(r.y+54);y<r.bottom-42;y+=step)for(let x=Math.ceil(r.x+12);x<r.right-55;x+=step){
+      if(document.elementFromPoint(x,y)!==v)continue;
+      const surface=v.surfaceFromPoint(x,y);if(!surface)continue;
+      const [mesh,primitive]=surface.split(' ').map(Number);
+      if(g.meshes[mesh]?.primitives[primitive]?.extras?.accessory!=='display-pull')continue;
+      const p=v.positionAndNormalFromPoint(x,y).position;return {x,y,point:[p.x,p.y,p.z]};
+    }
+  },initial);
+  assert.ok(hit,'a real visible handle in the image');
+  await page.touchscreen.tap(hit.x,hit.y);
+  await studio.locator(selector+'[data-fitting-detail=surface][data-fitting-accessory=display-pull]').waitFor();
+  const focus=await camera();assert.ok(Math.hypot(focus.x-hit.point[0],focus.y-hit.point[1],focus.z-hit.point[2])<.003,'target is the point touched in viewer coordinates');
+  assert.equal(await viewer.evaluate((v,prior)=>v===prior,original),true);assert.equal(await viewer.getAttribute('src'),src);
+  assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),doors);
+  await studio.locator('[data-wardrobe-fitting-back]').tap();
+  await studio.locator('[data-wardrobe-fitting-back]').waitFor({state:'hidden'});
+});

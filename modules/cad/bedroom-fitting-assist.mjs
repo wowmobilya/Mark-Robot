@@ -1,12 +1,12 @@
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=587';
+import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=588';
 import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
-import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=586';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=588';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 
 const unset=value=>!value||value==='none';
 // The roof/end builders only support their own joint geometry on these shapes.
-const acceptsCarcassJoinery=spec=>!spec.atticRoof&&!spec.endAngle;
+const acceptsCarcassJoinery=spec=>!spec.endAngle;
 
 const bayKeys=['hinge','runner','shelfSupport'];
 const fittingOwner=(spec,{side,index=0,key})=>key==='joinery'?spec:(side==='return'?spec.returnWing:spec)?.bays?.[index];
@@ -84,7 +84,7 @@ export function resolveWardrobeFittings(spec,lang='en'){
   const automatic=[];
   if(autoJoinery&&canJoin)automatic.push({key:'joinery',value:'zikon-808'});
   const stockShelves=!(spec.endAngle||['front','back'].includes(spec.atticRoof?.lowSide));
-  const fixedShelves=spec.joineryShelves&&canJoin&&(autoJoinery||spec.joinery==='zikon-808');
+  const fixedShelves=spec.joineryShelves&&!spec.atticRoof&&canJoin&&(autoJoinery||spec.joinery==='zikon-808');
   for(const [side,run] of [['main',spec],['return',spec.returnWing]]){
     if(!run)continue;
     const lookup=id=>byId.get(side==='return'?'wing-'+id:id);

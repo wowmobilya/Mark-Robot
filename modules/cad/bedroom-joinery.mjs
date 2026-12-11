@@ -61,22 +61,47 @@ export function wardrobeJoinery(spec,parts){
   const stock=part=>part?.type==='panel'&&part.fabrication!==false&&part.thickness===18;
   const issue=(id,bay)=>plan.issues.push({code:'joineryStock',partId:id,bay});
   const orientation=(part,rotation)=>part?.pose?.rotation?.every((v,i)=>v===rotation[i])&&part.pose.rotation.length===3;
+  const attic=spec.atticRoof;
+  function atticJambFits(part){
+    if(!part||part.fabrication===false||part.thickness!==18||part.pose?.origin?.length!==3||base.pose?.origin?.length!==3||
+       ![...part.pose.origin,...base.pose.origin,base.width,base.height,part.width,part.height].every(Number.isFinite))return false;
+    const [x,y,z]=part.pose.origin.map((v,i)=>v-base.pose.origin[i]);
+    if(Math.abs(z-base.thickness)>.001||x<-.001||x+part.thickness>base.width+.001||
+       y<-.001||y+part.width>base.height+.001)return false;
+    if(['left','right'].includes(attic.lowSide))return stock(part);
+    if(!['back','front'].includes(attic.lowSide)||part.type!=='outline'||part.points?.length!==4||
+       !part.points.every(point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)))return false;
+    const [a,b,c,d]=part.points;
+    // Both the Ø15 cup and the full stud passage lie in this unbroken strip.
+    return a[0]===0&&a[1]===0&&b[0]===part.width&&b[1]===0&&c[0]===part.width&&d[0]===0&&
+      Math.max(c[1],d[1])===part.height&&Math.min(c[1],d[1])>Math.max(offset+7.5,edgeDepth);
+  }
   function addJoint(cam,receiver,passage,station){
     plan.operations.push(cam,receiver);
     plan.edgeOperations.push(passage);
     plan.joints.push({run:'main',cam,receiver,passage,station});
   }
-  if(!stock(base)||!stock(top)||![base,top].every(p=>orientation(p,[0,0,0]))){issue('base',1);return plan;}
+  if(attic){
+    plan.manual.push('atticTopJointReview');
+    if(!zikon||spec.endAngle||spec.returnWing||spec.bays.some((_,i)=>bridgedLoft(spec.bays,i))){
+      issue('top',1);return plan;
+    }
+  }
+  if(!stock(base)||!orientation(base,[0,0,0])||(!attic&&(!stock(top)||!orientation(top,[0,0,0])))){issue('base',1);return plan;}
   for(let i=0;i<=spec.bays.length;i++){
     const part=byId.get('upright-'+(i+1)),bay=Math.max(1,i);
-    if(!stock(part)||!orientation(part,[90,0,90])||part.width<=175||part.height<=83){issue('upright-'+(i+1),bay);continue;}
+    if(!orientation(part,[90,0,90])||!(attic?atticJambFits(part):stock(part))||part.width<=175||part.height<=83){issue('upright-'+(i+1),bay);continue;}
     // The inside faces conceal cams in the two outer sides. A shared upright
     // is machined once, from the bay on its +local Z side.
     const camFace=i===spec.bays.length?'bottom':'top',z=camFace==='bottom'?axis:part.thickness-axis;
-    const upperMate=bridgedLoft(spec.bays,i-1)?byId.get('bay-'+i+'-shelf-'+spec.bays[i-1].shelves):top;
-    if(!stock(upperMate)){issue(part.id,bay);continue;}
+    const stations=[[base,'yMin',offset,'top']];
+    if(!attic){
+      const upperMate=bridgedLoft(spec.bays,i-1)?byId.get('bay-'+i+'-shelf-'+spec.bays[i-1].shelves):top;
+      if(!stock(upperMate)){issue(part.id,bay);continue;}
+      stations.push([upperMate,'yMax',part.height-offset,'bottom']);
+    }
     for(const x of [80,part.width-80]){
-      for(const [mate,edge,camY,face] of [[base,'yMin',offset,'top'],[upperMate,'yMax',part.height-offset,'bottom']]){
+      for(const [mate,edge,camY,face] of stations){
         const mateX=part.pose.origin[0]+z-mate.pose.origin[0],mateY=part.pose.origin[1]+x-mate.pose.origin[1];
         const entryWorldZ=part.pose.origin[2]+(edge==='yMax'?part.height:0);
         const mateWorldZ=mate.pose.origin[2]+(face==='top'?mate.thickness:0);
@@ -93,7 +118,7 @@ export function wardrobeJoinery(spec,parts){
     }
   }
   const fixedShelves=parts.filter(part=>part.shelfRole==='fixed');
-  if(zikon&&fixedShelves.length){
+  if(zikon&&!attic&&fixedShelves.length){
     const uprights=parts.filter(part=>/^upright-\d+$/.test(part.id));
     for(const shelf of fixedShelves){
       const [sx,sy,sz]=shelf.pose.origin,bay=Number(shelf.id.split('-')[1]);

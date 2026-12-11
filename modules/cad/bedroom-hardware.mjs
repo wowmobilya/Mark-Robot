@@ -1,4 +1,4 @@
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=586';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=588';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {ayderShelfPin,mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=586';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';

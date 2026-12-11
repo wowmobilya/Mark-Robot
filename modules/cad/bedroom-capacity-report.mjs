@@ -252,7 +252,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
       const armTimeout=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,120000);};
       armTimeout();
       try{
-        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=587');
+        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=588');
         capture.signal.throwIfAborted();
         const room=view?.dataset.roomPreset===key?roomPhotoSettings(view,key,period,colors):{key,period,colors,lighting:{},fov:38};
         if(photo.hidden){

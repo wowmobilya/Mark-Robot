@@ -1,6 +1,6 @@
-import {makeRealisticWardrobeGlb,wardrobeWoodKeys,loadWardrobeTextureSet} from './bedroom-realistic.mjs?v=587';
-import {serializeWardrobeDesign,parseWardrobeDesign} from './bedroom-design-file.mjs?v=587';
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=587';
+import {makeRealisticWardrobeGlb,wardrobeWoodKeys,loadWardrobeTextureSet} from './bedroom-realistic.mjs?v=588';
+import {serializeWardrobeDesign,parseWardrobeDesign} from './bedroom-design-file.mjs?v=588';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=588';
 import {roomGeometry,roomDataUrl} from '../../cad-room-ar.mjs?v=556';
 
 export function wardrobeRoomLink(spec,base){
@@ -17,7 +17,7 @@ export async function wardrobeRoomGlb(parts,core){
 }
 export async function restoreRoomWardrobe(document){
   const spec=parseWardrobeDesign(JSON.stringify(document));
-  if(!globalThis.WFCadCore)await import('../../cad-core.js?v=585');
+  if(!globalThis.WFCadCore)await import('../../cad-core.js?v=588');
   const parts=buildConfiguredWardrobe(spec);
   const core=globalThis.WFCadCore,maps=await textureMaps(parts);
   const toFile=assembly=>new File([makeRealisticWardrobeGlb(assembly,core,maps)],'Mark-Wardrobe.glb',{type:'model/gltf-binary'});

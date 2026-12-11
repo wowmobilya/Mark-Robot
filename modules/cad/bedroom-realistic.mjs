@@ -13,9 +13,9 @@ import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps}
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
-import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=586';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=588';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=586';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=588';
 import {ayderPinAppearance,ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -1238,7 +1238,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=587',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=588',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -1254,6 +1254,21 @@ function liveMeshBuilder(){
     });
   },dispose:unavailable};
 }
+
+// Framing widths in millimetres. Broad meshes such as slides can contain
+// several members; focus on the touched surface instead of their common centre.
+const fittingLens={
+  'zikon-cap':['fittingJoinery',65],'zikon-cam':['fittingJoinery',65],
+  'zikon-stud':['fittingJoinery',70],'zikon-insert':['joinerySleeve',50],
+  'minifix-studs':['fittingJoinery',75],'hinge-and-cam-seats':['fittings3d',65],
+  'hinge-cup-seats':['fittingHinge',125],'hinge-arm':['fittingHinge',125],'hinge-plates':['fittingHinge',125],
+  'drawer-runners':['fittingRunner',250],'smart-slide-under-runner':['fittingRunner',250],
+  'smart-slide-lock':['fittingRunner',100],'smart-slide-lever':['fittingRunner',100],
+  'mesan-rail-sockets':['socketChoice',95],'hafele-pinned-rail-sockets':['socketChoice',95],
+  'mesan-shelf-pins':['shelfSupport',60],'ayder-shelf-pins':['shelfSupport',60],
+  'starax-lift':['fittings3d',320],'display-pull':['fittings3d',200],'drawer-pull':['fittings3d',160],
+  'led-profile':['fittings3d',140],'display-led':['fittings3d',140]
+};
 
 export function mountRealisticWardrobe(host,core,lang='en'){
   const cache=new Map(),life=new AbortController();
@@ -1384,10 +1399,15 @@ export function mountRealisticWardrobe(host,core,lang='en'){
             glb=await addPersonToGlb(glb,job.person,architecture?.bounds);
             if(done||!current(id)){finish();return;}
           }
-          let fittingOrigin;
+          let fittingOrigin,fittingSurfaces;
           if(closed.some(part=>part.previewHardware)){
             const size=new DataView(glb.buffer,glb.byteOffset).getUint32(12,true);
-            fittingOrigin=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+size))).extras?.wardrobeFittingOrigin;
+            const model=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+size)));
+            fittingOrigin=model.extras?.wardrobeFittingOrigin;
+            // A shared Zikon mesh can occur at many joints. Keep only the primitive
+            // identity here; get the installed instance's position at tap time.
+            fittingSurfaces=model.meshes.map(mesh=>mesh.primitives.map(primitive=>
+              primitive.extras?.accessory||(mesh.name?.startsWith('Zikon ')?'zikon-'+mesh.name.slice(6):'')));
           }
           const viewer=host.ownerDocument.createElement('model-viewer');
           viewer.dataset.wardrobeRenderer='';viewer.dataset.state='loading';viewer.dataset.meshBuild=built?'worker':'local';
@@ -1396,14 +1416,14 @@ export function mountRealisticWardrobe(host,core,lang='en'){
           // Preload outside the intersection until it is ready to replace the live one.
           if(park&&loaded)viewer.style.transform=park;
           for(const [k,v] of Object.entries({'camera-controls':'','loading':'eager','interaction-prompt':'none',
-            'touch-action':'none','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
+            'touch-action':'none','disable-tap':'','camera-orbit':orbit,'field-of-view':'30deg','min-camera-orbit':'auto 5deg 24%',
             'max-camera-orbit':'auto 175deg 300%','tone-mapping':'aces','alt':labels[Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang))]}))viewer.setAttribute(k,v);
           if(reducedDoorMotion(viewer))viewer.interpolationDecay=0;
           if(architecture)viewer.dataset.roomPreset=architecture.preset;
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
-          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,fittingOrigin,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,fittingOrigin,fittingSurfaces,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
             item.lightProfile=smartRoomLightProfile(architecture.finish);
             item.finish=architecture.finish;
@@ -1583,14 +1603,16 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     if(!target){
       if(!fittingReturn)return;
       fittingLimits.forEach((key,i)=>{viewer[key]=fittingReturn.limits[i];});
-      applyPose(viewer,fittingReturn.pose);fittingReturn=null;delete viewer.dataset.fittingDetail;
+      applyPose(viewer,fittingReturn.pose);fittingReturn=null;delete viewer.dataset.fittingDetail;delete viewer.dataset.fittingAccessory;
     }else{
       if(!loaded.fittingOrigin)return;
       const key=JSON.stringify(target);
       if(loaded.fittingFocus===key)return;
       prepareFittingFocus();allowFittingCamera(viewer);
-      const [x,y,z]=target.position,[dx,dy,dz]=target.direction;
-      const point=[x,z,y].map((value,i)=>value/1000+loaded.fittingOrigin[i]);
+      const [x,y,z]=target.position;
+      const direct=target.kind==='surface';
+      const point=direct?target.position:[x,z,y].map((value,i)=>value/1000+loaded.fittingOrigin[i]);
+      const [dx,dy,dz]=target.direction||[0,1,0];
       const phi=Math.acos(Math.max(-.98,Math.min(.98,dz/Math.hypot(dx,dy,dz))));
       const theta=Math.atan2(dx,dy);
       const halfWidth=Math.max(.42,Math.min(1,viewportAspect(viewer)));
@@ -1598,7 +1620,8 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       const radius=Math.max(.19,halfSpan/Math.tan(17*Math.PI/180));
       // Keep the lens outside the fitting and use optical zoom for small inserts.
       const fov=Math.max(12,Math.min(34,2*Math.atan(halfSpan/radius)*180/Math.PI));
-      applyPose(viewer,{target:point,theta,phi,radius,fov});
+      applyPose(viewer,{target:point,theta:direct?target.theta:theta,phi:direct?target.phi:phi,radius,fov});
+      if(direct)viewer.dataset.fittingAccessory=target.accessory;else delete viewer.dataset.fittingAccessory;
       viewer.dataset.fittingDetail=target.kind;loaded.fittingFocus=key;
     }
     if(!target)loaded.fittingFocus=null;
@@ -1630,7 +1653,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function configureRoomControls(item){
     const {viewer:v,bounds:b}=item;
     v.dataset.walk=String(walking);
-    v.toggleAttribute('camera-controls',!walking);v.setAttribute('disable-pan','');v.setAttribute('disable-tap','');
+    v.toggleAttribute('camera-controls',!walking);v.toggleAttribute('disable-pan',walking);v.setAttribute('disable-tap','');
     v.setAttribute('touch-action','none');
     if(walking){
       v.minCameraOrbit='auto 8deg 0.08m';v.maxCameraOrbit='auto 172deg '+(2*b.radius)+'m';
@@ -1765,10 +1788,19 @@ export function mountRealisticWardrobe(host,core,lang='en'){
     // and the skinned person are appended after them and cannot toggle a door.
     const surface=v.surfaceFromPoint(x,y);
     if(!surface)return null;
-    const partId=loaded.partIds[Number(surface.split(' ',1)[0])];
-    if(!partId)return null;
+    const [mesh,primitive]=surface.split(' ',2).map(Number);
+    const partId=loaded.partIds[mesh];
+    const accessory=loaded.fittingSurfaces?.[mesh]?.[primitive];
+    const lens=fittingLens[accessory];
+    if(!partId&&!lens)return null;
     const point=v.positionAndNormalFromPoint(x,y);
-    return point?{...point,partId}:null;
+    if(!point)return null;
+    let fitting;
+    if(lens){
+      const {theta,phi}=v.getCameraOrbit(),{x,y,z}=point.position;
+      fitting={kind:'surface',accessory,label:lens[0],span:lens[1],position:[x,y,z],theta,phi};
+    }
+    return {...point,partId,fitting};
   }
   function zoom(factor){
     const v=loaded?.viewer;if(!v||!Number.isFinite(factor)||factor<=0)return;

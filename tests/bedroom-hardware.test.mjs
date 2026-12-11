@@ -118,16 +118,22 @@ test('every gallery starter resolves to a buildable workshop plan, including roo
     const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
     assert.deepEqual(plan.issues,[],entry.code);
     if(!spec.atticRoof&&!spec.endAngle)continue;
+    if(spec.atticRoof){
+      assert.equal(spec.joinery,'zikon-808',entry.code);
+      assert.equal(plan.joints.length,2*(spec.bays.length+1),entry.code);
+      assert.ok(plan.joints.every(j=>j.receiver.partId==='base'&&j.passage.edge==='yMin'));
+      continue;
+    }
     assert.ok(!spec.joinery||spec.joinery==='none',entry.code);
     assert.deepEqual(plan.joints,[],entry.code);
     const suggestion=planWardrobeFittings(spec,{side:'main',index:0,lang:'en',parts});
     assert.ok(!suggestion.changes.some(change=>change.key==='joinery'),entry.code);
   }
 });
-test('switching a fixed-shelf cabinet to a roof releases automatic carcass joints and retains compatible shelf supports',()=>{
+test('switching a fixed-shelf cabinet to a roof keeps its base joints and restores compatible shelf supports',()=>{
   const flat=resolveWardrobeFittings({...defaultWardrobe(),joineryShelves:true});
   const roof=resolveWardrobeFittings({...flat,atticRoof:{lowSide:'left',lowHeight:1500}});
-  assert.equal(roof.joinery,'none');
+  assert.equal(roof.joinery,'zikon-808');
   assert.equal(wardrobeFittingMode(roof,{key:'joinery'}),'auto');
   assert.ok(roof.bays.some(b=>b.hardware.shelfSupport==='mesan-103-02-05'));
   const roofPlan=buildConfiguredHardware(roof,buildConfiguredWardrobe(roof));

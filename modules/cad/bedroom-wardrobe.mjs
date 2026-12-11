@@ -1,14 +1,14 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
-import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=556';
+import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=588';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=586';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=588';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=586';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=588';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -236,7 +236,7 @@ export function buildWardrobe(spec,lang='en') {
       const extension=acrossLoft&&loft?gauge+space*(bays[index+1].weight??1)/weightSum:0;
       const carriesDivider=dividers.some(divider=>Math.abs(divider.z-(z+gauge))<.01||Math.abs(divider.z+divider.height-z)<.01);
       const structural=policy&&(Boolean(extension)||carriesDivider||z===brace||policy==='fixed');
-      const fixed=spec.joinery==='zikon-808'&&(spec.joineryShelves||structural);
+      const fixed=!attic&&spec.joinery==='zikon-808'&&(spec.joineryShelves||structural);
       const gap=fixed||structural?0:1;
       panel(bayId+'shelf-'+(i+1),bayName+label('shelf')+' '+(i+1),clear-2*gap+extension,bodyDepth-12,gauge,
         [x+gap,faceY+10,z],flat,interiorFinish);

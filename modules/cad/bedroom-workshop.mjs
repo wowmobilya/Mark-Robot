@@ -1,21 +1,22 @@
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
-import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=587';
+import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=588';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=587';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=588';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf} from '../../cad-sheet-layout.mjs?v=573';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=586';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=588';
 import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=585';
-import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=586';
-import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=587';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=587';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=587';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=587';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=587';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=588';
+import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=588';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=588';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=588';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=588';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=588';
 import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=586';
 import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
+import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=588';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
@@ -35,6 +36,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     'Edge-banding.csv':strToU8('\uFEFF'+wardrobeEdgeBandCsv(core,parts,spec)),
     'Edge-banding-notes.txt':strToU8(wardrobeEdgeBandNotes),
     'Parts.csv':strToU8('\uFEFF'+csv),
+    'Assembly-order.txt':strToU8(assemblyOrderText(wardrobeAssemblyOrder(parts,spec,plan,lang))),
     'Panel-workcards.csv':strToU8(shopCardCsv(cards)),
     'Cut-inspection.csv':strToU8(shopInspectionCsv(core,cards)),
     'Turkish-assembly-manuals.txt':strToU8(turkishManualsText(lang)),
@@ -205,7 +207,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&
         ![mesanShelfPin.source,ayderShelfPin.source,ayderShelfPin.retailer].includes(url)),
       operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&!shelfCode(op.hardware)),
-      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='ayderShelfPinTemplate'&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
+      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='atticTopJointReview'&&key!=='ayderShelfPinTemplate'&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
   }
   if(pinItem)files['MESAN-shelf-pins.json']=strToU8(JSON.stringify({
     units:'mm',...mesanShelfPin,quantity:pinItem.quantity,shelves:pinItem.quantity/4,
@@ -257,16 +259,18 @@ export function workshopZip(core,parts,spec,name,lang='en'){
         boardThicknessMm:18,camDiameterMm:15,camDepthMm:13.5,camCenterFromJointMm:profile.offset,axisFromCamFaceMm:profile.axisFromCamFace,
         insertDiameterMm:profile.sleeve.seatDiameter,insertDepthMm:profile.sleeve.length,sleeve:profile.sleeve,
         edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
+        ...(spec.atticRoof?{jointScope:'upright-bottom-to-base',manual:['atticTopJointReview']}:{}),
         includesFixedShelves:plan.joints.some(j=>/(?:^|-)bay-\d+-shelf-\d+$/.test(j.cam.partId))},null,2));
       files['Minifix-setup.txt']=strToU8([
         'WOW Zikon 808 / 810 · cam, stud, plastic insert and cover · mm',
         'Cabinet adaptation for 18 mm stock. Verify the supplied plastic sleeve fits the Ø8 × 10 seat and retains the matching stud on an offcut of the same stock. Trial assemble before production.',
         'Machine broad faces on the named front/back setup. Use Minifix-edge-bores.csv for secondary individual-edge boring; the local entry coordinates and direction are explicit for each panel.',
         'Sleeve sockets are Ø8 × 10. Covered cam sockets are Ø15 × 13.5; the Ø8 edge passage stops within the cam pocket. Two fittings per joined edge. Opposed shelf inserts are staggered.',
-        'The cabinet uses cams at both ends of each upright. Minifix-assembly-map.csv lists each part pair and front/rear location. Fit the covers after hand-tightening. The 5 x 50 mm screw in the table reference secures its separate 25 mm base.',
+        spec.atticRoof?'Zikon connects only the square lower end of each upright to the horizontal base. The pitched cap and its support cleats require separate fixing details from the workshop.':'The cabinet uses cams at both ends of each upright.',
+        'Minifix-assembly-map.csv lists each part pair and front/rear location. Fit the covers after hand-tightening. The 5 x 50 mm screw in the table reference secures its separate 25 mm base.',
         'وصلات زيكون 808 لجسم الخزانة بسماكة 18 مم. تحقق من طقم العدة الفعلي على عينة من اللوح نفسه ثم جرّب التجميع.',
         'تجويف الكامة قطره 15 مم وعمقه 13.5 مم. تحقّق من ثبات الجلبة البلاستيكية المطابقة في تجويف 8 × 10 مم على قصاصة قبل القص. يفتح ثقب الحافة بقطر 8 مم داخل تجويف الكامة. ركّب الغطاء بعد الشد اليدوي.',
-        'بعد القص استخدم جدول الحواف لضبط نقطة دخول الثقب واتجاهه في كل قطعة. تتزحزح تثبيتات الرفوف المتقابلة على القائم المشترك.'
+        spec.atticRoof?'تربط وصلات زيكون أسفل القوائم بالقاعدة الأفقية فقط. تحدّد الورشة تثبيت السقف المائل ودعاماته قبل التركيب.':'بعد القص استخدم جدول الحواف لضبط نقطة دخول الثقب واتجاهه في كل قطعة. تتزحزح تثبيتات الرفوف المتقابلة على القائم المشترك.'
       ].join('\r\n'));
     }else{
       files['Hafele-Minifix.json']=strToU8(JSON.stringify({units:'mm',items:plan.items.filter(it=>minifixItem(it.code)),
