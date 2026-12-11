@@ -1,4 +1,6 @@
-import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=591';
+import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=592';
+
+import {localRearPocketBounds} from '../../cad-sheet-layout.mjs?v=592';
 
 const copy={
   ar:['بطاقات القص والتجميع','كل القطع','ألواح القص','القطع المورّدة','تثقيب','تلبيس الحواف','ابحث بالاسم أو كود القطعة','لا توجد قطع مطابقة.','الكمية','السماكة','العروق','العرض','الطول','الوجه A','الوجه B · معكوس','حفر الحافة','القاعدة والكاصة','جسم الخزانة','الظهر','الرفوف والتعليق','الأدراج','الأبواب','أبعاد نهائية بالمليمتر. استخدم DXF للقص وجدول التثقيب لضبط الماكينة.','الحواف الملوّنة في الرسم تحتاج تلبيساً حسب الخامة.','العمق','عبر اللوح','الجدار الأول','الجدار الثاني','محيط غير مستطيل'],
@@ -8,6 +10,7 @@ const copy={
   ru:['Карты раскроя и сборки','Все детали','Панели для раскроя','Покупные детали','Сверление','Кромление','Поиск по названию или коду','Детали не найдены.','Кол-во','Толщина','Волокна','Ширина','Длина','Сторона A','Сторона B · зеркально','Сверление кромок','Основание и цоколь','Корпус','Задняя стенка','Полки и штанги','Ящики','Двери','Чистовые размеры в мм. Используйте DXF для раскроя, а таблицу сверления для настройки станка.','Выделенные кромки требуют облицовки с учётом отделки.','Глубина','Сквозное','Первая стена','Вторая стена','Фигурный контур']
 };
 const svgNS='http://www.w3.org/2000/svg';
+const endLands={ar:'الخشب المتبقي عند البداية والنهاية',en:'Solid start and end lands',tr:'Başlangıç ve bitiş payları',fr:'Marges pleines aux extrémités',ru:'Отступы в начале и конце'};
 const rebateName={ar:'تفريز حافة الظهر',en:'Rear-edge rebate',tr:'Arkalık lambası',fr:'Feuillure arrière',ru:'Четверть под заднюю стенку'};
 const grooveCopy={ar:['مجرى الظهر','بعد المجرى عن الخلف'],en:['Back panel groove','Rear land'],tr:['Arkalık kinişi','Arka kenar payı'],fr:['Rainure du fond','Retrait du bord arrière'],ru:['Паз под заднюю стенку','Отступ от заднего края']};
 const assemblyCopy={ar:['تتصل مع','أمامي','خلفي'],en:['Joins to','Front station','Rear station'],tr:['Bağlandığı parça','Ön bağlantı','Arka bağlantı'],fr:['À assembler avec','Point avant','Point arrière'],ru:['Соединяется с','Передняя точка','Задняя точка']};
@@ -16,7 +19,7 @@ export const wardrobeCutCardsTitle=lang=>(copy[lang]||copy.en)[0];
 
 function context(lang){
   const text=copy[lang]||copy.en,format=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
-  return {text,sheet:({ar:'لوح الظهر',en:'Back sheet',tr:'Arkalık levhası',fr:'Panneau de dos',ru:'Лист задней стенки'})[lang]||'Back sheet',rebate:rebateName[lang]||rebateName.en,groove:grooveCopy[lang]||grooveCopy.en,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
+  return {text,endLands:endLands[lang]||endLands.en,sheet:({ar:'لوح الظهر',en:'Back sheet',tr:'Arkalık levhası',fr:'Panneau de dos',ru:'Лист задней стенки'})[lang]||'Back sheet',rebate:rebateName[lang]||rebateName.en,groove:grooveCopy[lang]||grooveCopy.en,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
     number:n=>format.format(n),mm:n=>format.format(n)+' mm'};
 }
 
@@ -32,9 +35,9 @@ function diagrams(card,core,setup,svg){
   }
   const rebate=rebateOn(card,setup);
   if(rebate){
-    const vertical=rebate.edge==='xMax',band=rebate.grooveWidthMm??rebate.recessMm,land=rebate.rearLandMm??0;
-    const w=vertical?band:width,h=vertical?height:band;
-    svg('rect',{class:land?'shop-groove':'shop-rebate',x:vertical?(setup==='front'?width-w-land:land):0,y:vertical?0:land,width:w,height:h,
+    const bounds=localRearPocketBounds(part,rebate);
+    svg('rect',{class:part.rearGroove?'shop-groove':'shop-rebate',x:Math.min(x(bounds.xMin),x(bounds.xMax)),y:y(bounds.yMax),
+      width:bounds.xMax-bounds.xMin,height:bounds.yMax-bounds.yMin,
       fill:'currentColor','fill-opacity':.4,stroke:'currentColor','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
   }
   for(const op of operations){
@@ -65,7 +68,9 @@ function rebateOn(card,setup){
 }
 function rebateCaption(cut,local){
   if(cut.grooveWidthMm!==undefined)return [local.groove[0],local.text[11]+' '+local.mm(cut.grooveWidthMm),local.text[24]+' '+local.mm(cut.grooveDepthMm),local.groove[1]+' '+local.mm(cut.rearLandMm)].join(' · ');
-  return [local.rebate,local.text[11]+' '+local.mm(cut.recessMm),local.text[24]+' '+local.mm(cut.overlapMm)].join(' · ');
+  const details=[local.rebate,local.text[11]+' '+local.mm(cut.recessMm),local.text[24]+' '+local.mm(cut.overlapMm)];
+  if(cut.startInsetMm||cut.endInsetMm)details.push(local.endLands+' '+local.mm(cut.startInsetMm??0)+' / '+local.mm(cut.endInsetMm??0));
+  return details.join(' · ');
 }
 function setupRows(card){
   return [ ['front',13],['back',14],['edge',15] ].map(([setup,index])=>({

@@ -8,6 +8,8 @@ on:
       - 'tests/cad-room-ar*'
       - 'cad-room-ar.mjs'
       - 'modules/cad/bedroom-room-ar.mjs'
+      - 'modules/cad/bedroom-workshop*.mjs'
+      - 'tests/bedroom-workshop-export.browser.cjs'
       - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
   push:
@@ -19,6 +21,8 @@ on:
       - 'tests/cad-room-ar*'
       - 'cad-room-ar.mjs'
       - 'modules/cad/bedroom-room-ar.mjs'
+      - 'modules/cad/bedroom-workshop*.mjs'
+      - 'tests/bedroom-workshop-export.browser.cjs'
       - 'cad-workspace.*'
       - '.github/workflows/room-fit.yml'
 permissions:
@@ -48,5 +52,7 @@ jobs:
       - run: node --test tests/designer-room-fit.test.cjs tests/cad-room-ar.test.mjs
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node --test tests/designer-room-fit.browser.cjs tests/room-ar-standalone.browser.cjs
+      - name: Verify background wardrobe exports and cancellation
+        run: node --test tests/bedroom-workshop-export.browser.cjs
       - if: matrix.engine == 'chromium'
         run: node --test tests/room-ar-tracked.browser.cjs tests/room-ar-lighting.browser.cjs tests/room-appearance.browser.cjs

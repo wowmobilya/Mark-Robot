@@ -1,6 +1,6 @@
-import {edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
+import {edgeBoreFrame} from './bedroom-joinery.mjs?v=592';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetDrills,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=591';
+import {sheetDxf,sheetDrills,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=592';
 
 function csv(cells){
   return cells.map(row=>row.map(v=>{
@@ -39,8 +39,8 @@ export function drillSheetPack(sheet,width,height,core,index){
   };
   if(back)files[file+'-back.dxf']=strToU8(sheetDxf(sheet,width,height,core,'bottom'));
   if(rebates.length)files['rebate-pockets.csv']=strToU8('\uFEFF'+csv([
-    ['part_id','set','copy','face','local_edge','setup_x_min','setup_y_min','setup_x_max','setup_y_max','width_from_rear_mm','cut_depth_from_face_mm'],
-    ...rebates.map(r=>[r.partId,r.set,r.copy,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.recessMm,r.overlapMm])
+    ['part_id','set','copy','face','local_edge','setup_x_min','setup_y_min','setup_x_max','setup_y_max','width_from_rear_mm','cut_depth_from_face_mm','local_start_inset_mm','local_end_inset_mm'],
+    ...rebates.map(r=>[r.partId,r.set,r.copy,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.recessMm,r.overlapMm,r.startInsetMm??0,r.endInsetMm??0])
   ]));
   if(grooves.length)files['groove-pockets.csv']=strToU8('\uFEFF'+csv([
     ['part_id','set','copy','face','local_rear_edge','setup_x_min','setup_y_min','setup_x_max','setup_y_max','groove_width_mm','groove_depth_from_face_mm','intact_rear_land_mm'],

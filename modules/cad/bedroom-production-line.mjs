@@ -1,6 +1,6 @@
-import {factoryRouteRows,isSawRectangle} from './bedroom-factory-route.mjs?v=591';
+import {factoryRouteRows,isSawRectangle} from './bedroom-factory-route.mjs?v=592';
 import {exportFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
-import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=591';
+import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=592';
 
 const delimiter=';';
 const formatMm=new Intl.NumberFormat('tr-TR',{useGrouping:false,maximumFractionDigits:6});
@@ -93,6 +93,10 @@ export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factor
         'Şekilli parçalar bantlama ve delikten önce kontur referansını kazanır. Katalog kontrolü tek başına makine programı veya bağlama onayı değildir.'
       ]:[]),
       ...(spec.backPanel?['Arkalık profilinin ölçülerini ve işlenen yüzü ilgili Rear-rebate.json veya Rear-groove.json dosyasında doğrulayın.']:[]),
+      ...(parts.some(p=>p.rearRebate?.startInsetMm||p.rearRebate?.endInsetMm)?[
+        'Sınırlı lambanın iki uç payını DXF ve Rear-rebate-setups.csv üzerinden kontrol edin. Kesicinin yarıçapına göre arkalık köşe uyumunu numunede doğrulayın.',
+        'اترك الخشب عند طرفَي الفرزة حسب حدود DXF وجدول Rear-rebate-setups.csv. افحص تطابق زاوية الظهر مع نصف قطر أداة التفريز على عيّنة.'
+      ]:[]),
       '',
       'الإبعاد ومسار الإنتاج',
       'ملف Ebatlama.csv للألواح المستطيلة. أبعاده بالملليمتر بعد التشطيب، والمحور X للعرض وY للطول. تضبط الورشة قياس الخام وفق سماكة الشريط والفريزة، وتدخل عرض نصل المنشار وتشذيب اللوح واتجاه العروق في برنامج الإبعاد.',

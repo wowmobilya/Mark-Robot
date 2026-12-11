@@ -1,16 +1,16 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
-import {validBackMachining,backSegmentation,backShoulder,wardrobeBackThickness} from './bedroom-rebate.mjs?v=591';
+import {validBackMachining,backSegmentation,backShoulder,wardrobeBackThickness} from './bedroom-rebate.mjs?v=592';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
-import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=591';
+import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=592';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {wardrobeBackDecors} from './bedroom-back-decors.mjs?v=591';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=591';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=591';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=591';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=592';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=592';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=592';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -357,7 +357,8 @@ export function buildWardrobe(spec,lang='en') {
     for(const [id,edge,face] of hosts){
       const part=parts.find(p=>p.id===id);
       if(rebate.type==='melamine-groove-4.5')part.rearGroove={edge,face,grooveWidthMm:rebate.grooveWidthMm,grooveDepthMm:seat,rearLandMm:rebate.rearLandMm};
-      else part.rearRebate={edge,face,recessMm:rearExtension,overlapMm:seat};
+      else part.rearRebate={edge,face,recessMm:rearExtension,overlapMm:seat,
+        ...(edge==='yMax'?{startInsetMm:gauge-seat,endInsetMm:gauge-seat}:{})};
     }
   }
   shapeWardrobeEnd(parts,spec);

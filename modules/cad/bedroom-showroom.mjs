@@ -1,9 +1,10 @@
 import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=563';
-import {wardrobeModels} from './bedroom-models.mjs?v=591';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=591';
+import {wardrobeModels} from './bedroom-models.mjs?v=592';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=592';
+import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {cardElevationImage} from './bedroom-card-elevation.mjs?v=591';
-import {shapeStarts} from './bedroom-shape-starts.mjs?v=591';
+import {cardElevationImage} from './bedroom-card-elevation.mjs?v=592';
+import {shapeStarts} from './bedroom-shape-starts.mjs?v=592';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 import {straightStarts} from './bedroom-straight-layouts.mjs?v=538';
 import {wardrobePalettePair} from './bedroom-palettes.mjs?v=555';
@@ -96,7 +97,7 @@ export function wardrobeCatalogModels(lang){
   const index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const custom=['Custom measurements','مقاسات مخصّصة','Özel ölçüler','Sur mesure','Свои размеры'][index];
   const featured=['family-200','twin'];
-  return [{id:'custom',name:{[lang]:custom},spec:defaultWardrobe()},
+  return [{id:'custom',name:{[lang]:custom},spec:startWithFittedBack(defaultWardrobe())},
     ...featured.map(id=>wardrobeModels.find(model=>model.id===id)).filter(Boolean),
     ...wardrobeModels.filter(model=>!featured.includes(model.id))];
 }
@@ -210,7 +211,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=591'),import('./bedroom-corner.mjs?v=591')
+        import('./bedroom-realistic.mjs?v=592'),import('./bedroom-corner.mjs?v=592')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);

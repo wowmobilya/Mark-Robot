@@ -6182,7 +6182,7 @@ test('opening a wardrobe compartment and pulling its drawers changes only the in
   const studio=page.locator('[data-wardrobe-studio]'),canvas=studio.locator('canvas[data-wardrobe-preview]');
   await useFastWardrobeDrawing(studio);
   await activateWardrobeTool(studio,'[data-wardrobe-view=exterior]');
-  // The catalogue may initially showcase an open bay. Deliberately close all leaves before inspecting one.
+  // Exercise the all-doors control before inspecting a single compartment.
   const allDoors=studio.locator('[data-wardrobe-tool=doors]');
   if(await allDoors.getAttribute('aria-pressed')!=='true')await allDoors.tap();
   await allDoors.tap();assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),'');
@@ -6440,7 +6440,9 @@ test('wardrobe workshop cards filter by drill setup, expose mating codes and kee
   const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
   const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
-  assert.ok(files['CNC-Panels/back-front.dxf']);
+  const rearBlanks=JSON.parse(strFromU8(files['Rear-rebate.json'])).blanks;
+  assert.deepEqual(rearBlanks.map(blank=>blank.partId),['back-1','back-2','back-3']);
+  for(const blank of rearBlanks)assert.ok(files['CNC-Panels/'+blank.partId+'-front.dxf']);
   assert.match(strFromU8(files['Cut-inspection.csv']),/rectangular_diagonal_mm/);
   assert.match(strFromU8(files['Workshop-cards.html']),/lang="ar" dir="rtl"/);
   await studio.locator('[data-cad-action=wardrobeCnc]').tap();
@@ -9735,6 +9737,13 @@ test('touch selects the open rear rebate, edits its dimensions and reopens the s
   const size=key=>studio.locator('[data-wardrobe-back-dimension='+key+']');
   const change=async(key,value)=>{const input=size(key);await input.fill(String(value));await input.blur();};
   const back=studio.locator('[data-wardrobe-field=back]'),review=studio.locator('[data-wardrobe-tab=review]');
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const legacy=defaultWardrobe();delete legacy.backPanel;delete legacy.backThicknessMm;
+  await review.tap();
+  const [legacyPicker]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await legacyPicker.setFiles({name:'legacy-surface.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(legacy,'Legacy'))});
+  await studio.getByText('تم فتح تصميم الخزانة.',{exact:true}).waitFor();
   await dimensions.tap();
   assert.equal(await mode('surface').getAttribute('aria-pressed'),'true');
   await mode('rebate').tap();
@@ -9748,7 +9757,7 @@ test('touch selects the open rear rebate, edits its dimensions and reopens the s
   const bytes=await require('node:fs/promises').readFile(await save.path());
   assert.deepEqual(JSON.parse(bytes).spec.backPanel,{type:'melamine-rebate-4.5',recessMm:5.5,overlapMm:8,splitMode:'auto'});
   await dimensions.tap();await back.tap();assert.equal(await mode('rebate').isVisible(),false);
-  await back.tap();assert.equal(await mode('surface').getAttribute('aria-pressed'),'true');
+  await back.tap();assert.equal(await mode('rebate').getAttribute('aria-pressed'),'true');
   await review.tap();
   const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
   await chooser.setFiles({name:'rebated.markwardrobe.json',mimeType:'application/json',buffer:bytes});
@@ -9913,8 +9922,8 @@ test('back colours stay independent on touch with a white default and verified T
       try{
         const src=view.src,bytes=await (await fetch(src)).arrayBuffer();
         const glb=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
-        const backs=glb.meshes.filter(m=>/ظهر/.test(m.name));
-        return view.src===src&&backs.length>0&&backs.every(m=>glb.materials[m.primitives[0].material].name===key);
+        const backs=glb.meshes.filter(m=>/^لوح خلفي [123]$/.test(m.name));
+        return view.src===src&&backs.length===3&&backs.every(m=>glb.materials[m.primitives[0].material].name===key);
       }catch{return false;}
     },key,{timeout:45000});
   };
@@ -9948,7 +9957,8 @@ test('touch buyer changes rear stock to 8 mm while preserving face inset and cus
   const studio=page.locator('[data-wardrobe-studio]'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
   const stock=mm=>studio.locator('[data-wardrobe-back-thickness="'+mm+'"]'),mode=key=>studio.locator('[data-wardrobe-back-mode='+key+']');
   const field=key=>studio.locator('[data-wardrobe-back-dimension='+key+']');
-  await tab('dimensions').tap();assert.equal(await stock(6).getAttribute('aria-pressed'),'true');
+  await tab('dimensions').tap();assert.equal(await stock(4.5).getAttribute('aria-pressed'),'true');
+  assert.equal(await mode('rebate').getAttribute('aria-pressed'),'true');
   await mode('rebate').tap();await stock(8).tap();assert.equal(await stock(8).getAttribute('aria-pressed'),'true');
   assert.equal(await field('recessMm').inputValue(),'8.5');assert.equal(await stock(6).isVisible(),false);
   const status=mode('rebate').locator('xpath=ancestor::section[1]').getByRole('status');
@@ -9967,6 +9977,33 @@ test('touch buyer changes rear stock to 8 mm while preserving face inset and cus
   await stock(8).tap();assert.equal(await field('grooveWidthMm').inputValue(),'8.75');
   await mode('surface').tap();assert.equal(await stock(8).getAttribute('aria-pressed'),'true');
   await stock(6).tap();assert.equal(await stock(6).getAttribute('aria-pressed'),'true');
+});
+
+test('a cabinet opened from the gallery has a closed middle leaf until the buyer opens it by touch',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  const viewer=studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready]');
+  await viewer.waitFor({timeout:45000});
+  const expectMiddleLeaf=async(open)=>{
+    assert.equal(await studio.getAttribute('data-wardrobe-open-bays'),open?'1':'');
+    // Check the pose actually rendered in the GLB, including after the transition.
+    await page.waitForFunction(expected=>{
+      const v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
+      if(!v?.loaded)return false;
+      const scene=v[Object.getOwnPropertySymbols(v).find(key=>key.description==='scene')];
+      const hinge=scene.getObjectByName('bay-2-door-1-hinge');
+      if(!hinge)return false;
+      const angle=2*Math.acos(Math.min(1,Math.abs(hinge.quaternion.w)));
+      return expected?angle>1.4:angle<.01;
+    },open,{timeout:15000});
+  };
+  await expectMiddleLeaf(false);
+  await studio.locator('[data-wardrobe-tab=doors]').tap();
+  await studio.locator('[data-wardrobe-bay="1"]').tap();
+  const toggle=studio.locator('[data-wardrobe-preview-door]');
+  await toggle.tap();await expectMiddleLeaf(true);
+  await toggle.tap();await expectMiddleLeaf(false);
 });
 
 test('wardrobe phone Back unwinds workpiece, workshop, editor, collection and shape picker one at a time',async t=>{

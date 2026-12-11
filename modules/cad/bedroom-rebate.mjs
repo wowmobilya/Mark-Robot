@@ -16,6 +16,14 @@ export function backShoulder(config){
 export function defaultRearRebate(stockMm=18,thicknessMm=rearMelamineThickness){
   return {type:'melamine-rebate-4.5',recessMm:thicknessMm+.5,overlapMm:stockMm===18?10:stockMm/2,splitMode:'auto'};
 }
+// Only new catalogue/studio designs inherit this shop detail. The absence of
+// backPanel in an existing saved design is its original surface-mounted back.
+export function startWithFittedBack(spec){
+  if(!spec.back||spec.backPanel)return spec;
+  const thickness=spec.backThicknessMm??rearMelamineThickness;
+  const backPanel=defaultRearRebate(18,thickness);
+  return {...spec,backThicknessMm:thickness,...(validBackMachining(spec,backPanel)?{backPanel}:{})};
+}
 // Changing stock preserves the selected face inset or running clearance and
 // leaves the cutter penetration and rear land on their original datums.
 export function resizeBackThickness(spec,thicknessMm){

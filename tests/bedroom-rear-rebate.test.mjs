@@ -11,6 +11,7 @@ import {serializeWardrobeDesign,parseWardrobeDesign} from '../modules/cad/bedroo
 import {wardrobeShopPlan} from '../modules/cad/bedroom-shop-plan.mjs';
 import {printableWardrobeCutCards} from '../modules/cad/bedroom-cut-cards.mjs';
 import {availableRunnerDepth} from '../modules/cad/bedroom-fitting-assist.mjs';
+import {makeMaterialGlb} from '../cad-glb.mjs';
 import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
 import {drillSheetPack} from '../modules/cad/bedroom-drill-pack.mjs';
 import {unzipSync,strFromU8} from '../vendor/fflate/0.8.4/browser.mjs';
@@ -50,7 +51,8 @@ test('4.5 mm melamine rear inserts from behind and seats on four correctly hande
       assert.equal(pos(back)[1]-back.thickness,spec.depth-recess);
       assert.equal(pos(back)[2]+back.height,spec.height-18+seat);
       for(const [p,edge,face] of [[base,'yMax','top'],[top,'yMax','bottom'],[left,'xMax','top'],[right,'xMax','bottom']]){
-        assert.deepEqual(p.rearRebate,{edge,face,recessMm:recess,overlapMm:seat});
+        assert.deepEqual(p.rearRebate,{edge,face,recessMm:recess,overlapMm:seat,
+          ...(edge==='yMax'?{startInsetMm:18-seat,endInsetMm:18-seat}:{})});
         assert.equal(pos(p)[1]+(edge==='yMax'?p.height:p.width),spec.depth);
       }
       for(let i=2;i<=bays.length;i++){const p=get('upright-'+i);assert.ok(pos(p)[1]+p.width<=spec.depth-recess);}
@@ -88,10 +90,12 @@ test('shared loft terminates at the rear shoulder and every roof or angled end p
   assert.equal(jamb.rearRebate,undefined);
   for(const shape of shapeStarts){
     const s=shape.create(),isPitched=Boolean(s.atticRoof||s.endAngle);
-    const applied=buildConfiguredWardrobe(s);
-    assert.equal(applied.find(p=>p.id==='back').thickness,6);
-    if(isPitched)assert.throws(()=>buildConfiguredWardrobe({...s,backPanel:defaultRearRebate()}),/backRebate/,shape.id);
-    else assert.equal(buildConfiguredWardrobe({...s,backPanel:defaultRearRebate()}).filter(p=>p.rearRebate).length,s.returnWing?8:4,shape.id);
+    const assembled=buildConfiguredWardrobe(s);
+    assert.equal(assembled.find(p=>/^back(?:-\d+)?$/.test(p.id)).thickness,4.5);
+    if(isPitched){
+      assert.equal(s.backPanel,undefined);
+      assert.throws(()=>buildConfiguredWardrobe({...s,backPanel:defaultRearRebate()}),/backRebate/,shape.id);
+    }else assert.equal(assembled.filter(p=>p.rearRebate).length,s.returnWing?8:4,shape.id);
   }
 });
 
@@ -103,21 +107,84 @@ test('rear rebates and ordinates survive native project, face-specific DXFs, wor
   const native=core.parseProject(strFromU8(zip['Wardrobe.markcad.json']));
   const cut=native.parts.filter(p=>p.rearRebate);
   assert.equal(cut.length,4);assert.throws(()=>core.exportDxf(native),/drillingSetups/);
+  function pocketVertices(dxf,face){
+    const loop=dxf.split('0\r\nLWPOLYLINE\r\n').find(block=>block.includes('\r\n8\r\nREBATE_'+face.toUpperCase()+'_W'));
+    assert.ok(loop,'pocket polyline present');
+    return [...loop.split('\r\n0\r\n')[0].matchAll(/\r\n10\r\n([^\r]+)\r\n20\r\n([^\r]+)/g)].map(v=>[Number(v[1]),Number(v[2])]);
+  }
   for(const p of cut){
     const b=p.rearRebate.face==='bottom',file='CNC-Panels/'+p.id+(b?'-back':'-front')+'.dxf';
     assert.match(strFromU8(zip[file]),new RegExp('REBATE_'+(b?'BOTTOM':'TOP')+'_W5_Z10'));
     const sheet={material:p.material,placements:[{part:p,x:60,y:35,set:1,copy:1}]};
     const op=sheetRebates(sheet,2800)[0];
-    const xmin=p.rearRebate.edge==='xMax'?60+p.width-5:60,xmax=60+p.width;
+    const xmin=p.rearRebate.edge==='xMax'?60+p.width-5:68;
+    const xmax=60+p.width-(p.rearRebate.edge==='yMax'?8:0);
     assert.equal(op.xMin,b?2800-xmax:xmin);assert.equal(op.xMax,b?2800-xmin:xmax);
     const packet=unzipSync(drillSheetPack(sheet,2800,2440,core,1));
     assert.ok(packet['rebate-pockets.csv']);
+    if(p.id==='top'||p.id==='base'){
+      const perPart=[[8,p.height-5],[p.width-8,p.height-5],[p.width-8,p.height],[8,p.height]];
+      assert.deepEqual(pocketVertices(strFromU8(zip[file]),p.rearRebate.face),perPart);
+      assert.deepEqual(pocketVertices(strFromU8(packet[b?'sheet-1-back.dxf':'sheet-1-front.dxf']),p.rearRebate.face),[
+        [op.xMin,35+p.height-5],[op.xMax,35+p.height-5],[op.xMax,35+p.height],[op.xMin,35+p.height]]);
+      assert.deepEqual([p.rearRebate.startInsetMm,p.rearRebate.endInsetMm],[8,8]);
+      const json=doc.facePockets.find(c=>c.partId===p.id);
+      assert.deepEqual([json.xMin,json.xMax,json.yMin,json.yMax,json.startInsetMm,json.endInsetMm],[8,p.width-8,p.height-5,p.height,8,8]);
+      const shopRow=strFromU8(zip['Rear-rebate-setups.csv']).split(/\r?\n/).find(line=>line.split(',')[0]==='"'+p.id+'"'||line.split(',')[0]===p.id);
+      const strip=row=>row.split(',').map(item=>item.replaceAll('"',''));
+      assert.deepEqual(strip(shopRow).slice(-2),['8','8']);
+      assert.deepEqual(strip(strFromU8(packet['rebate-pockets.csv']).trim().split(/\r?\n/)[1]).slice(-2),['8','8']);
+    }
     assert.match(strFromU8(packet[b?'sheet-1-back.dxf':'sheet-1-front.dxf']),/REBATE_/);
     assert.doesNotMatch(sheetDxf(sheet,2800,2440,core,b?'top':'bottom'),/REBATE_/);
   }
   const sheets=planSheets(native.parts,{width:2800,height:2440,kerf:6,margin:10,woodOnly:true,rotateMdf:true},core);
   assert.equal(sheets.find(sheet=>sheet.placements.some(x=>x.part.id==='back')).thickness,4.5);
   assert.ok(sheets.flatMap(s=>s.placements).filter(p=>p.part.rearRebate).every(p=>!p.rotated));
+});
+
+test('GLB pocket floors of the actual wardrobe top and base match the exported machining boundary',()=>{
+  const spec=preset(),parts=buildConfiguredWardrobe(spec),zip=unzipSync(workshopZip(core,parts,spec,'GLB to CAM'));
+  const setups=JSON.parse(strFromU8(zip['Rear-rebate.json'])).facePockets;
+  for(const id of ['base','top']){
+    const part=parts.find(p=>p.id===id),op=part.rearRebate,setup=setups.find(p=>p.partId===id);
+    const bytes=makeMaterialGlb(core.partVertices(part),part.thickness,'oak',null,[],undefined,[],undefined,[],[],undefined,op);
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),len=view.getUint32(12,true);
+    const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+len)));
+    const floor=op.face==='top'?part.thickness-op.overlapMm:op.overlapMm;
+    const values=(i,T)=>{
+      const a=doc.accessors[i],b=doc.bufferViews[a.bufferView];
+      return new T(bytes.buffer,bytes.byteOffset+28+len+(b.byteOffset??0)+(a.byteOffset??0),a.count*(a.type==='VEC3'?3:1));
+    };
+    const points=[];
+    for(const mesh of doc.meshes)for(const prim of mesh.primitives){
+      const pos=values(prim.attributes.POSITION,Float32Array),idx=values(prim.indices,Uint32Array);
+      for(let k=0;k<idx.length;k+=3){
+        const tri=[idx[k],idx[k+1],idx[k+2]];
+        if(tri.every(i=>Math.abs(1000*pos[i*3+1]-floor)<.001)){
+          for(const i of tri)points.push([1000*pos[i*3],-1000*pos[i*3+2]]);
+        }
+      }
+    }
+    assert.ok(points.length>=6,'exported GLB has a pocket floor');
+    const xs=points.map(([x])=>op.face==='bottom'?part.width-x:x),ys=points.map(([,y])=>y);
+    const measured=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+    const exported=[setup.xMin,setup.xMax,setup.yMin,setup.yMax];
+    measured.forEach((value,i)=>assert.ok(Math.abs(value-exported[i])<.001,id+' axis bound '+i));
+  }
+});
+
+test('asymmetric stopped pockets retain local end order on the flipped sheet and the print card',()=>{
+  const spec=preset(),parts=buildConfiguredWardrobe(spec),card=wardrobeShopPlan(core,parts,spec).find(c=>c.part.id==='top');
+  for(const edge of ['yMax','xMax']){
+    const part={...card.part,rearRebate:{...card.part.rearRebate,edge,startInsetMm:7,endInsetMm:11}};
+    const {width:w,height:h}=part,placed={placements:[{part,x:33,y:44,set:2,copy:1}]};
+    const cut=sheetRebates(placed,2800)[0],print=printableWardrobeCutCards([{...card,part}],core,'Stopped');
+    const expected=edge==='yMax'?[2800-(33+w-11),2800-40,44+h-5,44+h]:[2800-(33+w),2800-(33+w-5),51,44+h-11];
+    assert.deepEqual([cut.xMin,cut.xMax,cut.yMin,cut.yMax],expected);
+    assert.ok(print.includes('Solid start and end lands 7 mm / 11 mm'));
+    assert.ok(print.includes(edge==='yMax'?'class="shop-rebate" x="11" y="0" width="'+(w-18):'class="shop-rebate" x="0" y="11" width="5" height="'+(h-18)));
+  }
 });
 
 test('real cut volumes reject intersecting bores, preserve cross-grain stock and reduce runner and lift space',()=>{
@@ -151,8 +218,8 @@ test('workshop cards print one dimensioned band per pocket on its own physical s
     const {face,edge}=card.part.rearRebate;
     assert.match(hits[0],face==='bottom'?/Face B · mirrored/:/Face A/);
     assert.match(hits[0],/Rear-edge rebate · Width 5 mm · Depth 10 mm/);
-    const x=edge==='xMax'&&face==='top'?card.width-5:0;
-    assert.ok(hits[0].includes('class="shop-rebate" x="'+x+'" y="0" width="'+(edge==='xMax'?5:card.width)+'" height="'+(edge==='xMax'?card.height:5)+'"'));
+    const x=edge==='yMax'?8:face==='top'?card.width-5:0;
+    assert.ok(hits[0].includes('class="shop-rebate" x="'+x+'" y="0" width="'+(edge==='xMax'?5:card.width-16)+'" height="'+(edge==='xMax'?card.height:5)+'"'));
     assert.ok(drawings.every(figure=>!figure.includes('Rear-edge rebate')||figure===hits[0]));
   }
   assert.match(printableWardrobeCutCards(profiled,core,'تفصيل','ar'),/تفريز حافة الظهر/);

@@ -111,14 +111,20 @@ export function sheetDrills(sheet,width){
 
 // Finished pocket boundary; front and back setups refer to the same registered
 // sheet as the drilling layers. Cutter radius, stepover and leads belong to CAM.
+export function localRearPocketBounds(part,cut){
+  const land=cut.rearLandMm??0,band=cut.grooveWidthMm??cut.recessMm;
+  const start=cut.startInsetMm??0,end=cut.endInsetMm??0;
+  if(cut.edge==='xMax')return {xMin:part.width-land-band,xMax:part.width-land,yMin:start,yMax:part.height-end};
+  return {xMin:start,xMax:part.width-end,yMin:part.height-land-band,yMax:part.height-land};
+}
+
 function rearPockets(sheet,width,key){
   return sheet.placements.flatMap(({part,x,y,set,copy})=>{
     const cut=part[key];if(!cut)return [];
-    const {edge,face}=cut,land=cut.rearLandMm??0,band=cut.grooveWidthMm??cut.recessMm;
-    const xmax=x+part.width-(edge==='xMax'?land:0),ymax=y+part.height-(edge==='yMax'?land:0);
-    const xmin=edge==='xMax'?xmax-band:x,ymin=edge==='yMax'?ymax-band:y;
+    const box=localRearPocketBounds(part,cut),back=cut.face==='bottom';
     return [{partId:part.id,set,copy,...cut,
-      xMin:face==='bottom'?width-xmax:xmin,xMax:face==='bottom'?width-xmin:xmax,yMin:ymin,yMax:ymax}];
+      xMin:back?width-(x+box.xMax):x+box.xMin,xMax:back?width-(x+box.xMin):x+box.xMax,
+      yMin:y+box.yMin,yMax:y+box.yMax}];
   });
 }
 export const sheetRebates=(sheet,width)=>rearPockets(sheet,width,'rearRebate');

@@ -1,10 +1,10 @@
-import {factoryStations,stagesForCard} from './bedroom-factory-route.mjs?v=591';
+import {factoryStations,stagesForCard} from './bedroom-factory-route.mjs?v=592';
 import {factoryProfileStore,exportFactoryProfile,importFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
-import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=591';
+import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=592';
 import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=591';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=591';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=591';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=592';
 
 const words={
   workers:['Workers','العمّال','Çalışanlar','Personnel','Работники'],
@@ -60,6 +60,7 @@ const words={
   edge:['Edges','الحواف','Kenar','Chants','Кромки'],
   cut:['Profile cut','قصّ الكونتور','Kontur kesimi','Usinage du contour','Раскрой контура'],
   groove:['Back groove','مجرى الظهر','Arkalık kanalı','Rainure du dos','Паз задней стенки'],
+  endLands:['Solid start and end lands','الخشب المتبقي عند البداية والنهاية','Başlangıç ve bitiş payları','Marges pleines aux extrémités','Отступы в начале и конце'],
   rebate:['Back rebate','فرزة الظهر','Arkalık lambası','Feuillure du dos','Четверть под заднюю стенку'],
   front:['Face A','الوجه A','A yüzü','Face A','Сторона A'],
   back:['Face B','الوجه B','B yüzü','Face B','Сторона B'],
@@ -126,6 +127,7 @@ function detailText(card,station,t){
     for(const [profile,label] of [[groove,'groove'],[rebate,'rebate']])if(profile){
       const size=[profile.grooveWidthMm??profile.recessMm,profile.grooveDepthMm??profile.overlapMm].filter(Number.isFinite);
       result.push(t(label)+(size.length?' · '+size.join(' × ')+' '+t('mm'):''));
+      if(profile.startInsetMm||profile.endInsetMm)result.push(t('endLands')+' '+(profile.startInsetMm??0)+' / '+(profile.endInsetMm??0)+' '+t('mm'));
     }
     return result.join(' · ');
   }
@@ -298,7 +300,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     preview.addEventListener('close',()=>{work?.destroy();preview.remove();if(activeAssembly===preview)activeAssembly=null;syncCrew();if(alive&&assemblyPreview.isConnected)assemblyPreview.focus({preventScroll:true});},{once:true});
     preview.showModal();close.focus({preventScroll:true});syncCrew();
     try{
-      const {mountFactoryWorkpiece}=await import('./bedroom-factory-workpiece.mjs?v=591');
+      const {mountFactoryWorkpiece}=await import('./bedroom-factory-workpiece.mjs?v=592');
       if(!preview.open||!alive)return;
       work=mountFactoryWorkpiece({document:d,host,core,parts,lang,onError:()=>{if(preview.open){status.hidden=false;status.textContent=t('failedAssembly');}}});await work.ready;
       if(preview.open)status.hidden=true;

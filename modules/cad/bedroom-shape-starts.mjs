@@ -1,4 +1,5 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=591';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=592';
+import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 
 const dimensions = {height:2200, depth:600};
 const bay=(doors,rail=false,fold=false)=>({weight:1,shelves:rail?1:4,drawers:0,doors,rail,...(fold?{doorMotion:'bifold'}:{})});
@@ -48,4 +49,4 @@ export const shapeStarts=[
   ['attic-low-front',['Front roof slope','سقف ينخفض نحو الأمام','Öne alçalan tavan','Plafond bas à l’avant','Скат к фасаду'],
     ()=>({width:1400,height:2200,depth:650,atticRoof:{lowSide:'front',lowHeight:1850},
       bays:[bay(0,true),{...bay(0),shelves:3,drawers:2}]})]
-].map(([id,names,make])=>({id,names,create:()=>({...defaultWardrobe(),...dimensions,...make()})}));
+].map(([id,names,make])=>({id,names,create:()=>startWithFittedBack({...defaultWardrobe(),...dimensions,...make()})}));

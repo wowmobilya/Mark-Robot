@@ -570,23 +570,28 @@
       if(p.rearRebate!==undefined&&p.rearGroove!==undefined)fail('badGeometry');
       const groove=p.rearGroove!==undefined,cut=groove?p.rearGroove:p.rearRebate;
       if(out.type!=='panel'||!cut||!['top','bottom'].includes(cut.face)||!['xMax','yMax'].includes(cut.edge))fail('badGeometry');
-      const axis=cut.edge[0],span=axis==='x'?out.width:out.height;
+      const axis=cut.edge[0],along=axis==='x'?'y':'x',span=axis==='x'?out.width:out.height,edgeLength=along==='x'?out.width:out.height;
       const band=length(groove?cut.grooveWidthMm:cut.recessMm),depth=length(groove?cut.grooveDepthMm:cut.overlapMm),land=groove?length(cut.rearLandMm):0;
+      const start=cut.startInsetMm===undefined?0:coordinate(cut.startInsetMm),end=cut.endInsetMm===undefined?0:coordinate(cut.endInsetMm);
+      if(start<0||end<0||start+end>=edgeLength||(groove&&(start||end)))fail('badGeometry');
       if(band+land>=span||!out.thickness||depth>=out.thickness)fail('badGeometry');
       const rear=span-land,shoulder=rear-band,low=cut.face==='bottom'?0:out.thickness-depth,high=low+depth;
-      const intersects=(a,b)=>a<=rear&&b>=shoulder;
-      const hitsBand=op=>intersects(op[axis]-op.diameter/2,op[axis]+op.diameter/2);
+      const finish=edgeLength-end;
+      const gap=(v,lo,hi)=>Math.max(lo-v,0,v-hi);
+      const hitsBand=op=>Math.hypot(gap(op[axis],shoulder,rear),gap(op[along],start,finish))<=op.diameter/2;
       const hitsFace=op=>hitsBand(op)&&
         (op.face===cut.face||op.depth+depth>=out.thickness);
       if(out.holes?.some(hitsBand)||out.drilling?.some(hitsFace))fail('badGeometry');
       for(const op of out.edgeDrilling||[]){
-        if(op.z+op.diameter/2<low||op.z-op.diameter/2>high)continue;
-        const fromMax=op.edge===cut.edge;
-        const range=op.edge[0]===axis?(fromMax?[span-op.depth,span]:[0,op.depth]):[op[axis]-op.diameter/2,op[axis]+op.diameter/2];
-        if(intersects(...range))fail('badGeometry');
+        const axial=op.edge[0]===axis;
+        const [lo,hi,total]=axial?[shoulder,rear,span]:[start,finish,edgeLength];
+        const enters=op.edge.endsWith('Max')?total-op.depth<=hi:op.depth>=lo;
+        const crossGap=axial?gap(op[along],start,finish):gap(op[axis],shoulder,rear);
+        if(enters&&Math.hypot(crossGap,gap(op.z,low,high))<=op.diameter/2)fail('badGeometry');
       }
       if(groove)out.rearGroove={edge:cut.edge,face:cut.face,grooveWidthMm:band,grooveDepthMm:depth,rearLandMm:land};
-      else out.rearRebate={edge:cut.edge,face:cut.face,recessMm:band,overlapMm:depth};
+      else out.rearRebate={edge:cut.edge,face:cut.face,recessMm:band,overlapMm:depth,
+        ...(start?{startInsetMm:start}:{}),...(end?{endInsetMm:end}:{})};
     }
     if(p.shelfRole!==undefined){
       if(!['panel','outline'].includes(p.type)||!['fixed','movable','review'].includes(p.shelfRole))fail('invalidProject');

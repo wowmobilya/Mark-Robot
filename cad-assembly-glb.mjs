@@ -1,4 +1,4 @@
-import {buildMaterialMesh} from './cad-glb.mjs?v=591';
+import {buildMaterialMesh} from './cad-glb.mjs?v=592';
 import {partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 

@@ -52,7 +52,7 @@ function stationJobs(id,card){
       if(!isSawRectangle(part))jobs.push({name:'Şekilli dış kontur',setup:'A',file:front});
       const pocket=part.rearRebate??part.rearGroove;
       if(pocket)jobs.push({name:part.rearRebate?'Arkalık lambası':'Arkalık kanalı',setup:pocket.face==='bottom'?'B':'A',width:pocket.recessMm??pocket.grooveWidthMm,
-        depth:pocket.overlapMm??pocket.grooveDepthMm,file:pocket.face==='bottom'?back:front});
+        depth:pocket.overlapMm??pocket.grooveDepthMm,startInset:pocket.startInsetMm,endInset:pocket.endInsetMm,file:pocket.face==='bottom'?back:front});
       return jobs;
     }
     case 'edge':return card.bands.map(b=>({name:'Kenar bandı',setup:isSawRectangle(part)?edgeLabels[b.index]:'Kenar '+(b.index+1),length:b.length,file:'Edge-banding.csv'}));
@@ -70,7 +70,7 @@ export function factoryRouteRows(cards,profile){
     'Parça','Malzeme','Dekor','Bitmiş en X (mm)','Bitmiş boy Y (mm)','Kalınlık veya profil boyu (mm)',
     'İşlem','Bağlama / kenar','Delik çapı (mm)','İşleme derinliği (mm)','Frezeleme eni (mm)','Bant boyu (mm)',
     'Giriş X (mm)','Giriş Y (mm)','Giriş Z (mm)','Donanım','İşlev','Kaynak dosya','Kapasite kontrolü','Katalog','Ürün kodu',
-    'Önerilen makine (atanmamış)','Öneri kapasite kontrolü']];
+    'Önerilen makine (atanmamış)','Öneri kapasite kontrolü','Yerel başlangıçta kalan pay (mm)','Yerel bitişte kalan pay (mm)']];
   for(const card of cards){
     const {part,width,height,quantity}=card;
     routeForCard(card,profile).forEach((station,index)=>{
@@ -80,7 +80,7 @@ export function factoryRouteRows(cards,profile){
       for(const job of stationJobs(station.id,card))rows.push([part.id,index+1,factoryStations[station.id].labels[2],station.machine,
         station.mode==='external'?'Dış hizmet':'Fabrika içi',quantity,profile.name,part.name,part.material,part.finish,card.purchaseOnly&&!width?'':width,card.purchaseOnly&&!height?'':height,part.thickness,
         job.name,job.setup,job.diameter,job.depth,job.width,job.length,...(job.entry??['','','']),job.hardware,job.role,job.file,statusLabels[status],source,part.code,
-        suggestion?.machine,suggestion?statusLabels[suggestion.assessment.status]:undefined]);
+        suggestion?.machine,suggestion?statusLabels[suggestion.assessment.status]:undefined,job.startInset,job.endInset]);
     });
   }
   return rows;

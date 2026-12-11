@@ -1,12 +1,12 @@
-import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=591';
+import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=592';
 import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-socket.mjs?v=587';
 import {staraxLiftGeometry} from './bedroom-starax-lift.mjs?v=585';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {wardrobeBackDecors} from './bedroom-back-decors.mjs?v=591';
 import {ledSection} from './bedroom-led-profiles.mjs?v=585';
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=591';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=592';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=591';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=592';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=591';
@@ -15,9 +15,9 @@ import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps}
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=591';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
-import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=592';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=591';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=592';
 import {ayderPinAppearance,ayderShelfPin,mesanShelfPin,symPinAppearance,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -575,7 +575,7 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
   model.nodes[0].children.push(model.nodes.push({mesh,matrix,name:'Zikon '+key+' · '+partId,extras:{accessory:'zikon-'+key,partId}})-1);
 }
 
-import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=591';
+import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=592';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 
 function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
@@ -1276,7 +1276,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=591',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=592',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

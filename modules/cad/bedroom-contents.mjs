@@ -1,7 +1,7 @@
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
-import {partBackShoulder} from './bedroom-rebate.mjs?v=591';
+import {partBackShoulder} from './bedroom-rebate.mjs?v=592';
 
 const localId=part=>part.wardrobeLocalId||part.id;
 const localPose=part=>part.wardrobeLocalPose||part.pose;

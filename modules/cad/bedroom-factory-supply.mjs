@@ -1,8 +1,8 @@
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
-import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=591';
+import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=592';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
-import {returnSpec} from './bedroom-corner.mjs?v=591';
+import {returnSpec} from './bedroom-corner.mjs?v=592';
 import {ayderShelfPin,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 
 export function wardrobeSupply(parts,spec,plan){

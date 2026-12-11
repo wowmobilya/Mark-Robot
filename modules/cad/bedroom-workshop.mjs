@@ -1,24 +1,24 @@
-import {wardrobeSupply} from './bedroom-factory-supply.mjs?v=591';
+import {wardrobeSupply} from './bedroom-factory-supply.mjs?v=592';
 import {wardrobeBackDrawings} from './bedroom-back-drawing.mjs?v=591';
-import {productionSawCsv,wardrobeProductionFiles} from './bedroom-production-line.mjs?v=591';
+import {productionSawCsv,wardrobeProductionFiles} from './bedroom-production-line.mjs?v=592';
 import {findBackDecor} from './bedroom-back-decors.mjs?v=591';
-import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=591';
+import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=592';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=591';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=592';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=591';
-import {rearRebateSource,rearGrooveSource,backShoulder} from './bedroom-rebate.mjs?v=591';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
-import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=591';
-import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=591';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=591';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=591';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=591';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=591';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=591';
+import {sheetDxf,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=592';
+import {rearRebateSource,rearGrooveSource,backShoulder} from './bedroom-rebate.mjs?v=592';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=592';
+import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=592';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=592';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=592';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=592';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=592';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=592';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=592';
 import {ayderShelfPin,mesanShelfPin,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=591';
-import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=591';
+import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=592';
 
 export function workshopSawCsv(core,parts,spec){
   validateConfiguredPartCount(spec,parts.length);
@@ -94,12 +94,12 @@ export function workshopZip(core,parts,spec,name,lang='en',factoryProfile){
       installedBackSetbackMm:spec.backPanel.recessMm-sheetThicknessMm,
       splitMode:spec.backPanel.splitMode??'single',sheetCount:backs.length,
       blanks:cutBlanks,seamGaps,facePockets,
-      assembly:'Square the case, check both diagonals and dry-fit the back in the open rear seats. Confirm finished-sheet tolerance, retainer type, length, count and substrate on a sample. Retainer pilot holes require the actual fixing.',
+      assembly:'Square the case, check both diagonals and dry-fit the back in the open rear seats. On stopped pockets, retain the solid end lands shown in the setup DXF. Check cutter radius and back corner clearance on a sample. Confirm finished-sheet tolerance, retainer type, length, count and substrate on a sample. Retainer pilot holes require the actual fixing.',
       reference:rearRebateSource,
       referenceNote:'The Turkish guide describes half to two thirds of host thickness for the seat, and backing thickness plus 1 mm from the rear. The dimensions above are this design’s editable settings.'},null,2));
     files['Rear-rebate-setups.csv']=strToU8(shopCsv([
-      ['part_id','working_face','local_rear_edge','setup_x_min_mm','setup_y_min_mm','setup_x_max_mm','setup_y_max_mm','rear_width_mm','depth_into_working_face_mm'],
-      ...facePockets.map(r=>[r.partId,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.recessMm,r.overlapMm])
+      ['part_id','working_face','local_rear_edge','setup_x_min_mm','setup_y_min_mm','setup_x_max_mm','setup_y_max_mm','rear_width_mm','depth_into_working_face_mm','local_start_inset_mm','local_end_inset_mm'],
+      ...facePockets.map(r=>[r.partId,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.recessMm,r.overlapMm,r.startInsetMm??0,r.endInsetMm??0])
     ]));
   }
   const backCards=cards.filter(({part})=>part.backSegment||/^(?:wing-)?back$/.test(part.id));

@@ -1177,7 +1177,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=591',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=592',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1280,7 +1280,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=591',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=592',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1344,7 +1344,7 @@
         const typed=request.input.value;
         results.replaceChildren();read.hidden=true;voiceStatus.textContent='';
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=591',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=592',scriptBase));
           if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -1619,8 +1619,14 @@
       const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       const bedroomHost=el('div','cad-bedroom-host');
       let bedroomStudio=null,bedroomCatalog=null,bedroomDraft=null,bedroomLoad=0,cancelBedroomEntry=null;
+      let exportSession=new AbortController();
+      function stopWardrobeExports(){
+        exportSession.abort();
+        exportSession=new AbortController();
+      }
       disposeBedroom=()=>{
         bedroomLoad++;cancelBedroomEntry=null;
+        stopWardrobeExports();
         bedroomStudio?.destroy();bedroomStudio=null;
         bedroomCatalog?.destroy();bedroomCatalog=null;
         delete bedroomHost.dataset.wardrobeScreen;
@@ -1649,27 +1655,29 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=591',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=592',scriptBase));
           if(!current())return null;
-          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
+          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
             cut:parts=>{if(current())sheetLayout(parts,{woodOnly:true,portrait:true,draftKey:'sheet:bedroom'});},
             pack:async(parts,spec,name,trigger,format='zip')=>{
               if(!current()||trigger.dataset.packing)return;
-              const capturedSpec=structuredClone(spec);
+              const capturedSpec=structuredClone(spec),signal=exportSession.signal;
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
                 const sawList=format==='saw';
-                const [{workshopZip,workshopSawCsv,wardrobeFilename},profiles]=await Promise.all([
-                  import(new URL('modules/cad/bedroom-workshop.mjs?v=591',scriptBase)),
+                const [{prepareWorkshopExport},profiles]=await Promise.all([
+                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=592',scriptBase)),
                   sawList?null:import(new URL('modules/cad/bedroom-factory-profile.mjs?v=591',scriptBase))
                 ]);
-                if(!current()||!trigger.isConnected)return;
-                const data=sawList?workshopSawCsv(core,parts,capturedSpec):workshopZip(core,parts,capturedSpec,name,lang,profiles.factoryProfileStore(document).getActive());
+                if(!current()||signal.aborted||!trigger.isConnected)return;
+                const {data,filename}=await prepareWorkshopExport(core,{parts,spec:capturedSpec,name,lang,format,
+                  profile:sawList?undefined:profiles.factoryProfileStore(document).getActive()},signal);
+                if(!current()||signal.aborted||!trigger.isConnected)return;
                 const url=URL.createObjectURL(new Blob([data],{type:sawList?'text/csv;charset=utf-8':'application/zip'}));
-                const link=el('a');link.href=url;link.download=wardrobeFilename(name)+(sawList?'-Ebatlama.csv':'.zip');document.body.append(link);
+                const link=el('a');link.href=url;link.download=filename;document.body.append(link);
                 try{link.click();}finally{link.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}
-              }catch{if(current())notice.textContent=t('invalidProject');}
+              }catch{if(!signal.aborted&&current())notice.textContent=t('invalidProject');}
               finally{delete trigger.dataset.packing;trigger.removeAttribute('aria-busy');}
             },
             room:(getParts,label,name,getWardrobeSpec)=>{
@@ -1679,7 +1687,7 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=591',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=592',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
@@ -2175,10 +2183,10 @@
           const wardrobeSpec=getWardrobeSpec?structuredClone(getWardrobeSpec()):null;
           const scene=await parts();
           const [{makeCadAssemblyGlb},{openCadModelStudio},room,wardrobe]=await Promise.all([
-            import(new URL('cad-assembly-glb.mjs?v=591',scriptBase)),
+            import(new URL('cad-assembly-glb.mjs?v=592',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=591',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=592',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
@@ -5023,7 +5031,7 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=591',scriptBase));
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=592',scriptBase));
           const key=material.input.value||(core.isMirrorGlass?.(part)?'mirror':part.finish||'oak'),image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);
@@ -5032,7 +5040,7 @@
           }
           let edgeBores;
           if(part.edgeDrilling?.length){
-            const {edgeBoreFrame}=await import(new URL('modules/cad/bedroom-joinery.mjs?v=591',scriptBase));
+            const {edgeBoreFrame}=await import(new URL('modules/cad/bedroom-joinery.mjs?v=592',scriptBase));
             edgeBores=part.edgeDrilling.map(op=>({...edgeBoreFrame(op,part),diameter:op.diameter,depth:op.depth}));
           }
           file=new File([makeMaterialGlb(vertices(),depth,key,textureBytes,part.faceSketches,part.faceColors,part.foamLayers,undefined,part.holes,part.drilling,edgeBores,part.rearGroove??part.rearRebate)],filename+'.glb',{type:'model/gltf-binary'});

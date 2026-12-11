@@ -1,8 +1,8 @@
 import {insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
-import {usableJambDepth} from './bedroom-rebate.mjs?v=591';
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=591';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=592';
+import {buildConfiguredWardrobe,buildConfiguredWardrobeRuns,buildConfiguredHardware} from './bedroom-corner.mjs?v=592';
 import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
-import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=591';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=592';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 
@@ -81,11 +81,12 @@ function automaticBayChoices(run,index,lookup){
   return {hinge:hinge?(byLeaf?frameHinge:'blum-clip-110-inserta'):undefined,runner,shelfSupport:shelves?mesanShelfPin.id:undefined};
 }
 
-export function resolveWardrobeFittings(spec,lang='en'){
+export function resolveWardrobeFittings(spec,lang='en',onValidatedAssembly){
   const autoJoinery=wardrobeFittingMode(spec,{key:'joinery'})==='auto';
   const canJoin=acceptsCarcassJoinery(spec);
   if(autoJoinery&&!canJoin)spec=fittingSelection(spec,{key:'joinery'},undefined);
-  const parts=buildConfiguredWardrobe(spec,lang),byId=new Map(parts.map(p=>[p.id,p]));
+  const assembly=buildConfiguredWardrobeRuns(spec,lang);
+  const {parts}=assembly,byId=new Map(parts.map(p=>[p.id,p]));
   const automatic=[];
   if(autoJoinery&&canJoin)automatic.push({key:'joinery',value:'zikon-808'});
   const stockShelves=!(spec.endAngle||['front','back'].includes(spec.atticRoof?.lowSide));
@@ -102,24 +103,34 @@ export function resolveWardrobeFittings(spec,lang='en'){
       }
     }
   }
-  if(!automatic.length)return spec;
-  function hardware(candidate){
+  if(!automatic.length){
+    onValidatedAssembly?.({...assembly,hardware:buildConfiguredHardware(spec,parts)});
+    return spec;
+  }
+  function evaluate(candidate){
     const fixedShelfFit=(spec.joineryShelves||spec.shelfConstruction||parts.some(p=>p.shelfRole==='review'||p.shelfRole==='fixed'))&&(candidate.joinery==='zikon-808')!==(spec.joinery==='zikon-808');
     const resized=fixedShelfFit||automatic.some(loc=>loc.key==='runner'&&fittingValue(fittingOwner(candidate,loc),'runner')!==fittingValue(fittingOwner(spec,loc),'runner'));
-    return buildConfiguredHardware(candidate,resized?buildConfiguredWardrobe(candidate,lang):parts);
+    const geometry=resized?buildConfiguredWardrobeRuns(candidate,lang):assembly;
+    return {geometry,geometrySpec:resized?candidate:spec,hardware:buildConfiguredHardware(candidate,geometry.parts)};
   }
   // Validate all selected products in a single workshop pass for the common case.
   const candidate=automatic.reduce((state,loc)=>fittingSelection(state,loc,loc.value),spec);
-  if(!hardware(candidate).issues.length)return candidate;
+  const checked=evaluate(candidate);
+  if(!checked.hardware.issues.length){
+    // Panel drilling can change even when stock dimensions match. Reuse only a
+    // geometry built from precisely the spec that passed the hardware check.
+    if(checked.geometrySpec===candidate)onValidatedAssembly?.({...checked.geometry,hardware:checked.hardware});
+    return candidate;
+  }
   // An unusual roof, shaped board or neighbouring fixing may invalidate one fitting.
   // Reintroduce candidates individually, keeping the original manual selections and diagnostics.
   let accepted=automatic.reduce((state,loc)=>fittingSelection(state,loc,undefined),spec);
   const issueKey=issue=>JSON.stringify([issue.code,issue.partId,issue.bay]);
-  const baseline=new Set(hardware(accepted).issues.map(issueKey));
+  const baseline=new Set(evaluate(accepted).hardware.issues.map(issueKey));
   for(const loc of automatic){
     if(!loc.value)continue;
     const next=fittingSelection(accepted,loc,loc.value);
-    if(hardware(next).issues.every(issue=>baseline.has(issueKey(issue))))accepted=next;
+    if(evaluate(next).hardware.issues.every(issue=>baseline.has(issueKey(issue))))accepted=next;
   }
   return automatic.every(loc=>fittingValue(fittingOwner(accepted,loc),loc.key)===fittingValue(fittingOwner(spec,loc),loc.key))?spec:accepted;
 }

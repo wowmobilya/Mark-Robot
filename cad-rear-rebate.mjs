@@ -11,7 +11,11 @@ export function cutRearRebate(mesh,outline,thickness,op,tile){
   const lo=[Math.min(...xs),0,-Math.max(...ys)].map(n=>n/1000);
   const hi=[Math.max(...xs),thickness,-Math.min(...ys)].map(n=>n/1000);
   const axis=edge==='xMax'?0:2,sign=axis===0?1:-1,top=face==='top';
+  const other=2-axis;
+  const startInset=op.startInsetMm===undefined?0:op.startInsetMm,endInset=op.endInsetMm===undefined?0:op.endInsetMm;
   if(!['xMax','yMax'].includes(edge)||!['top','bottom'].includes(face)||
+    ![startInset,endInset].every(n=>Number.isFinite(n)&&n>=0)||(groove&&(startInset||endInset))||
+    (startInset+endInset)/1000>=hi[other]-lo[other]||
     !Number.isFinite(overlapMm)||overlapMm<=0||overlapMm>=thickness||
     !Number.isFinite(landMm)||(groove&&landMm<=0)||
     !Number.isFinite(recessMm)||recessMm<=0||(landMm+recessMm)/1000>=hi[axis]-lo[axis])throw Error('INVALID_REAR_REBATE');
@@ -20,6 +24,15 @@ export function cutRearRebate(mesh,outline,thickness,op,tile){
   const surface=top?hi[1]:0,seat=surface+(top?-1:1)*overlapMm/1000;
   const across=i=>sign*(positions[i*3+axis]-shoulder),deep=i=>(top?1:-1)*(positions[i*3+1]-seat);
   const withinRear=i=>sign*(rear-positions[i*3+axis]);
+  // CAD Y increases toward negative glTF Z. Preserve the meaning of local
+  // start/end even when the pocket runs along a part's Y axis.
+  const lowerInset=other===0?startInset:endInset,upperInset=other===0?endInset:startInset;
+  const lower=lo[other]+lowerInset/1000,upper=hi[other]-upperInset/1000;
+  const planes=[across];
+  if(groove)planes.push(withinRear);
+  if(lowerInset)planes.push(i=>positions[i*3+other]-lower);
+  if(upperInset)planes.push(i=>upper-positions[i*3+other]);
+  planes.push(deep);
   const output=[],offsets=[];
   function intersection(a,b,t){
     if(t<1e-9)return a;
@@ -46,33 +59,32 @@ export function cutRearRebate(mesh,outline,thickness,op,tile){
   for(let i=0;i<indices.length;i+=3){
     offsets.push(output.length);
     const triangle=indices.slice(i,i+3);
-    if(triangle.every(j=>across(j)<=0)||triangle.every(j=>deep(j)<=0)||(groove&&triangle.every(j=>withinRear(j)<=0))){
+    if(planes.some(plane=>triangle.every(j=>plane(j)<=0))){
       output.push(...triangle);continue;
     }
-    if(triangle.every(j=>across(j)>=0&&deep(j)>=0&&(!groove||withinRear(j)>=0)))continue;
-    fan(clip(triangle,across,-1));
-    let strip=clip(triangle,across,1);
-    if(groove){
-      fan(clip(strip,withinRear,-1));
-      strip=clip(strip,withinRear,1);
+    if(planes.every(plane=>triangle.every(j=>plane(j)>=0)))continue;
+    let strip=triangle;
+    for(const plane of planes){
+      if(strip.every(j=>plane(j)>=0))continue;
+      fan(clip(strip,plane,-1));
+      strip=clip(strip,plane,1);
+      if(strip.length<3)break;
     }
-    fan(clip(strip,deep,-1));
   }
   offsets.push(output.length);
   // Mill the floor and front shoulder; a captured groove also has a rear shoulder.
-  const other=2-axis;
   function quad(a,b,c,d,normal){
     const corners=[a,b,c,d],start=positions.length/3;
     for(const p of corners){
       positions.push(...p);normals.push(...normal);
-      uv.push(p[other]*1000/tile[0],(normal[1]?p[axis]:p[1])*1000/tile[1]);
+      uv.push(p[normal[other]?axis:other]*1000/tile[0],(normal[1]?p[axis]:p[1])*1000/tile[1]);
     }
     const u=b.map((n,i)=>n-a[i]),v=c.map((n,i)=>n-a[i]);
     const winding=(u[1]*v[2]-u[2]*v[1])*normal[0]+(u[2]*v[0]-u[0]*v[2])*normal[1]+(u[0]*v[1]-u[1]*v[0])*normal[2];
     for(const i of winding>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])output.push(start+i);
   }
   function point(at,height,far){
-    const p=[0,height,0];p[axis]=at;p[other]=(far?hi:lo)[other];return p;
+    const p=[0,height,0];p[axis]=at;p[other]=far?upper:lower;return p;
   }
   const side=[0,0,0];side[axis]=sign;
   quad(point(shoulder,seat,false),point(shoulder,seat,true),point(shoulder,surface,true),point(shoulder,surface,false),side);
@@ -80,6 +92,11 @@ export function cutRearRebate(mesh,outline,thickness,op,tile){
   if(groove){
     side[axis]=-sign;
     quad(point(rear,seat,false),point(rear,seat,true),point(rear,surface,true),point(rear,surface,false),side);
+  }
+  for(const [far,inset] of [[false,lowerInset],[true,upperInset]]){
+    if(!inset)continue;
+    const endWall=[0,0,0];endWall[other]=far?-1:1;
+    quad(point(shoulder,seat,far),point(shoulder,surface,far),point(rear,surface,far),point(rear,seat,far),endWall);
   }
   return {indices:output,offsets};
 }

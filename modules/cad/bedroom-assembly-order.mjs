@@ -1,5 +1,5 @@
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
-import {zikon808} from './bedroom-joinery.mjs?v=591';
+import {zikon808} from './bedroom-joinery.mjs?v=592';
 
 // English, Arabic, Turkish, French and Russian align with the wardrobe editor.
 const copy={

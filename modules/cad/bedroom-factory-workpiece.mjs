@@ -32,7 +32,7 @@ export function mountFactoryWorkpiece({document,host,core,parts,lang='en',onErro
   viewport.addEventListener('wardrobe-preview-error',afterLoadError);
   inspection.ready=(async()=>{
     try{
-      const {mountRealisticWardrobe}=await import('./bedroom-realistic.mjs?v=591');
+      const {mountRealisticWardrobe}=await import('./bedroom-realistic.mjs?v=592');
       if(closed||!viewport.isConnected){destroy();return;}
       controller=mountRealisticWardrobe(viewport,core,lang);
       await controller.update(parts,{room:false,studio:false},{settle:0});

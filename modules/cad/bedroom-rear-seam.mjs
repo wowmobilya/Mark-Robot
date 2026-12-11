@@ -1,4 +1,4 @@
-import {exteriorBackSeamGapMm} from './bedroom-rebate.mjs?v=591';
+import {exteriorBackSeamGapMm} from './bedroom-rebate.mjs?v=592';
 /** Mesan 110-42-25 RYSB, dimensions from the manufacturer's section drawing. */
 export const rearSeamScrew=Object.freeze({
   code:'110-42-25',name:'MESAN RYSB Arkalık Vidası',diameterMm:3.5,headDiameterMm:8.5,lengthMm:25,underHeadMm:23,

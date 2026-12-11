@@ -6,7 +6,7 @@ const normalize=value=>String(value).toLowerCase().normalize('NFKD').replace(/[\
 
 // The editor already loads CAD core as a classic script. Standalone clients
 // (including Node) load that same geometry registry only when needed.
-const core=globalThis.WFCadCore||(await import('./cad-core.js?v=591')).default||globalThis.WFCadCore;
+const core=globalThis.WFCadCore||(await import('./cad-core.js?v=592')).default||globalThis.WFCadCore;
 const chairNames=new Set(['كرسي مفرد','كرسي برجير','برجير','برجر','armchair','single armchair','berjer','fauteuil','кресло']);
 const prefix=/^(?:(?:من فضلك|لو سمحت|اريد|انشئ|اعمل|بدي|صمم|ارسم|ابحث عن|ابحث|اضف|قطعة|please|create|design|draw|add|find|a|an|lütfen|lutfen|ciz|ekle|bul|tasarla|olustur|dessine|ajoute|cherche|cree|un|une|le|la|нарисуй|добавь|найди|создай)\s+)+/u;
 const sofaNames=new Set(['طقم كنب','طقم كنبات','طقم كنبايات','كنب','ارائك','اريكة','صوفا','sofa set','seating suite','sofa','couch','koltuk takimi','ensemble de canapes','комплект диванов','диванный гарнитур']);

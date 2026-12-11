@@ -1,5 +1,5 @@
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {usableJambDepth} from './bedroom-rebate.mjs?v=591';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=592';
 /* Panel-local coordinates in millimetres. X points from front to rear on an
    upright, Y from base to top, Z through the board from its bottom face. */
 export const minifix={

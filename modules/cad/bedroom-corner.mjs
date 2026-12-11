@@ -1,8 +1,8 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {backSegmentation} from './bedroom-rebate.mjs?v=591';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=591';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=591';
+import {backSegmentation} from './bedroom-rebate.mjs?v=592';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=592';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=592';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -94,11 +94,14 @@ function cornerTrim(spec,template,lang) {
   return trim;
 }
 export function buildConfiguredWardrobe(spec,lang='en') {
+  return buildConfiguredWardrobeRuns(spec,lang).parts;
+}
+export function buildConfiguredWardrobeRuns(spec,lang='en'){
   validateConfiguredPartCount(spec);
-  const primary=buildWardrobe(spec,lang);
-  if(spec.returnWing===undefined) return primary;
-  const wing=returnSpec(spec);
-  return assembleConfiguredWardrobe(spec,lang,primary,buildWardrobe(wing,lang));
+  const main=buildWardrobe(spec,lang);
+  const wing=spec.returnWing===undefined?[]:buildWardrobe(returnSpec(spec),lang);
+  const parts=spec.returnWing===undefined?main:assembleConfiguredWardrobe(spec,lang,main,wing);
+  return {localParts:{main,return:wing},parts};
 }
 export function assembleConfiguredWardrobe(spec,lang,primary,returnLocal){
   validateConfiguredPartCount(spec);

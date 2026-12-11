@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeMaterialGlb} from '../cad-glb.mjs';
+import core from '../cad-core.js';
 
 const width=240,length=170,thickness=18;
 const outline=[[0,0],[width,0],[width,length],[0,length]];
@@ -51,6 +52,38 @@ function section(triangles,axis,line){
   return result.sort((a,b)=>a.at-b.at);
 }
 const hits=(at,material)=>({at,material});
+
+for(const edge of ['xMax','yMax'])for(const face of ['top','bottom']){
+  test('stopped rebate leaves the outside faces intact and cuts only the seated span: '+edge+' '+face,()=>{
+    const axis=edge==='xMax'?0:1,along=1-axis,span=[width,length][axis],parallel=[width,length][along];
+    const op={edge,face,recessMm:5,overlapMm:10,startInsetMm:8,endInsetMm:13};
+    const tris=readTriangles(makeMaterialGlb(outline,thickness,'oak',null,[],painted,[],undefined,[],[],undefined,op));
+    const ray=[0,0,face==='top'?15:2];ray[axis]=span-2;
+    // Crossing the part length in the removed layer hits both actual outside
+    // faces plus the two pocket end walls. Through cuts have no outside hits.
+    assert.deepEqual(section(tris,along,ray).map(h=>h.at),[0,8,parallel-13,parallel]);
+    for(const at of [1,7.9,parallel-12.9,parallel-.1]){
+      ray[along]=at;
+      assert.deepEqual(section(tris,2,ray).map(h=>h.at),[0,thickness],'solid exterior corner');
+    }
+    ray[along]=parallel/2;
+    assert.deepEqual(section(tris,2,ray).map(h=>h.at),face==='top'?[0,8]:[10,18]);
+    const volume=tris.reduce((v,{a,b,c})=>v+dot(a,cross(b,c))/6,0);
+    assert.ok(Math.abs(volume-(width*length*thickness-(parallel-8-13)*5*10))<.1);
+  });
+}
+
+test('native CAD retains stopped pocket limits and accepts a bore in its solid end only',()=>{
+  const part={id:'base',name:'Base',type:'panel',width,height:length,thickness,quantity:1,x:0,y:0,material:'Oak'};
+  const pocket={edge:'yMax',face:'top',recessMm:5,overlapMm:10,startInsetMm:8,endInsetMm:8};
+  const bore={face:'top',x:4,y:length-3,diameter:2,depth:2,role:'pilot',hardware:'test'};
+  const checked=core.validatePart({...part,rearRebate:pocket,drilling:[bore]});
+  assert.deepEqual(checked.rearRebate,pocket);
+  assert.throws(()=>core.validatePart({...part,rearRebate:pocket,drilling:[{...bore,x:10}]}));
+  for(const invalid of [-2,width-8,NaN]){
+    assert.throws(()=>core.validatePart({...part,rearRebate:{...pocket,startInsetMm:invalid}}));
+  }
+});
 
 for(const edge of ['xMax','yMax'])for(const face of ['top','bottom']){
   test(`rear rebate exported section, paint, volume and blind bores at ${edge} on ${face}`,()=>{

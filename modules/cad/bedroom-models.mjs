@@ -1,13 +1,14 @@
 import {modernWardrobes} from './bedroom-modern-models.mjs?v=555';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=591';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=592';
+import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 
 // Outside dimensions in millimetres. Each starting model is a normal editable design.
 function model(id,names,width,height,depth,finish,bays,options={}){
   const [ar,en,tr,fr,ru]=names;
-  return {id,name:{ar,en,tr,fr,ru},spec:{...defaultWardrobe(),width,height,depth,exteriorFinish:finish,
-    ...options,bays}};
+  return {id,name:{ar,en,tr,fr,ru},spec:startWithFittedBack({...defaultWardrobe(),width,height,depth,exteriorFinish:finish,
+    ...options,bays})};
 }
 function bay(shelves,drawers,doors,rail,weight=1){
   return {shelves,drawers,doors,rail,weight};

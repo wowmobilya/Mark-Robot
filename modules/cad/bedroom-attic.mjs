@@ -1,5 +1,5 @@
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {wardrobeBackThickness} from './bedroom-rebate.mjs?v=591';
+import {wardrobeBackThickness} from './bedroom-rebate.mjs?v=592';
 
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 

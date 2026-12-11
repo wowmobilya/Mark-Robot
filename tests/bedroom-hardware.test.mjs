@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildWardrobeHardware} from '../modules/cad/bedroom-hardware.mjs';
 import {buildWardrobe,defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
-import {buildConfiguredHardware,buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
+import {buildConfiguredHardware,buildConfiguredWardrobe,buildConfiguredWardrobeRuns,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from '../modules/cad/bedroom-fitting-assist.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {fittingInspectionTargets} from '../modules/cad/bedroom-fitting-inspection.mjs';
@@ -26,6 +26,39 @@ function newRunner(){
   Object.assign(spec.bays[0],{doors:0,drawers:1,rail:false,hardware:{runner,runnerPilotDepth:12}});
   return spec;
 }
+test('validated shelf-edit assembly matches fresh panel drills, local runs and hardware on both walls',()=>{
+  for(const corner of [false,true]){
+    const initial=defaultWardrobe();
+    if(corner)initial.returnWing=defaultReturnWing();
+    const fitted=resolveWardrobeFittings(initial,'tr');
+    for(const run of [fitted,...(corner?[fitted.returnWing]:[])]){
+      run.bays[0]={...run.bays[0],shelves:4};
+    }
+    const stable=resolveWardrobeFittings(fitted,'tr');
+    let assembly;
+    const resolved=resolveWardrobeFittings(stable,'tr',checked=>{assembly=checked;});
+    assert.equal(resolved,stable);
+    const canonical=buildConfiguredWardrobeRuns(resolved,'tr');
+    assert.deepEqual(assembly.localParts,canonical.localParts);
+    assert.deepEqual(assembly.parts,canonical.parts);
+    assert.deepEqual(assembly.hardware,buildConfiguredHardware(resolved,canonical.parts));
+  }
+});
+
+test('enabling shelf pins cannot reuse panels drilled before that hardware selection',()=>{
+  const spec=defaultWardrobe();
+  spec.bays[0]={...spec.bays[0],shelves:4};
+  const fitted=resolveWardrobeFittings(spec);
+  const hasPins=fitted.bays.find(b=>b.hardware?.shelfSupport);
+  assert.ok(hasPins);
+  delete hasPins.hardware.shelfSupport;
+  let assembly;
+  const resolved=resolveWardrobeFittings(fitted,'en',checked=>{assembly=checked;});
+  assert.notEqual(resolved,fitted);
+  assert.equal(assembly,undefined);
+  assert.ok(buildConfiguredWardrobe(resolved).some(p=>p.drilling?.length));
+});
+
 test('automatic hardware follows each wing, actual clear depth and shelf levels in BOM and CNC',()=>{
   const spec=defaultWardrobe();
   spec.returnWing=defaultReturnWing();
