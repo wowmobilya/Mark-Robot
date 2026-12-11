@@ -1,4 +1,4 @@
-import {cutRearRebate} from './cad-rear-rebate.mjs?v=589';
+import {cutRearRebate as cutBackPanelSeat} from './cad-rear-rebate.mjs?v=590';
 import {finishes} from './cad-materials.mjs?v=555';
 import {buildDrilledPanel} from './cad-bore-preview.mjs';
 import earcut from './vendor/earcut/earcut.mjs';
@@ -6,7 +6,7 @@ import {sketchWorldPoints} from './cad-face-sketch.mjs';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
 // CAD coordinates are millimetres in the XY plane. glTF is Y-up in metres.
-export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = [], blind = [], explodedEdges, rearRebate) {
+export function buildMaterialMesh(outline, thickness, material, textureBytes, faceSketches = [], faceColors = {}, foamLayers = [], baseTint, holes = [], blind = [], explodedEdges, backPanelSeat) {
   if (!Number.isFinite(thickness) || thickness <= 0) throw Error('Invalid thickness');
   const points = outline.filter((p, i) => !i || Math.hypot(p[0]-outline[i-1][0], p[1]-outline[i-1][1]) > 1e-8);
   if (points.length > 1 && Math.hypot(points[0][0]-points.at(-1)[0], points[0][1]-points.at(-1)[1]) < 1e-8) points.pop();
@@ -27,7 +27,7 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
   const caps = earcut(capPoints.flat(),bores.map((_,i)=>n+i*segments));
   if (!caps.length) throw Error('Invalid mesh');
   const finish=finishes[material]||finishes.oak,[tileWidth,tileHeight]=finish.tile;
-  const needsDrilledFaces=explodedEdges&&(holes.length||blind.length||explodedEdges.length)||rearRebate&&blind.length;
+  const needsDrilledFaces=explodedEdges&&(holes.length||blind.length||explodedEdges.length)||backPanelSeat&&blind.length;
   const drilled=needsDrilledFaces&&buildDrilledPanel(points,thickness,holes,blind,explodedEdges??[],[tileWidth,tileHeight]);
   const {positions,uv,normals,indices}=drilled||{positions:[],uv:[],normals:[],indices:[]};
   function flat(ring,z,sign){
@@ -82,8 +82,8 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
       }
     }
   }
-  const rebate=rearRebate?cutRearRebate({positions,normals,uv,indices},points,thickness,rearRebate,[tileWidth,tileHeight]):null;
-  const triangles=rebate?.indices??indices;
+  const machining=backPanelSeat?cutBackPanelSeat({positions,normals,uv,indices},points,thickness,backPanelSeat,[tileWidth,tileHeight]):null;
+  const triangles=machining?.indices??indices;
   const chunks=[],views=[];let binSize=0;
   function append(array,target) {
     const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);
@@ -114,8 +114,8 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
       const color=faceColors[face]||'';
       if(!groups.has(color))groups.set(color,[]);
       const group=groups.get(color);
-      const first=rebate?rebate.offsets[start/3]:start;
-      const end=rebate?rebate.offsets[(start+count)/3]:start+count;
+      const first=machining?machining.offsets[start/3]:start;
+      const end=machining?machining.offsets[(start+count)/3]:start+count;
       for(let i=first;i<end;i++)group.push(triangles[i]);
     }
     if(drilled){
@@ -140,9 +140,9 @@ export function buildMaterialMesh(outline, thickness, material, textureBytes, fa
       // New interior walls show the cut core material, independently of paint on either cap.
       if(bores.length)addTriangles('bore',caps.length*2+n*6,bores.length*segments*6);
     }
-    if(rebate){
+    if(machining){
       const cutCore=groups.get('')||[];groups.set('',cutCore);
-      cutCore.push(...triangles.slice(rebate.offsets.at(-1)));
+      cutCore.push(...triangles.slice(machining.offsets.at(-1)));
     }
     const attributes=gltf.meshes[0].primitives[0].attributes;
     gltf.meshes[0].primitives=[];

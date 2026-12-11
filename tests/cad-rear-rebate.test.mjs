@@ -84,3 +84,24 @@ for(const edge of ['xMax','yMax'])for(const face of ['top','bottom']){
     assert.ok(Math.abs(remaining-(width*length*thickness-across*5*9))<0.1);
   });
 }
+
+for(const edge of ['xMax','yMax'])for(const face of ['top','bottom']){
+  test('captured back groove retains both shoulders and the painted rear lip: '+edge+' '+face,()=>{
+    const axis=edge==='xMax'?0:1,span=axis===0?width:length,across=axis===0?length:width;
+    const op={edge,face,grooveWidthMm:5,grooveDepthMm:10,rearLandMm:10};
+    const triangles=readTriangles(makeMaterialGlb(outline,thickness,'oak',null,[],painted,[],undefined,[],[],undefined,op));
+    const sample=[41,93,0],bottom=hits(0,painted.bottom),top=hits(thickness,painted.top);
+    for(const delta of [2,9.9,15.1,29]){
+      sample[axis]=span-delta;
+      assert.deepEqual(section(triangles,2,sample),[bottom,top]);
+    }
+    sample[axis]=span-12.3;
+    const floor=hits(face==='top'?8:10,'oak');
+    assert.deepEqual(section(triangles,2,sample),face==='top'?[bottom,floor]:[floor,top]);
+    sample[2]=face==='top'?12:4;
+    const walls=section(triangles,axis,sample).filter(p=>p.at>0&&p.at<span);
+    assert.deepEqual(walls,[hits(span-15,'oak'),hits(span-10,'oak')]);
+    const volume=triangles.reduce((v,{a,b,c})=>v+dot(a,cross(b,c))/6,0);
+    assert.ok(Math.abs(volume-(width*length*thickness-across*50))<0.1);
+  });
+}

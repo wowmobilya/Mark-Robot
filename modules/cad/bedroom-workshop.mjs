@@ -1,23 +1,23 @@
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
-import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=589';
+import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=590';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=589';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=590';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetRebates} from '../../cad-sheet-layout.mjs?v=589';
-import {rearMelamineThickness,rearRebateSource} from './bedroom-rebate.mjs?v=589';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=589';
-import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=589';
-import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=589';
-import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=589';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=589';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=589';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=589';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=589';
+import {sheetDxf,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=590';
+import {rearMelamineThickness,rearRebateSource,rearGrooveSource,backShoulder} from './bedroom-rebate.mjs?v=590';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=590';
+import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=590';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=590';
+import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=590';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=590';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=590';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=590';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=590';
 import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=586';
 import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
-import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=589';
+import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=590';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
@@ -44,7 +44,25 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     'Workshop-cards.html':strToU8(printableWardrobeCutCards(cards,core,name,lang))
   };
   if(cards.some(card=>card.operations.length))files['Machining-setups.csv']=strToU8(shopSetupCsv(cards));
-  if(spec.backPanel){
+  if(spec.backPanel?.type==='melamine-groove-4.5'){
+    const config=spec.backPanel,hosts=parts.filter(p=>p.rearGroove);
+    const facePockets=hosts.flatMap(part=>sheetGrooves({placements:[{part,x:0,y:0,set:1,copy:1}]},part.width));
+    const shoulder=backShoulder(config);
+    files['Rear-groove.json']=strToU8(JSON.stringify({units:'mm',profile:config.type,material:'Melamine-faced back sheet',sheetThicknessMm:rearMelamineThickness,
+      grooveWidthMm:config.grooveWidthMm,depthIntoFaceMm:config.grooveDepthMm,intactRearLandMm:config.rearLandMm,
+      shoulderFromRearMm:shoulder,installedBackSetbackMm:shoulder-rearMelamineThickness,slotClearanceMm:config.grooveWidthMm-rearMelamineThickness,
+      remainingStock:hosts.map(p=>({partId:p.id,webMm:p.thickness-config.grooveDepthMm})),
+      guideComparison:{referenceHostHalfDepthMm:hosts[0]?.thickness/2,selectedDepthMm:config.grooveDepthMm,
+        slotClearanceWithinGuide:config.grooveWidthMm-rearMelamineThickness>=.5&&config.grooveWidthMm-rearMelamineThickness<=1,
+        installedRearSpaceWithinGuide:shoulder-rearMelamineThickness>=10&&shoulder-rearMelamineThickness<=12},
+      blanks:parts.filter(p=>p.id==='back'||p.id==='wing-back').map(p=>({partId:p.id,widthMm:p.width,heightMm:p.height,thicknessMm:p.thickness})),facePockets,
+      assembly:'Fit the base, jambs and interior. Feed the back from above through both side grooves into the base groove before fitting the top. Verify the top groove engages the upper edge. Dry-fit the actual sheet and check installed clearance before cutting the full set.',
+      reference:rearGrooveSource,referenceNote:'The Turkish guide describes a groove 0.5–1 mm wider than the sheet, about half the host thickness deep, and 10–12 mm behind the fitted back. Actual machining dimensions are the selected workshop settings.'},null,2));
+    files['Rear-groove-setups.csv']=strToU8(shopCsv([
+      ['part_id','working_face','local_rear_edge','setup_x_min_mm','setup_y_min_mm','setup_x_max_mm','setup_y_max_mm','groove_width_mm','cut_depth_into_working_face_mm','intact_rear_land_mm'],
+      ...facePockets.map(r=>[r.partId,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.grooveWidthMm,r.grooveDepthMm,r.rearLandMm])
+    ]));
+  }else if(spec.backPanel){
     const backs=parts.filter(p=>p.id==='back'||p.id==='wing-back');
     const facePockets=parts.filter(p=>p.rearRebate).flatMap(part=>sheetRebates({placements:[{part,x:0,y:0,set:1,copy:1}]},part.width));
     files['Rear-rebate.json']=strToU8(JSON.stringify({units:'mm',profile:spec.backPanel.type,
@@ -188,13 +206,13 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     for(const {part,width,height,operations} of cutPanels){
       const sheet={material:part.material,placements:[{part,x:0,y:0,set:1,copy:1}]};
       files['CNC-Panels/'+part.id+'-front.dxf']=strToU8(sheetDxf(sheet,width,height,core,'top'));
-      if(part.rearRebate?.face==='bottom'||operations.some(op=>op.setup==='back'))
+      if((part.rearRebate??part.rearGroove)?.face==='bottom'||operations.some(op=>op.setup==='back'))
         files['CNC-Panels/'+part.id+'-back.dxf']=strToU8(sheetDxf(sheet,width,height,core,'bottom'));
     }
     files['CNC-Panels/Setup.txt']=strToU8([
       'Millimetres. Match the DXF filename to the part_id on the card. CUT_PROFILES contains the finished outlines. STOCK_REFERENCE and PIECE_REFERENCE are positioning guides.',
       'Select drilling layers by diameter (D) and blind depth (Z). Back views are already mirrored left to right around the panel width.',
-      ...(spec.backPanel?['REBATE layers are closed pocket boundaries on their named working face. W is the band width from the rear edge. Z is the depth into that face. Clear the pocket to the open edges, assign the cutter and leads in CAM, and trial-fit the sheet before machining the full job.']:[]),
+      ...(spec.backPanel?.type==='melamine-groove-4.5'?['GROOVE layers are face pocket boundaries. W is the slot width, Z is penetration into the face, L is intact wood between the rear edge and the groove. Preserve both side walls and register the reverse setup before cutting profiles. Use the selected router and a trial panel in CAM.']:spec.backPanel?['REBATE layers are closed pocket boundaries on their named working face. W is the band width from the rear edge. Z is the depth into that face. Clear the pocket to the open edges, assign the cutter and leads in CAM, and trial-fit the sheet before machining the full job.']:[]),
       'Machining-setups.csv, when present: front/back X and Y match their DXF views, Z starts at the working face and depth goes inward. Edge rows use the original local panel axes with Z measured from the bottom face. Use the inward vector for the separate horizontal setup.',
       'Open Workshop-cards.html in a browser to print or save as PDF. Dimensions are nominal finished sizes. Apply shop-specific kerf, trim and edge band allowances in the matching CAM or saw setup.',
       'Cut-inspection.csv gives finished dimensions, both equal target diagonals for rectangles, and numbered edge lengths for polygon profiles. Confirm tolerances against your shop setup.',

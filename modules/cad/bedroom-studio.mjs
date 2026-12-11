@@ -1,50 +1,56 @@
-import {zikon808} from './bedroom-joinery.mjs?v=589';
+import {zikon808} from './bedroom-joinery.mjs?v=590';
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {atticLowLimit} from './bedroom-attic.mjs?v=588';
-import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=589';
+import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=590';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=589';
-import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=589';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=589';
+import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=590';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=590';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=590';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=589';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=589';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=590';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=590';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=589';
-import {drawWardrobePlan} from './bedroom-plan.mjs?v=589';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=590';
+import {drawWardrobePlan} from './bedroom-plan.mjs?v=590';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=585';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=589';
-import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=589';
-import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=589';
-import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=589';
+import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=590';
+import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=590';
+import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=590';
+import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=590';
 import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=586';
 import {mountWardrobeFittingCards,mountWardrobeFittingNavigator} from './bedroom-fitting-cards.mjs?v=586';
-import {fittingInspectionTargets,mountedHingeLinks,referenceHingeParts,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=589';
+import {fittingInspectionTargets,mountedHingeLinks,referenceHingeParts,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=590';
 import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=587';
-import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=589';
+import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=590';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
-import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=589';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=589';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=589';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=589';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=589';
+import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=590';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=590';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=590';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=590';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=590';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
-import {canUseRearRebate,defaultRearRebate,validRearRebate} from './bedroom-rebate.mjs?v=589';
+import {backShoulder,canUseRearRebate,defaultRearGroove,defaultRearRebate,rearMelamineThickness,validBackMachining} from './bedroom-rebate.mjs?v=590';
 
 const captions = {
   backMount:['Back construction','تركيب الظهر','Arkalık montajı','Montage du dos','Монтаж задней стенки'],
   backApplied:['Surface-mounted · 6 mm','ظهر خارجي · 6 مم','Bindirme · 6 mm','Dos en applique · 6 mm','Накладная · 6 мм'],
   backRebated:['Rebated melamine · 4.5 mm','ميلامين داخل تفريز خلفي · 4.5 مم','Lambalı melamin · 4,5 mm','Mélaminé en feuillure · 4,5 mm','Меламин в четверть · 4,5 мм'],
+  backGrooved:['Grooved melamine · 4.5 mm','ميلامين داخل مجرى · 4.5 مم','Kanallı melamin · 4,5 mm','Mélaminé en rainure · 4,5 mm','Меламин в паз · 4,5 мм'],
+  grooveWidth:['Groove width (mm)','عرض المجرى (مم)','Kanal genişliği (mm)','Largeur de la rainure (mm)','Ширина паза (мм)'],
+  grooveDepth:['Depth into panel (mm)','عمق المجرى داخل اللوح (مم)','Levha içine kanal derinliği (mm)','Profondeur dans le panneau (mm)','Глубина в плите (мм)'],
+  grooveLand:['Rear edge to start of groove (mm)','من الحافة الخلفية إلى بداية المجرى (مم)','Arka kenardan kanal başlangıcına (mm)','Du chant arrière au début de la rainure (mm)','От задней кромки до начала паза (мм)'],
+  grooveHint:['Slide the back into the groove before closing the frame.','أدخل الظهر في المجرى قبل إغلاق الهيكل.','Gövdeyi kapatmadan önce arkalığı kanala sürün.','Glisser le dos dans la rainure avant de fermer le caisson.','Вставьте стенку в пазы до замыкания корпуса.'],
+  grooveShallow:['Increase cabinet depth to use the standard groove.','زِد عمق الخزانة لإتاحة المجرى القياسي.','Standart kanal için dolap derinliğini artırın.','Augmentez la profondeur du caisson pour la rainure standard.','Увеличьте глубину корпуса для стандартного паза.'],
   backRecess:['Depth from rear edge (mm)','عمق التفريز من الحافة الخلفية (مم)','Arka kenardan derinlik (mm)','Profondeur depuis le chant arrière (mm)','Глубина от задней кромки (мм)'],
   backOverlap:['Seat width into panel (mm)','عرض استناد الظهر داخل اللوح (مم)','Levha içine oturma payı (mm)','Largeur d’appui dans le panneau (mm)','Ширина опоры в плите (мм)'],
   backSeatHint:['The seat starts at half the side thickness.','عرض الاستناد المبدئي نصف سماكة الجنب.','Başlangıç oturma payı yan levha kalınlığının yarısıdır.','La largeur d’appui initiale vaut la moitié de l’épaisseur du côté.','Исходная ширина опоры — половина толщины боковины.'],
@@ -1222,25 +1228,32 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const backChoices=node('div','cad-wardrobe-presets'),backMeasurements=node('div','cad-wardrobe-manual-grid');
   const backNote=node('p','cad-wardrobe-fitting-help');
   backNote.setAttribute('role','status');
-  const backModes=['surface','rebate'].map((mode,index)=>{
-    const control=button(label(index?'backRebated':'backApplied'),()=>{
-      if(Boolean(spec.backPanel)===Boolean(index))return;
-      if(index)spec.backPanel=defaultRearRebate();
-      else delete spec.backPanel;
+  const backMountModes=[
+    ['surface','backApplied','M3 4h5v12H3z M3 16h18v4H3z'],
+    ['rebate','backRebated','M3 4h4v11h3v5H3z M7 11h14v4H7z'],
+    ['groove','backGrooved','M3 3h7v5H7v6h3v7H3z M7 9h14v4H7z']
+  ];
+  function selectedBackMode(){
+    return spec.backPanel?.type==='melamine-groove-4.5'?'groove':spec.backPanel?'rebate':'surface';
+  }
+  const backModes=backMountModes.map(([mode,caption,profile])=>{
+    const control=button(label(caption),()=>{
+      if(selectedBackMode()===mode)return;
+      if(mode==='surface')delete spec.backPanel;
+      else spec.backPanel=mode==='groove'?defaultRearGroove():defaultRearRebate();
       chosenModel='';model.value='';refresh();
     });
-    const profile=index?'M3 4h4v11h3v5H3z M7 11h14v4H7z':'M3 4h5v12H3z M3 16h18v4H3z';
     control.prepend(graphic(profile));
     control.dataset.wardrobeBackMode=mode;backChoices.append(control);return control;
   });
   const backInputs={};
-  for(const [key,text] of [['recessMm','backRecess'],['overlapMm','backOverlap']]){
+  for(const [key,text] of [['recessMm','backRecess'],['overlapMm','backOverlap'],['grooveWidthMm','grooveWidth'],['grooveDepthMm','grooveDepth'],['rearLandMm','grooveLand']]){
     const input=node('input');input.type='number';input.step='any';input.inputMode='decimal';
     input.dataset.wardrobeBackDimension=key;backInputs[key]=input;
     input.addEventListener('change',()=>{
       if(!spec.backPanel)return;
       const candidate={...spec.backPanel,[key]:input.valueAsNumber};
-      if(!validRearRebate(spec,candidate)){
+      if(!validBackMachining(spec,candidate)){
         input.value=String(spec.backPanel[key]);backNote.textContent=label('backInvalid');return;
       }
       spec.backPanel=candidate;chosenModel='';model.value='';refresh();
@@ -1249,16 +1262,23 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   }
   editorGroup(panels.get('dimensions'),'backMount','outside',back.parentElement,backChoices,backMeasurements,backNote);
   function syncBackPanel(){
-    const rebated=Boolean(spec.back&&spec.backPanel),allowed=canUseRearRebate(spec);
-    backChoices.hidden=!spec.back;backMeasurements.hidden=!rebated;backModes[1].disabled=!allowed;
-    backNote.hidden=!spec.back||(!rebated&&allowed);
-    for(const [i,control] of backModes.entries())control.setAttribute('aria-pressed',String(spec.back&&(i===1)===rebated));
-    if(!rebated){backNote.textContent=allowed?'':label('backUnsupported');return;}
-    for(const [key,input] of Object.entries(backInputs)){
-      input.value=String(spec.backPanel[key]);
+    const mode=selectedBackMode(),machined=Boolean(spec.back&&spec.backPanel),allowed=canUseRearRebate(spec);
+    backChoices.hidden=!spec.back;backMeasurements.hidden=!machined;
+    const shallow=allowed&&!validBackMachining(spec,defaultRearGroove());
+    backNote.hidden=!spec.back||(!machined&&allowed&&!shallow);
+    for(const control of backModes){
+      const key=control.dataset.wardrobeBackMode;
+      control.disabled=key!=='surface'&&!allowed||key==='groove'&&shallow&&mode!==key;
+      if(control.disabled)control.title=label(allowed?'grooveShallow':'backUnsupported');else control.removeAttribute('title');
+      control.setAttribute('aria-pressed',String(spec.back&&control.dataset.wardrobeBackMode===mode));
     }
-    const inset=Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(spec.backPanel.recessMm-4.5);
-    backNote.textContent=label('backSeatHint')+' '+label('backInset')+' '+inset+' '+(lang==='ar'?'مم':lang==='ru'?'мм':'mm');
+    if(!machined){backNote.textContent=!allowed?label('backUnsupported'):shallow?label('grooveShallow'):'';return;}
+    for(const [key,input] of Object.entries(backInputs)){
+      input.parentElement.hidden=!Object.hasOwn(spec.backPanel,key);
+      if(!input.parentElement.hidden)input.value=String(spec.backPanel[key]);
+    }
+    const inset=Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(backShoulder(spec.backPanel)-rearMelamineThickness);
+    backNote.textContent=label(mode==='groove'?'grooveHint':'backSeatHint')+' '+label('backInset')+' '+inset+' '+(lang==='ar'?'مم':lang==='ru'?'мм':'mm');
   }
   const baySwitch=node('div','cad-wardrobe-bay-strip');
   baySwitch.setAttribute('role','group');baySwitch.setAttribute('aria-label',label('layout'));
@@ -3042,7 +3062,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=589');
+      const module=await import('./bedroom-realistic.mjs?v=590');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}

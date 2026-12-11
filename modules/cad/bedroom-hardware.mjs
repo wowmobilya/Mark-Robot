@@ -1,6 +1,6 @@
 import {hingeObstacles,hingeStationOffsets,insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=589';
-import {usableJambDepth} from './bedroom-rebate.mjs?v=589';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=590';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=590';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {ayderShelfPin,mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=586';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
@@ -36,7 +36,7 @@ import {sideRunners} from './bedroom-runner-catalog.mjs?v=585';
 export const sametRunners=sideRunners;
 const sametById=new Map(sametRunners.map(profile=>[profile.id,profile]));
 export const findSametRunner=id=>sametById.get(id);
-import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=589';
+import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=590';
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;

@@ -1,6 +1,7 @@
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
+import {partBackShoulder} from './bedroom-rebate.mjs?v=590';
 
 const localId=part=>part.wardrobeLocalId||part.id;
 const localPose=part=>part.wardrobeLocalPose||part.pose;
@@ -31,7 +32,7 @@ export function planWardrobeContents(parts){
       const prefix='bay-'+number+'-',rest=group.filter(part=>localId(part).startsWith(prefix));
       const [lx,ly]=localPose(left).origin,[rx,ry]=localPose(right).origin;
       const x0=lx+left.thickness+12,x1=rx-12,y0=Math.max(ly,ry)+25;
-      const backStop=base.rearRebate?localPose(base).origin[1]+base.height-base.rearRebate.recessMm:Infinity;
+      const shoulder=partBackShoulder(base),backStop=shoulder?localPose(base).origin[1]+base.height-shoulder:Infinity;
       const y1=Math.min(ly+left.width,ry+right.width,backStop)-18;
       const surfaces=[base,...group.filter(part=>{
         if(!/^bay-\d+-shelf-\d+$/.test(localId(part)))return false;

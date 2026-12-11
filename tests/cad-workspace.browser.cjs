@@ -9717,3 +9717,32 @@ test('touch selects the open rear rebate, edits its dimensions and reopens the s
   const order=studio.locator('[data-wardrobe-assembly-order]');await order.locator('summary').tap();
   assert.match(await order.locator('[data-wardrobe-assembly-step=square]').innerText(),/5\.5 مم.*8 مم/);
 });
+
+test('touch buyer configures a closed back groove and reopens its exact shop settings',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=id=>studio.locator('[data-wardrobe-tab='+id+']');
+  const mode=id=>studio.locator('[data-wardrobe-back-mode='+id+']'),field=id=>studio.locator('[data-wardrobe-back-dimension='+id+']');
+  const change=async(key,n)=>{const input=field(key);await input.fill(String(n));await input.blur();};
+  await tab('dimensions').tap();await mode('groove').tap();
+  assert.equal(await mode('groove').getAttribute('aria-pressed'),'true');assert.equal(await field('recessMm').isVisible(),false);
+  for(const [key,value] of [['grooveWidthMm',5],['grooveDepthMm',10],['rearLandMm',10]])assert.equal(await field(key).inputValue(),String(value));
+  await change('grooveWidthMm',3);assert.equal(await field('grooveWidthMm').inputValue(),'5');
+  await change('rearLandMm',12);await change('grooveDepthMm',9.5);
+  await tab('hardware').tap();
+  const order=studio.locator('[data-wardrobe-assembly-order]');await order.locator('summary').tap();
+  assert.match(await order.locator('[data-wardrobe-assembly-step=body]').innerText(),/قبل إغلاق الهيكل.*5 مم.*9.5 مم.*12 مم/);
+  await tab('review').tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
+  const packet=JSON.parse(strFromU8(files['Rear-groove.json']));
+  assert.deepEqual([packet.sheetThicknessMm,packet.grooveWidthMm,packet.depthIntoFaceMm,packet.intactRearLandMm,packet.installedBackSetbackMm],[4.5,5,9.5,12,12.5]);
+  assert.equal(files['Rear-rebate.json'],undefined);assert.match(strFromU8(files['Assembly-order.txt']),/قبل إغلاق الهيكل/);
+  await tab('dimensions').tap();await mode('rebate').tap();assert.equal(await field('rearLandMm').isVisible(),false);
+  assert.equal(await field('recessMm').inputValue(),'5');await mode('surface').tap();
+  await tab('review').tap();
+  const [load]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await load.setFiles({name:'grooved.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(files['Wardrobe.markwardrobe.json'])});
+  await tab('dimensions').tap();assert.equal(await mode('groove').getAttribute('aria-pressed'),'true');
+  assert.equal(await field('rearLandMm').inputValue(),'12');assert.equal(await field('grooveDepthMm').inputValue(),'9.5');
+});

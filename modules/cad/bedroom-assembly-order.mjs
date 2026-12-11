@@ -1,5 +1,5 @@
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
-import {zikon808} from './bedroom-joinery.mjs?v=589';
+import {zikon808} from './bedroom-joinery.mjs?v=590';
 
 // English, Arabic, Turkish, French and Russian align with the wardrobe editor.
 const copy={
@@ -22,6 +22,7 @@ const copy={
   square:['Square and stabilise','تربيع الهيكل وتثبيته','Gönyeye alıp sabitleyin','Mettre d’équerre et stabiliser','Выверка корпуса'],
   back:['Check the diagonals, then fit the back and verify the anchorage for the actual wall.','قارن القطرين، ثم ثبّت الظهر وراجع تثبيت الخزانة بالحائط الفعلي.','Köşegenleri kontrol edin, arkalığı takın ve duvar sabitlemesini yerinde doğrulayın.','Contrôler les diagonales, poser le dos puis vérifier l’ancrage au mur réel.','Проверьте диагонали, установите заднюю стенку и проверьте крепление к фактической стене.'],
   backless:['Check both diagonals and confirm lateral bracing and anchorage on site for this open back.','قارن القطرين واعتمد التدعيم الجانبي والتثبيت في الموقع لهذه الخزانة المفتوحة من الخلف.','Köşegenleri, arkalıksız gövdenin yanal desteğini ve duvar bağlantısını yerinde doğrulayın.','Vérifier diagonales, contreventement et ancrage sur place pour ce caisson sans dos.','Для корпуса без задней стенки проверьте диагонали, боковую жёсткость и крепления на месте.'],
+  grooveSquare:['Verify both diagonals with the sheet fully seated in all four grooves. Confirm the wall fixing on site.','قارن القطرين بعد دخول الظهر في المجاري الأربعة. تحقّق من تثبيت الخزانة بالحائط في الموقع.','Arkalık dört kanala da oturduğunda köşegenleri ve yerinde duvar bağlantısını doğrulayın.','Vérifier les diagonales après engagement du dos dans les quatre rainures. Valider la fixation au mur sur place.','Проверьте диагонали, когда стенка вошла во все четыре паза. Уточните крепление к стене на месте.'],
   corner:['Fit the corner','ضبط الزاوية','Köşeyi birleştirin','Ajuster l’angle','Стыковка в углу'],
   cornerHint:['Align both frames at the wall angle. Trial-fit the corner fillers and caps using the return-wing part IDs.','حاذِ الهيكلين مع زاوية الجدار وجرّب حشوات الزاوية وأغطيتها حسب رموز جناح الزاوية.','İki gövdeyi duvar açısına göre hizalayın. Köşe dolgu ve kapama parçalarını dönüş kodlarıyla deneyin.','Aligner les deux caissons sur l’angle du mur. Présenter les fileurs et les caches selon les codes du retour.','Совместите корпуса по углу стен. Примерьте доборы и накладки по кодам угловой секции.'],
   rail:['Seat the hanging rails','تركيب قضبان الملابس','Askı borularını takın','Poser les tringles','Монтаж штанг'],
@@ -78,9 +79,21 @@ export function wardrobeAssemblyOrder(parts,spec,plan,lang='en'){
     if(joints.length)bodyCounts.push([joints.length,'joints']);
     if(fixed.length)bodyCounts.push([fixed.length,'fixed']);
     const ownerJoint=joints.some(j=>j.cam.hardware===zikon808.housing);
-    row(3,'body',run,bodyCounts,'bodyHint',ownerJoint&&'sleeveHint',fixed.length&&'fixedHint',joints.length?'camHint':'manualBody');
     const hasBack=group.some(p=>/^(?:wing-)?back$/.test(p.id));
-    row(4,'square',run,[],hasBack?'back':'backless');
+    const groove=hasBack&&spec.backPanel?.type==='melamine-groove-4.5'?spec.backPanel:null;
+    row(3,'body',run,bodyCounts,'bodyHint',ownerJoint&&'sleeveHint',fixed.length&&'fixedHint',joints.length?'camHint':'manualBody');
+    if(groove){
+      const {grooveWidthMm:w,grooveDepthMm:d,rearLandMm:r}=groove;
+      const entry=[
+        `Before closing the frame, slide the 4.5 mm back into the grooves. Check groove width ${w} mm, depth into stock ${d} mm and wood behind the groove ${r} mm.`,
+        `قبل إغلاق الهيكل أدخل ظهر الميلامين 4.5 مم في المجاري. تحقّق من عرض المجرى ${w} مم وعمقه داخل اللوح ${d} مم وبعد بدايته عن الحافة الخلفية ${r} مم.`,
+        `Gövdeyi kapatmadan önce 4,5 mm arkalığı kanallara sürün. Kanal genişliği ${w} mm, levhaya giriş derinliği ${d} mm ve arka kenar payı ${r} mm olmalıdır.`,
+        `Avant de fermer le caisson, glisser le dos de 4,5 mm dans les rainures. Vérifier largeur ${w} mm, profondeur dans le panneau ${d} mm et bois derrière la rainure ${r} mm.`,
+        `Перед замыканием корпуса введите стенку 4,5 мм в пазы. Проверьте ширину паза ${w} мм, глубину в плите ${d} мм и отступ от задней кромки ${r} мм.`
+      ];
+      rows.at(-1).body=entry[index]+' '+rows.at(-1).body;
+    }
+    row(4,'square',run,[],groove?'grooveSquare':hasBack?'back':'backless');
     if(hasBack&&spec.backPanel?.type==='melamine-rebate-4.5'){
       const {recessMm,overlapMm}=spec.backPanel;
       const rebateText=[

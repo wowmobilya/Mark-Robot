@@ -1,8 +1,8 @@
 import {insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
-import {usableJambDepth} from './bedroom-rebate.mjs?v=589';
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=589';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=590';
+import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=590';
 import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
-import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=589';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=590';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 

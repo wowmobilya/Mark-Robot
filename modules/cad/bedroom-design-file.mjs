@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=589';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=590';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -36,8 +36,13 @@ function cleanFittingModes(modes,keys){
 function cleanSpec(spec){
   buildConfiguredWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
+  let backPanel;
+  if(back&&spec.backPanel){
+    const {type,recessMm,overlapMm,grooveWidthMm,grooveDepthMm,rearLandMm}=spec.backPanel;
+    backPanel=type==='melamine-groove-4.5'?{type,grooveWidthMm,grooveDepthMm,rearLandMm}:{type,recessMm,overlapMm};
+  }
   return {width,height,depth,back,interiorFinish,exteriorFinish,
-    ...(back&&spec.backPanel?{backPanel:{type:spec.backPanel.type,recessMm:spec.backPanel.recessMm,overlapMm:spec.backPanel.overlapMm}}:{}),
+    ...(backPanel?{backPanel}:{}),
     ...cleanFittingModes(spec.fittingModes,['joinery']),
     ...(spec.boardStock!==undefined?{boardStock:spec.boardStock}:{}),
     ...(spec.adaptiveRoom!==undefined?{adaptiveRoom:cleanAdaptiveRoom(spec.adaptiveRoom)}:{}),

@@ -558,21 +558,27 @@
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
     if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
     if(p.edgeDrilling!==undefined)validateEdgeDrilling(out,p.edgeDrilling,p.drillingStock);
-    if(p.rearRebate!==undefined){
-      const cut=p.rearRebate;
+    if(p.rearRebate!==undefined||p.rearGroove!==undefined){
+      if(p.rearRebate!==undefined&&p.rearGroove!==undefined)fail('badGeometry');
+      const groove=p.rearGroove!==undefined,cut=groove?p.rearGroove:p.rearRebate;
       if(out.type!=='panel'||!cut||!['top','bottom'].includes(cut.face)||!['xMax','yMax'].includes(cut.edge))fail('badGeometry');
-      const axis=cut.edge[0],span=axis==='x'?out.width:out.height,band=length(cut.recessMm),depth=length(cut.overlapMm);
-      if(band>=span||!out.thickness||depth>=out.thickness)fail('badGeometry');
-      const shoulder=span-band,low=cut.face==='bottom'?0:out.thickness-depth,high=low+depth;
-      const hitsFace=op=>op[axis]+op.diameter/2>=shoulder&&
+      const axis=cut.edge[0],span=axis==='x'?out.width:out.height;
+      const band=length(groove?cut.grooveWidthMm:cut.recessMm),depth=length(groove?cut.grooveDepthMm:cut.overlapMm),land=groove?length(cut.rearLandMm):0;
+      if(band+land>=span||!out.thickness||depth>=out.thickness)fail('badGeometry');
+      const rear=span-land,shoulder=rear-band,low=cut.face==='bottom'?0:out.thickness-depth,high=low+depth;
+      const intersects=(a,b)=>a<=rear&&b>=shoulder;
+      const hitsBand=op=>intersects(op[axis]-op.diameter/2,op[axis]+op.diameter/2);
+      const hitsFace=op=>hitsBand(op)&&
         (op.face===cut.face||op.depth+depth>=out.thickness);
-      if(out.holes?.some(op=>op[axis]+op.diameter/2>=shoulder)||out.drilling?.some(hitsFace))fail('badGeometry');
+      if(out.holes?.some(hitsBand)||out.drilling?.some(hitsFace))fail('badGeometry');
       for(const op of out.edgeDrilling||[]){
         if(op.z+op.diameter/2<low||op.z-op.diameter/2>high)continue;
-        const end=op.edge[0]===axis?(op.edge===cut.edge?span:op.depth):op[axis]+op.diameter/2;
-        if(end>=shoulder)fail('badGeometry');
+        const fromMax=op.edge===cut.edge;
+        const range=op.edge[0]===axis?(fromMax?[span-op.depth,span]:[0,op.depth]):[op[axis]-op.diameter/2,op[axis]+op.diameter/2];
+        if(intersects(...range))fail('badGeometry');
       }
-      out.rearRebate={edge:cut.edge,face:cut.face,recessMm:band,overlapMm:depth};
+      if(groove)out.rearGroove={edge:cut.edge,face:cut.face,grooveWidthMm:band,grooveDepthMm:depth,rearLandMm:land};
+      else out.rearRebate={edge:cut.edge,face:cut.face,recessMm:band,overlapMm:depth};
     }
     if(p.shelfRole!==undefined){
       if(!['panel','outline'].includes(p.type)||!['fixed','movable','review'].includes(p.shelfRole))fail('invalidProject');
@@ -1237,7 +1243,7 @@
   }
   function exportDxf(project,{firstHandle=256}={}) {
     const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
-    if(p.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length||part.rearRebate))fail('drillingSetups');
+    if(p.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length||part.rearRebate||part.rearGroove))fail('drillingSetups');
     const pairs=[];const put=(...v)=>pairs.push(...v);
     if(!Number.isSafeInteger(firstHandle)||firstHandle<256||firstHandle>0x7fffffff)fail('invalidDxf');
     let next=firstHandle;const handle=()=>(next++).toString(16).toUpperCase(),layers=new Map([['0',7]]);

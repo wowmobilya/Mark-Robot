@@ -1,6 +1,7 @@
 import {atticProfile} from './bedroom-attic.mjs?v=588';
+import {partBackShoulder} from './bedroom-rebate.mjs?v=590';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
-import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=589';
+import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=590';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 
 export const shelfSpaceGuide = 180;
@@ -42,7 +43,7 @@ export function measureBay(run, parts, index) {
     return Math.max(0, bottom - Math.max(floor, ...below));
   });
   return {width:end - start, height:ceiling - floor,
-    depth:run.endAngle ? Math.min(left.width, right.width) : base.height-(base.rearRebate?.recessMm??0), hanging, tight};
+    depth:run.endAngle ? Math.min(left.width, right.width) : base.height-partBackShoulder(base), hanging, tight};
 }
 
 export function bayLayout(bay) {

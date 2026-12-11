@@ -47,6 +47,14 @@ test('legacy backs keep their construction and recessed melamine retains only su
     assert.throws(()=>parseWardrobeDesign(JSON.stringify({...file,spec:{...file.spec,...altered}})));
   }
 });
+test('closed back groove retains three independent dimensions, apart from the open rebate schema',()=>{
+  const groove={type:'melamine-groove-4.5',grooveWidthMm:5.5,grooveDepthMm:9,rearLandMm:12};
+  const file=JSON.parse(serializeWardrobeDesign({...defaultWardrobe(),backPanel:{...groove,unrelated:17}}));
+  assert.deepEqual(parseWardrobeDesign(JSON.stringify(file)).backPanel,groove);
+  for(const invalid of [{grooveDepthMm:18},{grooveWidthMm:4.4},{rearLandMm:0}]){
+    assert.throws(()=>parseWardrobeDesign(JSON.stringify({...file,spec:{...file.spec,backPanel:{...groove,...invalid}}})));
+  }
+});
 function mount(){
   class Element{
     constructor(){this.children=[];this.dataset={};this.isConnected=true;}

@@ -1,4 +1,4 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=589';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=590';
 
 const dimensions = {height:2200, depth:600};
 const bay=(doors,rail=false,fold=false)=>({weight:1,shelves:rail?1:4,drawers:0,doors,rail,...(fold?{doorMotion:'bifold'}:{})});
