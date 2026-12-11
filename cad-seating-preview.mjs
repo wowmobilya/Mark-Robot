@@ -4,6 +4,7 @@ const webbingColor='#4f6459';
 const tones={
   'matte-greige':['#b4a6a1','#918580'],
   'matte-ivory':['#e5e0d6','#bcb6ae'],
+  'melamine-white':['#f2f2f2','#c2c2c2'],
   'matte-graphite':['#44454a','#343539'],
   'matte-rose':['#d5c2bf','#ad9996'],
   'matte-sage':['#becac5','#94a29c'],

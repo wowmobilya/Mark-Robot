@@ -56,7 +56,7 @@ test('real wardrobe uses registered PBR surface maps once per finish and exact n
     const textures=maps(pair),real=unpack(makeRealisticWardrobeGlb(parts,core,textures));
     const base=unpack(makeCadAssemblyGlb(parts,core));
     assert.equal(real.model.images.length,6);
-    assert.equal(real.model.materials.length,3);
+    assert.equal(real.model.materials.length,4);
     assert.equal(real.model.meshes.length,parts.length);
     for(const [i,part] of parts.entries()){
       const mesh=real.model.meshes[i],p=mesh.primitives[0],baseP=base.model.meshes[i].primitives[0];
@@ -67,6 +67,11 @@ test('real wardrobe uses registered PBR surface maps once per finish and exact n
       if(part.fabrication===false){
         assert.equal(mat.name,'aluminium');assert.equal(pbr.metallicFactor,1);
         assert.equal(pbr.baseColorTexture,undefined);
+      }else if(part.id==='back'){
+        assert.equal(mat.name,'melamine-white');
+        const [r,g,b]=pbr.baseColorFactor;
+        assert.ok(r===g&&g===b&&r>.8&&r<1);
+        assert.equal(pbr.baseColorTexture,undefined);assert.equal(pbr.metallicFactor,0);
       }else{
         assert.equal(mat.name,part.finish);
         assert.deepEqual(pbr.baseColorFactor,[1,1,1,1]);assert.equal(pbr.metallicFactor,0);
@@ -241,16 +246,19 @@ test('LED profile follows each mounting face through an exploded right-angle ret
 });
 
 test('room finish follows mixed facade area and exposed backing through the live mesh builder',()=>{
-  function finish(open,glazed){
+  function finish(open,glazed,backPanel){
     const spec={...defaultWardrobe(),exteriorFinish:'matte-ivory',interiorFinish:'matte-graphite'};
     for(const bay of spec.bays){
       if(open)bay.doors=0;
       else if(glazed)bay.leafMaterials=['aluminium'];
     }
+    if(backPanel)spec.backPanel=backPanel;
     const room={preset:'adaptive',maps:{}};
     makeRealisticWardrobeGlb(buildWardrobe(spec),core,new Map(),true,room);
     return room.finish;
   }
+  const rebate={type:'melamine-rebate-4.5',recessMm:5,overlapMm:10};
+  assert.equal(finish(true,false,{...rebate,splitMode:'auto'}),finish(true,false,rebate));
   assert.equal(finish(false,false),'matte-ivory');
   assert.match(finish(true,false),/^#[0-9a-f]{6}$/);
   assert.notEqual(finish(false,true),finish(true,false));

@@ -1,25 +1,34 @@
-import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
-import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=590';
-import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
+import {wardrobeSupply} from './bedroom-factory-supply.mjs?v=591';
+import {wardrobeBackDrawings} from './bedroom-back-drawing.mjs?v=591';
+import {productionSawCsv,wardrobeProductionFiles} from './bedroom-production-line.mjs?v=591';
+import {findBackDecor} from './bedroom-back-decors.mjs?v=591';
+import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=591';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=590';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=591';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
-import {sheetDxf,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=590';
-import {rearMelamineThickness,rearRebateSource,rearGrooveSource,backShoulder} from './bedroom-rebate.mjs?v=590';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=590';
-import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=590';
-import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=590';
-import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=590';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=590';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=590';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=590';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=590';
-import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
-import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=586';
-import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
-import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=590';
+import {sheetDxf,sheetRebates,sheetGrooves} from '../../cad-sheet-layout.mjs?v=591';
+import {rearRebateSource,rearGrooveSource,backShoulder} from './bedroom-rebate.mjs?v=591';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
+import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=591';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=591';
+import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=591';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=591';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=591';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=591';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=591';
+import {ayderShelfPin,mesanShelfPin,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
+import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=591';
+import {wardrobeAssemblyOrder,assemblyOrderText} from './bedroom-assembly-order.mjs?v=591';
 
-export function workshopZip(core,parts,spec,name,lang='en'){
+export function workshopSawCsv(core,parts,spec){
+  validateConfiguredPartCount(spec,parts.length);
+  const plan=buildConfiguredHardware(spec,parts);
+  if(plan.issues.length)throw Error('badGeometry');
+  const cards=wardrobeShopPlan(core,parts,spec,plan.joints);
+  return productionSawCsv(cards);
+}
+
+export function workshopZip(core,parts,spec,name,lang='en',factoryProfile){
   validateConfiguredPartCount(spec,parts.length);
   const plan=buildConfiguredHardware(spec,parts);
   if(plan.issues.length)throw Error('badGeometry');
@@ -47,15 +56,16 @@ export function workshopZip(core,parts,spec,name,lang='en'){
   if(spec.backPanel?.type==='melamine-groove-4.5'){
     const config=spec.backPanel,hosts=parts.filter(p=>p.rearGroove);
     const facePockets=hosts.flatMap(part=>sheetGrooves({placements:[{part,x:0,y:0,set:1,copy:1}]},part.width));
-    const shoulder=backShoulder(config);
-    files['Rear-groove.json']=strToU8(JSON.stringify({units:'mm',profile:config.type,material:'Melamine-faced back sheet',sheetThicknessMm:rearMelamineThickness,
+    const backs=parts.filter(p=>p.id==='back'||p.id==='wing-back');
+    const sheetThicknessMm=backs[0].thickness,shoulder=backShoulder(config);
+    files['Rear-groove.json']=strToU8(JSON.stringify({units:'mm',profile:config.type,material:backs[0].material,sheetThicknessMm,
       grooveWidthMm:config.grooveWidthMm,depthIntoFaceMm:config.grooveDepthMm,intactRearLandMm:config.rearLandMm,
-      shoulderFromRearMm:shoulder,installedBackSetbackMm:shoulder-rearMelamineThickness,slotClearanceMm:config.grooveWidthMm-rearMelamineThickness,
+      shoulderFromRearMm:shoulder,installedBackSetbackMm:shoulder-sheetThicknessMm,slotClearanceMm:config.grooveWidthMm-sheetThicknessMm,
       remainingStock:hosts.map(p=>({partId:p.id,webMm:p.thickness-config.grooveDepthMm})),
       guideComparison:{referenceHostHalfDepthMm:hosts[0]?.thickness/2,selectedDepthMm:config.grooveDepthMm,
-        slotClearanceWithinGuide:config.grooveWidthMm-rearMelamineThickness>=.5&&config.grooveWidthMm-rearMelamineThickness<=1,
-        installedRearSpaceWithinGuide:shoulder-rearMelamineThickness>=10&&shoulder-rearMelamineThickness<=12},
-      blanks:parts.filter(p=>p.id==='back'||p.id==='wing-back').map(p=>({partId:p.id,widthMm:p.width,heightMm:p.height,thicknessMm:p.thickness})),facePockets,
+        slotClearanceWithinGuide:config.grooveWidthMm-sheetThicknessMm>=.5&&config.grooveWidthMm-sheetThicknessMm<=1,
+        installedRearSpaceWithinGuide:shoulder-sheetThicknessMm>=10&&shoulder-sheetThicknessMm<=12},
+      blanks:backs.map(p=>({partId:p.id,finish:p.finish,material:p.material,widthMm:p.width,heightMm:p.height,thicknessMm:p.thickness})),facePockets,
       assembly:'Fit the base, jambs and interior. Feed the back from above through both side grooves into the base groove before fitting the top. Verify the top groove engages the upper edge. Dry-fit the actual sheet and check installed clearance before cutting the full set.',
       reference:rearGrooveSource,referenceNote:'The Turkish guide describes a groove 0.5–1 mm wider than the sheet, about half the host thickness deep, and 10–12 mm behind the fitted back. Actual machining dimensions are the selected workshop settings.'},null,2));
     files['Rear-groove-setups.csv']=strToU8(shopCsv([
@@ -63,13 +73,27 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       ...facePockets.map(r=>[r.partId,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.grooveWidthMm,r.grooveDepthMm,r.rearLandMm])
     ]));
   }else if(spec.backPanel){
-    const backs=parts.filter(p=>p.id==='back'||p.id==='wing-back');
+    const backs=parts.filter(p=>p.id==='back'||p.id==='wing-back'||p.backSegment);
+    const sheetThicknessMm=backs[0].thickness;
+    const cutBlanks=backs.map(part=>{
+      const wing=part.id.startsWith('wing-'),span=part.backSegment;
+      const blank={partId:part.id,run:wing?'return':'main',finish:part.finish,material:part.material,widthMm:part.width,heightMm:part.height,thicknessMm:part.thickness};
+      if(span)blank.supportSpan={...span,leftSupportId:(wing?'wing-':'')+span.leftSupportId,rightSupportId:(wing?'wing-':'')+span.rightSupportId};
+      return blank;
+    });
+    const seamGaps=cutBlanks.flatMap((right,i)=>{
+      const left=cutBlanks[i-1];
+      if(!left||left.run!==right.run||!left.supportSpan||!right.supportSpan)return [];
+      return [{leftPartId:left.partId,rightPartId:right.partId,supportId:right.supportSpan.leftSupportId,
+        clearanceMm:right.supportSpan.leftMm-left.supportSpan.rightMm}];
+    });
     const facePockets=parts.filter(p=>p.rearRebate).flatMap(part=>sheetRebates({placements:[{part,x:0,y:0,set:1,copy:1}]},part.width));
     files['Rear-rebate.json']=strToU8(JSON.stringify({units:'mm',profile:spec.backPanel.type,
-      material:'Melamine-faced back sheet',sheetThicknessMm:rearMelamineThickness,
+      material:backs[0].material,sheetThicknessMm,
       shoulderFromRearMm:spec.backPanel.recessMm,seatIntoHostMm:spec.backPanel.overlapMm,
-      installedBackSetbackMm:spec.backPanel.recessMm-rearMelamineThickness,
-      blanks:backs.map(p=>({partId:p.id,widthMm:p.width,heightMm:p.height,thicknessMm:p.thickness})),facePockets,
+      installedBackSetbackMm:spec.backPanel.recessMm-sheetThicknessMm,
+      splitMode:spec.backPanel.splitMode??'single',sheetCount:backs.length,
+      blanks:cutBlanks,seamGaps,facePockets,
       assembly:'Square the case, check both diagonals and dry-fit the back in the open rear seats. Confirm finished-sheet tolerance, retainer type, length, count and substrate on a sample. Retainer pilot holes require the actual fixing.',
       reference:rearRebateSource,
       referenceNote:'The Turkish guide describes half to two thirds of host thickness for the seat, and backing thickness plus 1 mm from the rear. The dimensions above are this design’s editable settings.'},null,2));
@@ -77,6 +101,17 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       ['part_id','working_face','local_rear_edge','setup_x_min_mm','setup_y_min_mm','setup_x_max_mm','setup_y_max_mm','rear_width_mm','depth_into_working_face_mm'],
       ...facePockets.map(r=>[r.partId,r.face,r.edge,r.xMin,r.yMin,r.xMax,r.yMax,r.recessMm,r.overlapMm])
     ]));
+  }
+  const backCards=cards.filter(({part})=>part.backSegment||/^(?:wing-)?back$/.test(part.id));
+  if(backCards.length){
+    const decor=findBackDecor(spec.backFinish);
+    const table=[['part_id','run','material','finish','brand','catalog_code','catalog_source','width_mm','height_mm','thickness_mm','quantity','cut_profile','dxf_from_zip_root']];
+    for(const {part,run,width,height,quantity} of backCards){
+      table.push([part.id,run,part.material,part.finish,decor?.brand,decor?.sku,decor?.source,width,height,part.thickness,quantity,
+        part.type,'CNC-Panels/'+part.id+'-front.dxf']);
+    }
+    files['Arkalik/Back-panels.csv']=strToU8(shopCsv(table));
+    for(const [path,svg] of Object.entries(wardrobeBackDrawings(parts,plan,lang)))files[path]=strToU8(svg);
   }
   if(spec.atticRoof){
     const top=parts.find(part=>part.id==='top');
@@ -97,66 +132,14 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       installationAr:'تضبط حشوتا الزاوية وغطاءاها وتثبيتهما بعد قياس الحائط. تُفتح الضلف المتقابلة عند الزاوية بالتتابع ويُراجع خلوص المقابض والمفصلات قبل التصنيع.'
     },null,2));
   }
-  const purchased=parts.filter(part=>['brushed-aluminium','smoked-glass','mirror'].includes(part.finish)).map(part=>({
-    partId:part.id,item:part.finish==='mirror'?'mirrored-door-assembly':part.finish==='smoked-glass'?'aluminium-smoked-glass-door-assembly':'aluminium-front',quantity:part.quantity,
-    nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false,
-    ...(part.finish==='smoked-glass'?{installation:'Order the complete framed glazing assembly to the nominal leaf dimensions. Select profile-compatible hinges from the supplier template.'}:{})
-  }));
-  const liftsForReview=[];
-  for(const [run,assembly] of [['main',spec],['return',spec.returnWing?returnSpec(spec):null]]){
-    if(!assembly)continue;
-    const top=parts.find(part=>part.id===(run==='main'?'top':'wing-top'));
-    const locations=new Map();
-    for(const {key,bay,length,profile,temperature=3000} of top?.previewLedFixtures??[]){
-      const id=key+'/'+temperature+'/'+profile;
-      if(!locations.has(id))locations.set(id,{key,temperature,profile,strips:[]});
-      locations.get(id).strips.push({bay:bay+1,nominalLengthMm:Math.round(length)});
-    }
-    const codes={3000:'warm-led-strip',4000:'neutral-led-strip',5000:'cool-white-led-strip'};
-    for(const {key,temperature,profile,strips} of locations.values()){
-      const {code,source}=wardrobeLedProfiles[profile],location=key==='top'?'under-top-front':key;
-      purchased.push({item:codes[temperature],quantity:1,run,temperatureK:temperature,
-        bays:[...new Set(strips.map(strip=>strip.bay))],location,stripCount:strips.length,strips,
-        installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
-      purchased.push({item:'led-aluminium-profile',code,profile,source,quantity:strips.length,run,location,strips,
-        installation:'Fit an opal diffuser and end caps. Confirm cut and mounting details with the extrusion supplier.'});
-    }
-    assembly.bays.forEach((bay,i)=>{
-      if(bay.rail&&bay.railAccessory===staraxLift.id){
-        const site=wardrobeLiftSite(assembly,i),partId=(run==='return'?'wing-':'')+'bay-'+(i+1)+'-starax-lift';
-        if(site.ok&&parts.some(part=>part.id===partId)){
-          purchased.push({item:staraxLift.sku,quantity:1,run,bay:i+1,partId,nominalWidthMm:site.width,nominalHeightMm:staraxLift.height,
-            sheetCut:false,retailerSku:staraxLift.retailerSku,barcode:staraxLift.barcode,instructions:staraxLift.instructions,
-            source:staraxLift.source,retailer:staraxLift.retailer,installation:'Install both side mechanisms with the supplier template. Check forward travel on site.'});
-        }else liftsForReview.push({run,bay:i+1,requested:staraxLift.sku,reason:site.reason??'missing-part',ordered:false,
-          clearWidthMm:site.width,clearDepthMm:site.depth,clearHeightMm:site.height,instructions:staraxLift.instructions});
-      }
-      if(bay.doorMotion==='bifold')purchased.push({item:'bi-fold-track-and-hinge-kit',quantity:1,run,bay:i+1,
-        installation:'Match the kit to the pair width and weight. Use the kit manufacturer drilling and installation template.'});
-    });
-  }
-  for(const rail of parts.filter(p=>p.id.endsWith('-rail'))){
-    purchased.push({item:'hanging-rail',sku:ovalRail.tube,partId:rail.id,quantity:rail.quantity,nominalWidthMm:rail.thickness,
-      sectionMm:[ovalRail.width,ovalRail.height],assemblyClearancePerEndMm:ovalRail.endClearance,source:ovalRail.tubeSource});
-    if(rail.railSocket===hafeleRailSocket.id){
-      purchased.push({item:hafeleRailSocket.socket,partId:rail.id,quantity:2*rail.quantity,source:hafeleRailSocket.source,
-        drawing:hafeleRailSocket.drawing,fastening:'pinned',sheetCut:false,
-        mounting:'One pinned socket per end. Confirm the locating pin, retaining fastener and bore on the supplied fitting before machining. Trial-fit the tube before final cutting.'},
-        {item:'pinned-socket-retaining-screw-to-confirm',partId:rail.id,quantity:2*rail.quantity,
-          status:'verify-on-sample',mounting:'One fixing position per socket. Confirm screw type and panel suitability against the actual fitting.'});
-    }else{
-      purchased.push({item:ovalRail.socket,partId:rail.id,quantity:2*rail.quantity,source:ovalRail.drawing,
-        mounting:'Two side-panel sockets per rail. Use two screws per socket at 32 mm centres. Select screw and pilot for panel stock; verify cut allowance on the installed pair.'},
-        {item:'rail-socket-fixing-screw',partId:rail.id,quantity:4*rail.quantity});
-    }
-  }
-  const ayderItem=plan.items.find(it=>it.code===ayderShelfPin.code);
-  if(ayderItem){
-    purchased.push({item:ayderShelfPin.code,quantity:ayderItem.quantity,retailerSku:ayderShelfPin.retailerSku,barcode:ayderShelfPin.barcode,
-      source:ayderShelfPin.source,retailer:ayderShelfPin.retailer,sheetCut:false});
-    files['AYDER-shelf-pins.json']=strToU8(JSON.stringify({units:'mm',...ayderShelfPin,quantity:ayderItem.quantity,
-      shelves:ayderItem.quantity/4,previewMounts:plan.manualFasteners.filter(m=>m.hardware===ayderShelfPin.code),
-      installation:'Four supports per adjustable shelf. Preview centres are illustrative. Confirm the shelf seat height, insertion depth and hole location on a sample before boring. No CNC bore is supplied for this peg.'},null,2));
+  const inventory=wardrobeSupply(parts,spec,plan);
+  const {purchased,liftsForReview,accessories}=inventory;
+  for(const [pin,file] of [[ayderShelfPin,'AYDER-shelf-pins.json'],[symShelfPin,'SYM-shelf-pins.json']]){
+    const row=plan.items.find(it=>it.code===pin.code);
+    if(!row)continue;
+    files[file]=strToU8(JSON.stringify({units:'mm',...pin,quantity:row.quantity,
+      shelves:row.quantity/4,previewMounts:plan.manualFasteners.filter(m=>m.hardware===pin.code),
+      installation:'Four supports per adjustable shelf. Preview centres are illustrative. Confirm the stem diameter, shelf seat height, insertion depth and hole location on a sample before boring. No CNC bore is supplied for this peg.'},null,2));
   }
   if(liftsForReview.length)files['STARAX-lift-review.json']=strToU8(JSON.stringify(liftsForReview,null,2));
   if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
@@ -236,14 +219,18 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     workshop:'Manual setup from the SAMET Lock-Fix sheet, pp. 6 and 10. Mark fastening points using the actual pair and locks. Prepare the rear hooks using the supplier template on the back face. Verify the bottom and drawer-box joints on the selected stock. Runner and lock drilling are not included in panel DXFs.',
     source:smartSlideDrawing
   },null,2));
-  const shelfCode=code=>code===mesanShelfPin.code||code===ayderShelfPin.code;
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&!smartCodes.has(it.code)&&!shelfCode(it.code));
+  const shelfCode=code=>[mesanShelfPin.code,ayderShelfPin.code,symShelfPin.code].includes(code);
+  if(plan.rearSeamMounts.length)files['Rear-seam-fixings.json']=strToU8(JSON.stringify({units:'mm',product:rearSeamScrew,quantity:plan.rearSeamMounts.length,
+    stations:plan.rearSeamMounts,stationDatum:'centerInRunMm is X from the left of the named wall run, Y from its front, Z from the floor. x/y are local to partId.',
+    setup:'Drive from outside at the centre of the 1 mm seam above the supporting upright. The integral flange bears on both backs. Suggested layout: 80 mm from each end of the shared supporting edge and nominal pitch up to 250 mm, adjusted around existing hardware. Confirm fixing density, pilot and torque on matching stock. No CNC pilot or structural rating is specified.',
+    setupAr:'يُركّب برغي الظهر من الخلف في مركز القائم بحيث تمسك حافة الرأس اللوحين. تراجع الورشة التباعد والثقب الاسترشادي وعزم الشد على عينة من الخامة.'},null,2));
+  const blumItems=plan.items.filter(it=>it.code!==rearSeamScrew.code&&!minifixItem(it.code)&&!sametCodes.has(it.code)&&!smartCodes.has(it.code)&&!shelfCode(it.code));
   if(blumItems.length){
     files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
-      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&
-        ![mesanShelfPin.source,ayderShelfPin.source,ayderShelfPin.retailer].includes(url)),
+      sources:plan.sources.filter(url=>url!==rearSeamScrew.source&&url!==rearSeamScrew.drawing&&!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&
+        ![mesanShelfPin.source,ayderShelfPin.source,ayderShelfPin.retailer,symShelfPin.source].includes(url)),
       operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&!shelfCode(op.hardware)),
-      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='atticTopJointReview'&&key!=='ayderShelfPinTemplate'&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
+      manual:plan.manual.filter(key=>key!=='rearSeamScrewSetup'&&!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='atticTopJointReview'&&key!=='ayderShelfPinTemplate'&&key!=='symShelfPinTemplate'&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
   }
   if(pinItem)files['MESAN-shelf-pins.json']=strToU8(JSON.stringify({
     units:'mm',...mesanShelfPin,quantity:pinItem.quantity,shelves:pinItem.quantity/4,
@@ -327,11 +314,12 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       ].join('\r\n'));
     }
   }
-  const accessories=[...purchased.map(p=>[p.item,p.partId||'',p.quantity,p.nominalWidthMm||'',p.nominalHeightMm||'']),
-    ...plan.items.filter(p=>p.code!==ayderShelfPin.code).map(p=>[p.code,'',p.quantity,'',''])];
   if(accessories.length){
     const list=[['item','part_id','quantity','width_or_length_mm','height_mm'],...accessories];
     files['Shopping-list.csv']=strToU8('\uFEFF'+list.map(row=>row.join(',')).join('\r\n'));
+  }
+  for(const [path,contents] of Object.entries(wardrobeProductionFiles(cards,parts,spec,plan,accessories,factoryProfile,inventory))){
+    files[path]=strToU8(contents);
   }
   return zipSync(files);
 }

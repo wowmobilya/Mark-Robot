@@ -790,6 +790,7 @@
     catalogNone:['No matching items','لا توجد نتائج مطابقة','Eşleşme yok','Aucun résultat','Совпадений нет'],
     'material_matte-greige':["Warm greige", "غريج دافئ", "Sıcak grej", "Grège chaud", "Тёплый серо-бежевый"],
     'material_matte-ivory':["Ivory", "عاجي", "Fildişi", "Ivoire", "Слоновая кость"],
+    'material_melamine-white':['Neutral white melamine','ميلامين أبيض محايد','Nötr beyaz melamin','Mélaminé blanc neutre','Нейтральный белый меламин'],
     'material_matte-graphite':["Graphite", "غرافيت", "Grafit", "Graphite", "Графит"],
     'material_matte-rose':["Dusty rose", "وردي مطفي", "Pudra", "Rose poudré", "Пыльная роза"],
     'material_matte-sage':["Sage", "أخضر مريمي", "Adaçayı", "Sauge", "Шалфей"],

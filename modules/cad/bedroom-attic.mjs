@@ -1,4 +1,5 @@
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
+import {wardrobeBackThickness} from './bedroom-rebate.mjs?v=591';
 
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 
@@ -6,7 +7,7 @@ export const atticCleatHeight=55;
 export function atticDepthwise(roof){return roof?.lowSide==='back'||roof?.lowSide==='front';}
 export function atticLowLimit(spec){
   const fascia=Array.isArray(spec.bays)&&spec.bays.some(bay=>bay&&(bay.doors>0||gridLayoutById(bay.moduleLayout)?.external))?20:0;
-  const run=atticDepthwise(spec.atticRoof)?spec.depth-fascia-(spec.back?6:0):spec.width-36;
+  const run=atticDepthwise(spec.atticRoof)?spec.depth-fascia-(spec.back?wardrobeBackThickness(spec):0):spec.width-36;
   return Math.max(600,spec.height-run);
 }
 export function validAttic(spec){

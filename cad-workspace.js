@@ -163,7 +163,7 @@
     let surface,board,inspector,takeoff,partList,status,toolsRow,traceActions,recipeBox,projectInput,info,docState,files,unitBox,homeWidth=1,viewHost,viewSwitch;
     let previewShare=54,modelFocus=false,finishCatalog,finishRequest;
     function loadDrawingFinishes(){
-      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=551',scriptBase))
+      if(!finishRequest)finishRequest=import(new URL('cad-materials.mjs?v=591',scriptBase))
         .then(module=>{finishCatalog=module.finishes;if(alive&&currentView===2)paint();}).catch(()=>{});
     }
     let currentView=2,viewSequence=0,planeDraftActive=false,solidCamera=null,parkedPreview=null;
@@ -365,7 +365,9 @@
       const dialog=Array.from(surface.querySelectorAll('dialog[open]')).at(-1);
       if(dialog){
         const navigation=dialogBack.get(dialog);
-        if(navigation)navigation.go();else dialog.requestClose?dialog.requestClose():dialog.close();
+        if(navigation)navigation.go();
+        else if(dialog.requestClose)dialog.requestClose();
+        else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
         return true;
       }
       if(arcPage){arcPage.requestBack();return true;}
@@ -1175,7 +1177,7 @@
         const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
         if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=590',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=591',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
@@ -1278,7 +1280,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=590',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=591',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1342,7 +1344,7 @@
         const typed=request.input.value;
         results.replaceChildren();read.hidden=true;voiceStatus.textContent='';
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=590',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=591',scriptBase));
           if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -1451,7 +1453,7 @@
       function draw(parts){
         const version=++revision;figure.hidden=true;
         if(!parts?.length)return;
-        import(new URL('cad-seating-preview.mjs?v=524',scriptBase)).then(({drawFurnitureThumbnail})=>{
+        import(new URL('cad-seating-preview.mjs?v=591',scriptBase)).then(({drawFurnitureThumbnail})=>{
           if(version!==revision||!figure.isConnected)return;
           drawFurnitureThumbnail(canvas,core,parts);figure.hidden=false;
         }).catch(()=>{});
@@ -1536,10 +1538,13 @@
           }else from=photoRect(heroImage,heroImage.naturalWidth,heroImage.naturalHeight);
         }
         cancelCategoryFlight?.();
+        const leavingWardrobe=category.id==='bedroom';
+        if(leavingWardrobe)bedroomDraft=inserted?null:(bedroomStudio?.captureDraft()??bedroomDraft);
         category=null;originCard=null;lastFamily=null;
         page.hidden=true;delete page.dataset.cadCategory;delete surface.dataset.cadCategoryPage;
         for(const node of background){node.hidden=false;node.inert=false;}background.length=0;
         resetItem();moveContent(modal);
+        if(leavingWardrobe)adapter.onWardrobeExit?.();
         if(inserted){fitCamera();paint();if(!surface.querySelector('dialog[open]'))board.focus({preventScroll:true});}
         else {
           card?.focus({preventScroll:true});
@@ -1552,6 +1557,10 @@
       }
       function categoryBack(){
         if(!category)return false;
+        if(category.id==='bedroom'){
+          cancelBedroomEntry?.();
+          if(bedroomStudio?.back()||bedroomCatalog?.back())return true;
+        }
         if(selectedItem){backToList();return true;}
         return leaveCategory();
       }
@@ -1609,9 +1618,9 @@
       const pageBack=btn('stepBack',categoryBack);pageBack.dataset.cadAction='categoryBack';
       const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       const bedroomHost=el('div','cad-bedroom-host');
-      let bedroomStudio=null,bedroomCatalog=null,bedroomLoad=0;
+      let bedroomStudio=null,bedroomCatalog=null,bedroomDraft=null,bedroomLoad=0,cancelBedroomEntry=null;
       disposeBedroom=()=>{
-        bedroomLoad++;
+        bedroomLoad++;cancelBedroomEntry=null;
         bedroomStudio?.destroy();bedroomStudio=null;
         bedroomCatalog?.destroy();bedroomCatalog=null;
         delete bedroomHost.dataset.wardrobeScreen;
@@ -1621,6 +1630,7 @@
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
         let editorRequest=null,command=0;
+        cancelBedroomEntry=()=>{command++;};
         async function loadEditor(models){
           if(bedroomStudio)return bedroomStudio;
           if(editorRequest)return editorRequest;
@@ -1639,21 +1649,25 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=590',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=591',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
             cut:parts=>{if(current())sheetLayout(parts,{woodOnly:true,portrait:true,draftKey:'sheet:bedroom'});},
-            pack:async(parts,spec,name,trigger)=>{
+            pack:async(parts,spec,name,trigger,format='zip')=>{
               if(!current()||trigger.dataset.packing)return;
               const capturedSpec=structuredClone(spec);
               trigger.dataset.packing='1';trigger.setAttribute('aria-busy','true');
               try{
-                const {workshopZip,wardrobeFilename}=await import(new URL('modules/cad/bedroom-workshop.mjs?v=590',scriptBase));
+                const sawList=format==='saw';
+                const [{workshopZip,workshopSawCsv,wardrobeFilename},profiles]=await Promise.all([
+                  import(new URL('modules/cad/bedroom-workshop.mjs?v=591',scriptBase)),
+                  sawList?null:import(new URL('modules/cad/bedroom-factory-profile.mjs?v=591',scriptBase))
+                ]);
                 if(!current()||!trigger.isConnected)return;
-                const bytes=workshopZip(core,parts,capturedSpec,name,lang);
-                const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
-                const link=el('a');link.href=url;link.download=wardrobeFilename(name)+'.zip';document.body.append(link);
+                const data=sawList?workshopSawCsv(core,parts,capturedSpec):workshopZip(core,parts,capturedSpec,name,lang,profiles.factoryProfileStore(document).getActive());
+                const url=URL.createObjectURL(new Blob([data],{type:sawList?'text/csv;charset=utf-8':'application/zip'}));
+                const link=el('a');link.href=url;link.download=wardrobeFilename(name)+(sawList?'-Ebatlama.csv':'.zip');document.body.append(link);
                 try{link.click();}finally{link.remove();root.setTimeout(()=>URL.revokeObjectURL(url),1500);}
               }catch{if(current())notice.textContent=t('invalidProject');}
               finally{delete trigger.dataset.packing;trigger.removeAttribute('aria-busy');}
@@ -1665,14 +1679,17 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=590',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=591',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
           bedroomHost.dataset.wardrobeScreen='showroom';
           bedroomCatalog=mountWardrobeShowroom(bedroomHost,{lang,core,models,
-            getDraft:()=>bedroomStudio?.getDraft(),
-            onResume:()=>bedroomStudio?.resume(),
+            getDraft:()=>bedroomStudio?.getDraft()??bedroomDraft,
+            onResume:event=>runEditor(models,editor=>{
+              if(!editor.getDraft()&&bedroomDraft)editor.restoreDraft(bedroomDraft);
+              editor.resume();
+            },event.currentTarget),
             onType:trigger=>runEditor(models,editor=>editor.openType(trigger),trigger),
             onDesign:(id,finish,model,trigger)=>runEditor(models,editor=>editor.openDesign(id,finish,model),trigger)});
         }catch{
@@ -1723,6 +1740,7 @@
             node.hidden=true;node.inert=true;background.push(node);
           }
           moveContent(page);page.hidden=false;
+          if(category.id==='bedroom')adapter.onWardrobeEnter?.();
           if(category.id==='sofa'){sofaMode='design';setProduct(0);}
         }else moveContent(modal);
         title.textContent=category?(category.name[lang]||category.name.en):t('templates');
@@ -2129,7 +2147,7 @@
         const stillCurrent=()=>guard()&&captured===epoch&&control.isConnected;
         if(!stillCurrent())return;
         try{
-          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=524',scriptBase)),import(new URL('cad-seating-preview.mjs?v=524',scriptBase))]);
+          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=524',scriptBase)),import(new URL('cad-seating-preview.mjs?v=591',scriptBase))]);
           if(!stillCurrent())return;
           const parts=getParts().map(p=>({...p,thickness:p.thickness??18})),solid=geometry.createSeatingPreview({element:el('canvas'),core});
           try{solid.setParts(parts);movie.openAssemblyVideo({parts,title:project.name,lang,guard:stillCurrent,dispose:()=>solid.destroy(),makePainter:canvas=>{
@@ -2157,10 +2175,10 @@
           const wardrobeSpec=getWardrobeSpec?structuredClone(getWardrobeSpec()):null;
           const scene=await parts();
           const [{makeCadAssemblyGlb},{openCadModelStudio},room,wardrobe]=await Promise.all([
-            import(new URL('cad-assembly-glb.mjs?v=590',scriptBase)),
+            import(new URL('cad-assembly-glb.mjs?v=591',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=590',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=591',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
@@ -2419,7 +2437,7 @@
           studio.button.hidden=studio.previewButton.hidden=next!==3;
           if(next===2){studio.cancel();return;}
           try{
-            previewModule??=await import(new URL('cad-seating-preview.mjs?v=524',scriptBase));
+            previewModule??=await import(new URL('cad-seating-preview.mjs?v=591',scriptBase));
             if(!dialog.open||!guard()||mode!==3||lifetime.signal.aborted)return;
             preview??=previewModule.createSeatingPreview({element:canvas,core});
             preview.setParts(lastPreview?.parts||[]);
@@ -3270,7 +3288,7 @@
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
         try{
           if(!solid){
-            const module=await import(new URL('cad-seating-preview.mjs?v=524',scriptBase));
+            const module=await import(new URL('cad-seating-preview.mjs?v=591',scriptBase));
             if(!current())return;solid=module.createSeatingPreview({element:previewCanvas,core});
           }
           if(value===5&&!workshop){
@@ -4976,8 +4994,8 @@
         if(!geometry){
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
-              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=551',scriptBase)):null,
-              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=524',scriptBase)):null]);
+              initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=591',scriptBase)):null,
+              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=591',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }
@@ -5005,7 +5023,7 @@
         let file;
         const filename=(part.name||'Mark CAD').replace(/[\\/:*?"<>|]/g,'_');
         if(model){
-          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=590',scriptBase));
+          const {makeMaterialGlb}=await import(new URL('cad-glb.mjs?v=591',scriptBase));
           const key=material.input.value||(core.isMirrorGlass?.(part)?'mirror':part.finish||'oak'),image=tileURL(key);let textureBytes;
           if(image){
             const response=await fetch(image);
@@ -5014,7 +5032,7 @@
           }
           let edgeBores;
           if(part.edgeDrilling?.length){
-            const {edgeBoreFrame}=await import(new URL('modules/cad/bedroom-joinery.mjs?v=590',scriptBase));
+            const {edgeBoreFrame}=await import(new URL('modules/cad/bedroom-joinery.mjs?v=591',scriptBase));
             edgeBores=part.edgeDrilling.map(op=>({...edgeBoreFrame(op,part),diameter:op.diameter,depth:op.depth}));
           }
           file=new File([makeMaterialGlb(vertices(),depth,key,textureBytes,part.faceSketches,part.faceColors,part.foamLayers,undefined,part.holes,part.drilling,edgeBores,part.rearGroove??part.rearRebate)],filename+'.glb',{type:'model/gltf-binary'});
@@ -6991,7 +7009,7 @@
     function unload(e){if(alive&&guard()&&changed()){e.preventDefault();e.returnValue='';}}
     refreshScope();if(typeof adapter.subscribe==='function')unsubscribe=adapter.subscribe(refreshScope);
     root.addEventListener('beforeunload',unload);
-    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,requestArcLeave:next=>{
+    return {dispose,updateLanguage,refreshScope,canLeave,stepBack,wardrobeOpen:()=>alive&&surface?.dataset.cadCategoryPage==='bedroom',requestArcLeave:next=>{
       if(!alive||!guard()||!arcPage?.dirty())return false;
       arcPage.requestLeave(next);return true;
     },canDownloadExitCopy,downloadExitCopy,saveExitFile,hasUnsavedChanges:()=>!!(alive&&guard()&&changed())};

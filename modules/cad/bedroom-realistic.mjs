@@ -1,22 +1,24 @@
+import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=591';
 import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-socket.mjs?v=587';
 import {staraxLiftGeometry} from './bedroom-starax-lift.mjs?v=585';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
+import {wardrobeBackDecors} from './bedroom-back-decors.mjs?v=591';
 import {ledSection} from './bedroom-led-profiles.mjs?v=585';
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=590';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=591';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=590';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=591';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
-import {finishes} from '../../cad-materials.mjs?v=555';
+import {finishes} from '../../cad-materials.mjs?v=591';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=555';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=591';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
-import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
+import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=591';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
-import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=590';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=590';
-import {ayderPinAppearance,ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=591';
+import {ayderPinAppearance,ayderShelfPin,mesanShelfPin,symPinAppearance,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -36,6 +38,9 @@ const wood={
 for(const [key,{grain}] of Object.entries(supplierFinishes)){
   if(grain)wood[key]=wood[grain];
 }
+for(const [key,{texture}] of Object.entries(wardrobeBackDecors)){
+  if(texture)wood[key]=wood[texture];
+}
 function displayHex(linear){
   return '#'+linear.map(v=>{
     const srgb=v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055;
@@ -50,21 +55,20 @@ function roomFinishFromParts(parts){
   }
   for(const part of parts){
     const key=part.wardrobeRun||'main',id=localId(part);
-    if(!runs.has(key))runs.set(key,{front:0});
+    if(!runs.has(key))runs.set(key,{front:0,backs:[]});
     const run=runs.get(key),area=part.width*part.height;
     if(id==='base')run.base=part;
-    if(id==='back')run.back=part;
+    if(id==='back'||part.backSegment)run.backs.push(part);
     if(doorId.test(id)||part.previewExternalDrawer){
       add(part.finish,area);
       run.front+=area;
     }
   }
-  for(const {base,back,front} of runs.values()){
+  for(const {base,backs,front} of runs.values()){
     if(base)add(base.finish,base.width*base.height);
-    if(back){
-      const total=back.width*back.height,open=Math.max(0,total-front);
-      if(open>total*.04)add(back.finish,open);
-    }
+    const total=backs.reduce((sum,p)=>sum+p.width*p.height,0);
+    if(total>0 && total-front>total*.04)
+      for(const p of backs)add(p.finish,p.width*p.height*(1-front/total));
   }
   if(areas.size<2)return areas.keys().next().value;
   const linear=[0,0,0],total=[...areas.values()].reduce((a,b)=>a+b,0);
@@ -80,7 +84,7 @@ export function wardrobeWoodKeys(parts){
 export async function loadWardrobeTextureSet(key,signal){
   if(!Object.hasOwn(wood,key))throw Error('WARDROBE_TEXTURE');
   const entries=await Promise.all(Object.entries(surfaceMaps).map(async([slot,suffix])=>{
-    const source=slot==='color'?key:(supplierFinishes[key]?.grain||key);
+    const source=slot==='color'?key:(wardrobeBackDecors[key]?.texture||supplierFinishes[key]?.grain||key);
     const response=await fetch(new URL(source+suffix+'.jpg',materialRoot),{signal,mode:'same-origin',redirect:'error'});
     if(!response.ok)throw Error('WARDROBE_TEXTURE');
     return [slot,new Uint8Array(await response.arrayBuffer())];
@@ -571,7 +575,7 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
   model.nodes[0].children.push(model.nodes.push({mesh,matrix,name:'Zikon '+key+' · '+partId,extras:{accessory:'zikon-'+key,partId}})-1);
 }
 
-import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=590';
+import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=591';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 
 function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
@@ -599,7 +603,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
       NORMAL:add(new Float32Array(normals),'VEC3',data.length/3,5126,34962)
     },indices:add(wide?new Uint32Array(indices):new Uint16Array(indices),'SCALAR',indices.length,wide?5125:5123,34963),
     material:material(key),extras:{accessory,partId:part.id,...(hardwareCodes.length?{
-      products:[...new Set(hardwareCodes)].map(sku=>({sku,retailListing:starwoodSametListing(sku)}))
+      products:[...new Set(hardwareCodes)].map(sku=>({sku,retailListing:starwoodSametListing(sku),...(sku===rearSeamScrew.code?{manufacturer:rearSeamScrew.source}:{})}))
     }:{})}};
   };
   const centers=[],normals=[],triangles=[];
@@ -640,6 +644,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   const studs=[],studNormals=[],studTriangles=[];
   const pins=[],pinNormals=[],pinTriangles=[];
   const plasticPins=[[],[],[]];
+  const symBarrels=[[],[],[]],symStems=[[],[],[]];
   function facePoint(hole,x,y,height){
     const z=faceZ(hole.face,height);
     return point([hole.x+x,hole.y+y,z]);
@@ -662,7 +667,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   }
   // The pitch and position come exclusively from the active drilling plan.
   // Draw a shallow bevel and open cross recess rather than a painted cross.
-  function driverHead(hole,radius,top){
+  function driverHead(hole,radius,top,target=[fasteners,fastenerNormals,fastenerTriangles],closedRecess=false){
     const segments=24;
     function section(i){
       const angle=i*Math.PI*2/segments,c=Math.cos(angle),s=Math.sin(angle);
@@ -672,7 +677,8 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
     for(let i=0;i<segments;i++){
       const a=section(i),b=section(i+1);
-      for(let j=0;j<3;j++)faceQuad(hole,[a[j],b[j],b[j+1],a[j+1]],fasteners,fastenerNormals,fastenerTriangles);
+      for(let j=0;j<3;j++)faceQuad(hole,[a[j],b[j],b[j+1],a[j+1]],...target);
+      if(closedRecess)faceQuad(hole,[[0,0,top-.39],a[3],b[3]],...target);
     }
   }
   const sockets=[],socketNormals=[],socketIndices=[];
@@ -695,7 +701,36 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
       }
     }
   }
+  const rearScrews=[[],[],[]];
+  for(const mount of part.previewRearSeamMounts||[]){
+    const radius=rearSeamScrew.diameterMm/2,flange=rearSeamScrew.headDiameterMm/2;
+    const tail=-rearSeamScrew.underHeadMm,crown=rearSeamScrew.lengthMm+tail;
+    turnedPart(mount,[[.02,tail],[1.13,tail+3],[1.13,-1.5],[2.35,0],[flange,0],[flange,.65],[flange*.9,.85]],...rearScrews,24);
+    // The integral bearing disc sits flat on both sheets. The cross-drive is narrower than the flange.
+    turnedPart(mount,[[flange*.90,.85],[flange*.75,.85],[flange*.66,crown-.24]],...rearScrews,24);
+    driverHead(mount,flange*.66,crown,rearScrews,true);
+    if(gap){
+      // In the exploded view the hidden thread becomes visible; only its small-scale profile is illustrative.
+      const turns=12,segments=turns*12;
+      const at=(k,r,offset)=>{
+        const ratio=k/segments,angle=2*Math.PI*turns*ratio,h=tail+1+ratio*20;
+        const taper=Math.min(1,(h-tail)/3);
+        return [r*taper*Math.cos(angle),r*taper*Math.sin(angle),h+offset];
+      };
+      for(let k=0;k<segments;k++){
+        faceQuad(mount,[at(k,1.12,-.43),at(k+1,1.12,-.43),at(k+1,radius,0),at(k,radius,0)],...rearScrews);
+        faceQuad(mount,[at(k,radius,0),at(k+1,radius,0),at(k+1,1.12,.43),at(k,1.12,.43)],...rearScrews);
+      }
+    }
+  }
   for(const mount of part.previewShelfMounts||[]){
+    if(mount.hardware===symShelfPin.code){
+      const {seatAboveAxis:r,projection,shank,stemRadius:s}=symPinAppearance;
+      turnedPart(mount,[[0,-shank],[s*.83,-shank],[s,-shank+.35],[s,.12],[0,.12]],...symStems);
+      turnedPart(mount,[[0,0],[r-.3,0],[r,.35],[r,projection-1.2],[r-.16,projection-.68],
+        [r-.56,projection-.24],[r-1.35,projection],[0,projection]],...symBarrels,24);
+      continue;
+    }
     if(mount.hardware!==ayderShelfPin.code)continue;
     const {seatAboveAxis:seat,width,projection,shank}=ayderPinAppearance;
     const r=ayderShelfPin.diameter/2;
@@ -996,12 +1031,15 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     primitive(...smartLever,'SmartLock lever','smart-slide-lever',locks),
     primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel',part.previewHingeReference?.some(h=>h.role==='hinge-cup'||h.role==='frame-hinge')?'reference-hinge-cup':'hinge-cup-seats'),
     primitive(fasteners,fastenerNormals,fastenerTriangles,'Satin runner steel','hinge-and-cam-seats'),
+    primitive(...rearScrews,'Satin runner steel','rear-seam-screws',[rearSeamScrew.code]),
     primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
     primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
     primitive(sockets,socketNormals,socketIndices,'Satin runner steel','mesan-rail-sockets'),
     primitive(...pinnedSockets,'Häfele matt nickel','hafele-pinned-rail-sockets',[hafeleRailSocket.socket]),
     primitive(pins,pinNormals,pinTriangles,'Satin runner steel','mesan-shelf-pins'),
-    primitive(...plasticPins,'Ayder white moulded plastic','ayder-shelf-pins')
+    primitive(...plasticPins,'Ayder white moulded plastic','ayder-shelf-pins'),
+    primitive(...symBarrels,'SYM white bearing cap','sym-shelf-pin-caps'),
+    primitive(...symStems,'Satin runner steel','sym-shelf-pin-stems')
   ].filter(Boolean);
 }
 
@@ -1052,7 +1090,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
         metallicFactor:steel?.79:0,roughnessFactor:steel?.34:.89}};
     }else if(key==='Häfele matt nickel'){
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[.56,.54,.49,1],metallicFactor:.88,roughnessFactor:.34}};
-    }else if(key==='Ayder white moulded plastic'){
+    }else if(key==='Ayder white moulded plastic'||key==='SYM white bearing cap'){
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[.86,.85,.81,1],metallicFactor:0,roughnessFactor:.48}};
     }else if(key==='SmartLock black'||key==='SmartLock lever'){
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:key==='SmartLock lever'?[.59,.032,.015,1]:[.048,.047,.044,1],metallicFactor:0,roughnessFactor:.47}};
@@ -1081,7 +1119,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       const baseColorTexture={index:appendMap(maps.color)},orm=appendMap(maps.orm);
       item={name:key,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],baseColorTexture,
         metallicFactor:0,roughnessFactor:1,metallicRoughnessTexture:{index:orm}},
-        occlusionTexture:{index:orm,strength:.6},normalTexture:{index:appendMap(maps.normal),scale:.65}};
+        occlusionTexture:{index:orm,strength:.6},normalTexture:{index:appendMap(maps.normal),scale:wardrobeBackDecors[key] ? .12 : .65}};
     }
     const index=model.materials.push(item)-1;
     materialIndex.set(key,index);
@@ -1116,7 +1154,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(part.previewMountedLights?.length){
       mesh.primitives.push(...mountedLighting(model,part,primitive,core,append,lightLimit,material('aluminium')));
     }
-    if(part.previewHardware&&(part.drilling?.length||part.previewHingeReference?.length||part.previewFrameMounts?.length||part.previewShelfMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length)){
+    if(part.previewHardware&&(part.drilling?.length||part.previewHingeReference?.length||part.previewFrameMounts?.length||part.previewShelfMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length||part.previewRearSeamMounts?.length)){
       mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material,zikonLibrary));
     }
   }
@@ -1238,7 +1276,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=590',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=591',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -1258,6 +1296,7 @@ function liveMeshBuilder(){
 // Framing widths in millimetres. Broad meshes such as slides can contain
 // several members; focus on the touched surface instead of their common centre.
 const fittingLens={
+  'rear-seam-screws':['rearSeamScrew',60],
   'zikon-cap':['fittingJoinery',65],'zikon-cam':['fittingJoinery',65],
   'zikon-stud':['fittingJoinery',70],'zikon-insert':['joinerySleeve',50],
   'minifix-studs':['fittingJoinery',75],'hinge-and-cam-seats':['fittings3d',65],
@@ -1267,6 +1306,7 @@ const fittingLens={
   'smart-slide-lock':['fittingRunner',100],'smart-slide-lever':['fittingRunner',100],
   'mesan-rail-sockets':['socketChoice',95],'hafele-pinned-rail-sockets':['socketChoice',95],
   'mesan-shelf-pins':['shelfSupport',60],'ayder-shelf-pins':['shelfSupport',60],
+  'sym-shelf-pin-caps':['shelfSupport',60],'sym-shelf-pin-stems':['shelfSupport',60],
   'starax-lift':['fittings3d',320],'display-pull':['fittings3d',200],'drawer-pull':['fittings3d',160],
   'led-profile':['fittings3d',140],'display-led':['fittings3d',140]
 };
@@ -1357,10 +1397,20 @@ export function mountRealisticWardrobe(host,core,lang='en'){
         }
         const viewer=item.viewer,hadFocus=loaded?.viewer===host.ownerDocument.activeElement;
         if(fittingReturn)allowFittingCamera(viewer);
-        if(item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds))){
+        const keepRoom=item.bounds&&loaded?.bounds&&loaded.personKey===layout&&(walking||sameRoomFrame(item.bounds,loaded.bounds));
+        const keepIsolated=loaded&&!loaded.bounds&&!item.bounds;
+        if(keepRoom){
           applyPose(viewer,cameraPose(loaded.viewer));viewer.jumpCameraToGoal();
-        }else if(loaded&&!loaded.bounds&&!item.bounds){
+        }else if(keepIsolated){
           keepIsolatedCamera(viewer,loaded.viewer);
+        }
+        if((keepRoom||keepIsolated)&&fittingReturn&&loaded?.fittingFocus&&item.fittingOrigin?.every((n,i)=>Math.abs(n-loaded.fittingOrigin[i])<.00001)){
+          // The camera transferred above can include a user's orbit around the fitting.
+          // Rebuilding the same focus target should keep that orbit; a new target will reframe.
+          item.fittingFocus=loaded.fittingFocus;
+          for(const key of ['fittingDetail','fittingAccessory']){
+            if(loaded.viewer.dataset[key])viewer.dataset[key]=loaded.viewer.dataset[key];
+          }
         }
         updatePersonPlayback(item,person.playing);updateHinges(item,job.states,true);applyFittingSection(item);discard(loaded);loaded=item;pending=null;
         viewer.style.opacity='1';viewer.style.pointerEvents='auto';viewer.tabIndex=0;viewer.dataset.state='ready';
@@ -1598,7 +1648,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
   function setFittingSection(value){
     showFittingSection=Boolean(value);applyFittingSection(loaded);
   }
-  function focusFitting(target){
+  function focusFitting(target,{immediate=false}={}){
     const viewer=loaded?.viewer;
     if(!viewer)return;
     if(!target){
@@ -1626,7 +1676,7 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       viewer.dataset.fittingDetail=target.kind;loaded.fittingFocus=key;
     }
     if(!target)loaded.fittingFocus=null;
-    if(reducedDoorMotion(viewer))viewer.jumpCameraToGoal();
+    if(immediate||reducedDoorMotion(viewer))viewer.jumpCameraToGoal();
   }
   function keepIsolatedCamera(viewer,prior){
     const {theta,phi,radius}=prior.getCameraOrbit(),target=prior.getCameraTarget();

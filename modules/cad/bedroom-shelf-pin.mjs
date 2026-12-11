@@ -16,13 +16,22 @@ export const ayderShelfPin=Object.freeze({
 // the flat bearing pad and moulded gusset; they must never become CNC dimensions.
 export const ayderPinAppearance=Object.freeze({seatAboveAxis:3.6,width:8,projection:9,shank:7.8});
 
+const symPage='https://www.starwoodyapimarket.com/sym-metal-raf-pimi-basli-beyaz';
+export const symShelfPin=Object.freeze({
+  id:'sym-white-headed-pin',code:'SYM.RAF.PIM.MET.BYZ',retailerSku:'SYM.RAF.PIM.MET.BYZ',barcode:'8699463066184',
+  source:symPage,retailer:symPage,photograph:'https://www.starwoodyapimarket.com/sym-metal-raf-pimi-basli-beyaz-baglanti-aparati-sym-2792441-40-K.jpg'
+});
+// The listing has no dimensioned drawing. These proportions match the visible
+// white bearing barrel and narrower metal stem; none is a workshop dimension.
+export const symPinAppearance=Object.freeze({seatAboveAxis:3.8,width:7.6,projection:10.6,shank:9.4,stemRadius:2.1});
+
 // These frames match the upright builder: X front to back, Y up, +Z toward
 // the bay on the right. Both supports at each end share the same world height.
 export function shelfPinStations(shelf,left,right,makeBore,blocked,pin=mesanShelfPin){
   const [sx,sy,sz]=shelf.pose.origin;
-  const manual=pin.id===ayderShelfPin.id;
-  const seat=manual?ayderPinAppearance.seatAboveAxis:pin.diameter/2;
-  const supportWidth=manual?ayderPinAppearance.width:pin.collar;
+  const appearance=pin.id===symShelfPin.id?symPinAppearance:pin.id===ayderShelfPin.id?ayderPinAppearance:null;
+  const seat=appearance?.seatAboveAxis??pin.diameter/2;
+  const supportWidth=appearance?.width??pin.collar;
   const leftGap=sx-left.pose.origin[0]-left.thickness;
   const rightGap=right.pose.origin[0]-sx-shelf.width;
   if([left,right].some(p=>p.thickness!==mesanShelfPin.stock)||
@@ -42,7 +51,7 @@ export function shelfPinStations(shelf,left,right,makeBore,blocked,pin=mesanShel
       // An unknown insertion depth conservatively reserves the entire opposed
       // column for collision checks. The caller strips this envelope from the manual marks.
       const trial=faces.map(([part,face])=>makeBore(part,face,y-part.pose.origin[1],sz-part.pose.origin[2]-seat,
-        pin.diameter,manual?part.thickness-.001:pin.depth,pin.code,'shelf-pin'));
+        pin.diameter??supportWidth,appearance?part.thickness-.001:pin.depth,pin.code,'shelf-pin'));
       if(!trial.some(blocked)){pair=trial;break;}
     }
     if(!pair)return null;

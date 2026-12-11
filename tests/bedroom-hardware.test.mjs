@@ -340,8 +340,8 @@ test('Mesan supports lift-out shelves on four exact aligned seats and export the
   assert.match(strFromU8(files['CNC-Panels/upright-2-back.dxf']),/MESAN_BOTTOM_D5_Z8\.2/);
   assert.match(strFromU8(files['Turkish-assembly-manuals.txt']),/STARAX/i);
   const supplierText=strFromU8(files['Turkish-assembly-manuals.txt']);
-  for(const code of ['AYDR.E100017.BYZ','SYM.DUBEL.810','AYDR.A1810.13.BYZ','AYDR.D0711452','STMS.6203.G'])assert.ok(supplierText.includes(code));
-  assert.equal(supplierText.match(/https:\/\/www\.starwoodyapimarket\.com\//g)?.length,5);
+  for(const code of ['AYDR.E100017.BYZ','SYM.DUBEL.810','AYDR.A1810.13.BYZ','SYM.RAF.PIM.MET.BYZ','AYDR.D0711452','STMS.6203.G'])assert.ok(supplierText.includes(code));
+  assert.equal(supplierText.match(/https:\/\/www\.starwoodyapimarket\.com\//g)?.length,6);
   const fixed=make({...spec,joinery:'zikon-808',joineryShelves:true});
   assert.ok(fixed.manual.includes('shelfPinFixed'));
   assert.ok(!fixed.items.some(item=>item.code==='103-02-05'));

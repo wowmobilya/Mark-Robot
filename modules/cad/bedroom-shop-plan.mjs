@@ -1,6 +1,6 @@
-import {isWoodStock} from '../../cad-sheet-layout.mjs?v=590';
-import {wardrobeEdgeBands} from './bedroom-edgeband.mjs?v=590';
-import {edgeBoreFrame} from './bedroom-joinery.mjs?v=590';
+import {isWoodStock} from '../../cad-sheet-layout.mjs?v=591';
+import {wardrobeEdgeBands} from './bedroom-edgeband.mjs?v=591';
+import {edgeBoreFrame} from './bedroom-joinery.mjs?v=591';
 
 export const shopStages=['base','case','back','interior','drawers','doors'];
 

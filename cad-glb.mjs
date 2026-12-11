@@ -1,5 +1,5 @@
 import {cutRearRebate as cutBackPanelSeat} from './cad-rear-rebate.mjs?v=590';
-import {finishes} from './cad-materials.mjs?v=555';
+import {finishes} from './cad-materials.mjs?v=591';
 import {buildDrilledPanel} from './cad-bore-preview.mjs';
 import earcut from './vendor/earcut/earcut.mjs';
 import {sketchWorldPoints} from './cad-face-sketch.mjs';

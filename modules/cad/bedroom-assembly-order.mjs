@@ -1,5 +1,5 @@
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
-import {zikon808} from './bedroom-joinery.mjs?v=590';
+import {zikon808} from './bedroom-joinery.mjs?v=591';
 
 // English, Arabic, Turkish, French and Russian align with the wardrobe editor.
 const copy={
@@ -79,17 +79,19 @@ export function wardrobeAssemblyOrder(parts,spec,plan,lang='en'){
     if(joints.length)bodyCounts.push([joints.length,'joints']);
     if(fixed.length)bodyCounts.push([fixed.length,'fixed']);
     const ownerJoint=joints.some(j=>j.cam.hardware===zikon808.housing);
-    const hasBack=group.some(p=>/^(?:wing-)?back$/.test(p.id));
+    const sheets=group.filter(p=>p.backSegment||/^(?:wing-)?back$/.test(p.id)),hasBack=sheets.length>0;
+    const thickness=sheets[0]?.thickness;
+    const localizedThickness=String(thickness).replace('.',',');
     const groove=hasBack&&spec.backPanel?.type==='melamine-groove-4.5'?spec.backPanel:null;
     row(3,'body',run,bodyCounts,'bodyHint',ownerJoint&&'sleeveHint',fixed.length&&'fixedHint',joints.length?'camHint':'manualBody');
     if(groove){
       const {grooveWidthMm:w,grooveDepthMm:d,rearLandMm:r}=groove;
       const entry=[
-        `Before closing the frame, slide the 4.5 mm back into the grooves. Check groove width ${w} mm, depth into stock ${d} mm and wood behind the groove ${r} mm.`,
-        `قبل إغلاق الهيكل أدخل ظهر الميلامين 4.5 مم في المجاري. تحقّق من عرض المجرى ${w} مم وعمقه داخل اللوح ${d} مم وبعد بدايته عن الحافة الخلفية ${r} مم.`,
-        `Gövdeyi kapatmadan önce 4,5 mm arkalığı kanallara sürün. Kanal genişliği ${w} mm, levhaya giriş derinliği ${d} mm ve arka kenar payı ${r} mm olmalıdır.`,
-        `Avant de fermer le caisson, glisser le dos de 4,5 mm dans les rainures. Vérifier largeur ${w} mm, profondeur dans le panneau ${d} mm et bois derrière la rainure ${r} mm.`,
-        `Перед замыканием корпуса введите стенку 4,5 мм в пазы. Проверьте ширину паза ${w} мм, глубину в плите ${d} мм и отступ от задней кромки ${r} мм.`
+        `Before closing the frame, slide the ${thickness} mm back into the grooves. Check groove width ${w} mm, depth into stock ${d} mm and wood behind the groove ${r} mm.`,
+        `قبل إغلاق الهيكل أدخل ظهر الميلامين ${thickness} مم في المجاري. تحقّق من عرض المجرى ${w} مم وعمقه داخل اللوح ${d} مم وبعد بدايته عن الحافة الخلفية ${r} مم.`,
+        `Gövdeyi kapatmadan önce ${localizedThickness} mm arkalığı kanallara sürün. Kanal genişliği ${w} mm, levhaya giriş derinliği ${d} mm ve arka kenar payı ${r} mm olmalıdır.`,
+        `Avant de fermer le caisson, glisser le dos de ${localizedThickness} mm dans les rainures. Vérifier largeur ${w} mm, profondeur dans le panneau ${d} mm et bois derrière la rainure ${r} mm.`,
+        `Перед замыканием корпуса введите стенку ${localizedThickness} мм в пазы. Проверьте ширину паза ${w} мм, глубину в плите ${d} мм и отступ от задней кромки ${r} мм.`
       ];
       rows.at(-1).body=entry[index]+' '+rows.at(-1).body;
     }
@@ -97,13 +99,28 @@ export function wardrobeAssemblyOrder(parts,spec,plan,lang='en'){
     if(hasBack&&spec.backPanel?.type==='melamine-rebate-4.5'){
       const {recessMm,overlapMm}=spec.backPanel;
       const rebateText=[
-        `Seat the 4.5 mm melamine back from the rear. Check the ${recessMm} mm recess and ${overlapMm} mm bearing width.`,
-        `ركّب ظهر الميلامين 4.5 مم من الخلف. تحقّق من عمق التفريز ${recessMm} مم وعرض الاستناد ${overlapMm} مم.`,
-        `4,5 mm melamin arkalığı arkadan oturtun. Lamba derinliğini (${recessMm} mm) ve oturma payını (${overlapMm} mm) kontrol edin.`,
-        `Insérer le dos mélaminé de 4,5 mm par l’arrière. Vérifier la profondeur de ${recessMm} mm et l’appui de ${overlapMm} mm.`,
-        `Установите меламиновую стенку 4,5 мм сзади. Проверьте глубину четверти ${recessMm} мм и ширину опоры ${overlapMm} мм.`
+        `Seat the ${thickness} mm melamine back from the rear. Check the ${recessMm} mm recess and ${overlapMm} mm bearing width.`,
+        `ركّب ظهر الميلامين ${thickness} مم من الخلف. تحقّق من عمق التفريز ${recessMm} مم وعرض الاستناد ${overlapMm} مم.`,
+        `${localizedThickness} mm melamin arkalığı arkadan oturtun. Lamba derinliğini (${recessMm} mm) ve oturma payını (${overlapMm} mm) kontrol edin.`,
+        `Insérer le dos mélaminé de ${localizedThickness} mm par l’arrière. Vérifier la profondeur de ${recessMm} mm et l’appui de ${overlapMm} mm.`,
+        `Установите меламиновую стенку ${localizedThickness} мм сзади. Проверьте глубину четверти ${recessMm} мм и ширину опоры ${overlapMm} мм.`
       ];
       rows.at(-1).body+=' '+rebateText[index];
+      if(sheets.length>1){
+        const seam=['Align sheet joints on their marked uprights','حاذِ وصلات الألواح مع القوائم المحددة','Ekleri işaretli dikmelere hizalayın','Centrer les joints sur les montants repérés','Совместите стыки листов с указанными стойками'][index];
+        rows.at(-1).body+=' '+seam+' · '+sheets.map(p=>p.id+' ('+p.width.toFixed(1)+' × '+p.height.toFixed(1)+' mm)').join(' / ')+'.';
+        const count=plan.rearSeamMounts?.filter(m=>m.run===run).length;
+        if(count){
+          const fix=[
+            'Drive the marked screws from the rear into the uprights, with each wide head bearing on both sheets.',
+            'ركّب البراغي المعلَّمة من الخلف في القوائم، بحيث يضغط الرأس العريض على طرفَي لوحَي الظهر.',
+            'İşaretli vidaları arkadan dikmelere takın. Geniş baş her iki levhaya da basmalıdır.',
+            'Visser par l’arrière dans les montants aux repères. Chaque tête large doit porter sur les deux panneaux.',
+            'Заверните шурупы сзади в стойки по разметке. Широкая головка должна прижимать оба листа.'
+          ][index];
+          rows.at(-1).body+=' '+fix+' ('+count+' × Mesan 110-42-25).';
+        }
+      }
     }
     const rails=group.filter(p=>/^(?:wing-)?bay-\d+-(?:upper-)?rail$/.test(p.id));
     if(rails.length){

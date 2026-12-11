@@ -1,5 +1,5 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=555';
+import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=591';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z

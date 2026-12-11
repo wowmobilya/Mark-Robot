@@ -1,9 +1,9 @@
 import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=587';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=590';
-import {findSametRunner} from './bedroom-hardware.mjs?v=590';
-import {zikon808} from './bedroom-joinery.mjs?v=590';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=591';
+import {findSametRunner} from './bedroom-hardware.mjs?v=591';
+import {zikon808} from './bedroom-joinery.mjs?v=591';
 
 export function sametPreviewMembers(parts, plan, spec) {
   const result = new Map();
@@ -146,6 +146,11 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
     if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 42, y:height+5}, 173, 'Blum ' + cup.hardware, [door.id],
       [-.48,.24,face==='top'?1:-1]),
       reference:Boolean(cup.reference),link:{panel:panel.id, face, plate:[plate.x,height], cup}};
+  }
+  const seamMounts=(plan.rearSeamMounts||[]).filter(m=>m.run===run&&(m.supportId===left.id||m.supportId===right.id));
+  if(seamMounts.length){
+    const screw=seamMounts[Math.floor(seamMounts.length/2)],sheet=byId.get(screw.partId);
+    if(sheet)result.rearScrew=view(sheet,screw,42,'MESAN '+screw.hardware,[],[.25,.12,-1]);
   }
   const socket=wardrobeRailSockets(parts).get(left.id)?.find(mount=>mount.face==='top');
   if(socket){

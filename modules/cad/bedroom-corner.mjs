@@ -1,7 +1,8 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=590';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=590';
+import {backSegmentation} from './bedroom-rebate.mjs?v=591';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=591';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=591';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -46,6 +47,7 @@ export function validateConfiguredPartCount(spec, suppliedCount) {
       count+=bay.shelves+6*bay.drawers+bay.doors+(layout?.rails??Number(bay.rail))+(layout?.dividers??0);
       if(bridgedLoft(run.bays,index))count--;
     }
+    if(run.back&&run.backPanel?.type==='melamine-rebate-4.5'&&run.backPanel.splitMode)count+=backSegmentation(run).segments.length-1;
   }
   checkPartCount(count);
   return count;
@@ -130,7 +132,8 @@ export function buildConfiguredHardware(spec,parts) {
   }));
   const counts=new Map();
   for (const {code,quantity} of [...main.items,...wing.items]) counts.set(code,(counts.get(code)||0)+quantity);
-  return {issues,frameMounts:issues.length?[]:[...main.frameMounts,...wing.frameMounts.map(qualify)],
+  return {issues,rearSeamMounts:issues.length?[]:[...main.rearSeamMounts,...wing.rearSeamMounts.map(mount=>({...qualify(mount),
+    supportId:encodeWingPart(mount.supportId),adjacentPartId:encodeWingPart(mount.adjacentPartId)}))],frameMounts:issues.length?[]:[...main.frameMounts,...wing.frameMounts.map(qualify)],
     manualFasteners:issues.length?[]:[...main.manualFasteners,...wing.manualFasteners.map(qualify)],
     hingeReviews:[...main.hingeReviews,...wing.hingeReviews.map(qualify)],operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
     edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],

@@ -1,4 +1,4 @@
-import {usableJambDepth} from './bedroom-rebate.mjs?v=590';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=591';
 // SAMET Smart Slide Full Extension Soft Close Lock Fix, brochure pp. 6, 9–10.
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 export const smartSlideDrawing='https://sma.samet.com.tr/storage/uploads/product-files/brochure-en-12.pdf';

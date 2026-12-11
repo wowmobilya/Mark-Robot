@@ -1,0 +1,87 @@
+import {assessFactoryPart,isSawRectangle} from './bedroom-factory-fit.mjs?v=591';
+import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=591';
+export {isSawRectangle} from './bedroom-factory-fit.mjs?v=591';
+
+// Physical stations in the illustrative shop; metres in the glTF Y-up frame.
+export const factoryStations={
+  stock:{position:[-7.8,1,-2.75],labels:['Sheet intake','استلام الألواح','Levha kabul','Réception','Приём плит']},
+  saw:{position:[-2.6,1,-2.75],labels:['Panel saw','منشار الألواح','Ebatlama','Scie à panneaux','Раскрой'],models:['Turanlar T-PE 433','Turanlar T-PE 435'],source:'https://turanlar.com/urunler'},
+  edge:{position:[2.6,1,-2.75],labels:['Edge banding','تلبيس الحواف','Kenar bantlama','Placage des chants','Кромление'],models:['Turanlar T-EB 601','Turanlar T-EB 701'],source:'https://turanlar.com/urunler'},
+  router:{position:[7.8,1,-2.75],labels:['CNC router','الفريزة CNC','CNC freze','Fraiseuse CNC','Фрезеровка'],models:['AES SUPER NOVA 2128','AES SUPER NOVA 2136'],source:'https://www.aesgroup.com.tr/super-nova'},
+  drill:{position:[7.8,1,2.75],labels:['Boring & bits','التثقيب والبنط','Delik ve matkap uçları','Perçage et forets','Сверление'],models:['AES SIRIUS'],source:'https://www.aesgroup.com.tr/sirius'},
+  assembly:{position:[2.6,1,2.75],labels:['Assembly','التجميع','Montaj','Montage','Сборка']},
+  quality:{position:[-2.6,1,2.75],labels:['Inspection','فحص الجودة','Son kontrol','Contrôle','Контроль']},
+  pack:{position:[-7.8,1,2.75],labels:['Packing','التغليف','Paketleme','Emballage','Упаковка']}
+};
+
+export function stagesForCard(card){
+  const stages=['stock'];
+  if(card.cut){
+    const rectangle=isSawRectangle(card.part);
+    if(rectangle)stages.push('saw');
+    if(!rectangle||card.part.rearRebate||card.part.rearGroove)stages.push('router');
+    if(card.bands.length)stages.push('edge');
+    if(card.operations.length)stages.push('drill');
+  }
+  return [...stages,'assembly','quality','pack'];
+}
+
+export function routeForCard(card,profile){
+  const required=stagesForCard(card);
+  const route=profile.stations.filter(s=>required.includes(s.id));
+  // Shaped blanks use nested contours. Their finished edges must exist before
+  // placing edge band or locating bores against those final edges.
+  if(card.cut&&!isSawRectangle(card.part)){
+    const router=route.findIndex(s=>s.id==='router');
+    const finish=route.findIndex(s=>s.id==='edge'||s.id==='drill');
+    if(finish>=0&&finish<router)route.splice(finish,0,route.splice(router,1)[0]);
+  }
+  return route;
+}
+
+const edgeLabels=['Y−','X+','Y+','X−'];
+const statusLabels={within:'Katalog ölçüleri içinde · bağlama kontrolü',outside:'Katalog sınırı dışında',unverified:'Kapasite doğrulanmalı',na:''};
+function stationJobs(id,card){
+  const {part}=card;
+  const front='CNC-Panels/'+part.id+'-front.dxf',back='CNC-Panels/'+part.id+'-back.dxf';
+  switch(id){
+    case 'stock':return [{name:card.cut?'Levha kabul':'Hazır parça kabulü',file:card.cut?'Parts.csv':'Uretim/Satin-alma.csv'}];
+    case 'saw':return [{name:'Dikdörtgen ebatlama',file:'Uretim/Ebatlama.csv'}];
+    case 'router':{
+      const jobs=[];
+      if(!isSawRectangle(part))jobs.push({name:'Şekilli dış kontur',setup:'A',file:front});
+      const pocket=part.rearRebate??part.rearGroove;
+      if(pocket)jobs.push({name:part.rearRebate?'Arkalık lambası':'Arkalık kanalı',setup:pocket.face==='bottom'?'B':'A',width:pocket.recessMm??pocket.grooveWidthMm,
+        depth:pocket.overlapMm??pocket.grooveDepthMm,file:pocket.face==='bottom'?back:front});
+      return jobs;
+    }
+    case 'edge':return card.bands.map(b=>({name:'Kenar bandı',setup:isSawRectangle(part)?edgeLabels[b.index]:'Kenar '+(b.index+1),length:b.length,file:'Edge-banding.csv'}));
+    case 'drill':return card.operations.map(op=>({name:'Delik',setup:op.setup==='edge'?'Kenar '+op.edge:op.setup==='back'?'B':'A',
+      diameter:op.diameter,depth:op.depth,entry:op.entry,file:'Machining-setups.csv',hardware:op.hardware,role:op.role}));
+    case 'assembly':return [{name:'Montaj',file:'Assembly-order.txt'}];
+    case 'quality':return [{name:card.cut?'Ölçü ve montaj kontrolü':'Tedarik ve montaj kontrolü',file:card.cut?'Cut-inspection.csv':'Uretim/Satin-alma.csv'}];
+    case 'pack':return [{name:'Etiketleme ve paketleme',file:card.purchaseOnly?'Uretim/Satin-alma.csv':'Parts.csv'}];
+    default:throw new RangeError('factoryStation');
+  }
+}
+
+export function factoryRouteRows(cards,profile){
+  const rows=[['Parça ID','İstasyon sırası','İstasyon','Makine / tezgâh','Uygulama','Parça adedi','Atölye',
+    'Parça','Malzeme','Dekor','Bitmiş en X (mm)','Bitmiş boy Y (mm)','Kalınlık veya profil boyu (mm)',
+    'İşlem','Bağlama / kenar','Delik çapı (mm)','İşleme derinliği (mm)','Frezeleme eni (mm)','Bant boyu (mm)',
+    'Giriş X (mm)','Giriş Y (mm)','Giriş Z (mm)','Donanım','İşlev','Kaynak dosya','Kapasite kontrolü','Katalog','Ürün kodu',
+    'Önerilen makine (atanmamış)','Öneri kapasite kontrolü']];
+  for(const card of cards){
+    const {part,width,height,quantity}=card;
+    routeForCard(card,profile).forEach((station,index)=>{
+      const {status,source}=assessFactoryPart(station.id,station.machine,card);
+      const models=factoryStations[station.id].models;
+      const suggestion=!station.machine&&models?.length?recommendFactoryMachine(station.id,card,models):null;
+      for(const job of stationJobs(station.id,card))rows.push([part.id,index+1,factoryStations[station.id].labels[2],station.machine,
+        station.mode==='external'?'Dış hizmet':'Fabrika içi',quantity,profile.name,part.name,part.material,part.finish,card.purchaseOnly&&!width?'':width,card.purchaseOnly&&!height?'':height,part.thickness,
+        job.name,job.setup,job.diameter,job.depth,job.width,job.length,...(job.entry??['','','']),job.hardware,job.role,job.file,statusLabels[status],source,part.code,
+        suggestion?.machine,suggestion?statusLabels[suggestion.assessment.status]:undefined]);
+    });
+  }
+  return rows;
+}

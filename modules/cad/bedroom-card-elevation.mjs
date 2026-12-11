@@ -1,6 +1,6 @@
-import {buildWardrobe} from './bedroom-wardrobe.mjs?v=590';
-import {returnSpec} from './bedroom-corner.mjs?v=590';
-import {drawWardrobeElevation,formatWardrobeMeasure} from './bedroom-viewport.mjs?v=585';
+import {buildWardrobe} from './bedroom-wardrobe.mjs?v=591';
+import {returnSpec} from './bedroom-corner.mjs?v=591';
+import {drawWardrobeElevation,formatWardrobeMeasure} from './bedroom-viewport.mjs?v=591';
 
 const walls={
   en:['First wall','Return wall'],ar:['الجدار الأول','الجدار الثاني'],tr:['İlk duvar','İkinci duvar'],

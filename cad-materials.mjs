@@ -1,13 +1,18 @@
 import {supplierFinishes} from './modules/cad/bedroom-suppliers.mjs?v=555';
+import {wardrobeBackDecors} from './modules/cad/bedroom-back-decors.mjs?v=591';
 // Material tile dimensions describe the repeat in model millimetres.
 // Keep custom images local; trusted asset paths always come from this table.
 export const finishes = Object.freeze({
+  ...Object.fromEntries(Object.entries(wardrobeBackDecors).map(([id,{color,texture}])=>[id,texture?
+    {color,roughness:.56,tile:[380,380],file:'assets/cad-materials/wardrobe/'+id+'.jpg'}:
+    {color,roughness:.56,tile:[100,100],procedural:true,solid:true}])),
   ...Object.fromEntries(Object.entries(supplierFinishes).map(([id,{color,grain}])=>[id,grain?
     {color,roughness:.56,tile:[380,380],file:'assets/cad-materials/wardrobe/'+id+'.jpg'}:
     {color,roughness:.55,tile:[100,100],procedural:true,solid:true}])),
   'raw-mdf': {color:'#c3b0a7',roughness:.89,tile:[180,180],file:'assets/cad-materials/wardrobe/raw-mdf.jpg'},
   'matte-greige': {color:'#b4a6a1',roughness:.58,tile:[100,100],procedural:true,solid:true},
   'matte-ivory': {color:'#e5e0d6',roughness:.58,tile:[100,100],procedural:true,solid:true},
+  'melamine-white': {color:'#f2f2f2',roughness:.54,tile:[100,100],procedural:true,solid:true},
   'matte-graphite': {color:'#44454a',roughness:.58,tile:[100,100],procedural:true,solid:true},
   'matte-rose': {color:'#d5c2bf',roughness:.58,tile:[100,100],procedural:true,solid:true},
   'matte-sage': {color:'#becac5',roughness:.58,tile:[100,100],procedural:true,solid:true},

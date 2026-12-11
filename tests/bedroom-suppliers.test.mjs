@@ -18,7 +18,7 @@ test('supplier decors retain identity through wardrobe and native CAD files, mac
     assert.ok(wardrobeFinishes.includes(id));
     assert.ok(isWoodStock({finish:id,material:decor.label}));
     const inside=entries[(i+1)%entries.length][0];
-    const spec={...defaultWardrobe(),exteriorFinish:id,interiorFinish:inside,boardStock:'mdf'};
+    const spec={...defaultWardrobe(),exteriorFinish:id,interiorFinish:inside,backFinish:inside,boardStock:'mdf'};
     assert.deepEqual(parseWardrobeDesign(serializeWardrobeDesign(spec,'Wardrobe')),spec);
     const parts=buildWardrobe(spec,'ar');
     const native={...core.emptyProject('Test'),parts};

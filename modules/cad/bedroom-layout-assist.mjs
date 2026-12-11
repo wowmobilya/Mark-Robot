@@ -1,7 +1,7 @@
-import {atticProfile} from './bedroom-attic.mjs?v=588';
-import {partBackShoulder} from './bedroom-rebate.mjs?v=590';
+import {atticProfile} from './bedroom-attic.mjs?v=591';
+import {partBackShoulder} from './bedroom-rebate.mjs?v=591';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
-import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=590';
+import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=591';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 
 export const shelfSpaceGuide = 180;

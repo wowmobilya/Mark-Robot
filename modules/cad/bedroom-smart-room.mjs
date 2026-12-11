@@ -1,4 +1,4 @@
-import {finishes} from '../../cad-materials.mjs?v=555';
+import {finishes} from '../../cad-materials.mjs?v=591';
 
 const name=part=>'Mark room / '+part;
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);

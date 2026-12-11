@@ -193,6 +193,8 @@ const supplierProducts = [
     title:localized('AYDER · غطاء مينيفكس أبيض Ø17 مم؛ غطاء Zikon الأصلي Ø18 مم','AYDER · white Ø17 mm cam cover (original Zikon cover Ø18 mm)','AYDER · beyaz Ø17 mm minifiks tapası (orijinal Zikon Ø18 mm)','AYDER · cache blanc Ø17 mm (cache Zikon d’origine Ø18 mm)','AYDER · белая заглушка Ø17 мм (оригинал Zikon Ø18 мм)')},
   {category:'joinery', code:'SYM.DUBEL.810', url:'https://www.starwoodyapimarket.com/sym-plastik-dubel-minifix-plastik-8x10-yerli',
     title:localized('SYM · جلبة مينيفكس بلاستيك 8 × 10 مم','SYM · 8 × 10 mm plastic Minifix sleeve','SYM · 8 × 10 mm plastik Minifix dübeli','SYM · douille Minifix en plastique 8 × 10 mm','SYM · пластиковая втулка Minifix 8 × 10 мм')},
+  {category:'shelves', code:'SYM.RAF.PIM.MET.BYZ', url:'https://www.starwoodyapimarket.com/sym-metal-raf-pimi-basli-beyaz',
+    title:localized('SYM · دبوس رف برأس أبيض','SYM · white-headed metal shelf peg','SYM · beyaz başlı metal raf pimi','SYM · taquet métallique à embout blanc','SYM · металлический полкодержатель с белым колпачком')},
   {category:'shelves', code:'AYDR.A1810.13.BYZ', url:'https://www.starwoodyapimarket.com/ayder-raf-pimi-5mm-plastik-dubel',
     title:localized('Ayder · حامل رف بلاستيكي أبيض 5 مم','Ayder · white 5 mm plastic shelf pin','Ayder · beyaz 5 mm plastik raf pimi','Ayder · taquet de tablette blanc en plastique 5 mm','Ayder · белый пластиковый полкодержатель 5 мм')},
   {category:'storage', code:'AYDR.D0711452', url:'https://www.starwoodyapimarket.com/ayder-flans-aski-oval-uzun-m4-nikel',

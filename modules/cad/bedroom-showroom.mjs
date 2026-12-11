@@ -1,9 +1,9 @@
 import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=563';
-import {wardrobeModels} from './bedroom-models.mjs?v=590';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=590';
+import {wardrobeModels} from './bedroom-models.mjs?v=591';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=591';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {cardElevationImage} from './bedroom-card-elevation.mjs?v=590';
-import {shapeStarts} from './bedroom-shape-starts.mjs?v=590';
+import {cardElevationImage} from './bedroom-card-elevation.mjs?v=591';
+import {shapeStarts} from './bedroom-shape-starts.mjs?v=591';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 import {straightStarts} from './bedroom-straight-layouts.mjs?v=538';
 import {wardrobePalettePair} from './bedroom-palettes.mjs?v=555';
@@ -210,7 +210,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=590'),import('./bedroom-corner.mjs?v=590')
+        import('./bedroom-realistic.mjs?v=591'),import('./bedroom-corner.mjs?v=591')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);
@@ -511,5 +511,10 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   function hide(){
     dismissCue();closeTurntable();scrollTop=root.scrollTop;shell.hidden=true;root.hidden=true;captions.pause();motion.stopAll();
   }
-  show();return {show,hide,destroy(){dismissCue();closeTurntable();reveal.disconnect();captions.destroy();galleryScroll.destroy();motion.destroy();shell.remove();}};
+  function back(){
+    if(!selectedShape)return false;
+    chooseShape('');
+    return true;
+  }
+  show();return {show,hide,back,destroy(){dismissCue();closeTurntable();reveal.disconnect();captions.destroy();galleryScroll.destroy();motion.destroy();shell.remove();}};
 }

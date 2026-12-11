@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {ayderShelfPin,ayderPinAppearance,mesanShelfPin} from '../modules/cad/bedroom-shelf-pin.mjs';
+import {ayderShelfPin,ayderPinAppearance,mesanShelfPin,symShelfPin,symPinAppearance} from '../modules/cad/bedroom-shelf-pin.mjs';
 import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,buildConfiguredHardware} from '../modules/cad/bedroom-corner.mjs';
 import {resolveWardrobeFittings} from '../modules/cad/bedroom-fitting-assist.mjs';
@@ -17,6 +17,38 @@ function preview(parts){
   const bytes=makeRealisticWardrobeGlb(parts,core,new Map());
   return JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true))));
 }
+
+test('SYM purchased peg has a white bearing and metal stem, four mounts per movable shelf and no unmeasured CNC',()=>{
+  const spec={...cabinet([bay(mesanShelfPin.id,1),bay(symShelfPin.id,1)]),width:1500,
+    returnWing:{width:980,bays:[bay(symShelfPin.id,2)]}};
+  const fitted=resolveWardrobeFittings(parseWardrobeDesign(serializeWardrobeDesign(spec)));
+  const parts=buildConfiguredWardrobe(fitted),plan=buildConfiguredHardware(fitted,parts);
+  assert.deepEqual(plan.issues,[]);
+  assert.equal(plan.items.find(p=>p.code===symShelfPin.code).quantity,12);
+  assert.equal(plan.items.find(p=>p.code===mesanShelfPin.code).quantity,4);
+  const mounts=plan.manualFasteners.filter(p=>p.hardware===symShelfPin.code);
+  assert.equal(mounts.length,12);
+  assert.equal(mounts.filter(p=>p.run==='return').length,8);
+  for(const m of mounts){
+    const host=parts.find(p=>p.id===m.partId),shelf=parts.find(p=>p.id===m.shelfPartId);
+    assert.ok(!('diameter' in m)&&!('depth' in m));
+    assert.ok(Math.abs(host.pose.origin[2]+m.y+symPinAppearance.seatAboveAxis-shelf.pose.origin[2])<.001);
+  }
+  assert.ok(!plan.operations.some(p=>p.hardware===symShelfPin.code));
+  const glb=preview(parts.map(p=>({...p,previewHardware:true})));
+  const profiles=glb.meshes.flatMap(m=>m.primitives).filter(p=>p.extras?.accessory?.startsWith('sym-shelf-pin-'));
+  assert.ok(profiles.length>=4);
+  const metal=type=>glb.materials[profiles.find(p=>p.extras.accessory===type).material].pbrMetallicRoughness.metallicFactor;
+  assert.equal(metal('sym-shelf-pin-caps'),0);assert.ok(metal('sym-shelf-pin-stems')>.7);
+  const files=unzipSync(workshopZip(core,parts,fitted,'Shelf support')),read=f=>strFromU8(files[f]);
+  const pin=JSON.parse(read('SYM-shelf-pins.json'));
+  assert.deepEqual([pin.quantity,pin.shelves,pin.barcode],[12,3,'8699463066184']);
+  assert.equal(pin.previewMounts.length,12);
+  assert.deepEqual(read('Shopping-list.csv').split(/\r?\n/).filter(s=>s.startsWith(symShelfPin.code+',')),[symShelfPin.code+',,12,,']);
+  assert.ok(!read('Machining-setups.csv').includes(symShelfPin.code));
+  const fixed={...cabinet([bay(symShelfPin.id,1)]),joinery:'zikon-808',joineryShelves:true};
+  assert.ok(!buildConfiguredHardware(fixed,buildConfiguredWardrobe(fixed)).items.some(p=>p.code===symShelfPin.code));
+});
 
 test('white AYDER A1810 and metal MESAN have independent pin positions and purchase codes across both runs',()=>{
   const spec=cabinet([bay(ayderShelfPin.id),bay(mesanShelfPin.id)]);

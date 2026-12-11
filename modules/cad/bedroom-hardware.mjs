@@ -1,8 +1,9 @@
+import {rearSeamScrew,rearSeamSchedule} from './bedroom-rear-seam.mjs?v=591';
 import {hingeObstacles,hingeStationOffsets,insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=590';
-import {usableJambDepth} from './bedroom-rebate.mjs?v=590';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=591';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=591';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {ayderShelfPin,mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=586';
+import {ayderShelfPin,mesanShelfPin,symShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=591';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 export const frameHinge='blum-clip-95-frame';
 export const frameHingeSources=['https://publications.blum.com/2024/catalogue/tr/100/','https://publications.blum.com/2024/catalogue/tr/101/','https://www.blum.org.uk/pdf/HI71B960A-spec.pdf'];
@@ -36,13 +37,13 @@ import {sideRunners} from './bedroom-runner-catalog.mjs?v=585';
 export const sametRunners=sideRunners;
 const sametById=new Map(sametRunners.map(profile=>[profile.id,profile]));
 export const findSametRunner=id=>sametById.get(id);
-import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=590';
+import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=591';
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth','shelfSupport'].includes(key)))return false;
   return [undefined,'none',hinge,screwHinge,frameHinge].includes(value.hinge)&&([undefined,'none',runner].includes(value.runner)||sametById.has(value.runner)||Boolean(findSmartSlide(value.runner)))&&
-    [undefined,'none',mesanShelfPin.id,ayderShelfPin.id].includes(value.shelfSupport)&&
+    [undefined,'none',mesanShelfPin.id,ayderShelfPin.id,symShelfPin.id].includes(value.shelfSupport)&&
     (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
 }
 export function fitsWardrobeRunner(bodyDepth){
@@ -235,7 +236,7 @@ export function buildWardrobeHardware(spec,parts){
     }
   }
   for(const [i,bay] of spec.bays.entries()){
-    const pin=[mesanShelfPin,ayderShelfPin].find(p=>p.id===bay.hardware?.shelfSupport);
+    const pin=[mesanShelfPin,ayderShelfPin,symShelfPin].find(p=>p.id===bay.hardware?.shelfSupport);
     const n=i+1,left=byId.get('upright-'+n),right=byId.get('upright-'+(n+1));
     const shelves=parts.filter(part=>part.id.startsWith('bay-'+n+'-shelf-'));
     for(const shelf of shelves){
@@ -247,9 +248,9 @@ export function buildWardrobeHardware(spec,parts){
       const bores=shelfPinStations(shelf,left,right,put,conflict,pin);
       if(!bores){problem('shelfPinFit',n,shelf.id);continue;}
       const mounts=bores.map(op=>({...op,shelfPartId:shelf.id}));
-      if(pin===ayderShelfPin){
+      if(pin!==mesanShelfPin){
         manualFasteners.push(...mounts);
-        sources.add(pin.retailer);manual.add('ayderShelfPinTemplate');
+        sources.add(pin.retailer);manual.add(pin===symShelfPin?'symShelfPinTemplate':'ayderShelfPinTemplate');
       }else{operations.push(...mounts);manual.add('shelfPinSetup');}
       item(pin.code,mounts.length);sources.add(pin.source);
     }
@@ -290,8 +291,14 @@ export function buildWardrobeHardware(spec,parts){
       review.reference={profile:family,frame,face,plateX:37,stations};
     }
   }
-  return {frameMounts:issues.length?[]:frameMounts,hingeReviews,operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
-    manualFasteners:issues.length?[]:manualFasteners.filter(m=>m.role==='shelf-pin').map(({depth,...mount})=>mount),
+  const rear=rearSeamSchedule(spec,parts,[...operations,...manualFasteners],edgeOperations);
+  issues.push(...rear.issues);
+  if(rear.mounts.length){
+    item(rearSeamScrew.code,rear.mounts.length);sources.add(rearSeamScrew.source);sources.add(rearSeamScrew.drawing);manual.add('rearSeamScrewSetup');
+  }
+  return {rearSeamMounts:issues.length?[]:rear.mounts,frameMounts:issues.length?[]:frameMounts,hingeReviews,operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
+    manualFasteners:issues.length?[]:manualFasteners.filter(m=>m.role==='shelf-pin').map(({depth,diameter,...mount})=>
+      mount.hardware===symShelfPin.code?mount:{...mount,diameter}),
     runnerMounts:issues.length?[]:runnerMounts,
     items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     issues,sources:[...sources],manual:[...manual]};

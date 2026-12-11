@@ -1,0 +1,121 @@
+/* A native, full-viewport workspace inside the existing CAD theme. */
+dialog[data-wardrobe-factory].wf-factory[open] {
+  --factory-surface:var(--card, white);
+  --factory-rule:var(--cad-rule, #ccd7db);
+  --factory-selected:var(--cad-selection, #e6f0f4);
+  --factory-focus:var(--cad-accent, #38697d);
+  position:fixed;inset:0;box-sizing:border-box;margin:0;padding:0;
+  width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+  border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--factory-surface);color:var(--cad-ink,var(--text,#182d38));font:inherit;
+}
+.wf-factory *, .wf-factory *::before,.wf-factory *::after {box-sizing:border-box}
+.wf-factory [hidden] {display:none!important}
+.wf-factory button,.wf-factory select,.wf-factory input,.wf-factory summary {font:inherit;color:inherit}
+.wf-factory button,.wf-factory select,.wf-factory input {border:1px solid var(--factory-rule);border-radius:11px;min-height:44px;background:var(--factory-surface);padding:.4rem .7rem;max-width:100%}
+.wf-factory button {display:inline-flex;align-items:center;justify-content:center;gap:.4rem;cursor:pointer;line-height:1.2}
+.wf-factory button svg {inline-size:1.25rem;block-size:1.25rem;flex:none}
+.wf-factory button:active {transform:scale(.98)}
+.wf-factory button:disabled {opacity:.46;cursor:default}
+.wf-factory :is(button,input,summary,select,a):focus-visible {outline:2px solid var(--factory-focus);outline-offset:2px}
+.wf-factory :is(h2,h3,h4,p) {margin:0;line-height:1.45}
+.wf-factory-bar {display:flex;align-items:center;gap:.55rem;flex:none;padding:.55rem max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left));padding-top:max(.55rem,env(safe-area-inset-top));border-bottom:1px solid var(--factory-rule)}
+.wf-factory-bar h2 {font-size:clamp(1.1rem,2.2vw,1.55rem);margin-inline-end:auto}
+.wf-factory-body {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(18rem,.8fr);min-block-size:0;flex:1;overflow:hidden}
+.wf-factory-main {display:flex;flex-direction:column;min-width:0;min-height:0}
+.wf-factory-stage {position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;background:#b1aca2}
+.wf-factory-stage > img,.wf-factory-stage > model-viewer {display:block;position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.wf-factory-stage > model-viewer {--poster-color:transparent;--progress-bar-color:var(--factory-focus);--progress-bar-height:2px}
+.wf-factory-overview {position:absolute;inset-block-end:.65rem;inset-inline-start:.65rem;box-shadow:0 2px 8px #162c3826}
+.wf-factory-selector {padding:.6rem .75rem max(.65rem,env(safe-area-inset-bottom));border-top:1px solid var(--factory-rule)}
+.wf-factory-selector h3 {font-size:.85rem;margin-bottom:.35rem;color:var(--cad-muted)}
+.wf-factory-stations {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.wf-factory-stations button {justify-content:flex-start;text-align:start}
+.wf-factory-stations button svg {width:1.6rem;height:1.6rem}
+.wf-factory button[aria-pressed=true] {border-color:var(--factory-focus);color:var(--cad-selection-ink,var(--factory-focus));background:var(--factory-selected)}
+.wf-factory-side {overflow:auto;overscroll-behavior:contain;min-width:0;padding:.9rem 1rem max(1rem,env(safe-area-inset-bottom));border-inline-start:1px solid var(--factory-rule)}
+.wf-factory-hint,.wf-factory-summary p,.wf-factory-form label>span,.wf-factory-jobs bdi,.wf-factory-jobs small {color:var(--cad-muted,var(--text-muted,#4d6572))}
+.wf-factory-hint {font-size:.83rem}
+.wf-factory-summary {padding:.65rem 0}
+.wf-factory-summary h3 {font-size:1.2rem}
+.wf-factory-summary a {display:inline-flex;align-items:center;min-height:44px;color:var(--factory-focus)}
+.wf-factory-settings {border:1px solid var(--factory-rule);border-radius:11px}
+.wf-factory-settings summary {min-height:44px;padding:.65rem;cursor:pointer;font-weight:600}
+.wf-factory-form {display:grid;gap:.65rem;padding:.15rem .7rem .7rem}
+.wf-factory-form label {display:grid;gap:.25rem;min-width:0}
+.wf-factory-form label>span,.wf-factory-form legend {font-size:.84rem}
+.wf-factory-form fieldset {border:0;padding:0;margin:0}
+.wf-factory-form legend {padding:0;margin-bottom:.2rem}
+.wf-factory-form :is(fieldset,.wf-factory-tools,.wf-factory-create) button {margin-inline-end:.3rem}
+.wf-factory-create {display:flex;gap:.35rem;align-items:end}
+.wf-factory-create label {flex:1}
+.wf-factory-form output:empty {display:none}
+.wf-factory-jobs {padding-block:1rem}
+.wf-factory-jobs h4 {font-size:1rem}
+.wf-factory-jobs ul {list-style:none;padding:0;margin:.4rem 0}
+.wf-factory-jobs li {padding:.55rem .1rem;border-block-end:1px solid var(--factory-rule);overflow-wrap:anywhere}
+.wf-factory-jobs li>div {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.wf-factory-jobs li>div>span {white-space:nowrap;font-variant-numeric:tabular-nums}
+.wf-factory-jobs bdi {display:inline-block;direction:ltr;font-size:.79rem;font-variant-numeric:tabular-nums;margin-inline-end:.55rem}
+.wf-factory-jobs small {display:block}
+.wf-factory-warning {border-inline-start:3px solid #c68e37;padding:.35rem .55rem;font-size:.82rem}
+@media(max-width:760px){
+  .wf-factory-body {display:block;overflow:auto;overscroll-behavior:contain}
+  .wf-factory-stage {flex:none;height:38vh;height:clamp(195px,38dvh,390px)}
+  .wf-factory-selector {padding:.55rem max(.7rem,env(safe-area-inset-right)) .5rem max(.7rem,env(safe-area-inset-left))}
+  .wf-factory-stations {display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:3px 2px 5px;gap:.4rem}
+  .wf-factory-stations button {flex:none;min-width:5rem;flex-direction:column;gap:.2rem;min-height:56px;font-size:.85rem}
+  .wf-factory-stations button svg {width:1.45rem;height:1.45rem}
+  .wf-factory-side {overflow:visible;border-inline-start:0;border-top:1px solid var(--factory-rule);padding:.65rem max(.8rem,env(safe-area-inset-right)) max(.85rem,env(safe-area-inset-bottom)) max(.8rem,env(safe-area-inset-left))}
+  .wf-factory-bar {gap:.4rem;padding-inline:max(.65rem,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-left))}
+  .wf-factory-bar button {padding:.35rem .5rem}
+  .wf-factory-bar button>svg {inline-size:1.1rem}
+}
+@media(max-width:430px){.wf-factory-bar button>span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}.wf-factory-bar button{min-inline-size:44px}}
+@media(prefers-reduced-motion:no-preference){
+  .wf-factory button {transition:transform .12s ease,opacity .12s ease}
+}
+@media(prefers-reduced-motion:reduce){.wf-factory button:active{transform:none}}
+[data-wf-motion="reduced"] .wf-factory button {transition:none}
+[data-wf-motion="reduced"] .wf-factory button:active {transform:none}
+
+.wf-factory .wf-factory-pin {position:relative;min-width:29px;min-height:29px;padding:0;border-radius:50%;background:var(--factory-surface);border:2px solid var(--factory-focus);color:var(--cad-selection-ink,var(--factory-focus));font:600 .8rem/1 system-ui;box-shadow:0 2px 4px #13252d38}
+.wf-factory .wf-factory-pin::after {content:"";position:absolute;inset:-6px;border-radius:50%}
+.wf-factory .wf-factory-pin[aria-pressed=true] {background:var(--factory-focus);color:var(--cad-on-accent,white)}
+.wf-factory .wf-factory-stage:not([data-ready=true]) .wf-factory-pin {visibility:hidden}
+@media(max-width:760px) {
+  .wf-factory-stations {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:.3rem}
+  .wf-factory-stations button {min-width:0;min-height:48px;padding:.23rem .16rem;line-height:1.15;font-size:.76rem;overflow-wrap:anywhere}
+  .wf-factory-stations button svg {width:1.2rem;height:1.2rem}
+  .wf-factory-overview {font-size:.82rem;padding:.2rem .55rem;min-block-size:44px}
+}
+.wf-factory-supplies {margin-block:.5rem;border:1px solid var(--factory-rule);border-radius:11px;padding-inline:.6rem}
+.wf-factory-supplies summary {display:list-item;cursor:pointer;min-height:44px;align-content:center;font-weight:600;font-size:.9rem}
+.wf-factory-supplies ul {margin-block:0 .5rem}
+.wf-factory-guide {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:.45rem;margin-block:.45rem .15rem}
+.wf-factory-guide button {font-size:.82rem;padding:.3rem .55rem}
+.wf-factory-guide output {font-size:.8rem;color:var(--cad-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wf-factory-guide [data-factory-next] {background:var(--factory-selected);border-color:var(--factory-focus);color:var(--cad-selection-ink,var(--factory-focus));justify-self:end}
+.wf-factory-jobs>button:not([hidden]) {margin-block:.3rem}
+.wf-factory-equipment {display:grid;gap:.4rem}
+.wf-factory-equipment>strong {font-size:.88rem}
+.wf-factory-machine-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.wf-factory-machine-cards button {min-height:50px;justify-content:flex-start;text-align:start;padding:.45rem;font-size:.82rem;overflow-wrap:anywhere}
+.wf-factory-machine-cards button svg {width:1.65rem;height:1.65rem;flex:none}
+.wf-factory-native {border:0}
+.wf-factory .wf-factory-native summary {min-height:44px;font-size:.8rem;font-weight:400;padding-inline:.2rem;color:var(--cad-muted)}
+.wf-factory .wf-factory-workers {position:absolute;inset-block-end:.65rem;inset-inline-end:.65rem;min-inline-size:44px;min-block-size:44px;box-shadow:0 2px 8px #162c3826}
+@media(max-width:430px){.wf-factory-workers>span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}}
+.wf-factory dialog.wf-factory-assembly[open] {inset:0;display:flex;flex-direction:column;inline-size:min(90vw,68rem);block-size:min(88dvh,48rem);max-inline-size:100%;max-block-size:100dvh;margin:auto;padding:0;border:1px solid var(--factory-rule);border-radius:15px;background:var(--factory-surface);color:inherit;overflow:hidden}
+.wf-factory-assembly::backdrop {background:#13212b88}
+.wf-factory-assembly>header {display:flex;align-items:center;justify-content:space-between;gap:.55rem;padding:.6rem .85rem;border-block-end:1px solid var(--factory-rule)}
+.wf-factory-assembly>header h3 {margin:0;font-size:1.05rem}
+.wf-factory-assembly>section {flex:1;position:relative;min-height:0;background:#e6e2dc}
+.wf-factory-assembly model-viewer {inline-size:100%;block-size:100%;display:block;--poster-color:transparent}
+.wf-factory-assembly output {position:absolute;inset-block-start:50%;inset-inline:10%;text-align:center;color:#23333a}
+@media(max-width:760px){.wf-factory dialog.wf-factory-assembly[open]{inline-size:100%;block-size:100dvh;border:0;border-radius:0}.wf-factory-assembly>header{padding-top:max(.6rem,env(safe-area-inset-top))}}
+.wf-factory-workpiece-host {position:absolute;inset:0}
+.wf-factory-team {position:absolute;inset-block-end:.65rem;inset-inline-end:.65rem;display:flex;gap:.35rem}
+.wf-factory .wf-factory-team button {position:static;min-width:44px;min-height:44px}
+.wf-factory-team button[hidden] {display:none}
+@media(max-width:760px){.wf-factory-team button>span {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}}

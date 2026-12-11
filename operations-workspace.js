@@ -178,6 +178,9 @@
     // The original app owns closing its invoice preview and mobile drawer first.
     if(document.querySelector('.modal-ov.open')||document.getElementById('sidebar')?.classList.contains('open'))return false;
     const from = current();
+    if(event && registry.get(from)?.definition.onHistory?.(event)){
+      event.stopImmediatePropagation();return true;
+    }
     const hash = root.location.hash.slice(1);
     const target = [hash, event?.state?.page, hash ? '' : 'dashboard'].find(id =>
       typeof id === 'string' && id && document.getElementById('page-' + id));

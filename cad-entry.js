@@ -85,6 +85,8 @@
    }catch{/* Local project files remain available when cloud storage is not configured. */}
   }
   instance=root.WFCadWorkspace.mount(page.body,{language:root.WFOperations.locale(),adapter:{
+   onWardrobeEnter:armWardrobeBack,
+   onWardrobeExit:()=>{if(root.history.state?.wfWardrobe===wardrobeEntry)root.history.back();},
    onBack:()=>{
     page.body.querySelector('[data-cad-action="backToMain"]')?.focus({preventScroll:true});
     const destination='dashboard';
@@ -120,7 +122,7 @@
   }});
   const dispose=instance.dispose;instance.dispose=()=>{live=false;dispose();};
  }
- page=root.WFOperations.register({id:'cad',canvasNavigation:true,title,subtitle,parent:'dashboard',onEnter:enter,onLanguage:()=>{
+ page=root.WFOperations.register({id:'cad',canvasNavigation:true,title,subtitle,parent:'dashboard',onEnter:enter,onHistory:wardrobeHistory,onLanguage:()=>{
    if(instance)instance.updateLanguage(root.WFOperations.locale());else if(entryState)showEntryState(entryState);
  }});
  const resumeAuthorized=()=>{if(entryState==='locked'&&scope())enter();};
@@ -135,6 +137,23 @@
  };
  const previous=root.showPage;
  let exitDialog=null;
+ // One same-page entry protects the editor even when CAD was opened by a direct link.
+ // Colour, shelf, station and camera changes never add browser history.
+ const wardrobeEntry='wardrobe-'+Math.random().toString(36).slice(2);
+ function armWardrobeBack(){
+  const state=root.history.state;
+  if(state?.wfWardrobe===wardrobeEntry)return;
+  const base={...state,page:'cad',wfWardrobeBase:wardrobeEntry};
+  delete base.wfWardrobe;
+  if(state?.wfWardrobeBase!==wardrobeEntry||state.wfWardrobe)root.history.replaceState(base,'','#cad');
+  root.history.pushState({...base,wfWardrobe:wardrobeEntry},'','#cad');
+ }
+ function wardrobeHistory(event){
+  if(!instance?.wardrobeOpen?.()||!scope()||event.state?.wfWardrobeBase!==wardrobeEntry||event.state?.wfWardrobe===wardrobeEntry)return false;
+  if(!instance.stepBack())return false;
+  if(instance.wardrobeOpen())armWardrobeBack();
+  return true;
+ }
  function restoreCadHistory(){
   if(root.location.hash!=='#cad')root.history.pushState({...root.history.state,page:'cad'},'','#cad');
  }
@@ -241,5 +260,5 @@
  });
  const updateGuard=()=>root.WFAppUpdates?.registerGuard?.('furniture-cad',()=>!!instance?.hasUnsavedChanges());
  updateGuard();root.addEventListener('load',updateGuard,{once:true});
- root.WFCad=Object.freeze({canOpen:()=>!!scope(),open:()=>root.WFOperations.open('cad'),title:lang=>title[lang]||title.en});
+ root.WFCad=Object.freeze({backFromWardrobe:()=>!!(page.page.classList.contains('active')&&scope()&&instance?.wardrobeOpen?.()&&instance.stepBack()),canOpen:()=>!!scope(),open:()=>root.WFOperations.open('cad'),title:lang=>title[lang]||title.en});
 })(window);

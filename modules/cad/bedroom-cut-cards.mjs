@@ -1,4 +1,4 @@
-import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=590';
+import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=591';
 
 const copy={
   ar:['بطاقات القص والتجميع','كل القطع','ألواح القص','القطع المورّدة','تثقيب','تلبيس الحواف','ابحث بالاسم أو كود القطعة','لا توجد قطع مطابقة.','الكمية','السماكة','العروق','العرض','الطول','الوجه A','الوجه B · معكوس','حفر الحافة','القاعدة والكاصة','جسم الخزانة','الظهر','الرفوف والتعليق','الأدراج','الأبواب','أبعاد نهائية بالمليمتر. استخدم DXF للقص وجدول التثقيب لضبط الماكينة.','الحواف الملوّنة في الرسم تحتاج تلبيساً حسب الخامة.','العمق','عبر اللوح','الجدار الأول','الجدار الثاني','محيط غير مستطيل'],
@@ -16,7 +16,7 @@ export const wardrobeCutCardsTitle=lang=>(copy[lang]||copy.en)[0];
 
 function context(lang){
   const text=copy[lang]||copy.en,format=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
-  return {text,rebate:rebateName[lang]||rebateName.en,groove:grooveCopy[lang]||grooveCopy.en,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
+  return {text,sheet:({ar:'لوح الظهر',en:'Back sheet',tr:'Arkalık levhası',fr:'Panneau de dos',ru:'Лист задней стенки'})[lang]||'Back sheet',rebate:rebateName[lang]||rebateName.en,groove:grooveCopy[lang]||grooveCopy.en,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
     number:n=>format.format(n),mm:n=>format.format(n)+' mm'};
 }
 
@@ -141,6 +141,7 @@ export function mountWardrobeCutCards(list,core,lang,{icon,animate=()=>{}}={}){
     const caption=[text[cut?2:3],part.material,corner?text[run==='return'?27:26]:''].filter(Boolean).join(' · ');
     names.append(node('strong',part.name),node('small',caption),dims,code);
     info.append(node('span',text[8]+' '+number(quantity)));
+    if(part.backSegment)info.append(node('span',local.sheet+' '+number(part.backSegment.index)+' / '+number(part.backSegment.count)));
     if(part.type==='outline')info.append(node('span',text[28]));
     if(operations.length)info.append(node('span',text[4]+' '+number(operations.length)));
     if(part.rearRebate)info.append(node('span',local.rebate));
@@ -215,7 +216,7 @@ export function printableWardrobeCutCards(cards,core,name,lang='en'){
         `<figure>${chart(card,setup)}<figcaption>${escape(text[index])}${cut?' · '+number(ops.length+Number(Boolean(rebate))):''}${rebate?'<br>'+escape(rebateCaption(rebate,local)):''}</figcaption></figure>`).join('');
       const connections=[...new Set(mates.map(mate=>mate.id))];
       const checks=inspectionLines(core,card,local);
-      return `<article><h3>${escape(part.name)}</h3><p><bdi>${escape(part.id)}</bdi> · ${escape(part.material)}</p><p><bdi>${escape(dimensions(card,local))}</bdi> · ${escape(text[8])} ${number(quantity)}</p>${bands.length?`<p>${escape(text[5])} ${number(bands.length)} · ${mm(bands.reduce((sum,b)=>sum+b.length,0))}</p>`:''}<div class="diagrams">${drawings}</div>${checks.length===1?`<p>${escape(checks[0])}</p>`:''}${connections.length?`<p>${escape(local.assembly[0])} · <bdi>${escape(connections.join(' / '))}</bdi></p>`:''}</article>`;
+      return `<article><h3>${escape(part.name)}</h3><p><bdi>${escape(part.id)}</bdi> · ${escape(part.material)}${part.backSegment?' · '+escape(local.sheet)+' '+number(part.backSegment.index)+' / '+number(part.backSegment.count):''}</p><p><bdi>${escape(dimensions(card,local))}</bdi> · ${escape(text[8])} ${number(quantity)}</p>${bands.length?`<p>${escape(text[5])} ${number(bands.length)} · ${mm(bands.reduce((sum,b)=>sum+b.length,0))}</p>`:''}<div class="diagrams">${drawings}</div>${checks.length===1?`<p>${escape(checks[0])}</p>`:''}${connections.length?`<p>${escape(local.assembly[0])} · <bdi>${escape(connections.join(' / '))}</bdi></p>`:''}</article>`;
     }).join('')}</div></section>`;
   }).join('');
   return `<!doctype html><html lang="${cleanLang}" dir="${cleanLang==='ar'?'rtl':'ltr'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(text[0])} · ${escape(name)}</title><style>

@@ -8,7 +8,7 @@
   'use strict';
   const limits = Object.freeze({parts:256,vertices:128,totalVertices:8192,bytes:2000000,coordinate:1000000});
   const format = 'mark-furniture-cad';
-  const finishes = new Set(['sw-102','sw-53','sw-72','sw-28','ye-vt-014','ye-vt-275','ye-vt-302','ye-vt-068','ye-yt-10v','raw-mdf','matte-sage','matte-rose','brushed-aluminium','smoked-glass','matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','smoked-walnut','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
+  const finishes = new Set(['melamine-white','back-starwood-beyaz','back-starwood-bej','back-starwood-antrasit-gri','back-starwood-ceviz','back-yildiz-sedef-krem','back-yildiz-sis-gri','back-yildiz-safir-mese','back-yildiz-avanos-ceviz','sw-102','sw-53','sw-72','sw-28','ye-vt-014','ye-vt-275','ye-vt-302','ye-vt-068','ye-yt-10v','raw-mdf','matte-sage','matte-rose','brushed-aluminium','smoked-glass','matte-greige','matte-ivory','matte-graphite','oak','walnut','stone','travertine','smoked-walnut','american-walnut','turkish-walnut','veined-veneer','striped-veneer','marble-veneer','plywood','foam','mirror','webbing','custom']);
   const mirrorGlassLabels=new Set(['consoleMirror','Mirror glass','زجاج المرآة','Ayna camı','Verre miroir','Зеркальное стекло']);
   function isMirrorGlass(part){
     return part.finish==='mirror'||(part.finish===undefined&&part.fabrication===false&&part.thickness===4&&
@@ -556,6 +556,14 @@
       }
     }
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
+    if(p.backSegment!==undefined){
+      const s=p.backSegment,validNumber=n=>Number.isInteger(n)&&n>=1&&n<=6;
+      if(!s||out.type!=='panel'||![4.5,8].includes(out.thickness)||![s.index,s.count,s.firstBay,s.lastBay].every(validNumber)||s.index>s.count||s.firstBay>s.lastBay||
+        s.leftSupportId!=='upright-'+s.firstBay||s.rightSupportId!=='upright-'+(s.lastBay+1))fail('badGeometry');
+      const leftMm=coordinate(s.leftMm),rightMm=coordinate(s.rightMm);
+      if(leftMm<0||Math.abs(rightMm-leftMm-out.width)>.001)fail('badGeometry');
+      out.backSegment={index:s.index,count:s.count,firstBay:s.firstBay,lastBay:s.lastBay,leftMm,rightMm,leftSupportId:s.leftSupportId,rightSupportId:s.rightSupportId};
+    }
     if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
     if(p.edgeDrilling!==undefined)validateEdgeDrilling(out,p.edgeDrilling,p.drillingStock);
     if(p.rearRebate!==undefined||p.rearGroove!==undefined){

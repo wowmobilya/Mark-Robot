@@ -1,15 +1,16 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
-import {validBackMachining,backShoulder,rearMelamineThickness} from './bedroom-rebate.mjs?v=590';
+import {validBackMachining,backSegmentation,backShoulder,wardrobeBackThickness} from './bedroom-rebate.mjs?v=591';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
-import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=588';
+import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=591';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
+import {wardrobeBackDecors} from './bedroom-back-decors.mjs?v=591';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=590';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=590';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=590';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=591';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=591';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=591';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -17,11 +18,13 @@ export const wardrobeLimits = Object.freeze({
   bays:[1,6], shelves:[0,8], drawers:[0,6], doors:[0,2], weight:[0.5,2]
 });
 export const wardrobeFinishes = Object.freeze(['plywood','oak','turkish-walnut','american-walnut','smoked-walnut','matte-greige','matte-ivory','matte-graphite','matte-sage','matte-rose',...Object.keys(supplierFinishes)]);
+export const defaultWardrobeBackFinish='melamine-white';
+export const wardrobeBackFinishes=Object.freeze([defaultWardrobeBackFinish,...Object.keys(wardrobeBackDecors),...wardrobeFinishes]);
 
 export const wardrobePlinth={height:65,frontSetback:35,sideSetback:9};
 
 export function defaultWardrobe() {
-  return {width:1800,height:2200,depth:600,back:true,interiorFinish:'plywood',exteriorFinish:'matte-greige',
+  return {width:1800,height:2200,depth:600,back:true,backFinish:defaultWardrobeBackFinish,interiorFinish:'plywood',exteriorFinish:'matte-greige',
     bays:[
       {weight:1,shelves:1,drawers:0,doors:1,rail:true},
       {weight:1,shelves:3,drawers:2,doors:1,rail:false},
@@ -31,6 +34,7 @@ export function defaultWardrobe() {
 
 const names={
   'raw-mdf':['Raw MDF','MDF خام','Ham MDF','MDF brut','Необлицованный МДФ'],
+  'melamine-white':['Neutral white','أبيض محايد','Nötr beyaz','Blanc neutre','Нейтральный белый'],
   wardrobe:['Wardrobe','خزانة ملابس','Gardırop','Armoire','Шкаф'],
   bay:['Bay','خانة','Bölme','Module','Секция'],
   top:['Top','سقف','Üst tabla','Dessus','Верх'],
@@ -139,7 +143,7 @@ export function wardrobeLiftSite(spec,index){
   const availableWidth=spec.width-(spec.bays.length+1)*gauge;
   const width=availableWidth*(bay.weight??1)/spec.bays.reduce((sum,b)=>sum+(b.weight??1),0);
   const faceY=spec.bays.some(b=>b.doors||gridLayoutById(b.moduleLayout)?.external)?20:0;
-  const depth=spec.depth-faceY-(spec.back?(backShoulder(spec.backPanel)??6):0);
+  const depth=spec.depth-faceY-(spec.back?(backShoulder(spec.backPanel)??wardrobeBackThickness(spec)):0);
   const bodyHeight=spec.height-(spec.baseStyle==='recessed'?wardrobePlinth.height:0);
   let stations;
   try{stations=resolveWardrobeStations({...bay,rail:true},bodyHeight,gauge);}catch{return {ok:false,reason:'layout'};}
@@ -159,6 +163,8 @@ export function buildWardrobe(spec,lang='en') {
     (spec.baseStyle!==undefined&&!['straight','recessed'].includes(spec.baseStyle))||(spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   if(spec.backPanel!==undefined&&(!spec.back||!validBackMachining(spec,spec.backPanel)))invalid('backRebate');
+  if(spec.backFinish!==undefined&&!wardrobeBackFinishes.includes(spec.backFinish))invalid('backFinish');
+  if(spec.backThicknessMm!==undefined&&![4.5,8].includes(spec.backThicknessMm))invalid('backThickness');
   if(spec.shelfConstruction!==undefined&&spec.shelfConstruction!=='auto')invalid('size');
   for(const bay of spec.bays){
     if(!bay||(bay.railSocket!==undefined&&bay.railSocket!==hafeleRailSocket.id)||(bay.railAccessory!==undefined&&bay.railAccessory!==staraxLift.id)||(bay.shelfConstruction!==undefined&&!['auto','fixed','movable'].includes(bay.shelfConstruction))||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
@@ -173,10 +179,10 @@ export function buildWardrobe(spec,lang='en') {
       typeof bay.rail!=='boolean'||!validWardrobeSelection(bay.hardware)||!inRange('weight',bay.weight===undefined?1:bay.weight))invalid('size');
   }
 
-  const {width,depth,bays,back,interiorFinish,exteriorFinish}=spec;
+  const {width,depth,bays,back,interiorFinish,exteriorFinish,backFinish=defaultWardrobeBackFinish}=spec;
   const recessed=spec.baseStyle==='recessed',lift=recessed?wardrobePlinth.height:0,height=spec.height-lift;
   const language=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
-  const label=key=>supplierFinishes[key]?.label??names[key][language];
+  const label=key=>wardrobeBackDecors[key]?.label??supplierFinishes[key]?.label??names[key][language];
   const unit={id:'wardrobe',name:label('wardrobe')};
   const parts=[];
   let cutX=0;
@@ -196,9 +202,20 @@ export function buildWardrobe(spec,lang='en') {
   function panel(id,name,width,height,thickness,origin,rotation,finish){
     add(id,name,{type:'panel',width,height,thickness},finish,origin,rotation,finish);
   }
+  function backSheet(id,name,w,h,t,origin){
+    // Backing is separate sheet stock, including when the carcass is raw MDF.
+    panel(id,name,w,h,t,origin,across,backFinish);
+    const sheet=parts.at(-1);
+    sheet.finish=backFinish;
+    const stock=wardrobeBackDecors[backFinish]
+      ?['Painted back panel','لوح ظهر مطلي','Boyalı arkalık','Dos peint','Окрашенная задняя стенка']
+      :['Melamine-faced back panel','ظهر مكسو بالميلامين','Melamin kaplı arkalık','Dos mélaminé','Меламиновая задняя стенка'];
+    sheet.material=stock[language]+' · '+label(backFinish);
+    return sheet;
+  }
 
   const flat=[0,0,0],across=[90,0,0],upright=[90,0,90];
-  const gauge=18,backGauge=6,reveal=2;
+  const gauge=18,backGauge=wardrobeBackThickness(spec),reveal=2;
   // Doors and carcass share an overall depth datum, including in a mixed open/closed design.
   const faceY=bays.some(b=>b.doors>0||gridLayoutById(b.moduleLayout)?.external)?gauge+reveal:0;
   const rebate=spec.backPanel,seat=rebate?.grooveDepthMm??rebate?.overlapMm??0,rearExtension=backShoulder(rebate)??0;
@@ -209,12 +226,15 @@ export function buildWardrobe(spec,lang='en') {
   const top=parts.at(-1);
   if(rebate){
     const rim=gauge-seat;
-    panel('back',label('back'),width-2*rim,height-2*rim,rearMelamineThickness,
-      [rim,depth-rearExtension+rearMelamineThickness,rim],across,interiorFinish);
-    const sheet=parts.at(-1);
-    sheet.finish=interiorFinish;
-    sheet.material=['Melamine-faced back panel','ظهر مكسو بالميلامين','Melamin kaplı arkalık','Dos mélaminé','Меламиновая задняя стенка'][language]+' · '+label(interiorFinish);
-  }else if(back)panel('back',label('back'),width,height,backGauge,[0,depth,0],across,interiorFinish);
+    const segmented=rebate.type==='melamine-rebate-4.5'&&rebate.splitMode!==undefined;
+    const blanks=segmented?backSegmentation(spec).segments:[{leftMm:rim,rightMm:width-rim,count:1}];
+    for(const blank of blanks){
+      const suffix=blank.count>1?String(blank.index):'';
+      const sheet=backSheet(suffix?'back-'+suffix:'back',label('back')+(suffix?' '+suffix:''),blank.rightMm-blank.leftMm,height-2*rim,backGauge,
+        [blank.leftMm,depth-rearExtension+backGauge,rim]);
+      if(segmented)sheet.backSegment=blank;
+    }
+  }else if(back)backSheet('back',label('back'),width,height,backGauge,[0,depth,0]);
 
   const weightSum=bays.reduce((sum,b)=>sum+(b.weight??1),0);
   const space=width-(bays.length+1)*gauge;
@@ -346,7 +366,7 @@ export function buildWardrobe(spec,lang='en') {
     // Keep the overall height constant. Joinery and light fixtures use the finished poses.
     for(const part of parts)part.pose.origin[2]+=lift;
     const front=Math.max(faceY+10,wardrobePlinth.frontSetback);
-    const side=wardrobePlinth.sideSetback,backEdge=depth-backGauge-side;
+    const side=wardrobePlinth.sideSetback,backEdge=depth-(spec.backThicknessMm??6)-side;
     const slope=spec.endAngle?(spec.endAngle==='left'?1:-1)*endSetback(spec)/width:0;
     const span=Math.hypot(1,slope),at=x=>Math.max(0,-slope*width)+slope*x+(front+gauge)*span;
     // Keep the front face a perpendicular 35 mm behind the diagonal. Both
@@ -382,10 +402,11 @@ export function buildWardrobe(spec,lang='en') {
       host.previewLightMountPose=host.pose;
     }
   }
-  if(spec.joinery==='zikon-808'||spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)){
+  if(spec.joinery==='zikon-808'||spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)||parts.some(p=>p.backSegment?.count>1)){
     const lookup=new Map(parts.map(part=>[part.id,part]));
     const plan=buildWardrobeHardware(spec,parts);
     for(const {partId,...mount} of plan.manualFasteners)(lookup.get(partId).previewShelfMounts??=[]).push(mount);
+    for(const {partId,...mount} of plan.rearSeamMounts)(lookup.get(partId).previewRearSeamMounts??=[]).push(mount);
     for(const {partId,...mount} of plan.frameMounts)(lookup.get(partId).previewFrameMounts??=[]).push(mount);
     for(const {partId,...op} of plan.edgeOperations){
       const part=lookup.get(partId);

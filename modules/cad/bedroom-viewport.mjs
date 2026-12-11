@@ -1,4 +1,5 @@
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
+import {wardrobeBackDecors} from './bedroom-back-decors.mjs?v=591';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 import {staraxLiftLayout} from './bedroom-starax-lift.mjs?v=585';
 const ns='http://www.w3.org/2000/svg';
@@ -28,7 +29,7 @@ function guide(svg,x1,y1,x2,y2,text){
   svg.append(element('text',{'pointer-events':'none',x,y:y-4,'text-anchor':'middle','font-size':12,fill:'currentColor',direction:'ltr',
     transform:vertical?`rotate(-90 ${x} ${y})`:''},text));
 }
-const palette={'raw-mdf':'#c3b0a7','smoked-walnut':'#77543e','matte-rose':'#d5c2bf','matte-sage':'#becac5','brushed-aluminium':'#abb1b6','smoked-glass':'#566268','matte-greige':'#b4a6a1','matte-ivory':'#e5e0d6','matte-graphite':'#44454a',oak:'#b88d60',plywood:'#d4ba92','american-walnut':'#785945','turkish-walnut':'#896949'};
+const palette={'melamine-white':'#f2f2f2','raw-mdf':'#c3b0a7','smoked-walnut':'#77543e','matte-rose':'#d5c2bf','matte-sage':'#becac5','brushed-aluminium':'#abb1b6','smoked-glass':'#566268','matte-greige':'#b4a6a1','matte-ivory':'#e5e0d6','matte-graphite':'#44454a',oak:'#b88d60',plywood:'#d4ba92','american-walnut':'#785945','turkish-walnut':'#896949'};
 function vertices(part,core){
   const [a,b,c]=part.pose.rotation.map(n=>n*Math.PI/180),[ox,oy,oz]=part.pose.origin;
   const ring=core.partVertices(part);
@@ -201,7 +202,7 @@ export function drawWardrobeElevation(svg,parts,core,{width,height,dimensions,un
       continue;
     }
     const shape=element('polygon',{points:r.map(([x,,z])=>(left+x*scale)+','+(bottom-z*scale)).join(' '),
-      fill:supplierFinishes[p.finish]?.color||palette[p.finish]||'#a4a8aa',stroke:'#473b30','stroke-width':.7,'stroke-linejoin':'round'});
+      fill:wardrobeBackDecors[p.finish]?.color||supplierFinishes[p.finish]?.color||palette[p.finish]||'#a4a8aa',stroke:'#473b30','stroke-width':.7,'stroke-linejoin':'round'});
     if(bay)shape.dataset.bedroomBay=String(Number(bay[1])-1);
     if(p.id.includes('-door-'))shape.dataset.bedroomDoor=p.id;
     svg.append(shape);
