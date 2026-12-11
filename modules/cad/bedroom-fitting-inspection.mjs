@@ -1,7 +1,8 @@
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
-import {findSametRunner} from './bedroom-hardware.mjs?v=573';
-import {zikon808} from './bedroom-joinery.mjs?v=570';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
+import {findSametRunner} from './bedroom-hardware.mjs?v=585';
+import {zikon808} from './bedroom-joinery.mjs?v=585';
 
 export function sametPreviewMembers(parts, plan, spec) {
   const result = new Map();
@@ -9,11 +10,12 @@ export function sametPreviewMembers(parts, plan, spec) {
   function add(part, face, start, center, profile, member) {
     if (!result.has(part.id)) result.set(part.id, []);
     result.get(part.id).push({face, start, center, length:profile.length, height:profile.height,
-      clearance:profile.sideClearance, member, sku:profile.code});
+      clearance:profile.sideClearance, member, family:profile.family, sku:profile.code});
   }
   for (const mount of plan.runnerMounts || []) {
     const run = mount.run === 'return' ? spec.returnWing : spec;
-    const profile = findSametRunner(run?.bays[mount.bay - 1]?.hardware?.runner);
+    const selection=run?.bays[mount.bay - 1]?.hardware?.runner;
+    const profile=findSametRunner(selection)||findSmartSlide(selection);
     const left = byId.get(mount.leftPanel), right = byId.get(mount.rightPanel);
     const drawer = mount.partId.replace(/bottom$/, '');
     const leftDrawer = byId.get(drawer + 'side-1'), rightDrawer = byId.get(drawer + 'side-2');
@@ -22,6 +24,14 @@ export function sametPreviewMembers(parts, plan, spec) {
     // drawer side and sets both members back 2 mm from their front datum.
     const origin = part => (part.wardrobeLocalPose || part.pose).origin;
     const front = Math.max(origin(left)[1], origin(right)[1], origin(leftDrawer)[1]);
+    if(profile.family==='concealed'){
+      const underside=origin(byId.get(mount.partId))[2];
+      for(const [panel,drawerSide,face] of [[left,leftDrawer,'top'],[right,rightDrawer,'bottom']]){
+        add(panel,face,front-origin(panel)[1]+profile.frontSetback,underside-origin(panel)[2],profile,'cabinet');
+        add(drawerSide,face,0,profile.bottomRecess,profile,'drawer');
+      }
+      continue;
+    }
     const center = origin(leftDrawer)[2] + leftDrawer.height / 2;
     add(left, 'top', front - origin(left)[1] + profile.frontSetback, center - origin(left)[2], profile, 'cabinet');
     add(right, 'bottom', front - origin(right)[1] + profile.frontSetback, center - origin(right)[2], profile, 'cabinet');
@@ -41,8 +51,8 @@ export function mountedHingeLinks(parts,plan){
   for(const op of plan.operations){
     if(op.role==='hinge-plate')plates.set(op.partId+':'+op.face+':'+Math.round(op.y*100),op);
   }
-  for(const cup of plan.operations){
-    if(cup.role!=='hinge-cup')continue;
+  for(const cup of [...plan.operations,...(plan.frameMounts||[])]){
+    if(cup.role!=='hinge-cup'&&cup.role!=='frame-hinge')continue;
     const match=/^(wing-)?bay-(\d+)-door-\d+$/.exec(cup.partId);
     const door=byId.get(cup.partId);
     if(!match||!door)continue;
@@ -86,14 +96,17 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
     }
   }
   const bayPrefix = prefix + 'bay-' + (bay + 1) + '-';
-  const cups = plan.operations.filter(op => op.role === 'hinge-cup' && op.partId.startsWith(bayPrefix + 'door-1'));
+  const cups = [...plan.operations,...(plan.frameMounts||[])].filter(op => (op.role === 'hinge-cup'||op.role==='frame-hinge') && op.partId.startsWith(bayPrefix + 'door-'));
   const cup = cups[Math.floor(cups.length / 2)];
   if (cup) {
     const door = byId.get(cup.partId), panel = isRightHinged(door) ? right : left;
     const height = door.pose.origin[2] + cup.y - panel.pose.origin[2];
     const face = panel === left ? 'top' : 'bottom';
     const plate = plan.operations.find(op => op.role === 'hinge-plate' && op.partId === panel.id && op.face === face && Math.abs(op.y - height + 16) < .01);
-    if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 15, y:height}, 190, 'Blum ' + cup.hardware, [door.id]),
+    // At 90° opening the cup flange and the plate face the interior of the bay.
+    // Look across that bay toward the joint, centring the span between the open cup and plate.
+    if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 42, y:height+5}, 173, 'Blum ' + cup.hardware, [door.id],
+      [-.48,.24,face==='top'?1:-1]),
       link:{panel:panel.id, face, plate:[plate.x,height], cup}};
   }
   const drawerSection = parts.filter(part => part.id.startsWith(bayPrefix + 'drawer-')).map(part => part.id);

@@ -86,9 +86,10 @@ export function wardrobeJoinery(spec,parts){
       }
     }
   }
-  if(zikon&&spec.joineryShelves){
+  const fixedShelves=parts.filter(part=>part.shelfRole==='fixed');
+  if(zikon&&fixedShelves.length){
     const uprights=parts.filter(part=>/^upright-\d+$/.test(part.id));
-    for(const shelf of parts.filter(part=>/^bay-\d+-shelf-\d+$/.test(part.id))){
+    for(const shelf of fixedShelves){
       const [sx,sy,sz]=shelf.pose.origin,bay=Number(shelf.id.split('-')[1]);
       if(!stock(shelf)||!orientation(shelf,[0,0,0])){issue(shelf.id,bay);continue;}
       for(const left of [true,false]){

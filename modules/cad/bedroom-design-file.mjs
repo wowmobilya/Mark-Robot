@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=573';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=585';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -45,14 +45,17 @@ function cleanSpec(spec){
     ...(spec.endAngle?{endAngle:spec.endAngle}:{}),
     ...(spec.led!==undefined?{led:spec.led}:{}),
     ...(spec.joinery!==undefined?{joinery:spec.joinery}:{}),
+    ...(spec.shelfConstruction?{shelfConstruction:spec.shelfConstruction}:{}),
     ...(spec.joineryShelves===true?{joineryShelves:true}:{}),
     ...(spec.joineryPilotDepth!==undefined?{joineryPilotDepth:spec.joineryPilotDepth}:{}),
     ...(spec.returnWing?{returnWing:{width:spec.returnWing.width,bays:cleanBays(spec.returnWing.bays)}}:{}),
     bays:cleanBays(spec.bays)};
 }
 function cleanBays(bays){
-  return bays.map(({weight=1,shelves,drawers,doors,rail,hardware,fittingModes,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,hingeSide,doorMotion,frontDetail})=>{
+  return bays.map(({weight=1,shelves,drawers,doors,rail,railAccessory,hardware,fittingModes,shelfConstruction,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,ledProfile,hingeSide,doorMotion,frontDetail})=>{
       const bay={weight,shelves,drawers,doors,rail,...cleanFittingModes(fittingModes,['hinge','runner','shelfSupport'])};
+      if(shelfConstruction!==undefined)bay.shelfConstruction=shelfConstruction;
+      if(railAccessory!==undefined&&rail)bay.railAccessory=railAccessory;
       if(frontDetail!==undefined)bay.frontDetail=frontDetail;
       if(doorMotion!==undefined)bay.doorMotion=doorMotion;
       if(hingeSide!==undefined)bay.hingeSide=hingeSide;
@@ -60,6 +63,7 @@ function cleanBays(bays){
       if(led!==undefined)bay.led=led;
       if(ledMounts!==undefined)bay.ledMounts=[...ledMounts];
       if(ledTemperature!==undefined)bay.ledTemperature=ledTemperature;
+      if(ledProfile!==undefined)bay.ledProfile=ledProfile;
       if(leafMaterials)bay.leafMaterials=[...leafMaterials];
       if(hardware){
         const selected={};

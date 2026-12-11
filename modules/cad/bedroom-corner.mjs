@@ -1,7 +1,7 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=573';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=573';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=585';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=585';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -122,14 +122,16 @@ export function buildConfiguredHardware(spec,parts) {
   const returned=parts.filter(p=>decodeWingPart(p.id)!==null).map(p=>unplaceReturn(p,spec));
   const main=buildWardrobeHardware(spec,mainParts);
   const wing=buildWardrobeHardware(returnSpec(spec),returned);
-  const qualify=op=>({...op,partId:encodeWingPart(op.partId),run:'return'});
+  const qualify=op=>({...op,partId:encodeWingPart(op.partId),run:'return',
+    ...(op.shelfPartId?{shelfPartId:encodeWingPart(op.shelfPartId)}:{})});
   const issues=[...main.issues,...wing.issues.map(qualify)];
   const wingJoints=wing.joints.map(({station,cam,receiver,passage})=>({
     run:'return',station,cam:qualify(cam),receiver:qualify(receiver),passage:qualify(passage)
   }));
   const counts=new Map();
   for (const {code,quantity} of [...main.items,...wing.items]) counts.set(code,(counts.get(code)||0)+quantity);
-  return {issues,operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
+  return {issues,frameMounts:issues.length?[]:[...main.frameMounts,...wing.frameMounts.map(qualify)],
+    hingeReviews:[...main.hingeReviews,...wing.hingeReviews.map(qualify)],operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
     edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],
     joints:issues.length?[]:[...main.joints,...wingJoints],
     runnerMounts:issues.length?[]:[...main.runnerMounts,...wing.runnerMounts.map(mount=>({...qualify(mount),

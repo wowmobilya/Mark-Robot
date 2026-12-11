@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {staraxLift,staraxLiftLayout} from '../modules/cad/bedroom-starax-lift.mjs';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
 import {rigidTransform} from '../cad-face-sketch.mjs';
@@ -25,6 +26,26 @@ test('smart contents keep fixed sample sizes, avoid raised drawers and count bot
   const shallow=planWardrobeContents(buildWardrobe({...defaultWardrobe(),depth:280}));
   assert.equal(shallow.counts.hanging,0);
   for(const kind of wardrobeContentTypes)assert.equal(new TextDecoder().decode(wardrobeContentSampleGlb(kind).slice(0,4)),'glTF');
+});
+
+test('lift sample keeps the grip clear, measures the raised rail and respects shallow bays on either wall',()=>{
+  const bay={weight:1,doors:0,drawers:0,shelves:0,rail:true,railAccessory:staraxLift.id};
+  const spec={...defaultWardrobe(),width:1000,depth:600,bays:[bay],returnWing:{width:1000,bays:[{...bay}]}};
+  const parts=buildConfiguredWardrobe(spec),plan=planWardrobeContents(parts);
+  for(const run of ['main','return']){
+    const lift=parts.find(p=>(p.wardrobeRun||'main')===run&&p.id.endsWith('-starax-lift'));
+    const [x,,z]=(lift.wardrobeLocalPose||lift.pose).origin,layout=staraxLiftLayout(lift.width);
+    const center=x+layout.pull.start[0],bar=z+layout.rail.start[2];
+    const base=parts.find(p=>p.id===(run==='main'?'base':'wing-base'));
+    const floor=(base.wardrobeLocalPose||base.pose).origin[2]+base.thickness;
+    assert.equal(plan.bays.find(b=>b.run===run).liftClearanceMm,bar-layout.rail.radius-floor);
+    const garments=plan.items.filter(i=>i.run===run&&i.kind==='hanging');
+    assert.ok(garments.some(i=>i.x<center)&&garments.some(i=>i.x>center));
+    assert.ok(garments.every(i=>Math.abs(i.x-center)>=i.width/2+28&&i.z+i.height===bar+layout.rail.radius+4));
+    assert.ok(plan.items.filter(i=>i.run===run&&i.kind!=='hanging').every(i=>i.z+i.height<z));
+  }
+  const shallow=planWardrobeContents(buildWardrobe({...spec,returnWing:undefined,depth:330}));
+  assert.equal(shallow.counts.hanging,0);assert.equal(shallow.bays[0].liftHangerFitsDepth,false);
 });
 
 test('recessed rail follows the real tapered front by a perpendicular setback on both hands',()=>{
@@ -67,7 +88,7 @@ test('rail clearance selects stable garment silhouettes and shelf objects clear 
   const rail=parts.find(p=>p.id==='bay-1-rail'),base=parts.find(p=>p.id==='base');
   function contents(clearance){
     const upper=base.pose.origin[2]+base.thickness+clearance;
-    const adjusted=parts.map(p=>p===rail?{...p,pose:{...p.pose,origin:[...p.pose.origin.slice(0,2),upper-p.diameter/2]}}:p);
+    const adjusted=parts.map(p=>p===rail?{...p,pose:{...p.pose,origin:[...p.pose.origin.slice(0,2),upper-p.height/2]}}:p);
     const plan=planWardrobeContents(adjusted);
     const garments=plan.items.filter(item=>item.kind==='hanging');
     for(const item of garments)assert.equal(item.z+item.height,upper);

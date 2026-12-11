@@ -181,6 +181,23 @@ export const wardrobeTurkishManuals = [
 ];
 
 const supportedKinds = new Set(['drawer-rail', 'hinge', 'shelf-pin']);
+const supplierTitle = localized('Starwood Yapı Market · عُدّة خزائن الملابس', 'Starwood Yapı Market · wardrobe fittings', 'Starwood Yapı Market · gardırop donanımları', 'Starwood Yapı Market · ferrures de penderie', 'Starwood Yapı Market · фурнитура для шкафов');
+const supplierHelp = localized(
+  'هذه أكواد المورّد للتعرّف على القطع. قبل استبدال قطعة، طابق مقطعها وتثقيبها مع رسم المصنّع. اختيار المرجع يفتح صفحة المنتج فقط.',
+  'Use these supplier codes to identify parts. Before substituting a fitting, check its profile and drilling against the manufacturer’s drawing. Each link opens the product page.',
+  'Parçayı tedarikçi koduyla tanıyın. Bir parçayı değiştirmeden önce kesitini ve delik düzenini üretici çizimiyle karşılaştırın. Bağlantılar ürün sayfasını açar.',
+  'Ces références identifient les articles du fournisseur. Avant un remplacement, vérifiez le profil et les perçages sur le plan du fabricant. Chaque lien ouvre la fiche produit.',
+  'Артикулы поставщика помогают найти деталь. Перед заменой сверьте профиль и схему сверления с чертежом производителя. Ссылка открывает карточку товара.');
+const supplierProducts = [
+  {category:'joinery', code:'SYM.DUBEL.810', url:'https://www.starwoodyapimarket.com/sym-plastik-dubel-minifix-plastik-8x10-yerli',
+    title:localized('SYM · جلبة مينيفكس بلاستيك 8 × 10 مم','SYM · 8 × 10 mm plastic Minifix sleeve','SYM · 8 × 10 mm plastik Minifix dübeli','SYM · douille Minifix en plastique 8 × 10 mm','SYM · пластиковая втулка Minifix 8 × 10 мм')},
+  {category:'shelves', code:'AYDR.A1810.13.BYZ', url:'https://www.starwoodyapimarket.com/ayder-raf-pimi-5mm-plastik-dubel',
+    title:localized('Ayder · حامل رف بلاستيكي أبيض 5 مم','Ayder · white 5 mm plastic shelf pin','Ayder · beyaz 5 mm plastik raf pimi','Ayder · taquet de tablette blanc en plastique 5 mm','Ayder · белый пластиковый полкодержатель 5 мм')},
+  {category:'storage', code:'AYDR.D0711452', url:'https://www.starwoodyapimarket.com/ayder-flans-aski-oval-uzun-m4-nikel',
+    title:localized('Ayder · قاعدة نيكل لقضيب تعليق بيضاوي، M4','Ayder · M4 nickel-plated oval rail socket','Ayder · nikel kaplama oval askı flanşı M4','Ayder · support nickelé pour tringle ovale M4','Ayder · никелированный держатель овальной штанги M4')},
+  {category:'storage', code:'STMS.6203.G', url:'https://www.starwoodyapimarket.com/starax-6203-gri-pantolonluk-yan-ray-aluminyum-kapak-olcusu-5',
+    title:localized('Starax 6203 · علاقة سراويل تلسكوبية 50 سم','Starax 6203 · 50 cm pull-out trouser rack','Starax 6203 · 50 cm teleskopik pantolonluk','Starax 6203 · porte-pantalons coulissant 50 cm','Starax 6203 · выдвижная брючница 50 см')}
+];
 const entryStatus = kind => supportedKinds.has(kind) ? captions.supported : captions.reference;
 const label = (translations, lang) => Object.hasOwn(translations, lang) ? translations[lang] : translations.en;
 
@@ -278,6 +295,22 @@ export function mountWardrobeTurkishManuals({node, icon, lang}) {
   const results = node('div', 'cad-wardrobe-manual-results');
   const filterButtons = new Map();
   const cards = new Map();
+  const supplierGroup = node('details', 'cad-wardrobe-door-section cad-wardrobe-assist');
+  supplierGroup.dataset.wardrobeSupplier = 'starwood';
+  supplierGroup.append(node('summary', '', label(supplierTitle,lang)));
+  const supplierBody = node('div', 'cad-wardrobe-assist-body');
+  supplierBody.append(node('p','cad-wardrobe-light-hint',label(supplierHelp,lang)));
+  for (const product of supplierProducts) {
+    const link = node('a','cad-button cad-wardrobe-manual-link');
+    link.href=product.url; link.target='_blank'; link.rel='noopener noreferrer';
+    link.dataset.supplierCategory=product.category;
+    const code=node('bdi','',product.code);
+    code.dir='ltr';
+    link.append(node('span','',label(product.title,lang)),code);
+    cards.set(link,product.category);
+    supplierBody.append(link);
+  }
+  supplierGroup.append(supplierBody);
   for (const {id, title, art} of manualCategories) {
     const button = node('button', 'cad-button cad-wardrobe-manual-filter');
     button.type = 'button';
@@ -287,6 +320,7 @@ export function mountWardrobeTurkishManuals({node, icon, lang}) {
     button.addEventListener('click', () => {
       for (const [filter, option] of filterButtons) option.setAttribute('aria-pressed', String(filter === id));
       for (const [card, category] of cards) card.hidden = id !== 'all' && id !== category;
+      supplierGroup.hidden = id !== 'all' && !supplierProducts.some(product=>product.category===id);
     });
     filterButtons.set(id, button);
     filters.append(button);
@@ -318,7 +352,7 @@ export function mountWardrobeTurkishManuals({node, icon, lang}) {
     cards.set(card, category.id);
     results.append(card);
   }
-  body.append(node('p', 'cad-wardrobe-light-hint', label(captions.help, lang)), filters, results);
+  body.append(node('p', 'cad-wardrobe-light-hint', label(captions.help, lang)), filters, supplierGroup, results);
   guide.append(summary, body);
   return guide;
 }
@@ -327,5 +361,7 @@ export function turkishManualsText(lang) {
   const entries = wardrobeTurkishManuals.map(({title, kind, hint, url}) => [
     label(title, lang), label(entryStatus(kind), lang), label(hint, lang), url
   ].join('\r\n'));
-  return [label(captions.title, lang), label(captions.help, lang), ...entries].join('\r\n\r\n') + '\r\n';
+  const products = supplierProducts.map(product=>[label(product.title,lang),product.code,product.url].join('\r\n'));
+  return [label(captions.title, lang), label(captions.help, lang), ...entries,
+    label(supplierTitle,lang), label(supplierHelp,lang), ...products].join('\r\n\r\n') + '\r\n';
 }

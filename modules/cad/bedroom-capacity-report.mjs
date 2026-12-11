@@ -1,4 +1,4 @@
-import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes} from './bedroom-contents.mjs?v=555';
+import {planWardrobeContents,wardrobeContentTypes,wardrobeContentSizes} from './bedroom-contents.mjs?v=585';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
 import '../gallery/exports.js?v=557';
 
@@ -10,6 +10,8 @@ const copy={
   ru:['Что поместится?','Отчёт о вместимости','Стопки одежды','Коробки','Вещи на вешалках','Секция','Боковое крыло','Габариты примера (Ш × Г × В, мм)','Пример размещения. Вместимость зависит от размера и веса ваших вещей.','Скачать PDF','Поделиться PDF','Закрыть','Создаётся изображение шкафа…','Не удалось создать изображение.','PDF загружен.','Загрузите PDF, чтобы поделиться им с устройства.','Вид шкафа']
 };
 const shoes={en:'Pairs of shoes',ar:'أزواج أحذية',tr:'Ayakkabı çiftleri',fr:'Paires de chaussures',ru:'Пары обуви'};
+const liftClearance={en:'Clear height under raised lift',ar:'الارتفاع الصافي تحت الرافعة المرفوعة',tr:'Kalkık askının altında net yükseklik',fr:'Hauteur libre sous la penderie relevée',ru:'Просвет под поднятой штангой'};
+const hangerDepthNotice={en:'Insufficient space for the 420 mm sample hanger',ar:'العمق المتاح لا يتّسع للعلاقة النموذجية بعرض 420 مم',tr:'420 mm örnek askı için derinlik yetersiz',fr:'Profondeur insuffisante pour le cintre de 420 mm',ru:'Недостаточно глубины для плечиков шириной 420 мм'};
 
 const garmentCopy={
   en:['Shirts','Knitted sweaters','Trousers','Share summary','Summary copied','Copy the selected summary','Retry room photo'],
@@ -68,12 +70,15 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
     urls.clear();file=null;summary='';retry.onclick=null;retry.hidden=true;body.replaceChildren();
   }
   function rowCaption(bay){
-    return (bay.run==='return'?text[6]+' · ':'')+text[5]+' '+n(bay.number);
+    const caption=(bay.run==='return'?text[6]+' · ':'')+text[5]+' '+n(bay.number);
+    return Number.isFinite(bay.liftClearanceMm)?caption+' · '+(liftClearance[lang]||liftClearance.en)+' '+n(bay.liftClearanceMm)+' mm':caption;
   }
   const isolate=value=>'\u2066'+value+'\u2069';
   const size=kind=>isolate(wardrobeContentSizes[kind].map(n).join(' × '));
   function entries(bay){
-    return wardrobeContentTypes.filter(kind=>bay.counts[kind]).map(kind=>itemName(kind)+' '+n(bay.counts[kind]));
+    const counts=wardrobeContentTypes.filter(kind=>bay.counts[kind]).map(kind=>itemName(kind)+' '+n(bay.counts[kind]));
+    if(bay.liftHangerFitsDepth===false)counts.push(hangerDepthNotice[lang]||hangerDepthNotice.en);
+    return counts;
   }
   const garmentLabel=(style,count)=>garments[garmentStyles.indexOf(style)]+' '+n(count);
   function summaryPages(photo,design,plan,dimensions,samples){
@@ -171,9 +176,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
     const rows=element('ul','cad-wardrobe-capacity-bays');
     for(const bay of plan.bays){
       const row=element('li'),badges=element('div','cad-wardrobe-capacity-breakdown');
-      for(const kind of wardrobeContentTypes){
-        if(bay.counts[kind])badges.append(element('span','',itemName(kind)+' '+n(bay.counts[kind])));
-      }
+      for(const entry of entries(bay))badges.append(element('span','',entry));
       row.append(element('b','',rowCaption(bay)),badges);
       const styles=Object.entries(bay.garments);
       if(styles.length){
@@ -249,7 +252,7 @@ export function mountWardrobeCapacityReport(host,{lang,core,getDesign,getRoomVie
       const armTimeout=()=>{clearTimeout(timeout);timeout=setTimeout(cancel,120000);};
       armTimeout();
       try{
-        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=584');
+        const {studioImage,roomPhotoSettings,renderWardrobeDetails}=await import('./bedroom-photo.mjs?v=585');
         capture.signal.throwIfAborted();
         const room=view?.dataset.roomPreset===key?roomPhotoSettings(view,key,period,colors):{key,period,colors,lighting:{},fov:38};
         if(photo.hidden){

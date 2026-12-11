@@ -61,3 +61,23 @@ test('metal pulls keep their handed free-edge placement and projection when the 
   assert.ok(Math.abs(dot(measured[0],measured[1]))<1e-5);
   assert.equal(JSON.stringify(stock),before);
 });
+test('machined door fronts retain their pull and reed datums in both assembled poses',()=>{
+  const parts=satinWardrobe('matte-greige');
+  const id=parts.find(p=>/bay-1-door-/.test(p.id)).id;
+  for(const open of [false,true]){
+    const posed=inspectBay(parts,0,{doors:open}).map(p=>p.id===id?{...p,frontDetail:'ribbed'}:p);
+    const reference=render(posed);
+    const machined=render(posed.map(p=>p.id===id?{...p,previewHardware:true,drilling:[
+      {x:22.5,y:120,face:'bottom',role:'hinge-cup',diameter:35,depth:13}
+    ]}:p));
+    for(const tag of ['reeded-front','display-pull']){
+      const vertices=asset=>{
+        const mesh=asset.model.meshes[posed.findIndex(p=>p.id===id)];
+        return asset.vec3(mesh.primitives.find(p=>p.extras?.accessory===tag).attributes.POSITION);
+      };
+      const a=vertices(reference),b=vertices(machined);
+      assert.equal(a.length,b.length);
+      assert.ok(a.every((pt,i)=>pt.every((n,k)=>Math.abs(n-b[i][k])<0.000001)),tag);
+    }
+  }
+});

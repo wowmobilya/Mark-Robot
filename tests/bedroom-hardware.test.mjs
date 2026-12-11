@@ -8,6 +8,7 @@ import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroo
 import {fittingInspectionTargets} from '../modules/cad/bedroom-fitting-inspection.mjs';
 import {rigidTransform} from '../cad-face-sketch.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
+import {wardrobeCatalogModels,wardrobeGalleryEntries,wardrobeGallerySpec} from '../modules/cad/bedroom-showroom.mjs';
 import {wardrobeDoorScene} from '../modules/cad/bedroom-realistic.mjs';
 import core from '../cad-core.js';
 import {workshopZip} from '../modules/cad/bedroom-workshop.mjs';
@@ -94,7 +95,10 @@ test('automatic hardware removes wood hinges from unsupported leaves and uses st
   changed.joineryShelves=true;
   const next=resolveWardrobeFittings(changed),plan=buildConfiguredHardware(next,buildConfiguredWardrobe(next));
   assert.deepEqual(plan.issues,[]);
-  assert.ok(next.bays.every(b=>!b.hardware.hinge||b.hardware.hinge==='none'));
+  assert.equal(next.bays[0].hardware.hinge,'blum-clip-95-frame');
+  assert.ok(next.bays.slice(1).every(b=>!b.hardware.hinge||b.hardware.hinge==='none'));
+  assert.ok(plan.frameMounts.every(m=>m.partId==='bay-1-door-1'&&m.hardware==='71B950A'));
+  assert.ok(plan.frameMounts.length>1);
   assert.ok(next.bays.every(b=>b.hardware.shelfSupport==='none'));
   assert.ok(plan.manual.includes('foldingKit'));
   assert.ok(plan.joints.some(j=>j.cam.partId.startsWith('bay-1-shelf')));
@@ -106,6 +110,32 @@ test('automatic hardware removes wood hinges from unsupported leaves and uses st
   const fixedPlan=buildConfiguredHardware(freshFixed,buildConfiguredWardrobe(freshFixed));
   assert.deepEqual(fixedPlan.issues,[]);
   assert.ok(fixedPlan.joints.some(j=>j.cam.partId.startsWith('bay-1-shelf')));
+});
+test('every gallery starter resolves to a buildable workshop plan, including roofs and angled ends',()=>{
+  const entries=wardrobeGalleryEntries(wardrobeCatalogModels('en'));
+  for(const entry of entries){
+    const spec=resolveWardrobeFittings(wardrobeGallerySpec(entry));
+    const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
+    assert.deepEqual(plan.issues,[],entry.code);
+    if(!spec.atticRoof&&!spec.endAngle)continue;
+    assert.ok(!spec.joinery||spec.joinery==='none',entry.code);
+    assert.deepEqual(plan.joints,[],entry.code);
+    const suggestion=planWardrobeFittings(spec,{side:'main',index:0,lang:'en',parts});
+    assert.ok(!suggestion.changes.some(change=>change.key==='joinery'),entry.code);
+  }
+});
+test('switching a fixed-shelf cabinet to a roof releases automatic carcass joints and retains compatible shelf supports',()=>{
+  const flat=resolveWardrobeFittings({...defaultWardrobe(),joineryShelves:true});
+  const roof=resolveWardrobeFittings({...flat,atticRoof:{lowSide:'left',lowHeight:1500}});
+  assert.equal(roof.joinery,'none');
+  assert.equal(wardrobeFittingMode(roof,{key:'joinery'}),'auto');
+  assert.ok(roof.bays.some(b=>b.hardware.shelfSupport==='mesan-103-02-05'));
+  const roofPlan=buildConfiguredHardware(roof,buildConfiguredWardrobe(roof));
+  assert.deepEqual(roofPlan.issues,[]);
+  assert.ok(roofPlan.operations.some(op=>op.role==='shelf-pin'));
+  const restored=resolveWardrobeFittings({...roof,atticRoof:undefined});
+  assert.equal(restored.joinery,'zikon-808');
+  assert.ok(buildConfiguredHardware(restored,buildConfiguredWardrobe(restored)).joints.some(j=>j.cam.partId.includes('-shelf-')));
 });
 test('fitting suggestions use the actual clear depth and keep chosen parts and other bays intact',()=>{
   const spec=defaultWardrobe();
@@ -228,7 +258,7 @@ test('SAMET SO CLASS uses 13 mm side gaps and a 450 mm box with manual runner fa
   const plan=make(spec),bottom=plan.parts.find(p=>p.id==='bay-1-drawer-1-bottom');
   assert.deepEqual(plan.issues,[]);
   assert.deepEqual(plan.items,[{code:'11661455000',quantity:2}]);
-  assert.deepEqual([bottom.pose.origin[0],bottom.width,bottom.height,bottom.previewDrawerTravel],[31,550,450,450]);
+  assert.deepEqual([bottom.pose.origin[0],bottom.width,bottom.height,bottom.previewDrawerTravel],[31,550,450,447]);
   assert.equal(plan.parts.find(p=>p.id==='bay-1-drawer-1-side-1').thickness,18);
   assert.deepEqual(plan.operations,[]);
   assert.ok(plan.manual.includes('sametRunnerTemplate'));
@@ -303,6 +333,9 @@ test('Mesan supports lift-out shelves on four exact aligned seats and export the
   assert.ok(!files['Blum-hardware.json']);
   assert.match(strFromU8(files['CNC-Panels/upright-2-back.dxf']),/MESAN_BOTTOM_D5_Z8\.2/);
   assert.match(strFromU8(files['Turkish-assembly-manuals.txt']),/STARAX/i);
+  const supplierText=strFromU8(files['Turkish-assembly-manuals.txt']);
+  for(const code of ['SYM.DUBEL.810','AYDR.A1810.13.BYZ','AYDR.D0711452','STMS.6203.G'])assert.ok(supplierText.includes(code));
+  assert.equal(supplierText.match(/https:\/\/www\.starwoodyapimarket\.com\//g)?.length,4);
   const fixed=make({...spec,joinery:'zikon-808',joineryShelves:true});
   assert.ok(fixed.manual.includes('shelfPinFixed'));
   assert.ok(!fixed.items.some(item=>item.code==='103-02-05'));
@@ -351,4 +384,20 @@ test('purchased leaf and LED choices persist, and timber cup drills cannot be ex
   const plan=buildWardrobeHardware(restored,buildWardrobe(restored));
   assert.ok(plan.issues.some(i=>i.code==='metalDoor'&&i.partId===right.id));
   assert.ok(!plan.operations.some(i=>i.partId===right.id));
+});
+
+test('each registered SO CLASS profile uses its catalogue travel and mounting clearance',async()=>{
+  const {sideRunners,longestFittingRunner}=await import('../modules/cad/bedroom-runner-catalog.mjs');
+  assert.equal(sideRunners.length,54);
+  assert.equal(new Set(sideRunners.map(p=>p.code)).size,54);
+  for(const profile of sideRunners){
+    const spec=newRunner();spec.depth=profile.length+51;spec.bays[0].hardware={runner:profile.id};
+    const plan=make(spec),bottom=plan.parts.find(p=>p.id==='bay-1-drawer-1-bottom');
+    assert.deepEqual(plan.issues,[],profile.id);
+    assert.equal(bottom.previewDrawerTravel,profile.travel);
+    assert.equal(bottom.pose.origin[0]-18,profile.sideClearance);
+    assert.ok(plan.items.some(item=>item.code===profile.code));
+    assert.equal(make({...spec,depth:spec.depth-1}).issues[0]?.code,'sametRunnerDepth');
+    assert.equal(longestFittingRunner(sideRunners.filter(r=>r.family===profile.family),profile.minDepth).id,profile.id);
+  }
 });

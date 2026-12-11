@@ -1,34 +1,39 @@
+import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
+import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {atticLowLimit} from './bedroom-attic.mjs?v=556';
-import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=558';
+import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=585';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=568';
-import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=573';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=573';
+import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=585';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=585';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=585';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=584';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=584';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=585';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=585';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=573';
-import {drawWardrobePlan} from './bedroom-plan.mjs?v=558';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=585';
+import {drawWardrobePlan} from './bedroom-plan.mjs?v=585';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
-import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=555';
+import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=585';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=573';
-import {sametRunners} from './bedroom-hardware.mjs?v=584';
+import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=585';
+import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=585';
+import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=585';
+import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=585';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
-import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=574';
-import {mountWardrobeFittingCards,mountWardrobeFittingNavigator} from './bedroom-fitting-cards.mjs?v=582';
-import {fittingInspectionTargets,mountedHingeLinks,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=583';
-import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=584';
+import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=585';
+import {mountWardrobeFittingCards,mountWardrobeFittingNavigator} from './bedroom-fitting-cards.mjs?v=585';
+import {fittingInspectionTargets,mountedHingeLinks,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=585';
+import {ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=585';
+import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=585';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=570';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=584';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=584';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=584';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=585';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=585';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=585';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=585';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
@@ -71,7 +76,7 @@ const captions = {
   baseStraight:['Straight base','قاعدة مستقيمة','Düz taban','Base droite','Прямое основание'],
   baseRecessed:['Recessed plinth','كاصة راجعة','Geri çekilmiş baza','Socle en retrait','Утопленный цоколь'],
   aluminium:['Solid aluminium','ألمنيوم مصمت','Dolu alüminyum','Aluminium plein','Сплошной алюминий'],
-  'smoked-glass':['Smoked glass','زجاج دخاني','Füme cam','Verre fumé','Дымчатое стекло'],
+  'smoked-glass':['Smoked glass · aluminium frame','زجاج دخاني بإطار ألمنيوم','Alüminyum çerçeveli füme cam','Verre fumé · cadre aluminium','Дымчатое стекло в алюминиевой раме'],
   noDoorsAll:['Remove doors from all compartments','بلا أبواب لكل الخانات','Tüm bölmelerin kapaklarını kaldır','Retirer toutes les portes','Убрать двери во всех секциях'],
   previewDoor:['Open or close this compartment','افتح أو أغلق أبواب الخانة','Bölme kapaklarını aç veya kapat','Ouvrir ou fermer les portes du module','Открыть или закрыть двери секции'],
   led:['Interior LED lighting','إنارة LED داخلية','İç LED aydınlatma','Éclairage LED intérieur','Внутренняя LED-подсветка'],
@@ -111,6 +116,19 @@ const captions = {
   forward:['Step forward','تقدّم','İleri','Avancer','Вперёд'],
   backward:['Step back','تراجع','Geri','Reculer','Назад'],
   tourHint:['Drag to look around. Use the arrows to turn or walk.','اسحب لتلتفت حولك، واستخدم الأسهم للدوران أو المشي.','Etrafa bakmak için sürükleyin. Oklarla dönün veya yürüyün.','Faites glisser pour regarder autour de vous. Les flèches permettent de tourner et de marcher.','Проведите по экрану для обзора. Стрелки позволяют поворачивать и идти.'],
+  rodType:['Clothes hanging system','نظام تعليق الملابس','Giysi askı sistemi','Système de penderie','Система для одежды'],
+  fixedRod:['Fixed oval rail','قضيب بيضاوي ثابت','Sabit oval boru','Tringle ovale fixe','Стационарная штанга'],
+  pullDown:['Pull-down rail','علاقة تنزل بالمقبض','Asansörlü askı','Penderie relevable','Пантограф'],
+  liftLight:['Choose overhead lighting to leave room for the side brackets.','اختر الإنارة العلوية لتترك مكاناً للقاعدتين الجانبيتين.','Yan bağlantılara yer açmak için üst aydınlatmayı seçin.','Choisissez un éclairage supérieur pour dégager les supports latéraux.','Выберите верхнее освещение, чтобы освободить место для боковых креплений.'],
+  liftFit:['Open bay · clear width 850–1150 mm, depth ≥320 mm, height ≥925 mm. Leave room in front to lower the handle.','للخانة المفتوحة: عرض صافٍ 85–115 سم، عمق 32 سم على الأقل، وارتفاع فارغ 92.5 سم. اترك مساحة أمام الخزانة لنزول المقبض.','Açık bölme: net genişlik 85–115 cm, derinlik en az 32 cm, yükseklik 92,5 cm. Kolu indirmek için önünü boş bırakın.','Niche ouverte : largeur libre 85–115 cm, profondeur 32 cm minimum et hauteur 92,5 cm. Dégagez l’avant pour abaisser la poignée.','Открытая секция: ширина 85–115 см, глубина от 32 см, высота от 92,5 см. Оставьте место перед секцией для ручки.'],
+  liftPaused:['Lift does not fit this layout.','الرافعة لا تناسب التوزيع الحالي.','Asansör bu bölmeye uygun değil.','La penderie ne convient pas à cette niche.','Пантограф не подходит к этой секции.'],
+  shelfAssembly:['Shelf construction','طريقة تركيب الرفوف','Raf bağlantısı','Montage des tablettes','Крепление полок'],
+  shelfSmart:['Automatic','تلقائي','Otomatik','Automatique','Автоматически'],
+  shelfLocked:['Fixed','ثابت','Sabit','Fixe','Закреплённые'],
+  shelfLoose:['Removable','متحرّك','Sökülebilir','Amovible','Съёмные'],
+  shelfDesignHelp:['Automatic fixes a shelf near mid-height in tall bays. Shelves supporting a divider stay fixed.','التلقائي يثبّت رفًا قريبًا من الوسط في الخانة الطويلة. الرف الحامل لفاصل يبقى ثابتًا.','Otomatik, yüksek bölmelerde ortaya yakın bir rafı sabitler. Bölme taşıyan raflar sabit kalır.','Le mode automatique fixe une tablette centrale dans les modules hauts. Les tablettes portant une séparation restent fixes.','Автоматический режим закрепляет полку около середины высокой секции. Полки под перегородкой остаются закреплёнными.'],
+  shelfJointReview:['Verify the fixing of structural shelves in the workshop. This geometry or connector has no validated drilling template.','راجع تثبيت الرف الإنشائي في الورشة. توافق قالب الثقوب مع هذا الشكل أو الوصلة يحتاج إلى تحقق.','Taşıyıcı raf bağlantısını atölyede doğrulayın. Bu şekil veya bağlantı için doğrulanmış delik şablonu yok.','Vérifiez la fixation porteuse en atelier. Le gabarit de perçage reste à valider pour cette géométrie ou ferrure.','Проверьте крепёж несущей полки в мастерской. Для данной геометрии или стяжки шаблон сверления требует проверки.'],
+  shelfStabilityCheck:['Check cabinet bracing and wall fixing at installation.','راجع تدعيم جسم الخزانة وتثبيتها بالحائط عند التركيب.','Montajda gövde rijitliğini ve duvar sabitlemesini kontrol edin.','Vérifiez le contreventement et la fixation murale à la pose.','При установке проверьте жёсткость корпуса и крепление к стене.'],
   fixedShelfKit:['Fix solid shelves with the Zikon kit','تثبيت الرفوف الثابتة بطقم زيكون','Sabit rafları Zikon setiyle bağla','Fixer les tablettes avec le kit Zikon','Крепить стационарные полки комплектом Zikon'],
   shelfSupport:['Removable shelf supports','حوامل الرفوف القابلة للفك','Sökülebilir raf pimleri','Supports de tablettes amovibles','Опоры съёмных полок'],
   shelfPinSetup:['Four Mesan pins per removable shelf. Test the Ø5 × 8.2 mm blind bore on an offcut from the same panel.','أربع دعامات Mesan لكل رف قابل للفك. جرّب الثقب الأعمى Ø5 بعمق 8.2 مم على قصاصة من نفس اللوح.','Her sökülebilir raf için dört Mesan pimi kullanılır. Ø5 × 8,2 mm kör deliği aynı levhanın bir parçasında deneyin.','Quatre taquets Mesan par tablette amovible. Testez le perçage borgne Ø5 × 8,2 mm sur une chute du même panneau.','Четыре опоры Mesan на съёмную полку. Проверьте глухое отверстие Ø5 × 8,2 мм на обрезке той же плиты.'],
@@ -153,9 +171,16 @@ const captions = {
   pilot: ['Workshop pilot depth (mm)','عمق الثقب التجريبي المعتمد في الورشة (مم)','Atölye pilot delik derinliği (mm)','Profondeur de préperçage atelier (mm)','Глубина пилотного отверстия (мм)'],
   pilotHint: ['Enter the pilot depth validated for your screws and board.','أدخل عمق الثقب الذي اختبرته مع البرغي واللوح المستخدمين.','Vida ve levha için doğrulanmış derinliği girin.','Indiquez la profondeur vérifiée pour vos vis et panneaux.','Введите проверенную глубину под ваши винты и плиту.'],
   hingeDrawer: ['Internal drawers need verified hinge clearance.','تتطلب الأدراج الداخلية خلوصًا مؤكّدًا عن المفصلة.','İç çekmece için menteşe boşluğunu doğrulayın.','Vérifiez le dégagement de la charnière pour les tiroirs intérieurs.','Проверьте зазор петли для внутренних ящиков.'],
+  hingeFrame: ['Match each leaf · wood / aluminium frame','حسب الضلفة · خشب أو إطار ألمنيوم','Kanada göre · ahşap / alüminyum çerçeve','Par vantail · bois / cadre aluminium','По створке · дерево / алюминиевая рама'],
+  framePreparation:['Order the routed 19 mm frame with the hinge supplier’s template and supplied screws.','اطلب الإطار بعرض ١٩ مم بتفريز مطابق لقالب المفصلة واستخدم براغيها المرفقة.','19 mm profili menteşe şablonuna göre frezelenmiş sipariş edin. Takım vidalarını kullanın.','Commander le profilé de 19 mm usiné au gabarit de la charnière avec ses vis.','Закажите профиль 19 мм с фрезеровкой по шаблону петли и комплектными винтами.'],
+  hingeScrew: ['Blum 110° · screw-on','Blum ‏110° · تثبيت ببرغيين','Blum 110° · vidalı','Blum 110° · à visser','Blum 110° · на шурупах'],
+  hingeScrewTemplate: ['Mark the two cup screws using the hinge. Set pilot depth for the actual board.','علّم موضع البرغيين من المفصلة واضبط عمق الثقب التجريبي حسب اللوح.','İki vidayı menteşeden işaretleyin. Kılavuz delik derinliğini levhaya göre ayarlayın.','Marquez les deux vis du boîtier au gabarit et adaptez les avant-trous au panneau.','Разметьте два шурупа по чашке и подберите глубину направляющих отверстий по плите.'],
   hingeWeight: ['Weigh the finished door before installation.','تحقّق من الوزن الفعلي للباب بعد التشطيب.','Montajdan önce bitmiş kapağı tartın.','Pesez la porte finie avant le montage.','Взвесьте готовую дверь перед монтажом.'],
   runnerFix: ['Fit the front flange and drawer members through the metal with #6 screws.','ثبّت الشفة الأمامية وسكك الدرج عبر المعدن ببراغي رقم 6.','Ön flanşı ve çekmece raylarını metal üzerinden #6 vidalarla sabitleyin.','Fixez la bride avant et les coulisses de tiroir à travers le métal avec des vis nº 6.','Закрепите фланец и детали ящика через металл шурупами № 6.'],
-  sametRunnerTemplate:['Full extension, side-mounted. Leave 13 mm on each side and set the rail members back 2 mm from their front datums. Use the actual rails as templates with Ø3.5 × 16 mm screws.','سكة جانبية بفتح كامل. اترك 13 مم لكل جانب، وأرجع قطعتَي السكة 2 مم عن مرجع الواجهة لكل منهما. استخدم السكة الفعلية قالبًا للتثبيت ببراغي قطر 3.5 وطول 16 مم.','Yandan montajlı, tam açılım. Her yanda 13 mm boşluk bırakın ve ray parçalarını kendi ön referanslarından 2 mm geriye alın. Ø3,5 × 16 mm vidalarla gerçek rayları montaj şablonu olarak kullanın.','Coulisse latérale à sortie totale. Laissez 13 mm de chaque côté. Reculez chaque élément de 2 mm de son repère avant. Utilisez les coulisses comme gabarit avec des vis Ø3,5 × 16 mm.','Боковые направляющие полного выдвижения. Оставьте по 13 мм с обеих сторон. Отступите на 2 мм от передних баз. Используйте направляющие как шаблон крепления с винтами Ø3,5 × 16 мм.'],
+  smartLockRight:['Right lock','القفل الأيمن','Sağ mandal','Verrou droit','Правый замок'],
+  smartLockLeft:['Left lock','القفل الأيسر','Sol mandal','Verrou gauche','Левый замок'],
+  smartSlideTemplate:['Fit one left and one right SmartLock under the drawer front. Use the SAMET template for the rear hooks and fixing screws.','ركّب قفل SmartLock يمين ويسار أسفل مقدمة الدرج. استخدم قالب SAMET للخطّافين الخلفيين وبراغي التثبيت.','Çekmecenin ön altına sağ ve sol SmartLock mandallarını takın. Arka kancalar ve sabitleme vidaları için SAMET şablonunu kullanın.','Montez les deux verrous SmartLock sous l’avant du tiroir. Utilisez le gabarit SAMET pour les crochets arrière et les vis.','Закрепите левый и правый замки SmartLock под передней частью ящика. Для задних зацепов и крепёжных винтов используйте шаблон SAMET.'],
+  sametRunnerTemplate:['Use the fitting sheet for the selected rail and the physical rail as a drilling template.','مقاسات التركيب في ورقة السكة المختارة. تُحدَّد ثقوب التثبيت باستعمال السكة الفعلية.','Seçilen rayın montaj ölçülerini kullanın. Vida yerlerini gerçek ray üzerinden işaretleyin.','Suivez la fiche de la coulisse choisie et utilisez la coulisse comme gabarit.','Используйте монтажный лист выбранной направляющей и саму направляющую как шаблон.'],
   sametRunnerDepth:['Usable depth is too small for this SAMET runner.','العمق الصافي ما بكفّي للسكة المختارة.','Net derinlik bu SAMET rayı için yetersiz.','La profondeur utile est insuffisante pour cette coulisse SAMET.','Недостаточно полезной глубины для этой направляющей SAMET.'],
   sametAvailable:['Available','المتاح','Mevcut','Disponible','Доступно'],
   sametRequired:['Required','المطلوب','Gerekli','Requis','Требуется'],
@@ -201,6 +226,11 @@ const captions = {
   lightWarm:['Warm','دافئ','Sıcak','Chaud','Тёплый'],
   lightNeutral:['Neutral','محايد','Nötr','Neutre','Нейтральный'],
   lightCool:['Cool white','أبيض بارد','Soğuk beyaz','Blanc froid','Холодный белый'],
+  lightProfile:['Light profile','شكل بروفيل الإضاءة','Aydınlatma profili','Profilé lumineux','Профиль подсветки'],
+  lightAutoProfile:['Automatic','تلقائي','Otomatik','Auto','Авто'],
+  lightSurfaceProfile:['Surface','سطحي','Yüzey','En saillie','Накладной'],
+  lightRecessedProfile:['Recessed','غاطس','Gömme','Encastré','Врезной'],
+  lightAngledProfile:['Angled 45°','مائل 45°','Açılı 45°','Incliné 45°','Угловой 45°'],
   none: ['None','بدون','Yok','Aucun','Нет'],
   sources: ['Manufacturer documentation','مراجع المصنّع','Üretici belgeleri','Documentation du fabricant','Документация производителя'],
   drilling: ['Drilling plan','مخطط التثقيب','Delik planı','Plan de perçage','Карта сверления'],
@@ -341,7 +371,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       }
     }
     if(fromFile&&groups.some(({owner})=>owner.fittingModes))return starter;
-    let design=starter;
+    let design=fromFile?starter:{shelfConstruction:'auto',...starter};
     for(const {location,owner,value} of groups){
       if(owner.fittingModes?.[location.key])continue;
       const mode=fromFile||(value&&value!=='none')?'manual':'auto';
@@ -357,7 +387,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     for(const key of Object.keys(spec))if(!Object.hasOwn(next,key))delete spec[key];
     Object.assign(spec,next);
   }
-  const visualFittingFields=new Set(['interiorFinish','exteriorFinish','led','ledMounts','ledTemperature','adaptiveRoom']);
+  const visualFittingFields=new Set(['interiorFinish','exteriorFinish','led','ledMounts','ledTemperature','ledProfile','adaptiveRoom']);
   const fittingSignature=design=>JSON.stringify(design,(key,value)=>visualFittingFields.has(key)?undefined:value);
   let resolvedFittingSignature='';
   function syncAutomaticFittings(){
@@ -1485,7 +1515,26 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     card.append(dot,node('span','',label(['lightWarm','lightNeutral','lightCool'][index])),node('bdi','',temperature+' K'));
     temperatureCards.set(temperature,card);temperatureGroup.append(card);
   }
-  bayLight.append(lightLegend,node('p','cad-wardrobe-light-hint',label('lightHelp')),lightRail,toneTitle,temperatureGroup);
+  const profileGroup=node('div','cad-wardrobe-led-profiles');
+  const profileTitle=node('p','cad-wardrobe-light-hint',label('lightProfile'));
+  profileTitle.id=uid+'-light-profile';profileGroup.setAttribute('role','group');profileGroup.setAttribute('aria-labelledby',profileTitle.id);
+  const profileCards=new Map();
+  for(const [key,title,outline] of [
+    ['auto','lightAutoProfile','M3 18h9v-4H3z M16 3l1.3 4L21 8.5l-3.7 1.4L16 14l-1.3-4.1L11 8.5 14.7 7z'],
+    ['surface','lightSurfaceProfile','M2 17h20M5 16V9h14v7M7 10h10'],
+    ['recessed','lightRecessedProfile','M2 12h4v5h12v-5h4M5 11h14M8 13h8'],
+    ['angled','lightAngledProfile','M2 18h20M5 17V6l14 11zM7 8l10 8']
+  ]){
+    const card=button('',()=>{
+      const bay=currentRun().bays[selected];
+      if((bay.ledProfile??'auto')===key)return;
+      if(key==='auto')delete bay.ledProfile;else bay.ledProfile=key;
+      if(!(bay.led??spec.led))setBayLight(true);else{guideActive=true;refresh();}
+    });
+    card.dataset.wardrobeLedProfile=key;card.append(graphic(outline),node('span','',label(title)));
+    profileCards.set(key,card);profileGroup.append(card);
+  }
+  bayLight.append(lightLegend,node('p','cad-wardrobe-light-hint',label('lightHelp')),lightRail,profileTitle,profileGroup,toneTitle,temperatureGroup);
   const lightCarousel=mountCardRail(lightStrip,lightRail,'wardrobeLightPage');
   function setBayLight(enabled){
     const bay=currentRun().bays[selected];
@@ -1534,6 +1583,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       }
     }
     const selectedMounts=activeMounts(bay,available);
+    for(const [profile,card] of profileCards){
+      card.setAttribute('aria-pressed',String(profile===(bay.ledProfile??'auto')));card.disabled=!available.length;
+    }
     for(const [temperature,card] of temperatureCards){
       card.setAttribute('aria-pressed',String(temperature===(bay.ledTemperature??3000)));card.disabled=!available.length;
     }
@@ -1643,6 +1695,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const bay=currentRun().bays[selected];
     if(['shelves','drawers','rail'].includes(key))delete bay.moduleLayout;
     if(key==='doors'&&value!==2)delete bay.doorMotion;
+    if(key==='rail'&&!value)delete bay.railAccessory;
     bay[key]=value;preset='';
   };
   numberSelect('weight',label('weight'),[.5,.75,1,1.25,1.5,1.75,2],value=>{
@@ -1741,7 +1794,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
         if(keys.length&&lighting?.ledMounts?.length!==keys.length)adjusted++;
         if(!lighting)continue;
         const run=side==='main'?spec:spec.returnWing;
-        Object.assign(run.bays[index],lighting,{ledTemperature:source.ledTemperature??3000});changed++;
+        Object.assign(run.bays[index],lighting,{ledTemperature:source.ledTemperature??3000});
+        if(source.ledProfile)run.bays[index].ledProfile=source.ledProfile;else delete run.bays[index].ledProfile;
+        changed++;
       }
       if(changed){guideActive=true;refresh();}
       return {changed,adjusted};
@@ -1751,6 +1806,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   bayLight.append(layoutAssist.lighting);
   editorGroup(layoutPanel,'manualLayout','sliders',manualGrid);
   layoutPanel.append(layoutAssist.layouts);
+  const layoutBraceNote=node('p','cad-muted',label('shelfStabilityCheck'));
+  layoutBraceNote.setAttribute('role','status');layoutBraceNote.hidden=true;manualGrid.after(layoutBraceNote);
   editorGroup(layoutPanel,'layoutActions','grid',inspectTools,decorate(flipBays,'swap'));
   function syncBayStrip(){
     const weights=currentRun().bays.map(bay=>bay.weight??1);
@@ -1805,6 +1862,51 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const fixedShelves=field('hardware','joineryShelves',label('fixedShelfKit'),'checkbox',enabled=>{
     if(enabled)spec.joineryShelves=true;else delete spec.joineryShelves;
   });
+  const shelfAssembly=node('fieldset','cad-wardrobe-door-section');
+  shelfAssembly.dataset.wardrobeShelfAssembly='';
+  const shelfOptions=node('div','cad-wardrobe-led-profiles'),shelfAssemblyHint=node('p','cad-muted');
+  shelfAssemblyHint.setAttribute('aria-live','polite');
+  const shelfPolicies=new Map();
+  for(const [id,title,outline] of [
+    ['auto','shelfSmart','M3 3v18m18-18v18M3 12h18M7 7h10M7 17h10'],
+    ['fixed','shelfLocked','M3 4v16m18-16v16M3 11h18M3 14h18M5 13l3 4m11-4-3 4'],
+    ['movable','shelfLoose','M3 4v16m18-16v16M5 11h14M5 14h2m10 0h2M12 5v4m-2-2 2-2 2 2']
+  ]){
+    const card=button('',()=>{
+      const bay=currentRun().bays[selected];
+      if(bay.shelfConstruction===id)return;
+      bay.shelfConstruction=id;chosenModel='';model.value='';guideActive=true;refresh();
+    });
+    card.dataset.wardrobeShelfPolicy=id;card.append(graphic(outline),node('span','',label(title)));
+    shelfOptions.append(card);shelfPolicies.set(id,card);
+  }
+  shelfAssembly.append(node('legend','',label('shelfAssembly')),shelfOptions,node('p','cad-muted',label('shelfDesignHelp')),shelfAssemblyHint);
+  fixedShelves.parentElement.after(shelfAssembly);
+  const rodGroup=node('fieldset','cad-wardrobe-door-section'),rodCards=node('div','cad-wardrobe-led-profiles');
+  const rodHint=node('p','cad-muted'),rodChoices=new Map();
+  rodHint.setAttribute('aria-live','polite');
+  for(const [id,title,path] of [
+    ['fixed','fixedRod','M3 6v12m18-12v12M4 10h16v2H4zM6 9v5m12-5v5'],
+    ['starax-6014-g','pullDown','M2 14v6h3v-6zM19 14v6h3v-6zM4 16V5h16v11M12 5v11m-1 0h2v4h-2z'],
+    ['none','none','M4 4v16h16V4M7 16 17 6']
+  ]){
+    const card=button('',()=>{
+      const bay=currentRun().bays[selected],run=wall==='return'?returnSpec(spec):spec;
+      if(id==='starax-6014-g'&&!wardrobeLiftSite(run,selected).ok)return;
+      if(bay.rail!==(id!=='none'))changeBay('rail',id!=='none');
+      if(id==='starax-6014-g')bay.railAccessory=id;else delete bay.railAccessory;
+      chosenModel='';model.value='';refresh();
+    });
+    card.append(graphic(path),node('span','',label(title)));
+    if(id==='starax-6014-g')card.append(node('small','','STARAX '+staraxLift.sku));
+    card.dataset.wardrobeRodType=id;rodCards.append(card);rodChoices.set(id,card);
+  }
+  function supplierLink(text,url){
+    const link=node('a','',text);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
+  }
+  const liftSource=supplierLink('STARAX '+staraxLift.sku+' · Starwood Yapı Market',staraxLift.retailer);
+  rodGroup.append(node('legend','',label('rodType')),rodCards,rodHint,liftSource);
+  shelfAssembly.after(rodGroup);
   const edgeNote=node('p','cad-muted cad-wardrobe-edge-note',label('edgeSetup'));
   edgeNote.dataset.wardrobeEdgeSetup='';joinery.parentElement.after(edgeNote);edgeNote.hidden=true;
   const jointPilot=field('hardware','joineryPilotDepth',label('pilot'),'number',value=>{
@@ -1819,7 +1921,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     });
     input.dataset.wardrobeHardware=key==='hinge'?'hinges':'runners';
     choice(input,'none',label('none'));choice(input,id,caption);
-    if(key==='runner')for(const profile of sametRunners)choice(input,profile.id,profile.name);
+    if(key==='hinge'){choice(input,screwHinge,label('hingeScrew'));choice(input,frameHinge,label('hingeFrame'));}
+    if(key==='runner')for(const profile of [...sametRunners,...smartSlideRunners])choice(input,profile.id,profile.name);
     hardwareControls[key]=input;
   }
   const shelfSupport=field('hardware','shelfSupport',label('shelfSupport'),'select',value=>{
@@ -1831,7 +1934,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   shelfSupport.dataset.wardrobeHardware='shelf-support';
   choice(shelfSupport,'none',label('none'));choice(shelfSupport,mesanShelfPin.id,'Mesan · 103-02-05 · Ø5 mm');
   const syncFittingCards=[['joinery',joinery],['hinge',hardwareControls.hinge],['runner',hardwareControls.runner],['shelf',shelfSupport]].map(([kind,input])=>{
-    const syncCards=mountWardrobeFittingCards(input,{kind,lang,profiles:kind==='runner'?sametRunners:[],
+    const syncCards=mountWardrobeFittingCards(input,{kind,lang,profiles:kind==='runner'?[...sametRunners,...smartSlideRunners]:[],
+      availableDepth:()=>{const prefix=wall==='return'?'wing-':'';const byId=new Map(parts.map(p=>[p.id,p]));return availableRunnerDepth(currentRun().bays[selected],selected,id=>byId.get(prefix+id));},
       animate:(body,open)=>open?animateTool(body,{opacity:[.72,1],transform:['translateY(6px)','translateY(0)']},{duration:200}):motion.stop(body)});
     const key=kind==='shelf'?'shelfSupport':kind,group=input.closest('fieldset');
     const modes=node('div','cad-wardrobe-fitting-modes');
@@ -1859,7 +1963,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       const bay=currentRun().bays[selected];
       let expected=key==='joinery'||(key==='runner'&&bay.drawers>0)||(key==='hinge'&&bay.doors>0);
       if(key==='shelfSupport'&&!(spec.joinery==='zikon-808'&&spec.joineryShelves)){
-        expected=localParts[wall].some(p=>p.id.startsWith('bay-'+(selected+1)+'-shelf-'));
+        expected=localParts[wall].some(p=>p.shelfRole==='movable'&&p.id.startsWith('bay-'+(selected+1)+'-shelf-'));
       }
       const unavailable=current==='auto'&&expected&&input.value==='none';
       hint.textContent=label(unavailable?'fittingAutoUnavailable':current==='auto'?'fittingAutoHint':'fittingFixedHint');
@@ -1910,7 +2014,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     draw({settle:0});
   }
   function fittingsReady(){
-    return !hardware.issues.length&&Boolean(hardware.operations.length||hardware.edgeOperations?.length||hardware.runnerMounts?.length);
+    return !hardware.issues.length&&Boolean(hardware.operations.length||hardware.edgeOperations?.length||hardware.runnerMounts?.length||parts.some(p=>p.id.endsWith('-rail')));
   }
   function toggleFittings3d(){
     if(!fittingsReady()){
@@ -1938,7 +2042,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   for(const [kind,caption,icon] of [['joinery','fittingJoinery','workshop'],['hinge','fittingHinge','door'],['runner','fittingRunner','metal']]){
     const control=decorate(button(label(caption),()=>{
       if(!fittingTargets[kind])return;
-      if(fittingDetail!==kind)showFittingSection=true;
+      if(fittingDetail!==kind)showFittingSection=kind!=='hinge';
       fittingDetail=kind;dismissGuide();draw({settle:0});
     }),icon);
     control.dataset.wardrobeFittingFocus=kind;fittingTray.append(control);fittingButtons.set(kind,control);
@@ -2100,6 +2204,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   function showHardware(){
     const bay=currentRun().bays[selected];
     if(proposedFittings&&(proposedFittings.parts!==parts||proposedFittings.wall!==wall||proposedFittings.selected!==selected))clearSuggestion();
+    const site=wardrobeLiftSite(wall==='return'?returnSpec(spec):spec,selected);
+    const rodId=bay.rail?(bay.railAccessory??'fixed'):'none';
+    for(const [id,card] of rodChoices){
+      card.setAttribute('aria-pressed',String(id===rodId));
+      card.disabled=!parts.length||(id==='starax-6014-g'&&!site.ok);
+    }
+    rodHint.textContent=(rodId==='starax-6014-g'&&!site.ok?label('liftPaused')+' ':'')+label(site.reason==='side-light'?'liftLight':'liftFit')+(Number.isFinite(site.width)?' · '+label('width')+' '+format.format(site.width/10)+' cm':'');
+    liftSource.hidden=rodId!=='starax-6014-g';
     suggestFittings.disabled=!parts.length;
     for(const [key,input] of Object.entries(hardwareControls)){
       const selectedId=bay.hardware?.[key]||'none';
@@ -2111,7 +2223,19 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     fixedShelves.parentElement.hidden=!zikon;fixedShelves.checked=spec.joineryShelves===true;
     shelfSupport.value=bay.hardware?.shelfSupport||'none';
     const pinShapeBlocked=Boolean(spec.endAngle)||['front','back'].includes(spec.atticRoof?.lowSide);
-    shelfSupport.options[1].disabled=pinShapeBlocked||zikon&&fixedShelves.checked||!bay.shelves&&!bay.moduleLayout;
+    const bayShelves=localParts[wall].filter(p=>p.id.startsWith('bay-'+(selected+1)+'-shelf-'));
+    const policy=bay.shelfConstruction??spec.shelfConstruction??'movable';
+    for(const [id,card] of shelfPolicies){
+      card.setAttribute('aria-pressed',String((fixedShelves.checked?'fixed':policy)===id));
+      card.disabled=fixedShelves.checked;
+    }
+    const fixed=bayShelves.filter(p=>p.shelfRole==='fixed').length;
+    const movable=bayShelves.filter(p=>p.shelfRole==='movable').length;
+    const shelfNumbers=role=>bayShelves.filter(p=>p.shelfRole===role).map(p=>format.format(Number(p.id.split('-').at(-1)))).join(lang==='ar'?'، ':', ');
+    shelfAssemblyHint.textContent=[label('shelfLocked')+' · '+(shelfNumbers('fixed')||'—'),label('shelfLoose')+' · '+(shelfNumbers('movable')||'—'),
+      ...(bayShelves.some(p=>p.shelfRole==='review')?[label('shelfJointReview')]:[]),
+      ...((!fixed&&spec.height>=1500)||!spec.back?[label('shelfStabilityCheck')]:[])].join('  ·  ');
+    shelfSupport.options[1].disabled=pinShapeBlocked||!movable;
     joineryCaps.hidden=!zikon;
     joineryCaps.disabled=!!hardware.issues.length||!hardware.operations.some(op=>op.role==='minifix-cam');
     assemblyGuide.hidden=!zikon;
@@ -2123,8 +2247,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     pilotDepth.parentElement.hidden=bay.hardware?.runner!=='blum-230m4500';
     if(document.activeElement!==pilotDepth)pilotDepth.value=bay.hardware?.runnerPilotDepth??'';
     const mm=value=>format.format(value)+' mm';
-    hardwareStatus.replaceChildren(...hardware.issues.map(issue=>{
+    hardwareStatus.replaceChildren(...[...hardware.issues,...(hardware.hingeReviews||[])].map(issue=>{
       const row=node('p','',(issue.bay?label('bay')+' '+issue.bay+' · ':'')+label(issues[issue.code]||'issueGeneral'));
+      if(issue.partId?.includes('-door-'))row.prepend((parts.find(p=>p.id===issue.partId)?.name??issue.partId)+' · ');
       if(issue.code==='sametRunnerDepth')row.append(' '+label('sametAvailable')+' '+mm(issue.availableMm)+' · '+label('sametRequired')+' '+mm(issue.requiredMm));
       return row;
     }));
@@ -2138,18 +2263,37 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     }));
     for(const entry of hardware.manual||[]){
       const key=typeof entry==='string'?entry:entry.code;
-      const caption={foldingKit:'foldingKit',runnerMemberFix:'runnerFix',runnerPilotDepth:'pilotHint',hingeWeight:'hingeWeight',sametRunnerTemplate:'sametRunnerTemplate',shelfPinSetup:'shelfPinSetup',shelfPinFixed:'shelfPinFixed',shelfPinBridge:'shelfPinBridge'}[key];
+      const caption={foldingKit:'foldingKit',runnerMemberFix:'runnerFix',runnerPilotDepth:'pilotHint',hingeWeight:'hingeWeight',framePreparation:'framePreparation',hingeScrewTemplate:'hingeScrewTemplate',sametRunnerTemplate:'sametRunnerTemplate',smartSlideTemplate:'smartSlideTemplate',shelfPinSetup:'shelfPinSetup',shelfPinFixed:'shelfPinFixed',shelfPinBridge:'shelfPinBridge',shelfJointReview:'shelfJointReview'}[key];
       if(caption)hardwareStatus.append(node('p','cad-muted',label(caption)));
     }
     shopping.replaceChildren(...hardware.items.map(item=>{
-      const row=node('li',''),localized=joineryItemNames[item.code],profile=sametRunners.find(candidate=>candidate.code===item.code);
+      const row=node('li',''),localized=joineryItemNames[item.code],profile=sametRunners.find(candidate=>candidate.code===item.code)||smartSlideRunners.find(candidate=>candidate.code===item.code);
       if(localized)row.append(node('span','',label(localized)));
       else if(profile)row.append(node('span','',profile.name));
+      else if(item.code==='12790773'||item.code==='12790774')row.append(node('span','','SAMET SmartLock · '+label(item.code==='12790773'?'smartLockRight':'smartLockLeft')));
       else if(item.code===mesanShelfPin.code)row.append(node('span','','Mesan · '+label('shelfSupport')));
       row.append(node('bdi','',item.code+' × '+format.format(item.quantity)));
+      const listing=starwoodSametListing(item.code);
+      if(listing)row.append(supplierLink('Starwood · '+listing.code,listing.url));
       return row;
     }));
-    shopping.hidden=!hardware.items.length;
+    const railCount=parts.filter(p=>p.id.endsWith('-rail')).length;
+    if(railCount){
+      const names={ar:['قضيب تعليق بيضاوي','قاعدة تثبيت جانبية','برغي تثبيت القاعدة'],en:['Oval clothes rail','Side-mounted rail socket','Socket fixing screw'],
+        tr:['Oval askı borusu','Yan panel askı flanşı','Flanş sabitleme vidası'],fr:['Tringle ovale','Support latéral de tringle','Vis de fixation du support'],
+        ru:['Овальная штанга','Боковой держатель штанги','Крепёжный винт держателя']}[lang];
+      for(const [i,code,n] of [[0,ovalRail.tube,railCount],[1,ovalRail.socket,2*railCount],[2,'',4*railCount]]){
+        const row=node('li','');row.append(node('span','',names[i]),node('bdi','',code+(code?' × ':'')+format.format(n)));shopping.append(row);
+      }
+    }
+    const liftCount=parts.filter(part=>part.id.endsWith('-starax-lift')).length;
+    if(liftCount){
+      const row=node('li','');
+      row.append(node('span','',label('pullDown')),node('bdi','',staraxLift.sku+' × '+format.format(liftCount)),
+        supplierLink('Starwood · '+staraxLift.retailerSku,staraxLift.retailer));
+      shopping.append(row);
+    }
+    shopping.hidden=!hardware.items.length&&!railCount&&!liftCount;
     const groups=new Map();
     for(const op of hardware.operations){
       const key=op.partId+'|'+op.face;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(op);
@@ -2504,8 +2648,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       let displayed=localParts[key];
       for(const [index,bay] of bays.entries()){
         const selectedBay=wall===key&&selected===index;
-        const doors=bay.doors&&(allDoors||openedByWall[key].has(index)||inspect&&selectedBay);
-        const drawers=selectedBay&&(inspection.drawers||inspect&&bay.hardware?.runner&&bay.hardware.runner!=='none');
+        const inspectLeaf=inspect&&selectedBay&&(fittingDetail==='hinge'||fittingDetail==='runner');
+        const doors=bay.doors&&(allDoors||openedByWall[key].has(index)||inspectLeaf);
+        const drawers=selectedBay&&(inspection.drawers||inspect&&fittingDetail==='runner'&&bay.hardware?.runner&&bay.hardware.runner!=='none');
         const leaves=new Set();
         for(let n=1;n<=bay.doors;n++)if(personOpened.has(leafId(key,index,n)))leaves.add('bay-'+(index+1)+'-door-'+n);
         if(doors||drawers||leaves.size){
@@ -2555,11 +2700,11 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const gesture=touch;touch=null;
     if(!gesture||gesture.cancelled||gesture.id!==event.pointerId||performance.now()-gesture.start>600||
       Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>7||!parts.length||exploded)return;
-    let index=-1,pickedWall=wall;
+    let index=-1,pickedWall=wall,hitDoor=false;
     if(elevation){
       const hit=document.elementFromPoint(event.clientX,event.clientY);
       const bay=hit?.closest('[data-bedroom-bay]');
-      if(bay){index=Number(bay.dataset.bedroomBay);pickedWall=bay.dataset.bedroomWall||wall;}
+      if(bay){index=Number(bay.dataset.bedroomBay);pickedWall=bay.dataset.bedroomWall||wall;hitDoor=!!bay.dataset.bedroomDoor;}
       else if(!spec.returnWing){
         const matrix=svg.getScreenCTM(),scale=Number(svg.dataset.cadScale);
         if(matrix&&scale>0){
@@ -2591,7 +2736,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(index<0){dismissGuide();return;}
     if(pickedWall!==wall)switchWall(pickedWall);
     const bay=currentRun().bays[index];
-    if(bay&&(elevation||!bay.doors))selectBay(index);
+    const editingBay=active==='layout'||active==='hardware';
+    const selectInElevation=elevation&&(editingBay||!hitDoor&&!openBays.has(index)&&!allDoors);
+    if(bay&&(selectInElevation||!bay.doors))selectBay(index);
     else toggleDoorByTouch(index);
   },true);
   function materialParts(visible){
@@ -2602,16 +2749,28 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       return rigidTransform(part.pose).point([minX+box.width/2,minY+box.height/2,part.thickness/2]);
     });
     const center=[0,1,2].map(axis=>centers.reduce((sum,c)=>sum+c[axis]/centers.length,0));
-    return visible.map((part,i)=>{
-      const offset=centers[i].map((n,axis)=>(n-center[axis])*.55);
+    const shifts=new Map(visible.map((part,i)=>[part.id,centers[i].map((n,axis)=>(n-center[axis])*.55)]));
+    const detachedHinges=new Map();
+    for(const part of visible){
+      if(!part.drilling?.some(h=>h.role==='hinge-cup')&&!part.previewFrameMounts?.length)continue;
+      const lift=rigidTransform(part.pose).vector([0,0,-24]);
+      detachedHinges.set(part.id,shifts.get(part.id).map((n,i)=>n+lift[i]));
+    }
+    return visible.map(part=>{
+      const offset=shifts.get(part.id);
       const translated=xyz=>xyz.map((n,axis)=>n+offset[axis]);
       return {...part,previewExplodedBores:true,pose:{...part.pose,origin:translated(part.pose.origin)},
         ...(hardware.issues.length?{drilling:[],edgeDrilling:[]}:{}),
-        ...(part.previewHingeLinks?{previewHingeLinks:part.previewHingeLinks.map(link=>({...link,closedCup:translated(link.closedCup),hingeCup:translated(link.hingeCup)}))}:{})};
+        ...(part.previewHingeLinks?{previewHingeLinks:part.previewHingeLinks.map(link=>({
+          ...link,closedCup:translated(link.closedCup),hingeCup:translated(link.hingeCup),
+          // The CLIP assembly comes off the cabinet plate together with its door cup.
+          detachedShift:(detachedHinges.get(link.doorId)??offset).map((n,i)=>n-offset[i])
+        }))}:{})};
     });
   }
   function withHardware(displayed,detail,prefix=''){
     if((!showHardwareGeometry&&!inspectFittings)||!fittingsReady())return displayed;
+    const railSockets=wardrobeRailSockets(displayed);
     const showCaps=spec.joinery==='zikon-808'&&showJoineryCaps;
     const byId=hingeLinks.size?new Map(displayed.map(part=>[part.id,part])):null;
     return displayed.map(part=>{
@@ -2621,6 +2780,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
         if(leaf)links.push({face,plate,doorId:leaf.id,closedCup,hingeCup:rigidTransform(leaf.pose).point([cup.x,cup.y,-3])});
       }
       return {...part,previewHardware:true,
+        ...(detail?.kind==='hinge'?{previewInstalledHingePose:true}:{}),
+        ...(railSockets.has(part.id)?{previewRailSockets:railSockets.get(part.id)}:{}),
         ...(fittingMembers.has(id)?{previewRunnerMembers:fittingMembers.get(id)}:{}),
         ...(showCaps?{previewJoineryCaps:true}:{}),
         ...(links.length?{previewHingeLinks:links}:{}),
@@ -2715,7 +2876,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=584');
+      const module=await import('./bedroom-realistic.mjs?v=585');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
@@ -2901,6 +3062,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       localParts.return=spec.returnWing?buildWardrobe(returnSpec(spec),lang):[];
       parts=assembleConfiguredWardrobe(spec,lang,localParts.main,localParts.return);
       hardware=buildConfiguredHardware(spec,parts);
+      const currentShelves=localParts[wall].filter(p=>p.id.startsWith('bay-'+(selected+1)+'-shelf-'));
+      const shelfPolicy=currentRun().bays[selected].shelfConstruction??spec.shelfConstruction;
+      layoutBraceNote.hidden=!shelfPolicy||(spec.back&&(spec.height<1500||currentShelves.some(p=>p.shelfRole==='fixed')));
       fittingMembers=sametPreviewMembers(parts,hardware,spec);
       hingeLinks=mountedHingeLinks(parts,hardware);
       if(!shelfOnly||summary.hidden){
@@ -2915,7 +3079,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       status.textContent='';
     }catch(error){
       if(!(error instanceof RangeError))throw error;
-      localParts={main:[],return:[]};parts=[];hardware=emptyPlan();fittingMembers.clear();hingeLinks.clear();summary.hidden=true;status.textContent=label(['bayWidth','bayHeight','partLimit'].includes(error.code)?error.code:'size');
+      localParts={main:[],return:[]};parts=[];layoutBraceNote.hidden=true;hardware=emptyPlan();fittingMembers.clear();hingeLinks.clear();summary.hidden=true;status.textContent=label(['bayWidth','bayHeight','partLimit'].includes(error.code)?error.code:'size');
     }
     nesting.disabled=bundle.disabled=open.disabled=!parts.length||hardware.issues.length>0;
     const saveDesign=fileActions.querySelector('[data-wardrobe-file=save]');

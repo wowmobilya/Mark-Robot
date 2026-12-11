@@ -878,6 +878,9 @@
 .cad-wardrobe-stock-info {display:grid;gap:6px}
 .cad-wardrobe-stock-info .cad-button {justify-self:start;min-block-size:44px}
 .cad-wardrobe-led-temperatures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cad-wardrobe-led-profiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2rem),1fr));gap:4px}
+.cad-wardrobe-led-profiles>.cad-button {min-block-size:44px;min-inline-size:0;gap:5px;padding:5px;font-size:.78rem}
+.cad-wardrobe-led-profiles svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .cad-wardrobe-led-temperatures>.cad-button {
   display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:1px 4px;
   min-inline-size:0;min-block-size:44px;padding:5px;text-align:start;font-size:.75rem
@@ -886,3 +889,5 @@
 .cad-wardrobe-led-tone {inline-size:10px;block-size:10px;border-radius:50%;border:1px solid #69645b;background:#ffc585}
 [data-wardrobe-led-temperature="4000"] .cad-wardrobe-led-tone {background:#ffe8c9}
 [data-wardrobe-led-temperature="5000"] .cad-wardrobe-led-tone {background:#f3f7ff}
+
+.cad-wardrobe-fitting-sizes [data-wardrobe-fitting-option][hidden] {display:none}

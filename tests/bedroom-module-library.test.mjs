@@ -49,7 +49,7 @@ test('all 36 Grid choices produce disjoint, measurable, nestable real parts and 
     assert.ok(!signatures.has(signature),layout.id+' duplicates another layout');signatures.add(signature);
     const parts=buildWardrobe(spec),bounds=parts.map(partBounds);
     assert.deepEqual(parts.filter(p=>p.id.includes('-shelf-')).map(p=>p.pose.origin[2]),stations.shelves,layout.id);
-    assert.deepEqual(parts.filter(p=>p.id.endsWith('-rail')).map(p=>p.pose.origin[2]+p.diameter/2),stations.rails,layout.id);
+    assert.deepEqual(parts.filter(p=>p.id.endsWith('-rail')).map(p=>p.pose.origin[2]+p.height/2),stations.rails,layout.id);
     assert.deepEqual(parts.filter(p=>p.id.endsWith('-bottom')).map(p=>p.pose.origin[2]),stations.drawers.map(d=>d.z+12),layout.id);
     const dividers=parts.filter(p=>p.id.includes('-cubby-divider-'));
     assert.deepEqual(dividers.map(p=>[p.pose.origin[2],p.height]),(stations.dividers||[]).map(d=>[d.z,d.height]),layout.id);

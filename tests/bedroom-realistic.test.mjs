@@ -203,6 +203,43 @@ test('wardrobe LED temperatures round-trip by compartment and tint the strip and
   assert.throws(()=>serializeWardrobeDesign(spec),RangeError);
 });
 
+test('LED profile follows each mounting face through an exploded right-angle return',async()=>{
+  const {buildConfiguredWardrobe,defaultReturnWing}=await import('../modules/cad/bedroom-corner.mjs');
+  const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:'matte-ivory',returnWing:defaultReturnWing()};
+  const bay=spec.returnWing.bays[0];
+  Object.assign(bay,{led:true,shelves:3,doors:0,ledMounts:['left','right','top','shelf-1']});
+  const parts=buildConfiguredWardrobe(spec),top=parts.find(p=>p.id==='wing-top');
+  for(const fixture of top.previewLedFixtures){
+    assert.equal(fixture.profile,fixture.key==='top'?'angled':fixture.key.startsWith('shelf')?'surface':'recessed');
+  }
+  const side=parts.find(p=>p.id==='wing-upright-1');
+  assert.ok(side.previewMountedLights.length>0);
+  for(const f of side.previewMountedLights){
+    const low=f.center[2]-f.length/2,high=low+f.length;
+    for(const s of parts.filter(p=>p.id.startsWith('wing-bay-1-shelf-'))){
+      const z=s.pose.origin[2];
+      assert.ok(high<=z-1||low>=z+s.thickness+1,'channel clears the shelf end');
+    }
+  }
+  const split=parts.map((p,i)=>({...p,previewExplodedBores:true,
+    pose:{...p.pose,origin:p.pose.origin.map((v,k)=>v+(k+1)*(i+1)*7)}}));
+  const extents=pieces=>{
+    const {model}=unpack(makeRealisticWardrobeGlb(pieces,core,new Map()));
+    return pieces.filter(p=>p.previewMountedLights).map(p=>{
+      const mesh=model.meshes[pieces.indexOf(p)],wood=model.accessors[mesh.primitives[0].attributes.POSITION];
+      const channel=mesh.primitives.find(q=>q.extras?.accessory==='led-profile');
+      const lens=mesh.primitives.find(q=>q.extras?.accessory==='display-led');
+      assert.ok(channel&&lens);assert.notEqual(channel.material,lens.material);
+      const lamp=model.accessors[lens.attributes.POSITION];
+      if(p.id==='wing-upright-1')assert.ok(Math.abs(lamp.min[2]-wood.min[2])<.001||Math.abs(lamp.min[2]-wood.max[2])<.001);
+      return lamp.min.map((v,k)=>v-wood.min[k]);
+    });
+  };
+  const installed=extents(parts),exploded=extents(split);
+  installed.forEach((v,i)=>v.forEach((n,k)=>assert.ok(Math.abs(n-exploded[i][k])<.00001)));
+  bay.ledProfile='imaginary';assert.throws(()=>serializeWardrobeDesign(spec));
+});
+
 test('room finish follows mixed facade area and exposed backing through the live mesh builder',()=>{
   function finish(open,glazed){
     const spec={...defaultWardrobe(),exteriorFinish:'matte-ivory',interiorFinish:'matte-graphite'};

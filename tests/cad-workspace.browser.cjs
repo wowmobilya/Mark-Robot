@@ -6246,7 +6246,9 @@ test('Blum hinge CNC package carries independently located blind cup and plate h
   const studio=page.locator('[data-wardrobe-studio]');
   await studio.locator('[data-wardrobe-tab=review]').tap();
   await studio.locator('[data-wardrobe-tab=hardware]').tap();
-  await chooseWardrobeFitting(studio,'hinge','blum-clip-110-inserta');
+  await chooseWardrobeFitting(studio,'hinge','blum-clip-110-screw');
+  assert.equal(await studio.locator('[data-wardrobe-fitting-option=blum-clip-110-screw]').getAttribute('aria-pressed'),'true');
+  assert.ok(await studio.locator('.cad-wardrobe-list bdi').filter({hasText:'609.1500'}).count());
   await chooseWardrobeFitting(studio,'hinge','none');await chooseWardrobeFitting(studio,'hinge','blum-clip-110-inserta');
   await studio.locator('[data-wardrobe-drill-part]').selectOption('bay-1-door-1|bottom');
   const boreView=studio.locator('[data-wardrobe-drill-preview]');
@@ -6356,7 +6358,7 @@ test('Zikon assembly guide and illustrated stock choices keep preview and machin
   await waitForWardrobeFittingMeshes(page,{present:['zikon-cam'],absent:['zikon-cap']});
   await caps.tap();
   await waitForWardrobeFittingMeshes(page,{nodeCounts:{
-    'zikon-cam':16,'zikon-stud':16,'zikon-insert':16,'zikon-cap':16
+    'zikon-cam':28,'zikon-stud':28,'zikon-insert':28,'zikon-cap':28
   }});
 });
 
@@ -6442,6 +6444,10 @@ test('wardrobe fitting and manual cards stay reachable on a narrow Arabic touch 
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]'),tab=k=>studio.locator('[data-wardrobe-tab='+k+']');
   await tab('review').tap();await tab('hardware').tap();
+  const assembly=studio.locator('[data-wardrobe-shelf-assembly]');
+  assert.equal(await assembly.locator('[data-wardrobe-shelf-policy=auto]').getAttribute('aria-pressed'),'true');
+  await assembly.locator('[data-wardrobe-shelf-policy=movable]').tap();
+  assert.equal(await assembly.locator('[data-wardrobe-shelf-policy=movable]').getAttribute('aria-pressed'),'true');
   await chooseWardrobeFitting(studio,'shelf','mesan-103-02-05');
   const selected=studio.locator('[data-wardrobe-fitting-option=mesan-103-02-05]');
   assert.equal(await selected.locator('svg').count(),1);
@@ -6460,9 +6466,17 @@ test('wardrobe fitting and manual cards stay reachable on a narrow Arabic touch 
   assert.equal(shelfCards.cardsOnFirstRow,2);
   const guide=studio.locator('[data-wardrobe-turkish-manuals]');
   await guide.locator(':scope > summary').tap();
+  const supplier=guide.locator('[data-wardrobe-supplier=starwood]');
+  await supplier.locator(':scope > summary').tap();
+  const shelfFilter=guide.locator('[data-wardrobe-manual-filter=shelves]');
+  await shelfFilter.tap();
+  assert.deepEqual(await supplier.locator('a:visible bdi').allTextContents(),['AYDR.A1810.13.BYZ']);
+  await guide.locator('[data-wardrobe-manual-filter=storage]').tap();
+  assert.deepEqual(await supplier.locator('a:visible bdi').allTextContents(),['AYDR.D0711452','STMS.6203.G']);
   const lighting=guide.locator('[data-wardrobe-manual-filter=lighting]');
   await lighting.tap();await lighting.press('Enter');
   assert.equal(await lighting.getAttribute('aria-pressed'),'true');
+  assert.equal(await supplier.isVisible(),false);
   assert.equal(await lighting.evaluate(el=>getComputedStyle(el).display),'grid');
   assert.deepEqual(await guide.locator('[data-wardrobe-manual-card]:visible').evaluateAll(cards=>cards.map(c=>c.dataset.wardrobeManualCategory)),['lighting','lighting']);
   assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
@@ -6486,7 +6500,15 @@ test('wardrobe SAMET setup shows the actual drawer size and blocks a rail that i
   await studio.getByText('Design opened.',{exact:true}).waitFor();
   await tab('hardware').tap();
   const runner=studio.locator('[data-wardrobe-hardware=runners]');
-  assert.equal(await runner.locator('option[value^=samet-so-class]').count(),10);
+  assert.equal(await runner.locator('option[value^=samet-so-class-46-]:not([value*=soft])').count(),10);
+  const family=id=>studio.locator('[data-wardrobe-runner-family="'+id+'"]');
+  await family('concealed').tap();assert.equal(await runner.inputValue(),'samet-smart-slide-400');
+  assert.match(await studio.locator('[data-wardrobe-runner-boxes]').innerText(),/567 × 390 mm/);
+  assert.match(await studio.locator('.cad-wardrobe-hardware-status').innerText(),/SmartLock/);
+  assert.equal(await family('concealed').getAttribute('aria-pressed'),'true');
+  await family('46-soft').tap();assert.equal(await runner.inputValue(),'samet-so-class-46-soft-400');
+  await family('27-latch').tap();assert.equal(await runner.inputValue(),'samet-so-class-27-latch-374');
+  await family('46').tap();
   await chooseWardrobeFitting(studio,'runner','samet-so-class-46-500');
   assert.match(await studio.locator('.cad-wardrobe-hardware-status').innerText(),/Available 403 mm.*Required 503 mm/);
   assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isDisabled());
@@ -6592,7 +6614,10 @@ test('fitting close-ups locate Zikon, Blum hinge and SAMET rail on a touch viewp
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-joinery-closeup.png')});
   const closeHinge=await focus('hinge');
   assert.ok(Math.hypot(...closeHinge.slice(3).map((n,i)=>n-closeJoinery[i+3]))>.075);
-  assert.ok((await readGlb()).meshes.some(m=>m.primitives.some(p=>p.extras?.accessory==='hinge-plates')));
+  const installed=await readGlb();
+  assert.equal(await section.getAttribute('aria-pressed'),'false','show the installed metal on opaque wood');
+  assert.ok(installed.meshes.some(m=>m.primitives.some(p=>p.extras?.accessory==='hinge-plates')));
+  assert.ok(installed.nodes.some(n=>n.extras?.hingeArmDoor==='bay-1-door-1'&&n.skin===undefined));
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-hinge-closeup.png')});
   const choose=kind=>studio.locator('[data-wardrobe-fitting-focus='+kind+']');
   for(const kind of ['joinery','hinge','joinery','hinge']){
@@ -6605,6 +6630,7 @@ test('fitting close-ups locate Zikon, Blum hinge and SAMET rail on a touch viewp
   await page.waitForFunction(selector=>!document.querySelector(selector)?.dataset.fittingDetail,viewerSelector);
   const back=await snap();
   for(const [i,n] of back.entries())assert.ok(Math.abs(n-overview[i])<.027,JSON.stringify({index:i,back,overview}));
+  assert.ok((await readGlb()).nodes.some(n=>n.extras?.hingeArmDoor==='bay-1-door-1'&&n.skin!==undefined));
   await studio.locator('[data-wardrobe-bay="1"]').tap();
   await focus('runner');
   const rail=await readGlb();
@@ -6972,9 +6998,13 @@ test('illustrated lighting cards install independent lights under real shelves a
   await page.keyboard.press(key);
   assert.equal(await bay(1).getAttribute('aria-pressed'),'true');
   assert.ok(await bay(1).evaluate(el=>el===document.activeElement));
-  assert.ok(await studio.locator('.cad-wardrobe-modules + .cad-wardrobe-bay-light').isVisible());
+  assert.ok(await studio.locator('.cad-wardrobe-bay-light').isVisible());
   assert.equal(await studio.locator('[data-wardrobe-led-mount^=shelf-]').count(),3);
+  const profile=key=>studio.locator('[data-wardrobe-led-profile='+key+']');
+  assert.equal(await profile('auto').getAttribute('aria-pressed'),'true');
   await card('shelf-1').tap();await card('shelf-2').tap();
+  await profile('recessed').tap();await profile('surface').tap();await profile('angled').tap();
+  assert.equal(await profile('angled').getAttribute('aria-pressed'),'true');
   assert.equal(await card('shelf-1').getAttribute('aria-pressed'),'true');
   assert.equal(await card('top').getAttribute('aria-pressed'),'false');
   await ready.waitFor();
@@ -6993,6 +7023,7 @@ test('illustrated lighting cards install independent lights under real shelves a
   const json=await require('node:fs/promises').readFile(await file.path());
   const saved=JSON.parse(json).spec;
   assert.deepEqual(saved.bays[1].ledMounts,['shelf-1','shelf-2','shelf-3']);
+  assert.equal(saved.bays[1].ledProfile,'angled');
   assert.equal(saved.bays[0].ledMounts,undefined);
   const [archive]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
@@ -7000,12 +7031,14 @@ test('illustrated lighting cards install independent lights under real shelves a
   const purchased=JSON.parse(strFromU8(files['Purchased-accessories.json']));
   assert.deepEqual(purchased.filter(item=>item.item==='warm-led-strip').map(item=>[item.location,item.bays]),
     [['shelf-1',[2]],['shelf-2',[2]],['shelf-3',[2]]]);
+  assert.deepEqual(purchased.filter(item=>item.item==='led-aluminium-profile').map(item=>item.code),Array(3).fill('DL1616'));
   await tab('layout').tap();await card('none').tap();await tab('review').tap();
   const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
   await chooser.setFiles({name:'lights.markwardrobe.json',mimeType:'application/json',buffer:json});
   await studio.getByText('Design opened.',{exact:true}).waitFor();
   await tab('layout').tap();await bay(1).tap();
   assert.equal(await card('allShelves').getAttribute('aria-pressed'),'true');
+  assert.equal(await profile('angled').getAttribute('aria-pressed'),'true');
   if(process.env.CAD_HOME_CAPTURE){
     await studio.locator('[data-wardrobe-light-strip]').scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Wardrobe-shelf-light-cards.png')});
@@ -7162,7 +7195,11 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   const groups=report.locator('[data-wardrobe-report-photo=bays]');
   assert.equal(await groups.count(),3);
   assert.equal(pageCount,2+await photographs.count(),'each rendered photograph has a dedicated page');
-  assert.ok(await photographs.locator('img').evaluateAll(images=>images.every(image=>image.naturalWidth>0&&Math.max(image.naturalWidth,image.naturalHeight)>=1600)));
+  const photoSizes=await photographs.locator('img').evaluateAll(async images=>Promise.all(images.map(async image=>{
+    const fullSize=new Image();fullSize.src=image.currentSrc||image.src;await fullSize.decode();
+    return Math.max(fullSize.naturalWidth,fullSize.naturalHeight);
+  })));
+  assert.ok(photoSizes.every(size=>size>=1600),photoSizes.join(', '));
   await groups.first().tap();
   const zoom=page.locator('.cad-wardrobe-report-zoom[open]');
   await zoom.waitFor();await page.keyboard.press('Escape');
@@ -7344,7 +7381,7 @@ test('bedroom mixed aluminium leaves and interior LED persist through reload and
   assert.match(line,/"false"$/);
   const shopping=strFromU8(files['Shopping-list.csv']).split('\r\n').slice(1);
   for(const row of ['mirrored-door-assembly,bay-2-door-1,1,592,2196','aluminium-front,bay-1-door-2,1,299,2196',
-    'hanging-rail,bay-1-rail,1,574,','warm-led-strip,,1,,','71B3690,,5,,','174H7100E,,5,,']){
+    'hanging-rail,bay-1-rail,1,568,','105-51-04,bay-1-rail,2,,','rail-socket-fixing-screw,bay-1-rail,4,,','warm-led-strip,,1,,','71B3590,,5,,','71B3690,,5,,','174H7100E,,10,,']){
     assert.ok(shopping.includes(row),JSON.stringify({row,shopping}));
   }
   await studio.locator('[data-wardrobe-led]').uncheck();
@@ -7437,6 +7474,18 @@ test('phone taps open and close a compartment directly in the model and the fron
   }
   await hitBay(0,true);assert.notEqual(await state(),baseline);
   await hitBay(0);assert.equal(await state(),baseline);
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  await studio.locator('[data-wardrobe-bay="1"]').tap();
+  if(!await elevation.isVisible())await studio.locator('[data-wardrobe-tool=projection]').tap();
+  const layoutOpened=await state();
+  const interior=await elevation.evaluate(svg=>{
+    const {cadLeft,cadBottom,cadScale}=svg.dataset;
+    const p=new DOMPoint(+cadLeft+220*cadScale,+cadBottom-850*cadScale).matrixTransform(svg.getScreenCTM());
+    return [Math.round(p.x),Math.round(p.y)];
+  });
+  await page.touchscreen.tap(...interior);
+  assert.equal(await studio.getAttribute('data-wardrobe-selected-bay'),'0');
+  assert.equal(await state(),layoutOpened,'editing selects the compartment without swinging its door');
   await studio.locator('[data-wardrobe-tool=projection]').tap();
   if(process.env.CAD_HOME_CAPTURE){
     if(!(await state()))await page.touchscreen.tap(x,y);
@@ -9424,4 +9473,50 @@ test('automatic wardrobe fittings resize on touch and a fixed runner or empty ch
   await studio.getByText('Design opened.',{exact:true}).waitFor();
   await tab('hardware').tap();await bay.tap();await pressed(mode(runner,'manual'));assert.equal(await current(),'none');
   await mode(runner,'auto').tap();assert.equal(await current(),sku(500));await pressed(mode(runner,'auto'));
+});
+test('touch hardware view identifies frame hinges and keeps a neighbouring wood leaf fitted',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=k=>studio.locator('[data-wardrobe-tab='+k+']');
+  const spec={...defaultWardrobe(),width:1100,height:1780,bays:[{weight:1,shelves:1,drawers:0,doors:2,rail:false,leafMaterials:['smoked-glass','wood'],fittingModes:{hinge:'auto'}}]};
+  await tab('review').tap();
+  const [load]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await load.setFiles({name:'framed.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  await tab('hardware').tap();
+  const frame=studio.locator('[data-wardrobe-fitting-option=blum-clip-95-frame]');
+  await frame.waitFor();
+  assert.equal(await frame.getAttribute('aria-pressed'),'true');
+  for(const code of ['71B950A','71B3590','174H7100E']){
+    await studio.locator('.cad-wardrobe-list bdi').filter({hasText:code}).first().waitFor();
+  }
+  assert.ok(await studio.locator('[data-cad-action=wardrobeHardwareCnc]').isEnabled());
+});
+
+test('touch buyer swaps the fixed oval rail for the documented STARAX lift and back',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  const {staraxLift}=await import('../modules/cad/bedroom-starax-lift.mjs');
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  const spec={...defaultWardrobe(),width:1000,height:2200,depth:600,bays:[{weight:1,shelves:1,drawers:0,doors:0,rail:true}]};
+  await tab('review').tap();
+  const [load]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await load.setFiles({name:'open-bay.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  await tab('hardware').tap();
+  const fixed=studio.locator('[data-wardrobe-rod-type=fixed]'),lift=studio.locator('[data-wardrobe-rod-type=starax-6014-g]');
+  const source=studio.locator('a[href="'+staraxLift.retailer+'"]').first();
+  assert.equal(await fixed.getAttribute('aria-pressed'),'true');
+  assert.equal(await source.isVisible(),false);
+  assert.ok(await lift.isEnabled());
+  await lift.tap();
+  assert.equal(await lift.getAttribute('aria-pressed'),'true');
+  await source.waitFor();
+  assert.match(await source.innerText(),/S-6014-G/);
+  await waitForWardrobeFittingMeshes(page,{present:['starax-lift']});
+  await fixed.tap();assert.equal(await fixed.getAttribute('aria-pressed'),'true');
+  assert.equal(await source.isVisible(),false);
+  await waitForWardrobeFittingMeshes(page,{present:['mesan-rail-sockets'],absent:['starax-lift']});
 });

@@ -1,5 +1,6 @@
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
+import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 
 const localId=part=>part.wardrobeLocalId||part.id;
 const localPose=part=>part.wardrobeLocalPose||part.pose;
@@ -35,36 +36,47 @@ export function planWardrobeContents(parts){
         const [x]=localPose(part).origin;return x<x1&&x+part.width>x0;
       })]
         .sort((a,b)=>localPose(a).origin[2]-localPose(b).origin[2]);
-      const rails=rest.filter(part=>localId(part).endsWith('-rail'));
+      const rails=rest.filter(part=>/(?:-rail|-starax-lift)$/.test(localId(part))).map(wardrobeHangingBar);
+      const lift=rails.find(rail=>rail.pullX!==undefined);
       const dividers=rest.filter(part=>localId(part).includes('-cubby-divider-'));
       const fronts=rest.filter(part=>/drawer-\d+-front$/.test(localId(part)));
       const drawerTop=Math.max(0,...fronts.map(part=>localPose(part).origin[2]+part.height));
       const overhead=find(prefix+'roof-cleat-1')||top;
       const topZ=localPose(overhead).origin[2],totals=Object.fromEntries(wardrobeContentTypes.map(key=>[key,0]));
+      let liftClearanceMm;
       function store(kind,x,y,z,variant){
         items.push({kind,anchor:base.id,bay:number,run,x,y,z,...prototypes[kind],
           ...(variant?{variant,height:garmentLengths[variant]}:{})});
         counts[kind]++;totals[kind]++;
       }
       for(const [railIndex,rail] of rails.entries()){
-        const [x,front,z]=localPose(rail).origin,half=rail.diameter/2;
-        const y=front+half,upper=z+half,hanging=prototypes.hanging;
-        const lowerRails=rails.filter(other=>localPose(other).origin[2]<z).map(other=>localPose(other).origin[2]+other.diameter);
+        const {y}=rail,hanging=prototypes.hanging;
+        const upper=rail===lift?rail.high+4:rail.center;
+        const above=Math.min(topZ,...surfaces.map(s=>localPose(s).origin[2]).filter(z=>z>=rail.high));
+        const lowerRails=rails.filter(other=>other.low<rail.low).map(other=>other.high);
         const lower=Math.max(drawerTop,...lowerRails,...surfaces.filter(s=>localPose(s).origin[2]<upper).map(s=>localPose(s).origin[2]+s.thickness));
+        if(rail===lift)liftClearanceMm=Math.max(0,rail.low-lower);
         const available=garmentOrder.filter(key=>garmentLengths[key]+38<=upper-lower);
-        if(!available.length||y-hanging.depth/2<y0||y+hanging.depth/2>y1)continue;
-        const start=Math.max(x+16,x0),end=Math.min(x+rail.thickness-16,x1),pitch=hanging.width+20;
-        const n=Math.min(5,Math.floor((end-start)/pitch));
-        for(let i=0;i<n;i++){
-          const variant=available[(i+number-1+railIndex+(run==='return'?1:0))%available.length];
-          store('hanging',(start+end+(2*i-n+1)*pitch)/2,y,upper-garmentLengths[variant],variant);
+        if(!available.length||upper>above||y-hanging.depth/2<y0||y+hanging.depth/2>y1)continue;
+        const start=Math.max(rail.start+16,x0),end=Math.min(rail.end-16,x1),pitch=hanging.width+20;
+        // Leave the centre grip and side arms clear. Limit stock to the illustrative sample.
+        const lanes=rail.pullX===undefined?[[start,end,5]]:[[start,rail.pullX-28,3],[rail.pullX+28,end,2]];
+        let placed=0;
+        for(const [lo,hi,limit] of lanes){
+          const n=Math.min(limit,Math.floor((hi-lo)/pitch));
+          for(let i=0;i<n;i++){
+            const variant=available[(placed+number-1+railIndex+(run==='return'?1:0))%available.length];
+            store('hanging',(lo+hi+(2*i-n+1)*pitch)/2,y,upper-garmentLengths[variant],variant);
+            placed++;
+          }
         }
       }
       for(const [index,part] of surfaces.entries()){
         const [x,y,z]=localPose(part).origin,bottom=z+part.thickness;
         if(fronts.some(drawer=>localPose(drawer).origin[2]+drawer.height>bottom&&localPose(drawer).origin[2]-6<bottom))continue;
         const next=surfaces[index+1];
-        const ceiling=Math.min(next?localPose(next).origin[2]:topZ,...fronts.map(drawer=>localPose(drawer).origin[2]-6).filter(z=>z>bottom));
+        const ceiling=Math.min(next?localPose(next).origin[2]:topZ,lift&&bottom<lift.liftCeiling?lift.liftFloor:Infinity,
+          ...fronts.map(drawer=>localPose(drawer).origin[2]-6).filter(z=>z>bottom));
         const front=Math.max(y0,y+Math.max(0,...(part.points||[]).slice(0,2).map(point=>point[1])))+12;
         const rear=Math.min(y1,y+part.height)-8;
         const start=Math.max(x0,x+8),end=Math.min(x1,x+part.width-8);
@@ -94,7 +106,9 @@ export function planWardrobeContents(parts){
           }
         }
       }
-      bays.push({run,number,counts:totals});
+      const hangerDepth=prototypes.hanging.depth;
+      bays.push({run,number,counts:totals,...(lift?{liftClearanceMm,
+        liftHangerFitsDepth:lift.y-hangerDepth/2>=y0&&lift.y+hangerDepth/2<=y1}: {})});
     }
   }
   return {items,counts,bays};
@@ -252,7 +266,7 @@ function hangingTrousers(batch,item,colour,transform){
 
 function garmentHanger(batch,{x,y,z,height,depth},transform){
   const top=z+height;
-  // Keep the hook below the rail's crest.
+  // The hook stays inside the garment envelope; its open end faces the door.
   const hook=[];
   for(let i=0;i<=16;i++){
     const theta=-1.25+i*4.05/16;

@@ -547,6 +547,14 @@
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
     if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
     if(p.edgeDrilling!==undefined)validateEdgeDrilling(out,p.edgeDrilling,p.drillingStock);
+    if(p.shelfRole!==undefined){
+      if(!['panel','outline'].includes(p.type)||!['fixed','movable','review'].includes(p.shelfRole))fail('invalidProject');
+      out.shelfRole=p.shelfRole;
+    }
+    if(p.shelfReason!==undefined){
+      if(!out.shelfRole||!['brace','bridge','divider','chosen','removable'].includes(p.shelfReason))fail('invalidProject');
+      out.shelfReason=p.shelfReason;
+    }
     if(p.sofaCatalog!==undefined)out.sofaCatalog=sofaCatalogRecipe(p.sofaCatalog);
     if(p.edgeConstraints!==undefined){
       if(out.type!=='outline')fail('sketchConflict');

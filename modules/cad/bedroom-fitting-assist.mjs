@@ -1,9 +1,12 @@
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=573';
-import {sametRunners,wardrobeHingeCount} from './bedroom-hardware.mjs?v=584';
+import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=585';
+import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=585';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 
 const unset=value=>!value||value==='none';
+// The roof/end builders only support their own joint geometry on these shapes.
+const acceptsCarcassJoinery=spec=>!spec.atticRoof&&!spec.endAngle;
 
 const bayKeys=['hinge','runner','shelfSupport'];
 const fittingOwner=(spec,{side,index=0,key})=>key==='joinery'?spec:(side==='return'?spec.returnWing:spec)?.bays?.[index];
@@ -40,6 +43,20 @@ function fittingSelection(spec,location,value,mode='auto'){
   return replaceOwner(spec,location,fitted);
 }
 
+export function availableRunnerDepth(bay,index,lookup){
+  if(!bay?.drawers)return 0;
+  const sides=[lookup('upright-'+(index+1)),lookup('upright-'+(index+2))];
+  if(sides.some(side=>!side))return 0;
+  const y=part=>(part.wardrobeLocalPose??part.pose).origin[1];
+  const front=Math.max(...sides.map(y)),rear=Math.min(...sides.map(side=>y(side)+side.width));
+  let depth=Infinity;
+  for(let d=1;d<=bay.drawers;d++){
+    const prefix='bay-'+(index+1)+'-drawer-'+d+'-',face=lookup(prefix+'front'),side=lookup(prefix+'side-1');
+    if(!face||!side||(bay.doors&&!face.previewExternalDrawer))return 0;
+    depth=Math.min(depth,rear-(face.previewExternalDrawer?front:Math.max(front,y(side))));
+  }
+  return Math.max(0,depth);
+}
 // Use the actual rail mounting faces. Corner geometry carries the original local poses.
 function automaticBayChoices(run,index,lookup){
   const bay=run.bays[index],n=index+1,prefix='bay-'+n+'-';
@@ -47,25 +64,27 @@ function automaticBayChoices(run,index,lookup){
   const drawers=Array.from({length:bay.drawers},(_,i)=>prefix+'drawer-'+(i+1)+'-');
   const hidden=drawers.some(id=>!lookup(id+'front')?.previewExternalDrawer);
   const hinge=doorLeaves.length&&!hidden&&bay.doorMotion!=='bifold'&&
-    doorLeaves.every(door=>door&&door.fabrication!==false&&wardrobeHingeCount(door)>0);
+    doorLeaves.some(door=>door&&(door.fabrication!==false||door.finish==='smoked-glass')&&wardrobeHingeCount(door)>0);
+  const byLeaf=doorLeaves.some(door=>door?.fabrication===false||door&&!wardrobeHingeCount(door));
   let runner;
   if(drawers.length&&!(bay.doors&&hidden)){
-    const y=part=>(part.wardrobeLocalPose??part.pose).origin[1];
-    const sides=[lookup('upright-'+n),lookup('upright-'+(n+1))];
-    const front=Math.max(...sides.map(y)),rear=Math.min(...sides.map(part=>y(part)+part.width));
-    const available=Math.min(...drawers.map(id=>rear-(lookup(id+'front').previewExternalDrawer?front:Math.max(front,y(lookup(id+'bottom'))))));
+    const available=availableRunnerDepth(bay,index,lookup);
     runner=sametRunners.findLast(profile=>profile.minDepth<=available+.001)?.id;
   }
-  const shelves=bay.shelves>Number(bridgedLoft(run.bays,index)||bridgedLoft(run.bays,index-1));
-  return {hinge:hinge?'blum-clip-110-inserta':undefined,runner,shelfSupport:shelves?mesanShelfPin.id:undefined};
+  const shelves=Array.from({length:bay.shelves},(_,i)=>lookup(prefix+'shelf-'+(i+1)))
+    .some((shelf,i)=>shelf?.shelfRole==='movable'&&!(bridgedLoft(run.bays,index)&&i===bay.shelves-1));
+  return {hinge:hinge?(byLeaf?frameHinge:'blum-clip-110-inserta'):undefined,runner,shelfSupport:shelves?mesanShelfPin.id:undefined};
 }
 
 export function resolveWardrobeFittings(spec,lang='en'){
+  const autoJoinery=wardrobeFittingMode(spec,{key:'joinery'})==='auto';
+  const canJoin=acceptsCarcassJoinery(spec);
+  if(autoJoinery&&!canJoin)spec=fittingSelection(spec,{key:'joinery'},undefined);
   const parts=buildConfiguredWardrobe(spec,lang),byId=new Map(parts.map(p=>[p.id,p]));
   const automatic=[];
-  if(wardrobeFittingMode(spec,{key:'joinery'})==='auto')automatic.push({key:'joinery',value:'zikon-808'});
+  if(autoJoinery&&canJoin)automatic.push({key:'joinery',value:'zikon-808'});
   const stockShelves=!(spec.endAngle||['front','back'].includes(spec.atticRoof?.lowSide));
-  const fixedShelves=spec.joineryShelves&&(automatic.length||spec.joinery==='zikon-808');
+  const fixedShelves=spec.joineryShelves&&canJoin&&(autoJoinery||spec.joinery==='zikon-808');
   for(const [side,run] of [['main',spec],['return',spec.returnWing]]){
     if(!run)continue;
     const lookup=id=>byId.get(side==='return'?'wing-'+id:id);
@@ -80,7 +99,7 @@ export function resolveWardrobeFittings(spec,lang='en'){
   }
   if(!automatic.length)return spec;
   function hardware(candidate){
-    const fixedShelfFit=spec.joineryShelves&&(candidate.joinery==='zikon-808')!==(spec.joinery==='zikon-808');
+    const fixedShelfFit=(spec.joineryShelves||spec.shelfConstruction||parts.some(p=>p.shelfRole==='review'||p.shelfRole==='fixed'))&&(candidate.joinery==='zikon-808')!==(spec.joinery==='zikon-808');
     const resized=fixedShelfFit||automatic.some(loc=>loc.key==='runner'&&fittingValue(fittingOwner(candidate,loc),'runner')!==fittingValue(fittingOwner(spec,loc),'runner'));
     return buildConfiguredHardware(candidate,resized?buildConfiguredWardrobe(candidate,lang):parts);
   }
@@ -120,7 +139,10 @@ export function planWardrobeFittings(spec,{side,index,lang,parts}) {
         const geometry=key==='runner'||key==='joinery'?buildConfiguredWardrobe(candidate,lang):current.parts;
         const plan=buildConfiguredHardware(candidate,geometry);
         if(plan.issues.length){issue??=plan.issues[0];continue;}
-        if(!plan.items.some(item=>item.quantity>(current.plan.items.find(previous=>previous.code===item.code)?.quantity??0)))continue;
+        if(!plan.items.some(item=>item.quantity>(current.plan.items.find(previous=>previous.code===item.code)?.quantity??0))){
+          if(key==='hinge')issue??=plan.hingeReviews.find(r=>r.bay===index+1&&(r.run==='return')===isReturn);
+          continue;
+        }
         changes.push({key,value,caption:option.name});
         current={spec:candidate,parts:geometry,plan};
         return;
@@ -131,12 +153,13 @@ export function planWardrobeFittings(spec,{side,index,lang,parts}) {
     }
     unavailable.push({key,issue});
   };
-  if(eligible('joinery'))check('joinery',[{id:'zikon-808',name:'WOW Zikon 808 / 810'}]);
-  if(bay.doors&&eligible('hinge'))check('hinge',[{id:'blum-clip-110-inserta',name:'Blum CLIP top BLUMOTION 110° INSERTA'}]);
+  if(eligible('joinery')&&acceptsCarcassJoinery(spec))check('joinery',[{id:'zikon-808',name:'WOW Zikon 808 / 810'}]);
+  if(bay.doors&&eligible('hinge'))check('hinge',bay.leafMaterials?.some(m=>m!=='wood')?[{id:frameHinge,name:'Blum CLIP top · 95° / 110°'}]:[{id:'blum-clip-110-inserta',name:'Blum CLIP top BLUMOTION 110° INSERTA'}]);
   if(bay.drawers&&eligible('runner')){
     check('runner',sametRunners.filter(runner=>runner.minDepth<=spec.depth).reverse());
   }
-  if((bay.shelves||bay.moduleLayout)&&eligible('shelfSupport')&&!(current.spec.joinery==='zikon-808'&&spec.joineryShelves)){
+  const shelfPrefix=(isReturn?'wing-':'')+'bay-'+(index+1)+'-shelf-';
+  if(eligible('shelfSupport')&&current.parts.some(p=>p.shelfRole==='movable'&&p.id.startsWith(shelfPrefix))){
     if(spec.endAngle||['front','back'].includes(spec.atticRoof?.lowSide))unavailable.push({key:'shelfSupport',issue:{code:'shelfPinShape'}});
     else check('shelfSupport',[{id:mesanShelfPin.id,name:'Mesan · '+mesanShelfPin.code+' · Ø5 mm'}]);
   }

@@ -1,6 +1,7 @@
 import {atticProfile} from './bedroom-attic.mjs?v=556';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
-import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=566';
+import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=585';
+import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 
 export const shelfSpaceGuide = 180;
 const templateKey = 'mark-wardrobe-layout-templates-v1';
@@ -17,7 +18,7 @@ export function measureBay(run, parts, index) {
   const prefix = 'bay-' + (index + 1) + '-';
   const shelves = parts.filter(part => /^bay-\d+-shelf-\d+$/.test(part.id) &&
     part.pose.origin[0] < end && part.pose.origin[0] + part.width > start);
-  const rails = [find(prefix + 'rail'), find(prefix + 'upper-rail')].filter(Boolean);
+  const rails = ['rail','upper-rail','starax-lift'].map(suffix=>find(prefix+suffix)).filter(Boolean).map(wardrobeHangingBar);
   const occupied = shelves.map(({pose,thickness}) => ({bottom:pose.origin[2], top:pose.origin[2] + thickness, shelf:true}));
   for (const front of parts.filter(part => part.id.startsWith(prefix + 'drawer-') && /^bay-\d+-drawer-\d+-front$/.test(part.id))) {
     const side = find(front.id.replace(/front$/, 'side-1'));
@@ -33,9 +34,9 @@ export function measureBay(run, parts, index) {
     if (upper.top > lower.top) lower = upper;
   }
   const hanging = rails.map(rail => {
-    const bottom = rail.pose.origin[2];
+    const bottom = rail.low;
     const obstacles = [...occupied, ...rails.filter(other => other !== rail).map(other => ({
-      bottom:other.pose.origin[2], top:other.pose.origin[2] + other.diameter
+      bottom:other.low, top:other.high
     }))];
     const below = obstacles.filter(obstacle => obstacle.bottom < bottom).map(obstacle => obstacle.top);
     return Math.max(0, bottom - Math.max(floor, ...below));

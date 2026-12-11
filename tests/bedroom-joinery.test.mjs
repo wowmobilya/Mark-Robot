@@ -182,3 +182,69 @@ test('opposing ten-millimetre Zikon inserts on one eighteen-millimetre shared pa
   const shell=buildWardrobeHardware(unfixed,buildWardrobe(unfixed));
   assert.equal(shell.edgeOperations.length,12);assert.ok(shell.edgeOperations.every(o=>o.partId.startsWith('upright-')));
 });
+test('automatic structural shelves stay flush after edits and use matched cams instead of lift-out pins',async()=>{
+  const {resolveWardrobeFittings}=await import('../modules/cad/bedroom-fitting-assist.mjs');
+  const {buildConfiguredWardrobe,buildConfiguredHardware}=await import('../modules/cad/bedroom-corner.mjs');
+  const {wardrobeCatalogModels,wardrobeGalleryEntries,wardrobeGallerySpec}=await import('../modules/cad/bedroom-showroom.mjs');
+  const bay={weight:1,shelves:3,drawers:0,rail:false,doors:0};
+  const base={...defaultWardrobe(),width:900,bays:[bay],shelfConstruction:'auto'};
+  for(const [height,width,count,back,fixed] of [[2200,900,3,true,1],[1750,720,5,true,1],[1300,600,3,true,0],[1100,700,3,false,1],[1800,800,0,true,0]]){
+    const fitted=resolveWardrobeFittings({...base,height,width,back,bays:[{...bay,shelves:count}]});
+    const parts=buildConfiguredWardrobe(fitted),plan=buildConfiguredHardware(fitted,parts);
+    assert.deepEqual(plan.issues,[]);
+    const shelves=parts.filter(p=>p.shelfRole),locked=shelves.filter(p=>p.shelfRole==='fixed');
+    assert.equal(locked.length,fixed);
+    assert.equal(plan.operations.filter(op=>op.role==='shelf-pin').length,4*(count-fixed));
+    assert.equal(plan.joints.filter(j=>j.cam.partId.includes('-shelf-')).length,4*fixed);
+    for(const shelf of shelves){
+      assert.equal(shelf.width,width-36-(shelf.shelfRole==='fixed'?0:2));
+      assert.equal((shelf.edgeDrilling||[]).length,shelf.shelfRole==='fixed'?4:0);
+    }
+    assert.equal(plan.items.find(it=>it.code==='ZIKON-808-CAP').quantity,8+4*fixed);
+    assert.equal(parseWardrobeDesign(serializeWardrobeDesign(fitted)).shelfConstruction,'auto');
+    if(count===5){
+      const files=unzipSync(workshopZip(core,parts,fitted,'Shelves'));
+      const schedule=JSON.parse(strFromU8(files['Shelf-assembly.json'])).shelves;
+      assert.deepEqual(schedule.filter(row=>row.jointCount===4).map(row=>row.part),locked.map(p=>p.id));
+      assert.equal(JSON.parse(strFromU8(files['MESAN-shelf-pins.json'])).quantity,16);
+      for(const row of schedule){
+        assert.equal(row.supportBores.length,row.role==='fixed'?0:4);
+        assert.equal(row.joints.length,row.jointCount);
+        assert.ok(row.supportBores.every(op=>op.shelfPartId===row.part&&op.diameter===5&&op.depth===8.2));
+        assert.ok(row.joints.every(j=>j.cam.partId===row.part&&j.passage.partId===row.part&&j.receiver.partId.startsWith('upright-')));
+      }
+      const saved=core.parseProject(core.exportProject({...core.emptyProject('Shelf'),parts}));
+      assert.deepEqual(saved.parts.filter(p=>p.shelfReason==='brace').map(p=>p.id),locked.map(p=>p.id));
+    }
+  }
+  const legacy=resolveWardrobeFittings({...base,shelfConstruction:undefined});
+  assert.equal(buildConfiguredWardrobe(legacy).filter(p=>p.shelfRole==='fixed').length,0);
+  const review=resolveWardrobeFittings({...base,joinery:'none'});
+  assert.ok(buildConfiguredHardware(review,buildConfiguredWardrobe(review)).manual.includes('shelfJointReview'));
+  const entries=wardrobeGalleryEntries(wardrobeCatalogModels('en'));
+  const guarded=new Set();
+  for(const entry of entries){
+    const source=wardrobeGallerySpec(entry);
+    const spec=resolveWardrobeFittings({...source,shelfConstruction:'auto',
+      bays:source.bays.map(b=>({...b,shelfConstruction:'movable'}))});
+    const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
+    assert.deepEqual(plan.issues,[],entry.code);
+    for(const shelf of parts.filter(p=>['bridge','divider'].includes(p.shelfReason))){
+      if(spec.atticRoof||spec.endAngle)continue;
+      guarded.add(shelf.shelfReason);
+      assert.equal(shelf.shelfRole,'fixed',entry.code);
+      assert.equal(plan.joints.filter(j=>j.cam.partId===shelf.id).length,4,entry.code);
+    }
+  }
+  assert.deepEqual(guarded,new Set(['bridge','divider']));
+});
+
+test('backless hanging bay exports the bracing note even without shelves',()=>{
+  const spec={...defaultWardrobe(),width:900,back:false,shelfConstruction:'auto',
+    bays:[{shelves:0,drawers:0,doors:0,rail:true}]};
+  const zip=unzipSync(workshopZip(core,buildWardrobe(spec,'en'),spec,'Hanging'));
+  const report=JSON.parse(strFromU8(zip['Shelf-assembly.json']));
+  assert.deepEqual(report.shelves,[]);
+  assert.equal(report.backPanel,false);
+  assert.match(report.installation,/lateral bracing and wall fixings/);
+});

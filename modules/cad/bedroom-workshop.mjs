@@ -1,15 +1,21 @@
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=558';
+import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
+import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=585';
+import {ovalRail} from './bedroom-rail-socket.mjs?v=585';
+import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=585';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf} from '../../cad-sheet-layout.mjs?v=573';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=570';
-import {sametRunners} from './bedroom-hardware.mjs?v=584';
-import {buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=573';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=584';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=584';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=573';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=573';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=585';
+import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=585';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=585';
+import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=585';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=585';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=585';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=585';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=585';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
-import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=574';
+import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=585';
+import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
   validateConfiguredPartCount(spec,parts.length);
@@ -59,24 +65,47 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     nominalWidthMm:part.width,nominalHeightMm:part.height,sheetCut:false,
     ...(part.finish==='smoked-glass'?{installation:'Order the complete framed glazing assembly to the nominal leaf dimensions. Select profile-compatible hinges from the supplier template.'}:{})
   }));
-  for(const [run,assembly] of [['main',spec],['return',spec.returnWing]]){
+  const liftsForReview=[];
+  for(const [run,assembly] of [['main',spec],['return',spec.returnWing?returnSpec(spec):null]]){
     if(!assembly)continue;
     const top=parts.find(part=>part.id===(run==='main'?'top':'wing-top'));
     const locations=new Map();
-    for(const {key,bay,length,temperature=3000} of top?.previewLedFixtures??[]){
-      const id=key+'/'+temperature;
-      if(!locations.has(id))locations.set(id,{key,temperature,strips:[]});
+    for(const {key,bay,length,profile,temperature=3000} of top?.previewLedFixtures??[]){
+      const id=key+'/'+temperature+'/'+profile;
+      if(!locations.has(id))locations.set(id,{key,temperature,profile,strips:[]});
       locations.get(id).strips.push({bay:bay+1,nominalLengthMm:Math.round(length)});
     }
     const codes={3000:'warm-led-strip',4000:'neutral-led-strip',5000:'cool-white-led-strip'};
-    for(const {key,temperature,strips} of locations.values())purchased.push({item:codes[temperature],quantity:1,run,temperatureK:temperature,
-      bays:strips.map(strip=>strip.bay),location:key==='top'?'under-top-front':key,stripCount:strips.length,strips,
-      installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
+    for(const {key,temperature,profile,strips} of locations.values()){
+      const {code,source}=wardrobeLedProfiles[profile],location=key==='top'?'under-top-front':key;
+      purchased.push({item:codes[temperature],quantity:1,run,temperatureK:temperature,
+        bays:[...new Set(strips.map(strip=>strip.bay))],location,stripCount:strips.length,strips,
+        installation:'Size the strip kit for the selected bays. Confirm wiring and drivers with the supplier.'});
+      purchased.push({item:'led-aluminium-profile',code,profile,source,quantity:strips.length,run,location,strips,
+        installation:'Fit an opal diffuser and end caps. Confirm cut and mounting details with the extrusion supplier.'});
+    }
     assembly.bays.forEach((bay,i)=>{
+      if(bay.rail&&bay.railAccessory===staraxLift.id){
+        const site=wardrobeLiftSite(assembly,i),partId=(run==='return'?'wing-':'')+'bay-'+(i+1)+'-starax-lift';
+        if(site.ok&&parts.some(part=>part.id===partId)){
+          purchased.push({item:staraxLift.sku,quantity:1,run,bay:i+1,partId,nominalWidthMm:site.width,nominalHeightMm:staraxLift.height,
+            sheetCut:false,retailerSku:staraxLift.retailerSku,barcode:staraxLift.barcode,instructions:staraxLift.instructions,
+            source:staraxLift.source,retailer:staraxLift.retailer,installation:'Install both side mechanisms with the supplier template. Check forward travel on site.'});
+        }else liftsForReview.push({run,bay:i+1,requested:staraxLift.sku,reason:site.reason??'missing-part',ordered:false,
+          clearWidthMm:site.width,clearDepthMm:site.depth,clearHeightMm:site.height,instructions:staraxLift.instructions});
+      }
       if(bay.doorMotion==='bifold')purchased.push({item:'bi-fold-track-and-hinge-kit',quantity:1,run,bay:i+1,
         installation:'Match the kit to the pair width and weight. Use the kit manufacturer drilling and installation template.'});
     });
   }
+  for(const rail of parts.filter(p=>p.id.endsWith('-rail'))){
+    purchased.push({item:'hanging-rail',sku:ovalRail.tube,partId:rail.id,quantity:rail.quantity,nominalWidthMm:rail.thickness,
+      sectionMm:[ovalRail.width,ovalRail.height],assemblyClearancePerEndMm:ovalRail.endClearance,source:ovalRail.tubeSource},
+      {item:ovalRail.socket,partId:rail.id,quantity:2*rail.quantity,source:ovalRail.drawing,
+        mounting:'Two side-panel sockets per rail. Use two screws per socket at 32 mm centres. Select screw and pilot for panel stock; verify cut allowance on the installed pair.'},
+      {item:'rail-socket-fixing-screw',partId:rail.id,quantity:4*rail.quantity});
+  }
+  if(liftsForReview.length)files['STARAX-lift-review.json']=strToU8(JSON.stringify(liftsForReview,null,2));
   if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
   if(spec.baseStyle==='recessed'||purchased.some(item=>item.item==='aluminium-smoked-glass-door-assembly')){
     const notes=['Mark CAD · Base and glazed door assembly · mm'];
@@ -96,6 +125,28 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       'https://www.blum.com/aa/en/products/hingesystems/clip-top/programme/'
     );
     files['Base-and-glazed-doors.txt']=strToU8(notes.join('\r\n'));
+  }
+  if(!spec.back||parts.some(p=>p.shelfRole)&&(spec.shelfConstruction||[...spec.bays,...(spec.returnWing?.bays||[])].some(b=>b.shelfConstruction))){
+    const schedule=parts.filter(p=>p.shelfRole).map(p=>{
+      const joints=plan.joints.filter(j=>j.cam.partId===p.id);
+      return {part:p.id,role:p.shelfRole,reason:p.shelfReason,lengthMm:p.width,depthMm:p.height,thicknessMm:p.thickness,
+        jointCount:joints.length,joints,supportBores:plan.operations.filter(op=>op.shelfPartId===p.id)};
+    });
+    files['Shelf-assembly.json']=strToU8(JSON.stringify({shelves:schedule,
+      backPanel:!!spec.back,
+      installation:(!spec.back?'Backless cabinet: check lateral bracing and wall fixings on site. ':'')+'Confirm panel stock, load, backing and wall anchoring on site. Shelves marked review require a confirmed fixing template.'},null,2));
+  }
+  if(plan.frameMounts.length)files['Aluminium-frame-hinge-order.json']=strToU8(JSON.stringify({units:'mm',stileWidth:19,
+    supplierMachining:'Use the Blum 95 degree narrow-frame template on a compatible purchased profile. Frame fixing screws included. Verify leaf weight, cross-section, overlay and reveal on the actual assembly.',
+    mountHeights:plan.frameMounts.map(m=>({leaf:m.partId,heightAboveLeafBottom:m.y,hinge:m.hardware,fixingCentresMm:44})),
+    sources:plan.sources.filter(url=>url.includes('/100/')||url.includes('/101/')||url.includes('71B960A'))},null,2));
+  if(plan.hingeReviews.length)files['Door-hinge-review.csv']=strToU8('part_id,reason\r\n'+plan.hingeReviews.map(r=>r.partId+','+r.code).join('\r\n'));
+  if(plan.manual.includes('hingeScrewTemplate')){
+    const widths=new Map(parts.map(part=>[part.id,part.width]));
+    const marks=plan.operations.flatMap(op=>hingeBossScrews(op,widths.get(op.partId)));
+    const rows=[['part_id','face','local_x_mm','local_y_mm','screw','method'],
+      ...marks.map(mark=>[mark.partId,mark.face,mark.x,mark.y,mark.hardware,'mark through hinge; pilot to suit board'])];
+    files['Hinge-cup-screw-template.csv']=strToU8('\uFEFF'+rows.map(row=>row.join(',')).join('\r\n'));
   }
   const cutPanels=cards.filter(card=>card.cut);
   if(cutPanels.length){
@@ -121,12 +172,22 @@ export function workshopZip(core,parts,spec,name,lang='en'){
   const sametCodes=new Set(sametRunners.map(profile=>profile.code));
   const sametItems=plan.items.filter(it=>sametCodes.has(it.code));
   const pinItem=plan.items.find(it=>it.code===mesanShelfPin.code);
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&it.code!==mesanShelfPin.code);
+  const smartCodes=new Set([...smartSlideRunners.map(p=>p.code),...Object.values(smartLocks)]);
+  const smartItems=plan.items.filter(it=>smartCodes.has(it.code));
+  if(smartItems.length)files['SAMET-Smart-Slide.json']=strToU8(JSON.stringify({
+    units:'mm',model:'SAMET Smart Slide Full Extension Soft Close Lock Fix',
+    items:smartItems.map(item=>({...item,retailListing:starwoodSametListing(item.code)})),
+    drawers:plan.runnerMounts.filter(m=>m.family==='concealed'),smartLocks,
+    profiles:smartSlideRunners.filter(p=>smartItems.some(item=>item.code===p.code)),
+    workshop:'Manual setup from the SAMET Lock-Fix sheet, pp. 6 and 10. Mark fastening points using the actual pair and locks. Prepare the rear hooks using the supplier template on the back face. Verify the bottom and drawer-box joints on the selected stock. Runner and lock drilling are not included in panel DXFs.',
+    source:smartSlideDrawing
+  },null,2));
+  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&!smartCodes.has(it.code)&&it.code!==mesanShelfPin.code);
   if(blumItems.length){
     files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
-      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==mesanShelfPin.source),
+      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&url!==mesanShelfPin.source),
       operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&op.hardware!==mesanShelfPin.code),
-      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='sametRunnerTemplate')},null,2));
+      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
   }
   if(pinItem)files['MESAN-shelf-pins.json']=strToU8(JSON.stringify({
     units:'mm',...mesanShelfPin,quantity:pinItem.quantity,shelves:pinItem.quantity/4,
@@ -138,7 +199,8 @@ export function workshopZip(core,parts,spec,name,lang='en'){
       const sametRunner=sametRunners.find(candidate=>candidate.code===sametItem.code);
       return {
         units:'mm',profile:sametRunner.id,model:sametRunner.name,finish:'matte galvanized',
-        purchasedSets:sametItem.quantity,sku:sametItem.code,nominalLengthMm:sametRunner.length,
+        purchasedSets:sametItem.quantity,sku:sametItem.code,retailListing:sametRunner.retailListing,nominalLengthMm:sametRunner.length,
+        catalogueTravelMm:sametRunner.travel, ratedPairCapacityKg:sametRunner.capacityKg,
         profileHeightMm:sametRunner.height,sideClearancePerSideMm:sametRunner.sideClearance,
         minimumUsableDepthMm:sametRunner.minDepth,frontSetbackMm:sametRunner.frontSetback,
         drawerSideThicknessMm:sametRunner.sideThickness,
@@ -150,9 +212,11 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     });
     const runnerFile=profiles.length===1?profiles[0]:{units:'mm',profiles};
     files['SAMET-runners.json']=strToU8(JSON.stringify(runnerFile,null,2));
+  }
+  if(sametItems.length||smartItems.length){
     files['SAMET-fitting-dimensions.csv']=strToU8(shopCsv([
       ['run','bay','drawer','box_bottom_id','left_upright','right_upright','sku','opening_width_mm','box_width_mm','box_depth_mm','usable_depth_mm','mounting'],
-      ...plan.runnerMounts.map(m=>[m.run,m.bay,m.drawer,m.partId,m.leftPanel,m.rightPanel,m.sku,m.clearWidthMm,m.boxWidthMm,m.boxDepthMm,m.availableDepthMm,'rail-template'])
+      ...plan.runnerMounts.map(m=>[m.run,m.bay,m.drawer,m.partId,m.leftPanel,m.rightPanel,m.sku,m.clearWidthMm,m.boxWidthMm,m.boxDepthMm,m.availableDepthMm,m.family==='concealed'?'under-box-lock-fix-template':'rail-template'])
     ]));
   }
   if(plan.edgeOperations.length){
@@ -174,7 +238,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
         items:plan.items.filter(it=>minifixItem(it.code)),faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
         boardThicknessMm:18,camDiameterMm:15,camDepthMm:13.5,camCenterFromJointMm:profile.offset,axisFromCamFaceMm:profile.axisFromCamFace,
         insertDiameterMm:8,insertDepthMm:10,edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
-        includesFixedShelves:spec.joineryShelves===true},null,2));
+        includesFixedShelves:plan.joints.some(j=>/(?:^|-)bay-\d+-shelf-\d+$/.test(j.cam.partId))},null,2));
       files['Minifix-setup.txt']=strToU8([
         'WOW Zikon 808 / 810 · cam, stud, plastic insert and cover · mm',
         'Cabinet adaptation for 18 mm stock. Verify the supplied plastic sleeve fits the Ø8 × 10 seat and retains the matching stud on an offcut of the same stock. Trial assemble before production.',
@@ -205,8 +269,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     }
   }
   const accessories=[...purchased.map(p=>[p.item,p.partId||'',p.quantity,p.nominalWidthMm||'',p.nominalHeightMm||'']),
-    ...plan.items.map(p=>[p.code,'',p.quantity,'','']),
-    ...parts.filter(p=>p.id.endsWith('-rail')).map(p=>['hanging-rail',p.id,p.quantity,p.thickness,''])];
+    ...plan.items.map(p=>[p.code,'',p.quantity,'',''])];
   if(accessories.length){
     const list=[['item','part_id','quantity','width_or_length_mm','height_mm'],...accessories];
     files['Shopping-list.csv']=strToU8('\uFEFF'+list.map(row=>row.join(',')).join('\r\n'));

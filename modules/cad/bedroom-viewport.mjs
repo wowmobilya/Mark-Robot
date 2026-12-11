@@ -1,4 +1,6 @@
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
+import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
+import {staraxLiftLayout} from './bedroom-starax-lift.mjs?v=585';
 const ns='http://www.w3.org/2000/svg';
 function element(tag,attrs,text){
   const n=document.createElementNS(ns,tag);
@@ -62,9 +64,12 @@ export function wardrobeClearDimensions(parts){
       const low=shelf.pose.origin[2];
       fittings.push({kind:'shelf',low,high:low+shelf.thickness});
     }
-    for(const id of ['rail','upper-rail']){
+    for(const id of ['rail','upper-rail','starax-lift']){
       const rail=byId.get(prefix+id);
-      if(rail)fittings.push({kind:'rail',low:rail.pose.origin[2],high:rail.pose.origin[2]+rail.diameter});
+      if(rail){
+        const {low,high}=wardrobeHangingBar(rail);
+        fittings.push({kind:'rail',low,high});
+      }
     }
     let previous='';
     for(const fit of fittings.sort((a,b)=>a.low-b.low)){
@@ -154,9 +159,14 @@ export function drawWardrobeElevation(svg,parts,core,{width,height,dimensions,un
   Object.assign(svg.dataset,{cadLeft:left,cadScale:scale,cadBottom:bottom});
   const faces=[];
   for(const p of parts.filter(p=>p.pose)){
+    const bay=/^bay-(\d+)-/.exec(p.id);
+    if(p.id.endsWith('-starax-lift')){
+      const layout=staraxLiftLayout(p.width);
+      faces.push({p,bay,y:p.pose.origin[1]+layout.pull.end[1],lift:layout});
+      continue;
+    }
     const v=vertices(p,core),n=v.length/2;
     const rings=[v.slice(0,n),v.slice(n),...Array.from({length:n},(_,i)=>[v[i],v[(i+1)%n],v[n+(i+1)%n],v[n+i]])];
-    const bay=/^bay-(\d+)-/.exec(p.id);
     for(const r of rings){
       const area=r.reduce((sum,[x,,z],i)=>{const [tx,,tz]=r[(i+1)%r.length];return sum+x*tz-tx*z;},0);
       if(Math.abs(area)<.0001)continue;
@@ -164,7 +174,32 @@ export function drawWardrobeElevation(svg,parts,core,{width,height,dimensions,un
     }
   }
   faces.sort((a,b)=>b.y-a.y);
-  for(const {r,p,bay} of faces){
+  for(const {r,p,bay,lift} of faces){
+    if(lift){
+      const [ox,,oz]=p.pose.origin;
+      const x=value=>left+(ox+value)*scale,y=value=>bottom-(oz+value)*scale;
+      const group=element('g',{'data-wardrobe-lift':p.id});
+      if(bay)group.dataset.bedroomBay=String(Number(bay[1])-1);
+      function member(a,b,width,color){
+        group.append(element('line',{x1:x(a[0]),y1:y(a[2]),x2:x(b[0]),y2:y(b[2]),stroke:color,
+          'stroke-width':Math.max(.8,width*scale),'stroke-linecap':'round'}));
+      }
+      const {arm,rail,pull,housing}=lift;
+      const housingBottom=Math.min(...housing.map(point=>point[1])),housingTop=Math.max(...housing.map(point=>point[1]));
+      const mirror=point=>[p.width-point[0],point[1],point[2]];
+      for(const flip of [false,true]){
+        const point=v=>flip?mirror(v):v;
+        group.append(element('rect',{x:x(flip?p.width-arm.pivot[0]:0),y:y(housingTop),
+          width:arm.pivot[0]*scale,height:(housingTop-housingBottom)*scale,rx:Math.min(2,4*scale),fill:'#566166'}));
+        member(point(arm.pivot),point(arm.top),16,'#78848a');
+        const pivot=point(arm.pivot);
+        group.append(element('circle',{cx:x(pivot[0]),cy:y(pivot[2]),r:Math.max(1.3,20*scale),fill:'#4c575c'}));
+      }
+      member(rail.start,rail.end,rail.radius*2,'#8b969a');
+      member(pull.start,pull.end,12,'#566166');
+      svg.append(group);
+      continue;
+    }
     const shape=element('polygon',{points:r.map(([x,,z])=>(left+x*scale)+','+(bottom-z*scale)).join(' '),
       fill:supplierFinishes[p.finish]?.color||palette[p.finish]||'#a4a8aa',stroke:'#473b30','stroke-width':.7,'stroke-linejoin':'round'});
     if(bay)shape.dataset.bedroomBay=String(Number(bay[1])-1);

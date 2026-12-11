@@ -1,5 +1,5 @@
 import {modernWardrobes} from './bedroom-modern-models.mjs?v=555';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=570';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=585';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
 
@@ -69,7 +69,7 @@ export function inspectBay(parts,bayIndex,{doors=false,drawers=false}={}){
     if(folded?.has(part.id))return folded.get(part.id);
     const [x,y,z]=part.pose.origin;
     if(drawers&&part.id.startsWith(prefix+'drawer-')){
-      return {...part,pose:{...part.pose,origin:[x,y-travel,z]}};
+      return {...part,previewDrawerExtension:travel,pose:{...part.pose,origin:[x,y-travel,z]}};
     }
     if(!doors||!part.id.startsWith(prefix+'door-'))return part;
     const right=isRightHinged(part);

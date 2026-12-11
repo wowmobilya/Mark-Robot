@@ -4,6 +4,8 @@ import core from '../cad-core.js';
 import {defaultWardrobe,buildWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 import {drawWardrobeElevation,drawWardrobeDimensions,wardrobeClearDimensions,formatWardrobeMeasure} from '../modules/cad/bedroom-viewport.mjs';
+import {measureBay} from '../modules/cad/bedroom-layout-assist.mjs';
+import {staraxLift,staraxLiftLayout} from '../modules/cad/bedroom-starax-lift.mjs';
 
 class Svg {
   constructor(tag){this.tag=tag;this.attrs={};this.dataset={};this.children=[];this.textContent='';}
@@ -12,6 +14,24 @@ class Svg {
   replaceChildren(){this.children=[];}
   all(tag){return this.children.flatMap(n=>[...(n.tag===tag?[n]:[]),...n.all(tag)]);}
 }
+test('raised wardrobe lift draws its arms, bar and grip and measures the actual underside',()=>{
+  const spec={...defaultWardrobe(),width:1000,bays:[{weight:1,doors:0,drawers:0,shelves:0,rail:true,railAccessory:staraxLift.id}]};
+  const parts=buildWardrobe(spec),lift=parts.find(p=>p.id==='bay-1-starax-lift'),base=parts.find(p=>p.id==='base');
+  const {rail}=staraxLiftLayout(lift.width);
+  const clear=lift.pose.origin[2]+rail.start[2]-rail.radius-(base.pose.origin[2]+base.thickness);
+  assert.deepEqual(measureBay(spec,parts,0).hanging,[clear]);
+  assert.equal(wardrobeClearDimensions(parts)[0].openings.find(o=>o.kind==='hanging').mm,clear);
+  const old=globalThis.document;globalThis.document={createElementNS:(_,tag)=>new Svg(tag)};
+  try{
+    const svg=new Svg('svg');
+    drawWardrobeElevation(svg,[lift],core,{...spec,dimensions:false});
+    const group=svg.all('g').find(g=>g.attrs['data-wardrobe-lift']===lift.id);
+    assert.equal(group.dataset.bedroomBay,'0');
+    assert.equal(group.all('line').length,4);
+    assert.equal(group.all('circle').length,2);
+    assert.equal(svg.all('polygon').length,0);
+  }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+});
 test('bay clear widths, shelf openings and usable drawer heights use actual panel datums',()=>{
   const spec=defaultWardrobe(),parts=buildWardrobe(spec),bays=wardrobeClearDimensions(parts);
   assert.equal(bays.length,3);assert.deepEqual(bays.map(b=>b.mm),[576,576,576]);
@@ -26,7 +46,7 @@ test('bay clear widths, shelf openings and usable drawer heights use actual pane
   assert.equal(inside.at(-1).high,spec.height-18);
   const rail=parts.find(p=>p.id==='bay-1-rail'),hanging=bays[0].openings[0];
   assert.deepEqual([hanging.low,hanging.high],[18,rail.pose.origin[2]]);
-  assert.equal(bays[0].openings[1].low,rail.pose.origin[2]+25);
+  assert.equal(bays[0].openings[1].low,rail.pose.origin[2]+30);
   spec.bays[1].weight=1.6;
   const bars=wardrobeClearDimensions(buildWardrobe(spec));
   assert.ok(Math.abs(bars[1].mm/bars[0].mm-1.6)<1e-12);
