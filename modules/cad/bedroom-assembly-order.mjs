@@ -1,5 +1,5 @@
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
-import {zikon808} from './bedroom-joinery.mjs?v=588';
+import {zikon808} from './bedroom-joinery.mjs?v=589';
 
 // English, Arabic, Turkish, French and Russian align with the wardrobe editor.
 const copy={
@@ -79,7 +79,19 @@ export function wardrobeAssemblyOrder(parts,spec,plan,lang='en'){
     if(fixed.length)bodyCounts.push([fixed.length,'fixed']);
     const ownerJoint=joints.some(j=>j.cam.hardware===zikon808.housing);
     row(3,'body',run,bodyCounts,'bodyHint',ownerJoint&&'sleeveHint',fixed.length&&'fixedHint',joints.length?'camHint':'manualBody');
-    row(4,'square',run,[],group.some(p=>/^(?:wing-)?back$/.test(p.id))?'back':'backless');
+    const hasBack=group.some(p=>/^(?:wing-)?back$/.test(p.id));
+    row(4,'square',run,[],hasBack?'back':'backless');
+    if(hasBack&&spec.backPanel?.type==='melamine-rebate-4.5'){
+      const {recessMm,overlapMm}=spec.backPanel;
+      const rebateText=[
+        `Seat the 4.5 mm melamine back from the rear. Check the ${recessMm} mm recess and ${overlapMm} mm bearing width.`,
+        `ركّب ظهر الميلامين 4.5 مم من الخلف. تحقّق من عمق التفريز ${recessMm} مم وعرض الاستناد ${overlapMm} مم.`,
+        `4,5 mm melamin arkalığı arkadan oturtun. Lamba derinliğini (${recessMm} mm) ve oturma payını (${overlapMm} mm) kontrol edin.`,
+        `Insérer le dos mélaminé de 4,5 mm par l’arrière. Vérifier la profondeur de ${recessMm} mm et l’appui de ${overlapMm} mm.`,
+        `Установите меламиновую стенку 4,5 мм сзади. Проверьте глубину четверти ${recessMm} мм и ширину опоры ${overlapMm} мм.`
+      ];
+      rows.at(-1).body+=' '+rebateText[index];
+    }
     const rails=group.filter(p=>/^(?:wing-)?bay-\d+-(?:upper-)?rail$/.test(p.id));
     if(rails.length){
       const sockets=new Map();

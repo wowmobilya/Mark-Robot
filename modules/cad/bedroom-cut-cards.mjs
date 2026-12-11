@@ -1,4 +1,4 @@
-import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=588';
+import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=589';
 
 const copy={
   ar:['بطاقات القص والتجميع','كل القطع','ألواح القص','القطع المورّدة','تثقيب','تلبيس الحواف','ابحث بالاسم أو كود القطعة','لا توجد قطع مطابقة.','الكمية','السماكة','العروق','العرض','الطول','الوجه A','الوجه B · معكوس','حفر الحافة','القاعدة والكاصة','جسم الخزانة','الظهر','الرفوف والتعليق','الأدراج','الأبواب','أبعاد نهائية بالمليمتر. استخدم DXF للقص وجدول التثقيب لضبط الماكينة.','الحواف الملوّنة في الرسم تحتاج تلبيساً حسب الخامة.','العمق','عبر اللوح','الجدار الأول','الجدار الثاني','محيط غير مستطيل'],
@@ -8,13 +8,14 @@ const copy={
   ru:['Карты раскроя и сборки','Все детали','Панели для раскроя','Покупные детали','Сверление','Кромление','Поиск по названию или коду','Детали не найдены.','Кол-во','Толщина','Волокна','Ширина','Длина','Сторона A','Сторона B · зеркально','Сверление кромок','Основание и цоколь','Корпус','Задняя стенка','Полки и штанги','Ящики','Двери','Чистовые размеры в мм. Используйте DXF для раскроя, а таблицу сверления для настройки станка.','Выделенные кромки требуют облицовки с учётом отделки.','Глубина','Сквозное','Первая стена','Вторая стена','Фигурный контур']
 };
 const svgNS='http://www.w3.org/2000/svg';
+const rebateName={ar:'تفريز حافة الظهر',en:'Rear-edge rebate',tr:'Arkalık lambası',fr:'Feuillure arrière',ru:'Четверть под заднюю стенку'};
 const assemblyCopy={ar:['تتصل مع','أمامي','خلفي'],en:['Joins to','Front station','Rear station'],tr:['Bağlandığı parça','Ön bağlantı','Arka bağlantı'],fr:['À assembler avec','Point avant','Point arrière'],ru:['Соединяется с','Передняя точка','Задняя точка']};
 const inspectionCopy={ar:['فحص بعد القص','قطرا المستطيل','الحافة'],en:['Check after cutting','Both rectangle diagonals','Edge'],tr:['Kesim sonrası kontrol','İki köşegen','Kenar'],fr:['Contrôle après découpe','Les deux diagonales','Chant'],ru:['Контроль после раскроя','Обе диагонали','Кромка']};
 export const wardrobeCutCardsTitle=lang=>(copy[lang]||copy.en)[0];
 
 function context(lang){
   const text=copy[lang]||copy.en,format=new Intl.NumberFormat(lang,{maximumFractionDigits:3});
-  return {text,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
+  return {text,rebate:rebateName[lang]||rebateName.en,assembly:assemblyCopy[lang]||assemblyCopy.en,inspection:inspectionCopy[lang]||inspectionCopy.en,
     number:n=>format.format(n),mm:n=>format.format(n)+' mm'};
 }
 
@@ -27,6 +28,12 @@ function diagrams(card,core,setup,svg){
   else svg('polygon',{points:core.partVertices(part).map(([a,b])=>x(a)+','+y(b)).join(' ')});
   if(setup==='front')for(const band of bands){
     svg('line',{x1:band.x,x2:band.nextX,y1:y(band.y),y2:y(band.nextY),class:'shop-band'});
+  }
+  const rebate=rebateOn(card,setup);
+  if(rebate){
+    const vertical=rebate.edge==='xMax',w=vertical?rebate.recessMm:width,h=vertical?height:rebate.recessMm;
+    svg('rect',{class:'shop-rebate',x:vertical&&setup==='front'?width-w:0,y:0,width:w,height:h,
+      fill:'currentColor','fill-opacity':.4,stroke:'currentColor','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
   }
   for(const op of operations){
     if(op.setup!==setup)continue;
@@ -50,10 +57,17 @@ function inspectionLines(core,card,local){
   return data.edges.map(edge=>local.inspection[2]+' '+local.number(edge.index)+' · '+local.mm(edge.length));
 }
 
+function rebateOn(card,setup){
+  const cut=card.part.rearRebate;
+  return cut&&setup===(cut.face==='top'?'front':'back')?cut:null;
+}
+function rebateCaption(cut,local){
+  return [local.rebate,local.text[11]+' '+local.mm(cut.recessMm),local.text[24]+' '+local.mm(cut.overlapMm)].join(' · ');
+}
 function setupRows(card){
   return [ ['front',13],['back',14],['edge',15] ].map(([setup,index])=>({
-    setup,index,ops:card.operations.filter(op=>op.setup===setup)
-  })).filter(group=>group.ops.length||group.setup==='front');
+    setup,index,ops:card.operations.filter(op=>op.setup===setup),rebate:rebateOn(card,setup)
+  })).filter(group=>group.ops.length||group.rebate||group.setup==='front');
 }
 
 function operationLine(op,{text,number,mm}){
@@ -126,6 +140,7 @@ export function mountWardrobeCutCards(list,core,lang,{icon,animate=()=>{}}={}){
     info.append(node('span',text[8]+' '+number(quantity)));
     if(part.type==='outline')info.append(node('span',text[28]));
     if(operations.length)info.append(node('span',text[4]+' '+number(operations.length)));
+    if(part.rearRebate)info.append(node('span',local.rebate));
     if(bands.length)info.append(node('span',text[5]+' '+number(bands.length)));
     names.append(info);title.append(charts(card,'front'),names);
     if(icon)title.append(icon());
@@ -150,9 +165,10 @@ export function mountWardrobeCutCards(list,core,lang,{icon,animate=()=>{}}={}){
         section.append(node('summary',local.inspection[0]),charts(card,'inspection'),list);body.append(section);
       }
       const groups=setupRows(card);
-      for(const {setup,index,ops} of groups){
-        const section=node('section'),heading=node('h5',text[index]+' · '+number(ops.length)),figure=charts(card,setup);
+      for(const {setup,index,ops,rebate} of groups){
+        const section=node('section'),heading=node('h5',text[index]+' · '+number(ops.length+Number(Boolean(rebate)))),figure=charts(card,setup);
         section.dataset.wardrobeCutSetup=setup;section.append(heading,figure);
+        if(rebate)section.append(node('p',rebateCaption(rebate,local)));
         if(setup==='front'&&bands.length)section.append(node('p',text[23]+' '+mm(bands.reduce((sum,b)=>sum+b.length,0))));
         if(ops.length){const lines=node('ul');for(const op of ops)lines.append(node('li',operationLine(op,local)));section.append(lines);}
         body.append(section);
@@ -191,8 +207,8 @@ export function printableWardrobeCutCards(cards,core,name,lang='en'){
     if(!pieces.length)return '';
     return `<section><h2>${escape(text[16+index])}</h2><div class="cards">${pieces.map(card=>{
       const {part,cut,quantity,bands,mates}=card;
-      const drawings=(cut?setupRows(card):[{setup:'front',index:3,ops:[]}]).map(({setup,index,ops})=>
-        `<figure>${chart(card,setup)}<figcaption>${escape(text[index])}${cut?' · '+number(ops.length):''}</figcaption></figure>`).join('');
+      const drawings=(cut?setupRows(card):[{setup:'front',index:3,ops:[]}]).map(({setup,index,ops,rebate})=>
+        `<figure>${chart(card,setup)}<figcaption>${escape(text[index])}${cut?' · '+number(ops.length+Number(Boolean(rebate))):''}${rebate?'<br>'+escape(rebateCaption(rebate,local)):''}</figcaption></figure>`).join('');
       const connections=[...new Set(mates.map(mate=>mate.id))];
       const checks=inspectionLines(core,card,local);
       return `<article><h3>${escape(part.name)}</h3><p><bdi>${escape(part.id)}</bdi> · ${escape(part.material)}</p><p><bdi>${escape(dimensions(card,local))}</bdi> · ${escape(text[8])} ${number(quantity)}</p>${bands.length?`<p>${escape(text[5])} ${number(bands.length)} · ${mm(bands.reduce((sum,b)=>sum+b.length,0))}</p>`:''}<div class="diagrams">${drawings}</div>${checks.length===1?`<p>${escape(checks[0])}</p>`:''}${connections.length?`<p>${escape(local.assembly[0])} · <bdi>${escape(connections.join(' / '))}</bdi></p>`:''}</article>`;

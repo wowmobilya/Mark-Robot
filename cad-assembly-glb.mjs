@@ -1,4 +1,4 @@
-import {buildMaterialMesh} from './cad-glb.mjs?v=584';
+import {buildMaterialMesh} from './cad-glb.mjs?v=589';
 import {partPose,rigidTransform} from './cad-face-sketch.mjs?v=350';
 import {packRoomGlb} from './mark-designer/web/room-mesh-glb.mjs';
 
@@ -14,7 +14,7 @@ export function makeCadAssemblyGlb(parts,core){
     const material=part.finish||(core.isMirrorGlass?.(part)?'mirror':part.fabrication===false?'upholstery':'oak');
     const tint=part.finishColor||(material==='upholstery'?'#a8c5c4':null);
     const {gltf,chunks,binSize}=buildMaterialMesh(core.partVertices(part),part.thickness??18,
-      material,null,part.faceSketches,part.faceColors,part.foamLayers,tint,part.holes,part.previewBlindBores,part.previewEdgeBores);
+      material,null,part.faceSketches,part.faceColors,part.foamLayers,tint,part.holes,part.previewBlindBores,part.previewEdgeBores,part.rearRebate);
     if(bytes+binSize>56*1024*1024)throw Error('AR_SIZE_LIMIT');
     const pose=partPose(part),transform=rigidTransform(pose),seen=new Set();
     const viewOffset=assembly.bufferViews.length,accessorOffset=assembly.accessors.length,materialOffset=assembly.materials.length;

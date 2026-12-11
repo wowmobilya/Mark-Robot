@@ -1,6 +1,7 @@
 Vendored browser runtime
 
 model-viewer 4.4.0 — official @google/model-viewer npm release, Apache-2.0, see LICENSE.
+Local modification in Mark Robot release 589: the scene getHit predicate skips a transparent, explicitly tagged markFittingCutaway material only inside a wardrobe renderer. Opaque boards, glass, other viewers and hardware keep their normal hit tests. This lets the original ray intersection select the actual installed fitting beneath a ghosted panel, including its mesh instance and surface point.
 https://registry.npmjs.org/@google/model-viewer/-/model-viewer-4.4.0.tgz
 Draco 1.5.6 and Basis Universal ba1c3e4 — original binaries used by model-viewer, see draco/LICENSE and basis/LICENSE.
 Meshoptimizer 1.3.0 — official npm release, see meshopt/LICENSE.md.

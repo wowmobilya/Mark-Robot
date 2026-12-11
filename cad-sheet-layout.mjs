@@ -37,13 +37,13 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
   const workWidth=width-2*margin,workHeight=height-2*margin;
   const groups=new Map();let total=0;
   for(const source of parts){
-    const part=(source.drilling?.length||source.edgeDrilling?.length)?core.validatePart(source):source;
+    const part=(source.drilling?.length||source.edgeDrilling?.length||source.rearRebate)?core.validatePart(source):source;
     const key=sheetStockKey(part);
     if(part.fabrication===false||(woodOnly&&!isWoodStock(part))||(stockKey&&key!==stockKey))continue;
     if(!Number.isSafeInteger(part.quantity)||part.quantity<1)throw Error('badQuantity');
     total+=part.quantity*sets;if(total>maxBatchPieces)throw Error('tooLarge');
     const item={part,...core.size(part),rotated:false},options=[item];
-    if(rotateMdf&&item.width!==item.height&&!part.edgeDrilling?.length&&plainMdf(part))options.push(turned(item));
+    if(rotateMdf&&item.width!==item.height&&!part.edgeDrilling?.length&&!part.rearRebate&&plainMdf(part))options.push(turned(item));
     const fits=options.filter(o=>o.width<=workWidth&&o.height<=workHeight);
     if(!fits.length)throw Object.assign(Error('badGeometry'),{unfitPart:{id:part.id,name:part.name,width:item.width,height:item.height}});
     if(!groups.has(key))groups.set(key,[]);
@@ -107,6 +107,19 @@ export function sheetDrills(sheet,width){
   })));
 }
 
+// Finished pocket boundary; front and back setups refer to the same registered
+// sheet as the drilling layers. Cutter radius, stepover and leads belong to CAM.
+export function sheetRebates(sheet,width){
+  return sheet.placements.flatMap(({part,x,y,set,copy})=>{
+    if(!part.rearRebate)return [];
+    const {edge,face,recessMm,overlapMm}=part.rearRebate;
+    const xmin=x+(edge==='xMax'?part.width-recessMm:0),ymin=y+(edge==='yMax'?part.height-recessMm:0);
+    const xmax=x+part.width,ymax=y+part.height;
+    return [{partId:part.id,set,copy,edge,face,recessMm,overlapMm,
+      xMin:face==='bottom'?width-xmax:xmin,xMax:face==='bottom'?width-xmin:xmax,yMin:ymin,yMax:ymax}];
+  });
+}
+
 function mirrorContourGroups(entities,width){
   const lines=entities.split('\r\n');
   for(let i=0;i+1<lines.length;i+=2){
@@ -122,7 +135,11 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top'
   const flipped=face==='bottom';
   const project=core.emptyProject('Sheet layout');
   project.parts=[{type:'panel',id:'stock',name:'Stock',material:sheet.material,x:0,y:0,width,height,quantity:1},
-    ...sheet.placements.map(({part,x,y},i)=>{
+    ...sheet.placements.map(({part,x,y,rotated},i)=>{
+      if(part.rearRebate){
+        if(rotated)throw Error('badGeometry');
+        core.validatePart(part);
+      }
       const outline={type:part.type,id:'piece'+i,name:part.name,material:part.material,x,y,quantity:1};
       if(part.holes&&!flipped)outline.holes=part.holes;
       if(part.type==='outline')outline.points=part.points;
@@ -154,6 +171,14 @@ export function sheetDxf(sheet,width,height,core=globalThis.WFCadCore,face='top'
     batch.push(part);vertices+=added;
   }
   if(batch.length)flush();
+  for(const cut of sheetRebates(sheet,width)){
+    if(cut.face!==face)continue;
+    const layer='REBATE_'+face.toUpperCase()+'_W'+cut.recessMm+'_Z'+cut.overlapMm;
+    layers.set(layer,4);
+    const corners=[[cut.xMin,cut.yMin],[cut.xMax,cut.yMin],[cut.xMax,cut.yMax],[cut.xMin,cut.yMax]];
+    sections.push([0,'LWPOLYLINE',5,(nextHandle++).toString(16).toUpperCase(),100,'AcDbEntity',8,layer,100,'AcDbPolyline',90,4,70,1,
+      ...corners.flatMap(([x,y])=>[10,x,20,y])].join('\r\n')+'\r\n');
+  }
   for(const op of sheetDrills(sheet,width)){
     if(op.face!==face)continue;
     const family=op.role.startsWith('minifix')?'MINIFIX':op.role==='shelf-pin'?'MESAN':'BLUM';

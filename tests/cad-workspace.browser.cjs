@@ -9686,3 +9686,34 @@ test('mobile orbit, two-axis pan, pinch and tapping actual wardrobe hardware reu
   await studio.locator('[data-wardrobe-fitting-back]').tap();
   await studio.locator('[data-wardrobe-fitting-back]').waitFor({state:'hidden'});
 });
+
+test('touch selects the open rear rebate, edits its dimensions and reopens the saved wardrobe',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),dimensions=studio.locator('[data-wardrobe-tab=dimensions]');
+  const mode=key=>studio.locator('[data-wardrobe-back-mode='+key+']');
+  const size=key=>studio.locator('[data-wardrobe-back-dimension='+key+']');
+  const change=async(key,value)=>{const input=size(key);await input.fill(String(value));await input.blur();};
+  const back=studio.locator('[data-wardrobe-field=back]'),review=studio.locator('[data-wardrobe-tab=review]');
+  await dimensions.tap();
+  assert.equal(await mode('surface').getAttribute('aria-pressed'),'true');
+  await mode('rebate').tap();
+  assert.equal(await size('overlapMm').inputValue(),'9');assert.equal(await size('recessMm').inputValue(),'5');
+  await change('overlapMm',18);assert.equal(await size('overlapMm').inputValue(),'9');
+  await change('overlapMm',8);await change('recessMm',5.5);
+  await review.tap();
+  const [save]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
+  const bytes=await require('node:fs/promises').readFile(await save.path());
+  assert.deepEqual(JSON.parse(bytes).spec.backPanel,{type:'melamine-rebate-4.5',recessMm:5.5,overlapMm:8});
+  await dimensions.tap();await back.tap();assert.equal(await mode('rebate').isVisible(),false);
+  await back.tap();assert.equal(await mode('surface').getAttribute('aria-pressed'),'true');
+  await review.tap();
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await chooser.setFiles({name:'rebated.markwardrobe.json',mimeType:'application/json',buffer:bytes});
+  await dimensions.tap();
+  assert.equal(await mode('rebate').getAttribute('aria-pressed'),'true');
+  assert.equal(await size('overlapMm').inputValue(),'8');assert.equal(await size('recessMm').inputValue(),'5.5');
+  await studio.locator('[data-wardrobe-tab=hardware]').tap();
+  const order=studio.locator('[data-wardrobe-assembly-order]');await order.locator('summary').tap();
+  assert.match(await order.locator('[data-wardrobe-assembly-step=square]').innerText(),/5\.5 مم.*8 مم/);
+});

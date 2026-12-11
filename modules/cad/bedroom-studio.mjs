@@ -1,45 +1,56 @@
-import {zikon808} from './bedroom-joinery.mjs?v=588';
+import {zikon808} from './bedroom-joinery.mjs?v=589';
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {atticLowLimit} from './bedroom-attic.mjs?v=588';
-import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=588';
+import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=589';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=588';
-import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=588';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=588';
+import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=589';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=589';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=589';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=588';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=588';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=589';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=589';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=588';
-import {drawWardrobePlan} from './bedroom-plan.mjs?v=588';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=589';
+import {drawWardrobePlan} from './bedroom-plan.mjs?v=589';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=585';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=588';
-import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=588';
-import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=585';
-import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=588';
+import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=589';
+import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=589';
+import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=589';
+import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=589';
 import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=586';
 import {mountWardrobeFittingCards,mountWardrobeFittingNavigator} from './bedroom-fitting-cards.mjs?v=586';
-import {fittingInspectionTargets,mountedHingeLinks,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=588';
+import {fittingInspectionTargets,mountedHingeLinks,referenceHingeParts,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=589';
 import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=587';
-import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=588';
+import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=589';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
-import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=588';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=588';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=588';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=588';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=588';
+import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=589';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=589';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=589';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=589';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=589';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
+import {canUseRearRebate,defaultRearRebate,validRearRebate} from './bedroom-rebate.mjs?v=589';
+
 const captions = {
+  backMount:['Back construction','تركيب الظهر','Arkalık montajı','Montage du dos','Монтаж задней стенки'],
+  backApplied:['Surface-mounted · 6 mm','ظهر خارجي · 6 مم','Bindirme · 6 mm','Dos en applique · 6 mm','Накладная · 6 мм'],
+  backRebated:['Rebated melamine · 4.5 mm','ميلامين داخل تفريز خلفي · 4.5 مم','Lambalı melamin · 4,5 mm','Mélaminé en feuillure · 4,5 mm','Меламин в четверть · 4,5 мм'],
+  backRecess:['Depth from rear edge (mm)','عمق التفريز من الحافة الخلفية (مم)','Arka kenardan derinlik (mm)','Profondeur depuis le chant arrière (mm)','Глубина от задней кромки (мм)'],
+  backOverlap:['Seat width into panel (mm)','عرض استناد الظهر داخل اللوح (مم)','Levha içine oturma payı (mm)','Largeur d’appui dans le panneau (mm)','Ширина опоры в плите (мм)'],
+  backSeatHint:['The seat starts at half the side thickness.','عرض الاستناد المبدئي نصف سماكة الجنب.','Başlangıç oturma payı yan levha kalınlığının yarısıdır.','La largeur d’appui initiale vaut la moitié de l’épaisseur du côté.','Исходная ширина опоры — половина толщины боковины.'],
+  backInset:['Rear face inset','تراجع وجه الظهر عن الحافة','Arka yüzün içeride kaldığı mesafe','Retrait de la face arrière','Отступ задней поверхности'],
+  backUnsupported:['A rectangular back is required for this rebate.','هذا التفريز متاح للظهر المستطيل.','Bu lamba için dikdörtgen arkalık gerekir.','Cette feuillure nécessite un dos rectangulaire.','Для этой четверти нужна прямоугольная задняя стенка.'],
+  backInvalid:['The previous measurement was restored. Check the recess depth and side thickness.','أعدنا القياس السابق. راجع عمق التفريز وسماكة الجنب.','Önceki ölçü geri yüklendi. Lamba derinliğini ve yan kalınlığını kontrol edin.','La cote précédente a été rétablie. Vérifiez la profondeur et l’épaisseur du côté.','Восстановлен предыдущий размер. Проверьте глубину и толщину боковины.'],
   contents:['Wardrobe contents','أغراض الخزانة','Dolap içeriği','Contenu du dressing','Наполнение шкафа'],
   contentsShow:['Show what fits','اعرض الأغراض التي تسعها الخزانة','Sığan eşyaları göster','Afficher les objets qui rentrent','Показать подходящие вещи'],
   contentsHide:['Empty wardrobe','خزانة فارغة','Boş dolap','Dressing vide','Пустой шкаф'],
@@ -184,6 +195,7 @@ const captions = {
   issueMissing: ['The selected fitting requires a matching door or drawer.','يتطلب التجهيز بابًا أو درجًا متوافقًا.','Donanım için uygun kapak veya çekmece gerekir.','La ferrure nécessite une porte ou un tiroir compatible.','Фурнитуре нужна подходящая дверь или ящик.'],
   pilot: ['Workshop pilot depth (mm)','عمق الثقب التجريبي المعتمد في الورشة (مم)','Atölye pilot delik derinliği (mm)','Profondeur de préperçage atelier (mm)','Глубина пилотного отверстия (мм)'],
   pilotHint: ['Enter the pilot depth validated for your screws and board.','أدخل عمق الثقب الذي اختبرته مع البرغي واللوح المستخدمين.','Vida ve levha için doğrulanmış derinliği girin.','Indiquez la profondeur vérifiée pour vos vis et panneaux.','Введите проверенную глубину под ваши винты и плиту.'],
+  referenceHinge: ['Illustrative hinge · workshop check','مفصلة توضيحية · تحتاج اعتماد الورشة','Temsili menteşe · atölye onayı','Charnière indicative · à valider','Пример петли · нужна проверка'],
   hingeDrawer: ['Internal drawers need verified hinge clearance.','تتطلب الأدراج الداخلية خلوصًا مؤكّدًا عن المفصلة.','İç çekmece için menteşe boşluğunu doğrulayın.','Vérifiez le dégagement de la charnière pour les tiroirs intérieurs.','Проверьте зазор петли для внутренних ящиков.'],
   hingeFrame: ['Match each leaf · wood / aluminium frame','حسب الضلفة · خشب أو إطار ألمنيوم','Kanada göre · ahşap / alüminyum çerçeve','Par vantail · bois / cadre aluminium','По створке · дерево / алюминиевая рама'],
   framePreparation:['Order the routed 19 mm frame with the hinge supplier’s template and supplied screws.','اطلب الإطار بعرض ١٩ مم بتفريز مطابق لقالب المفصلة واستخدم براغيها المرفقة.','19 mm profili menteşe şablonuna göre frezelenmiş sipariş edin. Takım vidalarını kullanın.','Commander le profilé de 19 mm usiné au gabarit de la charnière avec ses vis.','Закажите профиль 19 мм с фрезеровкой по шаблону петли и комплектными винтами.'],
@@ -1206,7 +1218,48 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   }
   const bayCount=field('dimensions','bays',t('caseBays'),'select',value=>setBayCount(Number(value)));
   range('bays').forEach(n=>choice(bayCount,n,n));bayCount.value=String(currentRun().bays.length);
-  const back=field('dimensions','back',t('back'),'checkbox',value=>{spec.back=value;});back.checked=spec.back;
+  const back=field('dimensions','back',t('back'),'checkbox',value=>{spec.back=value;if(!value)delete spec.backPanel;});back.checked=spec.back;
+  const backChoices=node('div','cad-wardrobe-presets'),backMeasurements=node('div','cad-wardrobe-manual-grid');
+  const backNote=node('p','cad-wardrobe-fitting-help');
+  backNote.setAttribute('role','status');
+  const backModes=['surface','rebate'].map((mode,index)=>{
+    const control=button(label(index?'backRebated':'backApplied'),()=>{
+      if(Boolean(spec.backPanel)===Boolean(index))return;
+      if(index)spec.backPanel=defaultRearRebate();
+      else delete spec.backPanel;
+      chosenModel='';model.value='';refresh();
+    });
+    const profile=index?'M3 4h4v11h3v5H3z M7 11h14v4H7z':'M3 4h5v12H3z M3 16h18v4H3z';
+    control.prepend(graphic(profile));
+    control.dataset.wardrobeBackMode=mode;backChoices.append(control);return control;
+  });
+  const backInputs={};
+  for(const [key,text] of [['recessMm','backRecess'],['overlapMm','backOverlap']]){
+    const input=node('input');input.type='number';input.step='any';input.inputMode='decimal';
+    input.dataset.wardrobeBackDimension=key;backInputs[key]=input;
+    input.addEventListener('change',()=>{
+      if(!spec.backPanel)return;
+      const candidate={...spec.backPanel,[key]:input.valueAsNumber};
+      if(!validRearRebate(spec,candidate)){
+        input.value=String(spec.backPanel[key]);backNote.textContent=label('backInvalid');return;
+      }
+      spec.backPanel=candidate;chosenModel='';model.value='';refresh();
+    });
+    backMeasurements.append(settingNode(label(text),input));
+  }
+  editorGroup(panels.get('dimensions'),'backMount','outside',back.parentElement,backChoices,backMeasurements,backNote);
+  function syncBackPanel(){
+    const rebated=Boolean(spec.back&&spec.backPanel),allowed=canUseRearRebate(spec);
+    backChoices.hidden=!spec.back;backMeasurements.hidden=!rebated;backModes[1].disabled=!allowed;
+    backNote.hidden=!spec.back||(!rebated&&allowed);
+    for(const [i,control] of backModes.entries())control.setAttribute('aria-pressed',String(spec.back&&(i===1)===rebated));
+    if(!rebated){backNote.textContent=allowed?'':label('backUnsupported');return;}
+    for(const [key,input] of Object.entries(backInputs)){
+      input.value=String(spec.backPanel[key]);
+    }
+    const inset=Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(spec.backPanel.recessMm-4.5);
+    backNote.textContent=label('backSeatHint')+' '+label('backInset')+' '+inset+' '+(lang==='ar'?'مم':lang==='ru'?'мм':'mm');
+  }
   const baySwitch=node('div','cad-wardrobe-bay-strip');
   baySwitch.setAttribute('role','group');baySwitch.setAttribute('aria-label',label('layout'));
   baySwitch.dataset.wardrobeBayStrip='';stage.append(baySwitch);
@@ -2057,7 +2110,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     draw({settle:0});
   }
   function fittingsReady(){
-    return !hardware.issues.length&&Boolean(hardware.manualFasteners?.length||hardware.frameMounts?.length||hardware.operations.length||hardware.edgeOperations?.length||hardware.runnerMounts?.length||parts.some(p=>p.id.endsWith('-rail')));
+    return !hardware.issues.length&&Boolean(hardware.hingeReviews?.some(row=>row.reference)||hardware.manualFasteners?.length||hardware.frameMounts?.length||hardware.operations.length||hardware.edgeOperations?.length||hardware.runnerMounts?.length||parts.some(p=>p.id.endsWith('-rail')));
   }
   function toggleFittings3d(){
     if(!fittingsReady()){
@@ -2342,6 +2395,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     hardwareStatus.replaceChildren(...[...hardware.issues,...(hardware.hingeReviews||[])].map(issue=>{
       const row=node('p','',(issue.bay?label('bay')+' '+issue.bay+' · ':'')+label(issues[issue.code]||'issueGeneral'));
       if(issue.partId?.includes('-door-'))row.prepend((parts.find(p=>p.id===issue.partId)?.name??issue.partId)+' · ');
+      if(issue.reference)row.append(' · '+label('referenceHinge'));
       if(issue.code==='sametRunnerDepth')row.append(' '+label('sametAvailable')+' '+mm(issue.availableMm)+' · '+label('sametRequired')+' '+mm(issue.requiredMm));
       return row;
     }));
@@ -2862,7 +2916,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const shifts=new Map(visible.map((part,i)=>[part.id,centers[i].map((n,axis)=>(n-center[axis])*.55)]));
     const detachedHinges=new Map();
     for(const part of visible){
-      if(!part.drilling?.some(h=>h.role==='hinge-cup')&&!part.previewFrameMounts?.length)continue;
+      if(!part.drilling?.some(h=>h.role==='hinge-cup')&&!part.previewFrameMounts?.length&&!part.previewHingeReference?.length)continue;
       const lift=rigidTransform(part.pose).vector([0,0,-24]);
       detachedHinges.set(part.id,shifts.get(part.id).map((n,i)=>n+lift[i]));
     }
@@ -2878,6 +2932,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
         }))}:{})};
     });
   }
+  let referenceMounts=new Map();
   function withHardware(displayed,detail,prefix=''){
     if((!showHardwareGeometry&&!inspectFittings)||!fittingsReady())return displayed;
     const railSockets=wardrobeRailSockets(displayed);
@@ -2887,9 +2942,10 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       const id=prefix+part.id,links=[];
       for(const {face,plate,cup,closedCup} of hingeLinks.get(id)||[]){
         const leaf=byId.get(cup.partId.slice(prefix.length));
-        if(leaf)links.push({face,plate,doorId:leaf.id,closedCup,hingeCup:rigidTransform(leaf.pose).point([cup.x,cup.y,-3])});
+        if(leaf)links.push({face,plate,doorId:leaf.id,...(cup.reference?{reference:true}:{}),closedCup,hingeCup:rigidTransform(leaf.pose).point([cup.x,cup.y,-3])});
       }
       return {...part,previewHardware:true,
+        ...(referenceMounts.has(id)?{previewHingeReference:referenceMounts.get(id)}:{}),
         ...(detail?.kind==='hinge'?{previewInstalledHingePose:true}:{}),
         ...(railSockets.has(part.id)?{previewRailSockets:railSockets.get(part.id)}:{}),
         ...(fittingMembers.has(id)?{previewRunnerMembers:fittingMembers.get(id)}:{}),
@@ -2986,7 +3042,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=588');
+      const module=await import('./bedroom-realistic.mjs?v=589');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
@@ -3030,7 +3086,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const detail=fittingTargets[fittingDetail];
     fittingSectionToggle.hidden=!detail?.section.length;
     fittingSectionToggle.setAttribute('aria-pressed',String(showFittingSection));
-    const code=hit?label(hit.label):detail?.code||'',sectionActive=Boolean(showFittingSection&&detail?.section.length);
+    const code=hit?label(hit.label):detail?.reference?label('referenceHinge')+' · '+detail.code:detail?.code||'',sectionActive=Boolean(showFittingSection&&detail?.section.length);
     if(fittingCaptionCode.textContent!==code)fittingCaptionCode.textContent=code;
     fittingCaptionMode.hidden=compactCaptionMode.hidden=!sectionActive;
     fittingCaption.hidden=!code;
@@ -3135,6 +3191,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     realism.disabled=!parts.length&&!session;
   }
   function syncConfigurationFields(dimensions){
+    syncBackPanel();
     lowHeight.parentElement.hidden=!spec.atticRoof;
     if(spec.atticRoof){
       const factor=units[unit],low=spec.atticRoof.lowHeight;
@@ -3189,7 +3246,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       const shelfPolicy=currentRun().bays[selected].shelfConstruction??spec.shelfConstruction;
       layoutBraceNote.hidden=!shelfPolicy||(spec.back&&(spec.height<1500||currentShelves.some(p=>p.shelfRole==='fixed')));
       fittingMembers=sametPreviewMembers(parts,hardware,spec);
-      hingeLinks=mountedHingeLinks(parts,hardware);
+      hingeLinks=mountedHingeLinks(parts,hardware);referenceMounts=referenceHingeParts(parts,hardware);
       if(!shelfOnly||summary.hidden){
         dimensions.forEach((dim,i)=>{
           const text=label(dim)+' '+displayFormat.format((dim==='width'?currentRun():spec)[dim]/units[unit])+' '+unit;

@@ -39,7 +39,7 @@ export function roomPhotoSettings(view,key,period,colors){
 export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,capture) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=588')
+    import('./bedroom-realistic.mjs?v=589')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -143,7 +143,7 @@ async function captureFrame(model,size,doc,signal,width,height,{horizontalCrop=1
 export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{width=1080,height=900,contentRun,onPhoto}={}){
   if(!regions.length)return [];
   const [{planWardrobeContents},{rigidTransform}]=await whileActive(Promise.all([
-    import('./bedroom-contents.mjs?v=585'),import('../../cad-face-sketch.mjs?v=350')
+    import('./bedroom-contents.mjs?v=589'),import('../../cad-face-sketch.mjs?v=350')
   ]),signal);
   const runs=new Set(parts.filter(p=>!p.id.startsWith('corner-')).map(p=>p.wardrobeRun||contentRun||'main'));
   const jobs=new Map(),photos=new Array(regions.length);
@@ -244,13 +244,13 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=588');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=589');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=588');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=589');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;

@@ -30,7 +30,9 @@ export function planWardrobeContents(parts){
       if(!left||!right)break;
       const prefix='bay-'+number+'-',rest=group.filter(part=>localId(part).startsWith(prefix));
       const [lx,ly]=localPose(left).origin,[rx,ry]=localPose(right).origin;
-      const x0=lx+left.thickness+12,x1=rx-12,y0=Math.max(ly,ry)+25,y1=Math.min(ly+left.width,ry+right.width)-18;
+      const x0=lx+left.thickness+12,x1=rx-12,y0=Math.max(ly,ry)+25;
+      const backStop=base.rearRebate?localPose(base).origin[1]+base.height-base.rearRebate.recessMm:Infinity;
+      const y1=Math.min(ly+left.width,ry+right.width,backStop)-18;
       const surfaces=[base,...group.filter(part=>{
         if(!/^bay-\d+-shelf-\d+$/.test(localId(part)))return false;
         const [x]=localPose(part).origin;return x<x1&&x+part.width>x0;

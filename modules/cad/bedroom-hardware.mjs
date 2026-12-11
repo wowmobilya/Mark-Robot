@@ -1,4 +1,6 @@
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=588';
+import {hingeObstacles,hingeStationOffsets,insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=589';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=589';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {ayderShelfPin,mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=586';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
@@ -34,7 +36,7 @@ import {sideRunners} from './bedroom-runner-catalog.mjs?v=585';
 export const sametRunners=sideRunners;
 const sametById=new Map(sametRunners.map(profile=>[profile.id,profile]));
 export const findSametRunner=id=>sametById.get(id);
-import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
+import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=589';
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
@@ -121,7 +123,7 @@ export function buildWardrobeHardware(spec,parts){
     }
     if(sametRunner){
       const front=Math.max(left.pose.origin[1],right.pose.origin[1]);
-      const rear=Math.min(left.pose.origin[1]+left.width,right.pose.origin[1]+right.width);
+      const rear=Math.min(left.pose.origin[1]+usableJambDepth(left),right.pose.origin[1]+usableJambDepth(right));
       for(let d=1;d<=bay.drawers;d++){
         const prefix='bay-'+n+'-drawer-'+d+'-';
         const bottom=byId.get(prefix+'bottom');
@@ -142,7 +144,7 @@ export function buildWardrobeHardware(spec,parts){
       }
       continue;
     }
-    if(!fitsWardrobeRunner(left.width)){problem('runnerDepth',n,left.id);continue;}
+    if(!fitsWardrobeRunner(Math.min(usableJambDepth(left),usableJambDepth(right)))){problem('runnerDepth',n,left.id);continue;}
     const depth=bay.hardware.runnerPilotDepth;
     if(!(Number.isFinite(depth)&&depth>=1&&depth<=16)){problem('runnerPilotDepth',n,left.id);continue;}
     for(let d=1;d<=bay.drawers;d++){
@@ -163,14 +165,18 @@ export function buildWardrobeHardware(spec,parts){
     const n=i+1,prefix='bay-'+n+'-';
     const adaptive=bay.hardware?.hinge===frameHinge;
     const automatic=bay.fittingModes?.hinge==='auto'||bay.hardware?.hinge===undefined;
-    const hasInset=Array.from({length:bay.drawers},(_,d)=>byId.get(prefix+'drawer-'+(d+1)+'-front')).some(p=>!p?.previewExternalDrawer);
+    const drawerFronts=Array.from({length:bay.drawers},(_,d)=>byId.get(prefix+'drawer-'+(d+1)+'-front'));
+    function drawerBlocks(leaf){
+      const right=leaf===1||bay.doors===1&&bay.hingeSide==='right';
+      return insetDrawerAtJamb(drawerFronts,byId.get('upright-'+(right?n+1:n)),right?'bottom':'top');
+    }
     const review=(door,code)=>hingeReviews.push({partId:door.id,bay:n,code});
     if(automatic||adaptive){
       for(let leaf=0;leaf<bay.doors;leaf++){
         const door=byId.get(prefix+'door-'+(leaf+1));
         if(!door)continue;
-        const reason=bay.doorMotion==='bifold'?'foldingKit':hasInset?'hingeDrawer':door.fabrication===false&&door.finish!=='smoked-glass'?
-          (door.finish==='mirror'?'mirrorDoor':'metalDoor'):!wardrobeHingeCount(door)?'hingeSize':null;
+        const reason=bay.doorMotion==='bifold'?'foldingKit':door.fabrication===false&&door.finish!=='smoked-glass'?
+          (door.finish==='mirror'?'mirrorDoor':'metalDoor'):drawerBlocks(leaf)?'hingeDrawer':!wardrobeHingeCount(door)?'hingeSize':null;
         if(reason)review(door,reason);
       }
     }
@@ -184,12 +190,10 @@ export function buildWardrobeHardware(spec,parts){
     if(screwOn){screwHingeSources.forEach(s=>sources.add(s));manual.add('hingeScrewTemplate');}
     hingeSources.forEach(s=>sources.add(s));manual.add('hingeWeight');
     if(!bay.doors){problem('noDoor',n,'upright-'+n);continue;}
-    if(hasInset){if(!automatic&&!adaptive)problem('hingeDrawer',n,'upright-'+n);continue;}
-    const shelves=parts.filter(part=>part.id.startsWith(prefix+'shelf-'));
-    if(bridgedLoft(spec.bays,i-1))shelves.push(byId.get('bay-'+i+'-shelf-'+spec.bays[i-1].shelves));
     for(let leaf=0;leaf<bay.doors;leaf++){
       const right=leaf===1||(bay.doors===1&&bay.hingeSide==='right');
       const door=byId.get(prefix+'door-'+(leaf+1)),side=byId.get('upright-'+(right?n+1:n));
+      if(drawerBlocks(leaf)){if(!automatic&&!adaptive)problem('hingeDrawer',n,door.id);continue;}
       const frame=adaptive&&door.finish==='smoked-glass';
       if(door.fabrication===false&&!frame){if(!adaptive)problem(door.finish==='mirror'?'mirrorDoor':'metalDoor',n,door.id);continue;}
       const count=wardrobeHingeCount(door);
@@ -200,14 +204,15 @@ export function buildWardrobeHardware(spec,parts){
       // Blum 0 mm plate gives overlay = drilling distance + 11 / + 1.5 respectively.
       const cup=frame?glazedStileMm/2:17.5+(outer?5:6.5),edgeX=offset=>right?door.width-offset:offset,face=right?'bottom':'top';
       const priorHoles=operations.length,priorFasteners=manualFasteners.length,priorMounts=frameMounts.length;
+      const blocked=hingeObstacles(parts,side,face,prefix);
       let complete=true;
       for(let h=0;h<count;h++){
         const nominal=100+(door.height-200)*h/(count-1);
         // Workshop hinge heights can move to clear shelves and through-divider fixings.
         let placed=false;
-        for(const shift of [0,8,-8,16,-16,24,-24,32,-32,40,-40,48,-48]){
+        for(const shift of hingeStationOffsets(count,door.height)){
           const y=mm(nominal+shift),worldZ=door.pose.origin[2]+y;
-          if(shelves.some(s=>worldZ>=s.pose.origin[2]-30&&worldZ<=s.pose.origin[2]+s.thickness+30))continue;
+          if(y<60||y>door.height-60||blocked(worldZ))continue;
           const mid=worldZ-side.pose.origin[2];
           const seat=put(door,'bottom',edgeX(cup),y,35,13,profile,'hinge-cup');
           const bossScrews=hingeBossScrews(seat,door.width);
@@ -247,6 +252,42 @@ export function buildWardrobeHardware(spec,parts){
         sources.add(pin.retailer);manual.add('ayderShelfPinTemplate');
       }else{operations.push(...mounts);manual.add('shelfPinSetup');}
       item(pin.code,mounts.length);sources.add(pin.source);
+    }
+  }
+  // Reference locations never enter drilling, item quantities or purchased fittings.
+  // Keep an unresolved drawer sweep or overweight door in the workshop review.
+  if(!issues.length)for(const review of hingeReviews){
+    const door=byId.get(review.partId),n=review.bay,bay=spec.bays[n-1];
+    const right=door.id.endsWith('door-2')||bay.doors===1&&bay.hingeSide==='right';
+    const frame=door.finish==='smoked-glass';
+    if(bay.doorMotion==='bifold'||door.fabrication===false&&!frame)continue;
+    const outer=right?n===spec.bays.length:n===1,side=byId.get('upright-'+(right?n+1:n));
+    const face=right?'bottom':'top',blocked=hingeObstacles(parts,side,face,'bay-'+n+'-');
+    const drawer=review.code==='hingeDrawer';
+    const family=frame?(outer?'71B950A':'71B960A'):drawer?(outer?'71B7550':'71B7650'):(outer?'71B3590':'71B3690');
+    if(drawer&&!frame)sources.add('https://publications.blum.com/2024/catalogue/tr/84/');
+    const inset=frame?glazedStileMm/2:17.5+(outer?5:6.5),count=wardrobeHingeCount(door)||Math.max(2,Math.min(5,Math.ceil(door.height/520)));
+    const stations=[];
+    for(let h=0;h<count;h++){
+      const nominal=100+(door.height-200)*h/(count-1);
+      for(const shift of hingeStationOffsets(count,door.height,true)){
+        const y=mm(nominal+shift),worldZ=door.pose.origin[2]+y,plateY=mm(worldZ-side.pose.origin[2]);
+        if(y<60||y>door.height-60||blocked(worldZ)||stations.some(s=>Math.abs(s.y-y)<90))continue;
+        const reserve=[-16,16].map(dy=>put(side,face,37,plateY+dy,5,11.5,'174H7100E','reference'));
+        const x=right?door.width-inset:inset;
+        if(!frame){
+          reserve.push(put(door,'bottom',x,y,35,13,family,'reference'));
+          const bossX=x+(right?-9.5:9.5);
+          for(const dy of [-22.5,22.5])reserve.push(put(door,'bottom',bossX,y+dy,drawer?3.5:8,drawer?15:13,family,'reference'));
+        }
+        if(reserve.some(conflict))continue;
+        manualFasteners.push(...reserve);
+        stations.push({x:right?door.width-inset:inset,y,plateY});
+        break;
+      }
+    }
+    if(stations.length){
+      review.reference={profile:family,frame,face,plateX:37,stations};
     }
   }
   return {frameMounts:issues.length?[]:frameMounts,hingeReviews,operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,

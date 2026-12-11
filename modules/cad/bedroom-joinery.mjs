@@ -100,7 +100,7 @@ export function wardrobeJoinery(spec,parts){
       if(!stock(upperMate)){issue(part.id,bay);continue;}
       stations.push([upperMate,'yMax',part.height-offset,'bottom']);
     }
-    for(const x of [80,part.width-80]){
+    for(const x of [80,part.width-(part.rearRebate?.recessMm??0)-80]){
       for(const [mate,edge,camY,face] of stations){
         const mateX=part.pose.origin[0]+z-mate.pose.origin[0],mateY=part.pose.origin[1]+x-mate.pose.origin[1];
         const entryWorldZ=part.pose.origin[2]+(edge==='yMax'?part.height:0);

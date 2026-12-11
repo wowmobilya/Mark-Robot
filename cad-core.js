@@ -558,6 +558,22 @@
     if(p.holes!==undefined){const holes=validateHoles(out,p.holes);if(holes.length)out.holes=holes;}
     if(p.drilling!==undefined)validateDrilling(out,p.drilling,p.drillingStock);
     if(p.edgeDrilling!==undefined)validateEdgeDrilling(out,p.edgeDrilling,p.drillingStock);
+    if(p.rearRebate!==undefined){
+      const cut=p.rearRebate;
+      if(out.type!=='panel'||!cut||!['top','bottom'].includes(cut.face)||!['xMax','yMax'].includes(cut.edge))fail('badGeometry');
+      const axis=cut.edge[0],span=axis==='x'?out.width:out.height,band=length(cut.recessMm),depth=length(cut.overlapMm);
+      if(band>=span||!out.thickness||depth>=out.thickness)fail('badGeometry');
+      const shoulder=span-band,low=cut.face==='bottom'?0:out.thickness-depth,high=low+depth;
+      const hitsFace=op=>op[axis]+op.diameter/2>=shoulder&&
+        (op.face===cut.face||op.depth+depth>=out.thickness);
+      if(out.holes?.some(op=>op[axis]+op.diameter/2>=shoulder)||out.drilling?.some(hitsFace))fail('badGeometry');
+      for(const op of out.edgeDrilling||[]){
+        if(op.z+op.diameter/2<low||op.z-op.diameter/2>high)continue;
+        const end=op.edge[0]===axis?(op.edge===cut.edge?span:op.depth):op[axis]+op.diameter/2;
+        if(end>=shoulder)fail('badGeometry');
+      }
+      out.rearRebate={edge:cut.edge,face:cut.face,recessMm:band,overlapMm:depth};
+    }
     if(p.shelfRole!==undefined){
       if(!['panel','outline'].includes(p.type)||!['fixed','movable','review'].includes(p.shelfRole))fail('invalidProject');
       out.shelfRole=p.shelfRole;
@@ -1221,7 +1237,7 @@
   }
   function exportDxf(project,{firstHandle=256}={}) {
     const p=validateProject(project);if(!p.parts.length)fail('emptyDrawing');
-    if(p.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length))fail('drillingSetups');
+    if(p.parts.some(part=>part.drilling?.length||part.edgeDrilling?.length||part.rearRebate))fail('drillingSetups');
     const pairs=[];const put=(...v)=>pairs.push(...v);
     if(!Number.isSafeInteger(firstHandle)||firstHandle<256||firstHandle>0x7fffffff)fail('invalidDxf');
     let next=firstHandle;const handle=()=>(next++).toString(16).toUpperCase(),layers=new Map([['0',7]]);

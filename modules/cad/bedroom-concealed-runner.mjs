@@ -1,3 +1,4 @@
+import {usableJambDepth} from './bedroom-rebate.mjs?v=589';
 // SAMET Smart Slide Full Extension Soft Close Lock Fix, brochure pp. 6, 9–10.
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 export const smartSlideDrawing='https://sma.samet.com.tr/storage/uploads/product-files/brochure-en-12.pdf';
@@ -11,7 +12,7 @@ export const smartSlideRunners=[
 export const findSmartSlide=id=>smartSlideRunners.find(runner=>runner.id===id);
 
 export function planSmartSlide({runner,drawerCount,n,left,right,byId,item,mounts,issues}){
-  const front=Math.max(left.pose.origin[1],right.pose.origin[1]),rear=Math.min(left.pose.origin[1]+left.width,right.pose.origin[1]+right.width);
+  const front=Math.max(left.pose.origin[1],right.pose.origin[1]),rear=Math.min(left.pose.origin[1]+usableJambDepth(left),right.pose.origin[1]+usableJambDepth(right));
   const clear=right.pose.origin[0]-left.pose.origin[0]-left.thickness;
   for(let d=1;d<=drawerCount;d++){
     const prefix='bay-'+n+'-drawer-'+d+'-',bottom=byId.get(prefix+'bottom');

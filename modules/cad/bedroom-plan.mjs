@@ -1,5 +1,5 @@
 import {endSetback} from './bedroom-end-angle.mjs?v=538';
-import {cornerClearance} from './bedroom-corner.mjs?v=588';
+import {cornerClearance} from './bedroom-corner.mjs?v=589';
 
 // Plan coordinates use millimetres from the two outside wall faces.
 export function drawWardrobePlan(svg,spec,{wall,selected,unit,lang,guide=true,dimensions,wallLabels}){

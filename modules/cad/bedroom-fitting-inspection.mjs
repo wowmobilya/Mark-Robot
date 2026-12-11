@@ -1,9 +1,9 @@
 import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=587';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {findSametRunner} from './bedroom-hardware.mjs?v=588';
-import {zikon808} from './bedroom-joinery.mjs?v=588';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=589';
+import {findSametRunner} from './bedroom-hardware.mjs?v=589';
+import {zikon808} from './bedroom-joinery.mjs?v=589';
 
 export function sametPreviewMembers(parts, plan, spec) {
   const result = new Map();
@@ -42,6 +42,34 @@ export function sametPreviewMembers(parts, plan, spec) {
   return result;
 }
 
+// Virtual mount coordinates are deliberately separate from panel drilling.
+export function referenceHingeParts(parts,plan){
+  const mounts=new Map();
+  if(plan.issues.length)return mounts;
+  function add(id,row){
+    if(!mounts.has(id))mounts.set(id,[]);
+    mounts.get(id).push(row);
+  }
+  for(const row of plan.hingeReviews||[]){
+    const r=row.reference;
+    if(!r)continue;
+    const panel=(row.run==='return'?'wing-':'')+'upright-'+(row.bay+(r.face==='bottom'?1:0));
+    for(const station of r.stations){
+      const cup={partId:row.partId,face:'bottom',x:station.x,y:station.y,depth:13,diameter:35,
+        hardware:r.profile,role:r.frame?'frame-hinge':'hinge-cup',reference:true};
+      add(row.partId,cup);
+      if(!r.frame)for(const dy of [-22.5,22.5]){
+        const door=parts.find(p=>p.id===row.partId);
+        const screw=/71B7[56]50/.test(r.profile);
+        add(row.partId,{...cup,x:cup.x+(cup.x<door.width/2?9.5:-9.5),y:cup.y+dy,diameter:screw?3.5:8,role:screw?'hinge-boss-screw':'hinge-inserta'});
+      }
+      for(const dy of [-16,16])add(panel,{partId:panel,face:r.face,x:r.plateX,y:station.plateY+dy,
+        hardware:'174H7100E',role:'hinge-plate',diameter:5,reference:true});
+    }
+  }
+  return mounts;
+}
+
 // Connect a door cup only to its own installed plate, using the actual drilling
 // positions (including shelf-clearance shifts and either side of a divider).
 export function mountedHingeLinks(parts,plan){
@@ -49,10 +77,11 @@ export function mountedHingeLinks(parts,plan){
   if(plan.issues.length)return byPanel;
   const byId=new Map(parts.map(part=>[part.id,part]));
   const plates=new Map();
-  for(const op of plan.operations){
+  const refs=[...referenceHingeParts(parts,plan).values()].flat();
+  for(const op of [...plan.operations,...refs]){
     if(op.role==='hinge-plate')plates.set(op.partId+':'+op.face+':'+Math.round(op.y*100),op);
   }
-  for(const cup of [...plan.operations,...(plan.frameMounts||[])]){
+  for(const cup of [...plan.operations,...(plan.frameMounts||[]),...refs]){
     if(cup.role!=='hinge-cup'&&cup.role!=='frame-hinge')continue;
     const match=/^(wing-)?bay-(\d+)-door-\d+$/.exec(cup.partId);
     const door=byId.get(cup.partId);
@@ -104,18 +133,19 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
     }
   }
   const bayPrefix = prefix + 'bay-' + (bay + 1) + '-';
-  const cups = [...plan.operations,...(plan.frameMounts||[])].filter(op => (op.role === 'hinge-cup'||op.role==='frame-hinge') && op.partId.startsWith(bayPrefix + 'door-'));
+  const refs=[...referenceHingeParts(parts,plan).values()].flat();
+  const cups = [...plan.operations,...(plan.frameMounts||[]),...refs].filter(op => (op.role === 'hinge-cup'||op.role==='frame-hinge') && op.partId.startsWith(bayPrefix + 'door-'));
   const cup = cups[Math.floor(cups.length / 2)];
   if (cup) {
     const door = byId.get(cup.partId), panel = isRightHinged(door) ? right : left;
     const height = door.pose.origin[2] + cup.y - panel.pose.origin[2];
     const face = panel === left ? 'top' : 'bottom';
-    const plate = plan.operations.find(op => op.role === 'hinge-plate' && op.partId === panel.id && op.face === face && Math.abs(op.y - height + 16) < .01);
+    const plate = [...plan.operations,...refs].find(op => op.role === 'hinge-plate' && op.partId === panel.id && op.face === face && Math.abs(op.y - height + 16) < .01);
     // At 90° opening the cup flange and the plate face the interior of the bay.
     // Look across that bay toward the joint, centring the span between the open cup and plate.
     if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 42, y:height+5}, 173, 'Blum ' + cup.hardware, [door.id],
       [-.48,.24,face==='top'?1:-1]),
-      link:{panel:panel.id, face, plate:[plate.x,height], cup}};
+      reference:Boolean(cup.reference),link:{panel:panel.id, face, plate:[plate.x,height], cup}};
   }
   const socket=wardrobeRailSockets(parts).get(left.id)?.find(mount=>mount.face==='top');
   if(socket){

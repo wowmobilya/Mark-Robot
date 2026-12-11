@@ -33,6 +33,20 @@ test('automatic and manual fittings round-trip independently for both walls',()=
   spec.bays[0].fittingModes.hinge='sometimes';
   assert.throws(()=>serializeWardrobeDesign(spec));
 });
+test('legacy backs keep their construction and recessed melamine retains only supported machining fields',()=>{
+  const cabinet=defaultWardrobe();
+  for(const back of [false,true]){
+    const clean=parseWardrobeDesign(serializeWardrobeDesign({...cabinet,back}));
+    assert.equal(clean.back,back);assert.equal(Object.hasOwn(clean,'backPanel'),false);
+  }
+  const rebate={type:'melamine-rebate-4.5',recessMm:5.5,overlapMm:8};
+  const spec={...cabinet,backPanel:{...rebate,unrelated:'ignored'},returnWing:{width:1000,bays:[{...cabinet.bays[0]}]}};
+  const file=JSON.parse(serializeWardrobeDesign(spec));
+  assert.deepEqual(parseWardrobeDesign(JSON.stringify(file)).backPanel,rebate);
+  for(const altered of [{back:false},{backPanel:{...rebate,recessMm:4}},{backPanel:{...rebate,overlapMm:'8'}}]){
+    assert.throws(()=>parseWardrobeDesign(JSON.stringify({...file,spec:{...file.spec,...altered}})));
+  }
+});
 function mount(){
   class Element{
     constructor(){this.children=[];this.dataset={};this.isConnected=true;}

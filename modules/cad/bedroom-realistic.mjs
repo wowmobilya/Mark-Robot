@@ -2,9 +2,9 @@ import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-soc
 import {staraxLiftGeometry} from './bedroom-starax-lift.mjs?v=585';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {ledSection} from './bedroom-led-profiles.mjs?v=585';
-import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=584';
+import {makeCadAssemblyGlb} from '../../cad-assembly-glb.mjs?v=589';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
-import {addWardrobeContents} from './bedroom-contents.mjs?v=585';
+import {addWardrobeContents} from './bedroom-contents.mjs?v=589';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=555';
@@ -13,9 +13,9 @@ import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps}
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
-import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=588';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=589';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=588';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=589';
 import {ayderPinAppearance,ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -571,11 +571,11 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
   model.nodes[0].children.push(model.nodes.push({mesh,matrix,name:'Zikon '+key+' · '+partId,extras:{accessory:'zikon-'+key,partId}})-1);
 }
 
-import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=585';
+import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=589';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 
 function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
-  const faceHoles=part.drilling??[],edgeHoles=part.edgeDrilling??[];
+  const faceHoles=[...(part.drilling??[]),...(part.previewHingeReference??[])],edgeHoles=part.edgeDrilling??[];
   const gap=part.previewExplodedBores?24:0;
   const faceZ=(face,height=0)=>face==='top'?part.thickness+gap+height:-gap-height;
   const accessor=model.accessors[panel.attributes.POSITION],view=model.bufferViews[accessor.bufferView];
@@ -867,7 +867,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
     faceQuad(hole,seat.map(([x,y])=>[x*.82,16+(y-16)*.91,8.5]),plates,plateNormals,plateTriangles);
   }
-  for(const {face,plate,hingeCup,doorId,detachedShift=[0,0,0]} of part.previewHingeLinks || []){
+  for(const {face,plate,hingeCup,doorId,reference,detachedShift=[0,0,0]} of part.previewHingeLinks || []){
     const sign=face==='top'?1:-1;
     const [tx,ty,tz]=transform.point([x0,y0,0]);
     // Both the skin and the static preview use glTF world coordinates, including on the return run.
@@ -927,7 +927,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
         quad(linkPoint(hingePin,a),linkPoint(cup,a),linkPoint(cup,b),linkPoint(hingePin,b));
       }
     }
-    const mesh=model.meshes.push({primitives:[primitive(arm,armNormals,armTriangles,'Satin runner steel','hinge-arm')]})-1;
+    const mesh=model.meshes.push({primitives:[primitive(arm,armNormals,armTriangles,'Satin runner steel',reference?'reference-hinge-arm':'hinge-arm')]})-1;
     const armNode=model.nodes.push({name:doorId+'-arm-'+plate[1],mesh,extras:{hingeArmDoor:doorId,clipVertices}})-1;
     model.nodes[0].children.push(armNode);
   }
@@ -994,7 +994,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     primitive(...smartSteel,'Satin runner steel','smart-slide-under-runner',concealed.map(rail=>rail.sku).filter(Boolean)),
     primitive(...smartLock,'SmartLock black','smart-slide-lock',locks),
     primitive(...smartLever,'SmartLock lever','smart-slide-lever',locks),
-    primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel','hinge-cup-seats'),
+    primitive(fittings,fittingNormals,fittingTriangles,'Satin runner steel',part.previewHingeReference?.some(h=>h.role==='hinge-cup'||h.role==='frame-hinge')?'reference-hinge-cup':'hinge-cup-seats'),
     primitive(fasteners,fastenerNormals,fastenerTriangles,'Satin runner steel','hinge-and-cam-seats'),
     primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
     primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
@@ -1013,7 +1013,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       const previewEdgeBores=(part.edgeDrilling||[]).map(op=>({...edgeBoreFrame(op,part),diameter:op.diameter,depth:op.depth}));
       return {...part,previewBlindBores:part.drilling||[],previewEdgeBores};
     }
-    const bores=part.previewHardware&&part.drilling?.filter(hole=>zikonBore(hole)||['hinge-cup','hinge-inserta'].includes(hole.role));
+    const bores=part.previewHardware&&[...(part.drilling??[]),...(part.previewHingeReference??[])].filter(hole=>zikonBore(hole)||['hinge-cup','hinge-inserta'].includes(hole.role));
     return bores?.length?{...part,previewBlindBores:bores}:part;
   });
   const base=makeCadAssemblyGlb(parts,core),reader=new DataView(base.buffer,base.byteOffset,base.byteLength);
@@ -1106,7 +1106,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     const primitive=mesh.primitives[0];primitive.material=material(key);
     if(part.previewFittingSection){
       const finish=model.materials[primitive.material];
-      primitive.material=model.materials.push({...finish,name:'Fitting section / '+key,alphaMode:'BLEND',
+      primitive.material=model.materials.push({...finish,name:'Fitting section / '+key,alphaMode:'BLEND',extras:{...finish.extras,markFittingCutaway:true},
         pbrMetallicRoughness:{...finish.pbrMetallicRoughness,baseColorFactor:[...finish.pbrMetallicRoughness.baseColorFactor.slice(0,3),.16]}})-1;
     }
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
@@ -1116,7 +1116,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(part.previewMountedLights?.length){
       mesh.primitives.push(...mountedLighting(model,part,primitive,core,append,lightLimit,material('aluminium')));
     }
-    if(part.previewHardware&&(part.drilling?.length||part.previewFrameMounts?.length||part.previewShelfMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length)){
+    if(part.previewHardware&&(part.drilling?.length||part.previewHingeReference?.length||part.previewFrameMounts?.length||part.previewShelfMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length)){
       mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material,zikonLibrary));
     }
   }
@@ -1238,7 +1238,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=588',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=589',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -1261,6 +1261,7 @@ const fittingLens={
   'zikon-cap':['fittingJoinery',65],'zikon-cam':['fittingJoinery',65],
   'zikon-stud':['fittingJoinery',70],'zikon-insert':['joinerySleeve',50],
   'minifix-studs':['fittingJoinery',75],'hinge-and-cam-seats':['fittings3d',65],
+  'reference-hinge-arm':['referenceHinge',125],'reference-hinge-cup':['referenceHinge',125],
   'hinge-cup-seats':['fittingHinge',125],'hinge-arm':['fittingHinge',125],'hinge-plates':['fittingHinge',125],
   'drawer-runners':['fittingRunner',250],'smart-slide-under-runner':['fittingRunner',250],
   'smart-slide-lock':['fittingRunner',100],'smart-slide-lever':['fittingRunner',100],

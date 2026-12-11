@@ -1,6 +1,8 @@
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=588';
+import {insetDrawerAtJamb} from './bedroom-hinge-clearance.mjs?v=589';
+import {usableJambDepth} from './bedroom-rebate.mjs?v=589';
+import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=589';
 import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
-import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=588';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=589';
 import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 
@@ -48,7 +50,7 @@ export function availableRunnerDepth(bay,index,lookup){
   const sides=[lookup('upright-'+(index+1)),lookup('upright-'+(index+2))];
   if(sides.some(side=>!side))return 0;
   const y=part=>(part.wardrobeLocalPose??part.pose).origin[1];
-  const front=Math.max(...sides.map(y)),rear=Math.min(...sides.map(side=>y(side)+side.width));
+  const front=Math.max(...sides.map(y)),rear=Math.min(...sides.map(side=>y(side)+usableJambDepth(side)));
   let depth=Infinity;
   for(let d=1;d<=bay.drawers;d++){
     const prefix='bay-'+(index+1)+'-drawer-'+d+'-',face=lookup(prefix+'front'),side=lookup(prefix+'side-1');
@@ -63,8 +65,11 @@ function automaticBayChoices(run,index,lookup){
   const doorLeaves=Array.from({length:bay.doors},(_,i)=>lookup(prefix+'door-'+(i+1)));
   const drawers=Array.from({length:bay.drawers},(_,i)=>prefix+'drawer-'+(i+1)+'-');
   const hidden=drawers.some(id=>!lookup(id+'front')?.previewExternalDrawer);
-  const hinge=doorLeaves.length&&!hidden&&bay.doorMotion!=='bifold'&&
-    doorLeaves.some(door=>door&&(door.fabrication!==false||door.finish==='smoked-glass')&&wardrobeHingeCount(door)>0);
+  const hinge=bay.doorMotion!=='bifold'&&doorLeaves.some((door,leaf)=>{
+    if(!door||(door.fabrication===false&&door.finish!=='smoked-glass')||!wardrobeHingeCount(door))return false;
+    const right=leaf===1||bay.doors===1&&bay.hingeSide==='right';
+    return !insetDrawerAtJamb(drawers.map(id=>lookup(id+'front')),lookup('upright-'+(right?n+1:n)),right?'bottom':'top');
+  });
   const byLeaf=doorLeaves.some(door=>door?.fabrication===false||door&&!wardrobeHingeCount(door));
   let runner;
   if(drawers.length&&!(bay.doors&&hidden)){

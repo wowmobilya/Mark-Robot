@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=588';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=589';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -37,6 +37,7 @@ function cleanSpec(spec){
   buildConfiguredWardrobe(spec);
   const {width,height,depth,back,interiorFinish,exteriorFinish}=spec;
   return {width,height,depth,back,interiorFinish,exteriorFinish,
+    ...(back&&spec.backPanel?{backPanel:{type:spec.backPanel.type,recessMm:spec.backPanel.recessMm,overlapMm:spec.backPanel.overlapMm}}:{}),
     ...cleanFittingModes(spec.fittingModes,['joinery']),
     ...(spec.boardStock!==undefined?{boardStock:spec.boardStock}:{}),
     ...(spec.adaptiveRoom!==undefined?{adaptiveRoom:cleanAdaptiveRoom(spec.adaptiveRoom)}:{}),

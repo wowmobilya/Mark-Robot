@@ -1,4 +1,4 @@
-import {cornerClearance} from './bedroom-corner.mjs?v=588';
+import {cornerClearance} from './bedroom-corner.mjs?v=589';
 import {endSetback} from './bedroom-end-angle.mjs?v=538';
 
 const ns='http://www.w3.org/2000/svg';

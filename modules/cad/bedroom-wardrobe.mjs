@@ -1,4 +1,5 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
+import {validRearRebate,rearMelamineThickness} from './bedroom-rebate.mjs?v=589';
 import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
 import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=588';
@@ -6,9 +7,9 @@ import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=588';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=588';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=589';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=589';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=589';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -138,7 +139,7 @@ export function wardrobeLiftSite(spec,index){
   const availableWidth=spec.width-(spec.bays.length+1)*gauge;
   const width=availableWidth*(bay.weight??1)/spec.bays.reduce((sum,b)=>sum+(b.weight??1),0);
   const faceY=spec.bays.some(b=>b.doors||gridLayoutById(b.moduleLayout)?.external)?20:0;
-  const depth=spec.depth-faceY-(spec.back?6:0);
+  const depth=spec.depth-faceY-(spec.back?(spec.backPanel?.recessMm??6):0);
   const bodyHeight=spec.height-(spec.baseStyle==='recessed'?wardrobePlinth.height:0);
   let stations;
   try{stations=resolveWardrobeStations({...bay,rail:true},bodyHeight,gauge);}catch{return {ok:false,reason:'layout'};}
@@ -157,6 +158,7 @@ export function buildWardrobe(spec,lang='en') {
   if(!spec||(spec.boardStock!==undefined&&!['mdf','raw-mdf','particleboard'].includes(spec.boardStock))||!validEndAngle(spec)||!validAttic(spec)||!validJoinerySpec(spec)||!['width','depth','height'].every(key=>inRange(key,spec[key]))||
     (spec.baseStyle!==undefined&&!['straight','recessed'].includes(spec.baseStyle))||(spec.led!==undefined&&typeof spec.led!=='boolean')||typeof spec.back!=='boolean'||!Array.isArray(spec.bays)||!inRange('bays',spec.bays.length,true)||
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
+  if(spec.backPanel!==undefined&&(!spec.back||!validRearRebate(spec,spec.backPanel)))invalid('backRebate');
   if(spec.shelfConstruction!==undefined&&spec.shelfConstruction!=='auto')invalid('size');
   for(const bay of spec.bays){
     if(!bay||(bay.railSocket!==undefined&&bay.railSocket!==hafeleRailSocket.id)||(bay.railAccessory!==undefined&&bay.railAccessory!==staraxLift.id)||(bay.shelfConstruction!==undefined&&!['auto','fixed','movable'].includes(bay.shelfConstruction))||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
@@ -199,12 +201,20 @@ export function buildWardrobe(spec,lang='en') {
   const gauge=18,backGauge=6,reveal=2;
   // Doors and carcass share an overall depth datum, including in a mixed open/closed design.
   const faceY=bays.some(b=>b.doors>0||gridLayoutById(b.moduleLayout)?.external)?gauge+reveal:0;
-  const bodyDepth=depth-faceY-(back?backGauge:0);
+  const rebate=spec.backPanel,seat=rebate?.overlapMm??0,rearExtension=rebate?.recessMm??0;
+  const bodyDepth=depth-faceY-(back?(rebate?.recessMm??backGauge):0);
   const attic=atticProfile(spec,gauge,lift,faceY,bodyDepth),insideHeight=height-2*gauge;
-  panel('base',label('base'),width,bodyDepth,gauge,[0,faceY,0],flat,exteriorFinish);
-  panel('top',label('top'),width,bodyDepth,gauge,[0,faceY,height-gauge],flat,exteriorFinish);
+  panel('base',label('base'),width,bodyDepth+rearExtension,gauge,[0,faceY,0],flat,exteriorFinish);
+  panel('top',label('top'),width,bodyDepth+rearExtension,gauge,[0,faceY,height-gauge],flat,exteriorFinish);
   const top=parts.at(-1);
-  if(back)panel('back',label('back'),width,height,backGauge,[0,depth,0],across,interiorFinish);
+  if(rebate){
+    const rim=gauge-seat;
+    panel('back',label('back'),width-2*rim,height-2*rim,rearMelamineThickness,
+      [rim,depth-rearExtension+rearMelamineThickness,rim],across,interiorFinish);
+    const sheet=parts.at(-1);
+    sheet.finish=interiorFinish;
+    sheet.material=['Melamine-faced back panel','ظهر مكسو بالميلامين','Melamin kaplı arkalık','Dos mélaminé','Меламиновая задняя стенка'][language]+' · '+label(interiorFinish);
+  }else if(back)panel('back',label('back'),width,height,backGauge,[0,depth,0],across,interiorFinish);
 
   const weightSum=bays.reduce((sum,b)=>sum+(b.weight??1),0);
   const space=width-(bays.length+1)*gauge;
@@ -216,7 +226,7 @@ export function buildWardrobe(spec,lang='en') {
     const x=edge+gauge,bayId='bay-'+(index+1)+'-',bayName=label('bay')+' '+(index+1)+' · ';
     const {shelves,rails,drawers,dividers=[],externalTop}=resolveWardrobeStations(bay,attic?attic.clear(x,x+clear)+gauge:height,gauge);
     const underLoft=bridgedLoft(bays,index-1),acrossLoft=bridgedLoft(bays,index);
-    panel('upright-'+(index+1),label(first?'side':'divider')+' '+(index+1),underLoft?bodyDepth-12:bodyDepth,underLoft?shelves.at(-1)-gauge:insideHeight,gauge,
+    panel('upright-'+(index+1),label(first?'side':'divider')+' '+(index+1),underLoft?bodyDepth-12:bodyDepth+(first?rearExtension:0),underLoft?shelves.at(-1)-gauge:insideHeight,gauge,
       [edge,faceY+(underLoft?10:0),gauge],upright,first?exteriorFinish:interiorFinish);
     addAtticCleats(attic,{start:x,width:clear,bodyDepth,faceY,gauge},(i,w,h,origin)=>{
       const cleat=['Roof cleat','دعامة السقف المائل','Eğimli çatı kaydı','Traverse de pente','Опора ската'][language];
@@ -320,8 +330,12 @@ export function buildWardrobe(spec,lang='en') {
     }
     edge=x+clear;
   }
-  panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth,insideHeight,gauge,
+  panel('upright-'+(bays.length+1),label('side')+' '+(bays.length+1),bodyDepth+rearExtension,insideHeight,gauge,
     [width-gauge,faceY,gauge],upright,exteriorFinish);
+  if(rebate){
+    const hosts=[['base','yMax','top'],['top','yMax','bottom'],['upright-1','xMax','top'],['upright-'+(bays.length+1),'xMax','bottom']];
+    for(const [id,edge,face] of hosts)parts.find(p=>p.id===id).rearRebate={edge,face,recessMm:rearExtension,overlapMm:seat};
+  }
   shapeWardrobeEnd(parts,spec);
   fitAtticCarcass(parts,spec,attic,gauge);
   if(recessed){
