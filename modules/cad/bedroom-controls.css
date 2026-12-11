@@ -343,19 +343,37 @@
   padding:4px;border:1px solid var(--ward-rule);border-radius:12px;background:var(--ward-surface);
 }
 .cad-bedroom-host .cad-wardrobe-fitting-tray[hidden],
-.cad-bedroom-host .cad-wardrobe-fitting-tray > [hidden],
+.cad-bedroom-host .cad-wardrobe-fitting-tray [hidden],
 .cad-bedroom-host .cad-wardrobe-stage:has(.cad-wardrobe-view-settings:not([hidden])) .cad-wardrobe-fitting-tray,
 .cad-bedroom-host [data-wardrobe-presentation] .cad-wardrobe-fitting-tray {display:none}
-.wf-cad .cad-wardrobe-fitting-tray > button.cad-button {
+.cad-wardrobe-fitting-choices {display:contents}
+.cad-wardrobe-fitting-short {display:none}
+.wf-cad .cad-wardrobe-fitting-tray button.cad-button {
   min-inline-size:44px;min-block-size:44px;padding:4px 5px;gap:3px;
   font-size:.78rem;line-height:1.15;white-space:normal;
 }
-.wf-cad .cad-wardrobe-fitting-tray > button[aria-pressed=true] {background:var(--cad-selection);color:var(--cad-selection-ink);border-color:var(--cad-accent)}
+.wf-cad .cad-wardrobe-fitting-tray button[aria-pressed=true] {background:var(--cad-selection);color:var(--cad-selection-ink);border-color:var(--cad-accent)}
 .cad-wardrobe-fitting-tray svg {inline-size:16px;block-size:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .cad-wardrobe-fitting-caption {flex-basis:100%;margin:0;padding:1px 4px 3px;font-size:.73rem;color:var(--cad-muted);overflow-wrap:anywhere}
 .cad-wardrobe-fitting-help {grid-column:1/-1;margin:0;font-size:.82rem;line-height:1.4}
-@media (max-width:400px) {
-  .cad-bedroom-host .cad-wardrobe-fitting-tray {inset-inline:8px;max-inline-size:calc(100% - 16px)}
+@media (max-width:640px) {
+  .cad-bedroom-host .cad-wardrobe-fitting-tray {
+    /* The viewport tool rail is physically on the right in both directions. */
+    inset-inline:auto;left:8px;right:58px;inline-size:auto;max-inline-size:none;
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px;padding:3px;
+  }
+  .cad-wardrobe-fitting-choices {
+    display:flex;align-items:stretch;gap:3px;min-inline-size:0;overflow-x:auto;
+    overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;
+  }
+  .wf-cad .cad-wardrobe-fitting-choices button.cad-button {
+    flex:1 0 auto;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1px;min-inline-size:44px;min-block-size:44px;padding:2px 5px;white-space:nowrap;line-height:1.1;
+  }
+  .cad-bedroom-host .cad-wardrobe-fitting-choices button[hidden] {display:none}
+  .cad-wardrobe-fitting-tray .cad-wardrobe-fitting-name {display:none}
+  .cad-wardrobe-fitting-tray .cad-wardrobe-fitting-short:not([hidden]) {display:inline}
+  .cad-wardrobe-fitting-caption {grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 
 .cad-bedroom-host .cad-wardrobe-cut-cards li bdi {
@@ -881,6 +899,11 @@
 .cad-wardrobe-led-profiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2rem),1fr));gap:4px}
 .cad-wardrobe-led-profiles>.cad-button {min-block-size:44px;min-inline-size:0;gap:5px;padding:5px;font-size:.78rem}
 .cad-wardrobe-led-profiles svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.wf-cad .cad-wardrobe-led-profiles>[data-wardrobe-rail-socket] {
+  display:grid;grid-template-columns:20px minmax(0,1fr);align-content:center;align-items:center;gap:2px 6px;padding:7px;text-align:start;
+}
+[data-wardrobe-rail-socket] svg {grid-row:1 / span 3}
+[data-wardrobe-rail-socket] bdi {grid-column:2;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:.72rem;color:var(--cad-muted)}
 .cad-wardrobe-led-temperatures>.cad-button {
   display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:1px 4px;
   min-inline-size:0;min-block-size:44px;padding:5px;text-align:start;font-size:.75rem

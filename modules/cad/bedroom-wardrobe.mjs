@@ -1,5 +1,5 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
-import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=586';
+import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=587';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
 import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=556';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';

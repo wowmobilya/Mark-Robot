@@ -3,38 +3,38 @@ import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
 import {atticLowLimit} from './bedroom-attic.mjs?v=556';
-import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=586';
+import {baySelectionFace,drawSelectionElevation,liveBaySelection} from './bedroom-selection.mjs?v=587';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=586';
-import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=586';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=586';
+import {createLayoutAssist,matchBayLighting} from './bedroom-layout-assist.mjs?v=587';
+import {mountWardrobeCutCards,wardrobeCutCardsTitle} from './bedroom-cut-cards.mjs?v=587';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=587';
 import {gridModuleLayouts,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {wardrobeCardArt} from './bedroom-card-art.mjs?v=555';
-import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=586';
-import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=586';
+import {mountWardrobeCapacityReport} from './bedroom-capacity-report.mjs?v=587';
+import {wardrobeGallerySpec} from './bedroom-showroom.mjs?v=587';
 import {wardrobeRoomPresets} from './bedroom-room-presets.mjs?v=551';
 import {createWardrobeWalk} from './bedroom-walk.mjs?v=538';
 import {mountWardrobeTypePicker} from './bedroom-type-picker.mjs?v=555';
-import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=586';
-import {drawWardrobePlan} from './bedroom-plan.mjs?v=586';
+import {defaultReturnWing,returnSpec,assembleConfiguredWardrobe,buildConfiguredHardware,locateWardrobeBay,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=587';
+import {drawWardrobePlan} from './bedroom-plan.mjs?v=587';
 import {mountWardrobePalettes} from './bedroom-palettes.mjs?v=555';
 import {drawWardrobeElevation,drawWardrobeDimensions} from './bedroom-viewport.mjs?v=585';
 import {supplierFinishes,supplierNames} from './bedroom-suppliers.mjs?v=555';
-import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=586';
-import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=586';
+import {wardrobeLiftSite,buildWardrobe, defaultWardrobe, wardrobeLimits, wardrobeFinishes,wardrobeLightMounts,wardrobePlinth,wardrobeLedTemperatures} from './bedroom-wardrobe.mjs?v=587';
+import {availableRunnerDepth} from './bedroom-fitting-assist.mjs?v=587';
 import {smartSlideRunners} from './bedroom-concealed-runner.mjs?v=585';
 import {sametRunners,screwHinge,frameHinge} from './bedroom-hardware.mjs?v=586';
 import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {mountWardrobeTurkishManuals} from './bedroom-turkish-manuals.mjs?v=586';
 import {mountWardrobeFittingCards,mountWardrobeFittingNavigator} from './bedroom-fitting-cards.mjs?v=586';
-import {fittingInspectionTargets,mountedHingeLinks,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=586';
-import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=586';
-import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=586';
+import {fittingInspectionTargets,mountedHingeLinks,sametPreviewMembers} from './bedroom-fitting-inspection.mjs?v=587';
+import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-socket.mjs?v=587';
+import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,wardrobeFittingMode} from './bedroom-fitting-assist.mjs?v=587';
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
-import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=586';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=586';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=586';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=586';
+import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=587';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=587';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=587';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=587';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=536';
 
@@ -251,6 +251,9 @@ const captions = {
   fittings3d: ['3D fittings','العُدّة 3D','3B donanım','Ferrures 3D','Фурнитура 3D'],
   closeFittingView: ['Back to full view','رجوع للعرض الكامل','Genel görünüme dön','Revenir à la vue générale','Вернуться к общему виду'],
   fittingJoinery: ['Minifix','مينيفكس','Minifix','Minifix','Minifix'],
+  fittingSleeveShort: ['Insert','جلبة','Kovan','Insert','Втулка'],
+  fittingPinShort: ['Shelf pin','حامل رف','Raf pimi','Taquet','Полкодержатель'],
+  fittingSocketShort: ['Rod socket','قاعدة قضيب','Flanş','Support','Опора штанги'],
   fittingHinge: ['Hinge','المفصلة','Menteşe','Charnière','Петля'],
   fittingRunner: ['Runner','السكة','Ray','Coulisse','Направляющая'],
   fittingSection: ['Section view · installed position','مقطع شفاف · موقع التركيب','Kesit · montaj konumu','Coupe · position de montage','Разрез · положение крепежа'],
@@ -2070,14 +2073,20 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   const fittingTray=node('div','cad-wardrobe-fitting-tray');
   fittingTray.setAttribute('role','group');fittingTray.setAttribute('aria-label',label('fittings3d'));
   fittingTray.hidden=true;
+  const fittingChoices=node('div','cad-wardrobe-fitting-choices');
+  fittingTray.append(fittingChoices);
+  const compactFittingNames={sleeve:'fittingSleeveShort',shelfPin:'fittingPinShort',railSocket:'fittingSocketShort'};
   const fittingButtons=new Map();
-  for(const [kind,caption,icon] of [['joinery','fittingJoinery','workshop'],['sleeve','joinerySleeve','workshop'],['shelfPin','shelfSupport','metal'],['hinge','fittingHinge','door'],['runner','fittingRunner','metal']]){
-    const control=decorate(button(label(caption),()=>{
+  for(const [kind,caption,icon] of [['joinery','fittingJoinery','workshop'],['sleeve','joinerySleeve','workshop'],['shelfPin','shelfSupport','metal'],['railSocket','socketChoice','metal'],['hinge','fittingHinge','door'],['runner','fittingRunner','metal']]){
+    const control=decorate(button('',()=>{
       if(!fittingTargets[kind])return;
       if(fittingDetail!==kind)showFittingSection=kind!=='hinge';
       fittingDetail=kind;dismissGuide();draw({settle:0});
     }),icon);
-    control.dataset.wardrobeFittingFocus=kind;fittingTray.append(control);fittingButtons.set(kind,control);
+    const fullName=label(caption),compactName=label(compactFittingNames[kind]||caption);
+    control.append(node('span','cad-wardrobe-fitting-name',fullName),node('span','cad-wardrobe-fitting-short',compactName));
+    control.setAttribute('aria-label',fullName);control.title=fullName;
+    control.dataset.wardrobeFittingFocus=kind;fittingChoices.append(control);fittingButtons.set(kind,control);
   }
   const fittingBack=button('',()=>{
     fittingButtons.get(fittingDetail)?.focus({preventScroll:true});
@@ -2090,6 +2099,9 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   fittingSectionToggle.dataset.wardrobeFittingSection='';
   fittingSectionToggle.setAttribute('aria-label',label('fittingSectionToggle'));fittingSectionToggle.title=label('fittingSectionToggle');
   const fittingCaption=node('p','cad-wardrobe-fitting-caption');fittingCaption.setAttribute('role','status');
+  const fittingCaptionCode=node('bdi'),fittingCaptionMode=node('span','cad-wardrobe-fitting-name',' · '+label('fittingSection'));
+  const compactCaptionMode=node('span','cad-wardrobe-fitting-short',' · '+label('fittingSectionToggle'));
+  fittingCaption.append(fittingCaptionCode,fittingCaptionMode,compactCaptionMode);
   fittingTray.append(fittingSectionToggle,fittingBack,fittingCaption);surface.append(fittingTray);
   const viewFittings=decorate(button(label('hardwarePreview'),toggleHardwarePreview),'workshop');
   viewFittings.dataset.wardrobeViewFittings='';viewSettings.insertBefore(viewFittings,cameraDetails);
@@ -2700,7 +2712,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       let displayed=localParts[key];
       for(const [index,bay] of bays.entries()){
         const selectedBay=wall===key&&selected===index;
-        const inspectLeaf=inspect&&selectedBay&&(fittingDetail==='hinge'||fittingDetail==='runner'||fittingDetail==='shelfPin');
+        const inspectLeaf=inspect&&selectedBay&&(fittingDetail==='hinge'||fittingDetail==='runner'||fittingDetail==='shelfPin'||fittingDetail==='railSocket');
         const doors=bay.doors&&(allDoors||openedByWall[key].has(index)||inspectLeaf);
         const drawers=selectedBay&&(inspection.drawers||inspect&&fittingDetail==='runner'&&bay.hardware?.runner&&bay.hardware.runner!=='none');
         const leaves=new Set();
@@ -2928,7 +2940,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
       if(alive&&session===current)stopRealism(label('fallback'));
     });
     try{
-      const module=await import('./bedroom-realistic.mjs?v=586');
+      const module=await import('./bedroom-realistic.mjs?v=587');
       if(!alive||session!==current)return;
       const renderer=await module.mountRealisticWardrobe(mount,core,lang);
       if(!alive||session!==current){renderer.destroy();return;}
@@ -2982,9 +2994,10 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     const detail=fittingTargets[fittingDetail];
     fittingSectionToggle.hidden=!detail?.section.length;
     fittingSectionToggle.setAttribute('aria-pressed',String(showFittingSection));
-    const caption=detail?(showFittingSection&&detail.section.length?detail.code+' · '+label('fittingSection'):detail.code):'';
-    if(fittingCaption.textContent!==caption)fittingCaption.textContent=caption;
-    fittingCaption.hidden=!caption;
+    const code=detail?.code||'',sectionActive=Boolean(showFittingSection&&detail?.section.length);
+    if(fittingCaptionCode.textContent!==code)fittingCaptionCode.textContent=code;
+    fittingCaptionMode.hidden=compactCaptionMode.hidden=!sectionActive;
+    fittingCaption.hidden=!code;
     const fittingAction=label(readyFittings?'fittings3d':'chooseFittings');
     if(fittingsTool.title!==fittingAction){
       fittingsTool.title=fittingAction;fittingsTool.setAttribute('aria-label',fittingAction);

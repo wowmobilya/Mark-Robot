@@ -1,4 +1,4 @@
-import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-socket.mjs?v=586';
+import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-socket.mjs?v=587';
 import {staraxLiftGeometry} from './bedroom-starax-lift.mjs?v=585';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {ledSection} from './bedroom-led-profiles.mjs?v=585';
@@ -1238,7 +1238,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=586',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=587',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -1593,8 +1593,11 @@ export function mountRealisticWardrobe(host,core,lang='en'){
       const point=[x,z,y].map((value,i)=>value/1000+loaded.fittingOrigin[i]);
       const phi=Math.acos(Math.max(-.98,Math.min(.98,dz/Math.hypot(dx,dy,dz))));
       const theta=Math.atan2(dx,dy);
-      const fov=34,halfWidth=Math.max(.42,Math.min(1,viewportAspect(viewer)));
-      const radius=Math.max(.19, target.span/1000/(2*Math.tan(fov*Math.PI/360)*halfWidth));
+      const halfWidth=Math.max(.42,Math.min(1,viewportAspect(viewer)));
+      const halfSpan=target.span/2000/halfWidth;
+      const radius=Math.max(.19,halfSpan/Math.tan(17*Math.PI/180));
+      // Keep the lens outside the fitting and use optical zoom for small inserts.
+      const fov=Math.max(12,Math.min(34,2*Math.atan(halfSpan/radius)*180/Math.PI));
       applyPose(viewer,{target:point,theta,phi,radius,fov});
       viewer.dataset.fittingDetail=target.kind;loaded.fittingFocus=key;
     }

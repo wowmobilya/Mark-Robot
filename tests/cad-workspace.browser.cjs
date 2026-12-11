@@ -9556,6 +9556,12 @@ test('touch buyer inspects the original plastic sleeve and equips an open bay wi
   await pinFocus.tap();assert.equal(await pinFocus.getAttribute('aria-pressed'),'true');
   await studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready][data-fitting-detail=shelfPin]').waitFor({timeout:45000});
   await waitForWardrobeFittingMeshes(page,{present:['ayder-shelf-pins'],absent:['mesan-shelf-pins']});
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-ayder-shelf-pin-touch-390-ar.png')});
+  const socketFocus=studio.locator('[data-wardrobe-fitting-focus=railSocket]');
+  await socketFocus.tap();assert.equal(await socketFocus.getAttribute('aria-pressed'),'true');
+  await studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready][data-fitting-detail=railSocket]').waitFor({timeout:45000});
+  assert.equal(await studio.locator('.cad-wardrobe-fitting-caption bdi').innerText(),'Häfele 803.05.640');
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-pegged-socket-touch-390-ar.png')});
   await tab('review').tap();
   const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');

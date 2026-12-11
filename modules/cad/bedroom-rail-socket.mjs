@@ -11,7 +11,7 @@ export const ovalRail=Object.freeze({
 export const hafeleRailSocket=Object.freeze({
   id:'hafele-803-05-640',socket:'803.05.640',width:17,height:42,reach:9,plate:2.5,
   pocket:6.5,pinProjection:7,minPanel:16,
-  source:'https://www.dinlermobilya.com.tr/urun/hafele-aski-borusu-flansi-pimli-oval-mat-nikel-zamak-17mm',
+  source:'https://ervehome.com/hafele-oval-aski-borusu-flansi-pimli-paslanmaz-celik',
   drawing:'https://ervehome.com/image/cachewebp/catalog/Hafele/dimd-04865990-720x720.webp'
 });
 

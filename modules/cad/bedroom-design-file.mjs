@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=586';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=587';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';

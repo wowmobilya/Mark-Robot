@@ -6,6 +6,7 @@ import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {gridLayoutById} from '../modules/cad/bedroom-module-library.mjs';
 import {hafeleRailSocket,hafeleSocketFaces,ovalRail,wardrobeRailSockets,socketFaces} from '../modules/cad/bedroom-rail-socket.mjs';
+import {fittingInspectionTargets} from '../modules/cad/bedroom-fitting-inspection.mjs';
 import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 
@@ -83,4 +84,17 @@ test('mounted and detached GLBs preserve the socket mesh, fixing direction and v
       close(a[limit][1],split[i][limit][1]);close(a[limit][2],split[i][limit][2]);
     }
   }
+});
+
+test('inspection targets the installed socket on the chosen wing and omits bays without a fixed rail',()=>{
+  const spec={...simple,returnWing:{...defaultReturnWing(),width:720,bays:[{...bay,railSocket:hafeleRailSocket.id}]}};
+  const parts=buildConfiguredWardrobe(spec),mounts=wardrobeRailSockets(parts);
+  const targets=(run,model=parts)=>fittingInspectionTargets(model,{issues:[],operations:[]},new Map(),run,0);
+  for(const [run,id,height,code] of [['main','upright-1',ovalRail.socketHeight,ovalRail.socket],['return','wing-upright-1',hafeleRailSocket.height,hafeleRailSocket.socket]]){
+    const panel=parts.find(p=>p.id===id),socket=mounts.get(id)[0];
+    const focus=targets(run).railSocket;
+    assert.ok(focus.code.endsWith(code));
+    assert.deepEqual(focus.position,rigidTransform(panel.pose).point([socket.x,socket.y+height/2,panel.thickness]));
+  }
+  assert.equal(targets('main',parts.filter(p=>!p.id.endsWith('-rail'))).railSocket,undefined);
 });
