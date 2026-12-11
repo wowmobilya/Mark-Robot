@@ -1,6 +1,6 @@
-import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=585';
+import {wardrobeJoinery,joinsEdgeBore} from './bedroom-joinery.mjs?v=586';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=573';
+import {ayderShelfPin,mesanShelfPin,shelfPinStations} from './bedroom-shelf-pin.mjs?v=586';
 const hinge='blum-clip-110-inserta',runner='blum-230m4500';
 export const frameHinge='blum-clip-95-frame';
 export const frameHingeSources=['https://publications.blum.com/2024/catalogue/tr/100/','https://publications.blum.com/2024/catalogue/tr/101/','https://www.blum.org.uk/pdf/HI71B960A-spec.pdf'];
@@ -40,7 +40,7 @@ export function validWardrobeSelection(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   if(Object.keys(value).some(key=>!['hinge','runner','runnerPilotDepth','shelfSupport'].includes(key)))return false;
   return [undefined,'none',hinge,screwHinge,frameHinge].includes(value.hinge)&&([undefined,'none',runner].includes(value.runner)||sametById.has(value.runner)||Boolean(findSmartSlide(value.runner)))&&
-    [undefined,'none',mesanShelfPin.id].includes(value.shelfSupport)&&
+    [undefined,'none',mesanShelfPin.id,ayderShelfPin.id].includes(value.shelfSupport)&&
     (value.runnerPilotDepth===undefined||Number.isFinite(value.runnerPilotDepth));
 }
 export function fitsWardrobeRunner(bodyDepth){
@@ -230,23 +230,27 @@ export function buildWardrobeHardware(spec,parts){
     }
   }
   for(const [i,bay] of spec.bays.entries()){
-    const hasPins=bay.hardware?.shelfSupport===mesanShelfPin.id;
+    const pin=[mesanShelfPin,ayderShelfPin].find(p=>p.id===bay.hardware?.shelfSupport);
     const n=i+1,left=byId.get('upright-'+n),right=byId.get('upright-'+(n+1));
     const shelves=parts.filter(part=>part.id.startsWith('bay-'+n+'-shelf-'));
     for(const shelf of shelves){
       if(shelf.shelfRole==='review'){manual.add('shelfJointReview');continue;}
       if(shelf.shelfRole==='fixed'){manual.add('shelfPinFixed');continue;}
-      if(!hasPins)continue;
+      if(!pin)continue;
       if(bridgedLoft(spec.bays,i)&&shelf===shelves.at(-1)){manual.add('shelfPinBridge');continue;}
       if(![shelf,left,right].every(p=>p?.type==='panel')){problem('shelfPinFit',n,shelf.id);continue;}
-      const bores=shelfPinStations(shelf,left,right,put,conflict);
+      const bores=shelfPinStations(shelf,left,right,put,conflict,pin);
       if(!bores){problem('shelfPinFit',n,shelf.id);continue;}
-      operations.push(...bores.map(op=>({...op,shelfPartId:shelf.id})));
-      item(mesanShelfPin.code,bores.length);
-      sources.add(mesanShelfPin.source);manual.add('shelfPinSetup');
+      const mounts=bores.map(op=>({...op,shelfPartId:shelf.id}));
+      if(pin===ayderShelfPin){
+        manualFasteners.push(...mounts);
+        sources.add(pin.retailer);manual.add('ayderShelfPinTemplate');
+      }else{operations.push(...mounts);manual.add('shelfPinSetup');}
+      item(pin.code,mounts.length);sources.add(pin.source);
     }
   }
   return {frameMounts:issues.length?[]:frameMounts,hingeReviews,operations:issues.length?[]:operations,edgeOperations:issues.length?[]:edgeOperations,joints:issues.length?[]:joinery.joints,
+    manualFasteners:issues.length?[]:manualFasteners.filter(m=>m.role==='shelf-pin').map(({depth,...mount})=>mount),
     runnerMounts:issues.length?[]:runnerMounts,
     items:issues.length?[]:Array.from(counts,([code,quantity])=>({code,quantity})),
     issues,sources:[...sources],manual:[...manual]};

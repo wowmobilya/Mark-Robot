@@ -1,4 +1,4 @@
-import {wardrobeFinishes} from './bedroom-wardrobe.mjs?v=585';
+import {wardrobeFinishes} from './bedroom-wardrobe.mjs?v=586';
 
 // Segment numbers are the local outline edges used by CAD side:0, side:1, etc.
 // The wardrobe builder orders rectangular and tapered panel outlines alike.

@@ -17,6 +17,12 @@ export const zikon808={
     'https://meslek.meb.gov.tr/upload/dersmateryali/pdf/MIT2024MUI1216.pdf#page=125',
     'https://www.mesan.com.tr/Products/Detail?culture=tr&id=266'],
   cover:{diameter:18,thickness:.5},
+  sleeve:{
+    partNumber:3,sourcePart:'S_REAR_2_TOP_INSERT',material:'plastic',
+    modelDiameter:7.8,length:10,seatDiameter:8,
+    marketComparison:{sku:'SYM.DUBEL.810',barcode:'8699463511639',diameter:8,length:10,
+      compatibility:'unverified',url:'https://www.starwoodyapimarket.com/sym-plastik-dubel-minifix-plastik-8x10-yerli'}
+  },
   offset:28.272,axisFromCamFace:6.372,edgeDepth:30.472
 };
 export function edgeBoreFrame(op,part){
@@ -45,10 +51,10 @@ export function wardrobeJoinery(spec,parts){
   const zikon=spec.joinery==='zikon-808',profile=zikon?zikon808:minifix;
   if(!zikon&&spec.joinery!=='minifix-15')return plan;
   const offset=zikon?zikon808.offset:34,axis=zikon?zikon808.axisFromCamFace:9;
-  const diameter=zikon?8:minifix.pilotDiameter,edgeDiameter=zikon?8:7,edgeDepth=zikon?zikon808.edgeDepth:34;
+  const diameter=zikon?zikon808.sleeve.seatDiameter:minifix.pilotDiameter,edgeDiameter=zikon?8:7,edgeDepth=zikon?zikon808.edgeDepth:34;
   plan.sources=profile.sources;plan.manual=zikon?['minifixEdge','minifixLayout']:['minifixEdge','minifixPilot','minifixLayout'];
   const byId=new Map(parts.map(part=>[part.id,part])),base=byId.get('base'),top=byId.get('top');
-  const pilot=zikon?10:spec.joineryPilotDepth;
+  const pilot=zikon?zikon808.sleeve.length:spec.joineryPilotDepth;
   if(!(Number.isFinite(pilot)&&pilot>=8&&pilot<=16)){
     plan.issues.push({code:'joineryPilotDepth',partId:'base',bay:1});return plan;
   }

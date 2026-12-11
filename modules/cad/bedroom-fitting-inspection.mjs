@@ -1,8 +1,8 @@
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {findSametRunner} from './bedroom-hardware.mjs?v=585';
-import {zikon808} from './bedroom-joinery.mjs?v=585';
+import {findSametRunner} from './bedroom-hardware.mjs?v=586';
+import {zikon808} from './bedroom-joinery.mjs?v=586';
 
 export function sametPreviewMembers(parts, plan, spec) {
   const result = new Map();
@@ -93,6 +93,13 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
       const acrossBore = joint.cam.face === 'bottom' ? .72 : -.72;
       result.joinery = view(cam, joint.cam, 126, zikon ? 'WOW Zikon 808 / 810' : 'Häfele Minifix 15',
         [cam.id, receiver.id], [-1, .35, acrossBore]);
+      if(zikon&&joint.receiver.hardware===zikon808.insert){
+        const socket=joint.receiver,side=socket.face==='bottom'?-1:1;
+        const sleeve=view(receiver,socket,65,zikon808.insert,[cam.id,receiver.id],[-.65,-1,.4*side]);
+        const surface=side<0?0:receiver.thickness;
+        sleeve.position=rigidTransform(receiver.pose).point([socket.x,socket.y,surface-side*socket.depth/2]);
+        result.sleeve=sleeve;
+      }
     }
   }
   const bayPrefix = prefix + 'bay-' + (bay + 1) + '-';
@@ -108,6 +115,13 @@ export function fittingInspectionTargets(parts, plan, members, run, bay) {
     if (plate) result.hinge = {...view(panel, {...plate, x:plate.x - 42, y:height+5}, 173, 'Blum ' + cup.hardware, [door.id],
       [-.48,.24,face==='top'?1:-1]),
       link:{panel:panel.id, face, plate:[plate.x,height], cup}};
+  }
+  const shelfMounts=[...(plan.manualFasteners||[]),...plan.operations].filter(op=>op.role==='shelf-pin');
+  const support=shelfMounts.find(op=>op.partId===left.id&&op.face==='top') || shelfMounts.find(op=>op.partId===right.id&&op.face==='bottom');
+  if(support){
+    const panel=byId.get(support.partId);
+    const sign=support.face==='top'?1:-1;
+    result.shelfPin=view(panel,support,88,support.hardware,[],[-.7,-.52,.85*sign]);
   }
   const drawerSection = parts.filter(part => part.id.startsWith(bayPrefix + 'drawer-')).map(part => part.id);
   const rail = members.get(left.id)?.find(m => m.face === 'top' && m.member === 'cabinet');

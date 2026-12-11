@@ -1,4 +1,4 @@
-import {socketFaces} from './bedroom-rail-socket.mjs?v=585';
+import {hafeleRailSocket,hafeleSocketFaces,socketFaces} from './bedroom-rail-socket.mjs?v=586';
 import {staraxLiftGeometry} from './bedroom-starax-lift.mjs?v=585';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {ledSection} from './bedroom-led-profiles.mjs?v=585';
@@ -13,10 +13,10 @@ import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps}
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=555';
 import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
-import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=585';
+import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=586';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=585';
-import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=586';
+import {ayderPinAppearance,ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
 const studioLight=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url).href;
@@ -558,6 +558,12 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
     const primitive={attributes:{POSITION:attr(positions,'VEC3',positions.length/3,5126,34962,{min,max}),
       NORMAL:attr(normals,'VEC3',normals.length/3,5126,34962)},
       indices:attr(indices,'SCALAR',indices.length,5123,34963),material:material(kind[key])};
+    if(key==='insert'){
+      const sleeve=zikon808.sleeve;
+      primitive.extras={accessory:'zikon-insert',component:zikon808.insert,partNumber:sleeve.partNumber,
+        material:sleeve.material,sourcePart:sleeve.sourcePart,diameterMm:sleeve.modelDiameter,lengthMm:sleeve.length,
+        seatDiameterMm:sleeve.seatDiameter};
+    }
     mesh=model.meshes.push({name:'Zikon '+key,primitives:[primitive]})-1;
     library.set(key,mesh);
   }
@@ -633,6 +639,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   const plates=[],plateNormals=[],plateTriangles=[];
   const studs=[],studNormals=[],studTriangles=[];
   const pins=[],pinNormals=[],pinTriangles=[];
+  const plasticPins=[[],[],[]];
   function facePoint(hole,x,y,height){
     const z=faceZ(hole.face,height);
     return point([hole.x+x,hole.y+y,z]);
@@ -669,9 +676,14 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
   }
   const sockets=[],socketNormals=[],socketIndices=[];
+  const pinnedSockets=[[],[],[]];
   for(const socket of part.previewRailSockets||[]){
-    for(const corners of socketFaces)faceQuad(socket,corners,sockets,socketNormals,socketIndices);
-    for(const y of [5.5,37.5])driverHead({...socket,y:socket.y+y},3.6,3.18);
+    if(socket.railSocket===hafeleRailSocket.id){
+      for(const corners of hafeleSocketFaces)faceQuad(socket,corners,...pinnedSockets);
+    }else{
+      for(const corners of socketFaces)faceQuad(socket,corners,sockets,socketNormals,socketIndices);
+      for(const y of [5.5,37.5])driverHead({...socket,y:socket.y+y},3.6,3.18);
+    }
   }
   function turnedPart(hole,profile,positions,surfaceNormals,indices,sections=16){
     for(let i=0;i<sections;i++){
@@ -682,6 +694,26 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
           [r2*Math.cos(b),r2*Math.sin(b),h2],[r2*Math.cos(a),r2*Math.sin(a),h2]],positions,surfaceNormals,indices);
       }
     }
+  }
+  for(const mount of part.previewShelfMounts||[]){
+    if(mount.hardware!==ayderShelfPin.code)continue;
+    const {seatAboveAxis:seat,width,projection,shank}=ayderPinAppearance;
+    const r=ayderShelfPin.diameter/2;
+    turnedPart(mount,[[0,-shank],[r-.3,-shank],[r,-shank+.45],[r,.7]],...plasticPins);
+    // Cross sections are listed from the wall outwards in (normal, vertical)
+    // coordinates. Side faces follow the taper of the original moulded piece.
+    const rib=(halfWidth,section)=>{
+      const profile=section.map(([h,y])=>[-halfWidth,y,h]);
+      const other=profile.map(([,y,h])=>[halfWidth,y,h]);
+      faceQuad(mount,profile,...plasticPins);
+      faceQuad(mount,[...other].reverse(),...plasticPins);
+      for(let j=0;j<profile.length;j++){
+        const next=(j+1)%profile.length;
+        faceQuad(mount,[profile[next],profile[j],other[j],other[next]],...plasticPins);
+      }
+    };
+    rib(width/2,[[0,seat],[0,-2.8],[.75,-2.8],[1.2,seat-1.35],[projection-.5,seat-1.35],[projection,seat-.85],[projection,seat]]);
+    rib(1.05,[[.8,seat-1.25],[.8,-3.8],[1.65,-3.6],[2.45,-2.05],[3.6,-.55],[5,.52],[6.9,1.3],[projection-.55,1.8],[projection-.55,seat-1.25]]);
   }
   function placeZikon(key,hole,towardMate){
     const top=hole.face==='top',sign=top?1:-1;
@@ -967,7 +999,9 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     primitive(plates,plateNormals,plateTriangles,'Satin runner steel','hinge-plates'),
     primitive(studs,studNormals,studTriangles,'Satin runner steel','minifix-studs'),
     primitive(sockets,socketNormals,socketIndices,'Satin runner steel','mesan-rail-sockets'),
-    primitive(pins,pinNormals,pinTriangles,'Satin runner steel','mesan-shelf-pins')
+    primitive(...pinnedSockets,'Häfele matt nickel','hafele-pinned-rail-sockets',[hafeleRailSocket.socket]),
+    primitive(pins,pinNormals,pinTriangles,'Satin runner steel','mesan-shelf-pins'),
+    primitive(...plasticPins,'Ayder white moulded plastic','ayder-shelf-pins')
   ].filter(Boolean);
 }
 
@@ -1016,6 +1050,10 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
       const steel=key==='Satin runner steel';
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:steel?[.47,.48,.50,1]:[.022,.019,.017,1],
         metallicFactor:steel?.79:0,roughnessFactor:steel?.34:.89}};
+    }else if(key==='Häfele matt nickel'){
+      item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[.56,.54,.49,1],metallicFactor:.88,roughnessFactor:.34}};
+    }else if(key==='Ayder white moulded plastic'){
+      item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[.86,.85,.81,1],metallicFactor:0,roughnessFactor:.48}};
     }else if(key==='SmartLock black'||key==='SmartLock lever'){
       item={name:key,doubleSided:true,pbrMetallicRoughness:{baseColorFactor:key==='SmartLock lever'?[.59,.032,.015,1]:[.048,.047,.044,1],metallicFactor:0,roughnessFactor:.47}};
     }else if(key==='Zikon ivory plastic insert'||key==='Zikon cream cover'){
@@ -1078,7 +1116,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     if(part.previewMountedLights?.length){
       mesh.primitives.push(...mountedLighting(model,part,primitive,core,append,lightLimit,material('aluminium')));
     }
-    if(part.previewHardware&&(part.drilling?.length||part.previewFrameMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length)){
+    if(part.previewHardware&&(part.drilling?.length||part.previewFrameMounts?.length||part.previewShelfMounts?.length||part.edgeDrilling?.length||part.previewRunnerMembers?.length||part.previewRailSockets?.length)){
       mesh.primitives.push(...fittingGeometry(model,bin,part,primitive,core,append,material,zikonLibrary));
     }
   }
@@ -1200,7 +1238,7 @@ function liveMeshBuilder(){
   return {build(parts,textures,room){
     if(disabled||typeof Worker==='undefined')return Promise.resolve(null);
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=585',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=586',import.meta.url),{type:'module'});}
       catch{unavailable();return Promise.resolve(null);}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

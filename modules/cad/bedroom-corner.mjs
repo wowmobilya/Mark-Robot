@@ -1,7 +1,7 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=585';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=585';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=586';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=586';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {
@@ -131,6 +131,7 @@ export function buildConfiguredHardware(spec,parts) {
   const counts=new Map();
   for (const {code,quantity} of [...main.items,...wing.items]) counts.set(code,(counts.get(code)||0)+quantity);
   return {issues,frameMounts:issues.length?[]:[...main.frameMounts,...wing.frameMounts.map(qualify)],
+    manualFasteners:issues.length?[]:[...main.manualFasteners,...wing.manualFasteners.map(qualify)],
     hingeReviews:[...main.hingeReviews,...wing.hingeReviews.map(qualify)],operations:issues.length?[]:[...main.operations,...wing.operations.map(qualify)],
     edgeOperations:issues.length?[]:[...main.edgeOperations,...wing.edgeOperations.map(qualify)],
     joints:issues.length?[]:[...main.joints,...wingJoints],

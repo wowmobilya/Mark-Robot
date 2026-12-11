@@ -5,13 +5,39 @@ import {rigidTransform} from '../cad-face-sketch.mjs';
 import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
 import {gridLayoutById} from '../modules/cad/bedroom-module-library.mjs';
-import {ovalRail,wardrobeRailSockets,socketFaces} from '../modules/cad/bedroom-rail-socket.mjs';
+import {hafeleRailSocket,hafeleSocketFaces,ovalRail,wardrobeRailSockets,socketFaces} from '../modules/cad/bedroom-rail-socket.mjs';
+import {parseWardrobeDesign,serializeWardrobeDesign} from '../modules/cad/bedroom-design-file.mjs';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 
 const grid=gridLayoutById('grid-double-hang');
 const bay={weight:1,doors:0,shelves:grid.shelves,drawers:grid.drawers,rail:grid.rail,moduleLayout:grid.id};
 const simple={...defaultWardrobe(),width:860,bays:[bay],interiorFinish:'matte-ivory',exteriorFinish:'matte-ivory'};
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' vs '+b);
+
+test('Häfele pinned sockets fit both fixed tube ends, retain mixed returns in GLB and round-trip the active choices',()=>{
+  const pinned={...bay,railSocket:hafeleRailSocket.id};
+  const spec={...simple,bays:[pinned],returnWing:{...defaultReturnWing(),width:720,bays:[bay]}};
+  const parts=buildConfiguredWardrobe(spec),mounts=wardrobeRailSockets(parts);
+  const defaultMain=buildConfiguredWardrobe(simple).find(p=>p.id==='bay-1-rail');
+  assert.equal(parseWardrobeDesign(serializeWardrobeDesign(spec)).bays[0].railSocket,hafeleRailSocket.id);
+  for(const rail of parts.filter(p=>p.id.endsWith('-rail')&&p.wardrobeRun!=='return')){
+    assert.equal(rail.railSocket,hafeleRailSocket.id);
+    close(rail.thickness,defaultMain.thickness+2*(ovalRail.plate-hafeleRailSocket.plate));
+  }
+  const coords=hafeleSocketFaces.flat();
+  for(const [i,lo,hi] of [[0,-8.5,8.5],[1,0,42],[2,-7,9]]){
+    close(Math.min(...coords.map(p=>p[i])),lo);close(Math.max(...coords.map(p=>p[i])),hi);
+  }
+  assert.equal([...mounts.values()].flat().filter(m=>m.railSocket).length,4);
+  const bytes=makeRealisticWardrobeGlb(parts.map(p=>({...p,previewHardware:true,previewRailSockets:mounts.get(p.id)})),core,new Map());
+  const model=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true))));
+  const all=model.meshes.flatMap(m=>m.primitives);
+  assert.equal(all.filter(p=>p.extras?.accessory==='hafele-pinned-rail-sockets').length,2);
+  assert.equal(all.filter(p=>p.extras?.accessory==='mesan-rail-sockets').length,2);
+  const inactive={...simple,bays:[{weight:1,doors:0,shelves:0,drawers:0,rail:false,railSocket:pinned.railSocket}]};
+  assert.equal(wardrobeRailSockets(buildConfiguredWardrobe(inactive)).size,0);
+  assert.equal(parseWardrobeDesign(serializeWardrobeDesign(inactive)).bays[0].railSocket,undefined);
+});
 
 test('two metal sockets support every oval tube at its real side faces through resizing, plinths and returns',()=>{
   for(const spec of [simple,{...simple,width:1175,baseStyle:'recessed'},{...simple,endAngle:'left'},

@@ -20,6 +20,7 @@ const drawings={
   telescopic:'M4 33h31v11H4z M15 27h32v11H35 M28 21h30v11H47 M8 38h4m7 0h4m-3-7h5m12-6h5m6 0h4',
   softRail:'M4 31h34v12H4z M19 24h36v10H38 M7 36h12m5 0 3-3 4 6 4-6 3 3m6-8h7',
   hiddenRail:'M7 14l24 5 24-5v22l-24 7-24-7z M7 16l24 6 24-6 M31 22v18 M10 41l19 5m7-1 16-5',
+  plasticPeg:'M7 24l9-5 13 6-8 5z M7 24v4l14 6v-4m0 4 8-5v-4 M29 19l26 8v6l-24-6v13l-6 2V24z M31 30l17 5-17 8z',
   shelf:'M5 10h9v43H5z M14 19h43v9H14 M14 32h10l5-4h9v6l-11 6H14 M14 34H9v4h5'
 };
 const local={
@@ -95,7 +96,7 @@ export function mountWardrobeFittingCards(control,{kind,lang,profiles=[],availab
     title.textContent=caption;title.dir='auto';
     button.type='button';button.className='cad-button cad-wardrobe-fitting-card';button.dataset.wardrobeFittingOption=value;
     if(!profile){
-      const symbols={joinery:value==='zikon-808'?'zikon':'cam',hinge:value==='blum-clip-110-screw'?'hingeScrew':'hinge',runner:'roller',shelf:'shelf'};
+      const symbols={joinery:value==='zikon-808'?'zikon':'cam',hinge:value==='blum-clip-110-screw'?'hingeScrew':'hinge',runner:'roller',shelf:value==='ayder-a1810-white'?'plasticPeg':'shelf'};
       button.append(illustration(doc,none?'none':symbols[kind]));
     }
     button.append(title);if(hint)button.append(node('small',hint));

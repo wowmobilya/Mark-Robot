@@ -1,14 +1,14 @@
 import {staraxLift,staraxLiftFit} from './bedroom-starax-lift.mjs?v=585';
-import {ovalRail} from './bedroom-rail-socket.mjs?v=585';
+import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=586';
 import {wardrobeLedProfiles,ledProfileAt} from './bedroom-led-profiles.mjs?v=585';
 import {validAttic,atticProfile,fitAtticCarcass,addAtticCleats} from './bedroom-attic.mjs?v=556';
 import {supplierFinishes} from './bedroom-suppliers.mjs?v=555';
 import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs?v=538';
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
-import {validJoinerySpec} from './bedroom-joinery.mjs?v=585';
+import {validJoinerySpec} from './bedroom-joinery.mjs?v=586';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=585';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=585';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=586';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -159,7 +159,7 @@ export function buildWardrobe(spec,lang='en') {
     ![spec.interiorFinish,spec.exteriorFinish].every(f=>wardrobeFinishes.includes(f)))invalid('size');
   if(spec.shelfConstruction!==undefined&&spec.shelfConstruction!=='auto')invalid('size');
   for(const bay of spec.bays){
-    if(!bay||(bay.railAccessory!==undefined&&bay.railAccessory!==staraxLift.id)||(bay.shelfConstruction!==undefined&&!['auto','fixed','movable'].includes(bay.shelfConstruction))||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
+    if(!bay||(bay.railSocket!==undefined&&bay.railSocket!==hafeleRailSocket.id)||(bay.railAccessory!==undefined&&bay.railAccessory!==staraxLift.id)||(bay.shelfConstruction!==undefined&&!['auto','fixed','movable'].includes(bay.shelfConstruction))||(bay.moduleLayout!==undefined&&!matchingGridLayout(bay))||(bay.led!==undefined&&typeof bay.led!=='boolean')||
       (bay.ledTemperature!==undefined&&!wardrobeLedTemperatures.includes(bay.ledTemperature))||
       (bay.ledProfile!==undefined&&bay.ledProfile!=='auto'&&!Object.hasOwn(wardrobeLedProfiles,bay.ledProfile))||
       (bay.ledMounts!==undefined&&(!Array.isArray(bay.ledMounts)||bay.ledMounts.length>11||new Set(bay.ledMounts).size!==bay.ledMounts.length||
@@ -249,9 +249,11 @@ export function buildWardrobe(spec,lang='en') {
       if(site.ok)add(bayId+'starax-lift',bayName+'STARAX S-6014',{type:'panel',width:clear,height:staraxLift.depth,thickness:staraxLift.height},
         'metal',[x,site.front,site.bottom],flat);
     }else for(const [i,z] of rails.entries()){
+      const pinned=bay.railSocket===hafeleRailSocket.id&&gauge>=hafeleRailSocket.minPanel;
+      const endInset=(pinned?hafeleRailSocket.plate:ovalRail.plate)+ovalRail.endClearance;
       add(bayId+(i===0?'rail':'upper-rail'),bayName+label('rail'),{type:'rounded',radius:ovalRail.width/2,
-        width:ovalRail.width,height:ovalRail.height,thickness:clear-2*(ovalRail.plate+ovalRail.endClearance)},
-        'metal',[x+ovalRail.plate+ovalRail.endClearance,faceY+bodyDepth/2-ovalRail.width/2,z-ovalRail.height/2],upright);
+        width:ovalRail.width,height:ovalRail.height,thickness:clear-2*endInset,...(pinned?{railSocket:hafeleRailSocket.id}:{})},
+        'metal',[x+endInset,faceY+bodyDepth/2-ovalRail.width/2,z-ovalRail.height/2],upright);
     }
     for(const [i,divider] of dividers.entries()){
       panel(bayId+'cubby-divider-'+(i+1),bayName+label('divider')+' '+(i+1),bodyDepth-12,divider.height,gauge,
@@ -365,6 +367,7 @@ export function buildWardrobe(spec,lang='en') {
   if(spec.joinery==='zikon-808'||spec.joinery==='minifix-15'||bays.some(bay=>bay.hardware)){
     const lookup=new Map(parts.map(part=>[part.id,part]));
     const plan=buildWardrobeHardware(spec,parts);
+    for(const {partId,...mount} of plan.manualFasteners)(lookup.get(partId).previewShelfMounts??=[]).push(mount);
     for(const {partId,...mount} of plan.frameMounts)(lookup.get(partId).previewFrameMounts??=[]).push(mount);
     for(const {partId,...op} of plan.edgeOperations){
       const part=lookup.get(partId);

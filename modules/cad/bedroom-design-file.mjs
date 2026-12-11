@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=585';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=586';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -52,10 +52,11 @@ function cleanSpec(spec){
     bays:cleanBays(spec.bays)};
 }
 function cleanBays(bays){
-  return bays.map(({weight=1,shelves,drawers,doors,rail,railAccessory,hardware,fittingModes,shelfConstruction,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,ledProfile,hingeSide,doorMotion,frontDetail})=>{
+  return bays.map(({weight=1,shelves,drawers,doors,rail,railAccessory,railSocket,hardware,fittingModes,shelfConstruction,leafMaterials,moduleLayout,led,ledMounts,ledTemperature,ledProfile,hingeSide,doorMotion,frontDetail})=>{
       const bay={weight,shelves,drawers,doors,rail,...cleanFittingModes(fittingModes,['hinge','runner','shelfSupport'])};
       if(shelfConstruction!==undefined)bay.shelfConstruction=shelfConstruction;
       if(railAccessory!==undefined&&rail)bay.railAccessory=railAccessory;
+      if(railSocket!==undefined&&rail&&!railAccessory)bay.railSocket=railSocket;
       if(frontDetail!==undefined)bay.frontDetail=frontDetail;
       if(doorMotion!==undefined)bay.doorMotion=doorMotion;
       if(hingeSide!==undefined)bay.hingeSide=hingeSide;

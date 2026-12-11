@@ -70,7 +70,7 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
   const fps=24,config=await codecFor(width,height,fps),frames=[],total=fps*seconds;
-  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=585');
+  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=586');
   return withStudioCamera(parts,core,doc,signal,room,width,height,async(model,resize,bounds)=>{
     const win=doc.defaultView,canvas=doc.createElement('canvas');
     canvas.width=width;canvas.height=height;
@@ -211,7 +211,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     const task=new AbortController();previewJob=task;
     previewTimer=setTimeout(async()=>{
       try{
-        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=585');task.signal.throwIfAborted();
+        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=586');task.signal.throwIfAborted();
         const view=getView?.(),roomView=getRoomView?.(),parts=getParts();
         const orbit=view?.getCameraOrbit(),target=view?.getCameraTarget();
         const current=view?{theta:orbit.theta,phi:orbit.phi,radius:orbit.radius,target:[target.x,target.y,target.z],fov:view.getFieldOfView()}:null;
@@ -271,13 +271,13 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       let room=null;
       if(environment.value==='room'){
         const roomView=getRoomView?.();if(!roomView)throw Error('VIDEO_ROOM');
-        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=585');
+        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=586');
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');
       const blob=await renderWardrobeVideo({parts,core:getCore(),doc,signal:controller.signal,room,width,height,seconds:Number(duration.value),angle:angle.value,current,orbit:movement.value==='orbit',onProgress:p=>{status.textContent=t[10]+' · '+p+'%';}});
       controller.signal.throwIfAborted();
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=585');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=586');
       controller.signal.throwIfAborted();
       const nextFile=new File([blob],wardrobeFilename(name)+'-'+width+'x'+height+'.webm',{type:blob.type});
       pendingUrl=URL.createObjectURL(nextFile);

@@ -1,7 +1,7 @@
-import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=585';
+import {buildConfiguredWardrobe,buildConfiguredHardware} from './bedroom-corner.mjs?v=586';
 import {defaultRunners as sametRunners} from './bedroom-runner-catalog.mjs?v=585';
-import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=585';
-import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
+import {frameHinge,wardrobeHingeCount} from './bedroom-hardware.mjs?v=586';
+import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 
 const unset=value=>!value||value==='none';

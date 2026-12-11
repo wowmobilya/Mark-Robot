@@ -9520,3 +9520,48 @@ test('touch buyer swaps the fixed oval rail for the documented STARAX lift and b
   assert.equal(await source.isVisible(),false);
   await waitForWardrobeFittingMeshes(page,{present:['mesan-rail-sockets'],absent:['starax-lift']});
 });
+
+test('touch buyer inspects the original plastic sleeve and equips an open bay with AYDER pins and pegged sockets',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const {defaultWardrobe}=await import('../modules/cad/bedroom-wardrobe.mjs');
+  const {serializeWardrobeDesign}=await import('../modules/cad/bedroom-design-file.mjs');
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  const spec={...defaultWardrobe(),width:800,height:2200,depth:600,joinery:'zikon-808',
+    bays:[{weight:1,shelves:1,drawers:0,doors:0,rail:true}]};
+  await tab('review').tap();
+  const [load]=await Promise.all([page.waitForEvent('filechooser'),studio.locator('[data-wardrobe-file=open]').tap()]);
+  await load.setFiles({name:'assembly.markwardrobe.json',mimeType:'application/json',buffer:Buffer.from(serializeWardrobeDesign(spec))});
+  await tab('hardware').tap();
+  await studio.locator('[data-wardrobe-shelf-policy=movable]').tap();
+  await chooseWardrobeFitting(studio,'shelf','ayder-a1810-white');
+  const socket=studio.locator('[data-wardrobe-rail-socket=hafele-803-05-640]');
+  await socket.tap();assert.equal(await socket.getAttribute('aria-pressed'),'true');
+  await waitForWardrobeFittingMeshes(page,{present:['ayder-shelf-pins','zikon-insert','hafele-pinned-rail-sockets'],
+    absent:['mesan-shelf-pins','mesan-rail-sockets']});
+  await activateWardrobeTool(studio,'[data-wardrobe-tool=fittings]');
+  const focus=studio.locator('[data-wardrobe-fitting-focus=sleeve]');
+  await focus.tap();
+  const viewer=studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready][data-fitting-detail=sleeve]');
+  await viewer.waitFor({timeout:45000});
+  const sleeve=await viewer.evaluate(async el=>{
+    const bytes=await (await fetch(el.src)).arrayBuffer();
+    const glb=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,new DataView(bytes).getUint32(12,true))));
+    const component=glb.meshes.flatMap(mesh=>mesh.primitives).find(p=>p.extras?.component==='ZIKON-808-INSERT');
+    return {props:component.extras,metal:glb.materials[component.material].pbrMetallicRoughness.metallicFactor};
+  });
+  assert.equal(sleeve.props.partNumber,3);assert.equal(sleeve.props.diameterMm,7.8);assert.equal(sleeve.props.lengthMm,10);
+  assert.equal(sleeve.metal,0);
+  const pinFocus=studio.locator('[data-wardrobe-fitting-focus=shelfPin]');
+  await pinFocus.tap();assert.equal(await pinFocus.getAttribute('aria-pressed'),'true');
+  await studio.locator('model-viewer[data-wardrobe-renderer][data-state=ready][data-fitting-detail=shelfPin]').waitFor({timeout:45000});
+  await waitForWardrobeFittingMeshes(page,{present:['ayder-shelf-pins'],absent:['mesan-shelf-pins']});
+  await tab('review').tap();
+  const [download]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
+  const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
+  const files=unzipSync(await require('node:fs/promises').readFile(await download.path()));
+  const list=strFromU8(files['Shopping-list.csv']),saved=JSON.parse(strFromU8(files['Wardrobe.markwardrobe.json'])).spec;
+  assert.match(list,/A1810,,4,/);assert.match(list,/803\.05\.640,bay-1-rail,2,/);
+  assert.equal(saved.bays[0].hardware.shelfSupport,'ayder-a1810-white');
+  assert.equal(saved.bays[0].railSocket,'hafele-803-05-640');
+});

@@ -1,20 +1,20 @@
 import {staraxLift} from './bedroom-starax-lift.mjs?v=585';
-import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=585';
-import {ovalRail} from './bedroom-rail-socket.mjs?v=585';
+import {wardrobeLiftSite} from './bedroom-wardrobe.mjs?v=586';
+import {hafeleRailSocket,ovalRail} from './bedroom-rail-socket.mjs?v=586';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
-import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=585';
+import {wardrobeEdgeBandCsv,wardrobeEdgeBandNotes} from './bedroom-edgeband.mjs?v=586';
 import {zipSync,strToU8} from '../../vendor/fflate/0.8.4/browser.mjs';
 import {sheetDxf} from '../../cad-sheet-layout.mjs?v=573';
-import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=585';
+import {minifix,zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=586';
 import {smartSlideRunners,smartLocks,smartSlideDrawing} from './bedroom-concealed-runner.mjs?v=585';
-import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=585';
-import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=585';
-export {wardrobeFilename} from './bedroom-design-file.mjs?v=585';
-import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=585';
-import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=585';
-import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=585';
-import {mesanShelfPin} from './bedroom-shelf-pin.mjs?v=573';
-import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=585';
+import {sametRunners,hingeBossScrews} from './bedroom-hardware.mjs?v=586';
+import {returnSpec,buildConfiguredHardware,cornerClearance,validateConfiguredPartCount} from './bedroom-corner.mjs?v=586';
+export {wardrobeFilename} from './bedroom-design-file.mjs?v=586';
+import {serializeWardrobeDesign} from './bedroom-design-file.mjs?v=586';
+import {shopCardCsv,shopCsv,shopInspectionCsv,shopSetupCsv,wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=586';
+import {printableWardrobeCutCards} from './bedroom-cut-cards.mjs?v=586';
+import {ayderShelfPin,mesanShelfPin} from './bedroom-shelf-pin.mjs?v=586';
+import {turkishManualsText} from './bedroom-turkish-manuals.mjs?v=586';
 import {wardrobeLedProfiles} from './bedroom-led-profiles.mjs?v=585';
 
 export function workshopZip(core,parts,spec,name,lang='en'){
@@ -100,10 +100,26 @@ export function workshopZip(core,parts,spec,name,lang='en'){
   }
   for(const rail of parts.filter(p=>p.id.endsWith('-rail'))){
     purchased.push({item:'hanging-rail',sku:ovalRail.tube,partId:rail.id,quantity:rail.quantity,nominalWidthMm:rail.thickness,
-      sectionMm:[ovalRail.width,ovalRail.height],assemblyClearancePerEndMm:ovalRail.endClearance,source:ovalRail.tubeSource},
-      {item:ovalRail.socket,partId:rail.id,quantity:2*rail.quantity,source:ovalRail.drawing,
+      sectionMm:[ovalRail.width,ovalRail.height],assemblyClearancePerEndMm:ovalRail.endClearance,source:ovalRail.tubeSource});
+    if(rail.railSocket===hafeleRailSocket.id){
+      purchased.push({item:hafeleRailSocket.socket,partId:rail.id,quantity:2*rail.quantity,source:hafeleRailSocket.source,
+        drawing:hafeleRailSocket.drawing,fastening:'pinned',sheetCut:false,
+        mounting:'One pinned socket per end. Confirm the locating pin, retaining fastener and bore on the supplied fitting before machining. Trial-fit the tube before final cutting.'},
+        {item:'pinned-socket-retaining-screw-to-confirm',partId:rail.id,quantity:2*rail.quantity,
+          status:'verify-on-sample',mounting:'One fixing position per socket. Confirm screw type and panel suitability against the actual fitting.'});
+    }else{
+      purchased.push({item:ovalRail.socket,partId:rail.id,quantity:2*rail.quantity,source:ovalRail.drawing,
         mounting:'Two side-panel sockets per rail. Use two screws per socket at 32 mm centres. Select screw and pilot for panel stock; verify cut allowance on the installed pair.'},
-      {item:'rail-socket-fixing-screw',partId:rail.id,quantity:4*rail.quantity});
+        {item:'rail-socket-fixing-screw',partId:rail.id,quantity:4*rail.quantity});
+    }
+  }
+  const ayderItem=plan.items.find(it=>it.code===ayderShelfPin.code);
+  if(ayderItem){
+    purchased.push({item:ayderShelfPin.code,quantity:ayderItem.quantity,retailerSku:ayderShelfPin.retailerSku,barcode:ayderShelfPin.barcode,
+      source:ayderShelfPin.source,retailer:ayderShelfPin.retailer,sheetCut:false});
+    files['AYDER-shelf-pins.json']=strToU8(JSON.stringify({units:'mm',...ayderShelfPin,quantity:ayderItem.quantity,
+      shelves:ayderItem.quantity/4,previewMounts:plan.manualFasteners.filter(m=>m.hardware===ayderShelfPin.code),
+      installation:'Four supports per adjustable shelf. Preview centres are illustrative. Confirm the shelf seat height, insertion depth and hole location on a sample before boring. No CNC bore is supplied for this peg.'},null,2));
   }
   if(liftsForReview.length)files['STARAX-lift-review.json']=strToU8(JSON.stringify(liftsForReview,null,2));
   if(purchased.length)files['Purchased-accessories.json']=strToU8(JSON.stringify(purchased,null,2));
@@ -182,12 +198,14 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     workshop:'Manual setup from the SAMET Lock-Fix sheet, pp. 6 and 10. Mark fastening points using the actual pair and locks. Prepare the rear hooks using the supplier template on the back face. Verify the bottom and drawer-box joints on the selected stock. Runner and lock drilling are not included in panel DXFs.',
     source:smartSlideDrawing
   },null,2));
-  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&!smartCodes.has(it.code)&&it.code!==mesanShelfPin.code);
+  const shelfCode=code=>code===mesanShelfPin.code||code===ayderShelfPin.code;
+  const blumItems=plan.items.filter(it=>!minifixItem(it.code)&&!sametCodes.has(it.code)&&!smartCodes.has(it.code)&&!shelfCode(it.code));
   if(blumItems.length){
     files['Blum-hardware.json']=strToU8(JSON.stringify({units:'mm',items:blumItems,
-      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&url!==mesanShelfPin.source),
-      operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&op.hardware!==mesanShelfPin.code),
-      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
+      sources:plan.sources.filter(url=>!profile.sources.includes(url)&&!sametRunners[0].sources.includes(url)&&url!==smartSlideDrawing&&
+        ![mesanShelfPin.source,ayderShelfPin.source,ayderShelfPin.retailer].includes(url)),
+      operations:plan.operations.filter(op=>!minifixItem(op.hardware)&&!shelfCode(op.hardware)),
+      manual:plan.manual.filter(key=>!key.startsWith('minifix')&&!key.startsWith('shelfPin')&&key!=='ayderShelfPinTemplate'&&key!=='sametRunnerTemplate'&&key!=='smartSlideTemplate')},null,2));
   }
   if(pinItem)files['MESAN-shelf-pins.json']=strToU8(JSON.stringify({
     units:'mm',...mesanShelfPin,quantity:pinItem.quantity,shelves:pinItem.quantity/4,
@@ -237,7 +255,8 @@ export function workshopZip(core,parts,spec,name,lang='en'){
         fittingFamily:'WOW Zikon 808 / 810',insertMaterial:'plastic',cover:{diameterMm:profile.cover.diameter,thicknessMm:profile.cover.thickness},
         items:plan.items.filter(it=>minifixItem(it.code)),faceOperations:plan.operations.filter(op=>minifixItem(op.hardware)),edgeOperations:plan.edgeOperations,
         boardThicknessMm:18,camDiameterMm:15,camDepthMm:13.5,camCenterFromJointMm:profile.offset,axisFromCamFaceMm:profile.axisFromCamFace,
-        insertDiameterMm:8,insertDepthMm:10,edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
+        insertDiameterMm:profile.sleeve.seatDiameter,insertDepthMm:profile.sleeve.length,sleeve:profile.sleeve,
+        edgeDiameterMm:8,edgeDepthMm:profile.edgeDepth,
         includesFixedShelves:plan.joints.some(j=>/(?:^|-)bay-\d+-shelf-\d+$/.test(j.cam.partId))},null,2));
       files['Minifix-setup.txt']=strToU8([
         'WOW Zikon 808 / 810 · cam, stud, plastic insert and cover · mm',
@@ -269,7 +288,7 @@ export function workshopZip(core,parts,spec,name,lang='en'){
     }
   }
   const accessories=[...purchased.map(p=>[p.item,p.partId||'',p.quantity,p.nominalWidthMm||'',p.nominalHeightMm||'']),
-    ...plan.items.map(p=>[p.code,'',p.quantity,'',''])];
+    ...plan.items.filter(p=>p.code!==ayderShelfPin.code).map(p=>[p.code,'',p.quantity,'',''])];
   if(accessories.length){
     const list=[['item','part_id','quantity','width_or_length_mm','height_mm'],...accessories];
     files['Shopping-list.csv']=strToU8('\uFEFF'+list.map(row=>row.join(',')).join('\r\n'));
