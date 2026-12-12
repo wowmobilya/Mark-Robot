@@ -514,32 +514,49 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   svg.dataset.wardrobeElevation='';dimensionSvg.dataset.wardrobeDimensions='';
   svg.setAttribute('role','img');svg.setAttribute('aria-label',label('projection'));
   dimensionSvg.setAttribute('aria-hidden','true');
+  // Keep the outline legible without colour. The second layer picks out the
+  // part being edited and can brighten without moving the touch target.
+  const symbol=(outline,wash,ink='accent',detail='')=>({outline,wash,ink,detail});
   const graphic=(path)=>{
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
     icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-    const line=document.createElementNS(icon.namespaceURI,'path');line.setAttribute('d',path);icon.append(line);return icon;
+    const layer=(d,style)=>{
+      const line=document.createElementNS(icon.namespaceURI,'path');
+      line.setAttribute('d',d);if(style)line.setAttribute('class',style);icon.append(line);
+    };
+    if(path?.outline){
+      icon.classList.add('cad-wardrobe-symbol');icon.dataset.ink=path.ink;
+      layer(path.wash,'cad-symbol-wash');layer(path.outline);
+      if(path.detail)layer(path.detail,'cad-symbol-detail');
+    }else layer(path);
+    return icon;
   };
+  const ruler='M3.4 14.9 14.9 3.4q1.1-1.1 2.2 0l3.5 3.5q1.1 1.1 0 2.2L9.1 20.6q-1.1 1.1-2.2 0l-3.5-3.5q-1.1-1.1 0-2.2Z';
+  const wrench='M21 6.3a6 6 0 0 1-7.6 7.6l-6.3 6.3a2.4 2.4 0 0 1-3.4-3.4l6.3-6.3A6 6 0 0 1 17.7 3l-4.1 4.1 3.3 3.3L21 6.3Z';
+  const crescent='M20.5 14.2A8.9 8.9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7z';
+  const sunDisc='M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z';
+  const paint='M12 2.6a9.4 9.4 0 1 0 0 18.8h1a2.1 2.1 0 0 0 1.2-3.8c-1.1-.9-.7-2.5.9-2.5H18c2.3 0 3.5-1.5 3.5-3.7 0-5-4.5-8.8-9.5-8.8Z';
   const actionIcons={
     sliders:'M3 7h3m5 0h10M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
-    measure:'M3.4 14.9 14.9 3.4q1.1-1.1 2.2 0l3.5 3.5q1.1 1.1 0 2.2L9.1 20.6q-1.1 1.1-2.2 0l-3.5-3.5q-1.1-1.1 0-2.2ZM6.5 12l2 2m1-5 1.3 1.3m1.7-4.3 2 2',
-    sections:'M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3ZM11 3v18M3 9h8m0 4h10m-10 4h10',
-    report:'M6 3h9l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M8 12h7m-7 4h5',
-    film:'M5 5h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM15 10l6-3v10l-6-3',
-    panorama:'M3 5q9 3 18 0v14q-9-3-18 0zM3 16l5-5 4 4 3-3 6 5M16 9h.1',
-    cabinets:'M4 4h16v16H4zM4 10h16M12 10v10',
-    door:'M11 4H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7M11 4l9-2v20l-9-2zM14 11v2M8 11v2',
+    measure:symbol(ruler+'M6.5 12l2 2m1-5 1.3 1.3m1.7-4.3 2 2',ruler,'wood'),
+    sections:symbol('M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3ZM11 3v18M3 9h8m0 2h10m-10 5h10','M3 9h8v12H5a2 2 0 0 1-2-2zM11 3h8q2 0 2 2v6H11Z'),
+    report:symbol('M6.5 3H15l4.5 4.5V19a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5M8 12h7m-7 4h5','M4.5 9H19v10q0 2-2 2H6.5q-2 0-2-2Z'),
+    film:symbol('M5 5h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM15 10l6-3v10l-6-3','M15 10l6-3v10l-6-3Z','accent','M7 8.5v7l5-3.5Z'),
+    panorama:symbol('M3 5q9 3 18 0v14q-9-3-18 0zM3 16l5-5 4 4 3-3 6 5','M3 16l5-5 4 4 3-3 6 5v2q-9-3-18 0Z','accent','M16 8a1.4 1.4 0 1 0 .1 0Z'),
+    cabinets:symbol('M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 10h18M12 10v11','M3 10h9v11H5q-2 0-2-2Z'),
+    door:symbol('M11 4H4.5A1.5 1.5 0 0 0 3 5.5v13A1.5 1.5 0 0 0 4.5 20H11M11 4l9-2v20l-9-2zM14.3 11v2M8 11v2','M11 4l9-2v20l-9-2z','wood'),
     drawer:'M4 5h16v14H4zM4 11h16M10 8h4m-4 7h4',
     copy:'M9 8h11v12H9zM5 16H4V4h11v1',
     check:'M5 12l4 4L19 6',
     delete:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 10v6m4-6v6',
-    light:'M9 18h6m-5 3h4m-5-5v-1.2A5 5 0 1 1 15 15v1',
+    light:symbol('M9 18h6m-5 3h4M9 15.5v-.8a5.5 5.5 0 1 1 6 0v.8','M9 16v-1.3a5.5 5.5 0 1 1 6 0V16Z','sun'),
     swap:'M4 8h16l-4-4m4 12H4l4 4',
-    palette:'M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1-4c-1-.6-.6-2 1-2h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM7 10h.1m3-3h.1m4 0h.1',
+    palette:symbol(paint,paint,'paint','M6.7 10.2a1.4 1.4 0 1 0 .1 0ZM10.5 5.9a1.4 1.4 0 1 0 .1 0ZM16 7.1a1.4 1.4 0 1 0 .1 0Z'),
     file:'M6 3h9l4 4v14H6zM14 3v5h5',
     open:'M3 7h6l2 2h10l-2 10H3zM3 9V5h6l2 2h8',
     download:'M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4',
-    camera:'M3 7h5l2-3h4l2 3h5v13H3zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-    workshop:'M21 6.3a6 6 0 0 1-7.6 7.6l-6.3 6.3a2.4 2.4 0 0 1-3.4-3.4l6.3-6.3A6 6 0 0 1 17.7 3l-4.1 4.1 3.3 3.3L21 6.3ZM5.6 18.5h.1',
+    camera:symbol('M5 7h3l2-3h4l2 3h3q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z','M12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z'),
+    workshop:symbol(wrench+'M5.6 18.5h.1',wrench),
     grid:'M4 4h16v16H4zM4 12h16M12 4v16',
     wood:'M5 4h14v16H5zM8 8c3-4 7-2 8 1s-3 3-5 1-4 1-3 4 4 4 8 2',
     metal:'M5 4h14v16H5zM8 15l7-7m-4 9 5-5',
@@ -572,7 +589,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   });
   const fittingsTool=viewportTool('fittings',label('fittings3d'),'','3D',toggleFittings3d);
   fittingsTool.querySelector('.cad-wardrobe-tool-glyph').prepend(graphic(actionIcons.workshop));
-  const quickLight=viewportTool('led',label('bayLight'),'M9 18h6m-5 3h4m-5-5v-1.2A5 5 0 1 1 15 15v1','',()=>{
+  const quickLight=viewportTool('led',label('bayLight'),actionIcons.light,'',()=>{
     const enabled=!(currentRun().bays[selected].led??spec.led);
     setBayLight(enabled);
   });
@@ -733,14 +750,14 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   roomTrigger.setAttribute('aria-haspopup','dialog');roomTrigger.setAttribute('aria-controls',roomDialog.id);
   roomTrigger.setAttribute('aria-expanded','false');
   const roomTriggerName=node('span');
-  roomTrigger.append(graphic('M3 11 12 3l9 8 M5 10v11h14V10 M9 21v-8h6v8'),roomTriggerName);
+  roomTrigger.append(graphic(symbol('M3 11 12 3l9 8 M5 10v11h14V10 M9 21v-8h6v8','M5 10l7-7 7 7v11h-4v-8H9v8H5Z','wood')),roomTriggerName);
   const roomDock=node('div','cad-wardrobe-room-dock'),periodGroup=node('div','cad-wardrobe-room-period');
   roomDock.dir=lang==='ar'?'rtl':'ltr';
   roomDock.append(roomTrigger,periodGroup);
   periodGroup.setAttribute('role','group');periodGroup.setAttribute('aria-label',label('roomLighting'));
   for(const [period,path] of [
-    ['day','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
-    ['night','M20.5 14.2A8.9 8.9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7z']
+    ['day',symbol(sunDisc+' M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',sunDisc,'sun')],
+    ['night',symbol(crescent,crescent,'moon','M17 2q.7 4 4 4-3.3.7-4 4-.7-3.3-4-4 3.3 0 4-4Z')]
   ]){
     const control=button('',()=>{
       if(roomPeriod===period)return;
@@ -1077,7 +1094,8 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
   railToggle.dataset.wardrobeRailToggle='';
   viewportTools.id=uid+'-rail';roomDock.id=uid+'-room-controls';
   railToggle.setAttribute('aria-controls',viewportTools.id+' '+roomDock.id);
-  const eye=graphic('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0');
+  const iris='M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z';
+  const eye=graphic(symbol('M2 12Q12 -3 22 12Q12 27 2 12Z'+iris,iris));
   const slash=graphic('M3 3l18 18').firstChild;
   eye.append(slash);railToggle.append(eye);
   function setToolsVisible(visible,animate=true){

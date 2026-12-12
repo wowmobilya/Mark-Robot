@@ -766,6 +766,9 @@
 
 /* The same surfaces, selection states and hierarchy carry across every editing step. */
 .cad-bedroom-host .cad-wardrobe-controls {
+  /* WebKit can scroll an overflow:hidden grid to reveal a focused field, pushing
+     the stage tabs under the model. Only the active panel owns scrolling. */
+  overflow:clip;
   --ward-sheet-paper:var(--ward-surface,var(--card,#fff));
   --ward-sheet-ground:color-mix(in srgb,var(--ward-sheet-paper) 95%,var(--cad-accent));
   --ward-sheet-line:color-mix(in srgb,var(--cad-rule) 86%,var(--ward-sheet-paper));
@@ -1121,10 +1124,21 @@
     animation:ward-surface-in .26s cubic-bezier(.22,1,.36,1);
   }
 }
-.cad-bedroom-host .cad-wardrobe-tabs button[role=tab]>svg {width:18px;height:18px;stroke-width:1.7}
-.cad-bedroom-host .cad-wardrobe-tabs button[role=tab][aria-selected=true]>svg,
-.cad-bedroom-host .cad-wardrobe-stage-tools button[aria-pressed=true] .cad-wardrobe-tool-glyph svg {
-  fill:color-mix(in srgb,currentColor 11%,transparent);
+.cad-bedroom-host .cad-wardrobe-tabs button[role=tab]>svg {width:20px;height:20px;stroke-width:1.75}
+.cad-wardrobe-symbol {--ward-symbol-tone:var(--cad-accent,currentColor);--ward-symbol-fill:.31}
+.cad-wardrobe-symbol .cad-symbol-wash {fill:var(--ward-symbol-tone);stroke:none;opacity:var(--ward-symbol-fill)}
+.cad-wardrobe-symbol .cad-symbol-detail {fill:var(--ward-symbol-tone);stroke:none}
+:is([aria-pressed=true],[aria-selected=true],[aria-expanded=true])>.cad-wardrobe-symbol,
+[aria-pressed=true]>.cad-wardrobe-tool-glyph>.cad-wardrobe-symbol {--ward-symbol-fill:.64}
+.cad-wardrobe-symbol[data-ink=sun] {--ward-symbol-tone:#eeaa39}
+.cad-wardrobe-symbol[data-ink=moon] {--ward-symbol-tone:#70a4cf}
+.cad-wardrobe-symbol[data-ink=wood] {--ward-symbol-tone:#c58d5a}
+.cad-wardrobe-symbol[data-ink=paint] {--ward-symbol-tone:var(--cad-accent);--ward-symbol-fill:.18}
+.cad-wardrobe-symbol[data-ink=paint] .cad-symbol-detail {fill:currentColor}
+.cad-wardrobe-stage-tools [data-wardrobe-tool=led][aria-pressed=false] .cad-symbol-wash {opacity:0}
+@media(forced-colors:active){
+  .cad-wardrobe-symbol .cad-symbol-detail {fill:currentColor}
+  .cad-wardrobe-symbol .cad-symbol-wash {display:none}
 }
 .cad-bedroom-host .cad-wardrobe-stepbar svg path {transform-box:fill-box;transform-origin:center}
 .cad-bedroom-host .cad-wardrobe-stage-tools .cad-wardrobe-tool-glyph svg {stroke-width:1.7}

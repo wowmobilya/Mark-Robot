@@ -9253,13 +9253,25 @@ test('wardrobe tools fold and reopen without shifting the live adaptive view in 
 });
 
 test('wardrobe opening width previews and commits only valid clear spans by touch in RTL',async t=>{
-  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const page=await fixture(t,{width:390,height:664,language:'ar',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]');
+  const sheet=studio.locator('.cad-wardrobe-controls');
+  const stages=sheet.locator('.cad-wardrobe-tabs');
+  assert.equal(await stages.locator('button[role=tab]>svg.cad-wardrobe-symbol[aria-hidden=true] .cad-symbol-wash').count(),6);
+  const pinned=async()=>{
+    assert.equal(await sheet.evaluate(el=>el.scrollTop),0);
+    assert.ok((await stages.boundingBox()).y>=(await sheet.boundingBox()).y);
+    assert.ok(await stages.evaluate(el=>{
+      const b=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }));
+  };
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   const card=studio.locator('[data-wardrobe-bay-fit]'),input=card.locator('[data-bay-measure]');
   await card.locator('summary').tap();
   await input.waitFor();assert.equal(await input.inputValue(),'576');
+  await pinned();
   assert.equal(await card.locator('[data-bay-preview] [data-wardrobe-card-art=layout]').count(),3);
   const apply=card.locator('[data-bay-apply]');
   await input.fill('١٢٠');assert.ok(await apply.isDisabled());
@@ -9273,7 +9285,8 @@ test('wardrobe opening width previews and commits only valid clear spans by touc
   assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'1800');
   await card.locator('[data-bay-preview="1"]').tap();
   assert.equal(await input.inputValue(),'514');
-  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-fit-593-'+process.env.BROWSER_ENGINE+'.png')});
+  await pinned();
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-fit-'+process.env.BROWSER_ENGINE+'.png')});
   await card.locator('[data-bay-equal]').tap();assert.equal(await input.inputValue(),'576');
   await studio.locator('[data-wardrobe-history=undo]').tap();
   assert.equal(await card.locator('[data-bay-preview="0"] bdi').textContent(),new Intl.NumberFormat('ar').format(700)+' mm');
