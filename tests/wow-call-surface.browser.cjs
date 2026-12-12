@@ -115,7 +115,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  await page.evaluate(async()=>{
   state.call={...state.call,id:crypto.randomUUID(),kind:'audio',status:'ringing'};state.connected=false;
   state.muted=false;events.onState(state);
-  const logo=new Image();logo.src='/chat/icon-192.png?v=623';await logo.decode();
+  const logo=new Image();logo.src='/chat/icon-192.png?v=624';await logo.decode();
  });
  const avatar=page.locator('.wf-call-avatar');
  assert(await avatar.isVisible());

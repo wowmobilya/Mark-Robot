@@ -58,7 +58,7 @@ html[data-wf-chat-app] .wow-sign-out .wf-app-dialog-actions .btn-p{background:va
     content:"";position:absolute;inset:0;animation:inherit;
   }
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::before{
-    background:url('/chat/icon-192.png?v=623') 53.53% 66.25%/872.73% 600% no-repeat;
+    background:url('/chat/icon-192.png?v=624') 53.53% 66.25%/872.73% 600% no-repeat;
     border-radius:50%;animation-name:wow-eye;
   }
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::after{

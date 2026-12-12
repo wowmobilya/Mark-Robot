@@ -215,7 +215,7 @@
       (update.available?!!update.reason:!!blocking(safety()))||wasHidden&&Date.now()-lastInteraction<2500);
     banner.hidden=chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
-    const expressionURL=chat?new URL('chat/icon-192.png?v=623',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
+    const expressionURL=chat?new URL('chat/icon-192.png?v=624',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
     if(chat&&wasHidden&&!banner.hidden)window.WFNavigationMotion?.reveal?.(banner);
     if(available&&face.src!==expressionURL)face.src=expressionURL;
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);

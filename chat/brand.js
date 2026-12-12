@@ -21,7 +21,7 @@
   function mascot(doc,extra=''){
     const holder=doc.createElement('span'),icon=doc.createElement('img'),lid=doc.createElement('span');
     holder.className='wow-mascot';holder.setAttribute('aria-hidden','true');
-    icon.src='/chat/icon-192.png?v=623';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
+    icon.src='/chat/icon-192.png?v=624';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
     lid.className='wow-lid';holder.append(icon,lid);
     return holder;
   }

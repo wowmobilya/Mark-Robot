@@ -74,7 +74,7 @@
       control.append(el('span',label));control.addEventListener('click',run);return control;
     }
     const intro=el('header',null,'wf-chat-company-intro');
-    const face=el('img');face.src=root.WFMarkChatApp?'/chat/icon-192.png?v=623':'/assets/mark-face.svg';face.alt='';face.width=40;face.height=40;
+    const face=el('img');face.src=root.WFMarkChatApp?'/chat/icon-192.png?v=624':'/assets/mark-face.svg';face.alt='';face.width=40;face.height=40;
     intro.append(face,el('p',t(root.WFMarkChatApp?'chatIntro':'intro')));
     const routes=el('nav',null,'wf-chat-company-tabs');routes.setAttribute('aria-label',t('title'));
     const controls=new Map(tabs.map(key=>{

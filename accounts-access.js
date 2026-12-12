@@ -468,7 +468,7 @@
     if(root.WFMarkChatApp){
       face.dataset.chat='true';
       if(root.WOWChatBrand)face.replaceChildren(root.WOWChatBrand.mascot(doc,'wf-login-chat-icon'));
-      else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=623';image.alt='';face.append(image);}
+      else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=624';image.alt='';face.append(image);}
     }
     hero.append(face,wordmark);
     const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');

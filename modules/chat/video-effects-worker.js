@@ -1,6 +1,6 @@
 /* Runs only in the call-effects worker. All frames and masks stay on this device. */
 let segmenter,canvas,ctx,maskCanvas,maskCtx,layer,layerCtx;
-const scenes={wow:'../../chat/icon-192.png?v=623',room1:'../../assets/galeri-tr/tv-slide.webp',room2:'../../assets/galeri-tr/orta-slide.webp',room3:'../../assets/galeri-tr/inventory-3.webp',room4:'../../assets/galeri-tr/dresuar-slide.webp',room5:'../../assets/call-backgrounds/living.jpg',room6:'../../assets/call-backgrounds/designer.jpg',room7:'../../assets/call-backgrounds/historic.jpg'};
+const scenes={wow:'../../chat/icon-192.png?v=624',room1:'../../assets/galeri-tr/tv-slide.webp',room2:'../../assets/galeri-tr/orta-slide.webp',room3:'../../assets/galeri-tr/inventory-3.webp',room4:'../../assets/galeri-tr/dresuar-slide.webp',room5:'../../assets/call-backgrounds/living.jpg',room6:'../../assets/call-backgrounds/designer.jpg',room7:'../../assets/call-backgrounds/historic.jpg'};
 const decodedScenes=new Map();
 async function sceneFor(name){
  if(!scenes[name])return null;

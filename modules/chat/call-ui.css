@@ -406,7 +406,7 @@ html[data-wf-chat-app] .wf-call-restore [data-call-compact=retryMic]{color:#ffdf
 /* WOW CHAT uses the original transparent launcher artwork. This layer stays
    behind media. No logo is added to a captured video without selecting it. */
 html[data-wf-chat-app] .wf-calling-panel{
- --wow-call-logo:url("../../chat/icon-192.png?v=600");
+ --wow-call-logo:url("../../chat/icon-192.png?v=624");
  --call-surface:linear-gradient(150deg,#233d50f7,#142537fa);
  --call-key:linear-gradient(140deg,#46667c,#2e4b60);
  --call-border:#d4f4ff2e;--call-picked:#d4effb;

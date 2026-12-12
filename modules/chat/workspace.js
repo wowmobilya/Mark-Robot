@@ -783,7 +783,7 @@
       const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',title[language]||title.en,'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
       if(root.WFMarkChatApp)root.WOWChatBrand?.paint(caption.firstElementChild,language);
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'));
-      const artwork=root.WFMarkChatApp?'/chat/icon-192.png?v=623':root.WFMarkSectionIcons?.artwork('chat');
+      const artwork=root.WFMarkChatApp?'/chat/icon-192.png?v=624':root.WFMarkSectionIcons?.artwork('chat');
       if(artwork){
         const mascot=el('img',null,'wf-chat-inbox-mascot');
         mascot.src=artwork;mascot.alt='';mascot.width=28;mascot.height=28;mascot.dataset.markMascot='chat';
