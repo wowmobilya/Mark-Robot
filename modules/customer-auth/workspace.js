@@ -26,6 +26,7 @@
   error:['تعذّر تأكيد العملية. تحقق من اتصالك وأعد المحاولة. إذا كنت تحفظ كلمة مرور، جرّب الدخول بها أو اطلب رابطًا جديدًا.','The operation could not be confirmed. Check your connection and retry. If saving a password, try signing in with it or request a new link.','İşlem doğrulanamadı. Bağlantınızı kontrol edin. Parola kaydediyorsanız bu parolayla giriş yapın veya yeni bağlantı isteyin.','L’opération n’a pas pu être confirmée. Vérifiez la connexion. Si vous enregistriez un mot de passe, essayez de vous connecter ou demandez un nouveau lien.','Операция не подтверждена. Проверьте соединение. При сохранении пароля попробуйте войти с ним или запросите новую ссылку.'],
   conflict:['تعذّر إنشاء الحساب بهذه البيانات. اختر اسم دخول آخر واطلب رابطًا جديدًا.','The account could not be created with these details. Choose another username and request a new link.','Bu bilgilerle hesap oluşturulamadı. Başka kullanıcı adı seçip yeni bağlantı isteyin.','Le compte n’a pas pu être créé. Choisissez un autre identifiant et demandez un nouveau lien.','Не удалось создать аккаунт. Выберите другое имя пользователя и запросите новую ссылку.'],
   limited:['طلبات كثيرة؛ انتظر قبل المحاولة مجددًا.','Too many requests; wait before trying again.','Çok fazla istek; yeniden denemeden önce bekleyin.','Trop de demandes ; patientez avant de réessayer.','Слишком много запросов. Подождите перед повторной попыткой.'],
+  serviceCheck:['تعذّر التحقق من خدمة البريد. تأكد من الاتصال وحاول مجددًا.','Could not check email service availability. Check your connection and try again.','E-posta hizmeti kontrol edilemedi. Bağlantınızı kontrol edip tekrar deneyin.','Impossible de vérifier la disponibilité du service de messagerie. Vérifiez votre connexion et réessayez.','Не удалось проверить доступность почты. Проверьте соединение и повторите попытку.'],
   unavailable:['خدمة بريد حسابات الزبائن غير مفعّلة بعد.','Customer account email is not enabled yet.','Müşteri hesabı e-posta hizmeti henüz etkin değil.','Le service e-mail des comptes clients n’est pas encore actif.','Почтовая служба аккаунтов покупателей ещё не включена.'],
   control:['تسجيل الزبائن وبريد الحسابات','Customer registration and account email','Müşteri kaydı ve hesap e-postaları','Inscription et courriels des clients','Регистрация и почта покупателей'],
   signupEnabled:['السماح بتسجيل زبون جديد بعد تأكيد بريده','Allow new customers after email verification','E-posta doğrulamasından sonra yeni müşteri kaydı','Autoriser les clients après vérification du courriel','Разрешить регистрацию после подтверждения почты'],
@@ -60,12 +61,36 @@
  function mountVisitor({container,client,lang='ar',loginForm,onComplete=()=>{}}){
   if(!container||!client?.isRemote?.())return {updateLanguage(){},dispose(){}};
   const doc=container.ownerDocument||root.document,area=doc.createElement('section');area.className='wf-customer-auth';container.append(area);
-  let locale=langOf(lang),disposed=false,busy=false,options={},mode='',message='',proof=incoming;incoming=null;
+  let locale=langOf(lang),disposed=false,busy=false,mode='',message='',proof=incoming;incoming=null;
   let draft={name:'',username:'',company:'',email:'',country:'TR',callingCode:'+90',phone:''};
   const t=key=>text(key,locale),el=(tag,caption)=>{const n=doc.createElement(tag);if(caption!==undefined)n.textContent=caption;return n;};
   const button=(key,handler)=>{const n=el('button',t(key));n.type='button';n.className='btn';n.disabled=busy;n.addEventListener('click',handler);return n;};
   const note=()=>{const n=el('p',message);n.setAttribute('role','status');n.setAttribute('aria-live','polite');return n;};
   const errorMessage=error=>t(error?.code==='RATE_LIMITED'?'limited':error?.code==='CUSTOMER_AUTH_UNAVAILABLE'?'unavailable':error?.code==='CUSTOMER_REGISTRATION_CONFLICT'?'conflict':error?.code==='INVALID_EMAIL_LINK'?'invalid':'error');
+  // Check email availability only on request. A background read must never
+  // replace the sign-in state or a password typed into an email-link form.
+  async function openFlow(flow){
+   if(disposed||busy||mode)return;
+   busy=true;message=t('sending');render();
+   try{
+    const options=await client.customerAuthOptions();
+    if(disposed)return;
+    const enabled=flow==='register'?options?.registrationEnabled:options?.recoveryEnabled;
+    if(enabled===true){mode=flow;message='';}
+    else message=t(enabled===false?'unavailable':'serviceCheck');
+   }catch(error){
+    if(!disposed)message=t(error?.code==='RATE_LIMITED'?'limited':error?.code==='CUSTOMER_AUTH_UNAVAILABLE'?'unavailable':'serviceCheck');
+   }finally{
+    busy=false;
+    if(!disposed){
+     render();
+     if(doc.activeElement===doc.body){
+      const target=mode?'input':flow==='recover'?'button:last-child':'button:first-child';
+      area.querySelector?.(target)?.focus({preventScroll:true});
+     }
+    }
+   }
+  }
   function render(){
    if(disposed)return;area.replaceChildren();area.dir=locale==='ar'?'rtl':'ltr';area.lang=locale;
    if(loginForm)loginForm.hidden=!!mode;
@@ -74,8 +99,8 @@
    else{
     // Keep the customer signup entry visibly available even when outbound
     // verification email is not configured. Never open an unverified form.
-    if(!root.WFCompanyJoin)actions.append(button('register',()=>{if(!options.registrationEnabled){message=t('unavailable');render();return;}mode='register';message='';render();}));
-    actions.append(button('recover',()=>{if(!options.recoveryEnabled){message=t('unavailable');render();return;}mode='recover';message='';render();}));
+    if(!root.WFCompanyJoin)actions.append(button('register',()=>openFlow('register')));
+    actions.append(button('recover',()=>openFlow('recover')));
    }
    area.append(actions);if(message)area.append(note());if(!mode)return;
    const form=el('form');form.className='wf-customer-auth-form';form.autocomplete='on';
@@ -133,7 +158,7 @@
   }
   if(proof){mode=proof.invalid?'':'verify';if(proof.invalid)message=t('invalid');}
   render();
-  const ready=Promise.resolve().then(()=>client.customerAuthOptions()).then(value=>{if(!disposed){options=value;render();}}).catch(error=>{if(!disposed){message=errorMessage(error);render();}});
+  const ready=Promise.resolve();
   return {ready,updateLanguage(value){locale=langOf(value);render();},dispose(){disposed=true;proof=null;area.remove();if(loginForm)loginForm.hidden=false;}};
  }
  function mountOwner({container,api,lang='ar',origin=root.location?.href}){

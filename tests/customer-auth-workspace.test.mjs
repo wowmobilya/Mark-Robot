@@ -20,6 +20,35 @@ function page(href='https://customer-auth.invalid/?wf-cloud=employee&workspace='
   input:name=>tree(container).find(x=>x.name===name),form:()=>tree(container).find(x=>x.className==='wf-customer-auth-form')};
 }
 
+test('sign-in waits for an explicit email action, coalesces taps and supports retry after a network outage',async()=>{
+ const p=page();let calls=0,rejectCheck;
+ p.client.customerAuthOptions=()=>{calls++;return new Promise((_,reject)=>{rejectCheck=reject;});};
+ const view=p.win.WFCustomerAuth.mountVisitor({container:p.container,loginForm:p.loginForm,client:p.client,lang:'en'});
+ await view.ready;assert.equal(calls,0);assert.equal(p.loginForm.hidden,false);
+ const recover=p.button('Forgot password'),pending=recover.fire('click');
+ await recover.fire('click');assert.equal(calls,1);assert(!p.form());
+ rejectCheck(Error('private diagnostic'));await pending;
+ assert(p.tree().some(x=>x.textContent.includes('Could not check email service')));
+ assert(!p.tree().some(x=>/private diagnostic|could not be confirmed/i.test(x.textContent)));
+ assert(!p.form());assert.equal(p.loginForm.hidden,false);
+ p.client.customerAuthOptions=async()=>({recoveryEnabled:true,registrationEnabled:false});
+ await p.button('Forgot password').fire('click');assert(p.input('email'));assert.equal(p.calls.length,0);
+ await p.button('Back to sign in').fire('click');await p.button('Create customer account').fire('click');
+ assert(!p.form());assert(p.tree().some(x=>x.textContent.includes('not enabled yet')));
+ view.dispose();
+});
+
+test('email service checks fail closed on malformed status and ignore late replies after leaving sign-in',async()=>{
+ const p=page();let resolveCheck;
+ p.client.customerAuthOptions=async()=>({recoveryEnabled:'false'});
+ const view=p.win.WFCustomerAuth.mountVisitor({container:p.container,loginForm:p.loginForm,client:p.client,lang:'en'});
+ await p.button('Forgot password').fire('click');assert(!p.form());
+ p.client.customerAuthOptions=()=>new Promise(resolve=>{resolveCheck=resolve;});
+ const pending=p.button('Forgot password').fire('click');
+ view.dispose();resolveCheck({recoveryEnabled:true});await pending;
+ assert.equal(p.container.children.length,1);assert.equal(p.loginForm.hidden,false);assert.equal(p.calls.length,0);
+});
+
 test('visitor registration and recovery operate through real form handlers and accurately describe email acceptance',async()=>{
  const p=page(),surface=p.win.WFCustomerAuth.mountVisitor({container:p.container,loginForm:p.loginForm,client:p.client,lang:'en'});await surface.ready;
  assert.equal(p.loginForm.hidden,false);await p.button('Create customer account').fire('click');assert.equal(p.loginForm.hidden,true);

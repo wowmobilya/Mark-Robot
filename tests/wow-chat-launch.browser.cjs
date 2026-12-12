@@ -35,6 +35,10 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     if(url.pathname==='/fixture'){
       const {action}=route.request().postDataJSON();
       requests.push(action);
+      if(action==='auth.customerOptions'){
+        if(requests.filter(x=>x===action).length===1)return route.fulfill({json:{ok:true,recoveryEnabled:false,registrationEnabled:false}});
+        return route.fulfill({json:{ok:true,recoveryEnabled:true,registrationEnabled:false}});
+      }
       const respond=data=>route.fulfill({json:{ok:true,...data}});
       if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))return respond({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
         session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}});
@@ -84,6 +88,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   }),['rgb(62, 124, 149)','rgb(255, 255, 255)']);
   await primary(page.locator('.wf-account-login-submit'));
   assert.equal(await page.title(),'WOW CHAT');
+  assert.equal(requests.includes('auth.customerOptions'),false,'a normal login does not probe email recovery');
+  if(webAndroid||iosInstalled){
+    const actions=page.locator('.wf-login-visitor .wf-customer-auth-actions button').last();
+    await actions.tap();
+    await page.locator('.wf-login-visitor .wf-customer-auth [role=status]').filter({hasText:'غير مفعّلة'}).waitFor({timeout:4200});
+    assert.equal(await page.locator('#wfAccountLoginUsername').isVisible(),true);
+    await actions.tap();
+    await page.locator('.wf-customer-auth-form input[type=email]').waitFor({timeout:4200});
+    await actions.tap();
+    await page.locator('#wfAccountLoginUsername').waitFor({timeout:4200});
+    assert.equal(requests.filter(x=>x==='auth.customerOptions').length,2);
+    assert.equal(requests.includes('auth.customerRecover'),false);
+  }
   assert.equal(await page.locator('.wf-login-brand-name').textContent(),'WOW CHAT');
   assert.equal(await page.evaluate(()=>WFAccountAccess.isRemote()),true);
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);

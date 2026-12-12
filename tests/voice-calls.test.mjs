@@ -122,7 +122,10 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  read('../modules/chat/call-manager.js'),read('../modules/chat/realtime-channel.js'),
  read('../supabase/release.json')]);
  assert.match(signup,/actions\.append\(button\('register'/);
- assert.match(signup,/if\(!options\.registrationEnabled\)/);
+ assert.match(signup,/flow==='register'\?options\?\.registrationEnabled:options\?\.recoveryEnabled/);
+ assert.match(signup,/if\(enabled===true\)\{mode=flow/);
+ const emailAsset=/<script\b[^>]*src="(\.\/modules\/customer-auth\/workspace\.js\?v=\d+)"/.exec(html)?.[1];
+ assert(emailAsset&&sw.includes("'"+emailAsset+"'"),'precache the same email entry as the sign-in page');
  const callUIAsset=/<script\b[^>]*src="(modules\/chat\/call-ui\.js\?v=\d+)"/.exec(html)?.[1];
  assert(callUIAsset,"load the call interface");
  assert(sw.includes("'./"+callUIAsset+"'"),"precache the exact call interface used by the page");
