@@ -1,7 +1,7 @@
 // ZIP generation includes geometry, drilling setups and compression. Keep the
 // live editor responsive and use the same exporters when module workers are unavailable.
 export async function buildWorkshopExport(core, job) {
-  const {workshopZip, workshopSawCsv, wardrobeFilename} = await import('./bedroom-workshop.mjs?v=595');
+  const {workshopZip, workshopSawCsv, wardrobeFilename} = await import('./bedroom-workshop.mjs?v=596');
   const {parts, spec, name, lang, profile} = job;
   const base = wardrobeFilename(name);
   if (job.format === 'saw') return {data: workshopSawCsv(core, parts, spec), filename: base + '-Ebatlama.csv'};
@@ -16,7 +16,7 @@ export async function prepareWorkshopExport(core, job, signal) {
   let worker;
   if (typeof Worker !== 'undefined') {
     try {
-      worker = new Worker(new URL('./bedroom-workshop-worker.mjs?v=595', import.meta.url), {type: 'module'});
+      worker = new Worker(new URL('./bedroom-workshop-worker.mjs?v=596', import.meta.url), {type: 'module'});
     } catch { /* Older browsers may disable module workers. */ }
   }
   if (worker) {

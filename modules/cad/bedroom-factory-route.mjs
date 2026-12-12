@@ -54,13 +54,13 @@ export function stationJobs(id,card){
       const jobs=[];
       if(!isSawRectangle(part))jobs.push({name:'Şekilli dış kontur',setup:'A',file:front});
       const pocket=part.rearRebate??part.rearGroove;
-      if(pocket)jobs.push({name:part.rearRebate?'Arkalık lambası':'Arkalık kanalı',setup:pocket.face==='bottom'?'B':'A',width:pocket.recessMm??pocket.grooveWidthMm,
+      if(pocket)jobs.push({pocket,name:part.rearRebate?'Arkalık lambası':'Arkalık kanalı',setup:pocket.face==='bottom'?'B':'A',width:pocket.recessMm??pocket.grooveWidthMm,
         depth:pocket.overlapMm??pocket.grooveDepthMm,startInset:pocket.startInsetMm,endInset:pocket.endInsetMm,file:pocket.face==='bottom'?back:front});
       return jobs;
     }
-    case 'edge':return card.bands.map(b=>({name:'Kenar bandı',setup:isSawRectangle(part)?edgeLabels[b.index]:'Kenar '+(b.index+1),length:b.length,file:'Edge-banding.csv'}));
+    case 'edge':return card.bands.map(b=>({band:b,name:'Kenar bandı',setup:isSawRectangle(part)?edgeLabels[b.index]:'Kenar '+(b.index+1),length:b.length,file:'Edge-banding.csv'}));
     case 'drill':return card.operations.map(op=>({name:'Delik',setup:op.setup==='edge'?'Kenar '+op.edge:op.setup==='back'?'B':'A',
-      diameter:op.diameter,depth:op.depth,entry:op.entry,file:'Machining-setups.csv',hardware:op.hardware,role:op.role}));
+      diameter:op.diameter,depth:op.depth,entry:op.entry,axis:op.axis,file:'Machining-setups.csv',hardware:op.hardware,role:op.role}));
     case 'assembly':return [{name:'Montaj',file:'Assembly-order.txt'}];
     case 'quality':return [{name:card.cut?'Ölçü ve montaj kontrolü':'Tedarik ve montaj kontrolü',file:card.cut?'Cut-inspection.csv':'Uretim/Satin-alma.csv'}];
     case 'pack':return [{name:'Etiketleme ve paketleme',file:card.purchaseOnly?'Uretim/Satin-alma.csv':'Parts.csv'}];
@@ -70,7 +70,7 @@ export function stationJobs(id,card){
 
 // One hand-off per physical batch at each station. Keep per-operation
 // rows separate so five bores never turn a single panel into five panels.
-export function factoryHandoffRows(cards,profile){
+export function factoryHandoffRows(cards,profile,onBatch){
   const rows=[['Atölye','İstasyon','Makine / tezgâh','Uygulama','Parça ID','Parça','Adet','Önceki istasyon','Sonraki istasyon','Sonraki tezgâh','Teslim yeri','İşlem / parça','Ölçü kontrolü','Kontrol nedeni','Katalog']];
   const bins=new Map(profile.stations.map(stage=>[stage.id,[]]));
   const title=s=>s?factoryStations[s.id].labels[2]:'';
@@ -82,16 +82,19 @@ export function factoryHandoffRows(cards,profile){
     route.forEach((s,i)=>{
       const next=route[i+1],fit=assessFactoryPart(s.id,s.machine,card);
       const check=fit.status==='unverified'&&!s.machine?'Atama bekliyor':statusLabels[fit.status];
-      bins.get(s.id).push([profile.name,title(s),s.machine,mode(s),card.part.id,card.part.name,card.quantity,
-        title(route[i-1]),title(next),next?.machine,mode(next),stationJobs(s.id,card).length,check,
-        fit.reasons.map(key=>review[key]??key).join(' / '),fit.source]);
+      const jobCount=stationJobs(s.id,card).length;
+      const row=[profile.name,title(s),s.machine,mode(s),card.part.id,card.part.name,card.quantity,
+        title(route[i-1]),title(next),next?.machine,mode(next),jobCount,check,
+        fit.reasons.map(key=>review[key]??key).join(' / '),fit.source];
+      bins.get(s.id).push(row);
+      onBatch?.({station:s,card,fit,jobCount,row});
     });
   }
   for(const group of bins.values())rows.push(...group);
   return rows;
 }
 
-export function factoryRouteRows(cards,profile){
+export function factoryRouteRows(cards,profile,onOperation){
   const rows=[['Parça ID','İstasyon sırası','İstasyon','Makine / tezgâh','Uygulama','Parça adedi','Atölye',
     'Parça','Malzeme','Dekor','Bitmiş en X (mm)','Bitmiş boy Y (mm)','Kalınlık veya profil boyu (mm)',
     'İşlem','Bağlama / kenar','Delik çapı (mm)','İşleme derinliği (mm)','Frezeleme eni (mm)','Bant boyu (mm)',
@@ -103,10 +106,14 @@ export function factoryRouteRows(cards,profile){
       const {status,source}=assessFactoryPart(station.id,station.machine,card);
       const models=factoryStations[station.id].models;
       const suggestion=station.mode!=='external'&&!station.machine&&models?.length?recommendFactoryMachine(station.id,card,models):null;
-      for(const job of stationJobs(station.id,card))rows.push([part.id,index+1,factoryStations[station.id].labels[2],station.machine,
-        station.mode==='external'?'Dış hizmet':'Fabrika içi',quantity,profile.name,part.name,part.material,part.finish,card.purchaseOnly&&!width?'':width,card.purchaseOnly&&!height?'':height,part.thickness,
-        job.name,job.setup,job.diameter,job.depth,job.width,job.length,...(job.entry??['','','']),job.hardware,job.role,job.file,statusLabels[status],source,part.code,
-        suggestion?.machine,suggestion?statusLabels[suggestion.assessment.status]:undefined,job.startInset,job.endInset]);
+      for(const job of stationJobs(station.id,card)){
+        const row=[part.id,index+1,factoryStations[station.id].labels[2],station.machine,
+          station.mode==='external'?'Dış hizmet':'Fabrika içi',quantity,profile.name,part.name,part.material,part.finish,card.purchaseOnly&&!width?'':width,card.purchaseOnly&&!height?'':height,part.thickness,
+          job.name,job.setup,job.diameter,job.depth,job.width,job.length,...(job.entry??['','','']),job.hardware,job.role,job.file,statusLabels[status],source,part.code,
+          suggestion?.machine,suggestion?statusLabels[suggestion.assessment.status]:undefined,job.startInset,job.endInset];
+        rows.push(row);
+        onOperation?.({station,card,job,row});
+      }
     });
   }
   return rows;

@@ -1,4 +1,4 @@
-import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=593';
+import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=596';
 const roomCopy={
   en:['Preview room photo · 4K','Open the 3D room view and wait for it to load.','Room photo ready · 3840 × 2160'],
   ar:['معاينة صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','صورة الغرفة جاهزة · 3840 × 2160'],
@@ -39,7 +39,7 @@ export function roomPhotoSettings(view,key,period,colors){
 export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,capture) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=595')
+    import('./bedroom-realistic.mjs?v=596')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -107,11 +107,38 @@ export async function studioImage(parts,core,doc,signal,roomPhoto,width=roomPhot
   return withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,(model,size)=>captureFrame(model,size,doc,signal,width,height));
 }
 
+// model-viewer shares a renderer across scenes. Its adaptive GPU scale can
+// drop again between measuring a short frame and resizing the next one.
+// Request native pixels only while settling and copying the still frame.
+const stillCaptures=new WeakMap();
+async function nativeFrame(model,signal){
+  const Viewer=model.constructor;
+  let active=stillCaptures.get(Viewer);
+  if(!active){
+    // The bundled 4.4.0 getter can return undefined. Its default floor is 0.5.
+    active={count:0,previous:Viewer.minimumRenderScale??.5};
+    stillCaptures.set(Viewer,active);
+    Viewer.minimumRenderScale=1;
+  }
+  active.count++;
+  try{
+    await nextFrame(signal);await nextFrame(signal);await nextFrame(signal);
+    // toBlob copies pixels synchronously. Release the renderer in finally
+    // before waiting on PNG encoding, including a slow or cancelled encoder.
+    return whileActive(model.toBlob({mimeType:'image/png'}),signal);
+  }finally{
+    active.count--;
+    if(active.count===0){
+      Viewer.minimumRenderScale=active.previous;
+      stillCaptures.delete(Viewer);
+    }
+  }
+}
+
 async function captureFrame(model,size,doc,signal,width,height,{horizontalCrop=1,elevation=false}={}){
   let scale=1;
   for(let pass=0;pass<2;pass++){
-    await nextFrame(signal);await nextFrame(signal);await nextFrame(signal);
-    const layer=await whileActive(model.toBlob({mimeType:'image/png'}),signal);
+    const layer=await nativeFrame(model,signal);
     const image=await createImageBitmap(layer);
     try{
       signal.throwIfAborted();
@@ -245,7 +272,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=595');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=596');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}

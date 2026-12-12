@@ -1,4 +1,4 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=593';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=596';
 // Fixed-duration, single-track WebM. The short product clips fit in one cluster.
 const bytes=(...values)=>new Uint8Array(values);
 function integer(value){
@@ -71,7 +71,7 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
   const fps=24,config=await codecFor(width,height,fps),frames=[],total=fps*seconds;
-  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=595');
+  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=596');
   return withStudioCamera(parts,core,doc,signal,room,width,height,async(model,resize,bounds)=>{
     const win=doc.defaultView,canvas=doc.createElement('canvas');
     canvas.width=width;canvas.height=height;
@@ -147,7 +147,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
   const launch=button(t[0]+' · 4K');launch.dataset.wardrobeVideo='';
   launch.setAttribute('aria-haspopup','dialog');
   const motion=createWardrobeMotion(doc);
-  const dialog=el('dialog');dialog.dir=lang==='ar'?'rtl':'ltr';dialog.className='cad-wardrobe-video-dialog';dialog.setAttribute('aria-label',t[0]);
+  const dialog=el('dialog');dialog.dir=lang==='ar'?'rtl':'ltr';dialog.className='cad-wardrobe-video-dialog';motion.bind(dialog);dialog.setAttribute('aria-label',t[0]);
   const local=viewCopy[lang]||viewCopy.en;
   const savedClipLabel={ar:'آخر فيديو',en:'Last video',tr:'Son video',fr:'Dernière vidéo',ru:'Последнее видео'}[lang]||'Last video';
   const paths={
@@ -233,7 +233,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     const task=new AbortController();previewJob=task;
     previewTimer=setTimeout(async()=>{
       try{
-        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=595');task.signal.throwIfAborted();
+        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=596');task.signal.throwIfAborted();
         const view=getView?.(),roomView=getRoomView?.(),parts=getParts();
         const orbit=view?.getCameraOrbit(),target=view?.getCameraTarget();
         const current=view?{theta:orbit.theta,phi:orbit.phi,radius:orbit.radius,target:[target.x,target.y,target.z],fov:view.getFieldOfView()}:null;
@@ -295,7 +295,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       let room=null;
       if(environment.value==='room'){
         const roomView=getRoomView?.();if(!roomView)throw Error('VIDEO_ROOM');
-        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=595');
+        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=596');
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');

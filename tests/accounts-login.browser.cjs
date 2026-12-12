@@ -731,7 +731,10 @@ test('staff without company settings can open device privacy from their permitte
   assert.equal(await session.locator('small').textContent(),'Manager');
   await entry.click();await privacy.waitFor();await page.keyboard.press('Escape');
   await page.evaluate(()=>showPage('dashboard'));
-  await page.getByRole('button',{name:'Device & privacy',exact:true}).waitFor();
+  // The invoices shortcut has the same accessible name until the top bar's
+  // scheduled frame moves the action to the dashboard gear.
+  await gear.and(page.getByRole('button',{name:'Device & privacy',exact:true})).waitFor();
+  await entry.waitFor({state:'detached'});
   assert.equal(await entry.count(),0);assert.equal(await gear.getAttribute('aria-haspopup'),'dialog');
   await gear.click();await privacy.waitFor();await page.keyboard.press('Escape');assert.equal(await gear.evaluate(el=>el===document.activeElement),true);
   await switchTo('privacy_client');await page.evaluate(()=>setLang('fr'));

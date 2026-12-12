@@ -192,7 +192,12 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     if(home)onHome?.();
   }
   function requestExit(home,after){
-    if(!active()||workspace.querySelector('[data-arc-exit]'))return;
+    if(!active())return;
+    const previous=workspace.querySelector('[data-arc-exit]');
+    if(previous?.open)return;
+    // close() clears open immediately but queues the close event. A rapid
+    // second route must own a fresh prompt and the only title with this id.
+    previous?.remove();
     if(stages.leaveExpanded?.()&&!after)return;
     if(!stages.dirty?.()){if(after){dispose(false);after();}else finishExit(home);return;}
     const dialog=make('dialog','cad-exit-dialog cad-arc-exit-dialog'),heading=make('h3','',exitCopy[0]);
@@ -217,7 +222,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     }
     position();visible?.addEventListener('resize',position);visible?.addEventListener('scroll',position);
     function leave(toHome){
-      if(!active())return;
+      if(!active()||!dialog.open||!dialog.isConnected)return;
       dialog.close();
       if(after){dispose(false);after();}else finishExit(toHome);
     }

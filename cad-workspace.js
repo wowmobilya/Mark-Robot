@@ -1547,7 +1547,7 @@
       function draw(parts){
         const version=++revision;figure.hidden=true;
         if(!parts?.length)return;
-        import(new URL('cad-seating-preview.mjs?v=591',scriptBase)).then(({drawFurnitureThumbnail})=>{
+        import(new URL('cad-seating-preview.mjs?v=596',scriptBase)).then(({drawFurnitureThumbnail})=>{
           if(version!==revision||!figure.isConnected)return;
           drawFurnitureThumbnail(canvas,core,parts);figure.hidden=false;
         }).catch(()=>{});
@@ -1749,7 +1749,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=595',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=596',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,entry3D,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
@@ -1761,7 +1761,7 @@
               try{
                 const sawList=format==='saw';
                 const [{prepareWorkshopExport},profiles]=await Promise.all([
-                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=595',scriptBase)),
+                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=596',scriptBase)),
                   sawList?null:import(new URL('modules/cad/bedroom-factory-profile.mjs?v=591',scriptBase))
                 ]);
                 if(!current()||signal.aborted||!trigger.isConnected)return;
@@ -1781,7 +1781,7 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=595',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=596',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
@@ -1800,7 +1800,7 @@
               if(!bedroomStudio&&!entry3D&&!root.navigator.connection?.saveData){
                 // Hand off the exact promises. WebKit may repeat a still-pending import.
                 entry3D={
-                  renderer:import(new URL('modules/cad/bedroom-realistic.mjs?v=595',scriptBase)).catch(()=>null),
+                  renderer:import(new URL('modules/cad/bedroom-realistic.mjs?v=596',scriptBase)).catch(()=>null),
                   engine:import(new URL('mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',scriptBase)).catch(()=>null)
                 };
               }
@@ -2261,7 +2261,7 @@
         const stillCurrent=()=>guard()&&captured===epoch&&control.isConnected;
         if(!stillCurrent())return;
         try{
-          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=524',scriptBase)),import(new URL('cad-seating-preview.mjs?v=591',scriptBase))]);
+          const [movie,geometry]=await Promise.all([import(new URL('cad-assembly-video.mjs?v=596',scriptBase)),import(new URL('cad-seating-preview.mjs?v=596',scriptBase))]);
           if(!stillCurrent())return;
           const parts=getParts().map(p=>({...p,thickness:p.thickness??18})),solid=geometry.createSeatingPreview({element:el('canvas'),core});
           try{solid.setParts(parts);movie.openAssemblyVideo({parts,title:project.name,lang,guard:stillCurrent,dispose:()=>solid.destroy(),makePainter:canvas=>{
@@ -2292,7 +2292,7 @@
             import(new URL('cad-assembly-glb.mjs?v=592',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=595',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=596',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;
@@ -2551,7 +2551,7 @@
           studio.button.hidden=studio.previewButton.hidden=next!==3;
           if(next===2){studio.cancel();return;}
           try{
-            previewModule??=await import(new URL('cad-seating-preview.mjs?v=591',scriptBase));
+            previewModule??=await import(new URL('cad-seating-preview.mjs?v=596',scriptBase));
             if(!dialog.open||!guard()||mode!==3||lifetime.signal.aborted)return;
             preview??=previewModule.createSeatingPreview({element:canvas,core});
             preview.setParts(lastPreview?.parts||[]);
@@ -2668,7 +2668,7 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=524',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=596',scriptBase));
         await openArc01({host:container,trigger,language:lang,saved,initialPanel,icon,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),
@@ -3402,7 +3402,7 @@
         const current=()=>ticket===previewRequest&&dialog.open&&guard();
         try{
           if(!solid){
-            const module=await import(new URL('cad-seating-preview.mjs?v=591',scriptBase));
+            const module=await import(new URL('cad-seating-preview.mjs?v=596',scriptBase));
             if(!current())return;solid=module.createSeatingPreview({element:previewCanvas,core});
           }
           if(value===5&&!workshop){
@@ -3425,7 +3425,7 @@
             if(startStage&&value===5)workshop?.setStage(startStage);
           }
           if(current()&&root.MediaRecorder?.isTypeSupported&&root.HTMLCanvasElement?.prototype.captureStream){
-            try{videoModule??=await import(new URL('cad-turntable.mjs?v=524',scriptBase));}catch{return;}
+            try{videoModule??=await import(new URL('cad-turntable.mjs?v=596',scriptBase));}catch{return;}
             if(current()){videoMime=videoModule.videoType();updateVideoButton();}
           }
         }catch{if(current())previewStatus.textContent=t('previewUnavailable');}
@@ -5109,7 +5109,7 @@
           try{
             [geometry,library,mirrorShader]=await Promise.all([import(new URL('cad-face-sketch.mjs?v=350',scriptBase)),
               initial===5||pieces.some(piece=>piece.source.finish)?import(new URL('cad-materials.mjs?v=591',scriptBase)):null,
-              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=591',scriptBase)):null]);
+              pieces.some(piece=>piece.mirror)?import(new URL('cad-seating-preview.mjs?v=596',scriptBase)):null]);
           }
           catch{if(panel.isConnected&&sequence===viewSequence){note.textContent=t('previewUnavailable');}return;}
         }

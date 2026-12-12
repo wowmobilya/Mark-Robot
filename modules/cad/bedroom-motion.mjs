@@ -13,7 +13,10 @@ export function createWardrobeMotion(doc){
     for(const handle of running.values())handle.cancel();
   }
   function play(element,keyframes,{duration=320,delay=0,done,resume=false}={}){
-    if(!element?.isConnected||!enabled()){stop(element);done?.();return null;}
+    // WebKit can expose the new preference before delivering the change
+    // event. Cancel the previous tab's artwork in this same turn.
+    if(!enabled()){stopAll();done?.();return null;}
+    if(!element?.isConnected){stop(element);done?.();return null;}
     if(resume&&running.has(element)){
       const current=win.getComputedStyle(element);
       keyframes=Object.fromEntries(Object.entries(keyframes).map(([key,values])=>
@@ -60,7 +63,88 @@ export function createWardrobeMotion(doc){
   function feedback(icon){
     if(icon)play(icon,{transform:['scale(.88)','scale(1.06)','scale(1)']},{duration:255,resume:true});
   }
-  return {enabled,play,stop,stopAll,reveal,feedback,destroy(){life.abort();observer.disconnect();stopAll();}};
+  // Animate only the artwork. Buttons, product images and focus targets stay
+  // fixed. Delegation covers controls added later (e.g. a new shop station).
+  const scopes=new WeakSet();
+  function activate(control){
+    if(!enabled()||!control?.isConnected||control.matches('[aria-disabled=true]'))return;
+    const data=control.dataset,tab=data.wardrobeTab,tool=data.wardrobeTool;
+    if(control.matches('[data-showroom-swatch],[data-wardrobe-module],.cad-wardrobe-light-card,[data-wardrobe-swatch],[data-wardrobe-adjust-step],[data-location],[data-wardrobe-step],[data-wardrobe-tool],[data-wardrobe-tab],[data-wardrobe-room-period]')){
+      // The ink is positioned by CSS. No pointer geometry or forced layout
+      // reads are needed during bursts, even when the list is being scrolled.
+      control.setAttribute('data-wardrobe-ink','');
+    }
+    const svg=control.querySelector('svg:not(.cad-wardrobe-product-plan)');
+    const icon=svg??control.querySelector('.cad-wardrobe-tool-glyph,.cad-wardrobe-chip-sample,.cad-wardrobe-card-art,.cad-step-symbol,.cad-wardrobe-type-check');
+    if(!icon)return;
+    const kind=svg?.dataset.wardrobeIcon||data.wardrobeRoomPeriod||tool||tab;
+    const stroke=svg?.querySelector('[data-moving-part]');
+    const on=control.getAttribute('aria-pressed')!=='false';
+    const run=(node,transform,duration=310)=>node&&play(node,{transform},{duration});
+    // Keyframes start from an intentional pose so retriggering never has to
+    // sample computed styles after a panel change or a quick succession of taps.
+    if(data.location==='external'){
+      run(icon,['translateX(-4px)','translateX(2px)','translateX(0px)']);
+    }else if(kind==='door'&&stroke){
+      const closed='scaleX(1) skewY(0deg)',open='scaleX(.48) skewY(-5deg)';
+      const toggle=tool==='doors'||data.wardrobeInspect==='doors';
+      if(toggle&&control.closest('[data-wardrobe-studio]')?.querySelector('.cad-wardrobe-warning:not([hidden])'))return;
+      const pressed=toggle?control.getAttribute('aria-pressed'):null;
+      run(stroke,pressed==='true'?[closed,'scaleX(.22) skewY(-7deg)',open]:
+        pressed==='mixed'?[closed,open,'scaleX(.72) skewY(-3deg)']:[open,'scaleX(1.04) skewY(0deg)',closed],360);
+    }else if(kind==='drawer'&&stroke){
+      const extended=data.wardrobeInspect==='drawers'&&control.getAttribute('aria-pressed')==='true';
+      run(stroke,extended?['translateY(0px)','translateY(3.3px)','translateY(2.4px)']:
+        ['translateY(2.4px)','translateY(-.4px)','translateY(0px)'],360);
+    }else if(kind==='sections'&&stroke){
+      run(stroke,['translateY(-3px)','translateY(.6px)','translateY(0px)']);
+    }else if(kind==='explode'&&stroke){
+      run(stroke,['translateX(-3px)','translateX(1px)','translateX(0px)']);
+      run(svg.firstElementChild,['translateX(2px)','translateX(-1px)','translateX(0px)']);
+    }else if(kind==='light'){
+      const rays=icon.querySelector('.cad-wardrobe-led-rays')||icon.querySelector('.cad-symbol-wash');
+      if(rays)play(rays,{opacity:on?[.15,1,.7,1]:[1,0]},{duration:345});
+      run(icon,['scale(.8)','scale(1.1)','scale(1)']);
+    }else if(kind==='day'||kind==='night'){
+      run(icon,[kind==='day'?'rotate(-65deg) scale(.68)':'rotate(30deg) scale(.74)','rotate(-4deg) scale(1.08)','rotate(0deg) scale(1)'],375);
+      const star=icon.querySelector('.cad-symbol-detail');
+      if(star)play(star,{opacity:[0,1,.4,1]},{duration:370});
+    }else if(kind==='palette'||kind==='workshop'||kind==='compass'||kind==='measure'||kind==='fittings'){
+      const angle=kind==='compass'?55:kind==='palette'?-26:22;
+      run(icon,['rotate('+angle+'deg)','rotate('+(-angle*.25)+'deg)','rotate(0deg)'],345);
+    }else if(kind==='report'||kind==='download'||kind==='file'||kind==='open'){
+      run(icon,['translateY(-3px)','translateY(1px)','translateY(0px)']);
+    }else if(data.wardrobeAdjustStep){
+      const delta=data.wardrobeAdjustStep==='1'?-3:3;
+      run(icon,['translateY('+delta+'px) scale(.76)','translateY(0px) scale(1.14)','translateY(0px) scale(1)'],240);
+    }else if(data.wardrobeStep||data.wardrobeHistory||icon.classList.contains('cad-wardrobe-flipped-icon')){
+      const sign=data.wardrobeStep==='previous'||data.wardrobeHistory==='undo'?-1:1;
+      run(icon.querySelector('path'),['translateX(0px)','translateX('+(sign*3)+'px)','translateX(0px)']);
+    }else{
+      run(icon,['scale(.8)','scale(1.1)','scale(1)'],265);
+    }
+    // Keep the selected tab's outer SVG in motion even for articulated icons.
+    if(stroke&&tab)run(icon,['scale(.86)','scale(1.05)','scale(1)'],295);
+  }
+  function bind(scope){
+    if(!scope||scopes.has(scope))return;
+    scopes.add(scope);
+    const clearInk=event=>{
+      if(event.animationName==='ward-touch-ink')event.target.removeAttribute('data-wardrobe-ink');
+    };
+    for(const type of ['animationend','animationcancel'])scope.addEventListener(type,clearInk,{signal:life.signal});
+    const respond=event=>{
+      const control=event.target.closest?.('button,summary,a[download],.cad-wardrobe-type-card');
+      if(event.type==='click'&&control?.hasAttribute('data-wardrobe-gesture'))return;
+      if(!control||!scope.contains(control)||event.defaultPrevented)return;
+      // These have change callbacks shared by touch, swipe and keyboard.
+      if(control.matches('[data-wardrobe-tab],[data-wardrobe-tool=led],[data-wardrobe-rail-toggle],[data-showroom-filter]'))return;
+      if(control.matches('label')&&event.target.tagName!=='INPUT')return;
+      activate(control);
+    };
+    for(const type of ['click','wardrobegesture'])scope.addEventListener(type,respond,{signal:life.signal});
+  }
+  return {enabled,play,stop,stopAll,reveal,feedback,activate,bind,destroy(){life.abort();observer.disconnect();stopAll();}};
 }
 
 /** Reveal each caption as it enters this scrollport. The image and its hit

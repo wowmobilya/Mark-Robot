@@ -1,6 +1,7 @@
-import {factoryRouteRows,isSawRectangle,factoryHandoffRows} from './bedroom-factory-route.mjs?v=595';
+import {factoryRouteRows,isSawRectangle,factoryHandoffRows,factoryStations} from './bedroom-factory-route.mjs?v=596';
 import {exportFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
 import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=595';
+import {sheetGrooves,sheetRebates} from '../../cad-sheet-layout.mjs?v=593';
 
 const delimiter=';';
 const formatMm=new Intl.NumberFormat('tr-TR',{useGrouping:false,maximumFractionDigits:6});
@@ -28,6 +29,97 @@ export function productionSawCsv(cards){
       bands.map(b=>edgeNames[b.index]).join(' / '),'Bitmiş nominal · testere/bant payı hariç']);
   }
   return turkishCsv(rows);
+}
+
+const stationRoot='Uretim/Istasyonlar/';
+const stockHeaders=['Duvar','Damar yönü','Parça türü'];
+function stockFields(card){
+  return [card.purchaseOnly?'':card.run==='return'?'Dönüş':'Ana',card.cut?grainDirection(card.part):'',card.part.type];
+}
+const setupHeaders={
+  drill:['İç eksen X','İç eksen Y','İç eksen Z','Yüz DXF (ZIP kökü)'],
+  edge:['CAD kenarı','Yerel başlangıç X (mm)','Yerel başlangıç Y (mm)','Yerel bitiş X (mm)','Yerel bitiş Y (mm)'],
+  router:['Yerel arka kenar','Arka pay (mm)','Bağlama X min (mm)','Bağlama Y min (mm)','Bağlama X max (mm)','Bağlama Y max (mm)','Bağlama tablosu (ZIP kökü)']
+};
+function setupFields(id,{part,width},job,references){
+  if(id==='drill'){
+    // Horizontal bores use the local panel frame, never a face DXF.
+    const face=job.setup==='A'?'front':job.setup==='B'?'back':'';
+    const drawing=face?'CNC-Panels/'+part.id+'-'+face+'.dxf':'';
+    if(drawing)references.add(drawing);
+    return [...(job.axis??['','','']),drawing];
+  }
+  if(job.band){
+    const {index,x,y,nextX,nextY}=job.band;
+    return ['side:'+index,x,y,nextX,nextY];
+  }
+  if(job.pocket){
+    // Share the exact registered view used by Rear-*-setups.csv, including the B mirror.
+    const pockets=part.rearRebate?sheetRebates:sheetGrooves;
+    const [r]=pockets({placements:[{part,x:0,y:0}]},width);
+    const table=part.rearRebate?'Rear-rebate-setups.csv':'Rear-groove-setups.csv';
+    references.add(table);
+    return [r.edge,r.rearLandMm??0,r.xMin,r.yMin,r.xMax,r.yMax,table];
+  }
+  return Array(setupHeaders[id]?.length??0).fill('');
+}
+
+// Group the original hand-offs and operations by validated station ID, never
+// by a translated label, a shop name or the machine suggested for one part.
+function dispatchFiles(files,cards,profile){
+  const bins=new Map(profile.stations.map(s=>[s.id,{parts:[],jobs:[],references:new Set(),pieces:0,operations:0,
+    checks:{within:0,outside:0,unverified:0,na:0}}]));
+  const handoffs=factoryHandoffRows(cards,profile,({station,card,fit,jobCount,row})=>{
+    const bin=bins.get(station.id),{part,width,height,quantity}=card;
+    const drawing=card.cut?'CNC-Panels/'+part.id+'-front.dxf':'';
+    if(drawing)bin.references.add(drawing);
+    bin.parts.push([...row,...stockFields(card),part.code,part.material,part.finish,width||'',height||'',part.thickness,drawing]);
+    bin.pieces+=quantity;
+    bin.operations+=quantity*jobCount;
+    bin.checks[fit.status]++;
+  });
+  const routes=factoryRouteRows(cards,profile,({station,card,job,row})=>{
+    const bin=bins.get(station.id);
+    bin.references.add(job.file);
+    bin.jobs.push([...row,...stockFields(card),...setupFields(station.id,card,job,bin.references)]);
+  });
+  files['Uretim/Fabrika-rotasi.csv']=turkishCsv(routes);
+  files['Uretim/Istasyon-teslim.csv']=turkishCsv(handoffs);
+  const overview=[['Atölye','İstasyon','المحطة','Uygulama','Atanan makine / yüklenici','Atama durumu','Parti sayısı',
+    'Parça adedi','Toplam işlem','Katalog dışı parti','Kontrol gereken parti','İstasyon dosyası (ZIP kökü)']];
+  for(const {id,machine,mode} of profile.stations){
+    const {parts,jobs,references,pieces,operations,checks}=bins.get(id);
+    if(!parts.length)continue;
+    if(id==='router'||id==='drill')references.add('CNC-Panels/Setup.txt');
+    const folder=stationRoot+id+'/',[,ar,tr]=factoryStations[id].labels;
+    const service=mode==='external'?'Dış hizmet / خارجي':'Fabrika içi / داخلي';
+    const assignment=machine?'Atandı / مسند':'Atama bekliyor / بانتظار التعيين';
+    overview.push([profile.name,tr,ar,service,machine,assignment,parts.length,pieces,operations,checks.outside,checks.unverified,folder+'manifest.json']);
+    files[folder+'Parcalar.csv']=turkishCsv([[...handoffs[0],...stockHeaders,'Ürün kodu','Malzeme','Dekor','Bitmiş en X (mm)',
+      'Bitmiş boy Y (mm)','Kalınlık veya profil boyu (mm)','Kontur DXF (ZIP kökü)'],...parts]);
+    files[folder+'Islemler.csv']=turkishCsv([[...routes[0],...stockHeaders,...(setupHeaders[id]??[])],...jobs]);
+    files[folder+'manifest.json']=JSON.stringify({
+      station:id,labels:{tr,ar},workshop:profile.name,mode,assignedMachineOrVendor:machine||null,
+      assignment:machine?'assigned':'pending',units:'mm',requiresShopReview:true,
+      batches:parts.length,pieces,operations,capacityByBatch:checks,
+      files:['Parcalar.csv','Islemler.csv','OKU-TR-AR.txt'].map(file=>folder+file),referencesFromZipRoot:[...references]
+    },null,2);
+    files[folder+'OKU-TR-AR.txt']=[
+      tr+' / '+ar+' · '+profile.name,
+      [service,machine,assignment].filter(Boolean).join(' · '),
+      'Parça / عدد القطع '+pieces+' · İşlem / عدد العمليات '+operations,
+      'Katalog dışı / دفعات خارج حدود الكتالوج '+checks.outside+' · Doğrulanmamış / دفعات غير متحققة '+checks.unverified,
+      'Parcalar.csv her parti için tek satırdır. Islemler.csv tek parça içindir, tekrar eden adetleri toplamayın. Öneri atama değildir.',
+      'في Parcalar.csv سطر واحد لكل دفعة. يعرض Islemler.csv عمليات القطعة الواحدة. لا تجمع الكمية المتكررة ولا تعامل الاقتراح كتعيين.',
+      'Dosya yolları ZIP kökünden başlar. Bitmiş ölçüler mm, kesim ve bant payı hariç. B yüzü zaten aynalıdır. Kenar delikleri yerel eksenlerdedir.',
+      'تبدأ المسارات من جذر الحزمة. المقاسات النهائية بالملليمتر دون بدل القص والتلبيس. الوجه B معكوس مسبقًا وثقوب الحواف بالمحاور المحلية.',
+      'Katalog dışı veya doğrulanmamış partiler için Parcalar.csv içindeki kontrol nedenini inceleyin.',
+      'راجع سبب التحذير في Parcalar.csv لكل دفعة تتجاوز الحدود أو تحتاج إلى التحقق.',
+      'Bu liste makine programı değildir. Kapasiteyi, damarı, bağlamayı ve ilk parçayı atölyede doğrulayın.',
+      'هذه خطة عمل تتطلب مراجعة المشغل. تحقّق من سعة المعدّة واتجاه العروق والتثبيت وأول قطعة قبل اعتماد الدفعة.'
+    ].join('\r\n')+'\r\n';
+  }
+  files[stationRoot+'Plan.csv']=turkishCsv(overview);
 }
 
 export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factoryProfile,inventory){
@@ -92,6 +184,8 @@ export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factor
         'Fabrika-profili.json seçilen atölyenin taşınabilir ayarlarıdır. Fabrika-rotasi.csv her parçanın sırasını, tezgâhı, dış hizmeti ve tek parçaya ait işlemleri gösterir. Her işlem satırının parti adedi Parça adedi sütunundadır; aynı parça için satırları adet olarak toplamayın.',
         'Istasyon-teslim.csv tezgâh bazında iş listesidir. Her parçanın adedini istasyonda bir kez sayın. Önceki ve sonraki istasyonu, dış hizmeti ve kontrol nedenini izleyin.',
         'يعرض ملف Istasyon-teslim.csv كمية كل قطعة مرة واحدة في كل محطة، والجهة التي تتسلّمها بعدها، وأسباب مراجعة المقاسات.',
+        'Istasyonlar/Plan.csv ile başlayın. Her etkin istasyonun klasöründe parça listesi, işlemler ve gerekli dosyaların yolları bulunur.',
+        'ابدأ من Istasyonlar/Plan.csv. يضم مجلد كل محطة مستخدمة قائمة قطعها وعملياتها ومسارات الرسومات والجداول المطلوبة.',
         'Şekilli parçalar bantlama ve delikten önce kontur referansını kazanır. Katalog kontrolü tek başına makine programı veya bağlama onayı değildir.'
       ]:[]),
       ...(spec.backPanel?['Arkalık profilinin ölçülerini ve işlenen yüzü ilgili Rear-rebate.json veya Rear-groove.json dosyasında doğrulayın.']:[]),
@@ -122,8 +216,7 @@ export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factor
   if(factoryProfile){
     files['Uretim/Fabrika-profili.json']=exportFactoryProfile(factoryProfile);
     const batches=factorySupplyCards(cards,parts,spec,plan,inventory);
-    files['Uretim/Fabrika-rotasi.csv']=turkishCsv(factoryRouteRows(batches,factoryProfile));
-    files['Uretim/Istasyon-teslim.csv']=turkishCsv(factoryHandoffRows(batches,factoryProfile));
+    dispatchFiles(files,batches,JSON.parse(files['Uretim/Fabrika-profili.json']).profile);
   }
   return files;
 }

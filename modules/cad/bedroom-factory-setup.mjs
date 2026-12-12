@@ -1,4 +1,4 @@
-import {factoryStations} from './bedroom-factory-route.mjs?v=595';
+import {factoryStations} from './bedroom-factory-route.mjs?v=596';
 import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=595';
 import {validFactoryStationOrder} from './bedroom-factory-profile.mjs?v=591';
 
@@ -109,7 +109,6 @@ export function openFactorySetup({dialog,store,profile,profileName,byStation,sta
         if(stage.mode===location)return;
         if(external&&suggested.delete(stage)){stage.machine='';machine.value='';}
         stage.mode=location;review();
-        motion.play(b.querySelector('svg'),{transform:['scale(.78)','scale(1)'],opacity:[.6,1]},{duration:210});
       },external?'truck':'overview');
       b.dataset.location=location;b.title=t(external?'external':'internal');
       b.setAttribute('aria-label',b.title+' · '+label);mode.append(b);
@@ -150,6 +149,7 @@ export function openFactorySetup({dialog,store,profile,profileName,byStation,sta
     sheet.remove();if(dialog.open)trigger.focus({preventScroll:true});
   },{once:true});
   sheet.showModal();profiles.focus({preventScroll:true});
+  motion.reveal(list.querySelectorAll('[data-line-station]>div:first-child>svg'));
   motion.play(sheet,{opacity:[.7,1],transform:['translateY(10px)','translateY(0)']},{duration:240});
   return sheet;
 }

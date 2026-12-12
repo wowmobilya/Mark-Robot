@@ -268,6 +268,9 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         await page.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
         await draft.fill('');
       }
+      // A fractional translation during the compact header entrance can report
+      // 43.999992px for a 44px button. Measure the final hit area without rounding.
+      await page.locator('.wf-chat-head').evaluate(head=>Promise.allSettled(head.getAnimations().map(a=>a.finished)));
       const callActions=await page.locator('.wf-chat-head [data-call-start]').evaluateAll(buttons=>buttons.map(control=>{
         const button=control.getBoundingClientRect();
         return {label:control.getAttribute('aria-label'),width:button.width,height:button.height,start:button.left,end:button.right};

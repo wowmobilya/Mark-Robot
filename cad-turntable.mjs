@@ -30,7 +30,8 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
       onVisibility=()=>{if(document.hidden)abort();};
       signal.addEventListener('abort',abort,{once:true});document.addEventListener('visibilitychange',onVisibility);
       recorder.onerror=event=>reject(event.error||Error('videoFailed'));
-      recorder.onstart=()=>{try{signal.throwIfAborted();startedAt=performance.now();audio?.start();}catch(error){reject(error);}};
+      // Narrated assembly steps wait for the voice track so they stay in sync.
+      if(audio)recorder.onstart=()=>{try{signal.throwIfAborted();startedAt=performance.now();audio.start();}catch(error){reject(error);}};
       recorder.ondataavailable=({data})=>{
         if(!data?.size)return;
         bytes+=data.size;if(bytes>maxBytes){reject(Error('videoFailed'));return;}
@@ -42,6 +43,9 @@ export async function recordTurntable(solid,type,signal,onProgress,duration=4000
       };
       deadline=setTimeout(()=>reject(Error('videoFailed')),duration+8000);
       draw(0);recorder.start(500);
+      // Capture can already be writing frames while its start event is queued.
+      // A silent orbit must not record a static pre-roll or reset when it arrives.
+      if(!audio)startedAt=performance.now();
       function render(){
         try{
           signal.throwIfAborted();

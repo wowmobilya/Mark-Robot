@@ -9,7 +9,7 @@ const translations={
 };
 
 let sequence=0;
-export function mountWardrobeTypePicker(root,{lang='en',onChoose}){
+export function mountWardrobeTypePicker(root,{lang='en',motion,onChoose}){
   const doc=root.ownerDocument,t=translations[lang]||translations.en;
   const id='cad-wardrobe-type-'+(++sequence),options=new Map();
   const element=(tag,cls,text)=>{
@@ -50,7 +50,7 @@ export function mountWardrobeTypePicker(root,{lang='en',onChoose}){
   }
   const footer=element('div','cad-wardrobe-type-actions'),cancel=element('button','cad-button',t[5]),start=element('button','cad-button cad-primary',t[6]);
   cancel.type=start.type='button';cancel.dataset.wardrobeTypeCancel='';start.dataset.wardrobeTypeConfirm='';
-  footer.append(cancel,start);dialog.append(header,cards,warning,footer);root.append(dialog);
+  footer.append(cancel,start);dialog.append(header,cards,warning,footer);root.append(dialog);motion?.bind(dialog);
   function dismiss(){dialog.close();}
   close.onclick=cancel.onclick=dismiss;
   start.onclick=()=>{
@@ -64,6 +64,7 @@ export function mountWardrobeTypePicker(root,{lang='en',onChoose}){
       current=type==='corner'?'corner':'straight';trigger=opener;
       const radio=options.get(current).radio;radio.checked=true;sync();
       dialog.showModal();radio.focus({preventScroll:true});
+      motion?.reveal(cards.querySelectorAll('.cad-wardrobe-type-copy'));
     },
     destroy(){if(dialog.open)dismiss();dialog.remove();trigger=null;}
   };

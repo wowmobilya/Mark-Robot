@@ -57,7 +57,8 @@ async function fixture(t,{platform=false,hash,width=390,lazyCad=false}={}){
   if(file==='platform/'&&platform)return route.fulfill({path:path.join(root,'platform/index.html'),contentType:'text/html; charset=utf-8'});
   if(!file&&!platform)return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html lang="en" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+style.filter(s=>!s.startsWith('platform')&&(!lazyCad||!cadStyles.includes(s))).map(s=>'<link rel="stylesheet" href="/'+s+'">').join('')+routeChrome+'<style>.page:not(.active){display:none}body{margin:0}</style>'+runtimeTags+'</head><body><nav class="navbar">Navigation</nav><nav id="bottomNav">Bottom</nav><aside class="sidebar"><nav id="wf-nav-main"></nav></aside><main id="mainContent"><section class="page active" id="page-dashboard"></section></main>'+['accounts-policy.js','operations-workspace.js',...startup,'cad-entry.js'].map(s=>'<script src="/'+s+'"></script>').join('')+'</body></html>'});
   if([...common,...style,'modules/cad/bedroom-controls.css','modules/cad/bedroom-type-picker.css','cad-cloud.js','accounts-policy.js','operations-workspace.js','cad-entry.js','platform/dashboard.js','platform/manufacturing-control.js','assets/mark-face.svg'].includes(file))return route.fulfill({path:path.join(root,file)});
-  if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs','modules/cad/runtime-loader.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
+  if(['cad-face-sketch.mjs','cad-materials.mjs','cad-assembly-tools.mjs','cad-joint-adhesive.mjs',
+   'modules/cad/bedroom-suppliers.mjs','modules/cad/bedroom-back-decors.mjs','modules/cad/runtime-loader.mjs'].includes(file))return route.fulfill({path:path.join(root,file),contentType:'text/javascript'});
   return route.abort();
  });
  await page.goto('https://manufacturing-entry.fixture.invalid/'+(platform?'platform/':'')+(hash||'#dashboard'));
@@ -182,6 +183,11 @@ async function openShortcuts(page){
  if(!await guide.evaluate(node=>node.open))await guide.locator(':scope > summary').click();
 }
 async function openCommands(page){const drawer=page.locator('.cad-command-drawer');await drawer.waitFor({state:'attached'});if(!await drawer.evaluate(node=>node.open))await drawer.locator('summary').first().click();}
+async function leaveCleanDrawing(page){
+ await cad(page,'backToMain').click();
+ await page.locator('#page-dashboard.active').waitFor({state:'attached'});
+ assert.equal(await page.locator('.cad-exit-dialog').count(),0,'an unchanged drawing returns directly to the dashboard');
+}
 test('CAD canvas shortcuts, history and model properties survive rotation and fullscreen fallback',async t=>{
  const {page}=await fixture(t,{width:390});
  await page.locator('[data-page="cad"]').click();await openCommands(page);await cad(page,'panel').click();
@@ -207,7 +213,10 @@ test('CAD canvas shortcuts, history and model properties survive rotation and fu
  await page.keyboard.press('Escape');assert.equal(await page.locator('.wf-cad').getAttribute('data-tool'),'select');
  if(await page.evaluate(()=>document.fullscreenEnabled)){
    await cad(page,'fullscreen').click();await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('wf-cad'));
-   await cad(page,'fullscreen').click();await page.waitForFunction(()=>!document.fullscreenElement);
+   const drawing=page.locator('.cad-board.cad-presentation-visual'),exit=page.locator('.cad-presentation-exit');
+   await drawing.tap();await exit.tap();await page.waitForFunction(()=>!document.fullscreenElement);
+   await exit.waitFor({state:'detached'});
+   assert.equal(await cad(page,'fullscreen').getAttribute('aria-pressed'),'false');
  }
  await page.evaluate(()=>Object.defineProperty(document.querySelector('.wf-cad'),'requestFullscreen',{value:()=>Promise.reject(new Error('unsupported'))}));
  await cad(page,'fullscreen').click();assert.equal(await cad(page,'fullscreen').getAttribute('aria-pressed'),'true');
@@ -221,9 +230,8 @@ test('CAD route uses a compact back button and restores navigation on return',as
  const drawing=await page.locator('.cad-board').boundingBox();assert.ok(drawing.height>=720,`Expected at least 80% of 900px viewport, got ${drawing.height}`);
  await page.screenshot({path:path.join(root,'..','cad-route-phone.png')});
  assert.equal(await cad(page,'fullscreen').count(),1);assert.equal(await cad(page,'fullscreen').innerText(),'');
- await cad(page,'backToMain').click();const dialog=page.locator('.cad-exit-dialog[open]');await dialog.waitFor();
- await dialog.getByRole('button',{name:'Leave drawing',exact:true}).click();
- await page.locator('#page-dashboard.active').waitFor({state:'attached'});assert.equal(await page.locator('.navbar').isVisible(),true);assert.equal(await page.locator('#bottomNav').isVisible(),true);
+ await leaveCleanDrawing(page);
+ assert.equal(await page.locator('.navbar').isVisible(),true);assert.equal(await page.locator('#bottomNav').isVisible(),true);
 });
 test('Arabic phone CAD shows a template and its drawer without app navigation',async t=>{
  const {page}=await fixture(t);await page.evaluate(()=>{S.lang='ar';document.documentElement.lang='ar';document.documentElement.dir='rtl';});
@@ -242,7 +250,9 @@ test('Arabic phone CAD shows a template and its drawer without app navigation',a
  assert.equal(result.parts.length,5);
  assert.equal(result.parts[0].diameter,850);
  await table.locator('[data-cad-action=applySeating3d]').click();
- await page.locator('.cad-inline-preview [data-scene-part]').first().waitFor();
+ const preview=page.locator('.cad-inline-preview');
+ await preview.locator('[data-solid-face]').first().waitFor();
+ assert.equal(await preview.locator('[data-scene-part]').evaluateAll(nodes=>new Set(nodes.map(n=>n.dataset.scenePart)).size),5);
  await page.locator('.cad-mode-switch [data-cad-action=drawingView]').click();
  assert.equal(await page.locator('[data-cad-shape]').count(),5);
  await openCommands(page);await cad(page,'templates').click();await cad(page,'shelf').click();
@@ -457,7 +467,7 @@ test('route dock follows the grab point freely, then snaps, persists and keeps n
  assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
  await handle.focus();await page.keyboard.press('Enter');assert.equal(await handle.evaluate(n=>n.parentElement.open),true);
  await page.keyboard.press('Space');assert.equal(await handle.evaluate(n=>n.parentElement.open),false);
- await cad(page,'backToMain').click();await page.getByRole('dialog').getByRole('button',{name:'Leave drawing',exact:true}).click();
+ await leaveCleanDrawing(page);
  await page.locator('[data-page="cad"]').click();
  const reopened=await handle.boundingBox();assert.ok(Math.abs(reopened.x-end.x)<2&&Math.abs(reopened.y-end.y)<2);
 });

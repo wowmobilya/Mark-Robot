@@ -1,5 +1,5 @@
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {factoryStations,routeForCard,stationJobs} from './bedroom-factory-route.mjs?v=595';
+import {factoryStations,routeForCard,stationJobs} from './bedroom-factory-route.mjs?v=596';
 import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=595';
 import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=595';
 import {finishes} from '../../cad-materials.mjs?v=591';

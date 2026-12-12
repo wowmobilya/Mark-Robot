@@ -1,5 +1,15 @@
 'use strict';
-const {test}=require('node:test');
+const {test:register}=require('node:test');
+// Node's --test-shard distributes files. These scenarios share a single
+// fixture module, so split only their top-level registrations in CI.
+function sceneRegistrar(shard){
+  if(!shard)return register;
+  const [number,count]=shard.split('/').map(Number);
+  if(!/^[1-9]\d*\/[1-9]\d*$/.test(shard)||number>count)throw Error('Invalid CAD_SCENE_SHARD');
+  let index=0;
+  return (...args)=>{if(index++%count===number-1)return register(...args);};
+}
+const test=sceneRegistrar(process.env.CAD_SCENE_SHARD);
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,firefox,webkit}=require('playwright');
@@ -4233,10 +4243,11 @@ test('ARC-01 opens from the phone seating editor and returns to the same draft',
   assert.equal(await original.count(),0);
   await dimension.fill('2750');
   await arc.locator('[data-arc-back]').click();
-  await arc.locator('[data-arc-exit] button').nth(2).click();
+  const prompt=arc.locator('[data-arc-exit]');
+  await prompt.locator('[data-arc-exit-action=stay]').click();
   assert.equal(await dimension.inputValue(),'2750');
   await dimension.press('Escape');
-  await arc.locator('[data-arc-exit] button').nth(1).click();
+  await prompt.locator('[data-arc-exit-action=discard]').click();
   await arc.waitFor({state:'hidden'});
   assert.equal(await width.inputValue(),'2370');
   assert.equal(await picker.inputValue(),'sofaAssembly');
@@ -4633,11 +4644,17 @@ test('dirty ARC offers save, discard or stay when leaving directly for another M
  const prompt=p.locator('[data-arc-exit]'),frame=p.locator('.cad-arc-model-field');
  await frame.evaluate(n=>{n.requestFullscreen=()=>new Promise((_,reject)=>{window.rejectPendingFullscreen=()=>reject(new Error('Dismissed fullscreen'));});});
  await frame.locator('[data-arc-view=fullscreen]').tap();
- await p.evaluate(()=>{showPage('products');rejectPendingFullscreen();});await prompt.waitFor();
+ await p.evaluate(()=>{showPage('dashboard');rejectPendingFullscreen();});await prompt.waitFor();
  assert.equal(await frame.getAttribute('data-arc-expanded'),null);
- await prompt.getByRole('button',{name:'Continue editing'}).click();
+ const stay=prompt.getByRole('button',{name:'Continue editing'});
+ // Ask for another route in the same event turn, before the native close event.
+ await stay.evaluate(button=>button.addEventListener('click',()=>{
+   showPage('products');
+   window.exitPromptCounts=[document.querySelectorAll('[data-arc-exit][open]').length,document.querySelectorAll('#cad-arc-exit-title').length];
+ },{once:true}));
+ await stay.click();
+ assert.deepEqual(await p.evaluate(()=>window.exitPromptCounts),[1,1]);
  assert.equal(await p.evaluate(()=>window.returnedTo),undefined);assert.equal(await width.inputValue(),'2750');
- await p.evaluate(()=>showPage('products'));
  const [download]=await Promise.all([p.waitForEvent('download'),prompt.getByRole('button',{name:'Save and leave project'}).click()]);
  assert.equal(JSON.parse(await require('node:fs/promises').readFile(await download.path(),'utf8')).dimensions[0],2750);
  await p.waitForFunction(()=>window.returnedTo==='products');
@@ -4864,7 +4881,16 @@ test('phone sofa part editor previews a real notch, restores its draft and saves
   assert(project.parts[0].points.some(([x,y])=>x===160&&y===22));
   assert.equal(project.parts[0].sofaCatalog.id,'front-seat-rail');
   const drawer=p.locator('.cad-command-drawer');await drawer.locator('[data-cad-action=closeToolPanel]').tap();
-  await p.locator('[data-cad-action=editPieceWorkshop]').tap();
+  const shortcut=p.locator('.cad-stage>.cad-piece-shortcut');
+  await shortcut.waitFor();
+  assert.equal(await shortcut.evaluate(node=>{
+    const a=node.getBoundingClientRect();
+    return [...document.querySelectorAll('.cad-view-tools>[data-cad-action=backToMain],.wf-cad>.cad-status:not(:empty)')].some(other=>{
+      const b=other.getBoundingClientRect();
+      return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+    });
+  }),false,'The phone Edit shortcut must stay clear of Back and the save notice');
+  await shortcut.tap();
   const work=p.locator('dialog[data-piece-workshop][open]');
   await work.locator('[data-sofa-part-editor] summary').tap();
   const set=k=>work.locator('[data-sofa-param="'+k+'"]');
@@ -4969,7 +4995,7 @@ test('production PDF switches language and report, previews pages, downloads and
   const p=await fixture(t,{language:'ar',width:390,height:844});
   await p.evaluate(()=>{
     Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>data.files[0]?.type==='application/pdf'});
-    Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.sharedProduction={name:files[0].name,bytes:files[0].size};}});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.sharedProduction=files[0];}});
   });
   await openSeatingFamily(p,'sofaSet');
   const set=p.locator('.cad-sofa-set[open]');await set.locator('[data-cad-field=setPreset]').selectOption('1');
@@ -4986,7 +5012,14 @@ test('production PDF switches language and report, previews pages, downloads and
   const bytes=await require('node:fs/promises').readFile(await download.path());
   assert.equal(bytes.subarray(0,8).toString(),'%PDF-1.4');assert.match(bytes.toString('latin1'),/\/Type \/Page\b/);assert.match(download.suggestedFilename(),/materials-fr\.pdf$/);
   await dialog.locator('[data-production-share]').click();
-  assert.deepEqual(await p.evaluate(()=>window.sharedProduction),{name:download.suggestedFilename(),bytes:bytes.length});
+  const shared=await p.evaluate(async()=>{
+    const file=window.sharedProduction;
+    return {name:file.name,type:file.type,digest:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())))};
+  });
+  // Linux WebKit can replace spaces with underscores in the suggested download name.
+  assert.ok([shared.name,shared.name.replaceAll(' ','_')].includes(download.suggestedFilename()));
+  assert.equal(shared.type,'application/pdf');
+  assert.deepEqual(shared.digest,Array.from(require('node:crypto').createHash('sha256').update(bytes).digest()));
   await dialog.locator('details>summary').click();const src=await dialog.locator('iframe').getAttribute('src');assert.match(src,/^blob:/);
   await dialog.getByRole('button',{name:'Fermer',exact:true}).click();assert.equal(await dialog.count(),0);assert.ok(await set.isVisible());
 });
@@ -5431,12 +5464,15 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   assert.ok(remaining<35,'unused bottom margin in size panel: '+remaining);
   await review.tap();
   const name=studio.locator('[data-wardrobe-name]'),projectName='غرفة ليان';
+  // Linux WebKit substitutes underscores in the suggested download name.
+  // The JSON and the reopened editor must still retain the original spaces.
+  const downloadName=process.platform==='linux'&&process.env.BROWSER_ENGINE==='webkit'?projectName.replaceAll(' ','_'):projectName;
   assert.equal(await apply.evaluate(el=>el.closest('[role=tabpanel]')?.contains(el)),true);
   assert.equal(await room.evaluate(el=>el.closest('[role=tabpanel]')?.contains(el)),true);
   await name.fill(projectName);
   const [saved]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-file=save]').tap()]);
   const file=await read(saved);
-  assert.equal(saved.suggestedFilename(),projectName+'.markwardrobe.json');
+  assert.equal(saved.suggestedFilename(),downloadName+'.markwardrobe.json');
   assert.equal(JSON.parse(file).name,projectName);
   assert.equal(JSON.parse(file).spec.width,Number(original));
   await name.fill('مؤقت');
@@ -5448,7 +5484,7 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   await dimensions.tap();assert.equal(await width.inputValue(),original);
   await review.tap();
   const [packed]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
-  assert.equal(packed.suggestedFilename(),projectName+'.zip');
+  assert.equal(packed.suggestedFilename(),downloadName+'.zip');
   const archive=unzipSync(await read(packed));
   assert.equal(JSON.parse(strFromU8(archive['Wardrobe.markwardrobe.json'])).name,projectName);
   assert.equal(JSON.parse(strFromU8(archive['Wardrobe.markwardrobe.json'])).spec.width,Number(original));
@@ -5468,7 +5504,7 @@ async function saveWardrobePreview(page,trigger){
   const modal=page.locator('[data-wardrobe-still-gallery][open]');
   const premature=[];const track=download=>premature.push(download);
   page.on('download',track);
-  await trigger.tap();await modal.waitFor({timeout:90000});
+  await trigger.tap();await modal.waitFor({timeout:process.env.CI?180000:90000});
   await modal.locator('img').evaluate(img=>img.decode());
   page.off('download',track);assert.equal(premature.length,0);
   const [download]=await Promise.all([page.waitForEvent('download'),modal.locator('[data-still-action=save]').tap()]);
@@ -5483,10 +5519,11 @@ test('bedroom Details downloads a named 1440 by 1200 studio PNG and the same war
   const studio=page.locator('[data-wardrobe-studio]'),details=studio.locator('[data-wardrobe-tab=review]');
   await details.tap();
   const name=studio.locator('[data-wardrobe-name]'),projectName='خزانة رنا';
+  const downloadName=process.platform==='linux'&&process.env.BROWSER_ENGINE==='webkit'?projectName.replaceAll(' ','_'):projectName;
   await name.fill(projectName);
   const photo=studio.locator('[data-wardrobe-photo]');
   const download=await saveWardrobePreview(page,photo);
-  assert.equal(download.suggestedFilename(),projectName+'-studio.png');
+  assert.equal(download.suggestedFilename(),downloadName+'-studio.png');
   const bytes=await require('node:fs/promises').readFile(await download.path());
   assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.equal(bytes.toString('ascii',12,16),'IHDR');
@@ -5954,6 +5991,8 @@ test('bedroom room tour controls remain reachable on a narrow phone, tablet and 
 
 test('bedroom person reaches and opens only one selected leaf, ignores repeated activation and cancels when the view changes',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  const {personDoorDuration}=await import('../modules/cad/bedroom-person-action.mjs');
+  await page.clock.install();
   await page.emulateMedia({reducedMotion:'no-preference'});
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]');
@@ -5989,12 +6028,19 @@ test('bedroom person reaches and opens only one selected leaf, ignores repeated 
     window.leafPose=()=>leaves.map(n=>Math.abs(n.quaternion.y));
   });
   const command=studio.locator('[data-wardrobe-person=open]');
+  // On software WebGL a single dropped frame can span the whole hinge swing.
+  // Step the real animation and sample its scene graph on the same browser clock.
+  const pauseBeforeAction=async()=>page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+3000));
   await actor('open',async button=>{
+    await pauseBeforeAction();
     await button.tap();
     await viewer.evaluate(v=>{if(v.dataset.personDoorAction!=='opening')throw Error('Person did not start');window.doorSamples=window.recordDoor();});
     // Force an overlap while the first command is active, even when the UI uses native disabled.
     await button.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true})));
   });
+  const stepMs=250;
+  for(let frame=0;frame<=Math.ceil(personDoorDuration*1000/stepMs);frame++)await page.clock.fastForward(stepMs);
+  await page.clock.resume();
   await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.dataset.personDoorAction==='idle',null,{timeout:16000});
   const opened=(await studio.getAttribute('data-wardrobe-person-opened')||'').split(',').filter(Boolean);
   assert.equal(opened.length,1);
@@ -6006,9 +6052,11 @@ test('bedroom person reaches and opens only one selected leaf, ignores repeated 
   assert.ok(angles[side]>.69&&angles[1-side]<.001,'opened leaf remains open and its mate stays closed');
   assert.ok(samples.every(s=>s.angles[1-side]<.001));
   assert.ok(new Set(samples.map(s=>s.arms)).size>5,'actual upper arm bones articulate through more than five sampled poses');
-  await actor('open',button=>button.tap());
+  await actor('open',async button=>{await pauseBeforeAction();await button.tap()});
+  await page.clock.fastForward(stepMs);
   assert.equal(await viewer.getAttribute('data-person-door-action'),'opening');
   await studio.locator('[data-wardrobe-tool=projection]').tap();
+  await page.clock.resume();
   await studio.locator('[data-wardrobe-elevation]').waitFor();
   await page.waitForFunction(()=>!document.querySelector('model-viewer[data-person-door-action=opening]'));
   assert.deepEqual((await studio.getAttribute('data-wardrobe-person-opened')||'').split(',').filter(Boolean).sort(),['bay-1-door-1','bay-1-door-2']);
@@ -6232,6 +6280,13 @@ test('opening a wardrobe compartment and pulling its drawers changes only the in
   const open=await image();assert.notEqual(open,closed);
   await drawer.tap();assert.equal(await drawer.getAttribute('aria-pressed'),'true');
   assert.notEqual(await image(),open);
+  await door.tap();
+  assert.equal(await studio.locator('.cad-wardrobe-warning[data-reason=drawer]').isVisible(),true);
+  assert.equal(await drawer.getAttribute('aria-pressed'),'false','retract the obstructing drawer automatically');
+  assert.equal(await door.getAttribute('aria-pressed'),'false','then close the door');
+  await drawer.tap();
+  assert.equal(await door.getAttribute('aria-pressed'),'true','clear the door path before extending an inset drawer');
+  assert.equal(await drawer.getAttribute('aria-pressed'),'true');
   await review.tap();
   const [packed]=await Promise.all([page.waitForEvent('download'),studio.locator('[data-cad-action=wardrobePack]').tap()]);
   const {unzipSync,strFromU8}=await import('../vendor/fflate/0.8.4/browser.mjs');
@@ -7207,10 +7262,13 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   const filled=studio.locator('[data-wardrobe-contents=filled]'),empty=studio.locator('[data-wardrobe-contents=empty]');
   await filled.tap();
-  await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.model.materials.some(m=>m.name==='Mark wardrobe / Linen and storage'));
+  await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.model.materials.some(m=>m.name==='Mark wardrobe / Linen and storage'),null,{timeout:90000});
   assert.equal(await filled.getAttribute('aria-pressed'),'true');
   await empty.tap();
-  await page.waitForFunction(()=>!document.querySelector('model-viewer[data-state=ready]')?.model.materials.some(m=>m.name==='Mark wardrobe / Linen and storage'));
+  await page.waitForFunction(()=>{
+    const model=document.querySelector('model-viewer[data-state=ready]')?.model;
+    return !!model&&!model.materials.some(m=>m.name==='Mark wardrobe / Linen and storage');
+  },null,{timeout:90000});
   await studio.locator('[data-wardrobe-capacity-open]').tap();
   const report=studio.locator('[data-wardrobe-capacity-report][open]');
   const hdrRequest='**/studio_small_09_1k.hdr*';
@@ -7223,8 +7281,10 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   assert.equal(await report.locator('[data-wardrobe-capacity-share]').isDisabled(),true);
   assert.equal(await report.locator('[data-wardrobe-capacity-summary]').isEnabled(),true);
   await page.unroute(hdrRequest,blocked);await retry.tap();
-  await report.locator('.cad-wardrobe-capacity-photo').waitFor({timeout:55000});
-  assert.equal(await report.locator('.cad-wardrobe-capacity-photo').evaluate(image=>image.naturalWidth),960);
+  const mainPhoto=report.locator('.cad-wardrobe-capacity-photo');
+  await mainPhoto.waitFor({timeout:process.env.CI?150000:55000});
+  await mainPhoto.evaluate(img=>img.decode());
+  assert.equal(await mainPhoto.evaluate(image=>image.naturalWidth),960);
   assert.equal(await report.locator('.cad-wardrobe-capacity-sample').evaluateAll(images=>images.every(image=>image.naturalWidth===640&&image.naturalHeight===500)),true);
   assert.equal(await report.locator('.cad-wardrobe-capacity-sample').count(),4);
   assert.equal(await report.locator('.cad-wardrobe-capacity-bays li').count(),6);
@@ -8192,15 +8252,18 @@ test('Details exports the selected live bedroom as a nonempty 3840 by 2160 PNG',
   const image=await page.evaluate(async data=>{
     const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
     const canvas=document.createElement('canvas');canvas.width=80;canvas.height=45;
-    const c=canvas.getContext('2d');c.drawImage(img,0,0,80,45);
-    const pixels=c.getImageData(0,0,80,45).data,tones=new Set();let opaque=0;
+    // Sample actual pixels, not 48 x 48 averages. Neutral wall, timber and
+    // floor tones can be closer than one 4-bit step on software WebGL.
+    const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(img,0,0,80,45);
+    const pixels=c.getImageData(0,0,80,45).data,tones=new Set();let opaque=0,dark=255,bright=0;
     for(let i=0;i<pixels.length;i+=4){
       if(pixels[i+3]<=224)continue;opaque++;
-      tones.add((pixels[i]>>4)*256+(pixels[i+1]>>4)*16+(pixels[i+2]>>4));
+      tones.add((pixels[i]>>3)*1024+(pixels[i+1]>>3)*32+(pixels[i+2]>>3));
+      dark=Math.min(dark,pixels[i+1]);bright=Math.max(bright,pixels[i+1]);
     }
-    return {tones:tones.size,opaque};
+    return {tones:tones.size,opaque,contrast:bright-dark};
   },bytes.toString('base64'));
-  assert.ok(image.opaque>3200&&image.tones>12,'rendered room contains opaque material and light variation '+JSON.stringify(image));
+  assert.ok(image.opaque>3200&&image.tones>12&&image.contrast>36,'rendered room contains opaque material and light variation '+JSON.stringify(image));
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   assert.equal(await studio.getAttribute('data-wardrobe-panel'),'layout');
 });
@@ -8459,13 +8522,26 @@ test('wardrobe motion loads in the real app and product photographs stay still',
       el.querySelector('[data-wardrobe-tab=finishes]').click();
       return el.querySelector('[data-wardrobe-tab=finishes] svg').getAnimations().length>0;
     }));
+    for(const [name,part] of [['layout','sections'],['doors','door']]){
+      const button=studio.locator('[data-wardrobe-tab='+name+']');
+      // Observe the real touch in the same turn as the studio's handler.
+      // A loaded runner may receive the next protocol command after 310 ms.
+      await button.evaluate(b=>b.addEventListener('click',()=>{
+        const moving=b.querySelector('[data-moving-part]');
+        b.tapFeedback=[moving.dataset.movingPart,moving.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.transform)),b.getBoundingClientRect().height];
+      },{once:true}));
+      await button.tap();
+      const state=await button.evaluate(b=>b.tapFeedback);
+      assert.deepEqual(state.slice(0,2),[part,true]);assert.ok(state[2]>=44);
+    }
+    await studio.locator('[data-wardrobe-tab=review]').tap();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
     assert.equal(await studio.evaluate(el=>{
       const tab=el.querySelector('[data-wardrobe-tab=doors]');
       tab.click();
       const panel=el.querySelector('#'+tab.getAttribute('aria-controls'));
-      return [...panel.getAnimations(),...tab.querySelector('svg').getAnimations()].filter(animation=>
+      return [...panel.getAnimations(),...tab.querySelector('svg').getAnimations({subtree:true})].filter(animation=>
         animation.effect.getKeyframes().some(frame=>frame.transform!==undefined)).length;
     }),0);
   });
@@ -8719,7 +8795,10 @@ test('manual room paint reaches 4K and capacity photographs, persists, and resto
   const report=studio.locator('[data-wardrobe-capacity-report][open]');
   await report.locator('.cad-wardrobe-capacity-photo').waitFor({timeout:55000});
   assert.equal(await report.locator('.cad-wardrobe-capacity-photo').evaluate(img=>img.naturalWidth),960);
-  const [pdf]=await Promise.all([page.waitForEvent('download'),report.locator('[data-wardrobe-capacity-pdf]').tap()]);
+  // The cover is ready before the per-bay print photographs have finished.
+  const save=report.locator('[data-wardrobe-capacity-pdf]');
+  await report.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:90000});
+  const [pdf]=await Promise.all([page.waitForEvent('download'),save.tap()]);
   const pdfBytes=await require('node:fs/promises').readFile(await pdf.path());
   const header=/\/Filter \/DCTDecode \/Length (\d+) >>\nstream\n/.exec(pdfBytes.toString('latin1'));
   assert.ok(header,'PDF contains an encoded cover image');
@@ -8870,10 +8949,15 @@ test('adaptive room night lighting reduces rendered marble luminance on a touch 
   const period=k=>studio.locator('[data-wardrobe-room-period='+k+']');
   const dayPaint=await colors(),day=await sample();
   await period('night').tap();
-  await page.waitForFunction(()=>document.querySelector('model-viewer[data-state=ready]')?.dataset.roomTime==='night');
+  await page.waitForFunction(v=>v.dataset.roomTime==='night'&&v.dataset.roomLighting==='idle',await viewer.elementHandle());
   await page.waitForFunction(v=>v.loaded&&v.model.materials.find(m=>m.name==='Mark room / Honed marble').pbrMetallicRoughness.baseColorFactor[0]>0,await viewer.elementHandle());
+  // The WebKit compositor can hand back an empty frame while replacing
+  // the surface. Require an illuminated floor as well as a change in luma.
   let night=await sample();
-  for(let i=0;i<10&&night>=day*.93;i++){await page.waitForTimeout(100);night=await sample();}
+  for(let i=0;i<10&&(night<=3||night>=day*.93);i++){
+    await viewer.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    night=await sample();
+  }
   t.diagnostic('Floor sample luma (0–255) day '+day.toFixed(1)+' / night '+night.toFixed(1));
   assert.ok(night<day*.93&&night>3);
   if(process.env.CAD_HOME_CAPTURE){
@@ -9399,7 +9483,9 @@ test('wardrobe opening width previews and commits only valid clear spans by touc
   await input.fill('١٢٠');assert.ok(await apply.isDisabled());
   assert.equal(await input.getAttribute('aria-invalid'),'true');
   await input.fill('٧٠٠');
-  assert.equal(await card.locator('[data-bay-preview="1"] bdi').textContent(),new Intl.NumberFormat('ar').format(514)+' mm');
+  // The browser and the Node runner may use different Arabic numbering systems.
+  const [remainingWidth,appliedWidth]=await page.evaluate(()=>[514,700].map(mm=>new Intl.NumberFormat('ar').format(mm)+' mm'));
+  assert.equal(await card.locator('[data-bay-preview="1"] bdi').textContent(),remainingWidth);
   assert.equal(await studio.locator('[data-wardrobe-field=weight]').inputValue(),'1');
   await apply.tap();
   assert.equal(await input.inputValue(),'700');
@@ -9411,7 +9497,7 @@ test('wardrobe opening width previews and commits only valid clear spans by touc
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-fit-'+process.env.BROWSER_ENGINE+'.png')});
   await card.locator('[data-bay-equal]').tap();assert.equal(await input.inputValue(),'576');
   await studio.locator('[data-wardrobe-history=undo]').tap();
-  assert.equal(await card.locator('[data-bay-preview="0"] bdi').textContent(),new Intl.NumberFormat('ar').format(700)+' mm');
+  assert.equal(await card.locator('[data-bay-preview="0"] bdi').textContent(),appliedWidth);
   await activateWardrobeTool(studio,'[data-wardrobe-tool=units]');
   await card.locator('[data-bay-preview="0"]').tap();
   assert.equal(await input.inputValue(),'70');
@@ -9488,6 +9574,18 @@ test('bay guide follows editable compartments in 3D and 2D, and its switch persi
   },key,{timeout:12000});
   await viewer.waitFor({timeout:45000});
   assert.equal(await guide.count(),0,'preview opens without a selection mark');
+  await studio.locator('[data-wardrobe-tab=layout]').tap();await selected('main-0');
+  const shade=studio.locator('.cad-wardrobe-guide-shade');
+  assert.equal(await shade.getAttribute('fill-rule'),'evenodd');
+  assert.equal((await shade.getAttribute('d')).split('M').length,3,'projected opening is cut out of the shaded scene');
+  await viewer.evaluate(v=>{
+    v.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerId:55,clientX:81,clientY:163,bubbles:true}));
+    v.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerId:55,clientX:135,clientY:151,bubbles:true}));
+    v.dispatchEvent(new PointerEvent('pointercancel',{pointerId:55,bubbles:true}));
+    v.dispatchEvent(new WheelEvent('wheel',{deltaY:2,bubbles:true}));
+  });
+  await selected('main-0');
+  await studio.locator('[data-wardrobe-tab=dimensions]').tap();
   await bay(0).tap();await selected('main-0');
   const first=await guide.getAttribute('points');
   await bay(1).tap();await selected('main-1');
@@ -9556,6 +9654,17 @@ test('corner capacity photographs each wing front-on at print resolution',async 
   await report.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:120000});
   const wings=report.locator('[data-wardrobe-report-photo=overview]');
   assert.deepEqual(await wings.evaluateAll(cards=>cards.map(card=>card.dataset.reportWing)),['main','return']);
+  // The PDF is built from blobs. Its off-screen previews load lazily and
+  // WebKit can still report zero natural dimensions when the PDF is ready.
+  assert.equal(await wings.locator('img').count(),2);
+  for(const wing of ['main','return']){
+    const selector='[data-wardrobe-capacity-report][open] [data-wardrobe-report-photo=overview][data-report-wing='+wing+'] img';
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await page.waitForFunction(selector=>{
+      const img=document.querySelector(selector);
+      return img?.complete&&img.currentSrc;
+    },selector);
+  }
   const images=await wings.locator('img').evaluateAll(images=>images.map(img=>[img.naturalWidth,img.naturalHeight,img.currentSrc]));
   assert.ok(images.every(([w,h])=>w>=1600&&h>=1600));
   assert.notEqual(images[0][2],images[1][2]);
@@ -9635,9 +9744,11 @@ test('wardrobe capacity report preserves completed photographs when a later capt
   await page.waitForFunction(()=>customElements.get('model-viewer'));
   await page.evaluate(()=>{
     const prototype=customElements.get('model-viewer').prototype,original=prototype.toBlob;
-    let captures=0;
     prototype.toBlob=function(...args){
-      if(this.hasAttribute('data-wardrobe-photo-renderer')&&++captures===3){
+      // Fail the first detail after the overview is committed. The renderer
+      // may make multiple attempts to obtain one print-resolution photograph.
+      if(this.hasAttribute('data-wardrobe-photo-renderer')&&!window.failWardrobePhoto&&
+        document.querySelector('[data-wardrobe-capacity-report][open] [data-wardrobe-report-photo=overview] img')){
         return new Promise((resolve,reject)=>{window.failWardrobePhoto=()=>reject(Error('SIMULATED_CAPTURE_FAILURE'));});
       }
       return original.apply(this,args);
@@ -10052,8 +10163,11 @@ test('buyer selects supported external back sheets by touch and exports matching
   assert.deepEqual(plan.seamGaps,[{leftPartId:'back-1',rightPartId:'back-2',supportId:plan.blanks[1].supportSpan.leftSupportId,clearanceMm:1}]);
   assert.match(displayed,/الفراغ بين الألواح (?:١|1) مم/);
   assert.ok(plan.blanks.every(p=>p.widthMm>0&&p.heightMm>0&&p.thicknessMm===4.5));
-  const fmt=new Intl.NumberFormat('ar',{maximumFractionDigits:3});
-  for(const blank of plan.blanks)assert.ok(displayed.includes(fmt.format(blank.widthMm)+' × '+fmt.format(blank.heightMm)));
+  const dimensions=await page.evaluate(blanks=>{
+    const fmt=new Intl.NumberFormat('ar',{maximumFractionDigits:3});
+    return blanks.map(blank=>fmt.format(blank.widthMm)+' × '+fmt.format(blank.heightMm)).join(' / ');
+  },plan.blanks);
+  assert.ok(displayed.includes(dimensions),JSON.stringify({displayed,dimensions}));
   const cards=strFromU8(zip['Workshop-cards.html']);
   for(const p of plan.blanks)assert.ok(cards.includes('<bdi>'+p.partId+'</bdi>'));
   await tab('dimensions').tap();await split('auto').tap();

@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=595");
+@import url("modules/cad/bedroom-controls.css?v=596");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -2815,7 +2815,10 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
 .cad-piece-workshop [hidden],.wf-cad .cad-piece-shortcut[hidden]{display:none!important}
 .cad-piece-footer [aria-disabled=true]{opacity:.5;pointer-events:none}
 .cad-piece-workshop>.cad-status:empty{display:none}
-#page-cad.active .cad-stage>.cad-piece-shortcut{position:absolute;z-index:2;inset-inline-end:8px;inset-block-start:8px;min-height:44px;max-inline-size:48%;overflow-wrap:anywhere}
+#page-cad.active .cad-stage>.cad-piece-shortcut{position:absolute;z-index:2;inset-inline-end:8px;inset-block-start:max(8px,env(safe-area-inset-top));min-height:44px;max-inline-size:48%;overflow-wrap:anywhere}
+/* The drawing plane is LTR. Mirror its Edit shortcut opposite Back and keep save notices below both. */
+#page-cad.active .wf-cad[dir=rtl] .cad-stage>.cad-piece-shortcut{direction:rtl}
+#page-cad.active .wf-cad:has(.cad-stage>.cad-piece-shortcut:not([hidden]))>.cad-status:not(:empty){inset-block-start:calc(max(8px,env(safe-area-inset-top)) + 52px)}
 @media(max-width:600px){.wf-cad dialog.cad-piece-workshop[open]{width:100%;height:100dvh;border-radius:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));grid-template-rows:auto minmax(104px,27%) auto minmax(0,1fr) auto auto}}
 @media(max-height:500px) and (orientation:landscape){.wf-cad dialog.cad-piece-workshop[open]{grid-template-columns:minmax(180px,.8fr) minmax(220px,1.2fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100dvh}.cad-piece-header,.cad-piece-footer,.cad-piece-workshop>.cad-status{grid-column:1/-1}.cad-piece-stage{grid-column:1;grid-row:2/4}}
 .wf-cad .cad-part circle.cad-drawing-bore {fill:var(--cad-surface,#fafcfb);stroke:var(--cad-ink,#254653);stroke-width:1.2px}

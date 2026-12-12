@@ -1,4 +1,4 @@
-import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=593';
+import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=596';
 import {wardrobeModels} from './bedroom-models.mjs?v=595';
 import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=595';
 import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
@@ -249,6 +249,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   const tools=el('div','cad-wardrobe-collection-tools');
   type.setAttribute('aria-label',typeLabel);type.title=typeLabel;type.replaceChildren(glyph('type'));tools.append(type,resume);
   const motion=createWardrobeMotion(doc),metadata=new WeakMap();
+  motion.bind(shell);
   let collection=[];
   const search=gallerySearch({el,glyph,index,lang,motion,update:()=>{closeTurntable();dismissCue();applySearch();}});
   const deck=el('div','cad-wardrobe-showroom-grid');header.append(tools);root.append(header,filters,search.box,deck);
@@ -318,7 +319,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=595'),import('./bedroom-corner.mjs?v=595')
+        import('./bedroom-realistic.mjs?v=596'),import('./bedroom-corner.mjs?v=595')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);

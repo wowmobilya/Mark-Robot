@@ -1,6 +1,6 @@
 import {wardrobeSupply} from './bedroom-factory-supply.mjs?v=595';
 import {wardrobeBackDrawings} from './bedroom-back-drawing.mjs?v=591';
-import {productionSawCsv,wardrobeProductionFiles} from './bedroom-production-line.mjs?v=595';
+import {productionSawCsv,wardrobeProductionFiles} from './bedroom-production-line.mjs?v=596';
 import {findBackDecor} from './bedroom-back-decors.mjs?v=591';
 import {rearSeamScrew} from './bedroom-rear-seam.mjs?v=592';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';

@@ -1,12 +1,12 @@
-import {factoryStations,stagesForCard,routeForCard,stationJobs} from './bedroom-factory-route.mjs?v=595';
+import {factoryStations,stagesForCard,routeForCard,stationJobs} from './bedroom-factory-route.mjs?v=596';
 import {factoryProfileStore,exportFactoryProfile,importFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
 import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=595';
 import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=595';
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=593';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=596';
 import {assessFactoryPart,routerBeds} from './bedroom-factory-fit.mjs?v=595';
 import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=595';
-import {openFactorySetup,lineReviewCount} from './bedroom-factory-setup.mjs?v=595';
-import {factoryLineGlb,factoryPlaybackRoute,factoryBlankColor} from './bedroom-factory-playback.mjs?v=595';
+import {openFactorySetup,lineReviewCount} from './bedroom-factory-setup.mjs?v=596';
+import {factoryLineGlb,factoryPlaybackRoute,factoryBlankColor} from './bedroom-factory-playback.mjs?v=596';
 
 const words={
   lineSetup:['Set up line','إعداد خط الإنتاج','Hat kurulumu','Configurer la ligne','Настройка линии'],
@@ -144,7 +144,7 @@ const icon=(d,key)=>{
   s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.6');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
   p.setAttribute('d',marks[key]);s.append(p);return s;
 };
-const asset=name=>new URL('../../assets/cad-factory/wardrobe-line.'+name+'?v=595',import.meta.url).href;
+const asset=name=>new URL('../../assets/cad-factory/wardrobe-line.'+name+'?v=596',import.meta.url).href;
 function css(doc){
   if(doc.querySelector('link[data-factory-style]'))return;
   const link=doc.createElement('link');link.rel='stylesheet';link.dataset.factoryStyle='';link.href=new URL('./bedroom-factory.css?v=595',import.meta.url).href;doc.head.append(link);
@@ -197,7 +197,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
   const stationLabel=id=>factoryStations[id].labels[ix];
   const profileName=p=>p.id==='factory-default'&&p.name==='Factory 1'?t('first'):p.name;
   css(d);
-  const dialog=el('dialog',undefined,'wf-factory');dialog.dataset.wardrobeFactory='';dialog.lang=locale;dialog.dir=ix===1?'rtl':'ltr';
+  const dialog=el('dialog',undefined,'wf-factory');motion.bind(dialog);dialog.dataset.wardrobeFactory='';dialog.lang=locale;dialog.dir=ix===1?'rtl':'ltr';
   dialog.setAttribute('aria-labelledby','wf-factory-heading');
   const bar=el('header',undefined,'wf-factory-bar'),heading=el('h2',t('title'));heading.id='wf-factory-heading';
   const exit=button(t('close'),()=>dialog.close(),'close');exit.dataset.factoryClose='';
@@ -487,7 +487,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     preview.addEventListener('close',()=>{work?.destroy();preview.remove();if(activeAssembly===preview)activeAssembly=null;syncCrew();if(alive&&trigger?.isConnected&&!activeAssembly)trigger.focus({preventScroll:true});},{once:true});
     preview.showModal();close.focus({preventScroll:true});syncCrew();
     try{
-      const {mountFactoryWorkpiece,factoryInspectionPart}=await import('./bedroom-factory-workpiece.mjs?v=595');
+      const {mountFactoryWorkpiece,factoryInspectionPart}=await import('./bedroom-factory-workpiece.mjs?v=596');
       if(!preview.open||!alive)return;
       let inspected=parts;
       if(card){
@@ -671,6 +671,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     if(lineUrl)docwin.URL.revokeObjectURL(lineUrl);
   },{once:true});
   refresh();dialog.showModal();exit.focus({preventScroll:true});updateCamera();
+  motion.reveal(nav.querySelectorAll('button svg'));
   motion.play(heading,{opacity:[.55,1],transform:['translateY(6px)','translateY(0px)']},{duration:260});
 
   (async()=>{

@@ -155,7 +155,7 @@ function createPainter(element,retainProjection){
     const zoom=framing?.zoom??.9*scale*Math.min(width/Math.max(1,r-l),height/Math.max(1,b-t));
     const [cx,cy]=framing?projectPoint(framing.center,camera):[(l+r)/2,(t+b)/2];
     const ox=width/2+panX-cx*zoom,oy=height/2+panY-cy*zoom;
-    retainProjection?.({faces,zoom,ox,oy,width,height});
+    retainProjection?.({faces,camera,zoom,ox,oy,width,height});
     const polygons=faces.map(face=>face.screen.map(([x,y],i)=>({x:(x*zoom+ox)*ratio,y:(y*zoom+oy)*ratio,
       z:face.depthAt(face.uv[i])+(face.displayDepth||0)})));
     polygons.forEach((vertices,i)=>{
@@ -181,6 +181,53 @@ export function drawFurnitureThumbnail(canvas,core,parts){
 export function createSeatingPreview({element,core,enablePicking=false}){
   let projection=null;
   const paint=createPainter(element,enablePicking?value=>{projection=value;}:null),pointers=new Map();
+  // The interactive guide is a sibling of the canvas. It cannot enter image
+  // exports, catalog scenes or the separate turntable renderer.
+  let selectionFace=null,guide=null;
+  function clearGuide(){
+    guide?.remove();guide=null;
+  }
+  function syncGuide(){
+    if(!selectionFace||!projection||element.hidden||disposed)return clearGuide();
+    const {camera,zoom,ox,oy,width,height}=projection;
+    const points=selectionFace.map(point=>{
+      const [x,y]=projectPoint(point,camera);
+      return [x*zoom+ox,y*zoom+oy];
+    });
+    // Corners run from the bottom left across the opening, then up the
+    // right jamb. A reversed winding would draw the opening through its back.
+    const [[ax,ay],[bx,by],[cx,cy]]=points;
+    if((bx-ax)*(cy-by)-(by-ay)*(cx-bx)<=0||
+      points.every(([x])=>x<0)||points.every(([x])=>x>width)||
+      points.every(([,y])=>y<0)||points.every(([,y])=>y>height))return clearGuide();
+    const left=element.offsetLeft,top=element.offsetTop;
+    if(!guide){
+      const svg=tag=>element.ownerDocument.createElementNS('http://www.w3.org/2000/svg',tag);
+      guide=svg('svg');guide.dataset.wardrobeCanvasGuide='';
+      guide.setAttribute('aria-hidden','true');
+      guide.style.cssText='position:absolute;pointer-events:none;overflow:hidden;z-index:1';
+      const shade=svg('path');
+      shade.setAttribute('fill','#12232f');shade.setAttribute('fill-opacity','.19');shade.setAttribute('fill-rule','evenodd');
+      guide.append(shade);
+      for(const [color,size] of [['white',4],['#2e7886',2]]){
+        const edge=svg('polygon');
+        edge.setAttribute('fill','none');edge.setAttribute('stroke-linejoin','round');
+        edge.setAttribute('stroke',color);edge.setAttribute('stroke-width',size);
+        guide.append(edge);
+      }
+      element.after(guide);
+    }
+    Object.assign(guide.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+    const outline=points.map(p=>p.join(',')).join(' ');
+    guide.firstElementChild.setAttribute('d','M0 0H'+width+'V'+height+'H0Z M'+outline+'Z');
+    guide.children[1].setAttribute('points',outline);
+    guide.children[2].setAttribute('points',outline);
+  }
+  function setSelectionFace(points){
+    if(!enablePicking||disposed)return;
+    selectionFace=points;
+    syncGuide();
+  }
   function pickPart(clientX,clientY){
     if(!projection||disposed||element.hidden)return null;
     const rect=element.getBoundingClientRect();
@@ -198,6 +245,7 @@ export function createSeatingPreview({element,core,enablePicking=false}){
     frame=0;
     if(disposed||element.hidden||!element.clientWidth||!element.clientHeight)return;
     paint(shapes,{yaw,pitch},element.clientWidth,element.clientHeight,Math.max(1.5,Math.min(2,window.devicePixelRatio||1)),scale,panX,panY);
+    if(selectionFace)syncGuide();
     element.dataset.renderedParts=String(shapes.length);
     element.dataset.orbitAngle=String(yaw);
     element.dataset.orbitElevation=String(pitch);
@@ -263,6 +311,7 @@ export function createSeatingPreview({element,core,enablePicking=false}){
   const observer=new ResizeObserver(schedule);observer.observe(element);
   function destroy(){
     disposed=true;cancelAnimationFrame(frame);observer.disconnect();pointers.clear();
+    clearGuide();selectionFace=null;
     element.removeEventListener('pointerdown',down);element.removeEventListener('pointermove',move);
     ends.forEach(type=>element.removeEventListener(type,end));element.removeEventListener('keydown',keyboard);
   }
@@ -300,5 +349,5 @@ export function createSeatingPreview({element,core,enablePicking=false}){
     const framing={center,zoom:.90*Math.min(canvas.width/Math.max(w,1),canvas.height/Math.max(h,1))};
     return (fraction,visible)=>paintVideo(visible?pieces.filter((_,index)=>visible.has(index)):pieces,{yaw:start+fraction*Math.PI*2,pitch:elevation},canvas.width,canvas.height,1,1,0,0,framing);
   }
-  return {setParts,setSeparation,zoom,fit,top,orbit,pickPart,destroy,catalogScene,turntableFrames};
+  return {setParts,setSeparation,zoom,fit,top,orbit,pickPart,setSelectionFace,destroy,catalogScene,turntableFrames};
 }

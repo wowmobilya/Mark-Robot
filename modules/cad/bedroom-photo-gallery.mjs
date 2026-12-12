@@ -1,4 +1,4 @@
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=593';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=596';
 const text={
   ar:['معرض الصور','إغلاق','تكبير','تصغير','ملاءمة الصورة','ملء الشاشة','إنهاء ملء الشاشة','حفظ الصورة','مشاركة الصورة','المشاركة غير متاحة هنا. يمكنك حفظ الصورة.','الصورة السابقة','الصورة التالية'],
   en:['Photo gallery','Close','Zoom in','Zoom out','Fit photo','Full screen','Exit full screen','Save photo','Share photo','Sharing is unavailable here. You can save the photo.','Previous photo','Next photo'],
@@ -45,7 +45,7 @@ export function mountStillGallery(host,lang){
   heading.append(title,resolution);head.append(heading,full,close);pager.append(prev,counter,next);tools.append(zoomOut,fit,zoomIn);
   files.append(share,save);foot.append(pager,tools,files,status);shell.append(head,stage,foot);dialog.append(shell);
   // Attach outside the review panel, whose control decorator and scrolling apply only to inline actions.
-  doc.body.append(dialog);
+  doc.body.append(dialog);motion.bind(dialog);
   const entries=[],pointers=new Map();let selected=0,zoom=1,maxZoom=6,x=0,y=0,gesture=null,returnTo=open;
   function reset(){zoom=1;x=0;y=0;pointers.clear();gesture=null;paint();}
   function paint(){

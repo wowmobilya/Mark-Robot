@@ -502,28 +502,43 @@ test('quick dimensions and unfinished 2D outlines survive Back and explicit disc
   assert.equal(await page.locator('.cad-board [data-cad-shape="outline"]').count(),0);
 });
 
-test('phone sofa exports a decodable moving turntable without changing the live camera',async t=>{
+test('phone sofa exports a decodable moving turntable without changing the live camera',t=>checkPhoneTurntable(t,false));
+test('phone turntable moves from the start even when the recorder start notification is delayed',t=>checkPhoneTurntable(t,true));
+async function checkPhoneTurntable(t,delayStart){
   const {page}=await fixture(t,{linked:true}),requests=[],downloads=[];
   const canRecord=await page.evaluate(()=>!!HTMLCanvasElement.prototype.captureStream&&['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/mp4','video/webm'].some(type=>globalThis.MediaRecorder?.isTypeSupported?.(type)));
   if(!canRecord){t.skip('No native canvas video encoder on this browser');return;}
+  // Delay only the notification. The real encoder starts capturing immediately.
+  if(delayStart)await page.evaluate(()=>{
+    window.MediaRecorder=class extends MediaRecorder{
+      constructor(...args){
+        super(...args);
+        this.addEventListener('start',event=>{
+          event.stopImmediatePropagation();
+          setTimeout(()=>this.dispatchEvent(new Event('start')),3400);
+        },{once:true});
+      }
+    };
+  });
   page.on('request',r=>requests.push(r.url()));page.on('download',d=>downloads.push(d));
   await openSofaWorkshop(page);
   assert.equal(requests.some(url=>url.includes('cad-turntable.mjs')),false);
   await chooseSeatingPreview(page);
-  await button(page,'seatingPreview3').click();
-  const art=page.locator('.cad-seating-solid'),videoButton=button(page,'turntableVideo');
+  await button(page,'seatingPreview3').tap();
+  const preview=page.locator('dialog.cad-seating-config[open] .cad-seating-preview-options');
+  const art=page.locator('.cad-seating-solid'),videoButton=preview.getByRole('button',{name:/^360° video · (MP4|WEBM)$/});
   await videoButton.waitFor();
   await art.press('ArrowRight');await art.press('+');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const snapshot=()=>art.evaluate(canvas=>({angle:canvas.dataset.orbitAngle,pixels:canvas.toDataURL()}));
   const before=await snapshot();
   // Both native codecs can take a cold-start interval before their four-second recording.
-  const [file]=await Promise.all([page.waitForEvent('download',{timeout:30000}),videoButton.click()]).catch(async error=>{
-    throw Error(error.message+' · '+await page.locator('.cad-seating-preview .cad-status').innerText());
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:30000}),videoButton.tap()]).catch(async error=>{
+    throw Error(error.message+' · '+await preview.locator('.cad-status').innerText());
   });
   assert.match(file.suggestedFilename(),/-360\.(mp4|webm)$/);
   const bytes=await readFile(await file.path());assert.ok(bytes.length>8000);
-  if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+'.'+file.suggestedFilename().split('.').at(-1));
+  if(process.env.CAD_TURNTABLE_SAMPLE)await file.saveAs(process.env.CAD_TURNTABLE_SAMPLE+(delayStart?'-delayed':'')+'.'+file.suggestedFilename().split('.').at(-1));
   const decoded=await page.evaluate(async ({base64,extension})=>{
     const video=document.createElement('video');video.muted=true;video.playsInline=true;
     const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type:'video/'+extension}));
@@ -546,22 +561,33 @@ test('phone sofa exports a decodable moving turntable without changing the live 
     }
     try{
       await decodedEvent('loadeddata',()=>{video.src=url;});
-      const a=await frame(.1),b=await frame(1.2);
-      let moving=0,foreground=0;
-      for(let i=0;i<a.length;i+=4){if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])>35)moving++;if(a[i]<211&&a[i+1]<220)foreground++;}
+      // A cold encoder can repeat the opening pose. Check movement throughout
+      // the four-second clip and require two distinct changes of a visible sofa.
+      let a;
+      const moving=[],foreground=[];
+      for(const at of [.1,1.2,2.2,3.2]){
+        const b=await frame(at);
+        let changed=0,visible=0;
+        for(let i=0;i<b.length;i+=4){
+          if(a&&Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])>35)changed++;
+          if(b[i]<211&&b[i+1]<220)visible++;
+        }
+        if(a)moving.push(changed);
+        foreground.push(visible);a=b;
+      }
       return {width:video.videoWidth,height:video.videoHeight,moving,foreground};
     }finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
   },{base64:bytes.toString('base64'),extension:file.suggestedFilename().split('.').at(-1)});
   assert.equal(decoded.width,960);assert.equal(decoded.height,540);
-  assert.ok(decoded.moving>150&&decoded.foreground>200,JSON.stringify(decoded));
+  assert.ok(decoded.moving.filter(count=>count>150).length>=2&&decoded.foreground.every(count=>count>200),JSON.stringify(decoded));
   assert.deepEqual(await snapshot(),before);
-  const saveLink=page.getByRole('link',{name:/^(MP4|WEBM) · 960 × 540$/});
+  const saveLink=preview.getByRole('link',{name:/^(MP4|WEBM) · 960 × 540$/});
   const [retry]=await Promise.all([page.waitForEvent('download'),saveLink.tap()]);
   assert.deepEqual(await readFile(await retry.path()),bytes);
-  await videoButton.click();await page.getByRole('button',{name:'Cancel video',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('[data-cad-action="turntableVideo"]').textContent.includes('360'));
+  await videoButton.tap();await preview.getByRole('button',{name:'Cancel video',exact:true}).tap();
+  await videoButton.waitFor();
   assert.equal(downloads.length,2);assert.deepEqual(await snapshot(),before);
-});
+}
 
 test('a phone without a video encoder keeps the seating preview and omits its export action',async t=>{
   const {page}=await fixture(t,{linked:true});

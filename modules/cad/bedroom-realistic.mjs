@@ -1284,31 +1284,75 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
 function reducedDoorMotion(viewer){
   return matchMedia('(prefers-reduced-motion: reduce)').matches||viewer.ownerDocument.documentElement.dataset.wfMotion==='reduced';
 }
+function motionValue(h,t){
+  const q=h.duration?Math.min(1,Math.max(0,(t-h.start)/h.duration)):1;
+  return h.from+(h.to-h.from)*(1-(1-q)**2);
+}
+
+// Match only inset fronts to the leaves covering them. Keep the wing prefix
+// in the key so equal bay numbers on perpendicular walls remain independent.
+export function wardrobeMotionPlanner(parts){
+  const doorsByDrawer=new Map(),drawersByDoor=new Map();
+  for(const part of parts){
+    if(!part.previewSlide||part.previewExternalDrawer)continue;
+    const {id}=part.previewSlide;
+    if(part.id!==id+'-front')continue;
+    const bay=id.slice(0,id.lastIndexOf('-drawer-'));
+    const leaves=[bay+'-door-1',bay+'-door-2'];
+    doorsByDrawer.set(id,leaves);
+    for(const leaf of leaves){
+      if(!drawersByDoor.has(leaf))drawersByDoor.set(leaf,[]);
+      drawersByDoor.get(leaf).push(id);
+    }
+  }
+  return {
+    needsDoor(id,states){return drawersByDoor.get(id)?.some(drawer=>states.get(drawer))??false;},
+    plan(states,hinges,now,snap=false,personDoor){
+      // Compute every reversal from the same instant before assigning start
+      // times. A second tap during a pending phase supersedes it immediately.
+      const moves=new Map();
+      for(const [id,open] of states){
+        if(id===personDoor)continue;
+        const blocked=doorsByDrawer.get(id)?.some(leaf=>states.get(leaf)===false);
+        const to=Number(open&&!blocked),prior=hinges.get(id);
+        if((prior?.to??0)===to&&!(snap&&prior?.moving))continue;
+        const from=prior?motionValue(prior,now):0;
+        moves.set(id,{from,to,start:now,duration:snap?0:210*Math.abs(to-from),moving:true});
+      }
+      if(!snap)for(const [id,move] of moves){
+        if(!move.duration)continue;
+        const blockers=move.to?doorsByDrawer.get(id):drawersByDoor.get(id);
+        if(!blockers)continue;
+        for(const other of blockers){
+          const track=moves.get(other)??hinges.get(other);
+          if(track?.moving)move.start=Math.max(move.start,track.start+track.duration);
+        }
+      }
+      return moves;
+    }
+  };
+}
+
 function updateHinges(item,states,immediate=false){
   const {viewer,hinges}=item,now=performance.now(),snap=immediate||reducedDoorMotion(viewer);
-  function sample(h,t){
-    const q=h.duration?Math.min(1,Math.max(0,(t-h.start)/h.duration)):1;
-    return h.from+(h.to-h.from)*(1-(1-q)**2);
+  const planner=item.motionPlanner??=wardrobeMotionPlanner(item.closed);
+  if(item.command){
+    const id=item.command.partId;
+    // Hand the person's currently sampled angle back to the normal hinge
+    // track if a drawer now depends on that door reaching its open pose.
+    if(!states.get(id)||planner.needsDoor(id,states))item.command.stop(false);
   }
-  let changed=false;
-  for(const [bay,open] of states){
-    if(item.command?.partId===bay){
-      if(open)continue;
-      item.command.stop(false);
-    }
-    const to=Number(open),prior=hinges.get(bay);
-    if((prior?.to??0)===to&&!(snap&&prior?.moving))continue;
-    const from=prior?sample(prior,now):0;
-    hinges.set(bay,{from,to,start:now,duration:snap?0:210*Math.abs(to-from),moving:true});
-    changed=true;
-  }
-  if(!changed)return;
+  const moves=planner.plan(states,hinges,now,snap,item.command?.partId);
+  if(!moves.size)return;
+  for(const [id,move] of moves)hinges.set(id,move);
   cancelAnimationFrame(item.frame);
   function tick(time){
     let moving=false;
     for(const [bay,h] of hinges){
       if(!h.moving)continue;
-      const n=sample(h,time);
+      // Publish the initial pose once, then leave the clip idle until its turn.
+      if(time<h.start&&time!==now){moving=true;continue;}
+      const n=motionValue(h,time);
       viewer.appendAnimation('mark-leaf-'+bay,{time:n,timeScale:0,weight:1});
       h.moving=time<h.start+h.duration;moving||=h.moving;
     }
@@ -1379,7 +1423,7 @@ function liveMeshBuilder(){
   function prepare(){
     if(disabled||typeof Worker==='undefined')return;
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=595',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=596',import.meta.url),{type:'module'});}
       catch{unavailable();return;}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{

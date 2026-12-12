@@ -56,8 +56,12 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        # Each runner gets a disjoint set of entire browser scenarios. Keep
+        # all assertions, nested cases and cleanup on the same browser.
+        shard: ['1/3', '2/3', '3/3']
     env:
       BROWSER_ENGINE: ${{ matrix.engine }}
+      CAD_SCENE_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-11-21
         with:

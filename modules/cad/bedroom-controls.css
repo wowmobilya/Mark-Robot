@@ -97,6 +97,23 @@
   }
 }
 
+/* A short pulse stays inside the chosen tile. The product photo and all
+   touch targets keep their positions throughout the gesture. */
+@keyframes ward-touch-ink {
+  0% {opacity:.05;transform:scale(.32)}
+  32% {opacity:.19}
+  100% {opacity:0;transform:scale(1)}
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-wf-motion=reduced]) :is(.cad-bedroom-host,.wf-factory) button[data-wardrobe-ink] {position:relative}
+  html:not([data-wf-motion=reduced]) :is(.cad-bedroom-host,.wf-factory) button[data-wardrobe-ink]::after {
+    content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+    background:currentColor;opacity:0;animation:ward-touch-ink 350ms cubic-bezier(.22,1,.36,1) both
+  }
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host button[data-showroom-swatch][data-wardrobe-ink]::after {
+    background:none;inset:2px;border:3px solid var(--cad-accent);border-radius:50%
+  }
+}
 /* Move glyphs independently so hit areas stay under the pointer, including
    when the Arabic back/forward arrows already carry a mirrored transform. */
 @media (prefers-reduced-motion: no-preference) {
@@ -900,6 +917,10 @@
 
 .cad-wardrobe-guide-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:1}
 .cad-wardrobe-guide-anchor{width:0;height:0;pointer-events:none;visibility:hidden}
+.cad-wardrobe-guide-overlay .cad-wardrobe-guide-shade {fill:#12232f;fill-opacity:.19;stroke:none}
+.cad-wardrobe-guide-overlay .cad-wardrobe-guide-rim {fill:none;stroke:#fff;stroke-opacity:.9;stroke-width:4;stroke-linejoin:round}
+.cad-wardrobe-guide-overlay .cad-wardrobe-bay-guide {fill:#fff6df;fill-opacity:.085;stroke:#2e7886;stroke-width:2}
+.cad-wardrobe-guide-overlay .cad-wardrobe-guide-corners {fill:none;stroke:#155365;stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round}
 .cad-wardrobe-bay-guide{fill:rgb(64 126 143 / 5%);stroke:#42879a;stroke-width:1.6;stroke-linejoin:round}
 @keyframes ward-guide-appear {from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
@@ -1186,6 +1207,11 @@
   }
 }
 .cad-bedroom-host .cad-wardrobe-tabs button[role=tab]>svg {width:20px;height:20px;stroke-width:1.75}
+.cad-wardrobe-symbol [data-moving-part=door] {transform-box:view-box;transform-origin:45.8333% 50%}
+:is([data-wardrobe-tool=doors],[data-wardrobe-inspect=doors])[aria-pressed=true] [data-moving-part=door] {transform:scaleX(.48) skewY(-5deg)}
+[data-wardrobe-tool=doors][aria-pressed=mixed] [data-moving-part=door] {transform:scaleX(.72) skewY(-3deg)}
+[data-wardrobe-inspect=drawers][aria-pressed=true] [data-moving-part=drawer] {transform:translateY(2.4px)}
+.cad-wardrobe-adjust-count .cad-step-symbol {display:inline-block;pointer-events:none}
 .cad-wardrobe-symbol {--ward-symbol-tone:var(--cad-accent,currentColor);--ward-symbol-fill:.31}
 .cad-wardrobe-symbol .cad-symbol-wash {fill:var(--ward-symbol-tone);stroke:none;opacity:var(--ward-symbol-fill)}
 .cad-wardrobe-symbol .cad-symbol-detail {fill:var(--ward-symbol-tone);stroke:none}
@@ -1295,7 +1321,8 @@
   gap:8px;pointer-events:none;padding:9px 12px;border-radius:15px;font-size:.83rem;line-height:1.45;
   background:#fff1ef;color:#8f251a;border:1px solid #e5a399;box-shadow:0 4px 14px #41231f16;
 }
-.cad-wardrobe-warning>svg {width:20px;height:20px;flex:none}
+.cad-wardrobe-warning>svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cad-wardrobe-warning>span {flex:1;min-width:0}
 #page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-bay-strip button[data-wardrobe-conflict] {
   color:#942d1c;background:#ffebe8;border-color:#b23320;box-shadow:inset 0 0 0 1px #b23320;
 }

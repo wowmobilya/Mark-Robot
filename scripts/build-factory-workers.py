@@ -201,6 +201,15 @@ def heads(path, sex, directory):
                         glint=np.exp(-((u+.041)**2+(v-.039)**2)/.00030)
                         rgb[:]=np.clip(rgb*(1+.45*iris[:,:,None])+.75*glint[:,:,None],0,1)
                     im.pixels.foreach_set(pixels)
+                if role in ('eyebrow','short01') and diffuse:
+                    # Recover fine hair coverage lost at the mobile texture size.
+                    pixels=np.empty(len(im.pixels),dtype='float32')
+                    im.pixels.foreach_get(pixels)
+                    rgba=pixels.reshape(-1,4)
+                    rgba[:,3]=np.minimum(1,rgba[:,3]*(1.50 if role=='eyebrow' else 1.25))
+                    if role=='eyebrow':
+                        rgba[:,:3]=rgba[:,:3]*.68+(.060,.036,.023)
+                    im.pixels.foreach_set(pixels)
                 alpha=(role!='face')
                 im.file_format='PNG' if alpha else 'JPEG'
                 im.filepath_raw=str(directory/(im.name.replace('/','-')+('.png' if alpha else '.jpg')))
@@ -512,6 +521,10 @@ def portrait(mesh,job):
     mesh=mesh.copy()
     mesh.name='worker-'+job+'-portrait'
     tint,jaw,chin,nose,cheek,beard=PORTRAITS[job]
+    scarfed=job in ('quality','pack')
+    # The two captured heads turn in opposite directions at the neck.
+    mouth_x,mouth_z=(-.010,1.604) if scarfed else (.010,1.600)
+    lift={'quality':.0066,'pack':.006,'stock':.0042,'router':.0037,'assembly':.0047}[job]
     colors=mesh.color_attributes.new(name='Complexion',type='BYTE_COLOR',domain='POINT')
     for v in mesh.vertices:
         x,y,z=v.co
@@ -523,9 +536,12 @@ def portrait(mesh,job):
         v.co.z-=chin*exp(-((z-1.57)/.023)**2)*front
         v.co.y-=front*(nose*exp(-(x/.015)**2-((z-1.632)/.016)**2)
                       +cheek*exp(-((side-.046)/.021)**2-((z-1.631)/.014)**2))
-        if job in ('quality','stock'):
-            # A slight lift at the mouth corners, leaving the lip seam closed.
-            v.co.z+=.003*front*exp(-((side-.023)/.012)**2-((z-1.598)/.012)**2)
+        # Lift both sides of the lip seam together with the adjoining cheek.
+        lateral=abs(x-mouth_x)
+        corner=front*exp(-((lateral-.026)/.016)**2-((z-mouth_z)/.020)**2)
+        v.co.z+=lift*corner
+        v.co.x+=(x-mouth_x)*.054*corner
+        v.co.y-=.0015*front*exp(-((lateral-.035)/.019)**2-((z-1.628)/.016)**2)
         if job=='pack':
             v.co.x*=1-.14*front*exp(-((z-1.626)/.013)**2-(side/.023)**4)
         collar=max(0,min(1,(1.55-z)/.038))
@@ -533,17 +549,20 @@ def portrait(mesh,job):
         v.co.y*=1-.27*collar
         line=1.585+.042*(side/.062)**2
         stubble=max(0,min(1,(line-z)/.012))*max(0,min(1,(z-1.545)/.018))
-        upper_lip=exp(-((z-1.603)/.005)**2-(x/.025)**4)
+        upper_lip=exp(-((z-1.605)/.005)**2-(lateral/.025)**4)
         shade=1-beard*front*max(stubble,upper_lip)
         r,g,b=tint
-        if job in ('quality','pack'):
+        if scarfed:
             # Restore natural lip and cheek contrast lost in the atlas lift.
-            # The source head is slightly turned relative to its neck.
-            lip=front*exp(-((z-1.603)/.009)**4-((x+.010)/.023)**4)
+            lip=front*exp(-((z-1.603)/.009)**4-(lateral/.023)**4)
             blush=front*exp(-((z-1.635)/.018)**2-((side-.042)/.018)**2)
             r*=1-.16*lip
             g*=1-.48*lip-.15*blush
             b*=1-.40*lip-.10*blush
+        else:
+            # Darken only the scalp underneath the cropped hair cards.
+            root=1.711+.035*front
+            shade*=1-.96*max(0,min(1,(z-root)/.014))
         colors.data[v.index].color=(r*shade,g*shade,b*shade,1)
     mesh.update()
     return mesh
@@ -618,14 +637,17 @@ def make_worker(job,task,sex,pos,angle,height,shift,earwear,templates,garments):
     hd=empty('worker-'+job+'-head',root)
     hd.location=neck
     hd.scale=(1.0+shift*1.8,.99+shift*.52,1.0-shift*.5)
-    # Share the eye and brow geometry and skin textures across each set.
+    # Share eye geometry and skin textures across each set.
     for role,mesh in templates:
         if role=='face':
             mesh=portrait(mesh,job)
-        elif role=='eyebrow' and job in ('quality','assembly'):
+        elif role=='eyebrow':
             mesh=mesh.copy()
+            inner={'quality':.005,'pack':.0045,'stock':.0024,'router':.0028,'assembly':.003}[job]
             for v in mesh.vertices:
-                v.co.z+=.0035*exp(-((abs(v.co.x)-.036)/.014)**2)
+                lateral=abs(v.co.x+(.004 if sex=='f' else -.003))
+                v.co.z+=inner*exp(-((lateral-.013)/.020)**2)+.0018*exp(-((lateral-.037)/.015)**2)
+                v.co.y-=.0008
         elif role=='short01' and job!='router':
             mesh=mesh.copy()
             for v in mesh.vertices:
