@@ -15,11 +15,12 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   const errors=[],requests=[];
   const workspaceId='60000000-0000-4000-8000-000000000068';
   const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'فريق الاختبار',username:'chat_employee',status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
-  if(webAndroid)actor.permissions.push('finance.view','invoices.view','payments.view','tasks.view','products.view');
+  if(webAndroid)actor.permissions.push('assistant.view','finance.view','invoices.view','payments.view','tasks.view','products.view');
   const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'فريق التصميم',unread:1,last:{id:'64',text:'مقاسات الغرفة جاهزة',at:new Date().toISOString()}};
 
   const longList=webAndroid||iosInstalled;
   let receipt='sent';
+  const generated=[];
   const moreRooms=['أحمد ٢٤','فريق المشتريات','هدى','خدمة العملاء','سارة','المخزن','عمر','المحاسبة','رشا','تنسيق الطلبات','مازن','قسم التسليم','نور','المعرض'].map((name,i)=>({
     ...room,id:'00000000-0000-4000-8000-0000000000'+(10+i),kind:i%2?'group':'direct',name,unread:i===1?3:0,
     last:{...room.last,text:i%2?'اجتماع الفريق':'رسالة جديدة',mentionedMe:i===1}
@@ -38,10 +39,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))return respond({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
         session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}});
       if(action==='finance.list')return respond({items:[{id:'inv1',reference:'TEST-237',customer:'Authorized fixture',day:'2026-10-10',remaining:'240.00',currency:'TRY',status:'pending'}],more:false});
+      if(action==='assistant.status')return respond({provider:{configured:true},sources:{chat:true}});
+      if(action==='assistant.inspect')return respond({fingerprint:'wow-test-only',rows:[
+        {source:'chat',ref:'S1',record:'64',text:'المقاس ١٢٠ × ٦٠ سم'},
+        {source:'chat',ref:'S2',record:'63',text:'ملاحظات خاصة خارج الاختيار'}
+      ]});
+      if(action==='assistant.generate'){
+        generated.push(route.request().postDataJSON());
+        return respond({fingerprint:'wow-test-only',answer:{notes:[{refs:['S1'],summary:'المطلوب تأكيد المقاس قبل التصنيع.'}]}});
+      }
       if(action==='chat.init')return respond({me:actor});
       if(action==='chat.rooms')return respond({rooms:longList?[...moreRooms,room]:[room]});
       if(action==='chat.members')return respond({members:[actor]});
-      if(action==='chat.feed')return respond({messages:[...(longList?history:[]),{id:'64',receipt,roomId:room.id,authorId:actor.id,author:actor.name,text:room.last.text,createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
+      if(action==='chat.feed')return respond({messages:[...(longList?history:[]),{id:'64',receipt,roomId:room.id,authorId:longList?actor.id:'60000000-0000-4000-8000-000000000083',author:longList?actor.name:'هند',text:longList?room.last.text:'المقاس ١٢٠ × ٦٠ سم',createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
       return respond({registrationEnabled:false,recoveryEnabled:false});
     }
     if(route.request().method()!=='GET')return route.abort();
@@ -174,6 +184,26 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await notes.locator('.wf-release-done').tap();
     assert.equal(await menu.evaluate(node=>node.open),false);
     await menu.locator('summary').first().tap({timeout:3000});
+    await menu.getByRole('button',{name:'إعدادات الدردشة',exact:true}).tap();
+    await page.locator('[data-setting="wow-pattern"]').tap();
+    const choices=page.locator('.wow-paper-options');
+    await choices.waitFor({timeout:3000});
+    assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),'Normal');
+    for(const option of ['Bold','Soft','None','Normal']){
+      await choices.locator('[value="'+option+'"]').tap({timeout:3000});
+      assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),option);
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.wowPattern),option.toLowerCase());
+      if(option==='None')await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wf-chat-side'),'::before').opacity==='0',null,{timeout:1250});
+    }
+    await page.locator('.wow-paper-status').filter({hasText:'حُفظ على هذا الجهاز'}).waitFor({timeout:1800});
+    assert(await page.evaluate(()=>Object.keys(localStorage).some(k=>/^wow_paper_[0-9a-f]{64}$/.test(k)&&localStorage.getItem(k)==='Normal')));
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'paper-'+shot+'.png')});
+    if(!longList)await choices.locator('[value=Soft]').tap();
+    const hash=require('node:crypto').createHash('sha256').update(JSON.stringify(['wow-paper-v1',workspaceId,actor.id])).digest('hex');
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),'wow_paper_'+hash),longList?'Normal':'Soft');
+    await page.locator('.wf-chat-settings-back').first().tap();
+    await page.locator('.wf-chat-settings-back').first().tap();
+    await menu.locator('summary').first().tap({timeout:3000});
     await menu.getByRole('button',{name:'تسجيل الخروج'}).waitFor({timeout:3000});
     assert.equal(await menu.locator('[data-mark-chat-install]').isVisible(),!installed);
     const operations=menu.getByRole('button',{name:'عمليات الشركة',exact:true});
@@ -289,7 +319,53 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await page.locator('.wf-chat-room [data-wow-glyph=pin]').waitFor({state:'attached',timeout:2600});
       assert.equal(await page.locator('.wf-chat-room').first().getAttribute('data-room-id'),room.id);
     }
+    if(webAndroid){
+      const head=page.locator('.wf-chat-head');
+      await head.locator('.wf-chat-more-tools summary').first().tap();
+      await head.getByRole('button',{name:'حضّرني للمكالمة'}).tap({timeout:3000});
+      const center=page.locator('.wf-chat-work-center');
+      const analyze=center.locator('.wf-chat-work-footer .wf-chat-work-primary');
+      await center.getByText('المقاس ١٢٠ × ٦٠ سم').waitFor({timeout:4000});
+      assert.equal(await center.locator('[data-work-action][aria-pressed=true]').getAttribute('data-work-action'),'call-brief');
+      assert.equal(await center.locator('[data-work-action]').count(),28);
+      assert.equal(await analyze.isEnabled(),false);
+      assert(await center.locator('.wf-chat-work-excerpt span').first().evaluate(n=>n.clientWidth>160&&n.scrollWidth<=n.clientWidth+1));
+      await center.locator('input[type=checkbox]').first().check();
+      assert.equal(generated.length,0);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'brief-'+shot+'.png')});
+      await analyze.tap();
+      await center.getByText('المطلوب تأكيد المقاس قبل التصنيع.').waitFor({timeout:4200});
+      assert.equal(generated.length,1);
+      assert.deepEqual(generated[0].refs,['S1']);
+      assert.match(generated[0].focus,/Call brief/);
+      assert.doesNotMatch(JSON.stringify(generated[0]),/المقاس|ملاحظات خاصة/);
+      await page.locator('.wf-chat-settings-back').first().tap();
+    }
     const compose=page.locator('.wf-chat-send-tools textarea').first();
+    if(!longList){
+      const bubble=page.locator('[data-msg="64"] .wf-chat-bubble').first();
+      const swipe=async()=>{
+        await bubble.dispatchEvent('pointerdown',{pointerId:8,isPrimary:true,pointerType:'touch',clientX:22,clientY:200});
+        await bubble.dispatchEvent('pointerup',{pointerId:8,isPrimary:true,pointerType:'touch',clientX:113,clientY:204});
+      };
+      await swipe();
+      const ideas=page.locator('.wow-draft-ideas');
+      await ideas.locator('button').first().waitFor({timeout:2300});
+      assert.equal(await ideas.locator('button').count(),2);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'ideas-'+shot+'.png')});
+      await ideas.locator('button').first().tap();
+      assert.equal(await compose.inputValue(),'120 × 60 cm = 1200 × 600 mm');
+      assert.equal(await ideas.locator('button').count(),0);
+      await compose.fill('');
+      await ideas.locator('button').last().tap();
+      assert.equal(await compose.inputValue(),'ممكن صورة توضّح مكان القياس؟');
+      await compose.fill('مسودة لا تتغير');
+      assert.equal(await ideas.locator('button').count(),0);
+      await page.locator('.wf-chat-draft-info button').last().tap();
+      assert.equal(await compose.inputValue(),'مسودة لا تتغير');
+      await compose.fill('');
+      assert.equal(requests.some(r=>r.startsWith('assistant.')),false);
+    }
     await primary(page.locator('.wf-chat-send-tools .wf-chat-primary-action').first());
     await compose.fill('اختبار لون الإرسال');
     await primary(page.locator('.wf-chat-send-tools .wf-collab-primary').first());
@@ -314,6 +390,16 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.evaluate(()=>showPage('dashboard'));
   assert.equal(await page.locator('#page-chat.active').isVisible(),true);
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);
+  if(!longList){
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>document.documentElement.dataset.wowPattern==='soft'||document.querySelector('#wfAccountLoginUsername')?.getClientRects().length,null,{timeout:9000});
+    if(await page.locator('#wfAccountLoginUsername').isVisible()){
+      await page.fill('#wfAccountLoginUsername',actor.username);
+      await page.fill('#wfAccountLoginPassword','Fixture-only-password');
+      await page.locator('#wfAccountLoginForm [type=submit]').tap();
+    }
+    await page.waitForFunction(()=>document.documentElement.dataset.wowPattern==='soft',null,{timeout:8000});
+  }
   assert.equal(requests.includes('chat.send'),false);
   assert.deepEqual(errors,[]);
 });

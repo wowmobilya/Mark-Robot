@@ -115,8 +115,12 @@
 }
 .wf-chat-work-excerpt:has(input:checked) {border-color:var(--mark-chat-accent);background:var(--mark-chat-soft);}
 .wf-chat-work-excerpt:has(input:disabled) {cursor:default;}
-.wf-chat-work-excerpt input {margin:.1rem 0 0;flex:none;inline-size:20px;block-size:20px;accent-color:var(--mark-chat-action);}
-.wf-chat-work-excerpt span {min-inline-size:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+/* The entire label is a touch target. Keep shared form sizing from filling the row with a checkbox. */
+#page-chat .wf-chat .wf-chat-work-excerpt input[type=checkbox],.wf-chat-work-excerpt input[type=checkbox] {
+  margin:.1rem 0 0;flex:0 0 22px;width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;max-height:22px;
+  padding:0;accent-color:var(--mark-chat-action);
+}
+.wf-chat-work-excerpt span {flex:1 1 auto;min-inline-size:0;white-space:pre-wrap;overflow-wrap:anywhere;}
 .wf-chat-work-footer,.wf-chat-work-result-actions,.wf-chat-work-refs {display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;min-inline-size:0;}
 .wf-chat-work-center button.wf-chat-work-primary {background:var(--mark-chat-action);color:var(--mark-chat-on-action);border-color:transparent;font-weight:700;}
 .wf-chat-work-feedback:empty,.wf-chat-work-result-actions > span:empty {display:none;}

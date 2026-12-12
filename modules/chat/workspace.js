@@ -51,6 +51,16 @@
     chatOptions:['Conversation options','خيارات المحادثات','Sohbet seçenekleri','Options des discussions','Параметры бесед'],
     syncStatus:['Connection and sync','الاتصال والمزامنة','Bağlantı ve eşitleme','Connexion et synchronisation','Подключение и синхронизация'],
     soundTouch:['Sound and touch','الصوت واللمس','Ses ve dokunma','Son et toucher','Звук и касания'],
+    smartReplies:['Draft ideas on this device','اقتراحات للرد على هذا الجهاز','Cihazdaki yanıt önerileri','Suggestions de réponse sur cet appareil','Подсказки на устройстве'],
+    callBrief:['Prepare for a call','حضّرني للمكالمة','Aramaya hazırlan','Préparer un appel','Подготовиться к звонку'],
+    patternTitle:['WOW background','نقش واو','WOW arka planı','Motif WOW','Узор WOW'],
+    patternNote:['For chats, calls and settings on this device. Your video and custom wallpapers stay unchanged.','للمحادثات والمكالمات والإعدادات على هذا الجهاز. لا يتغير الفيديو المرسل ولا خلفياتك الخاصة.','Bu cihazdaki sohbetler, aramalar ve ayarlar içindir. Gönderilen video ve özel duvar kâğıtları değişmez.','Pour les discussions, les appels et les réglages sur cet appareil. Vos vidéos et fonds personnalisés restent inchangés.','Для чатов, звонков и настроек на этом устройстве. Отправляемое видео и личные обои не изменятся.'],
+    patternNone:['Off','بدون نقش','Kapalı','Aucun','Без узора'],
+    patternSoft:['Subtle','خفيف','Hafif','Discret','Лёгкий'],
+    patternNormal:['Balanced','متوازن','Dengeli','Équilibré','Средний'],
+    patternBold:['Distinct','واضح','Belirgin','Marqué','Яркий'],
+    patternSaved:['Saved on this device','حُفظ على هذا الجهاز','Bu cihaza kaydedildi','Enregistré sur cet appareil','Сохранено на этом устройстве'],
+    patternTemporary:['Applies until you leave this session','يُطبّق في هذه الجلسة فقط','Yalnızca bu oturum için','Pour cette session uniquement','Только для этого сеанса'],
     chatSettings:['Chat settings','إعدادات الدردشة','Mark Sohbet ayarları','Réglages du chat','Настройки чата'],
     settingsAccount:['Your account','حسابك','Hesabınız','Votre compte','Ваша учётная запись'],
     settingsChats:['Chats and privacy','المحادثات والخصوصية','Sohbetler ve gizlilik','Discussions et confidentialité','Чаты и конфиденциальность'],
@@ -711,6 +721,34 @@
       connectionLine.hidden=!text;syncNow.hidden=!!offline||!api.syncNow||!count;syncNow.textContent=t('syncChat');
     }
     const wow=!!(root.WFMarkChatApp&&H.inboxKey);
+    const patterns=['None','Soft','Normal','Bold'];
+    const paperRoot=root.document.documentElement;
+    const paperActive=()=>wow&&alive&&!!mountedIdentity&&identity()===mountedIdentity&&api.can('chat.view');
+    let paperChoice='Normal',paperTouched=false;
+    // Store the visual choice only. Never store an account name or a room identifier.
+    async function patternKey(){
+      const {workspaceId,userId,currentAccount}=api.getSession?.()||{};
+      const actor=userId||currentAccount?.id;
+      if(!workspaceId||!actor||!root.crypto?.subtle)return null;
+      const bytes=new TextEncoder().encode(JSON.stringify(['wow-paper-v1',workspaceId,actor]));
+      const digest=await root.crypto.subtle.digest('SHA-256',bytes);
+      return 'wow_paper_'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    const paperStorage=wow?patternKey().catch(()=>null):null;
+    function applyPattern(choice){
+      paperChoice=choice;
+      paperRoot.dataset.wowPattern=choice.toLowerCase();
+    }
+    if(wow){
+      applyPattern('Normal');
+      paperStorage.then(key=>{
+        if(!key||paperTouched||!paperActive())return;
+        try{
+          const value=root.localStorage.getItem(key);
+          if(patterns.includes(value))applyPattern(value);
+        }catch{/* Local preferences are optional. */}
+      });
+    }
     let unreadCount,pins,pinKey,refreshPinAction;
     const filterButtons=new Map();
     if(wow){
@@ -1167,6 +1205,10 @@
         if(!jumpToRow(mark,true))status.textContent=t('noUnreadHere');
       }));
       if(canUseWorkCenter())tools.menu.prepend(act(workTitle(),()=>{tools.summary.focus();openWorkCenter();}));
+      if(wow&&canUseWorkCenter()&&api.can('assistant.view'))tools.menu.append(act(t('callBrief'),()=>{
+        if(!room||!canUseWorkCenter()||!api.can('assistant.view'))return;
+        tools.summary.focus();openWorkCenter('call-brief');
+      }));
       if(canUseCompanyPanel())tools.menu.append(act(companyTitle(),()=>{tools.summary.focus();openCompanyPanel();}));
       if(canUseCloudBot())tools.menu.append(act(botTitle(),()=>{tools.summary.focus();openCloudBot();}));
       if(canManageRoom())tools.menu.prepend(act(manageRoomLabel(),manageDialog));
@@ -1996,7 +2038,7 @@
         throw Object.assign(Error(explanation||t('network')),{code});
       }
     }
-    function openWorkCenter(){
+    function openWorkCenter(initialAction){
       if(!canUseWorkCenter())return;
       cloudBot?.close();workPanel?.dispose();directory?.close();settingsPanel?.close();smartPanel?.close();companyPanel?.close();
       const selected=room?.id,scopeName=room?roomName(room):'';
@@ -2012,7 +2054,7 @@
           });
           const dispose=root.WFChatWorkCenterView.render(host,{
             lang:()=>language,signal:lifecycle.signal,roomName:scopeName,icon:glyph,allowed,
-            actions:root.WFChatWorkCenter.actions,load:source.load,analyze:source.analyze,invalidate:source.invalidate,
+            actions:(wow&&root.WFChatWorkCenter.wowActions)||root.WFChatWorkCenter.actions,initialAction,load:source.load,analyze:source.analyze,invalidate:source.invalidate,
             prepare:id=>root.WFChatWorkCenter.prepare(id,language),
             applyDraft:selected&&edit()?text=>{
               if(!allowed()||!edit()||!plainComposer()||sending||requestingCapture||recording||
@@ -2090,6 +2132,7 @@
             canUseCompanyPanel()&&{id:'company-operations',title:companyTitle(),icon:'roomTeam',onSelect:openCompanyPanel},
             canUseCloudBot()&&{id:'daily-life',title:botTitle(),icon:'assistant',onSelect:openCloudBot},
             canSeeDeliveries()&&{id:'smart',title:deliveryLabel('title'),description:deliveryLabel('deliveries'),icon:'folder',onSelect:openSmartMode},
+            wow&&{id:'wow-pattern',title:t('patternTitle'),description:t('pattern'+paperChoice),icon:'assistantSettings',onSelect:patternSettings},
             {id:'privacy',title:activityCopy()[1],icon:'profile',onSelect:activitySettings},
             {id:'chats',title:t('settingsChats'),description:t('settingsChatHint'),icon:'direct',onSelect:chatPreferences},
             (root.WFPush||root.WFDeviceFeedback)&&{id:'notifications',title:t('settingsNotifications'),description:t('settingsNotificationsHint'),icon:'voice',onSelect:notificationSettings},
@@ -2098,6 +2141,32 @@
         ]});
       settingsPanel.open();
       if(section==='profile')profileDialog();else if(section==='chats')chatPreferences();else if(section==='notifications')notificationSettings();else if(section==='storage')storageSettings();
+    }
+    function patternSettings(){
+      if(!paperActive())return;
+      const {d,body}=settingsPanel.dialog(t('patternTitle'),'wow-pattern');
+      const options=el('div',null,'wow-paper-options'),status=el('p',null,'wow-paper-status');
+      options.setAttribute('role','group');options.setAttribute('aria-label',t('patternTitle'));
+      status.setAttribute('role','status');
+      const reflect=()=>{
+        for(const option of options.children)option.setAttribute('aria-pressed',String(option.value===paperChoice));
+      };
+      for(const choice of patterns){
+        const option=el('button'),sample=el('span',null,'wow-paper-sample');
+        option.type='button';option.value=choice;sample.setAttribute('aria-hidden','true');
+        option.append(sample,el('span',t('pattern'+choice)));options.append(option);
+        option.onclick=async()=>{
+          if(!d.open||!paperActive())return;
+          paperTouched=true;applyPattern(choice);reflect();
+          const key=await paperStorage;
+          if(!paperActive()||paperChoice!==choice)return;
+          let saved=false;
+          if(key)try{root.localStorage.setItem(key,choice);saved=true;}catch{}
+          if(d.open)status.textContent=t(saved?'patternSaved':'patternTemporary');
+        };
+      }
+      reflect();body.append(options,el('p',t('patternNote')),status);
+      paperStorage.then(()=>{if(d.open&&paperActive())reflect();});
     }
     function chatPreferences(){
       if(room&&feed){settingsDialog();return;}
@@ -2597,6 +2666,35 @@
       };
       search.oninput=draw;draw();search.focus();
     }
+    // Only look at the message explicitly chosen for Reply, never the rest of the thread.
+    const ideas=el('div',null,'wow-draft-ideas');
+    if(wow){ideas.setAttribute('role','group');composer.insertBefore(ideas,mentions);}
+    function showIdeas(){
+      if(!wow)return;
+      ideas.replaceChildren();
+      const ref=reply,target=currentMessage(ref);
+      if(!target||target.authorId===me?.id||!target.text||target.production||target.poll||target.expiresAt||
+          editing||attached||sending||recording||requestingCapture||productionDraft||draft.value||draft.hidden||draft.disabled||
+          !edit()||!canUseWorkCenter())return;
+      // Use the same SI symbols in the chip and editable draft to keep axis order in RTL text.
+      const measure=root.WOWChatMeasures?.convert(target.text,language==='ar'?'en':language);
+      const replies=root.WFChatWorkCenter.replyIdeas?.(target.text,language)||[];
+      ideas.setAttribute('aria-label',t('smartReplies'));
+      for(const value of [measure,...replies].filter(Boolean).slice(0,2)){
+        const idea=act(value,()=>{
+          if(!idea.isConnected||reply!==ref||sourceChanged(target,currentMessage(ref))||draft.value||!edit()||!canUseWorkCenter()||
+              draft.disabled||draft.hidden||sending||recording||attached||productionDraft||requestingCapture||editing)return;
+          draft.value=value;draft.dispatchEvent(new Event('input'));draft.focus({preventScroll:true});
+        });
+        idea.type='button';
+        if(value===measure){
+          idea.dir='ltr';idea.textContent=value.split(' = ').at(-1);
+          idea.setAttribute('aria-label',value);idea.title=value;
+        }
+        else idea.prepend(glyph('quick'));
+        ideas.append(idea);
+      }
+    }
     function quickReplies(){
       if(!room||!edit()||!staff()||editing||sending)return;
       const id=room.id,{d,body}=dialog(t('quickReplies')),list=el('div',null,'wf-chat-replies');
@@ -2618,7 +2716,7 @@
       if(recording)composer.dataset.recording=recording.kind;else delete composer.dataset.recording;
       composer.toggleAttribute('data-capture-pending',requestingCapture);
       composer.inert=restoringComposer===generation;
-      composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending||composer.inert;
+      ideas.replaceChildren();composer.hidden=!room||!edit();if(composer.hidden){draftInfo.replaceChildren();mentions.replaceChildren();return;}draft.placeholder=t('messageField');draft.setAttribute('aria-label',t('write'));draft.disabled=sending||composer.inert;
       const heldMic=micGesture?.held();
       draft.hidden=!!(recording||heldMic);
       const localAudio=attached&&!attached.nativeId&&attached.file.type.startsWith('audio/');
@@ -2646,7 +2744,7 @@
         if(plainComposer()){if(contextOrigin)draftMentions.set(room.id,contextOrigin.chosen);written=true;drafts.set(room.id,draft.value);checkpointInput(room.id,draft.value);saveDraft(room.id,draft.value);}
         drawComposer();draft.focus();
       }));
-      drawDraftConflict();
+      showIdeas();drawDraftConflict();
       if(plainComposer()&&composers.get(room.id)?.failed)draftInfo.append(el('span',t('deviceDraftFailed')));
       if(recording?.kind==='video'){
         const preview=el('video',null,'wf-chat-camera-preview');preview.muted=true;preview.autoplay=true;preview.playsInline=true;preview.setAttribute('aria-label',t('cameraPreview'));preview.srcObject=recording.stream;draftInfo.append(preview);
@@ -2960,6 +3058,10 @@
     draft.oninput=()=>{
       fitDraft();if(feedBox.clientHeight)readingPosition();
       if(!room||sending)return;written=true;const id=room.id;
+      if(wow&&reply){
+        if(!draft.value)showIdeas();
+        else if(ideas.childElementCount)ideas.replaceChildren();
+      }
       if(lostReply&&!hasReplyContent()){lostReply=false;drawComposer();}
       if(plainComposer()){
         const state=composerState(id);if(state)state.edits++;
@@ -3178,7 +3280,7 @@
         app.dataset.callHistory!=='open'&&!app.querySelector('.wf-chat-more-tools[open],dialog[open]');
     }
     return {captureViewState,canAutoUpdateInbox,canSuspend:()=>!!(detachCalls||!callUI?.hasActiveCall?.())&&!!api.getCacheIdentity&&!!root.WFModuleTransport?.projection&&!recording&&!requestingCapture&&!attached&&!productionDraft&&!sending&&!editing&&!textCommands.size&&!uncertainText(),
-      dispose(){alive=false;workPanel?.dispose();companyPanel?.dispose();cloudBot?.dispose();workReceipts.clear();dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',leavePage);root.document.removeEventListener('visibilitychange',resume);
+      dispose(){alive=false;if(wow)delete paperRoot.dataset.wowPattern;workPanel?.dispose();companyPanel?.dispose();cloudBot?.dispose();workReceipts.clear();dockObserver.disconnect();nativeChat?.dispose();for(const event of rightsEvents)root.removeEventListener(event,rightsChanged);boundDialogs.clear();unsubscribe?.();offReceipts?.();generation++;clearInterval(clock);clearTimer();stopRecord();root.removeEventListener('online',resume);root.removeEventListener('offline',offlineProduction);root.removeEventListener('pagehide',leavePage);root.document.removeEventListener('visibilitychange',resume);
       viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);root.removeEventListener('resize',fitDraft);root.document.removeEventListener('pointerdown',dismissMenus);root.document.removeEventListener('focusin',dismissMenus);root.document.removeEventListener('keydown',escapeMenus);sheetObserver?.disconnect();chatPage?.style.removeProperty('--wf-chat-keyboard-space');
       root.removeEventListener('blur',blurMic);micGesture?.dispose();
       for(const control of scrollProgress)control.dispose();

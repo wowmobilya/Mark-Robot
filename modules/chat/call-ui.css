@@ -421,7 +421,7 @@ html[data-wf-chat-app] .wf-calling-panel:not(.wf-call-has-video) .wf-call-stage{
 }
 html[data-wf-chat-app] .wf-calling-panel .wf-call-stage::before{
  content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
- background:#bce4fa;opacity:.128;
+ background:#bce4fa;opacity:var(--wow-voice-ink,.128);
  -webkit-mask:var(--wow-faces) repeat center 4px/320px 352px;
  mask:var(--wow-faces) repeat center 4px/320px 352px;
 }
@@ -467,4 +467,4 @@ html[data-wf-chat-app] .wf-call-six-dock .wf-calling-header{gap:6px}
  }
 }
 @keyframes wowCallHello{0%,100%{transform:none}35%{transform:translateY(-3%) rotate(-6deg)}62%{transform:rotate(3deg)}}
-@keyframes wowCallRipple{0%,100%{opacity:.128}50%{opacity:.085}}
+@keyframes wowCallRipple{0%,100%{opacity:var(--wow-voice-ink,.128)}50%{opacity:calc(var(--wow-voice-ink,.128)*.68)}}

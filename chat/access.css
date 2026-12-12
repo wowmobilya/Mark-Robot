@@ -382,3 +382,60 @@ html[data-wf-chat-app][data-theme=dark]{--wow-paper-ink:#bce6f8;--wow-paper-alph
  }
  html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-login-hero::before{opacity:.055}
 }
+
+/* Each sample uses the same tile as the current conversation. */
+html[data-wf-chat-app][data-wow-pattern=none]{--wow-paper-alpha:0;--wow-voice-ink:0}
+html[data-wf-chat-app][data-wow-pattern=soft]{--wow-paper-alpha:.038;--wow-voice-ink:.065}
+html[data-wf-chat-app][data-wow-pattern=bold]{--wow-paper-alpha:.126;--wow-voice-ink:.19}
+html[data-wf-chat-app] .wow-paper-options{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;width:100%;margin:0 auto;
+}
+html[data-wf-chat-app] .wow-paper-options button{
+ position:relative;display:grid;gap:8px;padding:5px 5px 10px;min-width:0;min-height:44px;touch-action:manipulation;cursor:pointer;
+ border-radius:20px;border:2px solid var(--settings-line);background:var(--card,#fff);color:inherit;font:inherit;font-weight:650;
+}
+html[data-wf-chat-app] .wow-paper-options button[aria-pressed=true]{border-color:var(--wow-primary,#3e7c95)}
+html[data-wf-chat-app] .wow-paper-options button[aria-pressed=true]::after{
+ content:"✓";position:absolute;inset-block-start:11px;inset-inline-end:11px;width:23px;height:23px;border-radius:50%;font:700 15px/23px system-ui;
+ color:white;background:#3e7c95;
+}
+html[data-wf-chat-app] .wow-paper-sample{
+ border-radius:14px;position:relative;display:block;block-size:clamp(76px,14vh,136px);
+ background:linear-gradient(135deg,#275872,#112337);
+}
+html[data-wf-chat-app] .wow-paper-sample::before{
+ position:absolute;content:"";inset:0;border-radius:inherit;background:#e7f8ff;
+ -webkit-mask:var(--wow-faces) repeat center/215px auto;mask:var(--wow-faces) repeat center/215px auto;opacity:.128;
+}
+html[data-wf-chat-app] [value=None] .wow-paper-sample::before{opacity:0}
+html[data-wf-chat-app] [value=Soft] .wow-paper-sample::before{opacity:.065}
+html[data-wf-chat-app] [value=Bold] .wow-paper-sample::before{opacity:.19}
+html[data-wf-chat-app] .wow-paper-status{min-height:1.6em;font-weight:600}
+@media(prefers-reduced-motion:no-preference){
+ html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-paper-options button{transition:border-color .16s ease-out}
+ html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-paper-options button[aria-pressed=true]::after{animation:wowPaperChoice .18s ease-out}
+}
+@keyframes wowPaperChoice{from{opacity:.3;transform:scale(.8)}}
+@media(forced-colors:active){
+ html[data-wf-chat-app] .wow-paper-options button[aria-pressed=true]{border-color:Highlight}
+}
+
+html[data-wf-chat-app] #page-chat .wow-draft-ideas:empty{display:none}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas:not(:empty){
+ display:flex;gap:8px;align-items:stretch;max-inline-size:100%;min-inline-size:0;padding:5px 2px;
+ overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas button{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-block-size:44px;flex:0 1 auto;min-inline-size:0;max-inline-size:100%;
+ background:var(--chat-composer-field);color:var(--text);border:1px solid color-mix(in srgb,var(--chat-primary) 36%,transparent);
+ border-radius:18px;line-height:1.4;font-size:.9rem;font-weight:600;white-space:normal;overflow-wrap:anywhere;
+ padding:5px 9px;touch-action:manipulation;font-variant-numeric:tabular-nums;
+}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas button[dir=ltr]{flex-shrink:0;max-inline-size:48%;unicode-bidi:isolate}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas svg{width:17px;height:17px;flex:none;color:var(--chat-composer-icon)}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas button:focus-visible{outline:2px solid var(--chat-primary);outline-offset:1px}
+html[data-wf-chat-app] #page-chat .wow-draft-ideas button:active{background:var(--chat-primary);color:var(--chat-primary-ink)}
+@media(prefers-reduced-motion:no-preference){
+ html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wow-draft-ideas:not(:empty){animation:wowReplyIn .16s ease-out}
+}
+@keyframes wowReplyIn{from{opacity:.3;transform:translateY(3px)}}

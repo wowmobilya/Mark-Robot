@@ -10,6 +10,7 @@
     search:['ابحث عن أداة','Find a work tool','İş aracı ara','Rechercher un outil','Найти инструмент'],
     groups:['مجال العمل','Work area','İş alanı','Domaine de travail','Область работы'],
     all:['كل المجالات','All areas','Tüm alanlar','Tous les domaines','Все области'],
+    teamReview:['تحضير ومراجعة للفريق','Team preparation and review','Ekip hazırlığı ve kontrol','Préparation et vérification en équipe','Подготовка и проверка для команды'],
     review:['فهم المحادثة','Conversation review','Görüşme incelemesi','Analyse de discussion','Разбор беседы'],
     sales:['المبيعات والعملاء','Sales and customers','Satış ve müşteriler','Ventes et clients','Продажи и клиенты'],
     production:['التصنيع','Production','Üretim','Fabrication','Производство'],
@@ -51,7 +52,7 @@
   const searchKey=(value,language)=>value.normalize('NFKD').replace(/[\p{M}\u0640]/gu,'').toLocaleLowerCase(language).trim();
   const accessErrors=new Set(['AUTH_REQUIRED','ACCESS_DENIED','PERMISSION_DENIED','SESSION_EXPIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE']);
   const errorCode=error=>error?.code||error?.message;
-  function render(host,{lang,signal,actions,load,prepare,analyze,openSource,applyDraft,icon,roomName='',allowed=()=>true,invalidate,maxRefs=12}){
+  function render(host,{lang,signal,actions,load,prepare,analyze,openSource,applyDraft,icon,roomName='',allowed=()=>true,invalidate,maxRefs=12,initialAction}){
     const doc=host.ownerDocument;
     const language=lang();
     const t=key=>text(key,language);
@@ -59,6 +60,7 @@
     const number=new Intl.NumberFormat(language);
     const compact=()=>root.matchMedia('(max-width: 719px), (max-width: 950px) and (max-height: 500px)').matches;
     const groups=[...new Set(actions.map(action=>action.group))];
+    if(groups.includes('teamReview'))groups.unshift(...groups.splice(groups.indexOf('teamReview'),1));
     let action=null,data=null,readPending=false,readError='',reloadable=true,analyzing=false,result=null,revision=0,readRevision=0,expiryTimer,disposed=false;
     const chosen=new Set(),visited=new Set();
     function el(tag,value,cls){
@@ -323,6 +325,7 @@
       clearOutput();section.remove();
     }
     signal?.addEventListener('abort',dispose,{once:true});
+    if(initialAction&&toolById.has(initialAction))select(toolById.get(initialAction));
     return dispose;
   }
   root.WFChatWorkCenterView=Object.freeze({render,text});

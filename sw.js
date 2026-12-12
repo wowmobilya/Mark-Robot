@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=600');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v610-cloud';
+const CACHE_NAME = 'wow-furniture-v611-cloud';
 const urlsToCache = [
   './modules/cad/sofa-studio.mjs?v=608',
   './modules/cad/sofa-motion.mjs?v=608',
@@ -98,8 +98,8 @@ const urlsToCache = [
   './modules/cad/bedroom-video.mjs?v=598',
   './modules/cad/bedroom-wardrobe.mjs?v=595',
   './modules/cad/bedroom-bay-fit.mjs?v=595',
-  './app-updates.js?v=610',
-  './release-notes-browser.js?v=610',
+  './app-updates.js?v=611',
+  './release-notes-browser.js?v=611',
   './release-notes-browser.js?v=606',
   './modules/cad/bedroom-capacity-report.mjs?v=596',
   './modules/cad/bedroom-card-elevation.mjs?v=595',
@@ -434,12 +434,13 @@ const urlsToCache = [
   './modules/chat/emoji-picker.js?v=459',
   './modules/chat/thread-reader.js?v=495', './modules/chat/composer-tools.js?v=487',
   './modules/chat/thread-reader.css?v=495', './modules/chat/composer-tools.css?v=487',
-  './modules/chat/workspace.js?v=609', './modules/chat/delivery.js?v=457',
+  './modules/chat/workspace.js?v=611', './modules/chat/delivery.js?v=457',
   './modules/chat/styles.css?v=603',
-  './modules/chat/work-center.js?v=600', './modules/chat/work-center-view.js?v=600', './modules/chat/work-center.css?v=457',
+  './modules/chat/smart-measures.js?v=611',
+  './modules/chat/work-center.js?v=611', './modules/chat/work-center-view.js?v=611', './modules/chat/work-center.css?v=611',
   './modules/chat/company-operations-view.js?v=601', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
   './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/cloud-bot-view.js?v=479', './modules/chat/cloud-bot.css?v=467',
-  './modules/chat/call-ui.css?v=610',
+  './modules/chat/call-ui.css?v=611',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=282',
   './modules/communications/workspace.js?v=1',
@@ -599,7 +600,7 @@ const urlsToCache = [
   './company-join.js?v=607',
   './accounts-access.js?v=607',
   './accounts-settings.js?v=276',
-  './accounts-access.css?v=607', './chat/access.css?v=610',
+  './accounts-access.css?v=607', './chat/access.css?v=611',
   './accounts-settings.css?v=2',
 
   './developer-portrait.jpg',

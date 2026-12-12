@@ -59,9 +59,16 @@
     ['warranty','quality',['متابعة الضمان','Warranty follow-up','Garanti takibi','Suivi de garantie','Гарантийное обращение'],'Summarize the reported defect and prior attempt to resolve it. Identify information needed for warranty review.','context items check resolution'],
     ['recheck','quality',['إغلاق الإجراء التصحيحي','Corrective action closure','Düzeltici işlem kapanışı','Clôture de l’action corrective','Закрытие корректирующего действия'],'Identify the corrective action, who verified it, and evidence still required before closure.','resolution check owner source']
   ];
-  const actions=Object.freeze(rows.map(([id,group,label,focus,fields])=>Object.freeze({
+  const teamRows=[
+    ['call-brief','teamReview',['تحضير المكالمة','Call preparation','Arama hazırlığı','Préparer l’appel','Подготовка к звонку'],'Call brief from the selected messages only. Separate confirmed points, unresolved questions to raise on the call and any explicit decisions needed. No claim a call took place.','context decision question action'],
+    ['changes','teamReview',['ماذا تغيّر؟','What changed?','Ne değişti?','Qu’est-ce qui a changé ?','Что изменилось?'],'Compare earlier and revised requirements only where the excerpts show a clear change. Preserve the exact values, units and dates. Distinguish proposals from accepted revisions.','source change approval impact'],
+    ['conflicts','teamReview',['كشف التعارضات','Check for conflicts','Çelişki kontrolü','Repérer les contradictions','Поиск расхождений'],'Identify conflicting details for the same item across selected messages. Cite both sides with exact units or dates. Do not decide which version is correct. Separate missing evidence from conflicts.','items source question check'],
+    ['before-production','teamReview',['مراجعة قبل التصنيع','Before production','Üretim öncesi kontrol','Avant la fabrication','Перед производством'],'Review explicit dimensions, material, finish and approval for each item. Identify missing or inconsistent details to confirm before production. Never authorize production or infer a dimension.','items dimensions spec approval check']
+  ];
+  const actions=Object.freeze([...rows,...teamRows].map(([id,group,label,focus,fields])=>Object.freeze({
     id,group,icon:icons[group],label:Object.freeze(label),focus,fields:Object.freeze(fields.split(' '))
   })));
+  const standardActions=Object.freeze(actions.slice(0,rows.length));
   const byId=new Map(actions.map(action=>[action.id,action]));
   // Local routing uses only user-selected excerpts. Text can rank existing tools, never name a tool to execute.
   const signals=[
@@ -77,15 +84,38 @@
     ['tasks',/مهم[ةا]|مهام|مسؤول|assign|task|görev|tâche|задач/iu],
     ['open-questions',/[؟?]/u]
   ];
+  // Only fixed, editable suggestions. No message content becomes an instruction or a network request.
+  const localReplies={
+    damage:['ممكن صورة للقطعة المتضررة أو الناقصة؟','Could you share a photo of the affected item?','İlgili parçanın fotoğrafını paylaşır mısınız?','Une photo de la pièce concernée, si possible ?','Можно фото этой детали?'],
+    delay:['شو الموعد الجديد المناسب إلك؟','What new time would work for you?','Yeni tarih ne zaman olsun?','Quelle nouvelle date vous conviendrait ?','Какой новый срок вам подойдёт?'],
+    measurements:['ممكن صورة توضّح مكان القياس؟','Could you show where this was measured?','Ölçüm yerini gösterebilir misiniz?','Où la mesure a-t-elle été prise ?','Можно фото места замера?'],
+    quote:['لأي موديل وكم قطعة؟','Which model and how many pieces?','Hangi model ve kaç adet?','Quel modèle et quelle quantité ?','Какая модель и сколько штук?'],
+    materials:['ممكن كود اللون أو صورة للعيّنة؟','Could you send the colour code or a sample photo?','Renk kodu veya numune fotoğrafı var mı?','Le code couleur ou une photo de l’échantillon ?','Можно код цвета или фото образца?'],
+    approval:['أي نسخة بدك نعتمد؟','Which version should we use?','Hangi sürümü kullanalım?','Quelle version faut-il retenir ?','Какой вариант выбираем?'],
+    appointment:['أي يوم وساعة بيناسبوك؟','Which day and time work for you?','Hangi gün ve saat uygun?','Quel jour et à quelle heure ?','Какой день и время удобны?'],
+    installation:['ممكن تفاصيل مكان التركيب؟','Could you describe the installation site?','Montaj yerini tarif eder misiniz?','Pouvez-vous décrire le lieu de montage ?','Где будет проходить монтаж?'],
+    warranty:['ممكن رقم الطلب وتاريخ الشراء؟','May I have the order number and purchase date?','Sipariş numarası ve tarihini paylaşır mısınız?','Le numéro et la date de commande ?','Можно номер и дату заказа?'],
+    tasks:['مين رح يتابع ومتى؟','Who can follow up and when?','Kim, ne zaman takip edecek?','Qui peut assurer le suivi et quand ?','Кто и когда сможет это проверить?']
+  };
+  function replyIdeas(text,lang){
+    if(typeof text!=='string'||!text.trim()||text.length>2000)return [];
+    const index=Math.max(0,languages.indexOf(lang));
+    return topics([text]).filter(id=>Object.hasOwn(localReplies,id)).slice(0,2).map(id=>localReplies[id][index]);
+  }
   const handoffs={
+    'call-brief':['decisions','commitments','tasks'],changes:['conflicts','approval','change-order'],
+    conflicts:['changes','open-questions','approval'],'before-production':['measurements','materials','approval'],
     measurements:['materials','approval','handover'],materials:['measurements','quote','approval'],
     quote:['approval','handover'],approval:['handover','appointment'],handover:['inspection','appointment'],
     appointment:['access','installation'],access:['installation','tasks'],damage:['warranty','recheck'],
     delay:['commitments','appointment'],brief:['decisions','open-questions','tasks'],tasks:['blockers','shift']
   };
-  function suggest(excerpts,visited=[]){
+  function topics(excerpts){
     const text=excerpts.slice(0,12).map(value=>String(value).slice(0,2000)).join('\n').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/gu,'');
-    const hits=signals.filter(([,match])=>match.test(text)).map(([id])=>id);
+    return signals.filter(([,match])=>match.test(text)).map(([id])=>id);
+  }
+  function suggest(excerpts,visited=[]){
+    const hits=topics(excerpts);
     const next=handoffs[visited.at(-1)]||['open-questions','tasks'];
     return [...new Set([...hits,...next])].filter(id=>!visited.includes(id)).slice(0,3);
   }
@@ -139,5 +169,5 @@
     function reference(ref){return current()?.rows.find(row=>row.ref===ref)?.record;}
     return Object.freeze({load,analyze,reference,invalidate});
   }
-  return Object.freeze({actions,prepare,focus,suggest,createSource,isFinalProviderError});
+  return Object.freeze({actions:standardActions,wowActions:actions,prepare,focus,suggest,replyIdeas,createSource,isFinalProviderError});
 });
