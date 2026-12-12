@@ -1,8 +1,8 @@
 import {matchingGridLayout} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {backSegmentation} from './bedroom-rebate.mjs?v=592';
-import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=592';
-import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=592';
+import {buildWardrobe,wardrobeLimits,wardrobePlinth} from './bedroom-wardrobe.mjs?v=593';
+import {buildWardrobeHardware} from './bedroom-hardware.mjs?v=593';
 
 export const cornerClearance = 65; // inside return reveals, mm
 const labels = {

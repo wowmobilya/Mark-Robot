@@ -1,4 +1,4 @@
-import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=591';
+import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=593';
 
 // A recommendation concerns this part only. The workshop's inventory and saved
 // assignments carry separate semantics and must never be inferred from the catalogue.

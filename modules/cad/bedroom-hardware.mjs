@@ -269,9 +269,20 @@ export function buildWardrobeHardware(spec,parts){
     if(drawer&&!frame)sources.add('https://publications.blum.com/2024/catalogue/tr/84/');
     const inset=frame?glazedStileMm/2:17.5+(outer?5:6.5),count=wardrobeHingeCount(door)||Math.max(2,Math.min(5,Math.ceil(door.height/520)));
     const stations=[];
+    // A bank of inset drawers can consume more than one nominal hinge interval.
+    // Space the preview over the unobstructed jamb instead of losing the end
+    // hinge or clustering two plates beside the same drawer. This does not
+    // approve the drawer sweep or change workshop drilling.
+    let first=100,last=door.height-100;
+    if(drawer){
+      const origin=door.pose.origin[2];
+      while(first<last&&blocked(origin+first))first+=8;
+      while(last>first&&blocked(origin+last))last-=8;
+    }
+    const shifts=hingeStationOffsets(count,door.height,true);
     for(let h=0;h<count;h++){
-      const nominal=100+(door.height-200)*h/(count-1);
-      for(const shift of hingeStationOffsets(count,door.height,true)){
+      const nominal=first+(last-first)*h/(count-1);
+      for(const shift of shifts){
         const y=mm(nominal+shift),worldZ=door.pose.origin[2]+y,plateY=mm(worldZ-side.pose.origin[2]);
         if(y<60||y>door.height-60||blocked(worldZ)||stations.some(s=>Math.abs(s.y-y)<90))continue;
         const reserve=[-16,16].map(dy=>put(side,face,37,plateY+dy,5,11.5,'174H7100E','reference'));

@@ -102,6 +102,7 @@ dialog[data-wardrobe-factory].wf-factory[open] {
 .wf-factory-machine-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
 .wf-factory-machine-cards button {min-height:50px;justify-content:flex-start;text-align:start;padding:.45rem;font-size:.82rem;overflow-wrap:anywhere}
 .wf-factory-machine-cards button svg {width:1.65rem;height:1.65rem;flex:none}
+.wf-factory-bed {display:block;font-size:.78rem;line-height:1.4;font-variant-numeric:tabular-nums;margin-block-start:3px}
 .wf-factory-native {border:0}
 .wf-factory .wf-factory-native summary {min-height:44px;font-size:.8rem;font-weight:400;padding-inline:.2rem;color:var(--cad-muted)}
 .wf-factory .wf-factory-workers {position:absolute;inset-block-end:.65rem;inset-inline-end:.65rem;min-inline-size:44px;min-block-size:44px;box-shadow:0 2px 8px #162c3826}
@@ -119,3 +120,53 @@ dialog[data-wardrobe-factory].wf-factory[open] {
 .wf-factory .wf-factory-team button {position:static;min-width:44px;min-height:44px}
 .wf-factory-team button[hidden] {display:none}
 @media(max-width:760px){.wf-factory-team button>span {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}}
+
+/* The stage is narrower than the viewport when the job list sits beside it. */
+.wf-factory-main {container:factory-scene / inline-size}
+.wf-factory-bar h2,.wf-factory-summary p,.wf-factory-assembly h3 {min-inline-size:0;overflow-wrap:anywhere}
+.wf-factory .wf-factory-bar button,.wf-factory-assembly header button {flex-shrink:0}
+.wf-factory .wf-factory-stations button {min-inline-size:0;overflow-wrap:anywhere;line-height:1.25}
+.wf-factory .wf-factory-pin::after {inset:-8px}
+.wf-factory .wf-factory-team button,.wf-factory .wf-factory-overview {min-inline-size:44px}
+.wf-factory .wf-factory-guide button {min-inline-size:44px;overflow-wrap:anywhere}
+.wf-factory .wf-factory-jobs [data-factory-part] {
+  margin-block-start:6px;padding-inline:.65rem;font-size:.84rem;color:var(--cad-selection-ink,var(--factory-focus));background:var(--factory-selected);
+}
+.wf-factory-assembly>header>div {min-inline-size:0;overflow-wrap:anywhere}
+.wf-factory [data-factory-inspection-meta] {display:block;color:var(--cad-muted);font-size:.82rem;line-height:1.45}
+.wf-factory-scene-actions {
+  position:absolute;inset:.65rem .65rem auto;display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;pointer-events:none;
+}
+.wf-factory-scene-actions>* {pointer-events:auto;box-shadow:0 2px 8px #162c3826}
+.wf-factory .wf-factory-scene-actions button {flex:none;min-inline-size:44px;padding:.4rem}
+.wf-factory-scene-guide {display:flex;align-items:center;gap:.3rem;min-inline-size:0;border-radius:11px;background:var(--factory-surface)}
+.wf-factory-scene-guide output {text-align:center;font-size:.85rem;font-weight:600;min-inline-size:0;overflow-wrap:anywhere}
+.wf-factory .wf-factory-scene-guide button {border-color:transparent;color:var(--factory-focus)}
+.wf-factory-scene-actions button>span {
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+}
+.wf-factory[data-factory-expanded] :is(.wf-factory-bar,.wf-factory-side,.wf-factory-selector) {display:none}
+.wf-factory[data-factory-expanded] .wf-factory-body {display:flex;overflow:hidden}
+.wf-factory[data-factory-expanded] .wf-factory-main {flex:1}
+.wf-factory[data-factory-expanded] .wf-factory-stage {flex:1;height:auto}
+.wf-factory[data-factory-expanded] .wf-factory-scene-actions {
+  inset:max(.65rem,env(safe-area-inset-top)) max(.65rem,env(safe-area-inset-right)) auto max(.65rem,env(safe-area-inset-left));
+}
+.wf-factory[data-factory-expanded] :is(.wf-factory-overview,.wf-factory-team) {inset-block-end:max(.65rem,env(safe-area-inset-bottom))}
+.wf-factory[data-factory-expanded] .wf-factory-overview {inset-inline-start:max(.65rem,env(safe-area-inset-left),env(safe-area-inset-right))}
+.wf-factory[data-factory-expanded] .wf-factory-team {inset-inline-end:max(.65rem,env(safe-area-inset-left),env(safe-area-inset-right))}
+@container factory-scene (max-width:820px) {
+  .wf-factory .wf-factory-stations button {flex-direction:column;align-items:center;text-align:center;gap:.18rem;font-size:.8rem;padding:.3rem .14rem}
+  .wf-factory .wf-factory-stations button svg {width:1.25rem;height:1.25rem}
+  .wf-factory-team button>span {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@container factory-scene (max-width:360px) {
+  .wf-factory .wf-factory-stations {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wf-factory-overview>span {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:500px) and (min-width:761px){
+  .wf-factory-selector h3 {display:none}
+  .wf-factory-selector {padding-block:.25rem}
+  .wf-factory .wf-factory-stations button {flex-direction:row;min-height:44px;padding:.18rem;font-size:.77rem;justify-content:center;text-align:center}
+  .wf-factory .wf-factory-stations button svg {display:none}
+}

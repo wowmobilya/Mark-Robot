@@ -1,4 +1,4 @@
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=592';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=593';
 
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
@@ -14,7 +14,9 @@ const captions={
 export function cleanRoomColors(value){
   if(!value||typeof value!=='object')return null;
   const valid=key=>typeof value[key]==='string'&&/^#[0-9a-f]{6}$/i.test(value[key]);
-  return valid('wall')&&valid('floor')?{wall:value.wall.toLowerCase(),floor:value.floor.toLowerCase()}:null;
+  if(!valid('wall')||!valid('floor')||(value.ceiling!==undefined&&!valid('ceiling')))return null;
+  return {wall:value.wall.toLowerCase(),floor:value.floor.toLowerCase(),
+    ...(valid('ceiling')?{ceiling:value.ceiling.toLowerCase()}:{})};
 }
 function cleanAdaptiveRoom(room){
   if(!room||!['day','night'].includes(room.period))throw Error('invalid');

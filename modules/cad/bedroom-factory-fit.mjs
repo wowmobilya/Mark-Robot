@@ -1,12 +1,25 @@
 // Nominal part-size screening. The manufacturer sheets describe machine ranges;
 // these checks do not establish tooling, clamping, feeds, stack or postprocessor setup.
+// AES lists the second number of the 36 models as 3700 mm, not 3600.
+// Keep these nominal bed sizes separate from sheet-stock presets.
+export const routerBeds = Object.freeze({
+  'AES SUPER NOVA 1325':[1300,2500],
+  'AES SUPER NOVA 1336':[1300,3700],
+  'AES SUPER NOVA 1632':[1600,3200],
+  'AES SUPER NOVA 1640':[1600,4000],
+  'AES SUPER NOVA 2128':[2100,2800],
+  'AES SUPER NOVA 2132':[2100,3200],
+  'AES SUPER NOVA 2136':[2100,3700],
+  'AES SUPER NOVA 2142':[2100,4200]
+});
 const catalogue = new Map([
   ['turanlar t-pe 433', {station:'saw', maxLength:4200, commonLength:2800, maxThickness:54, source:'https://turanlar.com/urun/t-pe-433'}],
   ['turanlar t-pe 435', {station:'saw', maxLength:4200, maxThickness:90, source:'https://turanlar.com/urun/t-pe-435'}],
   ['turanlar t-eb 601', {station:'edge', minFeed:120, minCross:70, minThickness:10, maxThickness:50, standardThickness:46, source:'https://turanlar.com/urun/t-eb-601'}],
   ['turanlar t-eb 701', {station:'edge', minFeed:120, minCross:70, minThickness:8, maxThickness:60, standardThickness:50, source:'https://turanlar.com/urun/t-eb-701'}],
-  ['aes super nova 2128', {station:'router', shortSide:2100, maxLength:2800, source:'https://aesgroup.com.tr/super-nova'}],
-  ['aes super nova 2136', {station:'router', shortSide:2100, maxLength:3700, source:'https://aesgroup.com.tr/super-nova'}],
+  ...Object.entries(routerBeds).map(([model,[shortSide,maxLength]])=>[
+    model.toLowerCase(),{station:'router',shortSide,maxLength,source:'https://aesgroup.com.tr/super-nova'}
+  ]),
   ['aes sirius', {station:'drill', minFeed:250, minCross:80, shortSide:950, minThickness:6, maxThickness:70, source:'https://www.glade-cnc.de/cnc-maschine/sirius.html'}]
 ]);
 const positive = value => Number.isFinite(value) && value > 0;

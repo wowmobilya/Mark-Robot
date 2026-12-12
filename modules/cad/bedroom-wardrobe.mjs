@@ -10,7 +10,7 @@ import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedro
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=592';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=592';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=592';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=593';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({
@@ -91,13 +91,27 @@ export function wardrobeLightMounts(parts,bay){
     const [x]=part.pose.origin;
     return x<end&&x+part.width>start;
   }).sort((a,b)=>a.pose.origin[2]-b.pose.origin[2]);
+  const prefix='bay-'+(bay+1)+'-';
+  const dividers=parts.filter(p=>p.id.startsWith(prefix+'cubby-divider-'));
+  const cleats=top.pose.rotation[0]?parts.filter(p=>p.id.startsWith(prefix+'roof-cleat-')):[];
   const horizontal=(panel,key)=>{
     const [x,y,z]=panel.pose.origin;
     const a=Math.max(start,x+8),b=Math.min(end,x+panel.width-8);
     // Put the whole strip behind the deepest part of a sloping front.
     const front=panel.points?Math.max(panel.points[0][1],panel.points[1][1]):0;
-    return {key,host:panel.id,center:[(a+b)/2,y+front+35,z-2],axis:[1,0,0],normal:[0,0,-1],length:b-a,
+    const mount={key,host:panel.id,center:[(a+b)/2,y+front+35,z-2],axis:[1,0,0],normal:[0,0,-1],length:b-a,
       beam:[0,.362,-.932],reach:key==='top'?1.08:.56};
+    // Leave 1 mm each side of a divider or depthwise roof cleat. One
+    // selectable shelf can require several physical LED channels.
+    for(const support of panel===top?cleats:dividers){
+      const [sx,,sz]=support.pose.origin;
+      if(panel!==top&&Math.abs(sz+support.height-z)>.001)continue;
+      mount.spans=(mount.spans??[[a,b]]).flatMap(([lo,hi])=>[
+        [lo,Math.min(hi,sx-1)],[Math.max(lo,sx+support.thickness+1),hi]
+      ]).filter(([lo,hi])=>hi-lo>=40);
+    }
+    if(mount.spans)mount.length=mount.spans.reduce((sum,[lo,hi])=>sum+hi-lo,0);
+    return mount;
   };
   const side=(key,panel,sign)=>{
     const [x,y,z]=panel.pose.origin;
@@ -241,7 +255,7 @@ export function buildWardrobe(spec,lang='en') {
   let edge=0;
   for(const [index,bay] of bays.entries()){
     const clear=space*(bay.weight??1)/weightSum;
-    if(clear<160)invalid('bayWidth');
+    if(clear<160-1e-7)invalid('bayWidth'); // normalised proportions may round an exact 160 down by a few ulps
     const first=index===0,last=index===bays.length-1;
     const x=edge+gauge,bayId='bay-'+(index+1)+'-',bayName=label('bay')+' '+(index+1)+' · ';
     const {shelves,rails,drawers,dividers=[],externalTop}=resolveWardrobeStations(bay,attic?attic.clear(x,x+clear)+gauge:height,gauge);
@@ -392,7 +406,13 @@ export function buildWardrobe(spec,lang='en') {
     const selected=available.filter(item=>wanted.includes(item.key));
     return (selected.length?selected:available.slice(0,1)).flatMap(({spans,...item})=>{
       const f={...item,bay:index,temperature:bay.ledTemperature??3000,profile:ledProfileAt(bay.ledProfile,item.key)};
-      return spans?spans.map(([low,high])=>({...f,length:high-low,center:[f.center[0],f.center[1],(low+high)/2]})):[f];
+      if(!spans)return [f];
+      const axis=f.axis[0]===1?0:2;
+      return spans.map(([low,high])=>{
+        const center=f.center.slice();
+        center[axis]=(low+high)/2;
+        return {...f,length:high-low,center};
+      });
     });
   });
   if(fixtures.length){

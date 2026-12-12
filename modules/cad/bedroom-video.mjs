@@ -1,3 +1,4 @@
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=593';
 // Fixed-duration, single-track WebM. The short product clips fit in one cluster.
 const bytes=(...values)=>new Uint8Array(values);
 function integer(value){
@@ -70,7 +71,7 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
   const fps=24,config=await codecFor(width,height,fps),frames=[],total=fps*seconds;
-  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=592');
+  const {withStudioCamera}=await import('./bedroom-photo.mjs?v=593');
   return withStudioCamera(parts,core,doc,signal,room,width,height,async(model,resize,bounds)=>{
     const win=doc.defaultView,canvas=doc.createElement('canvas');
     canvas.width=width;canvas.height=height;
@@ -144,6 +145,8 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
   const el=(tag,text)=>{const node=doc.createElement(tag);if(text)node.textContent=text;return node;};
   function button(text){const b=el('button',text);b.type='button';b.className='cad-button';return b;}
   const launch=button(t[0]+' · 4K');launch.dataset.wardrobeVideo='';
+  launch.setAttribute('aria-haspopup','dialog');
+  const motion=createWardrobeMotion(doc);
   const dialog=el('dialog');dialog.dir=lang==='ar'?'rtl':'ltr';dialog.className='cad-wardrobe-video-dialog';dialog.setAttribute('aria-label',t[0]);
   const local=viewCopy[lang]||viewCopy.en;
   const savedClipLabel={ar:'آخر فيديو',en:'Last video',tr:'Son video',fr:'Dernière vidéo',ru:'Последнее видео'}[lang]||'Last video';
@@ -186,11 +189,30 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
   const secondsFormat=new Intl.NumberFormat(lang,{style:'unit',unit:'second',unitDisplay:'short'});
   const duration=field('duration',t[8],[4,6,8].map(n=>[n,secondsFormat.format(n)]));
   const status=el('p');status.setAttribute('role','status');status.className='cad-status';
-  const player=el('video');player.controls=true;player.playsInline=true;player.preload='metadata';player.hidden=true;
+  const player=el('video');player.controls=true;player.playsInline=true;player.preload='auto';player.hidden=true;
+  player.setAttribute('aria-label',t[0]);player.tabIndex=0;
   const controls=el('footer'),start=button(local[2]),cancel=button(t[11]),full=button(t[15]),share=button(t[13]),download=el('a',t[12]);
   download.className='cad-button';start.dataset.videoRender='';cancel.dataset.videoCancel='';player.dataset.videoPreview='';
   for(const [control,key] of [[start,'play'],[cancel,'close'],[full,'full'],[share,'share'],[download,'download']])control.prepend(icon(key));
-  frame.append(player);body.append(hero,settings);controls.append(start,cancel,download,share,full);dialog.append(header,body,status,controls);host.append(launch);doc.body.append(dialog);
+  const adjust=button(local[1]);adjust.dataset.videoAdjust='';adjust.prepend(icon('camera'));adjust.hidden=true;
+  download.dataset.videoDownload='';
+  frame.append(player);body.append(hero,settings);controls.append(start,cancel,download,share,full,adjust);dialog.append(header,body,status,controls);host.append(launch);doc.body.append(dialog);
+  function showResult(on){
+    dialog.toggleAttribute('data-video-result',on);
+    settings.hidden=start.hidden=on;adjust.hidden=!on;
+    if(!dialog.open)return;
+    body.scrollTop=0;
+    if(on){
+      const size=new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(file.size/1e6);
+      const details=el('bdi',(clipCaption.width===3840?'4K UHD':'Full HD')+' · WebM · '+size+' MB');
+      details.dir='ltr';status.replaceChildren(details);
+      player.focus({preventScroll:true});
+    }else{
+      status.textContent='';environment.focus();
+    }
+    motion.play(on?hero:settings,{opacity:[.5,1],transform:['translateY(8px)','translateY(0px)']},{duration:270});
+  }
+  adjust.onclick=()=>{player.pause();showResult(false);};
   let previewJob=null,previewTimer=0,posterUrl='',clipCaption=null;
   function stopPreview(){clearTimeout(previewTimer);previewJob?.abort();previewJob=null;}
   function showPoster(src,calculated=false){
@@ -211,7 +233,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     const task=new AbortController();previewJob=task;
     previewTimer=setTimeout(async()=>{
       try{
-        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=592');task.signal.throwIfAborted();
+        const {roomPhotoSettings,withStudioCamera}=await import('./bedroom-photo.mjs?v=593');task.signal.throwIfAborted();
         const view=getView?.(),roomView=getRoomView?.(),parts=getParts();
         const orbit=view?.getCameraOrbit(),target=view?.getCameraTarget();
         const current=view?{theta:orbit.theta,phi:orbit.phi,radius:orbit.radius,target:[target.x,target.y,target.z],fov:view.getFieldOfView()}:null;
@@ -240,7 +262,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
   dialog.addEventListener('close',()=>{
     if(dialog.open)return;
-    job?.abort();stopPreview();showPoster('');player.pause();
+    job?.abort();stopPreview();showPoster('');player.pause();motion.stopAll();
     if(!disposed)launch.focus({preventScroll:true});
   });
   full.onclick=async()=>{try{if(player.requestFullscreen)await player.requestFullscreen();else player.webkitEnterFullscreen?.();}catch{}};
@@ -254,6 +276,8 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     angle.options[0].disabled=!getView?.();
     if(!file||angle.options[0].disabled)angle.value=angle.options[0].disabled?'three':'current';
     if(!file)status.textContent='';busy(!!job);dialog.showModal();close.focus({preventScroll:true});
+    if(file)showResult(true);
+    else motion.play(hero,{opacity:[.55,1],transform:['translateY(8px)','translateY(0px)']},{duration:270});
     if(!file)showPoster(getPoster?.()||'');
     schedulePreview();
   };
@@ -271,13 +295,13 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       let room=null;
       if(environment.value==='room'){
         const roomView=getRoomView?.();if(!roomView)throw Error('VIDEO_ROOM');
-        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=592');
+        const {roomPhotoSettings}=await import('./bedroom-photo.mjs?v=593');
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');
       const blob=await renderWardrobeVideo({parts,core:getCore(),doc,signal:controller.signal,room,width,height,seconds:Number(duration.value),angle:angle.value,current,orbit:movement.value==='orbit',onProgress:p=>{status.textContent=t[10]+' · '+p+'%';}});
       controller.signal.throwIfAborted();
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=592');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=593');
       controller.signal.throwIfAborted();
       const nextFile=new File([blob],wardrobeFilename(name)+'-'+width+'x'+height+'.webm',{type:blob.type});
       pendingUrl=URL.createObjectURL(nextFile);
@@ -291,10 +315,10 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       player.hidden=download.hidden=false;full.hidden=!(player.requestFullscreen||player.webkitEnterFullscreen);
       share.hidden=false;
       clipCaption={name,width,seconds:Number(duration.value)};setCaption();
-      status.textContent=width+' × '+height+' · 24 fps · WebM';
+      showPoster('');showResult(true);
     }catch{if(dialog.open)status.textContent=controller.signal.aborted&&controller.signal.reason?.message!=='VIDEO_TIMEOUT'?t[18]:t[17];}
     finally{if(pendingUrl)URL.revokeObjectURL(pendingUrl);clearTimeout(timeout);doc.removeEventListener('visibilitychange',visibility);job=null;if(!disposed)busy(false);}
   };
   busy(false);clear();
-  return {dispose(){disposed=true;stopPreview();showPoster('');job?.abort();clear();dialog.remove();launch.remove();}};
+  return {dispose(){disposed=true;motion.destroy();stopPreview();showPoster('');job?.abort();clear();dialog.remove();launch.remove();}};
 }

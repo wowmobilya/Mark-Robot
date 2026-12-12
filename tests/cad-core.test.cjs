@@ -321,6 +321,36 @@ test('assembly X bounds include thickness for mirrored and rotated extrusions',a
   }
 });
 
+test('DXF reimport blocks face machining without mistaking reference geometry for machining',async()=>{
+  const {planSheets,sheetDxf}=await import('../cad-sheet-layout.mjs');
+  const stock={width:2100,height:2800,margin:10,kerf:3};
+  for(const face of ['top','bottom']){
+    const cut={face,edge:'xMax'};
+    for(const feature of [
+      {drilling:[{face,x:75,y:50,diameter:5,depth:10,hardware:'fixture',role:'shelf-pin'}]},
+      {rearRebate:{...cut,recessMm:5,overlapMm:10}},
+      {rearGroove:{...cut,grooveWidthMm:8.5,grooveDepthMm:10,rearLandMm:10}}
+    ]){
+      const piece=panel({quantity:1,thickness:18,...feature});
+      const [sheet]=planSheets([piece],stock,cad);
+      const read=side=>cad.importDxf(sheetDxf(sheet,stock.width,stock.height,cad,side));
+      const blocked=read(face);
+      assert.equal(blocked.ok,false);
+      assert.deepEqual(blocked.parts,[]);
+      assert.deepEqual(blocked.issues.map(issue=>issue.code),['drillingSetups']);
+      if(feature.drilling){
+        const dxf=sheetDxf(sheet,stock.width,stock.height,cad,face);
+        const layer='MESAN_'+face.toUpperCase()+'_D5_Z10';
+        assert.equal(cad.importDxf(dxf.replaceAll(layer,layer.toLowerCase())).ok,false);
+        assert.equal(cad.importDxf(dxf.replaceAll(layer,'MESAN_TOP_DESIGN')).ok,true);
+      }
+      const plain=read(face==='top'?'bottom':'top');
+      assert.equal(plain.ok,true);
+      assert.equal(plain.parts.length,2);
+    }
+  }
+});
+
 test('sheet DXF omits display-only upholstery and exports repeated cut contours without sketch metadata',async()=>{
   const {planSheets,sheetDxf}=await import('../cad-sheet-layout.mjs');
   const traced=panel({id:'traced',width:100,height:100,quantity:65,thickness:18,

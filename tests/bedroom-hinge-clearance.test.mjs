@@ -5,12 +5,55 @@ import {buildConfiguredWardrobe,buildConfiguredHardware} from '../modules/cad/be
 import {resolveWardrobeFittings} from '../modules/cad/bedroom-fitting-assist.mjs';
 import {referenceHingeParts,mountedHingeLinks} from '../modules/cad/bedroom-fitting-inspection.mjs';
 import {hingeObstacles,insetDrawerAtJamb} from '../modules/cad/bedroom-hinge-clearance.mjs';
+import {wardrobeHingeCount} from '../modules/cad/bedroom-hardware.mjs';
+import {startWithFittedBack} from '../modules/cad/bedroom-rebate.mjs';
 
 const original=wardrobeGalleryEntries(wardrobeCatalogModels('en')).find(e=>e.code==='MK-01');
 function build(input){
   const spec=resolveWardrobeFittings(input),parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
   return {parts,plan};
 }
+
+test('MK-18 distributes every preview plate above the drawer bank without manufacturing an unapproved hinge',()=>{
+  const entry=wardrobeGalleryEntries(wardrobeCatalogModels('en')).find(e=>e.code==='MK-18');
+  const {parts,plan}=build(startWithFittedBack({shelfConstruction:'auto',...wardrobeGallerySpec(entry)}));
+  const id='bay-2-door-1',door=parts.find(p=>p.id===id),side=parts.find(p=>p.id==='upright-3');
+  const row=plan.hingeReviews.find(r=>r.partId===id);
+  assert.equal(row.code,'hingeDrawer');
+  assert.equal(row.reference.frame,true);
+  assert.equal(row.reference.stations.length,5);
+  const blocked=hingeObstacles(parts,side,row.reference.face,'bay-2-');
+  for(const [i,s] of row.reference.stations.entries()){
+    assert.equal(blocked(s.y+door.pose.origin[2]),false);
+    if(i)assert.ok(s.y-row.reference.stations[i-1].y>=90);
+  }
+  assert.equal(plan.frameMounts.some(op=>op.partId===id),false);
+  assert.equal(plan.items.some(item=>item.code===row.reference.profile),false);
+});
+
+test('switching wood and glass preserves every matching hinge arm including fractional drawer datums',()=>{
+  for(const entry of wardrobeGalleryEntries(wardrobeCatalogModels('en'))){
+    let spec=startWithFittedBack({shelfConstruction:'auto',...wardrobeGallerySpec(entry)});
+    for(const finish of ['wood','smoked-glass','wood']){
+      const change=run=>({...run,bays:run.bays.map(b=>({...b,leafMaterials:Array(b.doors).fill(finish)}))});
+      spec=resolveWardrobeFittings({...change(spec),...(spec.returnWing?{returnWing:change(spec.returnWing)}:{})});
+      const parts=buildConfiguredWardrobe(spec),plan=buildConfiguredHardware(spec,parts);
+      assert.deepEqual(plan.issues,[],entry.code);
+      const links=[...mountedHingeLinks(parts,plan).values()].flat();
+      for(const door of parts.filter(p=>p.id.includes('-door-')&&!p.doorMotion)){
+        const row=plan.hingeReviews.find(r=>r.partId===door.id);
+        const count=wardrobeHingeCount(door)||Math.max(2,Math.min(5,Math.ceil(door.height/520)));
+        const arms=links.filter(l=>l.cup.partId===door.id);
+        const label=entry.code+' '+door.id+' '+finish;
+        assert.equal(arms.length,count,label);
+        for(const arm of arms){
+          assert.equal(Boolean(arm.cup.reference),Boolean(row),label);
+          assert.equal(arm.cup.role,finish==='wood'?'hinge-cup':'frame-hinge',label);
+        }
+      }
+    }
+  }
+});
 test('original middle leaf shows physically connected reference hardware clear of its inner drawers, without drilling or ordering',()=>{
   const s={shelfConstruction:'auto',...wardrobeGallerySpec(original)};
   const {parts,plan}=build(s),id='bay-2-door-1',side=parts.find(p=>p.id==='upright-2'),door=parts.find(p=>p.id===id);

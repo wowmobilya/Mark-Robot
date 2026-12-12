@@ -1,6 +1,6 @@
-import {factoryRouteRows,isSawRectangle} from './bedroom-factory-route.mjs?v=592';
+import {factoryRouteRows,isSawRectangle} from './bedroom-factory-route.mjs?v=593';
 import {exportFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
-import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=592';
+import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=593';
 
 const delimiter=';';
 const formatMm=new Intl.NumberFormat('tr-TR',{useGrouping:false,maximumFractionDigits:6});

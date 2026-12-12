@@ -1,13 +1,14 @@
-import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=563';
-import {wardrobeModels} from './bedroom-models.mjs?v=592';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=592';
+import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=593';
+import {wardrobeModels} from './bedroom-models.mjs?v=593';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=593';
 import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {cardElevationImage} from './bedroom-card-elevation.mjs?v=592';
-import {shapeStarts} from './bedroom-shape-starts.mjs?v=592';
+import {cardElevationImage} from './bedroom-card-elevation.mjs?v=593';
+import {shapeStarts} from './bedroom-shape-starts.mjs?v=593';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 import {straightStarts} from './bedroom-straight-layouts.mjs?v=538';
 import {wardrobePalettePair} from './bedroom-palettes.mjs?v=555';
+import {cornerClearance} from './bedroom-corner.mjs?v=593';
 const warmPalette=wardrobePalettePair('warm');
 const finishes=[warmPalette.exteriorFinish,'matte-ivory','matte-rose','oak','turkish-walnut','american-walnut','smoked-walnut'];
 export const wardrobeGalleryFinishes=Object.freeze(finishes);
@@ -101,6 +102,107 @@ export function wardrobeCatalogModels(lang){
     ...featured.map(id=>wardrobeModels.find(model=>model.id===id)).filter(Boolean),
     ...wardrobeModels.filter(model=>!featured.includes(model.id))];
 }
+const searchCopy={
+  toggle:['Search & size','البحث والمقاسات','Arama ve ölçüler','Recherche et dimensions','Поиск и размеры'],
+  name:['Name or model code','اسم الموديل أو رمزه','Model adı veya kodu','Nom ou code du modèle','Название или код модели'],
+  max:['Maximum size (cm)','الحد الأقصى بالسنتيمتر','En fazla (cm)','Dimensions maximales (cm)','Максимальные размеры (см)'],
+  width:['Width','العرض','Genişlik','Largeur','Ширина'],
+  height:['Height','الارتفاع','Yükseklik','Hauteur','Высота'],
+  depth:['Depth','العمق','Derinlik','Profondeur','Глубина'],
+  footprint:['L footprint','مساحة الزاوية','L tabanı','Emprise en L','Габариты L'],
+  note:['Body only, excluding door swing. For L shapes, enter both full wall lengths as width and depth.',
+    'القياس للجسم دون مساحة فتح الأبواب. للزاوية أدخل طول الجدار الأول كعرض والثاني كعمق.',
+    'Kapak açılımı hariçtir. L modellerde iki duvarın tam uzunluğunu genişlik ve derinlik olarak girin.',
+    'Hors débattement des portes. En L, indiquez les longueurs totales des deux murs en largeur et profondeur.',
+    'Без места для открывания дверей. Для угловых шкафов введите длины обеих стен как ширину и глубину.'],
+  count:['Models','الموديلات','Modeller','Modèles','Модели'],
+  reset:['Clear','مسح','Temizle','Effacer','Сбросить'],
+  invalid:['Enter a positive size in cm.','أدخل قياسًا أكبر من صفر بالسنتيمتر.','Sıfırdan büyük bir ölçü girin (cm).','Indiquez une mesure positive en cm.','Введите размер больше нуля в см.'],
+  empty:['No matches here. Try a shorter name or increase the limits.',
+    'لا توجد نتائج ضمن هذه الفئة. جرّب جزءًا من الاسم أو زِد المقاسات.',
+    'Bu grupta sonuç yok. Adı kısaltın veya ölçüleri artırın.',
+    'Aucun résultat ici. Raccourcissez le nom ou augmentez les dimensions.',
+    'Нет совпадений в этой группе. Сократите название или увеличьте размеры.']
+};
+// Use the outside wall spans from drawWardrobePlan, not the two module lengths.
+export function wardrobeGalleryEnvelope({width,height,depth,returnWing}){
+  const join=depth+cornerClearance;
+  return returnWing?{width:width+join,height,depth:returnWing.width+join}:{width,height,depth};
+}
+function westernDigits(value){
+  return value.replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)%16));
+}
+export function wardrobeGalleryTerm(value){
+  return westernDigits(value.normalize('NFKD').toLowerCase()).replace(/ı/g,'i').replace(/[\p{M}\sـ-]/gu,'');
+}
+export function wardrobeGalleryLimit(value){
+  const cm=westernDigits(value.trim()).replace(/[,٫]/g,'.');
+  if(!cm)return Infinity;
+  const mm=Number(cm)*10;
+  return /^(?:\d+\.?\d*|\.\d+)$/.test(cm)&&Number.isFinite(mm)&&mm>0?mm:NaN;
+}
+function gallerySearch({el,glyph,index,lang,motion,update}){
+  const t=key=>searchCopy[key][index],numbers=new Intl.NumberFormat(lang);
+  const box=el('div','cad-wardrobe-catalog-search'),bar=el('div','cad-catalog-bar');
+  const toggle=el('button'),reset=el('button'),count=el('span'),fields=el('div','cad-catalog-fields');
+  const name=el('input'),limits=el('fieldset'),note=el('small','',t('note')),message=el('p');
+  const dimensions=['width','height','depth'];
+  toggle.type=reset.type='button';
+  toggle.dataset.showroomSearch='';reset.dataset.showroomReset='';
+  toggle.setAttribute('aria-expanded','false');
+  toggle.append(glyph('search'),el('span','',t('toggle')),count,glyph('down'));
+  count.setAttribute('role','status');count.setAttribute('aria-atomic','true');
+  reset.append(glyph('clear'),t('reset'));reset.hidden=fields.hidden=message.hidden=true;
+  fields.setAttribute('role','search');fields.setAttribute('aria-label',t('toggle'));
+  name.type='search';name.dir='auto';name.placeholder=t('name');name.setAttribute('aria-label',t('name'));
+  name.autocomplete='off';name.maxLength=80;name.enterKeyHint='done';name.spellcheck=false;
+  limits.append(el('legend','',t('max')));
+  const inputs=dimensions.map(key=>{
+    const label=el('label','',t(key)),input=el('input');
+    input.type='text';input.inputMode='decimal';input.dir='ltr';input.enterKeyHint='done';
+    input.dataset.showroomLimit=key;input.maxLength=10;input.placeholder='—';
+    label.append(input);limits.append(label);return input;
+  });
+  message.setAttribute('role','status');
+  bar.append(toggle,reset);fields.append(name,limits,note);box.append(bar,fields,message);
+  function disclose(open){
+    fields.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+    if(open)motion.play(fields,{opacity:[.35,1],transform:['translateY(-5px)','translateY(0)']},{duration:250});
+    else motion.stop(fields);
+  }
+  toggle.onclick=()=>disclose(fields.hidden);
+  fields.onkeydown=event=>{
+    if(event.isComposing||!['Escape','Enter'].includes(event.key))return;
+    event.preventDefault();event.stopPropagation();
+    if(event.key==='Enter'&&inputs.some(input=>input.getAttribute('aria-invalid')==='true'))return;
+    disclose(false);toggle.focus({preventScroll:true});
+  };
+  fields.oninput=event=>{if(!event.isComposing)update();};
+  fields.oncompositionend=update;
+  reset.onclick=()=>{
+    for(const input of [name,...inputs])input.value='';
+    toggle.focus({preventScroll:true});update();
+  };
+  function filter(cards,metadata){
+    const term=wardrobeGalleryTerm(name.value);
+    const max=inputs.map(input=>{
+      const mm=wardrobeGalleryLimit(input.value);
+      input.setAttribute('aria-invalid',String(Number.isNaN(mm)));
+      return mm;
+    });
+    const invalid=max.some(Number.isNaN);
+    reset.hidden=!name.value&&max.every(mm=>mm===Infinity);
+    const visible=cards.filter(card=>{
+      const {words,size}=metadata.get(card);
+      return words.some(word=>word.includes(term))&&dimensions.every((key,i)=>size[key]<=max[i]);
+    });
+    count.textContent=t('count')+' · '+numbers.format(visible.length);
+    message.hidden=visible.length>0;
+    message.textContent=invalid?t('invalid'):visible.length?'':t('empty');
+    return visible;
+  }
+  return {box,filter};
+}
 export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,getDraft,onType}){
   const doc=host.ownerDocument,index=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
   const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
@@ -118,12 +220,12 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     shape:['Special shapes','أشكال خاصة','Özel biçimler','Formes spéciales','Особые формы']
   };
   const paths={
-    all:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    all:'M5 3h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM16 3h3q2 0 2 2v3q0 2-2 2h-3q-2 0-2-2V5q0-2 2-2ZM5 14h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2v-3q0-2 2-2ZM14 17.5h7M17.5 14v7',
     mark:'M4 20V4h16v16z M12 4v16 M9 12v3 M15 12v3',
     grid:'M4 3h16v18H4z M4 9h16 M4 15h16 M12 3v18',
     straight:'M3 6h18v12H3z M9 6v12 M15 6v12',shape:'M3 3h7v11h11v7H3z',
     ruler:'M3 7h18v10H3z M7 7v4 M11 7v3 M15 7v4 M18 7v3',
-    edit:'M4 20h4L20 8l-4-4L4 16zM13 7l4 4',
+    edit:'M3 21l1-5L16 4q2-2 4 0t0 4L8 20zM14 6l4 4M3 6h6M6 3v6',
     type:'M4 4h7v9h9v7H4z',
     left:'M14 6l-6 6 6 6',right:'M10 6l6 6-6 6',
     'shape-straight':'M3 7h18v10H3z M9 7v10 M15 7v10',
@@ -133,6 +235,8 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     'shape-angled':'M3 6h12l6 6v7H3z M15 6v13 M3 12h12',
     resume:'M4 12a8 8 0 1 1 3 6m-3-6V5m0 7h7',
     down:'M6 9l6 6 6-6',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6',
+    clear:'M6 6l12 12M18 6L6 18',
     plan:'M5 4h14v13H5zM9 4v13m0-8h10M5 20h14M5 19v2m14-2v2'
   };
   function glyph(key){
@@ -144,7 +248,10 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
   filters.setAttribute('role','group');filters.setAttribute('aria-label',copy.title[index]);
   const tools=el('div','cad-wardrobe-collection-tools');
   type.setAttribute('aria-label',typeLabel);type.title=typeLabel;type.replaceChildren(glyph('type'));tools.append(type,resume);
-  const deck=el('div','cad-wardrobe-showroom-grid');header.append(tools);root.append(header,filters,deck);
+  const motion=createWardrobeMotion(doc),metadata=new WeakMap();
+  let collection=[];
+  const search=gallerySearch({el,glyph,index,lang,motion,update:()=>{closeTurntable();dismissCue();applySearch();}});
+  const deck=el('div','cad-wardrobe-showroom-grid');header.append(tools);root.append(header,filters,search.box,deck);
   const shapeOptions=[
     ['straight',['Straight','مستقيمة','Düz','Droite','Прямой'],'mark/custom'],
     ['corner',['Corner','زاوية','Köşe','En angle','Угловой'],'shape/expand-core'],
@@ -211,7 +318,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=592'),import('./bedroom-corner.mjs?v=592')
+        import('./bedroom-realistic.mjs?v=593'),import('./bedroom-corner.mjs?v=593')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);
@@ -262,6 +369,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     closeTurntable();
     selectedShape=key;root.dataset.galleryShape=key;if(key)lastShape=key;
     const picking=!key;chooser.hidden=!picking;deck.hidden=picking;filters.hidden=picking;changeShape.hidden=picking;
+    search.box.hidden=picking;
     const current=shapeOptions.find(row=>row[0]===key);
     const caption=current?.[1][index]||allShapes[index];
     changeShape.replaceChildren(glyph(current?'shape-'+key:'all'),el('span','',caption),glyph('down'));
@@ -305,6 +413,14 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       Number(a.dataset.showroomWidth)-Number(b.dataset.showroomWidth)||
       a.dataset.showroomCode.localeCompare(b.dataset.showroomCode);
   }
+  // Live changes only toggle visibility. Keep photos, finishes, 2D state and focus.
+  function applySearch(){
+    const shown=new Set(search.filter(collection,metadata));
+    for(const card of collection){
+      const hide=!shown.has(card);
+      if(card.hidden!==hide)card.hidden=hide;
+    }
+  }
   function selectFilter(kind){
     closeTurntable();
     buildProductCards();
@@ -331,6 +447,8 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       else deck.insertBefore(card,next);
     }
     if(initial)deck.append(...cards.filter(card=>card.hidden));
+    collection=visible;
+    applySearch();
     root.scrollTo({top:0,behavior:'instant'});
     captions.replace(visible.map(card=>card.querySelector('.cad-wardrobe-product-info')));
     motion.play(filters.querySelector('[aria-pressed=true] svg'),{transform:['scale(.7)','scale(1.08)','scale(1)']});
@@ -351,7 +469,6 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const img=new doc.defaultView.Image();img.fetchPriority='low';
     img.onload=img.onerror=()=>{warming=false;};img.src=url;
   }
-  const motion=createWardrobeMotion(doc);
   const captions=createWardrobeReveals(root,header,motion);
   function animateChoices(){
     captions.replace([shapeHeading,...choices.querySelectorAll('.cad-shape-caption'),showAll.querySelector('span')]);
@@ -381,6 +498,12 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const primary=spec.width/10+(spec.returnWing?'+'+spec.returnWing.width/10:'');
     size.dir='ltr';size.append(doc.createTextNode(primary+' × '+spec.height/10+' × '),el('span','cad-wardrobe-depth',spec.depth/10+' cm'));
     measure.append(glyph('ruler'),size);info.append(name,measure);caption.append(info,design);
+    if(spec.returnWing){
+      const footprint=wardrobeGalleryEnvelope(spec);
+      const line=el('span','cad-wardrobe-product-measure',searchCopy.footprint[index]);
+      const spans=el('bdi','',footprint.width/10+' × '+footprint.depth/10+' cm');
+      spans.dir='ltr';line.append(spans);info.append(line);
+    }
     design.setAttribute('aria-label',copy.edit[index]+' · '+label+' · '+code+' · '+size.textContent);
     const plan=el('button','cad-wardrobe-product-plan');plan.type='button';plan.dataset.showroomPlan=id;
     plan.setAttribute('aria-pressed','false');const planLabel=copy.plan[index]+' · '+label;plan.title=planLabel;plan.setAttribute('aria-label',planLabel);
@@ -457,6 +580,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
       const subtitle=catalogNames[kind]?.[id]?.[index];
       const title=subtitle||baseLabel;
       const item=product(entry,title,entry.spec),{card,design,plan,size}=item,finish=finishOptions(item,entry.signatureFinish||wardrobeGalleryDefault);
+      metadata.set(card,{words:[title,baseLabel,entry.code].map(wardrobeGalleryTerm),size:wardrobeGalleryEnvelope(entry.spec)});
       attachRotation(item,entry);
       design.dataset[{mark:'showroomDesign',grid:'showroomQuick',straight:'showroomStraight',shape:'showroomShape'}[kind]]=id;
       const groups=[id.startsWith('attic-')?'attic':entry.spec.endAngle?'angled':entry.spec.returnWing?'corner':'straight'];

@@ -1,13 +1,16 @@
-import {assessFactoryPart,isSawRectangle} from './bedroom-factory-fit.mjs?v=591';
-import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=591';
-export {isSawRectangle} from './bedroom-factory-fit.mjs?v=591';
+import {assessFactoryPart,isSawRectangle,routerBeds} from './bedroom-factory-fit.mjs?v=593';
+import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=593';
+export {isSawRectangle} from './bedroom-factory-fit.mjs?v=593';
 
 // Physical stations in the illustrative shop; metres in the glTF Y-up frame.
 export const factoryStations={
   stock:{position:[-7.8,1,-2.75],labels:['Sheet intake','استلام الألواح','Levha kabul','Réception','Приём плит']},
   saw:{position:[-2.6,1,-2.75],labels:['Panel saw','منشار الألواح','Ebatlama','Scie à panneaux','Раскрой'],models:['Turanlar T-PE 433','Turanlar T-PE 435'],source:'https://turanlar.com/urunler'},
   edge:{position:[2.6,1,-2.75],labels:['Edge banding','تلبيس الحواف','Kenar bantlama','Placage des chants','Кромление'],models:['Turanlar T-EB 601','Turanlar T-EB 701'],source:'https://turanlar.com/urunler'},
-  router:{position:[7.8,1,-2.75],labels:['CNC router','الفريزة CNC','CNC freze','Fraiseuse CNC','Фрезеровка'],models:['AES SUPER NOVA 2128','AES SUPER NOVA 2136'],source:'https://www.aesgroup.com.tr/super-nova'},
+  router:{position:[7.8,1,-2.75],labels:['CNC router','الفريزة CNC','CNC freze','Fraiseuse CNC','Фрезеровка'],models:Object.keys(routerBeds).sort((a,b)=>{
+    const area=id=>routerBeds[id][0]*routerBeds[id][1];
+    return area(a)-area(b);
+  }),source:'https://www.aesgroup.com.tr/super-nova'},
   drill:{position:[7.8,1,2.75],labels:['Boring & bits','التثقيب والبنط','Delik ve matkap uçları','Perçage et forets','Сверление'],models:['AES SIRIUS'],source:'https://www.aesgroup.com.tr/sirius'},
   assembly:{position:[2.6,1,2.75],labels:['Assembly','التجميع','Montaj','Montage','Сборка']},
   quality:{position:[-2.6,1,2.75],labels:['Inspection','فحص الجودة','Son kontrol','Contrôle','Контроль']},
@@ -41,7 +44,7 @@ export function routeForCard(card,profile){
 
 const edgeLabels=['Y−','X+','Y+','X−'];
 const statusLabels={within:'Katalog ölçüleri içinde · bağlama kontrolü',outside:'Katalog sınırı dışında',unverified:'Kapasite doğrulanmalı',na:''};
-function stationJobs(id,card){
+export function stationJobs(id,card){
   const {part}=card;
   const front='CNC-Panels/'+part.id+'-front.dxf',back='CNC-Panels/'+part.id+'-back.dxf';
   switch(id){

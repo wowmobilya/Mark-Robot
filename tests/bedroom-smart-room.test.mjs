@@ -70,6 +70,27 @@ test('the corner wardrobe places glazing on the free return wall and reserves bo
   assert.equal(points.min[0],points.max[0]);
 });
 
+test('adaptive floor closes the rear clearance and the illuminated flutes only use unobstructed walls',()=>{
+  for(const corner of [false,true]){
+    const {model,bin,room:{bounds}}=scene('matte-ivory','night',1800,corner);
+    const surfaces=model.meshes.find(m=>m.extras?.roomPreset==='adaptive').primitives;
+    const position=label=>model.accessors[surfaces.find(p=>model.materials[p.material].name==='Mark room / '+label).attributes.POSITION];
+    assert.equal(position('Honed marble').max[2],position('Lime plaster').max[2]);
+    const attr=position('Cove diffuser'),view=model.bufferViews[attr.bufferView];
+    const xyz=new Float32Array(bin.buffer,bin.byteOffset+view.byteOffset,attr.count*3);
+    const sides=new Set();
+    for(let i=0;i<xyz.length;i+=3){
+      if(xyz[i+1]>=bounds.cabinet.height)continue;
+      const x=xyz[i];
+      assert.ok(x>bounds.left&&x<bounds.right);
+      assert.ok(x<bounds.cabinet.minX-.2||x>bounds.cabinet.maxX+.2);
+      sides.add(x<bounds.cabinet.minX?'left':'right');
+    }
+    assert.equal(sides.size,corner?1:2);
+    if(corner)assert.ok(!sides.has(bounds.returnSide));
+  }
+});
+
 test('adaptive room coatings follow the selected outer finish and preserve a distinct day and night window',()=>{
   for(const [finish,period] of [['matte-greige','day'],['matte-graphite','day'],['matte-sage','night']]){
     const {model,room}=scene(finish,period);
@@ -125,6 +146,20 @@ test('close corner luminaires spread their overlapping beams while keeping the s
   assert.equal(straight.intensity,15);
 });
 
+test('automatic stone, plaster, trim and ceiling adapt to panel undertones or accept a pinned ceiling',()=>{
+  const ceiling='Mark room / Tray ceiling';
+  for(const period of ['night','day']){
+    const warm=smartRoomAppearance('#bb8764',period),cool=smartRoomAppearance('#6a92ae',period);
+    for(const label of ['Honed marble','Lime plaster','Tray ceiling','Brushed reveal']){
+      const key='Mark room / '+label;
+      assert.notDeepEqual(warm[key].color,cool[key].color);
+      for(const sample of [warm[key],cool[key]])assert.ok(sample.color.every(x=>x>=0&&x<=1));
+    }
+  }
+  const manual=smartRoomAppearance('#bb8764','day',undefined,{ceiling:'#00ff00'});
+  assert.deepEqual(manual[ceiling].color,[0,1,0]);
+  assert.deepEqual(manual['Mark room / Honed marble'],smartRoomAppearance('#bb8764')['Mark room / Honed marble']);
+});
 test('manual floor and paint operate independently, follow night illumination and restore automatic colors',()=>{
   const wall='Mark room / Lime plaster',floor='Mark room / Honed marble';
   const palette=colors=>smartRoomAppearance('matte-ivory','day',undefined,colors);

@@ -5,7 +5,7 @@ export function createWardrobeMotion(doc){
   const win=doc.defaultView,query='(prefers-reduced-motion: reduce)';
   const preference=win.matchMedia(query);
   const running=new Map(),life=new AbortController();
-  const enabled=()=>!doc.hidden&&!win.matchMedia(query).matches&&doc.documentElement.dataset.wfMotion!=='reduced';
+  const enabled=()=>!doc.hidden&&!preference.matches&&doc.documentElement.dataset.wfMotion!=='reduced';
   function stop(element){
     running.get(element)?.cancel();
   }
@@ -49,7 +49,18 @@ export function createWardrobeMotion(doc){
   observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-motion']});
   preference.addEventListener('change',stopIfReduced,{signal:life.signal});
   doc.addEventListener('visibilitychange',stopIfReduced,{signal:life.signal});
-  return {enabled,play,stop,stopAll,destroy(){life.abort();observer.disconnect();stopAll();}};
+  // Keep the button itself stationary while its content responds to a tap.
+  function reveal(items){
+    let i=0;
+    for(const item of items){
+      if(i===8||!enabled())break;
+      play(item,entrance,{duration:300,delay:Math.min(i++,4)*40,resume:true});
+    }
+  }
+  function feedback(icon){
+    if(icon)play(icon,{transform:['scale(.88)','scale(1.06)','scale(1)']},{duration:255,resume:true});
+  }
+  return {enabled,play,stop,stopAll,reveal,feedback,destroy(){life.abort();observer.disconnect();stopAll();}};
 }
 
 /** Reveal each caption as it enters this scrollport. The image and its hit

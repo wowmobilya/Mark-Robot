@@ -5456,6 +5456,19 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   assert.ok(core.importDxf((await read(cut)).toString('utf8')).parts.length>1);
 });
 
+async function saveWardrobePreview(page,trigger){
+  const modal=page.locator('[data-wardrobe-still-gallery][open]');
+  const premature=[];const track=download=>premature.push(download);
+  page.on('download',track);
+  await trigger.tap();await modal.waitFor({timeout:90000});
+  await modal.locator('img').evaluate(img=>img.decode());
+  page.off('download',track);assert.equal(premature.length,0);
+  const [download]=await Promise.all([page.waitForEvent('download'),modal.locator('[data-still-action=save]').tap()]);
+  await modal.locator('[data-still-action=close]').tap();
+  await modal.waitFor({state:'hidden'});
+  return download;
+}
+
 test('bedroom Details downloads a named 1440 by 1200 studio PNG and the same wardrobe remains editable',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await enterWardrobe(page);
@@ -5464,14 +5477,14 @@ test('bedroom Details downloads a named 1440 by 1200 studio PNG and the same war
   const name=studio.locator('[data-wardrobe-name]'),projectName='خزانة رنا';
   await name.fill(projectName);
   const photo=studio.locator('[data-wardrobe-photo]');
-  const [download]=await Promise.all([page.waitForEvent('download',{timeout:55000}),photo.tap()]);
+  const download=await saveWardrobePreview(page,photo);
   assert.equal(download.suggestedFilename(),projectName+'-studio.png');
   const bytes=await require('node:fs/promises').readFile(await download.path());
   assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.equal(bytes.toString('ascii',12,16),'IHDR');
   assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[1440,1200]);
   if(process.env.CAD_HOME_CAPTURE)await download.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'Bedroom-538-studio-photo.png'));
-  await studio.getByText(/تم تنزيل صورة الاستوديو/).waitFor();
+  await studio.getByText(/صورة الاستوديو جاهزة/).waitFor();
   const dimensions=studio.locator('[data-wardrobe-tab=dimensions]');
   await dimensions.tap();
   const width=studio.locator('[data-wardrobe-field=width]');
@@ -7154,7 +7167,7 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]');
   await studio.locator('[data-wardrobe-room-picker]').tap();
-  await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+  await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
   await studio.locator('[data-wardrobe-field=bays]').selectOption('6',{force:true});
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   const filled=studio.locator('[data-wardrobe-contents=filled]'),empty=studio.locator('[data-wardrobe-contents=empty]');
@@ -7930,6 +7943,7 @@ test('all 36 wardrobe pictures apply directly by touch and the final bay choice 
 
 test('interactive bedroom rooms preserve the customized cabinet, open hinge and inspection camera across all six environments',async t=>{
   const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.evaluate(()=>localStorage.setItem('markcad.wardrobe.room','linen'));
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]'),picker=studio.locator('[data-wardrobe-room-picker]');
   const dialog=page.locator('[data-wardrobe-room-dialog]'),choices=dialog.locator('[data-wardrobe-room-preset]');
@@ -8048,7 +8062,7 @@ test('Details exports the selected live bedroom as a nonempty 3840 by 2160 PNG',
   await page.locator('[data-wardrobe-room-preset=sage]').tap();
   await studio.locator('model-viewer[data-state=ready][data-room-preset=sage]').waitFor({timeout:45000});
   await studio.locator('[data-wardrobe-tab=review]').tap();
-  const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),studio.locator('[data-wardrobe-room-photo]').tap()]);
+  const download=await saveWardrobePreview(page,studio.locator('[data-wardrobe-room-photo]'));
   assert.match(download.suggestedFilename(),/-room-sage-4k\.png$/i);
   const bytes=await require('node:fs/promises').readFile(await download.path());
   assert.equal(bytes.readUInt32BE(16),3840);assert.equal(bytes.readUInt32BE(20),2160);
@@ -8546,18 +8560,18 @@ test('manual room paint reaches 4K and capacity photographs, persists, and resto
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]'),mode='[data-wardrobe-room-color-mode]';
   await studio.locator('[data-wardrobe-room-picker]').tap();
-  await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+  await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
   const viewer=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');
   await viewer.waitFor({timeout:45000});
   const wall=()=>viewer.evaluate(v=>Array.from(v.model.materials.find(m=>m.name==='Mark room / Lime plaster').pbrMetallicRoughness.baseColorFactor));
   const original=await wall();
   await activateWardrobeTool(studio,mode,m=>m.selectOption('manual'));
-  for(const [surface,color] of [['wall','#228844'],['floor','#804444']]){
+  for(const [surface,color] of [['wall','#228844'],['floor','#804444'],['ceiling','#315ea0']]){
     await activateWardrobeTool(studio,'[data-wardrobe-room-color='+surface+']',c=>c.fill(color));
   }
   const painted=await wall();
   assert.ok(painted[1]>painted[0]*2);
-  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('markcad.wardrobe.room-colors'))),{wall:'#228844',floor:'#804444'});
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('markcad.wardrobe.room-colors'))),{wall:'#228844',floor:'#804444',ceiling:'#315ea0'});
   await page.evaluate(()=>{
     const create=URL.createObjectURL.bind(URL);window.exportPaint=[];
     const draw=CanvasRenderingContext2D.prototype.drawImage;
@@ -8569,13 +8583,13 @@ test('manual room paint reaches 4K and capacity photographs, persists, and resto
       if(blob.type==='model/gltf-binary')blob.arrayBuffer().then(buf=>{
         const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true))));
         const color=name=>model.materials.find(m=>m.name==='Mark room / '+name)?.pbrMetallicRoughness.baseColorFactor;
-        if(color('Lime plaster'))exportPaint.push([color('Lime plaster'),color('Honed marble')]);
+        if(color('Lime plaster'))exportPaint.push([color('Lime plaster'),color('Honed marble'),color('Tray ceiling')]);
       });
       return create(blob);
     };
   });
   await studio.locator('[data-wardrobe-tab=review]').tap();
-  const [download]=await Promise.all([page.waitForEvent('download',{timeout:60000}),studio.locator('[data-wardrobe-room-photo]').tap()]);
+  const download=await saveWardrobePreview(page,studio.locator('[data-wardrobe-room-photo]'));
   const bytes=await require('node:fs/promises').readFile(await download.path());
   assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[3840,2160]);
   await studio.locator('[data-wardrobe-tab=layout]').tap();
@@ -8604,7 +8618,8 @@ test('manual room paint reaches 4K and capacity photographs, persists, and resto
   assert.ok(meanError<6,'PDF cover reproduces the selected room photo: '+meanError);
   const captures=await page.evaluate(()=>window.exportPaint);
   assert.ok(captures.length>=2);
-  for(const [walls,floor] of [captures[0],captures.at(-1)]){
+  for(const [walls,floor,ceiling] of [captures[0],captures.at(-1)]){
+    assert.ok(ceiling[2]>ceiling[0]*3);
     assert.ok(Math.abs(walls[1]-painted[1])<.00001);
     assert.ok(floor[0]>floor[1]*2);
   }
@@ -8713,7 +8728,7 @@ test('adaptive room night lighting reduces rendered marble luminance on a touch 
   await enterWardrobe(page);
   const studio=page.locator('[data-wardrobe-studio]');
   await studio.locator('[data-wardrobe-room-picker]').tap();
-  await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+  await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
   const viewer=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');
   await viewer.waitFor({timeout:45000});
   const colors=()=>viewer.evaluate(v=>Array.from(v.model.materials.find(m=>m.name==='Mark room / Honed marble').pbrMetallicRoughness.baseColorFactor));
@@ -9005,7 +9020,7 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
     await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
     await page.locator('[data-showroom-design=riwaq]').tap();
     const studio=page.locator('[data-wardrobe-studio]');
-    await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+    await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
     const view=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');await view.waitFor({timeout:20000});
     if(width===390){
       await studio.locator('[data-wardrobe-room-period=night]').tap();
@@ -9023,7 +9038,7 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
     });
     const gallery=studio.locator('[data-still-action=gallery]');
     assert.equal(await gallery.isHidden(),true);
-    const [original]=await Promise.all([page.waitForEvent('download',{timeout:90000}),studio.locator('[data-wardrobe-room-photo]').tap()]);
+    const original=await saveWardrobePreview(page,studio.locator('[data-wardrobe-room-photo]'));
     const fs=require('node:fs/promises'),png=await fs.readFile(await original.path());
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[3840,2160]);
     const capturedCamera=await page.evaluate(()=>window.stillPhotoOrbit);
@@ -9063,8 +9078,8 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
     assert.equal(await page.locator('[data-wardrobe-photo-renderer]').count(),0);
     await cmd('close').tap();await modal.waitFor({state:'hidden'});assert.ok(await gallery.evaluate(b=>b===document.activeElement));
     if(width===390){
-      await Promise.all([page.waitForEvent('download'),studio.locator('[data-wardrobe-photo]').tap()]);
-      await gallery.tap();await modal.locator('img').evaluate(i=>i.decode());
+      await studio.locator('[data-wardrobe-photo]').tap();await modal.waitFor({timeout:60000});
+      await modal.locator('img').evaluate(i=>i.decode());
       assert.equal(await modal.locator('img').evaluate(i=>i.naturalWidth),1440);
       await cmd('next').tap();await modal.locator('img').evaluate(i=>i.decode());
       assert.equal(await modal.locator('img').evaluate(i=>i.naturalWidth),3840);
@@ -9091,6 +9106,7 @@ test('wardrobe 4K video decodes moving furniture, preserves camera, reopens and 
   const pose=await editorPose();
   await dialog.locator('[data-video-field=environment]').selectOption('studio');
   await dialog.locator('[data-video-field=angle]').selectOption('three');
+  const videoDownloads=[];page.on('download',file=>videoDownloads.push(file));
   await dialog.locator('[data-video-render]').tap();
   const video=dialog.locator('[data-video-preview]');await video.waitFor({timeout:180000});
   const result=await video.evaluate(async v=>{
@@ -9109,12 +9125,18 @@ test('wardrobe 4K video decodes moving furniture, preserves camera, reopens and 
   });
   assert.deepEqual([result.width,result.height,result.duration],[3840,2160,4]);assert.ok(result.changed>240);
   assert.deepEqual(await editorPose(),pose);
+  assert.equal(videoDownloads.length,0);
+  const [clip]=await Promise.all([page.waitForEvent('download'),dialog.locator('[data-video-download]').tap()]);
+  assert.match(clip.suggestedFilename(),/-3840x2160\.webm$/);
+  assert.equal((await require('node:fs/promises').stat(await clip.path())).size,await video.evaluate(async v=>(await (await fetch(v.src)).blob()).size));
+  await dialog.locator('[data-video-adjust]').tap();
   await dialog.locator('[data-video-field=quality]').selectOption('1920');
   assert.match(await dialog.locator('figcaption strong').textContent(),/آخر فيديو/);
   assert.match(await dialog.locator('figcaption bdi').textContent(),/3840 × 2160/,'the visible finished clip keeps its actual resolution');
   await dialog.locator('[data-video-field=quality]').selectOption('3840');
   await dialog.locator('header button').tap();await launch.tap();
   assert.equal(await video.getAttribute('src'),result.url);
+  await dialog.locator('[data-video-adjust]').tap();
   await dialog.locator('[data-video-render]').tap();await dialog.locator('[data-video-cancel]').tap();
   await page.waitForFunction(()=>!document.querySelector('[data-video-render]').disabled);
   assert.equal(await video.getAttribute('src'),result.url);assert.deepEqual(await editorPose(),pose);
@@ -9130,7 +9152,7 @@ test('preview-first Arabic video studio displays the selected design and respond
     await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
     await page.locator('[data-showroom-design=riwaq]').tap();
     const studio=page.locator('[data-wardrobe-studio]');
-    await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('[data-wardrobe-room-preset=adaptive]').tap();
+    await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
     await studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]').waitFor({timeout:20000});
     await studio.locator('[data-wardrobe-tab=review]').tap();await studio.locator('[data-wardrobe-video]').tap();
     const dialog=page.locator('.cad-wardrobe-video-dialog[open]'),poster=dialog.locator('.cad-video-poster');
@@ -9200,6 +9222,67 @@ test('rapid wardrobe shelf taps keep the realistic camera and commit the latest 
   assert.deepEqual(after.dimensions,before.dimensions);
   for(const key of ['theta','phi','radius'])assert.ok(Math.abs(after.orbit[key]-before.orbit[key])<.025,key);
   for(const key of ['x','y','z'])assert.ok(Math.abs(after.target[key]-before.target[key])<.025,key);
+});
+
+test('wardrobe tools fold and reopen without shifting the live adaptive view in RTL',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await page.addScriptTag({path:path.join(root,'vendor/motion-15.0.2/dom-mini.js')});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),toggle=studio.locator('[data-wardrobe-rail-toggle]');
+  const viewer=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');
+  await viewer.waitFor({timeout:35000});
+  const before=await viewer.boundingBox(),src=await viewer.getAttribute('src');
+  const rail=studio.locator('.cad-wardrobe-stage-tools');
+  await toggle.tap();await toggle.tap();await toggle.tap();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.cad-wardrobe-stage-tools')).opacity==='0');
+  assert.ok(await rail.evaluate(n=>n.inert));
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.deepEqual(await viewer.boundingBox(),before);
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-clear-'+process.env.BROWSER_ENGINE+'.png')});
+  await toggle.tap();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  assert.equal(await rail.evaluate(n=>n.inert),false);
+  assert.equal(await viewer.getAttribute('src'),src);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await toggle.tap();
+  assert.equal(await rail.evaluate(n=>getComputedStyle(n).opacity),'0');
+  await toggle.focus();await page.keyboard.press('Escape');
+  assert.equal(await rail.evaluate(n=>getComputedStyle(n).opacity),'1');
+  assert.equal(await viewer.getAttribute('src'),src);
+});
+
+test('wardrobe opening width previews and commits only valid clear spans by touch in RTL',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=layout]').tap();
+  const card=studio.locator('[data-wardrobe-bay-fit]'),input=card.locator('[data-bay-measure]');
+  await card.locator('summary').tap();
+  await input.waitFor();assert.equal(await input.inputValue(),'576');
+  assert.equal(await card.locator('[data-bay-preview] [data-wardrobe-card-art=layout]').count(),3);
+  const apply=card.locator('[data-bay-apply]');
+  await input.fill('١٢٠');assert.ok(await apply.isDisabled());
+  assert.equal(await input.getAttribute('aria-invalid'),'true');
+  await input.fill('٧٠٠');
+  assert.equal(await card.locator('[data-bay-preview="1"] bdi').textContent(),new Intl.NumberFormat('ar').format(514)+' mm');
+  assert.equal(await studio.locator('[data-wardrobe-field=weight]').inputValue(),'1');
+  await apply.tap();
+  assert.equal(await input.inputValue(),'700');
+  assert.ok(await apply.isDisabled());
+  assert.equal(await studio.locator('[data-wardrobe-field=width]').inputValue(),'1800');
+  await card.locator('[data-bay-preview="1"]').tap();
+  assert.equal(await input.inputValue(),'514');
+  if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-fit-593-'+process.env.BROWSER_ENGINE+'.png')});
+  await card.locator('[data-bay-equal]').tap();assert.equal(await input.inputValue(),'576');
+  await studio.locator('[data-wardrobe-history=undo]').tap();
+  assert.equal(await card.locator('[data-bay-preview="0"] bdi').textContent(),new Intl.NumberFormat('ar').format(700)+' mm');
+  await activateWardrobeTool(studio,'[data-wardrobe-tool=units]');
+  await card.locator('[data-bay-preview="0"]').tap();
+  assert.equal(await input.inputValue(),'70');
+  await input.fill('٦٨٫٥');await input.press('Enter');
+  assert.equal(await input.inputValue(),'68.5');
+  assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 });
 
 test('wardrobe layout assist lets a beginner measure, save, copy and batch light bays on a touch phone',async t=>{
@@ -10043,4 +10126,94 @@ test('wardrobe phone Back unwinds workpiece, workshop, editor, collection and sh
   await route.locator('[data-cad-action=categoryBack]:visible').tap();
   await page.waitForFunction(()=>!history.state?.wfWardrobe);
   await back();await page.locator('#page-dashboard.active').waitFor();
+});
+
+test('wardrobe CNC touch sheet cards preserve the chosen axes, reject blank allowances and navigate complete sheet plans',async t=>{
+  const page=await fixture(t,{width:320,height:740,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]');
+  await studio.locator('[data-wardrobe-tab=review]').tap();
+  const open=studio.locator('[data-cad-action=wardrobeCnc]');
+  await open.tap();
+  const dialog=page.locator('dialog.cad-cnc-dialog[open]');
+  const input=key=>dialog.locator('[data-cad-field="'+key+'"]');
+  const action=key=>dialog.locator('[data-cad-action="'+key+'"]');
+  const selected=dialog.locator('[data-sheet-size][aria-pressed=true]');
+  const view=dialog.locator('.cad-sheet-preview > svg').first();
+  await view.waitFor();
+  assert.equal(await selected.getAttribute('data-sheet-size'),'2100x2800');
+  await action('sheetFullscreen').tap();
+  const checkFit=async()=>{
+    const metrics=await dialog.evaluate(d=>({width:d.clientWidth,height:d.clientHeight,x:d.scrollWidth-d.clientWidth}));
+    const {width,height}=page.viewportSize();
+    assert.ok(metrics.width>=width-3&&metrics.height>=height-3&&metrics.x<=2,JSON.stringify(metrics));
+  };
+  await checkFit();
+  await action('swapSheetAxes').tap();
+  assert.equal(await input('sheetWidth').inputValue(),'2800');
+  assert.equal(await input('sheetHeight').inputValue(),'2100');
+  await action('swapSheetAxes').tap();
+  await dialog.locator('[data-sheet-size="1250x2500"]').tap();
+  await dialog.locator('[data-sheet-size="1220x2440"]').tap();
+  assert.equal(await selected.getAttribute('data-sheet-size'),'1220x2440');
+  assert.match(await selected.textContent(),/يتّسع/);
+  assert.equal(await view.count(),0);
+  await dialog.locator('[data-sheet-size="2100x2800"]').tap();
+  assert.equal(await view.getAttribute('viewBox'),'0 0 2100 2800');
+  await input('sheetKerf').fill('');
+  await action('sheetLayout').tap();
+  assert.equal(await view.count(),0);
+  assert.match(await dialog.locator('.cad-status').textContent(),/تعذّر/);
+  await input('sheetKerf').fill('3');
+  await input('sheetWidth').fill('1990');
+  assert.equal(await selected.count(),0);
+  await action('sheetLayout').tap();
+  assert.equal(await view.getAttribute('viewBox'),'0 0 1990 2800');
+  const jump=dialog.locator('.cad-cnc-jump select');
+  const last=await jump.locator('option').count()-1;
+  assert.ok(last>0);
+  await jump.selectOption(String(last));
+  const chosen=dialog.locator('[data-sheet-index="'+last+'"]');
+  assert.ok(await chosen.evaluate(el=>document.activeElement===el));
+  await page.setViewportSize({width:1120,height:810});await checkFit();
+  await action('stepBack').tap();
+  assert.equal(await action('sheetFullscreen').getAttribute('aria-pressed'),'false');
+  await action('sheetFullscreen').tap();
+  await page.keyboard.press('Escape');
+  await dialog.locator('[data-cad-action=sheetFullscreen][aria-pressed=false]').waitFor();
+  await action('stepBack').tap();await open.tap();
+  assert.equal(await view.getAttribute('viewBox'),'0 0 1990 2800');
+  await action('cancel').tap();assert.ok(await studio.isVisible());
+});
+
+test('wardrobe CNC keeps stock through repeated Back with invalid dimensions and blocks missing stock after edits',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await enterWardrobe(page);
+  const studio=page.locator('[data-wardrobe-studio]'),tab=key=>studio.locator('[data-wardrobe-tab='+key+']');
+  const open=studio.locator('[data-cad-action=wardrobeCnc]');
+  const dialog=page.locator('dialog.cad-cnc-dialog[open]');
+  const width=dialog.locator('[data-cad-field=sheetWidth]'),stock=dialog.locator('[data-cad-field=sheetStockFilter]');
+  const back=dialog.locator('[data-cad-action=stepBack]'),preview=dialog.locator('.cad-sheet-preview');
+  const calculate=dialog.locator('[data-cad-action=sheetLayout]');
+  await tab('review').tap();await open.tap();await preview.first().waitFor();
+  const rear=await stock.locator('option').evaluateAll(options=>options.map(o=>o.value).find(value=>value&&JSON.parse(value)[1]===4.5));
+  assert.ok(rear);
+  await stock.selectOption(rear);await width.fill('');
+  for(let i=0;i<2;i++){
+    await back.tap();await open.tap();
+    assert.equal(await width.inputValue(),'');assert.equal(await stock.inputValue(),rear);
+    assert.equal(await preview.count(),0);
+  }
+  await width.fill('2100');await calculate.tap();await preview.first().waitFor();
+  assert.equal(await stock.inputValue(),rear);
+  assert.equal(await stock.evaluate(s=>s.selectedOptions[0].disabled),false);
+  await back.tap();await tab('dimensions').tap();
+  await studio.locator('[data-wardrobe-back-thickness="8"]').tap();
+  await tab('review').tap();await open.tap();
+  await dialog.locator('.cad-status:not(:empty)').waitFor();
+  assert.equal(await stock.inputValue(),rear);
+  assert.equal(await stock.evaluate(s=>s.selectedOptions[0].disabled),true);
+  assert.equal(await preview.count(),0);
+  await stock.selectOption('');await calculate.tap();await preview.first().waitFor();
+  assert.ok(await preview.count()>1);
 });

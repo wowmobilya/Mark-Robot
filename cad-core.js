@@ -1383,11 +1383,14 @@
     if(!doc.entities.length)return bad('emptyDrawing',unit);
     const issues=[],parts=[],owners=new Map(),bores=[];let points=0;
     const holeLayer=/^MARK_HOLE_(DRILL|DOWEL|BOLT)_([0-9A-F]{1,16})$/i;
+    // Machine-face operations are not independent parts. Reject the complete
+    // drawing rather than importing a pocket as a panel or a blind bore as a disc.
+    const setupLayer=/^(?:(?:BLUM|MINIFIX)_(?:TOP|BOTTOM)_D|MESAN_(?:TOP|BOTTOM)_D\d|(?:GROOVE|REBATE)_(?:TOP|BOTTOM)_W\d)/i;
     doc.entities.forEach((entity,i)=>{
       try{
-        const p=readEntity(entity,unitFactors.get(unit),i);
         const layer=entity.groups.find(([code])=>code===8)?.[1]||'0';
-        if(/^(?:BLUM|MINIFIX)_(TOP|BOTTOM)_D/.test(layer))fail('drillingSetups');
+        if(setupLayer.test(layer))fail('drillingSetups');
+        const p=readEntity(entity,unitFactors.get(unit),i);
         const bore=holeLayer.exec(layer);
         if(bore){
           if(p.type!=='circle')fail('badEntity');

@@ -3,6 +3,18 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 
+async function saveFromPreview(page,button){
+  const modal=page.locator('[data-wardrobe-still-gallery][open]');
+  const premature=[];const track=download=>premature.push(download);
+  page.on('download',track);
+  await button.click();await modal.waitFor({timeout:125000});
+  await modal.locator('img').evaluate(img=>img.decode());
+  page.off('download',track);assert.equal(premature.length,0);
+  const [file]=await Promise.all([page.waitForEvent('download'),modal.locator('[data-still-action=save]').click()]);
+  await modal.locator('[data-still-action=close]').click();
+  return file;
+}
+
 test('studio download renders the current wardrobe pose and material on mobile, and discards an edited capture',async t=>{
   const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--enable-unsafe-swiftshader']});
   t.after(()=>browser.close());
@@ -30,9 +42,9 @@ test('studio download renders the current wardrobe pose and material on mobile, 
     window.openDoors=()=>{parts=inspectBay(parts,0,{doors:true});};
     window.tool=mountWardrobePhoto(files,{lang:'ar',getParts:()=>parts,getCore:()=>WFCadCore,getName:()=>'الزاوية'});
   });
-  const button=page.getByRole('button',{name:'تنزيل صورة الاستوديو'}),status=page.getByRole('status');
+  const button=page.getByRole('button',{name:'معاينة صورة الاستوديو'}),status=page.getByRole('status');
   async function download(){
-    const [file]=await Promise.all([page.waitForEvent('download',{timeout:55000}),button.click()]);
+    const file=await saveFromPreview(page,button);
     assert.equal(file.suggestedFilename(),'الزاوية-studio.png');
     const bytes=fs.readFileSync(await file.path());
     assert.equal(bytes.readUInt32BE(16),1440);assert.equal(bytes.readUInt32BE(20),1200);
@@ -104,7 +116,7 @@ test('local studio ray export follows real geometry and finishes, cancels prompt
   const artifact=process.env.CAD_STUDIO_CAPTURE_DIR;
   async function grab(btn,name,label){
     const clock=Date.now();
-    const [file]=await Promise.all([page.waitForEvent('download',{timeout:125000}),btn.click()]);
+    const file=await saveFromPreview(page,btn);
     assert.equal(file.suggestedFilename(),'خزانتي-'+name+'.png');
     const bytes=fs.readFileSync(await file.path());
     t.diagnostic(label+' '+(Date.now()-clock)+' ms, '+bytes.length+' bytes');

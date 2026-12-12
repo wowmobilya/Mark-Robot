@@ -18,6 +18,13 @@ function plainMdf(part){
   return part.finish==='raw-mdf'||!part.finish&&/^(?:mdf|мдф|ام\s*دي\s*اف)(?:\s*\d+(?:[.,]\d+)?\s*(?:mm|мм|مم)?)?$/.test(normalizeMaterial(part.material).trim());
 }
 
+// Used by both the sheet picker and the packer. Never suggest a rotated
+// blank when its edge operations would move to the wrong machine face.
+export function sheetFootprint(part,rotateMdf,core=globalThis.WFCadCore){
+  const {width,height}=core.size(part);
+  const canTurn=rotateMdf&&width!==height&&!part.edgeDrilling?.length&&!part.rearRebate&&!part.rearGroove&&plainMdf(part);
+  return {width,height,canTurn};
+}
 function turned(item){
   const part={...item.part};
   const rotatedEnd={dRight:'dTop',dTop:'dLeft',dLeft:'dBottom',dBottom:'dRight'}[part.profile];
@@ -44,8 +51,9 @@ export function planSheets(parts,{width,height,kerf,margin,sets=1,stockKey,woodO
     if(part.fabrication===false||(woodOnly&&!isWoodStock(part))||(stockKey&&key!==stockKey))continue;
     if(!Number.isSafeInteger(part.quantity)||part.quantity<1)throw Error('badQuantity');
     total+=part.quantity*sets;if(total>maxBatchPieces)throw Error('tooLarge');
-    const item={part,...core.size(part),rotated:false},options=[item];
-    if(rotateMdf&&item.width!==item.height&&!part.edgeDrilling?.length&&!part.rearRebate&&!part.rearGroove&&plainMdf(part))options.push(turned(item));
+    const {width,height,canTurn}=sheetFootprint(part,rotateMdf,core);
+    const item={part,width,height,rotated:false},options=[item];
+    if(canTurn)options.push(turned(item));
     const fits=options.filter(o=>o.width<=workWidth&&o.height<=workHeight);
     if(!fits.length)throw Object.assign(Error('badGeometry'),{unfitPart:{id:part.id,name:part.name,width:item.width,height:item.height}});
     if(!groups.has(key))groups.set(key,[]);

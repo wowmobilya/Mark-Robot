@@ -935,3 +935,203 @@
   background:#f2f2f2;
   box-shadow:inset 0 0 0 1px #0002;
 }
+
+/* Showroom search uses the same controls and spacing as the collection chips. */
+.cad-bedroom-host .cad-wardrobe-catalog-search {
+  margin:4px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
+  background:var(--card,#fff);border:1px solid var(--cad-rule);border-radius:14px;min-inline-size:0;
+}
+.cad-wardrobe-catalog-search[hidden],.cad-wardrobe-catalog-search [hidden] {display:none!important}
+.cad-wardrobe-catalog-search .cad-catalog-bar {display:flex;align-items:center}
+.cad-wardrobe-catalog-search .cad-catalog-bar button {
+  display:flex;align-items:center;gap:6px;min-block-size:44px;min-inline-size:44px;
+  font:inherit;font-size:.84rem;font-weight:650;line-height:1.3;color:var(--cad-ink);
+  border:0;border-radius:13px;background:none;padding:5px 10px;cursor:pointer;text-align:start;overflow-wrap:anywhere;
+}
+.cad-wardrobe-catalog-search [data-showroom-search] {flex:1}
+.cad-wardrobe-catalog-search [aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.cad-wardrobe-catalog-search .cad-catalog-bar [role=status] {
+  margin-inline-start:auto;font-size:.79rem;font-weight:500;color:var(--cad-muted);font-variant-numeric:tabular-nums;
+}
+.cad-wardrobe-catalog-search .cad-catalog-bar :is([data-showroom-reset],button:active) {
+  background:var(--cad-selection);color:var(--cad-selection-ink);
+}
+.cad-wardrobe-catalog-search .cad-catalog-fields {
+  display:grid;gap:8px;padding:2px 10px 10px;grid-template-columns:minmax(0,1fr);align-items:end;
+}
+.cad-wardrobe-catalog-search fieldset {
+  min-inline-size:0;padding:0;border:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+}
+.cad-wardrobe-catalog-search legend {font-weight:650;font-size:.84rem;padding:0 0 4px}
+.cad-wardrobe-catalog-search label {display:grid;gap:3px;font-size:.8rem;min-inline-size:0;overflow-wrap:anywhere}
+.cad-wardrobe-catalog-search .cad-catalog-fields input {
+  min-inline-size:0;inline-size:100%;box-sizing:border-box;min-block-size:44px;padding:6px 9px;
+  background:var(--card,#fff);color:var(--cad-ink);border:1px solid var(--cad-rule);border-radius:10px;
+  font:inherit;font-size:max(16px,1rem);scroll-margin-block-start:76px;
+}
+.cad-wardrobe-catalog-search .cad-catalog-fields input:focus {outline:2px solid var(--cad-accent);outline-offset:-2px}
+.cad-wardrobe-catalog-search .cad-catalog-fields input[aria-invalid=true] {border:2px solid currentColor;border-style:dashed}
+.cad-wardrobe-catalog-search small {grid-column:1/-1;color:var(--cad-muted);font-size:.78rem;line-height:1.55}
+.cad-wardrobe-catalog-search p {padding:10px;margin:0;border-top:1px solid var(--cad-rule);font-size:.9rem}
+@media(min-width:740px){
+  .cad-wardrobe-catalog-search .cad-catalog-fields {grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:16px}
+}
+
+/* Render review shares the studio's action hierarchy. Originals are never re-encoded. */
+.cad-still-gallery {border-color:var(--media-line);box-shadow:0 16px 60px #0f222a42}
+.cad-still-shell {color:inherit}
+.cad-still-heading {margin-inline-end:auto}
+.cad-still-heading strong {font-size:1.04rem}
+.cad-still-heading bdi {color:var(--muted,var(--text));font-variant-numeric:tabular-nums}
+.cad-still-shell .cad-button {gap:6px;padding:6px 9px}
+.cad-still-shell .cad-button:disabled {opacity:.42;cursor:default}
+.cad-still-shell svg {width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+.cad-still-gallery[dir=rtl] .cad-still-pager svg {transform:scaleX(-1)}
+.cad-still-gallery .cad-still-frame {background:color-mix(in srgb,var(--media-accent) 7%,var(--card,#fff));border-block:1px solid var(--media-line)}
+.cad-still-gallery[data-immersive] .cad-still-frame {background:#161b1e}
+.cad-still-controls [data-still-action=fit] {min-width:66px;font-variant-numeric:tabular-nums;font-size:.87rem}
+.cad-still-shell .cad-still-files {gap:8px}
+.cad-still-pager bdi {direction:ltr;white-space:nowrap;font-size:.82rem;font-variant-numeric:tabular-nums}
+.cad-still-shell [data-still-action=save],.cad-wardrobe-video-dialog[data-video-result] [data-video-download] {
+  background:var(--media-accent);border-color:var(--media-accent);color:#fff;font-weight:650;
+}
+[data-theme=dark] :is(.cad-still-shell [data-still-action=save],.cad-wardrobe-video-dialog [data-video-download],.cad-wardrobe-video-dialog footer [data-video-render]) {color:var(--card,#15191e)}
+.cad-wardrobe-video-dialog[data-video-result] {width:min(73rem,98vw)}
+.cad-wardrobe-video-dialog[data-video-result]>.cad-status {text-align:center;font-size:.78rem;font-variant-numeric:tabular-nums}
+.cad-wardrobe-video-dialog .cad-video-frame video:fullscreen {max-height:none;height:100%;width:100%}
+.cad-wardrobe-video-dialog[data-video-result] .cad-video-body {display:block;min-height:0;padding-bottom:0}
+.cad-wardrobe-video-dialog[data-video-result] .cad-video-frame {max-height:max(120px,calc(90dvh - 220px));background:#171c1e}
+.cad-wardrobe-video-dialog[data-video-result] .cad-video-frame video:not(:fullscreen) {min-height:0;max-height:inherit}
+.cad-wardrobe-video-dialog[data-video-result] footer {justify-content:center}
+.cad-wardrobe-video-dialog[data-video-result] footer .cad-button {min-width:0;overflow-wrap:anywhere}
+.cad-wardrobe-video-dialog[data-video-result] .cad-video-hero {margin-inline:auto}
+@media(max-width:760px){
+  .cad-still-shell footer {justify-content:center;padding-inline:6px;gap:6px}
+  .cad-still-shell .cad-still-files {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .cad-still-shell .cad-still-files button {overflow-wrap:anywhere;font-size:.87rem}
+  .cad-wardrobe-video-dialog[data-video-result] footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:470px) and (orientation:landscape){
+  .cad-still-gallery {height:100dvh;width:100vw;border-radius:0}
+  .cad-still-shell footer {flex-wrap:nowrap;gap:5px;overflow:auto;justify-content:safe center}
+  .cad-still-shell .cad-still-files {display:flex;width:auto}
+  .cad-still-shell .cad-still-files button {font-size:0;gap:0}
+  .cad-wardrobe-video-dialog[data-video-result] .cad-video-hero figcaption {display:none}
+  .cad-wardrobe-video-dialog[data-video-result] .cad-video-frame {max-height:calc(98dvh - 150px);margin-inline:auto}
+  .cad-wardrobe-video-dialog[data-video-result] footer {display:flex;padding-block:4px;flex-wrap:nowrap}
+  .cad-wardrobe-video-dialog[data-video-result] footer .cad-button {font-size:.78rem;padding:4px 7px}
+}
+
+.cad-wardrobe-guide-id {pointer-events:none}
+.cad-wardrobe-guide-id circle {fill:#28586a;stroke:#fff;stroke-width:1.5}
+.cad-wardrobe-guide-id text {fill:#fff;font:700 12px system-ui,sans-serif}
+.cad-wardrobe-panel .cad-bay-fit {grid-column:1/-1;min-inline-size:0}
+.cad-wardrobe-panel .cad-bay-fit[hidden] {display:none}
+.cad-bay-fit summary bdi {flex:none;font-size:.86rem;color:var(--cad-accent)}
+.cad-bay-fit .cad-fit-fields {display:grid;align-items:center;gap:8px;grid-template-columns:minmax(60px,1fr) minmax(64px,6rem) auto;direction:ltr}
+.cad-bay-fit .cad-fit-fields input {min-inline-size:0;inline-size:100%;min-height:44px;margin:0;box-sizing:border-box;font:inherit;font-size:1rem;text-align:center;accent-color:var(--cad-accent)}
+.cad-bay-fit .cad-fit-fields input[type=range] {padding-inline:0;touch-action:pan-y}
+.cad-bay-fit .cad-fit-tiles,.cad-bay-fit .cad-fit-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cad-bay-fit .cad-fit-tiles {grid-template-columns:repeat(var(--fit-columns),minmax(0,1fr));direction:ltr}
+.cad-bay-fit .cad-fit-tiles .cad-button {display:grid;gap:2px;justify-items:center;align-content:center;line-height:1.2;min-inline-size:0;padding:4px;font-variant-numeric:tabular-nums}
+.cad-bay-fit .cad-fit-tiles .cad-button bdi {font-size:.78rem;overflow-wrap:anywhere;direction:ltr}
+.cad-bay-fit .cad-fit-figure {display:inline-flex;gap:6px;align-items:center;font-size:.87rem;font-weight:700}
+.cad-bedroom-host .cad-bay-fit .cad-fit-figure .cad-wardrobe-card-art {inline-size:21px;block-size:30px;background:none}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-bay-fit .cad-fit-tiles .cad-button {
+  display:grid;grid-template-columns:minmax(0,1fr);padding:5px 3px;min-height:63px;
+  border-radius:12px;border:1px solid var(--ward-sheet-line);color:var(--cad-ink);background:var(--ward-sheet-paper);
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-bay-strip .cad-button:not([aria-pressed=true]) {
+  border:1px solid transparent;color:var(--cad-ink);background:transparent;box-shadow:none;
+}
+#page-cad.active .wf-cad .cad-bedroom-host :is(.cad-bay-fit .cad-fit-tiles,.cad-wardrobe-bay-strip) .cad-button[aria-pressed=true] {
+  color:var(--cad-selection-ink);background:var(--cad-selection);border:1px solid var(--cad-accent);box-shadow:inset 0 0 0 .5px var(--cad-accent);
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-bay-fit input[data-bay-measure] {
+  border-radius:12px;border:1px solid var(--cad-rule);background-color:var(--ward-sheet-ground);color:var(--cad-ink);
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-bay-fit input[data-bay-measure][aria-invalid=true] {border-color:var(--cad-danger,#b44124)}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-fit-actions .cad-button {border-radius:12px;border:1px solid var(--cad-rule);padding:5px;gap:4px}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-fit-actions [data-bay-apply]:enabled {
+  color:var(--cad-on-accent,#fff);background:var(--cad-accent);border-color:var(--cad-accent)
+}
+.cad-bay-fit .cad-fit-tiles .cad-button::after {content:"";height:3px;width:82%;background:currentColor;border-radius:3px;opacity:.65;transform:scaleX(var(--span-share,1))}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .cad-bay-fit .cad-fit-tiles .cad-button::after {transition:transform 160ms ease-out}
+}
+.cad-bay-fit .cad-fit-tiles [aria-pressed=true],.cad-bay-fit .cad-fit-actions [data-bay-apply]:enabled {border-color:var(--cad-accent);background:var(--cad-selection);color:var(--cad-selection-ink)}
+.cad-bay-fit p {margin:0;font-size:.84rem;line-height:1.45}
+.cad-bay-fit .cad-fit-error {color:var(--cad-danger,#b44124);font-weight:700}
+
+/* The eye only folds the overlays. It never resizes the camera or unmounts the model. */
+.cad-bedroom-host .cad-wardrobe-studio [data-tools-folded] {opacity:0;pointer-events:none}
+.cad-bedroom-host .cad-wardrobe-scene-bar>[data-wardrobe-rail-toggle] {margin-inline-end:6px;flex:0 0 44px;padding:0}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-scene-bar>[data-wardrobe-rail-toggle][aria-expanded=true] {
+  color:var(--cad-ink);background:var(--ward-surface,var(--card,#fff));
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-scene-bar>[data-wardrobe-rail-toggle][aria-expanded=false] {
+  color:var(--cad-selection-ink);background:var(--cad-selection);border-color:var(--cad-accent);
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-stage-tools {
+  padding:3px;border-radius:16px;box-shadow:0 3px 12px #162d401a,0 0 0 1px #1b344213;
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-stage-tools .cad-button {
+  padding:0;inline-size:44px;min-block-size:44px;border:none;box-shadow:none;border-radius:12px;background:transparent;color:var(--cad-ink);
+}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-stage-tools .cad-button[aria-pressed=true] {
+  color:var(--cad-selection-ink);background:var(--cad-selection);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cad-accent) 38%,transparent);
+}
+.cad-wardrobe-stage-tools .cad-button[data-wardrobe-tool=units] bdi {font:700 .77rem/1 system-ui}
+.cad-wardrobe-stage-tools .cad-wardrobe-tool-glyph {transform-origin:center}
+@media(max-width:540px){
+  .cad-wardrobe-scene-bar .cad-wardrobe-tour span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .cad-bedroom-host .cad-wardrobe-scene-bar>[data-wardrobe-gallery-toggle] {padding-inline:7px;max-inline-size:calc(100% - 144px)}
+}
+@media(max-width:354px){
+  .cad-bedroom-host .cad-wardrobe-scene-bar>[data-wardrobe-gallery-toggle] svg {display:none}
+}
+
+/* Indeterminate feedback remains out of the hit area, including while a room
+   changes in place. Do not animate the product image or its button bounds. */
+.cad-bedroom-host .cad-render-pulse {display:none}
+.cad-bedroom-host [data-wardrobe-projection="3d"]:not([data-wardrobe-presentation]) .cad-wardrobe-material-view[aria-busy=true] ~ .cad-render-pulse {
+  display:block;position:absolute;z-index:5;inset-inline:34%;bottom:2px;pointer-events:none;
+  border-radius:6px;height:3px;background:var(--cad-rule);overflow:hidden;
+}
+.cad-bedroom-host .cad-render-pulse::after {
+  content:"";display:block;height:100%;width:50%;border-radius:inherit;background:var(--cad-accent);margin-left:25%;
+}
+@keyframes ward-progress {from{transform:translateX(-58%)}to{transform:translateX(58%)}}
+@keyframes ward-turn {to{transform:rotate(1turn)}}
+@keyframes ward-surface-in {from{opacity:.55;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.cad-bedroom-host button[aria-busy=true] {cursor:progress;position:relative}
+.cad-bedroom-host button[aria-busy=true]::after {
+  content:"";position:absolute;inset-inline-end:5px;top:4px;inline-size:10px;block-size:10px;
+  border:2px solid currentColor;border-block-start-color:transparent;border-radius:50%;pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host .cad-render-pulse::after {
+    animation:ward-progress .77s cubic-bezier(.42,0,.58,1) infinite alternate;
+  }
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host .cad-wardrobe-material-view:not([aria-hidden=true]) ~ .cad-render-pulse {
+    animation:ward-surface-in .2s ease-out 220ms backwards;
+  }
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host button[aria-busy=true]::after {animation:ward-turn .8s linear infinite}
+  html:not([data-wf-motion=reduced]) .cad-bedroom-host :is(.cad-wardrobe-room-dialog,.cad-wardrobe-video-dialog,.cad-wardrobe-report-zoom)[open] {
+    animation:ward-surface-in .26s cubic-bezier(.22,1,.36,1);
+  }
+}
+.cad-bedroom-host .cad-wardrobe-tabs button[role=tab]>svg {width:18px;height:18px;stroke-width:1.7}
+.cad-bedroom-host .cad-wardrobe-tabs button[role=tab][aria-selected=true]>svg,
+.cad-bedroom-host .cad-wardrobe-stage-tools button[aria-pressed=true] .cad-wardrobe-tool-glyph svg {
+  fill:color-mix(in srgb,currentColor 11%,transparent);
+}
+.cad-bedroom-host .cad-wardrobe-stepbar svg path {transform-box:fill-box;transform-origin:center}
+.cad-bedroom-host .cad-wardrobe-stage-tools .cad-wardrobe-tool-glyph svg {stroke-width:1.7}
+.cad-bedroom-host .cad-wardrobe-stage-tools .cad-wardrobe-tool-glyph {font-family:system-ui,sans-serif;letter-spacing:.015em}
+#page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-stage-tools :is([data-wardrobe-tool=projection],[data-wardrobe-tool=fittings]) .cad-wardrobe-tool-glyph {
+  font:700 10.5px/1.05 system-ui,sans-serif;
+}
+@media(max-width:520px){
+  #page-cad.active .wf-cad .cad-bedroom-host .cad-wardrobe-studio[data-wardrobe-panel=doors] .cad-wardrobe-stage-tools:not([hidden]) {top:calc(50% + 23px)}
+}

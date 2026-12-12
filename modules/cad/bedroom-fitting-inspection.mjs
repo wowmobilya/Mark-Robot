@@ -2,7 +2,7 @@ import {hafeleRailSocket,ovalRail,wardrobeRailSockets} from './bedroom-rail-sock
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=592';
-import {findSametRunner} from './bedroom-hardware.mjs?v=592';
+import {findSametRunner} from './bedroom-hardware.mjs?v=593';
 import {zikon808} from './bedroom-joinery.mjs?v=592';
 
 export function sametPreviewMembers(parts, plan, spec) {
@@ -79,7 +79,10 @@ export function mountedHingeLinks(parts,plan){
   const plates=new Map();
   const refs=[...referenceHingeParts(parts,plan).values()].flat();
   for(const op of [...plan.operations,...refs]){
-    if(op.role==='hinge-plate')plates.set(op.partId+':'+op.face+':'+Math.round(op.y*100),op);
+    if(op.role!=='hinge-plate')continue;
+    const key=op.partId+':'+op.face;
+    if(!plates.has(key))plates.set(key,[]);
+    plates.get(key).push(op);
   }
   for(const cup of [...plan.operations,...(plan.frameMounts||[]),...refs]){
     if(cup.role!=='hinge-cup'&&cup.role!=='frame-hinge')continue;
@@ -90,7 +93,9 @@ export function mountedHingeLinks(parts,plan){
     const panel=byId.get((match[1]||'')+'upright-'+(Number(match[2])+(right?1:0)));
     if(!panel)continue;
     const height=door.pose.origin[2]+cup.y-panel.pose.origin[2];
-    const plate=plates.get(panel.id+':'+face+':'+Math.round((height-16)*100));
+    // The plate is rounded to 0.001 mm but the door datum can be fractional.
+    // An absolute tolerance avoids dropping an arm across a rounding boundary.
+    const plate=plates.get(panel.id+':'+face)?.find(p=>Math.abs(p.y-(height-16))<=.001);
     if(!plate)continue;
     if(!byPanel.has(panel.id))byPanel.set(panel.id,[]);
     byPanel.get(panel.id).push({face,plate:[plate.x,height],cup,closedCup:rigidTransform(door.pose).point([cup.x,cup.y,-3])});

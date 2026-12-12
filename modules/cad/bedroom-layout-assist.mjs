@@ -1,7 +1,7 @@
 import {atticProfile} from './bedroom-attic.mjs?v=592';
 import {partBackShoulder} from './bedroom-rebate.mjs?v=592';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
-import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=592';
+import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=593';
 import {wardrobeHangingBar} from './bedroom-rail-space.mjs?v=585';
 
 export const shelfSpaceGuide = 180;
@@ -30,8 +30,9 @@ export function measureBay(run, parts, index) {
   let lower = {top:floor};
   for (const upper of [...occupied, {bottom:ceiling,top:ceiling}]) {
     const gap = upper.bottom - lower.top;
-    // Drawer reveals are mechanical gaps, not storage openings.
-    if (gap > 0 && gap < shelfSpaceGuide && (upper.shelf || lower.shelf)) tight.push(gap);
+    // Match the elevation. A drawer has a 2 mm reveal at each end, so a
+    // drawer bank bounded by shelves does not create extra storage slots.
+    if (gap > 4.001 && gap < shelfSpaceGuide && (upper.shelf || lower.shelf)) tight.push(gap);
     if (upper.top > lower.top) lower = upper;
   }
   const hanging = rails.map(rail => {

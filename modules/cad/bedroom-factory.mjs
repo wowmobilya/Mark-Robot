@@ -1,14 +1,19 @@
-import {factoryStations,stagesForCard} from './bedroom-factory-route.mjs?v=592';
+import {factoryStations,stagesForCard,routeForCard,stationJobs} from './bedroom-factory-route.mjs?v=593';
 import {factoryProfileStore,exportFactoryProfile,importFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
-import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=592';
-import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=591';
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=563';
-import {assessFactoryPart} from './bedroom-factory-fit.mjs?v=591';
-import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=592';
+import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=593';
+import {recommendFactoryMachine} from './bedroom-factory-auto.mjs?v=593';
+import {createWardrobeMotion} from './bedroom-motion.mjs?v=593';
+import {assessFactoryPart,routerBeds} from './bedroom-factory-fit.mjs?v=593';
+import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=593';
 
 const words={
   workers:['Workers','العمّال','Çalışanlar','Personnel','Работники'],
+  fullscreen:['Full screen','ملء الشاشة','Tam ekran','Plein écran','На весь экран'],
+  restore:['Exit full screen','الخروج من ملء الشاشة','Tam ekrandan çık','Quitter le plein écran','Выйти из полноэкранного режима'],
   previewAssembly:['Preview this wardrobe','معاينة الخزانة الحالية','Bu dolabı önizle','Voir cette armoire','Посмотреть этот шкаф'],
+  previewPart:['View part in 3D','عرض القطعة 3D','Parçayı 3B gör','Voir la pièce en 3D','Деталь в 3D'],
+  loadingPart:['Preparing part…','جارٍ تجهيز القطعة…','Parça hazırlanıyor…','Préparation de la pièce…','Подготавливаем деталь…'],
+  sourceFile:['Workshop file','ملف المعمل','Üretim dosyası','Fichier d’atelier','Файл для цеха'],
   loadingAssembly:['Preparing your wardrobe…','جارٍ تجهيز موديلك…','Dolabınız hazırlanıyor…','Préparation de votre armoire…','Подготавливаем ваш шкаф…'],
   failedAssembly:['The preview could not be loaded. Close it and try again.','تعذّر تحميل المعاينة. أغلقها وحاول مجددًا.','Önizleme yüklenemedi. Kapatıp yeniden deneyin.','Aperçu indisponible. Fermez-le et réessayez.','Не удалось открыть просмотр. Закройте его и попробуйте снова.'],
   pauseCrew:['Pause workers','إيقاف حركة العمّال','Çalışanları duraklat','Suspendre les gestes','Приостановить работников'],
@@ -95,6 +100,9 @@ const stationHelp={
 // Tiny orthographic pictograms: sheet stack, beam saw, bander, router and boring head.
 const marks={
   play:'M8 5l11 7-11 7z',pause:'M8 5v14 M16 5v14',
+  fullscreen:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  restore:'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4',
+  left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
   workers:'M8 8c0-2.8 1.5-4.8 4-4.8s4 2 4 4.8M7 8h10 M9.2 9a2.8 2.8 0 0 0 5.6 0 M4 21v-2a6 6 0 0 1 5-5l3 3 3-3a6 6 0 0 1 5 5v2z M8 17v4m8-4v4',
   stock:'M2 9l10-5 10 5-10 5z M2 13l10 5 10-5 M2 17l10 5 10-5',
   saw:'M2 15h20v4H2z M4 19v3m16-3v3 M4 15V6h16v7 M7 11h11 M12 11v3m-2-1 2 1 2-1',
@@ -116,7 +124,7 @@ const icon=(d,key)=>{
 const asset=name=>new URL('../../assets/cad-factory/wardrobe-line.'+name,import.meta.url).href;
 function css(doc){
   if(doc.querySelector('link[data-factory-style]'))return;
-  const link=doc.createElement('link');link.rel='stylesheet';link.dataset.factoryStyle='';link.href=new URL('./bedroom-factory.css?v=591',import.meta.url).href;doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.dataset.factoryStyle='';link.href=new URL('./bedroom-factory.css?v=593',import.meta.url).href;doc.head.append(link);
 }
 function detailText(card,station,t){
   if(station==='edge')return t('edge')+' × '+card.bands.length;
@@ -174,7 +182,47 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
   bar.append(heading,manage,exit);
   const body=el('div',undefined,'wf-factory-body'),main=el('section',undefined,'wf-factory-main'),imageBox=el('div',undefined,'wf-factory-stage');
   const poster=el('img');poster.src=asset('jpg');poster.alt=t('flat');poster.decoding='async';imageBox.append(poster);
-  const reset=button(t('overview'),()=>{whole=true;updateCamera();},'overview');reset.className='wf-factory-overview';imageBox.append(reset);
+  let manualView=false;
+  const reset=button(t('overview'),()=>{manualView=false;whole=true;updateCamera();},'overview');reset.className='wf-factory-overview';imageBox.append(reset);
+  const expand=button(t('fullscreen'),()=>setExpanded(!expanded),'fullscreen');
+  expand.dataset.factoryFullscreen='';expand.title=t('fullscreen');expand.setAttribute('aria-expanded','false');
+  const sceneBar=el('div',undefined,'wf-factory-scene-actions'),sceneGuide=el('div',undefined,'wf-factory-scene-guide');
+  const sceneBack=button(t('previous'),()=>advance(-1),ix===1?'right':'left');
+  const sceneNext=button(t('next'),()=>advance(1),ix===1?'left':'right'),sceneStep=el('output');
+  sceneGuide.hidden=true;sceneGuide.append(sceneBack,sceneStep,sceneNext);sceneBar.append(expand,sceneGuide);imageBox.append(sceneBar);
+  let expanded=false,nativeStage=false,bodyOffset=0,sideOffset=0;
+  function releaseStage(){
+    if(d.fullscreenElement===imageBox)d.exitFullscreen().catch(()=>{});
+  }
+  function setExpanded(open){
+    if(open===expanded)return;
+    expanded=open;
+    if(open){bodyOffset=body.scrollTop;sideOffset=side.scrollTop;}
+    dialog.toggleAttribute('data-factory-expanded',open);
+    const key=open?'restore':'fullscreen';
+    expand.querySelector('path').setAttribute('d',marks[key]);
+    expand.querySelector('span').textContent=expand.title=t(key);
+    expand.setAttribute('aria-expanded',String(open));
+    sceneGuide.hidden=!open;
+    // Keep the same model-viewer mounted. iPhone and embedded browsers can
+    // use the full dialog viewport even when native fullscreen is unavailable.
+    if(open){
+      body.scrollTop=0;
+      motion.play(sceneGuide,{opacity:[.45,1],transform:['translateY(-6px)','translateY(0px)']},{duration:230});
+      if(d.fullscreenEnabled&&!d.fullscreenElement&&imageBox.requestFullscreen){
+        imageBox.requestFullscreen().then(()=>{if(!expanded||!dialog.open)releaseStage();}).catch(()=>{});
+      }
+    }else{
+      releaseStage();body.scrollTop=bodyOffset;side.scrollTop=sideOffset;
+    }
+    expand.focus({preventScroll:true});
+  }
+  dialog.addEventListener('cancel',event=>{
+    if(event.target===dialog&&expanded){event.preventDefault();setExpanded(false);}
+  });
+  dialog.addEventListener('keydown',event=>{
+    if(expanded&&event.key==='Escape'){event.preventDefault();event.stopPropagation();setExpanded(false);}
+  });
   let workerMaterials=[],workersVisible=true;
   const workers=button(t('workers'),()=>{
     workersVisible=!workersVisible;
@@ -248,6 +296,11 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
         const auto=item==='',custom=item==='__custom';
         const b=button(auto?t('autoMode'):custom?t('otherMachine'):item,()=>selectMachine(item),custom?'settings':station);
         b.dataset.factoryMachineOption=item||'auto';
+        if(routerBeds[item]){
+          const name=b.querySelector('span');
+          name.dir='ltr';
+          name.append(el('bdi',routerBeds[item].join(' × ')+' '+t('mm'),'wf-factory-bed'));
+        }
         return b;
       }));
       native.open=false;
@@ -289,20 +342,36 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
   let viewer,alive=true,modelLoaded=false;
   const stations=()=>profile.stations;
   const selected=()=>stations().find(s=>s.id===station);
-  async function showAssembly(){
+  async function showAssembly(event,card){
     if(activeAssembly?.open)return;
-    const preview=el('dialog',undefined,'wf-factory-assembly'),pb=el('header'),view=el('section'),status=el('output',t('loadingAssembly'));
-    const title=el('h3',t('previewAssembly'));title.id='wf-factory-preview-title';preview.setAttribute('aria-labelledby',title.id);preview.dataset.factoryWorkpiece='';
+    const trigger=event.currentTarget,stage=station;
+    const preview=el('dialog',undefined,'wf-factory-assembly'),pb=el('header'),view=el('section'),status=el('output',t(card?'loadingPart':'loadingAssembly'));
+    const title=el('h3',card?card.part.name||card.part.id:t('previewAssembly'));title.id='wf-factory-preview-title';preview.setAttribute('aria-labelledby',title.id);preview.dataset.factoryWorkpiece='';
+    const heading=el('div');heading.append(title);
+    if(card){
+      preview.dataset.factoryPartId=card.part.id;preview.dataset.factoryStage=stage;
+      const meta=el('div');meta.dataset.factoryInspectionMeta='';
+      const dimensions=[card.width,card.height,card.part.thickness].map(n=>Number(n.toFixed(2))).join(' × ');
+      meta.append(stationLabel(stage),' · ',el('bdi',card.part.id),' · ',el('bdi',dimensions+' '+t('mm')));
+      const files=new Set(stationJobs(stage,card).map(job=>job.file));
+      if(files.size)meta.append(el('br'),t('sourceFile'),' · ',el('bdi',[...files].join(' / ')));
+      heading.append(meta);
+    }
     const close=button(t('close'),()=>preview.close(),'close');close.dataset.factoryWorkpieceClose='';
-    const host=el('div',undefined,'wf-factory-workpiece-host');status.setAttribute('role','status');view.append(host,status);pb.append(title,close);preview.append(pb,view);
+    const host=el('div',undefined,'wf-factory-workpiece-host');status.setAttribute('role','status');view.append(host,status);pb.append(heading,close);preview.append(pb,view);
     dialog.append(preview);activeAssembly=preview;
     let work;
-    preview.addEventListener('close',()=>{work?.destroy();preview.remove();if(activeAssembly===preview)activeAssembly=null;syncCrew();if(alive&&assemblyPreview.isConnected)assemblyPreview.focus({preventScroll:true});},{once:true});
+    preview.addEventListener('close',()=>{work?.destroy();preview.remove();if(activeAssembly===preview)activeAssembly=null;syncCrew();if(alive&&trigger?.isConnected&&!activeAssembly)trigger.focus({preventScroll:true});},{once:true});
     preview.showModal();close.focus({preventScroll:true});syncCrew();
     try{
-      const {mountFactoryWorkpiece}=await import('./bedroom-factory-workpiece.mjs?v=592');
+      const {mountFactoryWorkpiece,factoryInspectionPart}=await import('./bedroom-factory-workpiece.mjs?v=593');
       if(!preview.open||!alive)return;
-      work=mountFactoryWorkpiece({document:d,host,core,parts,lang,onError:()=>{if(preview.open){status.hidden=false;status.textContent=t('failedAssembly');}}});await work.ready;
+      let inspected=parts;
+      if(card){
+        const route=routeForCard(card,profile).map(s=>s.id);
+        inspected=[factoryInspectionPart(card,route.slice(0,route.indexOf(stage)+1))];
+      }
+      work=mountFactoryWorkpiece({document:d,host,core,parts:inspected,lang,onError:()=>{if(preview.open){status.hidden=false;status.textContent=t('failedAssembly');}}});await work.ready;
       if(preview.open)status.hidden=true;
     }catch{
       if(preview.open){work?.destroy();work=null;status.textContent=t('failedAssembly');}
@@ -325,11 +394,13 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
   mode.addEventListener('change',persist);
   machine.addEventListener('input',()=>{models.value=factoryStations[station].models?.includes(machine.value)?machine.value:(machine.value?'__custom':'');});
   // Fit each projected corner, including perspective depth, inside the actual stage.
-  function overviewRadius(){
+  function overviewOrbit(){
     const size=modelLoaded?viewer.getDimensions():{x:21.8,y:3.8,z:11.71};
     const aspect=Math.max(.25,imageBox.clientWidth/Math.max(1,imageBox.clientHeight));
     const fov=modelLoaded?viewer.getFieldOfView():30;
-    const theta=22*Math.PI/180,phi=52*Math.PI/180,v=Math.tan(fov*Math.PI/360)*.90;
+    // Along the aisle on a tall screen, so all eight stations stay easy to tap.
+    const [azimuth,polar]=aspect<.8?[86,29]:[22,52];
+    const theta=azimuth*Math.PI/180,phi=polar*Math.PI/180,v=Math.tan(fov*Math.PI/360)*.90;
     let radius=0;
     for(const x of [-size.x/2,size.x/2])for(const y of [-size.y/2,size.y/2])for(const z of [-size.z/2,size.z/2]){
       const flat=x*Math.sin(theta)+z*Math.cos(theta);
@@ -337,7 +408,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
       const across=x*Math.cos(theta)-z*Math.sin(theta),up=y*Math.sin(phi)-flat*Math.cos(phi);
       radius=Math.max(radius,depth+Math.max(Math.abs(across)/(v*aspect),Math.abs(up)/v));
     }
-    return Math.ceil(radius*10)/10;
+    return azimuth+'deg '+polar+'deg '+Math.ceil(radius*10)/10+'m';
   }
   function updateCamera(){
     reset.setAttribute('aria-pressed',String(whole));
@@ -348,24 +419,24 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     }
     const [x,y,z]=factoryStations[station].position;
     viewer.setAttribute('camera-target',whole?'0m 1.9m 0m':x+'m '+y+'m '+z+'m');
-    const angle=whole?'22deg 52deg '+overviewRadius()+'m':(x>4?'24':x< -4?'-24':'12')+'deg 62deg 7.8m';
+    const angle=whole?overviewOrbit():(x>4?'24':x< -4?'-24':'12')+'deg 62deg 7.8m';
     viewer.setAttribute('camera-orbit',angle);
     if(!motion.enabled())viewer.jumpCameraToGoal?.();
   }
   function advance(delta){
     const i=stations().findIndex(s=>s.id===station),target=stations()[i+delta];
-    const wasPrevious=d.activeElement===previous;
-    if(target){choose(target.id,false);if(previous.disabled&&wasPrevious)next.focus({preventScroll:true});}
+    const wasPrevious=d.activeElement===previous||d.activeElement===sceneBack;
+    if(target){choose(target.id,false);if(previous.disabled&&wasPrevious)(expanded?sceneNext:next).focus({preventScroll:true});}
     else if(delta>0){choose(stations()[0].id,false);whole=true;updateCamera();}
   }
   function choose(id,revealCard=true){
     const changed=id!==station;
-    whole=false;station=id;jobLimit=16;note.textContent='';refresh(false);updateCamera();
+    manualView=false;whole=false;station=id;jobLimit=16;note.textContent='';refresh(false);updateCamera();
     if(changed){
       motion.play(h,{opacity:[.55,1],transform:['translateY(5px)','translateY(0px)']},{duration:220,resume:true});
       motion.play(nav.querySelector('[aria-pressed=true] svg'),{transform:['scale(.86)','scale(1)']},{duration:200});
     }
-    if(revealCard)nav.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    if(revealCard&&!expanded)nav.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   function refresh(remake=true){
     if(viewer){for(const pin of viewer.querySelectorAll('[data-factory-pin]'))pin.querySelector('span').textContent=String(stations().findIndex(s=>s.id===pin.dataset.factoryPin)+1);}
@@ -383,6 +454,9 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     previous.disabled=i===0;
     previous.setAttribute('aria-label',t('previous')+(i?' · '+stationLabel(stations()[i-1].id):''));
     next.querySelector('span').textContent=i===stations().length-1?t('finish'):t('next')+' · '+stationLabel(stations()[i+1].id);
+    sceneBack.disabled=previous.disabled;sceneBack.title=previous.getAttribute('aria-label');
+    sceneNext.title=sceneNext.querySelector('span').textContent=next.querySelector('span').textContent;
+    sceneStep.textContent=fmt.format(i+1)+' · '+stationLabel(station);
     meta.textContent=[profileName(profile),config.machine,t(config.mode==='external'?'external':'internal')].filter(Boolean).join(' · ');
     source.hidden=!info.source;if(info.source)source.href=info.source;else source.removeAttribute('href');
     models.replaceChildren(option('',t('autoMode')),option('__custom',t('custom')),...(info.models??[]).map(m=>option(m,m)));modelsBox.hidden=!info.models?.length;
@@ -392,13 +466,21 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
     renderJobs();
   }
   function renderJobs(){
-    assemblyPreview.hidden=station!=='assembly';
+    assemblyPreview.hidden=!['assembly','quality','pack'].includes(station);
+    const addInspection=(li,card)=>{
+      if(card.purchaseOnly||!card.part.pose)return;
+      const inspect=button(t('previewPart'),event=>showAssembly(event,card),'pack');
+      inspect.dataset.factoryPart=card.part.id;inspect.setAttribute('aria-haspopup','dialog');
+      inspect.setAttribute('aria-label',t('previewPart')+' · '+(card.part.name||card.part.id));
+      li.append(inspect);
+    };
     const all=byStation.get(station),cfg=selected(),group=all.filter(c=>c.cut),items=all.filter(c=>!c.cut);
     supplies.hidden=!items.length;supplyCount.textContent=t('supplies')+' · '+items.reduce((n,c)=>n+c.quantity,0);
     if(items.length)supplyList.replaceChildren(...items.map(c=>{
       const li=el('li'),row=el('div'),q=el('span','× '+c.quantity);
       q.setAttribute('aria-label',t('count')+' '+c.quantity);row.append(el('strong',c.part.name),q);li.append(row);
-      const code=c.part.code??c.part.id;if(code!==c.part.name)li.append(el('bdi',code));return li;
+      const code=c.part.code??c.part.id;if(code!==c.part.name)li.append(el('bdi',code));
+      addInspection(li,c);return li;
     }));else supplyList.replaceChildren();
     jobHeader.textContent=t('jobs')+' · '+all.reduce((acc,c)=>acc+c.quantity,0);
     const options=factoryStations[station].models??[];
@@ -428,17 +510,30 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
         const message=reasons.map(key=>fitReason[key][ix]).join(' ');
         li.append(el('small',message,'wf-factory-warning'));
       }
+      addInspection(li,c);
       return li;
     }));
     if(!all.length)jobList.append(el('li',t('empty')));more.hidden=group.length<=jobLimit;
   }
   const visibility=new docwin.IntersectionObserver(([entry])=>{stageVisible=entry.isIntersecting;syncCrew();});visibility.observe(imageBox);
   const crewLife=new docwin.AbortController();
+  d.addEventListener('fullscreenchange',()=>{
+    const wasNative=nativeStage;
+    nativeStage=d.fullscreenElement===imageBox;
+    if(wasNative&&!nativeStage)setExpanded(false);
+  },{signal:crewLife.signal});
   d.addEventListener('visibilitychange',syncCrew,{signal:crewLife.signal});
   docwin.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',syncCrew,{signal:crewLife.signal});
   const crewMotion=new docwin.MutationObserver(syncCrew);crewMotion.observe(d.documentElement,{attributes:true,attributeFilter:['data-wf-motion']});
-  const resize=new docwin.ResizeObserver(()=>{if(alive&&viewer&&whole)updateCamera();});resize.observe(imageBox);
+  let resizeFrame;
+  const resize=new docwin.ResizeObserver(()=>{
+    // model-viewer adjusts its field of view after an aspect ratio change.
+    docwin.cancelAnimationFrame(resizeFrame);
+    resizeFrame=docwin.requestAnimationFrame(()=>{if(alive&&viewer&&whole&&!manualView)updateCamera();});
+  });resize.observe(imageBox);
   dialog.addEventListener('close',()=>{
+    docwin.cancelAnimationFrame(resizeFrame);
+    releaseStage();
     alive=false;activeAssembly?.close();syncCrew();crewLife.abort();visibility.disconnect();crewMotion.disconnect();resize.disconnect();motion.destroy();viewer?.remove();dialog.remove();if(prior?.isConnected)prior.focus({preventScroll:true});
   },{once:true});
   refresh();dialog.showModal();exit.focus({preventScroll:true});updateCamera();
@@ -452,6 +547,7 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
       viewer.setAttribute('interaction-prompt','none');viewer.setAttribute('shadow-intensity','.8');viewer.setAttribute('exposure','1');
       viewer.setAttribute('min-camera-orbit','auto 8deg 2m');viewer.setAttribute('max-camera-orbit','auto 86deg 160m');
       viewer.setAttribute('loading','eager');viewer.setAttribute('touch-action','pan-y');viewer.setAttribute('poster',asset('jpg'));
+      viewer.addEventListener('camera-change',event=>{if(event.detail.source==='user-interaction')manualView=true;});
       viewer.addEventListener('load',()=>{modelLoaded=true;imageBox.dataset.ready='true';poster.hidden=true;updateCamera();bindWorkers(viewer.model);});
       viewer.addEventListener('error',()=>{modelLoaded=false;workers.hidden=true;workerMaterials=[];clip='';syncCrew();poster.hidden=false;viewer.remove();imageBox.dataset.ready='false';});
       for(const [i,s] of stations().entries()){

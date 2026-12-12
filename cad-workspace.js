@@ -1126,8 +1126,12 @@
       const unfitLabel={ar:'القطعة أكبر من المساحة المتاحة في اللوح',en:'Part exceeds the usable sheet area',tr:'Parça kullanılabilir levha alanına sığmıyor',fr:'Pièce hors de la zone utile',ru:'Деталь не помещается в рабочую зону листа'};
       const owner=epoch,version=revision;
       const dialog=el('dialog','cad-photo-dialog'),heading=el('h3','',t('sheetLayout'));
-      const preset=field('sheetPreset',undefined,'select',t('sheetLayout'));
-      for(const [w,h] of [[2800,2100],[2440,1220],[2500,1250]])preset.input.append(option(w+'x'+h,(w===2800?'280 × 210 cm · ':'')+w+' × '+h+' mm'));
+      const sizeLabel={ar:'مقاس اللوح',en:'Sheet size',tr:'Levha ölçüsü',fr:'Format du panneau',ru:'Размер листа'};
+      const swapLabel={ar:'تبديل عرض اللوح وطوله',en:'Swap sheet width and height',tr:'Levha enini ve boyunu değiştir',fr:'Permuter largeur et hauteur',ru:'Поменять ширину и высоту листа'};
+      const preset=field('sheetPreset',undefined,'select',sizeLabel[lang]||sizeLabel.en);
+      const sizes=[[2800,2100],[2440,1220],[2500,1250]];
+      for(const [w,h] of sizes)for(const [x,y] of [[w,h],[h,w]])preset.input.append(option(x+'x'+y,x+' × '+y+' mm'));
+      preset.input.dir='ltr';
       preset.input.append(option('custom',t('sheetCustomSize')));
       const sets=field('completeSets',1,'number'),scopeFilter=field('sheetScope',undefined,'select'),stock=field('sheetStockFilter',undefined,'select'),rotation=field('sheetRotation',undefined,'select');
       sets.input.min='1';sets.input.step='1';sets.input.required=true;
@@ -1136,17 +1140,22 @@
       stock.input.append(option('',t('sheetAllStock')));
       const width=field('sheetWidth','2800','number'),height=field('sheetHeight','2100','number');
       if(preferences.portrait){
-        preset.input.append(option('2100x2800','2100 × 2800 mm'));
         preset.input.value='2100x2800';width.input.value='2100';height.input.value='2800';
       }
       const kerf=field('sheetKerf','3','number'),margin=field('sheetMargin','10','number');
-      for(const f of [width,height,kerf,margin]){f.input.min='0';f.input.step='any';}
-      let planRequest=0,planner=null,storedStock='';
+      for(const f of [width,height,kerf,margin]){f.input.min='0';f.input.step='any';f.input.required=true;}
+      let planRequest=0,planner=null,footprints=[];
       const cutParts=parts.filter(forCutting);
       const allowedParts=()=>cutParts.filter(part=>scopeFilter.input.value!=='wood'||planner.isWoodStock(part));
+      function retainStock(key){
+        // Keep the actual key in the form even when the planner has not loaded,
+        // or when an edited finish or gauge is no longer in the cutting list.
+        const missing=option(key,t('sheetStockFilter')+' …');
+        missing.disabled=true;stock.input.prepend(missing);stock.input.selectedIndex=0;
+      }
       function refreshStock(){
         if(!planner)return;
-        const previous=storedStock||stock.input.value,choices=new Map();storedStock='';
+        const previous=stock.input.value,choices=new Map();
         for(const part of allowedParts()){
           const text=(part.material||t('unassigned'))+(part.thickness?' · '+pretty(part.thickness)+' mm':'');
           const materialKey='material_'+part.finish,finishLabel=t(materialKey);
@@ -1154,41 +1163,106 @@
         }
         stock.input.replaceChildren(option('',t('sheetAllStock')),...Array.from(choices,([key,label])=>option(key,label)));
         if(choices.has(previous))stock.input.value=previous;
+        else if(previous)retainStock(previous);
         updateSetLimit();
       }
       function updateSetLimit(){
         if(!planner)return;
-        const count=allowedParts().filter(part=>!stock.input.value||planner.sheetStockKey(part)===stock.input.value).reduce((n,p)=>n+p.quantity,0);
+        const filtered=allowedParts().filter(part=>!stock.input.value||planner.sheetStockKey(part)===stock.input.value);
+        const count=filtered.reduce((n,p)=>n+p.quantity,0);
         sets.input.max=String(count?Math.floor(planner.maxBatchPieces/count):0);
+        footprints=filtered.map(part=>planner.sheetFootprint(part,rotation.input.value==='mdf',core));
+        syncSize();
+      }
+      const cards=el('div','cad-cnc-sizes'),swap=btn('photoRotate',()=>{
+        [width.input.value,height.input.value]=[height.input.value,width.input.value];
+        syncSize();invalidatePlan();calculate.click();
+      },{small:true});
+      cards.setAttribute('role','group');cards.setAttribute('aria-label',sizeLabel[lang]||sizeLabel.en);
+      swap.dataset.cadAction='swapSheetAxes';swap.title=swapLabel[lang]||swapLabel.en;swap.setAttribute('aria-label',swap.title);
+      for(const [w,h] of sizes){
+        const card=el('button','cad-button'),art=svg('svg',{viewBox:'0 0 40 40','aria-hidden':'true',focusable:'false'});
+        const short=32*h/w;
+        art.append(svg('rect',{x:4,y:20-short/2,width:32,height:short,rx:1.5,fill:'currentColor','fill-opacity':.1,stroke:'currentColor','stroke-width':1.6}),
+          svg('path',{d:'M9 16h22M9 20h14M9 24h18',fill:'none',stroke:'currentColor','stroke-width':1.2}));
+        card.type='button';card.append(art,el('bdi'),el('small'));
+        card.addEventListener('click',()=>{
+          preset.input.value=card.dataset.sheetSize;
+          preset.input.dispatchEvent(new Event('change'));
+        });
+        cards.append(card);
+      }
+      const sizeWarning={ar:'لا يتّسع',en:'Too small',tr:'Sığmaz',fr:'Trop petit',ru:'Мал'};
+      function syncSize(){
+        const x=width.input.valueAsNumber,y=height.input.valueAsNumber;
+        const portrait=Number.isFinite(x+y)&&x!==y?x<y:cards.classList.contains('is-portrait');
+        cards.classList.toggle('is-portrait',portrait);
+        swap.disabled=!(x>0&&y>0&&x!==y);
+        const key=x+'x'+y;
+        preset.input.value='custom';
+        sizes.forEach(([w,h],i)=>{
+          const [a,b]=portrait?[h,w]:[w,h],card=cards.children[i];
+          card.dataset.sheetSize=a+'x'+b;
+          const edge=margin.input.valueAsNumber,usableW=a-2*edge,usableH=b-2*edge;
+          const tooSmall=edge>=0&&footprints.some(({width:w,height:h,canTurn})=>
+            (w>usableW||h>usableH)&&(!canTurn||h>usableW||w>usableH));
+          const warning=tooSmall?(sizeWarning[lang]||sizeWarning.en):'';
+          card.children[1].textContent=a+' × '+b;
+          card.lastChild.textContent=warning;
+          card.setAttribute('aria-label',a+' × '+b+' mm '+warning);
+          card.setAttribute('aria-pressed',String(key===card.dataset.sheetSize));
+          if(key===card.dataset.sheetSize)preset.input.value=key;
+        });
       }
       function invalidatePlan(){planRequest++;results.replaceChildren();notice.textContent='';}
-      preset.input.addEventListener('change',()=>{if(preset.input.value!=='custom')[width.input.value,height.input.value]=preset.input.value.split('x');invalidatePlan();});
-      for(const item of [width,height])item.input.addEventListener('input',()=>{
-        const key=width.input.value+'x'+height.input.value;preset.input.value=Array.from(preset.input.options).some(o=>o.value===key)?key:'custom';
+      preset.input.addEventListener('change',()=>{
+        invalidatePlan();
+        if(preset.input.value==='custom'){
+          for(const card of cards.children)card.setAttribute('aria-pressed','false');
+          width.input.focus();width.input.select();return;
+        }
+        [width.input.value,height.input.value]=preset.input.value.split('x');
+        syncSize();calculate.click();
       });
-      scopeFilter.input.onchange=()=>{refreshStock();invalidatePlan();};stock.input.onchange=()=>{updateSetLimit();invalidatePlan();};
-      rotation.input.onchange=invalidatePlan;sets.input.oninput=invalidatePlan;
+      for(const item of [width,height,margin])item.input.addEventListener('input',syncSize);
+      scopeFilter.input.onchange=()=>{refreshStock();invalidatePlan();};
+      stock.input.onchange=rotation.input.onchange=()=>{updateSetLimit();invalidatePlan();};
+      sets.input.oninput=invalidatePlan;
       const notice=el('p','cad-status'),results=el('div','cad-sheet-results');
       notice.setAttribute('role','status');
       for(const f of [width,height,kerf,margin])f.input.addEventListener('input',invalidatePlan);
       const calculate=btn('sheetLayout',async()=>{
         if(owner!==epoch||version!==revision||!guard()){dialog.close();return;}
         const request=++planRequest;
-        const w=Number(width.input.value),h=Number(height.input.value),gap=Number(kerf.input.value),edge=Number(margin.input.value);
-        if(![w,h,gap,edge].every(Number.isFinite)||w<=0||h<=0||gap<0||edge<0){notice.textContent=t('sheetError');return;}
+        const [w,h,gap,edge]=[width,height,kerf,margin].map(f=>f.input.valueAsNumber);
+        if(![w,h,gap,edge].every(Number.isFinite)||w<=2*edge||h<=2*edge||gap<0||edge<0){notice.textContent=t('sheetError');return;}
         try{
-          const module=await import(new URL('cad-sheet-layout.mjs?v=592',scriptBase).href);
+          const module=await import(new URL('cad-sheet-layout.mjs?v=593',scriptBase).href);
           if(owner!==epoch||version!==revision||!guard()||!dialog.open)return;
           if(!planner){planner=module;refreshStock();}
           if(request!==planRequest)return;
+          if(!stock.input.selectedOptions.length||stock.input.selectedOptions[0].disabled){notice.textContent=t('sheetStockFilter');stock.input.focus();return;}
           const batch=sets.input.valueAsNumber;
           if(!Number.isSafeInteger(batch)||batch<1||(Number(sets.input.max)>0&&batch>Number(sets.input.max)))throw Error('badQuantity');
           const sheets=module.planSheets(cutParts,{width:w,height:h,kerf:gap,margin:edge,sets:batch,stockKey:stock.input.value,woodOnly:scopeFilter.input.value==='wood',rotateMdf:rotation.input.value==='mdf'},core);
           const count=sheets.reduce((n,sheet)=>n+sheet.placements.length,0);
           notice.textContent=sheets.length?[t('completeSets')+' '+pretty(batch),t('sheetPieceCount')+' '+pretty(count),t('sheetCount')+' '+pretty(sheets.length)].join(' · '):t('noFabricationParts');
           if(sheets.length&&cutParts.length!==parts.length)notice.textContent+=' '+t('sheetSkippedDisplay');
-          function present(start=0){
+          const jump=el('label','cad-field cad-cnc-jump'),sheetNumber=el('select');
+          jump.append(el('span','',t('sheetCount')),sheetNumber);
+          if(sheets.length>1){
+            sheets.forEach(({material,thickness,placements},i)=>{
+              sheetNumber.append(option(String(i),[i+1+' / '+sheets.length,material||t('unassigned'),thickness?pretty(thickness)+' mm':'',t('sheetPieceCount')+' '+pretty(placements.length)].filter(Boolean).join(' · ')));
+            });
+            sheetNumber.addEventListener('change',()=>{
+              const index=sheetNumber.selectedIndex;
+              if(index<0||request!==planRequest)return;
+              present(Math.floor(index/6)*6,index);
+            });
+          }
+          function present(start=0,selected=-1){
           results.replaceChildren();
+          if(sheets.length>1){sheetNumber.selectedIndex=selected<0?start:selected;results.append(jump);}
           if(sheets.length>6){
             const pageBar=el('div','cad-sheet-controls'),prev=btn('sheetBack',()=>present(start-6)),next=btn('sheetMore',()=>present(start+6));
             prev.disabled=start===0;next.disabled=start+6>=sheets.length;
@@ -1200,6 +1274,8 @@
             const waste=Math.max(0,100*(1-used/(w*h)));
             const section=el('section','cad-sheet-preview'),label=el('h4','',t('sheetLayout')+' '+(index+1)+' · '+(sheet.material||t('unassigned'))+(sheet.thickness?' · '+pretty(sheet.thickness)+' mm':'')+' · '+(wardrobe?(unusedLabel[lang]||unusedLabel.en):t('sheetWaste'))+' '+new Intl.NumberFormat(lang,{maximumFractionDigits:1}).format(waste)+'%');
             const view=svg('svg',{viewBox:'0 0 '+w+' '+h,role:'img','aria-label':label.textContent});
+            section.dataset.sheetIndex=String(index);
+            section.style.setProperty('--cad-sheet-aspect',String(w/h));
             view.style.cssText='width:100%;height:auto;background:#f6f8f8;border:1px solid currentColor;display:block';
             const geometry=svg('g',{transform:'translate(0 '+h+') scale(1 -1)'});view.append(geometry);
             const list=el('ol','cad-sheet-parts'),shapes=[],rows=[];
@@ -1280,7 +1356,7 @@
                 if(pack.disabled||request!==planRequest||revision!==version||!guard())return;
                 pack.disabled=true;
                 try{
-                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=592',scriptBase));
+                  const {drillSheetPack}=await import(new URL('modules/cad/bedroom-drill-pack.mjs?v=593',scriptBase));
                   if(!dialog.open||!pack.isConnected||request!==planRequest||revision!==version||!guard())return;
                   const bytes=drillSheetPack(sheet,w,h,core,index+1);
                   const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=el('a');
@@ -1304,6 +1380,10 @@
             }
             section.append(list,exports);results.append(section);
           });
+          if(sheets.length>1&&selected>=0){
+            const chosen=results.querySelector('[data-sheet-index="'+selected+'"]');
+            if(chosen){chosen.tabIndex=-1;chosen.focus({preventScroll:true});chosen.scrollIntoView({block:'start'});}
+          }
           }
           present();
         }catch(error){if(request===planRequest){
@@ -1316,14 +1396,28 @@
       },{primary:true});
       const cancel=btn('cancel',()=>dialog.close());
       const settings=el('div','cad-sheet-settings'),actions=el('div','cad-sheet-controls');
-      settings.append(preset.label,sets.label,scopeFilter.label,stock.label,width.label,height.label,kerf.label,margin.label,rotation.label);
+      const bar=el('header','cad-cnc-title'),sizeBar=el('div','cad-cnc-size-bar');
+      const expand=btn('fullscreen',()=>{
+        const full=dialog.classList.toggle('is-expanded');
+        expand.title=t(full?'restorePreview':'fullscreen');expand.setAttribute('aria-label',expand.title);expand.setAttribute('aria-pressed',String(full));
+      },{small:true});
+      expand.dataset.cadAction='sheetFullscreen';expand.setAttribute('aria-pressed','false');
+      bar.append(heading,expand);sizeBar.append(preset.label,swap);
+      stock.label.classList.add('cad-cnc-stock');
+      settings.append(sizeBar,cards,width.label,height.label,margin.label,kerf.label,scopeFilter.label,sets.label,stock.label,rotation.label);
+      calculate.textContent=t('sheetCalculate');calculate.title=t('sheetCalculate');calculate.setAttribute('aria-label',calculate.title);
       actions.append(calculate,cancel);
-      dialog.classList.add('cad-sheet-dialog');
+      dialog.classList.add('cad-sheet-dialog','cad-cnc-dialog');
       heading.id=prefix+'-sheet-heading';dialog.setAttribute('aria-labelledby',heading.id);
-      dialog.append(heading,el('p','cad-muted',t('sheetDxfHint')),settings,notice,actions,results);
+      dialog.append(bar,settings,notice,actions,el('p','cad-muted',t('sheetDxfHint')),results);
       dialog.addEventListener('close',()=>dialog.remove(),{once:true});surface.append(dialog);dialog.showModal();
-      const restored=rememberForm(dialog,preferences.draftKey||'sheetLayout',actions);
-      storedStock=restored?.get('sheetStockFilter:0')||'';
+      const restored=rememberForm(dialog,preferences.draftKey||'sheetLayout',actions,{previousView:()=>{
+        if(!dialog.classList.contains('is-expanded'))return false;
+        expand.click();return true;
+      }});
+      const savedStock=restored?.get('sheetStockFilter:0');
+      if(savedStock)retainStock(savedStock);
+      syncSize();
       calculate.click();
     }
     let openCatalogEntry,openHomeCategory,backFromCategory,leaveHomeCategory,finishCategory,cancelCategoryFlight,disposeBedroom;
@@ -1344,7 +1438,7 @@
         const typed=request.input.value;
         results.replaceChildren();read.hidden=true;voiceStatus.textContent='';
         try{
-          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=592',scriptBase));
+          const {resolveDesignCommand}=await import(new URL('cad-design-command.mjs?v=593',scriptBase));
           if(!panel.isConnected||!dialog.open||request.input.value!==typed||!guard())return;
           const choices=resolveDesignCommand(typed,group);
           status.textContent=choices.length?t('designReview'):t('designUnmatched');
@@ -1635,7 +1729,7 @@
       async function openBedroom(){
         const ticket=++bedroomLoad;
         const current=()=>ticket===bedroomLoad&&alive&&guard()&&category?.id==='bedroom'&&bedroomHost.isConnected;
-        let editorRequest=null,command=0;
+        let editorRequest=null,entry3D=null,command=0;
         cancelBedroomEntry=()=>{command++;};
         async function loadEditor(models){
           if(bedroomStudio)return bedroomStudio;
@@ -1655,9 +1749,9 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=592',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=593',scriptBase));
           if(!current())return null;
-          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
+          bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,entry3D,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
             cut:parts=>{if(current())sheetLayout(parts,{woodOnly:true,portrait:true,draftKey:'sheet:bedroom'});},
             pack:async(parts,spec,name,trigger,format='zip')=>{
@@ -1667,7 +1761,7 @@
               try{
                 const sawList=format==='saw';
                 const [{prepareWorkshopExport},profiles]=await Promise.all([
-                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=592',scriptBase)),
+                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=593',scriptBase)),
                   sawList?null:import(new URL('modules/cad/bedroom-factory-profile.mjs?v=591',scriptBase))
                 ]);
                 if(!current()||signal.aborted||!trigger.isConnected)return;
@@ -1687,7 +1781,7 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=592',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=593',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
@@ -1699,7 +1793,19 @@
               editor.resume();
             },event.currentTarget),
             onType:trigger=>runEditor(models,editor=>editor.openType(trigger),trigger),
-            onDesign:(id,finish,model,trigger)=>runEditor(models,editor=>editor.openDesign(id,finish,model),trigger)});
+            onDesign:(id,finish,model,trigger)=>{
+              const opening=runEditor(models,editor=>editor.openDesign(id,finish,model),trigger);
+              // Design commits to 3D. Start the independent imports while the editor
+              // loads, without delaying controls or overriding its drawing fallback.
+              if(!bedroomStudio&&!entry3D&&!root.navigator.connection?.saveData){
+                // Hand off the exact promises. WebKit may repeat a still-pending import.
+                entry3D={
+                  renderer:import(new URL('modules/cad/bedroom-realistic.mjs?v=593',scriptBase)).catch(()=>null),
+                  engine:import(new URL('mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',scriptBase)).catch(()=>null)
+                };
+              }
+              return opening;
+            }});
         }catch{
           if(current()){
             notice.textContent=t('catalogLoadError');
@@ -2186,7 +2292,7 @@
             import(new URL('cad-assembly-glb.mjs?v=592',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=592',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=593',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;

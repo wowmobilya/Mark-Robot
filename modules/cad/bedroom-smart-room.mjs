@@ -16,7 +16,10 @@ function finishLighting(finish){
   const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
   const darkness=1-Math.min(1,Math.sqrt(luminance));
   const warmth=Math.max(0,Math.min(1,.42+(rgb[0]-rgb[2])*1.65));
-  return {darkness,warmth};
+  // Two finishes with equal brightness can still need different surrounds.
+  // Work in sRGB for the undertone, then mix the finishes in linear light.
+  const green=Math.max(-1,Math.min(1,(rgb[1]-(rgb[0]+rgb[2])/2)*3));
+  return {darkness,warmth,green};
 }
 
 export function smartRoomLightProfile(finish){
@@ -34,7 +37,7 @@ function paintColor(hex,automatic){
 }
 
 export function smartRoomAppearance(finish,period='day',bounds,colors=null){
-  const {darkness,warmth}=finishLighting(finish);
+  const {darkness,warmth,green}=finishLighting(finish);
   const night=period==='night';
   // Let pale doors read against deeper plaster and give dark timber a lighter surround.
   // Warm veneers pick a quiet mineral ground; cool lacquer picks warmer limestone tones.
@@ -47,8 +50,15 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   // Select lighter mineral finishes so the architectural surround still reads.
   const runLength=bounds?.footprints.reduce((sum,b,i)=>sum+(i===0?b.maxX-b.minX:b.maxZ-b.minZ),0)??0;
   const enclosure=bounds?Math.min(1,runLength*bounds.cabinet.height/12):0;
-  const wallColor=paintColor(colors?.wall,mix(plaster,[.93,.92,.89],.14*enclosure));
-  const floorColor=paintColor(colors?.floor,mix(tile,[.73,.71,.68],.11*enclosure));
+  // Carry the panel's undertone into the stone and bounce a complementary
+  // mineral tint off the ceiling. Override each surface independently.
+  const mineral=green>=0?[.83,.70,.60]:[.66,.74,.76];
+  const wallColor=paintColor(colors?.wall,mix(mix(plaster,mineral,.18*Math.abs(green)),[.93,.92,.89],.14*enclosure));
+  const floorColor=paintColor(colors?.floor,mix(mix(tile,mineral,.23*Math.abs(green)),[.73,.71,.68],.11*enclosure));
+  const ceilingBase=mix([.91,.82,.70],[.79,.82,.85],warmth);
+  const ceilingColor=paintColor(colors?.ceiling,
+    mix(mix(ceilingBase,[.98,.96,.91],.38*darkness),wallColor,.22+.10*enclosure));
+  const trim=mix(floorColor,wallColor,.35);
   // A horizontal stone surface receives broad ceiling bounce. Keep the stone
   // veins and contact shadow visible while preserving the selected paint hue.
   const floorLight=night?mix([.77,.71,.65],[.89,.83,.76],darkness):[1,1,1];
@@ -56,8 +66,8 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   return {
     [name('Lime plaster')]:coating(wallColor,night?[.56,.25,.085]:[.045,.036,.026]),
     [name('Honed marble')]:{color:tint(floorColor,floorLight),glow:dark},
-    [name('Tray ceiling')]:coating(mix([.91,.88,.81],wallColor,.17),night?[.65,.34,.14]:[.07,.058,.041]),
-    [name('Brushed reveal')]:coating(mix([.20,.16,.12],tile,.12)),
+    [name('Tray ceiling')]:coating(ceilingColor,night?[.65,.34,.14]:[.07,.058,.041]),
+    [name('Brushed reveal')]:coating(mix([.16,.135,.11],trim,.18)),
     [name('Recessed track')]:coating([.037,.034,.03]),
     [name('Daylight screen')]:night?
       {color:[.019,.034,.068],glow:[.016,.041,.10]}:
@@ -115,30 +125,65 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
   // It ramps independently of the room's exposure during a day/night transition.
   const inset=.33,gap=.095,innerL=left+inset,innerR=right-inset,innerF=front+inset,innerB=back-inset;
   const lip=height-.12;
-  lightWash(plaster,(_x,y)=>(y-lip+1.05)/1.05);
+  const {minX,maxX,minZ,maxZ,height:caseHeight}=cabinet;
+  // Keep the feature wall clear of both runs and any occupied return corner.
+  // The reveal and fluted insets share the existing eight material batches.
+  const wings=[];
+  if(minX-left>.68)wings.push({start:minX-.22,sign:-1});
+  if(right-maxX>.68)wings.push({start:maxX+.22,sign:1});
+  const wallZ=back+.008;
+  lightWash(plaster,(x,y,z)=>{
+    let wash=(y-lip+1.05)/1.05;
+    if(z===wallZ)for(const {start,sign} of wings){
+      const distance=(start-x)*sign;
+      if(distance>=0&&distance<.2)wash=Math.max(wash,.84*(1-distance/.2)*Math.min(1,y/.30));
+    }
+    return wash;
+  });
   lightWash(ceiling,(x,_y,z)=>{
     const edgeDistance=Math.min(x-innerL,innerR-x,z-innerF,innerB-z);
     return 1-Math.abs(edgeDistance)/.54;
   });
   lightWash(glass,(_x,y)=>(y-.095)/(height-.365));
-  const {minX,maxX,minZ,maxZ,height:caseHeight}=cabinet;
 
   const across=(v,lo,hi)=>Math.max(lo-v,0,v-hi);
   const contact=r=>Math.exp(-r*10);
   const footprints=bounds.footprints;
   const cuts=(lo,hi)=>[lo-.65,lo-.21,lo-.055,lo,hi,hi+.055,hi+.21,hi+.65];
-  const xs=intervalCuts(footprints.flatMap(b=>cuts(b.minX,b.maxX)),left,right);
-  const zs=intervalCuts(footprints.flatMap(b=>cuts(b.minZ,b.maxZ)),front,back);
+  const washCuts=wings.flatMap(({start,sign})=>[-.2,-.085,0,.015,.38,.42].map(d=>start+d*sign));
+  const xs=intervalCuts([...washCuts,...footprints.flatMap(b=>cuts(b.minX,b.maxX))],left,right);
+  // Carry the slab under the small mounting clearance behind the case. Ending
+  // at the carcass left an open, bright line where wall and floor should meet.
+  const zs=intervalCuts(footprints.flatMap(b=>cuts(b.minZ,b.maxZ)),front,wallZ);
   const heightCuts=intervalCuts([.10,.30,caseHeight,caseHeight+.09,caseHeight+.30,lip-1.05,lip-.42,lip],0,height);
-  const floorShade=(x,y,z)=>.98-.33*contact(Math.min(...footprints.map(b=>Math.hypot(across(x,b.minX,b.maxX),across(z,b.minZ,b.maxZ)))));
-  const rearShade=(x,y)=>.97-.21*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.06*contact(y);
+  const floorShade=(x,y,z)=>.98-.49*contact(Math.min(...footprints.map(b=>Math.hypot(across(x,b.minX,b.maxX),across(z,b.minZ,b.maxZ)))))-.13*contact(wallZ-z);
+  const rearShade=(x,y)=>.97-.32*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.12*contact(y);
   for(let i=1;i<xs.length;i++){
     for(let j=1;j<zs.length;j++)panel(floor,'y',0,xs[i-1],xs[i],zs[j-1],zs[j],1,floorShade);
-    for(let j=1;j<heightCuts.length;j++)panel(plaster,'z',back+.008,xs[i-1],xs[i],heightCuts[j-1],heightCuts[j],-1,rearShade);
+    for(let j=1;j<heightCuts.length;j++)panel(plaster,'z',wallZ,xs[i-1],xs[i],heightCuts[j-1],heightCuts[j],-1,rearShade);
+  }
+  // A narrow recessed diffuser grazes each outside jamb. Model the rib sides
+  // and backplate so the relief remains visible from an oblique walkthrough.
+  for(const {start,sign} of wings){
+    const at=d=>start+sign*d;
+    const strip=(mat,z,a,b,shade)=>panel(mat,'z',z,Math.min(at(a),at(b)),Math.max(at(a),at(b)),.068,lip,-1,shade);
+    strip(trim,back,0,.38,()=>.63);
+    strip(cove,back-.003,.004,.016);
+    // Carry the same light line round the soffit into the perimeter recess.
+    const run=(mat,y,a,b)=>panel(mat,'y',y,Math.min(at(a),at(b)),Math.max(at(a),at(b)),innerB,back-.003,-1);
+    run(trim,lip-.001,-.008,.028);
+    run(cove,lip-.002,.004,.016);
+    for(let i=0;i<9;i++){
+      const a=.024+i*.039,b=a+.031;
+      strip(trim,back-.023,a,b,(x,y)=>.9+.25*(x-at(a))*sign/.031+.12*y/lip);
+      panel(trim,'x',at(a),back-.023,back,.068,lip,-sign,()=>.74);
+      panel(trim,'x',at(b),back-.023,back,.068,lip,sign,()=>.56);
+      panel(trim,'y',.068,Math.min(at(a),at(b)),Math.max(at(a),at(b)),back-.023,back,-1);
+    }
   }
   // Flush wall panels and a shadow-line skirting keep a human-scale joint
   // visible near the product, even in the tightly framed phone view.
-  for(const [a,b,step] of [[minX-.36,left,-1.12],[maxX+.36,right,1.12]]){
+  for(const [a,b,step] of [[minX-.60,left,-1.12],[maxX+.60,right,1.12]]){
     for(let x=a;step>0?x<b:x>b;x+=step){
       panel(trim,'z',back+.005,x-.002,x+.002,.068,height-.12,-1,()=>.78);
     }
@@ -147,8 +192,8 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
     panel(trim,'z',back+.005,a,b,.048,.054,-1,()=>.68);
   }
   // Fine joints on physical 1200 × 900 mm stone slabs.
-  for(let x=left+1.2;x<right-.003;x+=1.2)panel(trim,'y',.0007,x,x+.0023,front,back,1);
-  for(let z=front+.9;z<back-.003;z+=.9)panel(trim,'y',.0007,left,right,z,z+.0023,1);
+  for(let x=left+1.2;x<right-.003;x+=1.2)panel(trim,'y',.0015,x,x+.0023,front,wallZ,1,()=>.7);
+  for(let z=front+.9;z<back-.003;z+=.9)panel(trim,'y',.0015,left,right,z,z+.0023,1,()=>.7);
 
   // On a right-hand return the window belongs on the free left wall.
   const windowOnLeft=corner&&bounds.returnSide==='right';
@@ -156,10 +201,10 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
   const other=windowOnLeft?right:left;
   const openNear=Math.max(front+.42,back-Math.min((back-front)*.68,4.8));
   const openFar=back-.32,sill=.095,head=height-.27;
-  panel(plaster,'x',other,front,back,0,height,-sign);
+  panel(plaster,'x',other,front,wallZ,0,height,-sign);
   panel(plaster,'z',front,left,right,0,height,1);
   panel(plaster,'x',side,front,openNear,0,height,sign);
-  panel(plaster,'x',side,openFar,back,0,height,sign);
+  panel(plaster,'x',side,openFar,wallZ,0,height,sign);
   panel(plaster,'x',side,openNear,openFar,0,sill,sign);
   panel(plaster,'x',side,openNear,openFar,head,height,sign);
   const frameX=side+.004*sign,paneX=side-.085*sign;
@@ -176,8 +221,8 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
 
   // Lowered perimeter with a 95 mm shadow gap and an independently
   // emissive inner reveal around the raised central ceiling panel.
-  panel(ceiling,'y',height,left,right,front,back,-1);
-  for(const [xa,xb,za,zb] of [[left,innerL,front,back],[innerR,right,front,back],[innerL,innerR,front,innerF],[innerL,innerR,innerB,back]]){
+  panel(ceiling,'y',height,left,right,front,wallZ,-1);
+  for(const [xa,xb,za,zb] of [[left,innerL,front,wallZ],[innerR,right,front,wallZ],[innerL,innerR,front,innerF],[innerL,innerR,innerB,wallZ]]){
     panel(ceiling,'y',lip,xa,xb,za,zb,-1);
   }
   for(const [x,n] of [[innerL,1],[innerR,-1]]){

@@ -1,4 +1,4 @@
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=592';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=593';
 import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 
 const dimensions = {height:2200, depth:600};

@@ -61,3 +61,21 @@ test('a sloped or shaped panel fitting the nominal footprint still requires a fe
     assert.equal(assessFactoryPart('drill','AES SIRIUS',card).status,'outside');
   }
 });
+
+test('AES nominal beds distinguish short-side limits and 3700 mm tables in both orientations',async()=>{
+  const {factoryStations}=await import('../modules/cad/bedroom-factory-route.mjs');
+  const {recommendFactoryMachine}=await import('../modules/cad/bedroom-factory-auto.mjs');
+  const names=factoryStations.router.models;
+  assert.equal(names.length,8);
+  for(const [code,short,long] of [[1325,1300,2500],[1336,1300,3700],[1632,1600,3200],[1640,1600,4000],[2128,2100,2800],[2132,2100,3200],[2136,2100,3700],[2142,2100,4200]]){
+    const model='AES SUPER NOVA '+code;
+    assert.ok(names.includes(model));
+    const check=(a,b)=>assessFactoryPart('router',model,panel(a,b)).status;
+    assert.equal(check(short,long),'within');
+    assert.equal(check(long,short),'within');
+    assert.equal(check(short+1,long),'outside');
+    assert.equal(check(long+1,short),'outside');
+  }
+  assert.equal(recommendFactoryMachine('router',panel(1500,3000),names).machine,'AES SUPER NOVA 1632');
+  assert.equal(recommendFactoryMachine('router',panel(4201,1200),names).assessment.status,'outside');
+});

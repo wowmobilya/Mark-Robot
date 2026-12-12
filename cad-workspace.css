@@ -1,4 +1,4 @@
-@import url("modules/cad/bedroom-controls.css?v=591");
+@import url("modules/cad/bedroom-controls.css?v=593");
 @import url("modules/cad/bedroom-type-picker.css?v=547");
 /* Local drawing surfaces use the same light drafting sheet in either app theme. */
 .wf-cad {
@@ -3713,3 +3713,90 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
 .cad-wardrobe-sheet-offcuts{border:1px solid var(--cad-line);border-radius:10px;padding:4px 12px}
 .cad-wardrobe-sheet-offcuts summary{min-block-size:44px;align-content:center;cursor:pointer}
 .cad-wardrobe-sheet-offcuts ul{margin-block:0 8px}
+
+/* CNC sheets share the CAD dialog, focus and touch palette. */
+.wf-cad dialog.cad-cnc-dialog[open] {
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:.75rem;
+  box-sizing:border-box;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+}
+.wf-cad dialog.cad-cnc-dialog.cad-sheet-dialog.is-expanded[open]:not(.cad-camera) {
+  inline-size:100dvw;
+  block-size:100dvh;
+  max-inline-size:100dvw;
+  max-block-size:100dvh;
+  border-radius:0;
+  margin:0;
+  padding:max(.7rem,env(safe-area-inset-top)) max(.7rem,env(safe-area-inset-right)) max(.7rem,env(safe-area-inset-bottom)) max(.7rem,env(safe-area-inset-left));
+}
+.wf-cad .cad-cnc-dialog .cad-cnc-title,
+.wf-cad .cad-cnc-dialog .cad-cnc-size-bar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.65rem;
+}
+.wf-cad .cad-cnc-dialog .cad-cnc-size-bar { align-items:end; }
+.wf-cad .cad-cnc-dialog .cad-cnc-size-bar .cad-field { flex:1; }
+.wf-cad .cad-cnc-dialog :is(.cad-cnc-title,.cad-cnc-size-bar) button.cad-button {
+  flex:0 0 44px;
+  min-block-size:44px;
+  padding:.5rem;
+}
+.wf-cad .cad-cnc-dialog :is(h3,p,.cad-field,.cad-button,.cad-sheet-results) { margin:0; min-inline-size:0; }
+.wf-cad .cad-cnc-dialog :is(.cad-status,.cad-sheet-results):empty { display:none; }
+.wf-cad .cad-cnc-dialog .cad-sheet-settings { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.wf-cad .cad-cnc-dialog :is(.cad-cnc-stock,.cad-cnc-sizes,.cad-sheet-settings>.cad-field:last-child) { grid-column:1/-1; }
+.wf-cad .cad-cnc-dialog .cad-field { align-content:end; }
+.wf-cad .cad-cnc-dialog .cad-field :is(input,select) { box-sizing:border-box; min-inline-size:0; inline-size:100%; min-block-size:44px; text-overflow:ellipsis; }
+.wf-cad .cad-cnc-dialog .cad-cnc-sizes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+.wf-cad .cad-cnc-sizes button.cad-button {
+  display:grid;
+  justify-items:center;
+  gap:.2rem;
+  min-inline-size:0;
+  padding:.4rem .1rem;
+  border-radius:12px;
+  white-space:normal;
+}
+.wf-cad .cad-cnc-sizes .cad-button svg { width:2.1rem; height:2.1rem; }
+.wf-cad .cad-cnc-sizes.is-portrait svg { transform:rotate(90deg); }
+.wf-cad .cad-cnc-sizes bdi { direction:ltr; font-size:.77rem; font-variant-numeric:tabular-nums; }
+.wf-cad .cad-cnc-sizes small { min-block-size:1.2em; font-size:.72rem; color:var(--cad-warning-ink,#96520b); }
+.wf-cad .cad-cnc-sizes:not(:has(small:not(:empty))) small { display:none; }
+.wf-cad .cad-cnc-sizes .cad-button[aria-pressed=true] {
+  border-color:var(--cad-accent);
+  background:color-mix(in srgb,var(--cad-accent) 10%,var(--card,#fff));
+  color:var(--cad-selection-ink,var(--cad-accent));
+  box-shadow:inset 0 0 0 1px var(--cad-accent);
+}
+.wf-cad .cad-cnc-dialog .cad-sheet-results { grid-template-columns:minmax(0,1fr); }
+.wf-cad .cad-cnc-dialog .cad-sheet-preview {
+  min-inline-size:0;
+  grid-template-columns:minmax(0,1fr);
+  padding:clamp(.45rem,2vw,.8rem);
+  border-color:var(--cad-window-edge,var(--cad-rule));
+}
+.wf-cad .cad-cnc-dialog .cad-sheet-preview:focus { outline:2px solid var(--cad-accent); outline-offset:-2px; }
+.wf-cad .cad-cnc-dialog .cad-sheet-preview > svg {
+  max-inline-size:min(100%,calc(74dvh * var(--cad-sheet-aspect)));
+  margin-inline:auto;
+  box-sizing:border-box;
+}
+.wf-cad .cad-cnc-dialog .cad-sheet-controls .cad-button { flex:1 1 auto; white-space:normal; max-inline-size:100%; }
+.wf-cad .cad-cnc-dialog .cad-sheet-parts li { min-inline-size:0; }
+.wf-cad .cad-cnc-dialog .cad-sheet-parts button { max-inline-size:100%; white-space:normal; }
+@media (min-width:960px) {
+  .wf-cad dialog.cad-cnc-dialog.is-expanded[open] { grid-template-columns:minmax(22rem,27rem) minmax(0,1fr); }
+  .wf-cad .cad-cnc-dialog.is-expanded .cad-cnc-title { grid-column:1/-1; }
+  .wf-cad .cad-cnc-dialog.is-expanded .cad-sheet-results { grid-column:2; grid-row:2/7; max-block-size:calc(100dvh - 7rem); overflow:auto; padding-inline:.45rem; }
+  .wf-cad .cad-cnc-dialog.is-expanded > :not(header,.cad-sheet-results) { grid-column:1; }
+  .wf-cad .cad-cnc-dialog.is-expanded { grid-template-rows:auto auto auto auto auto 1fr; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .wf-cad .cad-cnc-sizes .cad-button svg { transition:transform .25s cubic-bezier(.22,1,.36,1); }
+  .wf-cad .cad-cnc-sizes .cad-button:active { transform:scale(.97); }
+}

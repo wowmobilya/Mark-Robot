@@ -1,5 +1,5 @@
-import '../../cad-core.js?v=592';
-import {makeRealisticWardrobeGlb} from './bedroom-realistic.mjs?v=592';
+import '../../cad-core.js?v=593';
+import {makeRealisticWardrobeGlb} from './bedroom-realistic.mjs?v=593';
 
 const assets=new Map();
 self.onmessage=({data:{parts,room,textures,newAssets}})=>{

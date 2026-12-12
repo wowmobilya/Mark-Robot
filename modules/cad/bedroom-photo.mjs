@@ -1,18 +1,18 @@
-import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=558';
+import {mountStillGallery} from './bedroom-photo-gallery.mjs?v=593';
 const roomCopy={
-  en:['Save room photo · 4K','Open the 3D room view and wait for it to load.','Room photo downloaded · 3840 × 2160'],
-  ar:['تنزيل صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','تم تنزيل صورة الغرفة · 3840 × 2160'],
-  tr:['Oda fotoğrafını indir · 4K','3B oda görünümünü açın ve yüklenmesini bekleyin.','Oda fotoğrafı indirildi · 3840 × 2160'],
-  fr:['Télécharger la vue de la pièce · 4K','Ouvrez la vue 3D de la pièce et attendez son chargement.','Photo de la pièce téléchargée · 3840 × 2160'],
-  ru:['Сохранить фото комнаты · 4K','Откройте 3D-вид комнаты и дождитесь загрузки.','Фото комнаты сохранено · 3840 × 2160']
+  en:['Preview room photo · 4K','Open the 3D room view and wait for it to load.','Room photo ready · 3840 × 2160'],
+  ar:['معاينة صورة الغرفة · 4K','افتح عرض الغرفة ثلاثي الأبعاد وانتظر ظهور الخزانة.','صورة الغرفة جاهزة · 3840 × 2160'],
+  tr:['Oda fotoğrafını önizle · 4K','3B oda görünümünü açın ve yüklenmesini bekleyin.','Oda fotoğrafı hazır · 3840 × 2160'],
+  fr:['Aperçu de la pièce · 4K','Ouvrez la vue 3D de la pièce et attendez son chargement.','Photo de la pièce prête · 3840 × 2160'],
+  ru:['Просмотр фото комнаты · 4K','Откройте 3D-вид комнаты и дождитесь загрузки.','Фото комнаты готово · 3840 × 2160']
 };
 const light=new URL('../../mark-designer/web/showroom-materials/studio_small_09_1k.hdr',import.meta.url);
 const copy={
-  en:['Save studio photo','Rendering your design…','Studio photo downloaded · 1440 × 1200','The design changed. Take a new photo.','Could not render the photo. Try again.'],
-  ar:['تنزيل صورة الاستوديو','جارٍ تصوير تصميمك…','تم تنزيل صورة الاستوديو · 1440 × 1200','تغيّر التصميم أثناء التصوير. التقط صورة جديدة.','تعذّر تصوير التصميم. أعد المحاولة.'],
-  tr:['Stüdyo fotoğrafını indir','Tasarımınız işleniyor…','Stüdyo fotoğrafı indirildi · 1440 × 1200','Tasarım değişti. Yeni bir fotoğraf çekin.','Fotoğraf oluşturulamadı. Tekrar deneyin.'],
-  fr:['Télécharger la photo studio','Rendu du projet en cours…','Photo studio téléchargée · 1440 × 1200','Le projet a changé. Prenez une nouvelle photo.','Échec du rendu. Réessayez.'],
-  ru:['Скачать студийное фото','Визуализация проекта…','Студийное фото скачано · 1440 × 1200','Проект изменился. Сделайте новое фото.','Не удалось создать фото. Попробуйте ещё раз.']
+  en:['Preview studio photo','Rendering your design…','Studio photo ready · 1440 × 1200','The design changed. Take a new photo.','Could not render the photo. Try again.'],
+  ar:['معاينة صورة الاستوديو','جارٍ تصوير تصميمك…','صورة الاستوديو جاهزة · 1440 × 1200','تغيّر التصميم أثناء التصوير. التقط صورة جديدة.','تعذّر تصوير التصميم. أعد المحاولة.'],
+  tr:['Stüdyo fotoğrafını önizle','Tasarımınız işleniyor…','Stüdyo fotoğrafı hazır · 1440 × 1200','Tasarım değişti. Yeni bir fotoğraf çekin.','Fotoğraf oluşturulamadı. Tekrar deneyin.'],
+  fr:['Aperçu de la photo studio','Rendu du projet en cours…','Photo studio prête · 1440 × 1200','Le projet a changé. Prenez une nouvelle photo.','Échec du rendu. Réessayez.'],
+  ru:['Просмотр студийного фото','Визуализация проекта…','Студийное фото готово · 1440 × 1200','Проект изменился. Сделайте новое фото.','Не удалось создать фото. Попробуйте ещё раз.']
 };
 function whileActive(promise,signal) {
   signal.throwIfAborted();
@@ -32,14 +32,14 @@ export function roomPhotoSettings(view,key,period,colors){
   const lighting=Object.fromEntries(['tone-mapping','environment-image','exposure','shadow-intensity','shadow-softness'].map(attr=>[attr,view.getAttribute(attr)]));
   if(Number.isFinite(view.exposure))lighting.exposure=String(view.exposure);
   if(Number.isFinite(view.shadowIntensity))lighting['shadow-intensity']=String(view.shadowIntensity);
-  return {key,period,colors:key==='adaptive'&&colors?{wall:colors.wall,floor:colors.floor}:null,
+  return {key,period,colors:key==='adaptive'&&colors?{wall:colors.wall,floor:colors.floor,...(colors.ceiling?{ceiling:colors.ceiling}:{})}:null,
     orbit:theta+'rad '+phi+'rad '+radius+'m',target:[x,y,z].map(v=>v+'m').join(' '),fov:view.getFieldOfView(),lighting};
 }
 
 export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,height,capture) {
   const [,render]=await whileActive(Promise.all([
     import('../../mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js'),
-    import('./bedroom-realistic.mjs?v=592')
+    import('./bedroom-realistic.mjs?v=593')
   ]),signal);
   const maps=await Promise.all(render.wardrobeWoodKeys(parts).map(async key=>[key,await render.loadWardrobeTextureSet(key,signal)]));
   const hdr=await fetch(light,{signal,mode:'same-origin',redirect:'error',cache:'force-cache'});
@@ -48,7 +48,7 @@ export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,hei
   signal.throwIfAborted();
   let architecture=null;
   if(roomPhoto){
-    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=591');
+    const {loadBedroomRoomMaps}=await import('./bedroom-room.mjs?v=593');
     architecture={maps:await loadBedroomRoomMaps(signal,roomPhoto.key),preset:roomPhoto.key,period:roomPhoto.period,colors:roomPhoto.colors};
   }
   const glb=render.makeRealisticWardrobeGlb(parts,core,new Map(maps),false,architecture,{panelLighting:!!roomPhoto});
@@ -81,7 +81,7 @@ export async function withStudioCamera(parts,core,doc,signal,roomPhoto,width,hei
         model.cameraTarget=[(cabinet.minX+cabinet.maxX)/2,cabinet.height*.52,(cabinet.minZ+cabinet.maxZ)/2].map(v=>v+'m').join(' ');
         model.cameraOrbit=(corner?(returnSide==='right'?207:153):161)+'deg 85deg '+radius+'m';
         if(architecture.preset==='adaptive'){
-          const {smartRoomLightProfile}=await import('./bedroom-smart-room.mjs?v=591');
+          const {smartRoomLightProfile}=await import('./bedroom-smart-room.mjs?v=593');
           const profile=smartRoomLightProfile(architecture.finish),night=roomPhoto.period==='night';
           model.exposure=night?profile.nightExposure:profile.dayExposure;
           model.shadowIntensity=night?profile.nightShadow:profile.dayShadow;
@@ -209,11 +209,11 @@ export async function renderWardrobeDetails(parts,core,doc,signal,room,regions,{
 }
 
 const rayCopy={
-  en:['Ray-traced studio photo · 960 × 800','Preparing studio lighting…','Rendering studio photo','Cancel render','Render cancelled.','Studio photo downloaded · 960 × 800'],
-  ar:['صورة استوديو بتتبّع الأشعة · 960 × 800','جارٍ تجهيز إضاءة الاستوديو…','جارٍ تصيير صورة الاستوديو','إلغاء التصيير','أُلغي التصيير.','تم تنزيل صورة الاستوديو · 960 × 800'],
-  tr:['Işın izlemeli stüdyo fotoğrafı · 960 × 800','Stüdyo ışıkları hazırlanıyor…','Stüdyo fotoğrafı işleniyor','İşlemeyi iptal et','İşleme iptal edildi.','Stüdyo fotoğrafı indirildi · 960 × 800'],
-  fr:['Photo studio par lancer de rayons · 960 × 800','Préparation de l’éclairage…','Rendu de la photo studio','Annuler le rendu','Rendu annulé.','Photo studio téléchargée · 960 × 800'],
-  ru:['Студийное фото с трассировкой · 960 × 800','Подготовка студийного света…','Визуализация фото','Отменить рендеринг','Рендеринг отменён.','Студийное фото скачано · 960 × 800']
+  en:['Ray-traced studio photo · 960 × 800','Preparing studio lighting…','Rendering studio photo','Cancel render','Render cancelled.'],
+  ar:['صورة استوديو بتتبّع الأشعة · 960 × 800','جارٍ تجهيز إضاءة الاستوديو…','جارٍ تصيير صورة الاستوديو','إلغاء التصيير','أُلغي التصيير.'],
+  tr:['Işın izlemeli stüdyo fotoğrafı · 960 × 800','Stüdyo ışıkları hazırlanıyor…','Stüdyo fotoğrafı işleniyor','İşlemeyi iptal et','İşleme iptal edildi.'],
+  fr:['Photo studio par lancer de rayons · 960 × 800','Préparation de l’éclairage…','Rendu de la photo studio','Annuler le rendu','Rendu annulé.'],
+  ru:['Студийное фото с трассировкой · 960 × 800','Подготовка студийного света…','Визуализация фото','Отменить рендеринг','Рендеринг отменён.']
 };
 export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomView,getRoomPreset,getRoomPeriod=()=>'day',getRoomColors=()=>null}) {
   const doc=host.ownerDocument,labels=copy[lang]||copy.en,ray=rayCopy[lang]||rayCopy.en;
@@ -222,6 +222,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
   roomButton.dataset.wardrobeRoomPhoto='';
   const button=makeButton(labels[0]),traced=makeButton(ray[0]),cancel=makeButton(ray[3]),status=doc.createElement('p');
   button.dataset.wardrobePhoto='';traced.dataset.wardrobePhotoRays='';cancel.dataset.wardrobePhotoCancel='';cancel.hidden=true;
+  for(const trigger of [roomButton,button,traced])trigger.setAttribute('aria-haspopup','dialog');
   status.className='cad-status';status.setAttribute('role','status');status.hidden=true;
   host.append(roomButton,button,traced,cancel,status);
   const gallery=mountStillGallery(host,lang);
@@ -244,24 +245,22 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(!parts?.length)throw Error('PHOTO_EMPTY');
       let blob;
       if(highQuality){
-        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=592');job.signal.throwIfAborted();
+        const {renderStudioRays}=await import('./bedroom-photo-ray.mjs?v=593');job.signal.throwIfAborted();
         let last=-1;
         blob=await renderStudioRays(JSON.parse(snapshot),getCore(),doc,job.signal,value=>{
           const step=Math.floor(value/10)*10;if(step!==last){status.textContent=ray[2]+' · '+step+'%';last=step;}
         });
       }else blob=await studioImage(JSON.parse(snapshot),getCore(),doc,job.signal,roomPhoto);
-      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=592');
+      const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=593');
       job.signal.throwIfAborted();
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;
       const changedRoom=isRoom&&(getRoomPreset()!==roomPhoto.key||(roomPhoto.key==='adaptive'&&
         (getRoomPeriod()!==roomPhoto.period||colors?.wall!==roomPhoto.colors?.wall||colors?.floor!==roomPhoto.colors?.floor)));
       if(changedRoom||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
-      const link=doc.createElement('a'),url=URL.createObjectURL(blob);
-      link.href=url;link.download=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');host.append(link);
-      gallery.add(blob,link.download,name);
-      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
-      status.textContent=isRoom?roomLabels[2]:highQuality?ray[5]:labels[2];
+      const filename=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');
+      gallery.add(blob,filename,name,current);
+      status.textContent=isRoom?roomLabels[2]:highQuality?ray[0]:labels[2];
     }catch{if(!disposed&&host.isConnected)status.textContent=job.signal.reason?.message==='PHOTO_CANCEL'?ray[4]:labels[4];}
     finally{
       clearTimeout(timeout);active=null;
