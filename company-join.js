@@ -43,7 +43,7 @@
   function draw(){
    panel.replaceChildren();const chosen=link(base,workspace);
    if(receipt){panel.append(node('strong',txt({pending:9,approved:10,rejected:11}[receipt.state])));
-    if(receipt.state==='pending'){panel.append(node('p',txt(12)));qr(panel,link(base,workspace,receipt.id),txt(24),locale);}
+    if(receipt.state==='pending'){panel.append(node('p',txt(12)));qr(panel,link(root.WFMarkChatApp?new URL('/',base):base,workspace,receipt.id),txt(24),locale);}
     const sign=node('a',txt(29)),u=new URL(chosen);u.searchParams.delete('join');sign.href=u.href;panel.append(sign);return;}
    const form=node('form'),inputs=[];form.className='wf-join-form';const message=node('p',error);message.setAttribute('role','status');
    for(const [index,type,auto,max] of [[5,'text','name',100],[6,'text','username',64],[7,'password','new-password',128]]){

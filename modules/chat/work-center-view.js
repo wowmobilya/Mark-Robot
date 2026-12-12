@@ -2,6 +2,9 @@
   'use strict';
   const languages=['ar','en','tr','fr','ru'];
   const copy={
+    next:['الخطوة التالية','Next step','Sonraki adım','Étape suivante','Следующий шаг'],
+    route:['اقتراحات من المقتطفات المحددة على جهازك','Suggested on this device from your selection','Seçiminize göre cihazda önerildi','Suggestions locales selon votre sélection','Предложения на устройстве по вашему выбору'],
+    start:['ابدأ بملخص المحادثة','Start with a conversation brief','Sohbet özetiyle başla','Commencer par un résumé','Начать с обзора беседы'],
     title:['مركز متابعة العمل','Work Follow-up Center','İş Takip Merkezi','Centre de suivi du travail','Центр контроля работы'],
     intro:['حوّل تفاصيل المحادثة إلى خطوة عمل واضحة.','Turn conversation details into a clear next step.','Sohbet ayrıntılarını net bir sonraki adıma dönüştürün.','Transformez les détails de la discussion en prochaine étape concrète.','Превратите детали беседы в понятный следующий шаг.'],
     search:['ابحث عن أداة','Find a work tool','İş aracı ara','Rechercher un outil','Найти инструмент'],
@@ -57,7 +60,7 @@
     const compact=()=>root.matchMedia('(max-width: 719px), (max-width: 950px) and (max-height: 500px)').matches;
     const groups=[...new Set(actions.map(action=>action.group))];
     let action=null,data=null,readPending=false,readError='',reloadable=true,analyzing=false,result=null,revision=0,readRevision=0,expiryTimer,disposed=false;
-    const chosen=new Set();
+    const chosen=new Set(),visited=new Set();
     function el(tag,value,cls){
       const node=doc.createElement(tag);
       if(value)node.textContent=value;
@@ -108,7 +111,7 @@
     stageBody.append(stageHeader,evidence,footer,feedback,output);stage.append(initial,stageBody);section.append(hero,catalogue,stage);
     host.replaceChildren(section);
 
-    const buttons=new Map();
+    const buttons=new Map(),toolById=new Map(actions.map(entry=>[entry.id,entry]));
     const groupLists=new Map();
     for(const key of groups){
       const region=el('section');region.append(el('h2',t(key)));
@@ -121,6 +124,13 @@
       if(icon){const mark=el('span',null,'wf-chat-work-symbol');mark.append(icon(entry.icon));item.append(mark);}
       item.append(el('span',label(entry)));
       groupLists.get(entry.group).rows.append(item);buttons.set(entry.id,item);
+    }
+    // Enter the guided workflow without reading anything until the user opens it.
+    const brief=actions.find(item=>item.id==='brief');
+    const suggest=root.WFChatWorkCenter?.suggest;
+    if(brief&&roomName&&suggest){
+      const start=button(t('start'),()=>select(brief),'wf-chat-work-primary');
+      start.dataset.workStart='';controls.prepend(start);
     }
     function filter(){
       const query=searchKey(search.value,language),visible=new Set();
@@ -135,11 +145,13 @@
     }
     search.addEventListener('input',filter);group.addEventListener('change',filter);
     function clearOutput(){result=null;output.hidden=true;output.replaceChildren();}
-    function select(entry){
+    function select(entry,carry=false){
       if(!current())return;
       if(action!==entry){
+        if(carry&&(!validEvidence()||analyzing))return;
         if(action)buttons.get(action.id).setAttribute('aria-pressed','false');
-        action=entry;revision++;chosen.clear();feedback.textContent='';clearOutput();
+        if(!carry){chosen.clear();visited.clear();}
+        action=entry;revision++;feedback.textContent='';clearOutput();
         buttons.get(action.id).setAttribute('aria-pressed','true');heading.textContent=label(action);
         initial.hidden=true;stageBody.hidden=false;
         drawEvidence();
@@ -167,7 +179,7 @@
       if(hint)hint.textContent=t(limit?'limit':'selectEvidence');
     }
     function clearEvidence(message=t('expired'),retry=true){
-      clearTimeout(expiryTimer);data=null;chosen.clear();readRevision++;readPending=false;revision++;
+      clearTimeout(expiryTimer);data=null;chosen.clear();visited.clear();readRevision++;readPending=false;revision++;
       invalidate?.();readError=message;reloadable=retry;feedback.textContent='';
       if(result?.kind==='ai')clearOutput();
       if(action&&!disposed&&section.isConnected)drawEvidence();
@@ -197,6 +209,7 @@
           const excerpt=el('span',row.text);excerpt.dir='auto';
           control.addEventListener('change',()=>{
             if(!validEvidence()||analyzing)return;
+            visited.clear();
             if(control.checked&&chosen.size<maxRefs)chosen.add(row.ref);
             else{chosen.delete(row.ref);control.checked=false;}
             if(result?.kind==='ai'){clearOutput();feedback.textContent='';}
@@ -255,11 +268,28 @@
         try{await root.navigator.clipboard.writeText(resultText);if(current())reply.textContent=t('copied');}
         catch{if(current())reply.textContent=t('copyFailed');}
       }));
-      if(applyDraft)actions.append(button(t('draft'),()=>{
+      if(applyDraft&&resultText.trim()&&(kind!=='ai'||value.notes.every(note=>note.refs.some(ref=>chosen.has(ref)&&sourceNumbers.has(ref)))))actions.append(button(t('draft'),()=>{
         if(canUse())reply.textContent=t(applyDraft(resultText)?'draftAdded':'draftFailed');
       }));
       actions.append(reply);
       output.replaceChildren(title,intro,rows,actions);
+      if(kind==='ai'&&suggest&&action){
+        visited.add(action.id);
+        const selection=data.evidence.filter(row=>chosen.has(row.ref)).map(row=>row.text);
+        const next=el('nav',null,'wf-chat-work-refs');
+        next.setAttribute('aria-label',t('next'));
+        for(const id of suggest(selection,[...visited])){
+          const item=buttons.get(id);
+          if(!item)continue;
+          const entry=toolById.get(id);
+          const choice=button(label(entry),()=>{
+            if(!canUse()||analyzing)return;
+            select(entry,true);heading.focus();
+          });
+          choice.dataset.workNext=id;next.append(choice);
+        }
+        if(next.childElementCount)output.append(el('h3',t('next')),el('p',t('route')),next);
+      }
       output.hidden=false;title.focus();
     }
     function makeChecklist(){

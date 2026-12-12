@@ -3,11 +3,11 @@
   'use strict';
   const doc=root.document,standalone=root.WFMarkChatApp===true;
   const labels={
-    en:['Mark Chat','Install Mark Chat','Chat access is unavailable for this account.','Sign out'],
-    ar:['مارك شات','تثبيت مارك شات','الدردشة غير متاحة لهذا الحساب.','تسجيل الخروج'],
-    tr:['Mark Chat','Mark Chat’i yükle','Bu hesabın sohbet erişimi yok.','Oturumu kapat'],
-    fr:['Mark Chat','Installer Mark Chat','Ce compte n’a pas accès aux discussions.','Se déconnecter'],
-    ru:['Mark Chat','Установить Mark Chat','Для этой учётной записи чат недоступен.','Выйти']
+    en:['WOW CHAT','Install WOW CHAT','Chat access is unavailable for this account.','Sign out'],
+    ar:['WOW CHAT','تثبيت WOW CHAT','الدردشة غير متاحة لهذا الحساب.','تسجيل الخروج'],
+    tr:['WOW CHAT','WOW CHAT’i yükle','Bu hesabın sohbet erişimi yok.','Oturumu kapat'],
+    fr:['WOW CHAT','Installer WOW CHAT','Ce compte n’a pas accès aux discussions.','Se déconnecter'],
+    ru:['WOW CHAT','Установить WOW CHAT','Для этой учётной записи чат недоступен.','Выйти']
   };
   const copy=value=>labels[(value||doc.documentElement.lang||'ar').split('-')[0]]||labels.en;
   function button(language){
@@ -23,7 +23,7 @@
     };
     return b;
   }
-  root.WFMarkChatInstall=Object.freeze({button});
+  root.WFMarkChatInstall=Object.freeze({button,signOutLabel:language=>copy(language)[3]});
   if(!standalone)return;
   function name(){
     const title=copy()[0];doc.title=title;
@@ -31,9 +31,10 @@
   }
   function access(){
     const locked=doc.documentElement.dataset.wfAccountState!=='ready',account=root.WFAccountAccess;
-    const denied=!locked&&account?.hasAccounts?.()&&!!account.actor?.()&&account.canRoute('chat')===false;
+    const denied=!locked&&!account?.isRevalidating?.()&&account?.hasAccounts?.()&&!!account.actor?.()&&account.canRoute('chat')===false;
     let note=doc.getElementById('wf-mark-chat-access');
     if(!denied){note?.remove();return;}
+    doc.documentElement.classList.remove('wf-booting');
     if(!note){note=doc.createElement('section');note.id='wf-mark-chat-access';note.setAttribute('role','status');doc.body.append(note);}
     const words=copy(),text=doc.createElement('p'),signOut=doc.createElement('button');text.textContent=words[2];signOut.type='button';signOut.textContent=words[3];signOut.onclick=()=>account.requestLock();note.replaceChildren(text,signOut);
   }

@@ -152,7 +152,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
-<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFMarkChatApp?'/chat/manifest.webmanifest?v=282':'manifest.json?v=276';document.head.append(manifest);}</script>
+<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFMarkChatApp?'/chat/manifest.webmanifest?v=600':'manifest.json?v=276';document.head.append(manifest);}</script>
 <meta name="application-name" content="مارك ربوت">
 <meta name="apple-mobile-web-app-title" content="مارك ربوت">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=224">
@@ -167,7 +167,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <!-- Google Identity loads when a Google connection is requested. -->
 <!-- أيقونة أجهزة آبل (iOS) -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=224">
-<script>if(window.WFMarkChatApp){document.title='مارك شات';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png';document.querySelector('link[rel=icon]').href='/chat/icon-192.png';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
+<script>if(window.WFMarkChatApp){document.title='WOW CHAT';document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='dark'?'#17181c':'#f5f6f8';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png?v=600';document.querySelector('link[rel=icon]').href='/chat/icon-192.png?v=600';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -6524,7 +6524,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
      <link rel="stylesheet" href="ui-identity.css?v=460">
-     <link rel="stylesheet" href="accounts-access.css?v=429">
+     <link rel="stylesheet" href="accounts-access.css?v=600">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
@@ -6533,13 +6533,13 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=282" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=281" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=456" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=600" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=281" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
-<script src="owner-invite.js?v=288" defer></script>
-<script src="company-join.js?v=268" defer></script>
-<script src="accounts-access.js?v=433" defer></script>
+<script src="owner-invite.js?v=600" defer></script>
+<script src="company-join.js?v=600" defer></script>
+<script src="accounts-access.js?v=600" defer></script>
 <script src="cart-page.js?v=1" defer></script>
 <script src="mark-section-icons.js?v=460" defer></script>
 <script src="operations-workspace.js?v=591" defer></script>
@@ -6567,16 +6567,16 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="label-translation-ui.css?v=269">
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
-<script src="install-identity.js?v=282" defer></script>
-<script src="chat/app.js?v=282" defer></script>
+<script src="install-identity.js?v=600" defer></script>
+<script src="chat/app.js?v=600" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
 <link rel="stylesheet" href="app-permissions.css?v=268">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=282" defer></script>
+<script src="install-guide.js?v=600" defer></script>
 <script src="app-permissions.js?v=396" defer></script>
 <script src="location-share.js?v=391" defer></script>
-<script src="app-identity.js?v=282" defer></script>
+<script src="app-identity.js?v=600" defer></script>
 <script src="mark-voice-profile.js?v=270" defer></script>
 <script src="voice-loudness.js?v=270" defer></script>
 <script src="offline-voice.js?v=12" defer></script>
@@ -6681,23 +6681,23 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/voice-notes.js?v=487" defer></script>
 <script src="modules/chat/location.js?v=274" defer></script>
 <script src="modules/chat/report-contact.js?v=303" defer></script>
-<script src="modules/chat/mark-guide.js?v=276" defer></script>
+<script src="modules/chat/mark-guide.js?v=600" defer></script>
  <script src="modules/chat/polls.js?v=281" defer></script>
 <link rel="stylesheet" href="modules/chat/polls.css?v=298">
 <script src="modules/chat/settings.js?v=457" defer></script>
 <script src="ui-animated-emoji.js?v=438" defer></script>
 <script src="modules/chat/delivery.js?v=457" defer></script>
-<script src="modules/chat/work-center.js?v=456" defer></script>
-<script src="modules/chat/work-center-view.js?v=456" defer></script>
+<script src="modules/chat/work-center.js?v=600" defer></script>
+<script src="modules/chat/work-center-view.js?v=600" defer></script>
 <script src="modules/chat/company-operations-view.js?v=457" defer></script>
 <script src="modules/chat/cloud-bot-audio.js?v=457" defer></script>
 <script src="modules/chat/cloud-bot-view.js?v=479" defer></script>
 <script src="modules/chat/emoji-picker.js?v=459" defer></script>
 <script src="modules/chat/thread-reader.js?v=495" defer></script>
 <script src="modules/chat/composer-tools.js?v=487" defer></script>
-<script src="modules/chat/workspace.js?v=511" defer></script>
+<script src="modules/chat/workspace.js?v=600" defer></script>
 <script src="modules/chat/entry.js?v=518" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=497">
+<link rel="stylesheet" href="modules/chat/styles.css?v=600">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=495">
 <link rel="stylesheet" href="modules/chat/composer-tools.css?v=487">
 <link rel="stylesheet" href="modules/chat/work-center.css?v=457">
@@ -6749,9 +6749,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=599" defer data-release="599"></script>
+<script src="app-updates.js?v=600" defer data-release="600"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=599" defer data-surface="main" data-release="599"></script>
+<script src="release-notes-browser.js?v=600" defer data-surface="main" data-release="600"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6848,6 +6848,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
     ru:['Открываем Mark Robot','Устанавливаем обновление','Рабочее пространство скоро откроется.','Не удалось открыть Mark Robot','Проверьте соединение или повторите попытку.','Повторить']
   };
   const words=copy[lang]||copy.ar;
+  if(window.WFMarkChatApp){
+    for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,'WOW CHAT');
+    const icon=new Image();icon.src='/chat/icon-192.png?v=600';icon.alt='';
+    icon.style.cssText='width:78%;height:auto';
+    cover.querySelector('.wf-startup-face').replaceChildren(icon);
+  }
   cover.lang=copy[lang]?lang:'ar';cover.dir=cover.lang==='ar'?'rtl':'ltr';
   retry.textContent=words[5];retry.onclick=()=>location.reload();
   let timer;

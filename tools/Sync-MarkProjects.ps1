@@ -22,10 +22,11 @@ try {
             if ($LASTEXITCODE) { throw 'Merge the overlapping local work before retrying.' }
         }
     }
-    foreach ($item in @(@('android-updates',$main,'Mark-Robot'),@('android-admin-updates',$admin,'Mark-Robot-Admin'))) {
+    foreach ($item in @(@('android-updates',$main,'Mark-Robot'),@('android-admin-updates',$admin,'Mark-Robot-Admin'),@('wow-chat-updates',$main,'WOW-CHAT'))) {
         $feed = Join-Path $main $item[0]
         $meta = Get-Content -LiteralPath (Join-Path $feed 'current.json') -Raw | ConvertFrom-Json
-        $apk = Join-Path $feed "releases/mark-robot-$($meta.versionCode).apk"
+        $prefix = if ($item[0] -eq 'wow-chat-updates') { 'wow-chat' } else { 'mark-robot' }
+        $apk = Join-Path $feed "releases/$prefix-$($meta.versionCode).apk"
         if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne $meta.sha256) { throw "APK checksum mismatch for $($item[2])." }
         $name = "$($item[2])-$($meta.versionName).apk"
         foreach ($dir in @((Join-Path $item[1] 'releases'),(Join-Path $backup 'APK'))) {

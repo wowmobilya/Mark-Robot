@@ -1,9 +1,9 @@
-/* Mark Chat's local usage guide. No messages, requests or fabricated coworkers. */
+/* WOW CHAT's local usage guide. No messages, requests or fabricated coworkers. */
 (function(root){
  'use strict';
  const languages=['en','ar','tr','fr','ru'];
  const words={
-  title:['Mark Chat','مارك شات','Mark Chat','Mark Chat','Mark Chat'],
+  title:['WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT'],
   guide:['Mark guide','دليل مارك','Mark rehberi','Guide Mark','Руководство Mark'],
   role:['Your guide to work conversations','دليلك لمحادثات العمل','İş görüşmeleri rehberiniz','Votre guide des échanges professionnels','Ваш гид по рабочим беседам'],
   hello:['I’m Mark. Keep your conversations connected to the work. Choose a topic to get started.','أنا مارك. خلّينا نربط الحكي بالشغل. اختار موضوع وبفرجيك كيف تبدأ.','Ben Mark. Konuşmalarınızı işle bağlantılı tutun. Başlamak için bir konu seçin.','Moi, c’est Mark. Reliez vos échanges au travail. Choisissez un sujet pour commencer.','Я Марк. Свяжем общение с работой. Выберите тему, чтобы начать.'],

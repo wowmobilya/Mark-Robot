@@ -1,0 +1,14 @@
+{
+  "packageName": "tr.com.wowfurniture.wowchat",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "sha256": "d94c90d59ef838fae7842a5213bbd299f6695b28e175ac44db43ea7cda263408",
+  "size": 3624825,
+  "notes": {
+    "en": "Use the same company account in Mark Robot and WOW CHAT. Priority highlights mentions, drafts, unread chats and follow-ups.",
+    "ar": "استخدم حساب الشركة نفسه في مارك روبوت وWOW CHAT. تجمع الأولوية الإشارات والمسودات والمحادثات غير المقروءة والمتابعات.",
+    "tr": "Mark Robot ve WOW CHAT için aynı şirket hesabını kullanın. Öncelik görünümü bahsetmeleri, taslakları, okunmamış sohbetleri ve takipleri gösterir.",
+    "fr": "Utilisez le même compte dans Mark Robot et WOW CHAT. Priorité affiche les mentions, brouillons, discussions non lues et suivis.",
+    "ru": "Войдите с тем же аккаунтом в Mark Robot и WOW CHAT. В приоритете видны упоминания, черновики, непрочитанные чаты и текущие дела."
+  }
+}

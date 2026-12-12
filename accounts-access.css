@@ -391,3 +391,23 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 #wfAccountLock[data-entry-layout=landscape]:has(.wf-login-secondary:not([hidden])) .wf-login-secondary:not([hidden]){grid-column:2;align-self:center;justify-self:stretch;margin:0}
 
 html[data-wf-motion=reduced] #wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:none}
+
+/* WOW CHAT takes its neutral surfaces and ink from the 3D face. */
+html[data-wf-chat-app] #wfAccountLock{
+  --login-paper:#f5f6f8;--login-card:#fff;--login-ink:#24252b;--login-copy:#54565f;
+  --login-line:#d6d8df;--login-field:#fafafc;--login-accent:#383942;--login-button:#26272d;--login-on-button:#fff;
+  --login-soft:#edeef2;--login-fine:#858692;--login-luster:#d8dce599;--login-amber:#fff;
+  --login-shadow:0 18px 66px -38px #24263350,0 2px 8px -5px #24263322;
+}
+html[data-wf-chat-app][data-theme=dark] #wfAccountLock{
+  --login-paper:#17181c;--login-card:#222328;--login-ink:#f5f6f8;--login-copy:#c5c7d0;
+  --login-line:#464851;--login-field:#1b1c21;--login-accent:#eceef4;--login-button:#f5f6f8;--login-on-button:#23242b;
+  --login-soft:#34353e;--login-fine:#777987;--login-luster:#36374455;--login-amber:#24262c66;--login-shadow:0 18px 66px -38px #000a;
+}
+html[data-wf-chat-app] #wfAccountLock .wf-login-chat-icon{border-radius:0}
+html[data-wf-chat-app] #wfAccountLock .wf-login-onboarding details summary .wf-entry-icon{background:var(--login-soft);color:var(--login-accent)}
+html[data-wf-chat-app] .wf-login-language-dialog::backdrop{background:#17181ca6}
+@media(prefers-reduced-motion:no-preference){
+  html[data-wf-chat-app] .wf-login-chat-icon{animation:wow-chat-arrive .32s ease-out}
+  @keyframes wow-chat-arrive{from{transform:translateY(5px) scale(.96);opacity:.65}}
+}

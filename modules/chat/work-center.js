@@ -63,6 +63,32 @@
     id,group,icon:icons[group],label:Object.freeze(label),focus,fields:Object.freeze(fields.split(' '))
   })));
   const byId=new Map(actions.map(action=>[action.id,action]));
+  // Local routing uses only user-selected excerpts. Text can rank existing tools, never name a tool to execute.
+  const signals=[
+    ['damage',/كسر|مكسور|خدش|تلف|ناقص|damage|broken|missing|hasar|kırık|eksik|cassé|manquant|повреж|сломан/iu],
+    ['delay',/تأخ|تاخ|متأخر|تاجيل|تأجيل|delay|late delivery|gecik|retard|задерж/iu],
+    ['measurements',/مقاس|قياس|ابعاد|أبعاد|عرض الخزان|سم\b|ملم|measure|dimension|ölç|mesure|размер|\d\s*(?:cm|mm|سم|مم|см|мм)/iu],
+    ['quote',/تسعير|سعر|تكلف|عرض مالي|quote|price|cost|fiyat|teklif|devis|prix|цен|смет/iu],
+    ['materials',/لون|قماش|خشب|خامة|تشطيب|colou?r|fabric|wood|finish|renk|kumaş|couleur|tissu|цвет|ткан/iu],
+    ['approval',/موافق|اعتماد|وافق|approv|confirm|onay|validat|accord|соглас|подтвер/iu],
+    ['appointment',/توصيل|تسليم|موعد|delivery|appointment|teslim|randevu|livraison|достав/iu],
+    ['installation',/تركيب|install|montaj|montage|монтаж/iu],
+    ['warranty',/ضمان|warranty|garanti|гарант/iu],
+    ['tasks',/مهم[ةا]|مهام|مسؤول|assign|task|görev|tâche|задач/iu],
+    ['open-questions',/[؟?]/u]
+  ];
+  const handoffs={
+    measurements:['materials','approval','handover'],materials:['measurements','quote','approval'],
+    quote:['approval','handover'],approval:['handover','appointment'],handover:['inspection','appointment'],
+    appointment:['access','installation'],access:['installation','tasks'],damage:['warranty','recheck'],
+    delay:['commitments','appointment'],brief:['decisions','open-questions','tasks'],tasks:['blockers','shift']
+  };
+  function suggest(excerpts,visited=[]){
+    const text=excerpts.slice(0,12).map(value=>String(value).slice(0,2000)).join('\n').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/gu,'');
+    const hits=signals.filter(([,match])=>match.test(text)).map(([id])=>id);
+    const next=handoffs[visited.at(-1)]||['open-questions','tasks'];
+    return [...new Set([...hits,...next])].filter(id=>!visited.includes(id)).slice(0,3);
+  }
   function prepare(id,lang){
     const action=byId.get(id);
     if(!action)return {notes:[]};
@@ -96,7 +122,7 @@
     }
     async function analyze({actionId,selectedRefs}){
       const prior=current(),selected=new Set(selectedRefs),instruction=focus(actionId);
-      if(!prior||!instruction||!selected.size)throw Object.assign(Error('AI_EVIDENCE_CHANGED'),{code:'AI_EVIDENCE_CHANGED'});
+      if(!prior||!instruction||!selected.size||selected.size>12)throw Object.assign(Error('AI_EVIDENCE_CHANGED'),{code:'AI_EVIDENCE_CHANGED'});
       const refs=prior.rows.map(row=>row.ref).filter(ref=>selected.has(ref));
       if(refs.length!==selected.size)throw Object.assign(Error('INVALID_ASSISTANT_INPUT'),{code:'INVALID_ASSISTANT_INPUT'});
       const payload={mode:'chat',roomId,fingerprint:prior.fingerprint,refs,lang:lang(),focus:instruction};
@@ -113,5 +139,5 @@
     function reference(ref){return current()?.rows.find(row=>row.ref===ref)?.record;}
     return Object.freeze({load,analyze,reference,invalidate});
   }
-  return Object.freeze({actions,prepare,focus,createSource,isFinalProviderError});
+  return Object.freeze({actions,prepare,focus,suggest,createSource,isFinalProviderError});
 });

@@ -151,9 +151,12 @@
       try{const last=root.localStorage?.getItem(memberHome);if(uuid(last)){workspaceHint=last;automaticMember=true;}}catch{}
     }
     // The Android launcher opens the ordinary site so verified owner and employee continuations still restore.
+    // The chat launcher uses the same sign-in and continuation store on a fresh phone.
+    const chatLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
+      ['/chat','/chat/','/chat/index.html'].includes(root.location?.pathname);
     const nativeLaunch=ordinaryEntry&&configured&&root.location?.pathname==='/'&&
       root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
-    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch)?'remote':'local';
+    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||chatLaunch)?'remote':'local';
     const ownerEntry=mode==='remote'&&(explicitOwner||automaticOwner);
     if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
     const memberKey='wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspaceHint]);

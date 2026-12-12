@@ -341,6 +341,10 @@ test('Android launcher opens cloud sign-in and generic QR reuses the remembered 
  const android='Mozilla/5.0 MarkRobotAndroid/0.6.0';
  for(const [url,agent,last,mode,company] of [
    ['/',android,null,'remote',defaultCompany],
+   ['/chat/',android,null,'remote',defaultCompany],
+   ['/chat/index.html','iPhone',null,'remote',defaultCompany],
+   ['/chat/','iPhone',lastCompany,'remote',lastCompany],
+   ['https://another.example/chat/','iPhone',null,'local',defaultCompany],
    ['/',android,lastCompany,'remote',lastCompany],
    ['/?wf-cloud=employee',android,lastCompany,'remote',lastCompany],
    ['/?wf-cloud=employee&workspace='+defaultCompany,android,lastCompany,'remote',defaultCompany],

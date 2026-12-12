@@ -200,3 +200,27 @@ test('the company operations panel reads authorized orders and exact finance tot
   assert.equal(await panel.getByRole('button',{name:'Accounting',exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>companyAi.requests.length),0,'company figures never enter the personal assistant');
 });
+
+test('guided chat handoff carries selected sources, waits for consent and only appends a draft',async t=>{
+  const page=await openChat(t,{viewport:{width:390,height:844}});
+  const draft=page.locator('.wf-chat-composer textarea').first();
+  await draft.fill('My own text');
+  await openFromThread(page,'Work Follow-up Center');
+  const center=page.locator('.wf-chat-work-center');
+  await center.locator('[data-work-start]').click();
+  await center.getByRole('checkbox',{name:'Measurements confirmed: 240 cm.'}).check();
+  const analyze=center.locator('.wf-chat-work-footer .wf-chat-work-primary');
+  await analyze.click();
+  await center.locator('[data-work-next=measurements]').click();
+  assert.equal(await center.locator('input:checked').count(),1);
+  const calls=()=>page.evaluate(()=>companyAi.requests.filter(r=>r.action==='assistant.generate').map(r=>r.payload.refs));
+  assert.deepEqual(await calls(),[['S1']]);
+  await analyze.click();
+  await center.getByRole('button',{name:'Add to chat draft'}).click();
+  assert.deepEqual(await calls(),[['S1'],['S1']]);
+  assert.equal(await draft.inputValue(),'My own text\nReview the confirmed measurements.');
+  assert.equal(await page.evaluate(()=>requestLog.some(({action})=>action==='chat.send')),false);
+  await page.locator('.wf-chat-back').first().click();
+  await page.getByRole('button',{name:'Priority',exact:true}).click();
+  await page.locator('.wf-chat-room-label').getByText('Draft',{exact:true}).first().waitFor();
+});

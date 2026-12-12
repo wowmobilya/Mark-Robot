@@ -5,6 +5,7 @@
     preparing:['جارٍ التحقق من تطبيق شركتك…','Checking your company’s app…','Şirket uygulaması doğrulanıyor…','Vérification de l’application de votre société…','Проверяем приложение вашей компании…'],
     companyError:['تعذّر التحقق من هوية تطبيق الشركة. تحقّق من الاتصال ثم أعد المحاولة.','Could not verify your company’s app. Check your connection and try again.','Şirket uygulaması doğrulanamadı. Bağlantıyı kontrol edip yeniden deneyin.','Impossible de vérifier l’application de votre société. Vérifiez la connexion et réessayez.','Не удалось проверить приложение компании. Проверьте подключение и повторите попытку.'],
     retry:['إعادة المحاولة','Try again','Yeniden dene','Réessayer','Повторить'],
+    apk:['تنزيل WOW CHAT لأندرويد (APK)','Download WOW CHAT for Android (APK)','Android için WOW CHAT indir (APK)','Télécharger WOW CHAT pour Android (APK)','Скачать WOW CHAT для Android (APK)'],
     app:['إضافة كتطبيق','Add as an app','Uygulama olarak ekle','Ajouter comme application','Добавить как приложение'],
     company:['تثبيت برنامج الشركة','Install company app','Şirket uygulamasını yükle','Installer l’application de la société','Установить приложение компании'],
     admin:['تثبيت تطبيق الإدارة','Install admin app','Yönetim uygulamasını yükle','Installer l’application admin','Установить приложение управления'],
@@ -83,8 +84,8 @@
     if (!active) return;
     const {dialog, name, badge, image, list, help, status, action, other, lang, manual} = active;
     const current = window.wfInstallIdentity.status(), route = manualRoute(), t = key => text(key,lang);
-    dialog.title.textContent = window.WFMarkChatApp?(lang==='ar'?'تثبيت مارك شات':'Mark Chat'):t(surface);
-    name.textContent = window.WFMarkChatApp?(lang==='ar'?'مارك شات':'Mark Chat'):companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
+    dialog.title.textContent = window.WFMarkChatApp?(lang==='ar'?'تثبيت WOW CHAT':'WOW CHAT'):t(surface);
+    name.textContent = window.WFMarkChatApp?'WOW CHAT':companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
     badge.textContent = ({iphone:'iPhone',ipad:'iPad',android:'Android'})[device] || t('desktop');
     const href = document.querySelector('link[rel~="apple-touch-icon"]')?.href;
     if (href && image.getAttribute('src') !== href) image.src = href;
@@ -161,6 +162,11 @@
     action.type = other.type = 'button'; action.addEventListener('click', install);
     other.addEventListener('click', () => { active.manual = true; render(); });
     dialog.panel.append(identity,status,list,help,action,other);
+    if(window.WFMarkChatApp&&device==='android'){
+      const apk=ui.element('a','wf-device-secondary',t('apk'));
+      apk.href='/wow-chat-updates/releases/wow-chat-2.apk';apk.download='WOW-CHAT-1.0.1.apk';
+      dialog.panel.append(apk);
+    }
     active = {dialog,name,badge,image,list,help,status,action,other,lang,manual:false,verification:companyRoute?'checking':'ready'};
     if (companyRoute) void verifyCompany(active); else render();
   }

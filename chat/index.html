@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مارك شات</title><meta name="apple-mobile-web-app-title" content="مارك شات"><meta name="theme-color" content="#3f7c94">
-<link rel="manifest" href="/chat/manifest.webmanifest?v=282"><link rel="apple-touch-icon" href="/chat/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>WOW CHAT</title><meta name="apple-mobile-web-app-title" content="WOW CHAT"><meta name="theme-color" content="#f5f6f8">
+<link rel="manifest" href="/chat/manifest.webmanifest?v=600"><link rel="apple-touch-icon" href="/chat/icon-180.png?v=600">
 <script>
 try {
   if (localStorage.getItem('wf_theme') === 'dark') {
@@ -12,19 +12,19 @@ try {
 } catch {}
 </script>
 <style>
-  html{color-scheme:light;background:#f5f7f8;color:#17252a;font-family:system-ui,sans-serif}
+  html{color-scheme:light;background:#f5f6f8;color:#26272d;font-family:system-ui,sans-serif}
   html[data-theme="dark"]{color-scheme:dark;background:#000;color:#edf2f7}
   body{margin:0;min-block-size:100dvh;display:grid;place-items:center}
   main{box-sizing:border-box;max-inline-size:30rem;padding:1.5rem;text-align:center}
   main h1{margin:0;font-size:clamp(1.3rem,5vw,1.8rem)}
   #state:empty{display:none}
-  button{min-block-size:44px;border:0;border-radius:.7rem;padding:.5rem 1rem;background:#316878;color:#fff;font:inherit}
+  button{min-block-size:44px;border:0;border-radius:.7rem;padding:.5rem 1rem;background:#292a31;color:#fff;font:inherit}
 </style>
 </head><body>
-<main aria-busy="true"><h1>مارك شات</h1><p id="state" role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main>
+<main aria-busy="true"><img src="/chat/icon-192.png?v=600" width="92" height="92" alt="" style="margin-block-end:.8rem"><h1 dir="ltr">WOW CHAT</h1><p id="state" role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main>
 <script>
 (async()=>{
-  const locales={ar:['مارك شات','تعذّر فتح المحادثات. تحقق من اتصالك وأعد المحاولة.','إعادة المحاولة'],en:['Mark Chat','Could not open chats. Check your connection and retry.','Retry'],fr:['Mark Chat','Vérifiez la connexion et réessayez.','Réessayer'],tr:['Mark Chat','Bağlantıyı kontrol edip yeniden deneyin.','Yeniden dene'],ru:['Mark Chat','Проверьте подключение и попробуйте снова.','Повторить']};
+  const locales={ar:['WOW CHAT','تعذّر فتح المحادثات. تحقق من اتصالك وأعد المحاولة.','إعادة المحاولة'],en:['WOW CHAT','Could not open chats. Check your connection and retry.','Retry'],fr:['WOW CHAT','Vérifiez la connexion et réessayez.','Réessayer'],tr:['WOW CHAT','Bağlantıyı kontrol edip yeniden deneyin.','Yeniden dene'],ru:['WOW CHAT','Проверьте подключение и попробуйте снова.','Повторить']};
   const lang=navigator.language.split('-')[0],copy=locales[lang]||locales.en;
   document.documentElement.lang=locales[lang]?lang:'en';document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   const main=document.querySelector('main'),state=document.getElementById('state'),retry=document.getElementById('retry');

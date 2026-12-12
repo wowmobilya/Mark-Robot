@@ -70,7 +70,7 @@
   // Old preference records can still be read in backups. An installed platform
   // surface always uses its own published brand; a company logo belongs on its documents.
   const locale=()=>document.documentElement.lang||'ar';
-  function current(){return {...normalize({},locale()),...(window.WFMarkChatApp?{name:locale()==='ar'?'مارك شات':'Mark Chat'}:{})};}
+  function current(){return {...normalize({},locale()),...(window.WFMarkChatApp?{name:'WOW CHAT'}:{})};}
   const ui={
     ar:['هوية التطبيق والتثبيت','ثبّت مارك ربوت','يُضبط اسم الشركة وشعار مستنداتها من إعدادات الشركة.'],
     en:['App identity and installation','Install Mark Robot','Set your company name and document logo in company settings.'],

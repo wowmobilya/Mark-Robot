@@ -46,3 +46,16 @@ test('classifies only the four installation routes with their exact proof and wo
   ])assert.equal(classify(bad,base),null);
   assert.equal(readLink(values.company,base,'company',randomUUID()),null);
 });
+
+test('WOW CHAT accepts canonical company codes without escaping the chat or accepting review links',()=>{
+  const home='https://markrobot.wowfurniture.com.tr/',chat=home+'chat/',workspace=randomUUID();
+  const login=home+'?wf-cloud=employee&workspace='+workspace;
+  const proof=Buffer.from(JSON.stringify({tokenHash:randomBytes(32).toString('hex'),workspaceId:workspace,userId:randomUUID()})).toString('base64url');
+  for(const raw of [login,companyLink(home,workspace),login+'#wf-device-pair='+proof]){
+    assert.equal(classify(raw,chat).url,raw.replace(home,chat));
+    assert.equal(classify(raw,home).url,raw);
+    assert.equal(classify(raw.replace(home,'https://invalid.example/'),chat),null);
+    assert.equal(classify(raw.replace('?','?extra=x&'),chat),null);
+  }
+  assert.equal(classify(companyLink(home,workspace,randomUUID()),chat),null);
+});

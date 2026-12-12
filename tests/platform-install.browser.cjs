@@ -55,7 +55,7 @@ async function verifyInstalledLaunches(origin,admin,headed){
     for(const id of ids)await browser.send('PWA.uninstall',{manifestId:id});
   }finally{await context?.close();fs.rmSync(profile,{recursive:true,force:true});}
 }
-test('Mark Robot, Mark Admin and Mark Chat have separate native identities and offline launch routes',async t=>{
+test('Mark Robot, Mark Admin and WOW CHAT have separate native identities and offline launch routes',async t=>{
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
     const pathname=decodeURIComponent(url.pathname.replace(/\/$/,'/index.html'));
@@ -126,6 +126,9 @@ test('Mark Robot, Mark Admin and Mark Chat have separate native identities and o
     await context.setOffline(false);
     const chat=origin+'/chat/',first=await context.newPage();await first.goto(chat);await first.waitForFunction(()=>document.documentElement.hasAttribute('data-wf-chat-app')&&!!document.getElementById('mainContent'));
     const chatManifest=await (await context.newCDPSession(first)).send('Page.getAppManifest');
+    assert.equal(JSON.parse(chatManifest.data).name,'WOW CHAT');
+    assert.equal(await first.title(),'WOW CHAT');
+    assert.equal(await first.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),'WOW CHAT');
     assert.deepEqual(chatManifest.errors,[]);assert.equal(chatManifest.manifest.id,chat);assert.equal(chatManifest.manifest.startUrl,chat);assert.equal(chatManifest.manifest.scope,chat);
     assert.equal(await first.locator('iframe[src="/"]').count(),0);assert.equal(await first.locator('#page-dashboard').isVisible(),false);
     await first.evaluate(()=>navigator.serviceWorker.ready);await first.waitForFunction(()=>navigator.serviceWorker.controller);

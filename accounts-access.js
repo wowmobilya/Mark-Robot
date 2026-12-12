@@ -18,6 +18,7 @@
     title:['تسجيل الدخول','Sign in','Giriş yap','Connexion','Вход'],
     introLocal:['استخدم حسابًا محفوظًا على هذا الجهاز.','Use an account saved on this device.','Bu cihazda kayıtlı bir hesabı kullanın.','Utilisez un compte enregistré sur cet appareil.','Используйте аккаунт, сохранённый на этом устройстве.'],
     introCloud:['استخدم الحساب الذي حصلت عليه من شركتك.','Use the account provided by your company.','Şirketinizin verdiği hesabı kullanın.','Utilisez le compte fourni par votre entreprise.','Используйте аккаунт, выданный вашей компанией.'],
+    chatProduct:['محادثات فريقك ومكالماته وملفاته.','Your team’s conversations, calls and files.','Ekibinizin sohbetleri, aramaları ve dosyaları.','Les discussions, appels et fichiers de votre équipe.','Чаты, звонки и файлы вашей команды.'],
     productLine:['الفواتير والمخزون والحسابات في مكان واحد.','Invoices, inventory and accounts in one place.','Faturalar, stok ve hesaplar tek yerde.','Factures, stocks et comptes au même endroit.','Счета, товары и учёт в одном месте.'],
     setup:['إعداد الوصول','Set up access','Erişimi ayarla','Configurer l’accès','Настроить доступ'],
     sessionInfo:['عن هذه الجلسة','About this session','Oturum hakkında','À propos de la session','Об этом сеансе'],
@@ -231,11 +232,11 @@
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
-    if(brand)brand.textContent=root.WFMarkChatApp?(locale()==='ar'?'مارك شات':'Mark Chat'):(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    if(brand)brand.textContent=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
     userCaption.textContent=text('username');passwordCaption.textContent=text('password');
-    productLine.textContent=text('productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text('sessionInfo');
+    productLine.textContent=text(root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text('sessionInfo');
     submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
     showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
     showPassword.title=text(password.type==='password'?'show':'hide');
@@ -388,11 +389,11 @@
     lockSurface.dataset.wfNativeKeyboard='';
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
-    const name=root.WFMarkChatApp?(locale()==='ar'?'مارك شات':'Mark Chat'):(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    const name=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();
-    if(root.WFMarkChatApp){const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png';image.alt='';face.dataset.chat='true';face.append(image);}
+    if(root.WFMarkChatApp){const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=600';image.alt='';face.dataset.chat='true';face.append(image);}
     hero.append(face,wordmark);
     const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');
     loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p','wf-login-intro');picker=languagePicker();
