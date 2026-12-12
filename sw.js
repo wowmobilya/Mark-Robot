@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=619');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v619-cloud';
+const CACHE_NAME = 'wow-furniture-v620-cloud';
 const urlsToCache = [
-  './app-updates.js?v=619', './release-notes-browser.js?v=619', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=620', './release-notes-browser.js?v=620', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
-  './modules/business-apps/routes.js?v=619', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=1', './modules/business-apps/apps.css?v=1',
+  './modules/business-apps/routes.js?v=619', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=1', './modules/business-apps/apps.css?v=620',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=619', './install-identity.js?v=619', './ui-navigation.js?v=619',
   './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
   './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png', './accounting/icon-192.png', './accounting/icon-512.png',
@@ -623,7 +623,7 @@ const urlsToCache = [
   './modules/platform/push/wow-push-sw.js?v=283',
   './owner-invite.js?v=607',
   './company-join.js?v=607',
-  './accounts-access.js?v=607',
+  './accounts-access.js?v=620',
   './accounts-settings.js?v=276',
   './accounts-access.css?v=607', './chat/access.css?v=611',
   './accounts-settings.css?v=2',

@@ -238,7 +238,7 @@
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
-    if(brand)brand.textContent=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    if(brand)brand.textContent=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     entryLayout?.updateAccess?.();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
@@ -459,7 +459,7 @@
     lockSurface.dataset.wfNativeKeyboard='';
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
-    const name=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    const name=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();

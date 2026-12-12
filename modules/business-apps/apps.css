@@ -98,3 +98,17 @@
   }
 }
 @media print{#mkFinance,#mkWork{display:none!important}}
+@media screen {
+  html[data-mark-app] #wfAccountLock {
+    --login-button:#3e7c95;--login-on-button:#fff;
+    --login-luster:rgba(62,124,149,.11);--login-amber:rgba(148,193,215,.10);
+    --login-shadow:0 18px 66px -38px #22435652,0 2px 8px -5px #213e4f24;
+  }
+  html[data-mark-app]:not([data-theme=dark]) #wfAccountLock {
+    --login-paper:#f5f6f8;--login-card:white;--login-ink:#183b4b;--login-copy:#4d6571;
+    --login-line:#d1dce1;--login-field:#fbfcfd;--login-accent:#326c83;
+    --login-soft:#eaf2f6;--login-fine:#7094a3;
+  }
+  html[data-mark-app] #wfAccountLock .wf-login-brand-name{font-size:clamp(25px,7.25vw,54px);line-height:1.27;letter-spacing:normal}
+  html[data-mark-app] #wfAccountLock input[type=checkbox]{accent-color:#3e7c95}
+}
