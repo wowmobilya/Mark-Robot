@@ -4,21 +4,22 @@ const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit,devices}=require('playwright'),root=path.resolve(__dirname,'..');
 const {notesFor,seenKey}=require('../release-notes.js');
 const launch=()=>process.env.BROWSER_ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
-async function fixture(context,surface,lang='en',authenticated=true,persistence=true,release='270'){
+async function fixture(context,surface,lang='en',authenticated=true,persistence=true,release='270',chat=false){
   const page=await context.newPage();await page.clock.install();
-  await page.addInitScript(({surface,authenticated,persistence})=>{
+  await page.addInitScript(({surface,authenticated,persistence,chat})=>{
+    if(chat)window.WFMarkChatApp=true;
     window.authenticated=authenticated;
     if(surface==='main'){
-      window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:window.authenticated?{id:'fixture'}:null})}};
+      window.WFAccountAccess={service:{getSnapshot:()=>({currentAccount:window.authenticated?{id:window.testAccount||'fixture'}:null})}};
       window.safety={visible:true,idle:true,dirty:false};
       window.WFAppUpdates={getSafety:()=>window.safety};
     }
     if(!persistence)for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,key,{get(){throw new Error('storage unavailable');}});
-  },{surface,authenticated,persistence});
+  },{surface,authenticated,persistence,chat});
   await page.route('https://notes.test/**',async route=>{
     const url=new URL(route.request().url());
     if(url.pathname.endsWith('/')){
-      const markup=surface==='main'?'<main><section id="page-dashboard" class="page active"></section><div id="stab-about"><div class="wf-about-identity"></div></div></main>':
+      const markup=surface==='main'?'<main><section id="page-'+(chat?'chat':'dashboard')+'" class="page active"></section><div id="stab-about"><div class="wf-about-identity"></div></div></main>':
         '<section id="content">'+(authenticated?'<nav class="platform-account-bar"></nav><section id="platform-page-home"></section><section id="platform-page-settings"><div data-admin-app-settings></div></section>':'')+'</section><footer class="platform-app-actions"></footer>';
       return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="'+lang+'" data-wf-account-state="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/ui-identity.css"><link rel="stylesheet" href="/release-notes.css"><script defer src="/release-notes.js" data-release="'+release+'" data-surface="'+surface+'"></script></head><body>'+markup+'</body></html>'});
     }
@@ -256,4 +257,25 @@ test('release details retain expanded items and keyboard focus as language chang
     await newer.locator('.wf-release-notes-link').click();
     assert.equal(await newer.locator(dlg+' a[href*="noto-emoji"]').count(),0);
   }finally{await browser.close();}
+});
+
+test('WOW CHAT notes are separate per account and yield to native update and call activity',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:320,height:568},reducedMotion:'reduce'});
+  const page=await fixture(context,'main','ar',true,true,'602',true);
+  const count=async n=>{await page.clock.runFor(5200);assert.equal(await page.locator(dlg).count(),n);};
+  await page.evaluate(()=>localStorage.setItem('wf_release_notes_seen_v1.main.602','1'));
+  await count(0);
+  await page.evaluate(()=>safety.chatInboxIdle=true);
+  await count(1);
+  await page.evaluate(()=>document.documentElement.setAttribute('data-mark-native-update-open',''));
+  await count(0);
+  await page.evaluate(()=>document.documentElement.removeAttribute('data-mark-native-update-open'));
+  await count(1);
+  await page.keyboard.press('Escape');await count(0);
+  const switchTo=name=>page.evaluate(id=>{window.testAccount=id;dispatchEvent(new Event('wf-account-access-change'));},name);
+  await switchTo('second');await count(1);
+  await switchTo('fixture');await count(0);
+  await switchTo('second');await count(1);
+  await page.keyboard.press('Escape');await count(0);
 });

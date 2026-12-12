@@ -310,7 +310,7 @@ test('automatic updates in phone chat require a confirmed idle inbox and still r
   a.set({chatInboxIdle:true,waitForChatInbox:false});assert.equal(a.api.attempt(),true);assert.equal(a.reloads,1);
 });
 
-test('standalone chat checks at the phone cadence and gets one reload as soon as the inbox is safe',async()=>{
+test('standalone chat checks at the phone cadence and requires approval once the inbox is safe',async()=>{
   const f=browserFixture();f.evaluate('Date.now=()=>1e13');f.context.WFMarkChatApp=true;f.page.id='page-chat';
   let inbox=false,resumable=false;
   f.context.WFModules={canAutoUpdateChatInbox:()=>inbox};
@@ -321,11 +321,13 @@ test('standalone chat checks at the phone cadence and gets one reload as soon as
   const banner=f.ids.get('wfAppUpdate');assert.equal(banner.hidden,true);assert.equal(f.context.WFAppUpdates.refresh(),false);
   inbox=true;
   const tick=[...f.timers.values()].find(timer=>timer.interval).fn;
-  tick();assert.equal(banner.hidden,false);assert.equal(f.context.WFAppUpdates.status().reason,'session');
-  resumable=true;tick();const ready=[...f.timers.values()].find(timer=>timer.delay===0&&!timer.interval);
-  assert(ready,'the settled inbox does not wait for the next update check');
-  inbox=false;ready.fn();assert.equal(f.reloads,0,'a chat action after scheduling cancels the automatic reload');
-  inbox=true;tick();[...f.timers.values()].find(timer=>timer.delay===0&&!timer.interval).fn();assert.equal(f.reloads,1);
+  tick();assert.equal(banner.hidden,true);assert.equal(f.context.WFAppUpdates.status().reason,'session');
+  resumable=true;tick();
+  assert.equal(banner.hidden,false);
+  assert.equal(f.context.WFAppUpdates.status().canAutoReload,false);
+  inbox=false;assert.equal(f.context.WFAppUpdates.refresh(),false);
+  assert.equal(f.reloads,0,'an incoming call or open thread blocks even a manual request');
+  inbox=true;tick();assert.equal(f.context.WFAppUpdates.refresh(),true);assert.equal(f.reloads,1);
 });
 
 test('Android checks coalesce with foreground and reconnect while native editing remains protected',async()=>{

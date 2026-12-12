@@ -574,6 +574,7 @@
     '545':{"issuedAt":"2026-12-09T07:28:59Z","main":{"intro":["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],"entries":[["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],["Use Previous and Next to move between the five design sections. Undo or redo changes to the current design. Related layout, finish, door, photo, and workshop controls now sit together with matching icons.","تنقّل بين أقسام التصميم الخمسة بزرّي السابق والتالي. تراجع عن تعديلات التصميم الحالي أو أعدها. جُمعت أدوات التوزيع والخامات والأبواب والصور والورشة مع أيقونات متناسقة.","Beş tasarım bölümü arasında Önceki ve Sonraki ile ilerleyin. Mevcut tasarım değişikliklerini geri alın veya yineleyin. Düzen, yüzey, kapak, fotoğraf ve atölye araçları uyumlu simgelerle gruplandı.","Passez d’une étape à l’autre avec Précédent et Suivant. Annulez ou rétablissez les modifications du projet en cours. Les commandes d’aménagement, de finitions, de portes, de photos et d’atelier sont regroupées avec des icônes cohérentes.","Переключайтесь между пятью разделами кнопками «Назад» и «Далее». Отменяйте и повторяйте правки текущего проекта. Настройки наполнения, отделки, дверей, фотографий и мастерской сгруппированы и снабжены значками."]]},"admin":{"intro":["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],"entries":[["A simpler wardrobe editor","مصمّم خزانة أسهل","Daha kolay gardırop tasarımı","Un dressing plus facile à configurer","Удобнее настраивать шкаф"],["Use Previous and Next to move between the five design sections. Undo or redo changes to the current design. Related layout, finish, door, photo, and workshop controls now sit together with matching icons.","تنقّل بين أقسام التصميم الخمسة بزرّي السابق والتالي. تراجع عن تعديلات التصميم الحالي أو أعدها. جُمعت أدوات التوزيع والخامات والأبواب والصور والورشة مع أيقونات متناسقة.","Beş tasarım bölümü arasında Önceki ve Sonraki ile ilerleyin. Mevcut tasarım değişikliklerini geri alın veya yineleyin. Düzen, yüzey, kapak, fotoğraf ve atölye araçları uyumlu simgelerle gruplandı.","Passez d’une étape à l’autre avec Précédent et Suivant. Annulez ou rétablissez les modifications du projet en cours. Les commandes d’aménagement, de finitions, de portes, de photos et d’atelier sont regroupées avec des icônes cohérentes.","Переключайтесь между пятью разделами кнопками «Назад» и «Далее». Отменяйте и повторяйте правки текущего проекта. Настройки наполнения, отделки, дверей, фотографий и мастерской сгруппированы и снабжены значками."]]}},
     '546':{"issuedAt":"2026-12-09T07:55:29Z","main":{"intro":["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],"entries":[["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],["Choose a flush or recessed base and compare layouts and LED positions in rendered cards. Mix open bays, timber, aluminium, mirror and smoked glass. See supported drills and runners in 3D and export individual panel DXFs in the workshop ZIP.","اختر قاعدة مستقيمة أو كاصة راجعة، وقارن التوزيع والإنارة ببطاقات مرندرة. اجمع بين خانات مفتوحة وأبواب خشبية أو ألمنيوم أو مرآة أو زجاج دخاني. اعرض الثقوب وسكك الأدراج في 3D ونزّل ملفات DXF للألواح المثقوبة في حزمة الورشة.","Düz veya geri çekilmiş baza seçin. Düzen ve LED konumlarını render kartlarında karşılaştırın. Açık bölmeleri ahşap, alüminyum, ayna veya füme cam kapaklarla birleştirin. Delikleri ve rayları 3B görün ve panelleri DXF olarak indirin.","Choisissez un socle affleurant ou en retrait. Comparez les aménagements et les LED dans les aperçus rendus. Associez des niches ouvertes aux portes en bois, aluminium, miroir ou verre fumé. Affichez les perçages et coulisses en 3D et exportez les DXF de panneaux dans le ZIP atelier.","Выберите ровный или утопленный цоколь. Сравнивайте наполнение и подсветку на карточках с рендерами. Сочетайте открытые секции с дверями из дерева, алюминия, зеркала или дымчатого стекла. Просматривайте отверстия и направляющие в 3D и скачивайте DXF панелей."]]},"admin":{"intro":["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],"entries":[["Photorealistic wardrobe and CNC fittings","خزانة برندر واقعي وعتاد CNC","Fotoğraf gerçekliğinde gardırop ve CNC donanımı","Dressing photoréaliste et ferrures CNC","Фотореалистичный шкаф и фурнитура ЧПУ"],["Choose a flush or recessed base and compare layouts and LED positions in rendered cards. Mix open bays, timber, aluminium, mirror and smoked glass. See supported drills and runners in 3D and export individual panel DXFs in the workshop ZIP.","اختر قاعدة مستقيمة أو كاصة راجعة، وقارن التوزيع والإنارة ببطاقات مرندرة. اجمع بين خانات مفتوحة وأبواب خشبية أو ألمنيوم أو مرآة أو زجاج دخاني. اعرض الثقوب وسكك الأدراج في 3D ونزّل ملفات DXF للألواح المثقوبة في حزمة الورشة.","Düz veya geri çekilmiş baza seçin. Düzen ve LED konumlarını render kartlarında karşılaştırın. Açık bölmeleri ahşap, alüminyum, ayna veya füme cam kapaklarla birleştirin. Delikleri ve rayları 3B görün ve panelleri DXF olarak indirin.","Choisissez un socle affleurant ou en retrait. Comparez les aménagements et les LED dans les aperçus rendus. Associez des niches ouvertes aux portes en bois, aluminium, miroir ou verre fumé. Affichez les perçages et coulisses en 3D et exportez les DXF de panneaux dans le ZIP atelier.","Выберите ровный или утопленный цоколь. Сравнивайте наполнение и подсветку на карточках с рендерами. Сочетайте открытые секции с дверями из дерева, алюминия, зеркала или дымчатого стекла. Просматривайте отверстия и направляющие в 3D и скачивайте DXF панелей."]]}},
     '547':{"issuedAt":"2026-12-09T08:21:48Z","main":{"intro":["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],"entries":[["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],["Read the layout, LED position, door and base from illustrated cards. Show a sized arrangement of clothes and boxes, switch to an empty view, or open a rendered capacity report and share it as a PDF. The recessed fascia follows tapered ends.","توضّح البطاقات المرسومة التوزيع وموضع الإنارة والباب والقاعدة. اعرض الملابس والصناديق ضمن الفراغ المتاح أو أعد الخزانة فارغة. افتح تقرير السعة بصورة من تصميمك ونزّله أو شاركه بصيغة PDF. تتبع الكاصة ميل الطرف.","Çizimli kartlarda düzeni, LED konumunu, kapağı ve bazayı görün. Alana sığan giysi ve kutuları gösterin veya boş görünüme dönün. Görselli depolama raporunu PDF olarak indirin veya paylaşın. Baza eğimli kenarı takip eder.","Les cartes illustrées montrent aménagements, éclairages, portes et socles. Affichez des vêtements et des boîtes dimensionnés ou revenez au dressing vide. Téléchargez ou partagez le rapport illustré en PDF. Le socle suit les extrémités inclinées.","Карточки показывают наполнение, подсветку, двери и цоколь. Примерьте одежду и коробки по доступному пространству или очистите вид. Скачайте или отправьте отчёт с рендером в PDF. Цоколь повторяет наклон фасада."]]},"admin":{"intro":["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],"entries":[["Illustrated wardrobe choices and capacity report","بطاقات موضّحة وتقرير سعة الخزانة","Çizimli gardırop seçenekleri ve depolama raporu","Choix illustrés et rapport de rangement","Иллюстрированные варианты и отчёт о вместимости"],["Read the layout, LED position, door and base from illustrated cards. Show a sized arrangement of clothes and boxes, switch to an empty view, or open a rendered capacity report and share it as a PDF. The recessed fascia follows tapered ends.","توضّح البطاقات المرسومة التوزيع وموضع الإنارة والباب والقاعدة. اعرض الملابس والصناديق ضمن الفراغ المتاح أو أعد الخزانة فارغة. افتح تقرير السعة بصورة من تصميمك ونزّله أو شاركه بصيغة PDF. تتبع الكاصة ميل الطرف.","Çizimli kartlarda düzeni, LED konumunu, kapağı ve bazayı görün. Alana sığan giysi ve kutuları gösterin veya boş görünüme dönün. Görselli depolama raporunu PDF olarak indirin veya paylaşın. Baza eğimli kenarı takip eder.","Les cartes illustrées montrent aménagements, éclairages, portes et socles. Affichez des vêtements et des boîtes dimensionnés ou revenez au dressing vide. Téléchargez ou partagez le rapport illustré en PDF. Le socle suit les extrémités inclinées.","Карточки показывают наполнение, подсветку, двери и цоколь. Примерьте одежду и коробки по доступному пространству или очистите вид. Скачайте или отправьте отчёт с рендером в PDF. Цоколь повторяет наклон фасада."]]}},
+    '602':{"issuedAt":"2026-12-12T20:06:24Z","main":{"intro":["Choose when to update WOW CHAT.","اختر وقت تحديث WOW CHAT.","WOW CHAT güncelleme zamanını siz seçin.","Choisissez quand mettre à jour WOW CHAT.","Выберите время обновления WOW CHAT."],"entries":[["Update now or later","حدّث الآن أو لاحقًا","Şimdi veya daha sonra","Maintenant ou plus tard","Сейчас или позже"],["When an interface update is ready, a prompt appears in the idle chat list. It waits during calls, editing and pending sends.","عندما يجهز تحديث الواجهة، تظهر نافذة في قائمة المحادثات بعد توقفك عن التفاعل. تنتظر حتى تنتهي المكالمة أو الكتابة أو الإرسال المعلّق.","Arayüz güncellemesi hazır olduğunda sohbet listesinde kısa bir duraklamadan sonra bildirim görünür. Arama, yazma ve gönderme sırasında bekler.","Quand la mise à jour est prête, une fenêtre apparaît après une pause dans la liste des discussions. Elle attend la fin des appels, de la saisie et des envois.","Когда обновление интерфейса готово, в списке чатов после паузы появится окно. Оно дождётся завершения звонка, ввода и отправки."],["Find a deferred update","كيف ترجع إلى تحديث أجّلته؟","Ertelenen güncellemeler","Retrouver une mise à jour reportée","Как вернуться к обновлению"],["Open What’s new from the chat list menu to review the installed version and check for updates.","افتح «ما الجديد» من قائمة المحادثات لمراجعة إصدار الواجهة والتحقق من التحديثات.","Sürümü görmek ve güncellemeleri denetlemek için sohbet listesi menüsünden Yenilikler’i açın.","Ouvrez Nouveautés dans le menu des discussions pour voir la version et rechercher une mise à jour.","Выберите «Что нового» в меню списка чатов, чтобы узнать версию и проверить обновления."],["Team calls and company tools","للفريق أثناء العمل","Ekip görüşmeleri ve şirket araçları","Appels et outils de travail","Звонки и инструменты команды"],["Raise your hand during a call or tap a background to apply it. Company operations shows the tools allowed by your account.","ارفع يدك في المكالمة أو المس بطاقة الخلفية لتطبيقها. من «عمليات الشركة» تصل إلى الأدوات المتاحة لحسابك.","Görüşmede el kaldırın veya bir arka plana dokunun. Şirket işlemleri hesabınızın erişebildiği araçları gösterir.","Levez la main pendant un appel ou touchez un arrière-plan pour l’appliquer. Les outils de votre entreprise dépendent de vos droits.","Поднимите руку во время звонка или коснитесь карточки фона. Доступ к инструментам компании зависит от ваших прав."]]}},
     '601':{"main":{"intro":["New controls for chat and calls.","تحكم أسهل في الدردشة والمكالمات.","Sohbet ve aramalar için yeni kontroller.","Nouvelles commandes pour les discussions et les appels.","Новые настройки чата и звонков."],"entries":[["WOW CHAT","WOW CHAT","WOW CHAT","WOW CHAT","WOW CHAT"],["Compact sign-in, guided permissions, custom ringtones and a visible send queue.","دخول مدمج وإعداد الأذونات بالتتابع ونغمات خاصة وعدّاد للرسائل المنتظرة.","Kompakt giriş, adım adım izinler, özel zil sesleri ve gönderim kuyruğu.","Connexion compacte, autorisations guidées, sonneries dédiées et file d’envoi.","Компактный вход, пошаговая настройка разрешений, новые мелодии и очередь отправки."],["Calls","المكالمات","Aramalar","Appels","Звонки"],["Tap a background, adjust voice strength and let video adapt to the connection.","اختر بطاقة الخلفية بلمسة واضبط قوة تأثير الصوت. يتكيّف الفيديو مع جودة الاتصال.","Arka planı seçin ve ses efekti seviyesini ayarlayın. Video bağlantıya uyum sağlar.","Choisissez le fond et ajustez la voix. La vidéo s’adapte au réseau.","Выбирайте фон и силу голосового эффекта. Видео адаптируется к сети."],["Team signals and company tools","إشارات الفريق وأدوات الشركة","Ekip işaretleri ve şirket araçları","Signaux d’équipe et outils de l’entreprise","Сигналы команды и рабочие инструменты"],["Raise a hand or ask to repeat during calls. Search authorized sections and view invoice balances with invoice, payment and accounting access.","ارفع يدك أو اطلب إعادة الكلام في المكالمة. ابحث في الأقسام المسموحة واعرض أرصدة الفواتير بصلاحيات عرض الفواتير والمدفوعات والمحاسبة.","Aramada el kaldırın veya tekrar isteyin. İzinli bölümleri arayın. Fatura, ödeme ve muhasebe izniyle bakiyeleri görün.","Levez la main ou demandez de répéter. Recherchez les modules autorisés. Les soldes exigent les droits sur les factures, paiements et comptes.","Поднимите руку или попросите повторить. Ищите доступные разделы. Для остатков нужны права на счета, платежи и учёт."]]}},
     '600':{"main":{"intro":["WOW CHAT opens directly to your company conversations.","يفتح WOW CHAT محادثات شركتك مباشرة.","WOW CHAT doğrudan şirket sohbetlerinizi açar.","WOW CHAT ouvre directement les discussions de votre entreprise.","WOW CHAT открывает чаты вашей компании."],"entries":[["One inbox","صندوق محادثات واحد","Tek gelen kutusu","Une seule messagerie","Общие чаты"],["Use the same company account in Mark Robot and WOW CHAT. Priority highlights mentions, drafts, unread chats and follow-ups.","استخدم حساب الشركة نفسه في مارك روبوت وWOW CHAT. تجمع الأولوية الإشارات والمسودات والمحادثات غير المقروءة والمتابعات.","Mark Robot ve WOW CHAT için aynı şirket hesabını kullanın. Öncelik görünümü bahsetmeleri, taslakları, okunmamış sohbetleri ve takipleri gösterir.","Utilisez le même compte dans Mark Robot et WOW CHAT. Priorité affiche les mentions, brouillons, discussions non lues et suivis.","Войдите с тем же аккаунтом в Mark Robot и WOW CHAT. В приоритете видны упоминания, черновики, непрочитанные чаты и текущие дела."],["Guided review","متابعة المحادثة","Adımlı inceleme","Analyse guidée","Пошаговый разбор"],["In the work center, select excerpts for analysis if enabled. Review suggested next steps and add results to a draft before sending.","في مركز متابعة العمل، حدّد مقتطفات للتحليل عند تفعيله. راجع الخطوات المقترحة وأضف النتيجة إلى المسودة قبل الإرسال.","İş merkezinde etkinse analiz için alıntı seçin. Önerileri inceleyip sonucu göndermeden önce taslağa ekleyin.","Si l’analyse est activée, choisissez des extraits dans le centre de suivi. Vérifiez les suggestions et ajoutez le résultat au brouillon avant envoi.","Если анализ включён, выберите фрагменты в центре контроля работы. Проверьте рекомендации и добавьте результат в черновик перед отправкой."]]}},
     '599':{"main":{"intro":["Opening wardrobe files","فتح ملفات الخزائن","Gardırop dosyaları","Ouverture des fichiers","Открытие файлов"],"entries":[["Design and workshop files","ملفات التصميم والمعمل","Tasarım ve atölye dosyaları","Fichiers de conception et d’atelier","Проекты и файлы мастерской"],["If a file is briefly unavailable, Mark retries the read. A newer choice takes priority.","إذا تأخّرت قراءة ملف الخزانة أو خط الإنتاج، يعيد مارك المحاولة تلقائيًا. الأولوية لآخر ملف تختاره.","Dosyaya geçici olarak erişilemediğinde Mark okumayı yeniden dener. Son seçiminiz önceliklidir.","Si le fichier est temporairement indisponible, Mark réessaie de le lire. Votre dernier choix reste prioritaire.","Если файл временно недоступен, Марк повторит чтение. Приоритет сохраняется за последним выбором."],["Clearer feedback","تنبيه أوضح","Daha net bildirim","Message plus clair","Понятное сообщение"],["A file that cannot be read now has a different message from a file with invalid content.","صار تنبيه تعذّر قراءة الملف مختلفًا عن تنبيه وجود خطأ في محتواه.","Okunamayan dosya ile içeriği geçersiz dosya için ayrı mesajlar gösterilir.","Le message distingue un problème de lecture d’un contenu incorrect.","Сообщения о проблеме чтения и неверном содержимом файла теперь различаются."],["4K photo preview","معاينة صورة 4K","4K fotoğraf önizleme","Aperçu photo 4K","Предпросмотр фото 4K"],["A blank or undersized first frame is checked again before showing the image.","إذا خرج الإطار الأول فارغًا أو بدقّة منخفضة، يحاول مارك التقاط الصورة من جديد قبل عرضها.","İlk kare boş veya düşük çözünürlüklüyse Mark önizlemeden önce yeniden görüntü alır.","Si la première image est vide ou trop petite, Mark réessaie avant de montrer l’aperçu.","Если первый кадр пустой или слишком маленький, Марк повторяет захват перед показом."]]},"admin":{"intro":["Opening wardrobe files","فتح ملفات الخزائن","Gardırop dosyaları","Ouverture des fichiers","Открытие файлов"],"entries":[["Design and workshop files","ملفات التصميم والمعمل","Tasarım ve atölye dosyaları","Fichiers de conception et d’atelier","Проекты и файлы мастерской"],["If a file is briefly unavailable, Mark retries the read. A newer choice takes priority.","إذا تأخّرت قراءة ملف الخزانة أو خط الإنتاج، يعيد مارك المحاولة تلقائيًا. الأولوية لآخر ملف تختاره.","Dosyaya geçici olarak erişilemediğinde Mark okumayı yeniden dener. Son seçiminiz önceliklidir.","Si le fichier est temporairement indisponible, Mark réessaie de le lire. Votre dernier choix reste prioritaire.","Если файл временно недоступен, Марк повторит чтение. Приоритет сохраняется за последним выбором."],["Clearer feedback","تنبيه أوضح","Daha net bildirim","Message plus clair","Понятное сообщение"],["A file that cannot be read now has a different message from a file with invalid content.","صار تنبيه تعذّر قراءة الملف مختلفًا عن تنبيه وجود خطأ في محتواه.","Okunamayan dosya ile içeriği geçersiz dosya için ayrı mesajlar gösterilir.","Le message distingue un problème de lecture d’un contenu incorrect.","Сообщения о проблеме чтения и неверном содержимом файла теперь различаются."],["4K photo preview","معاينة صورة 4K","4K fotoğraf önizleme","Aperçu photo 4K","Предпросмотр фото 4K"],["A blank or undersized first frame is checked again before showing the image.","إذا خرج الإطار الأول فارغًا أو بدقّة منخفضة، يحاول مارك التقاط الصورة من جديد قبل عرضها.","İlk kare boş veya düşük çözünürlüklüyse Mark önizlemeden önce yeniden görüntü alır.","Si la première image est vide ou trop petite, Mark réessaie avant de montrer l’aperçu.","Если первый кадр пустой или слишком маленький, Марк повторяет захват перед показом."]]},"issuedAt":"2026-12-12T17:51:23.066Z"},
@@ -2298,8 +2299,21 @@
   const doc=root.document,script=doc.currentScript;
   const {surface,release}=script?.dataset||{};
   if(!notesFor(release,surface,'en')||typeof root.HTMLDialogElement!=='function')return;
-  const main=surface==='main',key=seenKey(surface,release);
-  const markPortrait=new URL('assets/mark-update-ready.svg',script.src).href;
+  const main=surface==='main',chat=main&&root.WFMarkChatApp===true;
+  const keyForAccount=()=>{
+    if(!chat)return seenKey(surface,release);
+    const snap=root.WFAccountAccess?.service?.getSnapshot?.();
+    return seenKey('chat',release)+'.'+JSON.stringify([snap?.workspaceId||'',snap?.currentAccount?.id||'']);
+  };
+  let key=keyForAccount(),interrupt=null;
+  const checks={
+    ar:['التحقق من التحديثات','جارٍ التحقق…','تم التحقق','تعذّر التحقق، حاول مجددًا','عرض التحديث'],
+    en:['Check for updates','Checking…','Check complete','Could not check. Retry','Show update'],
+    tr:['Güncellemeleri denetle','Denetleniyor…','Denetim tamamlandı','Tekrar dene','Güncellemeyi göster'],
+    fr:['Rechercher une mise à jour','Recherche…','Vérification terminée','Réessayer','Afficher la mise à jour'],
+    ru:['Проверить обновления','Проверка…','Проверка завершена','Повторить проверку','Показать обновление']
+  };
+  const markPortrait=new URL(chat?'chat/icon-192.png?v=600':'assets/mark-update-ready.svg',script.src).href;
   const text=()=>notesFor(release,surface,doc.documentElement.lang);
   const el=(name,cls)=>{const node=doc.createElement(name);if(cls)node.className=cls;return node;};
   function visible(node){
@@ -2331,6 +2345,7 @@
     return snapshot.configured===false&&!access.isRemote?.()||!!snapshot.currentAccount&&snapshot.authenticated!==false;
   }
   function home(){
+    if(chat)return doc.querySelector('.page.active')?.id==='page-chat';
     return main?doc.querySelector('.page.active')?.id==='page-'+(root.WFAccountAccess?.initialRoute?.('dashboard')||'dashboard'):
       (!location.hash||location.hash==='#home')&&visible(doc.getElementById('platform-page-home'));
   }
@@ -2339,6 +2354,8 @@
     if(doc.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))return true;
     if(main){
       const safety=root.WFAppUpdates?.getSafety?.();
+      if(chat&&(!safety?.chatInboxIdle||doc.documentElement.hasAttribute('data-mark-native-update-open')||
+        doc.getElementById('wfAppUpdate')?.hidden===false))return true;
       if(!safety||!safety.visible||!safety.idle||safety.dirty||safety.editing||safety.dialog||safety.busy||safety.speech||safety.camera||safety.downloading)return true;
     }else{
       for(const form of dirtyForms){if(form.isConnected)return true;dirtyForms.delete(form);}
@@ -2349,6 +2366,7 @@
     return [...doc.querySelectorAll(blockers)].some(visible);
   }
   function attach(){
+    if(chat)return;
     const shortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
     if(shortcut){
       const label=text().title;
@@ -2371,7 +2389,7 @@
     const copy=text();dialog.lang=copy.language;dialog.dir=copy.language==='ar'?'rtl':'ltr';
     dialog.querySelector('h2').textContent=copy.title;
     dialog.querySelector('.wf-release-intro').textContent=copy.intro;
-    dialog.querySelector('.wf-release-version').textContent=(main?(copy.language==='ar'?'مارك ربوت':'Mark Robot'):({"ar":"إدارة مارك","en":"Mark Admin","tr":"Mark Yönetimi","fr":"Administration Mark","ru":"Администрирование Марк"})[copy.language])+' · '+copy.version;
+    dialog.querySelector('.wf-release-version').textContent=(chat?'WOW CHAT':main?(copy.language==='ar'?'مارك ربوت':'Mark Robot'):({"ar":"إدارة مارك","en":"Mark Admin","tr":"Mark Yönetimi","fr":"Administration Mark","ru":"Администрирование Марк"})[copy.language])+' · '+copy.version;
     dialog.querySelector('.wf-release-published')?.remove();
     if(copy.issuedAt){
       const stamp=el('time','wf-release-published');
@@ -2403,10 +2421,13 @@
       detail.querySelector('p').firstChild.data=item.body;
     }
     dialog.querySelector('.wf-release-done').textContent=copy.done;
+    const check=dialog.querySelector('.wf-release-check');
+    if(check&&!check.disabled)check.textContent=checks[copy.language][root.WFAppUpdates?.status?.().available?4:0];
   }
   function close(count){
     if(!dialog)return;
-    if(count)acknowledge();
+    interrupt?.disconnect();interrupt=null;
+    if(count&&key===keyForAccount())acknowledge();
     const closing=dialog;dialog=null;
     if(closing.open)closing.close();
     // showToast temporarily mounts the application's live region in the topmost dialog.
@@ -2427,6 +2448,20 @@
     title.id='wf-release-title';title.tabIndex=-1;list.tabIndex=0;list.setAttribute('role','list');done.type='button';done.addEventListener('click',()=>close(true));
     const author=el('div','wf-release-author'),portrait=el('img','wf-release-portrait'),intro=el('p','wf-release-intro');
     portrait.src=markPortrait;portrait.alt='';portrait.width=80;portrait.height=80;
+    if(chat&&root.WFAppUpdates?.checkFromUser){
+      const check=el('button','wf-release-check');
+      check.type='button';check.setAttribute('aria-live','polite');
+      check.addEventListener('click',async()=>{
+        const updates=root.WFAppUpdates;
+        check.disabled=true;check.textContent=checks[text().language][1];
+        const ok=updates.status().available||await updates.checkFromUser().catch(()=>false);
+        if(!check.isConnected)return;
+        if(updates.status().available){close(true);updates.reveal();return;}
+        check.disabled=false;check.textContent=checks[text().language][ok?2:3];
+        root.setTimeout(()=>{if(check.isConnected&&!check.disabled)paint();},3000);
+      });
+      footer.append(check);
+    }
     author.append(portrait,intro);header.append(version,title,author);footer.append(done);dialog.append(header,list,footer);
     // Keep the underlying mobile drawer open when dismissing its child dialog.
     dialog.addEventListener('keydown',event=>{
@@ -2434,12 +2469,27 @@
     });
     dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
     dialog.addEventListener('close',event=>{if(event.target===dialog)close(true);});
-    doc.body.append(dialog);paint();dialog.showModal();title.focus({preventScroll:true});
+    doc.body.append(dialog);paint();dialog.showModal();
+    if(chat){
+      root.WFNavigationMotion?.reveal?.(dialog);
+      // A call or native installer takes priority. Resume unread notes later.
+      interrupt=new MutationObserver(()=>{
+        if(doc.querySelector('.wf-calling-active')||doc.documentElement.hasAttribute('data-mark-native-update-open'))close(false);
+      });
+      interrupt.observe(doc.documentElement,{attributes:true,attributeFilter:['data-mark-native-update-open']});
+      const page=doc.getElementById('page-chat');
+      if(page)interrupt.observe(page,{subtree:true,attributes:true,attributeFilter:['class']});
+    }
+    title.focus({preventScroll:true});
   }
   function schedule(){
     clearTimeout(timer);timer=0;
     if(paused||doc.visibilityState==='hidden')return;
     attach();
+    if(chat&&key!==keyForAccount()){
+      key=keyForAccount();locallySeen=false;
+      if(dialog){close(false);return;}
+    }
     if(dialog){if(!authenticated())close(false);return;}
     if(!main||seen()||!authenticated())return;
     timer=root.setTimeout(()=>{
@@ -2448,6 +2498,10 @@
       else schedule();
     },home()?Math.max(1200,3050-(Date.now()-lastInput)):4000);
   }
+  if(chat)root.WOWChatUpdates=Object.freeze({
+    label:language=>(notesFor(release,surface,language)||text()).title+' · WOW CHAT',
+    open:()=>open(false,doc.querySelector('#page-chat .wf-chat-more-tools summary'))
+  });
   const sidebarShortcut=main&&doc.getElementById('wfSidebarReleaseNotes');
   if(sidebarShortcut)sidebarShortcut.onclick=event=>open(false,event.currentTarget);
   function interaction(){lastInput=Date.now();}

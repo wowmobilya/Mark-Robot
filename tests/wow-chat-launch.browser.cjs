@@ -109,6 +109,23 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     }
     if(iosInstalled)await page.locator('#wfChatAccess[open] header button').tap({timeout:3500});
     const menu=page.locator('.wf-chat-inbox-options');
+    const notes=page.locator('dialog.wf-release-notes[open]');
+    if(installed){
+      await notes.waitFor({timeout:8500});
+      assert.match(await notes.locator('.wf-release-version').textContent(),/WOW CHAT/);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'notes-'+shot+'.png')});
+      await page.evaluate(()=>document.querySelector('#page-chat .wf-chat').classList.add('wf-calling-active'));
+      await notes.waitFor({state:'hidden',timeout:1000});
+      await page.evaluate(()=>document.querySelector('#page-chat .wf-chat').classList.remove('wf-calling-active'));
+      await notes.waitFor({timeout:7500});
+      await notes.locator('.wf-release-done').tap();
+    }
+    await menu.locator('summary').first().tap({timeout:3000});
+    await menu.getByRole('button',{name:/ما الجديد/}).tap();
+    await notes.locator('.wf-release-check').tap();
+    await notes.getByText(/تعذّر التحقق/).waitFor({timeout:2500});
+    await notes.locator('.wf-release-done').tap();
+    assert.equal(await menu.evaluate(node=>node.open),false);
     await menu.locator('summary').first().tap({timeout:3000});
     await menu.getByRole('button',{name:'تسجيل الخروج'}).waitFor({timeout:3000});
     assert.equal(await menu.locator('[data-mark-chat-install]').isVisible(),!installed);
@@ -143,7 +160,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await entry.tap();
     await page.locator('[data-msg="64"]').first().waitFor();
   }catch(error){
-    t.diagnostic(JSON.stringify({requests,errors,ui:await page.evaluate(()=>[document.documentElement.dataset.wfAccountState,document.querySelector('.page.active')?.id,document.body.innerText.slice(0,340)])}));
+    t.diagnostic(JSON.stringify({requests,errors,ui:await page.evaluate(()=>[document.documentElement.dataset.wfAccountState,document.querySelector('.page.active')?.id,WFAppUpdates.getSafety(),document.body.innerText.slice(0,340)])}));
     throw error;
   }
   assert.equal(await page.evaluate(()=>WFCloud.getSnapshot().workspaceId),workspaceId);

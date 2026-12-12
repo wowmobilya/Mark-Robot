@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium}=require('playwright');
 
-test('a real replacement worker refreshes standalone chat once after the inbox and session are settled',async t=>{
+test('a real replacement worker waits for standalone chat approval after the inbox and session are settled',async t=>{
   const fs=require('node:fs'),http=require('node:http'),{webkit}=require('playwright');
   const updater=fs.readFileSync(path.join(__dirname,'../app-updates.js'));
   let latest=1;
@@ -67,6 +67,13 @@ test('a real replacement worker refreshes standalone chat once after the inbox a
       });
       assert.equal(await page.evaluate(()=>WFAppUpdates.status().canReload),false,'an unresolved send still holds the inbox');
       await page.evaluate(()=>{window.sendInFlight=false;});
+      const card=page.locator('#wfAppUpdate');
+      await card.waitFor({state:'visible'});
+      assert.equal(await page.evaluate(()=>WFAppUpdates.status().canAutoReload),false);
+      await card.getByText('لاحقًا').click();
+      assert.equal(await card.isVisible(),false);
+      await page.evaluate(()=>WFAppUpdates.reveal());
+      await card.getByText('تحديث الآن').click();
       await page.waitForFunction(()=>window.WFAppUpdates?.release==='2',null,{timeout:10000});
       assert.equal(await page.evaluate(()=>sessionStorage.getItem('bootCount')),'2');
     }finally{await browser.close();}

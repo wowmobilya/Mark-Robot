@@ -19,7 +19,7 @@
       if(!target)return {available:false,reloaded,dismissed,reason:'',canReload:false,canAutoReload:false};
       const safety=getSafety(),reason=blocking(safety);
       const chatInbox=safety.route==='chat'&&safety.chatInboxIdle===true;
-      const autoRoute=chatInbox||safety.route==='dashboard'&&!safety.preserveResumedDocument;
+      const autoRoute=!safety.askBeforeReload&&(chatInbox||safety.route==='dashboard'&&!safety.preserveResumedDocument);
       return {available:true,reloaded,dismissed,reason,chatInbox,waitForChatInbox:!!safety.waitForChatInbox,
         canReload:!reloaded&&!reason,canAutoReload:!reloaded&&!dismissed&&!automaticSuppressed&&!reason&&autoRoute&&safety.idle};
     };
@@ -159,7 +159,7 @@
     let pending=false;
     try{pending=!!(typeof WF_SAVE_PENDING!=='undefined'&&WF_SAVE_PENDING.size)||!!window.WF_RESTORE_WRITE_LOCK||!!(typeof WF_RESTORE_PENDING!=='undefined'&&WF_RESTORE_PENDING.busy)||!!(typeof WF_DRIVE_STATE!=='undefined'&&(WF_DRIVE_STATE.inFlight||WF_DRIVE_STATE.connectBusy));}catch(_){pending=true;}
     const media=[...document.querySelectorAll('audio,video')].some(item=>(item.srcObject?.active===true)||(!item.paused&&!item.ended));
-    return {route,preserveResumedDocument,chatInboxIdle:idleInbox&&!fromPageCache,waitForChatInbox:requiresInbox&&!idleInbox,
+    return {route,askBeforeReload:window.WFMarkChatApp===true,preserveResumedDocument,chatInboxIdle:idleInbox&&!fromPageCache,waitForChatInbox:requiresInbox&&!idleInbox,
       visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
       dirty:drafts.dirty(),editing:focused||(route==='add-company'&&!!data.editCoId)||(route==='add-product'&&!!data.editPrId)||(route==='create-invoice'&&!!data.editInvId)||(!data.editInvId&&(!!data.invItems?.length||!!data.currentInvPayments?.length))||extra,
       dialog:dialogs,sessionUnsafe,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
@@ -182,6 +182,7 @@
   }
   function setLabel(node,value){if(node.textContent!==value)node.textContent=value;}
   function render(update=coordinator.status()){
+    const chat=window.WFMarkChatApp===true;
     const text=language(),pendingInstall=!update.available&&(installing||installFailed);
     const checking=manualCheck&&!update.available&&!installing;
     const packageOffer=!update.available&&!pendingInstall&&!checking&&offerPackage();
@@ -201,15 +202,21 @@
       progress.removeAttribute('value');
       progress.setAttribute('aria-label',checking?text.checking:finishing?activating:text.preparing);
     }
-    setLabel(title,checking?text.checking:pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):text.title);
+    const readyTitle=chat?'WOW CHAT · '+text.title:text.title;
+    setLabel(title,checking?text.checking:pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):readyTitle);
     setLabel(detail,pendingInstall||checking?'':(text[packageBlock||update.reason]||text.ready));
     setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
     const nativeOwnsWindow=androidHost&&(nativeUpdateOpen||document.hasFocus?.()===false);
     refreshButton.disabled=checking?true:packageOffer?!!packageBlock:pendingInstall?(installing||navigator.onLine===false):!update.canReload;
     const waitForChatInbox=update.available?update.waitForChatInbox:pendingInstall&&phoneChat()&&!chatInboxIdle();
-    banner.hidden=!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
+    // Keep the standalone prompt out of the way until it is actionable.
+    const wasHidden=banner.hidden;
+    const chatBlocked=chat&&available&&(!phoneChat()||!update.available&&!installFailed||
+      (update.available?!!update.reason:!!blocking(safety()))||wasHidden&&Date.now()-lastInteraction<2500);
+    banner.hidden=chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
-    const expressionURL=portraitURL+banner.dataset.state+'.svg';
+    const expressionURL=chat?new URL('chat/icon-192.png?v=600',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
+    if(chat&&wasHidden&&!banner.hidden)window.WFNavigationMotion?.reveal?.(banner);
     if(available&&face.src!==expressionURL)face.src=expressionURL;
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);
     if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
@@ -296,6 +303,7 @@
     if(update.canAutoReload)autoTimer=setTimeout(()=>requestReload(false),update.chatInbox?0:750);
   }
   function revealUpdate(){
+    if(window.WFMarkChatApp===true&&coordinator.status().available)lastInteraction=0;
     if(coordinator.status().available)coordinator.reveal();
     else{installDismissed=false;packageDismissed=false;render();}
   }
@@ -405,7 +413,7 @@
     render();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
   new MutationObserver(records=>{for(const {target} of records)if((target.id==='stab-app-identity'||target.id==='stab-product-categories')&&target.getAttribute('aria-busy')!=='true')drafts.settled(target);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-busy']});
-  window.WFAppUpdates={release,takeReturnView,restoreSettings,getSafety:safety,check:()=>suspended?Promise.resolve(false):check(),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>requestReload(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
+  window.WFAppUpdates={release,takeReturnView,restoreSettings,getSafety:safety,checkFromUser:()=>suspended?Promise.resolve(false):checkFromUser(),check:()=>suspended?Promise.resolve(false):check(),status:()=>coordinator.status(),reveal:revealUpdate,refresh:()=>requestReload(true),markClean:root=>drafts.clean(typeof root==='string'?document.querySelector(root):root),registerGuard:(name,guard)=>{if(typeof guard==='function')guards.set(name,guard);return()=>guards.delete(name);}};
   aboutVersion();render();
   function start(){ready=true;register().then(()=>{render();scheduleAuto();clearTimeout(checkTimer);if(!suspended&&document.visibilityState==='visible')checkTimer=setTimeout(checkVisible,checkInterval());});}
   if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});

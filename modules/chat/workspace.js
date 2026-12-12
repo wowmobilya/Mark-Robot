@@ -705,6 +705,7 @@
       if(guide&&me?.id&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)tools.menu.append(guide.button());
       const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
       if(root.WFDeviceFeedback?.mount)tools.menu.append(act(t('soundTouch'),()=>openChatSettings('notifications')));
+      if(root.WFMarkChatApp&&root.WOWChatUpdates)tools.menu.append(act(root.WOWChatUpdates.label(language),()=>root.WOWChatUpdates.open()));
       if(root.WOWChatSetup)tools.menu.append(act(root.WOWChatSetup.label(language),()=>root.WOWChatSetup.open()));
       if(root.WFMarkChatInstall)tools.menu.append(root.WFMarkChatInstall.button(language));
       if(root.WFMarkChatApp&&root.WFMarkChatInstall?.signOutLabel&&root.WFAccountAccess?.requestLock)

@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=600');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v601-cloud';
+const CACHE_NAME = 'wow-furniture-v602-cloud';
 const urlsToCache = [
   './modules/cad/bedroom-factory-setup.mjs?v=596',
   './modules/cad/bedroom-factory-playback.mjs?v=596',
@@ -31,8 +31,8 @@ const urlsToCache = [
   './modules/cad/bedroom-video.mjs?v=598',
   './modules/cad/bedroom-wardrobe.mjs?v=595',
   './modules/cad/bedroom-bay-fit.mjs?v=595',
-  './app-updates.js?v=601',
-  './release-notes-browser.js?v=601',
+  './app-updates.js?v=602',
+  './release-notes-browser.js?v=602',
   './modules/cad/bedroom-capacity-report.mjs?v=596',
   './modules/cad/bedroom-card-elevation.mjs?v=595',
   './modules/cad/bedroom-corner.mjs?v=595',
@@ -366,7 +366,7 @@ const urlsToCache = [
   './modules/chat/emoji-picker.js?v=459',
   './modules/chat/thread-reader.js?v=495', './modules/chat/composer-tools.js?v=487',
   './modules/chat/thread-reader.css?v=495', './modules/chat/composer-tools.css?v=487',
-  './modules/chat/workspace.js?v=601', './modules/chat/delivery.js?v=457',
+  './modules/chat/workspace.js?v=602', './modules/chat/delivery.js?v=457',
   './modules/chat/styles.css?v=601',
   './modules/chat/work-center.js?v=600', './modules/chat/work-center-view.js?v=600', './modules/chat/work-center.css?v=457',
   './modules/chat/company-operations-view.js?v=601', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
@@ -759,7 +759,7 @@ const urlsToCache = [
   './developer-profile.js?v=487',
   './developer-profile.css?v=595',
   './app-updates.js?v=523', './release-notes-browser.js?v=523', './release-notes-browser.js?v=495',
-  './app-updates.css?v=521',
+  './app-updates.css?v=602',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=521',
   './assets/robot-identity/ar.mp3?v=3',
