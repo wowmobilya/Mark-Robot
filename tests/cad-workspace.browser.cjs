@@ -10645,6 +10645,21 @@ test('smart sofa designer keeps one editable assembly from touch cards to factor
   await act('plan').tap();await host.locator('.ss-paper svg').waitFor();await act('plan').tap();
   await act('details').tap();await act('report').tap();
   await host.locator('.ss-report img').waitFor({timeout:16000});await capture('report');
+  // The main shell ordinarily hides every page except its invoice when printing.
+  const invoiceRule=await p.addStyleTag({content:'@media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important}}'});
+  try{
+    await p.emulateMedia({media:'print'});
+    assert.ok(await host.locator('.ss-report img').evaluate(node=>{
+      if(!node.offsetWidth||!node.offsetHeight)return false;
+      for(let el=node;el;el=el.parentElement)if(getComputedStyle(el).opacity!=='1')return false;
+      return true;
+    }),'the room image must print even during the opening transition');
+    assert.ok(await host.locator('.ss-report svg.ss-plan').isVisible(),'the measured plan must print with the report');
+    assert.equal(await host.locator('.ss-overlay [data-sofa-action=back]').isVisible(),false);
+  }finally{
+    await p.emulateMedia({media:'screen'});
+    await invoiceRule.evaluate(el=>el.remove());
+  }
   await host.locator('.ss-overlay [data-sofa-action=back]').tap();
   }else await act('details').tap();
   await act('floor').tap();await host.locator('.sf-rail').waitFor();

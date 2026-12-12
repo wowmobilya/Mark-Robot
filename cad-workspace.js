@@ -1736,7 +1736,7 @@
         const current=()=>token===sofaLoad&&alive&&owner===epoch&&category?.id==='sofa'&&guard();
         sofaLaunch.setAttribute('aria-busy','true');
         try{
-          const cssURL=new URL('modules/cad/sofa-studio.css?v=604',scriptBase).href;
+          const cssURL=new URL('modules/cad/sofa-studio.css?v=605',scriptBase).href;
           const sheet=document.querySelector('link[href="'+cssURL+'"]')||el('link');
           const ready=sheet.sheet||new Promise((resolve,reject)=>{
             sheet.rel='stylesheet';sheet.onload=resolve;sheet.onerror=()=>{sheet.remove();reject(Error('css'));};

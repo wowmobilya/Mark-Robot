@@ -127,11 +127,22 @@
 }
 .cad-sofa-studio .ss-root[data-screen=editor].ss-full{grid-template-columns:100%;grid-template-rows:100%}
 @media print{
-  body:has(.ss-report) *{visibility:hidden}
-  body:has(.ss-report) .ss-report,body:has(.ss-report) .ss-report *{visibility:visible}
-  body:has(.ss-report) :is(.cad-category-page,.cad-sofa-studio,.ss-overlay,.ss-media){overflow:visible!important;height:auto!important;contain:none!important}
-  .cad-sofa-studio .ss-report{position:fixed;inset:0 auto auto 0;background:white;color:#222}
-  .cad-sofa-studio .ss-report .ss-shot{height:auto;max-height:13cm}
+  /* The invoicing shell normally prints #print-area alone. Keep only the
+     report's ancestor chain in flow while this preview is open. */
+  html:has(.cad-sofa-studio .ss-report),
+  body:has(.cad-sofa-studio .ss-report),
+  body:has(.cad-sofa-studio .ss-report) :not(#print-area):has(.ss-report){
+    display:block!important;position:static!important;overflow:visible!important;
+    height:auto!important;min-height:0!important;max-height:none!important;width:auto!important;
+    margin:0!important;padding:0!important;contain:none!important;transform:none!important;
+    animation:none!important;transition:none!important;opacity:1!important;visibility:visible!important;
+    background:white!important;box-shadow:none!important;border:none!important;
+  }
+  body:has(.cad-sofa-studio .ss-report)>:not(:has(.ss-report)),
+  body:has(.cad-sofa-studio .ss-report)>#print-area,
+  body:has(.cad-sofa-studio .ss-report) :has(.ss-report)>:not(.ss-report,:has(.ss-report)){display:none!important}
+  .cad-sofa-studio .ss-report{position:static;max-width:none;background:white;color:#222;padding:10mm}
+  .cad-sofa-studio .ss-report .ss-pair,.cad-sofa-studio .ss-report-row{break-inside:avoid}
 }
 
 .cad-sofa-studio .ss-root[dir=rtl] .ss-code{left:auto;right:12px}
@@ -149,13 +160,19 @@
 .cad-sofa-studio .ss-options button span{overflow-wrap:anywhere}
 .cad-sofa-studio .ss-media .ss-report img{cursor:default}
 .cad-sofa-studio .ss-stage .ss-live model-viewer{touch-action:none}
-@media(max-width:800px) and (orientation:portrait),(max-width:640px){
+@media screen and (max-width:800px) and (orientation:portrait),screen and (max-width:640px){
   .cad-sofa-studio .ss-report{padding:12px}
   .cad-sofa-studio .ss-report .ss-pair{grid-template-columns:1fr}
   .cad-sofa-studio .ss-report .ss-shot{max-height:300px}
   .cad-sofa-studio .ss-report .ss-plan{height:165px}
 }
-@media print{.cad-sofa-studio .ss-report .ss-pair{grid-template-columns:3fr 2fr}}
+@media print{
+  .cad-sofa-studio .ss-report{font-size:12pt}
+  .cad-sofa-studio .ss-report .ss-pair{grid-template-columns:3fr 2fr;align-items:center;margin-block:8mm}
+  .cad-sofa-studio .ss-report .ss-shot{height:auto;max-height:11cm}
+  .cad-sofa-studio .ss-report .ss-plan{height:auto;max-height:10cm}
+  .cad-sofa-studio .ss-report .ss-report-row{padding-block:5mm;color:#263b43}
+}
 
 
 .cad-sofa-studio .ss-art>img{touch-action:pan-y pinch-zoom}
