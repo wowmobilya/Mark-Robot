@@ -1,5 +1,5 @@
 import {mountWardrobeSheet} from './bedroom-sheet.mjs?v=595';
-import {el} from './sofa-ui.mjs?v=610';
+import {el} from './sofa-ui.mjs?v=613';
 
 let nextId=0;
 

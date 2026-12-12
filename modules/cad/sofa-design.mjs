@@ -1,4 +1,4 @@
-import {validateComfort,comfortFor,applyFoam} from './sofa-comfort.mjs?v=610';
+import {validateComfort,comfortFor,applyFoam} from './sofa-comfort.mjs?v=613';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
 import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=610';
 import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';

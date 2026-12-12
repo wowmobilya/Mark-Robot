@@ -123,7 +123,7 @@ function rollSvg(result,rollWidth){
 async function writeComfort(design,model,manifest,put){
   if(!design?.units||!model.some(p=>p.id.includes('-core-seat-foam-')))return;
   const [{comfortFor,estimateComfort},{supplies}]=await Promise.all([
-    import('./sofa-comfort.mjs?v=610'),import('./sofa-supplies.mjs?v=610')
+    import('./sofa-comfort.mjs?v=613'),import('./sofa-supplies.mjs?v=610')
   ]);
   const rows=[['الوحدة / Modül','النوع / Tür','المرجع / Referans','mm','kg/m³','N 40%','العدد / Adet','L ≈','m ≈','Kaynak / المصدر']];
   const units=design.units.map((_,i)=>({id:'unit-'+i}));
@@ -169,7 +169,7 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
     put(manifest.process.path,csv([['الوحدة / Modül','الترتيب / Sıra','ID','المرحلة / Adım','الطريقة / Yöntem','تنبيه / Not','مراجعة الجلسة / Oturum kontrolü','المصدر / Kaynak'],...steps]));
   }
   if(fittings.length){
-    const [{planFittings},{buildSofa}]=await Promise.all([import('./sofa-fit-plan.mjs?v=610'),import('./sofa-design.mjs?v=610')]);
+    const [{planFittings},{buildSofa}]=await Promise.all([import('./sofa-fit-plan.mjs?v=610'),import('./sofa-design.mjs?v=613')]);
     const original=JSON.parse(saved);
     const {rows,hidden}=planFittings(original,buildSofa(core,k=>k,original));
     manifest.fittings={path:'doctor-sofa.csv',reviewRequired:true,items:fittings,

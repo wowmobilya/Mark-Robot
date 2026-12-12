@@ -1,21 +1,21 @@
 import {estimateCushionFabric} from '../../cad-cushion-fabric.mjs?v=474';
-import {shapeCards,galleryControls} from './sofa-gallery.mjs?v=610';
-import {mountSofaTray} from './sofa-tray.mjs?v=610';
-import {palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth,supportsCenterFeet} from './sofa-design.mjs?v=610';
-import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=610';
-import {mountComfort,mountSupplies} from './sofa-comfort-ui.mjs?v=610';
-import {comfortFor,estimateComfort} from './sofa-comfort.mjs?v=610';
+import {shapeCards,galleryControls} from './sofa-gallery.mjs?v=613';
+import {mountSofaTray} from './sofa-tray.mjs?v=613';
+import {palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth,supportsCenterFeet} from './sofa-design.mjs?v=613';
+import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=613';
+import {mountComfort,mountSupplies} from './sofa-comfort-ui.mjs?v=613';
+import {comfortFor,estimateComfort} from './sofa-comfort.mjs?v=613';
 import {alloys} from './sofa-contour.mjs?v=610';
 import {sofaLabels} from './sofa-labels.mjs?v=610';
 import {createWardrobeReveals} from './bedroom-motion.mjs?v=608';
 import {createSofaMotion} from './sofa-motion.mjs?v=608';
-import {planSofaLine} from './sofa-line.mjs?v=610';
+import {planSofaLine} from './sofa-line.mjs?v=613';
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
-import {mountSofaProcess,processTitle,sofaProcess,processProgress} from './sofa-process.mjs?v=610';
+import {mountSofaProcess,processTitle,sofaProcess,processProgress} from './sofa-process.mjs?v=613';
 import {planFittings,applyKit} from './sofa-fit-plan.mjs?v=610';
-import {viewLabel,fitStatus} from './sofa-fit-view.mjs?v=610';
-import {mountFittings,fittingReport,fittingText} from './sofa-picker.mjs?v=610';
+import {viewLabel,fitStatus} from './sofa-fit-view.mjs?v=613';
+import {mountFittings,fittingReport,fittingText} from './sofa-picker.mjs?v=613';
 
 const steps=['sizes','layout','cover','comfort','frame','details'];
 const glyphs=['ruler','layouts','palette','comfort','sofaFrame','details'];
@@ -24,7 +24,7 @@ const isolate=s=>'\u2066'+s+'\u2069';
 const nameOf=m=>m.code+' · '+m.name;
 const titleOf=m=>m.name+' '+m.units.map(u=>u[0]).join(' + ');
 const loadLive=()=>import('./sofa-live.mjs?v=610');
-const loadFloor=()=>import('./sofa-floor.mjs?v=610');
+const loadFloor=()=>import('./sofa-floor.mjs?v=613');
 
 export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,roomControl,draft}){
   const l=sofaLabels(lang),motion=createSofaMotion(document);
@@ -575,7 +575,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
         i+1,k+1,s.id,s.title,s.description,s.tip,state[i].done.has(s.id)?'reviewed':'pending',s.source?.[1]
       ]));
       const snapshot={parts:data.parts,core,lang,name:nameOf(data.model),design,machines,fabric:{...roll},stock,route};
-      const {exportSofaLine}=await import('./sofa-line.mjs?v=610');
+      const {exportSofaLine}=await import('./sofa-line.mjs?v=613');
       const blob=await exportSofaLine(snapshot);
       if(token===job&&valid())saveBlob(blob,snapshot.design.id+'-atelier.zip');
     }catch{if(token===job)message(l('invalid'));}

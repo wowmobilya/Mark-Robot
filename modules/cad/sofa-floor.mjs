@@ -1,5 +1,5 @@
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
-import {planSofaLine} from './sofa-line.mjs?v=610';
+import {planSofaLine} from './sofa-line.mjs?v=613';
 import {mountSofaLive} from './sofa-live.mjs?v=610';
 import {createSofaMotion} from './sofa-motion.mjs?v=608';
 import {factoryStations} from './bedroom-factory-route.mjs?v=596';

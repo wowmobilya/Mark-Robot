@@ -1,6 +1,6 @@
-import {el,svg,pressed} from './sofa-ui.mjs?v=610';
+import {el,svg,pressed} from './sofa-ui.mjs?v=613';
 import {supplies} from './sofa-supplies.mjs?v=610';
-import {foamGrades,overlays,bandTypes,comfortFor,chooseComfort,comfortLabel,estimateComfort} from './sofa-comfort.mjs?v=610';
+import {foamGrades,overlays,bandTypes,comfortFor,chooseComfort,comfortLabel,estimateComfort} from './sofa-comfort.mjs?v=613';
 
 const labels={
   supplies:'مراجع مواد التنجيد|Upholstery references|Döşeme malzemeleri|Fournitures de garnissage|Материалы обивки',
@@ -44,6 +44,12 @@ export function mountComfort({c,design,data,unit,lang,change,button,motion}){
   const ix=['ar','en','tr','fr','ru'].indexOf(lang);
   const t=k=>labels[k].split('|')[ix<0?1:ix];
   const current=comfortFor(design,unit);
+  // Another module or undo must reveal its selected width immediately.
+  const context=unit+':'+current.band.id;
+  if(c.dataset.bandContext!==context){
+    c.dataset.bandContext=context;
+    c.dataset.bandWidth=String(current.band.width||50);
+  }
   const {volume,top,count,metres}=estimateComfort(design,unit,data);
   const fmt=new Intl.NumberFormat(lang,{maximumFractionDigits:2,numberingSystem:'latn'});
   const name=item=>comfortLabel(lang,item.kind);
@@ -93,7 +99,7 @@ export function mountComfort({c,design,data,unit,lang,change,button,motion}){
     }
     const extra=el('div','ss-comfort-extra');
     if(active.hardness)extra.append(t('grade')+' ',el('bdi','',active.hardness.join('–')+' N'));
-    if(key==='band'&&active.id!=='deck')extra.append(t('count')+' ',el('bdi','',fmt.format(count)));
+    if(key==='band'&&active.id!=='deck')extra.append(el('bdi','',active.label),' · '+t('count')+' ',el('bdi','',fmt.format(count)));
     body.append(grid);
     if(extra.childNodes.length)body.append(extra);
     if(active.source){

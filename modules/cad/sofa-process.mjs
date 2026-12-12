@@ -1,9 +1,9 @@
 import {sofaProductionGuide} from '../../cad-sofa-production-guide.mjs?v=524';
-import {planSofaLine} from './sofa-line.mjs?v=610';
+import {planSofaLine} from './sofa-line.mjs?v=613';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
-import {fittingArt} from './sofa-fitting-art.mjs?v=610';
-import {el,pressed,dimensions} from './sofa-ui.mjs?v=610';
-import {comfortFor} from './sofa-comfort.mjs?v=610';
+import {fittingArt} from './sofa-fitting-art.mjs?v=613';
+import {el,pressed,dimensions} from './sofa-ui.mjs?v=613';
+import {comfortFor} from './sofa-comfort.mjs?v=613';
 import {sofaLabels} from './sofa-labels.mjs?v=610';
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
 

@@ -26,9 +26,10 @@ export const overlays=[
 ];
 export const bandTypes=[
   {id:'deck',label:'',kind:'deck'},
-  ...[[1,'single100'],[2,'double70'],[10,'single60'],[3,'triple50']].flatMap(([series,kind])=>
+  // The 60% range is SF-1014…SF-1018, not SF-1004…SF-1008.
+  ...[['10','single100'],['20','double70'],['101','single60'],['30','triple50']].flatMap(([prefix,kind])=>
     [40,50,60,70,80].map(width=>{
-      const code=series*100+width/10;
+      const code=prefix+String(width/10);
       return {id:'sf-'+code,label:'Si-Mi SF-'+code,kind,width,source:simi};
     })),
   ...[50,70].map(width=>({id:'drm-'+width,label:'DRM-ELSTK-KLN-5/7',width,source:derem,kind:'elastic'}))
@@ -52,6 +53,10 @@ const words={
 };
 export const comfortLabel=(lang,kind)=>words[kind].split('|')[Math.max(0,['ar','en','tr','fr','ru'].indexOf(lang))];
 const fields={foam:foamGrades,band:bandTypes,overlay:overlays};
+// Resolve the private IDs from release 612 on load without mutating a saved design.
+function selectedId(field,id){
+  return field==='band'&&typeof id==='string'?id.replace(/^sf-100([4-8])$/,'sf-101$1'):id;
+}
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 export function validateComfort(design,contour){
   if(design.supplies!==undefined){
@@ -65,11 +70,11 @@ export function validateComfort(design,contour){
   if(!contour||!record(design.comfort))throw Error('invalidProject');
   for(const [k,row] of Object.entries(design.comfort)){
     if(!Number.isInteger(+k)||k!==String(+k)||+k<0||+k>=design.units.length||!record(row))throw Error('invalidProject');
-    for(const [field,id] of Object.entries(row))if(!Object.hasOwn(fields,field)||!fields[field].some(x=>x.id===id))throw Error('invalidProject');
+    for(const [field,id] of Object.entries(row))if(!Object.hasOwn(fields,field)||!fields[field].some(x=>x.id===selectedId(field,id)))throw Error('invalidProject');
   }
 }
 export function comfortFor(design,i){
-  return Object.fromEntries(Object.entries(fields).map(([key,list])=>[key,list.find(row=>row.id===design.comfort?.[i]?.[key])??list[0]]));
+  return Object.fromEntries(Object.entries(fields).map(([key,list])=>[key,list.find(row=>row.id===selectedId(key,design.comfort?.[i]?.[key]))??list[0]]));
 }
 export function chooseComfort(d,i,key,id){
   if(!Number.isInteger(i)||!d.units[i]||!Object.hasOwn(fields,key)||!fields[key].some(x=>x.id===id))throw Error('invalidProject');

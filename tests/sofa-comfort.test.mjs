@@ -17,6 +17,20 @@ test('Turkish catalog keeps grade, hardness, width and references distinct',()=>
   }
   for(const b of bandTypes.slice(1))assert.ok([40,50,60,70,80].includes(b.width)&&b.source.startsWith('https:'));
   assert.equal(bandTypes.find(b=>b.id==='sf-206').width,60);
+  assert.deepEqual(bandTypes.filter(b=>b.kind==='single60').map(b=>b.label),
+    ['Si-Mi SF-1014','Si-Mi SF-1015','Si-Mi SF-1016','Si-Mi SF-1017','Si-Mi SF-1018']);
+});
+
+test('previous 60% selections keep their spans and export the supplier code',()=>{
+  const d=startSofa('elegant');
+  for(const n of [4,5,6,7,8]){
+    d.comfort={0:{band:'sf-100'+n}};
+    const prior=estimateComfort(d,0,build(d)),item=comfortFor(d,0).band;
+    assert.equal(item.width,10*n);
+    assert.equal(item.label,'Si-Mi SF-101'+n);
+    chooseComfort(d,0,'band',item.id);
+    assert.deepEqual(estimateComfort(d,0,build(d)),prior);
+  }
 });
 
 test('Changing a layer preserves the outer cover count, seat volume, and adjacent pieces',()=>{

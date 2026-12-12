@@ -1743,7 +1743,7 @@
             // A pending screen stylesheet can block tapping Back in WebKit. Activate it at mount.
             if(!sheet.isConnected){sheet.rel='stylesheet';sheet.media='print';sheet.href=cssURL;document.head.append(sheet);}
           });
-          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=610',scriptBase)),ready]);
+          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=613',scriptBase)),ready]);
           if(!current())return;
           sheet.media='all';notice.textContent='';
           for(const n of page.children)if(!n.inert){dimmed.push(n);n.inert=true;}

@@ -1,4 +1,4 @@
-import {el,pressed} from './sofa-ui.mjs?v=610';
+import {el,pressed} from './sofa-ui.mjs?v=613';
 import {partGlb} from './sofa-fit-glb.mjs?v=610';
 import {applyKit,planFittings,preselect,alternate} from './sofa-fit-plan.mjs?v=610';
 const labels={

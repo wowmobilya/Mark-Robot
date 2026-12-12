@@ -1,5 +1,5 @@
-import {el,pressed,symbol,cardUrl} from './sofa-ui.mjs?v=610';
-import {models} from './sofa-design.mjs?v=610';
+import {el,pressed,symbol,cardUrl} from './sofa-ui.mjs?v=613';
+import {models} from './sofa-design.mjs?v=613';
 
 // Keep the full registry for project files. Every customer-facing route starts
 // with this same collection, including search, totals and regional filters.
