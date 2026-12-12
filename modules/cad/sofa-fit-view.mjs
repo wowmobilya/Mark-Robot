@@ -1,4 +1,4 @@
-import {el,pressed} from './sofa-ui.mjs?v=613';
+import {el,pressed} from './sofa-ui.mjs?v=614';
 import {partGlb} from './sofa-fit-glb.mjs?v=610';
 import {applyKit,planFittings,preselect,alternate} from './sofa-fit-plan.mjs?v=610';
 const labels={
@@ -79,7 +79,7 @@ export function fittingPreview({design,index,choices,button,lang,core,build}){
     box.dataset.preview=String(item.id);box.dataset.context=String(context);box.dataset.state='loading';
     async function run(){
       if(context){
-        const {mountSofaLive}=await import('./sofa-live.mjs?v=610');
+        const {mountSofaLive}=await import('./sofa-live.mjs?v=614');
         if(rev!==sequence)return;
         live??=mountSofaLive({host:stage,core,lang});
         const parts=item.group==='join'?scene.model.parts:scene.model.parts.filter(p=>p.furnitureUnit.id===scene.model.units[index].id);

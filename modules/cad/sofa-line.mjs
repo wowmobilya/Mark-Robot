@@ -163,14 +163,18 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
     await writeComfort(JSON.parse(saved),model,manifest,put);
   }
   const instructions=notes.slice();
-  const fittings=fittingRows(design?JSON.parse(saved):null);
+  const original=saved?JSON.parse(saved):null;
+  if(original?.mounts!==undefined||model.some(p=>p.id.includes('-hardware-emaks-'))){
+    const {writeMountReview}=await import('./sofa-mount-export.mjs?v=614');
+    writeMountReview({core,design:original,model,manifest,put,csv,instructions});
+  }
+  const fittings=fittingRows(original);
   if(steps.length){
     manifest.process={path:'process-review.csv',reviewRequired:true};
     put(manifest.process.path,csv([['الوحدة / Modül','الترتيب / Sıra','ID','المرحلة / Adım','الطريقة / Yöntem','تنبيه / Not','مراجعة الجلسة / Oturum kontrolü','المصدر / Kaynak'],...steps]));
   }
   if(fittings.length){
-    const [{planFittings},{buildSofa}]=await Promise.all([import('./sofa-fit-plan.mjs?v=610'),import('./sofa-design.mjs?v=613')]);
-    const original=JSON.parse(saved);
+    const [{planFittings},{buildSofa}]=await Promise.all([import('./sofa-fit-plan.mjs?v=610'),import('./sofa-design.mjs?v=614')]);
     const {rows,hidden}=planFittings(original,buildSofa(core,k=>k,original));
     manifest.fittings={path:'doctor-sofa.csv',reviewRequired:true,items:fittings,
       positions:'fit-review.csv',request:'technical-request-tr.txt',drillTemplates:[],substitutionsForReview:hidden};

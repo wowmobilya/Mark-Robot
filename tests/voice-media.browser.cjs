@@ -123,13 +123,14 @@ const {chromium}=require('playwright');
      }
      // Five foreground polls include the ordinary 14-second keepalive window.
      const actions=await a.evaluate(async()=>{
-       const original=Date.now,base=original(),start=events.length;
+       // The call manager schedules renewals on its monotonic clock.
+       const base=performance.now(),start=events.length;
        try{
          for(let tick=1;tick<=5;tick++){
-           Date.now=()=>base+tick*3500;
+           performance.now=()=>base+tick*3500;
            await manager.poll();
          }
-       }finally{Date.now=original;}
+       }finally{delete performance.now;}
        return events.slice(start).filter(action=>action==='status'||action==='heartbeat');
      });
      assert.equal(actions.length,5,'each active poll needs one authenticated server snapshot');
@@ -160,8 +161,8 @@ const {chromium}=require('playwright');
    assert.equal(await a.evaluate(()=>connections.at(-1).connectionState),'closed');
    const activeTracks=await a.evaluateHandle(()=>manager.getState().localStream.getTracks());
    await a.evaluate(async()=>{
-     window.denyStatus=true;const original=Date.now,renewal=original()+60000;
-     try{Date.now=()=>renewal;await manager.poll();}finally{Date.now=original;}
+     window.denyStatus=true;const renewal=performance.now()+60000;
+     try{performance.now=()=>renewal;await manager.poll();}finally{delete performance.now;}
    });
    assert.equal(await a.evaluate(()=>events.at(-1)),'heartbeat');
    assert.equal(await a.evaluate(()=>manager.getState().call),null);

@@ -1,21 +1,23 @@
 import {estimateCushionFabric} from '../../cad-cushion-fabric.mjs?v=474';
-import {shapeCards,galleryControls} from './sofa-gallery.mjs?v=613';
-import {mountSofaTray} from './sofa-tray.mjs?v=613';
-import {palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth,supportsCenterFeet} from './sofa-design.mjs?v=613';
-import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=613';
-import {mountComfort,mountSupplies} from './sofa-comfort-ui.mjs?v=613';
+import {shapeCards,galleryControls} from './sofa-gallery.mjs?v=614';
+import {mountSofaTray} from './sofa-tray.mjs?v=614';
+import {palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth,supportsCenterFeet} from './sofa-design.mjs?v=614';
+import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=614';
+import {mountComfort,mountSupplies} from './sofa-comfort-ui.mjs?v=614';
 import {comfortFor,estimateComfort} from './sofa-comfort.mjs?v=613';
-import {alloys} from './sofa-contour.mjs?v=610';
+import {alloys} from './sofa-contour.mjs?v=614';
 import {sofaLabels} from './sofa-labels.mjs?v=610';
 import {createWardrobeReveals} from './bedroom-motion.mjs?v=608';
 import {createSofaMotion} from './sofa-motion.mjs?v=608';
-import {planSofaLine} from './sofa-line.mjs?v=613';
+import {planSofaLine} from './sofa-line.mjs?v=614';
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
-import {mountSofaProcess,processTitle,sofaProcess,processProgress} from './sofa-process.mjs?v=613';
+import {mountSofaProcess,processTitle,sofaProcess,processProgress} from './sofa-process.mjs?v=614';
 import {planFittings,applyKit} from './sofa-fit-plan.mjs?v=610';
-import {viewLabel,fitStatus} from './sofa-fit-view.mjs?v=613';
-import {mountFittings,fittingReport,fittingText} from './sofa-picker.mjs?v=613';
+import {viewLabel,fitStatus} from './sofa-fit-view.mjs?v=614';
+import {mountFittings,fittingReport,fittingText} from './sofa-picker.mjs?v=614';
+
+import {mountLegCards,showPlate} from './sofa-mount-ui.mjs?v=614';
 
 const steps=['sizes','layout','cover','comfort','frame','details'];
 const glyphs=['ruler','layouts','palette','comfort','sofaFrame','details'];
@@ -23,8 +25,8 @@ const clone=obj=>JSON.parse(JSON.stringify(obj));
 const isolate=s=>'\u2066'+s+'\u2069';
 const nameOf=m=>m.code+' · '+m.name;
 const titleOf=m=>m.name+' '+m.units.map(u=>u[0]).join(' + ');
-const loadLive=()=>import('./sofa-live.mjs?v=610');
-const loadFloor=()=>import('./sofa-floor.mjs?v=613');
+const loadLive=()=>import('./sofa-live.mjs?v=614');
+const loadFloor=()=>import('./sofa-floor.mjs?v=614');
 
 export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,roomControl,draft}){
   const l=sofaLabels(lang),motion=createSofaMotion(document);
@@ -309,6 +311,10 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     frame=requestAnimationFrame(()=>{frame=0;if(valid()&&live&&!plan)live.update(data.parts,options());});
   }
   function pick(id){
+    if(id?.includes('-hardware-emaks-')){
+      const p=data.parts.find(p=>p.id===id);
+      if(p){unit=data.units.findIndex(u=>u.id===p.furnitureUnit.id);toStep(4);focusPlate(p.furnitureUnit.id+'-hardware-emaks-plate-'+id.split('-').at(-1));return;}
+    }
     const center=id?.match(/^unit-(\d+)-hardware-DR76-/);
     if(center)id='fit-'+center[1]+'-363';
     if(id?.startsWith('fit-')){
@@ -321,6 +327,21 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     if(p)unit=data.units.findIndex(u=>u.id===p.furnitureUnit.id);
     live?.select(selected?[selected]:[]);
     panel(true);drawPreview();
+  }
+  function openPlate(plate,s,label){
+    const pane=layer(),title=label('holes')+' · '+s.name;
+    pane.setAttribute('aria-label',title);pane.classList.add('ss-plate');
+    pane.append(bar(title));
+    cleanup=showPlate({host:pane,plate,s,l:label,core});
+  }
+  async function focusPlate(id){
+    if(!live)return;
+    selected=null;groupPick=false;plan=false;
+    drawPreview();
+    const viewer=live,model=data;
+    if(await viewer.update(model.parts,options())&&valid()&&viewer===live&&model===data&&!plan&&step===4){
+      viewer.focusFitting(id);
+    }
   }
   function chooseUnit(i){
     unit=i;groupPick=true;selected=null;panel();drawPreview();motion.reveal([...editor.controls.children]);
@@ -434,7 +455,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
         sync();
         if(finish){
           started=false;
-          if(['seats','depth','arm','stock','backFoam','seatFoam','cushionGap','width'].includes(key))panel(true);
+          if(['seats','depth','arm','stock','backFoam','seatFoam','seatHeight','cushionGap','width'].includes(key))panel(true);
         }
       }
       const by=count?1:5;
@@ -522,6 +543,12 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       },viewLabel(lang,'inspect')),inspect));
       group('',pressed(button('raw','sofaFrame',()=>{raw=!raw;inspect=explode=false;plan=false;selected=null;drawPreview();panel(true);}),raw),
         pressed(button('explode','explode',()=>{explode=!explode;raw=false;plan=false;drawPreview();panel(true);}),explode));
+      if(contour)mountLegCards({c,design,data,unit,lang,button,open:openPlate,focus:focusPlate,change:fn=>{
+        const prior=[plan,selected,groupPick];plan=false;selected=null;groupPick=false;
+        if(!change(fn))[plan,selected,groupPick]=prior;
+        else if(prior.some(Boolean)){drawPreview();panel(true);}
+        if(!design.mounts?.[unit]&&live)live.home();
+      }});
       if(contour)mountSupplies({c,design,unit,lang,change,button,motion});
       if(contour&&design.id!=='elegant')group('metal',...Object.entries(alloys).map(([id,tint])=>{
         const b=button(id,null,()=>change((d,s)=>s.metal=id),l(id));
@@ -575,7 +602,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
         i+1,k+1,s.id,s.title,s.description,s.tip,state[i].done.has(s.id)?'reviewed':'pending',s.source?.[1]
       ]));
       const snapshot={parts:data.parts,core,lang,name:nameOf(data.model),design,machines,fabric:{...roll},stock,route};
-      const {exportSofaLine}=await import('./sofa-line.mjs?v=613');
+      const {exportSofaLine}=await import('./sofa-line.mjs?v=614');
       const blob=await exportSofaLine(snapshot);
       if(token===job&&valid())saveBlob(blob,snapshot.design.id+'-atelier.zip');
     }catch{if(token===job)message(l('invalid'));}

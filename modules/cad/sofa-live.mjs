@@ -54,6 +54,38 @@ function describe(parts,opts){
   return {display,colors,metals,color,room,fabric,explode,geometry,key,fittings,seeThrough,modelId:opts.modelId,night:room&&!!opts.night};
 }
 
+// Visual envelope of the fluted, tapered SUİT body. The attachment face is
+// separate CAD geometry so the pattern survives a change of leg height.
+function flutedLeg(p){
+  const positions=[],normals=[],indices=[],uv=[];
+  const n=112,h=p.thickness,shift=(p.id.includes('-suit-l-')?-1:1)*(h+8.5)*.28;
+  for(const t of [0,.16,.18,.97,1]){
+    const row=positions.length/3;
+    for(let j=0;j<=n;j++){
+      const a=j*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a);
+      const f=t<.18?0:.65,dr=-28*f*Math.sin(28*a);
+      const r=16+19*t+f*(Math.cos(28*a)-1);
+      const x=c+dr/r*s,y=s-dr/r*c,z=(shift*x-19)/h;
+      const l=Math.hypot(x,y,z);
+      positions.push(35+shift*(1-t)+r*c,35+r*s,t*h);
+      normals.push(x/l,y/l,z/l);uv.push(j/n,t);
+      if(row&&j){
+        const k=row+j;
+        indices.push(k-n-2,k-n-1,k-1,k-1,k-n-1,k);
+      }
+    }
+  }
+  for(const t of [0,1]){
+    const start=positions.length/3;
+    for(let i=0;i<n;i++){
+      const k=(t*4*(n+1)+i)*3;
+      positions.push(...positions.slice(k,k+3));normals.push(0,0,t?1:-1);uv.push(0,0);
+      if(i>=2)indices.push(start,start+i-(t?1:0),start+i-(t?0:1));
+    }
+  }
+  return {positions,normals,indices,uv};
+}
+
 // The accessory cushion has gathered seams, a soft centre and pinched corners.
 // The ripple is deterministic so repeated colour edits keep the folds in place.
 function loft(u,v){
@@ -195,14 +227,15 @@ function fitSculpt(model,append,primitive,p,fabric,skin,seat){
     return [q[0],q[2],-q[1]];
   };
   const source=model.accessors[primitive.attributes.POSITION];
-  const vertices=p.points.flatMap(([x,y])=>[vector(x,y,0),vector(x,y,p.thickness)]);
+  const points=p.points??[[0,0],[p.diameter,p.diameter]];
+  const vertices=points.flatMap(([x,y])=>[vector(x,y,0),vector(x,y,p.thickness)]);
   const offset=source.min.map((q,i)=>{
     const values=vertices.map(v=>v[i]);
     return (q+source.max[i])*.5-(Math.min(...values)+Math.max(...values))/2000;
   });
   const {positions,normals,uv}=skin,colors=[];
   const seam=seat?partPose(seat).origin[2]+seat.thickness-partPose(p).origin[2]:0;
-  const half=p.points.length/2;
+  const half=points.length/2;
   for(let i=0;i<positions.length;i+=3){
     const point=vector(positions[i],positions[i+1],positions[i+2]);
     const normal=vector(normals[i],normals[i+1],normals[i+2]);
@@ -280,7 +313,8 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night,fi
     const footprint=footprints.get(unit),position=model.accessors[mesh.primitives[0].attributes.POSITION];
     footprint.minX=Math.min(footprint.minX,-position.max[0]);footprint.maxX=Math.max(footprint.maxX,-position.min[0]);
     footprint.minZ=Math.min(footprint.minZ,-position.max[2]);footprint.maxZ=Math.max(footprint.maxZ,-position.min[2]);
-    const skin=sculptMesh(p);
+    const fluted=p.id.includes('-hardware-emaks-suit-')&&p.type==='circle';
+    const skin=fluted?flutedLeg(p):sculptMesh(p);
     if(skin){
       const seat=!explode&&display.find(q=>q.id.includes('-skin-seat')&&q.furnitureUnit?.id===p.furnitureUnit?.id);
       fitSculpt(model,append,mesh.primitives[0],p,fabric,skin,seat);
@@ -293,7 +327,9 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night,fi
       if(cloth)pbr.baseColorFactor=[...linear(colors.get(p.id)),1];
       if(metal(p)){
         if(metals.has(p.id))pbr.baseColorFactor=[...linear(metals.get(p.id)),1];
-        pbr.metallicFactor=.92;pbr.roughnessFactor=.29;
+        const polymer=fluted||p.id.includes('-hardware-emaks-glide-')||
+          (p.id.includes('-hardware-emaks-plate-')&&p.type==='circle');
+        pbr.metallicFactor=polymer?.04:.92;pbr.roughnessFactor=polymer?.52:.29;
       }
       if(key&&maps[key]&&primitive.attributes.TEXCOORD_0!=null){
         if(!textures.has(key))textures.set(key,maps[key].map(appendMap));
@@ -306,7 +342,7 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night,fi
         m.occlusionTexture={index:orm,strength:boucle?.24:.52};
         if(!cloth)pbr.baseColorFactor=p.finish==='turkish-walnut'?[.78,.49,.29,1]:[1,1,1,1];
       }
-      const ghost=seeThrough&&!p.id.includes('hardware-DR76-');
+      const ghost=seeThrough&&!p.id.includes('hardware-DR76-')&&!p.id.includes('hardware-emaks-');
       if(ghost){m.alphaMode='BLEND';pbr.baseColorFactor[3]=.22;}
       surfaces[primitive.material]={id:p.id,color:pbr.baseColorFactor.slice(0,3),alpha:ghost?.22:1};
     }
@@ -324,7 +360,10 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night,fi
   for(const child of model.nodes[0].children){
     const node=model.nodes[child],key=ids[node.mesh];
     const center=key?.match(/^unit-(\d+)-hardware-DR76-sleeve/);
-    if(center){
+    if(key?.includes('-hardware-emaks-plate-')){
+      const a=model.accessors[model.meshes[node.mesh].primitives[0].attributes.POSITION];
+      targets[key]={at:a.min.map((v,k)=>(v+a.max[k])*.5*model.nodes[0].scale[k]),size:.08,plate:true};
+    }else if(center){
       const mesh=model.meshes[node.mesh],a=model.accessors[mesh.primitives[0].attributes.POSITION];
       targets['fit-'+center[1]+'-363']??={at:a.min.map((v,k)=>(v+a.max[k])*.5*model.nodes[0].scale[k]),size:.2};
     }else if(key?.startsWith('fit-')){
@@ -449,7 +488,7 @@ function position(item,previous){
   item.fit=radius;
   const base=2*Math.atan(span*.5/radius/Math.max(1,v.getIdealAspect()/aspect))/rad;
   v.minFieldOfView=Math.min(5,base*.35)+'deg';v.maxFieldOfView='95deg';
-  v.minCameraOrbit='auto 12deg 0.12m';v.maxCameraOrbit='auto 90deg '+(b.radius*1.16)+'m';
+  v.minCameraOrbit='auto 12deg 0.12m';v.maxCameraOrbit='auto '+(previous?.phi>Math.PI/2?104:90)+'deg '+(b.radius*1.16)+'m';
   // model-viewer returns the adjusted angle from getFieldOfView(), whereas
   // its setter accepts the unadjusted angle. Keep the two conventions apart.
   const fov=2*Math.atan(span*.5/radius)/rad;
@@ -846,12 +885,14 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
     const point=current?.targets[id];
     if(!point)return false;
     const v=current.viewer,[x,y,z]=point.at;
-    const radius=Math.max(.64,point.size*4.8);
+    const radius=point.plate?.38:Math.max(.64,point.size*4.8);
     const aspect=Math.max(.25,v.clientWidth/Math.max(1,v.clientHeight));
+    if(point.plate)v.maxCameraOrbit='auto 104deg '+(current.bounds.radius*1.16)+'m';
+    const phi=point.plate?104:y<.23?78:z>0?62:50;
     current.view={target:[x,y-current.bounds.cabinet.height*.5,z],theta:(x<0?204:156)*rad,
-      phi:(y<.23?78:z>0?62:50)*rad,radius:radius/current.fit,zoom:2*Math.atan(.32)/rad/current.fov};
+      phi:phi*rad,radius:radius/current.fit,zoom:2*Math.atan(.32)/rad/current.fov};
     v.cameraTarget=point.at.map(n=>n+'m').join(' ');
-    v.cameraOrbit=(x<0?204:156)+'deg '+(y<.23?78:z>0?62:50)+'deg '+radius+'m';
+    v.cameraOrbit=(x<0?204:156)+'deg '+phi+'deg '+radius+'m';
     v.fieldOfView=2*Math.atan(.32/Math.max(1,v.getIdealAspect()/aspect))/rad+'deg';
     if(reduced())v.jumpCameraToGoal();
     return true;

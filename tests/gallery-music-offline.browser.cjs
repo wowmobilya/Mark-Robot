@@ -27,7 +27,7 @@ document.querySelector('audio').muted=true;
 </script></body></html>`;
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json',
   '.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg',
-  '.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2'};
+  '.hdr':'image/vnd.radiance','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2'};
 
 // Some Windows web filters return a synthetic 204 for cleartext MP3s, even
 // on loopback. Use a fresh loopback-only TLS certificate in memory and pin
@@ -62,6 +62,10 @@ async function fixtureFiles(){
   const files=new Map([['/',{body:Buffer.from(html),type:'text/html'}],['/index.html',{body:Buffer.from(html),type:'text/html'}],
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
   const publicDesignerFiles=new Set([
+    ...['rough_linen','velour_velvet','leather_white','wool_boucle'].flatMap(fabric=>
+      ['dye','normal','arm'].map(layer=>'mark-designer/web/fabric-library/'+fabric+'-'+layer+'.jpg')),
+    'mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',
+    'mark-designer/web/showroom-materials/studio_small_09_1k.hdr',
     'mark-designer/web/room-ar.js', 'mark-designer/web/room-ar.html',
     'mark-designer/web/room-studio.mjs', 'mark-designer/web/room-mesh-glb.mjs',
     'mark-designer/web/model-preview.js', 'mark-designer/web/model-preview.css',
@@ -138,7 +142,7 @@ async function fixtureFiles(){
       assert.match(item.value,/^\.\/mark-designer\/web\/index\.html\?v=\d+&collection=1$/);
     }else assert.match(item.value,/^\.\/[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/);
     assert.equal(relative.split('/').some(piece=>piece==='..'||piece.startsWith('.')),false);
-    assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
+    assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/access.css','chat/scroll-progress.js','chat/wow-faces.svg','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
     assert.ok(mime[path.extname(relative)],'Unsupported public asset type: '+relative);
     names.add(relative);
     files.set(url.pathname+url.search,{relative,type:mime[path.extname(relative)]});

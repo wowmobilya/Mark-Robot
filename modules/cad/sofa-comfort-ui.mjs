@@ -1,4 +1,4 @@
-import {el,svg,pressed} from './sofa-ui.mjs?v=613';
+import {el,svg,pressed} from './sofa-ui.mjs?v=614';
 import {supplies} from './sofa-supplies.mjs?v=610';
 import {foamGrades,overlays,bandTypes,comfortFor,chooseComfort,comfortLabel,estimateComfort} from './sofa-comfort.mjs?v=613';
 

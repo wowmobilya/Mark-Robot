@@ -2670,6 +2670,35 @@ html[data-wf-motion="reduced"] .wf-cad > .cad-tool-morph { display: none; }
   }
 }
 
+/* Available before the deferred studio stylesheet arrives. Keep the shared
+   catalogue notice compact on this route only, including the retry state. */
+#page-cad.active .wf-cad[data-sofa-direct] > .cad-category-page[data-cad-category=sofa]:not(.cad-sofa-active,[hidden]) {
+  grid-template-rows:auto minmax(0,1fr);padding:0;gap:0;background:var(--sofa-wash);
+}
+.wf-cad[data-sofa-direct] > .cad-category-page > header {
+  padding:6px 10px;min-height:54px;background:var(--sofa-surface);border:0;
+}
+.wf-cad[data-sofa-direct] > .cad-category-page > .cad-status:not(:empty) {
+  display:grid;gap:14px;justify-items:start;align-self:start;justify-self:center;
+  width:100%;max-width:1100px;box-sizing:border-box;margin:0;padding:clamp(10px,2.3vw,26px);
+  border:0;color:var(--sofa-ink);background:transparent;
+}
+.cad-sofa-arrivals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:clamp(9px,1.45vw,16px)}
+.cad-sofa-arrivals img {width:100%;height:auto;aspect-ratio:10/7;object-fit:cover;background:var(--sofa-surface);border-radius:15px}
+.cad-sofa-pending {display:flex;align-items:center;gap:9px;min-height:30px;color:var(--sofa-muted)}
+.cad-sofa-pending::before {
+  content:"";height:17px;width:17px;border:2px solid var(--sofa-edge);
+  border-block-start-color:var(--cad-accent);border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .cad-sofa-pending::before {animation:cad-sofa-pending-turn .8s linear infinite}
+}
+@keyframes cad-sofa-pending-turn {to{transform:rotate(1turn)}}
+@media (max-width:649px) {
+  .cad-sofa-arrivals {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cad-sofa-arrivals img:nth-child(3) {grid-column:1/-1;aspect-ratio:2.25;object-fit:cover}
+}
+
 /* The sofa department opens on the selected product. Parts share the same work surface. */
 #page-cad.active .wf-cad > .cad-category-page[data-cad-category=sofa]:not([hidden]) {
   grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:8px;align-content:stretch;

@@ -1,6 +1,6 @@
 import {validateComfort,comfortFor,applyFoam} from './sofa-comfort.mjs?v=613';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
-import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=610';
+import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=614';
 import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';
 
 export const palette=['#e3d5bf','#c6a488','#85927d','#94847b','#595855','#995c46','#526e7c','#c7b1a8'];
@@ -44,9 +44,19 @@ export function supportsCenterFeet(d,i){
   return !!u&&d.id!=='curved'&&models.some(m=>m.id===d.id&&!m.contour)&&u.width-2*u.arm>1500;
 }
 
+import {checkMounts,frameReserve} from './sofa-mounts.mjs?v=614';
+
 export function ranges(d,i){
   const u=d.units[i],n=u.seats;
-  if(contourIds.has(d.id))return contourRanges(u);
+  if(contourIds.has(d.id)){
+    const limits=contourRanges(u),mount=d.mounts?.[i];
+    if(mount){
+      const reserve=mount.height+frameReserve;
+      limits.seatHeight[0]=Math.max(limits.seatHeight[0],reserve+u.seatFoam);
+      limits.seatFoam[1]=Math.min(limits.seatFoam[1],u.seatHeight-reserve);
+    }
+    return limits;
+  }
   if(d.id==='curved')return {width:[1890,4050],depth:[900,1650],seatHeight:[370,550],backHeight:[240,570],seatFoam:[80,170],pillows:[0,3]};
   const minSpan=Math.max(300*n+(n-1)*u.cushionGap,3*u.stock+2*u.block);
   return {width:[Math.max(640,2*u.arm+minSpan),Math.min(5000,2*u.arm+1400*n+(n-1)*u.cushionGap)],
@@ -152,6 +162,7 @@ export function buildSofa(core,t,d){
   if(d.tones!==undefined&&(!d.tones||typeof d.tones!=='object'||Array.isArray(d.tones)||
     Object.entries(d.tones).some(([k,v])=>!Number.isSafeInteger(+k)||String(+k)!==k||+k<0||+k>=m.units.length||!validColor(v))))throw Error('invalidProject');
   validateComfort(d,m.contour);
+  checkMounts(d,m.contour);
   fittingRows(d);
   const poses=place(d),parts=[],units=[];
   let cut=0;
@@ -172,7 +183,7 @@ export function buildSofa(core,t,d){
     if(m.contour){
       if(seats!==m.units[i][0]||typeof u.metal!=='string'||(d.id==='elegant'&&seats===1&&u.channels!==0))throw Error('badGeometry');
       unit.seatHeight=u.seatHeight;
-      const choice=comfortFor(d,i),pieces=contourParts(core,t,u,unit,cut,choice.band);
+      const choice=comfortFor(d,i),pieces=contourParts(core,t,u,unit,cut,choice.band,d.mounts?.[i]);
       applyFoam(core,pieces,choice);
       if(d.id==='elegant')for(const p of pieces)if(p.id.includes('-foot-'))p.finish=d.finish;
       cut+=Math.max(...pieces.map(p=>core.size(p).width))+60;

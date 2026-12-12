@@ -1,10 +1,10 @@
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
 import {fittings,fittingRows} from './sofa-fittings.mjs?v=608';
-import {fittingArt} from './sofa-fitting-art.mjs?v=613';
-import {el,pressed} from './sofa-ui.mjs?v=613';
-import {fittingPreview,viewLabel,fitStatus} from './sofa-fit-view.mjs?v=613';
+import {fittingArt} from './sofa-fitting-art.mjs?v=614';
+import {el,pressed} from './sofa-ui.mjs?v=614';
+import {fittingPreview,viewLabel,fitStatus} from './sofa-fit-view.mjs?v=614';
 import {alternate,preselect,site,canCouple} from './sofa-fit-plan.mjs?v=610';
-import {supportsCenterFeet} from './sofa-design.mjs?v=613';
+import {supportsCenterFeet} from './sofa-design.mjs?v=614';
 
 const words={
   title:'عُدّة الكنب|Sofa fittings|Koltuk aksesuarları|Accessoires|Фурнитура',

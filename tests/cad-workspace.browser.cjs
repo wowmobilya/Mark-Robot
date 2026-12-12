@@ -8521,18 +8521,18 @@ test('wardrobe motion loads in the real app and product photographs stay still',
     const {page,gallery,studio}=await openFullArabicWardrobeApp(t,{reducedMotion:'no-preference',blockMotion});
     assert.equal(await page.evaluate(()=>typeof window.Motion?.animate==='function'),!blockMotion);
     await gallery.locator('[data-showroom-filter=mark]').tap();
-    await page.waitForFunction(()=>{
-      const el=document.querySelector('[data-wardrobe-showroom]');
-      return el.getAnimations({subtree:true}).some(a=>a.effect.target.matches('.cad-wardrobe-product-info')&&
-        a.effect.getKeyframes().some(frame=>/12px/.test(frame.transform)));
-    });
-    const result=await gallery.evaluate(el=>{
+    // Read both targets in the same animation frame. The reveal may finish
+    // between waitForFunction and a second protocol round trip on a busy runner.
+    const observed=await page.waitForFunction(el=>{
       const activities=el.getAnimations({subtree:true});
-      return {
-        captions:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-info')).map(a=>a.effect.getKeyframes()[0].transform),
-        photos:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-photo')).length
+      const captions=activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-info'))
+        .map(a=>a.effect.getKeyframes()[0].transform);
+      return captions.some(transform=>/12px/.test(transform))&&{
+        captions,photos:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-photo')).length
       };
-    });
+    },await gallery.elementHandle());
+    const result=await observed.jsonValue();
+    await observed.dispose();
     assert.ok(result.captions.some(transform=>/12px/.test(transform)));
     assert.equal(result.photos,0);
     const laterCaption=gallery.locator('.cad-wardrobe-product:not([hidden]) .cad-wardrobe-product-info').nth(5);
@@ -9298,7 +9298,11 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
   for(const [width,height,language] of [[390,844,'ar'],[1366,768,'en']]){
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false});
     await page.locator('.cad-category-card[data-cad-category=bedroom]').tap();
-    await page.locator('[data-showroom-design=riwaq]').tap();
+    // Keep the full night scene and stale canvas recovery on mobile. Use a
+    // smaller daytime wardrobe on desktop so software WebGL still exercises
+    // a second real 4K capture within the production timeout.
+    const model=width===390?'riwaq':'entry';
+    await page.locator('[data-showroom-design='+model+']').tap();
     const studio=page.locator('[data-wardrobe-studio]');
     await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
     const view=await waitForAdaptiveRoom(studio);
@@ -9379,7 +9383,8 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
       assert.equal(await modal.locator('img').evaluate(i=>i.naturalWidth),1440);
       await cmd('close').tap();
     }
-    await page.close();
+    // Release the browser's GPU process before launching the next fixture.
+    await page.context().browser().close();
   }
 });
 
@@ -10461,6 +10466,20 @@ test('sofa phone Back keeps the editor, gallery and shape chooser in CAD without
   await card.tap();await shapes.waitFor();
   assert.equal(await legacy.count(),0);
   await shapes.tap();await design.tap();await section.locator('.ss-stage').waitFor();
+  const command=id=>section.locator('[data-sofa-action="'+id+'"]').first();
+  await command('frame').tap();
+  await command('mount-EYS.1390').tap();await command('mount-EYS.3510').tap();
+  assert.equal(await command('mount-EYS.3510').getAttribute('aria-pressed'),'true');
+  await command('mount-holes').tap();
+  const detail=section.locator('.ss-plate');
+  assert.equal(await detail.locator('.ss-plate-view svg circle').count(),5);
+  assert.match(await detail.textContent(),/25 mm/);
+  await back();await detail.waitFor({state:'detached'});
+  assert.equal(await command('mount-EYS.3510').getAttribute('aria-pressed'),'true');
+  await command('undo').tap();
+  assert.equal(await command('mount-EYS.1390').getAttribute('aria-pressed'),'true');
+  await command('mount-original').tap();
+  assert.equal(await section.locator('[data-sofa-action=mount-holes]').count(),0);
   await back();await design.waitFor();
   await back();await shapes.waitFor();
   assert.equal(await legacy.count(),0);
@@ -10477,17 +10496,28 @@ test('sofa entry can be cancelled mid-load and retried after stylesheet failure'
   await serveArc01(page);
   const card=page.locator('.cad-category-card[data-cad-category=sofa]');
   const section=page.locator('.cad-category-page[data-cad-category=sofa]');
-  let resolve;
-  const pending=new Promise(done=>resolve=done);
-  await page.route('**/modules/cad/sofa-studio.css*',route=>resolve(route),{times:1});
-  await card.tap();const held=await pending;
+  const hold=pattern=>new Promise(resolve=>page.route(pattern,route=>resolve(route),{times:1}));
+  const css=hold('**/modules/cad/sofa-studio.css*'),js=hold('**/modules/cad/sofa-studio.mjs*');
+  await card.tap();const [held,script]=await Promise.all([css,js]);
   assert.equal(await section.locator('.cad-category-hero').count(),0);
+  const previews=section.locator('.cad-sofa-arrivals img');
+  const status=section.locator(':scope > .cad-status');
+  assert.equal(await previews.count(),3);
+  await previews.evaluateAll(photos=>Promise.all(photos.map(image=>image.decode())));
+  assert.ok(await status.evaluate(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'&&
+    n.scrollWidth<=n.clientWidth+1&&n.offsetHeight<n.parentElement.clientHeight*.8));
+  assert.equal(await status.locator('.cad-sofa-pending').evaluate(n=>getComputedStyle(n,'::before').animationName),'none');
   await section.locator('[data-cad-action=categoryBack]').tap();await card.waitFor();
+  assert.equal(await page.locator('.cad-sofa-arrivals').count(),0);
+  await script.fallback();
   await card.tap();await held.abort();
   const retry=section.locator('.cad-status [data-cad-action=open]');
   await retry.waitFor();
+  assert.equal(await status.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await previews.count(),0);
   assert.equal(await section.locator('.cad-category-hero').count(),0);
   await retry.tap();await section.locator('.ss-shapes [data-sofa-browse=all]').waitFor();
+  assert.equal(await previews.count(),0);
   assert.equal(await section.locator('.cad-sofa-studio').count(),1);
 });
 

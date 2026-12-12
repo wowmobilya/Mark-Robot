@@ -1,3 +1,5 @@
+import {addMounts} from './sofa-mounts.mjs?v=614';
+
 // All lengths in mm. Style presets describe design envelopes, not supplier cut sheets.
 export const collection=[
   ['pera','Pera','arc','tr',0,[[3,2350,900]]],
@@ -71,13 +73,13 @@ function webSupport(deck,width,vertexLimit){
 }
 
 // One swept back, a continuous bench and CNC outlines derived from the same sections.
-export function contourParts(core,t,u,unit,offset,band){
+export function contourParts(core,t,u,unit,offset,band,mount){
   const {width:w,depth:d,seatHeight:seat,seatFoam,backHeight,seats:n,curve,wrap}=u;
   const chair=n===1,parts=[],{x,y,yaw,id}=unit,ca=Math.round(Math.cos(yaw*pi/180)),sa=Math.round(Math.sin(yaw*pi/180));
   const elegant=Object.hasOwn(u,'channels');
   if(elegant&&chair&&u.channels!==0)throw Error('badGeometry');
   const top=seat+backHeight,bottom=elegant?seat-(chair?45:196):chair?seat+42:Math.max(130,seat-238);
-  const base=elegant?(chair?24:38):chair?seat-178:60;
+  const base=mount?.height??(elegant?(chair?24:38):chair?seat-178:60);
   const tone=alloys[u.metal],metal={finish:'brushed-aluminium',faceColors:{top:tone,bottom:tone},fabrication:false};
   const furnitureUnit={id,seats:n,name:t(chair?'bergere':'sofaAssembly')+' '+(Number(id.split('-').at(-1))+1)};
   let row=0;
@@ -137,7 +139,7 @@ export function contourParts(core,t,u,unit,offset,band){
   outline('skin-seat','contourSeat',section(inset,w-inset),base,seat-base,shell);
   const elastic=band&&band.id!=='deck',gauge=2;
   const ply=elastic?{finish:'plywood',fabrication:false}:{finish:'plywood'};
-  const z0=base+15,z1=seat-seatFoam-18-(elastic?gauge:0);
+  const z0=mount?base:base+15,z1=seat-seatFoam-18-(elastic?gauge:0);
   const deck=section(inset+35,w-inset-35,32);
   outline('core-seatDeck-0','seatDeck',deck,z0,18,ply);
   if(elastic){
@@ -169,7 +171,8 @@ export function contourParts(core,t,u,unit,offset,band){
     outline('core-seat-foam-'+j,'arcSeatFoam',section(a,b,20,20),seat-seatFoam,seatFoam,{finish:'foam'});
   }
   outline('core-back-shell','arcBackShell',path(12),bottom+42,railHeight-84,{finish:'plywood',fabrication:false});
-  if(elegant){
+  if(mount)addMounts(add,deck,mount,tone);
+  if(elegant&&!mount){
     const width=chair?w*.72:inner*.175;
     for(const [j,f] of (chair?[.5]:[.18,.82]).entries()){
       const cx=inset+inner*f;
@@ -177,19 +180,21 @@ export function contourParts(core,t,u,unit,offset,band){
       add('foot-'+j,'sofaFoot',{type:'rounded',width,height:end-start,radius:chair?110:20},
         cx-width/2,start,0,base,{finish:'turkish-walnut'});
     }
-  }else if(chair){
+  }else if(chair&&!elegant){
     for(let j=0;j<2;j++){
       const cx=j?w-12:12;
       for(const [k,yy] of [tip+58,cy-8].entries()){
-        post(j+'-'+k,cx,yy,24,bottom+railHeight*.58);
+        if(mount)add('hardware-upright-'+j+'-'+k,'sofaFrameBraces',{type:'circle',diameter:24},
+          cx-12,yy-12,base+20,bottom+railHeight*.58-base-20,metal);
+        else post(j+'-'+k,cx,yy,24,bottom+railHeight*.58);
         add('hardware-cross-'+j+'-'+k,'sofaFrameBraces',{type:'panel',width:155,height:24},j?w-167:12,yy-12,base+20,18,metal);
         add('hardware-pin-'+j+'-'+k,'contourPin',{type:'circle',diameter:16},j?w-78:12,yy-8,bottom+railHeight*.5+8,66,metal,[0,90,0]);
       }
     }
-  }else{
+  }else if(!elegant){
     for(const j of [0,1]){
       const cx=inset+inner*(j?.79:.21);
-      post(String(j),cx,(front(cx)+rearEdge(cx))/2,Math.min(390,inner*.27),base);
+      if(!mount)post(String(j),cx,(front(cx)+rearEdge(cx))/2,Math.min(390,inner*.27),base);
       const a=j?w-inset-105:inset-36;
       for(const [k,yy] of [tip+45,cy].entries())
         add('core-hardware-'+j+'-'+k,'sofaFrameBraces',{type:'panel',width:141,height:36},a,yy,bottom+20,12,metal);

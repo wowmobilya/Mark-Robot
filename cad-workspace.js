@@ -1733,9 +1733,20 @@
         const owner=epoch,token=++sofaLoad;
         const current=()=>token===sofaLoad&&alive&&owner===epoch&&smartSofa()&&guard();
         sofaHost.setAttribute('aria-busy','true');
-        notice.textContent=t('catalogLoading');
+        // Start the chooser photographs with the studio import. The shared Back
+        // control remains live until the editor can take over navigation.
+        const previews=el('span','cad-sofa-arrivals');
+        previews.setAttribute('aria-hidden','true');
+        for(const model of ['pera','bodrum','sedir']){
+          const image=el('img');
+          image.alt='';image.decoding='async';image.width=800;image.height=560;
+          image.onerror=()=>image.remove();
+          image.src=new URL('assets/cad-home/sofas/'+model+'.webp?v=606',scriptBase).href;
+          previews.append(image);
+        }
+        notice.replaceChildren(el('span','cad-sofa-pending',t('catalogLoading')),previews);
         try{
-          const cssURL=new URL('modules/cad/sofa-studio.css?v=610',scriptBase).href;
+          const cssURL=new URL('modules/cad/sofa-studio.css?v=614',scriptBase).href;
           const sheet=document.querySelector('link[href="'+cssURL+'"]')||el('link');
           const ready=sheet.sheet||new Promise((resolve,reject)=>{
             sheet.addEventListener('load',resolve,{once:true});
@@ -1743,7 +1754,7 @@
             // A pending screen stylesheet can block tapping Back in WebKit. Activate it at mount.
             if(!sheet.isConnected){sheet.rel='stylesheet';sheet.media='print';sheet.href=cssURL;document.head.append(sheet);}
           });
-          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=613',scriptBase)),ready]);
+          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=614',scriptBase)),ready]);
           if(!current())return;
           sheet.media='all';notice.textContent='';
           for(const n of page.children)if(!n.inert){dimmed.push(n);n.inert=true;}
