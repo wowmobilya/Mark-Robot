@@ -3,6 +3,7 @@ import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=595';
 const maxBytes=16*1024;
 const format='mark-wardrobe-design';
 const captions={
+  unreadable:['Could not read this file. Check that it is on this device, then choose it again.','تعذّرت قراءة الملف. تأكّد أنه على الجهاز واختره مرة ثانية.','Dosya okunamadı. Bu cihazda kayıtlı olduğundan emin olup tekrar seçin.','Fichier illisible. Vérifiez sa présence sur cet appareil puis sélectionnez-le à nouveau.','Не удалось прочитать файл. Проверьте, что он на устройстве, и выберите его снова.'],
   save:['Download design','تنزيل تصميم الخزانة','Tasarımı indir','Télécharger le projet','Скачать проект'],
   open:['Open design file','فتح ملف تصميم خزانة','Tasarım dosyasını aç','Ouvrir un projet','Открыть файл проекта'],
   invalid:['Choose a valid Mark wardrobe design file.','اختر ملف تصميم خزانة صالحًا من مارك.','Geçerli bir Mark gardırop tasarımı seçin.','Choisissez un fichier de dressing Mark valide.','Выберите корректный файл проекта шкафа Mark.'],
@@ -108,6 +109,19 @@ export function parseWardrobeDesign(text){
   return readDocument(text).spec;
 }
 
+// A newly picked file can briefly be unavailable through WebKit's file
+// provider. Retry only that read, never permission failures or parsing.
+export async function readWardrobeFile(file,current){
+  for(let attempt=0;current();attempt++){
+    try{return await file.text();}
+    catch(error){
+      if(attempt>=9||!['NotFoundError','NotReadableError'].includes(error?.name))throw error;
+      if(!current())return;
+      await new Promise(resolve=>setTimeout(resolve,Math.min(48,12*(attempt+1))));
+    }
+  }
+}
+
 export function mountWardrobeFiles({host,lang,getSpec,getName=()=>'',setName=()=>{},restore,isCurrent}){
   const doc=host.ownerDocument;
   const language=Math.max(0,['en','ar','tr','fr','ru'].indexOf(lang));
@@ -143,17 +157,20 @@ export function mountWardrobeFiles({host,lang,getSpec,getName=()=>'',setName=()=
   input.onchange=async()=>{
     const id=++generation,file=input.files?.[0];
     if(!current()||!file)return;
-    input.value='';
     const startingSpec=JSON.stringify(getSpec()),startingName=getName();
     const active=()=>id===generation&&current();
-    if(file.size>maxBytes){status('size');return;}
+    const unchanged=()=>active()&&JSON.stringify(getSpec())===startingSpec&&getName()===startingName;
     try{
-      const text=await file.text();
-      if(!active()||JSON.stringify(getSpec())!==startingSpec||getName()!==startingName)return;
+      if(file.size>maxBytes){status('size');return;}
+      let text;
+      try{text=await readWardrobeFile(file,unchanged);}
+      catch{if(unchanged())status('unreadable');return;}
+      if(!unchanged()||text===undefined)return;
       const record=readDocument(text);
       restore(record.spec);setName(record.name);
       if(active())status('restored');
     }catch{if(active())status('invalid');}
+    finally{if(id===generation)input.value='';}
   };
   host.append(save,open,input,message);
   return {dispose(){

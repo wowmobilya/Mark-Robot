@@ -5525,7 +5525,15 @@ async function saveWardrobePreview(page,trigger){
   const modal=page.locator('[data-wardrobe-still-gallery][open]');
   const premature=[];const track=download=>premature.push(download);
   page.on('download',track);
-  await trigger.tap();await modal.waitFor({timeout:process.env.CI?180000:90000});
+  // Wait for the review panel to settle and verify the touch hits the actual
+  // command, not the fixed footer. Report a failed render as soon as it ends.
+  await trigger.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await trigger.evaluate(el=>el.addEventListener('click',()=>{el.dataset.testCaptured='1';},{once:true}));
+  await trigger.tap();
+  await page.waitForFunction(el=>el.dataset.testCaptured==='1',await trigger.elementHandle(),{timeout:5000});
+  await page.waitForFunction(el=>!el.hasAttribute('aria-busy'),await trigger.elementHandle(),{timeout:process.env.CI?150000:130000});
+  const failure=await trigger.evaluate(el=>[el.dataset.captureError,el.parentElement.querySelector('[role=status]')?.textContent,innerWidth,innerHeight]);
+  assert.ok(await modal.isVisible(),'still preview did not open '+JSON.stringify(failure));
   await modal.locator('img').evaluate(img=>img.decode());
   page.off('download',track);assert.equal(premature.length,0);
   const [download]=await Promise.all([page.waitForEvent('download'),modal.locator('[data-still-action=save]').tap()]);
@@ -9287,7 +9295,18 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
       const orbit=v.getCameraOrbit();v.cameraOrbit=(orbit.theta+.14)+'rad '+orbit.phi+'rad '+orbit.radius+'m';v.jumpCameraToGoal();
       const observer=new MutationObserver(changes=>{
         for(const change of changes)for(const node of change.addedNodes)if(node.matches?.('[data-wardrobe-photo-renderer]')){
-          node.addEventListener('load',()=>{window.stillPhotoOrbit=node.cameraOrbit;},{once:true});observer.disconnect();
+          node.addEventListener('load',()=>{window.stillPhotoOrbit=node.cameraOrbit;},{once:true});
+          // Simulate a single stale canvas on the mobile path. All exported
+          // pixels still come from the real model-viewer at the selected pose.
+          if(innerWidth===390){
+            const render=node.toBlob.bind(node);
+            node.toBlob=options=>{
+              node.toBlob=render;
+              window.staleRoomCanvas=true;
+              return new Promise(resolve=>document.createElement('canvas').toBlob(resolve,'image/png'));
+            };
+          }
+          observer.disconnect();
         }
       });
       observer.observe(document.body,{childList:true});return orbit.theta+.14;
@@ -9297,6 +9316,7 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
     const original=await saveWardrobePreview(page,studio.locator('[data-wardrobe-room-photo]'));
     const fs=require('node:fs/promises'),png=await fs.readFile(await original.path());
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[3840,2160]);
+    if(width===390)assert.equal(await page.evaluate(()=>window.staleRoomCanvas),true);
     const capturedCamera=await page.evaluate(()=>window.stillPhotoOrbit);
     assert.ok(Math.abs(parseFloat(capturedCamera)-selectedCamera)<.01,JSON.stringify({selectedCamera,capturedCamera}));
     if(width===390&&process.env.CAD_HOME_CAPTURE)await original.saveAs(path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-room-4k.png'));

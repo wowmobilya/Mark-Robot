@@ -8,7 +8,10 @@ import {wardrobeShopPlan} from './bedroom-shop-plan.mjs?v=595';
 import {openFactorySetup,lineReviewCount} from './bedroom-factory-setup.mjs?v=596';
 import {factoryLineGlb,factoryPlaybackRoute,factoryBlankColor} from './bedroom-factory-playback.mjs?v=596';
 
+import {readWardrobeFile} from './bedroom-design-file.mjs?v=599';
+
 const words={
+  unreadable:['Could not read this file. Check that it is on this device, then choose it again.','تعذّرت قراءة الملف. تأكّد أنه على الجهاز واختره مرة ثانية.','Dosya okunamadı. Bu cihazda kayıtlı olduğundan emin olup tekrar seçin.','Fichier illisible. Vérifiez sa présence sur cet appareil puis sélectionnez-le à nouveau.','Не удалось прочитать файл. Проверьте, что он на устройстве, и выберите его снова.'],
   lineSetup:['Set up line','إعداد خط الإنتاج','Hat kurulumu','Configurer la ligne','Настройка линии'],
   saveLine:['Save line','حفظ الخط','Hattı kaydet','Enregistrer','Сохранить'],
   fillMachines:['Suggest for empty slots','اقتراح للماكينات الناقصة','Boşlara öner','Compléter les postes','Предложить станки'],
@@ -353,17 +356,25 @@ export function openWardrobeFactory({document:d,lang='en',core,parts,spec,plan})
   const modeBox=field(t('mode'),mode);mode.append(option('in-house',t('internal')),option('external',t('external')));
   const order=el('fieldset'),legend=el('legend',t('order'));order.append(legend,moveUp,moveDown);
   const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+  let fileGeneration=0;
   const transfer=el('div',undefined,'wf-factory-tools');
   transfer.append(button(t('export'),()=>{
     const content=exportFactoryProfile(store.getActive());
     const url=docwin.URL.createObjectURL(new Blob([content],{type:'application/json'})),a=el('a');
     a.href=url;a.download='Mark-Robot-'+profile.id+'.json';d.body.append(a);a.click();a.remove();docwin.setTimeout(()=>docwin.URL.revokeObjectURL(url),3000);
-  }),button(t('import'),()=>file.click()),file);
+  }),button(t('import'),()=>{fileGeneration++;file.value='';file.click();}),file);
   file.addEventListener('change',async()=>{
     const selected=file.files[0];if(!selected)return;
-    try{if(selected.size>65536)throw Error();const imported=importFactoryProfile(await selected.text());
-      if(!dialog.isConnected)return;profile=store.save(imported);refresh();tell('saved');
-    }catch{tell('error');}finally{file.value='';}
+    const generation=++fileGeneration,priorProfile=profile;
+    const current=()=>generation===fileGeneration&&alive&&dialog.isConnected&&profile===priorProfile;
+    try{
+      if(selected.size>65536)throw Error();
+      let text;
+      try{text=await readWardrobeFile(selected,current);}
+      catch{if(current())tell('unreadable');return;}
+      if(!current()||text===undefined)return;
+      profile=store.save(importFactoryProfile(text));refresh();tell('saved');
+    }catch{if(current())tell('error');}finally{if(generation===fileGeneration)file.value='';}
   });
   const createBox=el('div',undefined,'wf-factory-create');createBox.append(field(t('newName'),newName),newBtn);
   tools.append(save);

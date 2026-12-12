@@ -137,19 +137,28 @@ async function nativeFrame(model,signal){
 
 async function captureFrame(model,size,doc,signal,width,height,{horizontalCrop=1,elevation=false}={}){
   let scale=1;
-  for(let pass=0;pass<2;pass++){
+  // Loading or resizing a shared WebGL canvas can first return its old
+  // dimensions or a transparent buffer. Never use that frame as a size hint.
+  for(let pass=0;pass<4;pass++){
     const layer=await nativeFrame(model,signal);
     const image=await createImageBitmap(layer);
     try{
       signal.throwIfAborted();
       if(image.width<width||image.height<height){
-        if(pass===1)throw Error('PHOTO_RESOLUTION');
-        scale*=Math.max(width/image.width,height/image.height)*1.02;
-        size(scale);continue;
+        if(pass===3)throw Error('PHOTO_RESOLUTION');
+        if(pass===0)continue;
+        const required=scale*Math.max(width/image.width,height/image.height);
+        // The engine's smallest supported scale is 0.5. A stale 300x150
+        // placeholder must not request a render target tens of thousands wide.
+        if(required<=2.01&&scale===1){scale=required*1.02;size(scale);}
+        continue;
       }
       const sample=doc.createElement('canvas');sample.width=sample.height=24;
       const probe=sample.getContext('2d',{willReadFrequently:true});probe.drawImage(image,0,0,24,24);
-      if(!probe.getImageData(0,0,24,24).data.some((v,i)=>i%4===3&&v>190))throw Error('PHOTO_EMPTY');
+      if(!probe.getImageData(0,0,24,24).data.some((v,i)=>i%4===3&&v>190)){
+        if(pass===3)throw Error('PHOTO_EMPTY');
+        continue;
+      }
       const canvas=doc.createElement('canvas');canvas.width=Math.max(1,Math.round(width*horizontalCrop));canvas.height=height;
       const ctx=canvas.getContext('2d');
       const background=ctx.createRadialGradient(canvas.width*.42,height*.28,0,canvas.width*.5,height*.5,Math.max(canvas.width,height)*.85);
@@ -266,6 +275,7 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
     const job=new AbortController();active=job;
     const timeout=setTimeout(()=>job.abort(Error('PHOTO_TIMEOUT')),highQuality||isRoom?120000:45000);
     const current=isRoom?roomButton:highQuality?traced:button;
+    delete current.dataset.captureError;
     roomButton.disabled=button.disabled=traced.disabled=true;cancel.hidden=false;current.setAttribute('aria-busy','true');status.hidden=false;status.textContent=highQuality?ray[1]:labels[1];
     try{
       const parts=getParts(),name=getName?.()||'Wardrobe',snapshot=JSON.stringify(parts);
@@ -283,12 +293,18 @@ export function mountWardrobePhoto(host,{lang,getParts,getCore,getName,getRoomVi
       if(disposed||!host.isConnected)return;
       const colors=isRoom&&roomPhoto.key==='adaptive'?getRoomColors():null;
       const changedRoom=isRoom&&(getRoomPreset()!==roomPhoto.key||(roomPhoto.key==='adaptive'&&
-        (getRoomPeriod()!==roomPhoto.period||colors?.wall!==roomPhoto.colors?.wall||colors?.floor!==roomPhoto.colors?.floor)));
+        (getRoomPeriod()!==roomPhoto.period||colors?.wall!==roomPhoto.colors?.wall||colors?.floor!==roomPhoto.colors?.floor||colors?.ceiling!==roomPhoto.colors?.ceiling)));
       if(changedRoom||JSON.stringify(getParts())!==snapshot||(getName?.()||'Wardrobe')!==name){status.textContent=labels[3];return;}
       const filename=wardrobeFilename(name)+(isRoom?'-room-'+roomPhoto.key+'-4k.png':highQuality?'-studio-ray.png':'-studio.png');
       gallery.add(blob,filename,name,current);
       status.textContent=isRoom?roomLabels[2]:highQuality?ray[0]:labels[2];
-    }catch{if(!disposed&&host.isConnected)status.textContent=job.signal.reason?.message==='PHOTO_CANCEL'?ray[4]:labels[4];}
+    }catch(error){
+      if(!disposed&&host.isConnected){
+        const code=job.signal.reason?.message||error?.message;
+        current.dataset.captureError=/^PHOTO_[A-Z_]+$/.test(code)?code:'PHOTO_RENDER';
+        status.textContent=code==='PHOTO_CANCEL'?ray[4]:labels[4];
+      }
+    }
     finally{
       clearTimeout(timeout);active=null;
       if(!disposed){roomButton.disabled=button.disabled=traced.disabled=false;cancel.hidden=true;current.removeAttribute('aria-busy');}

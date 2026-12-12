@@ -37,9 +37,9 @@ import {planWardrobeFittings,resolveWardrobeFittings,setWardrobeFittingMode,ward
 import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs?v=570';
 import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=592';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=595';
-import {mountWardrobePhoto} from './bedroom-photo.mjs?v=596';
+import {mountWardrobePhoto} from './bedroom-photo.mjs?v=599';
 import {mountWardrobeVideo} from './bedroom-video.mjs?v=598';
-import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=595';
+import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=599';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=596';
 
@@ -2896,7 +2896,7 @@ export function mountBedroomStudio({host,lang,t,core,apply,room,cut,pack,showroo
     if(factoryTourButton.disabled||factoryTourButton.hasAttribute('aria-busy'))return;
     factoryTourButton.setAttribute('aria-busy','true');
     try{
-      const {openWardrobeFactory}=await import('./bedroom-factory.mjs?v=596');
+      const {openWardrobeFactory}=await import('./bedroom-factory.mjs?v=599');
       if(alive&&root.isConnected&&!root.hidden&&active==='review'&&parts.length){
         factoryTourButton.focus({preventScroll:true});
         factoryDialog=openWardrobeFactory({document:root.ownerDocument,lang,core,parts,spec,plan:hardware});

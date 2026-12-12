@@ -85,6 +85,37 @@ test('newer file selection, teardown, detached host and closed session invalidat
     assert.deepEqual(ui.restored,reason==='newer'?[spec]:[]);
   }
 });
+test('temporary provider errors retry only the selected file without replaying a newer edit',async()=>{
+  const ui=mount(),spec=defaultWardrobe(),file=serializeWardrobeDesign(spec);
+  let attempts=0;
+  await ui.change({size:1200,async text(){
+    if(++attempts<3)throw Object.assign(new Error(),{name:attempts===1?'NotFoundError':'NotReadableError'});
+    return file;
+  }});
+  assert.equal(attempts,3);assert.deepEqual(ui.restored,[spec]);
+  for(const reason of ['newer','edit','dispose']){
+    const panel=mount();
+    let reads=0;
+    const pending=panel.change({size:1200,async text(){reads++;throw Object.assign(new Error(),{name:'NotFoundError'});}});
+    await Promise.resolve();
+    if(reason==='newer')await panel.change({size:1200,text:async()=>file});
+    else if(reason==='edit')panel.spec.width+=100;
+    else panel.dispose();
+    await pending;
+    assert.equal(reads,1);assert.deepEqual(panel.restored,reason==='newer'?[spec]:[]);
+  }
+});
+test('unavailable file, access denial and invalid JSON are distinct, bounded failures',async()=>{
+  for(const [failure,count] of [['NotFoundError',10],['NotAllowedError',1],['bad-json',1]]){
+    const ui=mount();let reads=0;
+    await ui.change({size:90,async text(){
+      reads++;if(failure==='bad-json')return '{';
+      throw Object.assign(new Error(),{name:failure});
+    }});
+    assert.equal(reads,count);assert.deepEqual(ui.restored,[]);
+    assert.match(ui.message.textContent,failure==='bad-json'?/صالح/:/قراءة/);
+  }
+});
 test('oversized selections are rejected before reading bytes and invalid input preserves current design',async()=>{
   const ui=mount();
   await ui.change({size:18000,text:()=>assert.fail('file was read')});
