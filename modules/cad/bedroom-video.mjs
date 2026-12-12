@@ -50,13 +50,45 @@ async function codecFor(width,height,fps){
   }
   throw Error('VIDEO_CODEC');
 }
-export function configureVideoCamera(model,{parts,bounds,width,height,angle,current}){
+const roomSweep=.16;
+// Frame the cabinet independently of the architectural shell. The first envelope
+// for each run includes open leaves, extended drawers and projecting handles.
+// Suite furniture, if present, is appended to the obstacle list afterwards.
+function roomVideoFrame(bounds,theta,front,aspect,orbit){
+  const {cabinet:c,radius}=bounds;
+  const target=[(c.minX+c.maxX)/2,c.height*.5,(c.minZ+c.maxZ)/2];
+  const overhead=Math.max(0,bounds.height-target[1]-.15);
+  const phi=front?Math.PI/2:Math.acos(Math.min(Math.sin(7*Math.PI/180),overhead/radius));
+  const runs=bounds.obstacles?.slice(0,bounds.corner?2:1)??[];
+  if(!runs.length)runs.push(c);
+  const sp=Math.sin(phi),cp=Math.cos(phi);
+  let tangent=0;
+  // Use one field of view for the entire shot so that zoom never pumps.
+  const steps=orbit?16:0;
+  for(let i=0;i<=steps;i++){
+    const yaw=theta+(steps?i*roomSweep/steps:0),st=Math.sin(yaw),ct=Math.cos(yaw);
+    for(const run of runs)for(const x of [run.minX,run.maxX])
+      for(const z of [run.minZ,run.maxZ])for(const y of [0,c.height]){
+        const dx=x-target[0],dy=y-target[1],dz=z-target[2];
+        const along=dx*st+dz*ct,depth=Math.max(.1,radius-along*sp-dy*cp);
+        tangent=Math.max(tangent,Math.abs(dx*ct-dz*st)/(depth*aspect),Math.abs(dy*sp-along*cp)/depth);
+      }
+  }
+  return {phi,radius,target,tangent:tangent*1.12};
+}
+export function configureVideoCamera(model,{parts,bounds,width,height,angle,current,orbit=true}){
   const camera=model.getCameraOrbit();
   const hasReturn=parts.some(p=>p.wardrobeRun==='return');
   const threeQuarter=hasReturn&&bounds?.returnSide!=='left'?209:153;
   const theta=angle==='front'?Math.PI:angle==='three'?threeQuarter*Math.PI/180:current?.theta??camera.theta;
-  const phi=angle==='front'?Math.PI/2:angle==='current'?(current?.phi??camera.phi):camera.phi;
-  const radius=angle==='current'&&current?current.radius:camera.radius;
+  const preset=bounds?.cabinet&&angle!=='current'?roomVideoFrame(bounds,theta,angle==='front',width/height,orbit):null;
+  const phi=preset?.phi??(angle==='front'?Math.PI/2:angle==='current'?(current?.phi??camera.phi):camera.phi);
+  const radius=preset?.radius??(angle==='current'&&current?current.radius:camera.radius);
+  if(preset){
+    const correction=Math.max(1,model.getIdealAspect()/(width/height));
+    model.cameraTarget=preset.target.map(n=>n+'m').join(' ');
+    model.fieldOfView=2*Math.atan(preset.tangent/correction)*180/Math.PI+'deg';
+  }
   if(angle==='current'&&current){
     model.minCameraOrbit='auto 0deg 0.01m';model.maxCameraOrbit='auto 180deg 100m';
     model.minFieldOfView='2deg';model.maxFieldOfView='170deg';
@@ -98,7 +130,7 @@ export async function renderWardrobeVideo({parts,core,doc,signal,room,width,heig
     const context=canvas.getContext('2d',{alpha:false});
     const gradient=context.createLinearGradient(0,0,0,height);
     gradient.addColorStop(0,'#f6f3ed');gradient.addColorStop(.72,'#eae6dd');gradient.addColorStop(1,'#d4cec3');
-    const {theta,phi,radius}=configureVideoCamera(model,{parts,bounds,width,height,angle,current});
+    const {theta,phi,radius}=configureVideoCamera(model,{parts,bounds,width,height,angle,current,orbit});
     let failure,scale=1;
     const encoder=new win.VideoEncoder({output:chunk=>{
       const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);
@@ -111,7 +143,7 @@ export async function renderWardrobeVideo({parts,core,doc,signal,room,width,heig
       for(let i=0;i<total;i++){
         signal.throwIfAborted();if(failure)throw failure;
         if(!i||orbit){
-          const turn=orbit?i/total*(room ? .16 : Math.PI*2):0;
+          const turn=orbit?i/total*(room ? roomSweep : Math.PI*2):0;
           model.cameraOrbit=(theta+turn)+'rad '+phi+'rad '+radius+'m';model.jumpCameraToGoal();
           // An independent visible renderer has a local display canvas in this
           // pinned model-viewer version. Validate real pixels for every frame.
@@ -261,7 +293,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
         const room=environment.value==='room'&&roomView?roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors()):null;
         const w=800,h=450;
         const blob=await withStudioCamera(parts,getCore(),doc,task.signal,room,w,h,async(model,resize,bounds)=>{
-          configureVideoCamera(model,{angle:angle.value,current,parts,bounds,width:w,height:h});
+          configureVideoCamera(model,{angle:angle.value,current,parts,bounds,width:w,height:h,orbit:movement.value==='orbit'});
           await nextFrame(task.signal);await nextFrame(task.signal);
           return model.toBlob({mimeType:'image/png'});
         });
@@ -270,7 +302,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
     },160);
   }
   options.addEventListener('change',event=>{
-    if(['angle','environment'].includes(event.target.dataset.videoField))schedulePreview();else setCaption();
+    if(['angle','movement','environment'].includes(event.target.dataset.videoField))schedulePreview();else setCaption();
   });
   let job=null,file=null,url='',disposed=false;
   function clear(){

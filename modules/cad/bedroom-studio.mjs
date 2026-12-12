@@ -38,7 +38,7 @@ import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs
 import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=592';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=595';
 import {mountWardrobePhoto} from './bedroom-photo.mjs?v=596';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=597';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=598';
 import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=595';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=596';
