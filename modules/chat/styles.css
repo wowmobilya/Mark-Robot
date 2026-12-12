@@ -843,3 +843,13 @@ html[data-wf-chat-app][data-theme=dark] {
   --mark-chat-action:#f5f6f8;--mark-chat-accent:#f5f6f8;--mark-chat-on-action:#222328;
   --mark-chat-soft:#35363f;--mark-chat-outgoing:#3d3f4b;
 }
+
+#page-chat .wf-chat-connection-line:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:4px 12px;border-radius:15px;background:var(--ui-soft,#8882);font-size:13px;font-weight:600}
+#page-chat .wf-chat-connection-line button{min-height:44px;border-radius:12px;padding:6px 12px;cursor:pointer;background:var(--text,#27282d);color:var(--card,#fff);font:inherit}
+
+.wf-team-cue-status:not([hidden]){position:absolute;z-index:7;pointer-events:none;inset-inline:0;inset-block-start:18%;width:fit-content;max-width:80%;margin-inline:auto;border-radius:18px;padding:9px 14px;background:#191c24ed;color:#fafafa;border:1px solid #ffffff45;font-weight:600;font-size:14px;line-height:1.5;text-align:center;overflow-wrap:anywhere}
+.wf-video-call .wf-team-cue-status:not([hidden]){inset-block-start:auto;inset-block-end:24%}
+.wf-voice-sheet.wf-team-cue-sheet>div button{min-height:64px}
+
+.wf-chat-company-links>input[type=search]{width:100%;min-height:44px;padding-inline:14px;font:inherit;border-radius:14px;color:inherit;background:var(--card,#fff);border:1px solid var(--company-line)}
+.wf-chat-company-link-actions button[hidden]{display:none!important}

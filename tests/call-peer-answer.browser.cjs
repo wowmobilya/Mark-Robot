@@ -85,6 +85,12 @@ for(const kind of ['audio','video'])test('a joined participant adds a third huma
  }
  assert.equal((await db.db.query('select count(*)::int n from wow_collab.members where room_id=$1 and account_id=$2',[room,target])).rows[0].n,0);
  assert.equal((await db.request('worker','status',{callId:cid})).participants.filter(p=>p.status==='joined').length,3);
+ await guest.locator('[data-call-control=teamCue]').click();
+ await guest.locator('[data-team-cue=hand]').click();
+ for(const page of [caller,owner]){
+  await page.waitForFunction(id=>callState.cues.some(c=>c.id===id&&c.key==='hand'),target);
+  assert.match(await page.locator('.wf-team-cue-status').innerText(),/Raise hand/);
+ }
  await caller.evaluate(()=>manager.finish(true));
 });
 

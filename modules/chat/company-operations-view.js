@@ -8,6 +8,9 @@
     finance:['الحسابات','Accounting','Muhasebe','Comptabilité','Учёт'],
     access:['صلاحيات العرض','Viewing permissions','Görüntüleme izinleri','Autorisations de consultation','Права просмотра'],
     orderHint:['مواعيد التسليم المسجّلة في الفواتير المفتوحة.','Delivery dates recorded on open invoices.','Açık faturalar üzerinde kayıtlı teslimat tarihleri.','Dates de livraison enregistrées sur les factures ouvertes.','Сроки доставки из открытых счетов.'],
+    chatIntro:['اختر أداة من أدوات شركتك المتاحة لحسابك. تفتح الأقسام الكاملة في مارك روبوت.','Choose a tool your account can access. Full sections open in Mark Robot.','Hesabınıza açık bir araç seçin. Tam bölümler Mark Robot’ta açılır.','Choisissez un outil autorisé. Les modules complets s’ouvrent dans Mark Robot.','Выберите доступный инструмент. Полные разделы открываются в Mark Robot.'],
+    balances:['أرصدة الفواتير','Invoice balances','Fatura bakiyeleri','Soldes des factures','Остатки по счетам'],
+    grants:['لعرض الأرصدة، فعّل عرض الفواتير والمحاسبة والمدفوعات للموظف. تسري صلاحيات الحساب في التطبيقين.','Allow invoice, accounting and payment viewing to see balances. Account permissions apply to both apps.','Bakiyeler için fatura, muhasebe ve ödeme görüntüleme izinlerini açın. İzinler iki uygulamada da geçerlidir.','Autorisez les factures, la comptabilité et les paiements pour afficher les soldes. Les droits valent pour les deux applications.','Для просмотра остатков разрешите доступ к счетам, учёту и платежам. Права действуют в обоих приложениях.'],
     financeHint:['التدفقات النقدية المسجّلة لهذا الشهر بحسب العملة.','Posted cash flows for the selected month, by currency.','Seçili ayın para birimi bazında kaydedilmiş nakit akışları.','Flux de trésorerie comptabilisés pour le mois choisi, par devise.','Проведённые денежные потоки за выбранный месяц в разрезе валют.'],
     orderAccess:['صلاحية عرض الفواتير تتيح رؤية مواعيد التسليم وفتح الفاتورة.','Invoice viewing allows staff to see delivery dates and open invoices.','Fatura görüntüleme izni teslimat tarihlerini ve faturaları açmayı sağlar.','La consultation des factures permet de voir les dates de livraison et d’ouvrir les factures.','Право просмотра счетов позволяет видеть даты доставки и открывать счета.'],
     financeAccess:['صلاحية عرض المحاسبة تتيح رؤية ملخّص حركة النقد.','Accounting viewing allows staff to see the cash-flow summary.','Muhasebe görüntüleme izni nakit akışı özetine erişim sağlar.','La consultation de la comptabilité permet de voir le résumé de trésorerie.','Право просмотра учёта позволяет видеть сводку денежных потоков.'],
@@ -71,8 +74,8 @@
       control.append(el('span',label));control.addEventListener('click',run);return control;
     }
     const intro=el('header',null,'wf-chat-company-intro');
-    const face=el('img');face.src='/assets/mark-face.svg';face.alt='';face.width=40;face.height=40;
-    intro.append(face,el('p',t('intro')));
+    const face=el('img');face.src=root.WFMarkChatApp?'/chat/icon-192.png?v=600':'/assets/mark-face.svg';face.alt='';face.width=40;face.height=40;
+    intro.append(face,el('p',t(root.WFMarkChatApp?'chatIntro':'intro')));
     const routes=el('nav',null,'wf-chat-company-tabs');routes.setAttribute('aria-label',t('title'));
     const controls=new Map(tabs.map(key=>{
       const control=button(t(key),()=>select(key),'wf-chat-company-tab',tabIcons[key]);
@@ -148,6 +151,7 @@
       answer.replaceChildren();
       const info=el('dl',null,'wf-chat-company-permissions');
       info.append(describe(t('orderAccess'),t('orders')),describe(t('financeAccess'),t('finance')));
+      info.append(describe(t('grants'),t('balances')));
       answer.append(info);
       if(openAccess)answer.append(button(t('manage'),()=>{if(authorized('access')&&!doc.hidden)openAccess();},'wf-chat-company-primary','profile'));
     }
@@ -229,19 +233,33 @@
         },null,item.icon);
         shortcut.dataset.companyShortcut=item.id;actions.append(shortcut);
       }
+      if(items.length>8){
+        const search=el('input');search.type='search';search.autocomplete='off';
+        search.placeholder=t('shortcuts');search.setAttribute('aria-label',t('shortcuts'));
+        search.oninput=()=>{
+          const term=search.value.trim().toLocaleLowerCase(language);
+          for(const action of actions.children)action.hidden=!action.textContent.toLocaleLowerCase(language).includes(term);
+        };
+        links.append(search);
+      }
       links.append(actions);
       if(previous)[...actions.children].find(item=>item.dataset.companyShortcut===previous)?.focus({preventScroll:true});
     }
     function syncRights(){
       const permitted=tabs.filter(authorized),nextAccess=permitted.join('|');
       for(const [key,control] of controls)control.hidden=!permitted.includes(key);
-      routes.hidden=permitted.length<2;
+      const onDemand=!!root.WFMarkChatApp;
+      routes.hidden=permitted.length<(onDemand?1:2);
       drawLinks();
       if(lastAccess===nextAccess&&tab)return;
       lastAccess=nextAccess;
       if(!permitted.includes(tab)){
         tab=null;cancel();updateFilters=null;toolbar.replaceChildren();
-        if(permitted.length)select(permitted[0]);
+        if(onDemand){
+          stage.removeAttribute('aria-label');
+          for(const control of controls.values())control.setAttribute('aria-current','false');
+        }
+        else if(permitted.length)select(permitted[0]);
         else{stage.removeAttribute('aria-label');status.textContent=t('locked');}
       }
     }

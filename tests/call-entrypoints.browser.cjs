@@ -34,8 +34,8 @@ test('phone inbox and team pick a real peer before calling, while group and dire
  await page.evaluate(()=>{app.dispose();app=mountFixture();});
  await page.locator('.wf-chat-room').first().waitFor();
  await page.locator('.wf-chat-inbox-options > summary').click();
- await page.context().route('https://calls.test/chat/**',r=>r.fulfill({contentType:'text/html',body:'<title>Mark Chat</title>'}));
- const popup=page.waitForEvent('popup');await page.getByRole('button',{name:'تثبيت مارك شات'}).click();
+ await page.context().route('https://calls.test/chat/**',r=>r.fulfill({contentType:'text/html',body:'<title>WOW CHAT</title>'}));
+ const popup=page.waitForEvent('popup');await page.getByRole('button',{name:'تثبيت WOW CHAT'}).click();
  const installer=await popup;assert.match(installer.url(),/\/chat\/\?install=1$/);await installer.close();
  await inbox.getByRole('button',{name:'اتصال صوتي'}).click();
  assert.match(await dialog().locator('.wf-chat-call-empty').innerText(),/إعدادات الشركة/);assert.deepEqual(await page.evaluate(()=>calls),[]);

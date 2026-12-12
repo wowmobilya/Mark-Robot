@@ -242,3 +242,35 @@ test('foreground recovery detects a route change missed in the background withou
  assert.equal(f.pc.restarts,1);
  f.manager.stop();assert.equal(f.listeners.has('document:visibilitychange'),false);
 });
+
+test('video adapts per sender after sustained loss and restores original constraints without touching audio',async()=>{
+ const f=await fixture(),writes=[];
+ let loss=.13,params={encodings:[{maxFramerate:14,active:true}]};
+ f.pc.senders.push({track:{kind:'video',enabled:true},getParameters:()=>structuredClone(params),setParameters:async next=>{writes.push(next);params=next;}});
+ f.pc.getStats=async()=>new Map([['stream',{type:'remote-inbound-rtp',kind:'video',fractionLost:loss}]]);
+ const sample=async()=>{await f.tick(8100);await f.manager.poll();await f.flush();};
+ try{
+  await sample();assert.equal(writes.length,0);
+  await sample();assert.deepEqual(params.encodings,[{maxFramerate:12,maxBitrate:260000,active:true}]);
+  loss=.01;await sample();await sample();assert.equal(writes.length,1);
+  await sample();assert.deepEqual(params.encodings,[{maxFramerate:14,active:true}]);assert.equal(f.track.enabled,true);
+ }finally{f.manager.stop();}
+});
+
+test('team cues require a live joined participant, carry no text, expire and never start a capture',async()=>{
+ const f=await fixture(),id=f.manager.getState().call.id;
+ const cue={type:'teamCue',callId:id,from:f.other,key:'repeat'};
+ try{
+  await f.callChannel.receive({...cue,from:require('node:crypto').randomUUID()});
+  await f.callChannel.receive({...cue,key:'other'});
+  assert.equal(f.manager.getState().cues.length,0);
+  await f.callChannel.receive(cue);
+  assert.equal(f.manager.getState().cues[0].key,'repeat');
+  await f.manager.teamCue('hand');await f.manager.teamCue('ready');
+  const messages=f.callChannel.signals.filter(s=>s.type==='teamCue');
+  assert.equal(messages.length,1);assert.equal(messages[0].key,'hand');
+  assert.equal(f.manager.getState().cues.length,2);assert.equal(f.track.enabled,true);
+  await f.tick(7100);assert.equal(f.manager.getState().cues.length,1);
+  await f.tick(13000);assert.equal(f.manager.getState().cues.length,0);
+ }finally{f.manager.stop();}
+});

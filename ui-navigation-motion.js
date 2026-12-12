@@ -73,16 +73,30 @@
     animation.finished.then(clear, clear);
     return box;
   }
+  // Shared, interruptible entrance. No layout work or focus delay.
+  const surfaces = new Map();
+  function reveal(element, direction = 0) {
+    if (!element) return;
+    surfaces.get(element)?.cancel();
+    if (!enabled() || !element.animate || !element.isConnected) return;
+    const sign=document.documentElement.dir==='rtl'?-1:1;
+    const from=direction?'translateX('+sign*direction*18+'px)':'translateY(10px)';
+    const animation=animateTransform(element,from,'translate(0,0)',210);
+    surfaces.set(element,animation);
+    const release=()=>{if(surfaces.get(element)===animation)surfaces.delete(element);};
+    animation.finished.then(release,release);
+  }
   function stopInactiveMotion() {
     if (enabled()) return;
     entry?.cancel();
     entry = null;
     lastEntry = -Infinity;
+    for (const animation of surfaces.values()) animation.cancel();
     for (const animation of orbitAnimations.values()) animation.cancel();
     for (const animation of glyphAnimations.values()) animation.cancel();
   }
   motion.addEventListener('change', stopInactiveMotion);
   document.addEventListener('visibilitychange', stopInactiveMotion);
   new MutationObserver(stopInactiveMotion).observe(document.documentElement, {attributes:true,attributeFilter:['data-wf-motion']});
-  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph, enterPage});
+  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph, enterPage, reveal});
 })();

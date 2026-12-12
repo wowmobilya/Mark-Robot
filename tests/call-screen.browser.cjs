@@ -392,6 +392,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      <main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"><section class="wf-chat">
        <div class="wf-chat-side"><div class="wf-chat-sidebar-tools"><header class="wf-chat-inbox-heading"><button type="button" class="wf-chat-exit wf-chat-icon" aria-label="العودة للرئيسية">‹</button><h3>المحادثات</h3></header></div></div><div id="test-chat"></div>
      </section></div></section><section id="page-dashboard" class="page" hidden><h1>لوحة التحكم</h1></section></main></body></html>`}));
+   await page.route('https://voice.test/assets/**',r=>r.fulfill({path:path.join(repo,new URL(r.request().url()).pathname)}));
    await page.goto('https://voice.test/');
    await page.addStyleTag({content:shellStyles.join('\n')});
    await page.addScriptTag({path:path.join(__dirname,'../modules/chat/core.js')});
@@ -429,7 +430,8 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
        micToggle(){state.muted=!state.muted;fixtureStream.getAudioTracks()[0].enabled=!state.muted;emit();},
        cameraToggle(){const track=fixtureStream.getVideoTracks()[0];track.enabled=!track.enabled;state.localCamera=track.enabled?'on':'off';emit();},
        switchCamera(){window.cameraFlips=(window.cameraFlips||0)+1;emit();},
-       async setEffects({background,skin}){appliedEffects.push({background,skin});state.effects={background,skin};emit();},
+       async teamCue(key){state.cues=[{id:me,key}];emit();},
+       async setEffects({background,skin}){appliedEffects.push({background,skin});if(window.holdScene)await new Promise(resolve=>{window.finishScene=resolve;window.holdScene=false;});state.effects={background,skin};emit();},
        finish(){state.call=null;emit();},decline(){state.call=null;emit();}
      };}};
      window.markConnected=()=>{state.connected=true;state.mediaEncrypted=true;state.remoteCameras={[peer]:'on'};state.call.startedAt=new Date().toISOString();window.peerStream=fixtureStream.clone();callbacks.onRemote(peer,peerStream);emit();};
@@ -484,8 +486,12 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    assert(await dialog.locator('[data-call-control=mic]').evaluate(node=>node===document.activeElement),'connection status preserves keyboard focus');
    assert(await stageButtons.evaluateAll(items=>items.every((node,index)=>node===initialStageButtons[index])),'connection status keeps the action nodes mounted');
    if(width===390){
+     await dialog.locator('[data-call-control=teamCue]').click();
+     await page.locator('[data-team-cue=repeat]').click();
+     assert.match(await dialog.locator('.wf-team-cue-status').textContent(),/أعد من فضلك/);
+     await page.evaluate(()=>{fixtureState.cues=[];emit();});
      const effects=dialog.locator('[data-call-control=effects]');await effects.click();
-     const range=dialog.getByRole('slider'),background=dialog.locator('.wf-call-utilities select');
+     const range=dialog.getByRole('slider'),background=dialog.locator('.wf-scene-cards');
      await range.focus();
      await page.evaluate(()=>{
       const slider=document.querySelector('.wf-call-utilities input[type=range]');
@@ -495,9 +501,19 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      assert.equal(await range.inputValue(),'40');
      assert(await range.evaluate(node=>node===sliderBeforeNetwork&&node===document.activeElement));
      await range.dispatchEvent('change');
-     await background.selectOption('room2');
+     assert.equal(await background.getByRole('button').count(),10);
+     await background.locator('[value="room2"]').click();
+     assert.equal(await background.locator('[value="room2"]').getAttribute('aria-pressed'),'true');
      assert.deepEqual(await page.evaluate(()=>appliedEffects),[{background:'off',skin:40},{background:'room2',skin:40}]);
-     await background.selectOption('off');
+     await capture(page,'scene-cards');
+     await background.evaluate(deck=>{
+       window.holdScene=true;
+       for(const key of ['blur','room1','room7'])deck.querySelector('[value='+key+']').click();
+       window.finishScene();
+     });
+     await page.waitForFunction(()=>appliedEffects.at(-1).background==='room7');
+     assert.deepEqual(await page.evaluate(()=>appliedEffects.slice(2).map(x=>x.background)),['blur','room7']);
+     await background.locator('[value=off]').click();
      await range.evaluate(node=>{node.value='0';node.dispatchEvent(new Event('change',{bubbles:true}));});
      await effects.click();
      await capture(page,'call-video-390x844');

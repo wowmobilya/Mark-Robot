@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "sha256": "d94c90d59ef838fae7842a5213bbd299f6695b28e175ac44db43ea7cda263408",
-  "size": 3624825,
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "sha256": "d4aa7339da6c20e64860ad9bf480e714f278df46c503851c3c65ae28e1df7797",
+  "size": 3583865,
   "notes": {
-    "en": "Use the same company account in Mark Robot and WOW CHAT. Priority highlights mentions, drafts, unread chats and follow-ups.",
-    "ar": "استخدم حساب الشركة نفسه في مارك روبوت وWOW CHAT. تجمع الأولوية الإشارات والمسودات والمحادثات غير المقروءة والمتابعات.",
-    "tr": "Mark Robot ve WOW CHAT için aynı şirket hesabını kullanın. Öncelik görünümü bahsetmeleri, taslakları, okunmamış sohbetleri ve takipleri gösterir.",
-    "fr": "Utilisez le même compte dans Mark Robot et WOW CHAT. Priorité affiche les mentions, brouillons, discussions non lues et suivis.",
-    "ru": "Войдите с тем же аккаунтом в Mark Robot и WOW CHAT. В приоритете видны упоминания, черновики, непрочитанные чаты и текущие дела."
+    "en": "Compact sign-in, guided permissions, custom ringtones and a visible send queue. Team signals and company tools.",
+    "ar": "دخول مدمج وإعداد الأذونات بالتتابع ونغمات خاصة وعدّاد للرسائل المنتظرة. إشارات الفريق وأدوات الشركة.",
+    "tr": "Kompakt giriş, adım adım izinler, özel zil sesleri ve gönderim kuyruğu. Ekip işaretleri ve şirket araçları.",
+    "fr": "Connexion compacte, autorisations guidées, sonneries dédiées et file d’envoi. Signaux d’équipe et outils de l’entreprise.",
+    "ru": "Компактный вход, пошаговая настройка разрешений, новые мелодии и очередь отправки. Сигналы команды и рабочие инструменты."
   }
 }

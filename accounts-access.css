@@ -407,7 +407,74 @@ html[data-wf-chat-app][data-theme=dark] #wfAccountLock{
 html[data-wf-chat-app] #wfAccountLock .wf-login-chat-icon{border-radius:0}
 html[data-wf-chat-app] #wfAccountLock .wf-login-onboarding details summary .wf-entry-icon{background:var(--login-soft);color:var(--login-accent)}
 html[data-wf-chat-app] .wf-login-language-dialog::backdrop{background:#17181ca6}
-@media(prefers-reduced-motion:no-preference){
-  html[data-wf-chat-app] .wf-login-chat-icon{animation:wow-chat-arrive .32s ease-out}
-  @keyframes wow-chat-arrive{from{transform:translateY(5px) scale(.96);opacity:.65}}
+
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav{display:flex;align-items:center;justify-content:center;gap:8px;grid-column:1/-1}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;border-radius:24px;
+ border:1px solid var(--login-line);background:var(--login-card);color:var(--login-ink);font:inherit;font-weight:650;font-size:13px;cursor:pointer}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav button svg{width:19px;height:19px;flex:none}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav [data-wf-install-guide]{color:var(--login-on-button);background:var(--login-button);border-color:transparent}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav [data-entry-label]::after{content:attr(data-entry-label)}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-nav [data-entry-label]>span{display:none}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-login-hero::before{background:none}
+html[data-wf-chat-app] #wfAccountLock .wf-login-face[data-chat]{position:relative}
+html[data-wf-chat-app] #wfAccountLock .wf-login-face[data-chat]::before{content:"";position:absolute;inset:-5%;z-index:-1;border-radius:50%;box-shadow:0 0 0 1px var(--login-line),0 0 0 9px var(--login-luster)}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height=tall][data-entry-keyboard=false] .wf-login-hero{flex-direction:column;text-align:center;gap:18px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height=tall] .wf-login-face[data-chat]{inline-size:clamp(80px,12dvh,114px)}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-login-brand-name{letter-spacing:-.035em;line-height:1.1}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile] .wf-login-card{border-radius:26px}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-options[aria-expanded=true]>svg,
+html[data-wf-chat-app] #wfAccountLock .wow-entry-options[aria-expanded=false]>.wf-login-symbol{display:none}
+html[data-wf-chat-app] #wfAccountLock .wow-entry-options:dir(ltr)>.wf-login-symbol{transform:rotate(180deg)}
+html[data-wf-chat-app] #wfAccountLock .wf-login-onboarding{align-items:stretch}
+html[data-wf-chat-app] #wfAccountLock .wf-login-onboarding>details>summary{height:100%;overflow-wrap:anywhere}
+html[data-wf-chat-app] #wfAccountLock :is(.wow-entry-options,.wf-login-onboarding summary):focus-visible{outline:2px solid var(--login-accent);outline-offset:3px}
+html[data-wf-chat-app] #wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities{grid-template-columns:repeat(2,minmax(0,1fr));justify-self:center;inline-size:min(100%,245px)}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] [data-options=true] .wf-login-hero{grid-row:1/4}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] .wf-login-setup{grid-column:2}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] .wf-login-onboarding{grid-template-columns:1fr}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] .wf-login-onboarding>details>summary{padding-inline-end:34px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-account-login{column-gap:14px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-login-hero::before{inset:0}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape]{padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-login-utilities{grid-row:2}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-login-setup{grid-row:2}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-login-utilities:has(.wf-permissions-trigger[hidden]){grid-template-columns:1fr}
+html[data-wf-chat-app] #wfAccountLock .wf-login-field{border-radius:14px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-account-login-submit{border-radius:16px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] .wf-account-login{row-gap:18px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] .wf-login-hero{grid-row:1/3}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=desktop] :is(.wow-entry-nav,.wf-login-utilities){grid-column:2}
+html[data-wf-chat-app] #wfAccountLock:is([data-chat-height=compact],[data-chat-height=short],[data-chat-height=tiny]) .wf-login-intro,
+html[data-wf-chat-app] #wfAccountLock[data-entry-keyboard=true] [data-options=false] .wow-entry-nav{display:none}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:not([data-chat-height=tall]) .wf-login-hero{gap:20px;padding:2px 0}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:not([data-chat-height=tall]) .wf-login-face[data-chat]{inline-size:54px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:not([data-chat-height=tall]) .wf-account-login{gap:10px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:not([data-chat-height=tall]) .wf-login-card{padding:12px 16px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:not([data-chat-height=tall]) #wfAccountLoginForm{gap:7px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-login-face[data-chat]{inline-size:38px;margin-inline:6px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] .wf-account-login{row-gap:4px}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile]:is([data-chat-height=short],[data-chat-height=tiny]) .wf-login-hero{display:none}
+html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] [data-options=true] .wf-login-hero{grid-column:1/-1;justify-content:center;margin-block-end:12px}
+@media(min-height:710px){
+ html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height=compact][data-entry-keyboard=false] .wf-login-hero{flex-direction:column;text-align:center;padding-block:6px}
+ html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height=compact] .wf-login-face[data-chat]{inline-size:72px}
 }
+
+#wfChatAccess{box-sizing:border-box;width:min(420px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--border,#ccc);background:var(--card,#fff);color:var(--text,#222);padding:20px;border-radius:26px;margin:auto;box-shadow:0 16px 64px #0004}
+#wfChatAccess::backdrop{background:#13151cb0}
+#wfChatAccess :is(header,section){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#wfChatAccess h2{font-size:19px;margin:0}
+#wfChatAccess p{font-size:14px;line-height:1.6}
+#wfChatAccess section{padding:10px 0;font-size:14px;border-bottom:1px solid #9993}
+#wfChatAccess span{flex:1}
+#wfChatAccess i{display:grid;place-items:center;width:36px;height:36px;background:#92939c22;border-radius:12px}
+#wfChatAccess svg{width:21px}
+#wfChatAccess small{font-size:12px}
+#wfChatAccess small[data-allowed=true]{font-weight:bold}
+#wfChatAccess button{cursor:pointer;min-height:44px;padding:6px 12px;font:inherit;font-size:14px;border:0;border-radius:14px;color:inherit;background:#92939c22}
+#wfChatAccess>button{width:100%;margin-top:6px}
+#wfChatAccess>button:first-of-type{background:#25262c;color:white}
+html[data-theme=dark] #wfChatAccess{background:#22232b;color:#fff}
+html[data-theme=dark] #wfChatAccess>button:first-of-type{background:#fafafa;color:#23242b}
+#wfChatAccess button:disabled{opacity:.6}

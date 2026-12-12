@@ -42,6 +42,14 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
   }
   async function send({token,payload,beforeSend,previewKey,details={}}){
     if(!configured)return outcome('retry','FCM_NOT_CONFIGURED');
+    // The prefix is local routing metadata. Only a raw registration token reaches FCM.
+    const chatOnly=token.startsWith('wowchat:');
+    if(chatOnly){
+      token=token.slice(8);
+      if(!/^[A-Za-z0-9_:-]{32,2040}$/.test(token)||token.startsWith('wowchat:'))return outcome('failed','INVALID_SUBSCRIPTION');
+      if(!['chat','call','call.cancel','call.missed','test'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
+    }
+    const packageName=chatOnly?'tr.com.wowfurniture.wowchat':'tr.com.wowfurniture.markrobot';
     const expiry=Date.parse(payload.validUntil);
     if(!Number.isFinite(expiry)||expiry<=now())return outcome('cancelled','NOTICE_EXPIRED');
     let bearer;
@@ -74,7 +82,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     try{
       const response=await fetcher(sendUrl,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
         headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
-        body:JSON.stringify({message:{token,data,android:{priority:'HIGH',ttl:ttl+'s',restricted_package_name:'tr.com.wowfurniture.markrobot'}}})});
+        body:JSON.stringify({message:{token,data,android:{priority:'HIGH',ttl:ttl+'s',restricted_package_name:packageName}}})});
       const result=await response.json().catch(()=>null);
       if(response.ok&&typeof result?.name==='string'&&result.name.startsWith('projects/'+project+'/messages/'))return outcome('sent',null,response.status);
       const fcmError=result?.error?.details?.find?.(detail=>detail?.['@type']==='type.googleapis.com/google.firebase.fcm.v1.FcmError')?.errorCode;

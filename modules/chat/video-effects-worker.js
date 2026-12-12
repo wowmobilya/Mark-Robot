@@ -5,9 +5,16 @@ const decodedScenes=new Map();
 async function sceneFor(name){
  if(!scenes[name])return null;
  if(!decodedScenes.has(name)){
-  const response=await fetch(new URL(scenes[name],self.location.href));
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+  const response=await fetch(new URL(scenes[name],self.location.href),{signal:controller.signal});
   if(!response.ok)throw Error('BACKGROUND_UNAVAILABLE');
-  decodedScenes.set(name,await createImageBitmap(await response.blob()));
+  const image=await createImageBitmap(await response.blob());
+  if(decodedScenes.size>=3){
+   const oldest=decodedScenes.keys().next().value;decodedScenes.get(oldest).close();decodedScenes.delete(oldest);
+  }
+  decodedScenes.set(name,image);
+  }finally{clearTimeout(timeout);}
  }
  return decodedScenes.get(name);
 }
@@ -45,12 +52,14 @@ function render(frame,categories,{background,skin},scene){
 }
 self.onmessage=async({data})=>{
  if(data.type==='init'){try{await initialize();self.postMessage({ready:true});}catch(_){self.postMessage({error:'MODEL_UNAVAILABLE'});}return;}
- const {frame,time,settings}=data;if(!frame)return;
+ const {frame,time,settings,revision}=data;if(!frame)return;
  try{
-  const scene=await sceneFor(settings.background);
+  let scene;
+  try{scene=await sceneFor(settings.background);}
+  catch{self.postMessage({error:'BACKGROUND_UNAVAILABLE',revision});return;}
   segmenter.segmentForVideo(frame,time,result=>{
    if(!result.categoryMask)throw Error('Missing category mask');
-   const image=render(frame,result.categoryMask,settings,scene);self.postMessage({image},[image]);
+   const image=render(frame,result.categoryMask,settings,scene);self.postMessage({image,revision},[image]);
   });
  }catch(_){self.postMessage({error:'FRAME_UNAVAILABLE'});}finally{frame.close();}
 };

@@ -51,8 +51,32 @@
     }
   }
   for(const name of ['click','pointerup','touchend','keydown'])root.document.addEventListener(name,primeAudio,{capture:true,passive:true});
+  // The same tuned wood / glass motif as the Android resource overlay.
+  const scores={
+    incoming:[[0,392,.74,.88],[.15,587.33,.6,.72],[.32,739.99,.86,.9],[.83,493.88,.74,.74],[1,587.33,.58,.62],[1.21,880,1.05,.85],[1.21,440,.83,.42]],
+    outgoing:[[0,392,.45,.68],[.24,493.88,.6,.52],[.36,587.33,.6,.45]],
+    message:[[0,587.33,.32,.8],[.098,880,.55,1]]
+  };
+  function chime(ctx,key,volume,playing){
+    if(!ctx||ctx.state!=='running'||!volume)return;
+    const at=ctx.currentTime;
+    for(const [offset,hz,duration,accent] of scores[key]||[]){
+      for(const [ratio,level,decay] of [[1,.3,0],[2.003,.096,9],[3.98,.042,16]]){
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),start=at+offset,end=start+duration;
+        osc.frequency.value=hz*ratio;gain.gain.setValueAtTime(0,start);
+        gain.gain.linearRampToValueAtTime(accent*level*volume,start+.009);
+        gain.gain.setTargetAtTime(0,start+.009,1/(4.8/duration+decay));
+        gain.gain.setValueAtTime(accent*level*volume*Math.exp(-(duration-.029)*(4.8/duration+decay)),end-.02);
+        gain.gain.linearRampToValueAtTime(0,end);
+        osc.connect(gain).connect(ctx.destination);playing?.set(osc,gain);
+        osc.onended=()=>{playing?.delete(osc);osc.disconnect();gain.disconnect();};
+        osc.start(start);osc.stop(end+.01);
+      }
+    }
+  }
   function tone(touch=false){
     if(!audio||audio.state!=='running'||!prefs.volume)return;
+    if(!touch&&root.WFMarkChatApp)return chime(audio,'message',prefs.volume/100);
     const notes=touch?[620]:[660,880];
     notes.forEach((hz,i)=>{
       const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+i*.11,end=start+(touch ? 0.045 : 0.18);
@@ -96,8 +120,26 @@
     const preview=doc.createElement('button');preview.type='button';preview.className='btn';
     preview.onclick=async event=>{if(!event.isTrusted)return;const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});alert();};
     group.append(preview);host.append(group);
+    const players=new Map(),examples=new Map();
+    function stopSample(){for(const osc of players.keys())osc.stop();players.clear();}
+    if(root.WFMarkChatApp){
+      for(const [key,title] of [['incoming',['رنة الاتصال','Ringtone','Zil sesi','Sonnerie','Звонок']],['outgoing',['انتظار الرد','Ringback','Çalma tonu','Tonalité','Гудок']]]){
+        const sample=doc.createElement('button');sample.type='button';sample.className='btn';
+        sample.onclick=async event=>{
+          if(!event.isTrusted)return;
+          const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});
+          if(!group.isConnected||doc.hidden||!prefs.sound)return;
+          stopSample();chime(ctx,key,prefs.volume/100,players);
+        };
+        group.append(sample);examples.set(sample,title);
+      }
+    }
     function draw(){
       const lang=Math.max(0,langs.indexOf(locale()));
+      for(const [sample,title] of examples){
+        sample.textContent='▷ '+title[lang];sample.disabled=!prefs.sound||!prefs.volume;
+      }
+      if(!prefs.sound||!prefs.volume)stopSample();
       hint.hidden=!canVibrate();hint.textContent=labels.hapticHint[lang];
       legend.textContent=labels.title[lang];preview.textContent=labels.preview[lang];
       for(const [key,{input,caption}] of controls){
@@ -108,7 +150,7 @@
     }
     draw();root.addEventListener('wf-device-feedback',draw);
     const observer=new MutationObserver(draw);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
-    return {dispose(){observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
+    return {dispose(){stopSample();observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
   }
   function haptic(event,action){
     if(!event.isTrusted||root.document.hidden)return;
@@ -132,5 +174,5 @@
     prefs=next;root.dispatchEvent(new Event('wf-device-feedback'));
   });
   root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&performance.now()<vibratingUntil)vibrate(0);});
-  root.WFDeviceFeedback=Object.freeze({mount,alert,recordGesture,getPreferences:()=>({...prefs}),getAudioContext:()=>audio||null});
+  root.WFDeviceFeedback=Object.freeze({mount,alert,chime,recordGesture,getPreferences:()=>({...prefs}),getAudioContext:()=>audio||null});
 })(window);

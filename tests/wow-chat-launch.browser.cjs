@@ -3,8 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),path=requir
 const {chromium,webkit}=require('playwright');
 const origin='https://markrobot.wowfurniture.com.tr';
 const root=path.resolve(__dirname,'..');
-for(const [engine,webAndroid] of [[chromium,false],[webkit,false],[chromium,true]])test(engine.name()+(webAndroid?' browser':'')+' • fresh WOW CHAT starts at company login on a phone',async t=>{
-  const android=engine===chromium;
+for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,false],[chromium,true],[webkit,false,true]])test(engine.name()+(iosInstalled?' iPhone home screen':webAndroid?' browser':'')+' • fresh WOW CHAT starts at company login on a phone',async t=>{
+  const android=engine===chromium,installed=iosInstalled||(android&&!webAndroid);
+  const shot=engine.name()+(iosInstalled?'-installed':webAndroid?'-dark':'');
   const browser=await engine.launch(android?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,
@@ -14,6 +15,7 @@ for(const [engine,webAndroid] of [[chromium,false],[webkit,false],[chromium,true
   const errors=[],requests=[];
   const workspaceId='60000000-0000-4000-8000-000000000068';
   const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'فريق الاختبار',username:'chat_employee',status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
+  if(webAndroid)actor.permissions.push('finance.view','invoices.view','payments.view','tasks.view','products.view');
   const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'فريق التصميم',unread:1,last:{id:'64',text:'مقاسات الغرفة جاهزة',at:new Date().toISOString()}};
 
   page.on('pageerror',e=>errors.push(e.message));
@@ -27,6 +29,7 @@ for(const [engine,webAndroid] of [[chromium,false],[webkit,false],[chromium,true
       const respond=data=>route.fulfill({json:{ok:true,...data}});
       if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))return respond({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
         session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}});
+      if(action==='finance.list')return respond({items:[{id:'inv1',reference:'TEST-237',customer:'Authorized fixture',day:'2026-10-10',remaining:'240.00',currency:'TRY',status:'pending'}],more:false});
       if(action==='chat.init')return respond({me:actor});
       if(action==='chat.rooms')return respond({rooms:[room]});
       if(action==='chat.members')return respond({members:[actor]});
@@ -38,19 +41,30 @@ for(const [engine,webAndroid] of [[chromium,false],[webkit,false],[chromium,true
     if(!file.startsWith(root+path.sep))return route.abort();
     try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
   });
+  if(android&&!webAndroid)await page.addInitScript(()=>{
+    window.permissionChecks=[];
+    const state={notifications:false,microphone:true,camera:false,location:false,fullScreen:false};
+    window.WowChatAccess={postMessage(value){
+      const [id,key]=value.split(':');permissionChecks.push(key);
+      if(key==='notifications'||key==='location')state[key]=true;
+      setTimeout(()=>this.onmessage?.({data:id+':'+JSON.stringify(state)}),25);
+    }};
+  });
+  if(iosInstalled)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
   if(webAndroid)await page.addInitScript(()=>localStorage.setItem('wf_theme','dark'));
   await page.goto(origin+'/chat/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.dataset.wfAccountState==='locked');
   await page.locator('#wfAccountLoginUsername').waitFor();
   await page.locator('#wfStartupCover').waitFor({state:'hidden'});
-  if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-'+engine.name()+(webAndroid?'-dark':'')+'.png')});
+  if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-'+shot+'.png')});
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
   assert.equal(await page.locator('.wf-account-login-submit').evaluate(el=>getComputedStyle(el).backgroundColor),webAndroid?'rgb(245, 246, 248)':'rgb(38, 39, 45)');
   assert.equal(await page.title(),'WOW CHAT');
   assert.equal(await page.locator('.wf-login-brand-name').textContent(),'WOW CHAT');
   assert.equal(await page.evaluate(()=>WFAccountAccess.isRemote()),true);
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);
-  assert.equal(await page.locator('#wfAccountLock [data-wf-install-guide]').isVisible(),!android||webAndroid);
+  assert.equal(await page.evaluate(()=>wfInstallIdentity.status().installed),installed);
+  assert.equal(await page.locator('#wfAccountLock [data-wf-install-guide]').isVisible(),!installed);
   if(webAndroid){
     await page.locator('#wfAccountLock [data-wf-install-guide]').tap();
     const apk=page.locator('#wfInstallGuide a[download]');
@@ -61,13 +75,67 @@ for(const [engine,webAndroid] of [[chromium,false],[webkit,false],[chromium,true
     await page.locator('#wfInstallGuide').waitFor({state:'hidden'});
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('#wowEntryOptions').tap();
+  assert.equal(await page.locator('#wfAccountLoginForm').isVisible(),false);
+  await page.locator('#wowEntryOptions').tap();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('#wfAccountLoginForm').isVisible(),true);
+  for(const [width,height] of [[320,568],[360,640],[844,390],[568,320],[768,1024],[1366,768],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(w=>Math.abs(visualViewport.width-w)<1&&Math.abs(parseFloat(document.getElementById('wfAccountLock').style.getPropertyValue('--entry-vw'))-w)<1,width);
+    await page.waitForFunction(h=>Math.abs(visualViewport.height-h)<2,height);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+    const box=await page.locator('#wfAccountLock').evaluate(g=>[g.scrollHeight-g.clientHeight,g.scrollWidth-g.clientWidth,...['.wf-account-login-submit','.wow-entry-nav'].map(q=>g.querySelector(q).getBoundingClientRect().bottom-g.getBoundingClientRect().bottom)]);
+    if(Math.max(...box)>1){
+      await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR||require('os').tmpdir(),'layout-'+engine.name()+width+'.png')});
+      assert.fail(JSON.stringify({width,height,box}));
+    }
+  }
   await page.fill('#wfAccountLoginUsername',actor.username);
   await page.fill('#wfAccountLoginPassword','Fixture-only-password');
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   try{
     await page.locator('#page-chat.active .wf-chat-room').first().waitFor({timeout:6500});
     await page.locator('dialog[data-mark-guide] button').last().tap({timeout:4000});
-    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+engine.name()+(webAndroid?'-dark':'')+'.png')});
+    if(android&&!webAndroid){
+      const dialog=page.locator('#wfChatAccess[open]');
+      await dialog.waitFor({timeout:2800});
+      await dialog.locator(':scope > button').first().tap({timeout:2000});
+      await page.waitForFunction(()=>permissionChecks.includes('location'));
+      assert.deepEqual(await page.evaluate(()=>permissionChecks),['status','notifications','camera','location']);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-consent.png')});
+      await dialog.locator('header button').tap();
+    }
+    if(iosInstalled)await page.locator('#wfChatAccess[open] header button').tap({timeout:3500});
+    const menu=page.locator('.wf-chat-inbox-options');
+    await menu.locator('summary').first().tap({timeout:3000});
+    await menu.getByRole('button',{name:'تسجيل الخروج'}).waitFor({timeout:3000});
+    assert.equal(await menu.locator('[data-mark-chat-install]').isVisible(),!installed);
+    const operations=menu.getByRole('button',{name:'عمليات الشركة',exact:true});
+    assert.equal(await operations.isVisible(),webAndroid);
+    if(webAndroid){
+      await operations.tap();
+      const balance=page.locator('[data-company-shortcut="invoice-balances"]');
+      await balance.waitFor({timeout:3500});
+      assert.equal(requests.includes('finance.list'),false);
+      assert.equal(await page.locator('[data-company-shortcut="products"]').count(),1);
+      assert.equal(await page.locator('[data-company-shortcut="payroll"]').count(),0);
+      await balance.tap();
+      await page.getByText('TEST-237',{exact:true}).waitFor({timeout:3500});
+      assert.equal(requests.filter(k=>k==='finance.list').length,1);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-invoices.png')});
+      await page.locator('.wf-chat-settings-back').first().tap();
+      await page.locator('.wf-chat-settings-back').first().tap();
+    }else await menu.locator('summary').first().tap();
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+shot+'.png')});
+    await page.context().setOffline(true);
+    await page.locator('.wf-chat-connection-line').waitFor({timeout:3000});
+    await page.context().setOffline(false);
+    const search=page.locator('.wf-chat-sidebar-tools input[type=search]').first();
+    await search.fill('مقاسات الغرفة');
+    assert.equal(await page.locator('.wf-chat-room').count(),1);
+    await search.fill('');
     const entry=page.locator('[data-room-id="'+room.id+'"]').first();
     await entry.tap({timeout:3000});
     await page.locator('[data-msg="64"]').first().waitFor({timeout:4000});

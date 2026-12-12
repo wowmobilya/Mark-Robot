@@ -83,3 +83,24 @@ test('authorized chat preview is encrypted for the installation and bound to thi
   assert.deepEqual(JSON.parse(Buffer.from(await decrypt('b\na'))),['Fixture sender','Fixture chat']);
   await assert.rejects(decrypt('other\na'));
 });
+
+test('WOW CHAT uses its own restricted package and excludes non-chat notification data',async()=>{
+  const requests=[];
+  const sender=createAndroidFcm({serviceAccount:JSON.stringify(credential),now:()=>clock,fetch:async(url,request)=>{
+    if(url.includes('oauth2'))return Response.json({access_token:'short-lived-fixture',token_type:'Bearer',expires_in:3600});
+    requests.push(JSON.parse(request.body).message);
+    return Response.json({name:'projects/'+project+'/messages/fixture'});
+  }});
+  const encoded=fcmToken(normalizeFcmSubscription({transport:'fcm',token:'wowchat:'+token}).endpoint);
+  const send=(kind,raw=encoded,allowed=true)=>sender.send({token:raw,payload:{...payload,kind},beforeSend:async()=>allowed});
+  assert.equal((await send('payment')).status,'cancelled');
+  assert.equal((await send('chat','wowchat:short')).status,'failed');
+  assert.equal((await send('chat','wowchat:'+encoded)).status,'failed');
+  assert.equal((await send('chat',encoded,false)).status,'cancelled');
+  for(const kind of ['chat','call','call.cancel','call.missed','test'])assert.equal((await send(kind)).status,'sent');
+  assert.equal(requests.length,5);
+  for(const msg of requests){
+    assert.equal(msg.token,token);
+    assert.equal(msg.android.restricted_package_name,'tr.com.wowfurniture.wowchat');
+  }
+});

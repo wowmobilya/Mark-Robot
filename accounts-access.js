@@ -18,6 +18,8 @@
     title:['تسجيل الدخول','Sign in','Giriş yap','Connexion','Вход'],
     introLocal:['استخدم حسابًا محفوظًا على هذا الجهاز.','Use an account saved on this device.','Bu cihazda kayıtlı bir hesabı kullanın.','Utilisez un compte enregistré sur cet appareil.','Используйте аккаунт, сохранённый на этом устройстве.'],
     introCloud:['استخدم الحساب الذي حصلت عليه من شركتك.','Use the account provided by your company.','Şirketinizin verdiği hesabı kullanın.','Utilisez le compte fourni par votre entreprise.','Используйте аккаунт, выданный вашей компанией.'],
+    accessOptions:['خيارات الدخول','Sign-in options','Giriş seçenekleri','Options de connexion','Варианты входа'],
+    toLogin:['العودة للدخول','Back to sign in','Girişe dön','Retour','Назад ко входу'],
     chatProduct:['محادثات فريقك ومكالماته وملفاته.','Your team’s conversations, calls and files.','Ekibinizin sohbetleri, aramaları ve dosyaları.','Les discussions, appels et fichiers de votre équipe.','Чаты, звонки и файлы вашей команды.'],
     productLine:['الفواتير والمخزون والحسابات في مكان واحد.','Invoices, inventory and accounts in one place.','Faturalar, stok ve hesaplar tek yerde.','Factures, stocks et comptes au même endroit.','Счета, товары и учёт в одном месте.'],
     setup:['إعداد الوصول','Set up access','Erişimi ayarla','Configurer l’accès','Настроить доступ'],
@@ -209,7 +211,7 @@
   function setLocked(locked){
     if(!locked){ownerInvite?.stop();companyJoin?.stop();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
-    if(!locked)entryLayout?.closePanel(false);
+    if(!locked){entryLayout?.closePanel(false);entryLayout?.resetAccess?.();}
     if(lockSurface)lockSurface.hidden=!locked;
     for(const node of doc.body.children){
       if(node===lockSurface||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
@@ -233,6 +235,7 @@
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
     if(brand)brand.textContent=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    entryLayout?.updateAccess?.();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
     userCaption.textContent=text('username');passwordCaption.textContent=text('password');
@@ -295,6 +298,7 @@
       gate.dataset.entryFit=height<490?'mini':width<900||height<750?'compact':'roomy';
       gate.dataset.entryWide=String(width>=510);
       gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
+      if(root.WFMarkChatApp)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
       placePanel();
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
@@ -377,7 +381,41 @@
     gate.addEventListener('focusin',schedule);gate.addEventListener('focusout',schedule);
     if(root.ResizeObserver){const observer=new root.ResizeObserver(schedule);observer.observe(shell);}
     root.addEventListener('pagehide',()=>closePanel(false));layout();
-    return {translate,layout,closePanel};
+    if(!root.WFMarkChatApp)return {translate,layout,closePanel};
+    const options=shell.querySelector('.wow-entry-options'),caption=options.querySelector('.wow-entry-caption'),
+      card=shell.querySelector('.wf-login-card'),setup=shell.querySelector('.wf-login-setup'),
+      utilities=shell.querySelector('.wf-login-utilities');
+    const hasSetup=!setup.hidden;
+    let expanded=false;
+    function updateAccess(){
+      caption.textContent=text(expanded?'toLogin':'accessOptions');
+      options.setAttribute('aria-expanded',String(expanded));
+      options.setAttribute('aria-controls','wowEntrySetup wowEntryUtilities');
+      shell.dataset.options=String(expanded);
+      card.hidden=expanded;
+      setup.hidden=!expanded||!hasSetup;
+      utilities.hidden=!expanded;
+      gate.setAttribute('aria-labelledby',expanded?'wowEntryOptions':'wfAccountLoginTitle');
+    }
+    function toggleAccess(open,animate=true){
+      closePanel(false);expanded=open;updateAccess();layout();
+      // Keep the fixed QR panel outside transformed ancestors, even on rapid taps.
+      if(animate&&expanded){
+        for(const trigger of setup.querySelectorAll('summary'))root.WFNavigationMotion?.reveal(trigger,1);
+      }else if(animate)root.WFNavigationMotion?.reveal(card,-1);
+    }
+    options.addEventListener('click',()=>toggleAccess(!expanded));
+    gate.addEventListener('keydown',event=>{
+      if(expanded&&event.key==='Escape'&&!activePanel&&!doc.querySelector('dialog:modal')){
+        event.preventDefault();toggleAccess(false);options.focus({preventScroll:true});
+      }
+    });
+    for(const details of setup.querySelectorAll('details'))details.addEventListener('toggle',()=>{
+      if(details.open&&!expanded){expanded=true;updateAccess();layout();}
+    });
+    if(shell.querySelector("details[open]"))expanded=true;
+    updateAccess();
+    return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false)};
   }
   function buildLock(){
     if(lockSurface)return;
@@ -441,7 +479,17 @@
     const install=make('button'),permissions=make('button');
     install.type=permissions.type='button';install.setAttribute('data-wf-install-guide','');permissions.setAttribute('data-wf-app-permissions','');
     tools.append(install,permissions);utilities.append(tools,session);
-    shell.append(hero,card,setup,utilities);lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
+    shell.append(hero,card,setup,utilities);
+    if(root.WFMarkChatApp){
+      const nav=make('div','wow-entry-nav'),options=make('button','wow-entry-options');
+      options.type='button';options.id='wowEntryOptions';
+      options.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m11-5v5h-5M8 8h2v2H8zm6 0h2v2h-2zm-6 6h2v2H8zm6 0v2h2"/></svg>';
+      setup.id='wowEntrySetup';utilities.id='wowEntryUtilities';
+      options.append(symbol('arrow'),make('span','wow-entry-caption'));nav.append(options,install);shell.append(nav);
+      username.enterKeyHint='next';password.enterKeyHint='go';
+      username.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!password.value){e.preventDefault();password.focus();}});
+    }
+    lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
     root.WFInstallGuide?.mount(install);root.WFAppPermissions?.mount(permissions);
     if(root.WFOwnerInvite||root.WFCompanyJoin){
       const base=new URL('./',root.location.href),cloud=root.WFCloudClient?.getClient?.();
@@ -479,7 +527,7 @@
         if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
         else{
           pose('success');translateLock();
-          if(root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
+          if(!root.WFMarkChatApp&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
             await new Promise(resolve=>root.setTimeout(resolve,220));
           if(!policy.safeHome(snapshot().currentAccount)){feedback('failed','error');pose('error');return;}
           setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();
@@ -491,7 +539,10 @@
     translateLock();
   }
   function showLogin(error){
-    buildLock();setLocked(true);entryLayout?.layout();retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
+    const arriving=!lockSurface||lockSurface.hidden;
+    buildLock();setLocked(true);entryLayout?.layout();
+    if(arriving&&root.WFMarkChatApp)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
+    retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
     if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
     else{
       loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());

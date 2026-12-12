@@ -30,10 +30,14 @@ test('seven scene selections alter the real camera output and leave the micropho
     const ctx=canvas.getContext('2d');ctx.drawImage(frame,0,0);frame.close();
     values.push([...ctx.getImageData(3,3,1,1).data].slice(0,3).join(','));
    }
-   return {values,mic:mic.readyState};
+   const pending=manager.setEffects({background:'blur',skin:10}).then(()=>false,e=>e.code==='CALL_CANCELLED');
+   await manager.cameraToggle();
+   const cancelled=await pending,background=manager.getState().effects.background;
+   await manager.cameraToggle();
+   return {values,mic:mic.readyState,cancelled,background};
   }finally{manager.stop();}
  });
- assert.equal(result.mic,'live');
+ assert.equal(result.mic,'live');assert.equal(result.cancelled,true);assert.equal(result.background,'room7');
  assert.equal(new Set(result.values).size,7,'all seven scenes produce different pixels');
  assert.equal(requests.filter(p=>/call-backgrounds\/.*\.jpg$|galeri-tr\/.*\.webp$/.test(p)).length,7);
 });

@@ -157,6 +157,12 @@
     moreFiles:['More files','المزيد من الملفات','Daha fazla dosya','Plus de fichiers','Ещё файлы'],
     nativeFiles:['My files','ملفاتي','Dosyalarım','Mes fichiers','Мои файлы'],
     noFiles:['No files available.','لا توجد ملفات متاحة.','Kullanılabilir dosya yok.','Aucun fichier disponible.','Нет доступных файлов.'],
+    financeBook:['Open accounting in Mark Robot','فتح المحاسبة في مارك روبوت','Mark Robot’ta muhasebeyi aç','Ouvrir la comptabilité dans Mark Robot','Открыть учёт в Mark Robot'],
+    invoiceBalances:['Invoice balances','أرصدة الفواتير','Fatura bakiyeleri','Soldes des factures','Остатки по счетам'],
+    offlineMode:['Offline','دون اتصال','Çevrimdışı','Hors ligne','Нет сети'],
+    pendingSync:['Waiting to send','بانتظار الإرسال','Gönderim bekliyor','En attente d’envoi','Ожидают отправки'],
+    syncChat:['Sync now','زامن الآن','Şimdi eşitle','Synchroniser','Синхронизировать'],
+    deviceFull:['Storage full','مساحة التخزين ممتلئة','Depolama dolu','Stockage plein','Хранилище заполнено'],
     offlineInbox:['No conversations are saved on this device for this account. Connect to load them.','لا توجد محادثات محفوظة لهذا الحساب على هذا الجهاز. اتصل بالإنترنت لتحميلها.','Bu hesap için cihazda kayıtlı sohbet yok. Yüklemek için bağlanın.','Aucune discussion de ce compte n’est enregistrée sur cet appareil. Connectez-vous pour les charger.','На устройстве нет сохранённых бесед этого аккаунта. Подключитесь к интернету, чтобы загрузить их.'],
     reconnectInbox:['Your conversations will appear when the connection returns.','ستظهر محادثاتك عند عودة الاتصال.','Bağlantı geri geldiğinde sohbetleriniz görüntülenir.','Vos discussions apparaîtront au retour de la connexion.','Ваши беседы появятся после восстановления связи.'],
     loading:['Loading…','جار التحميل…','Yükleniyor…','Chargement…','Загрузка…'],
@@ -481,6 +487,9 @@
       screenMotion?.cancel();screenMotion=null;
       if(!compactChat?.matches||root.document.hidden||root.matchMedia('(prefers-reduced-motion: reduce)').matches||
          root.document.documentElement.dataset.wfMotion==='reduced')return;
+      if(root.WFMarkChatApp&&root.WFNavigationMotion?.reveal){
+        root.WFNavigationMotion.reveal(screen==='room'?head:sideTools,screen==='room'?1:-1);return;
+      }
       const direction=(root.getComputedStyle(app).direction==='rtl'?-1:1)*(screen==='room'?1:-1);
       screenMotion=(screen==='room'?head:sideTools).animate?.([
         {transform:`translateX(${direction*12}px)`,opacity:.6},
@@ -641,6 +650,29 @@
       queueMicrotask(()=>setPreviewImage(img,profileId?{purpose:'profile',targetId:profileId}:{purpose:'room',roomId:candidate.id},key,()=>roomAvatarCurrent(candidate.id,key,profileId)));return true;
     }
     let introMascot=true;
+    const connectionLine=el('div',null,'wf-chat-connection-line'),connectionCopy=el('span');
+    connectionCopy.setAttribute('role','status');
+    const syncNow=act('',async()=>{
+      if(!alive||identity()!==mountedIdentity||!api.can('chat.view')||syncNow.disabled)return;
+      syncNow.disabled=true;
+      try{await api.syncNow();if(alive&&identity()===mountedIdentity)await poll();}
+      finally{syncNow.disabled=false;updateConnection();}
+    });
+    connectionLine.append(connectionCopy,syncNow);
+    function updateConnection(){
+      if(!alive||identity()!==mountedIdentity)return;
+      let state;try{state=api.getConnection?.();}catch{return;}
+      const offline=root.navigator.onLine===false||state?.online===false||state?.offlineVerified;
+      let count=0,failed=0;
+      for(const item of durable.values()){
+        if(!item.state||item.state==='queued')count++;
+        if(item.state==='failed')failed++;
+      }
+      const text=[state?.storage==='full'?t('deviceFull'):'',offline?t('offlineMode'):'',
+        count?t('pendingSync')+' · '+count:'',failed?t('sendFailed')+' · '+failed:''].filter(Boolean).join('  /  ');
+      if(connectionCopy.textContent!==text)connectionCopy.textContent=text;
+      connectionLine.hidden=!text;syncNow.hidden=!!offline||!api.syncNow||!count;syncNow.textContent=t('syncChat');
+    }
     function sideHeader(){
       renderDock();
       const heading=el('div',null,'wf-chat-inbox-heading'),controls=el('div',null,'wf-chat-chips wf-chat-side-actions');
@@ -673,13 +705,14 @@
       if(guide&&me?.id&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)tools.menu.append(guide.button());
       const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
       if(root.WFDeviceFeedback?.mount)tools.menu.append(act(t('soundTouch'),()=>openChatSettings('notifications')));
+      if(root.WOWChatSetup)tools.menu.append(act(root.WOWChatSetup.label(language),()=>root.WOWChatSetup.open()));
       if(root.WFMarkChatInstall)tools.menu.append(root.WFMarkChatInstall.button(language));
       if(root.WFMarkChatApp&&root.WFMarkChatInstall?.signOutLabel&&root.WFAccountAccess?.requestLock)
         tools.menu.append(act(root.WFMarkChatInstall.signOutLabel(language),()=>root.WFAccountAccess.requestLock()));
       controls.append(tools.group);
       if(edit()&&callUI){
         const calls=callUI.controls(null,pickCallRecipient),alerts=calls.querySelector('[data-call-alerts]');
-        if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}if(directory)calls.prepend(directory.entry());sideTools.append(calls);
+        if(alerts&&root.WOWChatSetup)alerts.remove();else if(alerts){alerts.append(el('span',t('callNotifications')));tools.menu.append(alerts);}if(directory)calls.prepend(directory.entry());sideTools.append(calls);
       }
       const search=input(roomSearch,120);search.type='search';search.placeholder=t('searchRooms');search.setAttribute('aria-label',t('searchRooms'));
       search.oninput=()=>{roomSearch=search.value;drawRooms();};
@@ -689,7 +722,7 @@
         const choice=button(t(key),()=>{roomFilter=key;for(const b of filters.children)b.setAttribute('aria-pressed',String(b===choice));drawRooms();});
         choice.setAttribute('aria-pressed',String(key===roomFilter));filters.append(choice);
       }
-      sideTools.append(searchBox,filters);
+      sideTools.append(searchBox,filters,connectionLine);updateConnection();
     }
     const roomRows=new Map();
     let selectedRoomRow=null;
@@ -714,6 +747,7 @@
         (staff()&&stages.includes(r.followUp)?2:0)+(unread&&r.kind==='direct'?1:0);
     }
     function drawRooms(){
+      updateConnection();
       const offlineInbox=waitingForInbox&&root.navigator?.onLine===false;
       const signature=JSON.stringify([!!reportContact?.allowed(),roomsLoaded,waitingForInbox,offlineInbox,rooms,rooms.filter(r=>r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()).map(r=>r.id),language,archived,roomSearch,roomFilter,edit(),staff(),[...draftRooms]]);
       if(roomsView===signature){selectRoomRow();return;}
@@ -727,7 +761,7 @@
       const needle=roomSearch.trim().toLocaleLowerCase(language);
       const matches=rooms.filter(r=>!!r.archived===archived&&
         (roomFilter!=='priority'||priority(r)>0)&&(roomFilter!=='followUp'||staff()&&stages.includes(r.followUp))&&(roomFilter!=='unread'||Number(r.unread)>0)&&(roomFilter!=='groups'||['group','team'].includes(r.kind))&&
-        [roomName(r),r.peer?.name,r.peer?.username].some(value=>value&&value.toLocaleLowerCase(language).includes(needle)));
+        [roomName(r),r.peer?.name,r.peer?.username,!r.last?.production&&!r.last?.expiresAt&&r.last?.text].some(value=>typeof value==='string'&&value.toLocaleLowerCase(language).includes(needle)));
       if(roomFilter==='priority')matches.sort((a,b)=>priority(b)-priority(a));
       const showReport=reportContact?.allowed()&&!archived&&roomFilter==='allChats'&&reportContact.matches(needle);
       const today=new Date().toDateString(),clockFormat=new Intl.DateTimeFormat(language,{hour:'2-digit',minute:'2-digit'}),dateFormat=new Intl.DateTimeFormat(language,{month:'short',day:'numeric'});
@@ -1698,11 +1732,39 @@
       ['invoices','invoices.view','document',['الفواتير','Invoices','Faturalar','Factures','Счета']],
       ['purchase-followup','purchasing.view','clock',['متابعة المشتريات','Purchase follow-up','Satın alma takibi','Suivi des achats','Контроль закупок']],
       ['review-center','review.view','sent',['المراجعة','Review','İnceleme','Vérification','Проверка']],
+      ['cad','manufacturing.view','document',['تصميم الأثاث','Furniture design','Mobilya tasarımı','Conception de meubles','Проектирование мебели']],
+      ['purchase-planner','purchasing.view','clock',['تخطيط المشتريات','Purchase planning','Satın alma planı','Planification des achats','Планирование закупок']],
+      ['cost-analysis','costs.view','document',['تحليل التكاليف','Cost analysis','Maliyet analizi','Analyse des coûts','Анализ затрат']],
+      ['gallery-studio','gallery.edit','folder',['استوديو المعرض','Gallery studio','Galeri stüdyosu','Studio de la galerie','Студия галереи']],
       ['files','files.view','folder',['الملفات','Files','Dosyalar','Fichiers','Файлы']]
     ];
-    const companyLinks=()=>companyRoutes.filter(([,permission])=>api.can(permission)).map(([id,permission,icon,labels])=>({
-      id,icon,label:labels[Math.max(0,['ar','en','tr','fr','ru'].indexOf(language))],open:()=>openMainRoute(id,permission)
-    }));
+    // Use the same section grants and localized titles as the account editor.
+    const policy=root.WFAccountPolicy;
+    for(const id of ['companies','products','payment-management','reports','package-labels','product-costs',
+      'invoice-archive','material-library','print-history','global-search','gallery','my-orders','finance',
+      'payroll','metals','assistant','communications','server-admin','settings']){
+      const permission=policy?.permissionForRoute?.(id);
+      const names=policy?.sections?.find(item=>item.id===permission?.split('.')[0])?.titles;
+      if(names&&permission)companyRoutes.push([id,permission,'folder',['ar','en','tr','fr','ru'].map(lang=>names[lang]||names.en)]);
+    }
+    const canReadInvoices=()=>!!root.WFChatCompanyInvoices&&financeAllowed()&&api.can('invoices.view')&&api.can('payments.view');
+    function openInvoiceList(){
+      if(!canReadInvoices()||!companyPanel?.isOpen())return;
+      if(!pollOnline()){ui.notice({code:'NETWORK'});return;}
+      const {d,body}=companyPanel.dialog(t('invoiceBalances'),'invoice-balances');
+      const dispose=root.WFChatCompanyInvoices.mount({body,api,lang:()=>language,
+        allowed:()=>d.open&&canReadInvoices()&&pollOnline(),signal:ui.signal});
+      const close=()=>d.close();
+      root.addEventListener('offline',close);
+      d.addEventListener('close',()=>{root.removeEventListener('offline',close);dispose();},{once:true});
+    }
+    function companyLinks(){
+      const items=companyRoutes.filter(([,permission])=>api.can(permission)).map(([id,permission,icon,labels])=>({
+        id,icon,label:id==='finance'?t('financeBook'):labels[Math.max(0,['ar','en','tr','fr','ru'].indexOf(language))],open:()=>openMainRoute(id,permission)
+      }));
+      if(canReadInvoices())items.unshift({id:'invoice-balances',icon:'document',label:t('invoiceBalances'),open:openInvoiceList});
+      return items;
+    }
     function canUseCompanyPanel(){
       return canUseWorkCenter()&&!!root.WFChatCompanyOperationsView&&
         (canSeeDeliveries()||financeAllowed()||manageAllowed()||companyRoutes.some(([,permission])=>api.can(permission)));
@@ -1711,6 +1773,11 @@
       if(!canUseCompanyPanel()||!api.can(permission))return;
       if(root.WFMarkChatApp){
         const url=new URL('/',root.location.origin);
+        const session=api.getSession?.();
+        if(!session?.authenticated||!session.workspaceId||root.WFAccountAccess?.canRoute?.(id)===false)return;
+        url.searchParams.set('wf-cloud',(session.currentAccount?.role||session.role)==='owner'?'owner':'employee');
+        url.searchParams.set('workspace',session.workspaceId);
+        if(id==='settings'&&manageAllowed())url.searchParams.set('wf-accounts','cloud');
         url.hash=id;root.open(url.href,'_blank','noopener');return;
       }
       companyPanel?.close();
@@ -1830,7 +1897,8 @@
     }
     function openCloudBot(){if(canUseCloudBot())cloudBot?.open();}
     function canSeeDeliveries(){
-      return alive&&!!mountedIdentity&&identity()===mountedIdentity&&staff()&&api.getSession?.()?.authenticated===true&&
+      // Only the full application hydrates the local delivery ledger.
+      return !root.WFMarkChatApp&&alive&&!!mountedIdentity&&identity()===mountedIdentity&&staff()&&api.getSession?.()?.authenticated===true&&
         !api.isRevalidating?.()&&api.can('chat.view')&&api.can('invoices.view')&&!!root.WFOperations&&!!root.WFChatDelivery&&!!root.WFChatSettings;
     }
     function deliveryLabel(key){return root.WFChatDelivery.text(key,language);}
@@ -1886,7 +1954,10 @@
         let testing=false,result='';
         const control=act('',async()=>{
           if(!current())return;
-          const state=push.getSnapshot();if(state.canEnable)await push.enable();else root.showPage?.('notifications');
+          const state=push.getSnapshot();
+          if(state.canEnable)await push.enable();
+          else if(root.WOWChatSetup){d.close();root.WOWChatSetup.open();}
+          else root.showPage?.('notifications');
         });
         const test=push.test&&copy?.text?act(copy.text('test',language),async()=>{
           if(!current()||testing||!push.getSnapshot().canTest)return;
@@ -1902,7 +1973,7 @@
           const state=push.getSnapshot();
           label.textContent=[copy?.text?.(state.status,language)||copy?.describe?.(state)||t('settingsNotificationsHint'),
             test&&state.status==='enabled'?copy.text('callDelivery',language):''].filter(Boolean).join(' ');
-          control.textContent=t(state.canEnable?'enableNotifications':'openNotifications');control.disabled=!!state.busy||testing;
+          control.textContent=!state.canEnable&&root.WOWChatSetup?root.WOWChatSetup.label(language):t(state.canEnable?'enableNotifications':'openNotifications');control.disabled=!!state.busy||testing;
           if(test){test.hidden=state.status!=='enabled';test.disabled=testing||!state.canTest;}
           feedback.textContent=result?copy.text(result,language):'';feedback.hidden=!result;
         };
@@ -2263,6 +2334,7 @@
     }
     function pollOnline(){return root.navigator.onLine!==false&&api.getSession?.()?.offlineVerified!==true;}
     function pendingStatus(){
+      updateConnection();
       const queued=[...durable.values()].filter(item=>item.roomId===room?.id&&(!item.state||item.state==='queued'));
       if(!queued.length)return;
       const poll=queued.findLast(item=>item.action==='chat.poll'&&item.text);
@@ -2852,7 +2924,11 @@
           }
         }
       }
-      if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity)guide?.maybeOpen({deepLink:!!(params.roomId||params.callId||params.ownerSupport)});
+      if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity){
+        const deepLink=!!(params.roomId||params.callId||params.ownerSupport);
+        guide?.maybeOpen({deepLink});
+        if(!deepLink&&!callUI?.hasActiveCall?.())root.WOWChatSetup?.offer();
+      }
       if(restoredView&&(openingRoom||room||!params.roomId&&!params.ownerSupport))return;
       if(params.ownerSupport===true){
         const support=rooms.find(r=>r.kind==='direct'&&r.peer?.owner===true);
@@ -2879,7 +2955,7 @@
       }
       if(identity()!==mountedIdentity||!api.can('chat.view')){actionStatus({code:'SESSION_REVOKED',status:401});return;}
       if(room&&!roomNow(room.id)){actionStatus({code:'ACCESS_DENIED'});return;}
-      scrubInbox();drawNotice();drawRooms();
+      scrubInbox();drawNotice();sideHeader();drawRooms();
       if(!edit()&&(requestingCapture||recording))stopRecord();
       if(!productionAccess()||!edit()){blockStagedOrder();production?.permissionsChanged?.();redactProduction();}
       if(room){lastFeed='';drawMessages();drawRoomHead();drawComposer();}poll();
@@ -2891,7 +2967,7 @@
     root.addEventListener('blur',blurMic);
     const conceal=()=>{reportContact?.close();companyPanel?.close();workPanel?.close();micGesture?.clear();stopCapture();offlineProduction();};
     const leavePage=()=>{conceal();cloudBot?.close();};
-    const resume=()=>{if(root.document.hidden)conceal();else poll();};
+    const resume=()=>{updateConnection();if(root.document.hidden)conceal();else poll();};
     let outboxReady=!api.listOutbox;
     const pendingOutbox=api.listOutbox?.().then(async rows=>{
       if(!alive)return;
@@ -2914,6 +2990,7 @@
         const item=durable.get(receipt.requestId);if(item){item.state='failed';if(roomNow(item.roomId))redrawTimeline();}
         ui.notice({code:receipt.errorCode||'CONFLICT'});
       }
+      updateConnection();
     });
     nativeChat=root.WFNativeChatAdapter?.mount({app,page:chatPage,feed:feedBox,list:roomList,draft,t,language:()=>language,
       hasInboxPhotos:()=>rooms.some(r=>r.avatar||r.peer?.avatar),room:()=>room,name:roomName,loaded:()=>roomsLoaded,feedReady:()=>!!feed,open:id=>id==='mark:company-report'?reportContact?.open():openRoom(id),leave:leaveRoom,exit:exitChat,send,
@@ -2930,7 +3007,7 @@
     cloudBot=createCloudBot();
     sideHeader();leaveRoom(false);restoreView(initialState);init().catch(actionStatus);
     let lastConnection=String(root.navigator.onLine);
-    const unsubscribe=api.subscribeConnection?.(state=>{const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
+    const unsubscribe=api.subscribeConnection?.(state=>{updateConnection();const marker=String(state?.online??state?.connection??state?.status??root.navigator.onLine);
       if(marker!==lastConnection){lastConnection=marker;if(alive&&me){if(state?.online===false)offlineProduction();poll();}}});
     const clock=setInterval(poll,4400);root.addEventListener('online',resume);root.addEventListener('offline',offlineProduction);root.addEventListener('pagehide',leavePage);root.document.addEventListener('visibilitychange',resume);
     function canAutoUpdateInbox(){
