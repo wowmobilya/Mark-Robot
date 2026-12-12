@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),base=path.resolve(__dirname,'..');
-test('seven scene selections alter the real camera output and leave the microphone intact',async t=>{
+test('WOW CHAT and seven scene selections alter the real camera output and leave the microphone intact',async t=>{
  const requests=[];
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
@@ -22,12 +22,23 @@ test('seven scene selections alter the real camera output and leave the micropho
   const manager=WFCallManager.create({api});await manager.selectRoom({id:roomId});await manager.start({id:roomId},'video');
   const mic=manager.getState().localStream.getAudioTracks()[0];const values=[];
   try{
-   for(let n=1;n<=7;n++){
-    await manager.setEffects({background:'room'+n,skin:40});
+   for(let n=1;n<=8;n++){
+    await manager.setEffects({background:n===8?'wow':'room'+n,skin:40});
     await new Promise(resolve=>setTimeout(resolve,1200));
     const track=manager.getState().localStream.getVideoTracks()[0],frame=await new ImageCapture(track).grabFrame();
     const canvas=document.createElement('canvas');canvas.width=frame.width;canvas.height=frame.height;
     const ctx=canvas.getContext('2d');ctx.drawImage(frame,0,0);frame.close();
+    if(n===8){
+     // The white face is part of the scene, away from the central camera subject.
+     const side=Math.floor(Math.min(canvas.width,canvas.height)*.28);
+     const rgba=ctx.getImageData(Math.round(canvas.width*.18-side/2),Math.round(canvas.height*.23-side/2),side,side).data;
+     let highlights=0,opaque=0;
+     for(let i=0;i<rgba.length;i+=4){
+      if(rgba[i]>111&&rgba[i+1]>145&&rgba[i+2]>171)highlights++;
+      if(rgba[i]>198)opaque++;
+     }
+     if(highlights<side*side*.035||opaque>side*side*.012)throw Error('Expected translucent WOW highlight, got '+highlights+' / '+opaque);
+    }
     values.push([...ctx.getImageData(3,3,1,1).data].slice(0,3).join(','));
    }
    const pending=manager.setEffects({background:'blur',skin:10}).then(()=>false,e=>e.code==='CALL_CANCELLED');
@@ -37,7 +48,8 @@ test('seven scene selections alter the real camera output and leave the micropho
    return {values,mic:mic.readyState,cancelled,background};
   }finally{manager.stop();}
  });
- assert.equal(result.mic,'live');assert.equal(result.cancelled,true);assert.equal(result.background,'room7');
- assert.equal(new Set(result.values).size,7,'all seven scenes produce different pixels');
+ assert.equal(result.mic,'live');assert.equal(result.cancelled,true);assert.equal(result.background,'wow');
+ assert.equal(new Set(result.values).size,8,'all eight scenes produce different pixels');
+ assert.equal(requests.filter(p=>p==='/chat/icon-192.png').length,1);
  assert.equal(requests.filter(p=>/call-backgrounds\/.*\.jpg$|galeri-tr\/.*\.webp$/.test(p)).length,7);
 });

@@ -153,3 +153,50 @@ test('two people upgrade the same live audio connection to video only after cons
  assert(!events.some(([,v])=>['leave','end','decline'].includes(v)));
  await caller.evaluate(()=>manager.finish(true));
 });
+
+test('video call stays live beyond the server lease with both pages hidden and a simulated native pulse',async t=>{
+ const {open,db,room,events}=await callFixture(t);
+ const pages=await Promise.all([open('worker'),open('owner')]);
+ const [a,b]=pages;
+ const cid=(await a.evaluate(room=>manager.start({id:room},'video'),room)).id;
+ await b.evaluate(()=>manager.poll());
+ await b.getByRole('button',{name:'Answer',exact:true}).click();
+ await b.waitForFunction(()=>callState.call?.status==='active');await a.evaluate(()=>manager.poll());
+ for(const page of pages){
+  await page.waitForFunction(()=>callState.connected&&callState.localCamera==='on');
+  await page.evaluate(()=>{
+   window.originalPeer=testPeers[0];window.originalMic=callState.localStream.getAudioTracks()[0];
+   window.counters=async()=>{
+    const inbound=[...(await originalPeer.getStats()).values()].filter(s=>s.type==='inbound-rtp');
+    return {packets:inbound.find(s=>s.kind==='audio')?.packetsReceived||0,frames:inbound.find(s=>s.kind==='video')?.framesDecoded||0};
+   };
+   window.visibility=hidden=>{
+    Object.defineProperties(document,{hidden:{configurable:true,value:hidden},visibilityState:{configurable:true,value:hidden?'hidden':'visible'}});
+    document.dispatchEvent(new Event('visibilitychange'));
+   };
+  });
+  await page.waitForFunction(async()=>{const c=await counters();return c.packets>6&&c.frames>2;});
+ }
+ const first=await Promise.all(pages.map(p=>p.evaluate(()=>counters())));
+ const mark=events.length;
+ for(const p of pages)await p.evaluate(()=>visibility(true));
+ // Exercise actual media for longer than the server's 50s no-heartbeat cutoff
+ // in the extended smoke run. The fixture supplies only the OS events.
+ const rounds=process.env.WOW_LONG_CALL==='1'?17:2;
+ for(let i=0;i<rounds;i++){
+  await new Promise(resolve=>setTimeout(resolve,4000));
+  await Promise.all(pages.map(page=>page.evaluate(callId=>dispatchEvent(new CustomEvent('mark-native-call-pulse',{detail:{callId}})),cid)));
+ }
+ const second=await Promise.all(pages.map(p=>p.evaluate(()=>counters())));
+ t.diagnostic(JSON.stringify({hiddenSeconds:4*rounds,first,second}));
+ for(let i=0;i<2;i++){
+  assert(second[i].packets>first[i].packets+20&&second[i].frames>first[i].frames+3);
+  if(rounds>2)assert(events.slice(mark).filter(([user,event])=>user===(i?'owner':'worker')&&event==='heartbeat').length>=3);
+  await pages[i].evaluate(()=>visibility(false));
+  assert(await pages[i].evaluate(()=>callState.connected&&originalPeer===testPeers[0]&&originalMic===callState.localStream.getAudioTracks()[0]&&originalMic.readyState==='live'));
+ }
+ assert.equal((await db.request('worker','status',{callId:cid})).status,'active');
+ assert(!events.some(([,v])=>['leave','end','decline'].includes(v)));
+ await a.evaluate(()=>manager.finish(true));await b.evaluate(()=>manager.poll());
+ await b.waitForFunction(()=>!manager.getState().call&&originalMic.readyState==='ended');
+});

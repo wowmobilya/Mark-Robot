@@ -274,3 +274,97 @@ test('team cues require a live joined participant, carry no text, expire and nev
   await f.tick(13000);assert.equal(f.manager.getState().cues.length,0);
  }finally{f.manager.stop();}
 });
+
+test('return after lock rearms exhausted ICE once on the same network and coalesces duplicate wake events',async()=>{
+ const f=await fixture(),visible=f.listeners.get('document:visibilitychange');
+ try{
+  f.context.document.hidden=true;visible();f.pc.setState('failed');await f.tick(30000);
+  assert.equal(f.pc.restarts,3);
+  f.context.document.hidden=false;visible();visible();f.listeners.get('pageshow')();await f.tick(400);
+  assert.equal(f.pc.restarts,4);await f.tick(30000);
+  assert.equal(f.pc.restarts,6);
+  f.context.document.hidden=true;visible();f.context.document.hidden=false;visible();await f.tick(30000);
+  assert.equal(f.pc.restarts,6);
+  f.pc.setState('connected');f.context.document.hidden=true;visible();f.context.document.hidden=false;visible();
+  await f.tick(9000);assert.equal(f.pc.restarts,6);assert.equal(f.track.readyState,'live');
+ }finally{f.manager.stop();}
+});
+
+test('a failed renewal, reversed clock and stalled statistics cannot suppress membership checks',async()=>{
+ const f=await fixture(),request=f.api.request;
+ let attempts=0,stats=0;
+ f.pc.getStats=()=>{stats++;return new Promise(()=>{});};
+ f.api.request=async(action,data)=>{
+  if(action==='chat.call.heartbeat'&&++attempts===1)throw Error('offline');
+  return request(action,data);
+ };
+ try{
+  await f.tick(15000);await f.manager.poll();assert.equal(attempts,1);
+  await f.tick(3500);await f.manager.poll();assert.equal(attempts,2);
+  await f.tick(3500);await f.manager.poll();assert.equal(attempts,2);
+  await f.tick(-86400000);await f.manager.poll();assert.equal(attempts,3);
+  await f.tick(15000);await f.manager.poll();assert.equal(attempts,4);assert.equal(stats,1);
+ }finally{f.manager.stop();}
+});
+
+test('wake under the same user but a changed session closes media before polling or reopening the route',async()=>{
+ const f=await fixture(),count=f.requests.length;
+ f.pc.setState('failed');f.api.getSession=()=>({authenticated:true,userId:f.me,sessionVersion:2});
+ f.listeners.get('pageshow')({persisted:true});await f.tick(8000);
+ assert.equal(f.track.readyState,'ended');assert.equal(f.pc.restarts,0);
+ assert.equal(f.manager.getState().call,null);f.manager.stop();assert.equal(f.requests.length,count);
+});
+
+test('recent receive loss drives the indicator and sustained outgoing audio loss limits only video',async()=>{
+ const f=await fixture(),writes=[];
+ let received=10000,lost=0,audioLoss=0;
+ f.pc.senders.push({track:{kind:'video',enabled:true},getParameters:()=>({encodings:[{}]}),setParameters:async next=>writes.push(next)});
+ f.pc.getStats=async()=>new Map([
+  ['in',{id:'mic',type:'inbound-rtp',kind:'audio',packetsReceived:received,packetsLost:lost}],
+  ['remote',{type:'remote-inbound-rtp',kind:'audio',fractionLost:audioLoss}],
+  ['remoteVideo',{type:'remote-inbound-rtp',kind:'video',fractionLost:0}]
+ ]);
+ const sample=async()=>{await f.tick(8100);await f.manager.poll();await f.flush();return f.manager.getState().quality;};
+ try{
+  assert.equal(await sample(),'good');lost=50;received+=100;assert.equal(await sample(),'poor');
+  received+=100;assert.equal(await sample(),'good');assert.equal(writes.length,0);
+  audioLoss=.2;assert.equal(await sample(),'poor');await sample();
+  assert.equal(writes[0].encodings[0].maxFramerate,12);assert.equal(f.track.enabled,true);
+ }finally{f.manager.stop();}
+});
+
+test('interrupted voice processing recovers on a gesture without leaking raw audio or undoing mute',async()=>{
+ const f=await fixture(),graphs=[],sender=f.pc.senders[0];
+ sender.replaceTrack=async track=>{sender.track=track;};
+ const node=()=>({connect:n=>n,frequency:{},Q:{},gain:{cancelScheduledValues(){},setTargetAtTime(){}}});
+ f.context.MediaStream=class {};
+ f.context.AudioWorkletNode=class {constructor(){return {...node(),parameters:new Map([['pitchSemitones',{}]])};}};
+ f.context.AudioContext=class {
+  constructor(){
+   this.state='running';this.resumes=0;this.currentTime=0;this.audioWorklet={addModule:async()=>{}};
+   this.output={...f.track};graphs.push(this);
+  }
+  addEventListener(name,fn){if(name==='statechange')this.changed=fn;}
+  removeEventListener(name,fn){if(fn===this.changed)this.changed=null;}
+  createMediaStreamSource(){return node();}
+  createMediaStreamDestination(){return {stream:{getAudioTracks:()=>[this.output]}};}
+  createBiquadFilter(){return node();}
+  createGain(){return node();}
+  resume(){this.resumes++;if(this.resumes===2)return new Promise(()=>{});this.state='running';this.changed?.();return Promise.resolve();}
+  async close(){this.state='closed';}
+ };
+ try{
+  await f.manager.setVoicePreset(9,85);const graph=graphs[0];
+  assert.equal(sender.track,graph.output);
+  graph.state='interrupted';graph.changed();graph.changed();
+  assert.equal(graph.resumes,2);assert.equal(f.manager.getState().localMicrophone,'unavailable');
+  await f.manager.retryMicrophone();assert.equal(graph.resumes,3);assert.equal(f.manager.getState().localMicrophone,'ready');
+  f.manager.micToggle();graph.state='suspended';graph.changed();f.listeners.get('pageshow')({persisted:true});
+  assert.equal(graph.resumes,3);assert.equal(sender.track.enabled,false);
+  f.manager.micToggle();assert.equal(graph.resumes,4);
+  graph.state='closed';graph.changed();await f.manager.retryMicrophone();
+  assert.equal(graph.changed,null);assert.equal(sender.track,graphs[1].output);assert.notEqual(sender.track,f.track);
+  assert.equal(f.manager.getState().voicePreset,9);assert.equal(f.manager.getState().voiceStrength,85);
+ }finally{f.manager.stop();}
+ assert.equal(graphs.at(-1).changed,null);
+});

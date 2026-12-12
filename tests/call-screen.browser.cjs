@@ -392,6 +392,7 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      <main id="mainContent" class="main"><section id="page-chat" class="page active wf-ops-page wf-module-page"><div class="wf-ops-body"><section class="wf-chat">
        <div class="wf-chat-side"><div class="wf-chat-sidebar-tools"><header class="wf-chat-inbox-heading"><button type="button" class="wf-chat-exit wf-chat-icon" aria-label="العودة للرئيسية">‹</button><h3>المحادثات</h3></header></div></div><div id="test-chat"></div>
      </section></div></section><section id="page-dashboard" class="page" hidden><h1>لوحة التحكم</h1></section></main></body></html>`}));
+   await page.route('https://voice.test/chat/icon-192.png*',r=>r.fulfill({path:path.join(repo,'chat/icon-192.png')}));
    await page.route('https://voice.test/assets/**',r=>r.fulfill({path:path.join(repo,new URL(r.request().url()).pathname)}));
    await page.goto('https://voice.test/');
    await page.addStyleTag({content:shellStyles.join('\n')});
@@ -509,7 +510,8 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      assert.equal(await range.inputValue(),'40');
      assert(await range.evaluate(node=>node===sliderBeforeNetwork&&node===document.activeElement));
      await range.dispatchEvent('change');
-     assert.equal(await background.getByRole('button').count(),10);
+     assert.deepEqual(await background.getByRole('button').evaluateAll(items=>items.map(item=>item.value)),
+       ['off','wow','blur','studio','room1','room2','room3','room4','room5','room6','room7']);
      await background.locator('[value="room2"]').click();
      assert.equal(await background.locator('[value="room2"]').getAttribute('aria-pressed'),'true');
      assert.deepEqual(await page.evaluate(()=>appliedEffects),[{background:'off',skin:40},{background:'room2',skin:40}]);

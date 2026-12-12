@@ -193,6 +193,11 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await page.locator('.wf-chat-settings-back').first().tap();
     }else await menu.locator('summary').first().tap();
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+shot+'.png')});
+    const paper=await page.locator('.wf-chat-side').evaluate(n=>{
+      const css=getComputedStyle(n,'::before');return [css.maskImage||css.webkitMaskImage,css.pointerEvents,parseFloat(css.opacity)];
+    });
+    assert.match(paper[0],/wow-faces\.svg/);
+    assert.equal(paper[1],'none');assert(paper[2]>.02&&paper[2]<.12);
     const shortcuts=page.locator('.wf-chat-sidebar-tools .wf-calling-start:has(.wf-calling-label-text)');
     assert.equal(await shortcuts.count(),2);
     await primary(shortcuts.first());await primary(shortcuts.last());
@@ -215,11 +220,16 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       for(const dir of ['ltr','rtl']){
         await dock.evaluate((n,d)=>n.dir=d,dir);
         await select('calls');
-        const delta=await dock.evaluate(n=>{
+        const {delta,expected}=await dock.evaluate(async n=>{
+          // aria-current changes during the tap. Even the 0.01ms transition
+          // can still expose the previous transform until WebKit paints.
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           const cs=getComputedStyle(n,'::before');
-          return new DOMMatrixReadOnly(cs.transform).m41;
+          const left=id=>n.querySelector('[data-tab="'+id+'"]').getBoundingClientRect().left;
+          return {delta:new DOMMatrixReadOnly(cs.transform).m41,expected:left('calls')-left('rooms')};
         });
         assert.ok(dir==='rtl'?delta<0:delta>0,'dock follows '+dir+' direction, offset '+delta);
+        assert.ok(Math.abs(delta-expected)<1,'dock highlight aligns with calls in '+dir+': '+delta+' vs '+expected);
         await select('rooms');
       }
       await dock.evaluate(n=>n.removeAttribute('dir'));

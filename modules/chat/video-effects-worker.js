@@ -1,6 +1,6 @@
 /* Runs only in the call-effects worker. All frames and masks stay on this device. */
 let segmenter,canvas,ctx,maskCanvas,maskCtx,layer,layerCtx;
-const scenes={room1:'../../assets/galeri-tr/tv-slide.webp',room2:'../../assets/galeri-tr/orta-slide.webp',room3:'../../assets/galeri-tr/inventory-3.webp',room4:'../../assets/galeri-tr/dresuar-slide.webp',room5:'../../assets/call-backgrounds/living.jpg',room6:'../../assets/call-backgrounds/designer.jpg',room7:'../../assets/call-backgrounds/historic.jpg'};
+const scenes={wow:'../../chat/icon-192.png?v=600',room1:'../../assets/galeri-tr/tv-slide.webp',room2:'../../assets/galeri-tr/orta-slide.webp',room3:'../../assets/galeri-tr/inventory-3.webp',room4:'../../assets/galeri-tr/dresuar-slide.webp',room5:'../../assets/call-backgrounds/living.jpg',room6:'../../assets/call-backgrounds/designer.jpg',room7:'../../assets/call-backgrounds/historic.jpg'};
 const decodedScenes=new Map();
 async function sceneFor(name){
  if(!scenes[name])return null;
@@ -17,6 +17,26 @@ async function sceneFor(name){
   }finally{clearTimeout(timeout);}
  }
  return decodedScenes.get(name);
+}
+// A flattened local background is reused between frames. Only background
+// pixels receive the artwork, so it never draws a sticker over the speaker.
+let wowLayer;
+function wowScene(icon,w,h){
+ if(wowLayer&&wowLayer.width===w&&wowLayer.height===h)return wowLayer;
+ const surface=new OffscreenCanvas(w,h),g=surface.getContext('2d',{alpha:false});
+ const size=Math.min(w,h),x=w*.18,y=h*.23;
+ const light=g.createRadialGradient(x,y,0,x,y,Math.max(w,h)*.94);
+ light.addColorStop(0,'#609db4');light.addColorStop(.38,'#26546b');light.addColorStop(1,'#0a192c');
+ g.fillStyle=light;g.fillRect(0,0,w,h);
+ for(const radius of [.18,.24,.47,.76]){
+  g.beginPath();g.arc(x,y,size*radius,0,Math.PI*2);g.strokeStyle='#e2f8ff25';g.lineWidth=Math.max(1,size/440);g.stroke();
+ }
+ const side=Math.round(size*.28);
+ // Watermark only. Paint once, behind the foreground mask, without tinting the participant.
+ g.globalAlpha=.24;
+ g.drawImage(icon,Math.round(x-side/2),Math.round(y-side/2),side,side);
+ wowLayer=surface;
+ return surface;
 }
 const vendor=new URL('../../vendor/mediapipe-call-1/',self.location.href);
 async function initialize(){
@@ -43,6 +63,7 @@ function render(frame,categories,{background,skin},scene){
  ctx.drawImage(frame,0,0);
  if(background==='blur')composite(category=>category===0,c=>{c.filter='blur(13px)';c.drawImage(frame,-8,-8,w+16,h+16);});
  if(background==='studio')composite(category=>category===0,c=>{const gradient=c.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#3b5552');gradient.addColorStop(1,'#a6b4a5');c.fillStyle=gradient;c.fillRect(0,0,w,h);});
+ if(scene&&background==='wow')scene=wowScene(scene,w,h);
  if(scene)composite(category=>category===0,c=>{
   const scale=Math.max(w/scene.width,h/scene.height),width=scene.width*scale,height=scene.height*scale;
   c.drawImage(scene,(w-width)/2,(h-height)/2,width,height);

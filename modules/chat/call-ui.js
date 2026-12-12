@@ -15,6 +15,7 @@
   background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
   normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
   softBackground:['تمويه الخلفية','Blur background','Arka planı bulanıklaştır','Flouter le fond','Размыть фон'],
+  wowBackdrop:['رمز واو','WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT'],
   scene1:['غرفة مضيئة','Bright room','Aydınlık oda','Salon lumineux','Светлая комната'],
   scene2:['غرفة دافئة','Cozy room','Sıcak oda','Salon chaleureux','Уютная комната'],
   scene3:['غرفة هادئة','Quiet room','Sakin oda','Salon calme','Спокойная комната'],
@@ -133,6 +134,7 @@
   const note=doc.createElement('p'),history=doc.createElement('section'),historyTitle=doc.createElement('button'),historyList=doc.createElement('div');
   const selfCard=doc.createElement('div'),selfVideo=doc.createElement('video'),selfLabel=doc.createElement('small');
   const selfFace=doc.createElement('span'),selfPlaceholder=doc.createElement('div'),selfCameraStatus=doc.createElement('span'),pipArea=doc.createElement('div'),pipHelp=doc.createElement('p');
+  info.className='wf-call-link-state';
   kindLabel.className='wf-call-kind';
   const mark=doc.createElement('span'),kindText=doc.createElement('span');
   mark.className='wf-call-mark';mark.setAttribute('aria-hidden','true');kindLabel.append(mark,kindText);
@@ -149,7 +151,7 @@
   pipArea.className='wf-call-pip-area';pipArea.setAttribute('aria-hidden','true');pipHelp.className='wf-call-pip-help';pipHelp.id='wf-call-pip-help';
   panel.setAttribute('aria-labelledby','wf-call-person');title.id='wf-call-person';
   let minimized=false,presentedId=null,silencedCallId=null;
-  let previouslyConnected=false,connectionLost=false,endedTimer=null;
+  let previouslyConnected=false,connectionLost=false,endedTimer=null,pendingAttach=null;
   const collapse=doc.createElement('button'),bar=doc.createElement('section'),restore=doc.createElement('button'),compactMic=doc.createElement('button'),compactRetry=doc.createElement('button'),compactCamera=doc.createElement('button'),compactEnd=doc.createElement('button');
   const restoreName=doc.createElement('span'),restoreState=doc.createElement('span');restoreName.className='wf-call-restore-name';restoreState.className='wf-call-restore-state';restore.append(restoreName,restoreState);
   collapse.type=restore.type=compactMic.type=compactRetry.type=compactCamera.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
@@ -176,7 +178,7 @@
   historyTitle.setAttribute('aria-expanded','false');historyList.hidden=true;history.append(historyTitle,historyList);
   layout.append(panel,note,history);container.append(layout);doc.body.append(bar);
   let manager=null,lastState=null,historyRows=[],language='ar',error=null,shownRoom=null,presence=[],disposed=false;
-  let remoteMuted=true,outputDeviceId=null,outputHelp=false,choosingOutput=false,outputState='held',outputEpoch=0,outputReason='',controlsContainer=container,drawRoomAvatar=null;
+  let remoteMuted=true,pausedByUser=false,outputDeviceId=null,outputHelp=false,choosingOutput=false,outputState='held',outputEpoch=0,outputReason='',controlsContainer=container,drawRoomAvatar=null;
   let outputChoices=[],enumeratingOutputs=false,nativePickerCall=null;
   const nativeAudio=root.top===root&&root.location.origin==='https://markrobot.wowfurniture.com.tr'&&
     typeof root.MarkCallAudioPort?.postMessage==='function'?root.MarkCallAudioPort:null;
@@ -347,6 +349,8 @@
     const accepted=myStatus(lastState?.call)==='invited'&&myStatus(c)==='joined';
     if(error.callId!==(c?.id||null)||networkRecovered||accepted||error.key==='retryMicFailed'&&next.localMicrophone==='ready')error=null;
    }
+   if(next.call?.id!==lastState?.call?.id)pausedByUser=false;
+   if(next.call?.id!==lastState?.call?.id||next.call?.status!=='active')pendingAttach=null;
    lastState=next;render();
   }
   const button=(key,action,cls='')=>{
@@ -442,10 +446,13 @@
     skin.onblur=()=>{editor.adjusting=false;};
     skin.onchange=()=>{editor.adjusting=false;apply({skin:Number(skin.value)});};
     const assets=['galeri-tr/tv-slide.webp','galeri-tr/orta-slide.webp','galeri-tr/inventory-3.webp','galeri-tr/dresuar-slide.webp','call-backgrounds/living.jpg','call-backgrounds/designer.jpg','call-backgrounds/historic.jpg'];
-    for(const [index,key] of ['normalVideo','softBackground','studioBackground','scene1','scene2','scene3','scene4','scene5','scene6','scene7'].entries()){
+    const choices=[['normalVideo','off'],['softBackground','blur'],['studioBackground','studio']];
+    if(doc.documentElement.hasAttribute('data-wf-chat-app'))choices.splice(1,0,['wowBackdrop','wow']);
+    assets.forEach((asset,i)=>choices.push(['scene'+(i+1),'room'+(i+1),asset]));
+    for(const [key,value,asset] of choices){
      const option=doc.createElement('button'),tile=doc.createElement('i'),name=doc.createElement('span');
-     option.type='button';option.value=['off','blur','studio'][index]||'room'+(index-2);option.dataset.key=key;
-     if(index>2)tile.style.backgroundImage='url("/assets/'+assets[index-3]+'")';
+     option.type='button';option.value=value;option.dataset.key=key;
+     if(asset)tile.style.backgroundImage='url("/assets/'+asset+'")';
      tile.setAttribute('aria-hidden','true');option.append(tile,name);cards.append(option);
      option.onclick=()=>apply({background:option.value});
     }
@@ -568,7 +575,7 @@
     const playable=stream?.getAudioTracks().some(track=>track.readyState==='live')?stream:null;
     if(unit.attachedAudio!==playable){
      unit.attachedAudio=playable;
-     unit.audio.muted=true;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.srcObject=playable;
+     unit.audio.muted=true;unit.playAttempt++;unit.resumeOnReturn=false;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.srcObject=playable;
      if(playable){
       if(unit.routeReady&&outputState!=='held'&&!remoteMuted){unit.audio.muted=false;playIncoming(unit);}
       else Promise.resolve(unit.audio.play()).catch(()=>{});
@@ -670,16 +677,33 @@
   function updateClock(){
    const state=lastState,c=state?.call;if(disposed||!c)return;
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
-   let status=invited||c.status==='ringing'?t('ringing'):t(state.connected?'connected':connectionLost?'lost':previouslyConnected?'reconnecting':'connecting');
-   if(c.startedAt&&c.status==='active')status+=' · '+duration(Math.max(0,Math.floor((Date.now()-Date.parse(c.startedAt))/1000)));
-   const indicator={good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];if(state.connected&&indicator)status+=' · '+t(indicator);
-   if(!invited&&state.muted)status+=' · '+t('micMuted');info.textContent=status;
-   const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable')+' · ':'';
+   const link=invited||c.status==='ringing'?'ringing':state.connected?'connected':connectionLost?'lost':previouslyConnected?'reconnecting':'connecting';
+   const indicator=link==='connected'&&{good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];
+   for(const surface of [panel,bar]){
+    writeAttribute(surface,'data-call-link',link);
+    writeAttribute(surface,'data-call-quality',indicator?state.quality:null);
+   }
+   const started=Date.parse(c.startedAt),elapsed=c.status==='active'&&Number.isFinite(started)?duration(Math.max(0,Math.floor((Date.now()-started)/1000))):'';
+   const suffix=[indicator&&t(indicator),!invited&&state.muted&&t('micMuted')];
+   const status=[t(link),elapsed,...suffix].filter(Boolean).join(' · ');
+   writeText(info,status);
+   const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable'):'';
    const videoRequested=c.canUpgradeVideo&&c.videoUpgrade?.status==='pending'&&c.videoUpgrade.targetId===api.getSession?.()?.userId;
-   restoreName.textContent=title.textContent;restoreState.textContent=(videoRequested?t('switchVideo')+' · ':'')+microphoneStatus+(c.status==='active'&&remoteMuted?t('audioPaused')+' · ':'')+status;
-   restore.setAttribute('aria-label',t('restore')+' · '+title.textContent+' · '+restoreState.textContent);restore.title=restore.getAttribute('aria-label');
+   const paused=c.status==='active'&&(remoteMuted||[...remote.values()].some(unit=>unit.playBlocked));
+   const alerts=[videoRequested&&t('switchVideo'),microphoneStatus,paused&&t('audioPaused')].filter(Boolean);
+   const interrupted=link==='lost'||link==='reconnecting';
+   writeText(restoreName,title.textContent);
+   writeText(restoreState,(interrupted?[status,...alerts]:[...alerts,status]).join(' · '));
+   // Keep elapsed seconds out of the accessible name of the focused restore button.
+   writeAttribute(restore,'aria-label',[t('restore'),title.textContent,t(link),...alerts,...suffix].filter(Boolean).join(' · '));
+   writeAttribute(restore,'title',[t('restore'),title.textContent,restoreState.textContent].join(' · '));
   }
-  function syncClock(){if(lastState?.call&&!callClock)callClock=root.setInterval(updateClock,1000);else if(!lastState?.call&&callClock){root.clearInterval(callClock);callClock=null;}updateClock();}
+  function syncClock(){
+   const running=lastState?.call&&!doc.hidden;
+   if(running&&!callClock)callClock=root.setInterval(updateClock,1000);
+   else if(!running&&callClock){root.clearInterval(callClock);callClock=null;}
+   updateClock();
+  }
   function loadCallPhotos(c,others){
    const hasRoomPhoto=drawRoomAvatar&&shownRoom?.id===c.roomId&&shownRoom.kind==='direct'&&(shownRoom.avatar||shownRoom.peer?.avatar);
    if(!api.getCallPhotos||photosRequestedFor===c.id||hasRoomPhoto)return;
@@ -702,7 +726,7 @@
    if(!stream){const old=remote.get(uid);if(old){detachRemote(old);remote.delete(uid);}render();return;}
    const unit=remoteUnit(uid);
    if(unit.stream===stream){watchVideo(unit,stream);render();return;}
-   unit.audio.muted=true;unit.routeReady=false;unit.audio.dataset.audioReady='false';unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;
+   unit.audio.muted=true;unit.routeReady=false;unit.audio.dataset.audioReady='false';unit.playAttempt++;unit.resumeOnReturn=false;unit.audioPlaying=false;unit.playBlocked=false;
    unit.stream=stream;watchVideo(unit,stream);
    if(outputState!=='held'){
     const cid=lastState?.call?.id,epoch=outputEpoch;
@@ -712,7 +736,7 @@
   }
   function holdAudio(reason=''){
    outputEpoch++;outputState='held';outputDeviceId=null;remoteMuted=true;outputReason=reason;choosingOutput=false;enumeratingOutputs=false;outputChoices=[];
-   for(const unit of remote.values()){unit.audio.muted=true;unit.routeReady=false;unit.routeToken++;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.dataset.audioReady='false';}syncAudioState();
+   for(const unit of remote.values()){unit.audio.muted=true;unit.routeReady=false;unit.routeToken++;unit.playAttempt++;unit.resumeOnReturn=false;unit.audioPlaying=false;unit.playBlocked=false;unit.audio.dataset.audioReady='false';}syncAudioState();
   }
   function syncAudioState(){
    panel.dataset.audioOutput=outputState;
@@ -724,6 +748,7 @@
    const current=()=>!!cid&&lastState?.call?.id===cid&&!disposed&&attempt===unit.playAttempt&&epoch===outputEpoch&&
     outputState!=='held'&&unit.audio.isConnected&&unit.routeReady&&!remoteMuted&&!unit.audio.muted&&!!unit.audio.srcObject;
    if(!current())return;
+   unit.resumeOnReturn=false;
    let played=false;
    try{await unit.audio.play();played=true;}catch(_){}
    if(!current())return;
@@ -734,7 +759,7 @@
    for(const unit of remote.values()){
     const play=outputState!=='held'&&unit.routeReady&&!remoteMuted;unit.audio.muted=!play;
     if(play)playIncoming(unit);
-    else{unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=false;}
+    else{unit.playAttempt++;unit.resumeOnReturn=false;unit.audioPlaying=false;unit.playBlocked=false;}
    }syncAudioState();
   }
   async function applyOutput(unit,uid,cid,epoch){
@@ -756,11 +781,12 @@
     stream?.getAudioTracks().some(track=>track.readyState==='live');
    unit.audio.onpause=()=>{
     if(!authorized()||!unit.audio.paused)return;
+    if(unit.audioPlaying)unit.resumeOnReturn=true;
     pausedNatively=true;unit.playAttempt++;unit.audioPlaying=false;unit.playBlocked=true;syncAudioState();render();
    };
    unit.audio.onplaying=()=>{
     if(!pausedNatively||!authorized()||unit.audio.paused)return;
-    pausedNatively=false;unit.audioPlaying=true;unit.playBlocked=false;syncAudioState();render();
+    unit.resumeOnReturn=false;pausedNatively=false;unit.audioPlaying=true;unit.playBlocked=false;syncAudioState();render();
    };
    if(!remoteMuted)playIncoming(unit);syncAudioState();return true;
   }
@@ -794,7 +820,7 @@
    if(disposed||lastState?.call?.id!==cid||!outputHelp||choosingOutput)return;
    holdAudio();const epoch=outputEpoch;outputState='system';outputHelp=false;choosingOutput=true;render();
    try{await Promise.all([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
-    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=false;setIncomingAudio();
+    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=pausedByUser;setIncomingAudio();
    }catch(_){if(!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch)holdAudio('outputFailed');}
    finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
@@ -803,7 +829,7 @@
    holdAudio();const epoch=outputEpoch;choosingOutput=true;outputHelp=false;outputState='selected';outputDeviceId=deviceId;render();
    try{
     await Promise.all([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
-    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=false;setIncomingAudio();
+    if(disposed||lastState?.call?.id!==cid||epoch!==outputEpoch)return;remoteMuted=pausedByUser;setIncomingAudio();
    }catch(_){if(!disposed&&lastState?.call?.id===cid&&epoch===outputEpoch)holdAudio('outputFailed');}
    finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
   }
@@ -818,7 +844,7 @@
     outputDeviceId=selected.deviceId;outputState='selected';
     const results=await Promise.allSettled([...remote].map(([uid,unit])=>applyOutput(unit,uid,cid,epoch)));
     if(results.some(result=>result.status==='rejected'))throw Error('AUDIO_OUTPUT_UNAVAILABLE');
-    if(current()){outputHelp=false;remoteMuted=false;setIncomingAudio();}
+    if(current()){outputHelp=false;remoteMuted=pausedByUser;setIncomingAudio();}
    }catch{
     if(current()){holdAudio('outputFailed');outputHelp=true;}
    }finally{if(!disposed&&lastState?.call?.id===cid){if(epoch===outputEpoch)choosingOutput=false;render();}}
@@ -951,14 +977,7 @@
    title.textContent=invited?(caller?.name||t('inbound')):(person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind);
    drawFace(avatar,title.textContent,person,c);
    kindText.textContent=(invited?t('inbound')+' · '+kind:kind)+(group?' · '+t('participants')+' '+(c.participants||[]).filter(p=>p.status==='joined').length+'/'+c.participants.length:'');
-   info.textContent=invited||c.status==='ringing'?t('ringing'):t(connectionLost?'lost':previouslyConnected?'reconnecting':'connecting');
-   if(state.connected){
-    previouslyConnected=true;connectionLost=false;
-    info.textContent=t('connected')+(c.startedAt?' · '+duration(Math.max(0,Math.floor((Date.now()-Date.parse(c.startedAt))/1000))):'');
-    const indicator={good:'qualityGood',fair:'qualityFair',poor:'qualityPoor'}[state.quality];
-    if(indicator)info.textContent+=' · '+t(indicator);
-   }
-   if(!invited&&state.muted)info.textContent+=' · '+t('micMuted');
+   if(state.connected){previouslyConnected=true;connectionLost=false;}
 
    const localPicture=cameraView(state.localStream,state.localCamera);
    const cameraOn=localPicture==='on',cameraKey=cameraOn?'nocamera':localPicture==='unavailable'?'retryCamera':'camera';
@@ -1029,7 +1048,7 @@
        if(disposed||lastState?.call?.id!==c.id)return;
        if(outputState==='held')return askForOutput(c.id,event);
        if(retryIncoming)return Promise.all(blocked.map(playIncoming));
-       remoteMuted=!remoteMuted;setIncomingAudio();render();
+       pausedByUser=!remoteMuted;remoteMuted=pausedByUser;setIncomingAudio();render();
      },'speaker',{off:audioPaused,caption:t('incomingAudio'),pressed:audioPaused,disabled:choosingOutput});
      utilityItems.push(incomingAudio);
      const namedRoute=!!nativeAudio&&nativeRouteLabel;
@@ -1222,16 +1241,16 @@
     if(!disposed&&selection===historySelection&&api.can('chat.edit')&&Array.isArray(result.history)){historyRows=result.history;displayHistory();}
    }catch(_){}
   }
-  let lastCallPoll=0;
+  let lastCallPoll=-Infinity;
   const tick=()=>{
    if(doc.visibilityState==='visible'||lastState?.call?.status==='active'){
-    lastCallPoll=Date.now();manager?.poll().catch(()=>{});
+    lastCallPoll=root.performance.now();manager?.poll().catch(()=>{});
    }
   };
   // Android samples the retained renderer even when WebView page timers are suspended.
   const nativePulse=event=>{
    if(nativeAudio&&lastState?.call?.status==='active'&&event.detail?.callId===lastState.call.id&&
-      Date.now()-lastCallPoll>=3500)tick();
+      root.performance.now()-lastCallPoll>=3500)tick();
   };
   const matchesNativeCall=d=>{
    const c=lastState?.call,session=api.getSession?.();
@@ -1240,12 +1259,28 @@
   };
   const nativePresentation=event=>{
    if(!matchesNativeCall(event.detail))return;
-   if(event.type==='mark-native-task-detached'){manager.parkCamera?.();return;}
+   if(event.type==='mark-native-task-detached'){pendingAttach=null;manager.parkCamera?.();return;}
+   if(event.type==='mark-native-task-attached')pendingAttach=doc.hidden?{...event.detail}:null;
    if(doc.hidden)return;
    if(event.type==='mark-native-task-attached'){
     manager.unparkCamera?.(event.detail.camera===true).catch(reason=>reportError(reason,event.detail.callId));
    }else{minimized=false;render();}
   };
+  function onVisibility(){
+   syncClock();
+   if(!doc.hidden&&lastState?.call?.status==='active'){
+    if(pendingAttach)nativePresentation({type:'mark-native-task-attached',detail:pendingAttach});
+    pendingAttach=null;
+    // A system interruption may pause a previously audible track while hidden.
+    // Retry once on return, never switch routes or bypass an explicit mute.
+    for(const unit of remote.values()){
+     const resume=unit.resumeOnReturn;unit.resumeOnReturn=false;
+     if(resume&&unit.audio.paused&&unit.routeReady&&unit.audio.srcObject===unit.stream&&
+        unit.stream?.getAudioTracks().some(track=>track.readyState==='live'))playIncoming(unit);
+    }
+   }
+   tick();
+  }
   const presentationEvents=['mark-native-task-detached','mark-native-task-attached','mark-native-show-call'];
   const nativeExpired=event=>{
    const d=event.detail,c=lastState?.call,session=api.getSession?.();
@@ -1265,7 +1300,7 @@
   if(manager){
    ticking=root.setInterval(tick,3500);tick();
    if(nativeAudio){for(const name of presentationEvents)root.addEventListener(name,nativePresentation);root.addEventListener('mark-native-call-pulse',nativePulse);root.addEventListener('mark-native-call-expired',nativeExpired);}
-   doc.addEventListener('visibilitychange',tick);root.addEventListener('online',tick);
+   doc.addEventListener('visibilitychange',onVisibility);root.addEventListener('pageshow',onVisibility);root.addEventListener('online',tick);
    root.navigator?.serviceWorker?.addEventListener('message',wake);
   }
   render();
@@ -1275,7 +1310,7 @@
   }
   const startPrivate=(room,kind)=>room?.kind==='direct'?startRoom(room,kind):undefined;
   return Object.freeze({controls,startRoom,startPrivate,selectRoom,timelineRows,timelineCard,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
-   hasActiveCall:()=>!!lastState?.call,updateLanguage:render,receiveInvitation,
+   hasActiveCall:()=>!!(lastState?.call||lastState?.busy),updateLanguage:render,receiveInvitation,
    attach(chatContainer,feed,drawAvatar){
     controlsContainer=chatContainer;historyContainer=feed;drawRoomAvatar=drawAvatar;chatContainer.append(history);
     return ()=>{
@@ -1289,7 +1324,7 @@
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
-    for(const name of presentationEvents)root.removeEventListener(name,nativePresentation);root.removeEventListener('mark-native-call-expired',nativeExpired);root.removeEventListener('mark-native-call-pulse',nativePulse);root.clearTimeout(endedTimer);doc.removeEventListener('visibilitychange',tick);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
+    for(const name of presentationEvents)root.removeEventListener(name,nativePresentation);root.removeEventListener('mark-native-call-expired',nativeExpired);root.removeEventListener('mark-native-call-pulse',nativePulse);root.clearTimeout(endedTimer);doc.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('pageshow',onVisibility);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
  }
  root.WFChatCallUI=Object.freeze({mount});
 })(globalThis);

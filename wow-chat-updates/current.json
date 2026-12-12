@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "sha256": "219115f2053d16cdcf5339f1fb5e5587129396853d68ed2b5afd88184637ac61",
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "sha256": "ca05cacff87fb6efbd0f22f78a99834de6d97172a5f1f56314a069003646cf3d",
   "size": 3604345,
   "notes": {
-    "en": "Pin chats on this device, find drafts and mentions, and jump up or down using the progress ring. Back now leaves the inbox without an exit prompt.",
-    "ar": "ثبّت محادثاتك على هذا الجهاز، واعثر على المسودات والإشارات. استخدم حلقة التقدّم للانتقال لأعلى أو لأسفل. زر الرجوع من القائمة الرئيسية يضع التطبيق في الخلفية مباشرة.",
-    "tr": "Sohbetleri bu cihaza sabitleyin, taslakları ve bahsetmeleri bulun. İlerleme halkasıyla yukarı veya aşağı gidin. Sohbet listesinden Geri ile doğrudan çıkın.",
-    "fr": "Épinglez des discussions sur cet appareil et retrouvez brouillons et mentions. Utilisez l’anneau pour monter ou descendre. Retour réduit l’application depuis la liste.",
-    "ru": "Закрепляйте чаты на устройстве, находите черновики и упоминания. Кольцо прокрутки ведёт вверх или вниз. Кнопка «Назад» сворачивает приложение из списка чатов."
+    "en": "Improved background call checks and recovery of your selected audio output after interruptions. Clearer reconnection status and smoother video minimization. You can now choose a WOW CHAT video background.",
+    "ar": "تحسّن فحص المكالمات في الخلفية واستعادة مخرج الصوت المختار بعد الانقطاع. أصبحت حالة إعادة الاتصال أوضح وحركة تصغير الفيديو أكثر سلاسة. يمكنك الآن اختيار خلفية رمز واو للفيديو.",
+    "tr": "Arka planda arama denetimi ve kesinti sonrası seçilen ses çıkışına dönüş iyileştirildi. Yeniden bağlanma durumu daha açık, videoyu küçültme geçişi daha akıcı. WOW CHAT video arka planını seçebilirsiniz.",
+    "fr": "Le suivi des appels en arrière-plan et le rétablissement de la sortie audio choisie ont été améliorés. La reconnexion est plus lisible et la réduction de la vidéo plus fluide. Le fond vidéo WOW CHAT est disponible.",
+    "ru": "Улучшены проверка фоновых звонков и восстановление выбранного аудиовыхода после прерывания. Статус подключения стал понятнее, а сворачивание видео — плавнее. Добавлен видеофон WOW CHAT."
   }
 }

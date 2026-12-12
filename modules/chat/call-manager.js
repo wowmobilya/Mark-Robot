@@ -14,8 +14,8 @@
  function create({api,invitation,onState=()=>{},onRemote=()=>{},onPresence=()=>{},onHistory=()=>{},onError=()=>{}}){
   if(!api?.realtimeCredentials||!root.WFCallRealtime||!root.RTCPeerConnection)throw fail('CALLS_UNSUPPORTED');
   let alive=true,room=null,channel=null,callChannel=null,call=null,local=null,ice=null,iceLoading=null,muted=false;
-  let relayReady=null,iceExpiresAt=0,cameraEnabled=true,cameraChanging=false,quality='unknown',qualityAt=0;
-  let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=0,connectedAck=false;
+  let relayReady=null,iceExpiresAt=0,cameraEnabled=true,cameraChanging=false,quality='unknown',qualityAt=-Infinity;
+  let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=-Infinity,connectedAck=false;
   let networkOffline=root.navigator?.onLine===false;
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
@@ -51,7 +51,10 @@
    const type=networkConnection?.type;
    return type&&type!=='none'&&type!=='unknown'?type:null;
   };
-  let lastNetworkType=networkType();
+  let lastNetworkType=networkType(),wasHidden=!!root.document?.hidden;
+  // Wall-clock corrections must not stall membership renewals or media samples.
+  const clock=()=>root.performance?.now?.()??Date.now();
+  const due=(then,interval)=>{const elapsed=clock()-then;return elapsed<0||elapsed>=interval;};
   const getMe=()=>api.getSession?.()?.userId||api.getSession?.()?.currentAccount?.id;
   const me=getMe();
   if(!valid(me))throw fail('CALLS_AUTH_REQUIRED');
@@ -100,6 +103,8 @@
    if(!local)return 'unknown';
    const tracks=local.getAudioTracks().filter(track=>track.readyState==='live'&&!track.muted);
    if(!tracks.length)return 'unavailable';
+   // A live MediaStreamDestination track can still be silent after an OS interruption.
+   if(voice&&(voice.context.state&&voice.context.state!=='running'||voice.output.readyState!=='live'||voice.output.muted))return 'unavailable';
    // A failed sender rollback must remain recoverable even if the old input later comes back.
    for(const {pc} of peers.values())if(!pc.getSenders().some(sender=>tracks.includes(sender.track)||voice?.output===sender.track&&sender.track?.readyState==='live'))return 'unavailable';
    return 'ready';
@@ -196,8 +201,8 @@
    for(const [uid,p] of peers)disconnectPeer(uid,p);
    if(local){for(const tr of local.getTracks())tr.stop();local=null;}
    disposeVoice();restoreAudioSession();
-   callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=0;
-   muted=false;connectedAck=false;heartAt=0;cameraEnabled=true;cameraChanging=false;busy=false;emit();
+   callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=-Infinity;
+   muted=false;connectedAck=false;heartAt=-Infinity;cameraEnabled=true;cameraChanging=false;busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
   function accepted(c){return c?.participants?.filter(p=>p.status==='joined'&&valid(p.id))||[];}
@@ -266,8 +271,8 @@
    if(!alive||!call||peers.get(uid)!==peer||peer.pc.connectionState==='closed')return;
    peer.recoveryPending=true;
    if(peer.restartTimer!==null||peer.recovering)return;
-   const token=mediaToken,callId=call.id;
-   const current=()=>alive&&token===mediaToken&&call?.id===callId&&peers.get(uid)===peer;
+   const callId=call.id;
+   const current=()=>peer.current()&&sessionScope()===initialScope;
    peer.restartTimer=root.setTimeout(async()=>{
     peer.restartTimer=null;
     if(!current()||!peer.recoveryPending)return;
@@ -341,13 +346,13 @@
     onRemote(peerId,peer.remoteStream);emit();
    };
    pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{
-    if(!alive||call?.id!==callId)return;
+    if(!peer.current())return;
     if(pc.connectionState==='connected'&&!failed(pc)){
-     peer.ready=true;peer.retry=0;peer.recoveryPending=false;peer.failureReported=false;
+     peer.ready=true;peer.retry=0;peer.recoveryPending=false;peer.failureReported=false;peer.wakeRetryUsed=false;
      if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
      if(!connectedAck){connectedAck=true;request('connected',{callId}).catch(()=>{});}
     }else if(failed(pc)){
-     quality='unknown';recoverPeer(peerId,peer,pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'?1800:350);
+     quality='unknown';peer.counters=null;peer.quality=null;recoverPeer(peerId,peer,pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'?1800:350);
     }else if(pc.connectionState==='closed'){onRemote(peerId,null);}
     emit();
    };
@@ -541,7 +546,7 @@
    if(!call||busy)return;const cid=call.id,token=mediaToken,epoch=upgradeEpoch;
    // A heartbeat rechecks the same session and room membership and returns
    // the full server snapshot, just like status. Use that snapshot on renewal.
-   const renew=local&&call.status==='active'&&Date.now()-heartAt>14000;
+   const renew=local&&call.status==='active'&&due(heartAt,14000);
    function handleError(error){
     if(!currentCall(cid,token))return;
     if([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)){
@@ -549,10 +554,12 @@
     }
     message(error);
    }
-   if(renew)heartAt=Date.now();
+   const sentAt=clock();
    try{
     const row=await request(renew?'heartbeat':'status',{callId:cid});
     if(!currentCall(cid,token))return;
+    if(sessionScope()!==initialScope){cleanup();return;}
+    if(renew)heartAt=sentAt;
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
     if(epoch!==upgradeEpoch)return;
     const previousJoined=new Set(accepted(call).map(p=>p.id));
@@ -569,8 +576,10 @@
     }
     // Ringing can become active during the status request. Send its first
     // heartbeat immediately, including when the call channel took time to join.
-    if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&Date.now()-heartAt>14000){
-     heartAt=Date.now();request('heartbeat',{callId:cid}).catch(handleError);
+    if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&due(heartAt,14000)){
+     const first=clock();
+     await request('heartbeat',{callId:cid});
+     if(currentCall(cid,token))heartAt=first;
     }
    }catch(error){handleError(error);}
   }
@@ -582,12 +591,12 @@
   }
   async function poll(){
    if(!alive||polling||busy)return;
-   const session=api.getSession?.();
-   if(!session?.authenticated||getMe()!==me){if(call||local)cleanup();return;}
+   if(!initialScope||sessionScope()!==initialScope){if(call||local)cleanup();return;}
    polling=true;const pending=notified;
    try{
-    if(call){await refreshCall();if(call?.status==='active'&&connected()&&Date.now()-qualityAt>7500){
-      qualityAt=Date.now();await sampleQuality();
+    if(call){await refreshCall();if(call?.status==='active'&&connected()&&due(qualityAt,7500)){
+      // Browser stats can stall when locked. They must never block the next heartbeat.
+      qualityAt=clock();sampleQuality();
      }}
     else if(notified){
      const target=notified;
@@ -640,40 +649,86 @@
     Promise.resolve(sender.setParameters(params)).then(()=>{link.saved=restore?null:saved;},()=>{}).finally(()=>{link.busy=false;});
    }catch{link.busy=false;}
   }
-  async function sampleQuality(){
-   const cid=call?.id,token=mediaToken;
-   const activePeers=[...peers.values()].filter(peer=>peer.pc.connectionState==='connected');
-   if(!activePeers.length){quality='unknown';emit();return;}
-   let worstRtt=0,worstLoss=0,measured=false;
-   for(const peer of activePeers){
-    if(!currentCall(cid,token))return;
-    if(typeof peer.pc.getStats!=='function')continue;
-    try{
-     const stats=await peer.pc.getStats();
-     if(!currentCall(cid,token))return;
-     let routeRtt,sendLoss;
-     for(const report of stats.values()){
-      if(report.type==='candidate-pair'&&report.state==='succeeded'&&report.nominated&&
-         Number.isFinite(report.currentRoundTripTime)){
-       routeRtt=report.currentRoundTripTime;worstRtt=Math.max(worstRtt,routeRtt);measured=true;
-      }
-      if(report.type==='remote-inbound-rtp'&&report.kind==='video'&&Number.isFinite(report.fractionLost)){
-       sendLoss=report.fractionLost;worstLoss=Math.max(worstLoss,sendLoss);measured=true;
-      }
-      if(report.type==='inbound-rtp'&&Number.isFinite(report.packetsLost)&&Number.isFinite(report.packetsReceived)){
-       const total=report.packetsLost+report.packetsReceived;
-       if(total>20){worstLoss=Math.max(worstLoss,report.packetsLost/total);measured=true;}
-      }
+  // Cumulative inbound loss hides a fresh outage after a long healthy call.
+  // Keep only counters from the previous sample, scoped to this peer and SSRC.
+  async function samplePeer(peer){
+   if(peer.sampling||!peer.pc.getStats)return;
+   const round=peer.recoveryRound;
+   peer.sampling=true;
+   try{
+    const stats=await peer.pc.getStats();
+    if(!peer.current()||peer.pc.connectionState!=='connected'||failed(peer.pc)||round!==peer.recoveryRound)return;
+    let rtt,sendLoss,loss;
+    const counters=new Map();
+    for(const report of stats.values()){
+     if(report.type==='candidate-pair'&&report.state==='succeeded'&&report.nominated&&Number.isFinite(report.currentRoundTripTime)){
+      rtt=Math.max(rtt??0,report.currentRoundTripTime);
      }
-     tuneVideo(peer,routeRtt,sendLoss);
-    }catch(_){}
-   }
-   if(!currentCall(cid,token))return;
-   quality=!measured?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
-   emit();
+     if(report.type==='remote-inbound-rtp'&&['audio','video'].includes(report.kind??report.mediaType)&&Number.isFinite(report.fractionLost)){
+      sendLoss=Math.max(sendLoss??0,report.fractionLost);
+     }
+     if(report.type==='inbound-rtp'&&Number.isFinite(report.packetsLost)&&Number.isFinite(report.packetsReceived)){
+      const key=report.id??[report.kind,report.ssrc].join(':');
+      const previous=peer.counters?.get(key),{packetsReceived:received,packetsLost:lost}=report;
+      counters.set(key,{received,lost});
+      const continuous=previous&&received>=previous.received;
+      const missing=Math.max(0,lost-(continuous?previous.lost:0));
+      const total=received-(continuous?previous.received:0)+missing;
+      if(total>20)loss=Math.max(loss??0,missing/total);
+     }
+    }
+    peer.counters=counters;
+    tuneVideo(peer,rtt,sendLoss);
+    peer.quality=rtt==null&&sendLoss==null&&loss==null?null:{rtt:rtt??0,loss:Math.max(sendLoss??0,loss??0)};
+   }catch{peer.quality=null;}
+   finally{peer.sampling=false;}
+   if(!peer.current()||sessionScope()!==initialScope)return;
+   const samples=[...peers.values()].filter(p=>p.pc.connectionState==='connected'&&!failed(p)&&p.quality).map(p=>p.quality);
+   const worstRtt=Math.max(...samples.map(s=>s.rtt)),worstLoss=Math.max(...samples.map(s=>s.loss));
+   const next=!samples.length?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
+   if(next!==quality){quality=next;emit();}
   }
+  function sampleQuality(){
+   for(const peer of peers.values())if(peer.pc.connectionState==='connected'&&!failed(peer.pc))samplePeer(peer).catch(()=>{});
+  }
+  function resumeVoice(trigger='automatic'){
+   const graph=voice;
+   if(!graph||!call||!alive||muted||!initialScope||sessionScope()!==initialScope||
+      !['suspended','interrupted'].includes(graph.context.state))return;
+   if(trigger==='automatic'&&graph.attempted)return;
+   // An automatic resume can remain pending until a fresh user gesture.
+   // Permit one foreground attempt and one gesture to supersede it in order.
+   if(graph.pending&&(graph.pending==='gesture'||trigger!=='gesture'&&graph.pending==='foreground'))return;
+   // Resume only the graph which the user enabled. Never replace it with raw
+   // audio on wake, request a device, or restore a microphone muted by the user.
+   graph.attempted=true;graph.pending=trigger;
+   const attempt=graph.attempt={};
+   try{
+    Promise.resolve(graph.context.resume()).catch(()=>{}).finally(()=>{
+     if(graph.attempt!==attempt)return;
+     graph.pending=null;
+     if(voice===graph&&alive&&sessionScope()===initialScope)emit();
+    });
+   }catch{if(graph.attempt===attempt)graph.pending=null;}
+  }
+  function watchVoice(graph){
+   const changed=()=>{
+    if(graph!==voice||!alive||sessionScope()!==initialScope)return;
+    if(graph.context.state==='running'){graph.attempted=false;graph.pending=null;graph.attempt=null;}
+    else resumeVoice();
+    emit();
+   };
+   const unwatch=watchTrack(graph.output,changed);
+   graph.context.addEventListener?.('statechange',changed);
+   graph.detach=()=>{unwatch();graph.context.removeEventListener?.('statechange',changed);};
+   resumeVoice();
+  }
+  function closeGraph(graph){
+   graph.detach?.();graph.output.stop();graph.context.close().catch(()=>{});
+  }
+  const brokenGraph=graph=>graph&&(graph.context.state==='closed'||graph.output.readyState!=='live'||graph.output.muted);
   function disposeVoice(){
-   if(voice){voice.output.stop();voice.context.close().catch(()=>{});voice=null;}
+   if(voice){closeGraph(voice);voice=null;}
    voicePreset=0;voiceStrength=100;
   }
   async function setVoicePreset(index,strength=100){
@@ -681,9 +736,10 @@
    if(!Number.isInteger(index)||index<0||index>=semitones.length||voiceBusy||retryingMicrophone)return;
    const original=local?.getAudioTracks()[0],session=mediaToken;
    if(!initialScope||sessionScope()!==initialScope||!call||!original||original.readyState!=="live")throw fail("MICROPHONE_UNAVAILABLE");
+   const prior=voice;
    voiceBusy=true;let fresh=null;
    try{
-    if(index&&!voice){
+    if(index&&(!voice||brokenGraph(voice))){
      const context=new root.AudioContext({latencyHint:"interactive"});
      try{
       await context.resume();await context.audioWorklet.addModule(new URL("../../vendor/soundtouch/soundtouch-processor.js?v=292",managerUrl).href);
@@ -695,7 +751,7 @@
      }catch(error){await context.close();throw error;}
     }
     if(sessionScope()!==initialScope||mediaToken!==session||original!==local?.getAudioTracks()[0])throw fail("CALL_CANCELLED");
-    const graph=voice||fresh;
+    const graph=fresh||voice;
     if(index)colorVoice(graph,index,strength);
     const next=index?graph.output:original;
     next.enabled=!muted;
@@ -709,13 +765,14 @@
      }
      if(sessionScope()!==initialScope||mediaToken!==session)throw fail("CALL_CANCELLED");
     }catch(error){await Promise.allSettled(changed.map(s=>s.replaceTrack(previous)));throw error;}
+    if(fresh){watchVoice(fresh);if(prior)closeGraph(prior);}
     if(!index)disposeVoice();voicePreset=index;voiceStrength=index?strength:100;emit();
-   }catch(error){if(fresh){if(voice===fresh)voice=null;fresh.output.stop();await fresh.context.close().catch(()=>{});}throw error;}
+   }catch(error){if(fresh){if(voice===fresh)voice=prior;closeGraph(fresh);}throw error;}
    finally{voiceBusy=false;}
   }
   function micToggle(){
    if(!local)return false;muted=!muted;
-   for(const tr of local.getAudioTracks())tr.enabled=!muted;if(voice)voice.output.enabled=!muted;emit();return !muted&&localMicrophone()==='ready';
+   for(const tr of local.getAudioTracks())tr.enabled=!muted;if(voice){voice.output.enabled=!muted;if(!muted)resumeVoice('gesture');}emit();return !muted&&localMicrophone()==='ready';
   }
   async function retryMicrophone(){
    if(voiceBusy||retryingMicrophone||localMicrophone()==='ready')return;
@@ -723,6 +780,13 @@
    const token=mediaToken,cid=call.id,stream=local;
    const current=()=>currentCall(cid,token)&&local===stream&&sessionScope()===initialScope;
    const previous=stream.getAudioTracks(),undo=[];
+   if(voice&&previous.some(t=>t.readyState==='live'&&!t.muted)){
+    if(brokenGraph(voice))return setVoicePreset(voicePreset,voiceStrength);
+    if(['suspended','interrupted'].includes(voice.context.state)){
+     // A user gesture can resume Web Audio when automatic playback is blocked.
+     resumeVoice('gesture');return;
+    }
+   }
    let capture=null,next=null;
    retryingMicrophone=true;emit();
    try{
@@ -775,7 +839,7 @@
   }
   async function setEffects(value){
    const {background,skin}=value||{};
-   if(!['off','blur','studio','room1','room2','room3','room4','room5','room6','room7'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
+   if(!['off','blur','studio','wow','room1','room2','room3','room4','room5','room6','room7'].includes(background)||!Number.isInteger(skin)||skin<0||skin>100||!call||call.kind!=='video'||!local||cameraChanging||!root.WFCallVideoEffects?.supported())throw fail('VIDEO_EFFECTS_UNAVAILABLE');
    const cid=call.id,token=mediaToken,stream=local,prior=effects,settings={background,skin};
    const current=()=>currentCall(cid,token)&&local===stream&&cameraEnabled&&sessionScope()===initialScope&&!!initialScope;
    const check=()=>{if(!current())throw fail('CALL_CANCELLED');};check();
@@ -1008,17 +1072,24 @@
   function stop(){
    alive=false;root.document?.removeEventListener('visibilitychange',wake);root.removeEventListener?.('pageshow',wake);root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);networkConnection?.removeEventListener?.('change',networkChanged);channel?.stop();channel=null;
    const prev=call;cleanup();
-   if(prev&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
+   if(prev&&initialScope&&sessionScope()===initialScope&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
   }
-  function resume(forceNewRoute=false){
+  function resume(forceNewRoute=false,foreground=false){
    if(!alive||root.navigator?.onLine===false)return;
    const newNetwork=networkOffline||forceNewRoute===true;networkOffline=false;
    if(newNetwork)lastNetworkType=networkType()||lastNetworkType;
    if(!call)return;
+   if(!initialScope||sessionScope()!==initialScope){cleanup();return;}
    for(const [uid,peer] of peers)if(newNetwork||peer.recoveryPending||failed(peer.pc)){
-    if(newNetwork){
+    // A lock can hide the route change from the browser. Grant at most one
+    // extra round on a real return, never on repeated pageshow/online events.
+    const returning=foreground&&failed(peer.pc)&&!peer.recovering&&!peer.wakeRetryUsed;
+    if(newNetwork||returning&&peer.retry>=3){
+     peer.wakeRetryUsed=!newNetwork;peer.counters=null;peer.quality=null;
      peer.retry=0;peer.recoveryRound++;peer.failureReported=false;
-     if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
+    }
+    if((newNetwork||returning)&&peer.restartTimer!==null){
+     root.clearTimeout(peer.restartTimer);peer.restartTimer=null;
     }
     recoverPeer(uid,peer);
    }
@@ -1030,11 +1101,15 @@
    // Throughput and round-trip updates can also emit change on the same route.
    if(nextType&&nextType!==lastNetworkType)resume(true);
   }
-  function wake(){
-   if(root.document?.hidden||!call)return;
+  function wake(event){
+   if(root.document?.hidden){wasHidden=true;return;}
+   const foreground=wasHidden||event?.persisted===true;wasHidden=false;
+   if(!call)return;
+   if(!initialScope||sessionScope()!==initialScope){cleanup();return;}
+   if(foreground)resumeVoice('foreground');
    if(root.navigator?.onLine===false){offline();return;}
    const type=networkType();
-   resume(!!type&&type!==lastNetworkType);
+   resume(!!type&&type!==lastNetworkType,foreground);
   }
   root.document?.addEventListener('visibilitychange',wake);
   root.addEventListener?.('pageshow',wake);
