@@ -114,6 +114,17 @@
     const text=excerpts.slice(0,12).map(value=>String(value).slice(0,2000)).join('\n').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/gu,'');
     return signals.filter(([,match])=>match.test(text)).map(([id])=>id);
   }
+  // The local review is built exclusively from the rows explicitly picked in this room.
+  // Keep source order, never guess a measurement, and do not treat a question as unresolved.
+  function review(rows,language,convert){
+    if(!Array.isArray(rows)||!rows.length||rows.length>12)return [];
+    return rows.map(row=>{
+      const conversion=convert?.(row.text,language==='ar'?'en':language)||'';
+      const tags=topics([row.text]);
+      if(conversion&&!tags.includes('measurements'))tags.unshift('measurements');
+      return {id:row.id,author:row.author,text:row.text,conversion,tags};
+    });
+  }
   function suggest(excerpts,visited=[]){
     const hits=topics(excerpts);
     const next=handoffs[visited.at(-1)]||['open-questions','tasks'];
@@ -128,7 +139,8 @@
   function focus(id){return byId.get(id)?.focus;}
   const finalProviderErrors=new Set(['AI_PROVIDER_OUTPUT','AI_PROVIDER_UNAVAILABLE','AI_PROVIDER_TIMEOUT','AI_PROVIDER_REFUSAL','AI_RECEIPT_EXPIRED']);
   const isFinalProviderError=code=>finalProviderErrors.has(code);
-  function createSource({roomId,lang,request,allowed,signal,receipts=new Map(),now=Date.now,id=()=>globalThis.crypto.randomUUID()}){
+  function createSource({roomId,lang,request,allowed,signal,records,receipts=new Map(),now=Date.now,id=()=>globalThis.crypto.randomUUID()}){
+    const scope=records==null?null:new Set(records);
     let preview=null,revision=0;
     function check(){
       if(signal?.aborted||!allowed())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
@@ -145,7 +157,11 @@
       const packet=await request('assistant.inspect',{mode:'chat',roomId},signal);
       check();
       if(run!==revision)return {evidence:[],aiAvailable:false};
-      const rows=packet.rows.filter(row=>row.source==='chat'&&row.text&&(!row.expiresAt||Date.parse(row.expiresAt)>now()));
+      const rows=packet.rows.filter(row=>row.source==='chat'&&row.text&&(!row.expiresAt||Date.parse(row.expiresAt)>now())&&
+        (!scope||scope.has(row.record)));
+      if(scope&&(!scope.size||scope.size>12||rows.length!==scope.size||new Set(rows.map(row=>row.record)).size!==scope.size)){
+        return {evidence:[],aiAvailable:false,incomplete:true};
+      }
       const validUntil=Math.min(now()+60000,...rows.filter(row=>row.expiresAt).map(row=>Date.parse(row.expiresAt)));
       preview={fingerprint:packet.fingerprint,rows,validUntil};
       return {evidence:rows.map(({ref,text})=>({ref,text})),aiAvailable:true,validUntil};
@@ -169,5 +185,5 @@
     function reference(ref){return current()?.rows.find(row=>row.ref===ref)?.record;}
     return Object.freeze({load,analyze,reference,invalidate});
   }
-  return Object.freeze({actions:standardActions,wowActions:actions,prepare,focus,suggest,replyIdeas,createSource,isFinalProviderError});
+  return Object.freeze({actions:standardActions,wowActions:actions,prepare,focus,suggest,review,replyIdeas,createSource,isFinalProviderError});
 });

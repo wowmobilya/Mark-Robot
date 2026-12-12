@@ -19,14 +19,14 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'فريق التصميم',unread:1,last:{id:'64',text:'مقاسات الغرفة جاهزة',at:new Date().toISOString()}};
 
   const longList=webAndroid||iosInstalled;
-  let receipt='sent';
+  let receipt='sent',lastMessage='المقاس ١٢٠ × ٦٠ سم';
   const generated=[];
   const moreRooms=['أحمد ٢٤','فريق المشتريات','هدى','خدمة العملاء','سارة','المخزن','عمر','المحاسبة','رشا','تنسيق الطلبات','مازن','قسم التسليم','نور','المعرض'].map((name,i)=>({
     ...room,id:'00000000-0000-4000-8000-0000000000'+(10+i),kind:i%2?'group':'direct',name,unread:i===1?3:0,
     last:{...room.last,text:i%2?'اجتماع الفريق':'رسالة جديدة',mentionedMe:i===1}
   }));
   const history=Array.from({length:30},(_,i)=>({id:String(i+1),roomId:room.id,authorId:actor.id,
-    author:actor.name,text:'مراجعة نموذج '+(i+1),createdAt:new Date(Date.now()-(32-i)*60000).toISOString()}));
+    author:actor.name,text:i===29?'متى موعد التسليم؟':'مراجعة نموذج '+(i+1),createdAt:new Date(Date.now()-(32-i)*60000).toISOString()}));
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -42,7 +42,8 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       if(action==='assistant.status')return respond({provider:{configured:true},sources:{chat:true}});
       if(action==='assistant.inspect')return respond({fingerprint:'wow-test-only',rows:[
         {source:'chat',ref:'S1',record:'64',text:'المقاس ١٢٠ × ٦٠ سم'},
-        {source:'chat',ref:'S2',record:'63',text:'ملاحظات خاصة خارج الاختيار'}
+        {source:'chat',ref:'S2',record:'63',text:'ملاحظات خاصة خارج الاختيار'},
+        {source:'chat',ref:'S3',record:'30',text:'متى موعد التسليم؟'}
       ]});
       if(action==='assistant.generate'){
         generated.push(route.request().postDataJSON());
@@ -51,7 +52,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       if(action==='chat.init')return respond({me:actor});
       if(action==='chat.rooms')return respond({rooms:longList?[...moreRooms,room]:[room]});
       if(action==='chat.members')return respond({members:[actor]});
-      if(action==='chat.feed')return respond({messages:[...(longList?history:[]),{id:'64',receipt,roomId:room.id,authorId:longList?actor.id:'60000000-0000-4000-8000-000000000083',author:longList?actor.name:'هند',text:longList?room.last.text:'المقاس ١٢٠ × ٦٠ سم',createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
+      if(action==='chat.feed')return respond({messages:[...(longList?history:[]),{id:'64',receipt,roomId:room.id,authorId:longList?actor.id:'60000000-0000-4000-8000-000000000083',author:longList?actor.name:'هند',text:lastMessage,createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
       return respond({registrationEnabled:false,recoveryEnabled:false});
     }
     if(route.request().method()!=='GET')return route.abort();
@@ -342,6 +343,55 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await page.locator('.wf-chat-settings-back').first().tap();
     }
     const compose=page.locator('.wf-chat-send-tools textarea').first();
+    const callsBeforeBrief=requests.filter(k=>k.startsWith('assistant.')).length;
+    const source=page.locator('[data-msg="64"] .wf-chat-bubble').first();
+    await source.dispatchEvent('contextmenu',{pointerType:'mouse'});
+    const actions=page.locator('.wf-chat-menu-actions');
+    if(longList){
+      await actions.getByRole('button',{name:'تحديد',exact:true}).tap({timeout:2300});
+      await page.locator('[data-msg="30"] .wf-chat-bubble').first().tap({timeout:2300});
+      await page.locator('.wf-chat-selection .wow-review-open').tap({timeout:2500});
+    }else await actions.locator('.wow-review-open').tap({timeout:2300});
+    const review=page.locator('.wow-brief');
+    await review.waitFor({timeout:3200});
+    assert.equal(await review.locator('.wow-brief-card').count(),longList?2:1);
+    assert.equal(await review.locator('bdi').first().innerText(),'120 × 60 cm = 1200 × 600 mm');
+    assert.equal(await review.locator('[data-brief-action]').count(),webAndroid?2:0);
+    assert.equal(requests.filter(k=>k.startsWith('assistant.')).length,callsBeforeBrief);
+    if(longList){
+      await review.locator('[data-brief-filter=questions]').tap();
+      assert.equal(await review.locator('article:visible').count(),1);
+      await review.locator('article:visible [aria-pressed]').tap();
+      await review.locator('[data-brief-filter=remaining]').tap();
+      assert.equal(await review.locator('article:visible').count(),1);
+      await review.locator('[data-brief-filter=messages]').tap();
+      assert.equal(await review.locator('progress').evaluate(n=>n.value),1);
+    }
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'review-'+shot+'.png')});
+    for(const [width,height] of webAndroid?[[320,568],[844,390],[768,1024],[1366,768],[390,844]]:[[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(w=>Math.abs(visualViewport.width-w)<1,width);
+      assert(await review.evaluate(n=>n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().right<=innerWidth+1));
+    }
+    if(webAndroid){
+      await review.locator('[data-brief-action=conflicts]').tap();
+      const active=page.locator('.wf-chat-work-excerpts');
+      await active.waitFor({timeout:3100});
+      assert.equal(await active.locator('input').count(),2);
+      assert.equal(await active.locator('input:checked').count(),0);
+      assert.equal(await active.getByText('ملاحظات خاصة خارج الاختيار').count(),0);
+      await active.locator('input').last().check();
+      await page.locator('.wf-chat-work-footer .wf-chat-work-primary:visible').tap();
+      await page.locator('.wf-chat-work-output:visible').waitFor({timeout:3600});
+      assert.deepEqual(generated[1].refs,['S3']);
+      assert.match(generated[1].focus,/conflicting/);
+      await page.locator('.wf-chat-work-back').tap();
+      assert.equal(await review.locator('progress').evaluate(n=>n.value),1);
+    }
+    await review.locator('[data-brief-source]').last().tap();
+    await page.locator('[data-msg="64"][data-notice-target]').waitFor({timeout:3000});
+    if(longList)await page.locator('.wf-chat-selection').getByRole('button',{name:'إلغاء',exact:true}).tap();
+    assert.equal(await compose.inputValue(),'');
     if(!longList){
       const bubble=page.locator('[data-msg="64"] .wf-chat-bubble').first();
       const swipe=async()=>{
@@ -382,6 +432,17 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     }
     await entry.tap();
     await page.locator('[data-msg="64"]').first().waitFor();
+    if(!longList){
+      await source.dispatchEvent('contextmenu',{pointerType:'mouse'});
+      await actions.locator('.wow-review-open').tap({timeout:2500});
+      await review.waitFor({timeout:2500});
+      assert.equal(await review.locator('progress').evaluate(n=>n.value),0);
+      lastMessage='تعديل المقاس بعد المراجعة';
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+      await review.waitFor({state:'detached',timeout:7600});
+      await page.locator('[data-msg="64"]').getByText(lastMessage).waitFor({timeout:2500});
+      assert.equal(requests.some(r=>r.startsWith('assistant.')),false);
+    }
   }catch(error){
     t.diagnostic(JSON.stringify({requests,errors,ui:await page.evaluate(()=>[document.documentElement.dataset.wfAccountState,document.querySelector('.page.active')?.id,WFAppUpdates.getSafety(),document.body.innerText.slice(0,340)])}));
     throw error;

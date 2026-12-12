@@ -88,12 +88,16 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  assert.equal(await bar.locator('[data-call-compact="mic"]').getAttribute('aria-pressed'),'true');
  assert.match(await bar.locator('.wf-call-restore-state').textContent(),/^انقطع الاتصال.*إعادة الاتصال/);
  await bar.locator('button:first-child').press('Enter');
- await page.evaluate(()=>{state.connected=true;state.quality='poor';events.onState(state);});
+ await page.evaluate(()=>{state.connected=true;state.quality='poor';state.audioPriority=true;events.onState(state);});
  for(const [width,height] of [[320,568],[844,390],[820,1180],[1366,768]]){
   await page.setViewportSize({width,height});
   const box=await status.boundingBox();
   assert(box&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=height);
  }
+ assert.match(await status.textContent(),/أولوية الصوت/);
+ assert.match(await bar.locator('button:first-child').getAttribute('aria-label'),/أولوية الصوت/);
+ await page.evaluate(()=>{state.audioPriority=false;events.onState(state);});
+ assert.match(await status.textContent(),/إشارة ضعيفة/);
  // The branded background is opt-in and never replaces the unmodified video by default.
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-call-control=effects]').tap();

@@ -53,6 +53,7 @@
   };
   let lastNetworkType=networkType(),wasHidden=!!root.document?.hidden;
   // Wall-clock corrections must not stall membership renewals or media samples.
+  const statsInterval=7500;
   const clock=()=>root.performance?.now?.()??Date.now();
   const due=(then,interval)=>{const elapsed=clock()-then;return elapsed<0||elapsed>=interval;};
   const getMe=()=>api.getSession?.()?.userId||api.getSession?.()?.currentAccount?.id;
@@ -131,7 +132,7 @@
    await callChannel.broadcast({type:'teamCue',callId:id,from:me,key});
    if(currentCall(id,token)&&sessionScope()===initialScope)showCue(me,key);
   }
-  const snapshot=()=>({call,cues:[...cues].map(([id,item])=>({id,key:item.key})),upgradeBusy,muted,voicePreset,voiceStrength,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,busy,
+  const snapshot=()=>({call,cues:[...cues].map(([id,item])=>({id,key:item.key})),upgradeBusy,muted,voicePreset,voiceStrength,localMicrophone:localMicrophone(),retryingMicrophone,localStream:local,peers:[...peers.keys()],connected:connected(),mediaEncrypted:mediaEncrypted(),relayReady,quality,audioPriority:audioPriority(),busy,
    effects:{...effectSettings,changing:cameraChanging==='effects'},localCamera:localCamera(),remoteCameras:Object.fromEntries(Array.from(peers,([uid,peer])=>[uid,remoteCamera(peer)]))});
   const emit=()=>{if(alive)onState(snapshot());};
   function watchTrack(track,changed){
@@ -146,6 +147,7 @@
   function cameraChanged(){
    const state=localCamera();
    if(state!==lastCamera){
+    if(state!=='on')for(const {uplink} of peers.values())if(uplink)uplink.good=uplink.bad=0;
     lastCamera=state;cameraRevision++;
     for(const uid of peers.keys())publishCamera(uid);
    }
@@ -171,7 +173,7 @@
    return subscription;
   }
   function disconnectPeer(uid,p){
-   peers.delete(uid);clearCue(uid);
+   peers.delete(uid);clearCue(uid);quality=aggregateQuality();
    p.stopVideoWatch?.();
    if(p.restartTimer!==null&&p.restartTimer!==undefined)root.clearTimeout(p.restartTimer);
    p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
@@ -295,6 +297,7 @@
      }
      if(!current()||!peer.recoveryPending||round!==peer.recoveryRound)return;
      if(root.navigator?.onLine===false||!callChannel?.isConnected()){peer.retry--;return;}
+     resetSample(peer);quality=aggregateQuality();
      peer.pc.setConfiguration?.(rtcConfig(next));
      if(typeof peer.pc.restartIce==='function')peer.pc.restartIce();
      else{
@@ -347,12 +350,15 @@
    };
    pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{
     if(!peer.current())return;
+    if(!canSample(pc)){
+     resetSample(peer);quality=aggregateQuality();
+    }
     if(pc.connectionState==='connected'&&!failed(pc)){
      peer.ready=true;peer.retry=0;peer.recoveryPending=false;peer.failureReported=false;peer.wakeRetryUsed=false;
      if(peer.restartTimer!==null){root.clearTimeout(peer.restartTimer);peer.restartTimer=null;}
      if(!connectedAck){connectedAck=true;request('connected',{callId}).catch(()=>{});}
     }else if(failed(pc)){
-     quality='unknown';peer.counters=null;peer.quality=null;recoverPeer(peerId,peer,pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'?1800:350);
+     recoverPeer(peerId,peer,pc.connectionState==='disconnected'||pc.iceConnectionState==='disconnected'?1800:350);
     }else if(pc.connectionState==='closed'){onRemote(peerId,null);}
     emit();
    };
@@ -594,7 +600,7 @@
    if(!initialScope||sessionScope()!==initialScope){if(call||local)cleanup();return;}
    polling=true;const pending=notified;
    try{
-    if(call){await refreshCall();if(call?.status==='active'&&connected()&&due(qualityAt,7500)){
+    if(call){await refreshCall();if(call?.status==='active'&&connected()&&due(qualityAt,statsInterval)){
       // Browser stats can stall when locked. They must never block the next heartbeat.
       qualityAt=clock();sampleQuality();
      }}
@@ -623,45 +629,85 @@
   }
   // Protect speech on congested uplinks. Scope caps to a single sending peer
   // and restore its exact limits only after sustained recovery.
-  const uplinks=new WeakMap();
+  const canSample=pc=>pc.connectionState==='connected'&&!failed(pc)&&pc.iceConnectionState!=='checking'&&pc.iceConnectionState!=='closed';
+  const sendingVideo=sender=>sender.track?.kind==='video'&&sender.track.enabled&&!sender.track.muted&&sender.track.readyState!=='ended';
+  function audioPriority(){
+   return cameraEnabled&&[...peers.values()].some(({pc,uplink})=>uplink?.saved&&canSample(pc)&&
+     sendingVideo(uplink.sender)&&pc.getSenders().includes(uplink.sender));
+  }
+  function resetSample(peer){
+   peer.sampling=null;peer.quality=null;peer.pairKey=null;
+   resetHistory(peer);
+  }
+  function resetHistory(peer){
+   peer.counters=null;peer.needsBaseline=true;
+   if(peer.uplink)peer.uplink.bad=peer.uplink.good=0;
+  }
+  function aggregateQuality(){
+   const samples=[...peers.values()].filter(p=>p.pc.connectionState==='connected'&&!failed(p)&&p.quality).map(p=>p.quality);
+   const worstRtt=Math.max(...samples.map(s=>s.rtt)),worstLoss=Math.max(...samples.map(s=>s.loss));
+   return !samples.length?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
+  }
+  function publishQuality(){
+   const next=aggregateQuality();
+   if(next!==quality){quality=next;emit();}
+  }
   function tuneVideo(peer,rtt,loss){
    if(!cameraEnabled||peer.pc.connectionState!=='connected')return;
-   const sender=peer.pc.getSenders?.().find(s=>s.track?.kind==='video'&&s.track.enabled);
+   const sender=peer.pc.getSenders?.().find(sendingVideo);
    if(!sender?.getParameters||!sender.setParameters)return;
-   const link=uplinks.get(sender)||{bad:0,good:0};
-   uplinks.set(sender,link);
-   if(link.busy||!Number.isFinite(rtt)&&!Number.isFinite(loss))return;
+   if(peer.uplink?.sender!==sender)peer.uplink={sender,bad:0,good:0};
+   const link=peer.uplink;
+   if(link.busy)return;
+   if(!Number.isFinite(rtt)&&!Number.isFinite(loss)){link.good=link.bad=0;return;}
    link.bad=rtt>.6||loss>.08?link.bad+1:0;
    link.good=(rtt??0)<.25&&(loss??0)<.03?link.good+1:0;
    const restore=!!link.saved;
    if(restore?link.good<3:link.bad<2)return;
    const params=sender.getParameters();
-   if(params.encodings?.length!==1)return;
+   if(params.encodings?.length!==1||params.encodings[0].active===false)return;
    const encoding=params.encodings[0],saved={};
    for(const [key,limit] of [['maxBitrate',260000],['maxFramerate',12]]){
+    if(restore ? !Object.hasOwn(link.saved,key) : encoding[key]<=limit)continue;
     saved[key]=encoding[key];
     if(!restore)encoding[key]=Math.min(limit,encoding[key]??limit);
     else if(link.saved[key]===undefined)delete encoding[key];
     else encoding[key]=link.saved[key];
    }
+   if(!Object.keys(saved).length)return;
    link.busy=true;link.bad=link.good=0;
    try{
-    Promise.resolve(sender.setParameters(params)).then(()=>{link.saved=restore?null:saved;},()=>{}).finally(()=>{link.busy=false;});
+    Promise.resolve(sender.setParameters(params)).then(()=>{
+     if(!peer.current()||sessionScope()!==initialScope||link!==peer.uplink||!peer.pc.getSenders().includes(sender))return;
+     link.saved=restore?null:saved;emit();
+    }).catch(()=>{}).finally(()=>{link.busy=false;});
    }catch{link.busy=false;}
   }
   // Cumulative inbound loss hides a fresh outage after a long healthy call.
   // Keep only counters from the previous sample, scoped to this peer and SSRC.
   async function samplePeer(peer){
-   if(peer.sampling||!peer.pc.getStats)return;
-   const round=peer.recoveryRound;
-   peer.sampling=true;
+   if(!peer.pc.getStats||!peer.current()||sessionScope()!==initialScope)return;
+   // A missed sampling interval invalidates this reading. getStats cannot be
+   // cancelled, so only allow one spare probe per peer until a promise settles.
+   if(peer.sampling){resetSample(peer);publishQuality();}
+   if(peer.statsPending>=2)return;
+   const sample={at:clock()};
+   peer.sampling=sample;peer.statsPending=(peer.statsPending||0)+1;
+   const current=()=>peer.sampling===sample&&peer.current()&&canSample(peer.pc)&&sessionScope()===initialScope;
    try{
     const stats=await peer.pc.getStats();
-    if(!peer.current()||peer.pc.connectionState!=='connected'||failed(peer.pc)||round!==peer.recoveryRound)return;
+    if(!current())return;
+    if(due(sample.at,statsInterval)){resetSample(peer);publishQuality();return;}
     let rtt,sendLoss,loss;
-    const counters=new Map();
+    const counters=new Map(),selected=new Set();
     for(const report of stats.values()){
-     if(report.type==='candidate-pair'&&report.state==='succeeded'&&report.nominated&&Number.isFinite(report.currentRoundTripTime)){
+     if(report.type==='transport'&&report.selectedCandidatePairId)selected.add(report.selectedCandidatePairId);
+    }
+    const pairKey=JSON.stringify([...selected].sort());
+    if(peer.pairKey&&pairKey!==peer.pairKey)resetHistory(peer);
+    peer.pairKey=pairKey;
+    for(const report of stats.values()){
+     if(report.type==='candidate-pair'&&report.state==='succeeded'&&(selected.size?selected.has(report.id):report.nominated)&&Number.isFinite(report.currentRoundTripTime)){
       rtt=Math.max(rtt??0,report.currentRoundTripTime);
      }
      if(report.type==='remote-inbound-rtp'&&['audio','video'].includes(report.kind??report.mediaType)&&Number.isFinite(report.fractionLost)){
@@ -671,25 +717,27 @@
       const key=report.id??[report.kind,report.ssrc].join(':');
       const previous=peer.counters?.get(key),{packetsReceived:received,packetsLost:lost}=report;
       counters.set(key,{received,lost});
+      // Ignore lifetime totals that may include losses on the previous route.
+      if(peer.needsBaseline)continue;
       const continuous=previous&&received>=previous.received;
       const missing=Math.max(0,lost-(continuous?previous.lost:0));
       const total=received-(continuous?previous.received:0)+missing;
       if(total>20)loss=Math.max(loss??0,missing/total);
      }
     }
-    peer.counters=counters;
+    peer.counters=counters;peer.needsBaseline=false;
     tuneVideo(peer,rtt,sendLoss);
     peer.quality=rtt==null&&sendLoss==null&&loss==null?null:{rtt:rtt??0,loss:Math.max(sendLoss??0,loss??0)};
-   }catch{peer.quality=null;}
-   finally{peer.sampling=false;}
-   if(!peer.current()||sessionScope()!==initialScope)return;
-   const samples=[...peers.values()].filter(p=>p.pc.connectionState==='connected'&&!failed(p)&&p.quality).map(p=>p.quality);
-   const worstRtt=Math.max(...samples.map(s=>s.rtt)),worstLoss=Math.max(...samples.map(s=>s.loss));
-   const next=!samples.length?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
-   if(next!==quality){quality=next;emit();}
+   }catch{if(!current())return;resetSample(peer);}
+   finally{
+    peer.statsPending--;
+    if(peer.sampling===sample)peer.sampling=null;
+   }
+   publishQuality();
   }
   function sampleQuality(){
-   for(const peer of peers.values())if(peer.pc.connectionState==='connected'&&!failed(peer.pc))samplePeer(peer).catch(()=>{});
+   if(root.navigator?.onLine===false)return;
+   for(const peer of peers.values())if(canSample(peer.pc))samplePeer(peer).catch(()=>{});
   }
   function resumeVoice(trigger='automatic'){
    const graph=voice;
@@ -1080,12 +1128,18 @@
    if(newNetwork)lastNetworkType=networkType()||lastNetworkType;
    if(!call)return;
    if(!initialScope||sessionScope()!==initialScope){cleanup();return;}
+   if(newNetwork||foreground){
+    for(const peer of peers.values())resetSample(peer);
+    // A route change schedules an ICE restart. Do not sample its outgoing
+    // candidate pair first, especially when a browser probe is already stuck.
+    qualityAt=newNetwork?clock():-Infinity;publishQuality();
+   }
    for(const [uid,peer] of peers)if(newNetwork||peer.recoveryPending||failed(peer.pc)){
     // A lock can hide the route change from the browser. Grant at most one
     // extra round on a real return, never on repeated pageshow/online events.
     const returning=foreground&&failed(peer.pc)&&!peer.recovering&&!peer.wakeRetryUsed;
     if(newNetwork||returning&&peer.retry>=3){
-     peer.wakeRetryUsed=!newNetwork;peer.counters=null;peer.quality=null;
+     peer.wakeRetryUsed=!newNetwork;
      peer.retry=0;peer.recoveryRound++;peer.failureReported=false;
     }
     if((newNetwork||returning)&&peer.restartTimer!==null){
@@ -1095,7 +1149,12 @@
    }
    poll().catch(message);
   }
-  function offline(){if(alive&&root.navigator?.onLine===false)networkOffline=true;}
+  function offline(){
+   if(!alive||root.navigator?.onLine!==false)return;
+   networkOffline=true;
+   for(const peer of peers.values())resetSample(peer);
+   if(call&&sessionScope()===initialScope)publishQuality();
+  }
   function networkChanged(){
    const nextType=networkType();
    // Throughput and round-trip updates can also emit change on the same route.

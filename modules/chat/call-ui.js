@@ -121,6 +121,7 @@
   flipCamera:['تبديل الكاميرا','Flip camera','Kamerayı çevir','Changer de caméra','Сменить камеру'],
   relayUnavailable:['خادم عبور الشبكات غير متاح حالياً؛ قد تفشل المكالمات بين شبكتين مختلفتين.','Network relay unavailable; calls across different networks may fail.','Aktarma sunucusu kullanılamıyor; farklı ağlarda aramalar başarısız olabilir.','Relais indisponible ; les appels entre réseaux peuvent échouer.','Ретранслятор недоступен; звонки между сетями могут не пройти.'],
   encryptedMedia:['وسائط المكالمة مشفّرة','Encrypted call media','Şifreli arama medyası','Média de l’appel chiffré','Медиа звонка зашифрованы'],
+  audioPriority:['أولوية الصوت','Audio first','Ses öncelikli','Priorité audio','Приоритет звука'],
   qualityGood:['إشارة قوية','Good signal','İyi bağlantı','Bon signal','Хороший сигнал'],
   qualityFair:['إشارة متوسطة','Fair signal','Orta bağlantı','Signal moyen','Средний сигнал'],
   qualityPoor:['إشارة ضعيفة','Weak signal','Zayıf bağlantı','Signal faible','Слабый сигнал']
@@ -684,7 +685,8 @@
     writeAttribute(surface,'data-call-quality',indicator?state.quality:null);
    }
    const started=Date.parse(c.startedAt),elapsed=c.status==='active'&&Number.isFinite(started)?duration(Math.max(0,Math.floor((Date.now()-started)/1000))):'';
-   const suffix=[indicator&&t(indicator),!invited&&state.muted&&t('micMuted')];
+   const protecting=link==='connected'&&state.audioPriority===true;
+   const suffix=[protecting?t('audioPriority'):indicator&&t(indicator),!invited&&state.muted&&t('micMuted')];
    const status=[t(link),elapsed,...suffix].filter(Boolean).join(' · ');
    writeText(info,status);
    const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable'):'';

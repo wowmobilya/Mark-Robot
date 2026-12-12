@@ -252,8 +252,124 @@ test('video adapts per sender after sustained loss and restores original constra
  try{
   await sample();assert.equal(writes.length,0);
   await sample();assert.deepEqual(params.encodings,[{maxFramerate:12,maxBitrate:260000,active:true}]);
+  assert.equal(f.manager.getState().audioPriority,true);
+  assert.equal(f.states.at(-1).audioPriority,true);
+  const video=f.pc.senders.at(-1).track;
+  video.enabled=false;assert.equal(f.manager.getState().audioPriority,false);
+  video.enabled=true;assert.equal(f.manager.getState().audioPriority,true);
   loss=.01;await sample();await sample();assert.equal(writes.length,1);
   await sample();assert.deepEqual(params.encodings,[{maxFramerate:14,active:true}]);assert.equal(f.track.enabled,true);
+  assert.equal(f.manager.getState().audioPriority,false);
+ }finally{f.manager.stop();}
+});
+
+const sampleLink=async f=>{
+ await f.tick(8100);await f.manager.poll();await f.flush();return f.manager.getState().quality;
+};
+const pairStats=(rtt,id='active')=>new Map([
+ ['transport',{type:'transport',selectedCandidatePairId:id}],
+ ['retired',{type:'candidate-pair',id:'retired',state:'succeeded',nominated:true,currentRoundTripTime:1.7}],
+ [id,{type:'candidate-pair',id,state:'succeeded',currentRoundTripTime:rtt}]
+]);
+
+test('a replacement stats request can recover quality and old readings cannot clobber it',async()=>{
+ const f=await fixture(),late=[];
+ f.pc.getStats=()=>new Promise((resolve,reject)=>late.push({resolve,reject}));
+ try{
+  await sampleLink(f);
+  f.pc.getStats=async()=>pairStats(.08);
+  assert.equal(await sampleLink(f),'good','only the active transport pair counts');
+  const count=f.states.length;
+  late[0].resolve(pairStats(1));await f.flush();
+  assert.equal(f.states.length,count);
+  assert.equal(await sampleLink(f),'good');
+  f.pc.getStats=()=>new Promise((resolve,reject)=>late.push({resolve,reject}));
+  await sampleLink(f);
+  f.context.document.hidden=true;f.listeners.get('document:visibilitychange')();
+  f.pc.getStats=async()=>pairStats(.4);
+  f.context.document.hidden=false;f.listeners.get('document:visibilitychange')();await f.flush();
+  assert.equal(f.manager.getState().quality,'fair');
+  late[1].reject(Error('retired stats'));await f.flush();
+  assert.equal(f.manager.getState().quality,'fair');
+  assert.deepEqual(f.errors,[]);
+ }finally{f.manager.stop();}
+});
+
+test('old ICE readings and bad streaks do not carry across reconnects or new network routes',async()=>{
+ const f=await fixture(),writes=[];
+ const sender={track:{kind:'video',enabled:true},getParameters:()=>({encodings:[{}]}),setParameters:async row=>writes.push(row)};
+ f.pc.senders.push(sender);
+ let release;
+ try{
+  f.pc.getStats=async()=>pairStats(.9);
+  assert.equal(await sampleLink(f),'poor');
+  f.pc.getStats=()=>new Promise(resolve=>{release=resolve;});
+  await sampleLink(f);
+  f.pc.setState('disconnected');f.pc.setState('connected');
+  release(pairStats(1));await f.flush();
+  assert.equal(f.manager.getState().quality,'unknown');
+  f.pc.getStats=async()=>pairStats(.9);
+  await sampleLink(f);assert.equal(writes.length,0);
+  f.pc.getStats=()=>new Promise(resolve=>{release=resolve;});
+  await sampleLink(f);
+  f.context.navigator.connection.type='cellular';f.listeners.get('connection:change')();await f.flush();
+  f.pc.getStats=async()=>pairStats(.9);
+  await sampleLink(f);assert.equal(writes.length,0);
+  release(pairStats(.01));await f.flush();
+  assert.equal(f.manager.getState().quality,'poor');
+  await sampleLink(f);assert.equal(writes.length,1);
+  assert.equal(f.manager.getState().audioPriority,true);
+  f.pc.setState('disconnected');assert.equal(f.manager.getState().audioPriority,false);
+ }finally{f.manager.stop();}
+});
+
+test('priority requires a real sender change and an active session when the write completes',async()=>{
+ const f=await fixture();
+ let resolve,writes=0,params={encodings:[{maxFramerate:10,maxBitrate:180000}]};
+ const sender={track:{kind:'video',enabled:true},getParameters:()=>structuredClone(params),
+  setParameters:()=>{writes++;return new Promise(done=>{resolve=done;});}};
+ f.pc.senders.push(sender);f.pc.getStats=async()=>pairStats(1);
+ try{
+  await sampleLink(f);await sampleLink(f);
+  assert.equal(writes,0,'existing stricter limits are left alone');
+  assert.equal(f.manager.getState().audioPriority,false);
+  params={encodings:[{}]};await sampleLink(f);await sampleLink(f);
+  assert.equal(writes,1);assert.equal(f.manager.getState().audioPriority,false);
+  await f.manager.finish();const count=f.states.length;
+  resolve();await f.flush();
+  assert.equal(f.states.length,count);assert.equal(f.manager.getState().audioPriority,false);
+ }finally{f.manager.stop();}
+});
+
+test('a new selected pair starts a fresh loss baseline and requires its own congestion streak',async()=>{
+ const f=await fixture(),writes=[];
+ let pair='wifi',rtt=.9,received=300,lost=100;
+ f.pc.senders.push({track:{kind:'video',enabled:true},getParameters:()=>({encodings:[{}]}),setParameters:async p=>writes.push(p)});
+ f.pc.getStats=async()=>pairStats(rtt,pair).set('in',{type:'inbound-rtp',kind:'audio',id:'in',packetsLost:lost,packetsReceived:received});
+ try{
+  assert.equal(await sampleLink(f),'poor');
+  pair='cell';lost+=200;rtt=.1;
+  assert.equal(await sampleLink(f),'good');
+  received+=100;rtt=.8;
+  assert.equal(await sampleLink(f),'poor');
+  pair='backup';await sampleLink(f);assert.equal(writes.length,0);
+  await sampleLink(f);assert.equal(writes.length,1);
+ }finally{f.manager.stop();}
+});
+
+test('checking ICE and rejected sender updates cannot indicate that audio has priority',async()=>{
+ const f=await fixture();
+ let probes=0,writes=0;
+ f.pc.getStats=async()=>{probes++;return pairStats(.9);};
+ f.pc.senders.push({track:{kind:'video',enabled:true},getParameters:()=>({encodings:[{}]}),
+  setParameters:async()=>{writes++;throw Error('sender refused');}});
+ try{
+  f.pc.iceConnectionState='checking';f.pc.oniceconnectionstatechange();
+  assert.equal(await sampleLink(f),'unknown');assert.equal(probes,0);
+  f.pc.iceConnectionState='connected';f.pc.oniceconnectionstatechange();
+  await sampleLink(f);await sampleLink(f);
+  assert.equal(writes,1);assert.equal(f.manager.getState().audioPriority,false);
+  assert.deepEqual(f.errors,[]);
  }finally{f.manager.stop();}
 });
 
@@ -303,7 +419,10 @@ test('a failed renewal, reversed clock and stalled statistics cannot suppress me
   await f.tick(3500);await f.manager.poll();assert.equal(attempts,2);
   await f.tick(3500);await f.manager.poll();assert.equal(attempts,2);
   await f.tick(-86400000);await f.manager.poll();assert.equal(attempts,3);
-  await f.tick(15000);await f.manager.poll();assert.equal(attempts,4);assert.equal(stats,1);
+  await f.tick(15000);await f.manager.poll();assert.equal(attempts,4);assert.equal(stats,2);
+  for(let i=0;i<12;i++){await f.tick(15000);await f.manager.poll();}
+  assert.equal(stats,2,'at most one spare stats request per peer even when neither settles');
+  assert.equal(attempts,16);assert.equal(f.track.readyState,'live');
  }finally{f.manager.stop();}
 });
 

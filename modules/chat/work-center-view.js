@@ -10,6 +10,18 @@
     search:['ابحث عن أداة','Find a work tool','İş aracı ara','Rechercher un outil','Найти инструмент'],
     groups:['مجال العمل','Work area','İş alanı','Domaine de travail','Область работы'],
     all:['كل المجالات','All areas','Tüm alanlar','Tous les domaines','Все области'],
+    localReview:['مراجعة على جهازك','On-device review','Cihazda inceleme','Vérification sur cet appareil','Проверка на устройстве'],
+    reviewHint:['تُحفظ علامات المراجعة حتى إغلاق الموجز.','Review marks last until you close this brief.','İşaretler özet kapanana kadar kalır.','Les coches disparaissent à la fermeture.','Отметки действуют до закрытия обзора.'],
+    reviewCount:['تمت مراجعة {n} من {total}','Reviewed {n} of {total}','{total} mesajdan {n} tanesi incelendi','{n} sur {total} vérifiés','Проверено {n} из {total}'],
+    reviewed:['راجعتُها','Reviewed','İnceledim','Vérifié','Проверено'],
+    remaining:['المتبقي','Remaining','Kalan','À vérifier','Осталось'],
+    dimensions:['المقاسات','Dimensions','Ölçüler','Mesures','Размеры'],
+    questions:['الأسئلة','Questions','Sorular','Questions','Вопросы'],
+    messages:['كل الرسائل','All messages','Tümü','Tout','Все'],
+    complete:['اكتملت المراجعة','Review complete','İnceleme tamamlandı','Vérification terminée','Проверка завершена'],
+    reviewBack:['العودة إلى الموجز','Back to brief','Özete dön','Retour au récapitulatif','Назад к обзору'],
+    limited:['بعض رسائلك المحددة غير متاحة للتحليل. ارجع إلى الموجز وراجعها على جهازك.','Some selected messages are unavailable for analysis. Return to the brief to review them locally.','Bazı mesajlar analiz için uygun değil. Cihazda incelemek için özete dönün.','Certains messages ne sont pas disponibles pour l’analyse. Revenez au récapitulatif local.','Некоторые сообщения недоступны для анализа. Вернитесь к локальному обзору.'],
+    previewAI:['معاينة قبل التحليل','Preview for AI','Analiz önizlemesi','Aperçu avant analyse','Просмотр перед анализом'],
     teamReview:['تحضير ومراجعة للفريق','Team preparation and review','Ekip hazırlığı ve kontrol','Préparation et vérification en équipe','Подготовка и проверка для команды'],
     review:['فهم المحادثة','Conversation review','Görüşme incelemesi','Analyse de discussion','Разбор беседы'],
     sales:['المبيعات والعملاء','Sales and customers','Satış ve müşteriler','Ventes et clients','Продажи и клиенты'],
@@ -52,7 +64,7 @@
   const searchKey=(value,language)=>value.normalize('NFKD').replace(/[\p{M}\u0640]/gu,'').toLocaleLowerCase(language).trim();
   const accessErrors=new Set(['AUTH_REQUIRED','ACCESS_DENIED','PERMISSION_DENIED','SESSION_EXPIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE']);
   const errorCode=error=>error?.code||error?.message;
-  function render(host,{lang,signal,actions,load,prepare,analyze,openSource,applyDraft,icon,roomName='',allowed=()=>true,invalidate,maxRefs=12,initialAction}){
+  function render(host,{lang,signal,actions,load,prepare,analyze,openSource,applyDraft,icon,roomName='',allowed=()=>true,invalidate,maxRefs=12,initialAction,brief}){
     const doc=host.ownerDocument;
     const language=lang();
     const t=key=>text(key,language);
@@ -97,7 +109,7 @@
     controls.append(search,group);catalogue.append(controls,list,matches);
 
     const stage=el('section',null,'wf-chat-work-stage');
-    const back=button(t('tools'),returnToTools,'wf-chat-work-back');
+    const back=button(t(brief?'reviewBack':'tools'),returnToTools,'wf-chat-work-back');
     if(icon)back.prepend(icon('back'));
     const heading=el('h2');heading.tabIndex=-1;
     const initial=el('p',t('choose'),'wf-chat-work-placeholder');
@@ -128,11 +140,90 @@
       groupLists.get(entry.group).rows.append(item);buttons.set(entry.id,item);
     }
     // Enter the guided workflow without reading anything until the user opens it.
-    const brief=actions.find(item=>item.id==='brief');
+    const starter=actions.find(item=>item.id==='brief');
     const suggest=root.WFChatWorkCenter?.suggest;
-    if(brief&&roomName&&suggest){
-      const start=button(t('start'),()=>select(brief),'wf-chat-work-primary');
+    if(!brief&&starter&&roomName&&suggest){
+      const start=button(t('start'),()=>select(starter),'wf-chat-work-primary');
       start.dataset.workStart='';controls.prepend(start);
+    }
+    let briefPage,returnButton;
+    function showBrief(){
+      section.classList.add('wow-brief-mode');
+      hero.hidden=catalogue.hidden=stage.hidden=true;
+      briefPage=el('section',null,'wow-brief');
+      const summary=el('div',null,'wf-chat-work-stage wow-brief-summary');
+      const name=el('h2',roomName);name.dir='auto';
+      const progress=el('progress'),count=el('strong');
+      progress.max=brief.rows.length;progress.setAttribute('aria-label',t('reviewed'));
+      count.setAttribute('role','status');
+      const top=el('div',null,'wow-brief-top');
+      top.append(el('span',t('localReview')),count);
+      summary.append(top,name,progress,el('p',t('reviewHint')));
+      const filters=el('div',null,'wow-brief-filters'),cards=el('div',null,'wow-brief-cards');
+      filters.setAttribute('role','group');filters.setAttribute('aria-label',t('messages'));
+      const checked=new Set(),items=[],tabs=[];
+      const noRows=el('p',t('complete'),'wf-chat-work-empty');
+      let mode='messages';
+      const accepts=(key,row)=>key==='messages'||(key==='remaining'?!checked.has(row.id):
+        row.tags.includes(key==='dimensions'?'measurements':'open-questions'));
+      function update(){
+        count.textContent=t('reviewCount').replace('{n}',number.format(checked.size)).replace('{total}',number.format(brief.rows.length));
+        progress.value=checked.size;
+        for(const [key,tab] of tabs){
+          tab.setAttribute('aria-pressed',String(mode===key));
+          tab.textContent=t(key)+' '+number.format(brief.rows.filter(row=>accepts(key,row)).length);
+        }
+        for(const [row,card,mark] of items){
+          mark.setAttribute('aria-pressed',String(checked.has(row.id)));
+          card.hidden=!accepts(mode,row);
+        }
+        noRows.hidden=items.some(([,card])=>!card.hidden);
+      }
+      for(const key of ['messages','dimensions','questions','remaining']){
+        if(!brief.rows.some(row=>accepts(key,row)))continue;
+        const tab=button('',()=>{mode=key;update();});
+        tab.dataset.briefFilter=key;tabs.push([key,tab]);filters.append(tab);
+      }
+      for(const [index,row] of brief.rows.entries()){
+        const card=el('article',null,'wf-chat-work-stage wow-brief-card');
+        const author=el('strong',row.author||t('source')+' '+number.format(index+1));author.dir='auto';
+        const description=el('p',row.text);description.dir='auto';
+        const header=el('header',null,'wow-brief-top');
+        const id=row.tags.find(tag=>toolById.has(tag)&&tag!=='open-questions');
+        header.append(author);
+        if(id)header.append(el('span',label(toolById.get(id))));
+        if(row.text.length>160)description.tabIndex=0;
+        card.append(header,description);
+        if(row.conversion){const conversion=el('bdi',row.conversion);conversion.dir='ltr';card.append(conversion);}
+        const actions=el('div',null,'wf-chat-work-footer');
+        const mark=button(t('reviewed'),()=>{
+          if(!current())return;
+          if(checked.has(row.id))checked.delete(row.id);else checked.add(row.id);
+          update();
+          if(card.hidden)(items.slice(index+1).find(([,node])=>!node.hidden)?.[2]||tabs.at(-1)[1]).focus();
+        });
+        if(icon)mark.prepend(icon('sent'));
+        mark.setAttribute('aria-label',t('reviewed')+' '+number.format(index+1));
+        const go=button(t('source')+' '+number.format(index+1),()=>{if(current())brief.goTo(row.id);});
+        go.dataset.briefSource=String(index+1);
+        actions.append(mark,go);card.append(actions);cards.append(card);items.push([row,card,mark]);
+      }
+      filters.dataset.count=String(tabs.length);
+      if(brief.mayAnalyze){
+        const tools=el('div',null,'wf-chat-work-footer');
+        for(const id of ['call-brief','conflicts']){
+          const entry=toolById.get(id);
+          if(!entry)continue;
+          const control=button(label(entry),()=>{
+            if(!current())return;
+            returnButton=control;briefPage.hidden=true;stage.hidden=false;
+            select(entry);
+          },id==='call-brief'?'wf-chat-work-primary':'');
+          control.dataset.briefAction=id;tools.append(control);
+        }
+        summary.append(el('strong',t('previewAI')),tools);
+      }
+      summary.append(filters);briefPage.append(summary,cards,noRows);section.append(briefPage);update();
     }
     function filter(){
       const query=searchKey(search.value,language),visible=new Set();
@@ -160,15 +251,19 @@
         if(!data&&!readError)readEvidence();
       }
       section.dataset.workCenterView='detail';
-      if(compact())heading.focus();
+      if(compact()||brief)heading.focus();
     }
     function returnToTools(){
       section.dataset.workCenterView='tools';
+      if(brief){
+        stage.hidden=true;briefPage.hidden=false;
+        returnButton?.focus();return;
+      }
       const selected=buttons.get(action?.id);
       (selected&&!selected.hidden?selected:search).focus();
     }
     section.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&compact()&&section.dataset.workCenterView==='detail'){
+      if(event.key==='Escape'&&(compact()||brief)&&section.dataset.workCenterView==='detail'){
         event.preventDefault();event.stopPropagation();returnToTools();
       }
     });
@@ -197,7 +292,7 @@
       evidence.replaceChildren();
       evidence.append(el('h3',t('evidence')));
       if(readPending||readError||!data?.aiAvailable){
-        const note=el('p',readPending?t('loading'):readError||t(roomName?'unavailable':'noRoom'));
+        const note=el('p',readPending?t('loading'):readError||t(data?.incomplete?'limited':roomName?'unavailable':'noRoom'));
         note.setAttribute('role','status');evidence.append(note);
         if(readError&&reloadable)evidence.append(button(t('refresh'),readEvidence));
       }else if(!data.evidence.length){
@@ -292,7 +387,7 @@
         }
         if(next.childElementCount)output.append(el('h3',t('next')),el('p',t('route')),next);
       }
-      output.hidden=false;title.focus();
+      output.hidden=false;if(!stage.hidden)title.focus();
     }
     function makeChecklist(){
       if(!current()||!action)return;
@@ -325,7 +420,8 @@
       clearOutput();section.remove();
     }
     signal?.addEventListener('abort',dispose,{once:true});
-    if(initialAction&&toolById.has(initialAction))select(toolById.get(initialAction));
+    if(brief)showBrief();
+    else if(initialAction&&toolById.has(initialAction))select(toolById.get(initialAction));
     return dispose;
   }
   root.WFChatWorkCenterView=Object.freeze({render,text});

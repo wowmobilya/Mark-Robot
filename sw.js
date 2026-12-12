@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=600');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v614-cloud';
+const CACHE_NAME = 'wow-furniture-v615-cloud';
 const urlsToCache = [
   './modules/cad/sofa-studio.mjs?v=614',
   './modules/cad/sofa-mounts.mjs?v=614',
@@ -117,8 +117,8 @@ const urlsToCache = [
   './modules/cad/bedroom-video.mjs?v=598',
   './modules/cad/bedroom-wardrobe.mjs?v=595',
   './modules/cad/bedroom-bay-fit.mjs?v=595',
-  './app-updates.js?v=614',
-  './release-notes-browser.js?v=614',
+  './app-updates.js?v=615',
+  './release-notes-browser.js?v=615',
   './release-notes-browser.js?v=606',
   './modules/cad/bedroom-capacity-report.mjs?v=596',
   './modules/cad/bedroom-card-elevation.mjs?v=595',
@@ -428,8 +428,8 @@ const urlsToCache = [
   './assets/call-backgrounds/living.jpg',
   './assets/call-backgrounds/designer.jpg',
   './assets/call-backgrounds/historic.jpg',
-  './modules/chat/call-manager.js?v=610',
-  './modules/chat/call-ui.js?v=610',
+  './modules/chat/call-manager.js?v=615',
+  './modules/chat/call-ui.js?v=615',
   './modules/chat/call-directory.js?v=346',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=274',
@@ -453,10 +453,10 @@ const urlsToCache = [
   './modules/chat/emoji-picker.js?v=459',
   './modules/chat/thread-reader.js?v=495', './modules/chat/composer-tools.js?v=487',
   './modules/chat/thread-reader.css?v=495', './modules/chat/composer-tools.css?v=487',
-  './modules/chat/workspace.js?v=611', './modules/chat/delivery.js?v=457',
+  './modules/chat/workspace.js?v=615', './modules/chat/delivery.js?v=457',
   './modules/chat/styles.css?v=603',
   './modules/chat/smart-measures.js?v=611',
-  './modules/chat/work-center.js?v=611', './modules/chat/work-center-view.js?v=611', './modules/chat/work-center.css?v=611',
+  './modules/chat/work-center.js?v=615', './modules/chat/work-center-view.js?v=615', './modules/chat/work-center.css?v=615',
   './modules/chat/company-operations-view.js?v=601', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
   './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/cloud-bot-view.js?v=479', './modules/chat/cloud-bot.css?v=467',
   './modules/chat/call-ui.css?v=611',

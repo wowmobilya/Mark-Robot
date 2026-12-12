@@ -51,6 +51,7 @@
     chatOptions:['Conversation options','خيارات المحادثات','Sohbet seçenekleri','Options des discussions','Параметры бесед'],
     syncStatus:['Connection and sync','الاتصال والمزامنة','Bağlantı ve eşitleme','Connexion et synchronisation','Подключение и синхронизация'],
     soundTouch:['Sound and touch','الصوت واللمس','Ses ve dokunma','Son et toucher','Звук и касания'],
+    teamBrief:['Team brief','موجز الفريق','Ekip özeti','Point d’équipe','Обзор команды'],
     smartReplies:['Draft ideas on this device','اقتراحات للرد على هذا الجهاز','Cihazdaki yanıt önerileri','Suggestions de réponse sur cet appareil','Подсказки на устройстве'],
     callBrief:['Prepare for a call','حضّرني للمكالمة','Aramaya hazırlan','Préparer un appel','Подготовиться к звонку'],
     patternTitle:['WOW background','نقش واو','WOW arka planı','Motif WOW','Узор WOW'],
@@ -206,7 +207,7 @@
     let restoringComposer=null,enteringRoomDraft=null,reply=null,lostReply=false,contextOrigin=null,editing=null,attached=null,sending=false,recording=null,requestingCapture=false,recordRequest=0,lastTyping=0,draftTimer,searchTimer,expiryTimer,written=false;
     const retrySends=new Map(),durable=new Map(),drafts=new Map(),thumbs=new Map(),previewJobs=new Map(),previewQueue=[],previewTargets=new WeakMap(),ui=C.surface(container,api,()=>language,words),{t,run}=ui;
     let settingsPanel=null,smartPanel=null,workPanel=null,companyPanel=null,cloudBot=null,nativeChat=null;
-    let workPanelAssistant=false;
+    let workPanelAssistant=false,briefGuard=null;
     const workReceipts=new Map(),audioReceipts=new WeakMap();
     let activity=null, activityRoom=null, activityAt=0, activityBusy=false, activityRevision=0;
     let contactProfile=null;
@@ -1006,6 +1007,7 @@
     }
     function leaveRoom(flush=true,{switching=false,returnFocus=false}={}){
       const previousRoom=room?.id;
+      if(briefGuard)workPanel?.close();
       if(flush)rememberRoom();
       draftTools?.close();reader?.close();matchId=null;
       chatLocation?.close();
@@ -1474,6 +1476,7 @@
     }
     function hasReplyContent(){return !!(draft.value||attached||productionDraft||recording||requestingCapture);}
     function reconcileTargets(previous){
+      if(briefGuard&&!briefGuard())workPanel?.close();
       const changed=ref=>previous&&sourceChanged(previous.messages.find(m=>m.id===ref.id),currentMessage(ref));
       let composerChanged=!!reply&&changed(reply);
       if(reply&&(!edit()||!currentMessage(reply))){lostReply=hasReplyContent();reply=null;composerChanged=true;}
@@ -1513,6 +1516,7 @@
       const refs=[...selected].map(id=>({id,roomId:room.id})),list=currentList(refs);
       if(!list.length)return;
       selection.append(el('b',t('selected')+' '+list.length),act(t('cancel'),()=>{selected.clear();syncChosen();}));
+      if(canReview(list))selection.append(act(t('teamBrief'),()=>openTeamBrief(refs),'wow-review-open'));
       if(list.every(m=>!m.production))selection.append(act(t('copy'),()=>copy(refs)));
       selection.append(act(t('star'),async()=>{
         for(const ref of refs){if(!currentMessage(ref))return;await req('star',{roomId:ref.roomId,messageId:ref.id,active:true});}
@@ -1769,6 +1773,7 @@
         item('reply',setReply);
       }
       item('select',toggleSelect);
+      if(canReview([m]))item('teamBrief',()=>openTeamBrief([ref]),'wow-review-open');
       if(!m.production)item('copy',()=>copy([ref]));
       if(edit()&&forwardable(m))item('forward',()=>forwardDialog([ref]));
       item(m.starred?'unstar':'star',async value=>{await req('star',{roomId:ref.roomId,messageId:ref.id,active:!value.starred});await loadFeed();});
@@ -2038,21 +2043,52 @@
         throw Object.assign(Error(explanation||t('network')),{code});
       }
     }
-    function openWorkCenter(initialAction){
+    function canReview(rows){
+      return wow&&!!root.WFChatWorkCenter?.review&&canUseWorkCenter()&&rows.length>0&&rows.length<=12&&
+        rows.every(m=>m&&!m.event&&!m.deleted&&!m.production&&!m.poll&&!m.expiresAt&&typeof m.text==='string'&&m.text.trim());
+    }
+    function openTeamBrief(refs){
+      const rows=currentList(refs);
+      if(!canReview(rows))return;
+      const snapshot=rows.map(reference)
+        .sort((a,b)=>H.after(a.id,b.id)?1:H.after(b.id,a.id)?-1:0);
+      openWorkCenter(null,snapshot);
+    }
+    function openWorkCenter(initialAction,reviewRows=null){
       if(!canUseWorkCenter())return;
       cloudBot?.close();workPanel?.dispose();directory?.close();settingsPanel?.close();smartPanel?.close();companyPanel?.close();
       const selected=room?.id,scopeName=room?roomName(room):'';
       workPanelAssistant=api.can('assistant.view');
-      const allowed=()=>canUseWorkCenter()&&(!selected||roomNow(selected));
+      let briefSnapshot;
+      function allowed(){
+        if(!canUseWorkCenter()||(selected&&!roomNow(selected)))return false;
+        if(!reviewRows)return true;
+        const rows=currentList(reviewRows);
+        return !!briefSnapshot&&canReview(rows)&&rows.every((m,i)=>m.text===briefSnapshot[i].text&&m.author===briefSnapshot[i].author&&m.editedAt===briefSnapshot[i].editedAt);
+      }
+
       workPanel=root.WFChatSettings.create({
-        host:app,covered:[side,main],title:workTitle,back:()=>t('back'),icon:glyph,
+        host:app,covered:[side,main],title:reviewRows?()=>t('teamBrief'):workTitle,back:()=>t('back'),icon:glyph,
         renderHome:host=>{
           const lifecycle=new AbortController();
+          if(reviewRows){
+            briefSnapshot=currentList(reviewRows).map(({id,text,author,editedAt})=>({id,text,author,editedAt}));
+            briefGuard=allowed;
+          }
           const source=root.WFChatWorkCenter.createSource({
-            roomId:selected,lang:()=>language,request:assistantRequest,
+            roomId:selected,records:reviewRows?.map(m=>m.id),lang:()=>language,request:assistantRequest,
             allowed:()=>allowed()&&api.can('assistant.view'),signal:lifecycle.signal,receipts:workReceipts
           });
+          const brief=reviewRows&&{
+            rows:root.WFChatWorkCenter.review(briefSnapshot,language,root.WOWChatMeasures?.convert),
+            mayAnalyze:workPanelAssistant,
+            goTo:id=>{
+              if(!allowed()||!reviewRows.some(item=>item.id===id))return;
+              workPanel.close();jumpToVisibleMessage(id,{focus:true,defer:true});
+            }
+          };
           const dispose=root.WFChatWorkCenterView.render(host,{
+            brief,
             lang:()=>language,signal:lifecycle.signal,roomName:scopeName,icon:glyph,allowed,
             actions:(wow&&root.WFChatWorkCenter.wowActions)||root.WFChatWorkCenter.actions,initialAction,load:source.load,analyze:source.analyze,invalidate:source.invalidate,
             prepare:id=>root.WFChatWorkCenter.prepare(id,language),
@@ -2070,7 +2106,10 @@
               workPanel.close();openRoom(selected,target).catch(actionStatus);
             }
           });
-          return ()=>{lifecycle.abort();source.invalidate();dispose?.();};
+          return ()=>{
+            lifecycle.abort();source.invalidate();dispose?.();
+            briefSnapshot=null;if(briefGuard===allowed)briefGuard=null;
+          };
         }
       });
       workPanel.open();
