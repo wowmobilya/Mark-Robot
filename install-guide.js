@@ -164,7 +164,7 @@
     dialog.panel.append(identity,status,list,help,action,other);
     if(window.WFMarkChatApp&&device==='android'){
       const apk=ui.element('a','wf-device-secondary',t('apk'));
-      apk.href='/wow-chat-updates/releases/wow-chat-5.apk';apk.download='WOW-CHAT-1.0.4.apk';
+      apk.href='/wow-chat-updates/releases/wow-chat-6.apk';apk.download='WOW-CHAT-1.0.5.apk';
       dialog.panel.append(apk);
     }
     active = {dialog,name,badge,image,list,help,status,action,other,lang,manual:false,verification:companyRoute?'checking':'ready'};

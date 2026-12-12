@@ -77,6 +77,63 @@
     const value=avatarName(name,username),count=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(value)).length:Array.from(value).length;
     return count<=10?'short':count<=22?'medium':count<=40?'long':'extended';
   }
-  const core={validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,timeline,recorderType,isTransient,avatarName,avatarTone,avatarNameSize,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
+  // Keep the displayed text and outgoing messages intact. Only fold local search keys.
+  function inboxKey(value,lang='en'){
+    return String(value||'').toLocaleLowerCase(lang).normalize('NFKD')
+      .replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/gu,'').replace(/[ىی]/gu,'ي').replace(/ک/gu,'ك')
+      .replace(/[٠-٩۰-۹]/gu,d=>String(d.charCodeAt(0)&15)).replace(/\s+/gu,' ').trim();
+  }
+  // The device stores only scoped digests. Pins can order authorized rows, never supply them.
+  function devicePins(session,allowed,storage,subtle){
+    const {workspaceId,userId}=session||{};
+    if(!uuid.test(workspaceId)||!uuid.test(userId)||!subtle||!storage)return null;
+    const scope=JSON.stringify(['wow-chat-pins-v1',workspaceId,userId]);
+    const digest=async id=>{
+      const bytes=await subtle.digest('SHA-256',new TextEncoder().encode(scope+id));
+      return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+    };
+    const key=digest('').then(id=>'wow_chat_pins_'+id,()=>null);
+    const read=k=>{
+      if(!k)throw Error('PIN_STORAGE');
+      const raw=storage.getItem(k);
+      if(!raw)return new Set();
+      const items=JSON.parse(raw);
+      if(!Array.isArray(items)||!items.every(id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)))throw Error('PIN_STORAGE');
+      return new Set(items);
+    };
+    const known=new Map(),pins=new Set();
+    let revision=0;
+    async function load(ids){
+      const ticket=++revision,k=await key;
+      if(!allowed()||ticket!==revision)return;
+      const saved=read(k),next=[];
+      for(const id of known.keys())if(!ids.has(id))known.delete(id);
+      if(saved.size){
+        const list=[...ids].filter(id=>uuid.test(id));
+        for(let i=0;i<list.length;i+=16){
+          if(!allowed()||ticket!==revision)return;
+          const batch=list.slice(i,i+16);
+          const tokens=await Promise.all(batch.map(id=>known.get(id)||digest(id)));
+          if(!allowed()||ticket!==revision)return;
+          batch.forEach((id,index)=>{known.set(id,tokens[index]);if(saved.has(tokens[index]))next.push(id);});
+        }
+      }
+      if(!allowed()||ticket!==revision)return;
+      pins.clear();for(const id of next)pins.add(id);
+    }
+    async function set(id,on){
+      if(!uuid.test(id)||!allowed(id))return false;
+      const [k,token]=await Promise.all([key,known.get(id)||digest(id)]);
+      if(!allowed(id))return false;
+      const saved=read(k);
+      if(on)saved.add(token);else saved.delete(token);
+      if(saved.size)storage.setItem(k,JSON.stringify([...saved]));else storage.removeItem(k);
+      revision++;known.set(id,token);
+      if(on)pins.add(id);else pins.delete(id);
+      return true;
+    }
+    return {load,set,has:id=>pins.has(id)};
+  }
+  const core={inboxKey,devicePins,validRoom:v=>typeof v==='string'&&uuid.test(v),links,parts,content,after,timeline,recorderType,isTransient,avatarName,avatarTone,avatarNameSize,reactions:['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','👎']};
   root.WFChatCore=core;if(typeof module!=='undefined'&&module.exports)module.exports=core;
 })(globalThis);

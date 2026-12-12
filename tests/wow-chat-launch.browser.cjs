@@ -18,6 +18,14 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   if(webAndroid)actor.permissions.push('finance.view','invoices.view','payments.view','tasks.view','products.view');
   const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'فريق التصميم',unread:1,last:{id:'64',text:'مقاسات الغرفة جاهزة',at:new Date().toISOString()}};
 
+  const longList=webAndroid||iosInstalled;
+  let receipt='sent';
+  const moreRooms=['أحمد ٢٤','فريق المشتريات','هدى','خدمة العملاء','سارة','المخزن','عمر','المحاسبة','رشا','تنسيق الطلبات','مازن','قسم التسليم','نور','المعرض'].map((name,i)=>({
+    ...room,id:'00000000-0000-4000-8000-0000000000'+(10+i),kind:i%2?'group':'direct',name,unread:i===1?3:0,
+    last:{...room.last,text:i%2?'اجتماع الفريق':'رسالة جديدة',mentionedMe:i===1}
+  }));
+  const history=Array.from({length:30},(_,i)=>({id:String(i+1),roomId:room.id,authorId:actor.id,
+    author:actor.name,text:'مراجعة نموذج '+(i+1),createdAt:new Date(Date.now()-(32-i)*60000).toISOString()}));
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -31,9 +39,9 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
         session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}});
       if(action==='finance.list')return respond({items:[{id:'inv1',reference:'TEST-237',customer:'Authorized fixture',day:'2026-10-10',remaining:'240.00',currency:'TRY',status:'pending'}],more:false});
       if(action==='chat.init')return respond({me:actor});
-      if(action==='chat.rooms')return respond({rooms:[room]});
+      if(action==='chat.rooms')return respond({rooms:longList?[...moreRooms,room]:[room]});
       if(action==='chat.members')return respond({members:[actor]});
-      if(action==='chat.feed')return respond({messages:[{id:'64',roomId:room.id,authorId:actor.id,author:actor.name,text:room.last.text,createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
+      if(action==='chat.feed')return respond({messages:[...(longList?history:[]),{id:'64',receipt,roomId:room.id,authorId:actor.id,author:actor.name,text:room.last.text,createdAt:room.last.at}],prefs:{draft:'',readId:'64',wallpaper:'plain'}});
       return respond({registrationEnabled:false,recoveryEnabled:false});
     }
     if(route.request().method()!=='GET')return route.abort();
@@ -216,22 +224,76 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       }
       await dock.evaluate(n=>n.removeAttribute('dir'));
     }
+    if(longList){
+      const list=page.locator('.wf-chat-side>.wow-progress');
+      const filters=page.locator('.wf-chat-filters');
+      const selectFilter=key=>filters.locator('[data-inbox-filter="'+key+'"]').tap();
+      await list.waitFor({timeout:3100});
+      assert.equal(await list.getAttribute('data-direction'),'down');
+      assert.equal(await filters.locator('.wow-unread-count').innerText(),'2');
+      assert.equal(await list.evaluate(node=>node.getBoundingClientRect().left<25&&node.getBoundingClientRect().bottom<document.querySelector('.wf-chat-dock').getBoundingClientRect().top),true);
+      await list.tap();
+      await page.locator('.wf-chat-side>.wow-progress[data-direction=up]').waitFor({timeout:2300});
+      await list.tap();
+      await page.locator('.wf-chat-side>.wow-progress[data-direction=down]').waitFor({timeout:2300});
+      await selectFilter('mentioned');
+      assert.equal(await page.locator('.wf-chat-room').count(),1);
+      await list.waitFor({state:'hidden'});
+      await selectFilter('privateChats');
+      assert.equal(await page.locator('.wf-chat-room').count(),7);
+      await selectFilter('unread');await selectFilter('allChats');
+      const search=page.locator('.wf-chat-room-search input');
+      await search.fill('24 احمَد');assert.equal(await page.locator('.wf-chat-room').count(),1);
+      await search.fill('دون نتيجة');
+      await page.locator('.wow-clear-filters').tap();
+      assert.equal(await search.inputValue(),'');assert.equal(await page.locator('.wf-chat-room').count(),15);
+    }
     await page.context().setOffline(true);
     await page.locator('.wf-chat-connection-line').waitFor({timeout:3000});
     await page.context().setOffline(false);
     const search=page.locator('.wf-chat-sidebar-tools input[type=search]').first();
     await search.fill('مقاسات الغرفة');
+    await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-room').length===1,null,{timeout:1800});
     assert.equal(await page.locator('.wf-chat-room').count(),1);
     await search.fill('');
     const entry=page.locator('[data-room-id="'+room.id+'"]').first();
     await entry.tap({timeout:3000});
     await page.locator('[data-msg="64"]').first().waitFor({timeout:4000});
+    if(longList){
+      const button=page.locator('.wf-chat-thread>.wow-progress'),feed=page.locator('.wf-chat-feed');
+      await page.locator('.wf-chat-thread>.wow-progress[data-direction=up]').waitFor({timeout:3000});
+      assert.equal(await page.locator('.wow-receipt-advanced').count(),0);
+      await button.tap();await page.waitForFunction(()=>document.querySelector('.wf-chat-feed').scrollTop===0);
+      await feed.evaluate(n=>n.scrollTop=(n.scrollHeight-n.clientHeight)*.35);
+      await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.wf-chat-thread .wow-ring').getAttribute('stroke-dashoffset'))-65)<1);
+      assert.equal(await button.getAttribute('data-direction'),'down');
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'progress-'+shot+'.png')});
+      await button.tap();
+      await page.waitForFunction(()=>{const f=document.querySelector('.wf-chat-feed');return f.scrollHeight-f.clientHeight-f.scrollTop<2;});
+      assert.ok(await feed.evaluate(f=>f.querySelector('[data-msg="64"]').getBoundingClientRect().bottom<=f.parentElement.querySelector('.wow-progress').getBoundingClientRect().top));
+      receipt='read';
+      await page.locator('[data-msg="64"][data-receipt=read]').waitFor({timeout:13000});
+      assert.equal(await page.locator('[data-msg="64"] .wow-receipt-advanced').count(),1);
+      await page.locator('.wf-chat-head .wf-chat-more-tools summary').first().tap();
+      await page.locator('.wow-pin-action').tap({timeout:3500});
+      await page.locator('.wf-chat-room [data-wow-glyph=pin]').waitFor({state:'attached',timeout:2600});
+      assert.equal(await page.locator('.wf-chat-room').first().getAttribute('data-room-id'),room.id);
+    }
     const compose=page.locator('.wf-chat-send-tools textarea').first();
     await primary(page.locator('.wf-chat-send-tools .wf-chat-primary-action').first());
     await compose.fill('اختبار لون الإرسال');
     await primary(page.locator('.wf-chat-send-tools .wf-collab-primary').first());
-    await compose.fill('');
+    if(!longList)await compose.fill('');
     await page.locator('.wf-chat-back').first().tap();
+    if(longList){
+      await page.locator('[data-inbox-filter=chatDrafts]').tap();
+      assert.equal(await page.locator('.wf-chat-room').count(),1);
+      await page.locator('[data-inbox-filter=pinnedChats]').tap();
+      assert.equal(await page.locator('.wf-chat-room').count(),1);
+      await page.locator('[data-inbox-filter=allChats]').tap();
+      await page.locator('.wf-chat-side>.wow-progress[data-direction=down]').waitFor({timeout:2400});
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'pinned-'+shot+'.png')});
+    }
     await entry.tap();
     await page.locator('[data-msg="64"]').first().waitFor();
   }catch(error){

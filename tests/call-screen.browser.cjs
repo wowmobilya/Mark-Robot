@@ -486,6 +486,14 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    assert(await dialog.locator('[data-call-control=mic]').evaluate(node=>node===document.activeElement),'connection status preserves keyboard focus');
    assert(await stageButtons.evaluateAll(items=>items.every((node,index)=>node===initialStageButtons[index])),'connection status keeps the action nodes mounted');
    if(width===390){
+     await page.evaluate(()=>document.documentElement.toggleAttribute('data-wf-chat-app',true));
+     const mic=dialog.locator('[data-call-control=mic]');
+     await mic.click();
+     assert.equal(await mic.getAttribute('aria-pressed'),'true');
+     await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-call-control=mic] .wf-call-control-icon')).backgroundColor==='rgb(255, 229, 226)');
+     await capture(page,'wow-muted');
+     await mic.click();
+     assert.equal(await mic.getAttribute('aria-pressed'),'false');
      await dialog.locator('[data-call-control=teamCue]').click();
      await page.locator('[data-team-cue=repeat]').click();
      assert.match(await dialog.locator('.wf-team-cue-status').textContent(),/أعد من فضلك/);
@@ -509,9 +517,14 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
      await background.evaluate(deck=>{
        window.holdScene=true;
        for(const key of ['blur','room1','room7'])deck.querySelector('[value='+key+']').click();
+       window.scenePending=getComputedStyle(deck.querySelector('[aria-pressed=true]'),'::after').content;
        window.finishScene();
      });
+     assert.match(await page.evaluate(()=>window.scenePending),/…/);
      await page.waitForFunction(()=>appliedEffects.at(-1).background==='room7');
+     await page.waitForFunction(()=>document.querySelector('.wf-scene-deck').getAttribute('aria-busy')==='false');
+     assert.match(await background.locator('[value=room7]').evaluate(n=>getComputedStyle(n,'::after').content),/✓/);
+     await page.evaluate(()=>document.documentElement.removeAttribute('data-wf-chat-app'));
      assert.deepEqual(await page.evaluate(()=>appliedEffects.slice(2).map(x=>x.background)),['blur','room7']);
      await background.locator('[value=off]').click();
      await range.evaluate(node=>{node.value='0';node.dispatchEvent(new Event('change',{bubbles:true}));});

@@ -276,3 +276,90 @@ html[data-wf-chat-app] #page-chat .wf-chat-room-search>svg[data-wow-glyph]{color
 @media(forced-colors:active){
   html[data-wf-chat-app] #page-chat .wf-chat-dock button[aria-current=page]{outline:2px solid Highlight;outline-offset:-3px}
 }
+
+/* Scroll progress · reusable on any positioned host with a scrolling child. */
+.wow-progress:not([hidden]){
+  position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:10px;z-index:4;
+  width:48px;height:48px;min-width:48px;min-height:48px;display:grid;place-items:center;
+  cursor:pointer;padding:0;margin:0;border:0;border-radius:50%;touch-action:manipulation;
+  color:var(--wow-primary,#3e7c95);background:var(--card,#fff);
+  box-shadow:0 2px 9px #1839452b,0 8px 25px #18394514
+}
+.wow-progress[hidden]{display:none!important}
+.wow-progress:focus-visible{outline:3px solid var(--wow-ink-blue,#236987);outline-offset:3px}
+.wow-progress svg{display:block;width:48px;height:48px;pointer-events:none}
+.wow-progress path{transform-origin:center;transform-box:view-box}
+.wow-progress[data-direction=up] path{transform:rotate(180deg)}
+html[data-theme=dark] .wow-progress{color:var(--wow-ink-blue,#8dd6f4);background:#24313c}
+[data-wow-scroll]::after{content:"";display:block;flex:none;height:56px}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wow-progress:not([hidden]){animation:wow-progress-enter .21s cubic-bezier(.22,1,.36,1)}
+  html:not([data-wf-motion=reduced]) .wow-progress path{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+  html:not([data-wf-motion=reduced]) .wow-progress:active path{stroke-width:3.4}
+}
+@keyframes wow-progress-enter{from{opacity:.3;scale:.84}to{opacity:1;scale:1}}
+/* End scroll progress. */
+html[data-wf-chat-app] #page-chat .wf-chat-side>.wow-progress{bottom:calc(var(--chat-dock-space,0px) + 12px)}
+html[data-wf-chat-app] #page-chat .wf-chat-thread:has(>.wow-progress:not([hidden])) .wf-chat-paging{
+  left:68px;right:10px;max-width:none;justify-content:flex-end;pointer-events:none
+}
+html[data-wf-chat-app] #page-chat .wf-chat-thread:has(>.wow-progress:not([hidden])) .wf-chat-paging:dir(rtl){justify-content:flex-start}
+html[data-wf-chat-app] #page-chat .wf-chat-paging button{pointer-events:auto}
+html[data-wf-chat-app] #page-chat .wf-chat-thread:has(>.wow-progress:not([hidden])) .wf-chat-latest:not([data-jump-page]):not(:has(.wf-chat-latest-count)){display:none}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-filters button{
+  min-height:44px;font-weight:640;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  touch-action:manipulation;cursor:pointer;scroll-snap-align:start
+}
+html[data-wf-chat-app] #page-chat .wf-chat-filters{scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-filters button[hidden]{display:none}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-filters button[aria-pressed=true],
+html[data-wf-chat-app] #page-chat .wf-chat .wow-clear-filters{
+  background:var(--wow-primary,#3e7c95);color:white;border:1px solid transparent
+}
+html[data-wf-chat-app] #page-chat .wf-chat .wow-clear-filters{
+  margin:6px auto;min-height:44px;align-self:center;justify-self:center;cursor:pointer;border-radius:18px;padding:.55rem 1rem
+}
+html[data-wf-chat-app] #page-chat .wow-unread-count:not([hidden]){
+  direction:ltr;display:inline-grid;place-items:center;border-radius:13px;min-width:20px;min-height:20px;padding:0 4px;
+  background:var(--wow-primary,#3e7c95);color:white;font-size:12px;font-variant-numeric:tabular-nums
+}
+html[data-wf-chat-app] #page-chat [aria-pressed=true] .wow-unread-count{background:white;color:#225b75}
+html[data-wf-chat-app] #page-chat .wow-pin-action{display:flex;gap:9px;align-items:center}
+html[data-wf-chat-app] #page-chat [data-wow-glyph=pin]{flex:none;width:18px;height:18px;color:var(--wow-ink-warm)}
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-room .wf-chat-room-label small.wow-draft{color:var(--wow-ink-warm);font-weight:700}
+html[data-wf-chat-app] #page-chat .wf-chat-filters button:focus-visible{outline:2px solid var(--wow-ink-blue);outline-offset:-3px}
+html[data-wf-chat-app] #page-chat .wf-chat-filters button[aria-pressed=true]:focus-visible{outline-color:#fff}
+html[data-wf-chat-app] .wf-calling-panel .wf-calling-actions [data-call-control=mic][aria-pressed=true] .wf-call-control-icon,
+html[data-wf-chat-app] .wf-calling-panel .wf-calling-actions [data-call-control=camera][aria-pressed=false] .wf-call-control-icon{
+  background:#ffe5e2;color:#8c2b35;border-color:#ffc9c1
+}
+html[data-wf-chat-app] .wf-calling-panel .wf-calling-actions [data-call-control=camera][aria-pressed=true] .wf-call-control-icon,
+html[data-wf-chat-app] .wf-calling-panel .wf-calling-actions [data-call-control=speaker][aria-pressed=true] .wf-call-control-icon{
+  background:#d9effb;color:#144c68;border-color:#abd4ef
+}
+html[data-wf-chat-app] .wf-calling-panel .wf-scene-deck [aria-pressed=true]{background:#234962;border-color:#9bdfff}
+html[data-wf-chat-app] .wf-calling-panel .wf-scene-deck [aria-pressed=true]::after{
+  inset:auto;inset-block-start:6px;inset-inline-end:6px;background:#e1f6ff;color:#144c68
+}
+html[data-wf-chat-app] .wf-calling-panel .wf-scene-deck[aria-busy=true] [aria-pressed=true]::after{content:"…"}
+html[data-wf-chat-app] .wf-voice-mix input{accent-color:var(--wow-primary,#3e7c95)}
+@media(prefers-reduced-motion:no-preference){
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-filters button{
+    transition:background-color .18s ease-out,color .16s ease-out
+  }
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-filters [aria-pressed=true] .wow-unread-count,
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wow-receipt-advanced svg,
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wf-scene-deck[aria-busy=false] [aria-pressed=true]::after,
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wf-team-cue-status:not([hidden]){
+    animation:wow-symbol-select .27s var(--wow-settle)
+  }
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]):not([data-mark-native-pip]) .wf-calling-panel .wf-calling-actions [aria-pressed] .wf-call-control-icon{
+    transition:transform .18s var(--wow-settle),color .16s,background-color .18s,border-color .18s
+  }
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-settings-symbol{transition:scale .16s var(--wow-settle)}
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-settings-row:active .wf-chat-settings-symbol{scale:.9}
+}
+@media(forced-colors:active){
+  .wow-progress:not([hidden]){border:1px solid ButtonText;color:ButtonText}
+  html[data-wf-chat-app] #page-chat .wf-chat-filters button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}
