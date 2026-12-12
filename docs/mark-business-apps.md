@@ -14,7 +14,7 @@
 
 المداخل في `showroom/` و`accounting/` والوظائف المشتركة في `modules/business-apps/`. يحتفظ التطبيقان بمحررات مارك الأصلية والتقارير والطباعة. لا توجد قاعدة بيانات موازية. يحدّد `routes.js` اختصارات كل تطبيق. توجد اختبارات التكامل في `tests/business-apps.browser.cjs` وحسابات الذمم في `tests/business-apps.test.cjs`.
 
-مشروعا Flutter في `flutter/markshowroom` و`flutter/markaccounting`، ويعتمدان على حزمة `flutter/mark_business` في المجلد المجاور. الإصدار 1.0.0+1. استخدم Flutter 3.50.1 وDart 3.14، ثم شغّل الأوامر التالية من كل مشروع.
+مشروعا Flutter في `flutter/markshowroom` و`flutter/markaccounting`، ويعتمدان على حزمة `flutter/mark_business` في المجلد المجاور. إصدار الصالة 1.0.0+1 وإصدار المحاسبة 1.0.1+2. تحمل الأيقونتان شعار WOW FURNITURE، مع مبنى عنّابي للمحاسبة ومتجر أزرق للصالة. استخدم Flutter 3.50.1 وDart 3.14، ثم شغّل الأوامر التالية من كل مشروع.
 
 ```
 flutter pub get
