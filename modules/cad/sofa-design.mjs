@@ -1,0 +1,151 @@
+import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';
+
+export const palette=['#e3d5bf','#c6a488','#85927d','#94847b','#595855','#995c46','#526e7c','#c7b1a8'];
+export const fabrics=['rough_linen','wool_boucle','velour_velvet','leather_white'];
+export const timbers=['oak','turkish-walnut','american-walnut'];
+// Dimensional starting points for original designs. Orientations describe the plan as seen from the front.
+export const models=[
+  ['city','Bursa','straight','tr',1,[[3,2200,880]]],
+  ['curved','Como','arc','it',1,[[3,2840,1280]]],
+  ['left','Bodrum','corner','tr',2,[[3,2200,880],[2,1660,880]]],
+  ['right','Torino','corner','it',1,[[3,2200,880],[2,1660,880]]],
+  ['lounge','Urla','single','tr',2,[[1,900,850]]],
+  ['love','Parma','straight','it',0,[[2,1660,880]]],
+  ['grand','Ankara','straight','tr',3,[[4,2860,920]]],
+  ['low','Milano','straight','it',0,[[3,2500,960]]],
+  ['facing','Verona','suite','it',0,[[3,2200,880],[2,1660,880]]],
+  ['u','İzmir','corner','tr',3,[[3,2200,880],[1,900,850],[1,900,850]]],
+  ['trio','Siena','suite','it',1,[[3,2200,880],[1,900,850],[1,900,850]]],
+  ['duo','Antalya','suite','tr',2,[[2,1660,880],[2,1660,880],[1,900,850]]]
+].map(([id,name,family,region,hue,units],i)=>({id,name,family,region,hue,units,code:'SF-'+(101+i)}));
+
+export function startSofa(id){
+  const m=models.find(m=>m.id===id);
+  if(!m)throw Error('invalidProject');
+  const low=id==='low';
+  return {schema:'mark-sofa/1',id,gap:m.family==='corner'?60:id==='trio'?160:850,color:palette[m.hue],
+    pillowColor:m.hue===0?'#94847b':'#e3d5bf',fabric:fabrics[m.hue===0?1:0],finish:timbers[1],accents:{},
+    units:m.units.map(([seats,width,depth])=>({width,depth,seats,arm:seats===1?100:low?220:150,
+      seatDepth:depth-140,stock:30,rail:150,opening:470,block:100,deckThickness:18,footHeight:low?65:100,
+      seatFoam:125,backFoam:100,cushionGap:8,backCushionHeight:low?350:420,seatCornerRadius:32,backCornerRadius:30,
+      armRise:low?75:115,seatSupport:'plywood',leftArmRadius:seats===1?48:25,rightArmRadius:seats===1?48:25,
+      pillows:seats===1?1:2,radius:2650,seatHeight:435,backHeight:365}))};
+}
+
+export function ranges(d,i){
+  const u=d.units[i],n=u.seats;
+  if(d.id==='curved')return {width:[1890,4050],depth:[900,1650],seatHeight:[370,550],backHeight:[240,570],seatFoam:[80,170],pillows:[0,3]};
+  const minSpan=Math.max(300*n+(n-1)*u.cushionGap,3*u.stock+2*u.block);
+  return {width:[Math.max(640,2*u.arm+minSpan),Math.min(5000,2*u.arm+1400*n+(n-1)*u.cushionGap)],
+    depth:[650,1400],seatDepth:[300,u.depth-Math.max(140,u.stock+u.backFoam)],seats:[1,6],
+    arm:[Math.max(50,Math.ceil((u.width-1400*n-(n-1)*u.cushionGap)/2)),Math.min(400,Math.floor((u.width-minSpan)/2))],
+    backCushionHeight:[230,650],footHeight:[60,200],seatFoam:[65,220],armRise:[30,280],pillows:[0,Math.min(3,n)],
+    stock:[18,Math.min(45,Math.floor((u.width-2*u.arm-2*u.block)/3))],rail:[90,230],opening:[Math.max(200,Math.ceil((u.width-2*u.arm-u.stock)/11-u.stock)),750],deckThickness:[10,30],backFoam:[60,180],cushionGap:[0,35]};
+}
+export function adjustSofa(d,i,key,value){
+  const u=d.units[i],bounds=ranges(d,i)[key];
+  if(!bounds||!Number.isFinite(value))throw Error('badGeometry');
+  const oldDepth=u.depth;
+  u[key]=Math.max(bounds[0],Math.min(bounds[1],Math.round(value)));
+  if(d.id==='curved'){
+    if(key==='width'||key==='depth')u.radius=fitCurvedRadius(u.width,u.depth,3);
+    return;
+  }
+  if(key==='depth')u.seatDepth+=u.depth-oldDepth;
+  u.seatDepth=Math.max(300,Math.min(u.seatDepth,ranges(d,i).seatDepth[1]));
+  u.leftArmRadius=Math.min(u.leftArmRadius,u.arm/2);
+  u.rightArmRadius=Math.min(u.rightArmRadius,u.arm/2);
+  if(key==='seats'||key==='cushionGap')adjustSofa(d,i,'width',u.width);
+  u.opening=Math.max(u.opening,ranges(d,i).opening[0]);
+  u.pillows=Math.min(u.pillows,u.seats);
+}
+
+function place(d){
+  const [first,second]=d.units,w=first.width,g=d.gap;
+  const straight=[0,0,0];
+  const left=u=>[-g,-u.width,90],right=[w+g,0,-90];
+  const facing=[(w+(second?.width??w))/2,-g,180];
+  switch(d.id){
+    case 'left':return [straight,left(second)];
+    case 'right':return [straight,right];
+    case 'facing':return [straight,facing];
+    case 'trio':return [straight,[-g-second.width,0,0],[w+g,0,0]];
+    case 'u':return [straight,left(second),right];
+    case 'duo':return [straight,facing,[Math.min(0,facing[0]-second.width)-g,-(g+d.units[2].width)/2,90]];
+    case 'curved':return [[-w/2,0,0]];
+    default:return [straight];
+  }
+}
+
+const validColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
+export const isPillow=p=>/pillow|throw/i.test(p.id);
+export const isCloth=p=>p.finish==='foam'||(p.fabrication===false&&!p.finish);
+export function buildSofa(core,t,d){
+  const m=models.find(m=>m.id===d?.id);
+  if(!m||d.schema!=='mark-sofa/1'||!Array.isArray(d.units)||d.units.length!==m.units.length||
+    !timbers.includes(d.finish)||!fabrics.includes(d.fabric)||![d.color,d.pillowColor].every(validColor)||
+    !Number.isInteger(d.gap)||d.gap<0||d.gap>2000||!d.accents||Array.isArray(d.accents)||typeof d.accents!=='object'||
+    !Object.values(d.accents).every(validColor))throw Error('invalidProject');
+  const poses=place(d),parts=[],units=[];
+  let cut=0;
+  const defaults=startSofa(d.id);
+  d.units.forEach((u,i)=>{
+    if(!u||Object.keys(u).length!==Object.keys(defaults.units[i]).length||
+      Object.keys(defaults.units[i]).some(k=>k==='seatSupport'?!['webbing','plywood'].includes(u[k]):!Number.isFinite(u[k]))||
+      Object.entries(ranges(d,i)).some(([k,[min,max]])=>u[k]<min||u[k]>max||!Number.isInteger(u[k])))throw Error('badGeometry');
+    const [tx,ty,yaw]=poses[i],co=Math.round(Math.cos(yaw*Math.PI/180)),si=Math.round(Math.sin(yaw*Math.PI/180));
+    const {width:w,depth:h,seats}=u;
+    const id=(d.id==='curved'?'arc-unit-':'unit-')+i;
+    const dx=w*co-h*si,dy=w*si+h*co;
+    const unit={id,x:tx,y:ty,yaw,width:w,depth:h,seats,left:Math.min(tx,tx+dx),right:Math.max(tx,tx+dx),
+      bottom:Math.min(ty,ty+dy),top:Math.max(ty,ty+dy)};
+    units.push(unit);
+    if(d.id==='curved'){
+      if(u.seats!==3)throw Error('badGeometry');
+      const {parts:arc}=buildCurvedSuite(core,t,{...curvedSuiteDefaults,scope:'three',three:{width:w,depth:h,radius:u.radius},
+        seatHeight:u.seatHeight,seatFoam:u.seatFoam,backHeight:u.backHeight,pillows:u.pillows,
+        fabric:'custom',fabricColor:d.color,pillowColor:d.pillowColor,finish:d.finish});
+      parts.push(...arc);unit.seatHeight=u.seatHeight;
+      return;
+    }
+    const {pieces}=core.seatingAssembly(t,{...u,frameFinish:d.finish});
+    const pad=pieces.find(p=>p.id.startsWith('seatPad-'));
+    const size=Math.min(390,u.backCushionHeight,Math.floor((w-2*u.arm)/Math.max(1,u.pillows))-16);
+    unit.seatHeight=pad.pose.origin[2]+pad.thickness;
+    // Extend the back foam down to the support rather than leaving it floating
+    // behind the seat pad. Move flat blanks to a clean row for the added return.
+    let cutY=Math.max(...pieces.map(p=>p.y+p.height))+40;
+    let bx=0;
+    for(const p of pieces.filter(p=>p.id.startsWith('backPad-'))){
+      p.pose.origin[2]-=u.seatFoam;p.height+=u.seatFoam;
+      p.x=bx;p.y=cutY;bx+=p.width+40;
+    }
+    cutY+=u.backCushionHeight+u.seatFoam+40;
+    for(let p=0;p<u.pillows;p++){
+      const inset=(w-2*u.arm-u.pillows*size)/(u.pillows===1?2:u.pillows-1);
+      const x=u.arm+(u.pillows===1?inset:p*(size+inset));
+      pieces.push({id:'decorative-pillow-'+p,name:t('cushionBlank')+' '+(p+1),type:'rounded',width:size,height:size,radius:40,
+        x:p*(size+40),y:cutY,thickness:76,quantity:1,finish:'foam',material:t('cushionBlank'),
+        pose:{origin:[x,Math.min(u.seatDepth,h-u.stock-u.backFoam)-4,unit.seatHeight],rotation:[90,0,0]}});
+    }
+    // Keep the same upholstery selection when the brace or foot count changes.
+    const index=new Map();
+    for(const p of pieces){
+      const kind=p.id.replace(/-\d+$/,'');
+      const ordinal=index.get(kind)??0;index.set(kind,ordinal+1);
+      const [x,y,z]=p.pose.origin,[a,b,c]=p.pose.rotation;
+      const pose={origin:[tx+x*co-y*si,ty+x*si+y*co,z],rotation:[a,b,c+yaw]};
+      parts.push(core.validatePart({...p,id:id+'-'+kind+'-'+ordinal,x:cut+p.x,pose,
+        furnitureUnit:{id,name:t(seats===1?'bergere':'sofaAssembly')+' '+(i+1),seats}}));
+    }
+    cut+=Math.max(...pieces.map(p=>p.x+p.width))+100;
+  });
+  if(parts.length>core.limits.parts)throw Error('tooLarge');
+  for(const p of parts)if(isCloth(p)){
+    const color=d.accents[p.id]??(isPillow(p)?d.pillowColor:d.color);
+    p.faceColors={top:color,bottom:color};
+  }
+  const left=Math.min(...units.map(u=>u.left)),right=Math.max(...units.map(u=>u.right));
+  const bottom=Math.min(...units.map(u=>u.bottom)),top=Math.max(...units.map(u=>u.top));
+  return {model:m,parts,units,bounds:{left,right,bottom,top,width:right-left,depth:top-bottom}};
+}

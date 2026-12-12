@@ -1,0 +1,165 @@
+/* Shared CAD chrome, with the viewport and the inspection tray sized independently. */
+#page-cad.active .wf-cad > .cad-category-page[data-cad-category=sofa].cad-sofa-active:not([hidden]){
+  display:block;padding:0;overflow:hidden;background:var(--sofa-wash,#f3f5f6);isolation:isolate;
+}
+#page-cad.active .wf-cad > .cad-category-page.cad-sofa-active > :not(.cad-sofa-studio){display:none!important}
+.cad-sofa-studio{
+  --ss-ink:var(--sofa-ink,var(--text,#21323c));--ss-card:var(--sofa-surface,var(--card,#fff));
+  --ss-wash:var(--sofa-wash,#f3f5f6);--ss-border:var(--sofa-edge,var(--cad-rule,#d8dfe1));
+  --ss-muted:var(--sofa-muted,#51656d);--ss-key:var(--cad-accent,#397488);
+  --ss-tint:var(--cad-selection,#e6f0f3);--ss-active:var(--cad-selection-ink,#225264);
+  position:relative;width:100%;height:100%;min-height:0;color:var(--ss-ink);font-size:15px;
+}
+.cad-sofa-studio :is(.ss-root,.ss-overlay),.cad-sofa-studio .ss-root *{box-sizing:border-box}
+.cad-sofa-studio [hidden]{display:none!important}
+.cad-sofa-studio .ss-root,.cad-sofa-studio .ss-overlay{position:absolute;inset:0;min-width:0;min-height:0;overflow:hidden;background:var(--ss-wash)}
+.cad-sofa-studio .ss-overlay{z-index:10;background:var(--ss-card)}
+.cad-sofa-studio .ss-root{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.cad-sofa-studio .ss-bar,.cad-sofa-studio .ss-row,.cad-sofa-studio .ss-footer,.cad-sofa-studio .ss-units,.cad-sofa-studio .ss-filters{display:flex;align-items:center;gap:8px;min-width:0}
+.cad-sofa-studio .ss-bar{min-height:54px;background:var(--ss-card);padding:6px 10px}
+.cad-sofa-studio .ss-bar>strong{flex:1;min-width:0;font-size:clamp(14px,2.5vw,18px);line-height:1.25}
+.cad-sofa-studio .ss-row{justify-content:space-between}
+#page-cad.active .cad-sofa-studio button.ss-btn{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;
+  color:var(--ss-ink);background:var(--ss-card);border:1px solid var(--ss-border);border-radius:13px;
+  cursor:pointer;font:inherit;font-weight:600;font-size:14px;line-height:1.22;
+  min-height:44px;min-width:0;box-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#page-cad.active .cad-sofa-studio button.ss-btn:is([aria-pressed=true],:active){background:var(--ss-tint);color:var(--ss-active);border-color:var(--ss-key)}
+#page-cad.active .cad-sofa-studio button.ss-btn.ss-primary{background:var(--ss-key);color:var(--cad-on-accent,#fff);border-color:transparent}
+#page-cad.active .cad-sofa-studio button.ss-btn.ss-icon{width:44px;height:44px;padding:0;flex:none}
+#page-cad.active .cad-sofa-studio button.ss-btn:focus-visible,.cad-sofa-studio input:focus-visible{outline:2px solid var(--ss-key);outline-offset:-3px}
+#page-cad.active .cad-sofa-studio button.ss-btn:disabled{opacity:.38;cursor:default}
+.cad-sofa-studio .ss-btn .cad-icon{width:20px;height:20px;flex:none}
+.cad-sofa-studio .ss-filters{overflow:auto;padding:3px 10px 9px;background:var(--ss-card);scrollbar-width:thin;border-bottom:1px solid var(--ss-border)}
+#page-cad.active .cad-sofa-studio .ss-filters button.ss-btn{flex:none;border-radius:22px}
+.cad-sofa-studio .ss-list,.cad-sofa-studio .ss-controls,.cad-sofa-studio .ss-media{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+.cad-sofa-studio .ss-list{padding:12px clamp(10px,2.5vw,34px) 32px}
+.cad-sofa-studio .ss-title{display:flex;align-items:center;justify-content:space-between;margin:3px 2px 12px}
+.cad-sofa-studio .ss-title h2{margin:0;font-size:clamp(18px,2vw,24px);font-weight:650;color:var(--ss-ink)}
+.cad-sofa-studio .ss-title b{color:var(--ss-muted);font-weight:500}
+.cad-sofa-studio .ss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,318px),1fr));align-items:start;gap:clamp(12px,1.5vw,24px)}
+.cad-sofa-studio .ss-card{border-radius:20px;overflow:hidden;min-width:0;background:var(--ss-card);border:1px solid var(--ss-border)}
+.cad-sofa-studio .ss-art{aspect-ratio:10/7;isolation:isolate;position:relative;background:#f3f0eb}
+.cad-sofa-studio .ss-art>img,.cad-sofa-studio .ss-art>.ss-plan,.cad-sofa-studio .ss-tint{position:absolute;inset:0;height:100%;width:100%;display:block;max-height:none}
+.cad-sofa-studio .ss-tint{mask-size:100% 100%;-webkit-mask-size:100% 100%;mix-blend-mode:color;pointer-events:none}
+.cad-sofa-studio .ss-code{position:absolute;inset-inline-start:12px;top:12px;background:#fffc;color:#37434a;border-radius:8px;padding:5px 9px;font:600 12px/1.3 system-ui;letter-spacing:.04em}
+#page-cad.active .cad-sofa-studio .ss-art button.ss-toggle{position:absolute;top:8px;inset-inline-end:9px;min-width:44px;padding:0}
+.cad-sofa-studio .ss-copy{padding:12px 14px 9px}
+.cad-sofa-studio .ss-label{display:grid;gap:3px;text-align:start;justify-items:start}
+.cad-sofa-studio .ss-label strong{font-size:17px;line-height:1.3;letter-spacing:.005em}
+.cad-sofa-studio :is(.ss-label small,.ss-dims,.ss-note){color:var(--ss-muted);font-size:13px;font-weight:500;line-height:1.6}
+.cad-sofa-studio .ss-dims{font-variant-numeric:tabular-nums}
+.cad-sofa-studio .ss-choose{margin-top:10px;border-top:1px solid var(--ss-border);padding-top:8px}
+.cad-sofa-studio .ss-swatches{display:flex;flex-wrap:wrap;min-width:0}
+#page-cad.active .cad-sofa-studio button.ss-btn.ss-swatch{border:0;width:38px;height:44px;background:transparent;position:relative}
+.cad-sofa-studio .ss-swatch:after{content:"";width:26px;height:26px;background:var(--tint);border-radius:50%;border:1px solid #0001}
+.cad-sofa-studio .ss-swatch[aria-pressed=true]:after{outline:2px solid var(--ss-key);outline-offset:2px}
+.cad-sofa-studio .ss-root[data-screen=editor]{grid-template-columns:minmax(0,1fr) clamp(374px,36%,525px);grid-template-rows:minmax(0,1fr);direction:ltr}
+.cad-sofa-studio .ss-root[dir=rtl] :is(.ss-dock,.ss-stage){direction:rtl}
+.cad-sofa-studio .ss-stage{min-width:0;min-height:0;position:relative;overflow:hidden;isolation:isolate;background:#eeeae5}
+.cad-sofa-studio :is(.ss-live,.ss-paper,.ss-poster){position:absolute;inset:0;width:100%;height:100%}
+.cad-sofa-studio .ss-poster{object-fit:contain;pointer-events:none;background:#eeeae5}
+.cad-sofa-studio .ss-paper{background:#f7f5f2;padding:54px 16px 42px;padding-inline-end:64px}
+.cad-sofa-studio .ss-plan{width:100%;height:100%;display:block;direction:ltr}
+.cad-sofa-studio .ss-stage>.ss-bar{position:absolute;inset:0 0 auto;pointer-events:none;background:none;padding:8px;min-height:0}
+.cad-sofa-studio .ss-stage>.ss-bar>strong{flex:0 1 auto;margin-inline-end:auto;background:#fffe;color:#263941;padding:8px 12px;border-radius:12px;direction:ltr}
+.cad-sofa-studio .ss-stage>.ss-bar button{pointer-events:auto}
+.cad-sofa-studio .ss-tools{display:flex;flex-direction:column;position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-45%);border-radius:16px;
+  gap:1px;padding:3px;background:var(--ss-card);box-shadow:0 2px 9px #18212712}
+#page-cad.active .cad-sofa-studio .ss-tools .ss-btn:not([aria-pressed=true]){border-color:transparent}
+.cad-sofa-studio .ss-stage>.ss-btn{position:absolute;bottom:12px;inset-inline-end:12px}
+.cad-sofa-studio .ss-badge{position:absolute;bottom:8px;inset-inline-start:10px;max-width:calc(100% - 74px);pointer-events:none}
+.cad-sofa-studio .ss-badge>span,.cad-sofa-studio .ss-status{font-size:12px;font-weight:550;color:#21323c;background:#fffe;padding:6px 10px;border-radius:10px;display:inline-block}
+.cad-sofa-studio .ss-badge>button{pointer-events:auto}
+.cad-sofa-studio .ss-status{position:absolute;left:50%;bottom:16%;transform:translateX(-50%)}
+.cad-sofa-studio .ss-dock{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0;min-width:0;background:var(--ss-card);border-inline:1px solid var(--ss-border)}
+.cad-sofa-studio .ss-units{grid-row:1;gap:5px;padding:5px 8px 0;direction:ltr}
+#page-cad.active .cad-sofa-studio .ss-units .ss-btn{flex:1;padding:4px;font-size:12px}
+.cad-sofa-studio .ss-tabs{grid-row:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:14px;gap:1px;background:var(--ss-wash);padding:3px;margin:6px}
+#page-cad.active .cad-sofa-studio .ss-tabs button.ss-tab{flex-direction:column;padding:5px 0;min-height:54px;gap:4px;font-size:clamp(10px,2.9vw,12px);overflow-wrap:anywhere;line-height:1.25}
+#page-cad.active .cad-sofa-studio .ss-tabs button.ss-tab[aria-pressed=false]{background:none;border-color:transparent}
+.cad-sofa-studio .ss-controls{grid-row:3;padding:0 10px 20px;display:flex;flex-direction:column;gap:9px}
+.cad-sofa-studio .ss-controls>*{flex-shrink:0}
+.cad-sofa-studio .ss-summary{padding:2px 4px}
+.cad-sofa-studio .ss-field,.cad-sofa-studio .ss-group,.cad-sofa-studio .ss-map{border-radius:15px;padding:10px;border:1px solid var(--ss-border)}
+.cad-sofa-studio .ss-map{height:165px;background:#f6f4f1}
+.cad-sofa-studio .ss-group>strong{display:block;margin-bottom:8px}
+.cad-sofa-studio .ss-controls strong{font-size:14px;line-height:1.3}
+.cad-sofa-studio .ss-stepper,.cad-sofa-studio .ss-stepper input{display:flex;align-items:center;gap:2px}
+#page-cad.active .cad-sofa-studio :is(.ss-stepper input,input[type=range]){margin:0;padding:0;box-shadow:none;accent-color:var(--ss-key)}
+#page-cad.active .cad-sofa-studio .ss-stepper input{font-size:16px;width:70px;height:44px;border:1px solid var(--ss-border);border-radius:11px;background:var(--ss-wash);color:var(--ss-ink);text-align:center;appearance:textfield}
+.cad-sofa-studio input[type=number]::-webkit-inner-spin-button{display:none}
+#page-cad.active .cad-sofa-studio input[type=range]{width:100%;height:34px;display:block;touch-action:pan-y;background:none;border:0}
+.cad-sofa-studio .ss-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cad-sofa-studio .ss-options:has(>button>i){grid-template-columns:repeat(3,minmax(0,1fr))}
+.cad-sofa-studio .ss-options i{display:inline-block;width:20px;height:20px;flex:none;border-radius:5px}
+.cad-sofa-studio .ss-fabrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+#page-cad.active .cad-sofa-studio .ss-fabrics .ss-btn{display:grid;grid-template-columns:100%;padding:4px;font-size:12px}
+.cad-sofa-studio .ss-fabrics img{width:100%;height:48px;object-fit:cover;border-radius:9px;background:#b09175}
+.cad-sofa-studio .ss-color-row{display:flex;align-items:center;justify-content:space-between}
+#page-cad.active .cad-sofa-studio .ss-color-row input{min-width:34px;width:38px;height:44px;padding:3px}
+.cad-sofa-studio .ss-footer{grid-row:4;gap:5px;background:var(--ss-card);border-top:1px solid var(--ss-border);padding:7px 8px max(7px,env(safe-area-inset-bottom))}
+#page-cad.active .cad-sofa-studio .ss-footer .ss-forward{flex:1;flex-direction:row-reverse;padding-inline:5px}
+.cad-sofa-studio .ss-warning,.cad-sofa-studio .ss-toast{padding:9px 14px;border-radius:12px;background:#fff2d9;color:#803b12;font-size:14px}
+.cad-sofa-studio .ss-toast{position:absolute;z-index:14;inset:10% 12px auto;max-width:390px;margin:auto;text-align:center;pointer-events:none}
+.cad-sofa-studio .ss-toast:empty{display:none}
+.cad-sofa-studio .ss-capture{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.cad-sofa-studio .ss-media{background:var(--ss-wash);text-align:center;display:grid;place-items:center}
+.cad-sofa-studio .ss-shot{width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain}
+.cad-sofa-studio .ss-media img.ss-shot{cursor:zoom-in}
+.cad-sofa-studio .ss-media.ss-magnify img.ss-shot{width:200%;height:auto;max-width:none;max-height:none;cursor:zoom-out;justify-self:start}
+.cad-sofa-studio .ss-report{background:var(--ss-card);max-width:840px;width:100%;padding:18px;text-align:start}
+.cad-sofa-studio .ss-pair{display:grid;grid-template-columns:3fr 2fr;gap:10px;margin-block:16px;align-items:center}
+.cad-sofa-studio .ss-report .ss-plan{background:#faf8f3;height:auto}
+.cad-sofa-studio .ss-report-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-top:1px solid var(--ss-border);padding-block:14px}
+@media(max-width:800px) and (orientation:portrait),(max-width:640px){
+  .cad-sofa-studio .ss-root[data-screen=editor]{grid-template-rows:minmax(0,46%) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:405px){
+  #page-cad.active .cad-sofa-studio .ss-choose .ss-swatch{width:32px}
+  #page-cad.active .cad-sofa-studio .ss-choose .ss-primary{padding-inline:8px}
+  .cad-sofa-studio .ss-copy{padding-inline:10px}
+  .cad-sofa-studio .ss-choose{gap:2px}
+}
+@media(max-height:748px) and (orientation:portrait),(max-height:390px){
+  .cad-sofa-studio .ss-tools{top:58px;transform:none;max-height:calc(100% - 66px);overflow:auto;scrollbar-width:none}
+}
+.cad-sofa-studio .ss-root[data-screen=editor].ss-full{grid-template-columns:100%;grid-template-rows:100%}
+@media print{
+  body:has(.ss-report) *{visibility:hidden}
+  body:has(.ss-report) .ss-report,body:has(.ss-report) .ss-report *{visibility:visible}
+  body:has(.ss-report) :is(.cad-category-page,.cad-sofa-studio,.ss-overlay,.ss-media){overflow:visible!important;height:auto!important;contain:none!important}
+  .cad-sofa-studio .ss-report{position:fixed;inset:0 auto auto 0;background:white;color:#222}
+  .cad-sofa-studio .ss-report .ss-shot{height:auto;max-height:13cm}
+}
+
+.cad-sofa-studio .ss-root[dir=rtl] .ss-code{left:auto;right:12px}
+.cad-sofa-studio .ss-stage{background:var(--ss-card)}
+.cad-sofa-studio .ss-tools{left:auto;right:3px;top:54px;bottom:4px;transform:none;justify-content:safe center;overflow:auto;scrollbar-width:none;max-height:none;padding:0;box-shadow:none;border-radius:0}
+.cad-sofa-studio .ss-root:not(.ss-full) .ss-live,.cad-sofa-studio .ss-root:not(.ss-full) .ss-poster{width:calc(100% - 50px);left:0;right:auto}
+.cad-sofa-studio .ss-paper{padding:56px 62px 42px 8px}
+.cad-sofa-studio .ss-stage>.ss-bar{padding:6px 3px 6px 8px}
+.cad-sofa-studio .ss-badge{left:8px;right:auto}
+.cad-sofa-studio .ss-code,.cad-sofa-studio .ss-dims,.cad-sofa-studio .ss-report-row span{font-variant-numeric:tabular-nums}
+.cad-sofa-studio .ss-tint{mix-blend-mode:normal;opacity:.48}
+.cad-sofa-studio .ss-color-row .ss-swatches{display:grid;grid-template-columns:repeat(4,minmax(34px,1fr));flex:1}
+.cad-sofa-studio .ss-color-row .ss-swatch{justify-self:center}
+.cad-sofa-studio .ss-report-row{font-size:14px}
+.cad-sofa-studio .ss-options button span{overflow-wrap:anywhere}
+.cad-sofa-studio .ss-media .ss-report img{cursor:default}
+.cad-sofa-studio .ss-stage .ss-live model-viewer{touch-action:none}
+@media(max-width:800px) and (orientation:portrait),(max-width:640px){
+  .cad-sofa-studio .ss-report{padding:12px}
+  .cad-sofa-studio .ss-report .ss-pair{grid-template-columns:1fr}
+  .cad-sofa-studio .ss-report .ss-shot{max-height:300px}
+  .cad-sofa-studio .ss-report .ss-plan{height:165px}
+}
+@media print{.cad-sofa-studio .ss-report .ss-pair{grid-template-columns:3fr 2fr}}
+
+
+.cad-sofa-studio .ss-art>img{touch-action:pan-y pinch-zoom}
+.cad-sofa-studio .ss-card-live{position:absolute;inset:0;touch-action:none}
+#page-cad.active .cad-sofa-studio .ss-art button.ss-spin{position:absolute;bottom:7px;inset-inline-end:8px;border-radius:24px;background:#fffefdf2;color:#2d4756;font-size:12px;gap:5px;padding:0 11px}
+.cad-sofa-studio .ss-spin .cad-icon{width:18px;height:18px}
+.cad-sofa-studio .ss-note .ss-warning{margin-block:6px}

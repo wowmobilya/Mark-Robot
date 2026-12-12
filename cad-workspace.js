@@ -1420,7 +1420,7 @@
       syncSize();
       calculate.click();
     }
-    let openCatalogEntry,openHomeCategory,backFromCategory,leaveHomeCategory,finishCategory,cancelCategoryFlight,disposeBedroom;
+    let openCatalogEntry,openHomeCategory,backFromCategory,leaveHomeCategory,finishCategory,cancelCategoryFlight,disposeBedroom,disposeSofa;
     function designComposer(dialog,group,select,close,example){
       const panel=el('section','cad-design-composer');
       const request=field('designRequest','','text'),results=el('div','cad-sheet-controls'),status=el('output','cad-status');
@@ -1622,6 +1622,7 @@
       }
       function leaveCategory(inserted=false){
         if(!category)return false;
+        if(category.id==='sofa')disposeSofa?.(inserted);
         const card=originCard,target=card?.querySelector('.cad-category-art img');
         const moving=page.querySelector('.cad-category-flight');
         let from=null;
@@ -1651,6 +1652,7 @@
       }
       function categoryBack(){
         if(!category)return false;
+        if(sofaStudio)return sofaStudio.back();
         if(category.id==='bedroom'){
           cancelBedroomEntry?.();
           if(bedroomStudio?.back()||bedroomCatalog?.back())return true;
@@ -1712,6 +1714,52 @@
       const pageBack=btn('stepBack',categoryBack);pageBack.dataset.cadAction='categoryBack';
       const backGlyph=icon('browseBack');backGlyph.classList.add('cad-directional-icon');pageBack.prepend(backGlyph);
       const bedroomHost=el('div','cad-bedroom-host');
+      const sofaHost=el('div','cad-sofa-studio');
+      let sofaStudio=null,sofaDraft=null,sofaLoad=0,sofaScroll=0;
+      const sofaLaunch=el('button','cad-button cad-primary cad-sofa-launch');
+      sofaLaunch.type='button';sofaLaunch.dataset.cadAction='sofaStudio';
+      const sofaTitle={ar:'مصمّم الكنب',en:'Sofa designer',tr:'Koltuk tasarımı',fr:'Créer un canapé',ru:'Конструктор'};
+      sofaLaunch.append(icon('sofa'),document.createTextNode(sofaTitle[lang]||sofaTitle.en));
+      const dimmed=[];
+      disposeSofa=(inserted=false)=>{
+        sofaLoad++;sofaLaunch.removeAttribute('aria-busy');
+        if(inserted)sofaDraft=null;
+        else if(sofaStudio)sofaDraft=sofaStudio.draft();
+        sofaStudio?.destroy();sofaStudio=null;
+        sofaHost.remove();page.classList.remove('cad-sofa-active');
+        for(const n of dimmed)n.inert=false;
+        dimmed.length=0;
+      };
+      sofaLaunch.onclick=async()=>{
+        if(!guard()||sofaStudio||sofaLaunch.hasAttribute('aria-busy'))return;
+        const owner=epoch,token=++sofaLoad;
+        const current=()=>token===sofaLoad&&alive&&owner===epoch&&category?.id==='sofa'&&guard();
+        sofaLaunch.setAttribute('aria-busy','true');
+        try{
+          const cssURL=new URL('modules/cad/sofa-studio.css?v=604',scriptBase).href;
+          const sheet=document.querySelector('link[href="'+cssURL+'"]')||el('link');
+          const ready=sheet.sheet||new Promise((resolve,reject)=>{
+            sheet.rel='stylesheet';sheet.onload=resolve;sheet.onerror=()=>{sheet.remove();reject(Error('css'));};
+            sheet.href=cssURL;document.head.append(sheet);
+          });
+          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=604',scriptBase)),ready]);
+          if(!current())return;
+          sofaScroll=page.scrollTop;
+          for(const n of page.children)if(!n.inert){dimmed.push(n);n.inert=true;}
+          page.classList.add('cad-sofa-active');page.append(sofaHost);
+          sofaStudio=mountSofaStudio({host:sofaHost,core,t,icon,lang,guard:current,draft:sofaDraft,
+            onExit:()=>{disposeSofa();page.scrollTop=sofaScroll;sofaLaunch.focus({preventScroll:true});},
+            apply:(parts,name)=>{
+              if(!current())return;
+              if(project.parts.length+parts.length>core.limits.parts)throw Error('tooLarge');
+              if(insertTemplate('templates',{},parts,name))previewSelectedPart(3);
+            },
+            cut:parts=>{if(current())sheetLayout(parts,{woodOnly:true,portrait:true,draftKey:'sheet:sofa-smart'});},
+            roomControl:(parts,status,ready)=>roomArControl(parts,status,null,null,()=>current()&&ready())
+          });
+        }catch(error){if(current()){disposeSofa();notice.textContent=t('catalogLoadError');}}
+        finally{if(token===sofaLoad)sofaLaunch.removeAttribute('aria-busy');}
+      };
       let bedroomStudio=null,bedroomCatalog=null,bedroomDraft=null,bedroomLoad=0,cancelBedroomEntry=null;
       let exportSession=new AbortController();
       function stopWardrobeExports(){
@@ -1815,6 +1863,7 @@
       }
       function moveContent(host){
         host.append(header);
+        if(host===page&&category?.id==='sofa')header.append(sofaLaunch);else sofaLaunch.remove();
         disposeBedroom();
         if(host===page&&category?.id==='bedroom'){
           for(const node of [hero,modeBar,tvActions,selectors,body,configure])node.remove();
@@ -6485,6 +6534,7 @@
 
     }
     function build(){
+      disposeSofa?.(true);
       disposeBedroom?.();
       arcPage?.dispose();
       cancelCategoryFlight?.();
@@ -7107,6 +7157,7 @@
       if(seatingKey){openSeatingWorkbench(seatingKey);if(seatingSession)seatingSession.visits=visits;}
     }
     function dispose(){
+      disposeSofa?.(true);
       disposeBedroom?.();
       arcPage?.dispose();
       cancelDockTracking?.();cancelDockTracking=null;

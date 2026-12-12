@@ -24,6 +24,8 @@ async function fixture(t,{width=1100,height=850,language='en',capability=false,c
   const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.route('https://cad.invalid/**',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
+    if(/^modules\/cad\/sofa-[a-z-]+\.(mjs|css)$/.test(name))return route.fulfill({path:path.join(root,name),contentType:name.endsWith('.css')?'text/css':'text/javascript'});
+    if(/^assets\/cad-home\/sofas\/[a-z-]+\.webp$/.test(name))return route.fulfill({path:path.join(root,name),contentType:'image/webp'});
     if(name==='cad-bore-preview.mjs'||name==='cad-rear-rebate.mjs')return route.fulfill({path:path.join(root,name),contentType:'text/javascript'});
     if(name==='assets/cad-home/tv-200.markcad.json')return route.fulfill({path:path.join(root,name)});
     if(/^assets\/cad-home\/[a-z-]+\.webp$/.test(name)||name==='assets/cad-home/workspace-geometry.svg')return route.fulfill({path:path.join(root,name)});
@@ -10601,4 +10603,87 @@ test('wardrobe CNC keeps stock through repeated Back with invalid dimensions and
   assert.equal(await preview.count(),0);
   await stock.selectOption('');await calculate.tap();await preview.first().waitFor();
   assert.ok(await preview.count()>1);
+});
+
+test('smart sofa designer keeps one editable assembly from touch cards to factory and back',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  await p.route('**/vendor/fflate/0.8.4/browser.mjs',route=>route.fulfill({path:path.join(root,'vendor/fflate/0.8.4/browser.mjs'),contentType:'text/javascript'}));
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  const capture=async name=>{
+    if(process.env.CAD_HOME_CAPTURE)await p.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'sofa-smart-'+name+'.png')});
+  };
+  if(process.env.CAD_HOME_CAPTURE){
+    p.on('requestfailed',r=>console.warn('failed',r.url().slice(0,95)));
+    p.on('pageerror',e=>console.warn(e.stack?.slice(0,230)));
+  }
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await p.locator('[data-cad-action=sofaStudio]').tap();
+  const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
+  await act('corner').tap();assert.equal(await host.locator('.ss-card').count(),3);
+  await act('all').tap();assert.equal(await host.locator('.ss-card').count(),12);
+  const art=host.locator('.ss-art').first();
+  await art.locator('img').evaluate(n=>n.decode());await art.tap();
+  assert.equal(await host.locator('.ss-stage').count(),0);
+  await act('plan').tap();await art.locator('svg').waitFor();await act('plan').tap();
+  const before=await art.boundingBox();
+  for(const i of [1,2,3,0])await host.locator('.ss-card').first().locator('.ss-swatch').nth(i).tap();
+  const after=await art.boundingBox();assert.equal(before.width,after.width);assert.equal(before.height,after.height);
+  await capture('gallery');await act('design').tap();
+  await act('layout').tap();await act('seats-plus').tap();await act('seats-minus').tap();
+  await act('sizes').tap();await act('width-plus').tap();
+  assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'2205');
+  await act('undo').tap();await act('redo').tap();
+  await act('cover').tap();await act('wool_boucle').tap();await act('rough_linen').tap();
+  await act('night').tap();await act('night').tap();
+  await capture('loading');
+  const gpu=await p.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
+  if(gpu){
+  await host.locator('.ss-live model-viewer').first().waitFor({timeout:24000});
+  await host.locator('.ss-poster').waitFor({state:'hidden',timeout:18000});
+  await capture('edit');await act('full').tap();await act('show').tap();
+  await act('plan').tap();await host.locator('.ss-paper svg').waitFor();await act('plan').tap();
+  await act('details').tap();await act('report').tap();
+  await host.locator('.ss-report img').waitFor({timeout:16000});await capture('report');
+  await host.locator('.ss-overlay [data-sofa-action=back]').tap();
+  }else await act('details').tap();
+  await act('floor').tap();await host.locator('.sf-rail').waitFor();
+  await capture('floor');await host.locator('.sf-rail button').first().focus();await p.keyboard.press('Escape');
+  await host.locator('.ss-overlay').waitFor({state:'detached'});
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:12000}),act('archive').tap()]);
+  assert.match(download.suggestedFilename(),/atelier\.zip$/);
+  await host.locator('.ss-stage [data-sofa-action=back]').tap();await act('resume').tap();
+  assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'2205');
+  await host.locator('.ss-stage [data-sofa-action=back]').tap();await act('back').tap();
+  await p.locator('[data-cad-action=sofaStudio]').waitFor();
+});
+
+test('sofa cards allow in-place orbit, reversible sizing and a separate CAD handoff in Turkish',async t=>{
+  const p=await fixture(t,{width:1250,height:820,language:'tr',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await p.locator('[data-cad-action=sofaStudio]').tap();
+  const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
+  await act('corner').tap();await act('rotate').tap();
+  if(await p.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))){
+    await host.locator('.ss-card-live model-viewer[data-state=ready]').waitFor({timeout:24000});
+    assert.equal(await host.locator('.ss-stage').count(),0);
+    await act('rotate').tap();
+  }
+  await act('design').tap();
+  const units=host.locator('.ss-units button');
+  assert.equal(await units.count(),2);
+  await units.last().tap();
+  await act('width-plus').tap();await act('frame').tap();await act('webbing').tap();
+  await act('raw').tap();await act('explode').tap();await act('details').tap();
+  assert.equal(await host.locator('.ss-controls').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+  const [file]=await Promise.all([p.waitForEvent('download'),act('save').tap()]);
+  const d=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+  assert.equal(d.units[1].width,1665);assert.equal(d.units[1].seatSupport,'webbing');
+  assert.equal(d.units[0].seatSupport,'plywood');
+  await host.locator('.ss-stage [data-sofa-action=back]').tap();
+  const [picker]=await Promise.all([p.waitForEvent('filechooser'),act('open').tap()]);
+  await picker.setFiles(await file.path());await units.last().tap();
+  assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'1665');
+  await act('details').tap();await act('apply').tap();await host.waitFor({state:'detached'});
 });
