@@ -30,7 +30,12 @@
       const url=new URL(value),app=new URL('./',base);
       if(!['https:','http:'].includes(app.protocol)||url.username||url.password||value!==url.origin+url.pathname+url.search+url.hash)return null;
       // Accept existing Mark Robot codes in the chat scanner, after canonical validation.
-      if(app.pathname==='/chat/'&&(url.pathname==='/'||url.pathname==='/index.html')){
+      const chat=app.pathname==='/chat/';
+      if(chat&&(url.pathname==='/platform/'||url.pathname==='/platform/index.html')){
+        const invitation=classify(value,new URL('/',app));
+        return invitation?.type==='owner'?invitation:null;
+      }
+      if(chat&&(url.pathname==='/'||url.pathname==='/index.html')){
         const result=classify(value,new URL('/',app));
         if(!result||!['login','company','device'].includes(result.type))return null;
         const target=new URL(result.url);target.pathname=app.pathname;
@@ -39,7 +44,7 @@
       const officialAlias=app.pathname==='/'&&deployedOrigins.has(app.origin)&&deployedOrigins.has(url.origin);
       if(url.origin!==app.origin&&!officialAlias)return null;
       const owner=new URL('platform/',app);
-      if(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html'){
+      if(!chat&&(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html')){
         const workspace=url.searchParams.get('setup');
         if(!uuid.test(workspace)||url.search!=='?setup='+workspace||!/^#invite=[a-f0-9]{64}$/.test(url.hash))return null;
         owner.search=url.search;owner.hash=url.hash;
@@ -50,13 +55,14 @@
       const company=new URL('./',app);
       company.searchParams.set('wf-cloud','employee');
       if(workspace!==null){if(!uuid.test(workspace))return null;company.searchParams.set('workspace',workspace);}
-      if(!url.hash&&sameQuery(url,company))return {type:'login',workspace,url:company.href};
+      if((!url.hash||workspace&&url.hash==='#dashboard')&&sameQuery(url,company))return {type:'login',workspace,url:company.href};
       if(!workspace)return null;
       if(url.hash.startsWith('#wf-device-pair=')){
         company.hash=url.hash;
         return sameQuery(url,company)&&pairingProof(url.hash,workspace)?{type:'device',workspace,url:company.href}:null;
       }
       const review=url.searchParams.has('reviewJoin'),id=url.searchParams.get('reviewJoin');
+      if(chat&&review)return null;
       const expected=companyLink(base,workspace,review?id:undefined);
       if(!expected)return null;
       const canonical=new URL(expected);
@@ -179,6 +185,13 @@
     device:'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M10 6h4 M11 18h2',
     review:'M9 4h6v3H9z M9 5H6v16h12V5h-3 M8.5 13l2.5 2.5 4.5-5'
   };
+  const unified={
+    ar:['الدخول والانضمام','رمز واحد يكفي. استخدم دعوة المالك أو رابط الشركة أو رمز جهازك.','رابط الدعوة أو الدخول','فتح الرابط','الكاميرا','من الصور','جارٍ قراءة الصورة…','لم أجد رمزًا واضحًا. اختر صورة أخرى أو الصق الرابط.'],
+    en:['Sign in or join','Use an owner invitation, a company link or your device code.','Invitation or sign-in link','Open link','Camera','Photos','Reading image…','No readable code. Try another image or paste the link.'],
+    tr:['Giriş ve katılım','Yönetici daveti, şirket bağlantısı veya cihaz kodu kullanın.','Davet veya giriş bağlantısı','Bağlantıyı aç','Kamera','Fotoğraflar','Görsel okunuyor…','Kod okunamadı. Başka bir fotoğraf seçin veya bağlantıyı yapıştırın.'],
+    fr:['Connexion et inscription','Utilisez une invitation du propriétaire, un lien d’entreprise ou votre code appareil.','Lien d’invitation ou de connexion','Ouvrir le lien','Caméra','Photos','Lecture de l’image…','Code illisible. Essayez une autre image ou collez le lien.'],
+    ru:['Вход и регистрация','Используйте приглашение владельца, ссылку компании или код устройства.','Ссылка для входа или приглашение','Открыть ссылку','Камера','Фото','Чтение фото…','Код не распознан. Выберите другое фото или вставьте ссылку.']
+  };
   function mount(container,base,lang,options={}){
     const type=options.type||'owner',create=tag=>doc.createElement(tag);
     const details=create('details'),summary=create('summary'),icon=create('span'),caption=create('span'),title=create('strong'),hint=create('small');
@@ -194,12 +207,29 @@
     start.type=stop.type=open.type=proceed.type='button';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     start.className='wf-entry-camera';stop.className='wf-entry-stop';
     status.tabIndex=-1;proceed.className='btn btn-p wf-qr-continue';
+    const single=type==='company'&&root.WFMarkChatApp===true;
+    let photoText;
+    if(single){
+      const upload=create('label'),file=create('input');
+      upload.className='wow-qr-image';photoText=create('span');
+      file.type='file';file.accept='image/png,image/jpeg,image/webp';
+      file.onchange=()=>{const image=file.files?.[0];file.value='';if(image)void readPhoto(image);};
+      upload.append(file,photoText);start.after(upload);
+      input.enterKeyHint='go';input.autocapitalize='off';input.setAttribute('autocorrect','off');
+      input.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();open.click();}};
+    }
     let generation=0,stream=null,timer,deadline,pending=null,message='',detected='',disposed=false;
     const words=()=>copy[lang]||copy.en;
     function translate(value){
       lang=value;const w=words(),t=w[type];
       title.textContent=t[0];hint.textContent=t[1];labelText.textContent=t[2];open.textContent=t[3];start.textContent=w.scan;stop.textContent=w.stop;
       status.textContent=message?w[message]:detected?w[detected][4]:'';
+      if(single){
+        const u=unified[lang]||unified.en;
+        [title.textContent,hint.textContent,labelText.textContent,open.textContent,start.textContent,photoText.textContent]=u;
+        if(message==='reading'||message==='photoError')status.textContent=u[message==='reading'?6:7];
+        panel.dataset.feedback=pending?'confirm':message==='scanning'||message==='reading'?'busy':message?'error':'';
+      }
       status.hidden=!status.textContent;proceed.hidden=!pending;proceed.textContent=pending?w[pending.type][5]:'';
     }
     function endCamera(){
@@ -242,6 +272,15 @@
     function enter(result){
       if(disposed||!details.isConnected||!details.open||!allowed(result))return;
       reset();
+      if(single&&result.type==='owner'&&root.WowChatOwnerEntry?.postMessage){
+        const port=root.WowChatOwnerEntry,ticket=generation;
+        port.onmessage=event=>{
+          if(ticket!==generation||!details.open||disposed)return;
+          if(event.data==='failed')error('navigation');
+        };
+        try{port.postMessage(result.url);}catch{error('navigation');}
+        return;
+      }
       if(result.type===type&&options.onAccept)options.onAccept(result.url);
       else navigate(result);
     }
@@ -251,6 +290,8 @@
       const result=classify(raw.trim(),base);
       if(!result){error('invalid');if(fromCamera)announceResult();return;}
       if(!allowed(result)){if(fromCamera)announceResult();return;}
+      // Owner setup validates the invitation itself. Device pairing still needs a deliberate second gesture.
+      if(single&&['login','company','owner'].includes(result.type)){enter(result);return;}
       if(fromCamera&&result.type==='login'&&type!=='review'){enter(result);return;}
       if(result.type===type&&type!=='device'&&(!fromCamera||type!=='company')){enter(result);return;}
       detected=result.type;
@@ -259,8 +300,30 @@
       if(type!=='review')pending=result;
       translate(lang);if(fromCamera)announceResult();
     }
+    async function readPhoto(file){
+      if(disposed||!details.open)return;
+      reset();active();const ticket=generation;
+      const current=()=>!disposed&&ticket===generation&&details.isConnected&&details.open&&!doc.hidden;
+      if(file.size>12*1024*1024||!/^image\/(?:png|jpeg|webp)$/.test(file.type)){error('photoError');return;}
+      message='reading';translate(lang);
+      const objectURL=root.URL.createObjectURL(file);
+      try{
+        const image=new Image();image.src=objectURL;
+        await image.decode();
+        if(!current())return;
+        const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));
+        const canvas=create('canvas');
+        canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);
+        canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+        const codeReader=new (await decoder()).BrowserQRCodeReader(new Map([[1,true]]));
+        if(!current())return;
+        const raw=codeReader.decodeFromCanvas(canvas).getText();
+        if(current())accept(raw,true);
+      }catch{if(current())error('photoError');}
+      finally{root.URL.revokeObjectURL(objectURL);}
+    }
     proceed.onclick=()=>{if(pending)enter(pending);};
-    input.oninput=()=>{pending=null;detected=message='';translate(lang);};
+    input.oninput=()=>{if(single)endCamera();pending=null;detected=message='';translate(lang);};
     start.onclick=async()=>{
       if(disposed||!details.open)return;
       reset();active();const ticket=generation;start.disabled=true;stop.hidden=false;

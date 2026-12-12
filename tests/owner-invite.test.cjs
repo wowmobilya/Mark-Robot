@@ -59,3 +59,15 @@ test('WOW CHAT accepts canonical company codes without escaping the chat or acce
   }
   assert.equal(classify(companyLink(home,workspace,randomUUID()),chat),null);
 });
+
+test('the chat reader routes actual owner invitations to the platform and recognizes company dashboard links',()=>{
+  const home='https://markrobot.wowfurniture.com.tr/',chat=home+'chat/',id=randomUUID();
+  const invitation=home+'platform/?setup='+id+'#invite='+randomBytes(32).toString('hex');
+  const login=home+'?wf-cloud=employee&workspace='+id;
+  for(const raw of [invitation,invitation.replace('/?setup','/index.html?setup'),invitation.replace('markrobot.','galeri.')])
+    assert.deepEqual(classify(raw,chat),{type:'owner',workspace:id,url:invitation});
+  assert.deepEqual(classify(login+'#dashboard',chat),{type:'login',workspace:id,url:login.replace(home,chat)});
+  for(const raw of [invitation.replace(home,chat),invitation.replace(home,'https://elsewhere.test/'),invitation.replace('?','?next=x&'),
+      companyLink(chat,id,randomUUID()),login+'#settings',login+'&join=1#dashboard',home+'?wf-cloud=employee#dashboard'])
+    assert.equal(classify(raw,chat),null);
+});

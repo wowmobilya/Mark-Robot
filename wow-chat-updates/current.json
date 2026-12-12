@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "sha256": "d4aa7339da6c20e64860ad9bf480e714f278df46c503851c3c65ae28e1df7797",
-  "size": 3583865,
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "sha256": "d11d96685e4ea24a73680c8696ae6cabca7b4ac29f5fc7737dbe65dc0e6c2c72",
+  "size": 3600249,
   "notes": {
-    "en": "Compact sign-in, guided permissions, custom ringtones and a visible send queue. Team signals and company tools.",
-    "ar": "دخول مدمج وإعداد الأذونات بالتتابع ونغمات خاصة وعدّاد للرسائل المنتظرة. إشارات الفريق وأدوات الشركة.",
-    "tr": "Kompakt giriş, adım adım izinler, özel zil sesleri ve gönderim kuyruğu. Ekip işaretleri ve şirket araçları.",
-    "fr": "Connexion compacte, autorisations guidées, sonneries dédiées et file d’envoi. Signaux d’équipe et outils de l’entreprise.",
-    "ru": "Компактный вход, пошаговая настройка разрешений, новые мелодии и очередь отправки. Сигналы команды и рабочие инструменты."
+    "en": "Open owner activation from a QR code or link. Go straight to your inbox and use Enable all to set up permissions and alerts.",
+    "ar": "ادخل مباشرة إلى المحادثات. افتح تفعيل المالك من رمز أو رابط، واضغط «تفعيل الكل» لإعداد الأذونات والتنبيهات من بطاقة واحدة.",
+    "tr": "Doğrudan sohbetlere girin. QR kodu veya bağlantıyla işletme sahibini etkinleştirin. İzinler ve bildirimler için Tümünü aç’a dokunun.",
+    "fr": "Accédez aux discussions et activez les autorisations et les alertes en une fois. Ouvrez l’activation du propriétaire par code QR ou lien.",
+    "ru": "Сразу переходите к чатам и настройте разрешения и уведомления одной кнопкой. Откройте активацию владельца по QR-коду или ссылке."
   }
 }

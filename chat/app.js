@@ -74,7 +74,8 @@
   };
   const words=lang=>copy[(lang||doc.documentElement.lang).split('-')[0]]||copy.en;
   const ready=()=>doc.documentElement.dataset.wfAccountState==='ready'&&root.WFAccountAccess?.canRoute?.('chat')===true;
-  let counter=0,offered=false;
+  let counter=0;
+  const offered=new Set();
   function native(action,signal){
     return new Promise((resolve,reject)=>{
       const prefix=String(++counter)+':';
@@ -96,83 +97,192 @@
       try{port.postMessage(prefix+action);}catch(err){clear();reject(err);}
     });
   }
-  function open(){
-    if(!ready()||doc.hidden||doc.getElementById('wfChatAccess'))return;
+  const detail={
+    allow:['السماح','Allow','İzin ver','Autoriser','Разрешить'],
+    denied:['لم يُسمح','Not allowed','İzin yok','Refusé','Нет доступа'],
+    unavailable:['غير متاح','Unavailable','Kullanılamıyor','Indisponible','Недоступно'],
+    blocked:['راجع أذونات الموقع في إعدادات المتصفح أو الجهاز.','Review site permissions in your browser or device settings.','Tarayıcı veya cihaz ayarlarında site izinlerini denetleyin.','Vérifiez les autorisations du site dans les réglages du navigateur ou de l’appareil.','Проверьте разрешения сайта в настройках браузера или устройства.'],
+    checking:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
+    waiting:['بانتظار ردّك…','Waiting for you…','Yanıt bekleniyor…','En attente…','Ждём ответа…'],
+    retry:['تحقّق مجددًا','Check again','Tekrar kontrol et','Vérifier à nouveau','Проверить снова'],
+    done:['تم','Done','Tamam','Terminé','Готово'],
+    install:['من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح WOW CHAT من أيقونته لتفعيل التنبيهات.','In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.','Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW CHAT simgesini açın.','Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW CHAT depuis son icône pour activer les alertes.','В меню «Поделиться» выберите «На экран Домой». Откройте WOW CHAT с этого значка и включите уведомления.'],
+    unlinked:['التنبيهات غير مرتبطة بالحساب','Alerts not linked to this account','Bildirimler hesaba bağlı değil','Alertes non liées au compte','Уведомления не привязаны к аккаунту'],
+    choose:['اختر إذنًا أو اطلب الأذونات بالتتابع.','Choose one permission or request them in order.','Bir izin seçin veya sırayla isteyin.','Choisissez une autorisation ou demandez-les dans l’ordre.','Выберите одно разрешение или запросите их по очереди.']
+  };
+  const languages=['ar','en','tr','fr','ru'];
+  const identity=(withVersion=true)=>{
+    const access=root.WFAccountAccess,state=access?.service?.getSnapshot?.(),account=state?.currentAccount;
+    return JSON.stringify([state?.workspaceId||'',access?.actor?.()?.id||account?.id||'',withVersion?account?.sessionVersion:null]);
+  };
+  const inCall=()=>!!doc.querySelector('.wf-calling-active,.wf-calling-panel[open]:not([hidden])');
+  const allLabel=['تفعيل الكل','Enable all','Tümünü aç','Tout activer','Включить всё'];
+  const scopeLabel=['التنبيهات والميكروفون والكاميرا','Alerts, microphone and camera','Bildirimler, mikrofon ve kamera','Alertes, micro et caméra','Уведомления, микрофон и камера'];
+  const withLocation=[' والموقع',' and location',' ve konum',' et localisation',' и геопозиция'];
+  function open(batch=false){
+    const previous=doc.getElementById('wfChatAccess');
+    if(previous&&!previous.open)previous.remove();
+    if(!ready()||doc.hidden||previous?.open||inCall()||doc.querySelector('dialog[open]:not(.wf-chat-dialog[hidden])'))return;
     const d=doc.createElement('dialog'),w=words(),rows=new Map(),push=root.WFPush;
-    const session=new AbortController(),actor=root.WFAccountAccess.actor?.()?.id;
-    const current=()=>d.open&&!session.signal.aborted&&ready()&&actor===root.WFAccountAccess.actor?.()?.id;
-    const request=action=>native(action,session.signal);
-    d.id='wfChatAccess';d.setAttribute('aria-label',w[0]);
-    const add=(tag,text='',parent=d)=>{const n=doc.createElement(tag);n.textContent=text;parent.append(n);return n;};
-    const heading=add('header');add('h2',w[0],heading);const exit=add('button',w[6],heading);exit.onclick=()=>d.close();
-    add('p',w[12]+(port?'':' '+w[13]));
+    const lang=languages.find(k=>w===copy[k])||'en';
+    const t=key=>detail[key][languages.indexOf(lang)];
+    const scope=identity(),session=new AbortController(),{signal}=session;
+    const current=()=>d.open&&!signal.aborted&&ready()&&scope===identity()&&!inCall();
+    const live=()=>current()&&!doc.hidden;
     const keys=['notifications','microphone','camera',...(port?['location']:[])];
+    const request=async action=>{
+      const value=await native(action,signal);
+      if(!keys.every(k=>typeof value?.[k]==='boolean'))throw Error('invalid permission status');
+      return value;
+    };
+    d.id='wfChatAccess';d.lang=lang;d.dir=lang==='ar'?'rtl':'ltr';d.setAttribute('aria-labelledby','wowAccessTitle');
+    const add=(tag,text='',parent=d)=>{
+      const n=doc.createElement(tag);if(tag==='button')n.type='button';n.textContent=text;parent.append(n);return n;
+    };
+    const heading=add('header'),portrait=add('img','',heading);
+    portrait.src='/chat/icon-192.png?v=600';portrait.alt='';portrait.width=44;portrait.height=44;
+    add('h2',w[0],heading).id='wowAccessTitle';
+    const exit=add('button','×',heading);exit.setAttribute('aria-label',w[6]);exit.onclick=()=>d.close();
+    const list=add('div');list.className='wow-access-list';
+    const meter=add('div','',list);meter.className='wow-access-meter';
+    const progress=add('progress','',meter),count=add('bdi','',meter);
+    progress.setAttribute('aria-label',w[7]);progress.max=keys.length;progress.value=0;
+    const intro=add('p',t('choose')+' '+w[12]+(port?'':' '+w[13]),list);
+    intro.id='wowAccessHint';d.setAttribute('aria-describedby',intro.id);
     const paths=['M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20h4','M9 6a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0z M5 11a7 7 0 0 0 14 0 M12 18v3','M3 6h12v12H3z M15 10l6-4v12l-6-4','M12 22Q4 14 4 10a8 8 0 1 1 16 0Q20 14 12 22 M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0'];
     keys.forEach((k,i)=>{
-      const line=add('section'),icon=add('i','',line);
+      const line=add('button','',list),icon=add('i','',line);
+      line.dataset.permission=k;
       icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="'+paths[i]+'"/></svg>';
-      add('span',w[i+1],line);rows.set(k,add('small','…',line));
+      add('span',w[i+1],line);
+      rows.set(k,{line,badge:add('small','…',line)});
+      line.onclick=()=>run(()=>ask([k]));
     });
-    const note=add('p');note.setAttribute('role','status');
-    const start=add('button',w[5]),bind=add('button',w[14]),full=add('button',w[10]),settings=add('button',w[9]);
-    const controls=[start,bind,full,settings];bind.hidden=full.hidden=settings.hidden=true;
-    let state={},busy=false,failed=false;
-    const live=()=>current()&&!doc.hidden&&!doc.querySelector('.wf-calling-panel:not([hidden]):not([aria-hidden=true])')?.getClientRects().length;
+    const note=add('p','',list);note.setAttribute('role','status');
+    const actions=add('div','',list);actions.className='wow-access-actions';
+    const bind=add('button',w[14],actions),full=add('button',w[10],actions),settings=add('button',w[9],actions);
+    const start=add('button',w[5]);
+    let state={},busy=false,failed=false,pending='',checked=false;
+    const blocked=new Set(),missing=new Set();
+    const linked=snap=>state.notifications&&snap?.status==='enabled'&&snap.bound;
     function requestable(name){
-      if(state[name])return false;
+      if(state[name]||blocked.has(name)||missing.has(name)||!checked)return false;
       if(port)return true;
       if(name==='notifications')return !!root.Notification&&root.Notification.permission!=='denied'&&push?.getSnapshot?.().canEnable===true;
       return !!navigator.mediaDevices?.getUserMedia;
     }
     function paint(){
-      const snap=push?.getSnapshot?.(),linked=snap?.status==='enabled'&&snap.bound;
-      for(const [name,row] of rows){
-        row.textContent=state[name]?'✓ '+w[7]:w[8];row.dataset.allowed=String(!!state[name]);
+      const snap=push?.getSnapshot?.(),enabled=linked(snap);
+      const allowed=keys.filter(k=>state[k]).length;
+      for(const name of blocked)if(state[name])blocked.delete(name);
+      progress.value=allowed;count.textContent=allowed+' / '+keys.length;
+      intro.hidden=allowed===keys.length;
+      for(const [name,{line,badge}] of rows){
+        const canAsk=requestable(name);
+        const value=pending===name?'waiting':state[name]?'allowed':blocked.has(name)?'denied':
+          missing.has(name)?'unavailable':canAsk?'allow':'inactive';
+        const label=({allowed:'✓ '+w[7],inactive:checked?w[8]:'…'})[value]||t(value);
+        if(badge.textContent!==label)badge.textContent=label;
+        line.dataset.state=value;line.disabled=busy||!canAsk;
       }
       let hint='';
-      if(!port&&!linked&&!snap?.canEnable){
+      if(enabled)hint=w[15];
+      else if(snap?.status==='install')hint=t('install');
+      else if(!snap?.canEnable&&(!port||state.notifications)){
         const status=snap?.status||'unsupported';
-        if(status==='install')hint=({
-          ar:'من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح WOW CHAT من أيقونته لتفعيل التنبيهات.',
-          en:'In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.',
-          tr:'Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW CHAT simgesini açın.',
-          fr:'Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW CHAT depuis son icône pour activer les alertes.',
-          ru:'В меню «Поделиться» выберите «На экран Домой». Откройте WOW CHAT с этого значка и включите уведомления.'
-        })[doc.documentElement.lang.split('-')[0]]||w[16];
-        else hint=root.WFCallPushStatus?.describe?.({status})?.replace(/Mark Robot|مارك ربوت|Марк Робот/gi,'WOW CHAT')||w[16];
-      }
-      note.textContent=[failed?w[16]:'',state.restricted?w[11]:'',linked?w[15]:hint].filter(Boolean).join(' · ');
-      start.hidden=!keys.some(requestable);settings.hidden=!port;full.hidden=!port||state.fullScreen!==false;
-      bind.hidden=!snap?.canEnable||!port&&!root.Notification;controls.forEach(n=>n.disabled=busy);
+        hint=root.WFCallPushStatus?.describe?.({status})?.replace(/Mark Robot|مارك ربوت|Марк Робот/gi,'WOW CHAT')||t('unlinked');
+      }else if(state.notifications)hint=t('unlinked');
+      const messages=[failed?w[16]:'',state.restricted?w[11]:'',!port&&blocked.size?t('blocked'):'',hint];
+      const info=messages.filter(Boolean).join(' · ');
+      if(note.textContent!==info)note.textContent=info;
+      note.hidden=!info;settings.hidden=!port;full.hidden=!port||state.fullScreen!==false;
+      bind.hidden=!state.notifications||!snap?.canEnable||!port&&!root.Notification;
+      actions.hidden=bind.hidden&&full.hidden&&settings.hidden;
+      const any=keys.some(requestable)||!bind.hidden,complete=allowed===keys.length&&enabled;
+      start.dataset.action=any?'ask':complete?'done':'check';
+      start.textContent=busy?(pending?t('waiting'):t('checking')):any?allLabel[languages.indexOf(lang)]:complete?t('done'):t('retry');
+      for(const n of [start,bind,full,settings])n.disabled=busy;
+      d.setAttribute('aria-busy',String(busy));
     }
     async function run(task){
       if(busy||!live())return;
       busy=true;failed=false;paint();
       try{await task();}catch{failed=true;}
-      finally{busy=false;if(d.open)paint();}
+      finally{pending='';busy=false;if(current())paint();}
     }
-    start.onclick=()=>run(async()=>{
-      for(const name of keys){
-        if(!live())break;
+    async function inspect(){
+      if(port)state=await request('status');
+      else{
+        state.notifications=root.Notification?.permission==='granted';
+        blocked.clear();missing.clear();
+        if(root.Notification?.permission==='denied')blocked.add('notifications');
+        if(!root.Notification||['install','unsupported'].includes(push?.getSnapshot?.().status))missing.add('notifications');
+        await Promise.all(['microphone','camera'].map(async name=>{
+          if(!navigator.mediaDevices?.getUserMedia){missing.add(name);return;}
+          try{
+            const status=await navigator.permissions.query({name});
+            state[name]=status.state==='granted';
+            if(status.state==='denied')blocked.add(name);
+          }catch{/* Some WebKit versions only report permission through getUserMedia. */}
+        }));
+      }
+      checked=true;
+    }
+    async function ask(names){
+      for(const name of names){
+        if(!live())return;
         if(!requestable(name))continue;
-        rows.get(name).textContent='…';
+        pending=name;paint();
         if(port)state=await request(name);
         else if(name==='notifications'){
-          if(push?.getSnapshot?.().canEnable)await push.enable();
+          // Keep the browser subscription on the original trusted tap.
+          try{await push.enable();}catch{failed=true;}
           state.notifications=root.Notification?.permission==='granted';
+          if(root.Notification?.permission==='denied')blocked.add(name);
         }else{
           try{
             const stream=await navigator.mediaDevices.getUserMedia(name==='camera'?{video:true}:{audio:true});
-            for(const track of stream.getTracks())track.stop();
-            state[name]=true;
-          }catch{state[name]=false;}
+            // Even if the account changed or the sheet closed while waiting.
+            const tracks=stream.getTracks();
+            for(const track of tracks)track.stop();
+            state[name]=tracks.length>0;
+          }catch(error){
+            state[name]=false;
+            if(error.name==='NotAllowedError'||error.name==='SecurityError')blocked.add(name);
+            else if(error.name==='NotFoundError')missing.add(name);
+            else failed=true;
+          }
         }
-        paint();
+        if(!current())return;
+        if(port&&!state[name])blocked.add(name);
+        pending='';paint();
       }
-      if(live()&&port&&state.notifications)await push?.refresh?.();
-    });
+      if(live()&&port&&state.notifications&&names.includes('notifications')){
+        await push?.refresh?.();
+        if(live()&&names===keys&&push?.getSnapshot?.().canEnable)await push.enable();
+      }
+    }
+    async function enableAll(firstRun=false){
+      // Web Push needs the original trusted gesture, including when permission
+      // is already granted on this phone but this account is not linked.
+      if(!port&&root.Notification&&root.Notification.permission!=='denied'&&push?.getSnapshot?.().canEnable){
+        pending='notifications';paint();
+        try{await push.enable();}catch{failed=true;}
+        if(!live())return;
+        pending='';state.notifications=root.Notification.permission==='granted';
+        if(root.Notification.permission==='denied')blocked.add('notifications');
+      }
+      if(firstRun)await inspect();
+      if(live())await ask(port?keys:keys.slice(1));
+    }
+    start.onclick=()=>{
+      if(start.dataset.action==='done')return d.close();
+      if(start.dataset.action==='ask')return run(()=>enableAll());
+      return run(async()=>{blocked.clear();missing.clear();await inspect();if(live())await push?.refresh?.();});
+    };
     for(const [b,action] of [[settings,'settings'],[full,'fullScreen']])b.onclick=()=>run(async()=>{
-      state=await request(action);if(live())await push?.refresh?.();
+      state=await request(action);
+      if(live())await push?.refresh?.();
     });
     bind.onclick=()=>run(async()=>{await push.enable();if(!port)state.notifications=root.Notification?.permission==='granted';});
     function guardAccess(){
@@ -180,29 +290,50 @@
     }
     const guard=new MutationObserver(guardAccess);
     guard.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
-    root.addEventListener('wf-account-access-change',guardAccess);
+    const calls=doc.querySelector('.wf-calling');
+    if(calls)guard.observe(calls,{attributes:true,attributeFilter:['class']});
+    root.addEventListener('wf-account-access-change',guardAccess,{signal});
+    doc.addEventListener('visibilitychange',()=>{if(live())run(inspect);},{signal});
     const unsubscribe=push?.subscribe?.(()=>{if(current()&&!busy)paint();});
     d.onclose=()=>{
-      session.abort();guard.disconnect();unsubscribe?.();
-      root.removeEventListener('wf-account-access-change',guardAccess);d.remove();
+      session.abort();guard.disconnect();unsubscribe?.();d.remove();
     };
     doc.body.append(d);d.showModal();root.WFNavigationMotion?.reveal(d);
-    run(async()=>{
-      if(port)state=await request('status');
-      else{
-        state.notifications=root.Notification?.permission==='granted';
-        for(const name of ['microphone','camera'])try{state[name]=(await navigator.permissions.query({name})).state==='granted';}catch{}
-      }
-    });
+    doc.getElementById('wowSetupCard')?.remove();
+    rememberOffer(identity(false));
+    run(batch===true?()=>enableAll(true):inspect);
   }
-  function offer(){
-    if(offered||!ready()||doc.hidden||!(port||navigator.standalone||root.matchMedia('(display-mode: standalone)').matches))return;
-    try{if(localStorage.getItem(key))return;}catch{}
-    const guide=doc.querySelector('dialog[data-mark-guide][open]');
-    if(guide){guide.addEventListener('close',offer,{once:true});return;}
-    if(doc.querySelector('dialog[open]')||!doc.querySelector('#page-chat.active'))return;
-    offered=true;try{localStorage.setItem(key,'1');}catch{}
-    open();
+  function rememberOffer(owner){
+    offered.add(owner);
+    try{localStorage.setItem(key+'.'+owner,'1');}catch{}
+  }
+  // Leave the inbox interactive on first sign-in. No permission request,
+  // welcome dialog or enrollment action before the user selects one.
+  function offer(list){
+    if(inCall()||!ready()||doc.hidden||!list?.isConnected||!list.closest('#page-chat.active'))return;
+    const owner=identity(false),scope=identity(),existing=doc.getElementById('wowSetupCard');
+    if(existing?.belongsTo?.(scope))return;
+    existing?.remove();
+    if(offered.has(owner))return;
+    try{if(localStorage.getItem(key+'.'+owner))return;}catch{}
+    const w=words(),i=Math.max(0,languages.findIndex(k=>w===copy[k]));
+    const card=doc.createElement('div'),review=doc.createElement('button'),allow=doc.createElement('button'),dismiss=doc.createElement('button');
+    card.id='wowSetupCard';card.belongsTo=id=>id===scope;card.setAttribute('role','group');card.setAttribute('aria-label',w[0]);
+    for(const b of [review,allow,dismiss])b.type='button';
+    const title=doc.createElement('strong'),hint=doc.createElement('span');
+    title.textContent=w[0];hint.id='wowSetupScope';hint.textContent=scopeLabel[i]+(port?withLocation[i]:'');
+    review.append(title,hint);review.className='wow-setup-details';review.setAttribute('aria-haspopup','dialog');
+    allow.className='wow-setup-start';allow.textContent=allLabel[i];allow.setAttribute('aria-describedby',hint.id);
+    dismiss.textContent='×';dismiss.className='wow-setup-dismiss';dismiss.setAttribute('aria-label',w[6]);
+    const valid=()=>card.isConnected&&scope===identity()&&ready();
+    review.onclick=()=>{if(valid())open();};
+    allow.onclick=()=>{if(valid())open(true);};
+    dismiss.onclick=()=>{
+      if(valid())rememberOffer(owner);
+      card.remove();list.querySelector('button')?.focus({preventScroll:true});
+    };
+    card.append(review,allow,dismiss);list.before(card);
+    root.WFNavigationMotion?.reveal?.(card);
   }
   root.WOWChatSetup=Object.freeze({label:lang=>words(lang)[0],offer,open});
 })(window);

@@ -52,6 +52,8 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   });
   if(iosInstalled)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
   if(webAndroid)await page.addInitScript(()=>localStorage.setItem('wf_theme','dark'));
+  // Simulate an upgrade from a previously acknowledged standalone release on Android.
+  if(android&&installed)await page.addInitScript(scope=>localStorage.setItem('wf_release_notes_seen_v1.chat.603.'+JSON.stringify(scope),'1'),[workspaceId,actor.id]);
   await page.goto(origin+'/chat/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.dataset.wfAccountState==='locked');
   await page.locator('#wfAccountLoginUsername').waitFor();
@@ -81,6 +83,9 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.locator('#wowEntryOptions').tap();
   assert.equal(await page.locator('#wfAccountLoginForm').isVisible(),false);
+  await page.locator('.wf-entry-modes button').last().tap();
+  await page.locator('.wf-join-form input').first().fill('Draft user');
+  await page.locator('#wowJoinPassword').fill('fixture-password');
   await page.locator('#wowEntryOptions').tap();
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await page.locator('#wfAccountLoginForm').isVisible(),true);
@@ -100,21 +105,50 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   try{
     await page.locator('#page-chat.active .wf-chat-room').first().waitFor({timeout:6500});
-    await page.locator('dialog[data-mark-guide] button').last().tap({timeout:4000});
+    const card=page.locator('#wowSetupCard');
+    await card.waitFor({timeout:4000});
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),false);
+    assert.equal(await page.locator('#wowJoinPassword').inputValue(),'');
+    await primary(card.locator('.wow-setup-start'));
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'setup-'+shot+'.png')});
+    if(webAndroid){
+      for(const [width,height] of [[320,568],[568,320],[740,360],[844,390],[390,844]]){
+        await page.setViewportSize({width,height});
+        await page.waitForFunction(w=>Math.abs(visualViewport.width-w)<1,width);
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        const fits=await page.evaluate(()=>{
+          const box=sel=>document.querySelector(sel).getBoundingClientRect();
+          const first=box('.wf-chat-room'),setup=box('#wowSetupCard'),dock=box('.wf-chat-dock');
+          return first.bottom<=dock.top+1&&setup.bottom<=first.top+1&&setup.right<=innerWidth+1&&setup.left>=-1;
+        });
+        assert.ok(fits,'setup, first room and dock at '+width+'x'+height);
+      }
+    }
     if(android&&!webAndroid){
       const dialog=page.locator('#wfChatAccess[open]');
+      assert.deepEqual(await page.evaluate(()=>permissionChecks),[]);
+      await card.locator('.wow-setup-start').tap();
       await dialog.waitFor({timeout:2800});
       await primary(dialog.locator(':scope > button').first());
-      await dialog.locator(':scope > button').first().tap({timeout:2000});
       await page.waitForFunction(()=>permissionChecks.includes('location'));
       assert.deepEqual(await page.evaluate(()=>permissionChecks),['status','notifications','camera','location']);
+      await page.locator('#wfChatAccess[aria-busy=false]').waitFor();
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-consent.png')});
       await dialog.locator('header button').tap();
     }
-    if(iosInstalled)await page.locator('#wfChatAccess[open] header button').tap({timeout:3500});
+    else {
+      if(iosInstalled){
+        await page.waitForTimeout(3800);
+        assert.equal(await page.locator('dialog[open]').count(),0);
+        await card.locator('.wow-setup-details').tap();
+        await page.locator('#wfChatAccess[open] header button').tap({timeout:3500});
+      }else await card.locator('.wow-setup-dismiss').tap();
+    }
+    await card.waitFor({state:'detached'});
     const menu=page.locator('.wf-chat-inbox-options');
     const notes=page.locator('dialog.wf-release-notes[open]');
-    if(installed){
+    if(installed&&android){
       await notes.waitFor({timeout:8500});
       assert.match(await notes.locator('.wf-release-version').textContent(),/WOW CHAT/);
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'notes-'+shot+'.png')});
@@ -154,6 +188,34 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     const shortcuts=page.locator('.wf-chat-sidebar-tools .wf-calling-start:has(.wf-calling-label-text)');
     assert.equal(await shortcuts.count(),2);
     await primary(shortcuts.first());await primary(shortcuts.last());
+    if(webAndroid||iosInstalled){
+      const dock=page.locator('.wf-chat-dock');
+      const select=async id=>{
+        await dock.locator('[data-tab="'+id+'"]').tap({timeout:3200});
+        await dock.locator('[aria-current=page][data-tab="'+id+'"]').waitFor({timeout:3200});
+      };
+      const duration=()=>dock.evaluate(n=>parseFloat(getComputedStyle(n,'::before').transitionDuration));
+      // The app-wide accessibility reset uses 0.01 ms to preserve transition events.
+      assert.ok(await duration()<=0.00001);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      assert.ok(await duration()>.1);
+      await select('calls');await select('rooms');await select('more');await select('rooms');
+      await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,370)));
+      assert.equal(await dock.locator('[aria-current=page]').count(),1);
+      assert.equal(await dock.locator('[data-wow-glyph]').count(),3);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      for(const dir of ['ltr','rtl']){
+        await dock.evaluate((n,d)=>n.dir=d,dir);
+        await select('calls');
+        const delta=await dock.evaluate(n=>{
+          const cs=getComputedStyle(n,'::before');
+          return new DOMMatrixReadOnly(cs.transform).m41;
+        });
+        assert.ok(dir==='rtl'?delta<0:delta>0,'dock follows '+dir+' direction, offset '+delta);
+        await select('rooms');
+      }
+      await dock.evaluate(n=>n.removeAttribute('dir'));
+    }
     await page.context().setOffline(true);
     await page.locator('.wf-chat-connection-line').waitFor({timeout:3000});
     await page.context().setOffline(false);

@@ -304,11 +304,31 @@
     shapes.stop='M7 7h10v10H7z';
     shapes.roomGroup='M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5.5 19v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1M5.9 7.2a2.4 2.4 0 0 0 0 4.6m12.2-4.6a2.4 2.4 0 0 1 0 4.6M4.7 14.5A3.5 3.5 0 0 0 2 18m17.3-3.5A3.5 3.5 0 0 1 22 18';
     shapes.roomTeam='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm-2 6h20m-12 0v2h4v-2';
+    // Two layers keep the identity legible both at dock size and in group avatars.
+    const wowGlyphs=root.WFMarkChatApp?{
+      dockRooms:['M4 6.5A4 4 0 0 1 8 2.5h9a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-7L4 22V6.5Z','M8 8h9m-9 4h6'],
+      dockCalls:[shapes.dockCalls,'M15 3a7 7 0 0 1 6 6m-6-2.5a3.5 3.5 0 0 1 2.5 2.5'],
+      dockMore:['M3 5a2 2 0 0 1 2-2h4v6H3ZM3 15h6v6H5a2 2 0 0 1-2-2ZM15 15h6v4a2 2 0 0 1-2 2h-4Z','M18 2.5v7m-3.5-3.5h7'],
+      direct:['M13 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-5','M9 15l1-4L18 3a2 2 0 1 1 3 3l-8 8Z'],
+      roomGroup:['M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20Z','M5.5 6a3 3 0 0 0 0 6m13-6a3 3 0 0 1 0 6M4.5 14A4 4 0 0 0 2 18m17.5-4a4 4 0 0 1 2.5 4'],
+      roomTeam:['M5 7h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z','M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 13h20m-12 0v2h4v-2'],
+      search:['M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z','m16 16 5 5'],
+      camera:['M3 8a2 2 0 0 1 2-2h3l1-2h6l1 2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z','M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z']
+    }:null;
     function glyph(key){
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
       for(const [name,value] of Object.entries({viewBox:'0 0 24 24',width:'21',height:'21',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(name,value);
       svg.setAttribute('focusable','false');
       path.setAttribute('vector-effect','non-scaling-stroke');
+      const layers=wowGlyphs?.[key];
+      if(layers){
+        svg.setAttribute('data-wow-glyph',key);
+        path.setAttribute('d',layers[0]);path.setAttribute('fill','currentColor');path.setAttribute('fill-opacity','.15');
+        const detail=document.createElementNS(svg.namespaceURI,'path');
+        detail.setAttribute('d',layers[1]);detail.setAttribute('stroke-width','2');
+        svg.append(path,detail);
+        return svg;
+      }
       path.setAttribute('d',key==='emoji'?'M14 21H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v5l-7 7ZM14 21v-4a3 3 0 0 1 3-3h4M8 9h.01M16 9h.01M8 14a4 4 0 0 0 5 2':key==='reply'?'M9 5 3 11l6 6M3 11h10a7 7 0 0 1 7 7v2':shapes[key]);svg.append(path);return svg;
     }
     function iconButton(key,label,fn,cls=''){
@@ -406,6 +426,13 @@
     app.append(chatDock);
     function updateDock(){
       const current=app.dataset.callHistory==='open'?'calls':(settingsPanel?.isOpen()||smartPanel?.isOpen()||workPanel?.isOpen()||companyPanel?.isOpen())?'more':'rooms';
+      if(wowGlyphs){
+        const selected=chatDock.querySelector('[data-tab="'+current+'"]');
+        const index=Array.prototype.indexOf.call(chatDock.children,selected);
+        if(index>=0)chatDock.style.setProperty('--wow-index',String(index));
+        chatDock.style.setProperty('--wow-tabs',String(chatDock.childElementCount));
+        chatDock.dataset.active=current;
+      }
       for(const b of chatDock.children){
         if(b.dataset.tab===current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
       }
@@ -424,7 +451,7 @@
           else {directory?.close();settingsPanel?.close();if(room)leaveRoom();nativeChat?.resume();}
           updateDock();
         });
-        item.dataset.tab=id;item.append(glyph(icon),el('span',t(label)));chatDock.append(item);
+        item.dataset.tab=id;item.append(glyph(wowGlyphs&&id==='more'?'dockMore':icon),el('span',t(label)));chatDock.append(item);
       }
       updateDock();
     }
@@ -2927,8 +2954,8 @@
       }
       if(me&&api.getSession?.()?.authenticated&&identity()===mountedIdentity){
         const deepLink=!!(params.roomId||params.callId||params.ownerSupport);
-        guide?.maybeOpen({deepLink});
-        if(!deepLink&&!callUI?.hasActiveCall?.())root.WOWChatSetup?.offer();
+        if(!root.WFMarkChatApp)guide?.maybeOpen({deepLink});
+        if(!deepLink&&!callUI?.hasActiveCall?.())root.WOWChatSetup?.offer(roomList);
       }
       if(restoredView&&(openingRoom||room||!params.roomId&&!params.ownerSupport))return;
       if(params.ownerSupport===true){

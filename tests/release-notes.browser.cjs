@@ -262,6 +262,10 @@ test('release details retain expanded items and keyboard focus as language chang
 test('WOW CHAT notes are separate per account and yield to native update and call activity',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:320,height:568},reducedMotion:'reduce'});
+  // Existing accounts that used an earlier version get the new release.
+  await context.addInitScript(()=>{
+    for(const user of ['fixture','second'])localStorage.setItem('wf_release_notes_seen_v1.chat.601.'+JSON.stringify(['',user]),'1');
+  });
   const page=await fixture(context,'main','ar',true,true,'602',true);
   const count=async n=>{await page.clock.runFor(5200);assert.equal(await page.locator(dlg).count(),n);};
   await page.evaluate(()=>localStorage.setItem('wf_release_notes_seen_v1.main.602','1'));
@@ -277,5 +281,9 @@ test('WOW CHAT notes are separate per account and yield to native update and cal
   await switchTo('second');await count(1);
   await switchTo('fixture');await count(0);
   await switchTo('second');await count(1);
+  await page.keyboard.press('Escape');await count(0);
+  // A new member opens the inbox directly, with the same notes available on demand.
+  await switchTo('fresh');await count(0);
+  await page.evaluate(()=>WOWChatUpdates.open());await count(1);
   await page.keyboard.press('Escape');await count(0);
 });

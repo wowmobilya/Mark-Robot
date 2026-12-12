@@ -29,7 +29,14 @@
    svg.setAttribute('shape-rendering','crispEdges');svg.style.background='white';box.prepend(svg);
   }catch{/* The selectable canonical link remains available. */}
  }
- function mountApplicant({container,client,base,workspace,lang}){
+ const hints={
+  ar:['أدخل اسمك.','استخدم ٣ إلى ٦٤ حرفًا أو رقمًا. الرموز المسموحة . _ @ -','جارٍ إرسال الطلب…','إظهار كلمة المرور','إخفاء كلمة المرور','أنت غير متصل. أعد المحاولة عند عودة الاتصال.'],
+  en:['Enter your name.','Use 3–64 letters, numbers or . _ @ -','Sending request…','Show password','Hide password','Offline. Try again when connected.'],
+  tr:['Adınızı girin.','3–64 harf, rakam veya . _ @ - kullanın.','İstek gönderiliyor…','Parolayı göster','Parolayı gizle','Çevrimdışısınız. Bağlanınca tekrar deneyin.'],
+  fr:['Indiquez votre nom.','Utilisez 3 à 64 lettres, chiffres ou . _ @ -','Envoi en cours…','Afficher le mot de passe','Masquer le mot de passe','Hors connexion. Réessayez une fois en ligne.'],
+  ru:['Введите имя.','От 3 до 64 букв, цифр или знаков . _ @ -','Отправка заявки…','Показать пароль','Скрыть пароль','Нет сети. Повторите после подключения.']
+ };
+ function mountApplicant({container,client,base,workspace,lang,eyeIcon}){
   const reading=entry.mount(container,base,lang,{type:'company'});
   const {details}=reading,panel=node('div');details.classList.add('wf-company-join','wf-company-join-applicant');
   if(!client||!uuid.test(workspace))return reading;
@@ -39,9 +46,16 @@
   if(isJoin)details.open=true;
   reading.panel.append(panel);
   let locale=lang,receipt=null,busy=false,error='',inputName='',inputUser='',attempt=null;
+  const hint=i=>(hints[locale]||hints.en)[i];
+  const chat=root.WFMarkChatApp===true;
+  let syncPassword;
+  function clearPassword(){
+   const field=panel.querySelector('input[autocomplete=new-password]');
+   if(field){field.value='';field.type='password';syncPassword?.();}
+  }
   const txt=i=>(words[locale]||words.en)[i];
   function draw(){
-   panel.replaceChildren();const chosen=link(base,workspace);
+   syncPassword=null;panel.replaceChildren();const chosen=link(base,workspace);
    if(receipt){panel.append(node('strong',txt({pending:9,approved:10,rejected:11}[receipt.state])));
     if(receipt.state==='pending'){panel.append(node('p',txt(12)));qr(panel,link(root.WFMarkChatApp?new URL('/',base):base,workspace,receipt.id),txt(24),locale);}
     const sign=node('a',txt(29)),u=new URL(chosen);u.searchParams.delete('join');sign.href=u.href;panel.append(sign);return;}
@@ -53,24 +67,86 @@
     line.append(input);form.append(line);inputs.push(input);
    }
    const note=node('small',txt(33)),send=node('button',txt(8));send.className='btn btn-p';send.type='submit';send.disabled=busy;
+   if(chat){
+    const [name,user,password]=inputs;
+    for(const [index,input] of inputs.entries()){
+     input.enterKeyHint=index===2?'go':'next';input.readOnly=busy;
+     input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');message.textContent='';error='';});
+     if(index!==2)input.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.isComposing){event.preventDefault();inputs[index+1].focus();}
+     });
+    }
+    name.oninput=()=>{inputName=name.value;};user.oninput=()=>{inputUser=user.value;};
+    const wrap=node('span'),reveal=node('button'),meter=node('span');
+    wrap.className='wow-join-secret';meter.className='wow-join-count';
+    reveal.type='button';reveal.className='wf-login-visibility';
+    const sync=()=>{
+     const visible=password.type==='text';
+     if(reveal.getAttribute('aria-pressed')!==String(visible)){
+      reveal.setAttribute('aria-pressed',String(visible));reveal.setAttribute('aria-label',hint(visible?4:3));
+      if(eyeIcon)reveal.innerHTML=eyeIcon(visible?'eyeOff':'eye');else reveal.textContent=hint(visible?4:3);
+     }
+     const size=Array.from(password.value).length;
+     meter.textContent=size?(size>=12?'✓':size+' / 12'):'';
+     meter.dir='ltr';meter.setAttribute('aria-hidden','true');
+    };
+    reveal.onclick=()=>{password.type=password.type==='text'?'password':'text';sync();};
+    syncPassword=sync;password.addEventListener('input',sync);sync();
+    const label=password.parentElement;password.id='wowJoinPassword';label.htmlFor=password.id;
+    label.after(wrap);wrap.append(password,reveal);note.append(meter);
+    note.id='wowJoinHelp';password.setAttribute('aria-describedby',note.id);
+   }
    form.append(note,send,message);panel.append(form);
    form.onsubmit=async event=>{
     event.preventDefault();if(busy||!form.reportValidity())return;
-    inputName=inputs[0].value.trim();inputUser=inputs[1].value.trim();busy=true;send.disabled=true;message.textContent='';
+    inputName=inputs[0].value.trim();inputUser=inputs[1].value.trim();
+    function invalid(index,copy){
+      inputs[index].setAttribute('aria-invalid','true');inputs[index].focus();message.textContent=copy;
+    }
+    if(!inputName)return invalid(0,hint(0));
+    if(!/^[\p{L}\p{N}._@-]{3,64}$/u.test(inputUser.normalize('NFC').toLowerCase().normalize('NFC')))return invalid(1,hint(1));
+    if(Array.from(inputs[2].value).length<12)return invalid(2,txt(33));
+    if(root.navigator?.onLine===false){message.textContent=hint(5);return;}
+    busy=true;send.disabled=true;message.textContent='';
+    form.setAttribute('aria-busy','true');send.textContent=hint(2);
+    inputs.forEach(input=>input.readOnly=true);
+    try{
     const key='wf.companyJoin.attempt:'+JSON.stringify([workspace,inputUser]);let saved;
     try{saved=JSON.parse(root.sessionStorage.getItem(key));}catch{}
     if(!saved||!uuid.test(saved.requestId)||!(/^[a-f0-9]{64}$/.test(saved.claimToken))){
      saved=attempt?.key===key?attempt:{requestId:crypto.randomUUID(),claimToken:[...crypto.getRandomValues(new Uint8Array(32))].map(n=>n.toString(16).padStart(2,'0')).join('')};
     }
     attempt={...saved,key};try{root.sessionStorage.setItem(key,JSON.stringify({requestId:saved.requestId,claimToken:saved.claimToken}));}catch{}
-    try{const response=await client.request('auth.companyJoin',{workspaceId:workspace,requestId:saved.requestId,claimToken:saved.claimToken,username:inputUser,name:inputName,password:inputs[2].value},{authenticated:false});
+    const response=await client.request('auth.companyJoin',{workspaceId:workspace,requestId:saved.requestId,claimToken:saved.claimToken,username:inputUser,name:inputName,password:inputs[2].value},{authenticated:false});
      if(response.id!==saved.requestId||!['pending','approved','rejected'].includes(response.state))throw Error();
      receipt={id:response.id,state:response.state};inputs[2].value='';if(details.isConnected)draw();
-    }catch(e){error=txt(['USERNAME_TAKEN','USERNAME_EXISTS'].includes(e?.code)?28:27);message.textContent=error;}
-    finally{busy=false;send.disabled=false;}
+    }catch(e){
+      error=e?.code==='INVALID_USERNAME'?hint(1):e?.code==='INVALID_PASSWORD'?txt(33):txt(['USERNAME_TAKEN','USERNAME_EXISTS'].includes(e?.code)?28:27);
+      message.textContent=error;
+    }
+    finally{
+      busy=false;
+      if(form.isConnected){
+       form.removeAttribute('aria-busy');inputs.forEach(input=>input.readOnly=false);
+       send.disabled=false;send.textContent=txt(8);
+      }else if(!receipt&&details.isConnected)draw();
+    }
    };
   }
-  draw();return {updateLanguage(l){if(l===locale)return;locale=l;reading.updateLanguage(l);draw();},stop:reading.stop,dispose:reading.dispose};
+  draw();return {updateLanguage(l){if(l===locale)return;locale=l;reading.updateLanguage(l);draw();},
+   clearPassword,
+   signedIn(){
+    if(!chat)return;
+    clearPassword();
+    const form=panel.querySelector('.wf-join-form');
+    if(form){
+     inputName=inputUser=error='';
+     for(const field of form.querySelectorAll('input')){field.value='';field.removeAttribute('aria-invalid');}
+     form.querySelector('[role=status]').textContent='';
+     root.WFAppUpdates?.markClean(form);
+    }
+   },
+   stop(){reading.stop();if(chat)clearPassword();},dispose:reading.dispose};
  }
  function mountOwner({container,client,base,lang}){
   const s=client?.getSnapshot(),workspace=s?.workspaceId,actor=s?.currentAccount?.id;
