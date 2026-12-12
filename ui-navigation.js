@@ -16,7 +16,7 @@
  new MutationObserver(()=>link.classList.toggle('active',page.classList.contains('active'))).observe(page,{attributes:true,attributeFilter:['class']});
  const oldLink=location.hash==='#exchange' && new URLSearchParams(location.search).has('cashboxes');
  if(location.hash==='#cashboxes'||oldLink){
-   const open=()=>{showPage('cashboxes',false);history.replaceState({page:'cashboxes'},'','#cashboxes');};
+   const open=()=>{showPage('cashboxes',false);history.replaceState({page:'cashboxes'},'',location.pathname+location.search+'#cashboxes');};
    if(document.documentElement.classList.contains('wf-booting')){
      const boot=new MutationObserver(()=>{if(!document.documentElement.classList.contains('wf-booting')){boot.disconnect();open();}});
      boot.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
@@ -430,6 +430,7 @@
   }
   function permitted(item){
     if(!item||item.dataset.wfNavUnavailable==='true'||item.closest('[data-wf-access-hidden]'))return false;
+    if(window.WFBusinessApp&&window.WFBusinessRoutes?.directory(destinationFor(item),item.id)===false)return false;
     const access=window.WFAccountAccess;if(!access)return true;
     const permission=permissionFor(item);
     if(permission&&!access.can(permission))return false;

@@ -273,7 +273,8 @@
       }
     }
     const list={
-      dashboard:{active:2,items:[clients(),products(),home(),invoices(),scan()]},
+      dashboard:{active:2,items:window.WFBusinessApp==='accounting'?[boxes(),products(),home(),invoices(),reports()]:
+        window.WFBusinessApp==='showroom'?[clients(),products(),home(),route('cart','cart','cart'),scan()]:[clients(),products(),home(),invoices(),scan()]},
       companies:{active:0,items:[clients(),control('[onclick="showPage(\'select-client-type\')"]','addClient','plus'),home(),control('[onclick="wfOpenStatement()"]','statement','statement'),search('coSearch')]},
       products:{active:0,items:[products(),control('[onclick="showPage(\'add-product\')"]','addProduct','plus'),home(),scan(),search('prSearch')]},
       cart:{active:3,items:[back(),products(),home(),route('cart','cart','cart'),control('#wfCartCreateInvoice','newInvoice','invoice')]},

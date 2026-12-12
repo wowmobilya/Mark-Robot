@@ -154,9 +154,12 @@
     // The chat launcher uses the same sign-in and continuation store on a fresh phone.
     const chatLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
       ['/chat','/chat/','/chat/index.html'].includes(root.location?.pathname);
+    const businessLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
+      /^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(root.location?.pathname)&&
+      (/\bMarkBusiness\//.test(root.navigator?.userAgent||'')||root.navigator?.standalone===true||root.matchMedia?.('(display-mode: standalone)')?.matches);
     const nativeLaunch=ordinaryEntry&&configured&&root.location?.pathname==='/'&&
       root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
-    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||chatLaunch)?'remote':'local';
+    const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||businessLaunch||chatLaunch)?'remote':'local';
     const ownerEntry=mode==='remote'&&(explicitOwner||automaticOwner);
     if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
     const memberKey='wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspaceHint]);

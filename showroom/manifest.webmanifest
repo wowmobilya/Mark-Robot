@@ -1,0 +1,26 @@
+{
+  "name": "مارك مبيع الصالة",
+  "short_name": "مارك الصالة",
+  "id": "/showroom/",
+  "start_url": "/showroom/",
+  "scope": "/showroom/",
+  "lang": "ar",
+  "dir": "rtl",
+  "display": "standalone",
+  "theme_color": "#3e7c95",
+  "background_color": "#f5f6f8",
+  "icons": [
+    {
+      "src": "/showroom/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/showroom/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

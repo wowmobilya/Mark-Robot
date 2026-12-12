@@ -121,8 +121,8 @@
   const device=platform(navigator);
   let generation=0,lastKey='',pending=Promise.resolve(),lastSettings={},prepared=false;
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
-  let downloadSource=window.WFMarkChatApp?'/chat/icon-512.png?v=600':'/app-icon-512.png?v=224',downloadBlob=null;
-  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFMarkChatApp?'WOW CHAT':normalize({},document.documentElement?.lang).name,platform:device};
+  let downloadSource=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-512.png':window.WFMarkChatApp?'/chat/icon-512.png?v=600':'/app-icon-512.png?v=224',downloadBlob=null;
+  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFBusinessApp?window.WFBusinessRoutes.name(window.WFBusinessApp):window.WFMarkChatApp?'WOW CHAT':normalize({},document.documentElement?.lang).name,platform:device};
   const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
   function installed(){return !!(window.WFMarkChatApp&&/\bWowChat(?:Android|IOS)\//.test(navigator.userAgent))||installationObserved||navigator.standalone===true||displayModes.some(query=>query?.matches);}
   function status(){return {...current,installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
@@ -168,7 +168,7 @@
   function apply(settings,force=false){
     // A company installation has its own stable launch identity and public icon.
     // Device-specific appearance must not change these metadata or the generic manifest cache.
-    if(window.WFMarkChatApp||window.WFCompanyInstall)return Promise.resolve(status());
+    if(window.WFBusinessApp||window.WFMarkChatApp||window.WFCompanyInstall)return Promise.resolve(status());
     lastSettings=settings||{};
     const identity=normalize({},document.documentElement?.lang),key=identity.name+'\0'+identity.mode+'\0'+identity.source;
     if(!force&&key===lastKey)return pending;

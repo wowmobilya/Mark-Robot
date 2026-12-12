@@ -1,7 +1,13 @@
-importScripts('./install-identity.js?v=600');
+importScripts('./install-identity.js?v=619');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v617-cloud';
+const CACHE_NAME = 'wow-furniture-v619-cloud';
 const urlsToCache = [
+  './app-updates.js?v=619', './release-notes-browser.js?v=619', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './modules/platform/cloud/wow-cloud-client.js?v=619',
+  './modules/business-apps/routes.js?v=619', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=1', './modules/business-apps/apps.css?v=1',
+  './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=619', './install-identity.js?v=619', './ui-navigation.js?v=619',
+  './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
+  './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png', './accounting/icon-192.png', './accounting/icon-512.png',
   './modules/cad/sofa-studio.mjs?v=614',
   './modules/cad/sofa-mounts.mjs?v=614',
   './modules/cad/sofa-mount-export.mjs?v=614',
@@ -1102,7 +1108,8 @@ self.addEventListener('fetch', event => {
     if(url.pathname+'/'===chatPath){url.pathname=chatPath;event.respondWith(Response.redirect(url.href,302));return;}
     const mainPath=new URL('./',self.location.href).pathname;
     const mainEntry=url.pathname===mainPath||url.pathname===mainPath+'index.html';
-    if((mainEntry||url.pathname===chatPath||url.pathname===chatPath+'index.html')&&
+    const businessEntry=/^\/(showroom|accounting)(?:\/index\.html|\/)?$/.test(url.pathname);
+    if((mainEntry||businessEntry||url.pathname===chatPath||url.pathname===chatPath+'index.html')&&
         request.cache!=='no-store'&&!request.headers?.has?.('authorization')&&!request.headers?.has?.('apikey')){
       const shell=new URL('./index.html',self.location.href).href;
       // The installed generation owns this shell and its matching scripts.

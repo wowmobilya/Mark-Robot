@@ -2,6 +2,16 @@
   const tools = document.getElementById('wfHomeQuickTools');
   if (!tools) return;
   const routes = [...tools.querySelectorAll('[data-quick-route]')];
+  const business=window.WFBusinessApp;
+  const job=business==='showroom'?['select-invoice-type','cart']:business==='accounting'?['cashboxes','manufacturing']:null;
+  const jobNames={
+    'select-invoice-type':['بروفورما','Proforma','Proforma','Pro forma','Проформа'],
+    cart:['السلة','Cart','Sepet','Panier','Корзина'],
+    cashboxes:['الصناديق','Cashboxes','Kasalar','Caisses','Кассы'],
+    manufacturing:['التصنيع','Production','Üretim','Production','Производство']
+  };
+  const jobName=route=>jobNames[route]?.[Math.max(0,['ar','en','tr','fr','ru'].indexOf(root.lang))];
+  if(job)routes.forEach((button,index)=>{button.dataset.quickRoute=job[index];});
   const labels = {
     ar: ['أدوات مارك', 'مارك كاد', 'مارك ديزاينر', 'رسالة جديدة', 'مكالمة صوتية واردة', 'مكالمة فيديو واردة', 'فتح في مارك شات', 'إخفاء التنبيه'],
     en: ['Mark tools', 'Mark CAD', 'Mark Designer', 'New message', 'Incoming voice call', 'Incoming video call', 'Open in Mark Chat', 'Dismiss alert'],
@@ -50,7 +60,7 @@
     described=button;
     const descriptions=specialties[root.lang.split('-')[0]]||specialties.en;
     hint.hidden=false;
-    hint.textContent=descriptions[routeDescriptions[button.dataset.quickRoute||button.dataset.quickDescription]];
+    hint.textContent=jobName(button.dataset.quickRoute)||descriptions[routeDescriptions[button.dataset.quickRoute||button.dataset.quickDescription]];
     clearTimeout(hideTimer);hideTimer=setTimeout(closeHint,4000);
   }
   const shortcut=target=>target.closest?.('button[data-quick-route],button[data-quick-description]');
@@ -128,7 +138,7 @@
     tools.setAttribute('aria-label', text[0]);
     routes.forEach((button, index) => {
       const [name] = button.querySelector('.wf-quick-tool-copy').children;
-      setText(name,text[index + 1]);
+      setText(name,jobName(button.dataset.quickRoute)||text[index + 1]);
       button.hidden = !canOpen(button.dataset.quickRoute);
     });
     // Resolve the centre shortcut in the same turn as its neighbours. Badges and

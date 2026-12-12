@@ -104,6 +104,10 @@ if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFMarkChatApp=true;
   document.documentElement.dataset.wfChatApp='';
   const base=document.createElement('base');base.href='/';document.head.append(base);
+}else if(/^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(location.pathname)){
+  window.WFBusinessApp=location.pathname.split('/')[1];
+  document.documentElement.dataset.markApp=window.WFBusinessApp;
+  const base=document.createElement('base');base.href='/';document.head.append(base);
 }
 </script>
 <style>html[data-wf-chat-app] :is(.navbar,#sidebar,#bottomNav,.page:not(#page-chat),.wf-chat-exit,.sct-back-btn){display:none!important}
@@ -152,7 +156,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
-<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFMarkChatApp?'/chat/manifest.webmanifest?v=600':'manifest.json?v=276';document.head.append(manifest);}</script>
+<script>/* Company launches receive their verified tenant manifest before installation. */if(window.WFBusinessApp||window.WFMarkChatApp||!new URLSearchParams(location.search).getAll('wf-cloud').includes('employee')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href=window.WFBusinessApp?'/'+window.WFBusinessApp+'/manifest.webmanifest':window.WFMarkChatApp?'/chat/manifest.webmanifest?v=600':'manifest.json?v=276';document.head.append(manifest);}</script>
 <meta name="application-name" content="مارك ربوت">
 <meta name="apple-mobile-web-app-title" content="مارك ربوت">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=224">
@@ -167,6 +171,12 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <!-- Google Identity loads when a Google connection is requested. -->
 <!-- أيقونة أجهزة آبل (iOS) -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=224">
+<script>if(window.WFBusinessApp){
+  document.title=window.WFBusinessApp==='showroom'?'مارك الصالة':'مارك المحاسبة';
+  document.querySelector('link[rel=apple-touch-icon]').href='/'+window.WFBusinessApp+'/icon-180.png';
+  document.querySelector('link[rel=icon]').href='/'+window.WFBusinessApp+'/icon-192.png';
+  for(const name of ['apple-mobile-web-app-title','application-name'])document.querySelector('meta[name="'+name+'"]').content=document.title;
+}</script>
 <script>if(window.WFMarkChatApp){document.title='WOW CHAT';document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='dark'?'#17181c':'#f5f6f8';document.querySelector('link[rel=apple-touch-icon]').href='/chat/icon-180.png?v=600';document.querySelector('link[rel=icon]').href='/chat/icon-192.png?v=600';document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;document.querySelector('meta[name=application-name]').content=document.title;}</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -6531,10 +6541,10 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="accounts-data-policy.js?v=1" defer></script>
 <script src="accounts-core.js?v=282" defer></script>
 <script src="accounts-local-provider.js?v=1" defer></script>
-<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=282" defer></script>
+<script src="modules/platform/cloud/wow-cloud-config.js?v=2" defer></script><script src="company-install.js?v=619" defer></script>
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=281" defer></script>
-<script src="modules/platform/cloud/wow-cloud-client.js?v=600" defer></script>
+<script src="modules/platform/cloud/wow-cloud-client.js?v=619" defer></script>
 <script src="modules/platform/cloud/wow-cloud-sync.js?v=281" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=1" defer></script>
@@ -6558,9 +6568,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=591" defer></script><script src="mark-designer-entry.js?v=498" defer></script><script src="modules/cad/smart-studio-entry.js?v=444" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=601" defer></script>
-<script src="ui-navigation.js?v=529" defer></script>
+<script src="modules/business-apps/routes.js?v=619" defer></script>
+<script src="ui-navigation.js?v=619" defer></script>
 <script src="bottomnav-fit.js?v=488" defer></script>
-<script src="context-nav.js?v=433" defer></script>
+<script src="context-nav.js?v=619" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=487">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6568,7 +6579,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="label-translation-ui.css?v=269">
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
-<script src="install-identity.js?v=600" defer></script>
+<script src="install-identity.js?v=619" defer></script>
 <script src="chat/app.js?v=607" defer></script>
 <script src="chat/scroll-progress.js?v=609" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
@@ -6578,7 +6589,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="install-guide.js?v=610" defer></script>
 <script src="app-permissions.js?v=396" defer></script>
 <script src="location-share.js?v=391" defer></script>
-<script src="app-identity.js?v=600" defer></script>
+<script src="app-identity.js?v=619" defer></script>
 <script src="mark-voice-profile.js?v=270" defer></script>
 <script src="voice-loudness.js?v=270" defer></script>
 <script src="offline-voice.js?v=12" defer></script>
@@ -6744,7 +6755,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="greeting-carousel.js?v=529" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="mark-section-transition.js?v=487" defer></script>
-<script src="home-quick-tools.js?v=518" defer></script>
+<script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
 <link rel="stylesheet" href="mark-section-motion.css?v=487">
 <script src="home-dock.js?v=2" defer></script>
@@ -6754,9 +6765,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=617" defer data-release="617"></script>
+<script src="app-updates.js?v=619" defer data-release="619"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=617" defer data-surface="main" data-release="617"></script>
+<script src="release-notes-browser.js?v=619" defer data-surface="main" data-release="619"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6814,6 +6825,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=1">
+<script src="modules/business-apps/ledger.js?v=1" defer></script>
+<script src="modules/business-apps/home.js?v=1" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -10342,6 +10356,7 @@ async function wfWriteBatch(operations){
     const connection=db;
     try{return await new Promise((resolve,reject)=>{
     let tx,failed;
+    // Keep the original validation error when abort also cancels pending requests.
     const results=[],finalOperations=[];
     let remaining=prepared.length+mediaRows.size;
     const written=(store,kind,id,value)=>{
@@ -10358,10 +10373,11 @@ async function wfWriteBatch(operations){
         try{resolve(results.map((value,index)=>value&&typeof value==='object'&&window.WFAccountAccess?window.WFAccountAccess.projectRead(operations[index].store,value):value));}catch(error){reject(error);}
         try{window.WFAccountAccess?.recordCommit(operations);}catch(_){}
         try{sync?.afterCommit();}catch(_){}
+        window.WFBusinessHome?.committed?.(baseStores);
         // Drive backup is scheduled only after the IndexedDB transaction is fully committed.
         try{if(typeof wfDriveOnDatabaseCommit==='function')wfDriveOnDatabaseCommit(stores);}catch(_){ }
       };
-      tx.onerror=()=>{failed=tx.error||failed;};
+      tx.onerror=()=>{failed??=tx.error;};
       tx.onabort=()=>{
         const err=failed||tx.error||new Error('IndexedDB write aborted');
         wfStorageWriteError(err);reject(err);
@@ -10370,8 +10386,8 @@ async function wfWriteBatch(operations){
         const os=tx.objectStore(op.store);
         if(op.type==='merge'){
           const read=os.get(op.id);
-          read.onerror=()=>{failed=read.error;};
-          read.onsuccess=()=>{try{const next=op.merge(read.result,op.value);const put=os.put(next);put.onsuccess=()=>{results[i]=next;written(op.store,'put',next.id,next);};put.onerror=()=>{failed=put.error;};}catch(err){failed=err;tx.abort();}};
+          read.onerror=()=>{failed??=read.error;};
+          read.onsuccess=()=>{try{const next=op.merge(read.result,op.value);const put=os.put(next);put.onsuccess=()=>{results[i]=next;written(op.store,'put',next.id,next);};put.onerror=()=>{failed??=put.error;};}catch(err){failed=err;tx.abort();}};
           return;
         }
         // Older full-row writers do not own the new independent workspaces.
@@ -10380,22 +10396,31 @@ async function wfWriteBatch(operations){
         const sections=op.type==='delete'?[]:op.store==='settings'&&op.value?.id==='main'?['materialLibrary','labelReprintHistory','dailyTasks','procurementOrders']:op.store==='invoices'&&op.value?.id!=null?['manufacturingTicket']:[];
         if(sections.length||(window.WFAccountAccess?.hasAccounts()&&op.type!=='delete'&&['products','companies','payments','settings'].includes(op.store))){
           const read=os.get(op.value.id);
-          read.onerror=()=>{failed=read.error;};
+          read.onerror=()=>{failed??=read.error;};
           read.onsuccess=()=>{try{
             const latest=read.result;
             if(op.requireExisting&&!latest)throw new Error('MISSING_INVOICE');
+            if(op.paymentIds&&JSON.stringify((latest.payments||[]).map(p=>String(p.id)))!==JSON.stringify(op.paymentIds))throw new Error('INVOICE_CHANGED');
             let next=op.store==='settings'?{...(latest||{}),...op.value}:{...op.value};
+            if(op.invoiceCounter){
+              const {counter,fallback,prefix}=op.invoiceCounter;
+              const current=Number(latest?.[counter])||fallback;
+              if(current!==op.value[counter]-1||latest?.[prefix]!=null&&latest[prefix]!==op.value[prefix]){
+                throw new Error('INVOICE_COUNTER_CHANGED');
+              }
+              if(latest)next={...latest,[counter]:current+1};
+            }
             if(latest)for(const section of sections){
               if(Object.prototype.hasOwnProperty.call(latest,section))next[section]=latest[section];
               else delete next[section];
             }
             if(window.WFAccountAccess)next=window.WFAccountAccess.finalizeWrite(op,latest??null,next);
-            const persist=()=>{const put=os.put(next);put.onsuccess=()=>{results[i]=op.returnRecord?next:put.result;written(op.store,'put',next.id,next);};put.onerror=()=>{failed=put.error;};};
+            const persist=()=>{const put=os.put(next);put.onsuccess=()=>{results[i]=op.returnRecord?next:put.result;written(op.store,'put',next.id,next);};put.onerror=()=>{failed??=put.error;};};
             if(window.WFAccountAccess?.needsInvoiceCosts(op)){
               // Read costing privately in this transaction. The staff-facing result
               // is projected after commit; new invoices retain accurate cost history.
               const products=tx.objectStore('products').getAll();
-              products.onerror=()=>{failed=products.error;};
+              products.onerror=()=>{failed??=products.error;};
               products.onsuccess=()=>{try{next=window.WFAccountAccess.captureInvoiceCosts(latest??null,next,products.result||[]);persist();}catch(error){failed=error;tx.abort();}};
             }else persist();
           }catch(err){failed=err;tx.abort();}};
@@ -10403,11 +10428,11 @@ async function wfWriteBatch(operations){
         }
         const r=op.type==='delete'?os.delete(op.id):os.put(op.value);
         r.onsuccess=()=>{results[i]=op.returnRecord&&op.type!=='delete'?op.value:r.result;written(op.store,op.type==='delete'?'delete':'put',op.type==='delete'?op.id:op.value.id,op.value);};
-        r.onerror=()=>{failed=r.error;};
+        r.onerror=()=>{failed??=r.error;};
       });
       if(mediaRows.size){
         const os=tx.objectStore(WF_MEDIA_STORE);
-        for(const row of mediaRows.values()){const put=os.put(row);put.onsuccess=()=>written(WF_MEDIA_STORE,'put',row.id,row);put.onerror=()=>{failed=put.error;};}
+        for(const row of mediaRows.values()){const put=os.put(row);put.onsuccess=()=>written(WF_MEDIA_STORE,'put',row.id,row);put.onerror=()=>{failed??=put.error;};}
       }
     }catch(err){
       failed=err;
@@ -14104,10 +14129,13 @@ closeSidebar();
 updateQabActive(id); // ✅ أضف هنا
 window.scrollTo({top:0,behavior:'auto'});
   if(pushHistory&&!_isPopState){
-    const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+id;
+    const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':wfPageUrl(id);
     if(window.location.hash===url)history.replaceState({...history.state,page:id},'',url);
     else history.pushState({page:id},'',url);
   }
+}
+function wfPageUrl(id){
+  return (window.WFBusinessApp?location.pathname+location.search:'')+'#'+id;
 }
 function getCurrentPage(){const active=document.querySelector('.page.active');return active?active.id.replace('page-',''):'dashboard';}
 window.addEventListener('popstate',(e)=>{
@@ -14115,12 +14143,12 @@ window.addEventListener('popstate',(e)=>{
   if(window.WFOperations?.handleHistory(e))return;
   if(window.WFNotifications?.handleHistory(e))return;
   const openModalEl=document.querySelector('.modal-ov.open');
-  if(openModalEl){openModalEl.classList.remove('open');if(openModalEl.id==='scannerModal')closeScanner();history.pushState({page:getCurrentPage()},'','#'+getCurrentPage());return;}
-  if(document.getElementById('sidebar').classList.contains('open')){closeSidebar();history.pushState({page:getCurrentPage()},'','#'+getCurrentPage());return;}
+  if(openModalEl){openModalEl.classList.remove('open');if(openModalEl.id==='scannerModal')closeScanner();history.pushState({page:getCurrentPage()},'',wfPageUrl(getCurrentPage()));return;}
+  if(document.getElementById('sidebar').classList.contains('open')){closeSidebar();history.pushState({page:getCurrentPage()},'',wfPageUrl(getCurrentPage()));return;}
   const cur=getCurrentPage();
-  if(cur==='dashboard'){history.pushState({page:'dashboard'},'','#dashboard');return;}
+  if(cur==='dashboard'){history.pushState({page:'dashboard'},'',wfPageUrl('dashboard'));return;}
   _isPopState=true;goBack();_isPopState=false;
-  history.pushState({page:getCurrentPage()},'','#'+getCurrentPage());
+  history.pushState({page:getCurrentPage()},'',wfPageUrl(getCurrentPage()));
 
 });
 function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sideOv').classList.toggle('open');}
@@ -14230,7 +14258,7 @@ function goBack() {
 
   // ── الرئيسية → لا رجوع (منع إغلاق التطبيق)
   if (cur === 'dashboard') {
-    history.pushState({page:'dashboard'},'','#dashboard');
+    history.pushState({page:'dashboard'},'',wfPageUrl('dashboard'));
     return;
   }
 
@@ -16906,7 +16934,7 @@ function initCreateInv(){
     wfSyncNoteTemplateState();
     
     // إعادة التواريخ لليوم الحالي
-    const today = new Date().toISOString().split('T')[0];
+    const today = WOWStatementCore.today();
     sv('invRegDate', today);
     sv('invLoadDate', today);
 
@@ -17345,7 +17373,7 @@ function updateSummary(){
   const kdvAmtUSD=S.kdvEnabled?afterDiscountUSD*kdvRate:0;
   const grandUSD=afterDiscountUSD+kdvAmtUSD;
   const paymentsTotal=S.currentInvPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
-  const totalPaidUSD=depositUSD+paymentsTotal;
+  const totalPaidUSD=(window.WFBusinessLedger?.deposit(depositUSD,S.currentInvPayments,S.editInvId?S.invoices.find(i=>i.id===S.editInvId):null)??depositUSD)+paymentsTotal;
   const remainingUSD=Math.max(0,grandUSD-totalPaidUSD);
   const totalCBM=S.invItems.reduce((s,i)=>s+(i.cbm*i.qty),0);
   const totalPkts=S.invItems.reduce((s,i)=>s+((i.packets||1)*i.qty),0);
@@ -17394,7 +17422,7 @@ async function saveInvoice(){
   const totalCBM=S.invItems.reduce((s,i)=>s+(i.cbm*i.qty),0);
   const totalPkts=S.invItems.reduce((s,i)=>s+((i.packets||1)*i.qty),0);
   const paymentsTotal=S.currentInvPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
-  const totalPaidUSD=depositUSD+paymentsTotal;
+  const totalPaidUSD=(window.WFBusinessLedger?.deposit(depositUSD,S.currentInvPayments,S.editInvId?S.invoices.find(i=>i.id===S.editInvId):null)??depositUSD)+paymentsTotal;
   const remainingUSD=Math.max(0,grandUSD-totalPaidUSD);
   const invId=S.editInvId||wfNewRecordId();
   const existingInv=S.editInvId?S.invoices.find(i=>i.id===S.editInvId):null;
@@ -17415,6 +17443,7 @@ async function saveInvoice(){
     kdvEnabled:S.kdvEnabled,kdvRate:S.settings.kdvRate||20,kdvAmtUSD,
     items:JSON.parse(JSON.stringify(S.invItems)),
     subtotalUSD,discountUSD,depositUSD,grandTotal:grandUSD,
+    ...(!existingInv&&depositUSD>0?{depositDate:document.getElementById('invRegDate').value}:{}),
     totalPaidUSD,remainingUSD,
       totalCBM:parseFloat(totalCBM.toFixed(4)),totalPackets:totalPkts,
     regDate:document.getElementById('invRegDate').value, // حفظ تاريخ التسجيل
@@ -17437,15 +17466,20 @@ async function saveInvoice(){
   if(existingInv&&existingInv.companyId!==coId&&inv.packageLabelSnapshot){
     inv.packageLabelSnapshot={...inv.packageLabelSnapshot,customerLogo:inv.companyLogo,capturedAt:new Date().toISOString()};
   }
-  const operations=[{store:'invoices',value:inv,requireExisting:!!S.editInvId,returnRecord:true}];
+  const operations=[{store:'invoices',value:inv,requireExisting:!!S.editInvId,returnRecord:true,
+    paymentIds:existingInv&&window.WFAccountAccess?.can?.('payments.view')?(existingInv.payments||[]).map(p=>String(p.id)):null}];
   const settings={...S.settings};
   if(!S.editInvId){
     const counter=S.invType==='internal_retail'?'nextNoRet':S.invType==='internal_wholesale'?'nextNoWhl':'nextNoExt';
     const fallback=counter==='nextNoRet'?3000:counter==='nextNoWhl'?1000:5000;
     settings[counter]=(Number(settings[counter])||fallback)+1;
-    operations.push({store:'settings',value:{id:'main',...settings},returnRecord:true});
+    const invoiceCounter={counter,fallback,prefix:counter.replace('nextNo','prefix')};
+    operations.push({store:'settings',value:{id:'main',...settings},invoiceCounter,returnRecord:true});
   }
   payments.forEach(p=>operations.push({store:'payments',value:p}));
+  if(saveInvoice.pending)return;
+  saveInvoice.pending=true;
+  try{
   const committed=await wfWriteBatch(operations);
   if(!S.editInvId)await wfPublishCommittedSettings(committed[1],settings);
   await wfPublishCommittedInvoice(committed[0],existingInv||undefined);
@@ -17461,6 +17495,20 @@ async function saveInvoice(){
   qblUpdateCartUI();
 
   updateDash();showPage('invoices');
+  }catch(error){
+    if(error.message==='INVOICE_CHANGED'){
+      showToast(({ar:'تغيّرت دفعات الفاتورة. راجع الدفعات قبل الحفظ. مسودتك ما زالت مفتوحة.',tr:'Ödemeler değişti. Kaydetmeden önce kontrol edin.',ru:'Платежи изменились. Проверьте их перед сохранением.',fr:'Les règlements ont changé. Vérifiez-les avant d’enregistrer.'})[S.lang]||'Payments changed. Review the invoice before saving. Your draft is still open.','er');
+      return;
+    }
+    if(error.message!=='INVOICE_COUNTER_CHANGED')throw error;
+    const latest=await dbGet('settings','main');
+    for(const field of ['prefixExt','prefixRet','prefixWhl','nextNoExt','nextNoWhl','nextNoRet']){
+      if(latest?.[field]!=null)S.settings[field]=latest[field];
+    }
+    updateInvNumDisplay();
+    const messages={ar:'حُفظت فاتورة أخرى. راجع الرقم الجديد واضغط حفظ من جديد. بقيت مسودتك محفوظة في الشاشة.',tr:'Başka fatura kaydedildi. Yeni numarayı kontrol edip tekrar kaydedin.',fr:'Numéro actualisé. Vérifiez-le et enregistrez à nouveau.',ru:'Номер изменён. Проверьте его и сохраните ещё раз.'};
+    showToast(messages[S.lang]||'Another invoice was saved. Review the new number and save your draft again.','er');
+  }finally{saveInvoice.pending=false;}
 }
 
 
@@ -17551,12 +17599,7 @@ function renderInvList(){
     return;
   }
 
-  const wfInvPayIndex=new Map();
-  for(const p of S.payments){
-    let row=wfInvPayIndex.get(p.invoiceId);
-    if(!row){row={sum:0,count:0};wfInvPayIndex.set(p.invoiceId,row);}
-    row.sum+=wfStatementPaymentUSD(p);row.count++;
-  }
+  const wfInvPayIndex=WOWStatementCore.collectPayments(S.invoices,S.payments).groups;
   const wfCompanyIndex=new Map(S.companies.map(c=>[c.id,c]));
 
   const typeMap={
@@ -17577,11 +17620,12 @@ function renderInvList(){
 
   container.innerHTML=list.map(inv=>{
     const tm=Object.hasOwn(typeMap,inv.companyType)?typeMap[inv.companyType]:typeMap.external;
-    const wfPayRow=wfInvPayIndex.get(inv.id)||{sum:0,count:0};
-    const totalPaid=(inv.depositUSD||0)+wfPayRow.sum;
+    const wfPayRow=(wfInvPayIndex.get(String(inv.id))||[]).map(row=>row.raw);
+    const unpaidDeposit=WFBusinessLedger.deposit(inv.depositUSD,wfPayRow,inv);
+    const totalPaid=unpaidDeposit+wfPayRow.reduce((sum,p)=>sum+wfStatementPaymentUSD(p,inv),0);
     const remaining=Math.max(0,(inv.grandTotal||0)-totalPaid);
     const pct=inv.grandTotal>0?Math.min(100,(totalPaid/inv.grandTotal)*100):0;
-    const payCount=wfPayRow.count+(inv.depositUSD>0?1:0);
+    const payCount=wfPayRow.length+(unpaidDeposit>0?1:0);
     const barColor=pct>=100?'#38a169':pct>=60?'#c8a96e':'#e53e3e';
     const pctColor=pct>=100?'var(--green)':pct>=60?'var(--gold2)':'var(--red)';
     const pmIcon=pmIcons[inv.payMethod||'cash']||'💵';
@@ -17948,7 +17992,7 @@ function updatePmSmartNote() {
   const invCur      = PM_STATE.invCurrency;
   const sym         = symOf(cur);
   const date        = document.getElementById('pmNewDate').value
-                      || new Date().toISOString().split('T')[0];
+                      || WOWStatementCore.today();
   const customNote  = document.getElementById('pmNewNote').value.trim();
   const inv         = S.invoices.find(i => i.id === S.currentPayInvId);
   const companyName = inv?.companyName || '—';
@@ -18017,7 +18061,7 @@ function openPaymentMgmt(invId) {
   });
 
   const invPayments = wfStatementInvoicePayments(inv);
-  const totalPaid = (inv.depositUSD || 0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
+  const totalPaid = (window.WFBusinessLedger?.deposit(inv.depositUSD,invPayments,inv)??inv.depositUSD??0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
   const remaining = Math.max(0, (inv.grandTotal || 0) - totalPaid);
   const pct = inv.grandTotal > 0 ? Math.min(100, (totalPaid / inv.grandTotal) * 100) : 0;
   const cur = inv.currency || 'USD';
@@ -18047,7 +18091,7 @@ function openPaymentMgmt(invId) {
   }
 
   const dateEl = document.getElementById('pmNewDate');
-  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  if (dateEl) dateEl.value = WOWStatementCore.today();
   document.getElementById('pmNewAmt').value = '';
   document.getElementById('pmNewNote').value = '';
 
@@ -18137,7 +18181,7 @@ function renderPayHistory(invId) {
   }
 
   // ── تحديث الأرقام
-  const totalPaid = (inv.depositUSD || 0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
+  const totalPaid = (window.WFBusinessLedger?.deposit(inv.depositUSD,invPayments,inv)??inv.depositUSD??0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
   const remaining = Math.max(0, (inv.grandTotal || 0) - totalPaid);
   const pct = inv.grandTotal > 0 ? Math.min(100, (totalPaid / inv.grandTotal) * 100) : 0;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -18165,7 +18209,7 @@ async function addPaymentToInv() {
 
   const selCur = PM_STATE.currency;
   const invCur = PM_STATE.invCurrency;
-  const date = document.getElementById('pmNewDate').value || new Date().toISOString().split('T')[0];
+  const date = document.getElementById('pmNewDate').value || WOWStatementCore.today();
   const customNote = document.getElementById('pmNewNote').value.trim();
   const rt = PM_STATE.receiptType;
 
@@ -18223,20 +18267,19 @@ async function addPaymentToInv() {
     companyId:inv.companyId,
   };
 
-  const invPayments = [...wfStatementInvoicePayments(inv), payment];
-  const totalPaid = (inv.depositUSD || 0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
-  const updatedInv = {...inv, payments:invPayments, totalPaidUSD:totalPaid,
-    remainingUSD:Math.max(0, (inv.grandTotal || 0) - totalPaid)};
+  if(addPaymentToInv.pending)return;
+  addPaymentToInv.pending=true;
+  try{
   const committed=await wfWriteBatch([
     {store:'payments',value:payment},
-    {store:'invoices',value:updatedInv,requireExisting:true,returnRecord:true},
+    invoicePaymentChange(inv,payment,null),
   ]);
   await wfPublishCommittedInvoice(committed[1],inv);
   S.payments.push(payment);
 
   document.getElementById('pmNewAmt').value = '';
   document.getElementById('pmNewNote').value = '';
-  document.getElementById('pmNewDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('pmNewDate').value = WOWStatementCore.today();
   document.getElementById('pmCurrConvAlert').style.display = 'none';
   document.getElementById('pmSmartNotePreview').style.display = 'none';
   PM_STATE.conversionAccepted = false;
@@ -18246,6 +18289,25 @@ async function addPaymentToInv() {
   renderPayHistory(invId);
   renderInvList();
   updateDash();
+  }finally{addPaymentToInv.pending=false;}
+}
+
+// Keep both the separate payment and the invoice snapshot in the same transaction.
+function invoicePaymentChange(opened,added,removed){
+  // Imported records may exist only in the payments store. Never reinsert an
+  // older embedded snapshot when another window has since removed that row.
+  const previous=new Set((opened.payments||[]).map(p=>String(p.id)));
+  const legacy=wfStatementInvoicePayments(opened).filter(p=>!previous.has(String(p.id)));
+  return {store:'invoices',type:'merge',id:opened.id,value:added,merge(latest,newRow){
+    if(!latest)throw new Error('MISSING_INVOICE');
+    if(String(latest.companyId)!==String(opened.companyId)||latest.currency!==opened.currency||
+        latest.voided||latest.cancelled||latest.canceled||latest.deleted||latest.isDeleted)throw new Error('INVOICE_CHANGED');
+    const payments=wfStatementInvoicePayments(latest,legacy).filter(p=>removed==null||String(p.id)!==String(removed));
+    if(newRow)payments.push(newRow);
+    const deposit=window.WFBusinessLedger?.deposit(latest.depositUSD,payments,latest)??latest.depositUSD??0;
+    const paid=payments.reduce((sum,p)=>sum+wfStatementPaymentUSD(p,latest),deposit);
+    return {...latest,payments,totalPaidUSD:paid,remainingUSD:Math.max(0,(latest.grandTotal||0)-paid)};
+  }};
 }
 
 async function deletePayment(payId, invId) {
@@ -18255,16 +18317,9 @@ async function deletePayment(payId, invId) {
     const remainingPayments = S.payments.filter(p => p.id !== payId);
     const inv = S.invoices.find(i => i.id === invId);
     const operations = [{store:'payments',type:'delete',id:payId}];
-    let updatedInv;
-    if (inv) {
-      const invPayments = wfStatementInvoicePayments(inv,remainingPayments).filter(p=>String(p.id)!==String(payId));
-      const totalPaid = (inv.depositUSD || 0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
-      updatedInv = {...inv, payments:invPayments, totalPaidUSD:totalPaid,
-        remainingUSD:Math.max(0, (inv.grandTotal || 0) - totalPaid)};
-      operations.push({store:'invoices',value:updatedInv,requireExisting:true,returnRecord:true});
-    }
+    if (inv) operations.push(invoicePaymentChange(inv,null,payId));
     const committed=await wfWriteBatch(operations);
-    if(updatedInv)await wfPublishCommittedInvoice(committed[1],inv);
+    if(inv)await wfPublishCommittedInvoice(committed[1],inv);
     S.payments = remainingPayments;
     showToast(t('deleted'), 'in');
     renderPayHistory(invId);
@@ -18361,7 +18416,7 @@ function previewInvoice(showModal=true){
   const totalCBM=S.invItems.reduce((s,i)=>s+(i.cbm*i.qty),0);
   const totalPkts=S.invItems.reduce((s,i)=>s+((i.packets||1)*i.qty),0);
   const paymentsTotal=S.currentInvPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
-  const totalPaidUSD=depositUSD+paymentsTotal;
+  const totalPaidUSD=(window.WFBusinessLedger?.deposit(depositUSD,S.currentInvPayments,S.editInvId?S.invoices.find(i=>i.id===S.editInvId):null)??depositUSD)+paymentsTotal;
   const remainingUSD=Math.max(0,grandUSD-totalPaidUSD);
   const inv={
     id:S.editInvId||'preview',invNo:S.editInvId ? (S.invoices.find(i=>i.id===S.editInvId)?.invNo || getAutoInvNo(S.invType)) : getAutoInvNo(S.invType),
@@ -19748,7 +19803,7 @@ function buildInvoiceHTML(inv, lang, opts) {
 
 
   /* ── المجاميع ── */
-  const invTotalPaid2 = (inv.depositUSD || 0) + (inv.payments || []).reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
+  const invTotalPaid2 = WFBusinessLedger.deposit(inv.depositUSD,inv.payments,inv) + (inv.payments || []).reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
   const invRemaining2 = Math.max(0, (inv.grandTotal || 0) - invTotalPaid2);
 
   const bottomQrLines = [
@@ -20178,7 +20233,7 @@ function buildInvoiceHTML(inv, lang, opts) {
   ru: ["#","Дата","Способ","Сумма","Исходная сумма","Примечания","Всего оплачено","Остаток к оплате"]
 }[lang]||['#','Date','Method','Amount','Original','Note','Total Paid','Remaining'];
 
-  let runningPaid = inv.depositUSD||0;
+  let runningPaid = WFBusinessLedger.deposit(inv.depositUSD,invPayments,inv);
   const payHistoryHTML = (invPayments.length && opts.showNotes) ? (() => {
     const rows = invPayments.map((p,i) => {
       runningPaid += wfStatementPaymentUSD(p,inv);
@@ -20203,7 +20258,7 @@ function buildInvoiceHTML(inv, lang, opts) {
           color:${remainAfter>0?'#e53e3e':'#38a169'};">${fmt(remainAfter)}</td>
       </tr>`;
     });
-    const finalPaid   = (inv.depositUSD||0)+invPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
+    const finalPaid   = WFBusinessLedger.deposit(inv.depositUSD,invPayments,inv)+invPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
     const finalRemain = Math.max(0,(inv.grandTotal||0)-finalPaid);
     const pct = inv.grandTotal>0 ? Math.min(100,(finalPaid/inv.grandTotal)*100) : 0;
     const totalLbl = {en:'Total',tr:'Toplam',ar:'الإجمالي',
@@ -20260,7 +20315,7 @@ function buildInvoiceHTML(inv, lang, opts) {
       </div>` : '';
 
   const payMethodLabel = (PAY_METHOD_LABELS[lang]||PAY_METHOD_LABELS.en)[inv.payMethod||'cash']||inv.payMethod||'—';
-  const totalPaid = (inv.depositUSD||0)+invPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
+  const totalPaid = WFBusinessLedger.deposit(inv.depositUSD,invPayments,inv)+invPayments.reduce((s,p)=>s+wfStatementPaymentUSD(p),0);
   const remaining = Math.max(0,(inv.grandTotal||0)-totalPaid);
 
     /* ══════════════════════════════════════════
@@ -20947,7 +21002,7 @@ const sellerSig = `
           <!-- المبلغ كتابةً -->
           ${(() => {
             const hasModifiers = inv.discountUSD > 0 || inv.kdvEnabled;
-            const totalPaidAmt = (inv.depositUSD || 0) + (inv.payments || []).reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
+            const totalPaidAmt = WFBusinessLedger.deposit(inv.depositUSD,inv.payments,inv) + (inv.payments || []).reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
             const remainingAmt = Math.max(0, (inv.grandTotal || 0) - totalPaidAmt);
             let wordsTitle = '';
             let wordsAmount = 0;
@@ -21425,8 +21480,8 @@ startGreetingRotation();
   // handle hash routing
   const resume=window.WFAppUpdates?.takeReturnView?.();
   const requested=resume?.route||window.location.hash.slice(1)||'dashboard';
-  const hash=window.WFAccountAccess.initialRoute(requested);
-const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','communications','files','finance','payroll','metals','assistant','server-admin'];
+  const hash=window.WFAccountAccess.initialRoute(window.WFBusinessRoutes?.initial(requested)??requested);
+const validPages=['dashboard','companies','products','cart','invoices','add-company','add-product','create-invoice','select-client-type','select-invoice-type','payment-management','reports','exchange','settings','quick-barcode','notifications','package-labels','product-costs','invoice-archive','manufacturing','workflows','cad','material-library','cost-analysis','print-history','review-center','daily-tasks','global-search','purchase-planner','purchase-followup','gallery','gallery-orders','my-orders','gallery-studio','chat','communications','files','finance','cashboxes','payroll','metals','assistant','server-admin'];
   if(document.getElementById('page-smart-studio'))validPages.push('smart-studio');
   if(hash&&validPages.includes(hash)){
     if(hash!=='dashboard' && hash!=='reports'){
@@ -21436,9 +21491,9 @@ const validPages=['dashboard','companies','products','cart','invoices','add-comp
       }
     }
     if(hash==='settings')loadSettingsToForm();
-    showPage(hash,false);history.replaceState({...history.state,page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':'#'+hash);
+    showPage(hash,false);history.replaceState({...history.state,page:hash},'',window.WFMarkChatApp?location.pathname+location.search+'#chat':wfPageUrl(hash));
   }
-  else{showPage('dashboard',false);history.replaceState({page:'dashboard'},'','#dashboard');}
+  else{showPage('dashboard',false);history.replaceState({page:'dashboard'},'',wfPageUrl('dashboard'));}
   if(hash==='settings'&&resume?.route===hash)window.WFAppUpdates?.restoreSettings?.(resume.tab);
   // Preserve saved source and manual quotes until an explicit refresh.
   fetchRate({background:true,hasSaved:!!rateRow});
@@ -21459,6 +21514,7 @@ const validPages=['dashboard','companies','products','cart','invoices','add-comp
   try{if(!window.WFCloudClient?.isRemoteMode()&&window.WFAccountAccess.can('data.export')){wfDriveInitOnboarding();wfDriveInitAutoBackup();}}catch(err){console.warn('Drive auto-backup init skipped:',err);}
 initBottomNav();
   WF_CLOUD_BOOT_READY=true;
+  window.WFBusinessHome?.start?.();
   if(WF_CLOUD_REFRESH_STORES.size)wfApplyCloudChanges();
   if(window.WFCloudClient?.isRemoteMode()&&new URLSearchParams(location.search).get('wf-accounts')==='cloud')window.WFAccounts?.open?.();
 
@@ -27076,7 +27132,9 @@ function wfExcelApplyFormulas(model,inv={}){
   if(roles.vat)roles.vat.formula=vat;
   const grand=roles.grand?.ref||`(${net}+${roles.vat?.ref||vat})`;
   if(roles.grand)roles.grand.formula=`${net}+${roles.vat?.ref||vat}`;
-  const deposit=roles.deposit?.ref||String(Number(inv.depositUSD||0)*factor);
+  const depositCell=roles.deposit?.ref||String(Number(inv.depositUSD||0)*factor);
+  const includedDeposit=Number(inv.depositUSD||0)-(window.WFBusinessLedger?.deposit(inv.depositUSD,inv.payments,inv)??inv.depositUSD??0);
+  const deposit=includedDeposit>0?'MAX(0,'+depositCell+'-'+(includedDeposit*factor)+')':depositCell;
   const paymentRefs=payments.map(r=>find(r,3)?.ref).filter(Boolean);
   // Payment rows can be separated by notes; explicit SUM arguments avoid including other amounts.
   const paidExpr=paymentRefs.length?`SUM(${paymentRefs.join(',')})`:String((inv.payments||[]).reduce((s,p)=>s+wfStatementPaymentUSD(p,inv),0)*factor);

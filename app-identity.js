@@ -70,7 +70,7 @@
   // Old preference records can still be read in backups. An installed platform
   // surface always uses its own published brand; a company logo belongs on its documents.
   const locale=()=>document.documentElement.lang||'ar';
-  function current(){return {...normalize({},locale()),...(window.WFMarkChatApp?{name:'WOW CHAT'}:{})};}
+  function current(){return {...normalize({},locale()),...(window.WFBusinessApp?{name:window.WFBusinessRoutes.name(window.WFBusinessApp)}:window.WFMarkChatApp?{name:'WOW CHAT'}:{})};}
   const ui={
     ar:['هوية التطبيق والتثبيت','ثبّت مارك ربوت','يُضبط اسم الشركة وشعار مستنداتها من إعدادات الشركة.'],
     en:['App identity and installation','Install Mark Robot','Set your company name and document logo in company settings.'],
@@ -90,12 +90,12 @@
   }
   function apply(){
     const identity=current(),words=ui[locale()]||ui.en;
-    if(label){label.textContent=words[0];app.textContent=identity.name;info.textContent=words[2];install.textContent=words[1];install.hidden=window.wfInstallIdentity?.status?.().installed===true;
+    if(label){label.textContent=words[0];app.textContent=identity.name;info.textContent=words[2];install.textContent=window.WFBusinessApp?identity.name:words[1];install.hidden=window.wfInstallIdentity?.status?.().installed===true;
       if(window.WFMarkChatInstall)chat.replaceChildren(window.WFMarkChatInstall.button(locale()));}
     if(window.WFMarkChatApp)return;
     document.documentElement.classList.add('wf-app-identity-active');
     if(document.title!==identity.name)document.title=identity.name;
-    for(const id of ['wfSidebarLogo','about-app-logo']){const image=document.getElementById(id);if(image&&image.getAttribute('src')!==DEFAULT_LOGO)image.setAttribute('src',DEFAULT_LOGO);}
+    for(const id of ['wfSidebarLogo','about-app-logo']){const image=document.getElementById(id);const icon=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-192.png':DEFAULT_LOGO;if(image&&image.getAttribute('src')!==icon)image.setAttribute('src',icon);}
     for(const selector of ['#wfSidebarBrand > strong','.navbar .wf-nav-wordmark > bdi','#stab-about .wf-about-identity h2']){
       const host=document.querySelector(selector);if(!host)continue;
       if(host.textContent!==identity.name)host.textContent=identity.name;host.dir='auto';host.title=identity.name;
