@@ -502,3 +502,72 @@ html[data-theme=dark] .wf-chat-cloud-header > img {
   from {opacity:.65;transform:translateY(4px);}
   to {opacity:1;transform:none;}
 }
+
+/* WOW CHAT reuses Mark Personal's message list, palette and keyboard layout. */
+.wow-assistant-modes {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  flex:1 1 100%;
+  border-radius:var(--ui-control,14px);
+  background:var(--cloud-soft);
+  padding:3px;
+  gap:3px;
+}
+.wf-chat-cloud .wow-assistant-modes button {
+  border-color:transparent;
+  background:transparent;
+  font-size:.9rem;
+  font-weight:650;
+  padding:.35rem;
+}
+.wf-chat-cloud .wow-assistant-modes [aria-pressed=true] {
+  background:var(--cloud-action);
+  color:var(--mark-chat-on-action,#fff);
+}
+.wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-intro > p {line-height:1.35}
+.wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > button {
+  background:var(--cloud-card);border-radius:var(--ui-control,14px);
+}
+.wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > button svg {
+  background:var(--cloud-soft);border-radius:10px;inline-size:32px;block-size:32px;padding:6px;flex-shrink:0;
+}
+.wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-message[data-role=mark] strong {color:var(--cloud-accent)}
+@media(max-height:520px){
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-intro > p {
+    position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-intro {padding-block:2px}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-header {padding-block:3px}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-header .wf-chat-cloud-heading p {display:none}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-form {padding-block:5px;gap:4px}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-question textarea {min-block-size:44px;block-size:44px}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-conversation {display:flex;flex-direction:column;overflow:auto}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-conversation > * {flex:none;overflow:visible}
+  .wf-chat-cloud[data-assistant-mode] .wf-chat-cloud-tasks {order:-1}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wow-assistant-modes button {
+    transition:background-color 140ms ease,color 140ms ease;
+  }
+}
+
+.wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > h3 {
+  display:grid;justify-items:center;gap:12px;margin-block-end:14px;color:var(--cloud-text);
+  font-size:clamp(1.1rem,5vw,1.4rem);font-weight:750;text-align:center;
+}
+.wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > h3 img {
+  display:block;inline-size:clamp(68px,11dvh,96px);block-size:auto;
+}
+@media(min-height:680px){
+  .wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-question textarea {min-block-size:4.2rem}
+  .wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > button {min-block-size:62px}
+}
+@media(max-height:679px){
+  .wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > h3 img {display:none}
+  .wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions > h3 {margin-block-end:1px;font-size:1rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wf-chat-cloud[data-assistant-mode=device] .wf-chat-cloud-suggestions h3 img {
+    animation:wf-chat-cloud-answer 180ms ease-out both;
+  }
+}

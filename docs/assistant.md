@@ -78,6 +78,14 @@ The settings screen also provides reading volume, supported device dictation set
 
 When the screen goes to the background, the personal drawer stops the active microphone and pauses audio. A recording that has already been stopped remains available for review in the open drawer. Returning can display a completed text response from the original request. A recording still needs an explicit transcription action, and closing the drawer clears its in-memory recording.
 
+## WOW CHAT on-device assistant
+
+WOW CHAT opens Mark Personal in on-device mode for the same authenticated staff roles with chat and assistant access. The local index in `modules/chat/device-assistant.js` matches questions against curated examples using TF-IDF. It supports call and enrollment help, the shared exact dimension converter, extractive summaries and tentative checklists. The index uses no customer records. It cannot fetch prices, read the inbox, generate free-form replies or modify a record. Verify quoted lines and suggested tasks against the originals.
+
+Type a summary or task request followed by a line break and the notes to examine. The local composer accepts up to 1,800 code units. Team brief exposes a separate local summary button for authorized users. It treats the first 360 characters of each of up to 12 selected messages as text, without interpreting commands. The drawer keeps separate cloud and local text and history in memory. Switching routes never submits a draft. Attachments and ongoing requests must be completed or dismissed before switching. A local request makes no provider call. An authenticated session is still required. Existing company and personal provider settings remain unchanged.
+
+Run `node --test tests/wow-device-assistant.test.cjs tests/wow-chat-measures.test.cjs` for engine checks. Exercise the protected entry, mode switching and authorization boundaries with `tests/wow-chat-launch.browser.cjs` and `tests/chat-cloud-bot-view.browser.cjs` on Chromium and WebKit.
+
 ## Mark Chat cloud bot rollout
 
 The cloud bot answers general questions for staff. The signed-in account needs `assistant.view` and `chat.view`. The Edge action uses the current authenticated account and PostgreSQL session. Its inputs are the question and up to six recent turns from this bot panel. Explicit web search submits only the current question after standard secret-pattern redaction. Keep company records and private information out of personal questions. A microphone recording is submitted for transcription after an explicit user action, and the returned text can be reviewed before sending it as a question.

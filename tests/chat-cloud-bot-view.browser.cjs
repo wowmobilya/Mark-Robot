@@ -6,7 +6,7 @@ const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 
-async function mount(t,{viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,variantConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,nativeSpeech=false,failModal=false}={}){
+async function mount(t,{device=false,viewport,lang='en',configured=true,microphone=false,voice=false,deviceSpeech=false,localDictation=false,imageConfigured=false,variantConfigured=false,models,defaultModelKey,transcriptionVendor,webSearchConfigured=configured,reducedMotion='no-preference',appShell=false,androidHost=false,nativeSpeech=false,failModal=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -16,6 +16,10 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
   await page.route('https://cloud-bot.test/**',route=>route.request().url().endsWith('/assets/mark-face.svg')?
     route.fulfill({path:path.join(root,'assets/mark-face.svg')}):route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="${lang}"${lang==='ar'?' dir="rtl" data-theme="dark"':''}><body>${shell}</body></html>`}));
   await page.goto('https://cloud-bot.test/');
+  if(device){
+    await page.evaluate(()=>document.documentElement.dataset.wfChatApp='');
+    for(const file of ['smart-measures.js','device-assistant.js'])await page.addScriptTag({path:path.join(root,'modules/chat',file)});
+  }
   const shellStyles=appShell?['modern-ui.css','operations-workspace.css','workspace-surfaces.css']:[];
   for(const file of ['mark-night.css','ui-identity.css',...shellStyles,'modules/chat/styles.css','modules/chat/cloud-bot.css'])await page.addStyleTag({path:path.join(root,file)});
   for(const file of ['modules/files/core.js','modules/chat/core.js','mark-voice-profile.js','modules/chat/cloud-bot-view.js'])await page.addScriptTag({path:path.join(root,file)});
@@ -88,7 +92,7 @@ async function mount(t,{viewport,lang='en',configured=true,microphone=false,voic
     const host=document.querySelector('#host');
     window.panel=WFChatCloudBotView.create({
       host,language:()=>currentLanguage,allowed:()=>allowed,
-      status:async()=>({provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,imageConfigured,variantConfigured,models,defaultModelKey,transcriptionVendor}}),
+      status:async()=>{window.statusCalls=(window.statusCalls||0)+1;return {provider:{configured,webSearchConfigured,transcriptionConfigured:microphone,voiceConfigured:voice,imageConfigured,variantConfigured,models,defaultModelKey,transcriptionVendor}};},
       reply:async(payload,signal)=>{
         requests.push(payload);
         signal.addEventListener('abort',()=>aborted++);
@@ -792,4 +796,61 @@ test('the standalone launcher stays quiet and provides retry after a genuine net
   await page.locator('#retry').click();
   await page.getByText('Shared shell ready').waitFor();
   assert.equal(attempts,2);
+});
+
+test('WOW device assistant never forwards private turns or drafts to the cloud, even after reconnect',async t=>{
+  const page=await mount(t,{lang:'ar',viewport:{width:390,height:844},device:true,appShell:true});
+  const drawer=page.locator('dialog.wf-chat-cloud'),ask=drawer.locator('.wf-chat-cloud-ask'),input=drawer.locator('textarea');
+  const modes=drawer.locator('.wow-assistant-modes button');
+  await page.locator('#trigger').click();
+  assert.equal(await drawer.getAttribute('data-assistant-mode'),'device');
+  assert.equal(await page.evaluate(()=>window.statusCalls||0),0);
+  for(const [width,height] of [[320,568],[844,390],[768,960],[1366,760],[390,844]]){
+    await page.setViewportSize({width,height});
+    assert(await drawer.evaluate(n=>n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().right<=innerWidth+1));
+    assert(await drawer.locator('.wf-chat-cloud-conversation').evaluate(n=>n.clientHeight>45));
+  }
+  await page.context().setOffline(true);
+  await input.fill('استخرج المهام\nأرسل عرض السعر\nراجع القياسات\nخاص-١٧');
+  await ask.click();
+  const reply=drawer.locator('[data-role=mark]');
+  await reply.waitFor({timeout:4000});
+  assert.match(await reply.innerText(),/أرسل عرض السعر/);
+  assert.equal(await page.evaluate(()=>requests.length),0);
+  await input.fill('مسودة لا تخرج من الهاتف');
+  await page.context().setOffline(false);
+  await modes.last().click();
+  assert.equal(await input.inputValue(),'');
+  assert.equal(await reply.count(),0);
+  await input.fill('cloud question');await ask.click();
+  await reply.waitFor({timeout:4000});
+  assert.deepEqual(await page.evaluate(()=>requests.map(r=>[r.message,r.history])),[['cloud question',[]]]);
+  await input.fill('cloud draft');await modes.first().click();
+  assert.equal(await input.inputValue(),'مسودة لا تخرج من الهاتف');
+  assert.doesNotMatch(await drawer.innerText(),/cloud question|cloud draft/);
+  await input.fill('حوّل ١٢٠ × ٦٠ سم');await ask.click();
+  assert.match(await reply.last().innerText(),/1200 × 600/);
+  await modes.last().click();
+  assert.equal(await input.inputValue(),'cloud draft');
+  await ask.click();
+  await page.waitForFunction(()=>requests.length===2);
+  assert.doesNotMatch(JSON.stringify(await page.evaluate(()=>requests)),/السعر|القياسات|مسودة|1200|حوّل/);
+  await drawer.locator('.wf-chat-cloud-close').click();await page.locator('#trigger').click();
+  assert.equal(await drawer.getAttribute('data-assistant-mode'),'device');
+  assert.equal(await input.inputValue(),'');assert.equal(await reply.count(),0);
+});
+test('WOW device mode is usable after failed activation and ignores stale status on rapid mode changes',async t=>{
+  const page=await mount(t,{lang:'en',device:true,configured:false,viewport:{width:320,height:568},reducedMotion:'reduce'});
+  await page.locator('#trigger').click();
+  const modes=page.locator('.wow-assistant-modes button');
+  for(let i=0;i<3;i++){await modes.last().click();await modes.first().click();}
+  const input=page.locator('.wf-chat-cloud-question textarea');
+  await input.fill('Summarize this text\nWidget 156 delivery date: Monday.\n<img src=x onerror=alert(1)>');
+  await page.locator('.wf-chat-cloud-ask').click();
+  const answer=page.locator('[data-role=mark]');
+  assert.match(await answer.innerText(),/Widget 156/);assert.equal(await answer.locator('img').count(),0);
+  assert.equal(await page.evaluate(()=>requests.length),0);
+  await input.fill('Why is my camera off?');
+  await page.evaluate(()=>{window.allowed=false;document.querySelector('.wf-chat-cloud-form').requestSubmit();});
+  assert.equal(await answer.count(),1);
 });

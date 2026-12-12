@@ -240,6 +240,26 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await page.locator('.wf-chat-settings-back').first().tap();
       await page.locator('.wf-chat-settings-back').first().tap();
     }else await menu.locator('summary').first().tap();
+    const bot=page.locator('.wf-chat-cloud-trigger:visible');
+    assert.equal(await bot.count(),webAndroid?1:0);
+    if(webAndroid){
+      const previous=requests.filter(k=>k.startsWith('assistant.')).length;
+      await bot.tap({timeout:3500});
+      const panel=page.locator('dialog[data-assistant-mode=device]');
+      await panel.waitFor({timeout:3500});
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'device-'+shot+'.png')});
+      await panel.locator('.wf-chat-cloud-suggestions button').nth(1).tap();
+      const question=panel.locator('textarea');
+      assert.match(await question.inputValue(),/استخرج المهام/);
+      await question.fill('استخرج المهام\nأرسل عرض السعر\nراجع مقاسات الطاولة\nتم تسليم الطلب');
+      await panel.locator('.wf-chat-cloud-ask').tap();
+      const response=panel.locator('[data-role=mark]');
+      assert.match(await response.innerText(),/عرض السعر/);
+      assert.doesNotMatch(await response.innerText(),/تم تسليم/);
+      if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'tasks-'+shot+'.png')});
+      await panel.locator('.wf-chat-cloud-close').tap();
+      assert.equal(requests.filter(k=>k.startsWith('assistant.')).length,previous);
+    }
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+shot+'.png')});
     const paper=await page.locator('.wf-chat-side').evaluate(n=>{
       const css=getComputedStyle(n,'::before');return [css.maskImage||css.webkitMaskImage,css.pointerEvents,parseFloat(css.opacity)];
@@ -373,6 +393,15 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await review.waitFor({timeout:3200});
     assert.equal(await review.locator('.wow-brief-card').count(),longList?2:1);
     assert.equal(await review.locator('bdi').first().innerText(),'120 × 60 cm = 1200 × 600 mm');
+    const localSummary=review.locator('.wow-brief-local');
+    assert.equal(await localSummary.count(),webAndroid?1:0);
+    if(webAndroid){
+      await localSummary.tap();
+      const extract=review.locator('.wow-brief-extract');
+      assert.match(await extract.innerText(),/المقاس/);
+      assert.doesNotMatch(await extract.innerText(),/ملاحظات خاصة/);
+      await localSummary.tap();assert.equal(await extract.innerText(),'');
+    }
     assert.equal(await review.locator('[data-brief-action]').count(),webAndroid?2:0);
     assert.equal(requests.filter(k=>k.startsWith('assistant.')).length,callsBeforeBrief);
     if(longList){

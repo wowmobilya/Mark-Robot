@@ -186,3 +186,10 @@ html[data-wf-motion=reduced] .wf-chat-work-center button:active {transform:none;
  html:not([data-wf-motion=reduced]) .wow-brief-card {animation:wf-chat-work-ready 150ms ease-out}
  html:not([data-wf-motion=reduced]) .wow-brief [aria-pressed] {transition:background-color .14s,border-color .14s}
 }
+
+.wow-brief-summary .wow-brief-local {display:flex;gap:8px;align-items:center;justify-content:center;background:var(--mark-chat-soft);color:var(--text);font-weight:650}
+.wow-brief-local svg {inline-size:20px;block-size:20px;flex-shrink:0}
+.wow-brief-local[aria-expanded=true] {border-color:var(--mark-chat-accent)}
+.wow-brief-extract {overflow-wrap:anywhere}
+.wow-brief-extract p {white-space:pre-wrap;color:var(--text);line-height:1.6;font-size:1rem}
+.wow-brief-extract small {display:block;color:var(--text2);margin-block-start:8px}

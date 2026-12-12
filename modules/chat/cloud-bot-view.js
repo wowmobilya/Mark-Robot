@@ -1,6 +1,22 @@
 (function(root){
   'use strict';
   const words={
+    route:['مكان المعالجة','Processing mode','İşleme modu','Mode de traitement','Режим обработки'],
+    device:['على الجهاز','On device','Cihazda','Sur l’appareil','На устройстве'],
+    cloud:['سحابي','Cloud','Bulut','En ligne','В облаке'],
+    deviceIntro:['أحلّل النص الذي تكتبه هنا على جهازك فقط.','I work only with text you enter here, on your device.','Yalnızca buraya yazdığınız metni cihazınızda işlerim.','Je traite uniquement le texte saisi ici, sur votre appareil.','Обрабатываю только введённый здесь текст на вашем устройстве.'],
+    deviceWelcome:['كيف أساعدك؟','How can I help?','Nasıl yardımcı olayım?','Comment vous aider ?','Чем могу помочь?'],
+    deviceAsk:['سؤال أو نص للمراجعة','Ask or paste text','Soru veya metin','Question ou texte','Вопрос или текст'],
+    deviceHelp:['حلّ مشكلة الصوت','Fix call audio','Arama sesini düzelt','Dépanner le son','Проблемы со звуком'],
+    deviceHelpDraft:['ليش الصوت عم يقطع بالمكالمة؟','Why does call audio cut out?','Aramada ses neden kesiliyor?','Pourquoi le son se coupe pendant un appel ?','Почему пропадает звук при звонке?'],
+    deviceMeasure:['تحويل المقاسات','Convert sizes','Ölçüleri dönüştür','Convertir les mesures','Перевести размеры'],
+    deviceMeasureDraft:['حوّل ١٢٠ × ٦٠ سم','Convert 120 × 60 cm','120 × 60 cm dönüştür','Convertis 120 × 60 cm','Переведи 120 × 60 см'],
+    deviceSummary:['لخّص نصًا','Summarize text','Metni özetle','Résumer un texte','Сжать текст'],
+    deviceSummaryDraft:['لخّص النص التالي','Summarize this text','Bu metni özetle','Résume ce texte','Сделай краткое резюме'],
+    deviceTasks:['استخراج المهام','Extract tasks','Görevleri çıkar','Extraire les tâches','Выделить задачи'],
+    deviceTasksDraft:['استخرج المهام','Extract tasks','Görevleri çıkar','Extrais les tâches','Выдели задачи'],
+    deviceReply:['ردّ على الجهاز','On-device answer','Cihazdaki yanıt','Réponse sur l’appareil','Ответ на устройстве'],
+    deviceFailed:['تعذّر تحليل هذا النص على الجهاز. جرّب نصًا أقصر.','Could not process this locally. Try a shorter text.','Metin cihazda işlenemedi. Daha kısa bir metin deneyin.','Traitement local impossible. Essayez un texte plus court.','Не удалось обработать запрос на устройстве. Сократите текст.'],
     title:['مارك الشخصي','Mark Personal','Kişisel Mark','Mark personnel','Личный Марк'],
     developer:['تطوير المهندس معتز بالله حاج شعبان','Developed by engineer Moataz Billah Haj Shaaban','Geliştiren mühendis Moataz Billah Haj Shaaban','Développé par l’ingénieur Moataz Billah Haj Shaaban','Разработчик инженер Моатаз Биллах Хадж Шаабан'],
     intro:['سياق المساعد يقتصر على هذه المحادثة الشخصية.','The assistant uses context from this personal conversation.','Asistan bağlamı bu kişisel sohbetten alır.','L’assistant utilise le contexte de cette conversation personnelle.','Помощник использует контекст этой личной беседы.'],
@@ -121,7 +137,10 @@
     const synthesis=androidHost?null:root.speechSynthesis;
     const Recognition=androidHost?null:root.SpeechRecognition||root.webkitSpeechRecognition;
     const locale=value=>String(value||'').toLowerCase().split('-')[0];
-    const turns=[],tasks=[];
+    const assistant=doc.documentElement.hasAttribute('data-wf-chat-app')&&root.WOWDeviceAssistant;
+    const hasDevice=typeof assistant?.answer==='function';
+    const deviceTurns=[],cloudTurns=[],tasks=[];
+    let local=hasDevice,turns=local?deviceTurns:cloudTurns,deviceDraft='',cloudDraft='';
     let ui=null,disposed=false,opener=null,provider=null,statusRequest=null,request=null,attempt=null,voiceRequest=null;
     let draft='',useWeb=false,useVoice=false,clip=null,recorder=null,recordAttempt=null,speech=null,nativeTask=null;
     let readingVolume=1;
@@ -426,7 +445,13 @@
     function drawControls(){
       if(!current()||nativeTask&&!nativeTask.started)return;
       if(!doc.hidden&&ui.historyOnResume){ui.historyOnResume=false;drawHistory();}
-      const configured=provider?.configured===true;
+      const configured=!local&&provider?.configured===true;
+      if(hasDevice){
+        ui.dialog.dataset.assistantMode=local?'device':'cloud';
+        ui.onDevice.setAttribute('aria-pressed',String(local));
+        ui.inCloud.setAttribute('aria-pressed',String(!local));
+        ui.onDevice.disabled=ui.inCloud.disabled=busy()||!!imageWork||!!clip||!!image;
+      }
       const webReady=provider?.webSearchConfigured===true;
       const {question,submit,stop,web,webField,webHint,voice,start,finish,preview,transcript,discard,voiceUnavailable,reset,retry,suggestions,copy,voiceField,voiceOption}=ui;
       const model=models.find(item=>item.key===modelKey);
@@ -445,7 +470,7 @@
       const nativeListening=nativeTask?.action==='listen'&&nativeTask.started;
       ui.dialog.dataset.activity=recorder||dictation||nativeListening?'recording':voiceRequest?'transcribing':request?'replying':
         speech?.started||nativeTask?.started?'speaking':'idle';
-      submit.disabled=!online()||!configured||busy()||!draft.trim()||!!clip||!!imageWork||!!image&&!canAnalyze();
+      submit.disabled=(!local&&(!online()||!configured))||busy()||!draft.trim()||!!clip||!!imageWork||!!image&&!canAnalyze();
       submit.hidden=waiting;stop.hidden=!waiting;
       webField.hidden=!webReady;
       web.disabled=!webReady||busy()||!!image;web.checked=useWeb;
@@ -454,7 +479,7 @@
       voiceField.hidden=!offersVoice();
       voiceOption.disabled=busy()||!online();voiceOption.checked=useVoice;
       voiceUnavailable.textContent=t(nativeSpeech||dictationLanguage?'dictate':canRecord()?'micStatus':androidHost?'updateVoiceTools':'recordUnavailable');
-      ui.markVoiceStatus.hidden=offersVoice();
+      ui.markVoiceStatus.hidden=local||offersVoice();
       start.hidden=(!canRecord()&&!dictationLanguage&&!nativeSpeech)||!!recorder||!!dictation||nativeListening||!!clip;
       start.lastElementChild.textContent=t(dictationLanguage||nativeSpeech?'dictate':'record');
       start.disabled=busy();
@@ -463,10 +488,10 @@
       ui.installDictation.disabled=busy()||!!dictationSetup;
       reset.disabled=busy()||(!turns.length&&!draft&&!clip&&!image);
       copy.disabled=!turns.length;
-      retry.hidden=!online()||!!statusRequest||configured;
+      retry.hidden=local||!online()||!!statusRequest||configured;
       suggestions.hidden=!!turns.length||busy()||!!draft.trim()||!!clip;
       preview.hidden=!clip;
-      ui.imagePick.hidden=!canAttach();
+      ui.imagePick.hidden=local||!canAttach();
       ui.imagePick.disabled=busy()||!!imageWork;
       ui.imageReview.hidden=!image;
       ui.imagePreview.hidden=!imagePreview;
@@ -527,7 +552,8 @@
       for(const [role,content] of [['you',turn.prompt],['mark',turn.text]]){
         const item=el('article',null,'wf-chat-cloud-message');item.dataset.role=role;
         if(arrived&&role==='mark')item.dataset.arrived='';
-        const passage=el('p',content);passage.dir='auto';item.append(el('strong',t(role)),passage);
+        const passage=el('p',content);passage.dir='auto';
+        item.append(el('strong',t(turn.local&&role==='mark'?'deviceReply':role)),passage);
         if(role==='mark'&&turn.webSearched){
           const {sources,ranges}=safeSources(turn.references);
           item.append(el('small',t('searched')));
@@ -560,7 +586,7 @@
             if(icon)copy.prepend(icon('document'));
             actions.append(copy);
           }
-          const steps=replySteps(turn.text);
+          const steps=turn.local&&!turn.checklist?[]:replySteps(turn.text);
           if(steps.length)actions.append(button(t('addReplyTasks'),()=>addReplyTasks(steps)));
           if(speak&&turn.speechCapability)actions.append(speechAction(turn,'mark','listen',listenTo));
           if(nativeSpeech){
@@ -586,7 +612,7 @@
       ui.log.scrollTop=ui.log.scrollHeight;
     }
     async function checkStatus(){
-      if(!current()||statusRequest)return;
+      if(local||!current()||statusRequest)return;
       if(!online()){notice(t('offline'));drawControls();return;}
       const task=new AbortController();statusRequest=task;provider=null;notice('');drawControls();
       try{
@@ -613,7 +639,20 @@
     async function ask(event,makeVariant=false){
       event?.preventDefault();
       const prompt=draft.trim()||(makeVariant?t('variant'):'');
-      if(!current()||doc.hidden||!online()||!prompt||busy()||clip||imageWork)return;
+      if(!current()||doc.hidden||!prompt||busy()||clip||imageWork)return;
+      if(local){
+        if(makeVariant||image||!hasDevice)return;
+        if(prompt.length>maxPrompt){notice(t('tooLong'));return;}
+        try{
+          const lang=locale(language());
+          const value=assistant.answer(prompt,lang,root.WOWChatMeasures?.convert);
+          if(typeof value!=='string'||!value.trim()||value.length>4800)throw Error();
+          addTurn({prompt,text:value,local:true,language:lang,checklist:/^[-•] /mu.test(value)});
+          draft='';ui.question.value='';notice('');drawControls();
+        }catch{notice(t('deviceFailed'));}
+        return;
+      }
+      if(!online())return;
       if(makeVariant?(!image||!canCreateVariant()):(provider?.configured!==true||image&&!canAnalyze()))return;
       const webSearch=provider.webSearchConfigured===true&&useWeb;
       const selectedModel=models.some(item=>item.key===modelKey)?modelKey:'';
@@ -803,7 +842,7 @@
       drawControls();
     }
     function connectionChanged(){
-      if(!current())return;
+      if(!current()||local)return;
       if(online()){checkStatus();return;}
       const pending=[statusRequest,request,voiceRequest];
       statusRequest=null;request=null;voiceRequest=null;
@@ -812,7 +851,10 @@
       notice(t('offline'));drawControls();
     }
     function unmount(keepConversation=false){
-      if(!keepConversation){turns.length=0;draft='';attempt=null;modelKey='';}
+      if(!keepConversation){
+        deviceTurns.length=cloudTurns.length=0;draft=deviceDraft=cloudDraft='';attempt=null;modelKey='';
+        local=hasDevice;turns=local?deviceTurns:cloudTurns;
+      }
       if(!ui)return;
       const {dialog,restoreUnderlay,samplePlayer}=ui;ui=null;
       endNative(true);
@@ -888,18 +930,51 @@
       const resetButton=button(t('clear'),reset);
       const copy=button(t('copy'),copyConversation);copy.hidden=!root.navigator.clipboard?.writeText;
       if(icon){resetButton.prepend(icon('direct'));copy.prepend(icon('document'));}
-      tools.append(resetButton,copy);intro.append(el('p',t('intro')));
+      tools.append(resetButton,copy);
+      const hint=el('p',t('intro'));hint.id='wf-chat-assistant-scope';
+      const onDevice=button(t('device'),()=>chooseMode(true)),inCloud=button(t('cloud'),()=>chooseMode(false));
+      if(hasDevice){
+        const modes=el('div',null,'wow-assistant-modes');
+        modes.setAttribute('role','group');modes.setAttribute('aria-label',t('route'));
+        modes.append(onDevice,inCloud);intro.append(modes);
+      }
+      intro.append(hint);
       const conversation=el('div',null,'wf-chat-cloud-conversation');
       const log=el('div',null,'wf-chat-cloud-log');log.setAttribute('role','log');log.setAttribute('aria-label',t('title'));log.tabIndex=0;
       const suggestions=el('section',null,'wf-chat-cloud-suggestions');
-      suggestions.setAttribute('aria-label',t('starters'));suggestions.append(el('h3',t('starters')));
-      for(const [key,shape] of [['schedule','clock'],['translation','direct'],['learn','document'],['write','document']]){
-        const suggestion=button(t(key),()=>{
-          if(!current()||busy()||draft.trim())return;
-          draft=t(key+'Draft');question.value=draft;question.focus({preventScroll:true});drawControls();
-        });
-        if(icon)suggestion.prepend(icon(shape));
-        suggestions.append(suggestion);
+      function showStarters(){
+        hint.textContent=t(local?'deviceIntro':'intro');
+        question.placeholder=local?t('deviceAsk'):'';
+        question.spellcheck=!local;
+        question.setAttribute('autocomplete',local?'off':'on');
+        question.setAttribute('aria-describedby',local?hint.id:textConsent.id);
+        suggestions.setAttribute('aria-label',t('starters'));
+        const heading=el('h3',t(local?'deviceWelcome':'starters'));
+        if(local){
+          const badge=el('img');badge.src='/chat/icon-192.png?v=600';badge.alt='';badge.width=80;badge.height=80;
+          heading.prepend(badge);
+        }
+        suggestions.replaceChildren(heading);
+        const starters=local?[['deviceSummary','document'],['deviceTasks','sent'],['deviceMeasure','order'],['deviceHelp','voice']]:
+          [['schedule','clock'],['translation','direct'],['learn','document'],['write','document']];
+        for(const [key,shape] of starters){
+          const suggestion=button(t(key),()=>{
+            if(!current()||busy()||draft.trim())return;
+            draft=t(key+'Draft')+(['deviceSummary','deviceTasks'].includes(key)?'\n':'');
+            question.value=draft;question.focus({preventScroll:true});drawControls();
+          });
+          if(icon)suggestion.prepend(icon(shape));
+          suggestions.append(suggestion);
+        }
+      }
+      function chooseMode(useDevice){
+        if(!current()||local===useDevice||!hasDevice||busy()||clip||image||imageWork||doc.hidden)return;
+        // Each mode owns its history and unsent text. Never forward a private draft on reconnect.
+        if(local)deviceDraft=draft;else cloudDraft=draft;
+        statusRequest?.abort();statusRequest=null;provider=null;models=[];useWeb=useVoice=false;
+        local=useDevice;turns=local?deviceTurns:cloudTurns;draft=local?deviceDraft:cloudDraft;
+        question.value=draft;notice('');showStarters();drawHistory();drawControls();
+        if(!local)checkStatus();
       }
       const tasksPanel=el('details',null,'wf-chat-cloud-tasks');
       const taskForm=el('form'),taskInput=el('input'),tasksList=el('ul');
@@ -1021,7 +1096,7 @@
       slot.append(submit,stop);actions.append(start,finish,imagePick,enhance,makeVariant,slot,retry);
       const feedback=el('p',null,'wf-chat-cloud-feedback');feedback.setAttribute('role','status');
       form.append(label,preview,imageFile,imageReview,actions,feedback);dialog.append(header,intro,conversation,form,settings);
-      ui={dialog,openSettings,settingsVisible:false,samplePlayer,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
+      ui={dialog,onDevice,inCloud,openSettings,settingsVisible:false,samplePlayer,question,submit,stop,web,webField,webHint,log,voice,start,finish,preview,audio,transcript,discard,voiceUnavailable,
         reset:resetButton,retry,feedback,suggestions,copy,voiceField,voiceOption,modelField,modelSelect,textConsent,voiceConsent,
         markVoiceStatus,imageFile,imagePick,imageReview,imagePreview:imageThumb,imageRemove,imageCaption,imageCloudNote,enhance,makeVariant,tasksPanel,tasksList,taskInput,taskAdd,
         installDictation:setupDictationButton};
@@ -1031,7 +1106,7 @@
       host.append(dialog);showAssistant(dialog);dismiss.focus({preventScroll:true});
       viewport?.addEventListener('resize',fitKeyboard);viewport?.addEventListener('scroll',fitKeyboard);
       dialog.addEventListener('focusin',fitKeyboard);dialog.addEventListener('focusout',()=>queueMicrotask(fitKeyboard));
-      drawHistory();drawTasks();drawControls();
+      showStarters();drawHistory();drawTasks();drawControls();
       checkStatus();if(!androidHost)prepareVoiceTools();
       return true;
     }

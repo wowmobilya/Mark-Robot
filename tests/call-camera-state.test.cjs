@@ -527,3 +527,70 @@ test('detached calls preserve audio and the same peer, release capture and resto
   assert.equal(a.state.localCamera,'off');
  }finally{a.manager.stop();b.manager.stop();}
 });
+
+test('audio-only selected while parked overrides native permission to restore the camera',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const mic=a.state.localStream.getAudioTracks()[0];
+ a.manager.micToggle();a.manager.parkCamera();
+ await a.manager.switchMode('audio');await a.manager.unparkCamera(true);
+ assert.equal(a.captures.length,1);assert.equal(a.state.localCamera,'off');
+ assert.equal(a.state.muted,true);assert.equal(mic.enabled,false);assert.equal(mic.readyState,'live');
+ assert.equal(b.state.remoteCameras[a.id],'off');
+});
+
+test('rapid native reattach waits for an interrupted camera switch rollback and restores once',async()=>{
+ for(const interrupt of ['none','repark','audio','denied','finish']){
+  const {a,b}=await fixture();try{
+   const sender=a.pcs[0].getSenders().find(s=>s.track.kind==='video'),old=sender.track;
+   const staged=deferred(),release=deferred(),replace=sender.replaceTrack.bind(sender);
+   sender.replaceTrack=async track=>{
+    await replace(track);
+    if(track.getSettings().facingMode==='environment'){staged.resolve(track);await release.promise;}
+   };
+   const switching=a.manager.switchCamera(),candidate=await staged.promise;
+   a.manager.parkCamera();assert.equal(candidate.readyState,'ended');
+   const restore=a.manager.unparkCamera(true),duplicate=a.manager.unparkCamera(true);
+   if(interrupt==='repark')a.manager.parkCamera();
+   if(interrupt==='audio')await a.manager.switchMode('audio');
+   if(interrupt==='denied')await a.manager.unparkCamera(false);
+   if(interrupt==='finish')await a.manager.finish();
+   assert.equal(a.captures.length,2);
+   release.resolve();await assert.rejects(switching,{code:'CALL_CANCELLED'});
+   await Promise.all([restore,duplicate]);
+   if(interrupt!=='none'){
+    assert.equal(a.captures.length,2);assert.equal(a.state.localCamera,interrupt==='finish'?'unknown':'off');
+    if(interrupt!=='repark')continue;
+    await a.manager.unparkCamera(true);
+   }
+   assert.equal(a.captures.length,3);
+   assert.equal(a.state.localCamera,'on');assert.notEqual(sender.track,old);
+   assert.equal(sender.track,a.state.localStream.getVideoTracks()[0]);assert.equal(sender.track.readyState,'live');
+  }finally{a.manager.stop();b.manager.stop();}
+ }
+});
+
+test('detaching again while a restoration capture is pending retains the last authorized camera intent',async t=>{
+ const {a,b}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const late=deferred(),stale=cameraTrack('first','user'),capture=a.mediaDevices.getUserMedia;
+ a.manager.parkCamera();a.mediaDevices.getUserMedia=()=>late.promise;
+ const first=a.manager.unparkCamera(true);a.manager.parkCamera();
+ a.mediaDevices.getUserMedia=capture;
+ const second=a.manager.unparkCamera(true);late.resolve(new Stream([stale]));
+ await assert.rejects(first,{code:'CALL_CANCELLED'});await second;
+ assert.equal(stale.readyState,'ended');assert.equal(a.state.localCamera,'on');
+ assert.equal(a.captures.length,2);assert.equal(a.state.localStream.getAudioTracks()[0].readyState,'live');
+});
+
+test('missed camera mute and recovery events converge on a health poll without recapture or repeated signals',async t=>{
+ const {a,b,frames}=await fixture();t.after(()=>{a.manager.stop();b.manager.stop();});
+ const local=a.state.localStream.getVideoTracks()[0],count=()=>frames.filter(f=>f.from===a.id&&f.camera).length;
+ local.muted=true;await a.manager.poll();await flush();
+ assert.equal(b.state.remoteCameras[a.id],'unavailable');
+ const sent=count();await a.manager.poll();await flush();assert.equal(count(),sent);
+ local.muted=false;await a.manager.poll();await flush();
+ assert.equal(b.state.remoteCameras[a.id],'on');assert.equal(count(),sent+1);
+ await a.manager.switchMode('audio');local.muted=true;await a.manager.poll();
+ local.muted=false;await a.manager.poll();await flush();
+ assert.equal(a.state.localCamera,'off');assert.equal(b.state.remoteCameras[a.id],'off');
+ assert.equal(a.captures.length,1);
+});

@@ -33,7 +33,9 @@ async function fixture(iceMetadata=()=>({})){
  const roomId='33333333-3333-4333-8333-333333333333',callId='44444444-4444-4444-8444-444444444444';
  const tasks=new Map(),listeners=new Map(),channels=new Map(),connections=[],errors=[],states=[],requests=[];
  const track={kind:'audio',enabled:true,readyState:'live',stop(){this.readyState='ended';}};
- const stream={getTracks:()=>[track],getAudioTracks:()=>[track],getVideoTracks:()=>[]};
+ const tracks=[track];
+ const stream={getTracks:()=>tracks.slice(),getAudioTracks:()=>tracks.slice(),getVideoTracks:()=>[],
+  addTrack:t=>tracks.push(t),removeTrack:t=>tracks.splice(tracks.indexOf(t),1)};
  const call={id:callId,roomId,callerId:me,kind:'audio',status:'active',participants:[{id:me,status:'joined'},{id:other,status:'joined'}]};
  class PeerConnection{
   constructor(configuration){this.configuration=configuration;this.connectionState='new';this.iceConnectionState='new';
@@ -406,6 +408,28 @@ test('return after lock rearms exhausted ICE once on the same network and coales
  }finally{f.manager.stop();}
 });
 
+test('wake renews once after an in-flight heartbeat when the WebView timer froze during lock',async()=>{
+ const f=await fixture(),visible=f.listeners.get('document:visibilitychange'),request=f.api.request;
+ let release,renewals=0;
+ f.api.request=async(action,data)=>{
+  if(action==='chat.call.heartbeat'&&++renewals===1)await new Promise(resolve=>{release=resolve;});
+  return request(action,data);
+ };
+ try{
+  await f.tick(15000);
+  const poll=f.manager.poll();await f.flush();assert.equal(renewals,1);
+  const frozen=f.context.Date.now();f.context.performance={now:()=>frozen};
+  f.context.document.hidden=true;visible();await f.tick(22000);
+  f.context.document.hidden=false;visible();f.listeners.get('pageshow')({persisted:true});
+  assert.equal(renewals,1,'do not race the unsettled request');
+  release();await poll;await f.flush();
+  assert.equal(renewals,2,'do not wait another 14 seconds for membership renewal');
+  await f.manager.poll();assert.equal(renewals,2);
+  await f.tick(15000);await f.manager.poll();assert.equal(renewals,3);
+  assert.equal(f.track.readyState,'live');assert.equal(f.pc.restarts,0);
+ }finally{f.manager.stop();}
+});
+
 test('a failed renewal, reversed clock and stalled statistics cannot suppress membership checks',async()=>{
  const f=await fixture(),request=f.api.request;
  let attempts=0,stats=0;
@@ -452,8 +476,8 @@ test('recent receive loss drives the indicator and sustained outgoing audio loss
  }finally{f.manager.stop();}
 });
 
-test('interrupted voice processing recovers on a gesture without leaking raw audio or undoing mute',async()=>{
- const f=await fixture(),graphs=[],sender=f.pc.senders[0];
+function installVoiceEffects(f){
+ const graphs=[],sender=f.pc.senders[0];
  sender.replaceTrack=async track=>{sender.track=track;};
  const node=()=>({connect:n=>n,frequency:{},Q:{},gain:{cancelScheduledValues(){},setTargetAtTime(){}}});
  f.context.MediaStream=class {};
@@ -461,7 +485,7 @@ test('interrupted voice processing recovers on a gesture without leaking raw aud
  f.context.AudioContext=class {
   constructor(){
    this.state='running';this.resumes=0;this.currentTime=0;this.audioWorklet={addModule:async()=>{}};
-   this.output={...f.track};graphs.push(this);
+   this.output={...f.track,readyState:'live',muted:false};graphs.push(this);
   }
   addEventListener(name,fn){if(name==='statechange')this.changed=fn;}
   removeEventListener(name,fn){if(fn===this.changed)this.changed=null;}
@@ -472,6 +496,11 @@ test('interrupted voice processing recovers on a gesture without leaking raw aud
   resume(){this.resumes++;if(this.resumes===2)return new Promise(()=>{});this.state='running';this.changed?.();return Promise.resolve();}
   async close(){this.state='closed';}
  };
+ return {graphs,sender};
+}
+
+test('interrupted voice processing recovers on a gesture without leaking raw audio or undoing mute',async()=>{
+ const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
  try{
   await f.manager.setVoicePreset(9,85);const graph=graphs[0];
   assert.equal(sender.track,graph.output);
@@ -486,4 +515,104 @@ test('interrupted voice processing recovers on a gesture without leaking raw aud
   assert.equal(f.manager.getState().voicePreset,9);assert.equal(f.manager.getState().voiceStrength,85);
  }finally{f.manager.stop();}
  assert.equal(graphs.at(-1).changed,null);
+});
+
+test('microphone replacement preserves voice processing and applies the latest mute before transmitting',async()=>{
+ const f=await fixture(),{graphs,sender}=installVoiceEffects(f),next={...f.track};
+ try{
+  await f.manager.setVoicePreset(9,85);f.track.stop();
+  f.context.navigator.mediaDevices.getUserMedia=async constraints=>{
+   assert.equal(constraints.video,false);return {getTracks:()=>[next],getAudioTracks:()=>[next]};
+  };
+  let release;
+  sender.replaceTrack=async track=>{
+   assert.notEqual(track,next);assert.equal(track.enabled,false);
+   sender.track=track;await new Promise(resolve=>{release=resolve;});
+  };
+  const retry=f.manager.retryMicrophone();await f.flush();
+  assert.equal(sender.track,graphs[1].output);assert.equal(next.enabled,false);
+  f.manager.micToggle();release();await retry;
+  assert.equal(graphs[0].state,'closed');assert.equal(sender.track.enabled,false);
+  assert.equal(next.enabled,false);assert.equal(f.manager.getState().muted,true);
+  assert.equal(f.manager.getState().voicePreset,9);assert.equal(f.manager.getState().voiceStrength,85);
+  assert.equal(f.manager.micToggle(),true);
+  assert.equal(sender.track,graphs[1].output);assert.equal(sender.track.enabled,true);assert.equal(next.enabled,true);
+ }finally{f.manager.stop();}
+ assert.equal(next.readyState,'ended');assert.equal(graphs[1].state,'closed');
+});
+
+test('failed processed microphone replacement closes the candidate without forwarding raw speech',async()=>{
+ const f=await fixture(),{graphs,sender}=installVoiceEffects(f),next={...f.track};
+ try{
+  await f.manager.setVoicePreset(11,75);f.track.stop();
+  f.context.navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[next],getAudioTracks:()=>[next]});
+  sender.replaceTrack=async track=>{assert.notEqual(track,next);throw Error('rejected');};
+  await assert.rejects(f.manager.retryMicrophone(),/rejected/);
+  assert.equal(graphs[1].state,'closed');assert.equal(next.readyState,'ended');
+  assert.equal(sender.track,graphs[0].output);
+  assert.equal(f.manager.getState().localMicrophone,'unavailable');assert.equal(f.manager.getState().voicePreset,11);
+ }finally{f.manager.stop();}
+});
+
+test('retained WebView polls notice silent audio interruptions without resuming a muted call',async()=>{
+ const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
+ try{
+  await f.manager.setVoicePreset(9,85);const graph=graphs[0];
+  f.context.document.hidden=true;f.listeners.get('document:visibilitychange')();
+  f.context.navigator.mediaDevices.getUserMedia=async()=>assert.fail('background poll opened the microphone');
+  graph.state='suspended';await f.manager.poll();await f.manager.poll();
+  assert.equal(graph.resumes,2,'only one automatic attempt per interruption');
+  graph.state='running';await f.manager.poll();
+  graph.state='interrupted';await f.manager.poll();assert.equal(graph.resumes,3);
+  assert.equal(f.manager.getState().localMicrophone,'ready');assert.equal(sender.track,graph.output);
+  f.manager.micToggle();graph.state='suspended';await f.manager.poll();
+  assert.equal(graph.resumes,3);assert.equal(sender.track.enabled,false);
+  assert.equal(f.manager.micToggle(),true);assert.equal(graph.resumes,4);
+ }finally{f.manager.stop();}
+});
+
+test('stalled voice initialization releases the staged microphone on timeout or hangup and accepts a later retry',async()=>{
+ for(const hangup of [false,true]){
+  const f=await fixture(),{graphs,sender}=installVoiceEffects(f),tracks=[];
+  try{
+   await f.manager.setVoicePreset(9,85);f.track.stop();
+   const context=f.context.AudioContext;
+   let release;
+   f.context.AudioContext=class extends context{resume(){return new Promise(resolve=>{release=resolve;});}};
+   f.context.navigator.mediaDevices.getUserMedia=async()=>{
+    const track={...f.track,readyState:'live'};tracks.push(track);
+    return {getTracks:()=>[track],getAudioTracks:()=>[track]};
+   };
+   const retry=assert.rejects(f.manager.retryMicrophone(),{code:hangup?'CALL_CANCELLED':'VOICE_EFFECTS_FAILED'});
+   await f.flush();assert.equal(tracks[0].enabled,false);assert.equal(f.manager.getState().retryingMicrophone,true);
+   if(hangup)await f.manager.finish();
+   else await f.tick(8001);
+   await retry;
+   assert.equal(tracks[0].readyState,'ended');assert.equal(graphs[1].state,'closed');
+   assert.equal(f.manager.getState().retryingMicrophone,false);
+   if(!hangup){
+    assert.equal(sender.track,graphs[0].output);
+    f.context.AudioContext=context;
+    await f.manager.retryMicrophone();assert.equal(sender.track,graphs[2].output);
+    assert.equal(f.manager.getState().localMicrophone,'ready');
+   }
+   const states=f.states.length;release();await f.flush();
+   assert.equal(f.states.length,states);assert.equal(graphs[1].state,'closed');
+  }finally{f.manager.stop();}
+ }
+});
+
+test('a stuck gesture allows a later explicit graph repair without recapturing or unmuting',async()=>{
+ const f=await fixture(),{graphs,sender}=installVoiceEffects(f);
+ try{
+  await f.manager.setVoicePreset(9,85);const old=graphs[0];
+  f.context.navigator.mediaDevices.getUserMedia=async()=>assert.fail('should retain the live microphone');
+  old.resume=()=>new Promise(()=>{});old.state='interrupted';old.changed();
+  await f.manager.retryMicrophone();await f.manager.retryMicrophone();assert.equal(graphs.length,1);
+  await f.tick(8100);await f.manager.poll();assert.equal(graphs.length,1,'no automatic rebuild');
+  f.manager.micToggle();await f.manager.retryMicrophone();
+  assert.equal(graphs.length,2);assert.equal(old.state,'closed');
+  assert.equal(sender.track,graphs[1].output);assert.equal(sender.track.enabled,false);
+  assert.equal(f.manager.getState().voiceStrength,85);assert.equal(f.manager.getState().muted,true);
+ }finally{f.manager.stop();}
 });
