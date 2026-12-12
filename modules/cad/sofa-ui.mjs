@@ -1,4 +1,4 @@
-import {isCloth} from './sofa-design.mjs?v=604';
+import {isCloth} from './sofa-design.mjs?v=606';
 const paths={
   day:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
   night:'M20 15a9 9 0 0 1-11-11A9 9 0 1 0 20 15Z',
@@ -45,7 +45,7 @@ export function createButtons(icon,l,guard){
 export const cm=n=>Number((n/10).toFixed(1));
 export function measure(n,metric='cm'){return (metric==='cm'?cm(n):Number(n.toFixed(1)))+' '+metric;}
 export const dimensions=({width,depth},metric='cm')=>(metric==='cm'?cm(width):width)+' × '+measure(depth,metric);
-export const cardUrl=id=>new URL('../../assets/cad-home/sofas/'+id+'.webp?v=604',import.meta.url).href;
+export const cardUrl=id=>new URL('../../assets/cad-home/sofas/'+id+'.webp?v=606',import.meta.url).href;
 
 export function sofaPlan(data,d,active,metric='cm',onPick){
   const {left,bottom,top,width,depth}=data.bounds;
@@ -57,7 +57,14 @@ export function sofaPlan(data,d,active,metric='cm',onPick){
     const g=svg('g',{transform:'translate('+x+' '+(-y)+') rotate('+(-yaw)+')',fill:d.color,
       stroke:i===active?accent:ink,'stroke-width':font*(i===active?.092:.045)});
     const a=d.units[i].arm;
-    if(d.id==='curved'){
+    if(data.model.contour){
+      // Project the same cover outlines as the 3D model, undoing the unit yaw before the SVG group transform.
+      const cos=Math.round(Math.cos(yaw*Math.PI/180)),sin=Math.round(Math.sin(yaw*Math.PI/180));
+      for(const p of data.parts.filter(p=>p.furnitureUnit.id===u.id&&/-skin-(seat|roll)$/.test(p.id))){
+        const [px,py]=p.pose.origin,dx=(px-x)*cos+(py-y)*sin,dy=(py-y)*cos-(px-x)*sin;
+        g.append(svg('polygon',{points:p.points.map(([a,b])=>(a+dx)+','+(-dy-b)).join(' '),fill:d.accents[p.id]??d.color}));
+      }
+    }else if(d.id==='curved'){
       const base=data.parts.find(p=>p.id.endsWith('-base'));
       for(const p of [base,...data.parts.filter(p=>p.id.includes('seat-foam'))]){
         const [px,py]=p.pose.origin;

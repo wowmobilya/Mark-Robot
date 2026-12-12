@@ -10620,8 +10620,19 @@ test('smart sofa designer keeps one editable assembly from touch cards to factor
   await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
   await p.locator('[data-cad-action=sofaStudio]').tap();
   const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
+  await act('modern').waitFor();
+  assert.equal(await host.locator('.ss-card').count(),6);
+  assert.equal(await host.locator('.ss-card').first().getAttribute('data-sofa-model-id'),'pera');
+  await act('plan').tap();await host.locator('.ss-card').first().locator('svg.ss-plan polygon').first().waitFor();
+  await act('design').tap();await act('layout').tap();
+  await act('curve-plus').tap();await act('wrap-minus').tap();
+  for(const [key,n] of [['curve','77'],['wrap','161']])
+    assert.equal(await host.locator('[data-sofa-field='+key+'] input[type=number]').inputValue(),n);
+  await act('frame').tap();await act('bronze').tap();
+  assert.equal(await act('bronze').getAttribute('aria-pressed'),'true');
+  await host.locator('.ss-stage [data-sofa-action=back]').tap();
   await act('corner').tap();assert.equal(await host.locator('.ss-card').count(),3);
-  await act('all').tap();assert.equal(await host.locator('.ss-card').count(),12);
+  await act('all').tap();assert.equal(await host.locator('.ss-card').count(),18);
   const art=host.locator('.ss-art').first();
   await art.locator('img').evaluate(n=>n.decode());await art.tap();
   assert.equal(await host.locator('.ss-stage').count(),0);

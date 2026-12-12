@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import core from '../cad-core.js';
 import {buildSofa,startSofa} from '../modules/cad/sofa-design.mjs';
 import {buildSofaScene} from '../modules/cad/sofa-live.mjs';
+import {sculptMesh} from '../modules/cad/sofa-sculpt.mjs';
 
 function fixture(id){
   const design=startSofa(id);
@@ -57,4 +58,39 @@ test('frame view uncovers the wooden supports and does not hide workshop subsets
   assert.ok(exploded.bounds.cabinet.height>workshop.bounds.cabinet.height);
   const deck=parts.filter(p=>p.id.includes('seatDeck'));
   assert.deepEqual(buildSofaScene(core,deck,{raw:true}).ids,deck.map(p=>p.id));
+});
+
+test('continuous seats, swept arms and hollow metal end bands match the shared contour meshes',()=>{
+  for(const id of ['pera','venezia','bodrum','capri','sedir','riviera']){
+    const {parts,design}=fixture(id);
+    const scene=buildSofaScene(core,parts,design),glb=decode(scene.glb);
+    assert.deepEqual(scene.ids,parts.filter(p=>!p.id.includes('-core-')).map(p=>p.id));
+    const frame=buildSofaScene(core,parts,{raw:true});
+    assert.ok(frame.ids.some(key=>key.includes('-core-seatDeck-')));
+    assert.ok(!frame.ids.some(key=>key.includes('-skin-')));
+    for(const part of parts.filter(p=>p.id.includes('-skin-'))){
+      const shape=sculptMesh(part),mesh=glb.meshes[scene.ids.indexOf(part.id)];
+      assert.equal(mesh.primitives.length,1);
+      const [primitive]=mesh.primitives,position=glb.accessors[primitive.attributes.POSITION];
+      assert.equal(position.count,shape.positions.length/3);
+      assert.equal(shape.normals.length,shape.positions.length);
+      assert.equal(shape.uv.length,position.count*2);
+      assert.ok(shape.uv.every(Number.isFinite)&&shape.positions.every(Number.isFinite));
+      assert.ok(shape.indices.every(k=>Number.isInteger(k)&&k>=0&&k<position.count));
+      assert.equal(glb.accessors[primitive.indices].count,shape.indices.length);
+      for(let k=0;k<shape.normals.length;k+=3){
+        const length=Math.hypot(shape.normals[k],shape.normals[k+1],shape.normals[k+2]);
+        assert.ok(Math.abs(length-1)<1e-6);
+      }
+      if(part.id.includes('-skin-ring')){
+        const metal=glb.materials[primitive.material].pbrMetallicRoughness;
+        assert.ok(metal.metallicFactor>.8);
+        const centre=core.size(part).width/2;
+        // No metal face covers the centre of the upholstered tip.
+        for(let k=0;k<shape.positions.length;k+=3){
+          assert.ok(Math.hypot(shape.positions[k]-centre,shape.positions[k+2]-part.thickness/2)>centre*.7);
+        }
+      }
+    }
+  }
 });

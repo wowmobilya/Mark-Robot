@@ -1,3 +1,4 @@
+import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=606';
 import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';
 
 export const palette=['#e3d5bf','#c6a488','#85927d','#94847b','#595855','#995c46','#526e7c','#c7b1a8'];
@@ -16,24 +17,27 @@ export const models=[
   ['facing','Verona','suite','it',0,[[3,2200,880],[2,1660,880]]],
   ['u','İzmir','corner','tr',3,[[3,2200,880],[1,900,850],[1,900,850]]],
   ['trio','Siena','suite','it',1,[[3,2200,880],[1,900,850],[1,900,850]]],
-  ['duo','Antalya','suite','tr',2,[[2,1660,880],[2,1660,880],[1,900,850]]]
-].map(([id,name,family,region,hue,units],i)=>({id,name,family,region,hue,units,code:'SF-'+(101+i)}));
+  ['duo','Antalya','suite','tr',2,[[2,1660,880],[2,1660,880],[1,900,850]]],
+  ...collection
+].map(([id,name,family,region,hue,units],i)=>({id,name,family,region,hue,units,contour:collection.some(([key])=>key===id),code:'SF-'+(101+i)}));
+const contourIds=new Set(collection.map(([id])=>id));
 
 export function startSofa(id){
   const m=models.find(m=>m.id===id);
   if(!m)throw Error('invalidProject');
   const low=id==='low';
-  return {schema:'mark-sofa/1',id,gap:m.family==='corner'?60:id==='trio'?160:850,color:palette[m.hue],
-    pillowColor:m.hue===0?'#94847b':'#e3d5bf',fabric:fabrics[m.hue===0?1:0],finish:timbers[1],accents:{},
+  return {schema:'mark-sofa/1',id,gap:m.contour?620:m.family==='corner'?60:id==='trio'?160:850,color:palette[m.hue],
+    pillowColor:m.contour?(m.hue===0?'#eee3d4':'#ddc9af'):m.hue===0?'#94847b':'#e3d5bf',fabric:fabrics[m.contour?(id==='capri'?2:0):m.hue===0?1:0],finish:timbers[1],accents:{},
     units:m.units.map(([seats,width,depth])=>({width,depth,seats,arm:seats===1?100:low?220:150,
       seatDepth:depth-140,stock:30,rail:150,opening:470,block:100,deckThickness:18,footHeight:low?65:100,
       seatFoam:125,backFoam:100,cushionGap:8,backCushionHeight:low?350:420,seatCornerRadius:32,backCornerRadius:30,
       armRise:low?75:115,seatSupport:'plywood',leftArmRadius:seats===1?48:25,rightArmRadius:seats===1?48:25,
-      pillows:seats===1?1:2,radius:2650,seatHeight:435,backHeight:365}))};
+      pillows:seats===1?1:2,radius:2650,seatHeight:435,backHeight:365,...(m.contour?contourDefaults(id,seats):{})}))};
 }
 
 export function ranges(d,i){
   const u=d.units[i],n=u.seats;
+  if(contourIds.has(d.id))return contourRanges(u);
   if(d.id==='curved')return {width:[1890,4050],depth:[900,1650],seatHeight:[370,550],backHeight:[240,570],seatFoam:[80,170],pillows:[0,3]};
   const minSpan=Math.max(300*n+(n-1)*u.cushionGap,3*u.stock+2*u.block);
   return {width:[Math.max(640,2*u.arm+minSpan),Math.min(5000,2*u.arm+1400*n+(n-1)*u.cushionGap)],
@@ -47,6 +51,7 @@ export function adjustSofa(d,i,key,value){
   if(!bounds||!Number.isFinite(value))throw Error('badGeometry');
   const oldDepth=u.depth;
   u[key]=Math.max(bounds[0],Math.min(bounds[1],Math.round(value)));
+  if(contourIds.has(d.id)){u.curve=Math.min(u.curve,contourRanges(u).curve[1]);return;}
   if(d.id==='curved'){
     if(key==='width'||key==='depth')u.radius=fitCurvedRadius(u.width,u.depth,3);
     return;
@@ -71,6 +76,8 @@ function place(d){
     case 'facing':return [straight,facing];
     case 'trio':return [straight,[-g-second.width,0,0],[w+g,0,0]];
     case 'u':return [straight,left(second),right];
+    case 'riviera':return [straight,[-g,-second.width,90],right];
+    case 'sedir':
     case 'duo':return [straight,facing,[Math.min(0,facing[0]-second.width)-g,-(g+d.units[2].width)/2,90]];
     case 'curved':return [[-w/2,0,0]];
     default:return [straight];
@@ -91,7 +98,7 @@ export function buildSofa(core,t,d){
   const defaults=startSofa(d.id);
   d.units.forEach((u,i)=>{
     if(!u||Object.keys(u).length!==Object.keys(defaults.units[i]).length||
-      Object.keys(defaults.units[i]).some(k=>k==='seatSupport'?!['webbing','plywood'].includes(u[k]):!Number.isFinite(u[k]))||
+      Object.keys(defaults.units[i]).some(k=>k==='metal'?!Object.hasOwn(alloys,u.metal):k==='seatSupport'?!['webbing','plywood'].includes(u[k]):!Number.isFinite(u[k]))||
       Object.entries(ranges(d,i)).some(([k,[min,max]])=>u[k]<min||u[k]>max||!Number.isInteger(u[k])))throw Error('badGeometry');
     const [tx,ty,yaw]=poses[i],co=Math.round(Math.cos(yaw*Math.PI/180)),si=Math.round(Math.sin(yaw*Math.PI/180));
     const {width:w,depth:h,seats}=u;
@@ -100,6 +107,13 @@ export function buildSofa(core,t,d){
     const unit={id,x:tx,y:ty,yaw,width:w,depth:h,seats,left:Math.min(tx,tx+dx),right:Math.max(tx,tx+dx),
       bottom:Math.min(ty,ty+dy),top:Math.max(ty,ty+dy)};
     units.push(unit);
+    if(m.contour){
+      if(seats!==m.units[i][0]||typeof u.metal!=='string')throw Error('badGeometry');
+      unit.seatHeight=u.seatHeight;
+      const pieces=contourParts(core,t,u,unit,cut);
+      cut+=Math.max(...pieces.map(p=>core.size(p).width))+60;
+      parts.push(...pieces);return;
+    }
     if(d.id==='curved'){
       if(u.seats!==3)throw Error('badGeometry');
       const {parts:arc}=buildCurvedSuite(core,t,{...curvedSuiteDefaults,scope:'three',three:{width:w,depth:h,radius:u.radius},

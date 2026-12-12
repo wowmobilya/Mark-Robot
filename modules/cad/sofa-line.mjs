@@ -15,6 +15,7 @@ function groupBy(items,key){
 }
 
 function family(part){
+  if(part.finish==='brushed-aluminium')return 'hardware';
   if(part.finish==='webbing')return 'webbing';
   if(part.finish==='foam')return 'foam';
   if(/(?:^|-)(?:sofaFoot|foot|hardware|connector|fastener|bracket)(?:-|$)/.test(part.id))return 'hardware';
@@ -33,7 +34,9 @@ export function planSofaLine(parts){
     if(!Number.isSafeInteger(part.quantity)||part.quantity<1||part.quantity>9999)throw Error('badQuantity');
     const id=family(part);
     groups[id].push(part);
-    if(id==='foam')groups.cover.push(part);
+    // A continuous cover wraps the whole bench. Its internal foam slabs
+    // still need their own profiles but do not get individual outer covers.
+    if(id==='foam'&&!part.id.includes('-core-seat-foam-'))groups.cover.push(part);
     if((id==='frame'||id==='deck')&&part.fabrication!==false&&wood.has(part.finish))groups.cut.push(part);
   }
   for(const id of ['assembly','inspect','pack'])groups[id]=parts.slice();
@@ -133,7 +136,15 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
   const manifest={name,units:'mm',count:plan.count,reviewRequired:true,stations:[],profiles:[],projects:[],
     sources:guide.flatMap(item=>item.source?[item.source]:[])};
   if(saved)put('design.json',saved);
-  put('README.txt',notes.join('\r\n'));
+  const instructions=notes.slice();
+  if(model.some(p=>p.id.endsWith('-skin-roll'))){
+    instructions.push(
+      'المسند الملتف والإطار المعدني والتنجيد المتصل مراجع تجميع. يجب اعتماد قالب الانحناء والباترون ومثبتات المعدن على عينة قبل الإنتاج.',
+      'Saran sırt, metal aksam ve tek parça döşeme montaj referansıdır. Büküm kalıbı, döşeme patronu ve bağlantıları üretim öncesi numunede doğrulayın.',
+      'Wrapped backs, metalwork and continuous upholstery are assembly references. Validate bending forms, sewing patterns and metal fixings on a prototype before production.'
+    );
+  }
+  put('README.txt',instructions.join('\r\n'));
   const units=groupBy(model,p=>p.furnitureUnit?.id??'');
   for(const [unit,items] of units){
     const path='cad/unit-'+(manifest.projects.length+1)+'.markcad.json';
@@ -147,6 +158,11 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
   if(selectedStock&&plywood.length)manifest.plywood=await nestPlywood(plywood,selectedStock,core,put);
   const takeoff=sofaTakeoff(model.filter(p=>family(p)!=='hardware'&&
     !(p.fabrication===false&&wood.has(p.finish))),core);
+  if(model.some(p=>p.id.includes('-core-seat-foam-'))){
+    const surface=sofaTakeoff(layer('cover'),core).rows.find(r=>r.key==='fabric');
+    takeoff.rows=takeoff.rows.filter(r=>r.key!=='fabric');
+    if(surface)takeoff.rows.push(surface);
+  }
   put('materials.csv',csv([['الرمز / Kod','الخامة / Malzeme','السماكة / Kalınlık mm','عرض الشريط / Kolon eni mm','العدد / Adet','الصافي / Net','الوحدة / Birim'],
     ...takeoff.rows.map(r=>[r.key,r.material,r.gauge,r.stripWidth,r.count,Number(r.amount.toFixed(8)),r.unit])]));
   const profileFor=new Map();

@@ -1,9 +1,10 @@
 import {estimateCushionFabric} from '../../cad-cushion-fabric.mjs?v=474';
-import {models,palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth} from './sofa-design.mjs?v=604';
-import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=604';
-import {sofaLabels} from './sofa-labels.mjs?v=604';
+import {models,palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth} from './sofa-design.mjs?v=606';
+import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=606';
+import {alloys} from './sofa-contour.mjs?v=606';
+import {sofaLabels} from './sofa-labels.mjs?v=606';
 import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=596';
-import {planSofaLine} from './sofa-line.mjs?v=604';
+import {planSofaLine} from './sofa-line.mjs?v=606';
 
 const steps=['sizes','layout','cover','comfort','frame','details'];
 const glyphs=['ruler','layouts','palette','comfort','sofaFrame','details'];
@@ -11,16 +12,18 @@ const clone=obj=>JSON.parse(JSON.stringify(obj));
 const isolate=s=>'\u2066'+s+'\u2069';
 const nameOf=m=>m.code+' · '+m.name;
 const titleOf=m=>m.name+' '+m.units.map(u=>u[0]).join(' + ');
-const loadLive=()=>import('./sofa-live.mjs?v=604');
-const loadFloor=()=>import('./sofa-floor.mjs?v=604');
+const loadLive=()=>import('./sofa-live.mjs?v=606');
+const loadFloor=()=>import('./sofa-floor.mjs?v=606');
 
 export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,roomControl,draft}){
   const l=sofaLabels(lang),motion=createWardrobeMotion(document);
+  const partLabel=key=>key.startsWith('contour')?l(key):t(key);
+  const build=d=>buildSofa(core,partLabel,d);
   const root=el('section','ss-root'),toast=el('span','ss-toast');
   toast.setAttribute('role','status');toast.hidden=true;
   root.setAttribute('aria-label',l('studio'));root.dir=lang==='ar'?'rtl':'ltr';
   host.append(root,toast);motion.bind(root);
-  let alive=true,screen='gallery',filter='all',scroll=0,rendered=false,overlay=null,cleanup=null,job=0,timer;
+  let alive=true,screen='gallery',filter='modern',scroll=0,rendered=false,overlay=null,cleanup=null,job=0,timer;
   let design=draft??null,data=null,editor=null,reveals=null,focusCard=null;
   let turntable=null;
   let unit=0,step=0,groupPick=false,selected=null,metric='mm',room=true,night=false,raw=false,explode=false,plan=false;
@@ -97,7 +100,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     reveals=createWardrobeReveals(list,{offsetHeight:0},motion);
     function card(m){
       if(!cardState.has(m.id))cardState.set(m.id,{d:startSofa(m.id),flat:false});
-      const s=cardState.get(m.id),model=buildSofa(core,t,s.d);
+      const s=cardState.get(m.id),model=build(s.d);
       const article=el('article','ss-card'),art=el('div','ss-art'),copy=el('div','ss-copy'),row=el('div','ss-row');
       article.dataset.sofaModelId=m.id;
       const photo=el('img');photo.alt=titleOf(m);photo.src=cardUrl(m.id);photo.width=800;photo.height=560;
@@ -122,7 +125,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
         const turn=turntable={art,stop(){
           view?.destroy();canvas.remove();turntable=null;rotate.replaceChildren(symbol(icon,'photoRotate'),el('span','',l('rotate')));
           rotate.removeAttribute('aria-busy');rotate.setAttribute('aria-label',l('rotate'));rotate.title=l('rotate');pressed(rotate,false);
-        },update:()=>view?.update(buildSofa(core,t,s.d).parts,{room:false,modelId:m.id,color:s.d.color,fabric:s.d.fabric})};
+        },update:()=>view?.update(build(s.d).parts,{room:false,modelId:m.id,color:s.d.color,fabric:s.d.fabric})};
         rotate.setAttribute('aria-busy','true');rotate.lastChild.textContent=l('loading');art.insertBefore(canvas,code);
         try{
           const {mountSofaLive}=await loadLive();
@@ -169,12 +172,12 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     function draw(){
       turntable?.stop();
       for(const b of filters.children)pressed(b,filter===b.dataset.sofaAction);
-      const arr=models.filter(m=>filter==='all'||m.family===filter||m.region===filter);
+      const arr=models.filter(m=>filter==='all'||(filter==='modern'&&m.contour)||m.family===filter||m.region===filter);
       grid.replaceChildren();count.textContent=String(arr.length).padStart(2,'0');arr.forEach(card);
       list.scrollTop=scroll;reveals.replace([...grid.children]);
     }
-    for(const key of ['all','straight','corner','suite','arc','single','tr','it']){
-      const b=button(key,({all:'layouts',straight:'sofa',corner:'dBack',suite:'modelTree',arc:'dEnd',single:'rounded'})[key],()=>{
+    for(const key of ['modern','all','straight','corner','suite','arc','single','tr','it']){
+      const b=button(key,({modern:'comfort',all:'layouts',straight:'sofa',corner:'dBack',suite:'modelTree',arc:'dEnd',single:'rounded'})[key],()=>{
         if(filter===key)return;
         filter=key;scroll=0;draw();motion.reveal([title]);
       });
@@ -187,7 +190,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
   }
 
   function edit(next){
-    const model=buildSofa(core,t,next);
+    const model=build(next);
     stop();screen='editor';root.dataset.screen=screen;design=clone(next);data=model;unit=step=0;
     selected=null;groupPick=false;collapsed=raw=explode=plan=false;history.length=future.length=0;
     const stage=el('div','ss-stage'),view=el('div','ss-live'),paper=el('div','ss-paper'),cover=el('img','ss-poster');
@@ -277,13 +280,13 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
   }
   function travel(from,to){
     if(!from.length)return;
-    to.push(design);design=from.pop();data=buildSofa(core,t,design);selected=null;panel(true);drawPreview();
+    to.push(design);design=from.pop();data=build(design);selected=null;panel(true);drawPreview();
   }
   function change(fn,{coalesce=false,refresh=true}={}){
     try{
       const next=clone(design);fn(next,next.units[unit]);
       if(JSON.stringify(design)===JSON.stringify(next))return true;
-      const nextModel=buildSofa(core,t,next);
+      const nextModel=build(next);
       if(!coalesce){history.push(design);if(history.length>50)history.shift();}
       future.length=0;design=next;data=nextModel;
       drawPreview();if(refresh)panel(true);return true;
@@ -321,7 +324,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       const b=button('unit','sofa',()=>chooseUnit(i),(i+1)+' · '+measure(u.width,'cm'));
       b.dataset.unit=i;selector.append(pressed(b,i===unit));
     }
-    const u=design.units[unit],isArc=design.id==='curved',limits=ranges(design,unit);
+    const u=design.units[unit],contour=data.model.contour,isArc=contour||design.id==='curved',limits=ranges(design,unit);
     const estimate=el('div','ss-note');
     function estimateRoll(){
       const groups=new Map();let incomplete=false;
@@ -409,6 +412,10 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       const diagram=el('div','ss-map');
       diagram.append(sofaPlan(data,design,unit,'cm',chooseUnit));c.append(diagram);
       if(data.units.length>1)field('gap',{bounds:[0,2000],read:()=>design.gap,save:n=>change(d=>d.gap=n,{refresh:false})});
+      if(contour){
+        c.append(el('div','ss-note',l('continuous')));
+        field('curve');field('wrap');
+      }
       if(!isArc){field('seats');field('cushionGap');}
       field('pillows');
     }else if(step===2){
@@ -435,7 +442,11 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     }else if(step===4){
       group('',pressed(button('raw','sofaFrame',()=>{raw=!raw;explode=false;plan=false;selected=null;drawPreview();panel(true);}),raw),
         pressed(button('explode','explode',()=>{explode=!explode;raw=false;plan=false;drawPreview();panel(true);}),explode));
-      group('timber',...timbers.map((id,i)=>{
+      if(contour)group('metal',...Object.entries(alloys).map(([id,tint])=>{
+        const b=button(id,null,()=>change((d,s)=>s.metal=id),l(id));
+        const dot=el('i');dot.style.background=tint;b.prepend(dot);return pressed(b,id===u.metal);
+      }));
+      else group('timber',...timbers.map((id,i)=>{
         const b=button(id,null,()=>change(d=>d.finish=id),l(['oak','walnut','american'][i]));
         const dot=el('i');dot.style.background=['#ba9365','#7a5136','#523529'][i];b.prepend(dot);return pressed(b,id===design.finish);
       }));
@@ -477,7 +488,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     b.disabled=true;b.lastChild.textContent=l('loading');
     const snapshot={parts:data.parts,core,lang,name:nameOf(data.model),design,machines,fabric:{...roll},stock};
     try{
-      const {exportSofaLine}=await import('./sofa-line.mjs?v=604');
+      const {exportSofaLine}=await import('./sofa-line.mjs?v=606');
       const blob=await exportSofaLine(snapshot);
       if(token===job&&valid())saveBlob(blob,snapshot.design.id+'-atelier.zip');
     }catch{if(token===job)message(l('invalid'));}
@@ -507,9 +518,12 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
         el('span','',l('seats')+' '+u.seats+' · '+l('pillows')+' '+s.pillows),
         el('span','',l('seatHeight')+' '+isolate(measure(u.seatHeight))),
         el('span','',l('seatFoam')+' '+isolate(measure(s.seatFoam))));
+      if(data.model.contour)row.append(
+        el('span','',l('totalHeight')+' '+isolate(measure(s.seatHeight+s.backHeight))+' · '+l(s.metal)),
+        el('span','',l('curve')+' '+isolate(measure(s.curve))+' · '+l('wrap')+' '+isolate(measure(s.wrap))));
       out.append(row);
     }
-    out.append(el('p','',l('parts')+' · '+planSofaLine(data.parts).count+' · '+l(['oak','walnut','american'][timbers.indexOf(design.finish)])),el('small','',l('review')));
+    out.append(el('p','',l('parts')+' · '+planSofaLine(data.parts).count+' · '+l(data.model.contour?'plywood':['oak','walnut','american'][timbers.indexOf(design.finish)])),el('small','',l('review')));
     return out;
   }
   async function capture(kind){

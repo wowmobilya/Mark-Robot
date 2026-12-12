@@ -19,20 +19,48 @@ from mathutils import Euler, Vector
 OUT = Path(__file__).resolve().parents[2] / 'assets/cad-home/sofas'
 OUT.mkdir(parents=True, exist_ok=True)
 PI = math.pi
+SCULPT_CAMERAS = dict(pera=(14, 12), venezia=(-24, 19), bodrum=(29, 14),
+                      capri=(-28, 18), sedir=(24, 27), riviera=(8, 25))
+requested = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+masks_only = '--masks-only' in requested
+if masks_only:
+    requested.remove('--masks-only')
+
 # Use the same CAD assembly, dimensions, poses and colors as the interactive designer.
 CATALOG = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e', """
     import core from './cad-core.js';
     import {models, startSofa, buildSofa} from './modules/cad/sofa-design.mjs';
+    import {sculptMesh} from './modules/cad/sofa-sculpt.mjs';
+    import {partPose, rigidTransform} from './cad-face-sketch.mjs';
+    const requested = JSON.parse(process.argv[1]), sculpted = JSON.parse(process.argv[2]);
     const result = {};
     for (const {id} of models) {
+        if (requested.length && !requested.includes(id)) continue;
         const spec = startSofa(id);
-        const {units, bounds} = buildSofa(core, name => name, spec);
+        const {units, bounds, parts} = buildSofa(core, name => name, spec);
+        if (sculpted.includes(id)) {
+            const shells = [];
+            for (const p of parts) {
+                const metal = p.finish === 'brushed-aluminium', pillow = p.id.includes('-throw-');
+                if (p.id.includes('-core-') || (!p.id.includes('-skin-') && !pillow && !metal)) continue;
+                const pose = partPose(p), {vector} = rigidTransform(pose);
+                const surface = sculptMesh(p);
+                shells.push({
+                    id:p.id, origin:pose.origin, axes:[[1,0,0],[0,1,0],[0,0,1]].map(vector),
+                    metal, pillow, color:p.faceColors?.top, dimensions:[p.width || p.diameter,p.height || p.diameter,p.thickness],
+                    diameter:p.diameter, positions:surface && Array.from(surface.positions),
+                    indices:surface && Array.from(surface.indices)
+                });
+            }
+            result[id] = {color:spec.color, pillow:spec.pillowColor, bounds, shells};
+            continue;
+        }
         result[id] = {color:spec.color, pillow:spec.pillowColor, bounds,
                       pieces:units.map((u,i) => ({...spec.units[i], ...u}))};
     }
     console.log(JSON.stringify(result));
-    """
+    """, json.dumps(requested), json.dumps(list(SCULPT_CAMERAS))
 ], cwd=Path(__file__).resolve().parents[2]))
 
 
@@ -44,6 +72,13 @@ def material(code, kind='fabric', factor=1):
     rgb = tuple(factor*((int(code[i:i+2], 16)/255+.055)/1.055)**2.4 for i in (0, 2, 4))
     shader.inputs['Base Color'].default_value = (*rgb, 1)
     shader.inputs['Roughness'].default_value = .79 if kind == 'fabric' else .46
+    if kind == 'brass':
+        shader.inputs['Metallic'].default_value = 1
+        shader.inputs['Roughness'].default_value = .255
+        anisotropy = shader.inputs.get('Anisotropic') or shader.inputs.get('Anisotropic IOR Level')
+        if anisotropy is not None:
+            anisotropy.default_value = .28
+        return mat
     if kind == 'plain':
         return mat
     noise = nodes.new('ShaderNodeTexNoise')
@@ -52,7 +87,7 @@ def material(code, kind='fabric', factor=1):
     scale.operation = 'MULTIPLY'
     link(tex.outputs['Object'], scale.inputs[0])
     link(scale.outputs[0], noise.inputs['Vector'])
-    is_fabric = kind == 'fabric'
+    is_fabric = kind in ('fabric', 'boucle')
     scale.inputs[1].default_value = (380, 380, 380) if is_fabric else (2, 48, 140)
     noise.inputs['Scale'].default_value = 1
     noise.inputs['Detail'].default_value = 2.6
@@ -72,6 +107,15 @@ def material(code, kind='fabric', factor=1):
     if is_fabric:
         shader.inputs['Sheen Weight'].default_value = .18
         shader.inputs['Sheen Roughness'].default_value = .66
+    if kind == 'boucle':
+        shader.inputs['Roughness'].default_value = .83
+        shader.inputs['Sheen Weight'].default_value = .22
+        scale.inputs[1].default_value = (225, 225, 225)
+        noise.inputs['Distortion'].default_value = .44
+        for knot, val in zip(ramp.color_ramp.elements, [.61, 1.39]):
+            knot.color = (*[c*val for c in rgb], 1)
+        bump.inputs['Strength'].default_value = .51
+        bump.inputs['Distance'].default_value = .00195
     return mat
 
 
@@ -117,6 +161,25 @@ def piping(pts, mat, radius=.0026):
     line.use_cyclic_u = True
     data.materials.append(mat)
     bpy.context.collection.objects.link(bpy.data.objects.new('Welt', data))
+
+
+def pillow(a, b, pos, rot, seat, transform):
+    # Soft textile envelopes with gathered edges either side of a sewn perimeter.
+    n = 68
+    u, v = np.meshgrid(np.linspace(-1,1,n+1), np.linspace(-1,1,n+1))
+    h = np.maximum(0,(1-u*u)*(1-v*v))
+    row = np.arange((n+1)**2).reshape(n+1,n+1)
+    idx = np.concatenate((row[0,:-1],row[:-1,-1],row[-1,:0:-1],row[:0:-1,0]))
+    faces = np.stack((row[:-1,:-1],row[:-1,1:],row[1:,1:],row[1:,:-1]),2).reshape(-1,4)
+    for side in [1,-1]:
+        ripple = np.cos(23*u+3*v+np.sin(12*u)) * np.exp(-9*(1-abs(v))) * (1-np.sin(7*u))
+        ripple += np.sin(29*v+4*u+1.2*np.sin(8*v+u)) * np.exp(-9*(1-abs(u))) * (1+np.sin(9*v-u))
+        puff = h**.50*(.097+.009*ripple-.0045*np.cos(3*u+4*v))
+        pts = np.stack((a*u*(.87+.13*v*v),side*puff,b*v*(.875+.125*u*u)+.002*np.sin(5*u+4*v)),2)
+        pts = transform(pts.reshape(-1,3),pos,rot)
+        pts[:,2] = np.maximum(pts[:,2], seat-.012)
+        mesh('Accent pillow',pts,faces[:,::-side].tolist(),accent)
+    piping(pts[idx],accent,.0023)
 
 
 def piece(unit, center, bow):
@@ -174,25 +237,10 @@ def piece(unit, center, bow):
                 piping(transform(points[ring], pos, rot), thread)
 
     def scatter(x, sign):
-        # Soft textile pillow envelopes with gathered edges either side of a sewn perimeter.
         a = b = .164 if bow else min(.195, unit['backCushionHeight']/2000)
         pos = (x, depth/2-(.407 if bow else .269), seat+b*.775)
         rot = (-.316, .094*sign, .162*sign)
-        n = 68
-        u, v = np.meshgrid(np.linspace(-1,1,n+1), np.linspace(-1,1,n+1))
-        h = np.maximum(0,(1-u*u)*(1-v*v))
-        row = np.arange((n+1)**2).reshape(n+1,n+1)
-        idx = np.concatenate((row[0,:-1],row[:-1,-1],row[-1,:0:-1],row[:0:-1,0]))
-        faces = np.stack((row[:-1,:-1],row[:-1,1:],row[1:,1:],row[1:,:-1]),2).reshape(-1,4)
-        for side in [1,-1]:
-            ripple = np.cos(23*u+3*v+np.sin(12*u)) * np.exp(-9*(1-abs(v))) * (1-np.sin(7*u))
-            ripple += np.sin(29*v+4*u+1.2*np.sin(8*v+u)) * np.exp(-9*(1-abs(u))) * (1+np.sin(9*v-u))
-            puff = h**.50*(.097+.009*ripple-.0045*np.cos(3*u+4*v))
-            pts = np.stack((a*u*(.87+.13*v*v),side*puff,b*v*(.875+.125*u*u)+.002*np.sin(5*u+4*v)),2)
-            pts = transform(pts.reshape(-1,3),pos,rot)
-            pts[:,2] = np.maximum(pts[:,2], seat-.012)
-            mesh('Accent pillow',pts,faces[:,::-side].tolist(),accent)
-        piping(pts[idx],accent,.0023)
+        pillow(a, b, pos, rot, seat, transform)
 
     if bow:
         for x in (-1,1):
@@ -224,9 +272,71 @@ def piece(unit, center, bow):
         scatter(x, -1 if x < 0 else 1)
 
 
+def sculpted_layout(plan, offset):
+    metals = {}
+    for part in plan['shells']:
+        origin = np.asarray(part['origin']) / 1000 - (*offset, 0)
+        axes = np.asarray(part['axes'])
+        surface = part['positions']
+        if part['pillow']:
+            width, height, depth = np.asarray(part['dimensions']) / 1000
+            center = origin + np.array([width, height, depth]) @ axes / 2
+            side = 1 if center[0] > 0 else -1
+
+            def pose(points, pos, rotation):
+                cloth_pts = points @ np.asarray(Euler(rotation).to_matrix()).T
+                # Compress the bottom edge under the pillow's weight.
+                cloth_pts[:, 2] -= .058 * np.maximum(0, -cloth_pts[:, 2] / (height/2))
+                return cloth_pts @ np.array([axes[0], -axes[2], axes[1]]) + pos
+
+            pillow(width/2, height/2, center, (-.155, side*.103, side*.129), origin[2]-.013, pose)
+            continue
+
+        mat = cloth
+        if part['metal']:
+            tint = part.get('color') or '#bf965a'
+            if tint not in metals:
+                metals[tint] = material(tint.lstrip('#'), 'brass')
+            mat = metals[tint]
+        if surface:
+            pts = np.array(surface).reshape(-1, 3) / 1000 @ axes + origin
+            faces = np.array(part['indices']).reshape(-1, 3).tolist()
+        elif 'diameter' not in part:
+            # Seat-to-post metal straps are rectangular panels.
+            size = np.asarray(part['dimensions']) / 1000
+            corners = np.array([[x, y, z] for z in [0, 1] for x, y in [(0, 0), (1, 0), (1, 1), (0, 1)]])
+            pts = (corners * size) @ axes + origin
+            strap = mesh(part['id'], pts, surfaces(2, 4), mat)
+            bevel = strap.modifiers.new('Eased edges', 'BEVEL')
+            bevel.width, bevel.segments = .001, 3
+            bevel.harden_normals = True
+            continue
+        else:
+            # Roll each foot edge into the flat cap so it catches a narrow reflected highlight.
+            radius = part['diameter']/2000
+            height = part['dimensions'][2]/1000
+            bevel = min(.003, radius*.19, height*.18)
+            arc = np.linspace(0, 2*PI, 96, endpoint=False)
+            rings = []
+            for z, sign in [(0, -1), (height, 1)]:
+                band = []
+                for t in np.linspace(0, PI/2, 6):
+                    r = radius - bevel*(1-math.cos(t))
+                    h = z - sign*bevel*(1-math.sin(t))
+                    band.append(np.c_[radius+r*np.cos(arc), radius+r*np.sin(arc), np.full(len(arc), h)])
+                rings += band if sign == 1 else band[::-1]
+            pts = np.concatenate(rings) @ axes + origin
+            faces = surfaces(len(rings), len(arc))
+        bounds.append(pts)
+        mesh(part['id'], pts, faces, mat)
+
+
 def layout(key):
     plan = CATALOG[key]
     offset = [(plan['bounds'][lo]+plan['bounds'][hi])/2 for lo,hi in [('left','right'),('bottom','top')]]
+    if key in SCULPT_CAMERAS:
+        sculpted_layout(plan, np.array(offset)/1000)
+        return SCULPT_CAMERAS[key]
     for unit in plan['pieces']:
         center = (((unit['left']+unit['right'])/2-offset[0])/1000, ((unit['bottom']+unit['top'])/2-offset[1])/1000)
         piece(unit, center, key=='curved')
@@ -310,7 +420,7 @@ def produce(key, masks_only):
     except TypeError:
         pass
     scene.cycles.samples = 180
-    scene.view_settings.exposure = -1.07
+    scene.view_settings.exposure = -1.30 if key in SCULPT_CAMERAS else -1.07
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = .014
     scene.cycles.use_denoising = True
@@ -325,7 +435,7 @@ def produce(key, masks_only):
     scene.render.image_settings.color_mode = 'RGB'
     scene.render.filepath = str(OUT / (key+'.webp'))
     color = CATALOG[key]['color'][1:]
-    cloth = material(color)
+    cloth = material(color, "boucle" if key in SCULPT_CAMERAS else "fabric")
     thread = material(color,'fabric',.8)
     wood = material('6c412b','wood')
     accent = material(CATALOG[key]['pillow'][1:])
@@ -335,9 +445,5 @@ def produce(key, masks_only):
     render_mask(scene, key)
 
 
-requested = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-masks_only = '--masks-only' in requested
-if masks_only:
-    requested.remove('--masks-only')
 for key in requested or CATALOG:
     produce(key, masks_only)

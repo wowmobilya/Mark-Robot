@@ -21,7 +21,7 @@ function extents(parts){
 }
 
 test('catalogue CAD solids match unit footprints, handedness, contacts and the live GLB in millimetres',()=>{
-  assert.ok(models.length>=12);
+  assert.ok(models.length>=18);
   assert.equal(new Set(models.map(m=>m.code)).size,models.length);
   assert.equal(new Set(models.map(m=>m.id)).size,models.length);
   for(const m of models){
@@ -47,7 +47,7 @@ test('catalogue CAD solids match unit footprints, handedness, contacts and the l
     if(m.id==='left')assert.equal(units[1].right,-d.gap);
     if(m.id==='right')assert.equal(units[1].left,units[0].right+d.gap);
     const scene=buildSofaScene(core,parts,d);
-    assert.deepEqual(scene.ids,parts.map(p=>p.id));
+    assert.deepEqual(scene.ids,parts.filter(p=>!m.contour||!p.id.includes('-core-')).map(p=>p.id));
     assert.equal(scene.bounds.footprints.length,units.length);
     const [[x0,x1],[y0,y1],[,z1]]=extents(parts);
     const box=scene.bounds.cabinet;
@@ -59,6 +59,30 @@ test('catalogue CAD solids match unit footprints, handedness, contacts and the l
       near(bounds.depth,y1-y0,m.id+' layout depth');
     }
   }
+});
+
+test('continuous upholstery, rolled back, metal collars and raised chair supports follow the design',()=>{
+  const d=startSofa('pera'),u=d.units[0];
+  assert.deepEqual([u.width,u.depth,u.seatHeight+u.backHeight],[2350,900,700]);
+  const make=()=>build(d).parts,seat=()=>make().find(p=>p.id.endsWith('-skin-seat'));
+  const mid=()=>seat().points[23][1];
+  near(mid(),72,'front return');
+  adjustSofa(d,0,'curve',120);
+  near(mid(),120,'new return');
+  adjustSofa(d,0,'depth',850);adjustSofa(d,0,'curve',450);
+  near(mid(),170,'minimum seat depth');
+  u.metal='bronze';
+  const parts=make(),rings=parts.filter(p=>p.id.includes('-skin-ring-'));
+  assert.equal(rings.length,2);assert.ok(rings.every(p=>p.faceColors.top==='#865739'));
+  const line=planSofaLine(parts);
+  assert.equal(line.stations.find(s=>s.id==='cover').count,u.pillows+2);
+  assert.ok(rings.every(p=>line.stations.find(s=>s.id==='hardware').parts.includes(p)));
+  assert.ok(line.stations.find(s=>s.id==='cut').parts.every(p=>p.finish==='plywood'));
+  const chair=build(startSofa('bodrum')).parts;
+  const posts=chair.filter(p=>p.id.includes('-foot-'));
+  assert.equal(posts.length,4);
+  assert.ok(posts.every(p=>p.pose.origin[2]===0&&p.thickness>chair.find(p=>p.id.endsWith('-skin-roll')).pose.origin[2]));
+  u.metal='unknown';assert.throws(make,/badGeometry/);
 });
 
 test('each catalogue design round-trips through the workshop archive with every physical unit and its original pose',async()=>{

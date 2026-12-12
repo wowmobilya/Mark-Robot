@@ -1742,7 +1742,7 @@
             sheet.rel='stylesheet';sheet.onload=resolve;sheet.onerror=()=>{sheet.remove();reject(Error('css'));};
             sheet.href=cssURL;document.head.append(sheet);
           });
-          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=604',scriptBase)),ready]);
+          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=606',scriptBase)),ready]);
           if(!current())return;
           sofaScroll=page.scrollTop;
           for(const n of page.children)if(!n.inert){dimmed.push(n);n.inert=true;}

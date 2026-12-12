@@ -4,10 +4,12 @@ import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 import {upholsteryCollection} from '../../mark-designer/web/fabric-catalog.mjs?v=524';
 import {addBedroomRoom,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=595';
 import {adaptiveFloorMap,smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=595';
+import {sculptMesh} from './sofa-sculpt.mjs?v=606';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const pillow=id=>/(?:throw|decorative-pillow)-/.test(id);
-const upholstered=p=>p.finish==='foam'||pillow(p.id)||/(?:SofaArm|sofaFrameRails|seatDeck|back|base|back-shell)(?:-\d+)?$/.test(p.id);
+const metal=p=>p.finish==='brushed-aluminium';
+const upholstered=p=>!metal(p)&&(p.finish==='foam'||pillow(p.id)||p.id.includes('-skin-')||/(?:SofaArm|sofaFrameRails|seatDeck|back|base|back-shell)(?:-\d+)?$/.test(p.id));
 const wood=p=>['oak','turkish-walnut','american-walnut'].includes(p.finish);
 const isColor=s=>/^#[0-9a-f]{6}$/i.test(s);
 const linear=hex=>[1,3,5].map(i=>{
@@ -22,10 +24,19 @@ const environment=new URL('../../mark-designer/web/showroom-materials/studio_sma
 
 function describe(parts,opts){
   const room=opts.room!==false,explode=clamp(Number(opts.explode)||0,0,1);
-  const raw=!!opts.raw||!!explode,colors=new Map(),fabric=fabricFor(opts.fabric);
+  const raw=!!opts.raw||!!explode,colors=new Map(),metals=new Map(),fabric=fabricFor(opts.fabric);
   const color=isColor(opts.color)?opts.color:parts.find(p=>upholstered(p)&&!pillow(p.id)&&isColor(p.faceColors?.top))?.faceColors.top??'#c7a78d';
-  const frame=raw&&!explode&&opts.frameOnly!==false?parts.filter(p=>p.finish!=='foam'&&p.finish!=='webbing'&&!/SofaArm|seatDeck|decorative-pillow|throw-|(?:^|-)back-\d+$/.test(p.id)):[];
-  const display=(frame.length?frame:parts).map(p=>{
+  const frame=raw&&!explode&&opts.frameOnly!==false?parts.filter(p=>p.finish!=='foam'&&p.finish!=='webbing'&&
+    (p.id.includes('-core-')||!/SofaArm|seatDeck|decorative-pillow|throw-|-skin-|(?:^|-)back-\d+$/.test(p.id))):[];
+  // Hide the inner construction only when the matching continuous cover is
+  // fitted. A single frame part in the workshop remains visible on its own.
+  const shells=new Set(parts.filter(p=>p.id.includes('-skin-seat')).map(p=>p.id.split('-skin-')[0]));
+  const visible=raw||!shells.size?parts:parts.filter(p=>!p.id.includes('-core-')||!shells.has(p.id.split('-core-')[0]));
+  const display=(frame.length?frame:visible).map(p=>{
+    if(metal(p)&&isColor(p.faceColors?.top)){
+      metals.set(p.id,p.faceColors.top);
+      return {...p,faceColors:undefined};
+    }
     if(raw||!upholstered(p))return p;
     const tint=p.faceColors?.top??(pillow(p.id)?opts.pillowColor:null);
     colors.set(p.id,isColor(tint)?tint:color);
@@ -34,7 +45,7 @@ function describe(parts,opts){
   });
   const geometry=JSON.stringify([room,explode,raw,display]);
   const key=geometry+':'+(room&&adaptiveFloorMap(color))+':'+(raw?'':fabric.id);
-  return {display,colors,color,room,fabric,explode,geometry,key,modelId:opts.modelId,night:room&&!!opts.night};
+  return {display,colors,metals,color,room,fabric,explode,geometry,key,modelId:opts.modelId,night:room&&!!opts.night};
 }
 
 // The accessory cushion has gathered seams, a soft centre and pinched corners.
@@ -52,6 +63,8 @@ function cover(model,append,primitive,p,fabric){
   const curved=p.type==='outline'&&/-(?:seat-foam|back-foam)-|-(?:base|back-shell)$/.test(p.id);
   const trim=/sofaFrameRails|seatDeck|(?:^|-)back-\d+$/.test(p.id);
   const throwPad=pillow(p.id);
+  const loose=p.id.match(/^unit-\d+-throw-(\d+)$/);
+  const lean=loose?(Number(loose[1])%2?1:-1)*(Number(loose[1])<2?.10:.15):0;
   const transform=rigidTransform(partPose(p));
   const source=model.accessors[primitive.attributes.POSITION];
   const centre=source.min.map((x,i)=>(x+source.max[i])/2);
@@ -121,6 +134,13 @@ function cover(model,append,primitive,p,fabric){
         n[0]-=n[2]*point[2]*(loft(x+h,y)-loft(x-h,y))/(2*h*dims[0]);
         n[1]-=n[2]*point[2]*(loft(x,y+h)-loft(x,y-h))/(2*h*dims[1]);
         point[2]*=loft(x,y);
+        if(lean){
+          // Slouch against the back with a compressed toe. Keep the CAD blank
+          // unskewed for cut lists, and transform normals by the inverse transpose.
+          point[0]+=lean*point[1];
+          point[2]-=.155*point[1];
+          n[1]+=.155*n[2]-lean*n[0];
+        }
       }
       if(curved){
         const t=(x+1)*.5*(half-1),i=clamp(Math.floor(t),0,half-2),s=t-i;
@@ -141,9 +161,13 @@ function cover(model,append,primitive,p,fabric){
       }
     }
   }
+  setMesh(model,append,primitive,{positions,normals,uv,colors,indices});
+}
+
+function setMesh(model,append,primitive,{positions,normals,uv,colors,indices}){
   function attribute(array,stride,position=false){
-    const data=stride===1?new Uint16Array(array):new Float32Array(array);
-    const entry={bufferView:append(data,stride===1?34963:34962),componentType:stride===1?5123:5126,
+    const data=stride===1?(positions.length/3>=65535?new Uint32Array(array):new Uint16Array(array)):new Float32Array(array);
+    const entry={bufferView:append(data,stride===1?34963:34962),componentType:stride===1?(data.BYTES_PER_ELEMENT===4?5125:5123):5126,
       count:data.length/stride,type:stride===1?'SCALAR':'VEC'+stride};
     if(position){
       entry.min=[Infinity,Infinity,Infinity];entry.max=[-Infinity,-Infinity,-Infinity];
@@ -156,11 +180,56 @@ function cover(model,append,primitive,p,fabric){
   primitive.indices=attribute(indices,1);
 }
 
+// Align the shared profile with the CAD exporter, including its global
+// recentering and any offset used for the exploded assembly.
+function fitSculpt(model,append,primitive,p,fabric,skin,seat){
+  const transform=rigidTransform(partPose(p));
+  const vector=(x,y,z)=>{
+    const q=transform.vector([x,y,z]);
+    return [q[0],q[2],-q[1]];
+  };
+  const source=model.accessors[primitive.attributes.POSITION];
+  const vertices=p.points.flatMap(([x,y])=>[vector(x,y,0),vector(x,y,p.thickness)]);
+  const offset=source.min.map((q,i)=>{
+    const values=vertices.map(v=>v[i]);
+    return (q+source.max[i])*.5-(Math.min(...values)+Math.max(...values))/2000;
+  });
+  const {positions,normals,uv}=skin,colors=[];
+  const seam=seat?partPose(seat).origin[2]+seat.thickness-partPose(p).origin[2]:0;
+  const half=p.points.length/2;
+  for(let i=0;i<positions.length;i+=3){
+    const point=vector(positions[i],positions[i+1],positions[i+2]);
+    const normal=vector(normals[i],normals[i+1],normals[i+2]);
+    let shade=metal(p)?1:.76+.24*Math.min(1,2*positions[i+2]/p.thickness);
+    // Local ambient contact at the join between the cushion and the roll.
+    // Keep the open gap under the raised arm of the armchair unshaded.
+    if(seat===p&&normals[i+2]>0){
+      const x=positions[i],end=p.points[half-1][0];
+      const t=clamp((x-p.points[0][0])/(end-p.points[0][0])*(half-1),0,half-1);
+      const k=Math.min(half-2,Math.floor(t));
+      const rear=p.points.at(-1-k)[1]*(1-(t-k))+p.points.at(-2-k)[1]*(t-k);
+      const gap=Math.max(0,Math.min(rear-positions[i+1],x-p.points[0][0],end-x));
+      shade*=1-.42*normals[i+2]*Math.exp(-gap/70);
+    }else if(seam>0&&!metal(p)){
+      shade*=1-.28*Math.exp(-Math.abs(positions[i+2]-seam)/65);
+    }
+    colors.push(shade,shade,shade);
+    for(let k=0;k<3;k++){
+      positions[i+k]=point[k]/1000+offset[k];
+      normals[i+k]=normal[k];
+    }
+  }
+  for(let i=0;i<uv.length;i+=2){
+    uv[i]/=fabric.width;uv[i+1]/=fabric.height;
+  }
+  setMesh(model,append,primitive,{...skin,colors});
+}
+
 export function buildSofaScene(core,parts,options={},maps={}){
   return assemble(core,describe(parts,options),maps);
 }
-function assemble(core,{display,room,color,fabric,colors,explode,night},maps){
-  const bytes=makeCadAssemblyGlb(display,core);
+function assemble(core,{display,room,color,fabric,colors,metals,explode,night},maps){
+  const bytes=makeCadAssemblyGlb(display.map(p=>p.id.includes('-skin-')?{...p,faceColors:undefined}:p),core);
   const jsonSize=new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonSize)));
   // Looking towards the back of the sofa from -Z projects CAD +X to the
@@ -205,12 +274,21 @@ function assemble(core,{display,room,color,fabric,colors,explode,night},maps){
     const footprint=footprints.get(unit),position=model.accessors[mesh.primitives[0].attributes.POSITION];
     footprint.minX=Math.min(footprint.minX,-position.max[0]);footprint.maxX=Math.max(footprint.maxX,-position.min[0]);
     footprint.minZ=Math.min(footprint.minZ,-position.max[2]);footprint.maxZ=Math.max(footprint.maxZ,-position.min[2]);
-    if(cloth)cover(model,append,mesh.primitives[0],p,fabric);
+    const skin=sculptMesh(p);
+    if(skin){
+      const seat=!explode&&display.find(q=>q.id.includes('-skin-seat')&&q.furnitureUnit?.id===p.furnitureUnit?.id);
+      fitSculpt(model,append,mesh.primitives[0],p,fabric,skin,seat);
+    }
+    else if(cloth)cover(model,append,mesh.primitives[0],p,fabric);
     for(const primitive of mesh.primitives){
       const m=model.materials[primitive.material],pbr=m.pbrMetallicRoughness;
       if(!pbr)continue;
       const key=cloth?fabric.id:wood(p)?p.finish:null;
       if(cloth)pbr.baseColorFactor=[...linear(colors.get(p.id)),1];
+      if(metal(p)){
+        if(metals.has(p.id))pbr.baseColorFactor=[...linear(metals.get(p.id)),1];
+        pbr.metallicFactor=.92;pbr.roughnessFactor=.29;
+      }
       if(key&&maps[key]&&primitive.attributes.TEXCOORD_0!=null){
         if(!textures.has(key))textures.set(key,maps[key].map(appendMap));
         const [albedo,normal,orm]=textures.get(key);
@@ -303,6 +381,7 @@ const rad=Math.PI/180;
 // Same front-facing viewpoints as the ray-traced gallery, with elevation
 // limited by the real room ceiling for large multi-unit suites.
 const cameraAngles=new Map(Object.entries({
+  pera:[14,12],venezia:[-24,19],bodrum:[29,14],capri:[-28,18],sedir:[24,27],riviera:[8,25],
   lounge:[32,15],love:[-26,15],city:[24,14],grand:[-22,18],low:[29,18],curved:[17,22],
   left:[27,28],right:[-27,28],trio:[10,22],u:[12,26],duo:[103,31],facing:[108,32]
 }));
@@ -363,7 +442,7 @@ function paint(item,data,selected,immediate=false){
     if(!surface&&!coating)continue;
     const pbr=material.pbrMetallicRoughness;
     const lit=surface&&selected.has(surface.id),dim=surface&&active&&!lit;
-    const tint=surface&&data.colors.get(surface.id);
+    const tint=surface&&(data.colors.get(surface.id)??data.metals.get(surface.id));
     const base=coating?.color??(tint?linear(tint):surface.color);
     const target=[...base.map(x=>x*(dim?.45:1)),1,...(coating?.glow??(lit?[.025,.14,.17]:[0,0,0]))];
     const start=[...pbr.baseColorFactor,...material.emissiveFactor];

@@ -1,5 +1,5 @@
-import {planSofaLine} from './sofa-line.mjs?v=604';
-import {mountSofaLive} from './sofa-live.mjs?v=604';
+import {planSofaLine} from './sofa-line.mjs?v=606';
+import {mountSofaLive} from './sofa-live.mjs?v=606';
 import {createWardrobeMotion} from './bedroom-motion.mjs?v=596';
 import {factoryStations} from './bedroom-factory-route.mjs?v=596';
 import {assessFactoryPart,isSawRectangle} from './bedroom-factory-fit.mjs?v=595';
