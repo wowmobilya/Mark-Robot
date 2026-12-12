@@ -121,11 +121,11 @@
   const device=platform(navigator);
   let generation=0,lastKey='',pending=Promise.resolve(),lastSettings={},prepared=false;
   let deferredPrompt=null,installationObserved=false,installing=false,preparing=false;
-  let downloadSource=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-512.png':window.WFMarkChatApp?'/chat/icon-512.png?v=600':'/app-icon-512.png?v=224',downloadBlob=null;
-  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFBusinessApp?window.WFBusinessRoutes.name(window.WFBusinessApp):window.WFMarkChatApp?'WOW CHAT':normalize({},document.documentElement?.lang).name,platform:device};
+  let downloadSource=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-512.png':window.WFMarkChatApp?'/chat/icon-512.png?v=623':'/app-icon-512.png?v=224',downloadBlob=null;
+  let current={mode:'default',reason:'public-default',personalization:'public',custom:false,name:window.WFBusinessApp?window.WFBusinessRoutes.name(window.WFBusinessApp):window.WFMarkChatApp?(window.WOWChatBrand?.name()||'WOW CHAT'):normalize({},document.documentElement?.lang).name,platform:device};
   const displayModes=['standalone','window-controls-overlay','minimal-ui'].map(mode=>window.matchMedia?.('(display-mode: '+mode+')'));
   function installed(){return !!(window.WFMarkChatApp&&/\bWowChat(?:Android|IOS)\//.test(navigator.userAgent))||installationObserved||navigator.standalone===true||displayModes.some(query=>query?.matches);}
-  function status(){return {...current,installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
+  function status(){return {...current,...(window.WFMarkChatApp&&window.WOWChatBrand?{name:window.WOWChatBrand.name(document.documentElement.lang)}:{}),installed:installed(),preparing,canInstall:!installed()&&!preparing&&!installing&&(typeof navigator.install==='function'||!!deferredPrompt),canDownloadIcon:true};}
   function notify(){window.dispatchEvent(new CustomEvent('wf-install-identity-change',{detail:status()}));return status();}
   function meta(name,content){let item=document.querySelector(`meta[name="${name}"]`);if(!item){item=document.createElement('meta');item.name=name;document.head.append(item);}item.content=content;}
   function apple(href){

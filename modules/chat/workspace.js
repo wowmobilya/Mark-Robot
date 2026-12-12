@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const C=root.WFFileCore,H=root.WFChatCore;if(!C||!H)return;
-  const {el,button,field,input,options}=C,title=root.WFMarkChatApp?{en:'WOW CHAT'}:{en:'Mark Chat',ar:'مارك شات',tr:'Mark Sohbet',fr:'Discussion Mark',ru:'Чат Марка'};
+  const {el,button,field,input,options}=C,title=root.WFMarkChatApp?(root.WOWChatBrand?.names||{en:'WOW CHAT'}):{en:'Mark Chat',ar:'مارك شات',tr:'Mark Sohbet',fr:'Discussion Mark',ru:'Чат Марка'};
   const modelViewerUrl=new URL('../../mark-designer/web/model-preview.html?source=chat',document.currentScript?.src||new URL('/modules/chat/workspace.js',location.href));
   const isModelAttachment=asset=>/\.glb$/i.test(asset?.name||'')&&['other','document','files'].includes(asset.kind);
   const words={...C.errors,
@@ -781,8 +781,9 @@
       renderDock();
       const heading=el('div',null,'wf-chat-inbox-heading'),controls=el('div',null,'wf-chat-chips wf-chat-side-actions');
       const caption=el('div',null,'wf-chat-inbox-title');caption.append(el('small',title[language]||title.en,'wf-chat-brand'),el('h3',t(archived?'archived':'rooms')));
+      if(root.WFMarkChatApp)root.WOWChatBrand?.paint(caption.firstElementChild,language);
       heading.append(iconButton('back',t('backToApp'),exitChat,'wf-chat-exit'));
-      const artwork=root.WFMarkChatApp?'/chat/icon-192.png?v=600':root.WFMarkSectionIcons?.artwork('chat');
+      const artwork=root.WFMarkChatApp?'/chat/icon-192.png?v=623':root.WFMarkSectionIcons?.artwork('chat');
       if(artwork){
         const mascot=el('img',null,'wf-chat-inbox-mascot');
         mascot.src=artwork;mascot.alt='';mascot.width=28;mascot.height=28;mascot.dataset.markMascot='chat';

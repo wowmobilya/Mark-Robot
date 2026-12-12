@@ -416,7 +416,7 @@ html[data-wf-chat-app] .wf-call-six-dock{--wow-center:34%;--wow-halo:clamp(64px,
 html[data-wf-chat-app] .wf-calling-panel:not(.wf-call-has-video) .wf-call-stage{
  background:
  radial-gradient(circle at 50% var(--wow-center),transparent calc(var(--wow-halo) - 1px),#c5edff32 var(--wow-halo),transparent calc(var(--wow-halo) + 1px)),
- radial-gradient(ellipse at 50% var(--wow-center),#3e7c95a3,transparent 62%),
+ radial-gradient(ellipse at 50% var(--wow-center),#09746ea3,transparent 62%),
  linear-gradient(154deg,#18384f,#102437 57%,#08131e);
 }
 html[data-wf-chat-app] .wf-calling-panel .wf-call-stage::before{
@@ -439,7 +439,7 @@ html[data-wf-chat-app] .wf-call-restore button:first-child{border-radius:18px}
 html[data-wf-chat-app] .wf-scene-cards [value=wow] i{
  background:var(--wow-call-logo) 7% 16%/27px auto no-repeat,radial-gradient(circle at 20% 24%,#609db4,#26546b 45%,#0a192c);
 }
-html[data-wf-chat-app] .wf-calling-accept .wf-call-control-icon{background:#3e7c95;color:#fff;border-color:#bfeaff60}
+html[data-wf-chat-app] .wf-calling-accept .wf-call-control-icon{background:#09746e;color:#fff;border-color:#bfeaff60}
 html[data-wf-chat-app] .wf-call-six-dock .wf-calling-header>strong{font-size:clamp(21px,5.6vw,28px)}
 html[data-wf-chat-app] .wf-call-six-dock .wf-calling-header{gap:6px}
 @media(min-height:650px){

@@ -6,7 +6,7 @@
   if(!supported()||raw?.kind!=='video'||raw.readyState!=='live'||signal?.aborted)throw Error('VIDEO_EFFECTS_UNAVAILABLE');
   const camera=doc.createElement('video');camera.muted=true;camera.playsInline=true;camera.srcObject=new MediaStream([raw]);
   const out=doc.createElement('canvas'),ctx=out.getContext('2d',{alpha:false});
-  const worker=new Worker(new URL('video-effects-worker.js?v=610',url));
+  const worker=new Worker(new URL('video-effects-worker.js?v=623',url));
   let stopped=false,timer=0,watchdog=0,track,first=true,resolveReady,rejectReady;
   let revision=0,pending=null,confirmed={...settings};
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});

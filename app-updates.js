@@ -202,7 +202,7 @@
       progress.removeAttribute('value');
       progress.setAttribute('aria-label',checking?text.checking:finishing?activating:text.preparing);
     }
-    const readyTitle=chat?'WOW CHAT · '+text.title:text.title;
+    const readyTitle=chat?(window.WOWChatBrand?.name(document.documentElement.lang)||'WOW CHAT')+' · '+text.title:text.title;
     setLabel(title,checking?text.checking:pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):readyTitle);
     setLabel(detail,pendingInstall||checking?'':(text[packageBlock||update.reason]||text.ready));
     setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
@@ -215,7 +215,7 @@
       (update.available?!!update.reason:!!blocking(safety()))||wasHidden&&Date.now()-lastInteraction<2500);
     banner.hidden=chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
-    const expressionURL=chat?new URL('chat/icon-192.png?v=600',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
+    const expressionURL=chat?new URL('chat/icon-192.png?v=623',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
     if(chat&&wasHidden&&!banner.hidden)window.WFNavigationMotion?.reveal?.(banner);
     if(available&&face.src!==expressionURL)face.src=expressionURL;
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);

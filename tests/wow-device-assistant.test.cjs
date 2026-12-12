@@ -25,12 +25,12 @@ test('unseen paraphrases retrieve the intended app guidance and unknown or ambig
     ['كيف فيني امسح رمز الدعوة من صورة؟','مسح الرمز'],
     ['مشكلة في الصوت عم يقطع عندي','الميكروفون'],
     ['شو بعمل لو سكرت الشاشة؟','قفل الشاشة'],
-    ['كيف اعطي اذن الميكروفون؟','أذونات WOW CHAT'],
+    ['كيف اعطي اذن الميكروفون؟','أذونات واو شات'],
     ['الفيديو عم يعلق عندي','إعادة توصيل الكاميرا'],
     ['هل تقرأ محادثاتي؟','نص'],
     ['My camera is not working','إعادة توصيل الكاميرا'],
     ['Can I join this team?','طلب انضمام'],
-    ['I need to allow microphone access','أذونات WOW CHAT']
+    ['I need to allow microphone access','أذونات واو شات']
   ])assert(answer(question,'ar').includes(response),question);
   for(const prompt of ['شو طقس إسطنبول اليوم؟','بدي اعرف رصيدي','حسابي مسكر','my bank password','microphone camera','xyz','',null,{},false,123]){
     assert.equal(answer(prompt,'en'),answer('','en'),String(prompt));

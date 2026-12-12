@@ -4,10 +4,10 @@
   const doc=root.document,standalone=root.WFMarkChatApp===true;
   const labels={
     en:['WOW CHAT','Install WOW CHAT','Chat access is unavailable for this account.','Sign out'],
-    ar:['WOW CHAT','تثبيت WOW CHAT','الدردشة غير متاحة لهذا الحساب.','تسجيل الخروج'],
-    tr:['WOW CHAT','WOW CHAT’i yükle','Bu hesabın sohbet erişimi yok.','Oturumu kapat'],
-    fr:['WOW CHAT','Installer WOW CHAT','Ce compte n’a pas accès aux discussions.','Se déconnecter'],
-    ru:['WOW CHAT','Установить WOW CHAT','Для этой учётной записи чат недоступен.','Выйти']
+    ar:['واو شات','تثبيت واو شات','الدردشة غير متاحة لهذا الحساب.','تسجيل الخروج'],
+    tr:['WOW SOHBET','WOW SOHBET’i yükle','Bu hesabın sohbet erişimi yok.','Oturumu kapat'],
+    fr:['WOW TCHAT','Installer WOW TCHAT','Ce compte n’a pas accès aux discussions.','Se déconnecter'],
+    ru:['ВАУ ЧАТ','Установить ВАУ ЧАТ','Для этой учётной записи чат недоступен.','Выйти']
   };
   const copy=value=>labels[(value||doc.documentElement.lang||'ar').split('-')[0]]||labels.en;
   let installationObserved=false;
@@ -29,7 +29,7 @@
   root.WFMarkChatInstall=Object.freeze({button,signOutLabel:language=>copy(language)[3]});
   if(!standalone)return;
   function name(){
-    const title=copy()[0];doc.title=title;
+    const title=root.WOWChatBrand?.name(doc.documentElement.lang)||copy()[0];doc.title=title;
     for(const key of ['application-name','apple-mobile-web-app-title'])doc.querySelector('meta[name="'+key+'"]')?.setAttribute('content',title);
   }
   function access(){
@@ -106,7 +106,7 @@
     waiting:['بانتظار ردّك…','Waiting for you…','Yanıt bekleniyor…','En attente…','Ждём ответа…'],
     retry:['تحقّق مجددًا','Check again','Tekrar kontrol et','Vérifier à nouveau','Проверить снова'],
     done:['تم','Done','Tamam','Terminé','Готово'],
-    install:['من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح WOW CHAT من أيقونته لتفعيل التنبيهات.','In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.','Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW CHAT simgesini açın.','Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW CHAT depuis son icône pour activer les alertes.','В меню «Поделиться» выберите «На экран Домой». Откройте WOW CHAT с этого значка и включите уведомления.'],
+    install:['من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح واو شات من أيقونته لتفعيل التنبيهات.','In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.','Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW SOHBET simgesini açın.','Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW TCHAT depuis son icône pour activer les alertes.','В меню «Поделиться» выберите «На экран Домой». Откройте ВАУ ЧАТ с этого значка и включите уведомления.'],
     unlinked:['التنبيهات غير مرتبطة بالحساب','Alerts not linked to this account','Bildirimler hesaba bağlı değil','Alertes non liées au compte','Уведомления не привязаны к аккаунту'],
     choose:['اختر إذنًا أو اطلب الأذونات بالتتابع.','Choose one permission or request them in order.','Bir izin seçin veya sırayla isteyin.','Choisissez une autorisation ou demandez-les dans l’ordre.','Выберите одно разрешение или запросите их по очереди.']
   };
@@ -140,7 +140,7 @@
       const n=doc.createElement(tag);if(tag==='button')n.type='button';n.textContent=text;parent.append(n);return n;
     };
     const heading=add('header'),portrait=add('img','',heading);
-    portrait.src='/chat/icon-192.png?v=600';portrait.alt='';portrait.width=44;portrait.height=44;
+    portrait.src='/chat/icon-192.png?v=623';portrait.alt='';portrait.width=44;portrait.height=44;
     add('h2',w[0],heading).id='wowAccessTitle';
     const exit=add('button','×',heading);exit.setAttribute('aria-label',w[6]);exit.onclick=()=>d.close();
     const list=add('div');list.className='wow-access-list';
@@ -190,7 +190,7 @@
       else if(snap?.status==='install')hint=t('install');
       else if(!snap?.canEnable&&(!port||state.notifications)){
         const status=snap?.status||'unsupported';
-        hint=root.WFCallPushStatus?.describe?.({status})?.replace(/Mark Robot|مارك ربوت|Марк Робот/gi,'WOW CHAT')||t('unlinked');
+        hint=root.WFCallPushStatus?.describe?.({status})?.replace(/Mark Robot|مارك ربوت|Марк Робот/gi,root.WOWChatBrand?.name(lang)||'WOW CHAT')||t('unlinked');
       }else if(state.notifications)hint=t('unlinked');
       const messages=[failed?w[16]:'',state.restricted?w[11]:'',!port&&blocked.size?t('blocked'):'',hint];
       const info=messages.filter(Boolean).join(' · ');

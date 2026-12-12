@@ -85,9 +85,9 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
   const primary=async button=>assert.deepEqual(await button.evaluate(el=>{
     const css=getComputedStyle(el);return [css.backgroundColor,css.color];
-  }),['rgb(62, 124, 149)','rgb(255, 255, 255)']);
+  }),['rgb(9, 116, 110)','rgb(255, 255, 255)']);
   await primary(page.locator('.wf-account-login-submit'));
-  assert.equal(await page.title(),'WOW CHAT');
+  assert.equal(await page.title(),'واو شات');
   assert.equal(requests.includes('auth.customerOptions'),false,'a normal login does not probe email recovery');
   if(webAndroid||iosInstalled){
     const actions=page.locator('.wf-login-visitor .wf-customer-auth-actions button').last();
@@ -101,7 +101,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     assert.equal(requests.filter(x=>x==='auth.customerOptions').length,2);
     assert.equal(requests.includes('auth.customerRecover'),false);
   }
-  assert.equal(await page.locator('.wf-login-brand-name').textContent(),'WOW CHAT');
+  assert.equal(await page.locator('.wf-login-brand-name').textContent(),'واو شات');
   assert.equal(await page.evaluate(()=>WFAccountAccess.isRemote()),true);
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);
   assert.equal(await page.evaluate(()=>wfInstallIdentity.status().installed),installed);
@@ -147,6 +147,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dirty),false);
     assert.equal(await page.locator('#wowJoinPassword').inputValue(),'');
     await primary(card.locator('.wow-setup-start'));
+    for(const reduce of [false,true]){
+      await page.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
+      await page.evaluate(()=>{window.wowDialogResult=WFAccountAccess.requestLock();});
+      const modal=page.locator('dialog.wow-sign-out[open]');
+      await modal.waitFor();
+      assert.equal(await modal.locator('h2').textContent(),'تسجيل الخروج');
+      assert.equal(await modal.locator('.wow-lid').evaluate(n=>getComputedStyle(n).animationName),reduce?'none':'wow-lid');
+      await modal.locator('.btn-s').tap();
+      await page.evaluate(()=>window.wowDialogResult);
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.wfAccountState),'ready');
+      assert.equal(await modal.count(),0);
+    }
+
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'setup-'+shot+'.png')});
     if(webAndroid){
       for(const [width,height] of [[320,568],[568,320],[740,360],[844,390],[390,844]]){
@@ -186,7 +199,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     const notes=page.locator('dialog.wf-release-notes[open]');
     if(installed&&android){
       await notes.waitFor({timeout:8500});
-      assert.match(await notes.locator('.wf-release-version').textContent(),/WOW CHAT/);
+      assert.match(await notes.locator('.wf-release-version').textContent(),/واو شات/);
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'notes-'+shot+'.png')});
       await page.evaluate(()=>document.querySelector('#page-chat .wf-chat').classList.add('wf-calling-active'));
       await notes.waitFor({state:'hidden',timeout:1000});

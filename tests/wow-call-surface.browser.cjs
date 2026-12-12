@@ -103,7 +103,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  await page.locator('[data-call-control=effects]').tap();
  const card=page.locator('.wf-scene-cards [value=wow]');
  assert.equal(await card.getAttribute('aria-pressed'),'false');
- assert.equal(await card.innerText(),'رمز واو');
+ assert.equal(await card.innerText(),'واو شات');
  await card.tap();await page.waitForFunction(()=>state.effects?.background==='wow');
  assert.equal(await card.getAttribute('aria-pressed'),'true');
  await page.locator('.wf-scene-cards [value=off]').tap();
@@ -115,7 +115,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  await page.evaluate(async()=>{
   state.call={...state.call,id:crypto.randomUUID(),kind:'audio',status:'ringing'};state.connected=false;
   state.muted=false;events.onState(state);
-  const logo=new Image();logo.src='/chat/icon-192.png?v=600';await logo.decode();
+  const logo=new Image();logo.src='/chat/icon-192.png?v=623';await logo.decode();
  });
  const avatar=page.locator('.wf-call-avatar');
  assert(await avatar.isVisible());

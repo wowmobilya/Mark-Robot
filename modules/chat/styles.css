@@ -836,7 +836,7 @@ dialog.wf-calling-panel .wf-call-stage {
 .wf-chat-company-badge svg {inline-size:.85rem;block-size:.85rem;display:block;}
 
 html[data-wf-chat-app] {
-  --wow-primary:#3e7c95;--wow-on-primary:#fff;
+  --wow-primary:#09746e;--wow-on-primary:#fff;
   --mark-chat-action:var(--wow-primary);--mark-chat-accent:#34353d;--mark-chat-on-action:var(--wow-on-primary);
   --mark-chat-soft:#eff0f4;--mark-chat-outgoing:#e6e8ef;
 }

@@ -127,8 +127,12 @@ test('Mark Robot, Mark Admin and WOW CHAT have separate native identities and of
     const chat=origin+'/chat/',first=await context.newPage();await first.goto(chat);await first.waitForFunction(()=>document.documentElement.hasAttribute('data-wf-chat-app')&&!!document.getElementById('mainContent'));
     const chatManifest=await (await context.newCDPSession(first)).send('Page.getAppManifest');
     assert.equal(JSON.parse(chatManifest.data).name,'WOW CHAT');
-    assert.equal(await first.title(),'WOW CHAT');
-    assert.equal(await first.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),'WOW CHAT');
+    await first.waitForFunction(()=>window.WFMarkChatInstall && document.readyState!=='loading');
+    assert.equal(await first.evaluate(()=>document.documentElement.lang), 'tr');
+    const chatLang=await first.evaluate(()=>document.documentElement.lang.split('-')[0]);
+    const localized=JSON.parse(chatManifest.data).name_localized[chatLang].value;
+    assert.equal(await first.title(),localized);
+    assert.equal(await first.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),localized);
     assert.deepEqual(chatManifest.errors,[]);assert.equal(chatManifest.manifest.id,chat);assert.equal(chatManifest.manifest.startUrl,chat);assert.equal(chatManifest.manifest.scope,chat);
     assert.equal(await first.locator('iframe[src="/"]').count(),0);assert.equal(await first.locator('#page-dashboard').isVisible(),false);
     await first.evaluate(()=>navigator.serviceWorker.ready);await first.waitForFunction(()=>navigator.serviceWorker.controller);

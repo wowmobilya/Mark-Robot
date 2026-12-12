@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "sha256": "ca05cacff87fb6efbd0f22f78a99834de6d97172a5f1f56314a069003646cf3d",
-  "size": 3604345,
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "sha256": "7868553e68fbf5f16865e07ffb9be8e820ec48c7a61aa1043cddde3c408793de",
+  "size": 3858521,
   "notes": {
-    "en": "Improved background call checks and recovery of your selected audio output after interruptions. Clearer reconnection status and smoother video minimization. You can now choose a WOW CHAT video background.",
-    "ar": "تحسّن فحص المكالمات في الخلفية واستعادة مخرج الصوت المختار بعد الانقطاع. أصبحت حالة إعادة الاتصال أوضح وحركة تصغير الفيديو أكثر سلاسة. يمكنك الآن اختيار خلفية رمز واو للفيديو.",
-    "tr": "Arka planda arama denetimi ve kesinti sonrası seçilen ses çıkışına dönüş iyileştirildi. Yeniden bağlanma durumu daha açık, videoyu küçültme geçişi daha akıcı. WOW CHAT video arka planını seçebilirsiniz.",
-    "fr": "Le suivi des appels en arrière-plan et le rétablissement de la sortie audio choisie ont été améliorés. La reconnexion est plus lisible et la réduction de la vidéo plus fluide. Le fond vidéo WOW CHAT est disponible.",
-    "ru": "Улучшены проверка фоновых звонков и восстановление выбранного аудиовыхода после прерывания. Статус подключения стал понятнее, а сворачивание видео — плавнее. Добавлен видеофон WOW CHAT."
+    "en": "New WOW FURNITURE logo and a chat name in your language. A brief wink and two clear choices when you leave the app. Exit keeps your account signed in. Reduced motion is respected.",
+    "ar": "شعار WOW FURNITURE الجديد واسم واو شات بلغتك. عند الخروج يغمز الوجه وتختار البقاء أو الخروج مع استمرار تسجيل الدخول. تتوقّف الغمزة عند تقليل الحركة.",
+    "tr": "Yeni WOW FURNITURE logosu ve dilinize uygun sohbet adı. Çıkışta göz kırpan yüz ve iki seçenek. Çıkış hesabınızı kapatmaz. Azaltılmış harekette animasyon oynatılmaz.",
+    "fr": "Nouveau logo WOW FURNITURE et nom dans votre langue. Un clin d’œil au départ, sauf en mouvement réduit. Quitter laisse votre compte connecté.",
+    "ru": "Новый логотип WOW FURNITURE и название на вашем языке. При выходе лицо подмигнёт, если не включено уменьшение движения. Аккаунт останется подключённым."
   }
 }

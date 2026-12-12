@@ -238,7 +238,8 @@
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
-    if(brand)brand.textContent=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    if(brand&&root.WFMarkChatApp&&root.WOWChatBrand)root.WOWChatBrand.paint(brand,locale());
+    else if(brand)brand.textContent=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     entryLayout?.updateAccess?.();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
@@ -461,9 +462,14 @@
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
     const name=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
+    if(root.WFMarkChatApp)root.WOWChatBrand?.paint(brandName,locale());
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();
-    if(root.WFMarkChatApp){const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=600';image.alt='';face.dataset.chat='true';face.append(image);}
+    if(root.WFMarkChatApp){
+      face.dataset.chat='true';
+      if(root.WOWChatBrand)face.replaceChildren(root.WOWChatBrand.mascot(doc,'wf-login-chat-icon'));
+      else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=623';image.alt='';face.append(image);}
+    }
     hero.append(face,wordmark);
     const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');
     loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p','wf-login-intro');picker=languagePicker();
@@ -664,7 +670,8 @@
     if(explicitLockPending)return;
     if(!snapshot().configured)return;
     if(!snapshot().currentAccount){showLogin();return;}
-    if(!await root.WFDialog.confirm(text('lockConfirm')))return;
+    const signOut=root.WFMarkChatApp?root.WFMarkChatInstall?.signOutLabel?.(locale()):null;
+    if(!await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut}:undefined))return;
     explicitLockPending=true;buildLock();setLocked(true);loginBusy=true;submit.disabled=true;translateLock();
     // signOut publishes a locked session before committing its audit event.
     // Keep the page alive until that transaction settles, then clear all state.

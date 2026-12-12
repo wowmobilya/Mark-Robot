@@ -5,7 +5,7 @@
     fr:['Confirmer','Annuler','OK'],ru:['Подтвердить','Отмена','ОК']
   };
   let active=null;
-  function open(message,notice){
+  function open(message,notice,options){
     if(active)return Promise.resolve(false);
     const doc=root.document,language=String(doc.documentElement.lang||'ar').split('-')[0];
     const [confirm,cancel,ok]=labels[language]||labels.en;
@@ -20,6 +20,14 @@
       actions.append(el);return el;
     }
     const negative=notice?null:button(cancel,false),positive=button(notice?ok:confirm,true);
+    if(!notice&&root.WFMarkChatApp&&root.WOWChatBrand&&options?.signOut){
+      const heading=doc.createElement('h2');
+      heading.id='wowSignOutTitle';heading.textContent=options.signOut;
+      dialog.classList.add('wow-sign-out');
+      dialog.setAttribute('aria-labelledby',heading.id);dialog.setAttribute('aria-describedby',description.id);
+      positive.textContent=options.signOut;
+      dialog.append(root.WOWChatBrand.mascot(doc),heading);
+    }
     dialog.append(description,actions);doc.body.append(dialog);active=dialog;
     return new Promise(resolve=>{
       const finish=value=>{
@@ -35,5 +43,5 @@
       try{dialog.showModal();(negative||positive).focus();}catch{finish(false);}
     });
   }
-  root.WFDialog=Object.freeze({confirm:message=>open(message,false),alert:message=>open(message,true)});
+  root.WFDialog=Object.freeze({confirm:(message,options)=>open(message,false,options),alert:message=>open(message,true)});
 })(window);

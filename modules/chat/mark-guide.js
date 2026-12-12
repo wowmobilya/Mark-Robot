@@ -3,7 +3,7 @@
  'use strict';
  const languages=['en','ar','tr','fr','ru'];
  const words={
-  title:['WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT'],
+  title:['WOW CHAT','واو شات','WOW SOHBET','WOW TCHAT','ВАУ ЧАТ'],
   guide:['Mark guide','دليل مارك','Mark rehberi','Guide Mark','Руководство Mark'],
   role:['Your guide to work conversations','دليلك لمحادثات العمل','İş görüşmeleri rehberiniz','Votre guide des échanges professionnels','Ваш гид по рабочим беседам'],
   hello:['I’m Mark. Keep your conversations connected to the work. Choose a topic to get started.','أنا مارك. خلّينا نربط الحكي بالشغل. اختار موضوع وبفرجيك كيف تبدأ.','Ben Mark. Konuşmalarınızı işle bağlantılı tutun. Başlamak için bir konu seçin.','Moi, c’est Mark. Reliez vos échanges au travail. Choisissez un sujet pour commencer.','Я Марк. Свяжем общение с работой. Выберите тему, чтобы начать.'],
@@ -26,6 +26,9 @@
  };
  let iconId=0;
  function markIcon(doc){
+  if(root.WFMarkChatApp&&root.WOWChatBrand){
+   const face=root.WOWChatBrand.mascot(doc);face.classList.add('wf-mark-chat-face');return face;
+  }
   // Exact geometry of the existing assets/mark-face.svg; only one decorative wink.
   const ns='http://www.w3.org/2000/svg',make=(tag,attrs={})=>{const n=doc.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;};
   const svg=make('svg',{viewBox:'60 -70 480 480','aria-hidden':'true',focusable:'false',class:'wf-mark-chat-face'}),defs=make('defs'),id='wf-mark-chat-eye-'+(++iconId),eye=make('g',{id});

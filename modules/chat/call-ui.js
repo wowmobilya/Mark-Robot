@@ -15,7 +15,7 @@
   background:['الخلفية','Background','Arka plan','Arrière-plan','Фон'],
   normalVideo:['الأصلية','Original','Orijinal','Original','Исходный'],
   softBackground:['تمويه الخلفية','Blur background','Arka planı bulanıklaştır','Flouter le fond','Размыть фон'],
-  wowBackdrop:['رمز واو','WOW CHAT','WOW CHAT','WOW CHAT','WOW CHAT'],
+  wowBackdrop:['واو شات','WOW CHAT','WOW SOHBET','WOW TCHAT','ВАУ ЧАТ'],
   scene1:['غرفة مضيئة','Bright room','Aydınlık oda','Salon lumineux','Светлая комната'],
   scene2:['غرفة دافئة','Cozy room','Sıcak oda','Salon chaleureux','Уютная комната'],
   scene3:['غرفة هادئة','Quiet room','Sakin oda','Salon calme','Спокойная комната'],

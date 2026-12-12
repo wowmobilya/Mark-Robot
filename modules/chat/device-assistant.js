@@ -37,11 +37,11 @@
       'Начните звонок при открытом приложении. На Android проверьте уведомление о звонке. При блокировке экрана видео может остановиться. Разблокируйте экран, вернитесь в звонок и при необходимости снова подключите микрофон или камеру.'
     ],
     permissions:[
-      'في إعدادات الهاتف افتح أذونات WOW CHAT، أو أذونات الموقع إذا كنت تستخدم المتصفح. اسمح بالميكروفون للمكالمات والكاميرا للفيديو أو مسح الرمز، ثم جرّب من جديد. الموافقة بتكون منك على الجهاز.',
+      'في إعدادات الهاتف افتح أذونات واو شات، أو أذونات الموقع إذا كنت تستخدم المتصفح. اسمح بالميكروفون للمكالمات والكاميرا للفيديو أو مسح الرمز، ثم جرّب من جديد. الموافقة بتكون منك على الجهاز.',
       'Open the phone’s app permissions for WOW CHAT or the site permissions in your browser. Allow microphone access for calls and camera access for video or QR scanning, then retry. Only you can approve the prompts.',
-      'Telefonun WOW CHAT izinlerini veya tarayıcıdaki site izinlerini aç. Arama için mikrofona, görüntü ve QR taraması için kameraya izin verip tekrar dene. İzinleri kendin onaylamalısın.',
-      'Ouvre les autorisations de WOW CHAT sur le téléphone ou celles du site dans le navigateur. Autorise le micro pour les appels et la caméra pour la vidéo ou les codes QR, puis réessaie. Tu dois confirmer sur l’appareil.',
-      'Откройте разрешения WOW CHAT на телефоне или разрешения сайта в браузере. Разрешите микрофон для звонков и камеру для видео или QR. Подтвердите на устройстве и повторите попытку.'
+      'Telefonun WOW SOHBET izinlerini veya tarayıcıdaki site izinlerini aç. Arama için mikrofona, görüntü ve QR taraması için kameraya izin verip tekrar dene. İzinleri kendin onaylamalısın.',
+      'Ouvre les autorisations de WOW TCHAT sur le téléphone ou celles du site dans le navigateur. Autorise le micro pour les appels et la caméra pour la vidéo ou les codes QR, puis réessaie. Tu dois confirmer sur l’appareil.',
+      'Откройте разрешения ВАУ ЧАТ на телефоне или разрешения сайта в браузере. Разрешите микрофон для звонков и камеру для видео или QR. Подтвердите на устройстве и повторите попытку.'
     ],
     join:[
       'من شاشة الدخول افتح «الدخول والانضمام» واختر «مسح الرمز». امسح دعوة المالك بالكاميرا أو اخترها من الصور. الدعوة الصحيحة تفتح صفحة التفعيل. إذا ما معك دعوة، اختر «طلب انضمام».',

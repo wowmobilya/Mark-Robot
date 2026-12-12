@@ -274,3 +274,28 @@ test('WOW CHAT • invalid login correction and native owner handoff use one req
   assert.equal((await panel.innerText()).includes('d'.repeat(64)),false);
   assert.deepEqual(errors,[]);
 });
+
+
+for(const engine of [chromium,webkit])test('WOW identity • '+engine.name()+' • language, direction and full-screen pattern',async t=>{
+  const {page,activate,errors}=await fixture(t,engine,{width:360,height:740,dark:false,mobile:true});
+  const name=page.locator('.wf-login-brand-name');
+  for(const [lang,label] of Object.entries({en:'WOW CHAT',tr:'WOW SOHBET',fr:'WOW TCHAT',ru:'ВАУ ЧАТ',ar:'واو شات'})){
+    await activate(page.locator('#wfAccountLanguage'));
+    await activate(page.locator('.wf-login-language-option[data-lang="'+lang+'"]'));
+    await page.waitForFunction(l=>document.title===l,label);
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await name.textContent(),label);
+    assert.equal(await name.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    assert.equal(await page.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),label);
+    assert.equal(await page.evaluate(()=>WFAppIdentity.current().name),label);
+    assert.equal(await page.evaluate(()=>wfInstallIdentity.status().name),label);
+    assert.equal(await page.evaluate(()=>document.querySelector('#wfAccountLock').scrollHeight<=innerHeight+1),true);
+    assert.equal(await name.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+  }
+  const wall=await page.locator('#wfAccountLock').evaluate(n=>{
+    const css=getComputedStyle(n,'::before');
+    return [css.maskImage||css.webkitMaskImage,css.pointerEvents,css.inset];
+  });
+  assert.match(wall[0],/wow-faces/);assert.deepEqual(wall.slice(1),['none','0px']);
+  assert.deepEqual(errors,[]);
+});
