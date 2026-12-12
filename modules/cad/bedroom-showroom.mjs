@@ -1,14 +1,14 @@
 import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=593';
-import {wardrobeModels} from './bedroom-models.mjs?v=593';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=593';
+import {wardrobeModels} from './bedroom-models.mjs?v=595';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=595';
 import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 import {mountWardrobeScrollTools} from './bedroom-scroll-tools.mjs?v=567';
-import {cardElevationImage} from './bedroom-card-elevation.mjs?v=593';
-import {shapeStarts} from './bedroom-shape-starts.mjs?v=593';
+import {cardElevationImage} from './bedroom-card-elevation.mjs?v=595';
+import {shapeStarts} from './bedroom-shape-starts.mjs?v=595';
 import {gridLayoutById} from './bedroom-module-library.mjs?v=555';
 import {straightStarts} from './bedroom-straight-layouts.mjs?v=538';
 import {wardrobePalettePair} from './bedroom-palettes.mjs?v=555';
-import {cornerClearance} from './bedroom-corner.mjs?v=593';
+import {cornerClearance} from './bedroom-corner.mjs?v=595';
 const warmPalette=wardrobePalettePair('warm');
 const finishes=[warmPalette.exteriorFinish,'matte-ivory','matte-rose','oak','turkish-walnut','american-walnut','smoked-walnut'];
 export const wardrobeGalleryFinishes=Object.freeze(finishes);
@@ -318,7 +318,7 @@ export function mountWardrobeShowroom(host,{lang,core,models,onDesign,onResume,g
     const revision=++view.revision;
     try{
       const [{mountRealisticWardrobe},{buildConfiguredWardrobe}]=await Promise.all([
-        import('./bedroom-realistic.mjs?v=593'),import('./bedroom-corner.mjs?v=593')
+        import('./bedroom-realistic.mjs?v=595'),import('./bedroom-corner.mjs?v=595')
       ]);
       if(turntable!==view||revision!==view.revision)return;
       view.controller??=mountRealisticWardrobe(view.mount,core,lang);

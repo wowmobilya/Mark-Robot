@@ -1,4 +1,4 @@
-import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=593';
+import {wardrobeLimits} from './bedroom-wardrobe.mjs?v=595';
 
 // Change one clear opening without changing a run's outer envelope or the
 // relative widths of its other bays. Retain the original, dimensionless format.

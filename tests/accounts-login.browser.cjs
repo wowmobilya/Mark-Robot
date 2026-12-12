@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
+const markShellPromptsSeen=require('./fixtures/seen-shell-prompts.cjs');
 const root=path.resolve(__dirname,'..'),origin='https://entry.test';
 const workspace='60000000-0000-4000-8000-000000000068';
 const launch=()=>process.env.BROWSER_ENGINE==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -62,10 +63,8 @@ test('mobile startup paints the verified route and its permitted dock together o
   const browser=await launch();t.after(()=>browser.close());
   for(const theme of ['light','dark']){
     const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,colorScheme:theme,serviceWorkers:'block'});
-    const version=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/data-surface="main" data-release="(\d+)"/)[1];
-    const notesKey=require('../release-notes.js').seenKey('main',version);
-    await context.addInitScript(({theme,notesKey})=>{
-      localStorage.setItem(notesKey,'1');
+    await markShellPromptsSeen(context);
+    await context.addInitScript(theme=>{
       localStorage.setItem('wf_theme',theme);
       const frame=window.requestAnimationFrame.bind(window),pending=[];
       // Keep normal layout, account reads and route activation live. Delay only the
@@ -82,18 +81,20 @@ test('mobile startup paints the verified route and its permitted dock together o
           const shown=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible';
           const routes=Array.from(nav.querySelectorAll('.bnav-btn')).filter(shown).map(button=>button.dataset.page);
           if(shown(nav)&&!routes.length)window.dockStartup.emptyFrames++;
-          if(!window.dockStartup.first)window.dockStartup.first={visible:shown(nav),routes,theme:root.dataset.theme};
+          const page=document.querySelector('.page.active');
+          if(!window.dockStartup.first)window.dockStartup.first={visible:shown(nav),routes,theme:root.dataset.theme,page:page&&shown(page)&&page.id};
         }
         if(!window.dockStartup.first)frame(check);
       }
       frame(check);
-    },{theme,notesKey});
+    },theme);
     const {page}=await app(context,false,{keepOwner:true});
     for(const visit of ['cold','reload']){
       if(visit==='reload')await page.reload();
       await page.waitForFunction(()=>window.dockStartup.first);
       const startup=await page.evaluate(()=>window.dockStartup),hint=JSON.stringify({theme,visit,startup});
       assert.equal(startup.emptyFrames,0,hint);assert.equal(startup.first.visible,true,hint);
+      assert.equal(startup.first.page,'page-dashboard',hint);
       assert.equal(startup.first.theme,theme,hint);
       assert.deepEqual(startup.first.routes,['companies','products','dashboard','invoices','quick-barcode'],hint);
       await page.evaluate(()=>window.releaseDockFrames());

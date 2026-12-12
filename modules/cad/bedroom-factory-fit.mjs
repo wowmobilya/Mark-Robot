@@ -12,10 +12,20 @@ export const routerBeds = Object.freeze({
   'AES SUPER NOVA 2136':[2100,3700],
   'AES SUPER NOVA 2142':[2100,4200]
 });
+// Model names without a table size deliberately stay conservative above 2800.
+// A saved named variant is checked against that table, including after CSV export.
+const sawTables=[2800,3660,4200];
+export const sawModels=['433','434','435','436',...[433,434].flatMap(n=>sawTables.map(t=>n+' · '+t+' mm'))].map(v=>'Turanlar T-PE '+v);
+const edgeModels=['601','601 N','157','156','155','153'];
+export const banderModels=[edgeModels[0],'701',...edgeModels.slice(1)].map(v=>'Turanlar T-EB '+v);
 const catalogue = new Map([
+  ['turanlar t-pe 434',{station:'saw',maxLength:4200,commonLength:2800,maxThickness:72,source:'https://turanlar.com/urun/t-pe-434'}],
+  ['turanlar t-pe 436',{station:'saw',maxLength:4200,maxThickness:108,source:'https://turanlar.com/urun/t-pe-436'}],
+  ...[433,434].flatMap(n=>sawTables.map(t=>['turanlar t-pe '+n+' · '+t+' mm',
+    {station:'saw',maxLength:t,maxThickness:n===433?54:72,source:'https://turanlar.com/urun/t-pe-'+n}])),
   ['turanlar t-pe 433', {station:'saw', maxLength:4200, commonLength:2800, maxThickness:54, source:'https://turanlar.com/urun/t-pe-433'}],
   ['turanlar t-pe 435', {station:'saw', maxLength:4200, maxThickness:90, source:'https://turanlar.com/urun/t-pe-435'}],
-  ['turanlar t-eb 601', {station:'edge', minFeed:120, minCross:70, minThickness:10, maxThickness:50, standardThickness:46, source:'https://turanlar.com/urun/t-eb-601'}],
+  ...edgeModels.map(code=>['turanlar t-eb '+code.toLowerCase(),{station:'edge',minFeed:120,minCross:70,minThickness:10,maxThickness:50,standardThickness:46,source:'https://turanlar.com/urun/t-eb-'+code.toLowerCase().replace(' ','-')}]),
   ['turanlar t-eb 701', {station:'edge', minFeed:120, minCross:70, minThickness:8, maxThickness:60, standardThickness:50, source:'https://turanlar.com/urun/t-eb-701'}],
   ...Object.entries(routerBeds).map(([model,[shortSide,maxLength]])=>[
     model.toLowerCase(),{station:'router',shortSide,maxLength,source:'https://aesgroup.com.tr/super-nova'}

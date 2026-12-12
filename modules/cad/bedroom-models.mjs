@@ -1,5 +1,5 @@
 import {modernWardrobes} from './bedroom-modern-models.mjs?v=555';
-import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=593';
+import {defaultWardrobe} from './bedroom-wardrobe.mjs?v=595';
 import {startWithFittedBack} from './bedroom-rebate.mjs?v=592';
 import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {openBifoldPair} from './bedroom-bifold.mjs?v=538';
@@ -69,7 +69,7 @@ export function inspectBay(parts,bayIndex,{doors=false,drawers=false}={}){
     if(!part.id.startsWith(prefix))return part;
     if(folded?.has(part.id))return folded.get(part.id);
     const [x,y,z]=part.pose.origin;
-    if(drawers&&part.id.startsWith(prefix+'drawer-')){
+    if(drawers&&part.id.startsWith(prefix+'drawer-'+(drawers===true?'':drawers+'-'))){
       return {...part,previewDrawerExtension:travel,pose:{...part.pose,origin:[x,y-travel,z]}};
     }
     if(!doors||!part.id.startsWith(prefix+'door-'))return part;

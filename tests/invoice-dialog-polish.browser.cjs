@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium, webkit} = require('playwright');
+const markShellPromptsSeen = require('./fixtures/seen-shell-prompts.cjs');
 const root = path.resolve(__dirname, '..');
 
 async function app(t, {width, height}) {
@@ -9,7 +10,7 @@ async function app(t, {width, height}) {
   const browser = await engine.launch(engine === chromium ? {executablePath: process.env.CHROMIUM_PATH} : {});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width, height}, hasTouch: width < 900, reducedMotion: 'reduce', serviceWorkers: 'block'});
-  await page.addInitScript(() => localStorage.setItem('wf_drive_setup_seen_v21', '1'));
+  await markShellPromptsSeen(page);
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== 'https://invoice-windows.test') return route.abort();

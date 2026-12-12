@@ -348,17 +348,27 @@ test('native timeline describes real call card markup and distinguishes voice, p
   assert.equal(row('63').text,'Audio · voice-note.ogg');assert.equal(row('64').text,'PDF · brief.pdf');
   assert.equal(row('64').title,'');assert.equal(items.some(r=>JSON.stringify(r).includes('token=')),false);
 });
-test('rooms-only Android shows the fully featured web thread, reports visible reads and returns to the native inbox',async t=>{
-  const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
-  await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeRoomsOnly={postMessage(){}};window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
-  await prepare(page,{employee:true,native:true});await page.locator('.wf-chat-back').waitFor();
-  const bubble=page.locator('[data-msg="63"] .wf-chat-bubble');await bubble.waitFor({state:'attached'});
-  await bubble.evaluate(n=>{for(const [type,x] of [['pointerdown',80],['pointermove',165],['pointerup',165]])n.dispatchEvent(new PointerEvent(type,{pointerId:4,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:150,bubbles:true}));});
-  await page.locator('.wf-chat-draft-info').getByRole('button',{name:'Cancel'}).click();
-  await page.waitForFunction(()=>snapshots.at(-1)?.screen==='hide');await page.locator('[data-msg="64"]').last().scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.receipts'&&r.payload.state==='read'));
-  await page.locator('.wf-chat-back').click();await page.waitForFunction(()=>snapshots.at(-1)?.screen==='rooms'&&snapshots.at(-1)?.items.length);
-});
+for(const [lang,dx,cancel] of [['en',-85,'Cancel'],['ar',85,'إلغاء']]){
+  test('rooms-only Android shows the fully featured web thread, reports visible reads and returns to the native inbox ('+lang+')',async t=>{
+    const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.addInitScript(()=>{window.snapshots=[];window.MarkNativeRoomsOnly={postMessage(){}};window.MarkNativeChatPort={postMessage:raw=>snapshots.push(JSON.parse(raw))};});
+    await prepare(page,{employee:true,native:true,lang});await page.locator('.wf-chat-back').waitFor();
+    const bubble=page.locator('[data-msg="63"] .wf-chat-bubble');await bubble.scrollIntoViewIfNeeded();
+    await page.locator('.wf-chat-composer textarea:enabled').waitFor();
+    await bubble.evaluate((n,dx)=>{
+      const box=n.getBoundingClientRect(),start=box.x+box.width/2,end=start+dx;
+      for(const [type,x] of [['pointerdown',start],['pointermove',end],['pointerup',end]])
+        n.dispatchEvent(new PointerEvent(type,{pointerId:4,pointerType:'touch',isPrimary:true,button:0,clientX:x,clientY:box.y+box.height/2,bubbles:true}));
+    },dx);
+    const info=page.locator('.wf-chat-draft-info');
+    assert.match(await info.innerText(),/Private cached message 63/);
+    await info.getByRole('button',{name:cancel,exact:true}).click();
+    assert.doesNotMatch(await info.innerText(),/Private cached message 63/);
+    await page.waitForFunction(()=>snapshots.at(-1)?.screen==='hide');await page.locator('[data-msg="64"]').last().scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.receipts'&&r.payload.state==='read'&&r.payload.messageIds.includes('63')));
+    await page.locator('.wf-chat-back').click();await page.waitForFunction(()=>snapshots.at(-1)?.screen==='rooms'&&snapshots.at(-1)?.items.length);
+  });
+}
 test('background call and member-directory denials retain the authorized room and unsent message',async t=>{
   const browser=await launch();t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(()=>{

@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
+const markShellPromptsSeen=require('./fixtures/seen-shell-prompts.cjs');
 const root=path.resolve(__dirname,'..');
 
 async function openApp(t,options={}) {
@@ -9,7 +10,7 @@ async function openApp(t,options={}) {
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',...options});
-  await page.addInitScript(()=>localStorage.setItem('wf_drive_setup_seen_v21','1'));
+  await markShellPromptsSeen(page);
   await page.route('**/*',async route=>{
     const address=new URL(route.request().url());
     if(address.origin!=='https://dock-isolation.test')return route.abort();

@@ -253,9 +253,10 @@ test('the daily tasks smart-card face opens tasks and synchronizes times without
   if(!file.startsWith(root+path.sep))return route.abort();
   try{return await route.fulfill({path:file});}catch{return route.fulfill({status:404,body:''});}
  });
+ // The reminder poll and the task-change debounce must share one clock.
+ await page.clock.install({time:new Date('2027-01-12T06:44:00Z')});
  await page.goto('https://daily-task-home.test/',{waitUntil:'domcontentloaded'});
  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
- await page.clock.install({time:new Date('2027-01-12T06:44:00Z')});
  await page.evaluate(()=>{
   wfBackupCloseRestoreModal(true);
   document.documentElement.lang='ar'; document.documentElement.dir='rtl';
@@ -305,19 +306,30 @@ test('the daily tasks smart-card face opens tasks and synchronizes times without
   const row=WFDailyTasks.getEntries().find(task=>task.id==='task-private');
   return WFDailyTasksReminders.authorize(row,WFDailyTasksReminders.scope());
  }),true);
+ await page.clock.runFor(100);
  await page.waitForFunction(()=>dailyTaskRequests.some(message=>message.entries?.[0]?.id==='task-private'));
  const scheduled=await page.evaluate(()=>dailyTaskRequests.find(message=>message.entries?.[0]?.id==='task-private'));
  assert.deepEqual(Object.keys(scheduled.entries[0]).sort(),['at','id']);
  await face.locator('[data-task-metric=today]').click();
  await page.locator('#page-daily-tasks.active').waitFor();
  assert.equal(await page.locator('#wfTaskFilter-due').inputValue(),'today');
- await page.evaluate(()=>finishFixtureTask());
- await page.waitForFunction(()=>dailyTaskRequests.filter(message=>message.action==='sync').at(-1)?.entries?.length===0);
+ const beforeFinish=await page.evaluate(()=>{
+  const count=dailyTaskRequests.length;
+  finishFixtureTask();
+  return count;
+ });
+ await page.clock.runFor(100);
+ await page.waitForFunction(({count,scope})=>{
+  const latest=dailyTaskRequests.slice(count).filter(message=>message.action==='sync').at(-1);
+  return latest?.scope===scope&&latest?.entries?.length===0;
+ },{count:beforeFinish,scope:scheduled.scope});
  await page.evaluate(()=>showPage('dashboard'));
  await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();
  assert.equal(await face.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
  const one=await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(1));
- assert.equal(await face.locator('.wf-smart-daily-progress-count').innerText(),`${one} / ${one}`);
+ const count=face.locator('.wf-smart-daily-progress-count');
+ await count.waitFor({state:'visible'});
+ assert.equal(await count.innerText(),`${one} / ${one}`);
  assert.equal(await timer.isHidden(),true);
  await face.locator('[data-task-new]').click();
  await page.locator('#page-daily-tasks.active .wf-task-editor:modal').waitFor();

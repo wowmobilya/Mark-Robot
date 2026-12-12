@@ -11,13 +11,13 @@ import {isRightHinged} from './bedroom-hinge-side.mjs?v=538';
 import {bifoldLeadAngle,bifoldSeamAngle} from './bedroom-bifold.mjs?v=538';
 import {finishes} from '../../cad-materials.mjs?v=591';
 import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
-import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=593';
+import {addBedroomRoom,anchorBedroomFrame,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=595';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
-import {smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=593';
-import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=551';
+import {adaptiveFloorMap,smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=595';
+import {shadeWardrobePanels} from './bedroom-panel-light.mjs?v=595';
 import {zikon808,edgeBoreFrame} from './bedroom-joinery.mjs?v=592';
 import {zikon810Meshes} from './bedroom-zikon-meshes.mjs?v=570';
-import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=593';
+import {hingeBossScrews,glazedStileMm} from './bedroom-hardware.mjs?v=595';
 import {ayderPinAppearance,ayderShelfPin,mesanShelfPin,symPinAppearance,symShelfPin} from './bedroom-shelf-pin.mjs?v=591';
 
 const materialRoot=new URL('../../assets/cad-materials/wardrobe/',import.meta.url);
@@ -48,7 +48,7 @@ function displayHex(linear){
   }).join('');
 }
 // Estimate the visible finish of each run from panel areas in the closed design.
-function roomFinishFromParts(parts){
+export function roomFinishFromParts(parts){
   const runs=new Map(),areas=new Map();
   function add(key,area){
     if(finishes[key]&&area>0)areas.set(key,(areas.get(key)||0)+area);
@@ -99,6 +99,44 @@ function linearColor(hex){
 }
 const orbit='155deg 77deg auto';
 const labels=['Wardrobe in studio lighting','الخزانة بإضاءة الاستوديو','Stüdyo ışığında gardırop','Dressing sous éclairage studio','Шкаф при студийном освещении'];
+
+// Treat a finish change as a material edit only when the complete board,
+// fitting and pose graph matches. A shared GLB material cannot be split in
+// place. In that case (or on a changed grain axis), use the worker as usual.
+function finishEdits(item,closed,scope){
+  if(!item||scope!==item.scope||item.closed.length!==closed.length||!item.viewer.model)return null;
+  const changes=new Map(),used=new Set();
+  for(let i=0;i<closed.length;i++){
+    const {finish:old,material:oldLabel,...a}=item.closed[i];
+    const {finish:next,material:newLabel,...b}=closed[i];
+    if(a.id!==b.id||a.previewFittingSection||a.previewExplodedBores||JSON.stringify(a)!==JSON.stringify(b))return null;
+    if(!old&&!next)continue;
+    if(changes.has(old)){if(changes.get(old)!==next)return null;continue;}
+    if(used.has(next))return null;
+    changes.set(old,next);used.add(next);
+  }
+  const updates=[];
+  for(const [from,to] of changes){
+    if(from===to)continue;
+    if(!liveFinish(from)||!liveFinish(to))return null;
+    const origin=item.uv.get(from);
+    if(wood[to]&&(!origin||origin!==wood[to]))return null;
+    if(!!wardrobeBackDecors[from]!==!!wardrobeBackDecors[to])return null;
+    const m=item.viewer.model.materials.find(m=>m.name===from);
+    if(!m||!m.pbrMetallicRoughness?.baseColorTexture?.setTexture)return null;
+    updates.push({from,to,m,origin});
+  }
+  return updates.length?updates:null;
+}
+const liveFinish=k=>!!finishes[k]&&(!!wood[k]||!!finishes[k].solid)&&
+  !['raw-mdf','smoked-glass','mirror','brushed-aluminium'].includes(k)&&!finishes[k].metallic;
+function assignMaps(material,maps){
+  const pbr=material.pbrMetallicRoughness;
+  pbr.baseColorTexture.setTexture(maps?.color??null);
+  pbr.metallicRoughnessTexture.setTexture(maps?.orm??null);
+  material.normalTexture.setTexture(maps?.normal??null);
+  material.occlusionTexture.setTexture(maps?.orm??null);
+}
 
 function remapGrain(model,bin,primitive,part,profile,offset){
   const uv=model.accessors[primitive.attributes.TEXCOORD_0],view=model.bufferViews[uv.bufferView];
@@ -255,6 +293,64 @@ export function wardrobeDoorScene(parts){
     return {...assembled,pose:closed};
   });
   return {closed,states,leaves};
+}
+// The viewer animates a closed drawer along its own run. Keep cut dimensions
+// and static photo/inspection poses in millimetres outside this live scene.
+const drawerId=/^((?:wing-)?bay-\d+-drawer-\d+)-(.+)$/;
+export function slidingDrawerScene(parts){
+  const states=new Map(),travel=new Map();
+  if(parts.some(p=>p.previewExplodedBores||p.previewInstalledHingePose||p.previewFittingSection))
+    return {parts,states};
+  for(const part of parts){
+    const match=drawerId.exec(part.id);
+    if(match?.[2]!=='bottom')continue;
+    const stroke=part.previewDrawerTravel??part.height*.7;
+    if(!(stroke>0&&Number.isFinite(stroke)))continue;
+    travel.set(match[1],stroke);
+    states.set(match[1],Boolean(part.previewDrawerExtension));
+  }
+  if(!travel.size)return {parts,states};
+  const closed=parts.map(part=>{
+    const id=drawerId.exec(part.id)?.[1],stroke=travel.get(id);
+    if(!stroke)return part;
+    const {previewDrawerExtension=0,...rest}=part;
+    const unpose=(pose,k)=>({...pose,origin:pose.origin.map((n,i)=>i===k?Math.round((n+previewDrawerExtension)*1e7)/1e7:n)});
+    const wing=part.wardrobeRun==='return';
+    return {...rest,pose:unpose(part.pose,wing?0:1),
+      ...(wing?{wardrobeLocalPose:unpose(part.wardrobeLocalPose,1)}:{}),previewSlide:{id,stroke,wing}};
+  });
+  return {parts:closed,states};
+}
+function addDrawerClips(model,parts,append){
+  const clips=new Map(),byMesh=new Map();
+  const accessor=(numbers,type,extra={})=>model.accessors.push({bufferView:append(new Float32Array(numbers)),componentType:5126,count:3,type,...extra})-1;
+  let input;
+  model.nodes.forEach((node,i)=>{if(node.mesh!==undefined)byMesh.set(node.mesh,i);});
+  for(const [i,p] of parts.entries()){
+    if(!p.previewSlide)continue;
+    const {id,stroke,wing}=p.previewSlide;
+    if(!clips.has(id))clips.set(id,{name:'mark-leaf-'+id,samplers:[],channels:[]});
+    const clip=clips.get(id),mesh=model.meshes[i];
+    function slide(node,ratio){
+      input??=accessor([0,1,2],'SCALAR',{min:[0],max:[2]});
+      const distance=ratio*stroke/1000;
+      const vector=wing?[-distance,0,0]:[0,0,distance];
+      const output=accessor([0,0,0,...vector,...vector],'VEC3');
+      const sampler=clip.samplers.push({input,output,interpolation:'LINEAR'})-1;
+      clip.channels.push({target:{node,path:'translation'},sampler});
+    }
+    slide(byMesh.get(i),1);
+    // The intermediate channel telescopes at half travel. The carcass rail
+    // remains on the side panel, and the inner rail moves with the box.
+    const channels=mesh.primitives.filter(q=>q.extras?.telescoping);
+    if(!channels.length)continue;
+    mesh.primitives=mesh.primitives.filter(q=>!q.extras?.telescoping);
+    const channel=model.meshes.push({name:p.id+'-carriage',primitives:channels})-1;
+    const node=model.nodes.push({mesh:channel,name:p.id+'-carriage'})-1;
+    model.nodes[0].children.push(node);
+    slide(node,.5);
+  }
+  if(clips.size)(model.animations??=[]).push(...clips.values());
 }
 function addHingeClips(model,bin,parts,core,append){
   const clips=new Map(),outputs=new Map(),leaves=[];
@@ -575,7 +671,7 @@ function addZikonMesh(model,append,material,library,key,center,basis,partId){
   model.nodes[0].children.push(model.nodes.push({mesh,matrix,name:'Zikon '+key+' · '+partId,extras:{accessory:'zikon-'+key,partId}})-1);
 }
 
-import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=592';
+import {drawSmartSlide,smartLocks} from './bedroom-concealed-runner.mjs?v=595';
 import {starwoodSametListing} from './bedroom-runner-catalog.mjs?v=585';
 
 function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary){
@@ -982,6 +1078,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   }
   // Full-extension ball-bearing slides have a third channel between the fixed
   // and moving members. Its overlapping ends support the open drawer.
+  const mainRail=[rails,railNormals,railTriangles],carriage=[[],[],[]];
   const railMembers=[];
   for(const rail of part.previewRunnerMembers || []){
     railMembers.push(rail);
@@ -990,10 +1087,11 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
     }
   }
   for(const rail of railMembers){
+    const [rails,railNormals,railTriangles]=part.previewSlide&&rail.member==='middle'?carriage:mainRail;
     if(rail.family==='concealed'){
       const hole={face:rail.face,x:rail.start,y:rail.center};
-      drawSmartSlide(rail,part.previewDrawerExtension||0,(surface,corners)=>
-        faceQuad(hole,corners,...(surface==='steel'?smartSteel:surface==='lock'?smartLock:smartLever)));
+      drawSmartSlide(rail,part.previewDrawerExtension||0,(surface,corners,middle)=>
+        faceQuad(hole,corners,...(part.previewSlide&&middle?carriage:surface==='steel'?smartSteel:surface==='lock'?smartLock:smartLever)));
       continue;
     }
     const sign=rail.face==='top'?1:-1,z=faceZ(rail.face);
@@ -1026,6 +1124,7 @@ function fittingGeometry(model,bin,part,panel,core,append,material,zikonLibrary)
   return [
     primitive(centers,normals,triangles,'Machined drill locations','drill-locations'),
     primitive(rails,railNormals,railTriangles,'Satin runner steel','drawer-runners',installed.filter(rail=>rail.family!=='concealed'&&rail.sku).map(rail=>rail.sku)),
+    carriage[0].length?{...primitive(...carriage,'Satin runner steel','drawer-runners'),extras:{accessory:'drawer-runners',telescoping:true,partId:part.id}}:null,
     primitive(...smartSteel,'Satin runner steel','smart-slide-under-runner',concealed.map(rail=>rail.sku).filter(Boolean)),
     primitive(...smartLock,'SmartLock black','smart-slide-lock',locks),
     primitive(...smartLever,'SmartLock lever','smart-slide-lever',locks),
@@ -1148,6 +1247,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
         pbrMetallicRoughness:{...finish.pbrMetallicRoughness,baseColorFactor:[...finish.pbrMetallicRoughness.baseColorFactor.slice(0,3),.16]}})-1;
     }
     if(wood[key])remapGrain(model,bin,primitive,part,wood[key],i);
+    else if(animateDoors&&liveFinish(key))remapGrain(model,bin,primitive,part,wood['american-walnut'],i);
     if((doorId.test(localId(part))&&!(part.doorMotion==='bifold'&&localId(part).endsWith('-1')))||part.previewExternalDrawer)
       mesh.primitives.push(doorPull(model,bin,part,primitive,material('aluminium'),append));
     if(part.frontDetail==='ribbed')mesh.primitives.push(ribbedFace(model,bin,part,primitive,append));
@@ -1159,7 +1259,10 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
     }
   }
   addWardrobeContents(model,bin,parts,core,append);
-  if(animateDoors&&!parts.some(part=>part.previewExplodedBores||part.previewInstalledHingePose))addHingeClips(model,bin,parts,core,append);
+  if(animateDoors&&!parts.some(part=>part.previewExplodedBores||part.previewInstalledHingePose)){
+    addHingeClips(model,bin,parts,core,append);
+    if(parts.some(p=>p.previewSlide))addDrawerClips(model,parts,append);
+  }
   for(const [i,part] of parts.entries()){
     if(part.finish==='smoked-glass'){
       const mesh=model.meshes[i],panel=mesh.primitives[0];
@@ -1172,7 +1275,7 @@ export function makeRealisticWardrobeGlb(parts,core,textures,animateDoors=false,
   if(room){
     room.bounds=bedroomRoomBounds(model,parts,room.preset);
     room.finish=room.preset==='adaptive'?roomFinishFromParts(parts):parts.find(p=>localId(p)==='base')?.finish;
-    addBedroomRoom(model,append,appendMap,room.bounds,room.maps,room.preset,{finish:room.finish,period:room.period,colors:room.colors});
+    addBedroomRoom(model,append,appendMap,room.bounds,room.maps,room.preset,{finish:room.finish,period:room.period,colors:room.colors,interactive:animateDoors&&!!room.maps.floor});
   }
   if(panelLighting)shadeWardrobePanels(model,bin,parts,append);
   return packRoomGlb(model,chunks,size);
@@ -1276,7 +1379,7 @@ function liveMeshBuilder(){
   function prepare(){
     if(disabled||typeof Worker==='undefined')return;
     if(!worker){
-      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=593',import.meta.url),{type:'module'});}
+      try{worker=new Worker(new URL('./bedroom-live-build-worker.mjs?v=595',import.meta.url),{type:'module'});}
       catch{unavailable();return;}
       worker.onerror=worker.onmessageerror=unavailable;
       worker.onmessage=({data})=>{
@@ -1349,9 +1452,72 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
   function textureSet(key){
     if(!cache.has(key)){
       const request=loadWardrobeTextureSet(key,life.signal).catch(error=>{cache.delete(key);throw error;});
+      if(cache.size>=6)cache.delete(cache.keys().next().value);
       cache.set(key,request);
     }
     return cache.get(key);
+  }
+  async function paintSurface(item,updates,closed,job,id){
+    const {viewer}=item;
+    const finish=item.day?roomFinishFromParts(closed):null;
+    const floorKey=item.day?adaptiveFloorMap(finish):null;
+    const changeFloor=item.day&&item.bounds.floorMaterial!==floorKey;
+    const floor=changeFloor&&viewer.model.materials.find(m=>m.name==='Mark room / Honed marble');
+    const seams=changeFloor&&viewer.model.materials.find(m=>m.name==='Mark room / Stone joints');
+    if(changeFloor&&(!floor||!seams))return false;
+    const pool=item.maps??=new Map();
+    // The viewer owns GPU images. Once its small bank is full, let the normal
+    // replacement path retire the entire scene and all its images together.
+    const needed=updates.filter(u=>wood[u.to]&&!pool.has(u.to)).length+
+      Number(changeFloor&&!pool.has('floor-'+floorKey));
+    if(pool.size+needed>5)return false;
+    function maps(key,read,scale=1){
+      if(!pool.has(key))pool.set(key,(async()=>{
+        const source=await read();
+        if(life.signal.aborted||item!==loaded)return null;
+        const entries=await Promise.all(Object.entries(source).map(async([kind,bytes])=>{
+          const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+          try{
+            const texture=await viewer.createTexture(url,'image/jpeg');
+            texture.sampler.setWrapS(10497);texture.sampler.setWrapT(10497);
+            if(scale!==1)texture.sampler.setScale({u:scale,v:scale});
+            return [kind,texture];
+          }finally{URL.revokeObjectURL(url);}
+        }));
+        return Object.fromEntries(entries);
+      })().catch(error=>{pool.delete(key);throw error;}));
+      return pool.get(key);
+    }
+    const layers=await Promise.all([
+      ...updates.map(u=>wood[u.to]?maps(u.to,()=>textureSet(u.to)):null),
+      changeFloor?maps('floor-'+floorKey,async()=>{
+        const {floor:[color,normal,orm]}=await loadBedroomRoomMaps(life.signal,'adaptive',roomMaps,finish);
+        return {color,normal,orm};
+      },item.floorRepeat/(floorKey==='marble'?2.00208:1.8)):null
+    ]);
+    // One synchronous commit. An old decode must never overwrite a later tap.
+    if(!current(id)||item!==loaded||request!==job)return false;
+    for(const {from} of updates)item.uv.delete(from);
+    for(const [i,{to,m,origin}] of updates.entries()){
+      const pbr=m.pbrMetallicRoughness,solid=finishes[to].solid;
+      if(layers[i]||pbr.baseColorTexture.texture)assignMaps(m,layers[i]);
+      pbr.setBaseColorFactor(solid?[...linearColor(finishes[to].color.slice(1)),1]:[1,1,1,1]);
+      pbr.setRoughnessFactor(solid?finishes[to].roughness:1);
+      m.name=to;item.uv.set(to,origin);
+    }
+    if(changeFloor){
+      assignMaps(floor,layers.at(-1));
+      floor.pbrMetallicRoughness.setRoughnessFactor(floorKey==='marble'?.86:.82);
+      seams.pbrMetallicRoughness.setBaseColorFactor([.19,.16,.13,floorKey==='marble'?1:0]);
+      item.bounds.floorMaterial=floorKey;viewer.dataset.roomFloor=floorKey;
+    }
+    if(item.day){
+      item.finish=finish;item.lightProfile=smartRoomLightProfile(finish);
+      setRoomPalette(item);applyRoomPeriod(item,true);
+    }
+    item.closed=closed;item.signature=job.signature;
+    updateHinges(item,job.states);
+    return true;
   }
   function current(id){return !life.signal.aborted&&sequence===id&&host.isConnected;}
   function cancelPending(){
@@ -1367,16 +1533,21 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
       if(!room){walking=false;inspectionPose=null;}
     }
     latestParts=parts;
-    const {closed,leaves:states}=wardrobeDoorScene(parts),layout=personKey(person),signature=(room?roomPreset:studio?'studio':'isolated')+'|'+layout+'|'+JSON.stringify(closed);
+    const drawers=slidingDrawerScene(parts);
+    const {closed,leaves:states}=wardrobeDoorScene(drawers.parts);
+    for(const [key,open] of drawers.states)states.set(key,open);
+    const layout=personKey(person),scope=(room?roomPreset:studio?'studio':'isolated')+'|'+layout;
+    const signature=scope+'|'+JSON.stringify(closed);
     if(request?.signature===signature){request.states=states;return request.promise;}
     const id=++sequence;
     stopWaiting?.();stopWaiting=null;discard(pending);pending=null;request=null;
     if(loaded?.signature===signature){updateHinges(loaded,states);return Promise.resolve();}
     loaded?.command?.stop(true);
+    const edits=finishEdits(loaded,closed,scope);
     const job={signature,states,room,studio,roomPreset,person:{...person}};request=job;
     job.promise=new Promise((resolve,reject)=>{
       let done=false,drawFrame=0,start,item;
-      const park=settle===0?'translateX(200vw)':'';
+      const park=loaded?'translateX(200vw)':'';
       function queueSwap(){
         if(!current(id)||pending!==item||done){finish();return;}
         if(activePointers.size){
@@ -1441,6 +1612,12 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
       stopWaiting=()=>finish();
       start=setTimeout(async()=>{
         try{
+          if(edits){
+            try{
+              if(await paintSurface(loaded,edits,closed,job,id)){finish();return;}
+            }catch{/* An unsupported texture API can use the full GLB instead. */}
+            if(done||!current(id)){finish();return;}
+          }
           const keys=wardrobeWoodKeys(parts);
           // Loading the worker graph, fetching material maps and registering
           // model-viewer are independent. Only the mesh itself needs the maps.
@@ -1448,7 +1625,7 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
           if(useWorker)builder.prepare();
           const mesh=Promise.all([
             Promise.all(keys.map(async k=>[k,await textureSet(k)])),
-            job.room?loadBedroomRoomMaps(life.signal,job.roomPreset,roomMaps):null
+            job.room?loadBedroomRoomMaps(life.signal,job.roomPreset,roomMaps,roomFinishFromParts(closed)):null
           ]).then(async([textures,maps])=>{
             if(done||!current(id))return null;
             const architecture=job.studio?{maps:{},preset:'studio'}:maps?{maps,preset:job.roomPreset,period:roomPeriod,colors:roomColors}:null;
@@ -1495,8 +1672,11 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
           configureLighting(viewer,lighting);
           viewer.dataset.doorMotion='idle';
           viewer.dataset.person=job.person.enabled?job.person.side:'off';viewer.dataset.personPlaying='false';viewer.dataset.personDoorAction='idle';
-          item={viewer,signature,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,fittingOrigin,fittingSurfaces,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
+          const uv=new Map(closed.filter(p=>liveFinish(p.finish)).map(p=>[p.finish,wood[p.finish]||wood['american-walnut']]));
+          item={viewer,signature,scope,closed,uv,startCommand,command:null,personKey:layout,person:job.person,studio:job.studio,bounds:architecture?.bounds,fittingOrigin,fittingSurfaces,partIds:closed.map(p=>p.id),hinges:new Map(),frame:0,pauseFrame:0,url:URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}))};
           if(architecture?.preset==='adaptive'){
+            viewer.dataset.roomFloor=item.bounds.floorMaterial;
+            item.floorRepeat=item.bounds.floorMaterial==='marble'?2.00208:1.8;
             item.lightProfile=smartRoomLightProfile(architecture.finish);
             item.finish=architecture.finish;
             setRoomPalette(item);
@@ -1536,7 +1716,7 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
           },{once:true});
           host.append(viewer);viewer.src=item.url;
         }catch(error){finish(error);}
-      },loaded?settle:0);
+      },loaded?(edits?Math.min(settle,48):settle):0);
     });
     return job.promise;
   }
@@ -1615,8 +1795,8 @@ export function mountRealisticWardrobe(host,core,lang='en',engineRequest){
       const t=duration?Math.min(1,(time-clock)/duration):1;
       const amount=start+(target-start)*(t*t*(3-2*t));item.lightMix=amount;
       for(const {material,day,night,changeColor,changeGlow} of coatings){
-        if(changeColor)material.pbrMetallicRoughness.setBaseColorFactor([...mix(day.color,night.color,amount),1]);
-        if(changeGlow)material.setEmissiveFactor(mix(day.glow,night.glow,amount));
+        if(immediate||changeColor)material.pbrMetallicRoughness.setBaseColorFactor([...mix(day.color,night.color,amount),1]);
+        if(immediate||changeGlow)material.setEmissiveFactor(mix(day.glow,night.glow,amount));
       }
       const {dayExposure,nightExposure,dayShadow,nightShadow}=item.lightProfile;
       v.exposure=(lighting==='soft'?1.06:1)*(dayExposure+(nightExposure-dayExposure)*amount);

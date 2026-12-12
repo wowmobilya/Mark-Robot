@@ -37,7 +37,7 @@ import {sideRunners} from './bedroom-runner-catalog.mjs?v=585';
 export const sametRunners=sideRunners;
 const sametById=new Map(sametRunners.map(profile=>[profile.id,profile]));
 export const findSametRunner=id=>sametById.get(id);
-import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=592';
+import {findSmartSlide,planSmartSlide} from './bedroom-concealed-runner.mjs?v=595';
 export function validWardrobeSelection(value){
   if(value===undefined)return true;
   if(!value||typeof value!=='object'||Array.isArray(value))return false;

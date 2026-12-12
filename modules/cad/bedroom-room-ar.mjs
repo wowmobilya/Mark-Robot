@@ -1,6 +1,6 @@
-import {makeRealisticWardrobeGlb,wardrobeWoodKeys,loadWardrobeTextureSet} from './bedroom-realistic.mjs?v=593';
-import {serializeWardrobeDesign,parseWardrobeDesign} from './bedroom-design-file.mjs?v=593';
-import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=593';
+import {makeRealisticWardrobeGlb,wardrobeWoodKeys,loadWardrobeTextureSet} from './bedroom-realistic.mjs?v=595';
+import {serializeWardrobeDesign,parseWardrobeDesign} from './bedroom-design-file.mjs?v=595';
+import {buildConfiguredWardrobe} from './bedroom-corner.mjs?v=595';
 import {roomGeometry,roomDataUrl} from '../../cad-room-ar.mjs?v=556';
 
 export function wardrobeRoomLink(spec,base){

@@ -4,18 +4,67 @@ import core from '../cad-core.js';
 import {makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 import {defaultWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {buildConfiguredWardrobe,defaultReturnWing} from '../modules/cad/bedroom-corner.mjs';
-import {smartRoomAppearance,smartRoomLightProfile} from '../modules/cad/bedroom-smart-room.mjs';
+import {adaptiveFloorMap,smartRoomAppearance,smartRoomLightProfile} from '../modules/cad/bedroom-smart-room.mjs';
+import {loadBedroomRoomMaps} from '../modules/cad/bedroom-room.mjs';
 
-function scene(finish,period,width=1800,corner=false){
-  const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:finish,width};
+function scene(finish,period,width=1800,corner=false,changes={}){
+  const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:finish,width,...changes};
   if(corner)spec.returnWing=defaultReturnWing();
   const room={preset:'adaptive',period,maps:{}};
-  const bytes=makeRealisticWardrobeGlb(buildConfiguredWardrobe(spec),core,new Map(),true,room);
+  const jpeg=Uint8Array.of(255,216,255,217);
+  const textures=new Map([['american-walnut',{color:jpeg,normal:jpeg,orm:jpeg}]]);
+  const bytes=makeRealisticWardrobeGlb(buildConfiguredWardrobe(spec),core,textures,true,room);
   const length=new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+length)));
   const bin=bytes.subarray(28+length);
   return {model,bin,room};
 }
+
+test('the selected floor loads only its own maps and keeps the manual tint for both materials',async t=>{
+  const reads=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    reads.push(url.pathname.split('/').pop());
+    return new Response(new Uint8Array([1]));
+  });
+  const cache=new Map();
+  for(const [finish,surface,filename] of [['matte-greige','parquet','room-limed-timber.jpg'],['american-walnut','marble','room-honed-marble.jpg']]){
+    const maps=await loadBedroomRoomMaps(undefined,'adaptive',cache,finish);
+    assert.equal(maps.floor.length,3);
+    assert.equal(reads.length,surface==='parquet'?6:9);
+    assert.ok(reads.includes(filename));
+    assert.equal(adaptiveFloorMap(finish),surface);
+    const {model,room}=scene(finish,'night');
+    assert.equal(room.bounds.floorMaterial,surface);
+    assert.equal(model.materials.find(m=>m.name==='Mark room / Honed marble').extras.floorMaterial,surface);
+    assert.deepEqual(smartRoomAppearance(finish,'day',room.bounds,{floor:'#0000ff'})['Mark room / Honed marble'].color,[0,0,1]);
+  }
+});
+
+test('room entrance follows the free rear wall and no rib or handle returns block a rear orbit',()=>{
+  for(const [corner,changes] of [[false,{}],[true,{}],[false,{atticRoof:{lowSide:'left',lowHeight:1500}}]]){
+    const {model,bin,room:{bounds}}=scene('matte-sage','day',1800,corner,changes);
+    const door=bounds.entryDoor;
+    assert.ok(door.minX>bounds.left+.05&&door.maxX<bounds.right-.05);
+    assert.ok(door.maxX<bounds.cabinet.minX-.6||door.minX>bounds.cabinet.maxX+.6);
+    assert.ok(door.height<bounds.height&&Math.abs(door.maxX-door.minX-.9)<1e-6);
+    const surfaces=model.meshes.find(m=>m.extras?.roomPreset==='adaptive').primitives;
+    const read=id=>{
+      const a=model.accessors[id],v=model.bufferViews[a.bufferView];
+      return new Float32Array(bin.buffer,bin.byteOffset+v.byteOffset,a.count*3);
+    };
+    let lever=false;
+    for(const p of surfaces){
+      const xyz=read(p.attributes.POSITION),normals=read(p.attributes.NORMAL);
+      for(let i=0;i<xyz.length;i+=3){
+        const x=xyz[i],y=xyz[i+1],z=xyz[i+2];
+        if(Math.abs(z-bounds.back)>.07||y<.12||y>2.25||x<bounds.left+.1||x>bounds.right-.1)continue;
+        assert.equal(normals[i+2],-1);
+        if(Math.abs(x-door.handleX)<.15&&Math.abs(y-door.handleY)<.012&&z<door.z-.055)lever=true;
+      }
+    }
+    assert.ok(lever);
+  }
+});
 
 test('empty adaptive room geometry and light sources are outside fabrication and use inward-facing, single-sided surfaces',()=>{
   for(const width of [1200,3600]){

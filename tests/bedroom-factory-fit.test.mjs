@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {assessFactoryPart} from '../modules/cad/bedroom-factory-fit.mjs';
 
+test('Turkish panel saw tables and bander options screen against the chosen variant',()=>{
+  const fit=(name,l,t)=>assessFactoryPart('saw','Turanlar T-PE '+name,panel(l,600,t)).status;
+  assert.equal(fit('434',3100,72),'unverified');
+  assert.equal(fit('434 · 2800 mm',3100,72),'outside');
+  assert.equal(fit('434 · 3660 mm',3100,72),'within');
+  assert.equal(fit('434 · 3660 mm',3100,73),'outside');
+  assert.equal(fit('436',4200,108),'within');
+  assert.equal(fit('436',4200,109),'outside');
+  for(const machine of ['601 N','157','156','155','153']){
+    const check=t=>assessFactoryPart('edge','Turanlar T-EB '+machine,panel(120,70,t,[{index:0}]));
+    assert.equal(check(46).status,'within');
+    assert.equal(check(47).status,'unverified');
+    assert.equal(check(51).status,'outside');
+    assert.match(check(46).source,/turanlar\.com\/urun\/t-eb-/);
+  }
+});
 const panel=(width,height,thickness=18,bands=[])=>({width,height,cut:true,part:{type:'panel',thickness},bands});
 
 test('Turanlar distinguishes cut height, interchangeable table variants and maxima',()=>{

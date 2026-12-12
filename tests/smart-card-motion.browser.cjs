@@ -2,10 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium, webkit} = require('playwright');
+const markShellPromptsSeen = require('./fixtures/seen-shell-prompts.cjs');
 
 async function loadShell(page) {
   const root=path.resolve(__dirname,'..');
-  await page.addInitScript(() => localStorage.setItem('wf_drive_setup_seen_v21', '1'));
+  await markShellPromptsSeen(page);
   await page.route('**/*', async route => {
     const url=new URL(route.request().url());
     if(url.origin!=='https://card.test')return route.abort();
@@ -355,21 +356,31 @@ test('rapid phone navigation does not queue page fades or stagger the next home 
   const browser = await engine.launch(engine === chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await page.clock.install();
   await loadShell(page);
-  const result = await page.evaluate(async () => {
-    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
-    const sequence = ['companies','products','dashboard','products','companies','dashboard'];
-    const visits = [];
-    for (const route of sequence) {
+  // An overloaded runner can take longer than the 200 ms rapid-entry window
+  // to present one frame. Step one frame per route on the browser clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 5000)));
+  const visits = [];
+  for (const route of ['companies','products','dashboard','products','companies','dashboard']) {
+    visits.push(await page.evaluate(route => {
       showPage(route);
       const active = document.querySelector('.page.active');
-      visits.push(active.id);
-      await new Promise(requestAnimationFrame);
-    }
+      return {id:active.id,rapid:active.hasAttribute('data-wf-rapid-entry')};
+    },route));
+    await page.clock.runFor(16);
+  }
+  const result = await page.evaluate(() => {
     const home = document.getElementById('page-dashboard');
-    return {visits,rapid:home.hasAttribute('data-wf-rapid-entry'),animations:home.getAnimations().length,
+    return {rapid:home.hasAttribute('data-wf-rapid-entry'),animations:home.getAnimations().length,
       delay:getComputedStyle(home.querySelector('.stats-grid .stat-card:nth-child(2)')).animationDelay};
   });
-  assert.deepEqual(result.visits,['page-companies','page-products','page-dashboard','page-products','page-companies','page-dashboard']);
+  assert.deepEqual(visits.map(visit=>visit.id),['page-companies','page-products','page-dashboard','page-products','page-companies','page-dashboard']);
+  assert.deepEqual(visits.map(visit=>visit.rapid),[false,true,true,true,true,true]);
   assert.deepEqual([result.rapid,result.animations,result.delay],[true,0,'0s']);
+  await page.clock.runFor(200);
+  assert.equal(await page.evaluate(() => {
+    showPage('products');
+    return document.querySelector('.page.active').hasAttribute('data-wf-rapid-entry');
+  }),false);
 });

@@ -19,7 +19,7 @@ test('Design overlaps the editor and photorealistic engine while keeping wardrob
     if(!name)return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cad-workspace.css"><link rel="stylesheet" href="mark-section-motion.css"><body style="margin:0"><main class="active" id="page-cad"><div id="cad"></div></main>'+['mark-section-icons.js','cad-core.js','cad-copy.js','cad-workspace.js'].map(s=>'<script src="'+s+'"></script>').join('')});
     const file=path.resolve(root,name);
     if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort();
-    if(/\/(bedroom-studio\.mjs|model-viewer\.min\.js|bedroom-realistic\.mjs|bedroom-live-build-worker\.mjs|room-honed-marble\.jpg|.*\.hdr)$/.test(name)){
+    if(/\/(bedroom-studio\.mjs|model-viewer\.min\.js|bedroom-realistic\.mjs|bedroom-live-build-worker\.mjs|room-(?:honed-marble|limed-timber)\.jpg|.*\.hdr)$/.test(name)){
       const key=path.basename(name);mark(key);
       if(key==='bedroom-studio.mjs'||key==='model-viewer.min.js'){
         await (key==='bedroom-studio.mjs'?editorGate:engineGate);
@@ -47,7 +47,7 @@ test('Design overlaps the editor and photorealistic engine while keeping wardrob
     await page.locator('[data-showroom-design='+id+']').tap();
     if(id==='custom'){
       await imports;
-      const assets=Promise.all(['bedroom-live-build-worker.mjs','room-honed-marble.jpg'].map(requested));
+      const assets=Promise.all(['bedroom-live-build-worker.mjs','room-limed-timber.jpg'].map(requested));
       releaseEditor();
       await assets;
     }

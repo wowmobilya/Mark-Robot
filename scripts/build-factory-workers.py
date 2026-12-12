@@ -1,7 +1,7 @@
 """Workwear, placement and animation for the original factory scene, in metres.
 Licensed source anatomy is documented in assets/cad-factory/SOURCES.md."""
 from pathlib import Path
-from math import sin, cos, pi, sqrt, radians, atan2
+from math import sin, cos, pi, sqrt, radians, atan2, exp
 import hashlib
 import os
 import tempfile
@@ -122,7 +122,7 @@ def heads(path, sex, directory):
     if male:
         garments['trousers']=dark_workwear_mesh(next(o for o in imported if 'casualsuit05' in o.name),'trousers',directory)
         garments['boots']=dark_workwear_mesh(next(o for o in imported if 'shoes01' in o.name),'boots',directory)
-    for ob in imported:
+    for ob in sorted(imported,key=lambda obj:obj.name):
         if ob.type!='MESH': continue
         name=ob.name.lower()
         key=next((word for word in ('eyebrow','eyelashes','high-poly','short01') if word in name),None)
@@ -134,6 +134,12 @@ def heads(path, sex, directory):
         bm.from_mesh(mesh)
         if role=='face':
             bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<base or (v.co.z<base+.051 and (abs(v.co.x-cx)>.078 or v.co.y-cy>.084))],context='VERTS')
+        elif role=='high-poly':
+            # Both MakeHuman eye maps use a small lower-right island for the
+            # corneal shell. One source exports it opaque, hiding the iris.
+            uv=bm.loops.layers.uv.active
+            shell=[f for f in bm.faces if all(l[uv].uv.x>.84 and l[uv].uv.y<.16 for l in f.loops)]
+            bmesh.ops.delete(bm,geom=shell,context='FACES')
         # glTF has split vertices at UV seams. Simplifying unwelded triangles tears the face.
         bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.000012)
         for v in bm.verts: v.co += Vector((-cx,-cy,dz))
@@ -141,7 +147,7 @@ def heads(path, sex, directory):
         bm.free()
         obj=bpy.data.objects.new('source-'+sex+role,mesh)
         bpy.context.scene.collection.objects.link(obj)
-        budget={'face':6800,'eyebrow':150,'eyelashes':126,'high-poly':360,'short01':850}[role]
+        budget={'face':4200,'eyebrow':150,'eyelashes':126,'high-poly':360,'short01':850}[role]
         if len(mesh.polygons)>budget:
             mod=obj.modifiers.new('Mobile silhouette','DECIMATE')
             mod.ratio=budget/len(mesh.polygons)
@@ -154,7 +160,7 @@ def heads(path, sex, directory):
             m.name='worker-'+sex+'-'+role+'-'+m.name
             bs=next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
             if bs:
-                bs.inputs['Roughness'].default_value=.63 if role=='face' else .50
+                bs.inputs['Roughness'].default_value={'face':.65,'high-poly':.26,'short01':.78}.get(role,.55)
                 if bs.inputs['Normal'].is_linked:
                     m.node_tree.links.remove(bs.inputs['Normal'].links[0])
                 # Only color and coverage need to be embedded at mobile resolution.
@@ -166,12 +172,35 @@ def heads(path, sex, directory):
                     node.image=prepared_images[original_id]
                     continue
                 if im.name.startswith('worker-'):continue
+                diffuse=bs and bs.inputs['Base Color'].is_linked and bs.inputs['Base Color'].links[0].from_node==node
                 im.name='worker-'+sex+'-'+role+'-'+str(len(prepared_images))
-                limit=1024 if role=='face' and 'nrm' not in im.name.lower() else 384
+                limit=1024 if role=='face' and diffuse else 384
                 w,h=im.size
                 if min(w,h)<1:continue
                 if max(w,h)>limit:
                     im.scale(max(1,int(w*limit/max(w,h))),max(1,int(h*limit/max(w,h))))
+                if role=='face' and diffuse and not male:
+                    # A warm fair complexion on the face and the hands. Use a
+                    # soft highlight roll-off to preserve the original detail.
+                    pixels=np.empty(len(im.pixels),dtype='float32')
+                    im.pixels.foreach_get(pixels)
+                    rgb=pixels.reshape(-1,4)[:,:3]
+                    lit=rgb**.58 * (1.62,1.70,1.61)
+                    rgb[:]=lit/(1+.29*lit)
+                    im.pixels.foreach_set(pixels)
+                if role=='high-poly' and diffuse:
+                    # Keep the iris readable in the ambient-only mobile viewer.
+                    w,h=im.size
+                    pixels=np.empty(w*h*4,dtype='float32')
+                    im.pixels.foreach_get(pixels)
+                    rgb=pixels.reshape(h,w,4)[:,:,:3]
+                    yy,xx=np.mgrid[:h,:w]
+                    for center in (.294,.706):
+                        u,v=xx/w-center,yy/h-center
+                        iris=np.exp(-((u*u+v*v)/.010)**3)
+                        glint=np.exp(-((u+.041)**2+(v-.039)**2)/.00030)
+                        rgb[:]=np.clip(rgb*(1+.45*iris[:,:,None])+.75*glint[:,:,None],0,1)
+                    im.pixels.foreach_set(pixels)
                 alpha=(role!='face')
                 im.file_format='PNG' if alpha else 'JPEG'
                 im.filepath_raw=str(directory/(im.name.replace('/','-')+('.png' if alpha else '.jpg')))
@@ -181,6 +210,15 @@ def heads(path, sex, directory):
                 baked.pack()
                 prepared_images[original_id]=baked
                 node.image=baked
+            if role=='face' and bs:
+                tree=m.node_tree
+                tone=tree.nodes.new('ShaderNodeVertexColor')
+                tone.layer_name='Complexion'
+                mix=tree.nodes.new('ShaderNodeMixRGB')
+                mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1
+                tree.links.new(bs.inputs['Base Color'].links[0].from_socket,mix.inputs[1])
+                tree.links.new(tone.outputs['Color'],mix.inputs[2])
+                tree.links.new(mix.outputs[0],bs.inputs['Base Color'])
         templates.append((role,mesh))
         bpy.data.objects.remove(obj,do_unlink=True)
     for ob in imported:
@@ -197,8 +235,7 @@ def add_team(api,directory):
         'trousers-seam':('44454a',.84),'reflector':('9d9da1',.53),
         'boot':('222323',.52),'sole':('292929',.83),'hardware':('777a7c',.40),
         'line':('37393d',.90),'scarf-navy':('303b4d',.93),'scarf-stone':('6c6460',.93),
-        'palm-a':('ba886b',.65),'palm-b':('b78165',.65),'palm-c':('ac765a',.65),
-        'palm-d':('8a614c',.65),'palm-e':('98715c',.65),'muff':('635140',.72),
+        'muff':('635140',.72),
         'screen':('64878c',.43),'paper':('d0d3c5',.93),'tool':('6c8382',.52),
     }
     for key,(color,roughness) in palette.items():
@@ -291,11 +328,11 @@ def logo_material(api,directory):
 # Local coordinates of each worker. Front is -Y; feet remain planted.
 # Each pose uses shoulder, elbow and hand targets tailored to that workstation.
 TEAM=[
-    ('stock','Receiving','m',(-9.56,1.34),27,1.02,-.035,'palm-a',False),
-    ('router','Operator','m',(9.33,1.17),170,1.045,.018,'palm-b',True),
-    ('assembly','Fitter','m',(3.62,-3.76),158,.995,-.020,'palm-c',False),
-    ('quality','Inspector','f',(-1.96,-3.74),173,.94,.032,'palm-d',False),
-    ('pack','Dispatch','f',(-6.40,-2.85),-83,.97,-.007,'palm-e',False),
+    ('stock','Receiving','m',(-9.56,1.34),27,1.02,-.035,False),
+    ('router','Operator','m',(9.33,1.17),170,1.045,.018,True),
+    ('assembly','Fitter','m',(3.62,-3.76),158,.995,-.020,False),
+    ('quality','Inspector','f',(-1.96,-3.74),173,.94,.032,False),
+    ('pack','Dispatch','f',(-6.40,-2.85),-83,.97,-.007,False),
 ]
 
 
@@ -412,23 +449,31 @@ def trousers_and_vest(b,shift):
 
 
 def scarf(b,material_name):
-    # Each horizontal course leaves an anatomically shaped opening from jaw to forehead.
-    rows=[(1.469,.09,.086,0),(1.501,.102,.093,0),(1.539,.106,.108,.02),
-          (1.561,.108,.122,.38),(1.596,.106,.126,.78),(1.645,.103,.131,1.02),
-          (1.691,.104,.137,.96),(1.720,.103,.138,.79),(1.738,.098,.134,.32),
-          (1.749,.092,.128,.01),(1.771,.076,.110,0),(1.785,.050,.078,0),(1.791,.012,.028,0)]
-    verts=[];faces=[];edges=[[],[]];steps=26
+    # The sewn edge sits in front of the temples and covers both ears. Tuck
+    # the lower courses under the collar so the head can turn independently.
+    rows=[(1.469,.073,.067,0),(1.522,.076,.068,0),(1.544,.082,.091,0),
+          (1.561,.095,.127,.30),(1.596,.098,.131,.54),(1.645,.098,.134,.65),
+          (1.691,.098,.137,.61),(1.710,.098,.138,.47),(1.722,.094,.135,.28),
+          (1.729,.092,.132,0),(1.749,.087,.124,0),(1.764,.078,.110,0),
+          (1.776,.064,.095,0),(1.785,.047,.074,0),(1.791,.012,.028,0)]
+    verts=[];faces=[];edges=[[],[]];steps=32
     for z,rx,ry,ap in rows:
         for j in range(steps+1):
             a=ap+(2*pi-2*ap)*j/steps
-            x=rx*sin(a); y=.006-ry*cos(a)
+            fold=.005*sin(a*5+30*z)*max(0,min(1,(1.68-z)/.12))
+            x=(rx+fold)*sin(a); y=.006-(ry+fold)*cos(a)
+            if material_name=='scarf-stone':
+                z_shift=.007*sin(2*a)*exp(-((z-1.715)/.023)**2)
+            else:
+                z_shift=0
             if a>1.55 and a<4.7:y+=.007*cos(4*a+.22*z)
-            v=(x,y,z);verts.append(v)
+            v=(x,y,z+z_shift);verts.append(v)
             if j==0:edges[0].append(v)
             if j==steps:edges[1].append(v)
     for i in range(len(rows)-1):
         for j in range(steps):
             k=i*(steps+1)+j;faces.append((k,k+1,k+steps+2,k+steps+1))
+    faces.append(tuple(range(len(verts)-steps-1,len(verts)-1)))
     b.add(verts,faces,'worker-'+material_name,range(len(faces)))
     for edge in edges:stitch(b,edge[2:10],.0026,material_name)
     for k in (0,1):
@@ -453,7 +498,57 @@ def pointer(obj,axis,amplitude,angle,phase):
         obj.rotation_euler[axis]+=radians(angle+amplitude*cos(t))
         obj.keyframe_insert(data_path='rotation_euler',frame=frame,group='Task')
 
-def arm(root,name,job,r,skin,phase,hands):
+# Linear skin tint, jaw width, chin length, bridge depth, malar fullness
+# and beard density. Dimensions are metres except the width and density ratios.
+PORTRAITS={
+    'stock':   ((1.,.93,.86), .10,.003,.004, .001,.48),
+    'router':  ((.96,.85,.77),-.04,-.003,-.002,.003,0),
+    'assembly':((.87,.73,.63), .15,.005,.002,-.002,.79),
+    'quality': ((1.,.91,.96),-.13,.004,.004,-.002,0),
+    'pack':    ((.91,.79,.81), .13,-.003,-.002,.004,0),
+}
+
+def portrait(mesh,job):
+    mesh=mesh.copy()
+    mesh.name='worker-'+job+'-portrait'
+    tint,jaw,chin,nose,cheek,beard=PORTRAITS[job]
+    colors=mesh.color_attributes.new(name='Complexion',type='BYTE_COLOR',domain='POINT')
+    for v in mesh.vertices:
+        x,y,z=v.co
+        side=abs(x)
+        front=max(0,min(1,(-y-.015)/.055))
+        # Preserve registration with the eyes, brows and hair at the temples.
+        jaw_weight=exp(-((z-1.59)/.034)**2)*front
+        v.co.x+=x*jaw*jaw_weight
+        v.co.z-=chin*exp(-((z-1.57)/.023)**2)*front
+        v.co.y-=front*(nose*exp(-(x/.015)**2-((z-1.632)/.016)**2)
+                      +cheek*exp(-((side-.046)/.021)**2-((z-1.631)/.014)**2))
+        if job in ('quality','stock'):
+            # A slight lift at the mouth corners, leaving the lip seam closed.
+            v.co.z+=.003*front*exp(-((side-.023)/.012)**2-((z-1.598)/.012)**2)
+        if job=='pack':
+            v.co.x*=1-.14*front*exp(-((z-1.626)/.013)**2-(side/.023)**4)
+        collar=max(0,min(1,(1.55-z)/.038))
+        v.co.x*=1-.29*collar
+        v.co.y*=1-.27*collar
+        line=1.585+.042*(side/.062)**2
+        stubble=max(0,min(1,(line-z)/.012))*max(0,min(1,(z-1.545)/.018))
+        upper_lip=exp(-((z-1.603)/.005)**2-(x/.025)**4)
+        shade=1-beard*front*max(stubble,upper_lip)
+        r,g,b=tint
+        if job in ('quality','pack'):
+            # Restore natural lip and cheek contrast lost in the atlas lift.
+            # The source head is slightly turned relative to its neck.
+            lip=front*exp(-((z-1.603)/.009)**4-((x+.010)/.023)**4)
+            blush=front*exp(-((z-1.635)/.018)**2-((side-.042)/.018)**2)
+            r*=1-.16*lip
+            g*=1-.48*lip-.15*blush
+            b*=1-.40*lip-.10*blush
+        colors.data[v.index].color=(r*shade,g*shade,b*shade,1)
+    mesh.update()
+    return mesh
+
+def arm(root,name,job,r,phase,hands):
     sign=-1 if r==0 else 1
     shoulder=Vector((sign*.192,0,1.421))
     elbow,wrist=[Vector(v) for v in POSES[job][r]]
@@ -493,7 +588,9 @@ def arm(root,name,job,r,skin,phase,hands):
         for dx in (.035,.142):fore.rod((p.x+dx,p.y-.019,p.z+.005),(p.x+dx,p.y-.054,p.z+.005),.004,'worker-hardware',8)
     fo=mesh_node(fore,upper_node,elbow)
     fo.location=elbow-shoulder
-    handmesh=hands['hand-left' if r==0 else 'hand-right']
+    handmesh=hands['hand-left' if r==0 else 'hand-right'].copy()
+    colors=handmesh.color_attributes.new(name='Complexion',type='BYTE_COLOR',domain='POINT')
+    for color in colors.data:color.color=(*PORTRAITS[job][0],1)
     hand=bpy.data.objects.new(name+'-hand',handmesh)
     bpy.context.scene.collection.objects.link(hand);hand.parent=fo
     hand.location=wrist-elbow
@@ -504,7 +601,7 @@ def arm(root,name,job,r,skin,phase,hands):
     if job=='assembly' and r==1:pointer(upper_node,1,2.5,0,phase)
     return fo
 
-def make_worker(job,task,sex,pos,angle,height,shift,skin,earwear,templates,garments):
+def make_worker(job,task,sex,pos,angle,height,shift,earwear,templates,garments):
     root=empty('worker-'+job)
     root.location=(*pos,0);root.rotation_euler.z=radians(angle)
     root.scale=(height*(1.035+shift),height,height)
@@ -521,8 +618,25 @@ def make_worker(job,task,sex,pos,angle,height,shift,skin,earwear,templates,garme
     hd=empty('worker-'+job+'-head',root)
     hd.location=neck
     hd.scale=(1.0+shift*1.8,.99+shift*.52,1.0-shift*.5)
-    # Independently shared source head meshes eliminate duplicate vertex data.
+    # Share the eye and brow geometry and skin textures across each set.
     for role,mesh in templates:
+        if role=='face':
+            mesh=portrait(mesh,job)
+        elif role=='eyebrow' and job in ('quality','assembly'):
+            mesh=mesh.copy()
+            for v in mesh.vertices:
+                v.co.z+=.0035*exp(-((abs(v.co.x)-.036)/.014)**2)
+        elif role=='short01' and job!='router':
+            mesh=mesh.copy()
+            for v in mesh.vertices:
+                top=max(0,v.co.z-1.72)
+                v.co.z+=top*(.20+1.7*v.co.x if job=='assembly' else -.10)
+                if job=='assembly':v.co.x+=.18*top
+            if job=='stock':
+                hair=mesh.materials[0].copy();mesh.materials[0]=hair
+                bs=hair.node_tree.nodes.get('Principled BSDF')
+                bs.inputs['Emission Color'].default_value=(.085,.078,.07,1)
+                bs.inputs['Emission Strength'].default_value=.45
         ob=bpy.data.objects.new('worker-'+job+'-'+role,mesh)
         bpy.context.scene.collection.objects.link(ob);ob.parent=hd;ob.location=-neck
     if sex=='f' or earwear:
@@ -537,4 +651,4 @@ def make_worker(job,task,sex,pos,angle,height,shift,skin,earwear,templates,garme
     phase={'stock':.3,'router':2.0,'assembly':3.4,'quality':4.2,'pack':5.0}[job]
     hd.rotation_euler.x=radians(9 if job not in ('router','pack') else 4)
     pointer(hd,2,2.4,0,phase+.6)
-    for r in (0,1):arm(root,'worker-'+job+('-left' if r==0 else '-right'),job,r,skin,phase,garments)
+    for r in (0,1):arm(root,'worker-'+job+('-left' if r==0 else '-right'),job,r,phase,garments)

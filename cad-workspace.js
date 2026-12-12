@@ -1749,7 +1749,7 @@
           }finally{trigger?.removeAttribute('aria-busy');}
         }
         async function createEditor(models){
-          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=594',scriptBase));
+          const {mountBedroomStudio}=await import(new URL('modules/cad/bedroom-studio.mjs?v=595',scriptBase));
           if(!current())return null;
           bedroomStudio=mountBedroomStudio({host:bedroomHost,lang,t,core,entry3D,showroom:bedroomCatalog,modelChoices:models,onLeaveEditor:stopWardrobeExports,
             apply:(parts,name)=>{if(current()&&insertTemplate('templates',{},parts,name))previewSelectedPart(3);},
@@ -1761,7 +1761,7 @@
               try{
                 const sawList=format==='saw';
                 const [{prepareWorkshopExport},profiles]=await Promise.all([
-                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=593',scriptBase)),
+                  import(new URL('modules/cad/bedroom-workshop-export.mjs?v=595',scriptBase)),
                   sawList?null:import(new URL('modules/cad/bedroom-factory-profile.mjs?v=591',scriptBase))
                 ]);
                 if(!current()||signal.aborted||!trigger.isConnected)return;
@@ -1781,7 +1781,7 @@
           return bedroomStudio;
         }
         try{
-          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=593',scriptBase));
+          const {mountWardrobeShowroom,wardrobeCatalogModels}=await import(new URL('modules/cad/bedroom-showroom.mjs?v=595',scriptBase));
           if(!current())return;
           bedroomHost.replaceChildren();
           const models=wardrobeCatalogModels(lang);
@@ -1800,7 +1800,7 @@
               if(!bedroomStudio&&!entry3D&&!root.navigator.connection?.saveData){
                 // Hand off the exact promises. WebKit may repeat a still-pending import.
                 entry3D={
-                  renderer:import(new URL('modules/cad/bedroom-realistic.mjs?v=593',scriptBase)).catch(()=>null),
+                  renderer:import(new URL('modules/cad/bedroom-realistic.mjs?v=595',scriptBase)).catch(()=>null),
                   engine:import(new URL('mark-designer/web/vendor/model-viewer-4.4.0/model-viewer.min.js',scriptBase)).catch(()=>null)
                 };
               }
@@ -2292,7 +2292,7 @@
             import(new URL('cad-assembly-glb.mjs?v=592',scriptBase)),
             import(new URL('cad-model-studio.mjs?v=556',scriptBase)),
             import(new URL('cad-room-ar.mjs?v=556',scriptBase)),
-            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=593',scriptBase)):null
+            wardrobeSpec?import(new URL('modules/cad/bedroom-room-ar.mjs?v=595',scriptBase)):null
           ]);
           const allowed=()=>guard()&&owner===epoch&&link.isConnected&&!link.closest('[hidden]')&&isCurrent();
           if(!allowed())return;

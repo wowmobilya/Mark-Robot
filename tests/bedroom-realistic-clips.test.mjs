@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import core from '../cad-core.js';
-import {wardrobeDoorScene,makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
+import {slidingDrawerScene,wardrobeDoorScene,makeRealisticWardrobeGlb} from '../modules/cad/bedroom-realistic.mjs';
 import {defaultWardrobe,buildWardrobe} from '../modules/cad/bedroom-wardrobe.mjs';
 import {inspectBay} from '../modules/cad/bedroom-models.mjs';
 function model(parts){
@@ -9,6 +9,26 @@ function model(parts){
   const n=new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true);
   return JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+n)));
 }
+test('individual drawers share the closed mesh and use distinct native translation clips',()=>{
+  const parts=buildWardrobe(design()),closed=slidingDrawerScene(parts);
+  const open=slidingDrawerScene(inspectBay(parts,1,{drawers:1}));
+  assert.deepEqual(open.parts,closed.parts);
+  assert.equal(open.states.get('bay-2-drawer-1'),true);
+  assert.equal(open.states.get('bay-2-drawer-2'),false);
+  const gltf=model(closed.parts),targets=new Set();
+  for(const n of [1,2]){
+    const id='bay-2-drawer-'+n;
+    const clip=gltf.animations.find(a=>a.name==='mark-leaf-'+id);
+    assert.ok(clip.channels.length>=5);
+    for(const {target} of clip.channels){
+      assert.equal(target.path,'translation');
+      assert.ok(!targets.has(target.node));
+      targets.add(target.node);
+      const mesh=gltf.nodes[target.node].mesh;
+      assert.ok((closed.parts[mesh]?.id??gltf.meshes[mesh].name).startsWith(id+'-'));
+    }
+  }
+});
 function design(){
   const spec={...defaultWardrobe(),interiorFinish:'matte-ivory',exteriorFinish:'matte-greige'};
   spec.bays[0].doors=2;spec.bays[0].weight=1.17;

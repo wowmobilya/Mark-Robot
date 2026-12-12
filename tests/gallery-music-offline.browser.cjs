@@ -63,6 +63,27 @@ async function fixtureFiles(){
     ['/sw.js',{body:Buffer.from(worker),type:'application/javascript'}]]);
   const publicDesignerFiles=new Set([
     'mark-designer/web/room-ar.js', 'mark-designer/web/room-ar.html',
+    'mark-designer/web/room-studio.mjs', 'mark-designer/web/room-mesh-glb.mjs',
+    'mark-designer/web/model-preview.js', 'mark-designer/web/model-preview.css',
+    'mark-designer/web/model-preview-language.js', 'mark-designer/web/model-explode.mjs',
+    'mark-designer/web/showroom-geometry.mjs', 'mark-designer/web/showrooms.js',
+    'mark-designer/web/showroom-materials/marble_rock_02-color.jpg',
+    'mark-designer/web/showroom-materials/marble_rock_02-normal.jpg',
+    'mark-designer/web/showroom-materials/marble_rock_02-arm.jpg',
+    'mark-designer/web/showroom-materials/white_plaster_02-normal.jpg',
+    'mark-designer/web/showroom-materials/white_plaster_02-arm.jpg',
+    'mark-designer/web/showroom-materials/wood_floor_deck_nor_gl_1k.jpg',
+    'mark-designer/web/camera-room.mjs', 'mark-designer/web/camera-reconstruction.js',
+    'mark-designer/web/camera-reconstruction-worker.mjs', 'mark-designer/web/local-photo-shape.js',
+    'mark-designer/web/neural-foreground.mjs', 'mark-designer/web/neural-foreground-worker.mjs',
+    'mark-designer/web/preview-embed.mjs', 'mark-designer/web/studio-media-actions.js',
+    'mark-designer/web/studio-fullscreen.js', 'mark-designer/web/interaction-motion.css',
+    'mark-designer/web/model-colors.mjs', 'mark-designer/web/model-fabrics.mjs',
+    'mark-designer/web/fabric-catalog.mjs', 'mark-designer/web/fabric-regions.mjs',
+    'mark-designer/web/fabric-glb.mjs', 'mark-designer/web/fabric-suppliers.mjs',
+    'mark-designer/web/fabric-library.css', 'mark-designer/web/salon-layout.mjs',
+    'mark-designer/web/production-estimate.js', 'mark-designer/web/sofa-build-up.js',
+    'mark-designer/web/mark-robot-logo.svg', 'mark-designer/web/mark-cad-studio.webp',
     'mark-designer/web/room-appearance.js', 'mark-designer/web/room-appearance.css',
     'mark-designer/web/brief-guide.js', 'mark-designer/web/brief-guide.css',
     'mark-designer/web/designer-dialogs.css', 'mark-designer/web/trace-source.mjs',
@@ -113,7 +134,9 @@ async function fixtureFiles(){
     if(!item.value.startsWith('./')){assert.match(item.value,/^https:\/\//);continue;}
     if(item.value==='./'||item.value==='./index.html')continue;
     const url=new URL(item.value,'http://fixture.invalid/'),relative=url.pathname.slice(1);
-    assert.match(item.value,/^\.\/[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/);
+    if(relative==='mark-designer/web/index.html'&&url.searchParams.has('collection')){
+      assert.match(item.value,/^\.\/mark-designer\/web\/index\.html\?v=\d+&collection=1$/);
+    }else assert.match(item.value,/^\.\/[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/);
     assert.equal(relative.split('/').some(piece=>piece==='..'||piece.startsWith('.')),false);
     assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
     assert.ok(mime[path.extname(relative)],'Unsupported public asset type: '+relative);

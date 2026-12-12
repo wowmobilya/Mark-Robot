@@ -22,9 +22,7 @@ async function factoryPage(t){
   return page;
 }
 
-test('factory job buttons inspect the actual selected board at its station and restore focus',async t=>{
-  const page=await factoryPage(t);
-  const errors=[];page.on('pageerror',err=>errors.push(err.message));
+async function openFactory(page){
   await page.evaluate(async()=>{
     const [{openWardrobeFactory},{defaultWardrobe},{resolveWardrobeFittings},{buildConfiguredWardrobe,buildConfiguredHardware},{startWithFittedBack}]=await Promise.all([
       import('/modules/cad/bedroom-factory.mjs'),import('/modules/cad/bedroom-wardrobe.mjs'),
@@ -34,6 +32,99 @@ test('factory job buttons inspect the actual selected board at its station and r
     window.original=JSON.stringify(parts);window.sourceParts=parts;
     openWardrobeFactory({document,lang:'ar',core:WFCadCore,spec,parts,plan:buildConfiguredHardware(spec,parts)});
   });
+}
+
+test('whole-line setup saves one named workshop, keeps the original, and follows an outsourced saw',async t=>{
+  const page=await factoryPage(t);
+  const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  await openFactory(page);
+  const trigger=page.locator('[data-factory-setup]'),sheet=page.locator('[data-factory-line]');
+  await trigger.tap();await sheet.waitFor({timeout:5000});
+  assert.equal(await sheet.locator('li').count(),8);
+  assert.equal(await sheet.locator('[data-line-station=saw]').getAttribute('data-line-status'),'missing');
+  await sheet.locator('[data-line-profile]').selectOption('');
+  await sheet.locator('[data-line-name]').fill('Ankara');
+  await sheet.locator('[data-line-suggest]').tap();
+  assert.match(await sheet.locator('[data-line-machine=saw]').inputValue(),/^Turanlar/);
+  await sheet.locator('[data-line-mode=saw] [data-location=external]').tap();
+  assert.equal(await sheet.locator('[data-line-machine=saw]').inputValue(),'');
+  await sheet.locator('[data-line-machine=saw]').selectOption('__custom');
+  await sheet.locator('[data-line-custom=saw]').fill('Anadolu');
+  await sheet.locator('[data-line-station=router] [data-line-move="-1"]').tap();
+  assert.equal(await sheet.locator('li').nth(2).getAttribute('data-line-station'),'router');
+  assert.ok(await sheet.evaluate(s=>[s,...s.querySelectorAll('li')].every(n=>n.scrollWidth<=n.clientWidth+1)));
+  if(process.env.FACTORY_SETUP_CAPTURE)await page.screenshot({path:process.env.FACTORY_SETUP_CAPTURE});
+  await sheet.locator('[data-line-save]').tap();await sheet.waitFor({state:'detached'});
+  await trigger.tap();
+  assert.equal(await sheet.locator('[data-line-name]').inputValue(),'Ankara');
+  assert.equal(await sheet.locator('[data-line-custom=saw]').inputValue(),'Anadolu');
+  assert.equal(await sheet.locator('[data-line-mode=saw] [aria-pressed=true]').getAttribute('data-location'),'external');
+  await sheet.locator('[data-line-profile]').selectOption('');
+  assert.equal(await sheet.locator('[data-line-custom=saw]').inputValue(),'Anadolu');
+  await sheet.locator('[data-line-profile]').selectOption('factory-default');
+  assert.equal(await sheet.locator('[data-line-machine=saw]').inputValue(),'');
+  await sheet.locator('[data-line-suggest]').tap();
+  await sheet.locator('[data-line-profile]').selectOption('');
+  assert.match(await sheet.locator('[data-line-machine=saw]').inputValue(),/^Turanlar/);
+  await sheet.locator('[data-line-mode=saw] [data-location=external]').tap();
+  assert.equal(await sheet.locator('[data-line-machine=saw]').inputValue(),'');
+  await sheet.locator('[data-line-mode=saw] [data-location=in-house]').tap();
+  await sheet.locator('[data-line-machine=saw]').selectOption('Turanlar T-PE 434 · 4200 mm');
+  await page.setViewportSize({width:320,height:680});
+  assert.ok(await sheet.evaluate(s=>[s,...s.querySelectorAll('li')].every(n=>n.scrollWidth<=n.clientWidth+1)));
+  // Same last-open-dialog path as cad-workspace.js Back.
+  await page.evaluate(()=>{
+    const d=Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+    if(d.requestClose)d.requestClose();
+    else if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();
+  });
+  await sheet.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(b=>document.activeElement===b));
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('[data-factory-follow]').tap({timeout:15000});
+  await page.locator('[data-factory-playback=next]').tap();
+  const label=await page.locator('.wf-factory-follow strong').textContent();
+  assert.match(label,/معمل خارجي/);assert.match(label,/Anadolu/);
+  assert.deepEqual(errors,[]);
+});
+
+test('selected cut blank plays through its own process route, pauses and supports reduced motion',async t=>{
+  const page=await factoryPage(t);
+  const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  await openFactory(page);
+  const play=page.locator('[data-factory-playback]'),meter=page.locator('.wf-factory-follow progress');
+  await page.locator('[data-factory-trace="base"]').tap({timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('.wf-factory-follow progress').value>.15);
+  await play.tap();
+  assert.equal(await play.getAttribute('data-factory-playback'),'resumeRoute');
+  const paused=await meter.evaluate(m=>m.value);
+  await page.waitForTimeout(160);
+  assert.equal(await meter.evaluate(m=>m.value),paused);
+  await play.tap();
+  await page.locator('[data-factory-station=saw][aria-pressed=true]').waitFor({timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('.wf-factory-follow progress').value>1.29);
+  if(process.env.FACTORY_CAPTURE)await page.screenshot({path:process.env.FACTORY_CAPTURE});
+  const animations=await page.locator('.wf-factory-stage model-viewer').evaluate(v=>v.availableAnimations);
+  for(const id of ['blank-translation','blank-scale','work-cycle'])assert.ok(animations.includes(id));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('[data-factory-playback=next]').waitFor();
+  await play.tap();
+  assert.equal(await meter.evaluate(m=>m.value),3);
+  await page.locator('[data-factory-stop]').tap();
+  assert.equal(await meter.isVisible(),false);
+  await page.locator('[data-factory-follow]').tap();
+  assert.equal(await meter.evaluate(m=>m.value),1);
+  await page.locator('[data-factory-station=quality]').tap();
+  assert.equal(await meter.isVisible(),false);
+  assert.ok(await page.evaluate(()=>JSON.stringify(sourceParts)===original));
+  assert.deepEqual(errors,[]);
+});
+
+test('factory job buttons inspect the actual selected board at its station and restore focus',async t=>{
+  const page=await factoryPage(t);
+  const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  await openFactory(page);
   const dialog=page.locator('dialog[data-factory-workpiece]');
   const preview=page.locator('[data-factory-part="base"]');
   let vertexCount=0;

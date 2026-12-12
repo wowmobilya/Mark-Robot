@@ -1,5 +1,5 @@
 import '../../cad-core.js?v=593';
-import {buildWorkshopExport} from './bedroom-workshop-export.mjs?v=593';
+import {buildWorkshopExport} from './bedroom-workshop-export.mjs?v=595';
 
 self.onmessage = async ({data}) => {
   try {

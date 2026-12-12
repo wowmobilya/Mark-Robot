@@ -39,11 +39,11 @@ export function planSmartSlide({runner,drawerCount,n,left,right,byId,item,mounts
 // upright; the travelling channel, SmartLock and synchronised extension follow the drawer.
 export function drawSmartSlide(member,extension,draw){
   const {member:kind,length}=member;
-  const section=(surface,from,to,ring)=>{
+  const section=(surface,from,to,ring,middle=false)=>{
     const at=(x,p)=>[x,...p];
     for(let j=0;j<ring.length;j++){
       const a=ring[j],b=ring[(j+1)%ring.length];
-      draw(surface,[at(from,a),at(to,a),at(to,b),at(from,b)]);
+      draw(surface,[at(from,a),at(to,a),at(to,b),at(from,b)],middle);
     }
   };
   const block=(surface,x0,x1,y0,y1,h0,h1)=>{
@@ -57,7 +57,7 @@ export function drawSmartSlide(member,extension,draw){
     return;
   }
   // Coordinates now reference the *inner* face of the 18 mm drawer side.
-  section('steel',extension/2,extension/2+length-8,[[-18,1.4],[-18,3],[-28,3],[-28,13],[-17,13],[-17,14.4],[-29.4,14.4],[-29.4,1.4]]);
+  section('steel',extension/2,extension/2+length-8,[[-18,1.4],[-18,3],[-28,3],[-28,13],[-17,13],[-17,14.4],[-29.4,14.4],[-29.4,1.4]],true);
   section('steel',0,length-10,[[-2,.5],[-2,1.8],[-15.5,1.8],[-15.5,12],[-1.4,12],[-1.4,15],[0,15],[0,10.5],[-14,10.5],[-14,.5]]);
   // The rear hook reaches the back from behind. Its horizontal nose engages
   // the supplier's 6 × 10 mm manual bore, 7 mm from the inside drawer side.

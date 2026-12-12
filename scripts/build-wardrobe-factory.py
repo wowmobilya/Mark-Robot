@@ -108,6 +108,11 @@ class Batch:
         u, v = width / 2, height / 2
         self.add([(x-u,y-v,z),(x+u,y-v,z),(x+u,y+v,z),(x-u,y+v,z)], [(0,1,2,3)], mat)
 
+    def panel(self, x, y, z, width, height, mat):
+        # Front-facing inlays and markings stay in the existing station batch.
+        u,v=width/2,height/2
+        self.add([(x-u,y,z-v),(x+u,y,z-v),(x+u,y,z+v),(x-u,y,z+v)],[(0,1,2,3)],mat)
+
     def rod(self, start, end, radius, mat, segments=12):
         p,q = Vector(start),Vector(end)
         axis=(q-p).normalized()
@@ -167,11 +172,32 @@ def cabinet(b,x,y,z,w,d,h,color='enamel'):
         xx=x-w/2+(i+.5)*w/n
         b.box(xx,y-d/2-.015,z+.085,w/n-.052,.027,h-.17,color,.014)
         b.box(xx+w/n*.29,y-d/2-.038,z+h*.67,.072,.039,.018,'steel',.004)
+        front=y-d/2-.030
+        for k in range(5):
+            b.panel(xx-w/n*.19,front,z+.161+k*.023,w/n*.31,.011,'graphite')
+            b.panel(xx-w/n*.19,front,z+.168+k*.023,w/n*.31,.003,'steel')
+        for zz in (z+.16,z+h-.16):
+            b.panel(xx-w/n*.45,front,zz,.017,.063,'steel')
+
+
+def ruler(b,x,y,z,width,divisions):
+    b.panel(x,y,z,width,.048,'steel')
+    for i in range(1,divisions):
+        h=.034 if i%5==0 else .018
+        b.panel(x+width*(i/divisions-.5),y-.001,z-.022+h/2,.004,h,'graphite')
 
 
 def console(b,x,y,z):
     b.box(x,y,z,.37,.22,.34,'graphite',.021)
     b.box(x,y-.116,z+.105,.305,.012,.19,'screen',.01)
+    # Cutting layout, job list and progress line on a recessed HMI.
+    b.panel(x,y-.123,z+.20,.282,.164,'graphite')
+    for dx,dz,w,h in [(-.084,.211,.086,.11),(.005,.243,.080,.046),(.005,.185,.080,.057)]:
+        b.panel(x+dx,y-.124,z+dz,w,h,'screen')
+    for row,width in enumerate((.058,.042,.065,.047,.032)):
+        b.panel(x+.062+width/2,y-.124,z+.257-row*.022,width,.006,'ivory')
+    b.panel(x-.039,y-.124,z+.137,.176,.007,'orange')
+    b.rod((x-.115,y-.111,z+.061),(x-.115,y-.12,z+.061),.04,'steel',12)
     b.rod((x-.115,y-.112,z+.061),(x-.115,y-.143,z+.061),.028,'orange',12)
     for dx in (0,.082):
         b.rod((x+dx,y-.112,z+.061),(x+dx,y-.128,z+.061),.014,'light',10)
@@ -232,9 +258,11 @@ def saw(b):
         b.box(x,.28,1.31,.29,.55,.12,'ivory',.013)
     b.box(-.04,.29,1.156,3.58,.37,.22,'enamel',.025)
     b.box(-.04,.098,1.17,3.50,.017,.12,'teal')
+    ruler(b,-.04,.088,1.222,3.33,100)
     b.box(-.04,.074,1.07,3.43,.043,.067,'orange',.007)
     for k in range(13):
         b.box(-1.61+k*.255,.07,.92,.17,.08,.158,'rubber',.006)
+        b.rod((-1.61+k*.255,.053,1.103),(-1.61+k*.255,.046,1.103),.011,'steel',6)
     for x in (-1.43,-.18,1.10):
         table(b,x,-.98,.69,1.19,.84,'graphite','enamel')
         for yy in (-1.29,-1.01,-.72):
@@ -254,6 +282,11 @@ def edge(b):
         x=-.99+i*1.10
         b.box(x,.06,1.245,1.06,1.05,.18,'ivory',.038)
         b.box(x,-.465,.94,.84,.045,.24,'glass',.016)
+        b.panel(x,-.489,1.06,.799,.201,'graphite')
+        b.panel(x,-.490,1.06,.771,.174,'glass')
+        for dx in (-.38,.38):
+            b.box(x+dx,-.444,1.335,.118,.066,.052,'steel',.006)
+        b.panel(x,-.491,1.129,.75,.012,'screen')
         b.box(x,-.488,1.18,.26,.025,.027,'steel')
     b.box(.13,-.64,.815,3.84,.26,.065,'steel',.008)
     for i in range(23):
@@ -287,6 +320,12 @@ def router(b):
     for z in (1.55,1.70): b.rod((.02,-.77,z),(.02,.77,z),.028,'steel')
     b.box(-.019,-.12,1.40,.20,.38,.46,'graphite',.022)
     b.rod((-.06,-.12,1.10),(-.06,-.12,1.43),.102,'steel',24)
+    for z in (1.117,1.358):
+        b.rod((-.06,-.12,z),(-.06,-.12,z+.038),.112,'teal',16)
+    for x in (.11,.33):
+        for z in (1.501,1.594):
+            b.rod((x,-.924,z),(x,-.936,z),.019,'steel',6)
+    ruler(b,0,-.907,.757,3.42,100)
     b.rod((-.06,-.12,1.018),(-.06,-.12,1.10),.035,'graphite')
     b.rod((-.06,-.12,.955),(-.06,-.12,1.021),.014,'steel')
     b.box(-.36,-.16,.864,1.01,.68,.032,'oak')
@@ -296,7 +335,14 @@ def router(b):
         b.rod((x,.54,.955),(x,.54,1.02),.011,'graphite')
     # Overhead extraction hose supported on the rear gantry.
     path=[(-.04,-.05,1.77),(.03,.04,2.05),(.32,.10,2.23),(.70,.39,2.24),(1.09,.72,2.12),(1.50,.91,1.98)]
-    for p,q in zip(path,path[1:]): b.rod(p,q,.081,'steel',16)
+    for p,q in zip(path,path[1:]):
+        b.rod(p,q,.081,'graphite',12)
+        start,end=Vector(p),Vector(q)
+        for k in range(5):
+            t=(k+.5)/5
+            b.rod(start.lerp(end,t-.025),start.lerp(end,t+.025),.089,'steel',9)
+    b.rod((1.50,.91,.67),(1.50,.91,1.98),.082,'steel',12)
+    for z in (.83,1.92):b.rod((1.50,.91,z),(1.50,.91,z+.056),.096,'graphite',12)
     b.box(1.49,-1.09,.012,.39,.37,.075,'graphite',.011)
     b.box(1.49,-1.09,.08,.095,.09,.94,'steel')
     console(b,1.49,-1.09,1.01)
@@ -312,6 +358,10 @@ def drill(b):
         b.rod((x,.15,1.12),(x,.15,1.67),.042,'steel')
     b.box(0,.23,1.60,1.84,.46,.25,'enamel',.024)
     b.box(.05,.04,1.42,1.38,.28,.30,'teal',.017)
+    ruler(b,.05,-.102,1.50,1.30,45)
+    for side in (-1,1):
+        for i in range(9):b.panel(side*(.392+i*.028),-.102,1.627,.014,.094,'graphite')
+        b.box(side*.633,-.11,1.611,.065,.024,.034,'orange',.004)
     for i in range(9):
         x=-.53+.14*i
         b.rod((x,.025,1.33),(x,.025,1.42),.034,'steel')
@@ -581,6 +631,8 @@ def main():
         path=OUT/'wardrobe-line.glb'
         bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', export_yup=True,
                                   export_extras=True, export_cameras=False, export_lights=False,
+                                  export_vertex_color='NAME', export_vertex_color_name='Complexion',
+                                  export_all_vertex_colors=False,
                                   export_animations=True, export_animation_mode='SCENE',
                                   export_anim_scene_split_object=False,
                                   export_nla_strips_merged_animation_name='work-cycle',

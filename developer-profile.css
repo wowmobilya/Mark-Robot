@@ -191,6 +191,23 @@
     #wfDevDialog .wf-dev-app :is(p,dl) { grid-column: 1/-1; }
     #wfDevDialog .wf-dev-disciplines { grid-template-columns: repeat(4,minmax(0,1fr)); }
   }
+  /* Leave room for wider Arabic fallback fonts and wrapped names without
+     shrinking the portrait or the 44px navigation targets. */
+  @media (max-width: 360px) and (max-height: 640px), (max-height: 400px) {
+    html:root body #wfDevDialog.wf-developer-profile {
+      --dev-gutter: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+    html body #wfDevDialog.wf-developer-profile > header { padding-block: max(.2rem, env(safe-area-inset-top)) .2rem !important; }
+    html body #wfDevDialog.wf-developer-profile > .wf-dev-tabs { padding-block: .2rem !important; }
+    html body #wfDevDialog.wf-developer-profile > .wf-dev-body { padding-block: .4rem max(.4rem, env(safe-area-inset-bottom)); }
+    #wfDevDialog .wf-dev-block { padding: .5rem .6rem; }
+    #wfDevDialog .wf-dev-block h3 { margin-block-end: .35rem; }
+    html body #wfDevDialog.wf-developer-profile .wf-dev-block p { line-height: 1.48; }
+    html body #wfDevDialog.wf-developer-profile .wf-dev-block p + p { margin-block-start: .4em; }
+    #wfDevDialog .wf-dev-discipline { padding: .35rem; }
+    #wfDevDialog.wf-developer-profile #wfDevName { font-size: 1.2rem; }
+    #wfDevDialog #wf-dev-pane-profile .wf-dev-profile { gap: .5rem; padding: .55rem; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     html:not([data-wf-motion="reduced"]) #wfDevDialog .wf-dev-pane:not([hidden]) {
       animation: wf-dev-chapter-in 140ms cubic-bezier(.2,.7,.3,1) both;

@@ -9,8 +9,8 @@ import {validEndAngle,shapeWardrobeEnd,endSetback} from './bedroom-end-angle.mjs
 import {gridLayoutById,matchingGridLayout,resolveWardrobeStations} from './bedroom-module-library.mjs?v=555';
 import {bridgedLoft} from './bedroom-straight-layouts.mjs?v=538';
 import {validJoinerySpec} from './bedroom-joinery.mjs?v=592';
-import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=592';
-import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=593';
+import {findSmartSlide} from './bedroom-concealed-runner.mjs?v=595';
+import {buildWardrobeHardware,validWardrobeSelection,fitsWardrobeRunner,findSametRunner} from './bedroom-hardware.mjs?v=595';
 /* Native Mark CAD solids, in millimetres. X spans the front, +Y points
    towards the back panel and +Z points up. Dimensions are the outside envelope. */
 export const wardrobeLimits = Object.freeze({

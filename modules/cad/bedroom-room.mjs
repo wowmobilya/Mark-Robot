@@ -1,5 +1,5 @@
 import {addSuiteFurniture,suiteObstacle} from './bedroom-room-suite.mjs?v=540';
-import {addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=593';
+import {adaptiveFloorMap,addAdaptiveRoom,addAdaptiveRoomLights} from './bedroom-smart-room.mjs?v=595';
 import {wardrobeRoomPresetId} from './bedroom-room-presets.mjs?v=551';
 
 // Metres in the assembled preview's world axes. The CAD root has a reflected Z
@@ -14,7 +14,7 @@ const variantMaps={
   stone:['../../../assets/cad-materials/travertine.jpg']
 };
 const honedMarble=['room-honed-marble.jpg','room-honed-marble-normal.jpg','room-honed-marble-orm.jpg'].map(name=>'../../../assets/cad-materials/wardrobe/'+name);
-export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map()){
+export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map(),finish){
   function cached(key,read){
     if(!cache.has(key))cache.set(key,read().catch(error=>{cache.delete(key);throw error;}));
     return cache.get(key);
@@ -36,7 +36,7 @@ export async function loadBedroomRoomMaps(signal,preset='linen',cache=new Map())
     }catch(error){if(signal?.aborted)throw error;return null;}
   }
   const required={...surfaces};
-  if(preset==='adaptive')required.floor=honedMarble;
+  if(preset==='adaptive'&&adaptiveFloorMap(finish)==='marble')required.floor=honedMarble;
   if(preset==='linen')required.floor=['../../../assets/cad-materials/wardrobe/room-porcelain.jpg'];
   if(preset==='walnut')required.walnut=variantMaps.walnut;
   if(preset==='travertine')required.stone=variantMaps.stone;
@@ -134,9 +134,12 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
       if(normal!==undefined)m.normalTexture={index:normal,scale:map==='wall'?.23:.34};
       if(orm!==undefined){pbr.metallicRoughnessTexture={index:orm};m.occlusionTexture={index:orm,strength:.35};}
     }
+    if(name==='Stone joints'){m.alphaMode='MASK';m.alphaCutoff=.5;pbr.baseColorFactor[3]=bounds.floorMaterial==='marble'?1:0;}
     if(glow)m.emissiveFactor=glow;
     const index=model.materials.push(m)-1;
-    const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?(preset==='adaptive'?2.00208:1.8):1};
+    const marble=preset==='adaptive'&&bounds.floorMaterial==='marble';
+    if(preset==='adaptive'&&map==='floor')m.extras={floorMaterial:bounds.floorMaterial};
+    const batch={index,positions:[],normals:[],uv:[],colors:[],indices:[],repeat:map==='floor'?(marble?2.00208:1.8):1};
     groups.set(index,batch);return batch;
   }
   // Shared 32-by-1 grayscale PNG with a quadratic light falloff. A second UV
@@ -175,7 +178,7 @@ export function addBedroomRoom(model,append,appendMap,bounds,maps,preset='linen'
     face(mat,coords,normal,uv,shade&&coords.map(p=>shade(...p)));
   }
   if(preset==='adaptive'){
-    const fixtures=addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish:settings.finish,period:settings.period,colors:settings.colors});
+    const fixtures=addAdaptiveRoom({bounds,surface,panel,face,lightWash,interactive:settings.interactive,finish:settings.finish,period:settings.period,colors:settings.colors});
     addAdaptiveRoomLights(model,appendArchitecture(),fixtures,height);
     return;
   }

@@ -5,6 +5,18 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const tint=(base,light)=>base.map((channel,i)=>channel*light[i]);
 const dark=[0,0,0];
 
+// Keep figured timber fronts against quiet stone. Where a mixed front is
+// passed as an area-weighted colour, use its warm chroma as the grain cue.
+export function adaptiveFloorMap(finish){
+  const profile=finishes[finish];
+  if(profile)return profile.solid?'parquet':'marble';
+  if(/^#[0-9a-f]{6}$/i.test(finish)){
+    const r=parseInt(finish.slice(1,3),16),b=parseInt(finish.slice(5),16);
+    return r-b>34?'marble':'parquet';
+  }
+  return 'marble';
+}
+
 // Room coatings are neutral mineral finishes. Borrow a small amount of the
 // actual panel hue, with a brighter surround for darker lacquer and walnut.
 // glTF material factors and the model-viewer facade both use linear RGB.
@@ -54,6 +66,8 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   // mineral tint off the ceiling. Override each surface independently.
   const mineral=green>=0?[.83,.70,.60]:[.66,.74,.76];
   const wallColor=paintColor(colors?.wall,mix(mix(plaster,mineral,.18*Math.abs(green)),[.93,.92,.89],.14*enclosure));
+  // Base tint is deterministic for the same colour in a catalogue and
+  // its custom swatch. The selected scan supplies the material's albedo.
   const floorColor=paintColor(colors?.floor,mix(mix(tile,mineral,.23*Math.abs(green)),[.73,.71,.68],.11*enclosure));
   const ceilingBase=mix([.91,.82,.70],[.79,.82,.85],warmth);
   const ceilingColor=paintColor(colors?.ceiling,
@@ -65,6 +79,7 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
   const coating=(color,glow=dark)=>({color:tint(color,tone),glow});
   return {
     [name('Lime plaster')]:coating(wallColor,night?[.56,.25,.085]:[.045,.036,.026]),
+    // Stable material slot for saved paint, the live viewer and 4K exports.
     [name('Honed marble')]:{color:tint(floorColor,floorLight),glow:dark},
     [name('Tray ceiling')]:coating(ceilingColor,night?[.65,.34,.14]:[.07,.058,.041]),
     [name('Brushed reveal')]:coating(mix([.16,.135,.11],trim,.18)),
@@ -79,6 +94,42 @@ export function smartRoomAppearance(finish,period='day',bounds,colors=null){
 
 function intervalCuts(values,lo,hi){
   return [...new Set([lo,hi,...values.filter(n=>n>lo&&n<hi)])].sort((a,b)=>a-b);
+}
+
+// Flush-painted entrance in the rear wall's coordinate system. The reveal,
+// recessed leaf, split casing and hardware all share existing room batches.
+// Keep even the stepped round spindle single-sided for cutaway orbits.
+function addEntryDoor({door,direction,plaster,trim,track,panel,face}){
+  const {minX:l,maxX:r,z,height:h,handleX:x,handleY:y}=door;
+  const layer=(mat,depth,lo,hi,bottom,top,shade)=>panel(mat,'z',z-depth,lo,hi,bottom,top,-1,shade);
+  layer(track,0,l-.056,r+.056,0,h+.056,()=>.44);
+  layer(trim,.006,l,r,.011,h,(u,v)=>.69+.19*v/h+.07*(u-l));
+  // Fine, asymmetric vertical inlay on the latch side.
+  const accent=x-direction*.065;
+  layer(track,.008,accent-.0015,accent+.0015,.011,h);
+  layer(plaster,.009,accent+.0015,accent+.005,.011,h,()=>.68);
+  for(const edge of [l-.05,r+.005]){
+    layer(plaster,.021,edge,edge+.045,0,h+.005,u=>.68+.25*(u-edge)/.045);
+  }
+  layer(plaster,.021,l-.05,r+.05,h+.005,h+.05,(_u,v)=>.67+.27*(v-h)/.05);
+  const hinge=direction<0?l:r;
+  for(const center of [.23,h/2,h-.23]){
+    layer(trim,.014,hinge-.004,hinge+.004,center-.04,center+.04,()=>.8);
+  }
+  const disc=(mat,depth,radius,shade)=>{
+    const points=[],uv=[],shades=[];
+    for(let i=0;i<16;i++){
+      const a=-i*Math.PI/8,u=radius*Math.cos(a),v=radius*Math.sin(a);
+      points.push([x+u,y+v,z-depth]);uv.push([u,v]);shades.push(shade+.15*v/radius);
+    }
+    face(mat,points,[0,0,-1],uv,shades);
+  };
+  disc(track,.009,.029,.6);
+  disc(trim,.012,.026,.88);
+  for(let i=0;i<8;i++)disc(track,.014+i*.005,.011,.8);
+  const end=x+.126*direction,lo=Math.min(x,end)-.008,hi=Math.max(x,end)+.008;
+  layer(track,.05,lo,hi,y-.011,y+.011);
+  layer(trim,.06,lo+.002,hi-.002,y-.009,y+.009,(_u,v)=>.65+.35*(v-y)/.009);
 }
 
 // Downlights are shared with the visual ceiling trim. Mount both to the
@@ -110,14 +161,16 @@ export function addAdaptiveRoomLights(model,roomRoot,fixtures,height){
 // Preview-only architectural shell with single-sided, inward-facing walls.
 // No interior props are introduced. The side opening and coves are real
 // recesses, so the window and ceiling lines have parallax in orbit and walk.
-export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,period,colors}){
+export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,interactive=false,finish,period,colors}){
   const {left,right,front,back,height,cabinet,corner}=bounds;
+  bounds.floorMaterial=adaptiveFloorMap(finish);
+  const timber=bounds.floorMaterial==='parquet';
   const appearance=smartRoomAppearance(finish,period,bounds,colors);
   const material=(key,roughness,map)=>{
     const {color,glow}=appearance[name(key)];
     return surface(key,color,roughness,map,glow);
   };
-  const plaster=material('Lime plaster',.92,'wall'),floor=material('Honed marble',.86,'floor');
+  const plaster=material('Lime plaster',.92,'wall'),floor=material('Honed marble',timber?.82:.86,'floor');
   const ceiling=material('Tray ceiling',.93),trim=material('Brushed reveal',.54);
   const track=material('Recessed track',.73),glass=material('Daylight screen',.82);
   const cove=material('Cove diffuser',.68),lens=material('Reflector lens',.44);
@@ -132,6 +185,13 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
   if(minX-left>.68)wings.push({start:minX-.22,sign:-1});
   if(right-maxX>.68)wings.push({start:maxX+.22,sign:1});
   const wallZ=back+.008;
+  const daylight=corner&&bounds.returnSide==='right'?-1:1;
+  // Place the doorway in the first clear 1120 mm wall module beyond the
+  // battens. On an L the return occupies one end of the rear wall.
+  const direction=corner?daylight:-1;
+  const doorX=(direction<0?minX:maxX)+direction*1.16;
+  const door=bounds.entryDoor={minX:doorX-.45,maxX:doorX+.45,z:back,height:2.13,
+    handleX:doorX-direction*.38,handleY:1.025};
   lightWash(plaster,(x,y,z)=>{
     let wash=(y-lip+1.05)/1.05;
     if(z===wallZ)for(const {start,sign} of wings){
@@ -151,19 +211,34 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
   const footprints=bounds.footprints;
   const cuts=(lo,hi)=>[lo-.65,lo-.21,lo-.055,lo,hi,hi+.055,hi+.21,hi+.65];
   const washCuts=wings.flatMap(({start,sign})=>[-.2,-.085,0,.015,.38,.42].map(d=>start+d*sign));
-  const xs=intervalCuts([...washCuts,...footprints.flatMap(b=>cuts(b.minX,b.maxX))],left,right);
+  const xs=intervalCuts([...washCuts,door.minX-.08,door.maxX+.08,...footprints.flatMap(b=>cuts(b.minX,b.maxX))],left,right);
   // Carry the slab under the small mounting clearance behind the case. Ending
   // at the carcass left an open, bright line where wall and floor should meet.
-  const zs=intervalCuts(footprints.flatMap(b=>cuts(b.minZ,b.maxZ)),front,wallZ);
+  // Extend floor and side returns behind the one-sided wall for outside
+  // inspection. This apron never changes room bounds, walking or cabinet size.
+  const apronZ=wallZ+bounds.radius*.80;
+  const zs=intervalCuts([wallZ,...footprints.flatMap(b=>cuts(b.minZ,b.maxZ))],front,apronZ);
   const heightCuts=intervalCuts([.10,.30,caseHeight,caseHeight+.09,caseHeight+.30,lip-1.05,lip-.42,lip],0,height);
-  const floorShade=(x,y,z)=>.98-.49*contact(Math.min(...footprints.map(b=>Math.hypot(across(x,b.minX,b.maxX),across(z,b.minZ,b.maxZ)))))-.13*contact(wallZ-z);
-  const rearShade=(x,y)=>.97-.32*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.12*contact(y);
+  // Shade the floor and wall in world coordinates, baked once with the room.
+  // A broad penumbra falls away from the glazed wall, behind the contact edge.
+  const sideLight=x=>Math.min(1,Math.max(0,.5+daylight*x/(right-left)));
+  function floorShade(x,y,z){
+    let closest=Infinity,penumbra=Infinity;
+    for(const b of footprints){
+      const dz=across(z,b.minZ,b.maxZ);
+      closest=Math.min(closest,Math.hypot(across(x,b.minX,b.maxX),dz));
+      penumbra=Math.min(penumbra,Math.hypot(across(x+daylight*.16,b.minX,b.maxX),dz));
+    }
+    return Math.max(.16,.84+.16*sideLight(x)-.44*contact(closest)-.19*Math.exp(-penumbra*3.8)-.13*contact(Math.abs(wallZ-z)));
+  }
+  const rearShade=(x,y)=>.82+.18*sideLight(x)-.39*contact(Math.hypot(across(x,minX,maxX),Math.max(0,y-caseHeight)))-.15*contact(y);
   for(let i=1;i<xs.length;i++){
     for(let j=1;j<zs.length;j++)panel(floor,'y',0,xs[i-1],xs[i],zs[j-1],zs[j],1,floorShade);
     for(let j=1;j<heightCuts.length;j++)panel(plaster,'z',wallZ,xs[i-1],xs[i],heightCuts[j-1],heightCuts[j],-1,rearShade);
   }
-  // A narrow recessed diffuser grazes each outside jamb. Model the rib sides
-  // and backplate so the relief remains visible from an oblique walkthrough.
+  // All long reveals face into the room. A side return remained visible as
+  // a free-standing bar after orbiting behind the culled wall. Layer the
+  // bevel, highlight and shadow at separate depths with the wall's winding.
   for(const {start,sign} of wings){
     const at=d=>start+sign*d;
     const strip=(mat,z,a,b,shade)=>panel(mat,'z',z,Math.min(at(a),at(b)),Math.max(at(a),at(b)),.068,lip,-1,shade);
@@ -175,10 +250,9 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
     run(cove,lip-.002,.004,.016);
     for(let i=0;i<9;i++){
       const a=.024+i*.039,b=a+.031;
-      strip(trim,back-.023,a,b,(x,y)=>.9+.25*(x-at(a))*sign/.031+.12*y/lip);
-      panel(trim,'x',at(a),back-.023,back,.068,lip,-sign,()=>.74);
-      panel(trim,'x',at(b),back-.023,back,.068,lip,sign,()=>.56);
-      panel(trim,'y',.068,Math.min(at(a),at(b)),Math.max(at(a),at(b)),back-.023,back,-1);
+      strip(trim,back-.009,a-.002,b+.002,()=>.54);
+      strip(trim,back-.018,a,b,()=>.79);
+      strip(trim,back-.023,a+.002,b-.002,(x,y)=>.74+.16*(x-at(a))*sign/.031+.10*y/lip);
     }
   }
   // Flush wall panels and a shadow-line skirting keep a human-scale joint
@@ -189,30 +263,37 @@ export function addAdaptiveRoom({bounds,surface,panel,face,lightWash,finish,peri
     }
   }
   for(const [a,b] of [[left,minX],[maxX,right]])if(b>a){
-    panel(trim,'z',back+.005,a,b,.048,.054,-1,()=>.68);
+    for(const [x0,x1] of [[a,Math.min(b,door.minX-.05)],[Math.max(a,door.maxX+.05),b]]){
+      if(x1>x0)panel(trim,'z',back+.005,x0,x1,.048,.054,-1,()=>.68);
+    }
   }
-  // Fine joints on physical 1200 × 900 mm stone slabs.
-  for(let x=left+1.2;x<right-.003;x+=1.2)panel(trim,'y',.0015,x,x+.0023,front,wallZ,1,()=>.7);
-  for(let z=front+.9;z<back-.003;z+=.9)panel(trim,'y',.0015,left,right,z,z+.0023,1,()=>.7);
+  addEntryDoor({door,direction,plaster,trim,track,panel,face});
+  // Fine joints on physical 1200 × 900 mm stone slabs. The parquet scan
+  // includes the board edges, so never draw a tile grid over timber.
+  if(interactive||!timber){
+    // A mask lets the live editor change flooring without rebuilding the room.
+    const joints=interactive?surface('Stone joints',[.19,.16,.13],.8):trim;
+    for(let x=left+1.2;x<right-.003;x+=1.2)panel(joints,'y',.0015,x,x+.0023,front,apronZ,1,()=>.7);
+    for(let z=front+.9;z<apronZ-.003;z+=.9)panel(joints,'y',.0015,left,right,z,z+.0023,1,()=>.7);
+  }
 
   // On a right-hand return the window belongs on the free left wall.
-  const windowOnLeft=corner&&bounds.returnSide==='right';
+  const windowOnLeft=daylight<0;
   const side=windowOnLeft?left:right,sign=windowOnLeft?1:-1;
   const other=windowOnLeft?right:left;
   const openNear=Math.max(front+.42,back-Math.min((back-front)*.68,4.8));
   const openFar=back-.32,sill=.095,head=height-.27;
-  panel(plaster,'x',other,front,wallZ,0,height,-sign);
+  panel(plaster,'x',other,front,apronZ,0,height,-sign);
   panel(plaster,'z',front,left,right,0,height,1);
   panel(plaster,'x',side,front,openNear,0,height,sign);
-  panel(plaster,'x',side,openFar,wallZ,0,height,sign);
+  panel(plaster,'x',side,openFar,apronZ,0,height,sign);
   panel(plaster,'x',side,openNear,openFar,0,sill,sign);
   panel(plaster,'x',side,openNear,openFar,head,height,sign);
   const frameX=side+.004*sign,paneX=side-.085*sign;
-  const x0=Math.min(paneX,frameX),x1=Math.max(paneX,frameX);
-  panel(trim,'y',sill,x0,x1,openNear,openFar,1);
-  panel(trim,'y',head,x0,x1,openNear,openFar,-1);
-  panel(trim,'z',openNear,x0,x1,sill,head,1);panel(trim,'z',openFar,x0,x1,sill,head,-1);
-  panel(glass,'x',paneX,openNear,openFar,sill,head,sign,(_,y)=>.75+.25*(y-sill)/(head-sill));
+  // Continue the screen behind the window opening. The wall masks its
+  // edges in perspective; no perpendicular jamb can occlude a side view.
+  panel(glass,'x',paneX,front,apronZ,0,height,sign,(_,y)=>.75+.25*y/height);
+  for(const y of [sill,head])panel(trim,'x',frameX,openNear,openFar,y-.014,y+.014,sign);
   const spans=Math.ceil((openFar-openNear)/1.04);
   for(let i=0;i<=spans;i++){
     const z=openNear+(openFar-openNear)*i/spans;

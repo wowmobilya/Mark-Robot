@@ -1,6 +1,6 @@
 // Bake short-range diffuse visibility from the assembled boards, once per edit.
 // Moving leaves and drawers do not cast permanent shade into open compartments.
-const fixedPanel=/^(?:base|back|top|upright-\d+|bay-\d+-shelf-\d+|plinth-.+)$/;
+const fixedPanel=/^(?:base|back(?:-\d+)?|top|upright-\d+|bay-\d+-shelf-\d+|plinth-.+)$/;
 const reach=.42;
 const hemisphere=Array.from({length:16},(_,i)=>{
   const r=Math.sqrt((i+.5)/16),angle=(i+.5)*2.39996323;
@@ -26,7 +26,13 @@ export function shadeWardrobePanels(model,bin,parts,append){
   for(const [i,part] of parts.entries()){
     if(part.type!=='panel'||!fixedPanel.test(part.wardrobeLocalId||part.id))continue;
     const primitive=model.meshes[i].primitives[0],position=model.accessors[primitive.attributes.POSITION];
-    if(position.count!==24||primitive.attributes.COLOR_0!==undefined)continue;
+    // A bored or rebated panel still blocks diffuse light. Preserve its
+    // exact mesh and holes; only retessellate the plain rectangular faces.
+    if(position.count!==24||primitive.attributes.COLOR_0!==undefined){
+      if(!part.atticCut&&!part.atticProfile&&!part.outline?.length)
+        boards.push({min:position.min,max:position.max});
+      continue;
+    }
     const xyz=floats(primitive.attributes.POSITION),normal=floats(primitive.attributes.NORMAL);
     // Sloped/tapered panels keep their true mesh without introducing an oversized box.
     const axial=[0,1,2].every(k=>[0,1,2,3,4,5,6,7].every(j=>
@@ -38,6 +44,7 @@ export function shadeWardrobePanels(model,bin,parts,append){
       type,count,...extra})-1;
   }
   for(const board of boards){
+    if(!board.primitive)continue;
     const {primitive,position,xyz,normal}=board,uv=floats(primitive.attributes.TEXCOORD_0);
     const others=boards.filter(b=>b!==board&&[0,1,2].every(k=>b.min[k]<=board.max[k]+reach&&b.max[k]>=board.min[k]-reach));
     if(!others.length)continue;

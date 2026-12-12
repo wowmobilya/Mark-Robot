@@ -1,6 +1,6 @@
-import {factoryRouteRows,isSawRectangle} from './bedroom-factory-route.mjs?v=593';
+import {factoryRouteRows,isSawRectangle,factoryHandoffRows} from './bedroom-factory-route.mjs?v=595';
 import {exportFactoryProfile} from './bedroom-factory-profile.mjs?v=591';
-import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=593';
+import {factorySupplyCards} from './bedroom-factory-supply.mjs?v=595';
 
 const delimiter=';';
 const formatMm=new Intl.NumberFormat('tr-TR',{useGrouping:false,maximumFractionDigits:6});
@@ -90,6 +90,8 @@ export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factor
       'İçe aktarmadan önce makinenin alan eşlemesini ve bir deneme parçasını doğrulayın. Bu dosyalar tescilli makine komutu içermez.',
       ...(factoryProfile?[
         'Fabrika-profili.json seçilen atölyenin taşınabilir ayarlarıdır. Fabrika-rotasi.csv her parçanın sırasını, tezgâhı, dış hizmeti ve tek parçaya ait işlemleri gösterir. Her işlem satırının parti adedi Parça adedi sütunundadır; aynı parça için satırları adet olarak toplamayın.',
+        'Istasyon-teslim.csv tezgâh bazında iş listesidir. Her parçanın adedini istasyonda bir kez sayın. Önceki ve sonraki istasyonu, dış hizmeti ve kontrol nedenini izleyin.',
+        'يعرض ملف Istasyon-teslim.csv كمية كل قطعة مرة واحدة في كل محطة، والجهة التي تتسلّمها بعدها، وأسباب مراجعة المقاسات.',
         'Şekilli parçalar bantlama ve delikten önce kontur referansını kazanır. Katalog kontrolü tek başına makine programı veya bağlama onayı değildir.'
       ]:[]),
       ...(spec.backPanel?['Arkalık profilinin ölçülerini ve işlenen yüzü ilgili Rear-rebate.json veya Rear-groove.json dosyasında doğrulayın.']:[]),
@@ -119,7 +121,9 @@ export function wardrobeProductionFiles(cards,parts,spec,plan,accessories,factor
   };
   if(factoryProfile){
     files['Uretim/Fabrika-profili.json']=exportFactoryProfile(factoryProfile);
-    files['Uretim/Fabrika-rotasi.csv']=turkishCsv(factoryRouteRows(factorySupplyCards(cards,parts,spec,plan,inventory),factoryProfile));
+    const batches=factorySupplyCards(cards,parts,spec,plan,inventory);
+    files['Uretim/Fabrika-rotasi.csv']=turkishCsv(factoryRouteRows(batches,factoryProfile));
+    files['Uretim/Istasyon-teslim.csv']=turkishCsv(factoryHandoffRows(batches,factoryProfile));
   }
   return files;
 }

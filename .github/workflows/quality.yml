@@ -49,6 +49,36 @@ jobs:
         run: node --test --test-concurrency=2 tests/*.test.cjs tests/*.test.mjs
       - name: Audit production server dependencies
         run: npm audit --prefix supabase --omit=dev --audit-level=high
+  cad-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      BROWSER_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-11-21
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install pinned dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install CAD browser and system dependencies
+        timeout-minutes: 15
+        run: npx playwright install --with-deps "${{ matrix.engine }}"
+      - name: Select the installed Playwright Chromium
+        if: matrix.engine == 'chromium'
+        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'CHROMIUM_PATH=' + require('playwright').chromium.executablePath() + '\n')"
+      # The CAD suite alone runs hundreds of browser fixtures. Isolate its
+      # deadline so a long 3D render cannot cancel unrelated workflow tests.
+      - name: Verify all CAD and wardrobe workspace flows
+        run: node --test tests/cad-workspace.browser.cjs
   chromium-fixtures:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -98,7 +128,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 4
         # Synthetic company operations; original public audio assets, no customer sends.
-        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-server-robot.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs tests/designer-navigation.browser.cjs mark-designer/tests/studio-stages.browser.cjs tests/designer-chair-photo.browser.cjs tests/designer-chair-voice.browser.cjs tests/designer-isolation.browser.cjs tests/workshop-ideas.browser.cjs tests/timber-plan.browser.cjs tests/designer-template-finder.browser.cjs tests/designer-catalogue-lookup.browser.cjs mark-designer/tests/catalog-scene.browser.cjs tests/cad-catalog-image.browser.cjs
@@ -181,7 +211,7 @@ jobs:
         timeout-minutes: 4
         env:
           BROWSER_ENGINE: webkit
-        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-workspace.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
+        run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
       - name: Verify photo matching, calibrated parts and rendering
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs

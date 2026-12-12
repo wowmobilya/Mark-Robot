@@ -78,6 +78,14 @@ test('saved workshop dispatch goes in the ZIP with per-bore and rebate setup, se
   const profilePath='Uretim/Fabrika-profili.json',routePath='Uretim/Fabrika-rotasi.csv';
   assert.deepEqual(importFactoryProfile(strFromU8(first[profilePath])),profile);
   const dispatch=rows({[routePath]:Buffer.from(first[routePath]).toString('utf8')},'Fabrika-rotasi');
+  const handoffs=rows({'Uretim/Istasyon-teslim.csv':Buffer.from(first['Uretim/Istasyon-teslim.csv']).toString('utf8')},'Istasyon-teslim');
+  const drillTop=handoffs.filter(r=>r[4]==='top'&&r[2]==='AES SIRIUS');
+  assert.equal(drillTop.length,1);
+  assert.equal(drillTop[0][3],'Dış hizmet');
+  assert.equal(drillTop[0][8],'Montaj');
+  assert.equal(+drillTop[0][11],cards.find(c=>c.part.id==='top').operations.length);
+  assert.ok(handoffs.some(r=>r[4]==='top'&&r[9]==='AES SIRIUS'&&r[10]==='Dış hizmet'&&r[2]==="'=Tezgah-A"));
+  assert.ok(handoffs.every(r=>r[0]==="'=Özel atölye"));
   const boreRows=dispatch.filter(r=>r[13]==='Delik');
   assert.ok(boreRows.some(r=>r[14].startsWith('Kenar')&&r[15]==='7'&&r[16]==='34'));
   assert.ok(boreRows.some(r=>r[14]==='B'&&r[15]==='15'&&r[16]==='13,5'));

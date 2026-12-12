@@ -1,4 +1,4 @@
-import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=593';
+import {cutInspection,shopStages} from './bedroom-shop-plan.mjs?v=595';
 
 import {localRearPocketBounds} from '../../cad-sheet-layout.mjs?v=593';
 
