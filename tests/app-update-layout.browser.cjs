@@ -67,9 +67,13 @@ test('a real replacement worker waits for standalone chat approval after the inb
       });
       assert.equal(await page.evaluate(()=>WFAppUpdates.status().canReload),false,'an unresolved send still holds the inbox');
       await page.evaluate(()=>{window.sendInFlight=false;});
+      await page.evaluate(()=>document.documentElement.dataset.wfChatApp='');
+      await page.addStyleTag({path:path.join(__dirname,'../modules/chat/styles.css')});
+      await page.addStyleTag({path:path.join(__dirname,'../app-updates.css')});
       const card=page.locator('#wfAppUpdate');
       await card.waitFor({state:'visible'});
       assert.equal(await page.evaluate(()=>WFAppUpdates.status().canAutoReload),false);
+      assert.equal(await card.locator('.wf-app-update-refresh').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(62, 124, 149)');
       await card.getByText('لاحقًا').click();
       assert.equal(await card.isVisible(),false);
       await page.evaluate(()=>WFAppUpdates.reveal());

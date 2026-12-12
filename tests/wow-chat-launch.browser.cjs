@@ -58,7 +58,10 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.locator('#wfStartupCover').waitFor({state:'hidden'});
   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-'+shot+'.png')});
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
-  assert.equal(await page.locator('.wf-account-login-submit').evaluate(el=>getComputedStyle(el).backgroundColor),webAndroid?'rgb(245, 246, 248)':'rgb(38, 39, 45)');
+  const primary=async button=>assert.deepEqual(await button.evaluate(el=>{
+    const css=getComputedStyle(el);return [css.backgroundColor,css.color];
+  }),['rgb(62, 124, 149)','rgb(255, 255, 255)']);
+  await primary(page.locator('.wf-account-login-submit'));
   assert.equal(await page.title(),'WOW CHAT');
   assert.equal(await page.locator('.wf-login-brand-name').textContent(),'WOW CHAT');
   assert.equal(await page.evaluate(()=>WFAccountAccess.isRemote()),true);
@@ -101,6 +104,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     if(android&&!webAndroid){
       const dialog=page.locator('#wfChatAccess[open]');
       await dialog.waitFor({timeout:2800});
+      await primary(dialog.locator(':scope > button').first());
       await dialog.locator(':scope > button').first().tap({timeout:2000});
       await page.waitForFunction(()=>permissionChecks.includes('location'));
       assert.deepEqual(await page.evaluate(()=>permissionChecks),['status','notifications','camera','location']);
@@ -122,6 +126,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     }
     await menu.locator('summary').first().tap({timeout:3000});
     await menu.getByRole('button',{name:/ما الجديد/}).tap();
+    await primary(notes.locator('.wf-release-done'));
     await notes.locator('.wf-release-check').tap();
     await notes.getByText(/تعذّر التحقق/).waitFor({timeout:2500});
     await notes.locator('.wf-release-done').tap();
@@ -146,6 +151,9 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await page.locator('.wf-chat-settings-back').first().tap();
     }else await menu.locator('summary').first().tap();
     if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'inbox-'+shot+'.png')});
+    const shortcuts=page.locator('.wf-chat-sidebar-tools .wf-calling-start:has(.wf-calling-label-text)');
+    assert.equal(await shortcuts.count(),2);
+    await primary(shortcuts.first());await primary(shortcuts.last());
     await page.context().setOffline(true);
     await page.locator('.wf-chat-connection-line').waitFor({timeout:3000});
     await page.context().setOffline(false);
@@ -156,6 +164,11 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     const entry=page.locator('[data-room-id="'+room.id+'"]').first();
     await entry.tap({timeout:3000});
     await page.locator('[data-msg="64"]').first().waitFor({timeout:4000});
+    const compose=page.locator('.wf-chat-send-tools textarea').first();
+    await primary(page.locator('.wf-chat-send-tools .wf-chat-primary-action').first());
+    await compose.fill('اختبار لون الإرسال');
+    await primary(page.locator('.wf-chat-send-tools .wf-collab-primary').first());
+    await compose.fill('');
     await page.locator('.wf-chat-back').first().tap();
     await entry.tap();
     await page.locator('[data-msg="64"]').first().waitFor();

@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=600');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v602-cloud';
+const CACHE_NAME = 'wow-furniture-v603-cloud';
 const urlsToCache = [
   './modules/cad/bedroom-factory-setup.mjs?v=596',
   './modules/cad/bedroom-factory-playback.mjs?v=596',
@@ -31,8 +31,8 @@ const urlsToCache = [
   './modules/cad/bedroom-video.mjs?v=598',
   './modules/cad/bedroom-wardrobe.mjs?v=595',
   './modules/cad/bedroom-bay-fit.mjs?v=595',
-  './app-updates.js?v=602',
-  './release-notes-browser.js?v=602',
+  './app-updates.js?v=603',
+  './release-notes-browser.js?v=603',
   './modules/cad/bedroom-capacity-report.mjs?v=596',
   './modules/cad/bedroom-card-elevation.mjs?v=595',
   './modules/cad/bedroom-corner.mjs?v=595',
@@ -367,7 +367,7 @@ const urlsToCache = [
   './modules/chat/thread-reader.js?v=495', './modules/chat/composer-tools.js?v=487',
   './modules/chat/thread-reader.css?v=495', './modules/chat/composer-tools.css?v=487',
   './modules/chat/workspace.js?v=602', './modules/chat/delivery.js?v=457',
-  './modules/chat/styles.css?v=601',
+  './modules/chat/styles.css?v=603',
   './modules/chat/work-center.js?v=600', './modules/chat/work-center-view.js?v=600', './modules/chat/work-center.css?v=457',
   './modules/chat/company-operations-view.js?v=601', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
   './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/cloud-bot-view.js?v=479', './modules/chat/cloud-bot.css?v=467',
@@ -452,6 +452,9 @@ const urlsToCache = [
   './wow-dialog.js?v=1',
   './wow-dialog.css?v=1',
   './platform/index.html',
+  // Admin requests these shared resources by their own versioned URLs.
+  './owner-invite.js?v=288', './ui-navigation-motion.js?v=528',
+  './release-notes-browser.js?v=599', './install-identity.js?v=282', './install-guide.js?v=282',
   './platform/company-create-plan.js?v=244',
   './platform/company-create-plan.css?v=244',
   './platform/login-experience.css?v=282',
@@ -528,7 +531,7 @@ const urlsToCache = [
   './company-join.js?v=600',
   './accounts-access.js?v=601',
   './accounts-settings.js?v=276',
-  './accounts-access.css?v=601',
+  './accounts-access.css?v=603',
   './accounts-settings.css?v=2',
 
   './developer-portrait.jpg',
@@ -759,7 +762,7 @@ const urlsToCache = [
   './developer-profile.js?v=487',
   './developer-profile.css?v=595',
   './app-updates.js?v=523', './release-notes-browser.js?v=523', './release-notes-browser.js?v=495',
-  './app-updates.css?v=602',
+  './app-updates.css?v=603',
   './release-notes.js?v=442', './release-notes.js?v=444', './release-notes.js?v=445', './release-notes.js?v=446', './release-notes.js?v=447', './release-notes.js?v=448', './release-notes.js?v=449', './release-notes.js?v=450', './release-notes.js?v=451', './release-notes.js?v=452', './release-notes.js?v=453', './release-notes.js?v=454', './release-notes.js?v=455',
   './release-notes.css?v=521',
   './assets/robot-identity/ar.mp3?v=3',

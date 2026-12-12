@@ -395,13 +395,13 @@ html[data-wf-motion=reduced] #wfAccountLock[data-entry-layout] :is(button,summar
 /* WOW CHAT takes its neutral surfaces and ink from the 3D face. */
 html[data-wf-chat-app] #wfAccountLock{
   --login-paper:#f5f6f8;--login-card:#fff;--login-ink:#24252b;--login-copy:#54565f;
-  --login-line:#d6d8df;--login-field:#fafafc;--login-accent:#383942;--login-button:#26272d;--login-on-button:#fff;
+  --login-line:#d6d8df;--login-field:#fafafc;--login-accent:#383942;--login-button:var(--wow-primary);--login-on-button:var(--wow-on-primary);
   --login-soft:#edeef2;--login-fine:#858692;--login-luster:#d8dce599;--login-amber:#fff;
   --login-shadow:0 18px 66px -38px #24263350,0 2px 8px -5px #24263322;
 }
 html[data-wf-chat-app][data-theme=dark] #wfAccountLock{
   --login-paper:#17181c;--login-card:#222328;--login-ink:#f5f6f8;--login-copy:#c5c7d0;
-  --login-line:#464851;--login-field:#1b1c21;--login-accent:#eceef4;--login-button:#f5f6f8;--login-on-button:#23242b;
+  --login-line:#464851;--login-field:#1b1c21;--login-accent:#eceef4;--login-button:var(--wow-primary);--login-on-button:var(--wow-on-primary);
   --login-soft:#34353e;--login-fine:#777987;--login-luster:#36374455;--login-amber:#24262c66;--login-shadow:0 18px 66px -38px #000a;
 }
 html[data-wf-chat-app] #wfAccountLock .wf-login-chat-icon{border-radius:0}
@@ -474,7 +474,7 @@ html[data-wf-chat-app] #wfAccountLock[data-entry-layout=landscape] [data-options
 #wfChatAccess small[data-allowed=true]{font-weight:bold}
 #wfChatAccess button{cursor:pointer;min-height:44px;padding:6px 12px;font:inherit;font-size:14px;border:0;border-radius:14px;color:inherit;background:#92939c22}
 #wfChatAccess>button{width:100%;margin-top:6px}
-#wfChatAccess>button:first-of-type{background:#25262c;color:white}
+#wfChatAccess>button:first-of-type{background:var(--wow-primary,#3e7c95);color:var(--wow-on-primary,#fff)}
 html[data-theme=dark] #wfChatAccess{background:#22232b;color:#fff}
-html[data-theme=dark] #wfChatAccess>button:first-of-type{background:#fafafa;color:#23242b}
+
 #wfChatAccess button:disabled{opacity:.6}

@@ -836,11 +836,12 @@ dialog.wf-calling-panel .wf-call-stage {
 .wf-chat-company-badge svg {inline-size:.85rem;block-size:.85rem;display:block;}
 
 html[data-wf-chat-app] {
-  --mark-chat-action:#292a31;--mark-chat-accent:#34353d;--mark-chat-on-action:#fff;
+  --wow-primary:#3e7c95;--wow-on-primary:#fff;
+  --mark-chat-action:var(--wow-primary);--mark-chat-accent:#34353d;--mark-chat-on-action:var(--wow-on-primary);
   --mark-chat-soft:#eff0f4;--mark-chat-outgoing:#e6e8ef;
 }
 html[data-wf-chat-app][data-theme=dark] {
-  --mark-chat-action:#f5f6f8;--mark-chat-accent:#f5f6f8;--mark-chat-on-action:#222328;
+  --mark-chat-action:var(--wow-primary);--mark-chat-accent:#f5f6f8;--mark-chat-on-action:var(--wow-on-primary);
   --mark-chat-soft:#35363f;--mark-chat-outgoing:#3d3f4b;
 }
 
@@ -853,3 +854,13 @@ html[data-wf-chat-app][data-theme=dark] {
 
 .wf-chat-company-links>input[type=search]{width:100%;min-height:44px;padding-inline:14px;font:inherit;border-radius:14px;color:inherit;background:var(--card,#fff);border:1px solid var(--company-line)}
 .wf-chat-company-link-actions button[hidden]{display:none!important}
+
+/* The WOW primary fill stays distinct from neutral tools and destructive actions. */
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sidebar-tools .wf-calling-shortcuts button.wf-calling-start:has(.wf-calling-label-text),
+html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-connection-line button,
+html[data-wf-chat-app] #page-chat .wf-collab-dialog button.wf-collab-primary,
+html[data-wf-chat-app] .wf-calling-button.wf-calling-accept .wf-call-control-icon,
+html[data-wf-chat-app] .wf-voice-sheet button[aria-pressed=true],
+html[data-wf-chat-app] .wf-device-dialog .wf-device-panel .wf-device-primary {
+  background:var(--wow-primary);color:var(--wow-on-primary);border-color:transparent;
+}

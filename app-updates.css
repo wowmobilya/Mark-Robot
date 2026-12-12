@@ -106,10 +106,7 @@
   html[data-wf-chat-app] .wf-release-check { flex:1 1 8rem; min-height:44px; padding:.5rem; font:inherit; font-weight:600;
     background:transparent; color:inherit; border:1px solid var(--border,#b8c9d2); border-radius:.75rem; cursor:pointer; }
   html[data-wf-chat-app] :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {
-    background:#283749; color:#fff;
-  }
-  html[data-wf-chat-app][data-theme=dark] :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {
-    background:#eef3f8; color:#192331;
+    background:var(--wow-primary); color:var(--wow-on-primary);
   }
   @media (max-height:480px) {
     html[data-wf-chat-app] dialog.wf-release-notes[open] {display:block;}
