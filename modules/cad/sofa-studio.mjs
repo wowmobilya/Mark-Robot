@@ -1,10 +1,14 @@
 import {estimateCushionFabric} from '../../cad-cushion-fabric.mjs?v=474';
-import {models,palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth} from './sofa-design.mjs?v=606';
-import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=606';
+import {models,palette,fabrics,timbers,startSofa,ranges,adjustSofa,buildSofa,isCloth,supportsCenterFeet} from './sofa-design.mjs?v=608';
+import {el,svg,symbol,pressed,createButtons,measure,dimensions,cardUrl,sofaPlan,visibleName} from './sofa-ui.mjs?v=608';
 import {alloys} from './sofa-contour.mjs?v=606';
 import {sofaLabels} from './sofa-labels.mjs?v=606';
-import {createWardrobeMotion,createWardrobeReveals} from './bedroom-motion.mjs?v=596';
-import {planSofaLine} from './sofa-line.mjs?v=606';
+import {createWardrobeReveals} from './bedroom-motion.mjs?v=608';
+import {createSofaMotion} from './sofa-motion.mjs?v=608';
+import {planSofaLine} from './sofa-line.mjs?v=608';
+import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
+import {fittingRows} from './sofa-fittings.mjs?v=608';
+import {mountFittings,fittingReport,fittingText} from './sofa-picker.mjs?v=608';
 
 const steps=['sizes','layout','cover','comfort','frame','details'];
 const glyphs=['ruler','layouts','palette','comfort','sofaFrame','details'];
@@ -12,11 +16,11 @@ const clone=obj=>JSON.parse(JSON.stringify(obj));
 const isolate=s=>'\u2066'+s+'\u2069';
 const nameOf=m=>m.code+' · '+m.name;
 const titleOf=m=>m.name+' '+m.units.map(u=>u[0]).join(' + ');
-const loadLive=()=>import('./sofa-live.mjs?v=606');
-const loadFloor=()=>import('./sofa-floor.mjs?v=606');
+const loadLive=()=>import('./sofa-live.mjs?v=608');
+const loadFloor=()=>import('./sofa-floor.mjs?v=608');
 
 export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,roomControl,draft}){
-  const l=sofaLabels(lang),motion=createWardrobeMotion(document);
+  const l=sofaLabels(lang),motion=createSofaMotion(document);
   const partLabel=key=>key.startsWith('contour')?l(key):t(key);
   const build=d=>buildSofa(core,partLabel,d);
   const root=el('section','ss-root'),toast=el('span','ss-toast');
@@ -33,29 +37,41 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
   function message(text){
     clearTimeout(timer);toast.textContent=text;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,3800);
   }
-  function clearOverlay(){
+  let leaving=null,stopScroll=null;
+  function clearOverlay(animate=false){
+    if(leaving)motion.stop(leaving);
     if(!overlay)return;
-    job++;cleanup?.();cleanup=null;
-    overlay.remove();overlay=null;root.inert=false;
+    job++;
+    const pane=overlay,dispose=cleanup;
+    overlay=cleanup=null;
+    pane.inert=true;root.inert=false;
     if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+    const finish=()=>{dispose?.();pane.remove();leaving=null;};
+    if(animate===true&&alive&&motion.enabled()){
+      leaving=pane;motion.leave(pane,finish);
+    }else finish();
   }
   let lastFocus;
   function layer(){
     clearOverlay();lastFocus=document.activeElement;root.inert=true;
     overlay=el('section','ss-overlay');overlay.dir=root.dir;host.append(overlay);
     overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
-    overlay.tabIndex=-1;overlay.focus({preventScroll:true});motion.bind(overlay);
-    motion.reveal([overlay]);return overlay;
+    overlay.tabIndex=-1;overlay.focus({preventScroll:true});overlay.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!e.defaultPrevented&&overlay===e.currentTarget){
+        e.stopPropagation();e.preventDefault();back();
+      }
+    });
+    motion.sheet(overlay);return overlay;
   }
   function stop(){
-    turntable?.stop();clearOverlay();job++;cancelAnimationFrame(frame);frame=0;live?.destroy();live=null;
+    stopScroll?.();stopScroll=null;turntable?.stop();clearOverlay();job++;cancelAnimationFrame(frame);frame=0;live?.destroy();live=null;
     editor=null;reveals?.destroy();reveals=null;motion.stopAll();root.replaceChildren();toast.hidden=true;
   }
   function destroy(){
     if(!alive)return;alive=false;stop();clearTimeout(timer);motion.destroy();host.replaceChildren();
   }
   function back(){
-    if(overlay){clearOverlay();return true;}
+    if(overlay){clearOverlay(true);return true;}
     if(turntable){turntable.stop();return true;}
     if(collapsed){collapse(false);return true;}
     if(screen==='editor'){gallery();return true;}
@@ -174,7 +190,9 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       for(const b of filters.children)pressed(b,filter===b.dataset.sofaAction);
       const arr=models.filter(m=>filter==='all'||(filter==='modern'&&m.contour)||m.family===filter||m.region===filter);
       grid.replaceChildren();count.textContent=String(arr.length).padStart(2,'0');arr.forEach(card);
-      list.scrollTop=scroll;reveals.replace([...grid.children]);
+      list.scrollTop=scroll;reveals.replace([...grid.querySelectorAll('.ss-copy')]);
+      motion.mark(filters.querySelector('[aria-pressed=true]'));
+      motion.play(grid,{opacity:[.45,1]},{duration:265,resume:true});
     }
     for(const key of ['modern','all','straight','corner','suite','arc','single','tr','it']){
       const b=button(key,({modern:'comfort',all:'layouts',straight:'sofa',corner:'dBack',suite:'modelTree',arc:'dEnd',single:'rounded'})[key],()=>{
@@ -183,7 +201,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       });
       filters.append(b);
     }
-    draw();motion.reveal([header,filters]);
+    draw();stopScroll=scrollProgressButton(list,lang,motion);motion.enter(header);motion.revealIcons(filters);
     if(focusCard)grid.querySelector('[data-sofa-model-id="'+focusCard+'"] [data-sofa-action=design]')?.focus({preventScroll:true});
     else header.firstChild.focus({preventScroll:true});
     loadLive().catch(()=>{});
@@ -217,10 +235,10 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       const b=button(key,glyphs[i],()=>toStep(i),l(key),'ss-tab');tabs.append(b);
     }
     footer.append(iconBtn('hide','hide',()=>collapse(true)),prev,undo,redo,forward);
-    dock.append(units,tabs,controls,footer);root.append(stage,dock);
+    dock.append(units,tabs,controls,footer);root.append(stage,dock);stopScroll=scrollProgressButton(controls,lang,motion);
     editor={view,stage,paper,status,cover,tools,header,tabs,units,controls,dock,undo,redo,forward,badge,
       planBtn,roomBtn,nightBtn,fullBtn,show,explodeBtn,home,shot};
-    rendered=false;toStep(0);drawPreview();motion.reveal([header,tools,dock]);
+    rendered=false;toStep(0);drawPreview();motion.enter(header);motion.enter(dock);motion.revealIcons(tools);
     header.firstChild.focus({preventScroll:true});
     const token=job;
     loadLive().then(({mountSofaLive})=>{
@@ -243,7 +261,8 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
   }
   function options(){
     return {room,night,raw,explode,modelId:design.id,color:design.color,pillowColor:design.pillowColor,fabric:design.fabric,
-      selectedIds:selected?[selected]:groupPick?data.parts.filter(p=>p.furnitureUnit.id===data.units[unit].id).map(p=>p.id):[]};
+      selectedIds:selected?.includes('-hardware-DR76-')?data.parts.filter(p=>p.id.startsWith('unit-'+unit+'-hardware-DR76-')).map(p=>p.id):
+        selected?[selected]:groupPick?data.parts.filter(p=>p.furnitureUnit.id===data.units[unit].id).map(p=>p.id):[]};
   }
   function drawPreview(){
     if(!editor)return;
@@ -260,7 +279,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     const target=data.parts.find(p=>p.id===selected);
     if(!target)selected=null;
     if(groupPick)e.badge.replaceChildren(button('clear','close',()=>pick(null),l('unit')+' '+(unit+1)));
-    else if(target)e.badge.replaceChildren(button('clear','close',()=>pick(null),visibleName(target,l)));
+    else if(target)e.badge.replaceChildren(button('clear','close',()=>pick(null),selected.includes('-hardware-DR76-')?'DR-76 × 2':visibleName(target,l)));
     else e.badge.replaceChildren(el('span','',plan?dimensions(data.bounds,'cm'):l('hint')));
     if(step===1&&e.controls.querySelector('.ss-map'))e.controls.querySelector('.ss-map').replaceChildren(sofaPlan(data,design,unit,'cm',chooseUnit));
     if(plan)e.paper.replaceChildren(sofaPlan(data,design,unit,'cm',chooseUnit));
@@ -275,7 +294,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     panel(true);drawPreview();
   }
   function chooseUnit(i){
-    unit=i;groupPick=true;selected=null;panel();drawPreview();
+    unit=i;groupPick=true;selected=null;panel();drawPreview();motion.reveal([...editor.controls.children]);
     live?.select(data.parts.filter(p=>p.furnitureUnit.id===data.units[i].id).map(p=>p.id));
   }
   function travel(from,to){
@@ -286,7 +305,10 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     try{
       const next=clone(design);fn(next,next.units[unit]);
       if(JSON.stringify(design)===JSON.stringify(next))return true;
+      const removed=next.fittings?.[unit]?.[363]&&!supportsCenterFeet(next,unit);
+      if(removed)delete next.fittings[unit][363];
       const nextModel=build(next);
+      if(removed)message(fittingText(lang,'reset'));
       if(!coalesce){history.push(design);if(history.length>50)history.shift();}
       future.length=0;design=next;data=nextModel;
       drawPreview();if(refresh)panel(true);return true;
@@ -299,7 +321,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     [...tabs.children].forEach((b,i)=>pressed(b,n===i));
     forward.lastChild.textContent=n===5?l('floor'):l('next')+' · '+l(steps[n+1]);
     forward.setAttribute('aria-label',forward.lastChild.textContent);forward.title=forward.lastChild.textContent;
-    panel();motion.reveal([...controls.children]);motion.feedback(tabs.children[n].firstChild);
+    motion.mark(tabs.children[n]);panel();motion.reveal([...controls.children]);motion.feedback(tabs.children[n].firstChild);
     if(n===5)loadFloor().catch(()=>{});
   }
 
@@ -406,7 +428,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
           adjustSofa(d,unit,'width',available);return;
         }
         const rec=core.suggestSeatingDimensions(s.seats===1?'bergere':'sofaAssembly',s,{availableWidth:available,seats:s.seats});
-        Object.assign(s,rec,{footHeight:Math.min(200,Math.max(60,rec.footHeight))});
+        Object.assign(s,rec,{footHeight:Math.min(200,Math.max(limits.footHeight[0],rec.footHeight))});
       }),l('fit'),'ss-wide'));
     }else if(step===1){
       const diagram=el('div','ss-map');
@@ -440,6 +462,8 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       field('seatFoam');field(isArc?'backHeight':'backCushionHeight');
       if(isArc)field('seatHeight');else{field('backFoam');field('armRise');field('footHeight');}
     }else if(step===4){
+      const count=Object.values(design.fittings?.[unit]||{}).reduce((a,b)=>a+b,0);
+      group('',button('fittings','sofaFrame',openFittings,fittingText(lang,'title')+' · Doctor Sofa'+(count?' · '+count:''),'ss-primary'));
       group('',pressed(button('raw','sofaFrame',()=>{raw=!raw;explode=false;plan=false;selected=null;drawPreview();panel(true);}),raw),
         pressed(button('explode','explode',()=>{explode=!explode;raw=false;plan=false;drawPreview();panel(true);}),explode));
       if(contour)group('metal',...Object.entries(alloys).map(([id,tint])=>{
@@ -488,11 +512,35 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
     b.disabled=true;b.lastChild.textContent=l('loading');
     const snapshot={parts:data.parts,core,lang,name:nameOf(data.model),design,machines,fabric:{...roll},stock};
     try{
-      const {exportSofaLine}=await import('./sofa-line.mjs?v=606');
+      const {exportSofaLine}=await import('./sofa-line.mjs?v=608');
       const blob=await exportSofaLine(snapshot);
       if(token===job&&valid())saveBlob(blob,snapshot.design.id+'-atelier.zip');
     }catch{if(token===job)message(l('invalid'));}
     finally{b.disabled=false;b.lastChild.textContent=l('archive');}
+  }
+  function openFittings(){
+    const pane=layer(),header=bar(fittingText(lang,'title'));
+    cleanup=mountFittings({design,index:unit,pane,header,motion,button,lang,save:choices=>{
+      if(!valid()||overlay!==pane)return;
+      const installed=choices[363]&&!design.fittings?.[unit]?.[363];
+      const ok=change((d,u)=>{
+        if(Object.keys(choices).length){
+          (d.fittings??={})[unit]=choices;
+          if(choices[363])adjustSofa(d,unit,'footHeight',Math.max(140,u.footHeight));
+        }else if(d.fittings){
+          delete d.fittings[unit];
+          if(!Object.keys(d.fittings).length)delete d.fittings;
+        }
+      });
+      if(!ok)return;
+      if(installed){
+        raw=true;explode=plan=false;groupPick=false;
+        selected=data.parts.find(p=>p.id.startsWith('unit-'+unit+'-hardware-DR76-sleeve'))?.id??null;
+        panel(true);drawPreview();
+      }
+      lastFocus=editor.controls.querySelector('[data-sofa-action=fittings]');
+      back();
+    }});
   }
   async function factory(){
     const layerHost=layer(),token=job;
@@ -501,7 +549,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       const {mountSofaFloor}=await loadFloor();
       if(!valid()||token!==job)return;
       layerHost.replaceChildren();
-      const floor=mountSofaFloor({host:layerHost,lang,parts:data.parts,core,icon,onClose:clearOverlay,
+      const floor=mountSofaFloor({host:layerHost,lang,parts:data.parts,core,icon,onClose:()=>clearOverlay(true),
         onMachines:m=>machines=m,onStock:s=>stock=s,machines,stock,options:options()});
       cleanup=()=>floor.destroy();
     }catch{if(token===job){clearOverlay();message(l('unavailable'));}}
@@ -524,15 +572,16 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       out.append(row);
     }
     out.append(el('p','',l('parts')+' · '+planSofaLine(data.parts).count+' · '+l(data.model.contour?'plywood':['oak','walnut','american'][timbers.indexOf(design.finish)])),el('small','',l('review')));
+    if(fittingRows(design).length)out.append(fittingReport(design,lang));
     return out;
   }
   async function capture(kind){
     const pane=layer(),head=bar(l(kind)),body=el('div','ss-media'),status=el('span','',l('loading'));
     const token=job,abort=new AbortController();
     pane.setAttribute('aria-label',l(kind));pane.classList.add('ss-capture');
-    pane.append(head,body);body.append(status);
-    let url=null;
-    cleanup=()=>{abort.abort();if(url)URL.revokeObjectURL(url);};
+    pane.append(head,body);body.append(status);motion.bind(pane);motion.dismissible(pane,head,back);
+    let url=null,endScroll;
+    cleanup=()=>{endScroll?.();abort.abort();if(url)URL.revokeObjectURL(url);};
     const movie=kind==='video';
     try{
       if(!live||!await live.update(data.parts,options())||token!==job)throw Error();
@@ -543,7 +592,7 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       if(movie){media.controls=true;media.playsInline=true;}else media.alt=data.model.name;
       media.src=url=URL.createObjectURL(blob);
       if(kind==='report'){
-        body.replaceChildren(report(media));
+        body.replaceChildren(report(media));endScroll=scrollProgressButton(body,lang,motion);
         head.append(button('print','print',()=>window.print()));
       }else{
         body.replaceChildren(media);
@@ -552,6 +601,8 @@ export function mountSofaStudio({host,core,lang,t,icon,guard,onExit,apply,cut,ro
       const file=new File([blob],fileName,{type:blob.type});
       if(navigator.canShare?.({files:[file]}))head.append(iconBtn('share','share',()=>navigator.share({files:[file],title:data.model.name}).catch(()=>{})));
       head.append(iconBtn('download','download',()=>saveBlob(blob,fileName)));
+      if(kind!=='report')motion.enter(media,12);
+      motion.revealIcons(head);
     }catch(e){
       if(job===token){clearOverlay();message(l(e?.message==='VIDEO_UNAVAILABLE'?'videoUnavailable':'unavailable'));}
     }

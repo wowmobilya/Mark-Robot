@@ -1736,13 +1736,13 @@
         const current=()=>token===sofaLoad&&alive&&owner===epoch&&category?.id==='sofa'&&guard();
         sofaLaunch.setAttribute('aria-busy','true');
         try{
-          const cssURL=new URL('modules/cad/sofa-studio.css?v=605',scriptBase).href;
+          const cssURL=new URL('modules/cad/sofa-studio.css?v=608',scriptBase).href;
           const sheet=document.querySelector('link[href="'+cssURL+'"]')||el('link');
           const ready=sheet.sheet||new Promise((resolve,reject)=>{
             sheet.rel='stylesheet';sheet.onload=resolve;sheet.onerror=()=>{sheet.remove();reject(Error('css'));};
             sheet.href=cssURL;document.head.append(sheet);
           });
-          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=606',scriptBase)),ready]);
+          const [{mountSofaStudio}]=await Promise.all([import(new URL('modules/cad/sofa-studio.mjs?v=608',scriptBase)),ready]);
           if(!current())return;
           sofaScroll=page.scrollTop;
           for(const n of page.children)if(!n.inert){dimmed.push(n);n.inert=true;}

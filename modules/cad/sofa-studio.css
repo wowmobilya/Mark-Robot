@@ -126,6 +126,71 @@
   .cad-sofa-studio .ss-tools{top:58px;transform:none;max-height:calc(100% - 66px);overflow:auto;scrollbar-width:none}
 }
 .cad-sofa-studio .ss-root[data-screen=editor].ss-full{grid-template-columns:100%;grid-template-rows:100%}
+.cad-sofa-studio :is(.ss-tabs,.ss-filters,.sf-rail) button{position:relative}
+.cad-sofa-studio .ss-cursor{position:absolute;bottom:1px;left:calc(50% - 9px);width:18px;height:3px;border-radius:5px;background:currentColor;pointer-events:none}
+.cad-sofa-studio .ss-overlay[inert]{pointer-events:none}
+.cad-sofa-studio .ss-capture>.ss-bar{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .cad-sofa-studio button>:is(svg,b,span){transition:scale 190ms cubic-bezier(.22,1,.36,1)}
+  html:not([data-wf-motion=reduced]) .cad-sofa-studio button:active>:is(svg,b,span){scale:.91;transition-duration:75ms}
+}
+.cad-sofa-studio .ss-dock,.cad-sofa-studio .sf-body{position:relative}
+#page-cad.active .cad-sofa-studio button.ss-progress{
+  position:absolute;z-index:5;display:grid;place-items:center;width:46px;height:46px;min-height:46px;
+  border:1px solid var(--ss-border);border-radius:50%;padding:0;margin:0;touch-action:manipulation;
+  background:var(--ss-card);color:var(--ss-key);cursor:pointer;box-shadow:0 3px 10px #152f4021;
+}
+#page-cad.active .cad-sofa-studio button.ss-progress svg{
+  width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;
+}
+.cad-sofa-studio button.ss-progress path{transform-origin:22px 22px}
+.cad-sofa-studio button.ss-progress:focus-visible{outline:3px solid var(--ss-key);outline-offset:2px}
+.cad-sofa-studio .ss-options>[data-sofa-action=fittings]{grid-column:1/-1}
+.cad-sofa-studio .ss-list:has(~ .ss-progress:not([hidden])){--ss-reserve:32px;padding-bottom:64px}
+.cad-sofa-studio .ss-dock:has(>.ss-progress:not([hidden])) .ss-footer,
+.cad-sofa-studio .ss-kit:has(>.ss-progress:not([hidden])) .ss-kit-foot{padding-left:60px}
+.cad-sofa-studio .ss-capture .ss-media:has(.ss-report){align-items:start}
+.cad-sofa-studio .ss-capture .ss-report{padding-bottom:64px}
+@media(max-width:370px){
+  .cad-sofa-studio .ss-dock:has(>.ss-progress:not([hidden])) .ss-forward span{display:none}
+}
+@media(max-height:500px){
+  .cad-sofa-studio .ss-kit .ss-bar{min-height:44px}
+  .cad-sofa-studio .ss-kit .ss-kit-tools{padding:4px}
+}
+@media print{.cad-sofa-studio .ss-progress{display:none!important}}
+.cad-sofa-studio .ss-kit{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.cad-sofa-studio .ss-kit *{box-sizing:border-box}
+.cad-sofa-studio .ss-kit-tools,.cad-sofa-studio .ss-kit-foot{padding:6px 14px 10px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.cad-sofa-studio .ss-kit-search{flex:1;min-width:0;height:46px;border-radius:16px;padding-inline:16px;font:inherit;font-size:16px;background:var(--ss-wash);border:1px solid var(--ss-border);color:var(--ss-ink)}
+.cad-sofa-studio .ss-kit-tools bdi{font:600 13px system-ui;color:var(--ss-active);direction:ltr;position:static;background:none;padding:0}
+.cad-sofa-studio .ss-kit-list{overflow:auto;overscroll-behavior:contain;background:var(--ss-wash);padding:12px 12px 24px;text-align:center;scrollbar-gutter:stable}
+.cad-sofa-studio .ss-kit-info{margin:auto;max-width:1180px;display:flex;align-items:center;gap:12px;text-align:start;padding:0 3px 12px;font-size:13px;color:var(--ss-muted)}
+.cad-sofa-studio .ss-kit-info strong{flex:none;color:var(--ss-ink)}
+.cad-sofa-studio .ss-kit-grid{margin:0 auto 12px;max-width:1180px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(152px,100%),1fr));gap:10px}
+.cad-sofa-studio .ss-kit-item{display:flex;flex-direction:column;min-width:0;align-items:stretch;padding:5px 9px 0;background:var(--ss-card);border:1px solid var(--ss-border);border-radius:18px;overflow-wrap:anywhere}
+.cad-sofa-studio .ss-kit-item.is-picked{border-color:var(--ss-key);box-shadow:inset 0 0 0 1px var(--ss-key)}
+#page-cad.active .cad-sofa-studio .ss-kit-pick.ss-btn{flex:1;display:flex;flex-direction:column;justify-content:flex-start;background:transparent;border-color:transparent;white-space:normal;font-size:14px;line-height:1.38;padding:5px 0 9px}
+#page-cad.active .cad-sofa-studio .ss-kit-pick bdi{direction:ltr;font:600 12px system-ui;letter-spacing:.04em;color:var(--ss-muted)}
+#page-cad.active .cad-sofa-studio .ss-kit .ss-fitting-art{width:92px;height:65px;max-width:100%;flex:none;fill:initial;stroke:initial}
+.cad-sofa-studio .ss-kit-change{display:flex;gap:3px;align-items:center;justify-content:space-between;direction:ltr}
+#page-cad.active .cad-sofa-studio .ss-kit-change .ss-btn{flex:1;min-height:44px;padding:6px 4px;max-width:100%;font-size:14px;background:var(--ss-tint);color:var(--ss-active)}
+#page-cad.active .cad-sofa-studio .ss-kit-change .ss-btn:not(:only-child){max-width:45px;font:600 20px system-ui}
+.cad-sofa-studio .ss-kit-help{color:var(--ss-muted);font-size:12px;line-height:1.4;padding-bottom:6px}
+.cad-sofa-studio .ss-kit-item a{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--ss-active);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.cad-sofa-studio .ss-kit-foot{padding-block:10px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--ss-border)}
+#page-cad.active .cad-sofa-studio .ss-kit-foot button{min-width:38%}
+.cad-sofa-studio .ss-fit-report{margin:14px auto;text-align:start}
+.cad-sofa-studio .ss-kit-row{padding:7px;display:flex;align-items:center;gap:10px;border-block-start:1px solid var(--ss-border);break-inside:avoid}
+.cad-sofa-studio .ss-kit-row div{flex:1;min-width:0;overflow-wrap:anywhere}
+.cad-sofa-studio .ss-kit-row small{display:block}
+.cad-sofa-studio .ss-kit-row bdi{direction:ltr;font:600 13px system-ui}
+.cad-sofa-studio .ss-kit-row svg{width:54px;height:40px}
+@media(max-height:500px){
+ .cad-sofa-studio .ss-kit{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .cad-sofa-studio .ss-kit :is(.ss-filters,.ss-kit-list,.ss-kit-foot){grid-column:1/-1}
+ .cad-sofa-studio .ss-kit .ss-bar>span{display:none}
+}
 @media print{
   /* The invoicing shell normally prints #print-area alone. Keep only the
      report's ancestor chain in flow while this preview is open. */

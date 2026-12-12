@@ -688,63 +688,118 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
     signal?.throwIfAborted();
     if(!current||closed||snapshot)throw Error('SOFA_NOT_READY');
     const item=current,v=item.viewer,doc=v.ownerDocument,win=doc.defaultView;
-    const canvas=doc.createElement('canvas');
-    if(!canvas.captureStream||!win.MediaRecorder)throw Error('VIDEO_UNAVAILABLE');
-    const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4','video/webm']
-      .find(t=>win.MediaRecorder.isTypeSupported(t));
-    if(!type)throw Error('VIDEO_UNAVAILABLE');
+    if(!win.HTMLCanvasElement.prototype.captureStream||!win.MediaRecorder)throw Error('VIDEO_UNAVAILABLE');
+    const probe=doc.createElement('video');
+    const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/mp4','video/webm']
+      .filter(t=>win.MediaRecorder.isTypeSupported(t)&&probe.canPlayType(t));
+    if(!types.length)throw Error('VIDEO_UNAVAILABLE');
     const source=()=>[...v.shadowRoot.querySelectorAll('canvas')].find(c=>c.width&&c.height&&c.clientWidth);
     const first=source();
     if(!first)throw Error('VIDEO_UNAVAILABLE');
-    canvas.width=first.width+(first.width%2);canvas.height=first.height+(first.height%2);
-    const ctx=canvas.getContext('2d',{alpha:false});
-    if(!ctx)throw Error('VIDEO_UNAVAILABLE');
+    const width=first.width+(first.width%2),height=first.height+(first.height%2);
     const {theta,phi,radius}=v.getCameraOrbit(),rest=v.style.pointerEvents;
     const controller=recording=new AbortController(),abort=()=>controller.abort();
-    const stream=canvas.captureStream(24),chunks=[];
-    let recorder,animation,timeout;
+    const stop=controller.signal,timeout=setTimeout(()=>controller.abort(Error('VIDEO_TIMEOUT')),16000);
     const orbit=angle=>{v.cameraOrbit=angle+'rad '+phi+'rad '+radius+'m';v.jumpCameraToGoal();};
+    // Some encoders return a nonempty WebM header without a single frame.
+    // Let the browser decode the first frame before offering the file.
+    async function validate(blob){
+      stop.throwIfAborted();
+      const url=URL.createObjectURL(blob);
+      let timer,cancel;
+      try{
+        await new Promise((resolve,reject)=>{
+          const fail=()=>reject(Error('VIDEO_EMPTY'));
+          cancel=()=>reject(stop.reason);
+          timer=setTimeout(fail,2200);
+          probe.onloadeddata=()=>probe.videoWidth&&probe.videoHeight?resolve():fail();
+          probe.onerror=fail;
+          probe.preload='auto';probe.muted=true;probe.playsInline=true;
+          probe.src=url;probe.load();
+          stop.addEventListener('abort',cancel,{once:true});
+        });
+        return blob;
+      }finally{
+        clearTimeout(timer);
+        stop.removeEventListener('abort',cancel);
+        probe.onloadeddata=probe.onerror=null;
+        probe.removeAttribute('src');probe.load();URL.revokeObjectURL(url);
+      }
+    }
+    async function record(type,retry){
+      const canvas=doc.createElement('canvas');
+      canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d',{alpha:false});
+      if(!ctx)throw Error('VIDEO_UNAVAILABLE');
+      const stream=canvas.captureStream(24),chunks=[];
+      let recorder,animation,cancel;
+      try{
+        const track=stream.getVideoTracks()[0];
+        recorder=new win.MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6500000});
+        return await new Promise((resolve,reject)=>{
+          recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+          recorder.onerror=()=>reject(Error('VIDEO_RECORD'));
+          // A cold WebM encoder can also stall mid-orbit and still return
+          // a valid first frame. Retry once if it missed most of the slices.
+          const sliced=!retry&&type.startsWith('video/webm');
+          recorder.onstop=()=>chunks.length>=(sliced?6:1)
+            ?resolve(new Blob(chunks,{type:type.split(';')[0]})):reject(Error('VIDEO_EMPTY'));
+          cancel=()=>reject(stop.reason);
+          stop.addEventListener('abort',cancel,{once:true});
+          let start=0,warm=2,next=0;
+          function draw(now){
+            try{
+              if(warm-- > 0||now<next){animation=requestAnimationFrame(draw);return;}
+              if(!start){start=now;if(sliced)recorder.start(500);else recorder.start();}
+              const elapsed=now-start,fraction=Math.min(1,elapsed/5000);
+              // Throttle expensive copies on high-refresh screens. Skip missed
+              // ticks rather than queueing frames when the renderer slows.
+              next=start+(Math.floor(elapsed*24/1000)+1)*1000/24;
+              // Sweep across the selected angle, then return without a seam.
+              orbit(theta+32*rad*(1-Math.cos(Math.PI*2*fraction)));
+              const frame=source();
+              if(!frame)throw Error('VIDEO_SURFACE');
+              ctx.fillStyle='#e6e4e0';ctx.fillRect(0,0,width,height);
+              // During GPU throttling only the top-left rectangle of the
+              // shared model-viewer canvas contains freshly rendered pixels.
+              const sw=Math.min(frame.width,item.rendered?.pixelWidth??frame.width);
+              const sh=Math.min(frame.height,item.rendered?.pixelHeight??frame.height);
+              ctx.drawImage(frame,0,0,sw,sh,0,0,width,height);
+              track.requestFrame?.();
+              onProgress(Math.round(fraction*100));
+              // Give the final frame a presentation tick before flushing.
+              animation=requestAnimationFrame(fraction>=1?()=>{
+                if(recorder.state==='recording')recorder.stop();
+              }:draw);
+            }catch(error){reject(error);}
+          }
+          animation=requestAnimationFrame(draw);
+        });
+      }finally{
+        cancelAnimationFrame(animation);
+        if(cancel)stop.removeEventListener('abort',cancel);
+        if(recorder?.state==='recording')recorder.stop();
+        stream.getTracks().forEach(track=>track.stop());
+      }
+    }
     snapshot=true;
     signal?.addEventListener('abort',abort,{once:true});
     try{
       v.style.pointerEvents='none';
       paint(item,item.data,new Set(),true);
-      recorder=new win.MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6500000});
-      return await new Promise((resolve,reject)=>{
-        recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-        recorder.onerror=()=>reject(Error('VIDEO_RECORD'));
-        recorder.onstop=()=>chunks.length?resolve(new Blob(chunks,{type:type.split(';')[0]})):reject(Error('VIDEO_EMPTY'));
-        controller.signal.addEventListener('abort',()=>reject(controller.signal.reason),{once:true});
-        timeout=setTimeout(()=>reject(Error('VIDEO_TIMEOUT')),16000);
-        let start=0,warm=2;
-        function draw(now){
-          try{
-            if(warm-- > 0){animation=requestAnimationFrame(draw);return;}
-            if(!start){start=now;recorder.start();}
-            const fraction=Math.min(1,(now-start)/5000);
-            // Sweep across the selected angle, then return without a seam.
-            // Keep the exact pan, elevation, focal length and material choices.
-            orbit(theta+32*rad*(1-Math.cos(Math.PI*2*fraction)));
-            const frame=source();
-            if(!frame)throw Error('VIDEO_SURFACE');
-            ctx.fillStyle='#e6e4e0';ctx.fillRect(0,0,canvas.width,canvas.height);
-            // During GPU throttling only the top-left rectangle of the
-            // shared model-viewer canvas contains freshly rendered pixels.
-            const sw=Math.min(frame.width,item.rendered?.pixelWidth??frame.width);
-            const sh=Math.min(frame.height,item.rendered?.pixelHeight??frame.height);
-            ctx.drawImage(frame,0,0,sw,sh,0,0,canvas.width,canvas.height);
-            onProgress(Math.round(fraction*100));
-            if(fraction>=1)recorder.stop();
-            else animation=requestAnimationFrame(draw);
-          }catch(error){reject(error);}
+      for(let attempt=0;;attempt++){
+        try{
+          const blob=await record(types[attempt]??types[0],attempt>0);
+          return await validate(blob);
+        }catch(error){
+          stop.throwIfAborted();
+          if(attempt||!['VIDEO_EMPTY','VIDEO_RECORD'].includes(error.message))throw error;
+          orbit(theta);
         }
-        animation=requestAnimationFrame(draw);
-      });
+      }
     }finally{
-      clearTimeout(timeout);cancelAnimationFrame(animation);
+      clearTimeout(timeout);
       signal?.removeEventListener('abort',abort);
-      if(recorder?.state==='recording')recorder.stop();
-      stream.getTracks().forEach(track=>track.stop());
       recording=null;snapshot=false;
       if(!closed){orbit(theta);v.style.pointerEvents=rest;paint(item,item.data,selected,true);}
     }

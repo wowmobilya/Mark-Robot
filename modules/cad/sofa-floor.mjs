@@ -1,6 +1,7 @@
-import {planSofaLine} from './sofa-line.mjs?v=606';
-import {mountSofaLive} from './sofa-live.mjs?v=606';
-import {createWardrobeMotion} from './bedroom-motion.mjs?v=596';
+import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
+import {planSofaLine} from './sofa-line.mjs?v=608';
+import {mountSofaLive} from './sofa-live.mjs?v=608';
+import {createSofaMotion} from './sofa-motion.mjs?v=608';
 import {factoryStations} from './bedroom-factory-route.mjs?v=596';
 import {assessFactoryPart,isSawRectangle} from './bedroom-factory-fit.mjs?v=595';
 import {sofaProductionGuide} from '../../cad-sofa-production-guide.mjs?v=524';
@@ -60,7 +61,7 @@ export function mountSofaFloor({host,lang='ar',parts,core,icon,onClose,onMachine
   const {stations}=planSofaLine(parts);
   if(!stations.length)throw Error('emptyDrawing');
   const guide=sofaProductionGuide(parts,lang);
-  const chosen={...machines},motion=createWardrobeMotion(d),life=new AbortController();
+  const chosen={...machines},motion=createSofaMotion(d),life=new AbortController();
   let sheet=stock,active=0,playing=false,expanded=false,shop=false,disposed=false,viewer,live,fallback,timer,selected='';
   if(!d.querySelector('link[data-sofa-floor]')){
     const css=d.createElement('link');css.rel='stylesheet';css.dataset.sofaFloor='';
@@ -261,7 +262,7 @@ export function mountSofaFloor({host,lang='ar',parts,core,icon,onClose,onMachine
     if(index<0||index>=stations.length)return;
     if(!auto)playing=false;
     selected='';active=index;const station=stations[active];
-    tabs.forEach((b,i)=>pressed(b,i===index));
+    tabs.forEach((b,i)=>pressed(b,i===index));motion.mark(tabs[index]);
     previous.disabled=!index;next.disabled=index===stations.length-1;
     step.textContent=(index+1)+' / '+stations.length+' · '+t(station.id);
     details();view(shop);sync();
@@ -273,9 +274,10 @@ export function mountSofaFloor({host,lang='ar',parts,core,icon,onClose,onMachine
   side.addEventListener('focusin',()=>{if(playing)run(false);});
   side.addEventListener('pointerdown',()=>{if(playing)run(false);});
   d.addEventListener('visibilitychange',sync,{signal:life.signal});
-  choose(0);motion.reveal(tabs);close.focus({preventScroll:true});
+  const endScroll=scrollProgressButton(side,lang,motion);
+  choose(0);motion.revealIcons(rail);close.focus({preventScroll:true});
   return {destroy(){
-    disposed=true;life.abort();clearTimeout(timer);viewer?.pause();live?.destroy();fallback?.destroy();
+    endScroll();disposed=true;life.abort();clearTimeout(timer);viewer?.pause();live?.destroy();fallback?.destroy();
     motion.destroy();root.remove();
   }};
 }

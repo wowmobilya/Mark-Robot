@@ -12,7 +12,7 @@ export function createWardrobeMotion(doc){
   function stopAll(){
     for(const handle of running.values())handle.cancel();
   }
-  function play(element,keyframes,{duration=320,delay=0,done,resume=false}={}){
+  function play(element,keyframes,{duration=320,delay=0,done,resume=false,timing=ease}={}){
     // WebKit can expose the new preference before delivering the change
     // event. Cancel the previous tab's artwork in this same turn.
     if(!enabled()){stopAll();done?.();return null;}
@@ -27,11 +27,11 @@ export function createWardrobeMotion(doc){
     const original=Object.keys(keyframes).map(key=>[key,element.style[key]]);
     let animation;
     try{
-      animation=win.Motion?.animate?.(element,keyframes,{duration:duration/1000,delay:delay/1000,ease});
+      animation=win.Motion?.animate?.(element,keyframes,{duration:duration/1000,delay:delay/1000,ease:timing});
     }catch{
       // Keep motion available if the app shell has not initialized Motion.
     }
-    animation??=element.animate?.(keyframes,{duration,delay,easing:'cubic-bezier('+ease.join(',')+')',fill:'backwards'});
+    animation??=element.animate?.(keyframes,{duration,delay,easing:'cubic-bezier('+timing.join(',')+')',fill:'backwards'});
     if(!animation){done?.();return null;}
     const handle={cancel(){finish(true);}};
     function finish(cancel=false){

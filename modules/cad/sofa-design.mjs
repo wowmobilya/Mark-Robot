@@ -1,3 +1,4 @@
+import {fittingRows} from './sofa-fittings.mjs?v=608';
 import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=606';
 import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';
 
@@ -35,6 +36,13 @@ export function startSofa(id){
       pillows:seats===1?1:2,radius:2650,seatHeight:435,backHeight:365,...(m.contour?contourDefaults(id,seats):{})}))};
 }
 
+// Keep this criterion in sync with seatingAssembly's two middle supports.
+// Availability ignores the current height so a low frame can be raised first.
+export function supportsCenterFeet(d,i){
+  const u=d?.units?.[i];
+  return !!u&&d.id!=='curved'&&models.some(m=>m.id===d.id&&!m.contour)&&u.width-2*u.arm>1500;
+}
+
 export function ranges(d,i){
   const u=d.units[i],n=u.seats;
   if(contourIds.has(d.id))return contourRanges(u);
@@ -43,7 +51,7 @@ export function ranges(d,i){
   return {width:[Math.max(640,2*u.arm+minSpan),Math.min(5000,2*u.arm+1400*n+(n-1)*u.cushionGap)],
     depth:[650,1400],seatDepth:[300,u.depth-Math.max(140,u.stock+u.backFoam)],seats:[1,6],
     arm:[Math.max(50,Math.ceil((u.width-1400*n-(n-1)*u.cushionGap)/2)),Math.min(400,Math.floor((u.width-minSpan)/2))],
-    backCushionHeight:[230,650],footHeight:[60,200],seatFoam:[65,220],armRise:[30,280],pillows:[0,Math.min(3,n)],
+    backCushionHeight:[230,650],footHeight:[d.fittings?.[i]?.['363']===2?140:60,200],seatFoam:[65,220],armRise:[30,280],pillows:[0,Math.min(3,n)],
     stock:[18,Math.min(45,Math.floor((u.width-2*u.arm-2*u.block)/3))],rail:[90,230],opening:[Math.max(200,Math.ceil((u.width-2*u.arm-u.stock)/11-u.stock)),750],deckThickness:[10,30],backFoam:[60,180],cushionGap:[0,35]};
 }
 export function adjustSofa(d,i,key,value){
@@ -84,6 +92,34 @@ function place(d){
   }
 }
 
+// Doctor Sofa DR-76 is listed at 140–250 mm. The frame limits this to 200.
+// The stack is a visual reference only. Its sections and mounting plate are
+// illustrative, never hole patterns or cutting instructions for the supplier.
+function centerFeet(pieces,u,t,row){
+  const cx=u.width/2, diameter=Math.min(36,u.stock);
+  const middle=pieces.filter(p=>p.id.startsWith('sofaFoot-')&&p.pose.origin[0]-p.thickness/2===cx);
+  const rails=pieces.filter(p=>p.id.startsWith('sofaFrameRails-'));
+  if(middle.length!==2||rails.length!==2)throw Error('badGeometry');
+  for(const p of middle)pieces.splice(pieces.indexOf(p),1);
+  let x=0;
+  for(const rail of rails){
+    const cy=rail.pose.origin[1]-rail.thickness/2;
+    let z=0;
+    function layer(key,thickness,tone,width,depth){
+      const shape=depth?{type:'rounded',width,height:depth,radius:3}:{type:'circle',diameter:width};
+      pieces.push({id:'hardware-DR76-'+key,name:t('sofaFoot')+' · DR-76',material:t('contourFitting'),
+        x,y:row,quantity:1,...shape,thickness,finish:'brushed-aluminium',fabrication:false,
+        faceColors:{top:tone,bottom:tone},pose:{origin:[cx-width/2,cy-(depth??width)/2,z],rotation:[0,0,0]}});
+      x+=width+32;z+=thickness;
+    }
+    layer('pad',8,'#363838',diameter);
+    layer('stem',u.footHeight-120,'#c6c8cb',Math.min(16,diameter-6));
+    layer('collar',8,'#979a9c',diameter);
+    layer('sleeve',100,'#636365',diameter-2);
+    layer('plate',4,'#adaca7',66,rail.thickness);
+  }
+}
+
 const validColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
 export const isPillow=p=>/pillow|throw/i.test(p.id);
 export const isCloth=p=>p.finish==='foam'||(p.fabrication===false&&!p.finish);
@@ -93,6 +129,7 @@ export function buildSofa(core,t,d){
     !timbers.includes(d.finish)||!fabrics.includes(d.fabric)||![d.color,d.pillowColor].every(validColor)||
     !Number.isInteger(d.gap)||d.gap<0||d.gap>2000||!d.accents||Array.isArray(d.accents)||typeof d.accents!=='object'||
     !Object.values(d.accents).every(validColor))throw Error('invalidProject');
+  fittingRows(d);
   const poses=place(d),parts=[],units=[];
   let cut=0;
   const defaults=startSofa(d.id);
@@ -100,6 +137,8 @@ export function buildSofa(core,t,d){
     if(!u||Object.keys(u).length!==Object.keys(defaults.units[i]).length||
       Object.keys(defaults.units[i]).some(k=>k==='metal'?!Object.hasOwn(alloys,u.metal):k==='seatSupport'?!['webbing','plywood'].includes(u[k]):!Number.isFinite(u[k]))||
       Object.entries(ranges(d,i)).some(([k,[min,max]])=>u[k]<min||u[k]>max||!Number.isInteger(u[k])))throw Error('badGeometry');
+    const adjustable=d.fittings?.[i]?.['363']??0;
+    if(adjustable!==0&&(adjustable!==2||!supportsCenterFeet(d,i)))throw Error('badGeometry');
     const [tx,ty,yaw]=poses[i],co=Math.round(Math.cos(yaw*Math.PI/180)),si=Math.round(Math.sin(yaw*Math.PI/180));
     const {width:w,depth:h,seats}=u;
     const id=(d.id==='curved'?'arc-unit-':'unit-')+i;
@@ -142,6 +181,7 @@ export function buildSofa(core,t,d){
         x:p*(size+40),y:cutY,thickness:76,quantity:1,finish:'foam',material:t('cushionBlank'),
         pose:{origin:[x,Math.min(u.seatDepth,h-u.stock-u.backFoam)-4,unit.seatHeight],rotation:[90,0,0]}});
     }
+    if(adjustable)centerFeet(pieces,u,t,cutY+size+40);
     // Keep the same upholstery selection when the brace or foot count changes.
     const index=new Map();
     for(const p of pieces){
@@ -152,7 +192,7 @@ export function buildSofa(core,t,d){
       parts.push(core.validatePart({...p,id:id+'-'+kind+'-'+ordinal,x:cut+p.x,pose,
         furnitureUnit:{id,name:t(seats===1?'bergere':'sofaAssembly')+' '+(i+1),seats}}));
     }
-    cut+=Math.max(...pieces.map(p=>p.x+p.width))+100;
+    cut+=Math.max(...pieces.map(p=>p.x+core.size(p).width))+100;
   });
   if(parts.length>core.limits.parts)throw Error('tooLarge');
   for(const p of parts)if(isCloth(p)){

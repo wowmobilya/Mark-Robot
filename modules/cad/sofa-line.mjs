@@ -1,5 +1,6 @@
 // All stations refer to the original posed objects so the viewer can isolate
 // exactly the pieces on a work ticket. A part can pass through several stations.
+import {fittingRows} from './sofa-fittings.mjs?v=608';
 const order=['cut','frame','deck','hardware','webbing','foam','cover','assembly','inspect','pack'];
 const quantity=parts=>parts.reduce((n,p)=>n+p.quantity,0);
 const wood=new Set(['oak','walnut','turkish-walnut','american-walnut','plywood']);
@@ -137,6 +138,15 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
     sources:guide.flatMap(item=>item.source?[item.source]:[])};
   if(saved)put('design.json',saved);
   const instructions=notes.slice();
+  const fittings=fittingRows(design?JSON.parse(saved):null);
+  if(fittings.length){
+    manifest.fittings={path:'doctor-sofa.csv',reviewRequired:true,items:fittings};
+    put('doctor-sofa.csv',csv([['الوحدة / Modül','Ürün ID','Kod','القطعة','Ürün','Product','العدد / Adet','Preview','URL'],
+      ...fittings.map(f=>[f.unit,f.id,f.code,f.ar,f.tr,f.en,f.qty,f.mode,f.url])]));
+    instructions.push('Doctor Sofa · قائمة مراجعة للمشتريات. المرجع ثلاثي الأبعاد تقريبي. لا تستخرج ثقوبًا من العرض.',
+      'Doctor Sofa · Satın alma kontrol listesi. 3D örnekten delik ölçüsü almayın.',
+      'Doctor Sofa · Procurement review. Reference geometry is illustrative. Do not drill from it.');
+  }
   if(model.some(p=>p.id.endsWith('-skin-roll'))){
     instructions.push(
       'المسند الملتف والإطار المعدني والتنجيد المتصل مراجع تجميع. يجب اعتماد قالب الانحناء والباترون ومثبتات المعدن على عينة قبل الإنتاج.',
