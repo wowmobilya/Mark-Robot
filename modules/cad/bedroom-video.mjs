@@ -67,6 +67,26 @@ export function configureVideoCamera(model,{parts,bounds,width,height,angle,curr
   model.cameraOrbit=theta+'rad '+phi+'rad '+radius+'m';model.jumpCameraToGoal();
   return {theta,phi,radius};
 }
+// Slow software WebGL may need several minutes for a moving 4K shot.
+// Preserve the initial scene budget. Only new frames renew the shorter
+// idle deadline and no amount of progress extends the overall cap.
+export function watchVideoRender(controller,clock=globalThis){
+  const stop=()=>controller.abort(Error('VIDEO_TIMEOUT'));
+  const limit=clock.setTimeout(stop,600000);
+  let idle=clock.setTimeout(stop,180000),lastFrame=0,closed=false;
+  function dispose(){
+    if(closed)return;
+    closed=true;clock.clearTimeout(limit);clock.clearTimeout(idle);
+    controller.signal.removeEventListener('abort',dispose);
+  }
+  controller.signal.addEventListener('abort',dispose,{once:true});
+  if(controller.signal.aborted)dispose();
+  return {dispose,progress(frame){
+    if(closed||!(frame>lastFrame))return;
+    lastFrame=frame;
+    clock.clearTimeout(idle);idle=clock.setTimeout(stop,90000);
+  }};
+}
 // The encoder clock uses exact frame timestamps. A slower GPU can take longer
 // to export without introducing dropped frames or changing playback speed.
 export async function renderWardrobeVideo({parts,core,doc,signal,room,width,height,seconds,angle,current,orbit,onProgress}){
@@ -114,7 +134,8 @@ export async function renderWardrobeVideo({parts,core,doc,signal,room,width,heig
         const frame=new win.VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
         try{encoder.encode(frame,{keyFrame:i%fps===0});}finally{frame.close();}
         if(encoder.encodeQueueSize>=3)await encoder.flush();
-        if(i%4===0){onProgress(Math.round(i*100/total));await new Promise(resolve=>setTimeout(resolve,0));}
+        onProgress(Math.floor((i+1)*99/total),i+1);
+        if(i%4===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
       await encoder.flush();signal.throwIfAborted();
       if(failure||frames.length!==total)throw failure||Error('VIDEO_FRAMES');
@@ -284,7 +305,8 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
   start.onclick=async()=>{
     if(job||disposed)return;
     player.pause();const controller=new AbortController();job=controller;let pendingUrl='';
-    const timeout=setTimeout(()=>controller.abort(Error('VIDEO_TIMEOUT')),180000);
+    const watchdog=watchVideoRender(controller,win);
+    let shown=-1;
     const visibility=()=>{if(doc.hidden)controller.abort();};doc.addEventListener('visibilitychange',visibility);
     busy(true);status.textContent=t[16];
     try{
@@ -299,7 +321,10 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
         room=roomPhotoSettings(roomView,getRoomPreset(),getRoomPeriod(),getRoomColors());
       }
       if(!parts.length)throw Error('VIDEO_EMPTY');
-      const blob=await renderWardrobeVideo({parts,core:getCore(),doc,signal:controller.signal,room,width,height,seconds:Number(duration.value),angle:angle.value,current,orbit:movement.value==='orbit',onProgress:p=>{status.textContent=t[10]+' · '+p+'%';}});
+      const blob=await renderWardrobeVideo({parts,core:getCore(),doc,signal:controller.signal,room,width,height,seconds:Number(duration.value),angle:angle.value,current,orbit:movement.value==='orbit',onProgress:(p,frame)=>{
+        watchdog.progress(frame);
+        if(p!==shown){shown=p;status.textContent=t[10]+' · '+p+'%';}
+      }});
       controller.signal.throwIfAborted();
       const {wardrobeFilename}=await import('./bedroom-design-file.mjs?v=595');
       controller.signal.throwIfAborted();
@@ -317,7 +342,7 @@ export function mountWardrobeVideo(host,{lang,getParts,getCore,getName,getView,g
       clipCaption={name,width,seconds:Number(duration.value)};setCaption();
       showPoster('');showResult(true);
     }catch{if(dialog.open)status.textContent=controller.signal.aborted&&controller.signal.reason?.message!=='VIDEO_TIMEOUT'?t[18]:t[17];}
-    finally{if(pendingUrl)URL.revokeObjectURL(pendingUrl);clearTimeout(timeout);doc.removeEventListener('visibilitychange',visibility);job=null;if(!disposed)busy(false);}
+    finally{if(pendingUrl)URL.revokeObjectURL(pendingUrl);watchdog.dispose();doc.removeEventListener('visibilitychange',visibility);job=null;if(!disposed)busy(false);}
   };
   busy(false);clear();
   return {dispose(){disposed=true;motion.destroy();stopPreview();showPoster('');job?.abort();clear();dialog.remove();launch.remove();}};

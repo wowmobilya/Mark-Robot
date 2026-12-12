@@ -55,10 +55,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
-        # Each runner gets a disjoint set of entire browser scenarios. Keep
-        # all assertions, nested cases and cleanup on the same browser.
-        shard: ['1/3', '2/3', '3/3']
+        # Keep each scenario and its cleanup together. Chromium also exercises
+        # the software 4K encoder, full-size photos and native touch sequences.
+        include:
+          - {engine: chromium, shard: '1/5'}
+          - {engine: chromium, shard: '2/5'}
+          - {engine: chromium, shard: '3/5'}
+          - {engine: chromium, shard: '4/5'}
+          - {engine: chromium, shard: '5/5'}
+          - {engine: webkit, shard: '1/3'}
+          - {engine: webkit, shard: '2/3'}
+          - {engine: webkit, shard: '3/3'}
     env:
       BROWSER_ENGINE: ${{ matrix.engine }}
       CAD_SCENE_SHARD: ${{ matrix.shard }}
@@ -175,6 +182,30 @@ jobs:
         timeout-minutes: 2
         # Allowlisted loopback assets and the actual worker; no live application.
         run: node tests/gallery-music-offline.browser.cjs
+  webkit-login:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install pinned dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install WebKit and its system dependencies
+        timeout-minutes: 15
+        run: npx playwright install --with-deps webkit
+      # This suite starts its own WebKit for each scenario. Isolate the login
+      # and viewport matrix from the other files competing for the same CPU.
+      - name: Verify sign-in, access and navigation in WebKit
+        timeout-minutes: 10
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test tests/accounts-login.browser.cjs
   webkit-fixtures:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -197,7 +228,7 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
-        run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/release-notes.browser.cjs tests/accounts-login.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/smart-card-motion.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
+        run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/release-notes.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/smart-card-motion.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
       - name: Verify movable call presentation and explicit output consent in WebKit
         timeout-minutes: 2
         env:

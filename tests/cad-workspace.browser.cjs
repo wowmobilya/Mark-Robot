@@ -4299,8 +4299,18 @@ test('ARC-01 keeps invalid drafts open and saves the corrected project before ex
   await width.waitFor({timeout:45000});await width.fill('1');await arc.locator('[data-arc-back]').tap();
   const prompt=arc.locator('[data-arc-exit]');
   async function assertCentered(){
-    const box=await prompt.boundingBox(),view=await p.evaluate(()=>({width:visualViewport.width,height:visualViewport.height}));
+    const view=p.viewportSize();
+    // Resizing the page can finish before visualViewport delivers its resize to the dialog.
+    await p.waitForFunction(({width,height})=>{
+      const dialog=document.querySelector('[data-arc-exit][open]');
+      return dialog&&visualViewport.width===width&&visualViewport.height===height&&
+        parseFloat(dialog.style.getPropertyValue('--arc-visible-width'))===width&&
+        parseFloat(dialog.style.getPropertyValue('--arc-visible-height'))===height;
+    },view,{polling:'raf',timeout:5000});
+    const box=await prompt.boundingBox();
+    assert(box.width>0&&box.width<=view.width&&box.height>0&&box.height<=view.height,JSON.stringify({box,view}));
     assert(Math.abs(box.x+box.width/2-view.width/2)<2&&Math.abs(box.y+box.height/2-view.height/2)<2,JSON.stringify({box,view}));
+    assert.equal(await prompt.locator('button').count(),3);
     for(const action of await prompt.locator('button').all()){
       const b=await action.boundingBox();assert(b.height>=44&&b.y>=0&&b.y+b.height<=view.height);
       assert.equal(await action.locator('svg[aria-hidden=true]').count(),1);
@@ -4309,7 +4319,7 @@ test('ARC-01 keeps invalid drafts open and saves the corrected project before ex
   await assertCentered();assert.equal(await prompt.locator('[data-arc-exit-action=stay]').evaluate(n=>n===document.activeElement),true);
   await p.setViewportSize({width:844,height:390});await assertCentered();
   await p.setViewportSize({width:390,height:320});await assertCentered();
-  await p.setViewportSize({width:390,height:844});
+  await p.setViewportSize({width:390,height:844});await assertCentered();
   await prompt.locator('button').first().tap();
   assert.ok(await prompt.isVisible());assert.ok(await prompt.locator('[role=status]').textContent());
   await prompt.locator('button').last().tap();await width.fill('2750');await arc.locator('[data-arc-back]').tap();
@@ -5500,6 +5510,17 @@ test('bedroom workshop downloads editable settings and a consistent project pack
   assert.ok(core.importDxf((await read(cut)).toString('utf8')).parts.length>1);
 });
 
+async function waitForAdaptiveRoom(studio){
+  // Preset changes can leave the previous model visible while the new GLB loads.
+  // Start the camera checks only when the new host has committed its revision.
+  const room=studio.locator('[data-wardrobe-material-view][aria-busy=false][aria-hidden=false] model-viewer[data-state=ready][data-room-preset=adaptive]');
+  const failed=studio.locator('[data-wardrobe-realistic][aria-pressed=false]');
+  await room.or(failed).waitFor({state:'attached',timeout:process.env.CI?90000:45000});
+  assert.equal(await failed.count(),0,'adaptive room renderer reverted to the drawing');
+  await room.waitFor({state:'visible'});
+  return studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');
+}
+
 async function saveWardrobePreview(page,trigger){
   const modal=page.locator('[data-wardrobe-still-gallery][open]');
   const premature=[];const track=download=>premature.push(download);
@@ -6127,6 +6148,20 @@ test('bedroom human scale reference loads on demand, animates the rendered wardr
   });
   const original=await transform();
   assert.equal(assetRequests.length,1);
+  // A slow WebGL frame can postpone the compatibility click beyond the former
+  // 800 ms guard. Deliver it separately and check the menu after both events.
+  const more=studio.locator('[data-wardrobe-more]');
+  const expanded=await more.evaluate(async button=>{
+    const rect=button.getBoundingClientRect(),states=[button.getAttribute('aria-expanded')];
+    const point={bubbles:true,cancelable:true,pointerType:'touch',pointerId:7,isPrimary:true,
+      clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2};
+    for(const type of ['pointerdown','pointerup'])button.dispatchEvent(new PointerEvent(type,point));
+    states.push(button.getAttribute('aria-expanded'));
+    await new Promise(resolve=>setTimeout(resolve,950));
+    button.dispatchEvent(new MouseEvent('click',{...point,detail:1}));
+    return [...states,button.getAttribute('aria-expanded')];
+  });
+  assert.deepEqual(expanded,['false','true','true'],'a delayed touch click must not close the person controls');
   await tool('side',c=>c.selectOption(other));
   await tool('height',async c=>{await c.fill('185');await c.press('Tab');});
   await waitForPerson(other,1850);
@@ -6991,6 +7026,16 @@ test('bedroom layout cards track RTL and LTR touch drags, preserve selection and
     const strip=studio.locator('[data-wardrobe-module-strip]'),cards=strip.locator('[data-wardrobe-module]');
     const prev=studio.locator('[data-wardrobe-module-page=prev]'),next=studio.locator('[data-wardrobe-module-page=next]');
     const offset=()=>strip.evaluate(el=>Math.abs(el.scrollLeft));
+    // Native flings, scroll snapping and Home can all queue a later scrollend.
+    const settle=()=>strip.evaluate(async el=>{
+      let previous=el.scrollLeft,stable=0;
+      const limit=performance.now()+5000;
+      while(stable<4){
+        await new Promise(requestAnimationFrame);
+        stable=previous===el.scrollLeft?stable+1:0;previous=el.scrollLeft;
+        if(performance.now()>limit)throw Error('Layout rail still moving at '+previous);
+      }
+    });
     await cards.first().tap();
     const picked=await strip.locator('[aria-pressed=true]').getAttribute('data-wardrobe-module');
     assert.ok(await cards.count()>6);
@@ -7007,18 +7052,11 @@ test('bedroom layout cards track RTL and LTR touch drags, preserve selection and
       for(let i=1;i<=8;i++)await send('touchMove',x+dx*i/8);
       assert.ok((await offset()-initial)*(forward?1:-1)>15,'cards move before touch release');
       await send('touchEnd');
+      await settle();
     }
     await swipe(true);
     await swipe(false);
     assert.equal(await strip.locator('[aria-pressed=true]').getAttribute('data-wardrobe-module'),picked);
-    // Native fling and snap continue after touchEnd. Let them settle before testing keyboard paging.
-    await strip.evaluate(async el=>{
-      let previous=el.scrollLeft,stable=0;
-      for(let frame=0;frame<120&&stable<4;frame++){
-        await new Promise(requestAnimationFrame);
-        stable=previous===el.scrollLeft?stable+1:0;previous=el.scrollLeft;
-      }
-    });
     await cards.first().focus();
     await page.keyboard.press('End');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.wardrobeModule),await cards.last().getAttribute('data-wardrobe-module'));
@@ -7034,16 +7072,23 @@ test('bedroom layout cards track RTL and LTR touch drags, preserve selection and
     await page.emulateMedia({reducedMotion:'no-preference'});
     assert.ok(await cards.first().locator('.cad-wardrobe-layout-art').evaluate(art=>getComputedStyle(art).transitionDuration!=='0s'));
     if(width===1100){
-      await cards.first().focus();await page.keyboard.press('Home');
+      await settle();
+      await cards.first().focus();await page.keyboard.press('Home');await settle();
+      assert.ok(await offset()<2);
       const movement=await next.evaluate(async arrow=>{
         const rail=arrow.parentElement.querySelector('[data-wardrobe-module-strip]');
         const start=rail.scrollLeft;
+        const finished=new Promise((resolve,reject)=>{
+          const limit=setTimeout(()=>reject(Error('Next did not settle, offset '+rail.scrollLeft)),5000);
+          function onEnd(){
+            if(rail.scrollLeft===start)return;
+            rail.removeEventListener('scrollend',onEnd);clearTimeout(limit);resolve();
+          }
+          rail.addEventListener('scrollend',onEnd);
+        });
         arrow.click();
         const immediate=rail.scrollLeft;
-        await new Promise((resolve,reject)=>{
-          const limit=setTimeout(()=>reject(Error('Layout rail did not settle')),1500);
-          rail.addEventListener('scrollend',()=>{clearTimeout(limit);resolve();},{once:true});
-        });
+        await finished;
         return {start,immediate,end:rail.scrollLeft};
       });
       assert.equal(movement.immediate,movement.start);
@@ -7304,6 +7349,11 @@ test('mobile capacity report follows the configured wardrobe, shows original ren
   await summary.tap();
   assert.equal(await page.evaluate(()=>window.copiedSummary),message.text);
   assert.ok(await report.evaluate(el=>el.clientWidth===innerWidth&&el.clientHeight===innerHeight));
+  // The room photo precedes the full-size detail sheets. Start the download
+  // clock only once the file exists, or surface a failed capture immediately.
+  await report.locator('[data-wardrobe-capacity-pdf]:enabled, [data-wardrobe-capacity-retry]:visible').waitFor({timeout:process.env.CI?150000:90000});
+  assert.equal(await retry.isVisible(),false,'detail capture failed after the room photo');
+  assert.ok(await report.locator('[data-wardrobe-capacity-share]').isEnabled());
   if(process.env.CAD_HOME_CAPTURE)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'Mark-Wardrobe-Capacity-Mobile.png')});
   const [pdf]=await Promise.all([page.waitForEvent('download'),report.locator('[data-wardrobe-capacity-pdf]').tap()]);
   assert.match(pdf.suggestedFilename(),/-capacity\.pdf$/);
@@ -9227,7 +9277,7 @@ test('still gallery reuses a real room PNG for pinch, full screen, download and 
     await page.locator('[data-showroom-design=riwaq]').tap();
     const studio=page.locator('[data-wardrobe-studio]');
     await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
-    const view=studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]');await view.waitFor({timeout:20000});
+    const view=await waitForAdaptiveRoom(studio);
     if(width===390){
       await studio.locator('[data-wardrobe-room-period=night]').tap();
       await page.waitForFunction(v=>v.dataset.roomTime==='night',await view.elementHandle());
@@ -9314,9 +9364,15 @@ test('wardrobe 4K video decodes moving furniture, preserves camera, reopens and 
   await dialog.locator('[data-video-field=angle]').selectOption('three');
   const videoDownloads=[];page.on('download',file=>videoDownloads.push(file));
   await dialog.locator('[data-video-render]').tap();
-  const video=dialog.locator('[data-video-preview]');await video.waitFor({timeout:180000});
+  // Software WebGL can take minutes to produce 96 UHD frames. Allow the
+  // renderer's ten-minute ceiling plus cleanup, but surface a failed job now.
+  const video=dialog.locator('[data-video-preview]');
+  await page.waitForFunction(el=>!el.hasAttribute('data-busy')&&!!el.querySelector('[role=status]').textContent.trim(),
+    await dialog.elementHandle(),{timeout:630000,polling:250});
+  assert.ok(await video.isVisible(),'4K render ended without a preview: '+await dialog.locator('[role=status]').textContent());
+  await page.waitForFunction(v=>v.readyState>=1||!!v.error,await video.elementHandle());
   const result=await video.evaluate(async v=>{
-    if(v.readyState<1)await new Promise(resolve=>v.addEventListener('loadedmetadata',resolve,{once:true}));
+    if(v.error)throw Error('4K preview decode failed: '+v.error.message);
     const frames=[];
     for(const time of [.25,1.25,2.25]){
       const seek=new Promise(resolve=>v.addEventListener('seeked',resolve,{once:true}));v.currentTime=time;await seek;
@@ -9359,11 +9415,20 @@ test('preview-first Arabic video studio displays the selected design and respond
     await page.locator('[data-showroom-design=riwaq]').tap();
     const studio=page.locator('[data-wardrobe-studio]');
     await studio.locator('[data-wardrobe-room-picker]').tap();await page.locator('button[data-wardrobe-room-preset=adaptive]').tap();
-    await studio.locator('model-viewer[data-state=ready][data-room-preset=adaptive]').waitFor({timeout:20000});
+    await waitForAdaptiveRoom(studio);
     await studio.locator('[data-wardrobe-tab=review]').tap();await studio.locator('[data-wardrobe-video]').tap();
     const dialog=page.locator('.cad-wardrobe-video-dialog[open]'),poster=dialog.locator('.cad-video-poster');
-    await dialog.locator('[data-opening-frame]').waitFor({timeout:25000});await poster.evaluate(img=>img.decode());
-    const initial=await poster.getAttribute('src');
+    // Each angle builds a separate room scene. Allow the room photo render budget
+    // on software WebGL, and exclude both the gallery fallback and the prior shot.
+    async function waitForShot(prior=''){
+      await page.waitForFunction(([img,previous])=>img.closest('[data-opening-frame]')&&
+        img.src.startsWith('blob:')&&img.src!==previous&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0,
+      [await poster.elementHandle(),prior],{timeout:120000});
+      await poster.waitFor({state:'visible'});
+      await poster.evaluate(img=>img.decode());
+      return poster.getAttribute('src');
+    }
+    const initial=await waitForShot();
     assert.ok(initial.startsWith('blob:'));
     const frame=await poster.boundingBox(),settings=await dialog.locator('.cad-video-settings-panel').boundingBox();
     if(width<680)assert.ok(settings.y>=frame.y+frame.height,'preview comes first visually');
@@ -9373,8 +9438,7 @@ test('preview-first Arabic video studio displays the selected design and respond
     assert.ok(await dialog.evaluate(el=>el.getBoundingClientRect().bottom-el.querySelector('footer').getBoundingClientRect().bottom<5),'dialog finishes immediately below the action row');
     if(process.env.CAD_HOME_CAPTURE&&width!==320)await page.screenshot({path:path.join(process.env.CAD_HOME_CAPTURE,'wardrobe-video-studio-'+width+'-ar.png')});
     await dialog.locator('[data-video-field=angle]').selectOption('front');
-    await page.waitForFunction(([img,prior])=>img.src.startsWith('blob:')&&img.src!==prior,[await poster.elementHandle(),initial],{timeout:25000});
-    await poster.evaluate(img=>img.decode());
+    assert.notEqual(await waitForShot(initial),initial);
     assert.equal(await dialog.locator('[data-video-field=angle]').inputValue(),'front');
     await dialog.locator('[data-video-field=quality]').selectOption('1920');
     assert.match(await dialog.locator('figcaption bdi').textContent(),/1920 × 1080/);
@@ -9756,15 +9820,27 @@ test('wardrobe capacity report preserves completed photographs when a later capt
   });
   await studio.locator('[data-wardrobe-capacity-open]').tap();
   const dialog=studio.locator('[data-wardrobe-capacity-report][open]');
-  await page.waitForFunction(()=>window.failWardrobePhoto,null,{timeout:50000});
+  const retry=dialog.locator('[data-wardrobe-capacity-retry]');
+  // The room and printable overview use separate renderers. Only the next
+  // detail invokes the failure hook. Surface an earlier render error directly.
+  async function waitForCapture(selector){
+    await dialog.locator(selector+':visible, [data-wardrobe-capacity-retry]:visible').first().waitFor({timeout:process.env.CI?150000:90000});
+    assert.equal(await retry.isVisible(),false,'unexpected report failure waiting for '+selector);
+  }
+  await waitForCapture('.cad-wardrobe-capacity-photo');
+  await waitForCapture('[data-wardrobe-report-photo=overview] img');
+  await page.waitForFunction(()=>typeof window.failWardrobePhoto==='function',null,{timeout:50000});
   const overview=dialog.locator('[data-wardrobe-report-photo=overview] img');
   assert.equal(await overview.count(),1);
   const photograph=await overview.getAttribute('src');
+  assert.match(photograph,/^blob:/);
   await page.evaluate(()=>window.failWardrobePhoto());
-  const retry=dialog.locator('[data-wardrobe-capacity-retry]');
   await retry.waitFor({timeout:15000});
+  assert.ok(await dialog.locator('[data-wardrobe-capacity-pdf]').isDisabled());
+  assert.equal(await overview.getAttribute('src'),photograph);
   await retry.tap();
-  await dialog.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:60000});
+  await retry.waitFor({state:'hidden'});
+  await waitForCapture('[data-wardrobe-capacity-pdf]:enabled');
   assert.equal(await overview.getAttribute('src'),photograph);
   assert.equal(await dialog.locator('[data-wardrobe-report-photo=bays]').count(),3);
 });

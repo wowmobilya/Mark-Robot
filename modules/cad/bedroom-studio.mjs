@@ -38,7 +38,7 @@ import {wardrobeStockGuide,wardrobeFittingGuide} from './bedroom-stock-guide.mjs
 import {wardrobeAssemblyOrder} from './bedroom-assembly-order.mjs?v=592';
 import {inspectBay,wardrobeModels} from './bedroom-models.mjs?v=595';
 import {mountWardrobePhoto} from './bedroom-photo.mjs?v=596';
-import {mountWardrobeVideo} from './bedroom-video.mjs?v=596';
+import {mountWardrobeVideo} from './bedroom-video.mjs?v=597';
 import {mountWardrobeFiles,cleanRoomColors} from './bedroom-design-file.mjs?v=595';
 import {rigidTransform} from '../../cad-face-sketch.mjs?v=350';
 import {createSeatingPreview} from '../../cad-seating-preview.mjs?v=596';
@@ -396,11 +396,12 @@ function button(label, action){
 // After a drag Chromium can suppress a subsequent touch-generated click.
 // Use the completed tap for the camera controls and keep the native click for keys and mouse.
 function cameraButton(label,action){
-  let press=null,handledAt=-Infinity;
+  let press=null,handledTouch=false;
   const el=button(label,event=>{
     // WebKit reports the synthetic click after a touch as a mouse click.
-    // A genuine mouse or pen press clears this guard in pointerdown below.
-    if(event.detail!==0&&performance.now()-handledAt<800)return;
+    // A busy renderer can delay that click indefinitely. Consume its one
+    // duplicate until the next actual press. Keyboard activation uses detail 0.
+    if(event.detail!==0&&handledTouch){handledTouch=false;return;}
     invoke();
   });
   // A tap after dragging can finish without a click. Send exactly one
@@ -411,7 +412,8 @@ function cameraButton(label,action){
     el.dispatchEvent(new CustomEvent('wardrobegesture',{bubbles:true}));
   }
   el.addEventListener('pointerdown',event=>{
-    if(event.pointerType!=='touch'){handledAt=-Infinity;press=null;return;}
+    handledTouch=false;
+    if(event.pointerType!=='touch'){press=null;return;}
     press=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,start:performance.now()}:null;
   });
   el.addEventListener('pointermove',event=>{
@@ -421,7 +423,7 @@ function cameraButton(label,action){
   el.addEventListener('pointerup',event=>{
     const gesture=press;press=null;
     if(!gesture||gesture.id!==event.pointerId||performance.now()-gesture.start>650||!el.contains(document.elementFromPoint(event.clientX,event.clientY)))return;
-    handledAt=performance.now();event.preventDefault();invoke();
+    handledTouch=true;event.preventDefault();invoke();
   });
   return el;
 }
