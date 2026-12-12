@@ -1,0 +1,108 @@
+/* Same three stops and switch as the wardrobe. A gesture commits one grid
+   change, never a succession of canvas resizes. Query the actual studio box
+   because the host can also be a split desktop pane. */
+.cad-sofa-studio .ss-root[data-sofa-layout] {
+  --ss-rule:color-mix(in srgb,var(--ss-border) 80%,var(--ss-key));
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=side]:not(.ss-full) {
+  grid-template-rows:minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr) clamp(360px,36%,525px);
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=side][data-sofa-narrow]:not(.ss-full) {
+  grid-template-columns:minmax(0,1fr) min(52%,346px);
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=stack]:not(.ss-full) {
+  --ss-tray-min:calc(228px + env(safe-area-inset-bottom));
+  --ss-tray-h:54%;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) min(65%,max(var(--ss-tray-min),var(--ss-tray-h)));
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=stack]:has(.ss-units:not([hidden])) {
+  --ss-tray-min:calc(274px + env(safe-area-inset-bottom));
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=stack][data-wardrobe-sheet-mode=tools] {
+  --ss-tray-h:min(65%,100% - 198px);
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=stack][data-wardrobe-sheet-mode=preview] {
+  --ss-tray-h:31%;
+}
+.cad-sofa-studio .ss-root[data-sofa-layout=stack][data-sofa-small]:not(.ss-full) {
+  grid-template-rows:minmax(0,1fr) min(74%,max(59%,var(--ss-tray-min)));
+}
+.cad-sofa-studio .ss-step-rail {grid-row:2;min-width:0}
+.cad-sofa-studio .ss-step-grip,
+#page-cad.active .cad-sofa-studio .ss-stage>button.cad-wardrobe-sheet-toggle {display:none}
+.cad-sofa-studio [data-sofa-layout=stack]:not([data-sofa-small]) .ss-step-rail,
+#page-cad.active .cad-sofa-studio [data-sofa-layout=stack] .ss-step-rail .ss-tabs .ss-tab {
+  touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;
+}
+.cad-sofa-studio [data-sofa-layout=stack]:not([data-sofa-small]) .ss-step-grip {
+  display:grid;place-items:center;height:14px;cursor:ns-resize;
+}
+.cad-sofa-studio .ss-step-grip span {
+  background:var(--ss-rule);width:38px;height:4px;border-radius:4px;
+}
+.cad-sofa-studio .ss-step-grip:active span {background:var(--ss-key)}
+#page-cad.active .cad-sofa-studio [data-sofa-layout=stack]:not([data-sofa-small],.ss-full) .ss-stage>button.cad-wardrobe-sheet-toggle {
+  display:grid;place-items:center;position:absolute;bottom:6px;left:7px;right:auto;touch-action:pinch-zoom;
+  color:var(--ss-active);border:1px solid var(--ss-rule);background:var(--ss-card);
+  border-radius:11px;width:44px;height:44px;padding:0;cursor:ns-resize;
+}
+.cad-sofa-studio .cad-wardrobe-sheet-toggle svg {
+  fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+  width:22px;height:22px;pointer-events:none;
+}
+.cad-sofa-studio .cad-wardrobe-sheet-toggle:focus-visible {outline:2px solid var(--ss-key);outline-offset:-3px}
+.cad-sofa-studio [data-sofa-layout=stack]:not([data-sofa-small]) .ss-stage .ss-badge {
+  left:58px;right:auto;bottom:6px;min-height:44px;display:flex;align-items:center;max-width:calc(100% - 122px);
+}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-badge button span {
+  min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
+}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-badge>span {overflow-wrap:anywhere}
+.cad-sofa-studio .ss-step-rail .ss-tabs {
+  border:1px solid var(--ss-border);margin:6px 8px;padding:2px;border-radius:13px;
+}
+.cad-sofa-studio [data-sofa-layout=stack]:not([data-sofa-small]) .ss-step-rail .ss-tabs {margin-top:0}
+#page-cad.active .cad-sofa-studio .ss-step-rail .ss-tabs button.ss-tab {
+  min-height:48px;line-height:1.24;font-size:clamp(11px,2.9vw,13px);border-radius:11px;padding:4px 1px;
+}
+.cad-sofa-studio .ss-step-rail .ss-tab .ss-cursor {top:-2px;bottom:auto;background:var(--ss-key)}
+#page-cad.active .cad-sofa-studio .ss-step-rail .ss-tabs button.ss-tab[aria-pressed=true] {
+  background:var(--ss-card);color:var(--ss-active);border-color:var(--ss-key);
+}
+.cad-sofa-studio [data-sofa-layout] .ss-stage .ss-tools {
+  top:calc(50% + 25px);bottom:auto;right:4px;left:auto;transform:translateY(-50%);
+  max-height:calc(100% - 64px);padding:2px;border:1px solid var(--ss-border);border-radius:15px;
+  overscroll-behavior:contain;justify-content:flex-start;
+}
+.cad-sofa-studio [data-sofa-layout]:not(.ss-full) .ss-stage :is(.ss-live,.ss-poster) {
+  width:calc(100% - 56px);
+}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-stage>.ss-bar>strong {
+  background:var(--ss-card);color:var(--ss-ink);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-stage .ss-badge>span {
+  background:var(--ss-card);color:var(--ss-ink);
+}
+.cad-sofa-studio [data-sofa-layout] .ss-dock .ss-summary {gap:6px;color:var(--ss-muted)}
+.cad-sofa-studio [data-sofa-layout] .ss-summary .ss-dims {font-size:13px;line-height:1.45}
+#page-cad.active .cad-sofa-studio .ss-root[data-sofa-layout] :is(.ss-tools,.ss-units,.ss-footer,.ss-stepper) button.ss-btn {
+  border-radius:11px;
+}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-stepper {flex-shrink:0}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-field strong {overflow-wrap:anywhere}
+.cad-sofa-studio .ss-root[data-sofa-layout] .ss-footer .ss-forward span {overflow-wrap:anywhere}
+#page-cad.active .cad-sofa-studio [data-sofa-narrow][data-sofa-layout=side] .ss-footer .ss-forward span {display:none}
+#page-cad.active .cad-sofa-studio [data-sofa-small] .ss-tabs button.ss-tab {min-height:44px;font-size:11px;gap:2px}
+#page-cad.active .cad-sofa-studio [data-sofa-small] .ss-tabs button.ss-tab svg {width:17px;height:17px}
+.cad-sofa-studio [data-sofa-small] .ss-dock .ss-tabs {margin-block:3px}
+.cad-sofa-studio [data-sofa-small] .ss-dock .ss-controls {gap:5px}
+.cad-sofa-studio [data-sofa-small] .ss-dock .ss-field {padding:6px 10px}
+.cad-sofa-studio [data-sofa-small] .ss-stage .ss-badge>span {display:none}
+@media (hover:hover){
+  #page-cad.active .cad-sofa-studio [data-sofa-layout] .ss-step-rail button.ss-tab[aria-pressed=false]:hover,
+  #page-cad.active .cad-sofa-studio [data-sofa-layout] .ss-stage .ss-tools button.ss-btn[aria-pressed=false]:hover {
+    background:color-mix(in srgb,var(--ss-key) 7%,var(--ss-card));
+  }
+}

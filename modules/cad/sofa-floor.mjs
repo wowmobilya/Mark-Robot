@@ -1,6 +1,6 @@
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
-import {planSofaLine} from './sofa-line.mjs?v=608';
-import {mountSofaLive} from './sofa-live.mjs?v=608';
+import {planSofaLine} from './sofa-line.mjs?v=610';
+import {mountSofaLive} from './sofa-live.mjs?v=610';
 import {createSofaMotion} from './sofa-motion.mjs?v=608';
 import {factoryStations} from './bedroom-factory-route.mjs?v=596';
 import {assessFactoryPart,isSawRectangle} from './bedroom-factory-fit.mjs?v=595';
@@ -153,7 +153,7 @@ export function mountSofaFloor({host,lang='ar',parts,core,icon,onClose,onMachine
       }
     }});
     const raw=!['cover','assembly','inspect','pack'].includes(id);
-    live.update(items,{...options,room:false,raw,frameOnly:false,explode:0,selectedIds:selected?[selected]:[]});
+    live.update(items,{...options,seeThrough:false,fittings:['assembly','inspect','pack'].includes(id)?options.fittings:null,room:false,raw,frameOnly:false,explode:0,selectedIds:selected?[selected]:[]});
   }
   function view(nextShop){
     shop=nextShop;pressed(tourBtn,shop);pressed(modelBtn,!shop);

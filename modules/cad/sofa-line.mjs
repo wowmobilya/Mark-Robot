@@ -1,5 +1,6 @@
 // All stations refer to the original posed objects so the viewer can isolate
 // exactly the pieces on a work ticket. A part can pass through several stations.
+import {requestDrawing} from './sofa-fit-docs.mjs?v=610';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
 const order=['cut','frame','deck','hardware','webbing','foam','cover','assembly','inspect','pack'];
 const quantity=parts=>parts.reduce((n,p)=>n+p.quantity,0);
@@ -37,7 +38,7 @@ export function planSofaLine(parts){
     groups[id].push(part);
     // A continuous cover wraps the whole bench. Its internal foam slabs
     // still need their own profiles but do not get individual outer covers.
-    if(id==='foam'&&!part.id.includes('-core-seat-foam-'))groups.cover.push(part);
+    if(id==='foam'&&!/-core-(?:seat-foam|overlay)-/.test(part.id))groups.cover.push(part);
     if((id==='frame'||id==='deck')&&part.fabrication!==false&&wood.has(part.finish))groups.cut.push(part);
   }
   for(const id of ['assembly','inspect','pack'])groups[id]=parts.slice();
@@ -119,11 +120,32 @@ function rollSvg(result,rollWidth){
 
 // Take a snapshot before loading the export tools. A rapid edit during import
 // must not change the ZIP independently of its saved design.
-export async function exportSofaLine({parts,core,lang='ar',name,design,machines={},fabric={},stock}){
+async function writeComfort(design,model,manifest,put){
+  if(!design?.units||!model.some(p=>p.id.includes('-core-seat-foam-')))return;
+  const [{comfortFor,estimateComfort},{supplies}]=await Promise.all([
+    import('./sofa-comfort.mjs?v=610'),import('./sofa-supplies.mjs?v=610')
+  ]);
+  const rows=[['الوحدة / Modül','النوع / Tür','المرجع / Referans','mm','kg/m³','N 40%','العدد / Adet','L ≈','m ≈','Kaynak / المصدر']];
+  const units=design.units.map((_,i)=>({id:'unit-'+i}));
+  for(const [i,u] of design.units.entries()){
+    const {foam,band,overlay}=comfortFor(design,i),q=estimateComfort(design,i,{parts:model,units});
+    const add=(item,depth,litres)=>rows.push([i+1,item.kind,item.label,depth,item.density,item.hardness.join('–'),'',litres.toFixed(3),'',item.source]);
+    add(foam,u.seatFoam-(q.top?20:0),q.volume);
+    if(q.top)add(overlay,20,q.top);
+    if(q.count)rows.push([i+1,'elastic',band.label,band.width,'','',q.count,'',q.metres.toFixed(3),band.source]);
+    else rows.push([i+1,'deck','Kontrplak','','','','','','','']);
+    for(const s of supplies)if(design.supplies?.[i]?.[s.type]===s.id)
+      rows.push([i+1,s.type+' (aday)',s.name,'','','','','','',s.url]);
+  }
+  manifest.comfort={path:'upholstery-review.csv',reviewRequired:true,webbing:'projected spans before tension and anchoring'};
+  put(manifest.comfort.path,csv(rows));
+}
+export async function exportSofaLine({parts,core,lang='ar',name,design,machines={},fabric={},stock,route:review=[]}){
   if(!parts.length)throw Error('emptyDrawing');
   const model=parts.map(p=>core.validatePart(p));
   if(model.some(p=>!p.thickness))throw Error('badGeometry');
   const plan=planSofaLine(model),saved=json(design),selected={...machines};
+  const steps=review.map(row=>row.slice());
   const selectedStock=stock&&{...stock};
   const {rollWidth=1400,seamAllowance=15,repeatWidth=0,repeatLength=0}=fabric;
   const roll={rollWidth,seamAllowance,repeatWidth,repeatLength};
@@ -136,13 +158,32 @@ export async function exportSofaLine({parts,core,lang='ar',name,design,machines=
   const guide=sofaProductionGuide(model,lang);
   const manifest={name,units:'mm',count:plan.count,reviewRequired:true,stations:[],profiles:[],projects:[],
     sources:guide.flatMap(item=>item.source?[item.source]:[])};
-  if(saved)put('design.json',saved);
+  if(saved){
+    put('design.json',saved);
+    await writeComfort(JSON.parse(saved),model,manifest,put);
+  }
   const instructions=notes.slice();
   const fittings=fittingRows(design?JSON.parse(saved):null);
+  if(steps.length){
+    manifest.process={path:'process-review.csv',reviewRequired:true};
+    put(manifest.process.path,csv([['الوحدة / Modül','الترتيب / Sıra','ID','المرحلة / Adım','الطريقة / Yöntem','تنبيه / Not','مراجعة الجلسة / Oturum kontrolü','المصدر / Kaynak'],...steps]));
+  }
   if(fittings.length){
-    manifest.fittings={path:'doctor-sofa.csv',reviewRequired:true,items:fittings};
+    const [{planFittings},{buildSofa}]=await Promise.all([import('./sofa-fit-plan.mjs?v=610'),import('./sofa-design.mjs?v=610')]);
+    const original=JSON.parse(saved);
+    const {rows,hidden}=planFittings(original,buildSofa(core,k=>k,original));
+    manifest.fittings={path:'doctor-sofa.csv',reviewRequired:true,items:fittings,
+      positions:'fit-review.csv',request:'technical-request-tr.txt',drillTemplates:[],substitutionsForReview:hidden};
+    if(hidden.length){
+      instructions.push('راجع بدائل الأرجل قبل القص. تتضمن قائمة القص الأرجل الأصلية حتى اعتماد البديل.',
+        'Kesim listesinde orijinal ayaklar var. Kesimden önce ayak değişimini doğrulayın.',
+        'Stock feet remain in the cut list. Resolve these substitutions before cutting.',...hidden);
+    }
+    put('technical-request-tr.txt',requestDrawing(fittings));
+    put('fit-review.csv',csv([['Unit','Product ID','Code','Region (concept)','Requested','Shown','Review','Drilling','Backing check'],
+      ...rows.map((r,k)=>[r.unit,r.id,fittings[k].code,r.site,r.qty,r.shown,r.status,r.drilling,r.requiresSubstrate?'solid-backing-required':''])]));
     put('doctor-sofa.csv',csv([['الوحدة / Modül','Ürün ID','Kod','القطعة','Ürün','Product','العدد / Adet','Preview','URL'],
-      ...fittings.map(f=>[f.unit,f.id,f.code,f.ar,f.tr,f.en,f.qty,f.mode,f.url])]));
+      ...fittings.map((f,k)=>[f.unit,f.id,f.code,f.ar,f.tr,f.en,f.qty,rows[k].shown?'reference-3d':'detail-3d',f.url])]));
     instructions.push('Doctor Sofa · قائمة مراجعة للمشتريات. المرجع ثلاثي الأبعاد تقريبي. لا تستخرج ثقوبًا من العرض.',
       'Doctor Sofa · Satın alma kontrol listesi. 3D örnekten delik ölçüsü almayın.',
       'Doctor Sofa · Procurement review. Reference geometry is illustrative. Do not drill from it.');

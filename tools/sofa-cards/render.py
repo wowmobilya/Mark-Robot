@@ -20,7 +20,7 @@ OUT = Path(__file__).resolve().parents[2] / 'assets/cad-home/sofas'
 OUT.mkdir(parents=True, exist_ok=True)
 PI = math.pi
 SCULPT_CAMERAS = dict(pera=(14, 12), venezia=(-24, 19), bodrum=(29, 14),
-                      capri=(-28, 18), sedir=(24, 27), riviera=(8, 25))
+                      capri=(-28, 18), sedir=(24, 27), riviera=(8, 25), elegant=(-8, 24))
 requested = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 masks_only = '--masks-only' in requested
 if masks_only:
@@ -43,12 +43,13 @@ CATALOG = json.loads(subprocess.check_output([
             const shells = [];
             for (const p of parts) {
                 const metal = p.finish === 'brushed-aluminium', pillow = p.id.includes('-throw-');
-                if (p.id.includes('-core-') || (!p.id.includes('-skin-') && !pillow && !metal)) continue;
+                const skid = p.id.includes('-foot-') && !metal;
+                if (p.id.includes('-core-') || (!p.id.includes('-skin-') && !pillow && !metal && !skid)) continue;
                 const pose = partPose(p), {vector} = rigidTransform(pose);
                 const surface = sculptMesh(p);
                 shells.push({
                     id:p.id, origin:pose.origin, axes:[[1,0,0],[0,1,0],[0,0,1]].map(vector),
-                    metal, pillow, color:p.faceColors?.top, dimensions:[p.width || p.diameter,p.height || p.diameter,p.thickness],
+                    metal, pillow, skid, color:p.faceColors?.top, dimensions:[p.width || p.diameter,p.height || p.diameter,p.thickness],
                     diameter:p.diameter, positions:surface && Array.from(surface.positions),
                     indices:surface && Array.from(surface.indices)
                 });
@@ -274,11 +275,12 @@ def piece(unit, center, bow):
 
 def sculpted_layout(plan, offset):
     metals = {}
+    other = {}
     for part in plan['shells']:
         origin = np.asarray(part['origin']) / 1000 - (*offset, 0)
         axes = np.asarray(part['axes'])
         surface = part['positions']
-        if part['pillow']:
+        if part['pillow'] and not surface:
             width, height, depth = np.asarray(part['dimensions']) / 1000
             center = origin + np.array([width, height, depth]) @ axes / 2
             side = 1 if center[0] > 0 else -1
@@ -292,7 +294,14 @@ def sculpted_layout(plan, offset):
             pillow(width/2, height/2, center, (-.155, side*.103, side*.129), origin[2]-.013, pose)
             continue
 
-        mat = cloth
+        mat = accent if part['pillow'] else cloth
+        if part['skid']:
+            mat = wood
+        elif not part['metal'] and not part['pillow'] and part.get('color') not in (None, plan['color']):
+            tint = part['color']
+            if tint not in other:
+                other[tint] = material(tint.lstrip('#'), 'boucle')
+            mat = other[tint]
         if part['metal']:
             tint = part.get('color') or '#bf965a'
             if tint not in metals:
@@ -308,7 +317,7 @@ def sculpted_layout(plan, offset):
             pts = (corners * size) @ axes + origin
             strap = mesh(part['id'], pts, surfaces(2, 4), mat)
             bevel = strap.modifiers.new('Eased edges', 'BEVEL')
-            bevel.width, bevel.segments = .001, 3
+            bevel.width, bevel.segments = (.009 if part['skid'] else .001), 3
             bevel.harden_normals = True
             continue
         else:
@@ -429,7 +438,7 @@ def produce(key, masks_only):
     scene.view_settings.view_transform = 'Khronos PBR Neutral'
     scene.render.resolution_x = 800
     scene.render.resolution_y = 560
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = 200 if key == 'elegant' else 100
     scene.render.image_settings.file_format = 'WEBP'
     scene.render.image_settings.quality = 92
     scene.render.image_settings.color_mode = 'RGB'

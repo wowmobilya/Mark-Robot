@@ -1,0 +1,45 @@
+.cad-sofa-studio .ss-comfort{
+  min-width:0;border:1px solid var(--ss-border);border-radius:15px;
+  color:var(--ss-ink);overflow-wrap:anywhere;font-size:13px;line-height:1.4;
+}
+.cad-sofa-studio .ss-comfort summary{
+  cursor:pointer;display:grid;align-items:center;gap:7px;
+  grid-template-columns:38px minmax(0,1fr) auto 12px;padding:9px 10px;
+  min-height:56px;list-style:none;border-radius:14px;touch-action:manipulation;
+}
+.cad-sofa-studio .ss-comfort summary::-webkit-details-marker{display:none}
+.cad-sofa-studio .ss-comfort summary::after{
+  content:"";width:7px;height:7px;border:solid var(--ss-key);border-width:0 2px 2px 0;
+  transform:rotate(45deg);justify-self:center;
+}
+.cad-sofa-studio .ss-comfort[open] summary{background:var(--ss-wash);border-radius:14px 14px 0 0}
+.cad-sofa-studio .ss-comfort[open] summary::after{transform:rotate(-135deg)}
+.cad-sofa-studio .ss-comfort summary :is(strong,bdi){display:block}
+.cad-sofa-studio .ss-comfort bdi{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.cad-sofa-studio .ss-comfort-stats{text-align:end;color:var(--ss-active);font-weight:600}
+.cad-sofa-studio .ss-comfort-body{padding:8px;display:grid;gap:6px}
+.cad-sofa-studio .ss-comfort-sample{width:38px;height:28px;color:var(--ss-key)}
+#page-cad.active .cad-sofa-studio .ss-comfort button.ss-comfort-choice{
+  position:relative;flex-direction:column;gap:3px;font-size:13px;
+  padding:7px 4px;text-align:center;overflow-wrap:anywhere;white-space:normal;
+}
+.cad-sofa-studio .ss-comfort-choice[aria-pressed=true]::after{
+  content:"";position:absolute;top:10px;inset-inline-end:10px;
+  width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.cad-sofa-studio .ss-comfort-choice bdi{font-size:12px;max-width:100%;font-weight:500}
+.cad-sofa-studio .ss-comfort-choice bdi:last-child{font-weight:650}
+.cad-sofa-studio .ss-comfort a{display:flex;align-items:center;min-height:44px;color:var(--ss-active);text-decoration:underline;text-underline-offset:3px}
+.cad-sofa-studio .ss-comfort :is(summary,a):focus-visible{outline:2px solid var(--ss-key);outline-offset:-3px}
+.cad-sofa-studio .ss-comfort-extra,.cad-sofa-studio .ss-comfort-note{color:var(--ss-muted);font-size:13px;line-height:1.5;margin:0}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .cad-sofa-studio .ss-comfort summary::after{transition:transform .2s cubic-bezier(.22,1,.36,1)}
+}
+
+.cad-sofa-studio .ss-comfort .ss-btn[hidden]{display:none}
+.cad-sofa-studio .ss-comfort .ss-options:has(>button[data-sofa-action^="width-"]){grid-template-columns:repeat(5,1fr);gap:4px}
+.cad-sofa-studio .ss-comfort [data-sofa-action^="width-"]{font-size:12px;min-inline-size:0;padding:2px;min-height:44px;direction:ltr}
+.cad-sofa-studio .ss-supply{display:grid;gap:3px;grid-template-rows:1fr auto;min-width:0}
+.cad-sofa-studio .ss-supply .ss-btn{display:flex;flex-direction:column;font-size:13px;padding:8px 4px;white-space:normal;overflow-wrap:anywhere}
+.cad-sofa-studio .ss-supply bdi{font-size:12px;line-height:1.4}
+.cad-sofa-studio .ss-supply a{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--ss-accent);font-size:12px}

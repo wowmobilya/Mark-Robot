@@ -501,6 +501,12 @@
       });
       if(layers.length)out.foamLayers=layers;
     }
+    if(p.channels!==undefined){
+      const n=p.channels-(String(p.id).endsWith('-skin-roll')?5:0);
+      if(!/^unit-\d+-skin-(seat|roll)$/.test(p.id)||p.type!=='outline'||p.fabrication!==false||
+        !Number.isInteger(p.channels)||(p.channels!==0&&(n<6||n>12)))fail('badGeometry');
+      out.channels=p.channels;
+    }
     if(p.webbing!==undefined){
       const w=p.webbing;
       if(!w||!['x','y','both'].includes(w.axis)||coordinate(w.gap)<0||coordinate(w.endAllowance)<0)fail('invalidProject');

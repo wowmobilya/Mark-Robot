@@ -1,8 +1,10 @@
 import {scrollProgressButton} from './sofa-scroll.mjs?v=608';
 import {fittings,fittingRows} from './sofa-fittings.mjs?v=608';
-import {fittingArt} from './sofa-fitting-art.mjs?v=608';
-import {el,pressed} from './sofa-ui.mjs?v=608';
-import {supportsCenterFeet} from './sofa-design.mjs?v=608';
+import {fittingArt} from './sofa-fitting-art.mjs?v=610';
+import {el,pressed} from './sofa-ui.mjs?v=610';
+import {fittingPreview,viewLabel,fitStatus} from './sofa-fit-view.mjs?v=610';
+import {alternate,preselect,site,canCouple} from './sofa-fit-plan.mjs?v=610';
+import {supportsCenterFeet} from './sofa-design.mjs?v=610';
 
 const words={
   title:'عُدّة الكنب|Sofa fittings|Koltuk aksesuarları|Accessoires|Фурнитура',
@@ -36,19 +38,22 @@ export function fittingText(lang,key){
 }
 const nameOf=(item,lang)=>lang==='ar'?item.ar:lang==='tr'?item.tr:item.en;
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\s-]/g,'').replaceAll('ı','i');
-export function fittingReport(design,lang){
+export function fittingReport(design,lang,plan){
   const box=el('section','ss-fit-report'),t=key=>fittingText(lang,key);
-  box.append(el('strong','',t('title')+' · Doctor Sofa'),el('p','',t('guide')));
+  box.append(el('strong','',t('title')+' · Doctor Sofa'),el('p','',viewLabel(lang,'notice')));
   for(const item of fittingRows(design)){
     const row=el('div','ss-kit-row'),details=el('div');
-    details.append(el('strong','',nameOf(item,lang)),el('small','',t('unit')+' '+item.unit+' · '+(item.id===363?'3D · ':'')+t('list')));
+    const rowPlan=plan?.rows.find(p=>p.id===item.id&&p.unit===item.unit);
+    details.append(el('strong','',nameOf(item,lang)),el('small','',t('unit')+' '+item.unit+' · '+(rowPlan?fitStatus(lang,rowPlan):t('list'))));
     row.append(fittingArt(item.art),details,el('bdi','',item.code+' / '+item.id+' × '+item.qty));box.append(row);
   }
   return box;
 }
-export function mountFittings({design,index,pane,header,motion,button,lang,save}){
+export function mountFittings({design,index,pane,header,motion,button,lang,save,build,core,initial}){
   const t=key=>fittingText(lang,key),u=design.units[index],legs=supportsCenterFeet(design,index);
   const choices={...design.fittings?.[index]};
+  const preview=fittingPreview({design,index,choices,button,lang,core,build});
+  const area=el('div','ss-kit-area');
   const search=el('input','ss-kit-search'),filters=el('div','ss-filters'),list=el('div','ss-kit-list');
   const info=el('div','ss-kit-info'),grid=el('div','ss-kit-grid'),foot=el('div','ss-kit-foot');
   const count=el('strong'),apply=button('confirm-fittings','next',()=>save(choices),t('ok'),'ss-primary');
@@ -57,9 +62,9 @@ export function mountFittings({design,index,pane,header,motion,button,lang,save}
   search.type='search';search.placeholder=t('filter');search.setAttribute('aria-label',search.placeholder);
   search.maxLength=75;search.autocomplete='off';search.dir='auto';
   const tools=el('div','ss-row ss-kit-tools');tools.append(search,total);
-  info.append(el('strong','','Doctor Sofa'),el('span','',t('guide')));
+  info.append(el('strong','','Doctor Sofa'),el('span','',viewLabel(lang,'notice')));
   count.setAttribute('aria-live','polite');foot.append(count,apply);
-  list.append(info,grid);pane.append(header,tools,filters,list,foot);
+  list.append(info,grid);area.append(preview.box,list);pane.append(header,tools,filters,area,foot);
   const categories=['all','chosen','base','join','trim','arm','back','head','relax','side','tech'];
   let filter='all',limit=12,lastQuery='';
   const tabs=categories.map(key=>{
@@ -86,17 +91,35 @@ export function mountFittings({design,index,pane,header,motion,button,lang,save}
     const image=fittingArt(art),title=el('strong','',name),external=el('a','',t('original')+' ↗');
     external.href=url;external.target='_blank';external.rel='noopener noreferrer';
     external.setAttribute('aria-label',t('original')+' · '+name+' '+code);
-    const pick=button('kit-pick',null,()=>set(choices[id]?0:leg?2:1),name,'ss-kit-pick');
+    const pick=button('kit-pick',null,()=>set(choices[id]?0:preselect(design,index,id)),name,'ss-kit-pick');
     const badge=el('bdi','',code+' · '+id);
     pick.replaceChildren(badge,image,title);
     box.append(pick);
     if(leg)box.append(el('small','ss-kit-help',!legs?t('needs'):u.footHeight<140?t('sets'):t('pair')+' · '+u.footHeight/10+' cm'));
-    box.append(change,external);
+    if(site(id)==='joint'&&canCouple(design)&&(!design.coupled||design.gap))
+      box.append(el('small','ss-kit-help',viewLabel(lang,'couple')));
+    const links=el('div','ss-kit-links');
+    const view=button('kit-3d',null,()=>preview.show(item,view),'3D');
+    view.setAttribute('aria-label','3D · '+name);
+    links.append(view,external);
+    if(site(id)==='feet'&&!u.wrap&&design.id!=='curved'&&!(id===368&&u.footHeight===200)&&u.footHeight!==160)
+      box.append(el('small','ss-kit-help',viewLabel(lang,'foot')));
+    box.append(change,links);
     const off=leg&&!legs;
     pick.disabled=off;
     function set(n){
       if(off)return;
-      if(n)choices[id]=n;else delete choices[id];
+      const replaced=[];
+      if(n&&!choices[id]){
+        for(const k of Object.keys(choices))if(alternate(id,+k)){
+          const old=fittings.find(f=>f.id===+k);replaced.push(old.code+' / '+k);
+          delete choices[k];
+          const previous=grid.querySelector('[data-product="'+k+'"]');
+          if(previous)previous.replaceWith(card(old));
+        }
+      }
+      if(n){choices[id]=n;preview.show(item,pick,replaced.join(', '));}
+      else{delete choices[id];preview.hide();}
       const action=document.activeElement?.dataset?.sofaAction;
       if(!n&&filter==='chosen'){
         const next=box.nextElementSibling??box.previousElementSibling;
@@ -112,7 +135,7 @@ export function mountFittings({design,index,pane,header,motion,button,lang,save}
       pressed(pick,!!n);box.classList.toggle('is-picked',!!n);
       change.replaceChildren();
       if(!n||leg){
-        const b=button('kit-add',null,()=>set(n?0:leg?2:1),(leg?'3D × 2 · ':'')+t(n?'remove':'add'));
+        const b=button('kit-add',null,()=>set(n?0:preselect(design,index,id)),(leg?'3D × 2 · ':'')+t(n?'remove':'add'));
         b.disabled=off;b.setAttribute('aria-label',t(n?'remove':'add')+' '+name);change.append(b);return;
       }
       for(const delta of [-1,1]){
@@ -135,7 +158,7 @@ export function mountFittings({design,index,pane,header,motion,button,lang,save}
     const matches=ordered.filter(item=>(filter==='all'||item.group===filter||filter==='chosen'&&choices[item.id])&&
       (!query||fold([item.id,item.code,item.ar,item.tr,item.en,t(item.group)].join(' ')).includes(query)));
     total.textContent=matches.length+' / '+fittings.length;
-    if(!extend){grid.replaceChildren();limit=12;list.scrollTop=0;}
+    if(!extend){preview.hide();grid.replaceChildren();limit=12;list.scrollTop=0;}
     const start=grid.childElementCount;
     const batch=matches.slice(start,limit).map(card);
     grid.append(...batch);
@@ -147,5 +170,11 @@ export function mountFittings({design,index,pane,header,motion,button,lang,save}
   }
   search.addEventListener('input',()=>draw());
   motion.bind(pane);draw();header.querySelector('button').focus({preventScroll:true});
-  return scrollProgressButton(list,lang,motion);
+  if(initial){
+    search.value=String(initial);draw();
+    const item=fittings.find(f=>f.id===initial);
+    if(item)preview.show(item,grid.querySelector('[data-product="'+initial+'"] .ss-kit-pick'),null,true);
+  }
+  const stop=scrollProgressButton(list,lang,motion);
+  return ()=>{stop();preview.hide();};
 }

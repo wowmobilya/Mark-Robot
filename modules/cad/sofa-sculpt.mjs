@@ -1,24 +1,52 @@
 // Swept upholstery shared by the physical-material viewer and catalogue
 // renderer. Sections follow the paired rails of the CAD outline. Positions
 // are local millimetres (before partPose), UVs use a one-metre repeat.
+// A spherical scatter cushion with a shallow equatorial piping crease.
+function ballMesh(diameter){
+  const r=diameter/2,positions=[],normals=[],indices=[],uv=[];
+  const sides=36,rings=24;
+  for(let j=0;j<=rings;j++){
+    const a=Math.PI*(j/rings-.5),z=Math.sin(a),ring=Math.cos(a)*(j===rings/2?.982:1);
+    for(let k=0;k<=sides;k++){
+      const b=2*Math.PI*k/sides,x=Math.cos(b),y=Math.sin(b);
+      positions.push(r*(1+x*ring),r*(1+y*ring),r*(1+z));
+      normals.push(x*Math.cos(a),y*Math.cos(a),z);
+      uv.push(2*Math.PI*r*k/sides*.001,Math.PI*r*j/rings*.001);
+      if(j<rings&&k<sides){
+        const i=j*(sides+1)+k;
+        if(j>0)indices.push(i,i+1,i+sides+1);
+        if(j<rings-1)indices.push(i+1,i+sides+2,i+sides+1);
+      }
+    }
+  }
+  return {positions,indices,normals,uv};
+}
+
 export function sculptMesh(p){
+  if(p.type==='outline'&&p.id?.endsWith('-throw-2'))return ballMesh(p.thickness);
   const kind=p.id?.match(/-skin-(seat|roll|ring)(?:-|$)/)?.[1];
   if(!kind||p.type!=='outline')return null;
   const seat=kind==='seat',ring=kind==='ring',half=p.points.length/2,H=p.thickness/2;
   if(half<2||!Number.isInteger(half)||!(H>0))return null;
+  const elegant=Number.isInteger(p.channels)&&p.channels>=0&&p.channels<=17;
   let length=0,minimum=Infinity;
   const rails=[];
   for(let i=0;i<half;i++){
     const [a,b]=p.points[i],[c,d]=p.points.at(-1-i);
     const x=(a+c)/2,y=(b+d)/2,w=Math.hypot(c-a,d-b)/2;
     const prev=rails.at(-1);
-    if(prev)length+=Math.hypot(x-prev.x,y-prev.y);
+    if(prev)length+=elegant&&seat?x-prev.x:Math.hypot(x-prev.x,y-prev.y);
     rails.push({x,y,dx:(c-a)/2,dy:(d-b)/2,s:length});
     minimum=Math.min(minimum,w);
   }
   if(!(length>0&&minimum>0))return null;
   const positions=[],indices=[],normals=[],uv=[];
-  const edge=Math.min(seat?60:4,H*.46,minimum*.43,length*.23);
+  // Tufting is continuous around the front and over the crown. The spacing
+  // follows the sweep, so the returns receive the same quilting as the back.
+  const channels=elegant?p.channels:0;
+  const pitch=channels?length/channels:0;
+  const edge=elegant?Math.min(H*.88,minimum*.94,length*.17,pitch?pitch*.47:Infinity):
+    Math.min(seat?60:4,H*.46,minimum*.43,length*.23);
   const r=Math.min(.49*length,1.25,minimum*.05,H*.05);
   const lip=Math.min(10,H*.35,minimum*.35);
   // Rings are real hollow, radiused metal rims, allowing the upholstered
@@ -39,6 +67,16 @@ export function sculptMesh(p){
     loops.push(...end);
     for(const {s} of rails)if(s>edge+.1&&s<length-edge-.1)loops.push([s,0]);
     loops.push(...end.reverse().map(([s,b])=>[length-s,b]));
+    if(channels){
+      for(let n=1;n<channels;n++){
+        for(const f of [-.5,-.35,-.2,-.093,-.034,-.01,0,.01,.034,.093,.2,.35,.5]){
+          const s=(n+f)*pitch;
+          if(s>edge&&s<length-edge)loops.push([s,0]);
+        }
+      }
+      loops.sort(([a],[b])=>a-b);
+      for(let i=loops.length-1;i>0;i--)if(loops[i][0]-loops[i-1][0]<.02)loops.splice(i,1);
+    }
   }
   let count=0;
   for(const [s,inset] of loops){
@@ -47,11 +85,14 @@ export function sculptMesh(p){
     const a=rails[i-1],b=rails[i],t=(s-a.s)/(b.s-a.s||1);
     const at=k=>a[k]+(b[k]-a[k])*t;
     const x=at('x'),y=at('y'),dx=at('dx'),dy=at('dy'),width=Math.hypot(dx,dy);
-    const w=width-inset,h=H-inset;
-    const radius=seat?Math.min(w*.91,h*.91,Math.max(8,H*.39-inset*.7)):Math.min(w,h)*.995;
+    const seam=channels&&s>=pitch/2&&s<=length-pitch/2?
+      Math.min(32,H*.19,minimum*.32,pitch*.135)*(1-Math.abs(Math.sin(Math.PI*s/pitch))**.5):0;
+    const w=width-inset-seam,h=H-inset;
+    const radius=elegant?Math.min(w,h)*(seat?.92:.95):seat?Math.min(w*.91,h*.91,Math.max(8,H*.39-inset*.7)):Math.min(w,h)*.995;
     const row=positions.length/3;
     let arc=0;
     function add(v,z){
+      if(seam)z-=seam*z/H*(seat?Math.max(0,z/H):1);
       if(seat){
         const rise=Math.min(11,H*.085)*((v/width)**2+.65*(2*s/length-1)**4);
         z-=rise*Math.max(0,z/H)**2;

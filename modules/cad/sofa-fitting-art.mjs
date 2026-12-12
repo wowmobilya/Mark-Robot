@@ -1,4 +1,4 @@
-import {svg} from './sofa-ui.mjs?v=608';
+import {svg} from './sofa-ui.mjs?v=610';
 
 // Original category illustrations, not dimensioned supplier drawings. The card
 // owns the translated name and focus, so the miniature is purely decorative.

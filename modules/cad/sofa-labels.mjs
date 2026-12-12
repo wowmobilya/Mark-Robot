@@ -1,4 +1,13 @@
 const words={
+ supportView:'شاهد دعامة المقعد|See seat support|Oturum desteğini gör|Voir le support|Показать опору',
+ upholsteredView:'عرض الكنب منجّدًا|Show upholstery|Döşemeyi göster|Voir le canapé|Показать обивку',
+ channels:'عدد قنوات التنجيد|Upholstery channels|Döşeme dilimleri|Bandes matelassées|Секции обивки',
+ seatingPlan:'ترتيب الطقم|Suite layout|Takım düzeni|Disposition du salon|Расстановка',
+ salon:'الكنبة على اليسار|Sofa on left|Solda kanepe|Canapé à gauche|Диван слева',
+ reverse:'الكنبة على اليمين|Sofa on right|Sağda kanepe|Canapé à droite|Диван справа',
+ parallel:'وجهاً لوجه|Face to face|Karşılıklı|Face à face|Друг напротив друга',
+ oneTone:'لون هذه القطعة|This unit’s fabric colour|Bu modülün rengi|Teinte de ce module|Цвет этого модуля',
+ refDims:'تصميم مستوحى من Elegant. المقاسات تقديرية وقابلة للتعديل.|Inspired by Elegant. Dimensions are estimates and can be edited.|Elegant’tan esinlenildi. Ölçüler yaklaşık ve düzenlenebilir.|Inspiré d’Elegant. Dimensions estimées et modifiables.|По мотивам Elegant. Размеры ориентировочные и редактируемые.',
  contourTrim:'إطار المسند|Arm trim|Kol fitili|Bordure d’accoudoir|Окантовка подлокотника',
  contourFitting:'قطعة معدنية جاهزة|Metal fitting|Hazır metal parça|Pièce métallique|Металлическая деталь',
  contourSeat:'مقعد متصل|Continuous seat|Tek parça oturum|Assise continue|Цельное сиденье',

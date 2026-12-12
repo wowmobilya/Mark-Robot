@@ -4,7 +4,9 @@ import {packRoomGlb} from '../../mark-designer/web/room-mesh-glb.mjs';
 import {upholsteryCollection} from '../../mark-designer/web/fabric-catalog.mjs?v=524';
 import {addBedroomRoom,bedroomRoomBounds,loadBedroomRoomMaps} from './bedroom-room.mjs?v=595';
 import {adaptiveFloorMap,smartRoomAppearance,smartRoomLightProfile} from './bedroom-smart-room.mjs?v=595';
-import {sculptMesh} from './sofa-sculpt.mjs?v=606';
+import {sculptMesh} from './sofa-sculpt.mjs?v=610';
+
+import {addFittingNodes,assemblyOrigin} from './sofa-fit-glb.mjs?v=610';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const pillow=id=>/(?:throw|decorative-pillow)-/.test(id);
@@ -26,13 +28,15 @@ function describe(parts,opts){
   const room=opts.room!==false,explode=clamp(Number(opts.explode)||0,0,1);
   const raw=!!opts.raw||!!explode,colors=new Map(),metals=new Map(),fabric=fabricFor(opts.fabric);
   const color=isColor(opts.color)?opts.color:parts.find(p=>upholstered(p)&&!pillow(p.id)&&isColor(p.faceColors?.top))?.faceColors.top??'#c7a78d';
-  const frame=raw&&!explode&&opts.frameOnly!==false?parts.filter(p=>p.finish!=='foam'&&p.finish!=='webbing'&&
+  const frame=raw&&!explode&&opts.frameOnly!==false&&!opts.fittings?.instances?.length?parts.filter(p=>p.finish!=='foam'&&(p.finish!=='webbing'||p.id.includes('-core-band-'))&&
     (p.id.includes('-core-')||!/SofaArm|seatDeck|decorative-pillow|throw-|-skin-|(?:^|-)back-\d+$/.test(p.id))):[];
   // Hide the inner construction only when the matching continuous cover is
   // fitted. A single frame part in the workshop remains visible on its own.
   const shells=new Set(parts.filter(p=>p.id.includes('-skin-seat')).map(p=>p.id.split('-skin-')[0]));
   const visible=raw||!shells.size?parts:parts.filter(p=>!p.id.includes('-core-')||!shells.has(p.id.split('-core-')[0]));
-  const display=(frame.length?frame:visible).map(p=>{
+  const backed=raw&&!explode&&opts.frameOnly!==false&&opts.fittings?.instances?.length?
+    visible.filter(p=>p.finish!=='foam'&&(p.finish!=='webbing'||p.id.includes('-core-band-'))&&!p.id.includes('-skin-')):visible;
+  const display=(frame.length?frame:backed).map(p=>{
     if(metal(p)&&isColor(p.faceColors?.top)){
       metals.set(p.id,p.faceColors.top);
       return {...p,faceColors:undefined};
@@ -43,9 +47,11 @@ function describe(parts,opts){
     // Paint belongs to the removable cover. Keep CAD data immutable, including foam layers.
     return {...p,faceColors:undefined,foamLayers:undefined,finish:'foam',finishColor:undefined};
   });
-  const geometry=JSON.stringify([room,explode,raw,display]);
+  const fittings=opts.fittings?.instances?.length?opts.fittings:null;
+  const seeThrough=!!opts.seeThrough;
+  const geometry=JSON.stringify([room,explode,raw,display,fittings?.instances,fittings?.hidden,seeThrough]);
   const key=geometry+':'+(room&&adaptiveFloorMap(color))+':'+(raw?'':fabric.id);
-  return {display,colors,metals,color,room,fabric,explode,geometry,key,modelId:opts.modelId,night:room&&!!opts.night};
+  return {display,colors,metals,color,room,fabric,explode,geometry,key,fittings,seeThrough,modelId:opts.modelId,night:room&&!!opts.night};
 }
 
 // The accessory cushion has gathered seams, a soft centre and pinched corners.
@@ -228,7 +234,7 @@ function fitSculpt(model,append,primitive,p,fabric,skin,seat){
 export function buildSofaScene(core,parts,options={},maps={}){
   return assemble(core,describe(parts,options),maps);
 }
-function assemble(core,{display,room,color,fabric,colors,metals,explode,night},maps){
+function assemble(core,{display,room,color,fabric,colors,metals,explode,night,fittings,seeThrough},maps){
   const bytes=makeCadAssemblyGlb(display.map(p=>p.id.includes('-skin-')?{...p,faceColors:undefined}:p),core);
   const jsonSize=new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true);
   const model=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonSize)));
@@ -294,19 +300,42 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night},m
         const [albedo,normal,orm]=textures.get(key);
         pbr.baseColorTexture={index:albedo};
         pbr.metallicRoughnessTexture={index:orm};pbr.roughnessFactor=1;
-        m.normalTexture={index:normal,scale:cloth?.68:.42};
-        m.occlusionTexture={index:orm,strength:.52};
+        // Keep the boucle loops visible close up without deep pinpoints in a whole suite.
+        const boucle=cloth&&fabric.id==='wool_boucle';
+        m.normalTexture={index:normal,scale:boucle?.32:cloth?.68:.42};
+        m.occlusionTexture={index:orm,strength:boucle?.24:.52};
         if(!cloth)pbr.baseColorFactor=p.finish==='turkish-walnut'?[.78,.49,.29,1]:[1,1,1,1];
       }
-      surfaces[primitive.material]={id:p.id,color:pbr.baseColorFactor.slice(0,3)};
+      const ghost=seeThrough&&!p.id.includes('hardware-DR76-');
+      if(ghost){m.alphaMode='BLEND';pbr.baseColorFactor[3]=.22;}
+      surfaces[primitive.material]={id:p.id,color:pbr.baseColorFactor.slice(0,3),alpha:ghost?.22:1};
     }
   }
   const fitted=explode?bedroomRoomBounds(model,[],'adaptive'):bounds;
+  if(fittings){
+    const origin=assemblyOrigin(core,display);
+    const root=model.nodes[0],hide=new Set(fittings.hidden);
+    root.children=root.children.filter(k=>!hide.has(ids[model.nodes[k].mesh]));
+    const placed=fittings.instances.map(p=>explode?{...p,at:p.at.map((v,k)=>v+(v-origin[k]-(k===1?bounds.cabinet.height*500:0))*(k===1?.87:.38)*explode)}:p);
+    addFittingNodes(model,append,placed,origin,ids,surfaces);
+  }
+  // Locate small fittings in rendered coordinates, including the reflected CAD axes.
+  const targets={};
+  for(const child of model.nodes[0].children){
+    const node=model.nodes[child],key=ids[node.mesh];
+    const center=key?.match(/^unit-(\d+)-hardware-DR76-sleeve/);
+    if(center){
+      const mesh=model.meshes[node.mesh],a=model.accessors[mesh.primitives[0].attributes.POSITION];
+      targets['fit-'+center[1]+'-363']??={at:a.min.map((v,k)=>(v+a.max[k])*.5*model.nodes[0].scale[k]),size:.2};
+    }else if(key?.startsWith('fit-')){
+      targets[key]??={at:node.translation.map((v,k)=>v*model.nodes[0].scale[k]),size:Math.max(...node.scale)};
+    }
+  }
   fitted.footprints=[...footprints.values()];
   fitted.back+=.14;
   addBedroomRoom(model,append,appendMap,fitted,maps.room??{},room?'adaptive':'studio',
     {interactive:true,finish:color,period:night?'night':'day'});
-  return {glb:packRoomGlb(model,chunks,size),bounds:fitted,ids,surfaces};
+  return {glb:packRoomGlb(model,chunks,size),bounds:fitted,ids,surfaces,targets};
 }
 
 // The same entry point runs as a dedicated geometry worker. Keep only one
@@ -315,7 +344,7 @@ function assemble(core,{display,room,color,fabric,colors,metals,explode,night},m
 if(typeof DedicatedWorkerGlobalScope!=='undefined'&&globalThis instanceof DedicatedWorkerGlobalScope){
   globalThis.onmessage=async({data:{description,maps}})=>{
     try{
-      await import('../../cad-core.js?v=593');
+      await import('../../cad-core.js?v=610');
       const scene=assemble(globalThis.WFCadCore,description,maps);
       globalThis.postMessage(scene,[scene.glb.buffer]);
     }catch{globalThis.postMessage(null);}
@@ -381,7 +410,7 @@ const rad=Math.PI/180;
 // Same front-facing viewpoints as the ray-traced gallery, with elevation
 // limited by the real room ceiling for large multi-unit suites.
 const cameraAngles=new Map(Object.entries({
-  pera:[14,12],venezia:[-24,19],bodrum:[29,14],capri:[-28,18],sedir:[24,27],riviera:[8,25],
+  pera:[14,12],venezia:[-24,19],bodrum:[29,14],capri:[-28,18],sedir:[24,27],riviera:[8,25],elegant:[-8,24],
   lounge:[32,15],love:[-26,15],city:[24,14],grand:[-22,18],low:[29,18],curved:[17,22],
   left:[27,28],right:[-27,28],trio:[10,22],u:[12,26],duo:[103,31],facing:[108,32]
 }));
@@ -426,6 +455,7 @@ function position(item,previous){
   const fov=2*Math.atan(span*.5/radius)/rad;
   v.fieldOfView=(2*Math.atan(Math.tan(fov*(previous?.zoom??1)*rad/2)/Math.max(1,v.getIdealAspect()/aspect))/rad)+'deg';
   item.fov=fov;
+  item.view=previous??{theta,phi,radius:1,target:[0,0,0],zoom:1};
   v.cameraTarget=(previous?.target??[0,0,0]).map((n,i)=>(n+(i===1?h*.5:0))+'m').join(' ');
   v.cameraOrbit=(previous?.theta??theta)+'rad '+(previous?.phi??phi)+'rad '+radius*(previous?.radius??1)+'m';
 }
@@ -444,7 +474,7 @@ function paint(item,data,selected,immediate=false){
     const lit=surface&&selected.has(surface.id),dim=surface&&active&&!lit;
     const tint=surface&&(data.colors.get(surface.id)??data.metals.get(surface.id));
     const base=coating?.color??(tint?linear(tint):surface.color);
-    const target=[...base.map(x=>x*(dim?.45:1)),1,...(coating?.glow??(lit?[.025,.14,.17]:[0,0,0]))];
+    const target=[...base.map(x=>x*(dim?.45:1)),surface?.alpha??1,...(coating?.glow??(lit?[.025,.14,.17]:[0,0,0]))];
     const start=[...pbr.baseColorFactor,...material.emissiveFactor];
     if(start.some((x,k)=>Math.abs(x-target[k])>.0001))changes.push({material,start,target});
   }
@@ -584,6 +614,8 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
       const viewer=host.ownerDocument.createElement('model-viewer');
       viewer.dataset.meshBuild=built?'worker':'local';
       viewer.dataset.sofaRenderer='';viewer.dataset.state='loading';
+      viewer.dataset.fittings=(job.data.fittings?.instances??[]).map(p=>p.id).join(',');
+      viewer.dataset.inspect=String(job.data.seeThrough);
       viewer.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;touch-action:none;--poster-color:transparent;--progress-bar-height:0px;';
       for(const [key,value] of Object.entries({'camera-controls':'','touch-action':'none','disable-tap':'','orbit-sensitivity':'.64',
         'interaction-prompt':'none',loading:'eager','tone-mapping':'aces','environment-image':environment,
@@ -597,7 +629,13 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
           if(waiting!==job)return;
           while(waiting===job&&(current?.dragging||snapshot))await frame();
           if(waiting!==job)return;
-          position(item,current&&cameraState(current));
+          position(item,current?.view);
+          // Changes to the sheet also change the adjusted field of view.
+          // Only an actual gesture should feed that value back into the fit.
+          viewer.addEventListener('camera-change',e=>{
+            if(current===item&&e.detail?.source==='user-interaction'&&!snapshot)
+              item.view=cameraState(item);
+          });
           paint(item,job.data,selected,true);
           viewer.jumpCameraToGoal();
           await frame();await frame();
@@ -804,6 +842,20 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
       if(!closed){orbit(theta);v.style.pointerEvents=rest;paint(item,item.data,selected,true);}
     }
   }
+  function focusFitting(id){
+    const point=current?.targets[id];
+    if(!point)return false;
+    const v=current.viewer,[x,y,z]=point.at;
+    const radius=Math.max(.64,point.size*4.8);
+    const aspect=Math.max(.25,v.clientWidth/Math.max(1,v.clientHeight));
+    current.view={target:[x,y-current.bounds.cabinet.height*.5,z],theta:(x<0?204:156)*rad,
+      phi:(y<.23?78:z>0?62:50)*rad,radius:radius/current.fit,zoom:2*Math.atan(.32)/rad/current.fov};
+    v.cameraTarget=point.at.map(n=>n+'m').join(' ');
+    v.cameraOrbit=(x<0?204:156)+'deg '+(y<.23?78:z>0?62:50)+'deg '+radius+'m';
+    v.fieldOfView=2*Math.atan(.32/Math.max(1,v.getIdealAspect()/aspect))/rad+'deg';
+    if(reduced())v.jumpCameraToGoal();
+    return true;
+  }
   function home(){
     if(!current)return;
     position(current);
@@ -811,16 +863,20 @@ export function mountSofaLive({host,core=globalThis.WFCadCore,lang='ar',onSelect
   }
   function move(degrees,factor){
     if(!current)return;
-    const v=current.viewer,{theta,phi,radius}=v.getCameraOrbit();
-    v.cameraOrbit=(theta+degrees*rad)+'rad '+phi+'rad '+radius/factor+'m';
+    const v=current.viewer,state=current.view;
+    state.theta+=degrees*rad;
+    state.radius=clamp(state.radius*current.fit/factor,.12,current.bounds.radius*1.16)/current.fit;
+    v.cameraOrbit=state.theta+'rad '+state.phi+'rad '+state.radius*current.fit+'m';
   }
   const observer=new ResizeObserver(()=>{
-    if(current)position(current,cameraState(current));
+    if(!current||!host.clientWidth||!host.clientHeight||snapshot)return;
+    position(current,current.view);
+    current.viewer.jumpCameraToGoal();
   });
   observer.observe(host);
   function destroy(){
     closed=true;recording?.abort();stopWaiting();resources.abort();cache.clear();
     builder.end();observer.disconnect();dispose(current);current=null;
   }
-  return {update,select,home,turn:degrees=>move(degrees,1),zoom:factor=>move(0,clamp(factor,.1,10)),photo,video,destroy};
+  return {update,select,home,focusFitting,turn:degrees=>move(degrees,1),zoom:factor=>move(0,clamp(factor,.1,10)),photo,video,destroy};
 }

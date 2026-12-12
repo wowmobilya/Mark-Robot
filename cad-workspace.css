@@ -3803,12 +3803,3 @@ body:has(#page-cad.active .cad-category-page[data-cad-category=bedroom]:not([hid
   .wf-cad .cad-cnc-sizes .cad-button svg { transition:transform .25s cubic-bezier(.22,1,.36,1); }
   .wf-cad .cad-cnc-sizes .cad-button:active { transform:scale(.97); }
 }
-
-#page-cad.active .cad-category-page[data-cad-category=sofa] > header .cad-sofa-launch.cad-button {
-  margin-inline-start:auto;min-block-size:44px;padding:6px 12px;border-radius:14px;
-  background:var(--cad-accent,#397488);color:var(--cad-on-accent,#fff);gap:6px;font-size:14px;
-}
-@media(max-width:480px){
-  #page-cad.active .cad-category-page[data-cad-category=sofa] > header [data-cad-action=categoryBack] {font-size:0;gap:0;width:44px;padding:0}
-  #page-cad.active .cad-category-page[data-cad-category=sofa] > header h2 {font-size:17px}
-}

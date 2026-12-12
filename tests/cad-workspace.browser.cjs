@@ -412,6 +412,11 @@ async function openAllTemplates(page){
   const drawer=await openCanvasTools(page,'templates');
   await drawer.locator('[data-cad-action=templates]').tap();
 }
+async function openSofaTemplates(page){
+  if(await page.locator('#page-cad').count())await openAllTemplates(page);
+  else await btn(page,'templates').click();
+  await page.locator('.cad-catalog-picker[open] [data-cad-action=sofaTemplates]').tap();
+}
 const field=(p,k)=>p.locator('[data-cad-field="'+k+'"]');
 async function chooseSeatingFamily(page,key){
   const pick=page.locator('dialog[open] [data-seating-family]');
@@ -2865,7 +2870,7 @@ test('Studio render keeps the cloth colour for the finished sofa and leaves raw 
 
 test('curved sofa suite can be resized, recoloured and saved with no tables, with a fabric rollout preview',async t=>{
   const p=await fixture(t,{width:390,height:844,canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await openSofaTemplates(p);
   await p.locator('[data-sofa-browse=next]').click();
   await btn(p,'arcSuite').click();
   const dialog=p.locator('.cad-arc-workspace[open]');
@@ -2920,7 +2925,7 @@ test('curved sofa suite can be resized, recoloured and saved with no tables, wit
 
 test('Arabic curved suite proposes room fit and changes dimensions only after applying the proposal',async t=>{
   const p=await fixture(t,{width:350,height:760,language:'ar',canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await openSofaTemplates(p);
   await p.locator('[data-sofa-browse=next]').click();
   await btn(p,'arcSuite').click();
   const dialog=p.locator('.cad-arc-workspace[open]'),room=dialog.locator('.cad-arc-room-fit');
@@ -2957,7 +2962,7 @@ test('Arabic curved suite proposes room fit and changes dimensions only after ap
 
 test('curved suite lets the two lounge chairs have different sizes without changing the standalone chair',async t=>{
   const p=await fixture(t,{width:320,height:700,language:'ar',canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await openSofaTemplates(p);
   await p.locator('[data-sofa-browse=next]').click();
   await btn(p,'arcSuite').click();
   const dialog=p.locator('.cad-arc-workspace[open]'),second=dialog.locator('[data-arc-unit=oneRight]');
@@ -3002,7 +3007,7 @@ test('curved suite workshop booklet downloads the edited dimensions, plan, foam 
       return frame.call(this,...args);
     };
   });
-  await p.locator('.cad-category-card[data-cad-category=sofa]').click();
+  await openSofaTemplates(p);
   await p.locator('[data-sofa-browse=next]').click();
   await btn(p,'arcSuite').click();
   await field(p,'arc-three-width').fill('3000');
@@ -3095,6 +3100,7 @@ test('furniture home cards show transparent photos over workspace geometry and o
     // Exercise both levels of bedroom navigation. The automatic "all shapes"
     // handler would immediately re-enter the gallery after the first Back.
     const page=await fixture(t,{width,height,language,canvasRoute:true,drawerOpen:false,chooseAllShapes:false});
+    await serveArc01(page);
     const cards=page.locator('button.cad-category-card');
     assert.deepEqual(await cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.cadCategory)),ids);
     assert.deepEqual(await page.locator('.cad-empty [data-cad-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.cadAction)),['homeOpenProject','homeImportDxf']);
@@ -3190,6 +3196,12 @@ test('furniture home cards show transparent photos over workspace geometry and o
         continue;
       }
       if(id==='sofa'){
+        await picker.locator('.cad-sofa-studio [data-sofa-action=back]').first().waitFor();
+        assert.equal(await picker.locator('.cad-category-hero').count(),0);
+        await picker.locator('.cad-sofa-studio [data-sofa-action=back]').first().tap();
+        await picker.waitFor({state:'hidden'});
+        await page.waitForFunction(()=>document.activeElement?.dataset.cadCategory==='sofa');
+        await openSofaTemplates(page);await picker.waitFor();
         const surface=()=>picker.evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
         const dark=await surface();
         await page.evaluate(()=>document.documentElement.dataset.theme='light');
@@ -3836,7 +3848,7 @@ test('sofa category opens custom dimensions, builds from written measurements an
     const [keyboard]=await Promise.all([p.waitForEvent('filechooser'),command.press('Enter')]);
     assert.ok((await keyboard.element().getAttribute('accept')).includes(suffix));
   }
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const category=p.locator('.cad-category-page:not([hidden])');
   await btn(category,'customSeating').tap();
   const editor=p.locator('.cad-seating-config[open]');
@@ -4092,7 +4104,8 @@ test('each category opens its room model and measured editors only preview valid
   }
   const ids=['sofa','bedroom','chairs','coffee-table','dresser','tv-stand'],models=new Set();
   for(const id of ids){
-    await page.locator('.cad-category-card[data-cad-category="'+id+'"]').tap();
+    if(id==='sofa')await openSofaTemplates(page);
+    else await page.locator('.cad-category-card[data-cad-category="'+id+'"]').tap();
     if(id==='sofa'){
       const room=section.locator('[data-cad-action=sofaRoom]'),hero=section.locator('[data-sofa-model]');
       await hero.locator('img').evaluate(img=>img.decode());
@@ -4258,7 +4271,7 @@ test('ARC-01 opens from the phone seating editor and returns to the same draft',
 test('wow sofa saves and reopens the ordered foam recipe for its selected ARC foam part',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});
   await serveArc01(p);
-  await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  await openSofaTemplates(p);await btn(p,'arc01Model').tap();
   const arc=p.locator('[data-arc-workspace]'),parts=arc.locator('[data-arc-part]');
   await parts.waitFor({timeout:45000});
   const stage=id=>arc.locator('[data-arc-stage="'+id+'"]');
@@ -4295,7 +4308,7 @@ test('wow sofa saves and reopens the ordered foam recipe for its selected ARC fo
 test('ARC-01 keeps invalid drafts open and saves the corrected project before exiting',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await serveArc01(p);
-  await p.locator('[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   await btn(p,'arc01Model').tap();
   const arc=p.locator('[data-arc-workspace]'),width=arc.locator('[data-arc-dimension=width]');
   await width.waitFor({timeout:45000});await width.fill('1');await arc.locator('[data-arc-back]').tap();
@@ -4334,7 +4347,7 @@ test('ARC-01 retries the model and keeps the stage chosen during a failed load',
   await serveArc01(p);
   let requests=0;
   await p.route('**/muataz-arc-01-project.glb',r=>++requests===1?r.fulfill({status:503}):r.fallback());
-  await p.locator('[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   await btn(p,'arc01Model').tap();
   const dialog=p.locator('section[data-arc-workspace]');
   const retry=dialog.getByRole('button',{name:'إعادة تحميل المجسّم'});
@@ -4354,7 +4367,7 @@ test('ARC-01 retries the model and keeps the stage chosen during a failed load',
 test('ARC-01 presents the actual package stages and workshop checks on the phone layout',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await serveArc01(p);
-  await p.locator('[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   await btn(p,'arc01Model').tap();
   const dialog=p.locator('section[data-arc-workspace]');
   await dialog.waitFor();
@@ -4555,7 +4568,7 @@ test('category item back restores filtered result, focus and scroll and clears i
   const section=page.locator('.cad-category-page');
   for(const id of ['sofa','chairs','coffee-table','dresser','tv-stand']){
     const card=page.locator('[data-cad-category="'+id+'"].cad-category-card');
-    await card.click();
+    if(id==='sofa')await openSofaTemplates(page);else await card.click();
     if(id==='sofa')await section.locator('button[data-sofa-mode=library]').tap();
     const item=section.locator('[data-catalog-id]').first();await item.waitFor();
     const name=await item.locator('span').textContent();
@@ -4582,7 +4595,7 @@ test('catalog Escape from item returns to filtered list before closing',async t=
 test('category result scrolling preserves Back and the filter while keeping each field touch sized',async t=>{
   for(const [width,height] of [[390,720],[900,600],[1280,800]]){
     const page=await fixture(t,{width,height,language:'ar',canvasRoute:true,drawerOpen:false});
-    await page.locator('.cad-category-card[data-cad-category=sofa]').tap();
+    await openSofaTemplates(page);
     const category=page.locator('.cad-category-page:not([hidden])');
     const back=category.locator('[data-cad-action=categoryBack]');
     const result=category.locator('.cad-catalog-results');
@@ -4651,7 +4664,7 @@ async function installCadNavigation(p){
 test('dirty ARC offers save, discard or stay when leaving directly for another Mark section',async t=>{
  const p=await fixture(t,{language:'en',width:390,height:844,canvasRoute:true,drawerOpen:false});
  await serveArc01(p);await installCadNavigation(p);
- await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+ await openSofaTemplates(p);await btn(p,'arc01Model').tap();
  const width=p.locator('[data-arc-dimension=width]');await width.fill('2750');
  const prompt=p.locator('[data-arc-exit]'),frame=p.locator('.cad-arc-model-field');
  await frame.evaluate(n=>{n.requestFullscreen=()=>new Promise((_,reject)=>{window.rejectPendingFullscreen=()=>reject(new Error('Dismissed fullscreen'));});});
@@ -4683,7 +4696,7 @@ test('confirmed file write returns from the main exit dialog to Mark Robot dashb
 
 test('sofa production cards have distinct diagrams, optional motion and a direct camera return',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const category=p.locator('.cad-category-page[data-cad-category=sofa]');
   await category.locator('button[data-sofa-mode=workshop]').tap();
   const capture=category.getByRole('button',{name:'تصوير قطعة',exact:true});
@@ -4737,7 +4750,7 @@ test('a photographed sofa part enters the active CAD drawing at its calibrated s
     const canvas=document.createElement('canvas');canvas.width=300;canvas.height=200;
     return canvas.toDataURL('image/png').split(',')[1];
   });
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const category=p.locator('.cad-category-page[data-cad-category=sofa]');
   await category.locator('button[data-sofa-mode=workshop]').tap();
   await category.locator('[data-cad-action=sofaCapture]').tap();
@@ -4763,7 +4776,7 @@ test('a photographed sofa part enters the active CAD drawing at its calibrated s
 
 test('ARC throw pillows persist, render with the edited project and disappear from fabrication stages',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  await serveArc01(p);await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  await serveArc01(p);await openSofaTemplates(p);await btn(p,'arc01Model').tap();
   const arc=p.locator('[data-arc-workspace]'),panel=arc.locator('[data-arc-pillows]'),viewer=arc.locator('model-viewer');
   await panel.locator('summary').tap({timeout:45000});
   const add=panel.locator('[data-arc-pillow-add]'),remove=panel.locator('[data-arc-pillow-remove]');
@@ -4790,7 +4803,7 @@ test('ARC throw pillows persist, render with the edited project and disappear fr
 test('sofa manufacturing selections keep their native picker, pressed state and themed focus',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await p.addStyleTag({url:'/ui-identity.css'});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const category=p.locator('.cad-category-page[data-cad-category=sofa]');
   const arc=p.locator('[data-arc-workspace]');
   await serveArc01(p);
@@ -4820,7 +4833,7 @@ test('the product-first sofa studio swipes actual models and preserves the activ
   for(const language of ['ar','en']){
     const p=await fixture(t,{width:390,height:844,language,canvasRoute:true,drawerOpen:false});
     await serveArc01(p);
-    await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+    await openSofaTemplates(p);
     const category=p.locator('.cad-category-page[data-cad-category=sofa]');
     const hero=category.locator('.cad-category-hero'),img=hero.locator(':scope>img');
     await img.evaluate(n=>n.decode());
@@ -4868,7 +4881,7 @@ test('the product-first sofa studio swipes actual models and preserves the activ
 
 test('phone sofa part editor previews a real notch, restores its draft and saves the machined rail',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const pane=p.locator('.cad-category-page'),item=pane.locator('[data-catalog-id=front-seat-rail]');
   await pane.locator('button[data-sofa-mode=library]').tap();await item.tap();
   const details=pane.locator('[data-sofa-part-editor]'),param=k=>details.locator('[data-sofa-param="'+k+'"]');
@@ -4918,7 +4931,7 @@ test('phone sofa part editor previews a real notch, restores its draft and saves
 
 test('sofa parts have 22 measured silhouettes and the library exposes them on the phone',async t=>{
   const p=await fixture(t,{width:360,height:740,language:'ar',canvasRoute:true,drawerOpen:false});
-  await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
+  await openSofaTemplates(p);
   const section=p.locator('.cad-category-page[data-cad-category=sofa]');
   await section.locator('button[data-sofa-mode=library]').tap();
   const rows=section.locator('.cad-catalog-item[data-catalog-id]');
@@ -5038,7 +5051,7 @@ test('production PDF switches language and report, previews pages, downloads and
 
 test('ARC phone studio applies an area textile and saves it into the reopened editable CAD project',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'en',canvasRoute:true,drawerOpen:false});await serveArc01(p);
-  await p.locator('[data-cad-category=sofa]').tap();await btn(p,'arc01Model').tap();
+  await openSofaTemplates(p);await btn(p,'arc01Model').tap();
   const arc=p.locator('[data-arc-workspace]');await arc.locator('[data-arc-part]').waitFor({timeout:45000});
   await arc.locator('[data-arc-stage="06_finished"]').tap();await arc.locator('[data-arc-studio]').tap();
   const studio=p.locator('dialog[data-cad-model-studio][open]'),room=studio.frameLocator('iframe');
@@ -8466,7 +8479,7 @@ test('phone can scroll the complete wardrobe gallery by dragging its images and 
   }
 });
 
-async function openFullArabicWardrobeApp(t,{reducedMotion='reduce',blockMotion=false}={}){
+async function openFullArabicWardrobeApp(t,{reducedMotion='reduce',blockMotion=false,stayAtHome=false}={}){
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'}:{});
   t.after(()=>browser.close());
@@ -8497,6 +8510,7 @@ async function openFullArabicWardrobeApp(t,{reducedMotion='reduce',blockMotion=f
   await page.evaluate(()=>{setLang('ar');wfBackupCloseRestoreModal?.();});
   await page.evaluate(()=>WFOperations.open('cad'));
   const route=page.locator('#page-cad.active');
+  if(stayAtHome)return {page,route};
   await route.locator('.cad-category-card[data-cad-category=bedroom]').tap();
   const gallery=route.locator('[data-wardrobe-showroom]'),studio=route.locator('[data-wardrobe-studio]');
   await gallery.waitFor();await gallery.locator('[data-shape-browse=all]').tap();return {page,route,gallery,studio};
@@ -10436,6 +10450,47 @@ test('a cabinet opened from the gallery has a closed middle leaf until the buyer
   await toggle.tap();await expectMiddleLeaf(false);
 });
 
+test('sofa phone Back keeps the editor, gallery and shape chooser in CAD without a legacy landing page',async t=>{
+  const {page,route}=await openFullArabicWardrobeApp(t,{stayAtHome:true});
+  const back=()=>page.evaluate(()=>history.back());
+  const card=route.locator('.cad-category-card[data-cad-category=sofa]');
+  const section=route.locator('.cad-category-page[data-cad-category=sofa]');
+  const shapes=section.locator('.ss-shapes [data-sofa-browse=all]');
+  const design=section.locator('.ss-card [data-sofa-action=design]').first();
+  const legacy=section.locator('.cad-category-hero,[data-sofa-mode],[data-cad-action=sofaStudio]');
+  await card.tap();await shapes.waitFor();
+  assert.equal(await legacy.count(),0);
+  await shapes.tap();await design.tap();await section.locator('.ss-stage').waitFor();
+  await back();await design.waitFor();
+  await back();await shapes.waitFor();
+  assert.equal(await legacy.count(),0);
+  await back();await card.waitFor();
+  assert.equal(await page.evaluate(()=>location.hash),'#cad');
+  await card.tap();await shapes.waitFor();
+  await section.locator('.cad-sofa-studio [data-sofa-action=back]').first().tap();
+  await card.waitFor();await page.waitForFunction(()=>!history.state?.wfWardrobe);
+  await back();await page.locator('#page-dashboard.active').waitFor();
+});
+
+test('sofa entry can be cancelled mid-load and retried after stylesheet failure',async t=>{
+  const page=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false,chooseAllShapes:false});
+  await serveArc01(page);
+  const card=page.locator('.cad-category-card[data-cad-category=sofa]');
+  const section=page.locator('.cad-category-page[data-cad-category=sofa]');
+  let resolve;
+  const pending=new Promise(done=>resolve=done);
+  await page.route('**/modules/cad/sofa-studio.css*',route=>resolve(route),{times:1});
+  await card.tap();const held=await pending;
+  assert.equal(await section.locator('.cad-category-hero').count(),0);
+  await section.locator('[data-cad-action=categoryBack]').tap();await card.waitFor();
+  await card.tap();await held.abort();
+  const retry=section.locator('.cad-status [data-cad-action=open]');
+  await retry.waitFor();
+  assert.equal(await section.locator('.cad-category-hero').count(),0);
+  await retry.tap();await section.locator('.ss-shapes [data-sofa-browse=all]').waitFor();
+  assert.equal(await section.locator('.cad-sofa-studio').count(),1);
+});
+
 test('wardrobe phone Back unwinds workpiece, workshop, editor, collection and shape picker one at a time',async t=>{
   const {page,route,gallery,studio}=await openFullArabicWardrobeApp(t);
   const back=()=>page.evaluate(()=>history.back());
@@ -10605,15 +10660,22 @@ test('wardrobe CNC keeps stock through repeated Back with invalid dimensions and
   assert.ok(await preview.count()>1);
 });
 
+async function openSavedSofa(page,action,id){
+  const {startSofa}=await import('../modules/cad/sofa-design.mjs');
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),action('open').tap()]);
+  await chooser.setFiles({name:id+'.sofa.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(startSofa(id)))});
+  await action('frame').waitFor();
+}
+
 test('sofa motion uses local Motion, stable photos, product identities and an interruptible touch sheet',async t=>{
   const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
   await serveArc01(p);await p.emulateMedia({reducedMotion:'no-preference'});
   await p.addScriptTag({path:path.join(root,'vendor/motion-15.0.2/dom-mini.js')});
   await p.evaluate(()=>{window.artRuns=0;const play=window.Motion.animate;window.Motion.animate=(...args)=>{window.artRuns++;return play(...args);};});
   await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
-  await p.locator('[data-cad-action=sofaStudio]').tap();
+  await p.locator('.ss-shapes [data-sofa-browse=all]').tap();
   const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
-  await act('modern').waitFor();
+  await act('shapes').waitFor();
   const ring=host.locator('.ss-root > .ss-progress');
   await ring.waitFor();
   assert.equal(await ring.getAttribute('data-direction'),'down');
@@ -10622,14 +10684,15 @@ test('sofa motion uses local Motion, stable photos, product identities and an in
   await p.waitForFunction(()=>document.querySelector('.ss-list').scrollTop+document.querySelector('.ss-list').clientHeight>=document.querySelector('.ss-list').scrollHeight-2);
   assert.equal(await ring.getAttribute('data-direction'),'up');
   await ring.tap();await p.waitForFunction(()=>document.querySelector('.ss-list').scrollTop<2);
-  await act('all').tap();await act('straight').tap();
-  assert.equal(await act('straight').locator('.ss-cursor').count(),1);
+  await act('it').tap();await act('tr').tap();
+  assert.equal(await act('tr').locator('.ss-cursor').count(),1);
   assert.ok(await p.evaluate(()=>window.artRuns)>0);
-  const city=host.locator('[data-sofa-model-id=city]'),img=city.locator('.ss-art img').first();
+  const modern=host.locator('[data-sofa-model-id=pera]'),img=modern.locator('.ss-art img').first();
   const pos=await img.boundingBox();
-  for(const i of [1,3,0,2])await city.locator('.ss-swatch').nth(i).tap();
+  for(const i of [1,3,0,2])await modern.locator('.ss-swatch').nth(i).tap();
   assert.deepEqual(await img.boundingBox(),pos);
-  await city.locator('[data-sofa-action=design]').tap();await act('layout').tap();await act('frame').tap();
+  assert.equal(await host.locator('[data-sofa-model-id=city]').count(),0);
+  await openSavedSofa(p,act,'city');await act('layout').tap();await act('frame').tap();
   await act('fittings').tap();
   const panel=host.locator('.ss-kit'),search=panel.locator('input[type=search]'),item=id=>panel.locator('[data-product="'+id+'"]');
   await item(363).waitFor();
@@ -10673,10 +10736,10 @@ test('smart sofa designer keeps one editable assembly from touch cards to factor
     p.on('pageerror',e=>console.warn(e.stack?.slice(0,230)));
   }
   await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
-  await p.locator('[data-cad-action=sofaStudio]').tap();
+  await p.locator('.ss-shapes [data-sofa-browse=all]').tap();
   const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
-  await act('modern').waitFor();
-  assert.equal(await host.locator('.ss-card').count(),6);
+  await act('shapes').waitFor();
+  assert.equal(await host.locator('.ss-card').count(),7);
   assert.equal(await host.locator('.ss-card').first().getAttribute('data-sofa-model-id'),'pera');
   await act('plan').tap();await host.locator('.ss-card').first().locator('svg.ss-plan polygon').first().waitFor();
   await act('design').tap();await act('layout').tap();
@@ -10686,16 +10749,23 @@ test('smart sofa designer keeps one editable assembly from touch cards to factor
   await act('frame').tap();await act('bronze').tap();
   assert.equal(await act('bronze').getAttribute('aria-pressed'),'true');
   await host.locator('.ss-stage [data-sofa-action=back]').tap();
-  await act('corner').tap();assert.equal(await host.locator('.ss-card').count(),3);
-  await act('all').tap();assert.equal(await host.locator('.ss-card').count(),18);
+  await act('shapes').tap();await act('shape-arc').tap();
+  assert.equal(await host.locator('.ss-card').count(),3);
+  await act('shapes').tap();await act('all').tap();
+  assert.deepEqual(await host.locator('.ss-card').evaluateAll(a=>a.map(e=>e.dataset.sofaModelId)),['pera','venezia','bodrum','capri','sedir','riviera','elegant']);
+  const query=host.locator('.ss-gallery-query');
+  await query.fill('SF101');assert.equal(await host.locator('.ss-card').count(),0);
+  await query.fill('sf 113');assert.equal(await host.locator('.ss-card').count(),1);await query.fill('');
   const art=host.locator('.ss-art').first();
+  // Returning to a previously viewed model preserves its 2D view across filters.
+  await art.locator('svg.ss-plan').waitFor();await act('plan').tap();
   await art.locator('img').evaluate(n=>n.decode());await art.tap();
   assert.equal(await host.locator('.ss-stage').count(),0);
   await act('plan').tap();await art.locator('svg').waitFor();await act('plan').tap();
   const before=await art.boundingBox();
   for(const i of [1,2,3,0])await host.locator('.ss-card').first().locator('.ss-swatch').nth(i).tap();
   const after=await art.boundingBox();assert.equal(before.width,after.width);assert.equal(before.height,after.height);
-  await capture('gallery');await act('design').tap();
+  await capture('gallery');await openSavedSofa(p,act,'city');
   await act('layout').tap();await act('seats-plus').tap();await act('seats-minus').tap();
   await act('sizes').tap();await act('width-plus').tap();
   assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'2205');
@@ -10736,16 +10806,17 @@ test('smart sofa designer keeps one editable assembly from touch cards to factor
   await host.locator('.ss-stage [data-sofa-action=back]').tap();await act('resume').tap();
   assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'2205');
   await host.locator('.ss-stage [data-sofa-action=back]').tap();await act('back').tap();
-  await p.locator('[data-cad-action=sofaStudio]').waitFor();
+  await host.locator('.ss-shapes').waitFor();await act('back').tap();
+  await p.locator('.cad-category-card[data-cad-category=sofa]').waitFor();
 });
 
 test('sofa cards allow in-place orbit, reversible sizing and a separate CAD handoff in Turkish',async t=>{
   const p=await fixture(t,{width:1250,height:820,language:'tr',canvasRoute:true,drawerOpen:false});
   await serveArc01(p);
   await p.locator('.cad-category-card[data-cad-category=sofa]').tap();
-  await p.locator('[data-cad-action=sofaStudio]').tap();
+  await p.locator('.ss-shapes [data-sofa-browse=all]').tap();
   const host=p.locator('.cad-sofa-studio'),act=id=>host.locator('[data-sofa-action="'+id+'"]:visible').first();
-  await act('corner').tap();await act('rotate').tap();
+  await act('shapes').tap();await act('shape-suite').tap();await act('rotate').tap();
   if(await p.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))){
     await host.locator('.ss-card-live model-viewer[data-state=ready]').waitFor({timeout:24000});
     assert.equal(await host.locator('.ss-stage').count(),0);
@@ -10753,6 +10824,9 @@ test('sofa cards allow in-place orbit, reversible sizing and a separate CAD hand
   }
   await act('design').tap();
   const units=host.locator('.ss-units button');
+  assert.equal(await units.count(),3);
+  await host.locator('.ss-stage [data-sofa-action=back]').tap();
+  await openSavedSofa(p,act,'left');
   assert.equal(await units.count(),2);
   await units.last().tap();
   await act('width-plus').tap();await act('frame').tap();await act('webbing').tap();

@@ -100,7 +100,7 @@ test('each catalogue design round-trips through the workshop archive with every 
     assert.deepEqual(manifest.stations.map(s=>s.id),plan.stations.map(s=>s.id));
     assert.deepEqual(build(JSON.parse(read('design.json'))).parts,parts);
     assert.deepEqual(manifest.projects.flatMap(u=>core.parseProject(read(u.path)).parts),parts.map(core.validatePart));
-    const expected=plan.stations.filter(s=>s.id==='cut'||s.id==='foam').flatMap(s=>s.parts.map(p=>p.id));
+    const expected=plan.stations.filter(s=>s.id==='cut'||s.id==='foam').flatMap(s=>s.parts.filter(p=>p.fabrication!==false).map(p=>p.id));
     assert.deepEqual(manifest.profiles.flatMap(p=>p.parts.map(x=>x.id)).sort(),expected.sort(),m.id);
   }
 });

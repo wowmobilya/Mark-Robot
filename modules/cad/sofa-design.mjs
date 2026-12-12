@@ -1,5 +1,6 @@
+import {validateComfort,comfortFor,applyFoam} from './sofa-comfort.mjs?v=610';
 import {fittingRows} from './sofa-fittings.mjs?v=608';
-import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=606';
+import {collection,contourDefaults,contourRanges,contourParts,alloys} from './sofa-contour.mjs?v=610';
 import {buildCurvedSuite,curvedSuiteDefaults,fitCurvedRadius} from '../../cad-curved-suite.mjs?v=482';
 
 export const palette=['#e3d5bf','#c6a488','#85927d','#94847b','#595855','#995c46','#526e7c','#c7b1a8'];
@@ -26,9 +27,9 @@ const contourIds=new Set(collection.map(([id])=>id));
 export function startSofa(id){
   const m=models.find(m=>m.id===id);
   if(!m)throw Error('invalidProject');
-  const low=id==='low';
-  return {schema:'mark-sofa/1',id,gap:m.contour?620:m.family==='corner'?60:id==='trio'?160:850,color:palette[m.hue],
-    pillowColor:m.contour?(m.hue===0?'#eee3d4':'#ddc9af'):m.hue===0?'#94847b':'#e3d5bf',fabric:fabrics[m.contour?(id==='capri'?2:0):m.hue===0?1:0],finish:timbers[1],accents:{},
+  const low=id==='low',elegant=id==='elegant';
+  return {schema:'mark-sofa/1',id,...(elegant?{layout:'salon',tones:{1:palette[0],2:palette[0],3:palette[0]}}:{}),gap:elegant?260:m.contour?620:m.family==='corner'?60:id==='trio'?160:850,color:palette[m.hue],
+    pillowColor:elegant?'#eadfcc':m.contour?(m.hue===0?'#eee3d4':'#ddc9af'):m.hue===0?'#94847b':'#e3d5bf',fabric:fabrics[elegant?1:m.contour?(id==='capri'?2:0):m.hue===0?1:0],finish:timbers[1],accents:{},
     units:m.units.map(([seats,width,depth])=>({width,depth,seats,arm:seats===1?100:low?220:150,
       seatDepth:depth-140,stock:30,rail:150,opening:470,block:100,deckThickness:18,footHeight:low?65:100,
       seatFoam:125,backFoam:100,cushionGap:8,backCushionHeight:low?350:420,seatCornerRadius:32,backCornerRadius:30,
@@ -76,9 +77,26 @@ export function adjustSofa(d,i,key,value){
 function place(d){
   const [first,second]=d.units,w=first.width,g=d.gap;
   const straight=[0,0,0];
-  const left=u=>[-g,-u.width,90],right=[w+g,0,-90];
+  // Optional corner coupling: the return's end meets the front of the
+  // main unit over a finite edge. Never intersect the two arms of a U.
+  const join=d.coupled===true&&g===0&&['left','right','u'].includes(d.id)&&
+    d.units.slice(1).reduce((a,u)=>a+u.depth,0)<=w;
+  const left=u=>[join?u.depth:-g,-u.width,90],right=[join?w-d.units.at(-1).depth:w+g,0,-90];
   const facing=[(w+(second?.width??w))/2,-g,180];
   switch(d.id){
+    case 'elegant':{
+      const [,,a,b]=d.units;
+      if(d.layout==='parallel'){
+        // Allow the second sofa to become wider than the first one.
+        const edge=Math.max(w,facing[0]);
+        return [straight,facing,[edge+g,a.width+g/2,-90],[edge+g,-g/2,-90]];
+      }
+      // Mirror the positions, not the unit IDs. The same edit and fitting
+      // selection stays on the same piece when the room layout changes.
+      return d.layout==='reverse'
+        ?[straight,right,[-g,-a.width,90],[-g,-a.width-g-b.width,90]]
+        :[straight,left(second),right,[w+g,-a.width-g,-90]];
+    }
     case 'left':return [straight,left(second)];
     case 'right':return [straight,right];
     case 'facing':return [straight,facing];
@@ -129,6 +147,11 @@ export function buildSofa(core,t,d){
     !timbers.includes(d.finish)||!fabrics.includes(d.fabric)||![d.color,d.pillowColor].every(validColor)||
     !Number.isInteger(d.gap)||d.gap<0||d.gap>2000||!d.accents||Array.isArray(d.accents)||typeof d.accents!=='object'||
     !Object.values(d.accents).every(validColor))throw Error('invalidProject');
+  if(d.coupled!==undefined&&typeof d.coupled!=='boolean')throw Error('invalidProject');
+  if(d.layout!==undefined&&(d.id!=='elegant'||!['salon','reverse','parallel'].includes(d.layout)))throw Error('invalidProject');
+  if(d.tones!==undefined&&(!d.tones||typeof d.tones!=='object'||Array.isArray(d.tones)||
+    Object.entries(d.tones).some(([k,v])=>!Number.isSafeInteger(+k)||String(+k)!==k||+k<0||+k>=m.units.length||!validColor(v))))throw Error('invalidProject');
+  validateComfort(d,m.contour);
   fittingRows(d);
   const poses=place(d),parts=[],units=[];
   let cut=0;
@@ -147,9 +170,11 @@ export function buildSofa(core,t,d){
       bottom:Math.min(ty,ty+dy),top:Math.max(ty,ty+dy)};
     units.push(unit);
     if(m.contour){
-      if(seats!==m.units[i][0]||typeof u.metal!=='string')throw Error('badGeometry');
+      if(seats!==m.units[i][0]||typeof u.metal!=='string'||(d.id==='elegant'&&seats===1&&u.channels!==0))throw Error('badGeometry');
       unit.seatHeight=u.seatHeight;
-      const pieces=contourParts(core,t,u,unit,cut);
+      const choice=comfortFor(d,i),pieces=contourParts(core,t,u,unit,cut,choice.band);
+      applyFoam(core,pieces,choice);
+      if(d.id==='elegant')for(const p of pieces)if(p.id.includes('-foot-'))p.finish=d.finish;
       cut+=Math.max(...pieces.map(p=>core.size(p).width))+60;
       parts.push(...pieces);return;
     }
@@ -196,7 +221,7 @@ export function buildSofa(core,t,d){
   });
   if(parts.length>core.limits.parts)throw Error('tooLarge');
   for(const p of parts)if(isCloth(p)){
-    const color=d.accents[p.id]??(isPillow(p)?d.pillowColor:d.color);
+    const color=d.accents[p.id]??(isPillow(p)?d.pillowColor:d.tones?.[p.furnitureUnit.id.split('-').at(-1)]??d.color);
     p.faceColors={top:color,bottom:color};
   }
   const left=Math.min(...units.map(u=>u.left)),right=Math.max(...units.map(u=>u.right));
