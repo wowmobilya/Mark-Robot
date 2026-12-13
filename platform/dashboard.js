@@ -205,11 +205,11 @@
     })();
     resuming=task;try{await task;}finally{if(resuming===task)resuming=null;if(pendingContinuationId===entry.id)pendingContinuationId='';}
   }
-  let brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
+  let sectionCenter=null,brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null;
-  function clear(){window.WFLocalLanguage?.dispose();market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){window.WFLocalLanguage?.dispose();sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -226,7 +226,7 @@
   }
   async function request(action,params={}){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=(action==='plans.list'&&params?.includeServerUsage===true)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=['plans.list','support.list','company.subscriptionSummaries'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal);}
@@ -383,6 +383,7 @@
   }
   async function planEditor(container){
     const {plans}=await request('plans.list');if(!container.isConnected)return;
+    if(!Array.isArray(plans)||(window.WFPlatformPricing?.valid&&!window.WFPlatformPricing.valid(plans)))throw failure(2);
     container.replaceChildren();
     const form=el('form'),pick=el('select'),fresh=el('option','＋');fresh.value='';pick.append(fresh);
     form.className='platform-plan-editor';pick.setAttribute('aria-label',t(22));for(const plan of plans){const o=el('option',plan.name);o.value=plan.id;pick.append(o);}
@@ -1067,6 +1068,7 @@
     // Only a current successful read may replace the rendered authority scope.
     // A workspace opened or edited while waiting keeps its view and draft.
     const ticket=++generation;
+    sectionCenter?.dispose();sectionCenter=null;
     market?.dispose();market=null;
     manufacturingControl?.dispose();manufacturingControl=null;
     companyTranslation?.dispose();companyTranslation=null;
@@ -1353,7 +1355,7 @@
         loadingPlans=true;
         planEditor(plansBox).catch(error=>{
           if(!plansBox.isConnected)return;fail(error);
-          const retry=el('button',labels[1]);retry.onclick=()=>{plansBox.replaceChildren();showDestination?.();};plansBox.append(retry);
+          const retry=el('button',labels[1]);retry.className='ms-retry-plans';retry.onclick=()=>{plansBox.replaceChildren();showDestination?.();};plansBox.append(retry);
         }).finally(()=>{loadingPlans=false;});
       }
       if(changed&&lastPage!==null&&!route){
@@ -1804,6 +1806,8 @@
     companyMonitor=window.WFCompanyMonitor?.mount({home:panels.home,companies:state.companies,
       clocks:subscriptionClocks,language:lang.value,userId:adminUserId});
     window.WFAdminControls?.mount({home:panels.home,companies,settings:panels.settings,menu,language:lang.value,userId:adminUserId});
+    sectionCenter=window.WFAdminSections?.mount({panels,profile,links,language:lang.value,userId:adminUserId,clocks:subscriptionClocks,
+      current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused});
     market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,refreshSources,
       language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});
     showDestination();

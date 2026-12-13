@@ -218,6 +218,10 @@
       const fresh=recent(sample?.capturedAt)&&[...counters.keys()].every(key=>count(sample[key]));
       if(fresh)lastCalls=sample;
       hero.dataset.reading=fresh?'ok':lastCalls?'previous':'missing';
+      // Share only the verified aggregate. Never reuse a previous sample as live.
+      hero.dataset.sectionReading=JSON.stringify(fresh
+        ?{status:'ready',checkedAt:Date.parse(sample.capturedAt),audio:sample.activeAudio,video:sample.activeVideo,missed:sample.missed24h}
+        :{status:'unavailable'});
       const captured=lastCalls&&new Date(lastCalls.capturedAt);
       const format=captured?.toDateString()===new Date().toDateString()?time:date;
       snapshot.textContent=lastCalls?(fresh?c.snapshot:c.old)+' · '+format.format(captured):'';

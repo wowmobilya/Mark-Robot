@@ -88,7 +88,8 @@
           .format(entry.amount*rate);
         entry.note.textContent='TCMB · '+w.rate+' · '+answer.date;
       }
-    }catch{fail();}
+      return true;
+    }catch{fail();return false;}
   }
   const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
   function svgIcon(kind){
@@ -141,20 +142,26 @@
     svg.setAttribute('focusable','false');svg.innerHTML=markup[key];
     wrap.append(svg);return wrap;
   }
-  function mount(host,plans,onEdit,readRate){
-    if(!host||!Array.isArray(plans)||typeof onEdit!=='function')return;
+  const priced=p=>typeof p.currency==='string'&&/^[A-Z]{3}$/.test(p.currency)&&
+    (typeof p.price==='number'||typeof p.price==='string'&&/^\d+(?:\.\d+)?$/.test(p.price))&&
+    Number.isFinite(Number(p.price))&&Number(p.price)>=0;
+  const valid=plans=>Array.isArray(plans)&&plans.every(p=>typeof p?.id==='string'&&p.id&&typeof p.name==='string'&&p.name.trim())&&
+    new Set(plans.map(p=>p.id)).size===plans.length;
+  function render(host,plans,onEdit,readRate,previous){
     const w=copy[document.documentElement.lang]||copy.ar,heading=make('header','platform-pricing-heading');
     heading.append(make('h3','',w.title),make('p','',w.lead));
     const grid=make('div','platform-pricing-cards'),fxEntries=[];
     const offers=tiers.map((tier,index)=>{
       const plan=plans.find(entry=>entry.id===tier.id)||plans.find(entry=>entry.name===tier.name)||null;
-      return {tier,index,plan,amount:Number(plan?.price??tier.price),currency:plan?.currency||'USD',days:plan?.durationDays??tier.days};
+      return {tier,index,plan,amount:plan?(priced(plan)?Number(plan.price):null):Number(tier.price),
+        currency:plan?plan.currency:'USD',days:plan?(Number.isSafeInteger(plan.durationDays)&&plan.durationDays>0?plan.durationDays:null):tier.days};
     });
     const dayFormat=new Intl.NumberFormat(document.documentElement.lang,{style:'unit',unit:'day'});
     for(const {tier:item,index,plan,amount,currency,days} of offers){
-      const card=make('article','platform-pricing-card');card.dataset.tier=item.key;
-      const lowestDailyCost=offers.every(other=>other.index===index||
-        (other.currency===currency&&amount/days<other.amount/other.days));
+      const card=make('article','platform-pricing-card');card.dataset.tier=item.key;card.dataset.markMotion='card';
+      const complete=amount!==null&&days!==null;
+      const lowestDailyCost=complete&&offers.every(other=>other.index===index||
+        (other.amount!==null&&other.days!==null&&other.currency===currency&&amount/days<other.amount/other.days));
       if(lowestDailyCost)card.dataset.recommended='true';
       const visualNode=visual(item.key);
       const eyebrow=make('span','platform-plan-eyebrow',lowestDailyCost?w.recommended:w[item.key]);
@@ -163,27 +170,29 @@
       const pitch=make('p','platform-plan-pitch',days===item.days?w.pitch[index]:'');
       pitch.hidden=!pitch.textContent;
       const price=make('strong','platform-plan-price');
-      price.append(make('span','',money(amount,currency,document.documentElement.lang)));
+      price.append(make('span','',amount===null?'—':money(amount,currency,document.documentElement.lang)));
       const fx=make('div','platform-plan-fx'),fxIcon=make('span','platform-plan-fx-icon','⇄');
       fxIcon.setAttribute('aria-hidden','true');
       const fxLabel=make('span','platform-plan-fx-label',fxWords[document.documentElement.lang]?.equivalent||fxWords.ar.equivalent);
       const fxValue=make('strong','platform-plan-fx-value','—');fxValue.dir='ltr';
       const fxNote=make('small','platform-plan-fx-note',fxWords[document.documentElement.lang]?.loading||fxWords.ar.loading);
       fx.append(fxIcon,fxLabel,fxValue,fxNote);
-      fxEntries.push({value:fxValue,note:fxNote,amount,currency});
-      const duration=make('small','platform-plan-duration',dayFormat.format(days));
-      const monthly=make('span','platform-plan-per-month',w.perMonth+' · '+money(amount*item.days/(days*item.months),currency,document.documentElement.lang));
+      if(amount===null)fxNote.textContent='—';else fxEntries.push({value:fxValue,note:fxNote,amount,currency});
+      const duration=make('small','platform-plan-duration',days===null?'—':dayFormat.format(days));
+      const monthly=make('span','platform-plan-per-month',w.perMonth+' · '+(complete?money(amount*item.days/(days*item.months),currency,document.documentElement.lang):'—'));
       const label=make('span','platform-plan-label',plan?w.saved:w.draft);
       label.dataset.saved=String(!!plan);
       const button=make('button','platform-plan-edit',plan?w.edit:w.create);button.type='button';
+      window.WFAdminEmoji?.mark(button,plan?'edit':'plus');
       button.addEventListener('click',()=>onEdit(item,plan));
       const benefits=benefitCopy[document.documentElement.lang]||benefitCopy.ar;
+      const limit=(key,fallback)=>plan?plan[key]??'—':item[key]??fallback;
+      const storage=limit('storageBytes',2000000000);
       const values=[
-        [String(plan?.deviceLimit??item.deviceLimit??2)+' '+benefits[0],'phone'],
-        [new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:1}).format(
-          Number(plan?.storageBytes??item.storageBytes??2000000000)/1e9)+' GB · '+benefits[1],'storage'],
-        [String(plan?.voiceMinutes??item.voiceMinutes??500)+' '+benefits[2],'voice'],
-        [String(plan?.videoMinutes??item.videoMinutes??250)+' '+benefits[3],'video'],
+        [String(limit('deviceLimit',2))+' '+benefits[0],'phone'],
+        [(storage==='—'?storage:new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:1}).format(storage/1e9))+' GB · '+benefits[1],'storage'],
+        [String(limit('voiceMinutes',500))+' '+benefits[2],'voice'],
+        [String(limit('videoMinutes',250))+' '+benefits[3],'video'],
         [benefits[4],'addon-phone'],[benefits[5],'addon-double']
       ];
       const featureList=make('ul','platform-plan-features');
@@ -197,18 +206,21 @@
       }
       const note=make('small','platform-plan-benefits-note',benefits[6]);
       // WhatsApp is an inquiry channel only; saving and assigning plans remain authenticated admin actions.
-      const lang=document.documentElement.lang in activationCopy?document.documentElement.lang:'ar';
-      const whats=activationCopy[lang];
-      const formattedAmount=money(amount,currency,lang);
-      const activationText=whats.message(planName,formattedAmount,Number(days));
-      const whatsappUrl=new URL('https://wa.me/'+whatsappNumber);
-      whatsappUrl.searchParams.set('text',activationText);
-      const activate=addIcon(make('a','platform-plan-activate',whats.button),'whatsapp');
-      activate.href=whatsappUrl.toString();
-      activate.target='_blank';activate.rel='noopener noreferrer';activate.referrerPolicy='no-referrer';
-      activate.setAttribute('aria-label',whats.button+' · '+(planName));
       const actions=make('div','platform-plan-actions');
-      actions.append(activate,button);
+      if(complete){
+        const lang=document.documentElement.lang in activationCopy?document.documentElement.lang:'ar';
+        const whats=activationCopy[lang];
+        const formattedAmount=money(amount,currency,lang);
+        const activationText=whats.message(planName,formattedAmount,Number(days));
+        const whatsappUrl=new URL('https://wa.me/'+whatsappNumber);
+        whatsappUrl.searchParams.set('text',activationText);
+        const activate=addIcon(make('a','platform-plan-activate',whats.button),'whatsapp');
+        activate.href=whatsappUrl.toString();
+        activate.target='_blank';activate.rel='noopener noreferrer';activate.referrerPolicy='no-referrer';
+        activate.setAttribute('aria-label',whats.button+' · '+(planName));
+        actions.append(activate);
+      }
+      actions.append(button);
       card.append(visualNode,eyebrow,name,pitch,price,fx,duration,monthly,featureList,note,label,actions);
       grid.append(card);
     }
@@ -231,8 +243,108 @@
     const panel=make('section','platform-pricing-dashboard');
     panel.append(heading,grid,contactPanel,make('p','platform-plan-disclaimer',w.noCharge+' '+w.adjust));
     const editor=host.querySelector('.platform-plan-editor');
-    void showFx(fxEntries,readRate,document.documentElement.lang);
-    if(editor)editor.before(panel);else host.append(panel);
+    if(previous)previous.replaceWith(panel);else if(editor)editor.before(panel);else host.append(panel);
+    // Match the provider cache windows and keep at most one FX read per panel.
+    let fxDue=0,fetching=false;
+    async function refreshFx(force=false){
+      if(!fxEntries.length||fetching||!force&&Date.now()<fxDue||!panel.isConnected||document.hidden||
+        navigator.onLine===false||panel.closest('[hidden],[inert]'))return;
+      fetching=true;
+      const ok=await showFx(fxEntries,readRate,document.documentElement.lang);
+      fxDue=Date.now()+(ok?3600000:300000);
+      fetching=false;
+    }
+    void refreshFx();
+    return {panel,refreshFx};
   }
-  window.WFPlatformPricing=Object.freeze({mount,tiers});
+  const conflict={
+    ar:'تغيّرت الخطة على الخادم. احتفظنا بمسودتك. اختر الخطة مجددًا لتحميل آخر نسخة.',
+    en:'The plan changed on the server. Your draft is intact. Reselect the plan to load its latest version.',
+    tr:'Plan sunucuda değişti. Taslağınız korundu. Son sürümü yüklemek için planı yeniden seçin.',
+    fr:'Le forfait a changé sur le serveur. Votre brouillon est conservé. Sélectionnez à nouveau le forfait pour charger sa dernière version.',
+    ru:'Тариф изменился на сервере. Черновик сохранён. Выберите тариф заново, чтобы загрузить последнюю версию.'
+  };
+  function mount(host,plans,onEdit,request){
+    if(!host||typeof onEdit!=='function')return;
+    if(!valid(plans))throw Error('PLANS_UNAVAILABLE');
+    const section=host.closest('#platform-page-plans');
+    const editor=host.querySelector('.platform-plan-editor'),pick=editor?.querySelector(':scope > select');
+    const notice=make('small','',conflict[document.documentElement.lang]||conflict.ar);
+    notice.setAttribute('role','status');notice.hidden=true;
+    let latest=plans.slice(),checkedAt=Date.now(),busy=false,serial=0;
+    // The editor saves using the selected entry's version. Preserve it across remote
+    // changes until an explicit selection reloads the editor, even if the row vanished.
+    function align(keepSelected){
+      const selected=pick?.value,prior=keepSelected&&plans.find(p=>p.id===selected);
+      const next=latest.slice();
+      notice.hidden=true;
+      if(prior){
+        const index=next.findIndex(p=>p.id===selected);
+        if(JSON.stringify(prior)!==JSON.stringify(next[index])){
+          notice.hidden=false;
+          if(index===-1)next.push(prior);else next[index]=prior;
+        }
+      }
+      plans.splice(0,plans.length,...next);
+      if(!pick||pick.length===next.length+1&&next.every((p,i)=>pick.options[i+1].value===p.id&&pick.options[i+1].textContent===p.name))return;
+      pick.replaceChildren(pick.options[0],...next.map(p=>new Option(p.name,p.id)));
+      pick.value=selected;
+    }
+    function edit(tier,plan){align(false);onEdit(tier,plan);}
+    let cards=render(host,latest,edit,request);
+    if(!section||typeof request!=='function')return;
+    if(pick){
+      pick.after(notice);
+      pick.addEventListener('change',()=>align(false),true);
+    }
+    function reading(status){
+      const detail=Object.freeze({status,checkedAt,plans:status==='ready'?latest.length:null,
+        priced:status==='ready'?latest.filter(priced).length:null});
+      section.dataset.sectionReading=JSON.stringify(detail);
+      section.dispatchEvent(new CustomEvent('mark-section-reading',{detail}));
+    }
+    const visible=()=>cards.panel.isConnected&&!document.hidden&&!section.closest('[hidden],[inert]');
+    async function refresh(event){
+      if(busy||!visible())return;
+      if(navigator.onLine===false){reading('unavailable');return;}
+      const ticket=++serial;
+      busy=true;reading('loading');
+      try{
+        const result=await request('plans.list');
+        if(ticket!==serial||!cards.panel.isConnected)return;
+        if(!valid(result?.plans))throw Error('PLANS_UNAVAILABLE');
+        if(JSON.stringify(latest)!==JSON.stringify(result.plans)){
+          const focused=cards.panel.contains(document.activeElement)?document.activeElement:null;
+          const tier=focused?.closest('[data-tier]')?.dataset.tier;
+          const control=focused?.closest('button,a')?.classList[0];
+          latest=result.plans;align(true);
+          cards=render(host,latest,edit,request,cards.panel);
+          if(control){
+            const target=tier?cards.panel.querySelector('[data-tier="'+tier+'"]'):cards.panel;
+            (target?.getElementsByClassName(control)[0]||target?.querySelector('button'))?.focus({preventScroll:true});
+          }
+        }else void cards.refreshFx(event?.type==='mark-section-refresh');
+        checkedAt=Date.now();reading('ready');
+      }catch{if(ticket===serial&&cards.panel.isConnected)reading('unavailable');}
+      finally{if(ticket===serial)busy=false;}
+    }
+    const resume=()=>{if(Date.now()-checkedAt>=60000)refresh();else if(visible())void cards.refreshFx();};
+    const offline=()=>{++serial;busy=false;if(cards.panel.isConnected)reading('unavailable');};
+    const timer=setInterval(refresh,60000);
+    const observer=new MutationObserver(()=>{
+      if(cards.panel.isConnected){resume();return;}
+      ++serial;clearInterval(timer);observer.disconnect();
+      section.removeEventListener('mark-section-refresh',refresh);
+      document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('online',refresh);window.removeEventListener('offline',offline);
+    });
+    observer.observe(host,{childList:true});
+    observer.observe(section,{attributes:true,attributeFilter:['hidden']});
+    observer.observe(section.closest('#content')||section.parentElement,{childList:true,attributes:true,attributeFilter:['inert','hidden']});
+    section.addEventListener('mark-section-refresh',refresh);
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('online',refresh);window.addEventListener('offline',offline);
+    reading('ready');
+  }
+  window.WFPlatformPricing=Object.freeze({mount,tiers,valid});
 })();

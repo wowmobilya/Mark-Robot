@@ -163,13 +163,14 @@
   function mount(host,lang,request,billing){
     const t=copy[lang]||copy.en,guide=el('div'),back=el('a',(fileWords[lang]||fileWords.en)[0]),content=el('div'),live=el('section'),facts=el('dl'),feedback=el('p'),refresh=el('button',t.refresh);
     guide.className='platform-server-guide';back.href='#settings';guide.append(back,content);host.append(guide);
-    refresh.type='button';feedback.setAttribute('role','status');live.append(el('h4',t.live),refresh,facts,feedback);content.append(live);
+    refresh.className='ms-guide-refresh';refresh.type='button';feedback.setAttribute('role','status');live.append(el('h4',t.live),refresh,facts,feedback);content.append(live);
     const num=new Intl.NumberFormat(lang,{maximumFractionDigits:3}),usd=new Intl.NumberFormat(lang,{style:'currency',currency:'USD',currencyDisplay:'code',maximumFractionDigits:3});
     const amount=(n,format,suffix='')=>Number.isFinite(n)&&n>=0?format.format(n)+suffix:t.unknown;
     function fact(key,value){facts.append(el('dt',t[key]),el('dd',value));}
     let lastRead=0;
     async function load(){
       if(refresh.disabled)return;lastRead=Date.now();refresh.disabled=true;feedback.textContent=t.loading;
+      guide.dataset.sectionReading=JSON.stringify({status:'loading'});
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
       try{
         const url=new URL(window.WOW_CLOUD_CONFIG.endpoint,location.href);
@@ -179,9 +180,13 @@
         })]);
         if(!guide.isConnected)return;
         const r=relay.value||{},h=service.value||{};
+        const local=(Object.hasOwn(r,'provider')?r.provider:h.turnProvider)==='coturn';
+        const forwarding=local?true:typeof r.active==='boolean'?r.active:null;
+        const health=service.status==='fulfilled';
+        guide.dataset.sectionReading=JSON.stringify({status:health&&forwarding!==null?'ready':health||forwarding!==null?'partial':'unavailable',
+          checkedAt:Date.now(),health,relay:forwarding});
         const flag=value=>typeof value==='boolean'?(value?t.yes:t.no):t.unknown;
         facts.replaceChildren();fact('health',service.status==='fulfilled'?t.up:t.down);
-        const local=(Object.hasOwn(r,'provider')?r.provider:h.turnProvider)==='coturn';
         fact('relay',local?'coturn · '+t.on:typeof r.active==='boolean'?(r.active?'Cloudflare · '+t.on:t.off):t.unknown);
         if(!local){
           fact('usage',amount(Number.isSafeInteger(r.turnEgressBytes)?r.turnEgressBytes/1e9:null,num,' GB'));
@@ -191,7 +196,7 @@
         fact('sms',flag(h.orderSmsConfigured));fact('email',flag(h.statementChannels?.email));fact('wa',flag(h.statementChannels?.whatsapp));
         fact('when',new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'medium',timeZone:'UTC'}).format(new Date())+' UTC');
         feedback.textContent=relay.status==='rejected'||service.status==='rejected'?t.retry:'';
-      }catch{facts.replaceChildren();feedback.textContent=t.retry;}finally{clearTimeout(timeout);refresh.disabled=false;}
+      }catch{guide.dataset.sectionReading=JSON.stringify({status:'unavailable'});facts.replaceChildren();feedback.textContent=t.retry;}finally{clearTimeout(timeout);refresh.disabled=false;}
     }
     const clearFiles=mountFiles(content,lang,request),hosting=supabaseCard(lang);
     content.append(hosting);billing?.attachGuide(hosting);

@@ -63,6 +63,7 @@
       if(!host.isConnected){if(onResume===check)onResume=null;return;}
       if(!release||pending||host.querySelector('.mc-update-review'))return;
       pending=true;lastWebCheck=Date.now();error.hidden=true;
+      host.dataset.sectionReading=JSON.stringify({status:'loading'});
       update.hidden=true;update.onclick=null;
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
       try{
@@ -70,16 +71,19 @@
         if(!result.ok)throw Error();
         const next=Number(/<script\b[^>]*\bdata-surface="admin"[^>]*\bdata-release="(\d{1,8})"/i.exec(await result.text())?.[1]);
         if(!Number.isSafeInteger(next)||next<1)throw Error();
-        if(!host.isConnected||next<=release)return;
+        if(!host.isConnected)return;
+        host.dataset.sectionReading=JSON.stringify({status:'ready',checkedAt:Date.now(),release,next});
+        if(next<=release)return;
         update.textContent=words[0]+' · '+next;mark(update,'download');update.hidden=false;
         update.onclick=()=>reviewUpdate(host,update,words,release,next,()=>{
           const dest=new URL('./',location.href);
           if(/^[1-9]\d{0,7}$/.test(nativeCode||''))dest.searchParams.set('adminNative',nativeCode);
           dest.searchParams.set('v',next);dest.hash='settings';location.replace(dest.href);
         });
-      }catch{if(manual){error.textContent=words[2];error.hidden=false;}}
+      }catch{host.dataset.sectionReading=JSON.stringify({status:'unavailable'});if(manual){error.textContent=words[2];error.hidden=false;}}
       finally{clearTimeout(timer);pending=false;}
     };
+    host.addEventListener('mark-section-refresh',()=>check());
     onResume=check;
     return check;
   }

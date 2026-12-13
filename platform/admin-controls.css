@@ -1215,3 +1215,102 @@ html[dir=rtl] #content #platform-page-home.sh-home[data-sh-lead]>.sh-welcome::be
   #content #platform-page-home.sh-home[data-sh-lead]>.sh-toolbar :is(time,.sh-icon){font-size:.79rem}
   #content #platform-page-home.sh-home[data-sh-lead]>.sh-toolbar>.sh-icon{display:none}
 }
+
+/* Shared in-section summaries. The reading belongs to the visible section only. */
+#content .platform-page .ms-brief{
+  grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;isolation:isolate;
+  min-width:0;padding:9px 12px;border:1px solid var(--mc-line);border-radius:21px;box-shadow:var(--mc-lift);
+  background:radial-gradient(ellipse 13rem 10rem at var(--ms-side,5%) 40%,color-mix(in srgb,var(--mc-meter) 22%,transparent),transparent),var(--mc-surface)
+}
+#content .ms-brief:dir(rtl){--ms-side:95%}
+#content :is(.ms-brief,.ms-dialog) [hidden],#content #platform-page-home :is(.ms-home-ask[hidden],.sh-hello[hidden]),
+#content #platform-page-home :is([data-folded],[data-folding]) .ms-home-ask{display:none!important}
+#content #platform-page-home .sh-welcome .sh-intro>.ms-home-ask:not([hidden]){
+  display:inline-flex;justify-self:start;align-items:center;min-height:44px;gap:4px;
+  font-size:.86rem;margin:0;padding:4px 12px;background:var(--mc-soft);border-radius:17px
+}
+#content .platform-page .ms-brief .ms-ask:not([hidden]){
+  display:grid;place-items:center;gap:3px;text-align:center;color:var(--mc-ink);background:none;border:none;
+  padding:1px;box-shadow:none;min-width:58px;max-width:7rem;font-size:.76rem;line-height:1.4
+}
+#content .ms-mark{display:block;object-fit:contain;filter:drop-shadow(0 3px 4px #060d202c)}
+#content .ms-data{display:grid;align-content:center;gap:5px;min-width:0}
+#content .ms-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+#content .platform-page .ms-brief .ms-value:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-inline-size:0;
+  text-align:start;background:color-mix(in srgb,var(--mc-panel) 77%,transparent);border-color:transparent;
+  box-shadow:none;border-radius:13px;line-height:1.5;padding:5px 12px;font-size:.84rem
+}
+#content .ms-value span{color:var(--mc-sub);font-weight:600}
+#content .ms-value bdi{color:var(--mc-ink);font-weight:800;font-size:1.12rem;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#content .ms-brief :is(.ms-stamp,.ms-error){display:block;font-size:.74rem;color:var(--mc-sub);line-height:1.56;font-variant-numeric:tabular-nums}
+#content .ms-brief .ms-stamp::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px;background:var(--mc-sub)}
+#content .ms-brief[data-reading=ready] .ms-stamp::before{background:var(--sh-positive,#257765)}
+#content .ms-brief:is([data-reading=partial],[data-reading=offline],[data-reading=stale],[data-reading=unavailable]) .ms-stamp::before{background:var(--sh-warning,#986121)}
+#content .ms-brief .ms-refresh:not([hidden]),#content .ms-dialog :is(.ms-close,.ms-clear):not([hidden]){
+  display:grid;place-items:center;inline-size:46px;block-size:46px;padding:0;--ma-size:23px;border-radius:50%;flex:none
+}
+#content .ms-brief .ms-refresh::before,#content .ms-dialog :is(.ms-close,.ms-clear)::before{margin:0}
+@media(min-height:720px){
+  #content .platform-page:not(.platform-manufacturing-page)>.ms-brief{position:sticky;top:var(--ms-top,78px);z-index:3}
+  #content .platform-page:has(>.ms-brief) > :not(.ms-brief,dialog) :is(button,a,summary,input,select,textarea):not(dialog *){scroll-margin-block-start:calc(var(--ms-top,78px) + 146px)}
+}
+@media(max-width:660px){
+  #content .platform-page .ms-brief{gap:6px;padding:8px;border-radius:18px}
+  #content .ms-ask .ms-mark{width:48px;height:48px}
+  #content .platform-page .ms-brief .ms-ask:not([hidden]){max-width:4.15rem;font-size:.71rem;min-width:0}
+  #content .platform-page .ms-brief .ms-value:not([hidden]){flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;font-size:.74rem;padding:5px 7px}
+  #content .ms-value bdi{font-size:1rem}
+  #content .ms-brief .ms-stamp{font-size:.7rem}
+}
+@media(max-width:365px){
+  #content .platform-page .ms-brief{grid-template-columns:48px minmax(0,1fr) auto;padding:7px 6px;gap:4px}
+  #content .platform-page .ms-brief .ms-ask:not([hidden]){font-size:.67rem}
+  #content .platform-page .ms-brief .ms-value:not([hidden]){padding:5px;font-size:.72rem;overflow-wrap:anywhere}
+  #content .ms-brief .ms-stamp{font-size:.68rem}
+  #content .ms-brief .ms-refresh:not([hidden]){inline-size:44px;block-size:44px}
+}
+#content .platform-page:has(>.ms-brief){row-gap:12px}
+#content .platform-page>.ms-brief{margin-block:0}
+#content .platform-page>.ms-brief :is(.ms-ask,.ms-value){overflow-wrap:anywhere}
+#content dialog.ms-dialog{
+  width:min(32rem,calc(100vw - 20px));padding:clamp(12px,2.8vw,22px);margin:auto;
+  max-height:min(90dvh,46rem);border-radius:24px;border:1px solid var(--mc-line);background:var(--mc-panel);
+  color:var(--mc-ink);overscroll-behavior:contain;box-shadow:0 18px 60px #02081d38
+}
+#content dialog.ms-dialog[open]{display:flex;flex-direction:column;gap:12px;overflow:auto}
+#content dialog.ms-dialog::backdrop{background:rgb(1 6 14/.65)}
+#content .ms-dialog .ms-head{display:flex;align-items:center;gap:10px}
+#content .ms-dialog .ms-head h2{flex:1;min-width:0;font-size:1.14rem;color:var(--mc-ink);margin:0;padding:0;border:none}
+#content .ms-dialog .ms-help{margin:0;padding:0;font-size:.84rem;line-height:1.68;color:var(--mc-sub);overflow-wrap:anywhere}
+#content .ms-entry{display:flex;gap:7px;align-items:flex-end}
+#content .ms-entry label{display:grid;flex:1;gap:6px;font-weight:700;font-size:.86rem;min-width:0}
+#content .ms-entry input{min-width:0;width:100%;font:inherit;font-size:1rem}
+#content .ms-results{display:grid;grid-auto-rows:max-content;align-content:start;gap:7px;min-height:92px;overflow-y:auto;overscroll-behavior:contain;padding:4px;margin:-4px}
+#content .ms-dialog .ms-entry input::-webkit-search-cancel-button{display:none}
+#content .ms-results:empty{display:none}
+#content dialog.ms-dialog .ms-results button.ms-result:not([hidden]){
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;line-height:1.55;min-height:max-content;height:auto;overflow-wrap:anywhere;text-align:start;
+  background:var(--mc-soft);border-color:transparent;padding:10px 13px;box-shadow:none
+}
+#content .ms-result strong{display:flex;align-items:center;gap:5px;line-height:1.55;--ma-size:22px}
+#content .ms-result small{grid-column:1;color:var(--mc-sub);font-size:.77rem;font-weight:500}
+#content .ms-result::after{content:'';grid-column:2;grid-row:1/3;width:8px;height:8px;border-block-start:2px solid var(--mc-sub);border-inline-end:2px solid var(--mc-sub);transform:rotate(45deg)}
+#content .ms-result:dir(rtl)::after{transform:rotate(-45deg)}
+#content .ms-options{border-top:1px solid var(--mc-line);padding-top:4px}
+#content .ms-options :is(summary,label){cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:.86rem}
+#content .ms-options summary::after{content:'+';margin-inline-start:auto;font-size:1.4rem}
+#content .ms-options[open] summary::after{content:'−'}
+#content .ms-options label input{width:22px;height:22px}
+#content .ms-options .ms-error{color:var(--mc-stop)}
+@media(hover:hover){
+  #content .ms-brief button:not(:disabled):hover,#content .ms-dialog button:not(:disabled):hover{background:var(--mc-lit)!important}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #content .ms-mark,
+  html:not([data-wf-motion=reduced]) #content .ms-stamp::before,
+  html:not([data-wf-motion=reduced]) #content .ms-result::after{transition:transform .17s ease,background-color .2s}
+  html:not([data-wf-motion=reduced]) #content .ms-ask:active .ms-mark{transform:scale(.9) rotate(-5deg)}
+  html:not([data-wf-motion=reduced]) #content .ms-brief[data-reading=loading] .ms-stamp::before{animation:ms-read 1s ease-in-out 4}
+}
+@keyframes ms-read{50%{opacity:.35;transform:scale(.76)}}
