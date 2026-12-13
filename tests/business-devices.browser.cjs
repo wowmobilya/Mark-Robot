@@ -48,6 +48,10 @@ async function check(engine,app){
    await page.locator('#sidebar.open').waitFor();
    const group=page.locator('[data-wf-section=resources] .wf-group-toggle');
    if(await group.getAttribute('aria-expanded')==='false') await group.tap();
+   const icon=launch.locator(':scope > .nav-icon svg');
+   assert.equal(await icon.count(),1);
+   assert.equal(await icon.getAttribute('aria-hidden'),'true');
+   assert(await icon.isVisible());
    await launch.tap();
    await panel.waitFor();
    assert.equal(await page.locator('#sidebar.open').count(),0);

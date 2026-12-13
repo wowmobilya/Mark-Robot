@@ -3,6 +3,7 @@
 (function(root) {
   'use strict';
   const glyphs = {
+    "device-folder": "<path d=\"M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
     "camera": "<path d=\"M4.5 7h3L9 4h6l1.5 3h3A2.5 2.5 0 0 1 22 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5v-8A2.5 2.5 0 0 1 4.5 7Z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>",
     "fit-view": "<path d=\"M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M9 12h6m-3-3v6\"/>",
     "image-export": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8\" cy=\"8\" r=\"1.5\"/><path d=\"m3 17 5-5 3 3m4-5v8m-3-3 3 3 3-3\"/>",
@@ -115,6 +116,7 @@
     "chat": "chat",
     "communications": "phone",
     "files": "folder-open",
+    "mark-device-tools": "device-folder",
     "finance": "wallet",
     "payroll": "payroll",
     "metals": "metals",

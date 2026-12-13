@@ -17,7 +17,9 @@ test('covers the main route policy, the directory shortcuts, and native Admin de
   const adminKeys = ['home', 'companies', 'plans', 'calls', 'support', 'settings', 'server-guide', 'manufacturing'];
   const designerKeys = ['tool-photo', 'tool-plan', 'tool-zoom-in', 'tool-zoom-out', 'tool-reset-view', 'tool-image-export', 'tool-save-view'];
   assert.equal(policyKeys.length, 49);
-  assert.equal(directoryKeys.length, 49);
+  assert.equal(directoryKeys.length, 50);
+  assert.equal(directoryKeys.filter(key => key === 'mark-device-tools').length, 1);
+  assert.notEqual(icons.svg('files'), icons.svg('mark-device-tools'));
   for (const key of new Set([...policyKeys, ...directoryKeys, ...adminKeys, ...designerKeys])) {
     const inline = icons.svg(key);
     assert.match(inline, /<svg .*aria-hidden="true".*viewBox="0 0 24 24".*stroke-width="1\.75"/, key);
