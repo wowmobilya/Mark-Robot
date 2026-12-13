@@ -274,13 +274,13 @@ class _BusinessPageState extends State<BusinessPage>
     }
   }
 
-  void probe(int id, [bool confirmed = false]) {
+  void probe(int id, {bool immediate = false}) {
     _probe?.cancel();
     if (!foreground || failed || !loading || id != document) return;
     _probe = Timer(
       Duration(
-        milliseconds: confirmed
-            ? 45
+        milliseconds: immediate
+            ? 0
             : loading && slow
             ? 520
             : 140,
@@ -289,10 +289,6 @@ class _BusinessPageState extends State<BusinessPage>
         final state = await evaluate(_readWorkspace);
         if (!foreground || failed || id != document || !loading) return;
         if (state is Map && state['ready'] == true) {
-          if (!confirmed) {
-            probe(id, true);
-            return;
-          }
           appearance(state);
           _watch?.cancel();
           setState(() {
@@ -552,7 +548,9 @@ class _BusinessPageState extends State<BusinessPage>
                           fail(run, renderer: true),
                       onLoadStart: (c, url) => started(run),
                       onLoadStop: (c, url) {
-                        if (current(run) && loading) probe(document);
+                        if (current(run) && loading) {
+                          probe(document, immediate: true);
+                        }
                       },
                     ),
                   ),

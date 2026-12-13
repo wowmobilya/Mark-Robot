@@ -5,6 +5,9 @@
   if(!doc||root.WFAccountAccess)return;
   const remoteMode=!!root.WFCloudClient?.isRemoteMode?.()||/(?:^|[?&])wf-cloud=(?:employee|owner)(?:&|$)/.test(root.location?.search||'');
   const businessEntry=['accounting','showroom'].includes(root.WFBusinessApp);
+  // Invitation, pairing and activation URLs need all of their handlers before
+  // opening a panel. Accelerate only an ordinary launch of the app.
+  const quickEntry=businessEntry&&!root.location?.search&&!root.location?.hash;
   const standaloneEntry=businessEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
@@ -555,7 +558,9 @@
   function businessMascot(){
     const holder=make('span','wow-mascot'),image=make('img','wf-login-chat-icon');
     holder.setAttribute('aria-hidden','true');
-    image.src='/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':'');
+    const localIcon=doc.getElementById('wfBusinessArtwork')?.dataset?.[root.WFBusinessApp];
+    image.src=localIcon?'data:image/png;base64,'+localIcon:
+      '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':'');
     image.alt='';image.width=image.height=192;
     holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');
     // The face stays in the same 192px coordinate system as the app artwork.
@@ -648,7 +653,14 @@
       username.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!password.value){e.preventDefault();password.focus();}});
     }
     lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
-    root.WFInstallGuide?.mount(install);root.WFAppPermissions?.mount(permissions);
+    function mountTools(){
+      permissions.hidden=false;
+      root.WFInstallGuide?.mount(install);root.WFAppPermissions?.mount(permissions);
+    }
+    if(businessEntry&&(!root.WFInstallGuide||!root.WFAppPermissions)&&doc.readyState!=='complete'){
+      install.hidden=permissions.hidden=true;
+      doc.addEventListener('DOMContentLoaded',()=>{mountTools();translateLock();},{once:true});
+    }else mountTools();
     if(root.WFOwnerInvite||root.WFCompanyJoin){
       const base=new URL('./',root.location.href),cloud=root.WFCloudClient?.getClient?.();
       const workspace=new URLSearchParams(root.location.search).get('workspace')||cloud?.getSnapshot()?.workspaceId||root.WOW_CLOUD_CONFIG?.workspaceId;
@@ -693,6 +705,10 @@
         if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
         else{
           pose('success');translateLock();
+          // A quick response may arrive before the signed workspace finishes
+          // parsing. Keep this form busy and visible until it can take over.
+          if(businessEntry&&doc.readyState==='loading')
+            await new Promise(resolve=>doc.addEventListener('DOMContentLoaded',resolve,{once:true}));
           if(!standaloneEntry&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
             await new Promise(resolve=>root.setTimeout(resolve,220));
           if(!policy.safeHome(snapshot().currentAccount)){feedback('failed','error');pose('error');return;}
@@ -741,7 +757,11 @@
         return;
       }
       // Only explicitly selected Mark keyboards open on entry to a touch screen.
-      let focusField=!root.WFTouchKeyboard?.isTouchDevice?.();
+      // The mobile keyboard module may still be loading on an early business lock.
+      const touch=root.WFTouchKeyboard?.isTouchDevice?.()??(businessEntry&&(
+        root.navigator?.maxTouchPoints>0||root.navigator?.msMaxTouchPoints>0||
+        root.matchMedia?.('(any-pointer: coarse)')?.matches));
+      let focusField=!touch;
       try{if(root.localStorage.getItem('wf_touch_keyboard_mode')==='wow')focusField=true;}catch(_){}
       if(focusField&&!loginForm.hidden)username.focus({preventScroll:true});
     }
@@ -798,12 +818,26 @@
     if(loginResolve&&!loginBusy&&(remoteOwner(state)||resumed)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
     if(key!==lastUIKey){lastUIKey=key;updateSession();scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));}
   }
-  async function beforeInit(){
+  // The business login can be used while the rest of the deferred tools load.
+  // Share its pending challenge with init, including edits and QR panels.
+  let earlyEntry;
+  function prepareBusinessEntry(){
+    if(!quickEntry||!remoteMode||!service?.isConfigured?.()||!root.WFBusinessRoutes)return;
+    earlyEntry??=waitForAccount();
+    earlyEntry.catch(()=>{}); // init handles the same failure via the startup cover.
+  }
+  async function waitForAccount(){
     try{await ready;}catch(error){showLogin(error);throw error;}
     let state=snapshot();
     while(state.configured&&!state.currentAccount){
       loginWait=loginWait||new Promise(resolve=>{loginResolve=resolve;});showLogin();await loginWait;loginWait=null;state=snapshot();
     }
+  }
+  async function beforeInit(){
+    await (earlyEntry||waitForAccount());
+    // A session may have been revoked while the remaining scripts loaded.
+    let state=snapshot();
+    if(state.configured&&!state.currentAccount){await waitForAccount();state=snapshot();}
     booted=true;setLocked(false);
     if(!appAllowed(surface,state))await checkApp(state);
     updateSession();scheduleControls();
@@ -1114,14 +1148,17 @@
       };
       observeCloud(root.WFCloud.getSnapshot?.());root.WFCloud.subscribe(observeCloud);
     }
-    const employeeStartup=remoteMode&&/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||'')&&service.ready;
-    ready=(employeeStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
+    // A new remote client has just verified the remembered login (or its
+    // offline grant). Don't rotate it a second time during the same launch.
+    const remoteStartup=remoteMode&&(quickEntry||/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||''))&&service.ready;
+    ready=(remoteStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
   root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncControls:scheduleControls};
+  if(businessEntry)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   function changesControlTree(record){
     if(record.type==='attributes')return true;
@@ -1129,7 +1166,15 @@
     return Array.prototype.some.call(record.addedNodes,isElement)||Array.prototype.some.call(record.removedNodes,isElement);
   }
   const observer=new MutationObserver(records=>{if(records.some(changesControlTree))scheduleControls();});
-  for(const node of [doc.getElementById('sidebar'),doc.getElementById('mainContent'),doc.getElementById('bottomNav')])if(node)observer.observe(node,{subtree:true,childList:true,attributes:true,attributeFilter:['data-page','data-wf-permission','onclick']});
+  function observeControls(){
+    for(const node of [doc.getElementById('sidebar'),doc.getElementById('mainContent'),doc.getElementById('bottomNav')])if(node)observer.observe(node,{subtree:true,childList:true,attributes:true,attributeFilter:['data-page','data-wf-permission','onclick']});
+  }
+  if(businessEntry&&doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>{
+    observeControls();
+    if(lockSurface&&!lockSurface.hidden)setLocked(true);
+    scheduleControls();
+  },{once:true});
+  else observeControls();
   new MutationObserver(()=>{translateLock();updateSession();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')verifyResume();});
   root.addEventListener('pageshow',event=>{if(event.persisted)verifyResume();});

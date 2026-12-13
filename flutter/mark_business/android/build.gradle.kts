@@ -14,6 +14,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core:1.17.0")
+    implementation("androidx.webkit:webkit:1.14.0")
 }
 
 // A single indexed asset keeps the signed Flutter bootstrap independent of the

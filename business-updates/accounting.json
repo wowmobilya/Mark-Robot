@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.5",
-  "versionCode": 6,
-  "sha256": "42cdc257afe2999b8a9e450e3ed4ad672f9fb044530e00f589c4cad1ed10a0d5",
-  "size": 50233433,
-  "url": "/business-updates/releases/mark-accounting-6.apk",
+  "versionName": "1.0.6",
+  "versionCode": 7,
+  "sha256": "09c0b91d06a9fba3d6278a992b1b3ec582e7fec137e82d871bb0c8c68b236460",
+  "size": 50375505,
+  "url": "/business-updates/releases/mark-accounting-7.apk",
   "channel": "test",
   "notes": {
-    "ar": "فتح أسرع بشعار التطبيق وواجهة مضمّنة. بعد المزامنة الأولى يمكن العمل بلا اتصال ضمن صلاحية الحساب. عند رفض بيانات الدخول يفرغ الحقلان ويحزن الوجه. تحسين الاستجابة للضغط المتكرر.",
-    "en": "Faster branded startup with built-in screens. Work offline after the first sync while authorized. A rejected sign-in clears both fields and changes the face. Smoother rapid taps.",
-    "tr": "Hızlı açılış ve yerleşik arayüz. İlk eşitlemeden sonra izin süresince çevrimdışı çalışın. Hatalı girişte iki alan temizlenir ve yüz ifadesi değişir. Daha akıcı gezinme.",
-    "fr": "Démarrage accéléré avec interface intégrée. Accès hors ligne après la première synchronisation selon vos droits. Les deux champs sont effacés et le visage change après un refus. Navigation plus fluide.",
-    "ru": "Более быстрый запуск. Работа без сети после первой синхронизации при действующем разрешении. При неверных данных очищаются оба поля и меняется выражение лица. Улучшена навигация."
+    "ar": "ابدأ الكتابة في شاشة الدخول أثناء تحميل بقية الأدوات. يبدأ التطبيق من ملفات الجهاز حتى بوضع الطيران. تتطلب السجلات المحفوظة مزامنة أولى وصلاحية سارية بلا اتصال.",
+    "en": "Type while the workspace loads. The app opens from local files even in airplane mode. Saved records require a first sync and valid offline access.",
+    "tr": "Araçlar yüklenirken giriş yapabilirsiniz. Uçak modunda bile yerel dosyalardan açılır. Kayıtlar için ilk eşitleme ve geçerli çevrimdışı izin gerekir.",
+    "fr": "Saisissez vos identifiants pendant le chargement des outils. Démarrage local même en mode avion. Les données nécessitent une première synchronisation et un accès hors ligne valide.",
+    "ru": "Вводите данные, пока загружаются инструменты. Локальный запуск даже в авиарежиме. Для записей нужна начальная синхронизация и действующий автономный доступ."
   }
 }

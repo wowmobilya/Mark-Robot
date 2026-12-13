@@ -4,6 +4,70 @@ import {fileURLToPath} from 'node:url';
 
 import {parse} from 'acorn';
 
+// Keep the real account lock, its listeners, and its form in one document.
+// Only the initial APK GET uses this path. The parser can display the form
+// before it has a second parcel containing the noncritical workspace.
+function entryFirst(html, read, files, generated, release) {
+  const auth=new Set([
+    'chat/brand.js','modules/customer-auth/workspace.js','accounts-policy.js',
+    'accounts-data-policy.js','accounts-core.js','accounts-local-provider.js',
+    'modules/platform/cloud/wow-cloud-config.js','company-install.js',
+    'modules/platform/cloud/installation.js','modules/platform/offline/store.js',
+    'modules/platform/offline/grant.js','modules/platform/cloud/wow-cloud-client.js',
+    'modules/platform/cloud/wow-cloud-sync.js','wow-dialog.js','owner-invite.js',
+    'company-join.js','accounts-access.js','modules/business-apps/routes.js',
+    'install-identity.js','device-dialog.js','install-guide.js','app-permissions.js'
+  ]);
+  const first=[];
+  const css=['accounts-access.css','chat/brand.css','chat/access.css','wow-dialog.css',
+    'install-guide.css','app-permissions.css','modules/business-apps/apps.css'];
+  const critical=css.map(file=>{
+    const source=read(file).toString();
+    if(/<\/style/i.test(source))throw Error('Unexpected entry style');
+    return file.startsWith('chat/')?source.replaceAll('url("./','url("/chat/'):source;
+  }).join('\n');
+  const source=html.replace(/<script src="([^"]+)"( defer)?><\/script>/g,(tag,url,defer)=>{
+    const key=url.replace(/^\.\//,''),file=key.split('?')[0];
+    if(!auth.delete(file))return tag;
+    const js=read(file).toString();
+    if(/<\/script|document\.currentScript/i.test(js))throw Error('Review inline entry script '+file);
+    files.delete(key);
+    if(!defer)return '<script>'+js+'</script>';
+    first.push('<script>'+js+'</script>');
+    return '';
+  });
+  if(auth.size)throw Error('Missing entry dependencies: '+[...auth].join(','));
+  const start=source.indexOf('<script id="wf-qr-bundled">');
+  const closeHead=source.indexOf('</head>',start);
+  const body=source.indexOf('<body>');
+  const end=source.indexOf('<div class="toast-box" id="toastBox">',body);
+  if(start<0||closeHead<start||body<closeHead||end<body)throw Error('Review public entry boundaries');
+  // Move unrelated deferred scripts behind the lock, keeping execution order.
+  const later=[];
+  const head=source.slice(0,start).replace(/<script src="[^"]+" defer><\/script>/g,tag=>{
+    later.push(tag);return '';
+  });
+  const tail=later.join('\n')+source.slice(start,closeHead)+source.slice(end);
+  const markup=compact(tail,read,files,generated,release);
+  const name='__wow_business__/workspace-'+release+'.js';
+  // A synchronous parser-inserted script continues parsing signed static HTML.
+  // Never accept runtime text, and never replace a document that's already open.
+  generated.set(name,Buffer.from('if(document.readyState==="loading"&&document.currentScript?.id==="wfWorkspaceParcel")document.write('+JSON.stringify(markup)+');'));
+  files.add(name);
+  const warm='<link rel="preload" as="font" href="/chat/fonts/alexandria.woff2" type="font/woff2" crossorigin>'+
+    '<meta id="wfBusinessArtwork" data-accounting="'+read('accounting/icon-192.png').toString('base64')+
+    '" data-showroom="'+read('showroom/icon-192.png').toString('base64')+'">'+
+    '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
+    'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
+  // The Flutter launch image is already visible; reuse the smaller sign-in
+  // artwork for the web cover instead of decoding a second image.
+  const cover=source.slice(body,end).replace(/icon\.src='\/'\+window\.WFBusinessApp\+'\/icon-512\.png'[^;]*;/,
+    'icon.src="data:image/png;base64,"+document.getElementById("wfBusinessArtwork").dataset[window.WFBusinessApp];');
+  return head+warm+'<style id="wfEarlyLook">*{box-sizing:border-box}body{margin:0}'+critical+
+    '</style></head>'+cover+first.join('\n')+
+    '<script id="wfWorkspaceParcel" src="'+name+'" onerror="window.WFStartupCover?.show();window.WFStartupCover?.fail()"></script>';
+}
+
 // WebView serializes each intercepted resource through the platform channel.
 // Keep the cascade in place. Only combine self-contained deferred closures;
 // preserve script attributes, script-relative imports and independent globals.
@@ -82,7 +146,7 @@ export function buildBusinessStartup(root) {
     files.add(url);
   }
   const generated=new Map();
-  generated.set('index.html',Buffer.from(compact(html,read,files,generated,release)));
+  generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release)));
   const types={'.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   let offset=0;

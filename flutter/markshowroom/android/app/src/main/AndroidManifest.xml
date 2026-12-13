@@ -5,7 +5,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <application android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true"
         android:label="واو للمبيعات"
-        android:name="${applicationName}"
+        android:name="tr.com.wowfurniture.businessupdates.BusinessApplication"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
