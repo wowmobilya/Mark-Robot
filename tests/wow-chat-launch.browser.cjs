@@ -217,6 +217,10 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await menu.locator('summary').first().tap({timeout:3000});
     await menu.getByRole('button',{name:/ما الجديد/}).tap();
     await primary(notes.locator('.wf-release-done'));
+    const editions=require('../release-notes.js');
+    const chatCopy=editions.notesFor(editions.standaloneReleases.chat,'main','ar');
+    assert.equal(await notes.locator('.wf-release-intro').textContent(),chatCopy.intro);
+    assert((await notes.locator('.wf-release-version').textContent()).includes(chatCopy.version));
     await notes.locator('.wf-release-check').tap();
     if(installed&&android){
       await notes.waitFor({state:'hidden'});

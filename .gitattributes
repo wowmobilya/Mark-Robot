@@ -6,3 +6,5 @@ vendor/zonos3/a50e141/**/*.json text eol=lf
 vendor/zonos3/a50e141/*.js text eol=lf
 # Preserve the original manufacturing files byte-for-byte.
 workshop-models/MUATAZ-ARC-01/** -text
+# Multi-line PostgreSQL function signatures must match on repeated installation.
+supabase/modules/platform-apps.sql text eol=lf

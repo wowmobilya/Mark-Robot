@@ -16,6 +16,7 @@ exclude:
   - ops
   - deployment
   - flutter
+  - releases/WOW-CHAT-iOS-source.zip
   - AGENTS.md
   - PROJECT-MAP.md
   - package-lock.json

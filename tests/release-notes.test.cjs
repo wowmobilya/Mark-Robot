@@ -43,3 +43,21 @@ test('main update indicator tracks the service worker release',()=>{
   assert.ok(sw.includes(asset+'?v='+version));
   assert.ok(notesFor(version,'main','ar'));
 });
+
+test('a shared shell update preserves the right standalone notes in each language',()=>{
+  const runtime=require('../release-notes-browser.js');
+  const version=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/app-updates\.js[^>]*data-release="(\d+)"/)[1];
+  assert.deepEqual(runtime.standaloneReleases,require('../release-notes.js').standaloneReleases);
+  for(const app of ['chat','showroom','accounting']){
+    const pinned=runtime.standaloneReleases[app];
+    assert.ok(Number(pinned)<=Number(version));
+    assert.equal(runtime.releaseForApp(version,app),pinned);
+    assert.equal(runtime.releaseForApp(String(Number(version)+1),app),pinned);
+    for(const lang of ['en','ar','tr','fr','ru']){
+      assert.deepEqual(runtime.notesFor(pinned,'main',lang),notesFor(pinned,'main',lang));
+    }
+  }
+  assert.equal(runtime.releaseForApp('602','chat'),'602');
+  assert.equal(runtime.releaseForApp(version,'__proto__'),version);
+  assert.equal(runtime.notesFor('__proto__','main','en'),null);
+});

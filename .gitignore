@@ -7,3 +7,10 @@ tmp/
 supabase/.temp/
 *.private.jwk
 /workshop-models/
+
+# Private mobile workspaces and local handoff copies. Public APKs live in
+# their product-specific update directories, including wow-chat-updates/.
+/flutter/wow_chat/
+/android/
+/releases/WOW-CHAT*.zip
+/releases/WOW-CHAT*.apk

@@ -287,3 +287,40 @@ test('WOW CHAT notes are separate per account and yield to native update and cal
   await page.evaluate(()=>WOWChatUpdates.open());await count(1);
   await page.keyboard.press('Escape');await count(0);
 });
+
+test('installed chat and business apps display and acknowledge their own generated notes',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:375,height:812},hasTouch:true,reducedMotion:'reduce'});
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const registration=html.match(/<script [^>]*src="release-notes-browser\.js[^>]+><\/script>/)[0];
+  const shellVersion=registration.match(/data-release="(\d+)"/)[1];
+  const {standaloneReleases}=require('../release-notes.js');
+  await context.route('https://notes.test/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/release-notes-browser.js')return route.fulfill({path:path.join(root,'release-notes-browser.js')});
+    if(url.pathname!=='/')return route.abort();
+    const id=url.searchParams.get('app')==='chat'?'chat':'dashboard';
+    return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl" data-wf-account-state="ready"><meta charset="utf-8">'+
+      registration+'<body><button id="wfSidebarReleaseNotes">Open</button><main><section class="page active" id="page-'+id+'"></section></main></body></html>'});
+  });
+  for(const app of ['chat','showroom','accounting','main']){
+    const page=await context.newPage();
+    await page.addInitScript(app=>{
+      if(app==='chat')window.WFMarkChatApp=true;
+      else if(app!=='main')window.WFBusinessApp=app;
+      window.WFAccountAccess={service:{getSnapshot:()=>({workspaceId:'test',currentAccount:{id:'fixture'}})}};
+      window.WFAppUpdates={getSafety:()=>({visible:true,idle:true,chatInboxIdle:true})};
+    },app);
+    await page.goto('https://notes.test/?app='+app);
+    if(app==='chat')await page.evaluate(()=>WOWChatUpdates.open());
+    else await page.locator('#wfSidebarReleaseNotes').tap();
+    const dialog=page.locator(dlg);
+    const version=standaloneReleases[app]||shellVersion,copy=notesFor(version,'main','ar');
+    assert.equal(await dialog.locator('.wf-release-intro').textContent({timeout:3500}),copy.intro);
+    assert((await dialog.locator('.wf-release-version').textContent()).includes(copy.version));
+    await dialog.locator('.wf-release-done').tap();
+    const key=seenKey(app,version)+(app==='main'?'':'.'+JSON.stringify(['test','fixture']));
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),'1');
+    await page.close();
+  }
+});
