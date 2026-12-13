@@ -32,7 +32,7 @@
   drawer.setAttribute('aria-labelledby','platformDrawerTitle');
   doc.body.append(backdrop,drawer);
   const main=header.closest('main');
-  let mainWasInert=false;
+  let mainWasInert=false,drawerWatcher=null;
   const orbit=create('span','platform-nav-orbit'),dockSurface=create('span','platform-nav-surface');
   orbit.setAttribute('aria-hidden','true');dockSurface.setAttribute('aria-hidden','true');
   const setDensity=value=>{
@@ -50,7 +50,9 @@
     themeButton.setAttribute('aria-label',language().theme);
     themeButton.setAttribute('aria-pressed',String(dark));
     for(const item of drawer.querySelectorAll('.platform-drawer-theme')){
-      item.textContent=(dark?'☀ ':'☾ ')+language().theme;
+      const icon=create('span','platform-theme-button');icon.setAttribute('aria-hidden','true');
+      icon.dataset.icon=themeButton.dataset.icon;
+      item.replaceChildren(icon,create('span','',language().theme));
       item.setAttribute('aria-pressed',String(dark));
     }
   }
@@ -70,25 +72,27 @@
   }
   function close(){
     if(drawer.hidden)return;
+    drawerWatcher?.destroy();drawerWatcher=null;
     drawer.inert=true;drawer.hidden=true;backdrop.hidden=true;html.classList.remove('platform-drawer-open');
     main.inert=mainWasInert;
     button.setAttribute('aria-expanded','false');
     button.focus({preventScroll:true});
   }
-  function dismissToHome(){
-    const home=drawer.querySelector('a[data-section="home"]');
-    if(home&&location.hash&&location.hash!=='#home')home.click();
-    else close();
-  }
   function open(){
-    if(button.hidden)return;
+    if(button.hidden||!drawer.hidden)return;
     mainWasInert=main.inert;
     main.inert=true;
     drawer.hidden=false;drawer.inert=false;backdrop.hidden=false;
+    drawer.scrollTop=0;
     html.classList.add('platform-drawer-open');button.setAttribute('aria-expanded','true');
+    // Android Back should dismiss the drawer without adding a duplicate route.
+    if(window.CloseWatcher){
+      drawerWatcher=new window.CloseWatcher();
+      drawerWatcher.addEventListener('close',close,{once:true});
+    }
     drawer.querySelector('.platform-drawer-close')?.focus({preventScroll:true});
   }
-  button.addEventListener('click',()=>drawer.hidden?open():dismissToHome());
+  button.addEventListener('click',()=>drawer.hidden?open():close());
   backdrop.addEventListener('click',close);
   drawer.addEventListener('focusin',event=>{
     if(event.target!==drawer&&event.target.matches(':focus-visible')){
@@ -113,7 +117,7 @@
     const icon=create('img');icon.src='admin-icon-192.png';icon.alt='';icon.width=42;icon.height=42;
     const heading=create('strong','', doc.title);
     identity.append(icon,heading);
-    const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',dismissToHome);
+    const closeButton=create('button','platform-drawer-close','×');closeButton.type='button';closeButton.setAttribute('aria-label',w.close);closeButton.addEventListener('click',close);
     top.append(identity,closeButton);drawer.append(top);
     const label=create('h2','',w.nav),navLinks=create('nav','platform-drawer-links');
     label.id='platformDrawerTitle';
@@ -122,7 +126,7 @@
     for(const key of ['home','companies','plans','calls','support','settings']){
       const source=links[key];
       if(key==='calls')navLinks.append(create('h2','',operations[doc.documentElement.lang]||operations.en));
-      if(key==='settings')navLinks.append(create('h2','',w.quick));
+
       const link=create('a','platform-drawer-link');
       link.href='#'+key;link.dataset.section=key;
       const mark=create('span','platform-drawer-icon');
@@ -133,7 +137,7 @@
       link.append(mark,create('span','',source.textContent));
       link.addEventListener('click',close);navLinks.append(link);
     }
-    drawer.append(label,navLinks);
+    drawer.append(label,navLinks,create('h2','',w.quick));
     const quick=create('div','platform-drawer-quick');
     const theme=create('button','platform-drawer-theme');theme.type='button';
     theme.addEventListener('click',()=>pref()?.toggleTheme?.());
@@ -207,7 +211,7 @@
   }
   window.addEventListener('resize',queueOrbit,{passive:true});
   window.visualViewport?.addEventListener('resize',queueOrbit,{passive:true});
-  window.addEventListener('hashchange',()=>{syncDrawerActive();queueOrbit();});
+  window.addEventListener('hashchange',()=>{close();syncDrawerActive();queueOrbit();});
   let directoryObserver,stopHome;
   function mountOverview(companies,state){
     directoryObserver?.disconnect();directoryObserver=null;

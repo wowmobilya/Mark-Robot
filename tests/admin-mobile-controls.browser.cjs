@@ -65,9 +65,8 @@ test('mobile admin drawer restores focus to the menu button after touch and keep
   assert.equal(new URL(page.url()).hash,'#settings','Escape closes the menu on the current page');
   await menu.tap();
   await drawer.locator('.platform-drawer-close').tap();
-  await page.waitForFunction(()=>location.hash==='#home');
-
   await drawer.waitFor({state:'hidden'});
+  assert.equal(new URL(page.url()).hash,'#settings','The close button preserves the current page and its edits');
 
   const motion=await menu.evaluate(async opener=>{
     const drawer=document.getElementById('platformSideDrawer');

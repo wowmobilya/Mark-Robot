@@ -42,7 +42,13 @@
   };
   const media=window.matchMedia('(prefers-color-scheme: dark)');
   const key='wow.platform.theme';
-  let languageDialog=null,lastTrigger=null;
+  let languageDialog=null,lastTrigger=null,returnToSettings=false;
+  // A language change remounts Settings after an asynchronous directory read.
+  // Do not steal focus after the user has already moved on.
+  const clearReturn=()=>{returnToSettings=false;};
+  doc.addEventListener('pointerdown',clearReturn,true);
+  doc.addEventListener('keydown',clearReturn,true);
+  window.addEventListener('pagehide',clearReturn);
   const languageButtons=new Map();
   const make=(tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!=null)node.textContent=text;return node;};
   function read(name){try{return localStorage.getItem(name);}catch{return null;}}
@@ -85,12 +91,14 @@
       languageDialog.querySelector('#platform-language-description').textContent=dialogLabels[locale][2];
       const close=languageDialog.querySelector('.platform-language-close');
       close.setAttribute('aria-label',dialogLabels[locale][3]);
+      const names=Intl.DisplayNames?new Intl.DisplayNames(locale,{type:'language'}):null;
       for(const item of languages){
         const button=languageButtons.get(item.id);
         const selected=item.id===locale;
         button.setAttribute('aria-pressed',String(selected));
-        button.querySelector('.platform-language-current').textContent=selected?'✓':'';
-        button.querySelector('.platform-language-current').setAttribute('aria-label',selected?dialogLabels[locale][4]:'');
+        const caption=button.querySelector('small');
+        caption.textContent=selected?dialogLabels[locale][4]:names?.of(item.id)||'';
+        caption.hidden=!caption.textContent;
       }
     }
   }
@@ -116,10 +124,22 @@
       });
       row.append(name,pick);
       if(category==='language'){
+        // Keep the legacy value for integrations without a second, invisible Tab stop.
+        pick.tabIndex=-1;pick.setAttribute('aria-hidden','true');
         const openButton=make('button','platform-language-settings-trigger');
         openButton.type='button';openButton.dataset.adminLanguageTrigger='';
         openButton.addEventListener('click',()=>openDialog(openButton));
-        row.append(openButton);
+        row.replaceChildren(name,openButton,pick);
+        if(returnToSettings){
+          clearReturn();
+          queueMicrotask(()=>{
+            if(openButton.isConnected&&!openButton.closest('[hidden],[inert],[data-mc-folded]')&&
+              !languageDialog.open&&doc.activeElement===doc.body){
+              openButton.focus({preventScroll:true});
+              openButton.scrollIntoView({block:'nearest',behavior:'instant'});
+            }
+          });
+        }
       }
       fields.append(row);
     }
@@ -127,14 +147,15 @@
     host.append(fields);sync(host.isConnected?doc:host);
   }
   function openDialog(trigger=null){
-    if(!languageDialog)return;
+    if(!languageDialog||languageDialog.open)return;
     lastTrigger=trigger;
     sync();
-    if(!languageDialog.open){
-      if(typeof languageDialog.showModal==='function')languageDialog.showModal();
-      else languageDialog.setAttribute('open','');
-    }
-    languageButtons.get(locale)?.focus();
+    if(typeof languageDialog.showModal==='function')languageDialog.showModal();
+    else languageDialog.setAttribute('open','');
+    languageButtons.get(locale)?.focus({preventScroll:true});
+    languageDialog.querySelector('.platform-language-options').scrollTop=0;
+    languageButtons.get(locale)?.scrollIntoView({block:'nearest'});
+    window.WFNavigationMotion?.reveal(languageDialog.querySelector('.platform-language-choice[aria-pressed=true] .wf-flag'));
   }
   function buildDialog(){
     // Language is configured from Settings; no duplicate header trigger.
@@ -151,14 +172,26 @@
     close.addEventListener('click',()=>languageDialog.close());
     heading.append(headingContent,close);languageDialog.append(heading);
     const list=make('div','platform-language-options');list.setAttribute('role','group');
+    list.setAttribute('aria-labelledby',title.id);
+    list.addEventListener('keydown',event=>{
+      const current=languages.findIndex(item=>languageButtons.get(item.id)===event.target);
+      if(current<0||event.ctrlKey||event.metaKey||event.altKey)return;
+      const next={Home:0,End:languages.length-1,ArrowDown:(current+1)%languages.length,
+        ArrowUp:(current+languages.length-1)%languages.length}[event.key];
+      if(next==null)return;
+      event.preventDefault();
+      languageButtons.get(languages[next].id).focus();
+    });
     for(const item of languages){
       const button=make('button','platform-language-choice');button.type='button';button.dataset.langChoice=item.id;
       const icon=flag(item.id),copy=make('span','platform-language-choice-copy');
-      copy.lang=item.id;copy.dir='auto';copy.append(make('strong','',item.name));
+      const name=make('strong','',item.name);name.lang=item.id;name.dir='auto';
+      copy.append(name,make('small'));
       const check=make('span','platform-language-current');check.setAttribute('aria-hidden','true');
       button.append(icon,copy,check);
       button.addEventListener('click',()=>{
         if(language.value!==item.id){
+          returnToSettings=!!lastTrigger?.matches('.platform-language-settings-trigger');
           language.value=item.id;
           language.dispatchEvent(new Event('change',{bubbles:true}));
         }
@@ -167,7 +200,19 @@
       languageButtons.set(item.id,button);list.append(button);
     }
     languageDialog.append(list);
-    languageDialog.addEventListener('close',()=>{if(lastTrigger?.isConnected)lastTrigger.focus({preventScroll:true});lastTrigger=null;});
+    languageDialog.addEventListener('close',()=>{
+      // A queued close from a previous opening must not steal focus on a fast reopen.
+      if(languageDialog.open)return;
+      const source=lastTrigger;lastTrigger=null;
+      if(!source||doc.querySelector('dialog[open]'))return;
+      const target=source.isConnected?source:doc.querySelector(source.matches('.platform-auth-language')
+        ?'.platform-auth-language':'.platform-language-settings-trigger');
+      target?.focus({preventScroll:true});
+    });
+    window.addEventListener('hashchange',()=>{
+      clearReturn();lastTrigger=null;
+      if(languageDialog.open)languageDialog.close();
+    });
     languageDialog.addEventListener('click',event=>{
       if(event.target!==languageDialog)return;
       const rect=languageDialog.getBoundingClientRect();

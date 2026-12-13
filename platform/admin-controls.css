@@ -74,9 +74,23 @@ html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions 
   color:#fff!important;background:linear-gradient(#c44351,#ac303d)!important;border-color:transparent!important;--ma-size:1.3em
 }
 html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions button[value=confirm]::before{margin-inline-end:.24em}
+/* Keep the whole translated action together, even with enlarged phone text. */
+html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.42fr);gap:8px
+}
+html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions button{
+  white-space:normal!important;overflow-wrap:normal;hyphens:auto
+}
 @media(max-width:365px){
-  html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)!important;gap:7px}
-  html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions button{white-space:normal!important;font-size:.8rem!important}
+  html body #content .platform-signout-dialog.wow-sign-out{padding:18px}
+}
+@media(max-width:18rem),(max-width:22rem) and (min-height:30rem){
+  html body #content .platform-signout-dialog.wow-sign-out .wf-app-dialog-actions{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:395px){
+  html body #content .platform-signout-dialog.wow-sign-out{padding-block:12px}
+  html body #content .platform-signout-dialog.wow-sign-out .wow-mascot{width:58px;margin-block-end:4px}
+  html body #content .platform-signout-dialog.wow-sign-out p{margin-block-end:10px}
 }
 /* Frame, account controls and navigation */
 html body main>header,html body main>header.platform-authenticated{
@@ -104,9 +118,57 @@ html body :is(.platform-drawer-close,.platform-language-close){
 #content>.platform-account-bar>.platform-owner-alerts:not([open]){margin:0;padding:0;width:auto;border:0;box-shadow:none}
 #content>.platform-account-bar .platform-owner-alerts[open]{order:5;flex:1 1 100%;width:100%;background:var(--mc-panel)}
 #content>.platform-account-bar .ac-search kbd{border-radius:7px;background:var(--mc-panel);font-size:.78rem;padding:3px 7px}
-html body .platform-side-drawer{background:var(--mc-panel);border-color:var(--mc-line)}
+html body .platform-side-drawer{
+  background:var(--mc-panel);border-color:var(--mc-line);padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  border-start-end-radius:22px;border-end-end-radius:22px;scroll-padding-block:62px 6px
+}
+html body .platform-drawer-backdrop,html body :is(.platform-language-dialog,.mc-update-review,.platform-signout-dialog)::backdrop{
+  background:rgb(6 12 24 / .59)
+}
+html body .platform-side-drawer .platform-drawer-head{border-color:var(--mc-line);box-shadow:none}
+html body .platform-side-drawer .platform-drawer-head .platform-drawer-close,
+html body .platform-language-dialog .platform-language-close{
+  position:relative;display:grid;place-items:center;flex:none;inline-size:44px;font-size:0;line-height:1
+}
+html body :is(.platform-drawer-close,.platform-language-close)::before,
+html body :is(.platform-drawer-close,.platform-language-close)::after{
+  content:'';position:absolute;inset:0;margin:auto;width:19px;height:2px;border-radius:2px;transform:rotate(45deg);background:currentColor
+}
+html body :is(.platform-drawer-close,.platform-language-close)::after{transform:rotate(-45deg)}
+html body .platform-side-drawer h2{font-size:.8rem;color:var(--mc-sub);margin:4px 5px}
+html body .platform-side-drawer .platform-drawer-links{gap:6px}
 html body .platform-side-drawer .platform-drawer-link{
-  min-height:53px;font-size:.94rem;background:none;color:var(--mc-ink);gap:.66rem;border:0;border-radius:14px
+  min-height:49px;font-size:.93rem;background:var(--mc-button);color:var(--mc-ink);
+  box-shadow:var(--mc-lift);gap:.55rem;padding:.42rem .75rem;border:0;border-radius:14px
+}
+html body .platform-side-drawer .platform-drawer-footer{
+  margin-block-start:.25rem;padding:0 0 .25rem;border:0
+}
+html body .platform-side-drawer .platform-drawer-developer{padding:.6rem .7rem}
+html body .platform-side-drawer .platform-drawer-quick .platform-theme-button{
+  display:grid;place-items:center;flex:0 0 22px;min-width:0;inline-size:22px;min-height:0;block-size:22px;
+  background:none;border:0;color:inherit;padding:0;box-shadow:none
+}
+html body .platform-side-drawer :is(button,a){scroll-margin-block:6px}
+@media(min-height:680px){
+  html body .platform-side-drawer>.platform-drawer-links{grid-template-columns:minmax(0,1fr)}
+  html body .platform-side-drawer .platform-drawer-link::after{
+    content:'';margin-inline-start:auto;inline-size:7px;block-size:7px;flex:none;
+    border-block-start:2px solid currentColor;border-inline-end:2px solid currentColor;
+    transform:rotate(45deg);opacity:.68;margin-inline-end:4px
+  }
+  html[dir=rtl] body .platform-side-drawer .platform-drawer-link::after{transform:rotate(-45deg)}
+}
+@media(max-height:679px){
+  html body .platform-side-drawer .platform-drawer-link{gap:.26rem;font-size:.83rem;padding-inline:.36rem;min-height:46px}
+  html body .platform-side-drawer .platform-drawer-links{gap:5px}
+  html body .platform-side-drawer .platform-drawer-link:is([data-section=home],[data-section=settings]){
+    grid-column:1/-1;justify-content:center
+  }
+  html body .platform-side-drawer h2{margin:2px 5px}
+}
+@media(hover:hover){
+  html body .platform-side-drawer .platform-drawer-link:not([aria-current]):hover{background:var(--mc-lit)}
 }
 html body .platform-side-drawer :is(.platform-drawer-icon,.platform-drawer-identity img){--ma-size:26px;background:none;box-shadow:none;border:0}
 html body .platform-side-drawer :is(.platform-drawer-theme,.platform-drawer-developer){background:var(--mc-soft);border:0;color:var(--mc-ink)}
@@ -551,13 +613,39 @@ html body .platform-language-choice-flag .wf-flag{
 html body main>header .platform-auth-language{inline-size:auto!important;width:auto!important;gap:6px;padding-inline:9px!important;display:flex;align-items:center}
 html body main>header .platform-auth-language .wf-flag{width:24px;height:auto;flex:none}
 html body .platform-language-dialog{
-  padding:16px;max-block-size:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding:clamp(13px,4vw,20px);max-block-size:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   border-color:var(--mc-line);background:var(--mc-surface);box-shadow:0 20px 70px #0004
+}
+html body .platform-language-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+html body .platform-language-dialog .platform-language-options{
+  margin:-5px;padding:5px;overscroll-behavior:contain;overflow-y:auto;min-height:0;
+  grid-auto-rows:max-content;scroll-padding-block:5px
+}
+html body .platform-language-choice .platform-language-choice-copy small{color:var(--mc-sub);font-size:.76rem;line-height:1.4}
+html body .platform-language-choice[aria-pressed=true] .platform-language-choice-copy small{color:inherit}
+html body .platform-language-dialog .platform-language-current{
+  width:21px;height:21px;justify-self:end;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mc-sub) 52%,transparent)
+}
+html body .platform-language-dialog .platform-language-choice[aria-pressed=true] .platform-language-current{
+  background:var(--mc-on);color:var(--mc-strong);box-shadow:none
+}
+html body .platform-language-choice[aria-pressed=true] .platform-language-current::before{
+  content:'';inline-size:9px;block-size:5px;border-block-end:2px solid;border-left:2px solid;
+  transform:translateY(-1px) rotate(-45deg)
+}
+@media(max-height:490px) and (min-width:560px){
+  html body .platform-language-dialog{inline-size:min(640px,calc(100vw - 36px));padding:14px}
+  html body .platform-language-dialog .platform-language-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .platform-language-dialog .platform-language-dialog-heading{margin-block-end:8px}
+}
+@media(max-height:350px){
+  html body .platform-language-dialog-heading p{display:none}
 }
 html body .platform-language-dialog-heading{margin:0 0 14px;padding:0;border:0}
 html body .platform-language-options{gap:5px}
 html body .platform-language-dialog .platform-language-choice{
-  min-height:54px;background:transparent;border:0;padding:.58rem .85rem;border-radius:15px;
+  min-height:59px;background:var(--mc-button);border:0;padding:.55rem .8rem;border-radius:15px;
+  line-height:1.36;gap:10px;scroll-margin-block:0;box-shadow:var(--mc-lift);
   display:grid;grid-template-columns:36px minmax(0,1fr) 26px;align-items:center
 }
 html body .platform-language-choice .platform-language-choice-copy{justify-items:stretch}
@@ -571,7 +659,7 @@ html body .platform-language-dialog .platform-language-choice[aria-pressed=true]
 html body .platform-language-choice[aria-pressed=true] :is(strong,.platform-language-current){color:inherit;background:transparent}
 html body :is(.platform-language-settings-trigger,.platform-drawer-language){display:flex;align-items:center;gap:10px;justify-content:center}
 html body .platform-side-drawer .platform-drawer-quick{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;align-items:stretch
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:0;align-items:stretch
 }
 html body .platform-side-drawer .platform-drawer-quick button{
   font-size:.82rem;min-height:48px;line-height:1.35;min-width:0;width:100%;padding:7px;
@@ -582,11 +670,12 @@ html body .platform-side-drawer .platform-drawer-quick svg.wf-flag{width:24px}
   html body .platform-language-choice[aria-pressed=false]:hover{background:var(--mc-lit)}
 }
 @media(prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) .platform-language-dialog[open]{animation:mc-open-sheet .18s ease-out}
+  html:not([data-wf-motion=reduced]) :is(.platform-language-dialog,.mc-update-review)[open]{animation:mc-open-sheet .18s ease-out}
   html:not([data-wf-motion=reduced]) .platform-language-choice:active .wf-flag{transform:scale(.92)}
   html:not([data-wf-motion=reduced]) .wf-flag{transition:transform .16s}
 }
-@keyframes mc-open-sheet{from{opacity:0;transform:translateY(8px) scale(.985)}}
+@keyframes mc-open-sheet{from{opacity:.42}}
+html[data-wf-motion=reduced] body .platform-language-choice{transition:none}
 
 /* One service station, no inner stack of bordered panels. Size against its own column. */
 html body #content #platform-page-home .mc-services{
@@ -749,6 +838,24 @@ html body #content #platform-page-home .mc-services .platform-server-alert-setti
 
 html body #content .mc-updates :is(.mc-web-update,.mc-web-message)[hidden]{display:none!important}
 html body #content .mc-updates button.mc-web-update:not([hidden]){width:100%;background:var(--mc-strong);color:var(--mc-on);font-weight:700}
+
+html body #content .mc-update-review{
+  box-sizing:border-box;margin:auto;inline-size:min(386px,calc(100vw - 26px));max-inline-size:none;
+  max-block-size:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;
+  overscroll-behavior:contain;padding:clamp(16px,4vw,22px);border-radius:24px;border:1px solid var(--mc-line);
+  color:var(--mc-ink);background:var(--mc-surface);box-shadow:0 20px 70px #0004;text-align:center
+}
+html body #content .mc-update-review h2{font-size:1.13rem;color:inherit;margin:0;line-height:1.5}
+html body #content .mc-update-review bdi{
+  display:inline-block;margin:.65rem 0;background:var(--mc-soft);color:var(--mc-ink);font-weight:750;
+  font-variant-numeric:tabular-nums;padding:.42rem .95rem;border-radius:12px
+}
+html body #content .mc-update-review p{color:var(--mc-sub);margin:0;line-height:1.62;font-size:.93rem}
+html body #content .mc-update-review .mc-review-actions{display:flex;flex-wrap:wrap;gap:8px;padding-block-start:1rem}
+html body #content .mc-update-review .mc-review-actions button{flex:1 1 auto;min-height:48px;scroll-margin-block:6px}
+html body #content .mc-update-review .mc-review-actions button[value=confirm]:not([hidden]){
+  color:var(--mc-on)!important;background:var(--mc-strong)!important;border-color:transparent!important
+}
 
 /* Operation readings use the timestamp and scope of the verified report. */
 #content #platform-page-home .mc-services .mc-server-values{

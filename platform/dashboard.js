@@ -1602,26 +1602,41 @@
       function editCompany(trigger,renaming){
         const dialog=el('dialog'),editor=el('form'),title=el('h3',renaming?word(6):t(17)),cancel=el('button',word(5));
         dialog.className='platform-company-edit-dialog';
+        dialog.dataset.intent=renaming?'rename':active?'suspend':'activate';
+        const errorLine=el('p');errorLine.className='mc-form-error';errorLine.setAttribute('role','alert');
+        window.WFAdminEmoji?.mark(title,renaming?'edit':active?'stop':'check');
         dialog.setAttribute('aria-label',title.textContent);
         cancel.className='platform-action-cancel';
         dialog.append(editor);editArea.replaceChildren(dialog);editor.append(title);
         let input;
         if(renaming){input=field(editor,5);input.value=company.name;input.required=true;input.maxLength=100;}
-        else editor.append(el('span',company.name+' · '+t(active?9:10)));
-        const close=()=>dialog.close();
+        else{const name=el('bdi',company.name);name.className='mc-company-target';editor.append(name);}
+        editor.append(errorLine);
+        dialog.addEventListener('cancel',event=>{if(cancel.disabled)event.preventDefault();});
+        const close=()=>{if(dialog.open)dialog.close();};
+        window.addEventListener('hashchange',close,{once:true});
         dialog.addEventListener('close',()=>{
-          dialog.remove();
-          if(trigger.getClientRects().length)trigger.focus();
+          window.removeEventListener('hashchange',close);dialog.remove();
+          if(trigger.getClientRects().length)trigger.focus({preventScroll:true});
         },{once:true});
         cancel.type='button';cancel.onclick=close;editor.append(cancel);
         submit(editor,renaming?19:active?9:10,async()=>{
-          if(renaming){
-            const value=input.value.trim();if(!value)return;if(value===company.name){close();return;}
-            await request('company.rename',{workspaceId:company.id,name:value});
-          }else await request('company.status',{workspaceId:company.id,status:active?'suspended':'active'});
-          await list();
+          if(!dialog.open||!dialog.isConnected)return;
+          errorLine.textContent='';
+          const value=input?.value.trim();
+          if(renaming&&!value){input.value='';input.reportValidity();return;}
+          if(renaming&&value===company.name){close();return;}
+          cancel.disabled=true;if(input)input.readOnly=true;
+          try{
+            if(renaming)await request('company.rename',{workspaceId:company.id,name:value});
+            else await request('company.status',{workspaceId:company.id,status:active?'suspended':'active'});
+            if(dialog.open&&dialog.isConnected){close();await list();}
+          }catch(reason){
+            if(!dialog.open||!dialog.isConnected)throw reason;
+            fail(reason);errorLine.textContent=document.getElementById('status').textContent;
+          }finally{cancel.disabled=false;if(input)input.readOnly=false;}
         });
-        dialog.showModal();(input||cancel).focus();
+        dialog.showModal();(input||cancel).focus({preventScroll:true});window.WFNavigationMotion?.reveal(dialog);
       }
       const statusBtn=btn(tools,active?9:10,()=>editCompany(statusBtn,false));statusBtn.className='platform-tool platform-tool-status';
       statusBtn.disabled=status==='unknown';

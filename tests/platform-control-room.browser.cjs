@@ -47,7 +47,12 @@ for(const [engine,width,lang,theme] of [[chromium,320,'ar','dark'],[webkit,390,'
     await p.route('**/platform/index.html',r=>r.fulfill({contentType:'text/html',body:'<script data-surface="admin" data-release="99999"></script>'}));
     await tap('.mc-check');
     const update=p.locator('.mc-web-update');await update.waitFor();assert.match(await update.textContent(),/99999/);
-    p.once('dialog',d=>d.dismiss());await update.tap();assert.equal(new URL(p.url()).hash,'#settings');
+    await update.tap();
+    const review=p.locator('.mc-update-review:modal');
+    await review.waitFor();assert.match(await review.locator('bdi').textContent(),/→ 99999/);
+    assert.equal(await review.locator('[value=cancel]').evaluate(el=>document.activeElement===el),true);
+    await review.locator('[value=cancel]').tap();await review.waitFor({state:'detached'});
+    assert.equal(new URL(p.url()).hash,'#settings');
     await tap('#platform-page-settings [data-admin-language-trigger]');
     await dialog.locator('[data-lang-choice='+(lang==='ar'?'en':'ar')+']').tap();
     await p.waitForFunction(dir=>document.documentElement.dir===dir,lang==='ar'?'ltr':'rtl');

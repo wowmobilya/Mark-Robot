@@ -229,3 +229,100 @@
   #platform-page-manufacturing .pm-control{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
   #platform-page-manufacturing .pm-control>:is(.pm-head,.pm-body,.pm-note){grid-column:1/-1}
 }
+
+/* Employee, company and access windows share the dashboard surface.
+   A short keyboard viewport has a single scroll region, with actions in reach. */
+html[data-wf-mark-admin] body:has(dialog[open]){overflow:hidden}
+html[data-wf-mark-admin] :is(dialog.ac-dialog,dialog.platform-account-password-dialog,dialog.platform-company-edit-dialog,dialog#wfDevDialog){
+  --window-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  --window-pad:clamp(12px,3.4vw,20px);--window-edge:var(--mc-line);
+  box-sizing:border-box;max-inline-size:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+  max-block-size:var(--window-height);border:1px solid var(--window-edge);border-radius:23px;
+  color:var(--mc-ink);background:var(--mc-surface);margin:auto;text-align:start;overscroll-behavior:contain;
+  box-shadow:inset 0 1px 0 #ffffff12,0 20px 76px #02070f48;overflow-wrap:anywhere;
+}
+html[data-wf-mark-admin] :is(dialog.ac-dialog,dialog.platform-account-password-dialog,dialog.platform-company-edit-dialog,dialog#wfDevDialog)::backdrop{
+  background:rgb(2 7 15 / .64);backdrop-filter:blur(5px)
+}
+html[data-wf-mark-admin] #content :is(.ac-dialog,.platform-company-edit-dialog) :is(h3,.ac-info,.ac-affected,.ac-added,.ac-removed,.ac-head){
+  border:0;padding:0;margin:0;box-shadow:none;background:transparent;line-height:1.6;min-inline-size:0
+}
+html[data-wf-mark-admin] #content dialog:is(.ac-review,.ac-finder)[open]{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;inline-size:min(34rem,95vw);overflow:hidden;gap:0;padding:0
+}
+html[data-wf-mark-admin] #content dialog.ac-finder[open]{grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:var(--window-pad)}
+#content dialog.ac-finder .ac-head h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ac-result-total{display:inline-grid;place-items:center;border-radius:9px;background:var(--mc-lit);color:var(--mc-sub);padding:.12rem .48rem;font-size:.78rem;min-inline-size:2.1rem;font-variant-numeric:tabular-nums}
+html[data-wf-mark-admin] #content dialog.ac-finder .ac-results{display:flex;flex-direction:column;gap:0;min-block-size:0;max-block-size:52dvh;overflow:auto;scroll-padding-block:6px;padding:3px}
+html[data-wf-mark-admin] #content dialog.ac-finder .ac-result{
+  display:flex;flex:none;align-items:center;justify-content:start;min-block-size:52px;padding:7px 10px;
+  gap:.72rem;background:transparent;color:var(--mc-ink);box-shadow:none;text-align:start;border:none;font-size:.9rem;line-height:1.55;
+}
+#content dialog.ac-finder .ac-result+.ac-result{border-block-start:1px solid var(--mc-line)}
+#content dialog.ac-finder .ac-result::after{content:"";inline-size:8px;block-size:8px;flex:0 0 auto;margin-inline-start:auto;border-inline-end:2px solid var(--mc-sub);border-block-start:2px solid var(--mc-sub);transform:rotate(45deg)}
+#content dialog.ac-finder:dir(rtl) .ac-result::after{transform:rotate(-45deg)}
+#content dialog.ac-finder .ac-result :is(.ac-logo,[data-ma-art]){inline-size:34px;block-size:34px;display:grid;place-items:center;object-fit:contain;--ma-size:25px}
+html[data-wf-mark-admin] #content dialog.ac-finder .ac-result:is(:hover,:focus,:active){background:var(--mc-lit)}
+#content dialog.ac-finder .ac-empty{padding:1.6rem;text-align:center;color:var(--mc-sub)}
+#content .ac-review-head,#content .ac-review>.ac-buttons{padding:12px var(--window-pad);background:var(--mc-panel);border-block-end:1px solid var(--mc-line)}
+#content .ac-review>.ac-buttons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:8px;border-block-end:none;border-block-start:1px solid var(--mc-line);margin:0}
+#content .ac-review-content{display:flex;flex-direction:column;gap:11px;min-block-size:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:var(--window-pad);font-size:.91rem}
+#content .ac-policy-target{display:flex;align-items:center;gap:12px;font-weight:700;font-size:1.02rem}
+#content .ac-policy-target>div{display:grid;gap:.18rem}
+#content .ac-policy-target bdi:last-child{font-size:.88rem;color:var(--mc-sub)}
+#content .ac-policy-target img{inline-size:46px;block-size:46px;object-fit:contain}
+#content .ac-review .ac-policy-id{align-self:stretch;direction:ltr;overflow-wrap:anywhere;font-size:.75rem;color:var(--mc-sub);text-align:start}
+#content .ac-review-states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+#content .ac-state{background:var(--mc-soft);border-radius:14px;display:grid;gap:5px;align-content:start;padding:12px}
+#content .ac-state small{color:var(--mc-sub);font-size:.8rem}
+#content .ac-state strong{display:flex;align-items:center;gap:.25rem;line-height:1.6}
+#content .ac-state:last-child{background:var(--mc-lit)}
+#content .ac-state[data-state=off] strong,#content .ac-removed{color:var(--mc-stop)}
+html[data-wf-mark-admin] #content .ac-review .ac-info{color:var(--mc-sub);font-size:.84rem}
+html[data-wf-mark-admin] #content .ac-review .ac-affected{font-weight:700}
+html[data-wf-mark-admin] #content .ac-review .ac-info+.ac-info{padding-block-start:.52rem;border-block-start:1px solid var(--mc-line)}
+html[data-wf-mark-admin] #content .platform-company-edit-dialog{padding:var(--window-pad);inline-size:min(28rem,94vw)}
+html[data-wf-mark-admin] #content .platform-company-edit-dialog form{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem .55rem;background:none;border:none;box-shadow:none;margin:0;padding:0
+}
+#content .platform-company-edit-dialog form>:is(h3,label,.mc-company-target,.mc-form-error){grid-column:1/-1}
+#content .platform-company-edit-dialog .mc-company-target{padding:.8rem;background:var(--mc-soft);border-radius:13px;font-size:1rem;font-weight:700}
+#content .platform-company-edit-dialog .mc-form-error{color:var(--mc-stop);margin:0;font-size:.9rem;line-height:1.6}
+#content .platform-company-edit-dialog .mc-form-error:empty{display:none}
+#content .platform-company-edit-dialog input{margin-block:6px;font-size:16px}
+html[data-wf-mark-admin] body #content .platform-company-edit-dialog[data-intent=suspend] form button[type=submit]:not([hidden]){
+  background:var(--mc-stop)!important;color:var(--mc-panel)!important
+}
+html[data-wf-mark-admin] .platform-account-password-dialog[open]{padding:0;overflow:hidden}
+html[data-wf-mark-admin] .platform-account-password-dialog form{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;max-block-size:calc(var(--window-height) - 2px);margin:0;padding:0;gap:0;background:none;border:none;box-shadow:none
+}
+html[data-wf-mark-admin] .platform-account-password-dialog h2{margin:0;padding:var(--window-pad) var(--window-pad) 2px;line-height:1.58;font-size:1.04rem;outline:none}
+html[data-wf-mark-admin] .platform-account-password-company{padding:0 var(--window-pad) .65rem;color:var(--mc-sub);border-block-end:1px solid var(--mc-line);font-size:.88rem;max-block-size:15dvh;overflow:auto}
+.platform-account-password-body{display:flex;flex-direction:column;align-items:stretch;gap:.8rem;min-block-size:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;padding:var(--window-pad);scrollbar-width:thin}
+.platform-account-password-body>*{flex-shrink:0}
+html[data-wf-mark-admin] .platform-account-password-dialog:has(.platform-account-password-retry:not([hidden])) :is(.platform-account-password-label,.platform-account-password-copy,.platform-account-password-confirm,.platform-account-password-confirm+p){display:none}
+html[data-wf-mark-admin] .platform-account-password-dialog .platform-account-password-entry{display:grid;grid-template-columns:minmax(0,1fr) auto}
+html[data-wf-mark-admin] .platform-account-password-dialog .platform-account-password-label select{inline-size:100%!important;align-self:stretch}
+html[data-wf-mark-admin] .platform-account-password-dialog [hidden]{display:none!important}
+html[data-wf-mark-admin] .platform-account-password-dialog .platform-account-password-label{align-items:stretch;text-align:start}
+html[data-wf-mark-admin] .platform-account-password-label :is(select,input){width:100%;max-width:100%;background-color:var(--mc-soft);font-size:16px!important}
+html[data-wf-mark-admin] .platform-account-password-dialog .platform-account-password-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);padding:10px var(--window-pad);gap:8px;background:var(--mc-panel)}
+html[data-wf-mark-admin] .platform-account-password-dialog button{border-radius:13px;min-block-size:46px;line-height:1.55;box-shadow:var(--mc-lift);background:var(--mc-button);color:var(--mc-ink)}
+html[data-wf-mark-admin] .platform-account-password-dialog button.platform-account-password-submit{background:var(--mc-strong);color:var(--mc-on);border:0}
+html[data-wf-mark-admin] .platform-account-password-dialog :is(.platform-account-password-copy,.platform-account-password-retry){width:100%}
+html[data-wf-mark-admin] .platform-account-password-dialog .platform-account-password-notice:empty{display:none}
+html[data-wf-mark-admin] #content :is(dialog.cm-dialog,dialog.ma-console) :is(.ma-header,.cm-head){background:var(--mc-surface);padding:12px var(--window-pad)}
+html[data-wf-mark-admin] #content :is(dialog.cm-dialog,dialog.ma-console,dialog.sh-customize) :is(.ma-content,.cm-body,.sh-panes){overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-height:450px){
+  html[data-wf-mark-admin] body #content dialog:is(.ac-review,.ac-finder)[open],html[data-wf-mark-admin] body dialog.platform-account-password-dialog[open],html[data-wf-mark-admin] body #content dialog:is(.ma-console,.cm-dialog,.sh-customize)[open]{
+    display:block;block-size:auto;max-block-size:var(--window-height);overflow:auto;border-radius:17px
+  }
+  html[data-wf-mark-admin] body .platform-account-password-dialog form{display:flex;max-block-size:none}
+  html[data-wf-mark-admin] body #content dialog.ac-finder .ac-results{max-block-size:none}
+  html[data-wf-mark-admin] body #content dialog.ac-finder input{margin-block:8px}
+  html[data-wf-mark-admin] body #content :is(dialog.ma-console,dialog.cm-dialog,dialog.sh-customize) :is(.ma-content,.cm-body,.sh-panes){max-block-size:none;overflow:visible}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) :is(.ac-state,.ac-result,.platform-account-password-dialog button){transition:background-color .14s,color .14s,box-shadow .14s}
+}

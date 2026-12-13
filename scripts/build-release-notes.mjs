@@ -1,5 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {realpathSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -9,6 +10,17 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const languages=['en','ar','tr','fr','ru'];
 const require=createRequire(import.meta.url);
 const asset='release-notes-browser.js';
+
+// App registration can change independently of main or Admin. A content key
+// prevents an old offline shell from reusing a previous list under the same URL.
+export function withAdminCatalog(html,source){
+  const script=/<script\b[^>]*\bsrc="app-catalog\.js\?v=\d+"[^>]*>/g;
+  const tags=html.match(script);
+  if(tags?.length!==1)throw Error('Expected one versioned Admin app catalog');
+  const digest=createHash('sha256').update(source.replaceAll('\r\n','\n')).digest('hex');
+  const version=Number.parseInt(digest.slice(0,13),16);
+  return html.replace(script,tag=>tag.replace(/app-catalog\.js\?v=\d+/,'app-catalog.js?v='+version));
+}
 
 // Standalone Admin and WOW CHAT share the root worker. An Admin-only
 // release can change its own assets without bumping the main shell.
@@ -79,10 +91,17 @@ export async function buildReleaseNotesBrowser(){
 
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
   await buildRegistry(process.argv.includes('--check'));
+  const entryFile=path.join(root,'platform/index.html');
+  const entry=await readFile(entryFile,'utf8');
+  const admin=withAdminCatalog(entry,await readFile(path.join(root,'platform/app-catalog.js'),'utf8'));
+  if(admin!==entry){
+    if(process.argv.includes('--check'))throw Error('Refresh the Admin app catalog version before release');
+    await writeFile(entryFile,admin,'utf8');
+  }
   const output=await buildReleaseNotesBrowser();
   const workerFile=path.join(root,'sw.js');
   const worker=await readFile(workerFile,'utf8');
-  const synced=withAdminAssets(worker,await readFile(path.join(root,'platform/index.html'),'utf8'));
+  const synced=withAdminAssets(worker,admin);
   if(worker!==synced){
     if(process.argv.includes('--check'))throw Error('Regenerate sw.js with scripts/build-release-notes.mjs before release');
     await writeFile(workerFile,synced,'utf8');

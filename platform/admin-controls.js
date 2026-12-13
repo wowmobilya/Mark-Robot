@@ -19,16 +19,39 @@
   const write=(k,v)=>{try{localStorage.setItem(k,v?'1':'0');}catch{}};
   const nativeCode=new URL(location.href).searchParams.get('adminNative');
   const webCopy={
-    ar:['تحديث الواجهة','احفظ أي تعديلات مفتوحة قبل إعادة تحميل الإدارة. هل تريد المتابعة؟','تعذّر التحقق من إصدار الواجهة.'],
-    en:['Update interface','Save any edits before reloading Admin. Continue?','Could not check the web version.'],
-    tr:['Arayüzü güncelle','Yönetimi yenilemeden önce değişiklikleri kaydedin. Devam edilsin mi?','Web sürümü kontrol edilemedi.'],
-    fr:['Mettre à jour l’interface','Enregistrez les modifications avant de recharger. Continuer ?','Version web indisponible.'],
-    ru:['Обновить интерфейс','Сохраните изменения перед перезагрузкой. Продолжить?','Не удалось проверить веб-версию.']
+    ar:['تحديث الواجهة','احفظ أي تعديلات مفتوحة قبل إعادة تحميل الإدارة. هل تريد المتابعة؟','تعذّر التحقق من إصدار الواجهة.','لاحقًا','تحديث الآن'],
+    en:['Update interface','Save any edits before reloading Admin. Continue?','Could not check the web version.','Later','Update now'],
+    tr:['Arayüzü güncelle','Yönetimi yenilemeden önce değişiklikleri kaydedin. Devam edilsin mi?','Web sürümü kontrol edilemedi.','Daha sonra','Şimdi güncelle'],
+    fr:['Mettre à jour l’interface','Enregistrez les modifications avant de recharger. Continuer ?','Version web indisponible.','Plus tard','Mettre à jour'],
+    ru:['Обновить интерфейс','Сохраните изменения перед перезагрузкой. Продолжить?','Не удалось проверить веб-версию.','Позже','Обновить']
   };
   let lastWebCheck=Date.now(),onResume=null;
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&Date.now()-lastWebCheck>=300000)onResume?.();
   });
+  function reviewUpdate(host,trigger,words,current,next,install){
+    if(!host.isConnected||host.querySelector('.mc-update-review'))return;
+    const dialog=make('dialog','mc-update-review'),title=make('h2','',words[0]);
+    const message=make('p','',words[1]),versions=make('bdi','',current+' → '+next);
+    const actions=make('div','mc-review-actions'),later=make('button','',words[3]),apply=make('button','',words[4]);
+    title.id='mc-review-title';message.id='mc-review-message';versions.dir='ltr';
+    dialog.setAttribute('aria-labelledby',title.id);dialog.setAttribute('aria-describedby',message.id);
+    later.autofocus=true;later.value='cancel';apply.value='confirm';mark(apply,'download');
+    actions.append(later,apply);dialog.append(title,versions,message,actions);host.append(dialog);
+    const origin=location.href;
+    later.onclick=()=>dialog.close('cancel');
+    apply.onclick=()=>dialog.close('confirm');
+    dialog.onclose=()=>{
+      const active=dialog.isConnected&&location.href===origin;
+      dialog.remove();
+      if(!active)return;
+      if(dialog.returnValue==='confirm')install();
+      else trigger.focus({preventScroll:true});
+    };
+    dialog.showModal();later.focus({preventScroll:true});
+    window.WFNavigationMotion?.reveal(versions);
+  }
+  window.addEventListener('hashchange',()=>document.querySelector('.mc-update-review[open]')?.close('cancel'));
   function webCheck(host,language){
     const words=webCopy[language]||webCopy.en;
     const release=Number(document.querySelector('script[data-surface="admin"]')?.dataset.release);
@@ -38,8 +61,9 @@
     let pending=false;
     const check=async(manual=false)=>{
       if(!host.isConnected){if(onResume===check)onResume=null;return;}
-      if(!release||pending)return;
+      if(!release||pending||host.querySelector('.mc-update-review'))return;
       pending=true;lastWebCheck=Date.now();error.hidden=true;
+      update.hidden=true;update.onclick=null;
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
       try{
         const result=await fetch('./index.html',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
@@ -48,12 +72,11 @@
         if(!Number.isSafeInteger(next)||next<1)throw Error();
         if(!host.isConnected||next<=release)return;
         update.textContent=words[0]+' · '+next;mark(update,'download');update.hidden=false;
-        update.onclick=()=>{
-          if(!window.confirm(words[1]))return;
+        update.onclick=()=>reviewUpdate(host,update,words,release,next,()=>{
           const dest=new URL('./',location.href);
           if(/^[1-9]\d{0,7}$/.test(nativeCode||''))dest.searchParams.set('adminNative',nativeCode);
           dest.searchParams.set('v',next);dest.hash='settings';location.replace(dest.href);
-        };
+        });
       }catch{if(manual){error.textContent=words[2];error.hidden=false;}}
       finally{clearTimeout(timer);pending=false;}
     };

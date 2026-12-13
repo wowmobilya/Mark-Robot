@@ -31,6 +31,9 @@
     open:['فتح','Open','Aç','Ouvrir','Открыть'],
     search:['بحث سريع','Quick search','Hızlı arama','Recherche rapide','Быстрый поиск'],
     find:['قسم أو شركة في هذه الصفحة','Section or company on this page','Bu sayfada bölüm veya şirket','Rubrique ou société sur cette page','Раздел или компания на странице'],
+    results:['النتائج','Results','Sonuçlar','Résultats','Результаты'],
+    before:['الحالة الحالية','Current','Şimdi','État actuel','Сейчас'],
+    after:['بعد الحفظ','After saving','Kaydettikten sonra','Après enregistrement','После сохранения'],
     noMatch:['لا توجد نتائج','No matches','Sonuç yok','Aucun résultat','Совпадений нет'],
     status:['إتاحة التطبيق','App access','Uygulama erişimi','Accès à l’application','Доступ к приложению'],
     on:['مفعّل','Enabled','Etkin','Activé','Включено'],
@@ -413,10 +416,13 @@
       if(clock)observer.observe(clock,{attributes:true,attributeFilter:['data-state']});
     }
     update();
-    const search=el('button','ac-search',t('search')),dialog=el('dialog','ac-dialog'),query=el('input'),results=el('div','ac-results');
+    const search=el('button','ac-search',t('search')),dialog=el('dialog','ac-dialog ac-finder'),query=el('input'),results=el('div','ac-results');
+    const resultTotal=el('output','ac-result-total'),searchTitle=el('h3','',t('search'),'search');
+    resultTotal.setAttribute('aria-live','polite');searchTitle.append(resultTotal);
+    query.setAttribute('enterkeyhint','go');search.setAttribute('aria-haspopup','dialog');
     search.prepend(glyph('global-search','search'));search.append(el('kbd','','Ctrl K'));search.setAttribute('aria-keyshortcuts','Control+k Meta+k');
     const close=el('button','ac-secondary',t('cancel'),'close');
-    const top=el('div','ac-head');top.append(el('h3','',t('search'),'search'),close);close.onclick=()=>dialog.close();
+    const top=el('div','ac-head');top.append(searchTitle,close);close.onclick=()=>dialog.close();
     query.type='search';query.autocomplete='off';query.placeholder=t('find');query.setAttribute('aria-label',t('find'));
     dialog.setAttribute('aria-label',t('search'));dialog.append(top,query,results);nav.append(search,dialog);
     const destinations=Object.entries(links).map(([key,a])=>['#'+key,a.querySelector('.platform-nav-label')?.textContent||a.textContent,key]);
@@ -435,7 +441,11 @@
         if(!terms.every(word=>searchable.includes(word)))continue;
         const a=link(url,'','ac-result');a.append(app?badge(app):glyph(key,'route'),el('bdi','',label));a.onclick=()=>dialog.close();results.append(a);
       }
-      if(!results.children.length)results.append(el('p','',t('noMatch')));
+      const count=results.children.length;
+      resultTotal.textContent=count.toLocaleString(lang);
+      resultTotal.setAttribute('aria-label',t('results')+' · '+resultTotal.textContent);
+      if(!count)results.append(el('p','ac-empty',t('noMatch'),'search'));
+      results.scrollTop=0;
     }
     query.oninput=match;
     dialog.onkeydown=e=>{
@@ -662,27 +672,39 @@
       reviewBtn.onclick=()=>{
         if(!editable()||reviewBtn.disabled)return;
         const dialog=el('dialog','ac-dialog'),actions=el('div','ac-buttons'),ok=el('button','ac-primary',t('confirm'),'save'),cancel=el('button','ac-secondary',t('cancel'),'close');
-        review=dialog;dialog.setAttribute('aria-label',t('save'));cancel.autofocus=true;
-        const target=el('h3','',null,'shield');target.append(el('bdi','',company.name),' · ',el('bdi','',name(app)));
+        review=dialog;dialog.classList.add('ac-review');dialog.setAttribute('aria-label',t('save'));
+        const header=el('div','ac-review-head'),content=el('div','ac-review-content');
+        header.append(el('h3','',t('save'),'shield'));
+        const states=el('div','ac-review-states');
+        for(const [key,policy] of [['before',source],['after',draft]]){
+          const state=el('div','ac-state'),value=stateOf(policy);
+          state.dataset.state=value;
+          state.append(el('small','',t(key)),el('strong','',t(value),value==='off'?'stop':value==='on'?'check':'lock'));
+          states.append(state);
+        }
+        const target=el('div','ac-policy-target'),identity=el('div');
+        identity.append(el('bdi','',company.name),el('bdi','',name(app)));
+        target.append(badge(app),identity);
         const identifiers=el('bdi','ac-policy-id',app.id+' · '+id);
         identifiers.dir='ltr';
-        dialog.append(target,identifiers,el('p','',t(stateOf(source))+(lang==='ar'?' ← ':' → ')+t(stateOf(draft))),el('p','',t('changed')+' · '+num(affected())));
-        if(data.status==='suspended')dialog.append(el('p','ac-dirty',t('paused'),'stop'));
+        content.append(target,identifiers,states,el('p','ac-affected',t('changed')+' · '+num(affected()),'people'));
+        if(data.status==='suspended')content.append(el('p','ac-dirty',t('paused'),'stop'));
         const list=rs=>rs.map(t).join(lang==='ar'?'، ':', ');
         const added=roles.filter(r=>permitted(draft,r)&&!permitted(source,r));
         const removed=roles.filter(r=>!permitted(draft,r)&&permitted(source,r));
-        if(added.length)dialog.append(el('p','',t('added')+' · '+list(added),'check'));
+        if(added.length)content.append(el('p','ac-added',t('added')+' · '+list(added),'check'));
         if(removed.length){
-          dialog.append(el('p','',t('removed')+' · '+list(removed),'lock'));
-          dialog.append(el('p','ac-info',t('online')));
+          content.append(el('p','ac-removed',t('removed')+' · '+list(removed),'lock'));
+          content.append(el('p','ac-info',t('online')));
         }
-        dialog.append(el('p','ac-info',t('shared')),actions);actions.append(cancel,ok);screen.append(dialog);
+        content.append(el('p','ac-info',t('shared')));
+        dialog.append(header,content,actions);actions.append(cancel,ok);screen.append(dialog);
         dialog.onclose=()=>{dialog.remove();if(review===dialog)review=null;};
         cancel.onclick=()=>dialog.close();
         const change={...snapshot(draft),revision:source.revision,appId:app.id,confirmed:true};
         ok.onclick=()=>{if(busy||review!==dialog||!dialog.open||!matches()||reviewBtn.disabled||!same(change,draft))return;
           dialog.close();void read(change);};
-        dialog.showModal();motion(dialog);
+        dialog.showModal();cancel.focus({preventScroll:true});content.scrollTop=0;motion(dialog);
       };
       update();
     }

@@ -99,11 +99,12 @@
     details.className='platform-create-panel';form.className='platform-create-form platform-announcement-form';
     fields.className='platform-announcement-fields';review.className='platform-announcement-review';status.setAttribute('role','status');review.hidden=true;
     const scope=el('select');scope.append(option('all',w[2]),option('company',w[3]));
-    const company=el('select');company.append(option('',w[4]));
+    const company=el('select'),recipients=new Map();company.append(option('',w[4]));
     const companyField=field(w[4],company);companyField.hidden=true;
     const categoryGroup=el('fieldset'),categoryInputs={};categoryGroup.className='announcement-templates';categoryGroup.append(el('legend',w[6]));
     let category='general',writing=locale;
-    const byLanguage=new Map(),languageChoice=el('select');
+    const drafts=new Map(),languageChoice=el('select');
+    let audienceKey='all';
     languages.forEach((code,i)=>languageChoice.append(option(code,languageNames[i])));
     languageChoice.value=languages[writing];languageChoice.dir='auto';
     for(const [key,names] of Object.entries(templates)){
@@ -139,20 +140,30 @@
     fields.append(audienceGroup,messageGroup,submit);
     form.append(fields,review,status);details.append(el('summary',w[0]),form);container.append(details);
 
-    function syncDraftTools(){
+    function languageCaption(node,label,suffix=''){
+      const flag=window.WFPlatformPreferences?.flag?.(languages[writing]);
+      const name=el('bdi',languageNames[writing]);name.lang=languages[writing];
+      node.replaceChildren(label+' · ');
+      if(flag){flag.setAttribute('aria-hidden','true');node.append(flag,' ');}
+      node.append(name,suffix);return node;
+    }
+    function syncText(){
       counter.textContent=c[3]+' · '+number.format(message.value.length)+' / '+number.format(message.maxLength);
       insert.hidden=!Object.hasOwn(suggestedText,category);
       insert.disabled=Boolean(message.value.trim());
-      title.lang=message.lang=languages[writing];
-      editorState.textContent=[stage[1],languageNames[writing],push.checked?stage[4]:stage[3]].join(' · ');
     }
-    message.addEventListener('input',syncDraftTools);
+    function syncDraftTools(){
+      syncText();
+      title.lang=message.lang=languages[writing];
+      languageCaption(editorState,stage[1],' · '+(push.checked?stage[4]:stage[3]));
+    }
+    message.addEventListener('input',syncText);
     syncDraftTools();
 
     function syncScope(){
       const targeted=scope.value==='company';
       companyField.hidden=!targeted;companiesMore.hidden=!targeted||!hasMore;
-      company.required=targeted;
+      company.required=targeted;messageGroup.disabled=push.disabled=submit.disabled=targeted&&!company.value;
     }
     async function loadCompanies(){
       if(loading||!hasMore)return;
@@ -160,26 +171,48 @@
       try{
         const data=await request('company.list',{offset:cursor});
         if(!Array.isArray(data.companies))throw Error();
-        for(const item of data.companies)if(item.status==='active')company.append(option(item.id,item.name));
+        for(const item of data.companies){
+          if(item.status!=='active'||!item.id||!item.name||recipients.has(item.id))continue;
+          const entry=option(item.id,item.name);
+          recipients.set(item.id,{entry,name:item.name});company.append(entry);
+        }
+        // Different workspaces may share the same name, including across pages.
+        const names=new Set(),duplicates=new Set();
+        for(const {name} of recipients.values()){
+          if(names.has(name))duplicates.add(name);
+          names.add(name);
+        }
+        for(const {entry,name} of recipients.values()){
+          if(duplicates.has(name))entry.textContent=name+' · '+entry.value.slice(0,8);
+        }
         cursor+=data.companies.length;hasMore=data.companies.length>0&&cursor<Number(data.total);
       }catch{status.textContent=w[17];}
       finally{loading=false;companiesMore.disabled=false;syncScope();}
     }
-    scope.onchange=()=>{syncScope();if(scope.value==='company'&&!cursor)loadCompanies();};
+    scope.onchange=()=>{switchDraft();syncScope();if(scope.value==='company'&&!cursor)loadCompanies();};
+    company.onchange=()=>{switchDraft();syncScope();};
     push.onchange=syncDraftTools;
     function useTitle(){
       const next=templates[category][writing];
       if(!title.value.trim()||title.value===previousTemplate)title.value=next;
       previousTemplate=next;
     }
-    languageChoice.onchange=()=>{
-      byLanguage.set(writing,{category,title:title.value,text:message.value,previousTemplate});
+    // Keep draft text and alert consent in this editor only, scoped by recipient and language.
+    function draftKey(){return audienceKey+'/'+languages[writing];}
+    function switchDraft(){
+      const nextAudience=scope.value==='company'?company.value:'all';
+      const sameAudience=nextAudience===audienceKey;
+      if(audienceKey)drafts.set(draftKey(),{category,title:title.value,text:message.value,previousTemplate,push:push.checked});
+      audienceKey=nextAudience;
       writing=languages.indexOf(languageChoice.value);
-      const saved=byLanguage.get(writing);
-      if(saved){category=saved.category;title.value=saved.title;message.value=saved.text;previousTemplate=saved.previousTemplate;}
-      else{title.value='';message.value='';previousTemplate='';useTitle();}
+      const saved=drafts.get(draftKey());
+      category=saved?.category||(sameAudience?category:'general');
+      title.value=saved?.title||'';message.value=saved?.text||'';previousTemplate=saved?.previousTemplate||'';
+      push.checked=saved?.push||false;status.textContent='';
+      if(!saved&&sameAudience)useTitle();
       categoryInputs[category].checked=true;syncDraftTools();
-    };
+    }
+    languageChoice.onchange=switchDraft;
     function showEditor(){confirmation=null;review.hidden=true;review.replaceChildren();fields.hidden=false;submit.focus();}
 
     async function send(){
@@ -187,8 +220,11 @@
       pending=true;status.textContent=stage[6];for(const item of review.querySelectorAll('button'))item.disabled=true;
       try{
         const result=await request('announcement.send',{...confirmation.draft,confirmation:confirmation.hash});
+        if(result?.recipients!==confirmation.count||!Number.isSafeInteger(result.pushJobs)||result.pushJobs<0)throw Error();
         status.textContent=w[14]+' '+number.format(result.recipients)+' · '+w[15]+' '+number.format(result.pushJobs);
-        byLanguage.delete(writing);form.reset();category='general';languageChoice.value=languages[writing];syncScope();syncDraftTools();previousTemplate='';showEditor();
+        drafts.delete(draftKey());category='general';categoryInputs.general.checked=true;
+        title.value=message.value=previousTemplate='';push.checked=false;
+        syncScope();syncDraftTools();showEditor();
       }catch(error){
         if(error?.code==='INVALID_CONFIRMATION'){showEditor();status.textContent=w[16];}
         else status.textContent=w[17];
@@ -203,14 +239,15 @@
       pending=true;fields.disabled=true;status.textContent=stage[5];
       try{
         const result=await request('announcement.preview',draft);
+        if(!Number.isSafeInteger(result?.recipients)||result.recipients<0)throw Error();
         if(!result.recipients){status.textContent=w[13];return;}
         if(!/^[0-9a-f]{64}$/.test(result.confirmation))throw Error();
-        confirmation={draft,hash:result.confirmation};
+        confirmation={draft,hash:result.confirmation,count:result.recipients};
         const heading=el('h3',draft.title),preview=el('p',draft.text);
         heading.dir=preview.dir='auto';heading.style.overflowWrap=preview.style.overflowWrap='anywhere';preview.style.whiteSpace='pre-line';
         heading.lang=preview.lang=languages[writing];status.textContent='';
         review.replaceChildren(el('strong',stage[2]),heading,preview,el('p',w[19]+' '+number.format(result.recipients)),el('p',audience),
-          el('p',stage[0]+' · '+languageNames[writing]),el('p',draft.push?stage[4]:stage[3]));
+          languageCaption(el('p'),stage[0]),el('p',draft.push?stage[4]:stage[3]));
         const actions=el('div');actions.dataset.actions='';actions.append(button(w[12],showEditor),button(w[11],send));review.append(actions);
         fields.hidden=true;review.hidden=false;review.querySelector('button').focus();
       }catch{status.textContent=w[17];}finally{pending=false;fields.disabled=false;}

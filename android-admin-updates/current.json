@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 15,
-  "versionName": "1.0.14",
-  "sha256": "ee863f4340cacd4f56859643efa4d3178979b2b0b9d8e5e240a026d61e86158e",
-  "size": 937946,
+  "versionCode": 16,
+  "versionName": "1.0.15",
+  "sha256": "1a0da679a753a8465cff4d76b6be47215f2ea140b4684e818495d0e889546a79",
+  "size": 950738,
   "releaseNotes": {
-    "ar": "أزرار أوضح للوحة الإدارة وإعدادات الجهاز. افتح التحديث من داخل اللوحة، واقرأ الميزات الجديدة وتابع التنزيل وأعد المحاولة عند الحاجة.",
-    "en": "Clearer controls for the dashboard and device settings. Check for updates from the dashboard, preview changes, follow download progress and retry if needed.",
-    "tr": "Yönetim paneli ve cihaz ayarları için daha belirgin düğmeler. Panelden güncellemeleri kontrol edin, yenilikleri inceleyin, indirmeyi takip edin ve gerekirse yeniden deneyin.",
-    "fr": "Des boutons plus lisibles pour le tableau de bord et les réglages. Recherchez les mises à jour depuis le tableau de bord, consultez les nouveautés, suivez le téléchargement et réessayez si nécessaire.",
-    "ru": "Кнопки панели управления и настроек стали заметнее. На панели можно проверить обновления, прочитать о нововведениях, следить за загрузкой и повторить попытку."
+    "ar": "اختر لغة التطبيق من الأعلام، وبدّل المظهر واطّلع على الجديد في نوافذ محدّثة. تجمع إعدادات الجهاز الآن حالة الإشعارات والمظهر وإصدار التطبيق في مكان واحد.",
+    "en": "Pick a language by its flag, switch themes, and review changes in the new panels. Device settings now appear together with the current notification status and app version.",
+    "tr": "Yenilenen pencerelerde bayraklardan dilinizi seçin, temayı değiştirin ve yeniliklere göz atın. Bildirim durumu, tema ve uygulama sürümü artık cihaz ayarlarında bir arada.",
+    "fr": "Choisissez votre langue grâce aux drapeaux, changez de thème et consultez les nouveautés dans les nouvelles fenêtres. Les réglages regroupent désormais les notifications, le thème et la version de l’application.",
+    "ru": "Выбирайте язык по флагу, меняйте тему и просматривайте новинки в обновлённых окнах. Статус уведомлений, тема и версия приложения теперь собраны в настройках устройства."
   }
 }

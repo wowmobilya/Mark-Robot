@@ -51,14 +51,15 @@
       preview();
     }
     async function load(){
-      if(loading||catalog!==null)return;loading=true;message.textContent=w[10];retry.hidden=true;
+      if(loading||catalog?.length)return;loading=true;message.textContent=w[10];retry.hidden=true;
+      box.setAttribute('aria-busy','true');
       try{
         const result=await request('plans.list');if(!Array.isArray(result?.plans))throw Error();
         catalog=result.plans;plan.replaceChildren(option('',w[14]));
         for(const p of catalog)plan.append(option(p.id,p.name));
-        message.textContent=catalog.length?'':w[13];
+        message.textContent=catalog.length?'':w[13];retry.hidden=!!catalog.length;
       }catch{message.textContent=w[11];retry.hidden=false;}
-      finally{loading=false;}
+      finally{loading=false;box.removeAttribute('aria-busy');}
     }
     mode.onchange=()=>{
       box.hidden=!mode.value;plan.disabled=days.disabled=!mode.value;plan.required=days.required=!!mode.value;

@@ -29,6 +29,10 @@
     const identity=el('section','platform-account-password-identity'),notice=el('p','platform-account-password-notice');
     const paging=el('nav','platform-account-password-pages'),previous=el('button','platform-account-password-previous',w.previous),next=el('button','platform-account-password-next',w.next),pageInfo=el('span');
     const footer=el('footer','platform-account-password-footer'),cancel=el('button','platform-account-password-cancel',w.cancel),save=el('button','platform-account-password-submit',w.save);
+    const retry=el('button','platform-account-password-retry',({ar:'إعادة المحاولة',tr:'Tekrar dene',fr:'Réessayer',ru:'Повторить'})[language]||'Retry');
+    retry.type='button';retry.hidden=true;
+    heading.tabIndex=-1;heading.autofocus=true;
+    for(const [control,icon] of [[heading,'key'],[retry,'refresh'],[save,'save']])root.WFAdminEmoji?.mark(control,icon);
     let alive=true,busy=false,loading=false,serial=0,secretRevision=0,offset=0,total=0,rows=new Map();
     const fields=[],reveals=[];
     heading.id=id;dialog.setAttribute('aria-labelledby',id);dialog.lang=language;dialog.dir=language==='ar'?'rtl':'ltr';
@@ -46,7 +50,10 @@
     }
     const copyButton=el('button','platform-account-password-copy',w.copy);copyButton.type='button';
     const confirmLabel=el('label','platform-account-password-confirm'),confirmed=el('input');confirmed.type='checkbox';confirmLabel.append(confirmed,el('span','',w.confirm));
-    footer.append(cancel,save);form.append(copyButton,confirmLabel,el('p','platform-account-password-intro',access.offline),notice,footer);dialog.append(form);document.body.append(dialog);
+    root.WFAdminEmoji?.mark(copyButton,'copy');
+    const body=el('div','platform-account-password-body');
+    body.append(...Array.from(form.children).slice(2),retry);
+    footer.append(cancel,save);body.append(copyButton,confirmLabel,el('p','platform-account-password-intro',access.offline),notice);form.append(body,footer);dialog.append(form);document.body.append(dialog);
     const current=()=>alive&&dialog.isConnected;
     const eligible=account=>uuid(account?.id)&&account.id!==actorId&&account.role!=='customer'&&['active','suspended'].includes(account.status)&&!account.deletedAt&&(!account.expiresAt||(Number.isFinite(Date.parse(account.expiresAt))&&Date.parse(account.expiresAt)>Date.now()));
     const target=()=>{const account=rows.get(select.value);return eligible(account)?account:null;};
@@ -92,21 +99,23 @@
     };
     async function load(pageOffset){
       if(busy)return;const ticket=++serial;loading=true;offset=pageOffset;wipe();rows.clear();identity.hidden=true;
+      retry.hidden=true;paging.hidden=true;pageInfo.textContent='';
       select.replaceChildren(el('option','',w.choose));select.firstChild.value='';notice.textContent=w.loading;controls();
       try{
         const data=await request('company.inspect',{workspaceId:company.id,section:'accounts',offset});
         if(!current()||ticket!==serial)return;
         if(data?.readOnly!==true||data.workspace?.id!==company.id||data.section!=='accounts'||data.offset!==offset||!Number.isSafeInteger(data.total)||data.total<0||!Array.isArray(data.items)||data.items.length>40)throw Error('INVALID_ACCOUNT_LIST');
-        total=data.total;
+        total=data.total;paging.hidden=total<=40;
         for(const account of data.items){
           if(!uuid(account?.id)||rows.has(account.id))throw Error('INVALID_ACCOUNT_LIST');rows.set(account.id,account);
           const option=el('option','',[account.name,account.username,account.role,account.status].filter(Boolean).join(' · '));option.value=account.id;option.disabled=!eligible(account);select.append(option);
         }
         pageInfo.textContent=total?(offset+1)+'–'+Math.min(offset+data.items.length,total)+' / '+total:'0';
         notice.textContent=data.items.some(eligible)?'':w.empty;
-      }catch{if(current()&&ticket===serial){rows.clear();total=0;notice.textContent=w.failed;}}
+      }catch{if(current()&&ticket===serial){rows.clear();total=0;select.length=1;paging.hidden=true;retry.hidden=false;notice.textContent=w.failed;}}
       finally{if(current()&&ticket===serial){loading=false;controls();}}
     }
+    retry.onclick=()=>load(offset);
     previous.onclick=()=>load(Math.max(0,offset-40));next.onclick=()=>load(offset+40);
     form.onsubmit=async event=>{
       event.preventDefault();if(busy||loading||!current())return;
@@ -125,7 +134,8 @@
         notice.textContent=(code==='PASSWORD_RESET_PENDING'?access.pending:code==='INVALID_PASSWORD'?w.rejected:['ACCESS_DENIED','ACCOUNT_NOT_FOUND','AUTH_REQUIRED','INVALID_TARGET'].includes(code)?w.denied:w.uncertain)+(error?.sessionsRevoked===true?' '+w.revoked:'');
       }finally{wipe();busy=false;if(current())controls();}
     };
-    active={close};dialog.showModal();cancel.focus();load(0);return active;
+    active={close};dialog.showModal();heading.focus({preventScroll:true});body.scrollTop=0;
+    root.WFNavigationMotion?.reveal(dialog);load(0);return active;
   }
   root.WFPlatformAccountPassword=Object.freeze({open,close:()=>active?.close(),isOpen:()=>!!active,label:language=>words(language).title});
 })(window);
