@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=624');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v628-cloud';
+const CACHE_NAME = 'wow-furniture-v629-cloud';
 const urlsToCache = [
-  './app-updates.js?v=628', './release-notes-browser.js?v=628', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=629', './release-notes-browser.js?v=629', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=626', './install-identity.js?v=624', './ui-navigation.js?v=619',
@@ -830,7 +830,7 @@ const urlsToCache = [
   './chat/wow-faces.svg?v=610', './chat/icon-192.png?v=624',
   './chat/icon-512.png?v=624',
   './device-dialog.js?v=268',
-  './install-guide.js?v=628',
+  './install-guide.js?v=629',
   './install-guide.css?v=268',
   './app-permissions.js?v=396',
   './app-permissions.css?v=268',

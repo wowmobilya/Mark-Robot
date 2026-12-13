@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 11,
-  "versionName": "1.0.10",
-  "sha256": "22062ad14e906c7b0ff39a66bf1e2ef32c4591485955c3ca8cb8e4521c6f332d",
+  "versionCode": 12,
+  "versionName": "1.0.11",
+  "sha256": "419ee6410f4869b870610dfcb3f8f756ddc4dec2d53c3e3f33e18022afbb21a8",
   "size": 3858521,
   "notes": {
-    "en": "WOW CHAT on Android detects network switches while the screen is locked. If the connection fails, recovery can continue even when page timers pause.",
-    "ar": "يتعرّف واو شات على أندرويد على تبدّل الشبكة والشاشة مقفلة. إذا انقطع الاتصال، تستمر محاولات استعادته حتى عند توقّف مؤقتات الصفحة.",
-    "tr": "Android’de WOW SOHBET ekran kilitliyken ağ değişimini algılar. Bağlantı koparsa sayfa zamanlayıcıları dursa bile yeniden bağlanmayı dener.",
-    "fr": "Sur Android, WOW TCHAT détecte les changements de réseau quand l’écran est verrouillé. Si la connexion tombe, les tentatives de reconnexion continuent même lorsque les minuteries de la page sont suspendues.",
-    "ru": "На Android ВАУ ЧАТ замечает смену сети при заблокированном экране. Если связь прервётся, попытки восстановления продолжатся даже при остановке таймеров страницы."
+    "en": "On Android, Exit is red and Stay is teal, just as in Mark Admin. Exit puts WOW CHAT in the background and keeps you signed in.",
+    "ar": "على أندرويد، أصبح زر «خروج» أحمر وزر «بقاء» بلون واو، مثل تطبيق الإدارة. ينقل «خروج» واو شات إلى الخلفية ويظل حسابك مسجّلًا.",
+    "tr": "Android’de Çık düğmesi kırmızı, Kal düğmesi turkuaz oldu. Çık ile WOW SOHBET arka plana geçer ve oturumunuz açık kalır.",
+    "fr": "Sur Android, Quitter est en rouge et Rester en turquoise. Quitter place WOW TCHAT en arrière-plan sans fermer votre session.",
+    "ru": "На Android кнопка выхода стала красной, а кнопка «Остаться» — бирюзовой. ВАУ ЧАТ переходит в фоновый режим, сохраняя вход в аккаунт."
   }
 }
