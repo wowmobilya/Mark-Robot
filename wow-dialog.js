@@ -20,13 +20,13 @@
       actions.append(el);return el;
     }
     const negative=notice?null:button(cancel,false),positive=button(notice?ok:confirm,true);
-    if(!notice&&root.WFMarkChatApp&&root.WOWChatBrand&&options?.signOut){
+    if(!notice&&options?.signOut&&(root.WFMarkChatApp&&root.WOWChatBrand||root.WFBusinessApp&&options.mascot)){
       const heading=doc.createElement('h2');
       heading.id='wowSignOutTitle';heading.textContent=options.signOut;
       dialog.classList.add('wow-sign-out');
       dialog.setAttribute('aria-labelledby',heading.id);dialog.setAttribute('aria-describedby',description.id);
       positive.textContent=options.signOut;
-      dialog.append(root.WOWChatBrand.mascot(doc),heading);
+      dialog.append(root.WFBusinessApp?options.mascot():root.WOWChatBrand.mascot(doc),heading);
     }
     dialog.append(description,actions);doc.body.append(dialog);active=dialog;
     return new Promise(resolve=>{

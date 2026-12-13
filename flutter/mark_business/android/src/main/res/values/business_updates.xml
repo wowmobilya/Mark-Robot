@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_update_title">Update %1$s</string>
+    <string name="app_update_blocked">Save your changes and return to the home screen before updating.</string>
+    <string name="app_update_retry">Retry</string>
+    <string name="accounting_label">WOW Accounting</string>
+    <string name="showroom_label">WOW Sales</string>
+    <string name="app_update_download">Download</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_downloading">Downloading the Android update…</string>
+    <string name="app_update_ready">The update was verified. Continue to the Android installer?</string>
+    <string name="app_update_permission">Allow %1$s to install this verified update in Android settings, then return.</string>
+    <string name="app_update_install">Update</string>
+    <string name="app_update_settings">Open settings</string>
+    <string name="app_update_current">No newer Android version is listed.</string>
+    <string name="app_update_check_failed">Could not check for an Android update.</string>
+    <string name="app_update_verify_failed">Could not download or verify this update.</string>
+    <string name="app_update_install_failed">Could not open the Android installer.</string>
+    <string name="app_update_verifying">Checking package integrity…</string>
+    <string name="app_update_size">Download size</string>
+    <string name="app_update_background">Download in background</string>
+    <string name="app_update_versions">Current %1$s   →   New %2$s</string>
+    <string name="app_update_whats_new">What’s new</string>
+    <string name="app_update_checking">Checking for Android updates…</string>
+    <string name="app_update_already_downloading">An update is already downloading.</string>
+</resources>

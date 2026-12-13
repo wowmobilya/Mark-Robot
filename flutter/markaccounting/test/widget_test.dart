@@ -7,6 +7,6 @@ void main() {
       MarkApp.accounting.uri.toString(),
       'https://markrobot.wowfurniture.com.tr/accounting/',
     );
-    expect(MarkApp.accounting.title, 'مارك المحاسبة');
+    expect(MarkApp.accounting.title, 'واو للمحاسبة');
   });
 }

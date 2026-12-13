@@ -5,6 +5,7 @@
     preparing:['جارٍ التحقق من تطبيق شركتك…','Checking your company’s app…','Şirket uygulaması doğrulanıyor…','Vérification de l’application de votre société…','Проверяем приложение вашей компании…'],
     companyError:['تعذّر التحقق من هوية تطبيق الشركة. تحقّق من الاتصال ثم أعد المحاولة.','Could not verify your company’s app. Check your connection and try again.','Şirket uygulaması doğrulanamadı. Bağlantıyı kontrol edip yeniden deneyin.','Impossible de vérifier l’application de votre société. Vérifiez la connexion et réessayez.','Не удалось проверить приложение компании. Проверьте подключение и повторите попытку.'],
     retry:['إعادة المحاولة','Try again','Yeniden dene','Réessayer','Повторить'],
+    businessAPK:['تنزيل نسخة أندرويد','Download for Android','Android için indir','Télécharger pour Android','Скачать для Android'],
     apk:['تنزيل واو شات لأندرويد (APK)','Download WOW CHAT for Android (APK)','Android için WOW SOHBET indir (APK)','Télécharger WOW TCHAT pour Android (APK)','Скачать ВАУ ЧАТ для Android (APK)'],
     app:['إضافة كتطبيق','Add as an app','Uygulama olarak ekle','Ajouter comme application','Добавить как приложение'],
     company:['تثبيت برنامج الشركة','Install company app','Şirket uygulamasını yükle','Installer l’application de la société','Установить приложение компании'],
@@ -39,7 +40,8 @@
   const device = ui.device(navigator);
   const url = new URL(location.href);
   const isAdmin = /\/platform\/(?:index\.html)?$/.test(url.pathname);
-  const companyRoute = !window.WFMarkChatApp && (isAdmin ? url.searchParams.has('setup') : url.searchParams.get('wf-cloud') === 'employee' && url.searchParams.has('workspace'));
+  const business = ['showroom','accounting'].includes(window.WFBusinessApp);
+  const companyRoute = !business && !window.WFMarkChatApp && (isAdmin ? url.searchParams.has('setup') : url.searchParams.get('wf-cloud') === 'employee' && url.searchParams.has('workspace'));
   const surface = companyRoute ? 'company' : isAdmin ? 'admin' : 'app';
   const routes = {ios:[['share','share'],['add','home'],['check','webapp']],android:[['menu','androidMenu'],['add','androidAdd'],['check','finish']],mac:[['share','dock'],['add','dockAdd']],edge:[['menu','edgeMenu'],['add','edgeAdd']],desktop:[['install','address'],['check','finish']]};
   function manualRoute() {
@@ -163,7 +165,11 @@
     action.type = other.type = 'button'; action.addEventListener('click', install);
     other.addEventListener('click', () => { active.manual = true; render(); });
     dialog.panel.append(identity,status,list,help,action,other);
-    if(window.WFMarkChatApp&&device==='android'){
+    if(business&&device==='android'){
+      const apk=ui.element('a','wf-device-secondary',t('businessAPK'));
+      apk.href='/business-updates/#'+window.WFBusinessApp;apk.referrerPolicy='no-referrer';
+      dialog.panel.append(apk);
+    }else if(window.WFMarkChatApp&&device==='android'){
       const apk=ui.element('a','wf-device-secondary',t('apk'));
       apk.href='/wow-chat-updates/releases/wow-chat-13.apk';apk.download='WOW-CHAT-1.0.12.apk';
       dialog.panel.append(apk);

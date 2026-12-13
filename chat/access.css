@@ -182,12 +182,12 @@ html[data-theme=dark] #page-chat #wowSetupCard span{color:#c6dce6}
   }
 }
 /* A shared palette for foreground icons, distinct from the primary action fill. */
-html[data-wf-chat-app]{
+html[data-wf-chat-app],html[data-mark-app] #wfAccountLock{
   --wow-ink-blue:#236987;--wow-ink-warm:#a34b27;--wow-ink-rose:#a43957;
   --wow-ink-sky:#285eb0;--wow-ink-gold:#895508;
   --wow-move:cubic-bezier(.22,1,.36,1);--wow-settle:cubic-bezier(.2,.9,.32,1.12);
 }
-html[data-wf-chat-app][data-theme=dark]{
+html[data-wf-chat-app][data-theme=dark],html[data-mark-app][data-theme=dark] #wfAccountLock{
   --wow-ink-blue:#8dd6f4;--wow-ink-warm:#ffae86;--wow-ink-rose:#ff9ebc;
   --wow-ink-sky:#96bfff;--wow-ink-gold:#f5c875;
 }
@@ -210,26 +210,26 @@ html[data-wf-chat-app] #page-chat .wf-chat-dock button[aria-current=page]{
 html[data-wf-chat-app] #page-chat .wf-chat-dock button{position:relative}
 html[data-wf-chat-app] [data-wow-glyph=dockRooms],
 html[data-wf-chat-app] [data-wow-glyph=search],
-html[data-wf-chat-app] #wfAccountLock .wf-login-field>.wf-login-symbol,
-html[data-wf-chat-app] #wfAccountLock .wow-entry-options>svg{color:var(--wow-ink-blue)}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-field>.wf-login-symbol,
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wow-entry-options>svg{color:var(--wow-ink-blue)}
 html[data-wf-chat-app] [data-wow-glyph=dockCalls],
-html[data-wf-chat-app] #wfAccountLock .wf-login-password>.wf-login-symbol{color:var(--wow-ink-warm)}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-password>.wf-login-symbol{color:var(--wow-ink-warm)}
 html[data-wf-chat-app] [data-wow-glyph=dockMore],
 html[data-wf-chat-app] [data-wow-glyph=direct],
-html[data-wf-chat-app] #wfAccountLock .wf-login-language .wf-login-symbol:first-child{color:var(--wow-ink-sky)}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-language .wf-login-symbol:first-child{color:var(--wow-ink-sky)}
 html[data-wf-chat-app] #page-chat .wf-chat-inbox-heading .wf-chat-icon:has([data-wow-glyph=direct]){
   background:color-mix(in srgb,var(--wow-ink-sky) 10%,transparent);border-radius:15px
 }
 html[data-wf-chat-app] #page-chat .wf-chat-avatar[data-kind=group]{--wf-avatar-bg:color-mix(in srgb,var(--wow-ink-blue) 12%,var(--card));--wf-avatar-ink:var(--wow-ink-blue)}
 html[data-wf-chat-app] #page-chat .wf-chat-avatar[data-kind=team]{--wf-avatar-bg:color-mix(in srgb,var(--wow-ink-warm) 12%,var(--card));--wf-avatar-ink:var(--wow-ink-warm)}
-html[data-wf-chat-app] #wfAccountLock .wf-login-field>.wf-login-symbol :is(circle,rect),
-html[data-wf-chat-app] #wfAccountLock .wf-login-language circle,
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-field>.wf-login-symbol :is(circle,rect),
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-language circle,
 #wfChatAccess [data-permission] svg path{fill:currentColor;fill-opacity:.13}
-html[data-wf-chat-app] #wfAccountLock .wf-login-field>.wf-login-symbol{
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-field>.wf-login-symbol{
   inline-size:30px;block-size:30px;inset-inline-start:9px;border-radius:10px;
   background:color-mix(in srgb,currentColor 9%,transparent)
 }
-html[data-wf-chat-app] #wfAccountLock .wf-login-visibility[aria-pressed=true]{color:var(--wow-ink-sky)}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-visibility[aria-pressed=true]{color:var(--wow-ink-sky)}
 #wfChatAccess [data-permission=notifications]{--wow-tone:var(--wow-ink-gold)}
 #wfChatAccess [data-permission=microphone]{--wow-tone:var(--wow-ink-blue)}
 #wfChatAccess [data-permission=camera]{--wow-tone:var(--wow-ink-sky)}
@@ -243,24 +243,28 @@ html[data-wf-chat-app] #page-chat .wf-chat-room-search>svg[data-wow-glyph]{color
     transition:transform .32s var(--wow-move),background-color .21s ease-out;
   }
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-dock button[aria-current=page] svg,
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock .wf-login-field:focus-within .wf-login-symbol svg,
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wf-login-field:focus-within .wf-login-symbol svg,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfChatAccess button[data-state=allowed] i{
     animation:wow-symbol-select .32s var(--wow-settle)
   }
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button,summary) svg,,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary) svg,
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image::before{
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image::before{
     transition:scale .17s var(--wow-settle),rotate .18s var(--wow-move),color .16s;transform-origin:center
   }
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button,summary):active svg,,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary):active svg,
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image:active::before{
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image:active::before{
     scale:.9;rotate:-5deg;transition-duration:65ms
   }
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-inbox-options[open] .wf-chat-more-menu>button,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfChatAccess [data-permission],
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock details[open] .wf-entry-session-copy{
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock details[open] .wf-entry-session-copy{
     animation:wow-item-enter .24s var(--wow-move) backwards
   }
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock details[open] .wf-entry-session-copy:nth-of-type(2),
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfChatAccess [data-permission],#page-chat .wf-chat-inbox-options[open] .wf-chat-more-menu>button,#wfAccountLock details[open] .wf-entry-session-copy):nth-of-type(2){animation-delay:25ms}
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock details[open] .wf-entry-session-copy:nth-of-type(3),
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfChatAccess [data-permission],#page-chat .wf-chat-inbox-options[open] .wf-chat-more-menu>button,#wfAccountLock details[open] .wf-entry-session-copy):nth-of-type(3){animation-delay:50ms}
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfChatAccess [data-permission],#page-chat .wf-chat-inbox-options[open] .wf-chat-more-menu>button):nth-of-type(n+4){animation-delay:75ms}
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfChatAccess [data-state=waiting] svg{
@@ -269,6 +273,7 @@ html[data-wf-chat-app] #page-chat .wf-chat-room-search>svg[data-wow-glyph]{color
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat [data-call-start]:active svg{rotate:-12deg;scale:.91}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button:enabled,summary):hover:not(:active) svg,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button:enabled,summary):hover:not(:active) svg{scale:1.07}
 }
 @keyframes wow-item-enter{from{opacity:.56;translate:0 10px}to{opacity:1;translate:0 0}}
@@ -374,18 +379,18 @@ html[data-wf-chat-app][data-theme=dark]{--wow-paper-ink:#bce6f8;--wow-paper-alph
  html[data-wf-chat-app] #page-chat :is(.wf-chat-side,.wf-chat-main:not(:has(.wf-chat-thread)),.wf-chat-settings-page,.wf-call-directory-page,
    .wf-chat-thread:has(.wf-chat-feed[data-wallpaper=plain]:not([data-mark-paper])),
    .wf-chat-feed[data-wallpaper]:not([data-wallpaper=plain]):not([data-mark-paper]))::before,
- html[data-wf-chat-app] #wfAccountLock[data-entry-layout]::before{
+ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout]::before{
   background:var(--wow-paper-ink);opacity:var(--wow-paper-alpha);filter:none;
   -webkit-mask:var(--wow-faces) repeat 8px 6px/300px 330px;
   mask:var(--wow-faces) repeat 8px 6px/300px 330px;
   pointer-events:none;
  }
- html[data-wf-chat-app] #wfAccountLock[data-entry-layout]{isolation:isolate}
- html[data-wf-chat-app] #wfAccountLock[data-entry-layout]::before{
+ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout]{isolation:isolate}
+ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout]::before{
   content:"";position:absolute;inset:0;z-index:-1;
   background:var(--wow-brand-ink);opacity:calc(var(--wow-paper-alpha) * 1.35);
  }
- html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wf-login-card{
+ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-login-card{
   background-color:color-mix(in srgb,var(--login-card) 79%,transparent);
  }
 }

@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "tr.com.wowfurniture.markaccounting"
     compileSdk = flutter.compileSdkVersion
+    sourceSets.getByName("main").java.srcDir("../../../mark_business/android/bridge")
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -42,6 +43,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    implementation(project(":markBusinessUpdates"))
 }
 
 flutter {

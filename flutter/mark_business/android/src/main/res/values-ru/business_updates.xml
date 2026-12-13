@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_update_title">Обновление %1$s</string>
+    <string name="app_update_blocked">Сохраните изменения и вернитесь на главный экран перед обновлением.</string>
+    <string name="app_update_retry">Повторить</string>
+    <string name="accounting_label">WOW Бухгалтерия</string>
+    <string name="showroom_label">WOW Продажи</string>
+    <string name="app_update_download">Скачать</string>
+    <string name="app_update_later">Позже</string>
+    <string name="app_update_downloading">Загрузка обновления Android…</string>
+    <string name="app_update_ready">Обновление проверено. Открыть установщик Android?</string>
+    <string name="app_update_permission">Разрешите %1$s устанавливать приложения в настройках Android и вернитесь сюда.</string>
+    <string name="app_update_install">Обновить</string>
+    <string name="app_update_settings">Открыть настройки</string>
+    <string name="app_update_current">Новая версия Android-приложения не опубликована.</string>
+    <string name="app_update_check_failed">Не удалось проверить обновления Android.</string>
+    <string name="app_update_verify_failed">Не удалось загрузить или проверить обновление.</string>
+    <string name="app_update_install_failed">Не удалось открыть установщик Android.</string>
+    <string name="app_update_verifying">Проверяем целостность пакета…</string>
+    <string name="app_update_size">Размер загрузки</string>
+    <string name="app_update_background">Продолжить в фоне</string>
+    <string name="app_update_versions">Текущая %1$s   →   Новая %2$s</string>
+    <string name="app_update_whats_new">Что нового</string>
+    <string name="app_update_checking">Проверяем наличие обновлений для Android…</string>
+    <string name="app_update_already_downloading">Обновление уже загружается.</string>
+</resources>

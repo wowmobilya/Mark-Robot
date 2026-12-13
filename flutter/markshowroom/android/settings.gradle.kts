@@ -23,4 +23,5 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 
-include(":app")
+include(":app", ":markBusinessUpdates")
+project(":markBusinessUpdates").projectDir = file("../../mark_business/android")

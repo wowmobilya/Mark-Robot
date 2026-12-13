@@ -99,16 +99,20 @@
 @media print { #wfAppUpdate, #wfCheckAppUpdates { display: none !important; } }
 
 @media screen {
-  html[data-wf-chat-app] #wfAppUpdate .wf-app-update-avatar { aspect-ratio:1; inline-size:clamp(56px,15vw,76px); }
-  html[data-wf-chat-app] #wfAppUpdate .wf-app-update-avatar img,
-  html[data-wf-chat-app] dialog.wf-release-notes .wf-release-portrait { aspect-ratio:1; border-radius:25%; filter:none; }
-  html[data-wf-chat-app] dialog.wf-release-notes footer { gap:.5rem; align-items:center; flex-wrap:wrap; }
-  html[data-wf-chat-app] .wf-release-check { flex:1 1 8rem; min-height:44px; padding:.5rem; font:inherit; font-weight:600;
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAppUpdate .wf-app-update-avatar { aspect-ratio:1; inline-size:clamp(56px,15vw,76px); }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAppUpdate .wf-app-update-avatar img,
+  html:is([data-wf-chat-app],[data-mark-app]) dialog.wf-release-notes .wf-release-portrait { aspect-ratio:1; border-radius:25%; filter:none; }
+  html:is([data-wf-chat-app],[data-mark-app]) dialog.wf-release-notes footer { gap:.5rem; align-items:center; flex-wrap:wrap; }
+  html:is([data-wf-chat-app],[data-mark-app]) .wf-release-check { flex:1 1 8rem; min-height:44px; padding:.5rem; font:inherit; font-weight:600;
     background:transparent; color:inherit; border:1px solid var(--border,#b8c9d2); border-radius:.75rem; cursor:pointer; }
-  html[data-wf-chat-app] :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {
+  html:is([data-wf-chat-app],[data-mark-app]) :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {
     background:var(--wow-primary); color:var(--wow-on-primary);
   }
   @media (max-height:480px) {
-    html[data-wf-chat-app] dialog.wf-release-notes[open] {display:block;}
+    html:is([data-wf-chat-app],[data-mark-app]) dialog.wf-release-notes[open] {display:block;}
   }
+}
+
+@media screen {
+  html[data-mark-app] :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {background:var(--mk-fill,#3e7c95);color:white}
 }

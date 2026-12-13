@@ -29,13 +29,13 @@
       if(typeof value!=='string'||value.length>4096)return null;
       const url=new URL(value),app=new URL('./',base);
       if(!['https:','http:'].includes(app.protocol)||url.username||url.password||value!==url.origin+url.pathname+url.search+url.hash)return null;
-      // Accept existing Mark Robot codes in the chat scanner, after canonical validation.
-      const chat=app.pathname==='/chat/';
-      if(chat&&(url.pathname==='/platform/'||url.pathname==='/platform/index.html')){
+      // Accept existing Mark Robot codes in standalone scanners, after canonical validation.
+      const standalone=['/chat/','/accounting/','/showroom/'].includes(app.pathname);
+      if(standalone&&(url.pathname==='/platform/'||url.pathname==='/platform/index.html')){
         const invitation=classify(value,new URL('/',app));
         return invitation?.type==='owner'?invitation:null;
       }
-      if(chat&&(url.pathname==='/'||url.pathname==='/index.html')){
+      if(standalone&&(url.pathname==='/'||url.pathname==='/index.html')){
         const result=classify(value,new URL('/',app));
         if(!result||!['login','company','device'].includes(result.type))return null;
         const target=new URL(result.url);target.pathname=app.pathname;
@@ -44,7 +44,7 @@
       const officialAlias=app.pathname==='/'&&deployedOrigins.has(app.origin)&&deployedOrigins.has(url.origin);
       if(url.origin!==app.origin&&!officialAlias)return null;
       const owner=new URL('platform/',app);
-      if(!chat&&(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html')){
+      if(!standalone&&(url.pathname===owner.pathname||url.pathname===owner.pathname+'index.html')){
         const workspace=url.searchParams.get('setup');
         if(!uuid.test(workspace)||url.search!=='?setup='+workspace||!/^#invite=[a-f0-9]{64}$/.test(url.hash))return null;
         owner.search=url.search;owner.hash=url.hash;
@@ -62,7 +62,7 @@
         return sameQuery(url,company)&&pairingProof(url.hash,workspace)?{type:'device',workspace,url:company.href}:null;
       }
       const review=url.searchParams.has('reviewJoin'),id=url.searchParams.get('reviewJoin');
-      if(chat&&review)return null;
+      if(app.pathname==='/chat/'&&review)return null;
       const expected=companyLink(base,workspace,review?id:undefined);
       if(!expected)return null;
       const canonical=new URL(expected);
@@ -207,7 +207,7 @@
     start.type=stop.type=open.type=proceed.type='button';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     start.className='wf-entry-camera';stop.className='wf-entry-stop';
     status.tabIndex=-1;proceed.className='btn btn-p wf-qr-continue';
-    const single=type==='company'&&root.WFMarkChatApp===true;
+    const single=type==='company'&&(root.WFMarkChatApp===true||options.unified===true);
     let photoText;
     if(single){
       const upload=create('label'),file=create('input');
@@ -227,6 +227,7 @@
       if(single){
         const u=unified[lang]||unified.en;
         [title.textContent,hint.textContent,labelText.textContent,open.textContent,start.textContent,photoText.textContent]=u;
+        if(options.unified&&message==='invalid')status.textContent=w.invalid.replace('Mark Robot',root.WFBusinessRoutes.name(root.WFBusinessApp));
         if(message==='reading'||message==='photoError')status.textContent=u[message==='reading'?6:7];
         panel.dataset.feedback=pending?'confirm':message==='scanning'||message==='reading'?'busy':message?'error':'';
       }
@@ -272,7 +273,7 @@
     function enter(result){
       if(disposed||!details.isConnected||!details.open||!allowed(result))return;
       reset();
-      if(single&&result.type==='owner'&&root.WowChatOwnerEntry?.postMessage){
+      if(root.WFMarkChatApp&&single&&result.type==='owner'&&root.WowChatOwnerEntry?.postMessage){
         const port=root.WowChatOwnerEntry,ticket=generation;
         port.onmessage=event=>{
           if(ticket!==generation||!details.open||disposed)return;

@@ -1,0 +1,6 @@
+# Flutter may generate host app stubs when running pub get in the shared package.
+/app/
+/local.properties
+/.gradle/
+/.kotlin/
+/build/

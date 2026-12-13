@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_update_title">%1$s güncellemesi</string>
+    <string name="app_update_blocked">Güncellemeden önce değişiklikleri kaydedip ana ekrana dönün.</string>
+    <string name="app_update_retry">Yeniden dene</string>
+    <string name="accounting_label">WOW Muhasebe</string>
+    <string name="showroom_label">WOW Satış</string>
+    <string name="app_update_download">İndir</string>
+    <string name="app_update_later">Daha sonra</string>
+    <string name="app_update_downloading">Android güncellemesi indiriliyor…</string>
+    <string name="app_update_ready">Güncelleme doğrulandı. Android yükleyicisi açılsın mı?</string>
+    <string name="app_update_permission">Android ayarlarında %1$s için uygulama yüklemeye izin verin ve uygulamaya dönün.</string>
+    <string name="app_update_install">Güncelle</string>
+    <string name="app_update_settings">Ayarları aç</string>
+    <string name="app_update_current">Daha yeni bir Android sürümü listelenmemiş.</string>
+    <string name="app_update_check_failed">Android güncellemesi denetlenemedi.</string>
+    <string name="app_update_verify_failed">Güncelleme indirilemedi veya doğrulanamadı.</string>
+    <string name="app_update_install_failed">Android yükleyicisi açılamadı.</string>
+    <string name="app_update_verifying">Paket bütünlüğü doğrulanıyor…</string>
+    <string name="app_update_size">İndirme boyutu</string>
+    <string name="app_update_background">Arka planda indir</string>
+    <string name="app_update_versions">Geçerli %1$s   →   Yeni %2$s</string>
+    <string name="app_update_whats_new">Yenilikler</string>
+    <string name="app_update_checking">Android güncellemeleri denetleniyor…</string>
+    <string name="app_update_already_downloading">Güncelleme zaten indiriliyor.</string>
+</resources>

@@ -155,8 +155,7 @@
     const chatLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
       ['/chat','/chat/','/chat/index.html'].includes(root.location?.pathname);
     const businessLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
-      /^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(root.location?.pathname)&&
-      (/\bMarkBusiness\//.test(root.navigator?.userAgent||'')||root.navigator?.standalone===true||root.matchMedia?.('(display-mode: standalone)')?.matches);
+      /^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(root.location?.pathname);
     const nativeLaunch=ordinaryEntry&&configured&&root.location?.pathname==='/'&&
       root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
     const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||businessLaunch||chatLaunch)?'remote':'local';

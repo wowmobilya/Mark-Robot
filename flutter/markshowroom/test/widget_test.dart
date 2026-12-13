@@ -7,6 +7,6 @@ void main() {
       MarkApp.showroom.uri.toString(),
       'https://markrobot.wowfurniture.com.tr/showroom/',
     );
-    expect(MarkApp.showroom.title, 'مارك الصالة');
+    expect(MarkApp.showroom.title, 'واو للمبيعات');
   });
 }

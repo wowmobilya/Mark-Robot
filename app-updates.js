@@ -79,7 +79,9 @@
   const core={INTERVAL,CHAT_INTERVAL,blocking,createCoordinator,createChecker,createDraftTracker,visibleElement};
   if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
   if(typeof document==='undefined'||window.WFAppUpdates)return;
-  const androidHost=/\bMarkRobotAndroid\//.test(navigator.userAgent||'');
+  const business=['showroom','accounting'].includes(window.WFBusinessApp)?window.WFBusinessApp:'';
+  const nativeBusiness=business&&/\bAndroidBusiness\/1\b/.test(navigator.userAgent||'');
+  const androidHost=nativeBusiness||/\bMarkRobotAndroid\//.test(navigator.userAgent||'');
   // Android may be restoring a live task before it reports any visibility events.
   // Install the new worker in the background and leave the current document open.
   let preserveResumedDocument=androidHost,fromPageCache=false;
@@ -159,7 +161,7 @@
     let pending=false;
     try{pending=!!(typeof WF_SAVE_PENDING!=='undefined'&&WF_SAVE_PENDING.size)||!!window.WF_RESTORE_WRITE_LOCK||!!(typeof WF_RESTORE_PENDING!=='undefined'&&WF_RESTORE_PENDING.busy)||!!(typeof WF_DRIVE_STATE!=='undefined'&&(WF_DRIVE_STATE.inFlight||WF_DRIVE_STATE.connectBusy));}catch(_){pending=true;}
     const media=[...document.querySelectorAll('audio,video')].some(item=>(item.srcObject?.active===true)||(!item.paused&&!item.ended));
-    return {route,askBeforeReload:window.WFMarkChatApp===true,preserveResumedDocument,chatInboxIdle:idleInbox&&!fromPageCache,waitForChatInbox:requiresInbox&&!idleInbox,
+    return {route,askBeforeReload:!!business||window.WFMarkChatApp===true,preserveResumedDocument,chatInboxIdle:idleInbox&&!fromPageCache,waitForChatInbox:requiresInbox&&!idleInbox,
       visible:document.visibilityState==='visible',idle:Date.now()-lastInteraction>2500,
       dirty:drafts.dirty(),editing:focused||(route==='add-company'&&!!data.editCoId)||(route==='add-product'&&!!data.editPrId)||(route==='create-invoice'&&!!data.editInvId)||(!data.editInvId&&(!!data.invItems?.length||!!data.currentInvPayments?.length))||extra,
       dialog:dialogs,sessionUnsafe,busy:!ready||pending||media||!!document.querySelector('[aria-busy="true"]:not(#wfAppUpdate)'),
@@ -202,7 +204,7 @@
       progress.removeAttribute('value');
       progress.setAttribute('aria-label',checking?text.checking:finishing?activating:text.preparing);
     }
-    const readyTitle=chat?(window.WOWChatBrand?.name(document.documentElement.lang)||'WOW CHAT')+' · '+text.title:text.title;
+    const readyTitle=business?(window.WFBusinessRoutes?.name(business)||document.title)+' · '+text.title:chat?(window.WOWChatBrand?.name(document.documentElement.lang)||'WOW CHAT')+' · '+text.title:text.title;
     setLabel(title,checking?text.checking:pendingInstall?(installFailed?text.installFailed:finishing?activating:text.preparing):readyTitle);
     setLabel(detail,pendingInstall||checking?'':(text[packageBlock||update.reason]||text.ready));
     setLabel(refreshButton,packageOffer?packageAction:pendingInstall&&installFailed?text.check:text.refresh);setLabel(laterButton,text.later);
@@ -213,10 +215,11 @@
     const wasHidden=banner.hidden;
     const chatBlocked=chat&&available&&(!phoneChat()||!update.available&&!installFailed||
       (update.available?!!update.reason:!!blocking(safety()))||wasHidden&&Date.now()-lastInteraction<2500);
-    banner.hidden=chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
+    const businessBlocked=business&&(document.documentElement.dataset.wfAccountState!=='ready'||nativeUpdateOpen||!manualCheck&&!update.available&&!installFailed||!!update.reason||wasHidden&&Date.now()-lastInteraction<2500);
+    banner.hidden=businessBlocked||chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
-    const expressionURL=chat?new URL('chat/icon-192.png?v=624',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
-    if(chat&&wasHidden&&!banner.hidden)window.WFNavigationMotion?.reveal?.(banner);
+    const expressionURL=business?new URL(business+'/icon-192.png?v=626',script?.src||document.baseURI).href:chat?new URL('chat/icon-192.png?v=624',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
+    if((chat||business)&&wasHidden&&!banner.hidden)window.WFNavigationMotion?.reveal?.(banner);
     if(available&&face.src!==expressionURL)face.src=expressionURL;
     if(versionLabel)setLabel(versionLabel,text.version+' '+release);
     if(checkButton&&!checkButton.disabled)setLabel(checkButton,text.check);
@@ -303,7 +306,7 @@
     if(update.canAutoReload)autoTimer=setTimeout(()=>requestReload(false),update.chatInbox?0:750);
   }
   function revealUpdate(){
-    if(window.WFMarkChatApp===true&&coordinator.status().available)lastInteraction=0;
+    if((business||window.WFMarkChatApp===true)&&coordinator.status().available)lastInteraction=0;
     if(coordinator.status().available)coordinator.reveal();
     else{installDismissed=false;packageDismissed=false;render();}
   }
@@ -331,7 +334,13 @@
   async function checkFromUser(){
     if(manualCheck)return false;
     manualCheck=true;revealUpdate();render();
-    try{return await check(true);}finally{manualCheck=false;render();}
+    try{
+      if(nativeBusiness&&window.flutter_inappwebview?.callHandler&&!coordinator.status().available){
+        void check(true);
+        try{return (await window.flutter_inappwebview.callHandler('businessUpdate'))===true;}catch{return false;}
+      }
+      return await check(true);
+    }finally{manualCheck=false;render();}
   }
   function observeInstalling(worker){
     if(!navigator.serviceWorker?.controller||!worker||worker===installingWorker)return;
@@ -351,7 +360,7 @@
     if(coordinator.changed(controller)){render();scheduleAuto();}
   }
   function stopTimers(){clearTimeout(checkTimer);checkTimer=0;clearTimeout(autoTimer);autoTimer=0;clearInterval(tickTimer);tickTimer=0;}
-  const checkInterval=()=>androidHost||window.WFMarkChatApp===true?CHAT_INTERVAL:INTERVAL;
+  const checkInterval=()=>business||androidHost||window.WFMarkChatApp===true?CHAT_INTERVAL:INTERVAL;
   function checkVisible(){
     clearTimeout(checkTimer);checkTimer=0;
     if(suspended||document.visibilityState!=='visible'){stopTimers();return;}
@@ -407,6 +416,7 @@
   window.addEventListener('wf-robot-speaking',()=>render());window.addEventListener('wf-offline-voice-change',()=>render());
   new MutationObserver(changes=>{
     if(changes.some(record=>record.attributeName==='data-wf-account-state')&&document.documentElement.dataset.wfAccountState==='ready'&&window.WFAccountAccess?.service?.getSnapshot?.()?.currentAccount){
+      if(nativeBusiness&&window.flutter_inappwebview?.callHandler)window.flutter_inappwebview.callHandler('businessUpdate','ready').catch(()=>{});
       // The completed login stays mounted with the last username in its hidden form.
       drafts.clean(document.querySelector('#wfAccountLock[hidden] #wfAccountLoginForm'));
     }

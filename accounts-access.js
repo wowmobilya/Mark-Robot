@@ -4,6 +4,8 @@
   const doc=root.document,policy=root.WFAccountPolicy,dataPolicy=root.WFAccountDataPolicy;
   if(!doc||root.WFAccountAccess)return;
   const remoteMode=!!root.WFCloudClient?.isRemoteMode?.()||/(?:^|[?&])wf-cloud=(?:employee|owner)(?:&|$)/.test(root.location?.search||'');
+  const businessEntry=['accounting','showroom'].includes(root.WFBusinessApp);
+  const standaloneEntry=businessEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
     approvalWaiting:['طلب تفعيل حسابك قيد المراجعة. سيفتح البرنامج تلقائيًا بعد الموافقة.','Your activation request is under review. The app will open automatically after approval.','Etkinleştirme isteğiniz inceleniyor. Onaydan sonra uygulama otomatik olarak açılacak.','Votre demande est en cours d’examen. L’application s’ouvrira automatiquement après validation.','Заявка на активацию рассматривается. После одобрения приложение откроется автоматически.'],
@@ -24,6 +26,13 @@
     entryStaffHelp:['للانضمام، افتح رابط الشركة أو اختر «طلب انضمام». بعد موافقة المسؤول، استخدم اسم الدخول وكلمة المرور اللذين اخترتهما.','Open the company link or choose Join request. Once approved, use the username and password you chose.','Şirket bağlantısını açın veya katılma isteği gönderin. Onaydan sonra seçtiğiniz ad ve parola ile giriş yapın.','Ouvrez le lien de l’entreprise ou envoyez une demande. Après validation, utilisez vos identifiants.','Откройте ссылку компании или отправьте заявку. После одобрения войдите с выбранными данными.'],
     entryDeviceHelp:['لديك حساب؟ أدخل بيانات مارك روبوت نفسها أو امسح رمز الجهاز الذي أصدره المسؤول لك.','Already registered? Use your Mark Robot credentials or scan the device code issued to you.','Mevcut hesabınız için Mark Robot bilgilerinizi veya size verilen cihaz kodunu kullanın.','Utilisez votre compte Mark Robot ou scannez le code appareil qui vous a été attribué.','Уже есть аккаунт? Используйте данные Mark Robot или выданный вам код устройства.'],
     toLogin:['العودة للدخول','Back to sign in','Girişe dön','Retour','Назад ко входу'],
+    showroomProduct:['العملاء وعروض الأسعار والفواتير.','Customers, quotes and invoices.','Müşteriler, teklifler ve faturalar.','Clients, devis et factures.','Клиенты, предложения и счета.'],
+    accountingProduct:['الحسابات والتكاليف وإدارة المعمل.','Accounts, costs and factory management.','Hesaplar, maliyetler ve üretim yönetimi.','Comptes, coûts et gestion de l’atelier.','Учёт, затраты и управление производством.'],
+    businessDeviceHelp:['أدخل بيانات حساب الشركة أو امسح رمز جهازك الذي أصدره المسؤول.','Use your company account or scan the device code from your administrator.','Şirket hesabınızla giriş yapın veya yöneticinin verdiği cihaz kodunu tarayın.','Utilisez votre compte d’entreprise ou scannez le code fourni pour cet appareil.','Войдите с учётной записью компании или отсканируйте код устройства от администратора.'],
+    businessOwnerHelp:['لتفعيل شركتك، افتح دعوة المالك من المسؤول وأكمل بياناتك ثم عُد لتسجيل الدخول.','Open the owner invitation from your administrator, complete setup, then return to sign in.','Yönetici tarafından iletilen sahip davetini açın, kurulumu tamamlayın ve giriş yapın.','Ouvrez l’invitation du propriétaire, terminez la configuration puis revenez vous connecter.','Откройте приглашение владельца, завершите настройку и вернитесь для входа.'],
+    businessNetwork:['تعذّر الاتصال بخادم الشركة. تحقق من الإنترنت ثم أعد المحاولة.','Could not reach the company server. Check your connection and retry.','Şirket sunucusuna bağlanılamadı. Bağlantınızı kontrol edip yeniden deneyin.','Connexion au serveur impossible. Vérifiez Internet et réessayez.','Не удалось подключиться к серверу компании. Проверьте Интернет и повторите попытку.'],
+    businessStorage:['حدّث التطبيق واسمح بالتخزين على هذا الجهاز، ثم أعد المحاولة.','Update the app and allow device storage, then try again.','Uygulamayı güncelleyin, cihaz depolamasına izin verin ve tekrar deneyin.','Mettez l’application à jour et autorisez le stockage sur cet appareil, puis réessayez.','Обновите приложение и разрешите хранение данных на этом устройстве, затем повторите попытку.'],
+    businessCloud:['تتحقّق الشركة من حسابك وصلاحياتك عند تسجيل الدخول.','Your account and permissions are verified when you sign in.','Giriş yaptığınızda hesabınız ve izinleriniz doğrulanır.','Votre compte et vos droits sont vérifiés à la connexion.','При входе проверяются ваша учётная запись и права доступа.'],
     chatProduct:['محادثات فريقك ومكالماته وملفاته.','Your team’s conversations, calls and files.','Ekibinizin sohbetleri, aramaları ve dosyaları.','Les discussions, appels et fichiers de votre équipe.','Чаты, звонки и файлы вашей команды.'],
     productLine:['الفواتير والمخزون والحسابات في مكان واحد.','Invoices, inventory and accounts in one place.','Faturalar, stok ve hesaplar tek yerde.','Factures, stocks et comptes au même endroit.','Счета, товары и учёт в одном месте.'],
     setup:['إعداد الوصول','Set up access','Erişimi ayarla','Configurer l’accès','Настроить доступ'],
@@ -73,7 +82,8 @@
     CLOUD_UNCONFIGURED:'cloudUnavailable',IDENTITY_STORAGE:'storage',STORAGE_ERROR:'storage',
     IDENTITY_STATE_INVALID:'storage',CONFLICT:'storage'
   }));
-  const text=key=>words[key][locales.indexOf(locale())];
+  const entryText=businessEntry?{entryOwnerHelp:'businessOwnerHelp',entryDeviceHelp:'businessDeviceHelp',cloud:'businessCloud',network:'businessNetwork',deviceStorage:'businessStorage'}:{};
+  const text=key=>words[entryText[key]||key][locales.indexOf(locale())];
   const make=(tag,cls,caption)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(caption!==undefined)el.textContent=caption;return el;};
   const lockIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
   const ownerIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></svg>';
@@ -238,13 +248,20 @@
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
-    if(brand&&root.WFMarkChatApp&&root.WOWChatBrand)root.WOWChatBrand.paint(brand,locale());
-    else if(brand)brand.textContent=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    if(brand&&businessEntry&&root.WFBusinessRoutes){
+      const label=root.WFBusinessRoutes.name(root.WFBusinessApp);
+      if(brand.lang!==locale()||brand.textContent!==label){
+        const [first,...rest]=label.split(' ');
+        brand.lang=locale();brand.dir=lockSurface.dir;
+        brand.replaceChildren(make('span','',first),' '+rest.join(' '));
+      }
+    }else if(brand&&root.WFMarkChatApp&&root.WOWChatBrand)root.WOWChatBrand.paint(brand,locale());
+    else if(brand)brand.textContent=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     entryLayout?.updateAccess?.();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
     userCaption.textContent=text('username');passwordCaption.textContent=text('password');
-    productLine.textContent=text(root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(root.WFMarkChatApp?'entryHelp':'sessionInfo');
+    productLine.textContent=text(businessEntry?root.WFBusinessApp+'Product':root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(standaloneEntry?'entryHelp':'sessionInfo');
     submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
     showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
     showPassword.title=text(password.type==='password'?'show':'hide');
@@ -267,16 +284,16 @@
     function closePanel(restore=true){
       if(!activePanel)return;
       const row=activePanel;activePanel=null;
-      if(root.WFMarkChatApp)delete shell.dataset.wowPanel;
+      if(standaloneEntry)delete shell.dataset.wowPanel;
       if(root.WFTouchKeyboard?.activeField&&row.panel.contains(root.WFTouchKeyboard.activeField))root.WFTouchKeyboard.close('dismiss',false);
       row.details.open=false;row.stop?.();
-      if(root.WFMarkChatApp&&row.kind==='companyQr'&&!session.open){
+      if(standaloneEntry&&row.kind==='companyQr'&&!session.open){
         toggleAccess(false,false);
         if(restore&&!gate.hidden)options.focus({preventScroll:true});
       }else if(restore&&!gate.hidden)row.trigger.focus({preventScroll:true});
     }
     function placePanel(){
-      if(!activePanel||gate.hidden||root.WFMarkChatApp)return;
+      if(!activePanel||gate.hidden||standaloneEntry)return;
       const {panel,trigger}=activePanel,box=gate.getBoundingClientRect(),triggerBox=trigger.getBoundingClientRect();
       const shellBox=shell.getBoundingClientRect(),gap=6;
       const left=Math.max(box.left+gap,shellBox.left),right=Math.min(box.right-gap,shellBox.right);
@@ -307,16 +324,16 @@
       gate.dataset.entryFit=height<490?'mini':width<900||height<750?'compact':'roomy';
       gate.dataset.entryWide=String(width>=510);
       gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
-      if(root.WFMarkChatApp)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
+      if(standaloneEntry)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
       placePanel();
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
     function openPanel(row){
-      if(root.WFMarkChatApp&&activePanel===row)return;
+      if(standaloneEntry&&activePanel===row)return;
       if(activePanel!==row)closePanel(false);
       if(!row.details.open)return;
       activePanel=row;
-      if(root.WFMarkChatApp){
+      if(standaloneEntry){
         shell.dataset.wowPanel=row.kind;
         row.panel.scrollTop=0;
         root.WFNavigationMotion?.reveal?.(row.panel,1);
@@ -335,7 +352,7 @@
       if(kind==='entrySession'){
         row.intro=make('p','wf-entry-session-copy');row.product=make('p','wf-entry-session-copy');
         panel.append(row.intro,row.product);
-        if(root.WFMarkChatApp){
+        if(standaloneEntry){
           row.device=make('p','wf-entry-session-copy');panel.append(row.device);
         }
       }
@@ -348,8 +365,8 @@
           const field=root.WFTouchKeyboard?.activeField;
           if(field&&panel.contains(field))root.WFTouchKeyboard.close('dismiss',false);
           if(mode==='apply'&&panel.dataset.mode==='scan')stop?.();
-          if(root.WFMarkChatApp&&mode==='scan'&&panel.dataset.mode==='apply')companyJoin?.clearPassword?.();
-          if(root.WFMarkChatApp&&panel.dataset.mode&&mode!==panel.dataset.mode)
+          if(standaloneEntry&&mode==='scan'&&panel.dataset.mode==='apply')companyJoin?.clearPassword?.();
+          if(standaloneEntry&&panel.dataset.mode&&mode!==panel.dataset.mode)
             root.WFNavigationMotion?.reveal?.(mode==='apply'?application:panel.querySelector('.wf-entry-camera'),mode==='apply'?1:-1);
           panel.dataset.mode=mode;schedule();scan.setAttribute('aria-pressed',String(mode==='scan'));apply.setAttribute('aria-pressed',String(mode==='apply'));
         }
@@ -374,7 +391,7 @@
     }
     addPanel(session,'entrySession');
     gate.addEventListener('pointerdown',event=>{
-      if(root.WFMarkChatApp)return;
+      if(standaloneEntry)return;
       if(activePanel&&!activePanel.details.contains(event.target)&&!event.target.closest('#wfTouchKeyboard,dialog')){
         closePanel(!event.target.closest('button,input,select,textarea,a[href],summary,[tabindex]'));
       }
@@ -406,7 +423,7 @@
     gate.addEventListener('focusin',schedule);gate.addEventListener('focusout',schedule);
     if(root.ResizeObserver){const observer=new root.ResizeObserver(schedule);observer.observe(shell);}
     root.addEventListener('pagehide',()=>closePanel(false));layout();
-    if(!root.WFMarkChatApp)return {translate,layout,closePanel};
+    if(!standaloneEntry)return {translate,layout,closePanel};
     const options=shell.querySelector('.wow-entry-options'),caption=options.querySelector('.wow-entry-caption'),
       card=shell.querySelector('.wf-login-card'),setup=shell.querySelector('.wf-login-setup'),
       utilities=shell.querySelector('.wf-login-utilities');
@@ -450,6 +467,14 @@
     updateAccess();
     return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false)};
   }
+  function businessMascot(){
+    const holder=make('span','wow-mascot'),image=make('img','wf-login-chat-icon');
+    holder.setAttribute('aria-hidden','true');
+    image.src='/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':'');
+    image.alt='';image.width=image.height=192;
+    holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');
+    holder.append(image,make('span','wow-lid'));return holder;
+  }
   function buildLock(){
     if(lockSurface)return;
     try{
@@ -465,8 +490,10 @@
     if(root.WFMarkChatApp)root.WOWChatBrand?.paint(brandName,locale());
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();
-    if(root.WFMarkChatApp){
-      face.dataset.chat='true';
+    if(businessEntry){
+      face.dataset.entryLogo='';face.replaceChildren(businessMascot());
+    }else if(root.WFMarkChatApp){
+      face.dataset.chat='true';face.dataset.entryLogo='';
       if(root.WOWChatBrand)face.replaceChildren(root.WOWChatBrand.mascot(doc,'wf-login-chat-icon'));
       else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=624';image.alt='';face.append(image);}
     }
@@ -518,7 +545,7 @@
     install.type=permissions.type='button';install.setAttribute('data-wf-install-guide','');permissions.setAttribute('data-wf-app-permissions','');
     tools.append(install,permissions);utilities.append(tools,session);
     shell.append(hero,card,setup,utilities);
-    if(root.WFMarkChatApp){
+    if(standaloneEntry){
       const nav=make('div','wow-entry-nav'),options=make('button','wow-entry-options');
       options.type='button';options.id='wowEntryOptions';
       options.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m11-5v5h-5M8 8h2v2H8zm6 0h2v2h-2zm-6 6h2v2H8zm6 0v2h2"/></svg>';
@@ -532,9 +559,9 @@
     if(root.WFOwnerInvite||root.WFCompanyJoin){
       const base=new URL('./',root.location.href),cloud=root.WFCloudClient?.getClient?.();
       const workspace=new URLSearchParams(root.location.search).get('workspace')||cloud?.getSnapshot()?.workspaceId||root.WOW_CLOUD_CONFIG?.workspaceId;
-      if(!root.WFMarkChatApp)ownerInvite=root.WFOwnerInvite?.mount(onboarding,base,locale());
+      if(!standaloneEntry)ownerInvite=root.WFOwnerInvite?.mount(onboarding,base,locale());
       companyJoin=root.WFCompanyJoin?.mountApplicant({container:onboarding,client:cloud,workspace,base,lang:locale(),eyeIcon:icon});
-      if(!root.WFMarkChatApp)deviceCode=root.WFOwnerInvite?.mount(onboarding,base,locale(),{type:'device'});
+      if(!standaloneEntry)deviceCode=root.WFOwnerInvite?.mount(onboarding,base,locale(),{type:'device'});
     }
     setup.hidden=onboarding.children.length===0;
     entryLayout=mountEntryLayout(shell,session);
@@ -542,7 +569,7 @@
     if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:visitor,client:service,loginForm,lang:locale(),
       onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;password.focus();}});
     function lockCredentials(busy){
-      if(!root.WFMarkChatApp)return;
+      if(!standaloneEntry)return;
       username.readOnly=password.readOnly=showPassword.disabled=busy;
       if(rememberMember)rememberMember.disabled=busy;
       shell.querySelector('#wowEntryOptions').disabled=busy;
@@ -551,7 +578,7 @@
     loginForm.addEventListener('submit',async event=>{
       event.preventDefault();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
       for(const [field,key] of [[username,'missingUser'],[password,'missingPassword']]){
-        if(field.validity&&!field.validity.valid||root.WFMarkChatApp&&field===username&&!field.value.trim()){
+        if(field.validity&&!field.validity.valid||standaloneEntry&&field===username&&!field.value.trim()){
           feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');field.focus();return;
         }
         field.removeAttribute('aria-invalid');
@@ -572,7 +599,7 @@
         if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
         else{
           pose('success');translateLock();
-          if(!root.WFMarkChatApp&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
+          if(!standaloneEntry&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
             await new Promise(resolve=>root.setTimeout(resolve,220));
           if(!policy.safeHome(snapshot().currentAccount)){feedback('failed','error');pose('error');return;}
           setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();
@@ -586,7 +613,7 @@
   function showLogin(error){
     const arriving=!lockSurface||lockSurface.hidden;
     buildLock();setLocked(true);entryLayout?.layout();
-    if(arriving&&root.WFMarkChatApp)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
+    if(arriving&&standaloneEntry)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
     retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
     if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
     else{
@@ -595,7 +622,7 @@
       else{feedback(remoteMode&&root.navigator?.onLine===false?'network':'');pose('idle');}
       const openJoin=lockSurface.querySelector('.wf-company-join-applicant[open] > summary');
       if(openJoin){
-        if(root.WFMarkChatApp)lockSurface.querySelector('.wf-company-join-applicant .wf-entry-sheet-close')?.focus({preventScroll:true});
+        if(standaloneEntry)lockSurface.querySelector('.wf-company-join-applicant .wf-entry-sheet-close')?.focus({preventScroll:true});
         else openJoin.focus();
         return;
       }
@@ -670,8 +697,8 @@
     if(explicitLockPending)return;
     if(!snapshot().configured)return;
     if(!snapshot().currentAccount){showLogin();return;}
-    const signOut=root.WFMarkChatApp?root.WFMarkChatInstall?.signOutLabel?.(locale()):null;
-    if(!await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut}:undefined))return;
+    const signOut=standaloneEntry?root.WFMarkChatInstall?.signOutLabel?.(locale()):null;
+    if(!await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut,mascot:businessEntry?businessMascot:undefined}:undefined))return;
     explicitLockPending=true;buildLock();setLocked(true);loginBusy=true;submit.disabled=true;translateLock();
     // signOut publishes a locked session before committing its audit event.
     // Keep the page alive until that transaction settles, then clear all state.

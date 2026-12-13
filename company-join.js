@@ -37,7 +37,8 @@
   ru:['Введите имя.','От 3 до 64 букв, цифр или знаков . _ @ -','Отправка заявки…','Показать пароль','Скрыть пароль','Нет сети. Повторите после подключения.']
  };
  function mountApplicant({container,client,base,workspace,lang,eyeIcon}){
-  const reading=entry.mount(container,base,lang,{type:'company'});
+  const business=['accounting','showroom'].includes(root.WFBusinessApp);
+  const reading=entry.mount(container,base,lang,{type:'company',unified:business});
   const {details}=reading,panel=node('div');details.classList.add('wf-company-join','wf-company-join-applicant');
   if(!client||!uuid.test(workspace))return reading;
   const query=new URLSearchParams(root.location.search),isJoin=!!readLink(root.location.href,base,'company',workspace);
@@ -47,7 +48,7 @@
   reading.panel.append(panel);
   let locale=lang,receipt=null,busy=false,error='',inputName='',inputUser='',attempt=null;
   const hint=i=>(hints[locale]||hints.en)[i];
-  const chat=root.WFMarkChatApp===true;
+  const standalone=root.WFMarkChatApp===true||business;
   let syncPassword;
   function clearPassword(){
    const field=panel.querySelector('input[autocomplete=new-password]');
@@ -57,7 +58,7 @@
   function draw(){
    syncPassword=null;panel.replaceChildren();const chosen=link(base,workspace);
    if(receipt){panel.append(node('strong',txt({pending:9,approved:10,rejected:11}[receipt.state])));
-    if(receipt.state==='pending'){panel.append(node('p',txt(12)));qr(panel,link(root.WFMarkChatApp?new URL('/',base):base,workspace,receipt.id),txt(24),locale);}
+    if(receipt.state==='pending'){panel.append(node('p',txt(12)));qr(panel,link(standalone?new URL('/',base):base,workspace,receipt.id),txt(24),locale);}
     const sign=node('a',txt(29)),u=new URL(chosen);u.searchParams.delete('join');sign.href=u.href;panel.append(sign);return;}
    const form=node('form'),inputs=[];form.className='wf-join-form';const message=node('p',error);message.setAttribute('role','status');
    for(const [index,type,auto,max] of [[5,'text','name',100],[6,'text','username',64],[7,'password','new-password',128]]){
@@ -67,7 +68,7 @@
     line.append(input);form.append(line);inputs.push(input);
    }
    const note=node('small',txt(33)),send=node('button',txt(8));send.className='btn btn-p';send.type='submit';send.disabled=busy;
-   if(chat){
+   if(standalone){
     const [name,user,password]=inputs;
     for(const [index,input] of inputs.entries()){
      input.enterKeyHint=index===2?'go':'next';input.readOnly=busy;
@@ -136,7 +137,7 @@
   draw();return {updateLanguage(l){if(l===locale)return;locale=l;reading.updateLanguage(l);draw();},
    clearPassword,
    signedIn(){
-    if(!chat)return;
+    if(!standalone)return;
     clearPassword();
     const form=panel.querySelector('.wf-join-form');
     if(form){
@@ -146,7 +147,7 @@
      root.WFAppUpdates?.markClean(form);
     }
    },
-   stop(){reading.stop();if(chat)clearPassword();},dispose:reading.dispose};
+   stop(){reading.stop();if(standalone)clearPassword();},dispose:reading.dispose};
  }
  function mountOwner({container,client,base,lang}){
   const s=client?.getSnapshot(),workspace=s?.workspaceId,actor=s?.currentAccount?.id;

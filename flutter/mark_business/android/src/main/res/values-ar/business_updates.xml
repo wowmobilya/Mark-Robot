@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_update_title">تحديث %1$s</string>
+    <string name="app_update_blocked">احفظ تغييراتك وارجع للرئيسية قبل التحديث.</string>
+    <string name="app_update_retry">إعادة المحاولة</string>
+    <string name="accounting_label">واو للمحاسبة</string>
+    <string name="showroom_label">واو للمبيعات</string>
+    <string name="app_update_download">تنزيل</string>
+    <string name="app_update_later">لاحقاً</string>
+    <string name="app_update_downloading">جارٍ تنزيل تحديث أندرويد…</string>
+    <string name="app_update_ready">تم التحقق من التحديث. بدك تفتح مثبّت أندرويد؟</string>
+    <string name="app_update_permission">اسمح للتطبيق %1$s بتثبيت هذا التحديث من إعدادات أندرويد ثم ارجع للتطبيق.</string>
+    <string name="app_update_install">تحديث</string>
+    <string name="app_update_settings">فتح الإعدادات</string>
+    <string name="app_update_current">ما في إصدار أندرويد أحدث معلن حالياً.</string>
+    <string name="app_update_check_failed">تعذّر التحقق من تحديث أندرويد.</string>
+    <string name="app_update_verify_failed">تعذّر تنزيل التحديث أو التحقق منه.</string>
+    <string name="app_update_install_failed">تعذّر فتح مثبّت أندرويد.</string>
+    <string name="app_update_verifying">جارٍ التحقق من سلامة الحزمة…</string>
+    <string name="app_update_size">حجم التنزيل</string>
+    <string name="app_update_background">متابعة التنزيل في الخلفية</string>
+    <string name="app_update_versions">الحالي %1$s   ←   الجديد %2$s</string>
+    <string name="app_update_whats_new">ما الجديد؟</string>
+    <string name="app_update_checking">جارٍ البحث عن تحديث لأندرويد…</string>
+    <string name="app_update_already_downloading">جارٍ تنزيل التحديث بالفعل.</string>
+</resources>

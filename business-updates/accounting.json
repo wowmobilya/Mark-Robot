@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.3",
-  "versionCode": 4,
-  "sha256": "b0ddd4ab43d8c379773cb7e24b01aa365a9d347e375ff8e95534dd40d30348cf",
-  "size": 45491600,
-  "url": "/business-updates/releases/mark-accounting-4.apk",
+  "versionName": "1.0.4",
+  "versionCode": 5,
+  "sha256": "4e5d795cc990398a6fb2bb15204c5ab01eaa5366c4820efcddb6d474ca5a1392",
+  "size": 46856688,
+  "url": "/business-updates/releases/mark-accounting-5.apk",
   "channel": "test",
   "notes": {
-    "ar": "نسخة تجريبية للمحاسبة وإدارة المعمل بأيقونة الشركة ولون أزرق رمادي.",
-    "en": "Test build for accounting and factory management with a blue-grey office icon.",
-    "tr": "Muhasebe ve fabrika yönetimi için mavi gri şirket simgeli test sürümü.",
-    "fr": "Version de test pour la comptabilité et l’usine avec l’icône bleu-gris du siège.",
-    "ru": "Тестовая версия для бухгалтерии и производства с серо-синим значком офиса."
+    "ar": "واو للمحاسبة • شاشة فتح جديدة ودخول بحساب الشركة أو بالرمز. زر الخروج يضع التطبيق في الخلفية، ويمكنك التحقق من التحديثات من داخل التطبيق.",
+    "en": "WOW Accounting • New launch screen, company sign-in and code entry. Exit keeps the app in the background. Check for updates in the app.",
+    "tr": "Yeni açılış ekranı ve şirket hesabı veya kodla giriş. Çıkış uygulamayı arka plana alır. Güncellemeleri uygulamada kontrol edin.",
+    "fr": "Nouvel écran de démarrage et accès par compte ou code. Quitter place l’application en arrière-plan. Recherchez les mises à jour dans l’application.",
+    "ru": "Новый экран запуска, вход по аккаунту компании или коду. Выход сворачивает приложение. Проверка обновлений доступна в приложении."
   }
 }

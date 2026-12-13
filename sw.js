@@ -1,7 +1,8 @@
-importScripts('./install-identity.js?v=624');
+importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v630-cloud';
+const CACHE_NAME = 'wow-furniture-v631-cloud';
 const urlsToCache = [
+  './modules/platform/cloud/wow-cloud-client.js?v=631', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=631', './accounts-access.js?v=631', './company-join.js?v=631', './install-guide.js?v=631', './install-identity.js?v=631', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=631', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=631', './release-notes-browser.js?v=631', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
   './app-updates.js?v=630', './release-notes-browser.js?v=630', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
