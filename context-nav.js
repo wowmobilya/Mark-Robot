@@ -7,12 +7,91 @@
  const compactDock=matchMedia('(max-width:1024px)');
  const dock=document.createElement('nav');dock.id='wfContextNav';dock.hidden=true;
  const home=document.createElement('button');home.type='button';home.className='wf-context-home';home.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg>';home.onclick=()=>{const page=homeRoute();if(page)window.showPage(page);};dock.append(home);document.body.append(dock);
- function homeRoute(){const access=window.WFAccountAccess,page=access?.initialRoute?access.initialRoute('dashboard'):'dashboard';return page&&(!access||access.canRoute(page))?page:null;}
+ const quickLinks=window.WFBusinessApp&&createQuickLinks();
+ function createQuickLinks(){
+   const directory=document.getElementById('wf-nav-main');
+   if(!directory)return;
+   const wordmark=document.querySelector('.navbar .wf-nav-wordmark');
+   if(wordmark&&!wordmark.querySelector('bdi'))wordmark.prepend(document.createElement('bdi'));
+   const links=document.createElement('nav');
+   links.className='mk-quick-links';
+   const caption=document.createElement('span');
+   home.append(caption);
+   links.append(home);
+   directory.before(links);
+   // An in-memory history of list destinations only. Never retain the record,
+   // query, draft, or any identifier from a previous sign-in.
+   const defaults=window.WFBusinessApp==='showroom'?['companies','products','invoices']:['invoices','reports','products'];
+   const routes=['companies','products','invoices','reports','cashboxes','finance','exchange','cart',
+     'invoice-archive','manufacturing','product-costs','cost-analysis','print-history','material-library'];
+   let recent=[],session='';
+   const nodes=new Map();
+   const changes=new MutationObserver(schedule);
+   for(const route of routes){
+     const section=document.getElementById('page-'+route);
+     if(section)changes.observe(section,{attributes:true,attributeFilter:['class']});
+   }
+   changes.observe(root,{attributes:true,attributeFilter:['data-wf-account-state']});
+   changes.observe(directory.closest('#sidebar'),{attributes:true,attributeFilter:['class']});
+   function sourceFor(route){
+     const access=window.WFAccountAccess;
+     if(!access||access.isRevalidating?.()||!access.canRoute(route)||!window.WFBusinessRoutes?.directory(route))return;
+     const source=directory.querySelector('.nav-item[data-page="'+route+'"]');
+     if(!source||source.disabled||source.dataset.wfNavUnavailable==='true'||source.closest('[data-wf-access-hidden],[aria-disabled=true]'))return;
+     const key=access.requiredForElement?.(source),parent=source.parentElement.closest('[data-wf-permission]');
+     if((!key||access.can(key))&&(!parent||access.can(parent.dataset.wfPermission)))return source;
+   }
+   function buttonFor(route,source){
+     let button=nodes.get(route);
+     if(!button){
+       button=document.createElement('button');
+       button.type='button';
+       button.dataset.page=route;
+       const symbol=document.createElement('span');
+       symbol.setAttribute('aria-hidden','true');
+       symbol.innerHTML=window.WFMarkSectionIcons?.svg(route)||'';
+       button.append(symbol,document.createElement('span'));
+       button.addEventListener('click',()=>{if(sourceFor(route))window.showPage(route);});
+       nodes.set(route,button);
+     }
+     const name=source.children[1]?.textContent.trim()||source.title;
+     if(button.lastElementChild.textContent!==name)button.lastElementChild.textContent=name;
+     return button;
+   }
+   return function refresh(lang,label){
+     const state=window.WFAccountAccess?.service?.getSnapshot?.();
+     const key=JSON.stringify([state?.workspaceId,state?.currentAccount?.id,state?.currentAccount?.sessionVersion]);
+     if(key!==session||root.dataset.wfAccountState==='locked'){recent=[];session=key;}
+     const route=document.querySelector('.page.active')?.id.slice(5);
+     if(routes.includes(route)&&sourceFor(route))recent=[route,...recent.filter(item=>item!==route)].slice(0,3);
+     const title={ar:'وصول سريع',en:'Quick access',fr:'Accès rapide',tr:'Hızlı erişim',ru:'Быстрый доступ'}[lang]||'Quick access';
+     if(links.getAttribute('aria-label')!==title)links.setAttribute('aria-label',title);
+     if(caption.textContent!==label)caption.textContent=label;
+     const list=[home];
+     for(const item of new Set([...recent,...defaults])){
+       if(item===route)continue;
+       const source=sourceFor(item);
+       if(source)list.push(buttonFor(item,source));
+       if(list.length===3)break;
+     }
+     if(list.length!==links.children.length||list.some((button,i)=>links.children[i]!==button))links.replaceChildren(...list);
+     const hidden=home.hidden&&list.length===1;
+     if(links.hidden!==hidden)links.hidden=hidden;
+   };
+ }
+ function homeRoute(){
+   const access=window.WFAccountAccess;
+   if(window.WFBusinessApp)return access?.canRoute('dashboard')?'dashboard':null;
+   const page=access?.initialRoute?access.initialRoute('dashboard'):'dashboard';
+   return page&&(!access||access.canRoute(page))?page:null;
+ }
  let current=null,queued=false;
  function sync(){queued=false;
   if(window.WFAccountAccess?.isRevalidating?.())return;
   const active=entries.find(item=>item.section.classList.contains('active'));
-  const next=compactDock.matches?null:active||null;
+  // The focused business shells retain the actual filters, including their
+  // keyboard selection and counts, beside the search field at every width.
+  const next=window.WFBusinessApp||compactDock.matches?null:active||null;
   const focusedFilter=active?.bar.contains(document.activeElement)?document.activeElement:null;
   if(current!==next){if(current)current.anchor.after(current.bar);current=next;if(current)dock.append(current.bar);}
   if(dock.hidden===!!current)dock.hidden=!current;
@@ -24,6 +103,7 @@
   if(home.title!==labels[1])home.title=labels[1];
   const homePage=homeRoute();if(home.hidden!==!homePage)home.hidden=!homePage;if(home.disabled!==!homePage)home.disabled=!homePage;
   if(homePage){if(home.getAttribute('data-page')!==homePage)home.setAttribute('data-page',homePage);}else if(home.hasAttribute('data-page'))home.removeAttribute('data-page');
+  if(quickLinks)quickLinks(lang,labels[1]);
   if(!active)return;
   const state=typeof S==='object'?S:{};
   active.bar.querySelectorAll('.co-stat-pill').forEach(pill=>{const value=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];const selected=value===(state[active.key]||'all');if(pill.classList.contains('active')!==selected)pill.classList.toggle('active',selected);if(pill.getAttribute('aria-pressed')!==String(selected))pill.setAttribute('aria-pressed',String(selected));});
@@ -56,6 +136,53 @@
   'use strict';
   const nav=document.getElementById('bottomNav');
   if(!nav || nav.dataset.wfContextReady)return;
+  if(window.WFBusinessApp){
+    // Keep the legacy nodes for shell compatibility. Do not dock page-owned
+    // commands. Editors normally delegate their only Save and Cancel controls
+    // to this dock, so surface the same action controller beside their title.
+    nav.hidden=true;
+    nav.inert=true;
+    let row,primary,cancel,status;
+    const syncEditor=()=>{
+      const controller=window.WFSettingsActions;
+      const state=controller?.getState();
+      const dialog=document.getElementById('wfSettingsDialog');
+      if(!dialog||!state?.open)return;
+      if(!row){
+        row=document.createElement('div');
+        row.className='mk-editor-commands';
+        status=document.createElement('span');
+        status.setAttribute('role','status');
+        status.setAttribute('aria-atomic','true');
+        row.append(status);
+        const command=name=>{
+          const button=document.createElement('button');
+          button.type='button';
+          button.dataset.command=name;
+          button.addEventListener('click',()=>controller.run(name));
+          row.append(button);
+          return button;
+        };
+        cancel=command('cancel');
+        primary=command('primary');
+        dialog.querySelector(':scope > header').after(row);
+      }
+      row.dataset.state=state.state;
+      if(status.textContent!==state.message)status.textContent=state.message;
+      if(primary.textContent!==state.primaryLabel)primary.textContent=state.primaryLabel;
+      if(cancel.textContent!==state.cancelLabel)cancel.textContent=state.cancelLabel;
+      cancel.hidden=!state.editable;
+      cancel.disabled=!controller.canRun('cancel');
+      primary.disabled=!controller.canRun('primary');
+      primary.setAttribute('aria-busy',String(state.busy));
+      if(state.state==='leave'&&document.activeElement!==primary){
+        (primary.disabled?cancel:primary).focus({preventScroll:true});
+      }
+    };
+    window.addEventListener('wf-settings-actions-change',syncEditor);
+    syncEditor();
+    return;
+  }
   const root=document.documentElement;
   const buttons=Array.from({length:5},(_,i)=>document.getElementById('bnav-'+i));
   if(buttons.some(button=>!button))return;

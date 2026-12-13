@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.6",
-  "versionCode": 7,
-  "sha256": "09c0b91d06a9fba3d6278a992b1b3ec582e7fec137e82d871bb0c8c68b236460",
-  "size": 50375505,
-  "url": "/business-updates/releases/mark-accounting-7.apk",
+  "versionName": "1.0.7",
+  "versionCode": 8,
+  "sha256": "2c1a092e88a037c17c06c520c6f2bf032bb77f838049497496d32c6f7b1cbb8a",
+  "size": 50391957,
+  "url": "/business-updates/releases/mark-accounting-8.apk",
   "channel": "test",
   "notes": {
-    "ar": "ابدأ الكتابة في شاشة الدخول أثناء تحميل بقية الأدوات. يبدأ التطبيق من ملفات الجهاز حتى بوضع الطيران. تتطلب السجلات المحفوظة مزامنة أولى وصلاحية سارية بلا اتصال.",
-    "en": "Type while the workspace loads. The app opens from local files even in airplane mode. Saved records require a first sync and valid offline access.",
-    "tr": "Araçlar yüklenirken giriş yapabilirsiniz. Uçak modunda bile yerel dosyalardan açılır. Kayıtlar için ilk eşitleme ve geçerli çevrimdışı izin gerekir.",
-    "fr": "Saisissez vos identifiants pendant le chargement des outils. Démarrage local même en mode avion. Les données nécessitent une première synchronisation et un accès hors ligne valide.",
-    "ru": "Вводите данные, пока загружаются инструменты. Локальный запуск даже в авиарежиме. Для записей нужна начальная синхронизация и действующий автономный доступ."
+    "ar": "رئيسية بأدوات قابلة للبحث وقائمة جانبية جديدة. أصبح البحث والتصنيف وأوامر كل صفحة في مكان واحد من دون الشريط السفلي.",
+    "en": "A searchable home screen and new side menu. Find search, filters and commands directly on each page without the bottom bar.",
+    "tr": "Ana ekranda araç arama ve yeni yan menü. Arama, filtre ve komutlar alt çubuk olmadan sayfanızda.",
+    "fr": "Accueil avec recherche et nouveau menu latéral. Recherche, filtres et actions sont sur chaque page sans barre inférieure.",
+    "ru": "Поиск инструментов на главной и новое боковое меню. Поиск, фильтры и команды на каждой странице без нижней панели."
   }
 }

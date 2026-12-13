@@ -1,0 +1,192 @@
+/* WOW business home. The smart card, card editor and all permission-aware
+   actions remain live. The board changes composition with its own available
+   width (including the effect of the desktop sidebar). */
+@media screen {
+  html[data-mark-app] #page-dashboard {
+    --desk-color:var(--wow-text);
+    --desk-fill:var(--wow-accent);
+    --desk-mist:var(--wow-soft);
+    --desk-hairline:var(--wow-edge);
+    --desk-shadow:var(--wow-shadow);
+  }
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout {
+    --home-edge:var(--desk-hairline);
+    --home-glow:color-mix(in srgb,var(--desk-color) 9%,transparent);
+    --home-wash:var(--desk-mist);
+    --home-accent:var(--desk-color);
+    container:desk / inline-size;
+  }
+  html[data-mark-app] #page-dashboard #mkWork.mk-board {
+    grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);
+    container-type:inline-size;gap:14px;min-inline-size:0;
+    margin:0 auto;width:100%;align-items:start;
+  }
+  html[data-mark-app] #mkWork.mk-board>.mk-work {
+    display:contents;container-type:normal;color:var(--wow-ink);font-family:inherit;
+  }
+  html[data-mark-app] #mkWork .mk-palette {font-family:inherit}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip {
+    grid-area:auto!important;min-width:0;align-self:start;margin:0!important;
+  }
+  html[data-mark-app] #mkWork :is(.mk-banner,.mk-launch,.mk-panel) {
+    background:var(--card);box-shadow:var(--desk-shadow);border-radius:22px;
+    padding:clamp(14px,2.25cqi,26px);border:1px solid var(--desk-hairline);
+  }
+  html[data-mark-app] #mkWork .mk-banner {
+    color:var(--wow-ink);gap:15px;align-content:center;align-self:stretch;
+    background:linear-gradient(155deg,var(--wow-soft),var(--wow-wash));
+  }
+  html[data-mark-app] #mkWork .mk-name {flex:1 1 130px}
+  html[data-mark-app] #mkWork .mk-name h1 {font-weight:800;font-size:clamp(20px,2.9cqi,30px);text-wrap:balance}
+  html[data-mark-app] #mkWork .mk-name>span {color:var(--wow-muted);font-size:13px;line-height:1.5}
+  html[data-mark-app] #mkWork .mk-emblem {
+    position:relative;display:grid;place-items:center;flex:0 0 auto;
+    width:clamp(58px,8.6cqi,108px);aspect-ratio:1;isolation:isolate;
+    border-radius:50%;background:color-mix(in srgb,var(--desk-color) 10%,transparent);
+  }
+  html[data-mark-app] #mkWork .mk-emblem::before,
+  html[data-mark-app] #mkWork .mk-emblem::after {
+    content:"";position:absolute;inset:-5%;z-index:-1;border-radius:50%;
+    border:1px dashed color-mix(in srgb,var(--desk-color) 30%,transparent);
+  }
+  html[data-mark-app] #mkWork .mk-emblem::after {
+    inset:6%;border:1px solid var(--desk-hairline);background:var(--card);
+    box-shadow:0 3px 14px -7px var(--desk-color);
+  }
+  html[data-mark-app] #mkWork .mk-emblem img {width:83%;aspect-ratio:1;object-fit:contain}
+  html[data-mark-app] #mkWork .mk-banner>.mk-actions {width:auto;flex:1 1 280px;gap:8px}
+  html[data-mark-app] #mkWork .mk-banner>.mk-actions>* {flex:1 1 auto;padding-inline:10px;min-height:46px}
+  html[data-mark-app] #mkWork .mk-banner .mk-switch {
+    border-color:var(--desk-hairline);color:var(--desk-color);background:var(--card);border-radius:14px;
+  }
+  html[data-mark-app] #mkWork .mk-primary {
+    background:var(--desk-fill);border-color:var(--desk-fill);border-radius:14px;color:#fff;
+  }
+  html[data-mark-app] #mkWork .mk-primary .mk-glyph {color:inherit}
+  html[data-mark-app] #mkWork .mk-palette {padding-top:8px;gap:5px;border-color:var(--desk-hairline)}
+  html[data-mark-app] #mkWork .mk-palette label {padding-inline:9px;gap:5px}
+  html[data-mark-app] #mkWork .mk-launch {
+    display:grid;gap:16px;align-content:start;align-self:stretch;
+    grid-template-columns:minmax(0,1fr);scroll-margin-top:86px;container:launch / inline-size;
+  }
+  html[data-mark-app] #mkWork .mk-launch:focus-visible {outline:2px solid var(--desk-color);outline-offset:2px}
+  html[data-mark-app] #mkWork :is(.mk-tabs,.mk-filters) {
+    background:var(--desk-mist);border:0;padding:4px;gap:4px;border-radius:17px;
+  }
+  html[data-mark-app] #mkWork .mk-filters:empty {display:none}
+  html[data-mark-app] #mkWork :is(.mk-tabs,.mk-filters) button {
+    flex:1 1 auto;padding:7px;min-height:44px;border-radius:14px;
+    border-color:transparent;box-shadow:none;justify-content:center;text-align:center;
+  }
+  html[data-mark-app] #mkWork :is(.mk-tabs,.mk-filters) button[aria-pressed=false] {
+    background:transparent;color:var(--desk-color);
+  }
+  html[data-mark-app] #mkWork .mk-stock .mk-filters button::before {content:none}
+  html[data-mark-app] #mkWork .mk-kpis {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  }
+  html[data-mark-app] #mkWork .mk-metric {
+    border:0;box-shadow:none;gap:4px 7px;padding:9px 10px;border-radius:14px;
+    background:color-mix(in srgb,var(--desk-color) 4%,var(--card));font-size:12px;
+    grid-template-columns:auto 1fr;
+  }
+  html[data-mark-app] #mkWork .mk-metric .mk-glyph svg {width:17px;height:17px}
+  html[data-mark-app] #mkWork .mk-metric bdi {font-size:clamp(16px,3.4cqi,23px)}
+  html[data-mark-app] #mkWork .mk-tools {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  html[data-mark-app] #mkWork .mk-tool-search {position:relative}
+  html[data-mark-app] #mkWork .mk-tool-search .mk-glyph {
+    position:absolute;inset-inline-start:16px;top:15px;pointer-events:none;
+  }
+  html[data-mark-app] #mkWork .mk-tool-search .mk-find {
+    direction:inherit;padding-inline-start:46px;
+  }
+  html[data-mark-app] #mkWork .mk-tools .mk-action[hidden],
+  html[data-mark-app] #mkWork .mk-tool-search p[hidden] {display:none}
+  html[data-mark-app] #mkWork .mk-tools .mk-action {
+    display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:start;
+    border:1px solid var(--desk-hairline);border-radius:14px;
+    font-size:13px;font-weight:700;line-height:1.5;gap:8px;padding:9px;min-height:54px;
+    overflow-wrap:anywhere;word-break:normal;hyphens:auto;
+  }
+  html[data-mark-app] #mkWork .mk-tools .mk-glyph {
+    display:grid;place-items:center;inline-size:32px;block-size:32px;
+    border-radius:10px;background:var(--desk-mist);color:var(--desk-color);
+  }
+  html[data-mark-app] #mkWork .mk-tools .mk-glyph svg {width:19px;height:19px}
+  html[data-mark-app] #mkWork .mk-panel {align-self:start}
+  html[data-mark-app] #mkWork .mk-line {gap:10px}
+  html[data-mark-app] #mkWork .mk-line h2 {flex:1 1 114px;line-height:1.4}
+  html[data-mark-app] #mkWork .mk-find {
+    background:color-mix(in srgb,var(--desk-color) 3%,var(--card));border-color:var(--desk-hairline);
+    min-height:50px;border-radius:15px;
+  }
+  html[data-mark-app] #mkWork .mk-empty {padding-block:18px;text-wrap:balance}
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout .wf-greeting-faces > * {
+    border-color:var(--desk-hairline)!important;border-radius:22px;
+    background:linear-gradient(145deg,var(--card),var(--desk-mist))!important;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot #wfRobotTitle {
+    font-size:clamp(17px,2vw,22px);line-height:1.35;
+  }
+  html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today button {
+    background:var(--card);border:1px solid var(--desk-hairline);border-radius:15px;
+    font-size:clamp(12px,1.35vw,14px);min-block-size:76px;gap:8px;
+  }
+  html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today svg {color:var(--desk-color);width:24px;height:24px}
+  html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot .wf-robot-report {
+    border-radius:14px;font-size:14px;
+  }
+  html[data-mark-app] #page-dashboard .wf-greeting-flip>.wf-turkey-calendar {
+    background:var(--card);border:1px solid var(--desk-hairline);border-radius:19px;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeMetrics .stat-card {
+    border-color:transparent!important;box-shadow:none!important;border-radius:15px!important;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeMetrics .stat-card[hidden] {display:none!important}
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeMetricsTitle::before,
+  html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout .wf-dash-sales::before {content:none}
+  @container desk (min-width:725px) {
+    html[data-mark-app] #page-dashboard #mkWork.mk-board:has(>.wf-greeting-flip:not([data-home-size=wide])) {
+      grid-template-columns:minmax(0,43fr) minmax(0,57fr);
+    }
+    html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:not([data-home-size=wide]) {
+      grid-column:1!important;grid-row:2!important;align-self:center;
+    }
+    html[data-mark-app] #mkWork .mk-identity:has(+ .wf-greeting-flip:not([data-home-size=wide])) .mk-banner {
+      grid-column:1;grid-row:1;align-self:stretch;justify-content:center;
+      padding-block:26px;
+    }
+    html[data-mark-app] #mkWork .wf-greeting-flip:not([data-home-size=wide]) + .mk-work .mk-launch {
+      grid-column:2;grid-row:1/3;
+    }
+    html[data-mark-app] #mkWork .mk-columns {grid-column:1/-1}
+  }
+  @container desk (min-width:900px) {
+    html[data-mark-app] #mkWork .mk-identity:has(+ .wf-greeting-flip:not([data-home-size=wide])) .mk-name {
+      flex-basis:100%;text-align:center;
+    }
+  }
+  @container launch (min-width:510px) {
+    html[data-mark-app] #mkWork .mk-tools {grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  @container launch (min-width:720px) {
+    html[data-mark-app] #mkWork .mk-kpis {grid-template-columns:repeat(4,minmax(0,1fr))}
+    html[data-mark-app] #mkWork .mk-tools {grid-template-columns:repeat(auto-fit,minmax(164px,1fr))}
+  }
+  @container launch (max-width:308px) {
+    html[data-mark-app] #mkWork .mk-tools .mk-action {gap:5px;padding:6px;font-size:12px}
+    html[data-mark-app] #mkWork .mk-tools .mk-glyph {width:20px;height:20px;background:transparent}
+    html[data-mark-app] #mkWork .mk-metric {grid-template-columns:minmax(0,1fr)}
+    html[data-mark-app] #mkWork .mk-metric .mk-glyph {display:none}
+  }
+  @media(hover:hover) and (pointer:fine) {
+    html[data-mark-app] #mkWork :is(.mk-action,.mk-small,.mk-switch,.mk-metric):enabled:hover,
+    html[data-mark-app] #mkWork .mk-switch:hover,
+    html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today button:hover {
+      border-color:var(--desk-color);background:var(--desk-mist);
+    }
+    html[data-mark-app] #mkWork :is(.mk-primary,[aria-pressed=true]):enabled:hover {background:color-mix(in srgb,var(--desk-fill) 84%,#111923)}
+  }
+}

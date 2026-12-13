@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.3",
-  "versionCode": 4,
-  "sha256": "7015819313bb18c302d88c967a1bc7372cc9bdc622773ab224185b1db6c0f29b",
-  "size": 50371149,
-  "url": "/business-updates/releases/mark-showroom-4.apk",
+  "versionName": "1.0.4",
+  "versionCode": 5,
+  "sha256": "75dbc23935b7e499495d796d7eb6e6c58183ebeea1d20687c81871e47dc60f2c",
+  "size": 50387601,
+  "url": "/business-updates/releases/mark-showroom-5.apk",
   "channel": "test",
   "notes": {
-    "ar": "ابدأ الكتابة في شاشة الدخول أثناء تحميل بقية الأدوات. يبدأ التطبيق من ملفات الجهاز حتى بوضع الطيران. تتطلب السجلات المحفوظة مزامنة أولى وصلاحية سارية بلا اتصال.",
-    "en": "Type while the workspace loads. The app opens from local files even in airplane mode. Saved records require a first sync and valid offline access.",
-    "tr": "Araçlar yüklenirken giriş yapabilirsiniz. Uçak modunda bile yerel dosyalardan açılır. Kayıtlar için ilk eşitleme ve geçerli çevrimdışı izin gerekir.",
-    "fr": "Saisissez vos identifiants pendant le chargement des outils. Démarrage local même en mode avion. Les données nécessitent une première synchronisation et un accès hors ligne valide.",
-    "ru": "Вводите данные, пока загружаются инструменты. Локальный запуск даже в авиарежиме. Для записей нужна начальная синхронизация и действующий автономный доступ."
+    "ar": "رئيسية بأدوات قابلة للبحث وقائمة جانبية جديدة. أصبح البحث والتصنيف وأوامر كل صفحة في مكان واحد من دون الشريط السفلي.",
+    "en": "A searchable home screen and new side menu. Find search, filters and commands directly on each page without the bottom bar.",
+    "tr": "Ana ekranda araç arama ve yeni yan menü. Arama, filtre ve komutlar alt çubuk olmadan sayfanızda.",
+    "fr": "Accueil avec recherche et nouveau menu latéral. Recherche, filtres et actions sont sur chaque page sans barre inférieure.",
+    "ru": "Поиск инструментов на главной и новое боковое меню. Поиск, фильтры и команды на каждой странице без нижней панели."
   }
 }

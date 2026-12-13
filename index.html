@@ -6598,9 +6598,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=591" defer></script><script src="mark-designer-entry.js?v=498" defer></script><script src="modules/cad/smart-studio-entry.js?v=444" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=636" defer></script>
 <script src="modules/business-apps/routes.js?v=640" defer></script>
-<script src="ui-navigation.js?v=619" defer></script>
+<script src="ui-navigation.js?v=643" defer></script>
 <script src="bottomnav-fit.js?v=488" defer></script>
-<script src="context-nav.js?v=619" defer></script>
+<script src="context-nav.js?v=643" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=487">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6797,9 +6797,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=641" defer data-release="641"></script>
+<script src="app-updates.js?v=643" defer data-release="643"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=641" defer data-surface="main" data-release="641"></script>
+<script src="release-notes-browser.js?v=643" defer data-surface="main" data-release="643"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6858,8 +6858,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=636">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=643">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=643">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=643">
 <script src="modules/business-apps/ledger.js?v=1" defer></script>
-<script src="modules/business-apps/home.js?v=627" defer></script>
+<script src="modules/business-apps/home.js?v=643" defer></script>
+<script src="modules/business-apps/sections.js?v=643" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -14093,6 +14097,7 @@ function wfDebouncedRenderInv(){wfDebouncedRender('inv',renderInvList);}
 function wfDebouncedRenderPrSelector(){wfDebouncedRender('invoice-products',renderPrSelector);}
 function wfToggleSearch(inputId,button){
   const input=document.getElementById(inputId);if(!input)return;
+  if(window.WFBusinessApp&&input.closest('.wow-search')){input.focus();return;}
   const open=!input.classList.contains('open');input.classList.toggle('open',open);button.classList.toggle('active',open);button.setAttribute('aria-expanded',String(open));
   if(open){requestAnimationFrame(()=>input.focus());}
   else{if(input.value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}input.blur();button.focus();}
@@ -15599,7 +15604,7 @@ function renderCo(){
   const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-tab-all',counts.all);animBadge('badge-tab-ext',counts.external);
   animBadge('badge-tab-ret',counts.internal_retail);animBadge('badge-tab-whl',counts.internal_wholesale);
-  document.querySelectorAll('.co-stat-pill').forEach(pill=>{
+  document.querySelectorAll(window.WFBusinessApp?'#coStatsBar .co-stat-pill':'.co-stat-pill').forEach(pill=>{
     const pf=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
     pill.classList.toggle('active',pf===S.coTabFilter);
   });
@@ -17574,8 +17579,10 @@ function renderInvList(){
 
   // ── عدادات التبويبات
   const counts={all:0,external:0,internal_retail:0,internal_wholesale:0,archived:0};
+  const scopedClient=window.WFBusinessApp&&S.invClientFilter;
   S.invoices.forEach(inv=>{
-    if(inv.archived){ counts.archived++; return; }
+    if(inv.archived)counts.archived++;
+    if(scopedClient ? inv.companyId!==scopedClient : inv.archived)return;
     counts.all++;
     const tp=inv.companyType||'external';
     if(counts[tp]!==undefined)counts[tp]++;
@@ -17594,7 +17601,7 @@ function renderInvList(){
   animBadge('badge-inv-ret',counts.internal_retail);
   animBadge('badge-inv-whl',counts.internal_wholesale);
   animBadge('badge-inv-arc',counts.archived);
-  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=counts.all;
+  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=scopedClient?S.invoices.length-counts.archived:counts.all;
 
   // ── نص تبويب الأرشيف حسب اللغة
   const arcLbls={ar:'أرشيف',tr:'Arşiv',en:'Archive',

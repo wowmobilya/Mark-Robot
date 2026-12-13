@@ -88,10 +88,39 @@
     for(const id of ids)if(usable(id))group.append(destination(id));
     return group;
   }
+  function toolFinder(group){
+    const form=node('div','mk-tool-search'),state=filterState('tools-'+currentTab);
+    const items=[...group.children],note=empty(none());
+    const normalize=value=>value.toLocaleLowerCase(root.lang||'en').normalize('NFD')
+      .replace(/[\u0300-\u036f\u0640\u064b-\u065f]/g,'').trim();
+    const field=finder(text('ابحث في الاختصارات','Find a shortcut','Kısayol ara','Chercher un raccourci','Найти действие'),draw);
+    function draw(){
+      state.query=field.value;
+      const query=normalize(field.value);
+      let matches=0;
+      for(const item of items){
+        const visible=normalize(item.textContent).includes(query);
+        item.hidden=!visible;
+        if(visible)matches++;
+      }
+      note.hidden=matches>0;
+    }
+    field.value=state.query;
+    field.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||event.isComposing||event.repeat)return;
+      const matches=items.filter(item=>!item.hidden);
+      if(matches.length===1){event.preventDefault();matches[0].click();}
+    });
+    note.setAttribute('role','status');
+    form.append(icon('global-search'),field,note);
+    draw();return form;
+  }
   function summaryCard(data,sales){
     const row=node('div','mk-kpis');
     const add=(label,value,route,graphic)=>{
-      const item=button(label,()=>w.showPage(route),'mk-metric',graphic||route);
+      const page=sales&&route==='reports'?'invoices':route;
+      const item=button(label,()=>{if(can(page))w.showPage(page);},'mk-metric',graphic||route);
+      item.disabled=!can(page);
       item.append(node('bdi','',value));row.append(item);
     };
     if(data.review)row.append(node('div','mk-warning',text('تحتاج بعض السجلات إلى مراجعة قبل تأكيد الإجماليات.','Check incomplete records before using totals.','Eksik kayıtları inceleyin.','Vérifiez les données incomplètes.','Проверьте неполные записи.')));
@@ -120,7 +149,7 @@
   const none=()=>text('لا توجد نتائج مطابقة','No matches','Sonuç yok','Aucun résultat','Нет результатов');
   // Keep the operator's search, price tier and position through a data-only refresh.
   // State is never persisted or shared with a different account or company.
-  let scope='',filters=new Map();
+  let scope='',scopeVersion=0,filters=new Map();
   function filterState(key,limit){
     if(!filters.has(key))filters.set(key,{query:'',index:0,limit});
     return filters.get(key);
@@ -179,7 +208,7 @@
       const items=S.products.filter(p=>[p.name,p.model,p.code,p.barcode,p.sku,p.color].join(' ').toLowerCase().includes(q)&&(!cost||!mode||costOf(p)==null));
       for(const [i,b] of [...bar.children].entries())b.setAttribute('aria-pressed',String(i===mode));
       list.replaceChildren();
-      if(!items.length)list.append(empty(S.products.length?none():text('عند تسجيل أول منتج في مارك، سيظهر هنا.','Products saved in Mark appear here.','Mark ürünleri burada görünür.','Les produits de Mark apparaissent ici.','Здесь появятся товары Mark.')));
+      if(!items.length)list.append(empty(S.products.length?none():app?text('تظهر المنتجات هنا بعد تسجيلها في المعمل.','Products appear here once added at the factory.','Fabrikada kaydedilen ürünler burada görünür.','Les produits enregistrés en usine apparaissent ici.','Здесь появятся товары, добавленные на фабрике.'):text('عند تسجيل أول منتج في مارك، سيظهر هنا.','Products saved in Mark appear here.','Mark ürünleri burada görünür.','Les produits de Mark apparaissent ici.','Здесь появятся товары Mark.')));
       for(const p of items.slice(0,limit)){
         const row=node('div','mk-entry'),info=node('div','mk-details'),acts=node('div','mk-actions');
         const img=node('img','mk-product');img.alt='';img.loading='lazy';
@@ -219,7 +248,21 @@
   const factoryTools=['add-product','products','product-costs','cost-analysis','material-library','manufacturing','workflows','purchase-planner','purchase-followup','review-center'];
   const financeTools=['cashboxes','wfAccountStatementNav','companies','invoices','reports','exchange','payroll','finance','invoice-archive'];
   const home=node('section','mk-work'),finance=node('section','mk-work');
-  home.id='mkWork';finance.id='mkFinance';
+  const board=app?node('div','mk-board'):home,identityPane=app?node('div','mk-work mk-identity'):null;
+  board.id='mkWork';finance.id='mkFinance';
+  if(app)board.append(identityPane,home);
+  // The layout editor owns the order, visibility and size of the live cards.
+  // Pair the leading smart card with the tools, never clone it or save a new layout.
+  function placeBoard(){
+    const layout=byId('wfHomeLayout'),welcome=w.WFHomeLayout?.element('welcome');
+    if(!layout||layout.hidden){
+      byId('page-dashboard').prepend(board);
+      return;
+    }
+    const first=layout.querySelector(':scope > .wf-home-section:not([hidden])');
+    if(first===welcome)identityPane.after(welcome);
+    layout.prepend(board);
+  }
   let started=false,channel,active='',currentTab='daily',day='',queued=false;
   // One device-local appearance for Accounting. Never write to shared company settings.
   const toneKey='wf.accounting.tone.v1';
@@ -262,7 +305,7 @@
     group.append(node('span','',[S.settings?.companyName,identity,day].filter(Boolean).join(' · ')));
     const primary=sales?'select-invoice-type':'cashboxes';
     if(usable(primary))actions.append(destination(primary,'mk-small mk-primary'));
-    if(embedded){if(routes.available('accounting'))actions.append(link('accounting'));}
+    if(embedded){if(app!=='accounting'&&routes.available('accounting'))actions.append(link('accounting'));}
     else {
       const other=sales?'accounting':'showroom';
       if(routes.available(other))actions.append(link(other));
@@ -271,12 +314,20 @@
       const login=node('a','mk-switch',text('دخول الشركة','Company login','Şirket girişi','Connexion','Вход'));
       login.href='/'+key+'/?wf-cloud=employee';actions.append(login);
     }
-    header.append(img,group,actions);
-    if(app==='accounting'&&!embedded)header.append(palette('home'));
+    if(app&&!embedded){
+      const emblem=node('div','mk-emblem');
+      emblem.setAttribute('aria-hidden','true');
+      emblem.append(img);
+      header.append(emblem,group,actions);
+    }else header.append(img,group,actions);
     return header;
   }
   function workspace(target,sales,embedded){
-    target.replaceChildren(brand(sales,embedded));
+    const standalone=app&&!embedded,launch=standalone?node('div','mk-launch'):target;
+    if(standalone){
+      identityPane.replaceChildren(brand(sales,false));
+      target.replaceChildren(launch);
+    }else target.replaceChildren(brand(sales,embedded));
     const showFactory=!sales&&!embedded&&factoryTools.some(usable);
     if(showFactory){
       const tabs=node('div','mk-tabs');
@@ -291,16 +342,19 @@
         },'mk-action',symbol);
         b.dataset.tab=key;b.setAttribute('aria-pressed',String(currentTab===key));tabs.append(b);
       }
-      target.append(tabs);
+      launch.append(tabs);
     }
     const factory=showFactory&&currentTab==='factory';
     let data;
     if(!factory&&grant('reports.view')){
-      try{data=w.WFBusinessLedger.summary(S,day);target.append(summaryCard(data,sales));}
-      catch{target.append(node('p','mk-warning',text('تعذّر قراءة الأرصدة. راجع السجلات.','Unable to calculate balances. Check records.','Kayıtları kontrol edin.','Vérifiez les données.','Проверьте записи.')));}
+      try{data=w.WFBusinessLedger.summary(S,day);launch.append(summaryCard(data,sales));}
+      catch{launch.append(node('p','mk-warning',text('تعذّر قراءة الأرصدة. راجع السجلات.','Unable to calculate balances. Check records.','Kayıtları kontrol edin.','Vérifiez les données.','Проверьте записи.')));}
     }
     const menu=sales?salesTools:factory?factoryTools:financeTools;
-    target.append(tools(menu.filter(id=>!embedded||id!=='finance')));
+    const actions=tools(menu.filter(id=>!embedded||id!=='finance'));
+    if(standalone&&actions.childElementCount>4)launch.append(toolFinder(actions));
+    launch.append(actions);
+    if(standalone&&!sales)launch.append(palette('home'));
     const body=node('div','mk-columns');target.append(body);
     if((sales||factory)&&can('products'))body.append(products(sales));
     if(!factory&&data&&can('invoices'))body.append(followUp(data,sales));
@@ -319,6 +373,14 @@
       if(section.childElementCount>1)body.append(section);
     }
     if(embedded)target.append(node('h2','mk-cloud-title',title('finance')));
+    // The tablet keyboard mirrors a search field in a dialog. Let it rebind
+    // after a stock/payment refresh, but never across account changes.
+    if(standalone){
+      for(const name of ['tool-search','queue','stock']){
+        const field=target.querySelector('.mk-'+name+' .mk-find');
+        if(field)field.id='mk-'+name+'-'+currentTab+'-'+scopeVersion;
+      }
+    }
   }
   function updateCart(){
     if(!app||!can('cart'))return;
@@ -330,8 +392,10 @@
   function jump(tab){
     if(!ready()||!app||!can('dashboard'))return;
     if(currentTab!==tab){currentTab=tab;render();}
-    home.focus({preventScroll:true});
-    home.scrollIntoView({block:'start',behavior:'instant'});
+    const destination=home.querySelector('.mk-launch')||home;
+    destination.tabIndex=-1;
+    destination.focus({preventScroll:true});
+    destination.scrollIntoView({block:'start',behavior:'instant'});
     w.WFNavigationMotion?.reveal?.(home.querySelector('.mk-tools'));
   }
   function installShortcuts(){
@@ -365,13 +429,14 @@
     queued=false;
     if(!started)return;
     const next=ready()?JSON.stringify([wfBusinessDBName(),access()?.actor?.()?.id??null]):'';
-    if(!next||next!==scope){scope=next;filters.clear();currentTab='daily';}
-    const input=next&&document.activeElement?.matches('.mk-work .mk-find')?document.activeElement:null;
-    const resume=input&&[input.closest('.mk-stock')?'.mk-stock':'.mk-queue',input.selectionStart,input.selectionEnd];
+    const sameScope=!!next&&next===scope;
+    if(!sameScope){scope=next;scopeVersion++;filters.clear();currentTab='daily';}
+    const input=sameScope&&document.activeElement?.matches('.mk-work .mk-find')?document.activeElement:null;
+    const resume=input&&[input.closest('.mk-stock')?'.mk-stock':input.closest('.mk-tool-search')?'.mk-tool-search':'.mk-queue',input.selectionStart,input.selectionEnd];
     active=w.getCurrentPage();
     if(!ready()){
       document.querySelectorAll('#wfHomeMetrics [data-mk-panel]').forEach(b=>b.remove());
-      home.replaceChildren();finance.replaceChildren();currentTab='daily';return;
+      identityPane?.replaceChildren();home.replaceChildren();finance.replaceChildren();currentTab='daily';return;
     }
     day=w.WOWStatementCore.today();
     if(active==='dashboard'&&can('dashboard')){
@@ -381,7 +446,7 @@
         for(const key of ['showroom','accounting'])if(routes.available(key))switches.append(link(key));
         home.replaceChildren(switches);
       }
-    }else home.replaceChildren();
+    }else {identityPane?.replaceChildren();home.replaceChildren();}
     if(active==='finance'&&can('finance')&&!w.WFModules?.can('finance.view')){
       workspace(finance,false,true);
     }else finance.replaceChildren();
@@ -417,8 +482,11 @@
   function start(){
     if(started)return;
     started=true;
-    home.tabIndex=-1;
-    byId('page-dashboard').append(home);
+    board.tabIndex=-1;
+    if(app){
+      placeBoard();
+      w.addEventListener('wf-home-layout-change',placeBoard);
+    }else byId('page-dashboard').append(home);
     byId('page-finance')?.querySelector('.wf-ops-body')?.before(finance);
     if(app==='accounting'){
       const panel=byId('stab-app-identity');

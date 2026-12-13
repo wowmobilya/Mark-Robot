@@ -1,0 +1,360 @@
+/* Sales and Accounting share the existing, permission-aware drawer. Page
+   commands stay with the form/list, never inside a second navigation bar. */
+@media screen {
+  html[data-mark-app] {
+    --mk-nav-ink:var(--mk-ink,#305f73);
+    --mk-nav-line:color-mix(in srgb,var(--mk-fill,#3e7c95) 18%,var(--card,#fff));
+    --mk-nav-surface:color-mix(in srgb,var(--mk-fill,#3e7c95) 4%,var(--card,#fff));
+    --mk-nav-end:calc(20px + env(safe-area-inset-bottom,0px));
+    --wf-header-radius:0;
+    --wf-workspace-chrome:var(--mk-nav-surface);
+    --wf-workspace-chrome-shadow:none;
+    scroll-padding-block-end:var(--mk-nav-end);
+  }
+  html[data-mark-app][data-theme=dark] {
+    --mk-nav-ink:var(--mk-ink,#a9d8eb);
+    --mk-nav-line:var(--border);
+  }
+  html[data-mark-app] body :is(#bottomNav,#wfContextNav),
+  html[data-mark-app] body #mainContent #page-settings #wfSettingsDialog > #bottomNav {
+    display:none!important;
+  }
+  html[data-mark-app] body {padding-block-end:0!important}
+  html[data-mark-app] body #mainContent.main {
+    --wf-workspace-end:var(--mk-nav-end)!important;
+    padding-block-end:var(--mk-nav-end)!important;
+  }
+  html[data-mark-app] body #mainContent > #page-dashboard {padding-block-end:0!important}
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard) {
+    --wf-workspace-chrome:var(--mk-nav-surface);
+    --wf-workspace-chrome-shadow:none;
+  }
+  html[data-mark-app] body #mainContent #page-add-company #coFormStickyBar {
+    position:static!important;
+    margin:16px auto 0!important;
+    padding:0!important;
+    border:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+  }
+  html[data-mark-app] body #mainContent #page-add-company #coFormStickyBar .btn {
+    block-size:auto!important;
+    min-block-size:48px!important;
+    white-space:normal!important;
+  }
+  /* Keep the bell and menu in the same two outer slots on every screen.
+     The middle column also accommodates playback when listening. */
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar {
+    --wf-header-button:var(--wf-workspace-control,44px);
+    padding-inline:max(var(--workspace-inset,16px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important;
+    gap:8px!important;
+    border-radius:0!important;
+    background:var(--mk-nav-surface)!important;
+    border-block-end:1px solid var(--mk-nav-line)!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar #headerSettingsBtn {grid-column:1!important}
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar #themeBtn {grid-column:3!important}
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar #wfNotificationsButton {grid-column:4!important}
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar #desktopSidebarToggle {grid-column:5!important}
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar .wf-nav-wordmark:not([data-cart=true]) {
+    grid-template-columns:minmax(0,1fr)!important;
+    justify-items:start!important;
+  }
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar .wf-nav-wordmark:not([data-cart=true]) > bdi {
+    grid-area:1/1!important;
+    align-self:center!important;
+    color:var(--text)!important;
+    font-size:clamp(13px,3.7vw,19px)!important;
+    font-weight:750!important;
+    text-align:start!important;
+    line-height:1.35!important;
+    white-space:normal!important;
+    overflow-wrap:break-word;
+    -webkit-line-clamp:2!important;
+  }
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar,.wf-label-toolbar) {
+    border-radius:0!important;
+    border-block-end-color:var(--mk-nav-line)!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard) .wf-heading-row.wf-notifications-slot {
+    grid-template-columns:var(--wf-workspace-control) minmax(0,1fr) repeat(2,var(--wf-workspace-control))!important;
+    column-gap:8px!important;
+  }
+  html[data-mark-app].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard) .wf-heading-row.wf-notifications-slot > .wf-centered-heading {grid-column:2!important}
+  html[data-mark-app].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard) .wf-heading-row.wf-notifications-slot > #wfNotificationsButton {grid-column:3!important}
+  html[data-mark-app].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard) .wf-heading-row.wf-notifications-slot > .wf-section-menu {grid-column:4!important}
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-heading-row > .wf-centered-heading,
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-centered-heading :is(h1,h2,p) {
+    text-align:start!important;
+    justify-content:flex-start!important;
+    overflow-wrap:break-word;
+  }
+  html[data-mark-app].wf-notifications-enabled body nav.navbar .wf-header-controls :is(#desktopSidebarToggle,#wfNotificationsButton,#themeBtn,#headerSettingsBtn),
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-heading-row > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton) {
+    border:1px solid var(--mk-nav-line)!important;
+    border-radius:50%!important;
+    background:var(--card)!important;
+    color:var(--mk-nav-ink)!important;
+    box-shadow:none!important;
+    touch-action:manipulation;
+  }
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-heading-row > button.sct-back-btn:not([hidden]) {
+    border-color:currentColor!important;
+    border-radius:50%!important;
+  }
+  html[data-mark-app] body :is(#mainContent .wf-heading-row,.navbar .wf-header-controls) > button:focus-visible,
+  html[data-mark-app] body #wfSettingsDialog .mk-editor-commands button:focus-visible {
+    outline:2px solid var(--mk-nav-ink)!important;
+    outline-offset:2px!important;
+  }
+  /* These controls are part of the editor, above the independently scrolling
+     fields. Keep room for validation feedback and the on-screen keyboard. */
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands {
+    display:flex;
+    flex:0 0 auto;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    padding:10px max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    background:var(--mk-nav-surface);
+    border-block-end:1px solid var(--mk-nav-line);
+  }
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands [role=status] {
+    flex:1 1 136px;
+    min-width:0;
+    font-size:13px;
+    line-height:1.55;
+    color:var(--text2);
+    overflow-wrap:break-word;
+  }
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands[data-state=leave] [role=status] {
+    font-weight:700;
+    color:var(--text);
+  }
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands button {
+    border:1px solid var(--mk-nav-line);
+    border-radius:14px;
+    padding:8px 16px;
+    background:var(--card);
+    color:var(--mk-nav-ink);
+    font:inherit;
+    font-size:14px;
+    font-weight:700;
+    min-block-size:44px;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands button[data-command=primary] {
+    background:var(--mk-fill,#3e7c95);
+    border-color:transparent;
+    color:white;
+  }
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands button:disabled {opacity:.58;cursor:default}
+  html[data-mark-app] #wfSettingsDialog .mk-editor-commands button[hidden] {display:none!important}
+
+  /* The same directory, search, keyboard disclosure and icon rail as the
+     company shell. Separate the fixed tools visually from the scrolling list. */
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) {
+    --sidebar-soft:var(--mk-nav-surface);
+    --sidebar-accent:var(--mk-nav-ink);
+    --sidebar-outline:var(--mk-nav-line);
+    --sidebar-row-radius:13px;
+    background:var(--card)!important;
+    border-inline-end:1px solid var(--mk-nav-line)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand {
+    display:flex!important;
+    flex:none;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+    min-height:64px!important;
+    height:auto!important;
+    padding:6px 4px!important;
+    padding-inline-end:52px!important;
+    margin:0 0 10px!important;
+    background:none!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand #wfSidebarLogo {
+    flex:0 0 50px;
+    width:50px!important;
+    min-width:50px!important;
+    height:50px!important;
+    aspect-ratio:1!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand > strong {
+    position:static!important;
+    display:block!important;
+    clip-path:none!important;
+    inline-size:auto!important;
+    block-size:auto!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+    font-size:17px!important;
+    font-weight:750!important;
+    color:var(--text)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) > #wfSidebarClose {
+    border:1px solid var(--mk-nav-line)!important;
+    background:var(--card)!important;
+    color:var(--mk-nav-ink)!important;
+    border-radius:50%!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar #wfSidebarSearch::-webkit-search-cancel-button {display:none}
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) > :is(#wfSidebarSearchToggle,.wf-search-inline) {
+    background:var(--mk-nav-surface)!important;
+    box-shadow:none!important;
+    border:1px solid var(--mk-nav-line)!important;
+    border-radius:16px!important;
+    min-block-size:48px!important;
+    gap:9px;
+    font-size:14px!important;
+  }
+  html[data-mark-app] body #sidebar > .mk-quick-links {
+    display:flex;
+    flex:none;
+    align-items:stretch;
+    gap:5px;
+    margin:2px 2px 12px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--mk-nav-line);
+  }
+  html[data-mark-app] body #sidebar > .mk-quick-links[hidden],
+  html[data-mark-app] body #sidebar:is(.wf-icon-rail,.wf-searching) > .mk-quick-links,
+  html[data-mark-app] body #sidebar > .mk-quick-links button[hidden] {display:none!important}
+  html[data-mark-app] body #sidebar .mk-quick-links button {
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    padding:10px 3px;
+    border:1px solid transparent;
+    border-radius:15px;
+    min-block-size:48px;
+    min-inline-size:0;
+    color:var(--mk-nav-ink);
+    background:var(--mk-nav-surface);
+    font:inherit;
+    font-size:12px;
+    line-height:1.5;
+    font-weight:650;
+    overflow-wrap:break-word;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  html[data-mark-app] body #sidebar .mk-quick-links button > span {max-inline-size:100%}
+  html[data-mark-app] body #sidebar .mk-quick-links button > span[aria-hidden] {display:grid;place-items:center}
+  html[data-mark-app] body #sidebar .mk-quick-links button > span[aria-hidden]:empty {display:none}
+  html[data-mark-app] body #sidebar .mk-quick-links button svg {width:20px;height:20px;stroke-linejoin:round}
+  html[data-mark-app] body #sidebar .mk-quick-links .wf-context-home {
+    color:white;
+    background:var(--mk-fill,#3e7c95);
+  }
+  html[data-mark-app] body #sidebar .mk-quick-links button:focus-visible {
+    outline:2px solid var(--mk-nav-ink);
+    outline-offset:1px;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:has(.wf-group-icon) {
+    min-block-size:58px;
+    gap:2px 11px;
+    padding:8px!important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:16px!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-group-toggle .wf-group-label {
+    font-size:14px!important;
+    font-weight:700!important;
+    line-height:1.45!important;
+    color:var(--text)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-group-toggle .wf-group-hint {
+    font-size:12px!important;
+    line-height:1.45!important;
+    color:var(--text2)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-group-toggle .wf-group-icon {
+    color:var(--mk-nav-ink)!important;
+    background:var(--mk-nav-surface)!important;
+    border-radius:12px!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle[aria-expanded=true]:has(.wf-group-icon) {
+    background:var(--mk-nav-surface)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-group-toggle[aria-expanded=true] .wf-group-icon {
+    color:white!important;
+    background:var(--mk-fill,#3e7c95)!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item {
+    border:0!important;
+    background:transparent!important;
+    font-size:14px!important;
+    min-block-size:46px;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item:is(.active,[aria-current=page]) {
+    background:var(--mk-fill,#3e7c95)!important;
+    color:white!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item:is(.active,[aria-current=page]) > :is(span,.nav-icon,.wf-ui-icon) {
+    color:inherit!important;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .wf-context-actions button {
+    font-size:13px!important;
+    border-radius:12px!important;
+    background:var(--mk-nav-surface)!important;
+  }
+}
+@media screen and (min-height:561px) {
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) > #wfSidebarClose:not([hidden]) {
+    inset-block-start:calc(28px + env(safe-area-inset-top,0px))!important;
+  }
+}
+@media screen and (max-width:359px) {
+  html[data-mark-app].wf-notifications-enabled:not(.wf-section-mode) body nav.navbar {
+    --wf-header-button:44px;
+    gap:6px!important;
+  }
+}
+@media screen and (max-height:560px) {
+  html[data-mark-app] body #sidebar > .mk-quick-links {display:none}
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand {
+    min-height:44px!important;
+    padding-block:0!important;
+    margin-bottom:4px!important;
+  }
+}
+@media screen and (hover:hover) {
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:has(.wf-group-icon):hover,
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item:not(.active):hover {
+    background:var(--mk-nav-surface)!important;
+  }
+  html[data-mark-app] body #sidebar .mk-quick-links button:hover {border-color:var(--mk-nav-ink)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @media (max-width:1024px) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) body #sidebar:not(.wf-icon-rail) {
+      transition:transform 180ms cubic-bezier(.2,.8,.2,1)!important;
+    }
+  }
+  html[data-mark-app]:not([data-wf-motion=reduced]) body :is(.mk-quick-links button,.mk-editor-commands button) {
+    transition:opacity .14s ease-out;
+  }
+  html[data-mark-app]:not([data-wf-motion=reduced]) body :is(.mk-quick-links button,.mk-editor-commands button):not(:disabled):active {
+    opacity:.8;
+  }
+}

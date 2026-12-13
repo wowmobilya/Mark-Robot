@@ -1,0 +1,341 @@
+/* Shared content language. Keep the editor canvases, print output and sign-in
+   independent of the workspace styles. */
+@media screen {
+  html[data-mark-app] {
+    --wow-accent:var(--mk-fill,#3e7c95);
+    --wow-deep:color-mix(in srgb,var(--wow-accent) 75%,#032135);
+    --wow-light:color-mix(in srgb,var(--wow-accent) 40%,#9fe7ef);
+    --wow-paper:#fff;
+    --wow-ink:#172f40;
+    --wow-muted:#516879;
+    --wow-text:var(--mk-ink,#2b647b);
+    --wow-edge:color-mix(in srgb,var(--wow-accent) 20%,var(--wow-paper));
+    --wow-soft:color-mix(in srgb,var(--wow-accent) 5%,var(--wow-paper));
+    --wow-wash:color-mix(in srgb,var(--wow-accent) 11%,var(--wow-paper));
+    --wow-shadow:0 6px 18px rgb(19 58 76 / .04);
+  }
+  html[data-mark-app][data-theme=dark] {
+    --wow-ink:#edf6fc;--wow-paper:var(--card,#192632);--wow-text:var(--mk-ink,#afe0ee);
+    --wow-muted:#b2c4d2;--wow-edge:#415665;--wow-soft:#233441;
+    --wow-wash:color-mix(in srgb,var(--wow-accent) 28%,var(--wow-paper));
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-cad,#page-mark-designer,#page-chat) {
+    --ops-accent:var(--wow-accent);--ops-wash:var(--wow-soft);--ops-line:var(--wow-edge);
+    --ops-emphasis:var(--wow-text);--ops-gap:14px;--ops-radius:20px;
+    --ui-accent:var(--wow-accent);--ui-soft:var(--wow-wash);
+  }
+  /* One reading surface for directories and document type selection. */
+  html[data-mark-app] #mainContent :is(#page-companies,#page-products,#page-invoices,#page-select-client-type,#page-select-invoice-type) {
+    container-type:inline-size;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk {
+    display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;isolation:isolate;
+    width:100%;margin:16px auto 20px;max-width:1260px;min-width:0;overflow:clip;
+    border:1px solid var(--wow-edge);border-radius:24px;background:var(--wow-paper);box-shadow:var(--wow-shadow);
+    color:var(--wow-ink);line-height:1.55;
+  }
+  html[data-mark-app] #mainContent .page .wow-intro {
+    display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;
+    background:linear-gradient(155deg,var(--wow-soft),var(--wow-wash));
+    padding:8px 22px;
+  }
+  html[data-mark-app] #mainContent .page .wow-copy h2 {
+    font-size:clamp(21px,3cqi,32px)!important;font-weight:800!important;color:var(--wow-ink)!important;
+    line-height:1.45!important;margin:0!important;letter-spacing:normal!important;
+  }
+  html[data-mark-app] #mainContent .page .wow-copy p {
+    margin:4px 0 0!important;color:var(--wow-muted)!important;font-size:14px!important;
+    font-weight:500!important;line-height:1.65!important;
+  }
+  html[data-mark-app] #mainContent .page svg.wow-art {
+    color:var(--wow-accent)!important;width:94px!important;height:auto!important;max-width:100%!important;
+    flex:none;display:block!important;fill:none!important;stroke:none!important;
+  }
+  html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) .wow-intro {
+    padding-block:20px;gap:6px;text-align:center;flex-direction:column-reverse;justify-content:center;
+  }
+  html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) .wow-art {
+    width:clamp(144px,45cqi,190px)!important;
+  }
+  html[data-mark-app] #mainContent .page .wow-tools {
+    box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+    min-width:0;width:100%;max-width:680px;align-self:center;justify-self:center;
+    gap:18px;padding:clamp(16px,4.5cqi,34px);
+  }
+  html[data-mark-app] #mainContent .page .wow-field {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:6px}
+  html[data-mark-app] #mainContent .page .wow-label {
+    font:inherit;font-size:14px;font-weight:750;line-height:1.5;text-align:start;color:var(--wow-ink);margin:0;
+  }
+  html[data-mark-app] #mainContent .page .wow-search {
+    display:flex;align-items:center;gap:8px;background:var(--wow-soft);color:var(--wow-text);
+    border:1px solid var(--wow-edge);border-radius:15px;padding-inline:14px 4px;min-height:50px;
+  }
+  html[data-mark-app] #mainContent .page .wow-search svg {flex:none}
+  html[data-mark-app] #mainContent .page .wow-search:focus-within {outline:2px solid var(--wow-text);outline-offset:1px}
+  html[data-mark-app] body #mainContent.main .page .wow-search input.fc.wf-smart-search:is(.open,:not(.open)) {
+    display:block!important;position:static!important;flex:1!important;order:0!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;min-height:46px!important;
+    margin:0!important;padding:0!important;height:46px!important;opacity:1!important;visibility:visible!important;
+    color:var(--wow-ink)!important;pointer-events:auto!important;background:transparent!important;
+    border:0!important;outline:0!important;box-shadow:none!important;transform:none!important;font-size:16px!important;
+  }
+  html[data-mark-app] #mainContent .wow-search input::-webkit-search-cancel-button {display:none}
+  html[data-mark-app] body #mainContent .wow-search .wow-clear {
+    width:44px;min-height:44px;background:none;border:0;font-size:24px;color:inherit;cursor:pointer;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk .co-stats-bar:is(#coStatsBar,#invStatsBar,#prStatsBar) {
+    box-sizing:border-box;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
+    background:var(--wow-wash)!important;gap:4px!important;border:none!important;box-shadow:none!important;
+    border-radius:16px!important;padding:5px!important;margin:0!important;overflow:visible!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk #prStatsBar.co-stats-bar {
+    display:flex!important;flex-flow:row nowrap!important;overflow-x:auto!important;
+    overscroll-behavior-inline:contain;scrollbar-width:thin;justify-content:flex-start!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+    display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;
+    flex:1 0 auto!important;gap:7px!important;padding:9px 8px!important;min-height:46px!important;
+    height:auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+    color:var(--wow-muted)!important;background:transparent!important;border:0!important;
+    box-shadow:none!important;border-radius:12px!important;transform:none!important;margin:0!important;
+    font-size:14px!important;font-weight:650!important;cursor:pointer;line-height:1.55!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill > span:not(.csp-icon) {
+    display:inline-block!important;max-width:none!important;overflow:visible!important;
+    word-break:normal!important;white-space:normal!important;overflow-wrap:normal!important;line-height:1.5!important;
+    color:inherit!important;font-size:inherit!important;font-weight:inherit!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill .csp-num {
+    min-width:23px!important;padding:1px 5px!important;font-variant-numeric:tabular-nums;
+    background:color-mix(in srgb,var(--wow-accent) 11%,transparent)!important;border-radius:8px!important;flex:none;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill[aria-pressed=true] {
+    color:var(--wow-text)!important;background:var(--wow-paper)!important;font-weight:800!important;
+    box-shadow:0 2px 6px rgb(21 54 72 / .09)!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk #invPill-archived {grid-column:1/-1!important}
+  html[data-mark-app] #mainContent .page .wow-desk .wow-commands {
+    display:flex;flex-wrap:wrap;gap:9px;align-items:stretch;min-width:0;
+  }
+  html[data-mark-app] body #mainContent .page .wow-commands .btn {
+    font-size:14px!important;min-width:0!important;width:auto!important;max-width:100%!important;
+    margin:0!important;flex:1 1 122px!important;height:auto!important;min-height:48px!important;
+    white-space:normal!important;line-height:1.5!important;padding:10px!important;
+    background:var(--wow-soft)!important;border:1px solid var(--wow-edge)!important;
+    color:var(--wow-text)!important;border-radius:15px!important;box-shadow:none!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-commands .btn.wow-create {
+    flex-basis:100%!important;min-height:52px!important;background:var(--wow-accent)!important;
+    border-color:transparent!important;color:#fff!important;font-size:16px!important;
+    box-shadow:0 4px 9px color-mix(in srgb,var(--wow-accent) 18%,transparent)!important;
+  }
+  html[data-mark-app] #mainContent .page .wow-no-match:not([hidden]) {
+    display:flex;flex-direction:column;gap:12px;align-items:center;padding:22px;
+    color:var(--wow-muted);font-size:16px;font-weight:650;
+  }
+  html[data-mark-app] body #mainContent .page .wow-commands .btn > span {color:inherit!important}
+  html[data-mark-app] body #mainContent .page .wow-desk :focus-visible {outline:2px solid var(--wow-text)!important;outline-offset:1px}
+  html[data-mark-app] body #mainContent .page.wow-has-empty :is(#prPagination,#prGrid,#invListContainer,#coGrid),
+  html[data-mark-app] body #mainContent .page .co-page-sticky .wf-search-toggle[hidden],
+  html[data-mark-app] body #mainContent .page .wow-clear[hidden],
+  html[data-mark-app] body #mainContent .page .wow-no-match[hidden],
+  html[data-mark-app] body #mainContent .page #wfCartEmpty > .wf-cart-icon,
+  html[data-mark-app] body #mainContent #page-invoices:has(#wfInvoiceArchiveOpen:not([hidden],[data-wf-access-hidden])) #invPill-archived,
+  html[data-mark-app] body #mainContent :is(#page-select-client-type,#page-select-invoice-type) .sct-sticky-title p {display:none!important}
+  html[data-mark-app] body #mainContent .page .wow-choice .wow-tools > div {width:100%;margin:0!important;display:grid;gap:10px}
+  html[data-mark-app] body #mainContent .page .wow-choice .client-type-step-card {
+    animation:none!important;opacity:1!important;transform:none!important;display:flex;gap:14px!important;
+    border-radius:18px!important;box-shadow:none!important;background:var(--wow-soft)!important;
+    border:1px solid var(--wow-edge)!important;min-height:94px!important;margin:0!important;padding:14px!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-choice .ctsc-icon {
+    color:var(--wow-text)!important;background:var(--wow-wash)!important;
+    border:0!important;box-shadow:none!important;border-radius:15px!important;width:48px!important;height:48px!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-choice .ctsc-title {color:var(--wow-ink)!important;font-size:17px!important}
+  html[data-mark-app] body #mainContent .page .wow-choice .ctsc-desc {color:var(--wow-muted)!important;font-size:14px!important;line-height:1.6!important}
+  html[data-mark-app] body #mainContent .page .wow-choice .ctsc-arrow {color:var(--wow-text)!important}
+  html[data-mark-app] #mainContent .page #wfCartEmpty .wow-art {width:190px!important;margin-inline:auto}
+  @container (max-width:425px) {
+    html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill .csp-icon {display:none!important}
+    html[data-mark-app]:not([lang=ar]) body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill {font-size:13px!important;gap:4px!important}
+  }
+  @container (min-width:700px) {
+    html[data-mark-app] body #mainContent .page .wow-desk {grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+    html[data-mark-app] #mainContent .page .wow-desk .wow-intro {flex-direction:column;justify-content:center;text-align:center;padding:28px;gap:16px}
+    html[data-mark-app] #mainContent .page .wow-desk svg.wow-art {width:160px!important}
+    html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) svg.wow-art {width:clamp(220px,31cqi,340px)!important}
+    html[data-mark-app] body #mainContent .page :is(.wow-welcome,.wow-choice) {min-height:clamp(478px,67vh,700px)}
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-tools {padding-block:20px;gap:12px}
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn.wow-create {flex-basis:135px!important}
+  }
+  @media(max-height:680px) {
+    html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) .wow-intro {flex-direction:row;text-align:start;padding:10px 18px;gap:6px}
+    html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) svg.wow-art {width:92px!important}
+  }
+}
+@media screen {
+  html[data-mark-app] body :is(#sidebar,#mainContent,.navbar,#wfSettingsDialog) {
+    --wow-family:"WOW Alexandria","WOW Manrope",system-ui,sans-serif;
+    font-family:var(--wow-family)!important;
+  }
+  html[data-mark-app] body :is(#sidebar,.navbar,#wfSettingsDialog) :is(input,button),
+  html[data-mark-app] body #mainContent .page:not(#page-chat,#page-cad,#page-mark-designer) :is(h1,h2,h3,button,input,select,textarea,.btn,.fl,.wf-centered-heading) {
+    font-family:var(--wow-family)!important;letter-spacing:normal!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk .wow-commands .btn {
+    justify-content:center!important;text-align:center!important;gap:9px!important;
+    min-block-size:49px!important;block-size:auto!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk .wow-commands .btn.wow-create {
+    min-block-size:53px!important;font-size:16px!important;
+  }
+  html[data-mark-app] #mainContent .page .wow-intro .wow-copy h2 {font-size:clamp(23px,3.6cqi,36px)!important}
+  html[data-mark-app] body #mainContent .page .wow-desk .wow-label {font-size:14px!important}
+  html[data-mark-app] body #mainContent .page .wow-desk .co-stat-pill .csp-num:empty {display:none!important}
+  html[data-mark-app] body #mainContent .page .wow-commands:not(:has(.btn:not([hidden],[data-wf-access-hidden]))) {display:none}
+  html[data-mark-app] #mainContent .page .co-page-sticky .wf-heading-actions:has(.wf-search-toggle[hidden]):not(:has(.btn:not([data-wf-access-hidden],[hidden]))) {display:none!important}
+  html[data-mark-app] #mainContent #page-products .wow-desk .co-stats-bar {scrollbar-color:var(--wow-edge) transparent}
+  /* Same shape, spacing and focus across editors, ledger, stock and reports.
+     Preserve semantic states, disabled controls and validation colours. */
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
+    :is(.card,.wf-ops-card,.wf-insight-card,.co-card,.pr-card-new,.inv-card,.wf-business-card,.inv-step,
+        .qbl-panel,.wf-cart-empty,.wf-module-notice,.mk-section,.mk-metric,.wf-annual-sales,.wf-cost-overview,.wf-package-profile,
+        .wf-fin-panel,.wf-label-panel,.wf-package-panel,.pay-stats-3 > div,.wf-task-card,.wf-settings-card):not(.active,.selected,.sel,[aria-selected=true]) {
+    border-radius:20px!important;box-shadow:var(--wow-shadow)!important;border-color:var(--wow-edge)!important;
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
+    :is(.card-hdr,.inv-step-hdr,.wf-fin-tabs,.wf-cost-stat,.wf-business-heading,.wf-annual-header,.mk-banner,.wf-module-notice) {
+    border-color:var(--wow-edge)!important;
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard) :is(.inv-step-hdr,.wf-business-card-toggle,.wf-mfg-chooser summary,
+    .wf-label-toolbar,.wf-cost-overview,.wf-package-profile,.cashbox-overview,.mk-work .mk-banner) {
+    background:linear-gradient(120deg,var(--wow-soft),var(--wow-wash))!important;
+    color:var(--wow-text)!important;
+  }
+  html[data-mark-app] body #mainContent .page :is(.co-logo,.wf-business-icon,.inv-step-num) {
+    color:var(--wow-text)!important;background:var(--wow-wash)!important;border-color:var(--wow-edge)!important;
+  }
+  html[data-mark-app] body #mainContent #page-create-invoice .inv-step .inv-step-num {
+    border:0!important;background:var(--wow-accent)!important;color:#fff!important;
+    border-radius:50%!important;width:28px!important;height:28px!important;
+  }
+  html[data-mark-app] body #mainContent .page :is(.inv-step-title,.card-title,.wf-ops-body h2,.mk-name h2,.mk-panel h2,.wf-annual-header h2,.wf-insight-card h3) {
+    line-height:1.55!important;color:var(--wow-ink)!important;font-weight:700!important;
+  }
+  html[data-mark-app] body #mainContent .page :is(.wf-ops-card,.cashboxes,.inv-step,.fgrid,.wf-settings-workspace,.wf-fin-panel,.qbl-panel,.wf-cart-main,.pay-page-wrap)
+    :is(.fl,label > span:first-child:not(.wf-ui-icon,.required)) {
+    font-weight:600;line-height:1.5;letter-spacing:normal;
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
+    :is(.fgrid,.inv-step-body,.wf-ops-card,.wf-fin-panel,.mk-panel,.cashboxes,.qbl-panel,.wf-settings-workspace,.pay-page-wrap,.wf-package-profile,.wf-label-panel,.wf-task-form)
+    :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=color],[type=range],[type=file],[type=image],[type=button],[type=submit]),select,textarea):not(.error,.invalid,[aria-invalid=true],:user-invalid,:disabled,[readonly]) {
+    border-color:var(--wow-edge)!important;background-color:var(--wow-soft)!important;
+    border-radius:13px!important;min-block-size:46px;box-shadow:none!important;color:var(--wow-ink)!important;
+    max-inline-size:100%;font-size:16px;
+  }
+  html[data-mark-app] body #mainContent .page :is(.fgrid,.wf-ops-card,.cashboxes,.inv-step,.qbl-panel,.pay-page-wrap,.wf-settings-workspace)
+    :is(input,textarea,select,button):focus-visible {
+    outline:2px solid var(--wow-text)!important;outline-offset:2px!important;
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
+    :is(.card,.wf-ops-body,.inv-builder,.pay-page-wrap,.wf-cart-empty,.wf-settings-workspace,.wf-business-card,.co-form-sticky-bar) .btn:not(.btn-icon,.btn-xs) {
+    border-radius:14px!important;min-block-size:44px;
+  }
+  html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
+    :is(.card,.wf-ops-body,.inv-builder,.pay-page-wrap,.wf-cart-empty,.wf-settings-workspace,.wf-business-card,.co-form-sticky-bar) .btn.btn-p:not(.btn-danger,:disabled) {
+    background:var(--wow-accent)!important;border-color:var(--wow-accent)!important;color:white!important;
+    box-shadow:0 3px 8px rgb(29 65 83 / .08)!important;
+  }
+  html[data-mark-app] body #mainContent .page :is(.card,.wf-ops-body,.inv-builder,.pay-page-wrap,.wf-cart-empty,.wf-settings-workspace,.wf-business-card) .btn.btn-s:not(.active,.selected,.sel,:disabled,[aria-pressed=true]) {
+    background:var(--wow-soft)!important;border-color:var(--wow-edge)!important;color:var(--wow-text)!important;
+  }
+  html[data-mark-app] body #mainContent .page .wf-insight-card .wf-business-metric {border-radius:15px!important}
+  html[data-mark-app] body #mainContent #page-finance .mk-banner {padding:20px!important;border-radius:20px!important;border:1px solid var(--wow-edge)!important}
+  html[data-mark-app] body #mainContent #page-finance .mk-work :is(.mk-metric,.mk-queue) {background:var(--wow-paper);border-color:var(--wow-edge)}
+  html[data-mark-app] body #mainContent #page-finance .mk-work .mk-metric bdi {color:var(--wow-text);font-variant-numeric:tabular-nums}
+  html[data-mark-app] body #mainContent #page-cashboxes .cashbox-overview {
+    border:1px solid var(--wow-edge)!important;border-radius:16px!important;
+  }
+  html[data-mark-app] body #mainContent .page .wf-cart-empty .wf-cart-empty-actions .btn {
+    min-height:48px!important;justify-content:center!important;
+  }
+  html[data-mark-app] body #mainContent .page .wf-ops-card summary {border-radius:13px!important;padding-inline:12px}
+  html[data-mark-app] body #mainContent .page .wf-business-card .wf-business-card-toggle {
+    border:1px solid var(--wow-edge)!important;border-radius:13px!important;min-block-size:44px;
+  }
+  html[data-mark-app] body #mainContent .page .wf-business-card .wf-business-card-toggle[aria-expanded=true] {background:var(--wow-wash)!important}
+  @container (max-width:350px) {
+    html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill {font-size:12px!important;gap:4px!important;padding:6px 3px!important}
+    html[data-mark-app] body #mainContent .page .wow-choice .client-type-step-card {gap:10px!important;padding:10px!important}
+    html[data-mark-app] body #mainContent .page .wow-tools {padding:14px;gap:14px}
+  }
+  @container (min-width:351px) and (max-width:699px) {
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn.wow-create {flex-basis:145px!important}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent .wow-desk :is(button,.co-stat-pill,.wow-search) {
+      transition:background-color .14s ease-out,color .12s ease-out,border-color .14s ease-out,box-shadow .14s ease-out!important;
+    }
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent .wow-desk :is(button,.co-stat-pill):active {filter:brightness(.93)}
+  }
+  @media (hover:hover) and (pointer:fine) {
+    html[data-mark-app] #mainContent .page .wow-desk :is(.wow-commands .btn,.co-stat-pill,.client-type-step-card):hover {box-shadow:inset 0 0 0 2px var(--wow-edge)!important}
+  }
+}
+@media screen {
+  /* Keep navigation targets still when a translated title needs a second line. */
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard,#page-cad,#page-mark-designer) .wf-heading-row > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton) {
+    align-self:start!important;
+  }
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard,#page-cad,#page-mark-designer) .wf-heading-row > .wf-centered-heading p {
+    margin-block-start:4px!important;line-height:1.55!important;font-size:13px!important;
+  }
+  html[data-mark-app] body #mainContent #page-cashboxes .cashboxes > h3 {
+    margin:22px 0 0;padding-top:18px;border-top:1px solid var(--wow-edge);
+    color:var(--wow-ink);font-size:17px;
+  }
+  html[data-mark-app] body #mainContent #page-cashboxes .cashboxes > ol {color:var(--wow-muted);font-size:14px;line-height:1.7}
+  html[data-mark-app] body #mainContent #page-cashboxes .cashboxes form .btn.btn-p {justify-content:center!important}
+  html[data-mark-app] body #mainContent .page.wf-ops-page :is(.wf-cost-filters,.wf-analysis-filters,.wf-global-filters,.wf-mat-filters) {
+    padding:5px!important;gap:4px!important;background:var(--wow-wash)!important;border:0!important;border-radius:16px!important;
+  }
+  html[data-mark-app] body #mainContent .page.wf-ops-page :is(.wf-cost-filters,.wf-analysis-filters,.wf-global-filters,.wf-mat-filters) button {
+    background:transparent!important;border:0!important;border-radius:12px!important;
+    color:var(--wow-muted)!important;box-shadow:none!important;white-space:normal!important;
+  }
+  html[data-mark-app] body #mainContent .page.wf-ops-page :is(.wf-cost-filters,.wf-analysis-filters,.wf-global-filters,.wf-mat-filters) button:is([aria-pressed=true],[aria-selected=true],.active) {
+    color:var(--wow-text)!important;font-weight:700!important;background:var(--wow-paper)!important;box-shadow:0 2px 6px rgb(21 54 72 / .08)!important;
+  }
+  html[data-mark-app] body #mainContent .page.wf-ops-page :is(.wf-ops-empty,.wf-mfg-list > p:only-child,.wf-mat-empty p,.wf-cost-empty p) {
+    color:var(--wow-muted)!important;line-height:1.75!important;
+  }
+  html[data-mark-app] body #mainContent .wf-ops-page .wf-mfg-list > p:only-child {
+    padding:22px 10px;background:var(--wow-soft);border-radius:14px;text-align:center;
+  }
+  html[data-mark-app] body #mainContent .wf-ops-page :is(.wf-mat-empty,.wf-cost-empty,.wf-ops-empty.wf-ops-card) {
+    padding:18px!important;box-shadow:none!important;
+  }
+  html[data-mark-app] body #mainContent #page-exchange #currBar {
+    border-radius:21px!important;background:var(--wow-paper)!important;padding:16px!important;
+    border-color:var(--wow-edge)!important;box-shadow:var(--wow-shadow)!important;
+  }
+  html[data-mark-app] body #mainContent #page-exchange #currBar .curr-item {
+    padding:14px 6px!important;border:0!important;border-radius:15px!important;background:var(--wow-soft)!important;
+  }
+  html[data-mark-app] body #mainContent #page-exchange #currBar .curr-refresh {
+    color:var(--wow-text)!important;border:1px solid var(--wow-edge)!important;background:var(--wow-wash)!important;border-radius:14px!important;
+  }
+  html[data-mark-app] body #mainContent #page-cart #wfCartEmpty .wf-cart-add {
+    border:1px solid var(--wow-edge)!important;background:var(--wow-soft)!important;color:var(--wow-text)!important;
+  }
+  @media (max-width:600px) {
+    html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard,#page-cad,#page-mark-designer) .wf-heading-row > .wf-centered-heading :is(h1,h2) {
+      font-size:clamp(16px,4.3vw,19px)!important;line-height:1.52!important;
+    }
+    html[data-mark-app] body #mainContent .page :is(.wf-cost-filters,.wf-mat-filters) > button {padding-inline:4px!important}
+    html[data-mark-app] body #mainContent .page #invClientFilterBar {flex-wrap:wrap!important;align-items:center;gap:10px!important}
+    html[data-mark-app] body #mainContent .page #invClientFilterBar button {flex:1 1 auto!important;justify-content:center!important}
+  }
+}
