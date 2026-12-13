@@ -11,7 +11,7 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=2']);
-  assert(index['/modules/finance/workspace.js?v=282']);
+  assert(index['/modules/finance/workspace.js?v=656']);
   assert(!index['/sw.js']&&!index['/business-updates/accounting.json']);
   return data=key=>{
     if(!Object.hasOwn(index,key))return null;
@@ -32,6 +32,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/fixture',workspaceId,publishableKey:'test'})+';';
     const gate=get('/index.html').body.toString();
     assert.ok(gate.includes(config)&&gate.length<900000);
+    assert.doesNotMatch(gate,/<link rel="stylesheet"/,'no render-blocking section styles on the sign-in path');
     let release;
     const pending=new Promise(resolve=>{release=resolve;});
     t.after(release);
@@ -117,6 +118,74 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
       return [window.WFBusinessApp,window.WFCloudClient.isRemoteMode(),document.documentElement.dataset.wfAccountState,!!window.WFFinanceCore];
     }),[app,true,'locked',true]);
     assert.deepEqual(missing,[]);
+    assert.deepEqual(errors,[]);
+  });
+}
+
+// The fake company signs a real device grant in memory. No production
+// account, key, API or network is used during an offline cold start.
+for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
+  test(app+' reopens a signed employee workspace offline and keeps routes usable',async t=>{
+    const {webcrypto,createHash,randomUUID}=require('node:crypto');
+    const {createOfflineGrantActions}=await import('../supabase/functions/wow-cloud/modules/offline-grant.mjs');
+    const {permissionKeys}=require('../accounts-policy.js');
+    const keys=await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+    const signingKey=await webcrypto.subtle.exportKey('jwk',keys.privateKey);
+    const {crv,kty,x,y}=signingKey;
+    const offlineGrantPin=createHash('sha256').update(JSON.stringify({crv,kty,x,y})).digest('base64url');
+    const endpoint=origin+'/fixture',workspaceId=randomUUID(),sessionId=randomUUID();
+    const actor={id:randomUUID(),role:'custom',name:'Fixture',username:'fixture_ok',status:'active',sessionVersion:1,
+      permissions:['customers.view','products.view','invoices.view','finance.view','reports.view']};
+    const snapshot={workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[],revision:1}};
+    const issue=createOfflineGrantActions({rpc:async()=>snapshot,offlineSessionTimes:async()=>({started_at:new Date(),last_active_at:new Date()}),
+      origins:[origin],endpoint,permissionKeys,signingKey,now:Date.now})['offline.memberGrant'];
+    const config=fs.readFileSync(path.join(__dirname,'../modules/platform/cloud/wow-cloud-config.js'),'utf8');
+    const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint,workspaceId,offlineGrantPin,publishableKey:'test'})+';';
+    const get=await startup(),gate=get('/index.html').body.toString().replace(config,()=>fixture);
+    const b=await engine.launch();t.after(()=>b.close());
+    const ctx=await b.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:800},serviceWorkers:'block'});
+    let online=true,grants=0;
+    const errors=[];
+    ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
+    await ctx.route('**/*',async r=>{
+      const req=r.request(),u=new URL(req.url());
+      if(u.origin!==origin)return r.abort();
+      if(u.href===endpoint){
+        if(!online)return r.abort('internetdisconnected');
+        const body=req.postDataJSON(),action=body.action;
+        let payload={};
+        if(action==='offline.memberGrant'){
+          payload=await issue({actor:{userId:actor.id,sessionId},body,request:new Request(endpoint,{headers:{origin}})});
+          grants++;
+        }else if(action==='sync.pull')payload={changes:[],cursor:0,hasMore:false};
+        else if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))
+          payload={...snapshot,session:{access_token:'qa-access',refresh_token:'qa-refresh',expires_at:Math.floor(Date.now()/1000)+3600}};
+        return r.fulfill({json:{ok:true,...payload}});
+      }
+      if(u.pathname==='/'+app+'/')return r.fulfill({contentType:'text/html',body:gate});
+      const saved=get(u.pathname+u.search);
+      return saved?r.fulfill(saved):r.abort('internetdisconnected');
+    });
+    const first=await ctx.newPage();
+    await first.goto(origin+'/'+app+'/');
+    await first.locator('#wfAccountLoginUsername').fill(actor.username);
+    await first.locator('#wfAccountLoginPassword').fill('fixture-only');
+    await first.locator('#wfAccountLoginForm [type=submit]').tap();
+    const ready='html[data-wf-account-state=ready]:not(.wf-booting) #page-dashboard.active';
+    await first.locator(ready).waitFor({timeout:15000});
+    assert.equal(grants,1);
+    await first.close();
+    online=false;
+    await ctx.setOffline(true);
+    const cold=await ctx.newPage();
+    await cold.goto(origin+'/'+app+'/');
+    await cold.locator(ready).waitFor({timeout:15000});
+    assert.deepEqual(await cold.evaluate(()=>[navigator.onLine,WFAccountAccess.service.getSnapshot().offlineVerified]),[false,true]);
+    for(const id of ['companies','products','invoices','dashboard']){
+      await cold.evaluate(id=>showPage(id),id);
+      await cold.locator('#page-'+id+'.active').waitFor({timeout:5000});
+    }
+    assert.equal(grants,1);
     assert.deepEqual(errors,[]);
   });
 }

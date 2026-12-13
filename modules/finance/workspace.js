@@ -8,8 +8,37 @@ const columns={barcodes:['name','format','code','price','currency','status'],sta
  resources:['name','kind','phone','email','status'],customers:['name','phone'],invoices:['reference','customer','due','total','remaining','currency','status'],
  reports:['month','box','kind','category','currency','inflow','outflow','net'],quotes:['base','counter','rate','at','source','method'],
  holdings:['metal','grams','valuations'],audit:['at','actor','action'],slips:['name','model','currency','base','additions','deductions','advances','net','paidAmount','remaining','status'],
- attendance:['day','name','kind','hours','quantity','value','currency','note']};
-const codes=['USD','TRY','EUR','SYP'],shifts=['present','half','absent','late'],events=[...shifts,'piece','overtime','advance','bonus','deduction'];
+ attendance:['day','name','kind','hours','quantity','unit','value','currency','note']};
+const deskLabels={
+ grossCategories:['Gross categories excluding transfers, reversals and opening balances','التوزيع الإجمالي دون التحويلات والعكوس والأرصدة الافتتاحية','Transfer, ters kayıt ve açılış hariç brüt dağılım','Répartition brute hors virements, extournes et ouvertures','Распределение без переводов, сторно и начальных остатков'],
+ cycleDay:['Pay cycle start day','يوم بداية دورة الراتب','Bordro başlangıç günü','Début du cycle de paie','День начала расчёта'],
+ cycleFrom:['From','بداية الدورة','Dönem başlangıcı','Début','Начало'],
+ cycleTo:['Through','نهاية الدورة','Dönem sonu','Fin incluse','Конец'],
+ cycleLocked:['Locked after payment','يثبت يوم الدورة بعد أول صرف','Ödeme sonrası sabit','Fixé après paiement','После выплаты изменить нельзя'],
+ cycleKey:['Starting month','شهر بداية الدورة','Başlangıç ayı','Mois de départ','Месяц начала'],
+ cycleToday:['Current cycle','الدورة الحالية','Bu dönem','Cycle actuel','Текущий период'],
+ differentCycles:['By employee start day','بحسب يوم بداية كل عامل','Çalışanın gününe göre','Selon le salarié','По дню начала работника'],
+ oldRate:['Retained posted amount','قيمة التسجيل الأصلي','Kayıtlı tutar','Montant initial','Исходная сумма'],
+ accountKind:['Account type','نوع الحساب','Hesap türü','Type de compte','Вид счёта'],
+ cashAccount:['Cash','صندوق نقدي','Nakit kasa','Caisse','Касса'],
+ bankAccount:['Bank ledger','حساب بنكي','Banka hesabı','Compte bancaire','Банковский счёт'],
+ boxHint:['Record transactions manually, up to two decimals.','تسجيل الحركات يدوي، ودقة المبلغ حتى منزلتين عشريتين.','Manuel kayıt, en çok iki ondalık.','Saisie manuelle à deux décimales maximum.','Ввод вручную, до двух десятичных знаков.'],
+ invalidPeriod:['Review the cycle or frozen payslip','راجع يوم بداية الدورة أو قسيمة الراتب المثبتة','Bordro dönemini kontrol edin','Vérifiez le cycle de paie','Проверьте расчётный период'],
+ purchase:['Supplier purchase','دفعة مشتريات','Satın alma ödemesi','Achat fournisseur','Оплата закупки'],
+ operating:['Operating expense','مصروف تشغيلي','İşletme gideri','Frais de fonctionnement','Операционный расход'],
+ custody:['Cash advance to a fund','تحويل عهدة','Avans kasasına aktar','Transfert de fonds','Перевод в подотчёт'],
+ custodyHelp:['Choose a separate cashbox for the custodian. Transfer back unused funds and record expenses against that box.','اختر صندوقًا مستقلًا باسم صاحب العهدة. سجّل المصروفات منه وأعد الباقي بتحويل عكسي.','Sorumlu için ayrı kasa seçin. Gideri o kasadan ödeyin ve kalanı geri aktarın.','Choisissez une caisse dédiée. Imputez les frais à cette caisse et restituez le solde.','Выберите отдельную кассу. Спишите из неё расходы и верните остаток переводом.'],
+ missing:['Create this record first','أضف السجل المطلوب أولًا','Önce kayıt ekleyin','Créez d’abord la fiche','Сначала добавьте запись'],
+ pieceEntry:['Record piecework','تسجيل إنتاج بالقطعة','Parça kaydı','Travail à la pièce','Сдельная работа'],
+ pieceTotal:['Piecework pay','أجر القطع','Parça ücreti','Salaire à la pièce','Сдельная оплата'],
+ defaultRate:['Employee rate','سعر ملف العامل','Çalışan ücreti','Tarif du salarié','Ставка сотрудника'],
+ shortfall:['Uncovered deductions','عجز بعد الخصومات والسلف','Kesinti açığı','Retenues non couvertes','Непокрытый остаток'],
+ printPDF:['Print / PDF','طباعة أو حفظ PDF','Yazdır / PDF','Imprimer / PDF','Печать / PDF'],
+ printFailed:['Printing unavailable','تعذّرت الطباعة','Yazdırılamadı','Impression impossible','Печать недоступна'],
+ chooseBox:['Choose a cashbox in the employee currency','اختر صندوقًا بعملة العامل','Çalışan para biriminde kasa seçin','Choisissez une caisse de la même devise','Выберите кассу в валюте работника'],
+ invalidValue:['Enter a positive value','أدخل قيمة أكبر من صفر','Pozitif değer girin','Saisissez une valeur positive','Введите положительное значение']
+};
+const mainCodes=['USD','TRY','EUR','SYP'],shifts=['present','half','absent','late'],events=[...shifts,'piece','overtime','advance','bonus','deduction'];
 const numFields=new Set(['paidSalaries','price','amount','received','balance','threshold','total','remaining','rate','grams','value','inflow','outflow','net','additions','deductions','advances','hours','quantity','shortfall','paidAmount']);
 const transFields=new Set(['kind','model','status','method','metal','base','unit']);
 const uid=()=>root.crypto.randomUUID();
@@ -33,22 +62,38 @@ async function mount({container,api,lang,route,params}){
    summaries=make('div','wf-fin-summary'),visual=make('div'),body=make('div','wf-fin-body'),status=make('p','wf-fin-status'),sync=make('p','wf-fin-sync'),pending=make('div','wf-fin-pending');
  status.setAttribute('role','status');sync.setAttribute('role','status');pending.setAttribute('role','status');
  container.append(append(shell,head,actions,filtersArea,sync,pending,summaries,visual,body,status));
- const t=key=>C.t(currentLang,key),can=op=>api.can(route+'.'+op),visible=()=>!disposed;
+ const t=key=>deskLabels[key]?.[Math.max(0,C.languages.indexOf(currentLang))]??C.t(currentLang,key),can=op=>api.can(route+'.'+op),visible=()=>!disposed;
+ const allowed=op=>visible()&&!api.isRevalidating?.()&&can('view')&&can(op);
+ const office=document.documentElement?.dataset?.markApp==='accounting';
+ if(office)shell.setAttribute('data-finance-desk',route);
  const button=(key,fn,primary=false)=>{const b=make('button','btn '+(primary?'btn-p':'wf-fin-secondary'),t(key));b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(showError));return b;};
  const textOption=(value,label)=>({value:String(value),label:String(label)});
- const choices=list=>list.map(k=>textOption(k,t(k)));
+ const choices=list=>list.map(k=>textOption(k,office&&/^[A-Z]{3}$/.test(k)&&codes.includes(k)?C.currencyName(k,currentLang):t(k)));
  const named=(items,key='id')=>items.map(r=>textOption(r[key],C.label(r,currentLang)||r[key]));
  const active=items=>items.filter(r=>r.active!==false);
  const namedBox=id=>C.label(lookups.boxes.find(r=>r.id===id),currentLang)||id||'—';
  const resources=kind=>lookups.resources.filter(r=>r.kind===kind);
- const keyName=(key)=>key==='value'?'amount':key==='base'&&tab==='slips'?'basePay':key==='method'?'method':key;
- const fields=()=>tab==='ledger'&&route==='metals'?['day','metal','kind','grams','rate','priceCurrency','fxRate','box','amount','currency','source']:
+ const keyName=(key)=>key==='value'?'amount':key==='base'&&tab==='slips'?'basePay':key==='method'&&tab==='ledger'?'paymentMethod':key;
+ const cycleDayFor=id=>resources('employee').find(e=>e.id===id)?.cycleDay||1;
+ function activeDay(id){
+  if(id)return cycleDayFor(id);
+  const days=new Set(active(resources('employee')).filter(e=>!e.status||e.status==='active').map(e=>e.cycleDay||1));
+  return days.size===1?[...days][0]:days.size?0:1;
+ }
+ const cycleLabel=({from,to})=>from+' – '+to;
+ const cycleForRow=r=>r.cycleFrom&&r.cycleTo?cycleLabel({from:r.cycleFrom,to:r.cycleTo}):r.period;
+ const fields=()=>office&&tab==='slips'&&rows.some(r=>r.cycleFrom)?['name','cycleFrom','cycleTo',...columns.slips.slice(1)]:
+  office&&tab==='boxes'&&codes.length>4?['name','accountKind',...columns.boxes.slice(1)]:
+  tab==='ledger'&&route==='metals'?['day','metal','kind','grams','rate','priceCurrency','fxRate','box','amount','currency','source']:
   tab==='ledger'&&route==='payroll'?['day','kind','employee','period','box','amount','currency','note']:columns[tab]||[];
  const content=(r,k)=>{
   if(hideAmounts&&(numFields.has(k)||k==='valuations'||k==='base'&&tab==='slips'))return '••••';
+  if(k==='accountKind')return t(r.accountKind==='bank'?'bankAccount':r.accountKind==='custody'?'custody':'cashAccount');
   if(k==='categoryShare')return hideAmounts?'••••':new Intl.NumberFormat(currentLang,{style:'percent',maximumFractionDigits:2}).format(r[k]);
   if(k==='employee')return C.label(resources('employee').find(x=>x.id===r.employee),currentLang)||'—';if(k==='table')return t(r[k]);if(k==='box')return namedBox(r[k]);if(k==='name'&&r.labels)return C.label(r,currentLang);
   if(k==='category')return C.label(resources('category').find(x=>x.id===r.category),currentLang)||r.category||'—';
+  if(k==='party')return C.label((r.party?.type==='vendor'?resources('vendor'):lookups.customers).find(x=>x.id===r.party?.id),currentLang)||'—';
+  if(k==='unit'&&tab==='attendance')return hideAmounts?'••••':r.kind!=='piece'?'—':r.unit?C.amount(r.unit,currentLang):t('defaultRate');
   if(k==='status'){const stat=tab==='slips'?(r.paid?'paid':r.frozen?'partial':r.eligible?'pending':'excluded'):r.status||(r.active===false?'inactive':'active');return t(stat);}
   if(k==='description')return r.description||r.reason||r.note||t(r.kind);
   if(k==='valuations')return (r.valuations||[]).map(q=>C.amount(q.value,currentLang)+' '+q.currency+' · '+q.source+' · '+fmtDate(q.at,currentLang)+(q.stale?' · '+t('stale'):'')).join('\n')||'—';
@@ -59,15 +104,23 @@ async function mount({container,api,lang,route,params}){
  };
  function showError(e){if(!visible())return;const code=e?.code||e?.message||'';
   const message=t(code==='CONFLICT'||code==='IDEMPOTENCY_MISMATCH'?'conflict':code==='QUOTE_UNAVAILABLE'?'noquote':
-   code==='INVALID_INSUFFICIENT_BALANCE'?'insufficient':'failed')+(code&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?' ('+code+')':'');
+   code==='INVALID_PAID_PERIOD'?'invalidPeriod':code==='INVALID_INSUFFICIENT_BALANCE'?'insufficient':'failed')+(code&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?' ('+code+')':'');
   status.textContent=message;if(dialog){const el=dialog.querySelector('[role=alert]');if(el)el.textContent=message;}else api.notify?.(message,'error');
  }
+ let codes=mainCodes;
  async function list(scope,sub,options={},refresh=false){
   const res=await api.request(scope+'.list',{...options,tab:sub},{refresh});
-  if(!visible())throw Error('AUTH_REQUIRED');if(!Array.isArray(res?.items))throw Error('INVALID_RESPONSE');return res;
+  if(!visible())throw Error('AUTH_REQUIRED');if(!Array.isArray(res?.items))throw Error('INVALID_RESPONSE');
+  if(sub==='boxes'&&office){
+   const offered=res.currencyCodes;
+   codes=Array.isArray(offered)&&offered.length<=250&&offered.every(c=>typeof c==='string'&&/^[A-Z]{3}$/.test(c))?
+    [...new Set([...mainCodes,...offered])]:mainCodes;
+  }
+  return res;
  }
- async function all(scope,sub,options={},refresh=false){
-  const items=[];let batch;do{batch=await list(scope,sub,{...options,offset:items.length,limit:200},refresh);items.push(...batch.items);
+ async function all(scope,sub,options={},refresh=false,limit=200){
+  // Match the visible page size when reusing encrypted offline pages for print/export.
+  const items=[];let batch;do{batch=await list(scope,sub,{...options,offset:items.length,limit},refresh);items.push(...batch.items);
    if(batch.more&&!batch.items.length)throw Error('INVALID_RESPONSE');}while(batch.more);return items;
  }
  async function refs(force){
@@ -85,14 +138,20 @@ async function mount({container,api,lang,route,params}){
  async function refresh(force=false){
   const n=++generation;loading=true;status.textContent=t('loading');selected.clear();
   try{
-   const req=[refs(force),list(route,tab,{...filters,limit:100},force)];
-   const [ref,res]=await Promise.all(req);if(n!==generation||!visible())return;
-   Object.assign(lookups,ref);Object.keys(ref).forEach(k=>loadedRefs.add(k));rows=res.items;complete=!res.more;
+   // Read the active pay cycle from worker contracts before choosing the period.
+   const refJob=refs(force);
+   const auto=['attendance','slips'].includes(tab)&&!filters.period;
+   const page=()=>list(route,tab,{...filters,limit:100},force);
+   const [ref,initial]=await Promise.all([refJob,auto?null:page()]);if(n!==generation||!visible())return;
+   Object.assign(lookups,ref);Object.keys(ref).forEach(k=>loadedRefs.add(k));
+   if(auto)filters.period=C.cycleMonth(today(),activeDay(filters.employee)||1);
+   const res=initial||await page();if(n!==generation||!visible())return;
+   rows=res.items;complete=!res.more;
    const snapshotTab=tab;
-   if((['reports','slips','attendance'].includes(snapshotTab)||snapshotTab==='quotes'&&route==='metals')&&res.more){
-    const extra=await all(route,tab,filters,force);if(n!==generation||!visible())return;rows=extra;complete=true;
+   if((['reports','slips','attendance'].includes(snapshotTab)||snapshotTab==='quotes'&&route==='metals'||office&&snapshotTab==='boxes')&&res.more){
+    const extra=await all(route,tab,filters,force,100);if(n!==generation||!visible())return;rows=extra;complete=true;
    }
-   dataTime=res._sync;status.textContent='';paint(); 
+   dataTime=res._sync;status.textContent='';paint();return true;
   }catch(e){if(n===generation)showError(e);}finally{if(n===generation)loading=false;}
  }
  async function more(){if(loading||complete)return;const n=generation;loading=true;
@@ -100,30 +159,107 @@ async function mount({container,api,lang,route,params}){
   finally{if(n===generation)loading=false;}
  }
  function tabs(){
+  const left=head.scrollLeft;
   head.replaceChildren();head.setAttribute('aria-label',t(route));
   for(const name of scopes[route]){
    if(name==='legacy'&&api.getSession()?.role!=='owner')continue;
    if(name==='customers'&&!api.can('customers.view')||name==='invoices'&&(!api.can('invoices.view')||!api.can('payments.view')))continue;
    const b=button(name==='legacy'?'historical':name==='resources'&&route==='payroll'?'employee':name,()=>switchTab(name));b.setAttribute('aria-current',name===tab?'page':'false');head.append(b);
   }
+  if(office)head.scrollLeft=left;
  }
- function switchTab(next,q={}){tab=next;filters={...(['slips','attendance'].includes(next)?{period:currentMonth()}:{}),...q};rows=[];summaries.replaceChildren();visual.replaceChildren();body.replaceChildren();filtersArea.replaceChildren();tabs();toolbar();return refresh();}
+ function switchTab(next,q={}){
+  const payrollView=id=>id==='slips'||id==='attendance';
+  const selection=payrollView(next)&&payrollView(tab)?{...(filters.employee?{employee:filters.employee}:{}),period:filters.period}:{};
+  tab=next;filters={...selection,...q};rows=[];summaries.replaceChildren();visual.replaceChildren();body.replaceChildren();filtersArea.replaceChildren();tabs();toolbar();return refresh();}
  function described(k,v){const span=make('span');append(span,make('small',null,t(k)),make('strong',null,v));return span;}
  function paint(){
+  if(office)shell.dataset.financeTab=tab;
   sync.textContent=dataTime?.source==='device'?t('cached')+' · '+fmtDate(dataTime.cachedAt,currentLang):'';sync.hidden=!sync.textContent;
   tabs();toolbar();buildFilters();paintRows();paintVisual();
  }
+ // Each tile describes one currency. Only the decorative geometry is rounded.
+ // Totals, including the two sides of a transfer, retain exact ledger precision.
+ function cashIndicators(){
+  if(!allowed('view')||hideAmounts||!complete)return;
+  const reports=tab==='reports',groups=new Map(),fmt=n=>C.amount(C.fixed(n),currentLang);
+  const title=reports?t('net'):['Total balance','إجمالي الرصيد','Toplam bakiye','Solde total','Общий остаток'][Math.max(0,C.languages.indexOf(currentLang))];
+  const strip=make('div','wf-fin-ticker');
+  for(const row of rows){
+   const value=reports?row.net:row.balance;
+   if(value==null||!row.currency)continue;
+   if(!groups.has(row.currency))groups.set(row.currency,{sum:0n,points:new Map(),income:0n,expense:0n,low:0});
+   const group=groups.get(row.currency),amount=C.units(value);
+   group.sum+=amount;
+   if(reports){
+    const month=row.month||'—';
+    group.points.set(month,(group.points.get(month)||0n)+amount);
+    // Show gross entries of each explicit kind, never internal transfer legs.
+    if(row.kind==='expense')group.expense+=C.units(row.outflow??'0');
+    if(row.kind==='income')group.income+=C.units(row.inflow??'0');
+   }else{
+    group.points.set(row,amount);
+    if(row.active!==false&&amount<C.units(row.threshold||'0'))group.low++;
+   }
+  }
+  for(const [currency,g] of groups){
+   const card=make('details','wf-fin-indicator'),toggle=make('summary'),data=make('dl');
+   card.dataset.currency=currency;
+   const line=(key,n)=>{
+    const amount=make('bdi',null,fmt(n));amount.dir='ltr';
+    append(data,make('dt',null,key),append(make('dd'),amount));
+   };
+   const points=[...g.points];
+   if(reports){
+    points.sort(([a],[b])=>a.localeCompare(b));
+    line(t('income'),g.income);line(t('expense'),g.expense);
+   }
+   const label=make('small',null,title),code=make('bdi',null,currency);
+   const stripLabel=make('span','wf-fin-tag');
+   append(stripLabel,code,label);
+   const chart=make('span','wf-fin-spark');chart.setAttribute('aria-hidden','true');
+   const visiblePoints=points.slice(-24);
+   const abs=n=>n<0n?-n:n;
+   const peak=visiblePoints.reduce((m,[,n])=>abs(n)>m?abs(n):m,1n);
+   for(const [,n] of visiblePoints){
+    const bar=make('i');bar.dataset.sign=n===0n?'zero':n>0n?'positive':'negative';
+    bar.style.blockSize=(n===0n?0:Number(abs(n)*50n/peak))+'%';
+    chart.append(bar);
+   }
+   for(const [key,n] of points)line(reports?key:C.label(key,currentLang),n);
+   const hint=make('small','wf-fin-range');
+   if(reports){
+    hint.dir='ltr';
+    hint.textContent=visiblePoints.length>1?visiblePoints[0][0]+' → '+visiblePoints.at(-1)[0]:visiblePoints[0][0];
+   }else{
+    hint.textContent=t('boxes')+' · '+points.length;
+    if(g.low)hint.append(make('span','wf-fin-warning',t('low')+' · '+g.low));
+   }
+   append(toggle,stripLabel,make('strong',null,fmt(g.sum)),chart,hint);
+   strip.append(append(card,toggle,data));
+  }
+  if(strip.childElementCount)summaries.append(strip);
+ }
  function paintVisual(){
   summaries.replaceChildren();visual.replaceChildren();
+  if(office&&route==='finance'&&['boxes','reports'].includes(tab)){cashIndicators();return;}
   if(!hideAmounts&&tab==='boxes'&&can('view'))for(const r of C.cashTotals(rows,'balance'))summaries.append(described(r.currency,C.amount(r.value,currentLang)));
   if(!hideAmounts&&(tab==='reports'||tab==='slips'))for(const r of C.cashTotals(rows.filter(x=>tab!=='slips'||x.eligible!==false),'net'))summaries.append(described(r.currency,t('net')+' '+C.amount(r.value,currentLang)));
+  if(office&&!hideAmounts&&tab==='slips')for(const key of ['advances','paidAmount','remaining']){
+   for(const r of C.cashTotals(rows.filter(x=>x.eligible!==false),key))summaries.append(described(key,C.amount(r.value,currentLang)+' '+r.currency));
+  }
+  if(office&&!hideAmounts&&tab==='attendance')for(const kind of ['piece','advance']){
+   for(const r of C.cashTotals(rows.filter(x=>x.kind===kind),'value'))summaries.append(described(kind==='piece'?'pieceTotal':kind,C.amount(r.value,currentLang)+' '+r.currency));
+  }
   if(tab==='attendance'&&filters.employee){
-   const p=filters.period||currentMonth(),y=Number(p.slice(0,4)),m=Number(p.slice(5));
-   const cal=make('div','wf-fin-calendar'),offset=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();
+   const range=C.payCycle(filters.period||currentMonth(),cycleDayFor(filters.employee));
+   const cursor=new Date(range.from+'T12:00:00'),cal=make('div','wf-fin-calendar'),offset=(cursor.getDay()+6)%7;
    for(let i=0;i<7;i++)cal.append(make('b',null,new Intl.DateTimeFormat(currentLang,{weekday:'short'}).format(new Date(2024,0,i+1))));
    for(let i=0;i<offset;i++)cal.append(make('span'));
-   for(let i=1;i<=n;i++){const date=p+'-'+String(i).padStart(2,'0'),shift=rows.find(r=>r.day===date&&shifts.includes(r.kind));
-    const cell=make(can('edit')?'button':'span','wf-fin-day',String(i)+(shift?' · '+t(shift.kind):''));cell.title=date;
+   for(;C.day(cursor)<=range.to;cursor.setDate(cursor.getDate()+1)){
+    const i=cursor.getDate(),date=C.day(cursor),shift=rows.find(r=>r.day===date&&shifts.includes(r.kind));
+    const cell=make(can('edit')?'button':'span','wf-fin-day',String(i)+(i===1?' / '+(cursor.getMonth()+1):'')+(shift?' · '+t(shift.kind):''));cell.title=date;
+    cell.setAttribute('aria-label',date+(shift?' · '+t(shift.kind):''));
     if(can('edit')){cell.type='button';cell.onclick=()=>attendanceForm(shift||{employee:filters.employee,day:date});}cal.append(cell);}
    visual.append(cal);
   }
@@ -143,6 +279,7 @@ async function mount({container,api,lang,route,params}){
   const table=make('table','wf-fin-table'),tr=make('tr');for(const c of cols)tr.append(make('th',null,t(keyName(c))));if(buttons)tr.append(make('th',null,t('action')));
   const tbody=make('tbody');table.append(append(make('thead'),tr),tbody);
   for(const r of items){const tr=make('tr');for(const c of cols){const td=make('td',numFields.has(c)?'wf-fin-number':null,content(r,c));
+   if(buttons&&office)td.dataset.caption=t(keyName(c));
    if(c==='balance'&&r.balance!=null&&C.units(r.balance)<C.units(r.threshold||'0'))td.append(make('small','wf-fin-warning',t('low')));
    if(c==='at'&&r.stale)td.append(make('small','wf-fin-warning',t('stale')));tr.append(td);}
    if(buttons){const td=make('td','wf-fin-row-actions');rowActions(td,r);tr.append(td);}tbody.append(tr);}
@@ -159,10 +296,14 @@ async function mount({container,api,lang,route,params}){
    if(!r.target&&['customers','invoices','employees','suppliers','categories','cashboxes','barcodes'].includes(r.table)){
     cell.append(button('link',()=>legacyLink(r)));if(['employees','suppliers','categories','cashboxes','barcodes'].includes(r.table))cell.append(button('cutover',()=>fromHistoric(r)));}return;
   }
-  if(tab==='boxes'){cell.append(button('history',()=>switchTab('ledger',{box:r.id})));if(edit&&!r.system)cell.append(button('edit',()=>resourceForm('box',r)));return;}
+  if(tab==='boxes'){
+   cell.append(button('history',()=>switchTab('ledger',{box:r.id})));
+   if(office&&route==='finance')cell.append(button('statement',()=>switchTab('statement',{box:r.id})));
+   if(edit&&!r.system)cell.append(button('edit',()=>resourceForm('box',r)));return;
+  }
   if(tab==='resources'){
    if(edit)cell.append(button('edit',()=>resourceForm(r.kind,r)));
-   if(r.kind==='employee'){cell.append(button('calendar',()=>switchTab('attendance',{employee:r.id,period:currentMonth()})),button('slip',()=>switchTab('slips',{employee:r.id,period:currentMonth()})));
+   if(r.kind==='employee'){cell.append(button('calendar',()=>switchTab('attendance',{employee:r.id,period:C.cycleMonth(today(),r.cycleDay||1)})),button('slip',()=>switchTab('slips',{employee:r.id,period:C.cycleMonth(today(),r.cycleDay||1)})));
     cell.append(button('statement',()=>switchTab('statement',{employee:r.id})));if(r.avatar)cell.append(button('avatar',()=>openAsset(r.avatar,'payroll')));}
    if(r.kind==='vendor')cell.append(button('statement',()=>switchTab('statement',{party:{type:'vendor',id:r.id}})));return;
   }
@@ -171,7 +312,7 @@ async function mount({container,api,lang,route,params}){
   if(tab==='invoices'){if(!['draft','void','cancelled','canceled','paid'].includes(r.status)&&api.can('payments.view'))cell.append(button('pay',()=>root.openPaymentMgmt?.(r.id)));
    if(r.companyId!=null&&api.can('payments.view'))cell.append(button('statement',()=>root.wfOpenStatement?.(r.companyId)));return;}
   if(tab==='ledger'){
-   if(print)cell.append(button('printReceipt',()=>printRows([r],['day','kind','description','reference','box','amount','currency','note'],'printReceipt')));
+   if(print)cell.append(button('printReceipt',()=>printRows([r],route==='finance'?['day','kind','description','party','category','reference','box','amount','currency','note']:fields(),'printReceipt')));
    if(edit&&r.scope===route&&!r.reversed&&['income','expense'].includes(r.kind))cell.append(button('edit',()=>transactionForm(r.kind,r)));
    if(canDelete&&r.scope===route&&!r.reversed&&r.kind!=='advance')cell.append(button('reverse',()=>reversal(r)));
    for(const file of r.attachments||[])cell.append(button('file',()=>openAsset(file,'finance')));return;
@@ -195,7 +336,12 @@ async function mount({container,api,lang,route,params}){
    for(const o of spec.options){const opt=make('option',null,o.label);opt.value=o.value;el.append(opt);}if(spec.value!==''||spec.options.some(o=>o.value===''))el.value=String(spec.value);
   }else if(spec.type==='textarea'){el=make('textarea','fc');el.value=String(spec.value);}
   else {el=make('input','fc');el.type=spec.type==='decimal'?'text':spec.type;
-   if(spec.type==='decimal'){el.inputMode='decimal';el.pattern='[0-9]+([.][0-9]+)?';el.dir='ltr';}
+   if(spec.type==='decimal'){el.inputMode='decimal';el.pattern='[0-9]+([.][0-9]+)?';el.dir='ltr';
+    if(office)el.addEventListener('input',()=>{
+     const ascii=el.value.replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)).replace(/[٫,]/g,'.');
+     if(ascii!==el.value)el.value=ascii;
+    });
+   }
    if(spec.type==='file'){el.accept=spec.accept||'';el.multiple=!!spec.multiple;}
    else if(spec.type==='checkbox')el.checked=!!spec.value;else el.value=String(spec.value);
   }
@@ -210,13 +356,16 @@ async function mount({container,api,lang,route,params}){
   const hdr=make('header');append(hdr,make('h2',null,t(title)),button('close',closeDialog));dialog.append(hdr);shell.append(dialog);
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');return dialog;
  }
- function form(title,specs,collect,{submit='save',afterRender}={}){
+ function form(title,specs,collect,{submit='save',afterRender,permission}={}){
   const dlg=panel(title),f=make('form','wf-fin-form'),grid=make('div','wf-fin-grid');for(const spec of specs)grid.append(field(spec));
   const error=make('p','wf-fin-form-error');error.setAttribute('role','alert');const save=make('button','btn btn-p',t(submit));save.type='submit';
   append(f,grid,error,save);dlg.append(f);f.oninput=()=>{dirty=true;};afterRender?.(f);
   let attempt=null,busy=false;
   f.onsubmit=async event=>{event.preventDefault();if(busy||!f.reportValidity())return;busy=true;error.textContent='';save.disabled=true;
-   try{const operation=await collect(values(f),f);if(!operation)return;
+   try{
+    if(permission&&!allowed(permission))throw Error('ACCESS_DENIED');
+    const operation=await collect(values(f),f);if(!operation||!visible()||dialog!==dlg)return;
+    if(permission&&!allowed(permission))throw Error('ACCESS_DENIED');
     const fingerprint=JSON.stringify(operation);if(!attempt||attempt.fingerprint!==fingerprint)attempt={fingerprint,commandId:uid()};
     const result=await api.request(operation.action,{...operation.body,commandId:attempt.commandId});
     if(!visible()||dialog!==dlg)return;
@@ -230,11 +379,20 @@ async function mount({container,api,lang,route,params}){
   const specs=[];
   if(['ledger','quotes','reports','audit','attendance','statement'].includes(tab))specs.push(F('from','date',filters.from),F('to','date',filters.to));
   if(route==='payroll'&&tab==='statement')specs.push(F('employee','select',filters.employee,[blank(),...named(resources('employee'))]));
-  if(['attendance','slips'].includes(tab))specs.push(F('period','month',filters.period||currentMonth()),F('employee','select',filters.employee,[blank(),...named(resources('employee'))]));
+  if(['attendance','slips'].includes(tab)){
+   if(office){
+    const day=activeDay(filters.employee),period=filters.period||currentMonth();
+    const ribbon=make('div','wf-fin-cycle');
+    const range=make('bdi',null,day?cycleLabel(C.payCycle(period,day)):period+' · '+t('differentCycles'));
+    range.dir=day?'ltr':'auto';
+    const current=button('cycleToday',()=>switchTab(tab,{period:C.cycleMonth(today(),day||1)}));
+    append(ribbon,range,current);filtersArea.append(ribbon);
+   }
+   specs.push(F('period','month',filters.period||currentMonth(),[],{caption:t('cycleKey'),required:true}),F('employee','select',filters.employee,[blank(),...named(resources('employee'))]));}
   if(tab==='statement')specs.push(F('box','select',filters.box,[blank(),...named(lookups.boxes)]));
   if(['ledger','reports'].includes(tab))specs.push(F('box','select',filters.box,[blank(),...named(lookups.boxes)]),
    F('kind','select',filters.kind,[blank(),...choices(route==='metals'?['buy','sell','reversal']:route==='payroll'?['salary','advance','reversal']:['income','expense','opening','transfer','invoice','salary','advance','buy','sell','reversal'])]));
-  if(route==='finance'&&['ledger','reports','invoices','statement'].includes(tab))specs.push(F('party','select',filters.party?ident(filters.party):'',[blank(),...partyOptions()]));
+  if(route==='finance'&&['ledger','reports','invoices','statement'].includes(tab))specs.push(F('party','select',partyKey(filters.party),[blank(),...partyOptions(filters.party)]));
   if(route==='finance'&&['ledger','reports'].includes(tab))specs.push(F('category','select',filters.category,[blank(),...named(resources('category'))]));
   if(['ledger','reports','quotes','statement'].includes(tab))specs.push(F('currency','select',filters.currency,[blank(),...choices(codes)]));
   if(route==='metals'&&tab==='ledger')specs.push(F('metal','select',filters.metal,[blank(),...choices(['gold','silver'])]));
@@ -247,8 +405,15 @@ async function mount({container,api,lang,route,params}){
   f.onsubmit=e=>{e.preventDefault();const v=values(f);filters=obj(Object.entries(v).filter(([,val])=>val!==''));
    if(filters.party)filters.party=JSON.parse(filters.party);refresh();};append(det,summary,f);filtersArea.append(det);
  }
- function partyOptions(){return [...lookups.customers.map(r=>textOption(ident({type:'customer',id:r.id}),t('customer')+' · '+r.name)),
-  ...named(resources('vendor')).map(r=>textOption(ident({type:'vendor',id:r.value}),t('vendor')+' · '+r.label))];}
+ // JSONB can return id before type. Keep customer ID types and tolerate a missing historical counterparty.
+ function partyKey(p){return p?ident({type:p.type,id:p.id}):'';}
+ function partyOptions(previous){
+  const options=[...lookups.customers.map(r=>textOption(partyKey({type:'customer',id:r.id}),t('customer')+' · '+r.name)),
+   ...named(resources('vendor')).map(r=>textOption(partyKey({type:'vendor',id:r.value}),t('vendor')+' · '+r.label))];
+  const key=partyKey(previous);
+  if(key&&!options.some(o=>o.value===key))options.push(textOption(key,t(previous.type)+' · '+t('inactive')));
+  return options;
+ }
  async function documentBytes(file){
   if(file.type==='application/pdf'){if(file.size>4*1024*1024)throw Error('INVALID_ATTACHMENT');return {blob:file,mime:file.type};}
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>16*1024*1024)throw Error('INVALID_ATTACHMENT');
@@ -265,7 +430,9 @@ async function mount({container,api,lang,route,params}){
  async function upload(file,scope){
   if(!file)return null;
   let id=draftFileIds.get(file);if(!id){id=uid();draftFileIds.set(file,id);}
-  const prepared=await documentBytes(file);const res=await api.request('finance.attach',{commandId:id,scope,file:{name:file.name,mime:prepared.mime,data:await fileData(prepared.blob)}});
+  const owner=dialog,prepared=await documentBytes(file),data=await fileData(prepared.blob);
+  if(!allowed('edit')||dialog!==owner)throw Error('ACCESS_DENIED');
+  const res=await api.request('finance.attach',{commandId:id,scope,file:{name:file.name,mime:prepared.mime,data}});
   if(!res?.id)throw Error('INVALID_ATTACHMENT');return res.id;
  }
  async function openAsset(id,scope){
@@ -321,7 +488,10 @@ async function mount({container,api,lang,route,params}){
    specs.push(...C.languages.map(lang=>F('label_'+lang,'text',r.labels?.[lang],[],{caption:new Intl.DisplayNames([currentLang],{type:'language'}).of(lang),max:120})));
    specs.push(F('color','select',r.color||'gold',choices(['gold','green','blue','red','silver','purple'])));
   }
-  if(kind==='box'){specs.push(F('currency','select',r.currency||'USD',choices(codes)),F('threshold','decimal',r.threshold||'0'));
+  if(kind==='box'){
+   if(office&&codes.length>4)specs.splice(1,0,F('accountKind','select',r.accountKind||'cash',
+    ['cash','bank','custody'].map((k,i)=>textOption(k,t(['cashAccount','bankAccount','custody'][i])))));
+   specs.push(F('currency','select',r.currency||'USD',choices(codes)),F('threshold','decimal',r.threshold||'0'));
    if(!r.id)specs.push(F('opening','decimal',r.opening||'0'),F('day','date',today(),[],{required:true}));}
   if(kind==='category')specs.push(F('direction','select',r.direction||'both',choices(['both','income','expense'])));
   if(kind==='vendor'||kind==='employee')specs.push(F('phone','tel',r.phone),F('phone2','tel',r.phone2),F('email','email',r.email),F('notes','textarea',r.notes));
@@ -331,39 +501,156 @@ async function mount({container,api,lang,route,params}){
    F('rate','decimal',r.rate||'0',[],{required:true}),F('currency','select',r.currency||'USD',choices(codes)),F('box','select',r.box,optionalOpts(named(active(lookups.boxes)))),
    ...['absence','lateRate','overtimeRate','multiplier','days','hours'].map((k,i)=>F(k,'decimal',r[k]??['0','0','0','1.5','26','8'][i])),
    F('avatar','file','',[],{accept:'image/jpeg,image/png,image/webp'}));
+  if(kind==='employee'&&office&&codes.length>4&&(!r.id||r.cycleDay)){
+   const start=r.cycleDay||activeDay()||1;
+   specs.splice(1,0,F('cycleDay','select',start,Array.from({length:31},(_,i)=>textOption(i+1,i+1))));
+  }
   if(can('delete'))specs.push(F('active','checkbox',r.active!==false));
   form(kind,specs,async v=>{
    const profile={...v,active:v.active??r.active??true};
    if(['box','category'].includes(kind))profile.labels=obj(C.languages.map(lang=>[lang,v['label_'+lang]]));
-   if(kind==='employee'){profile.days=Number(v.days);profile.avatar=v.avatar[0]?await upload(v.avatar[0],'payroll'):r.avatar||null;}
+   if(kind==='employee'){
+    if(v.cycleDay)profile.cycleDay=Number(v.cycleDay);
+    profile.days=Number(v.days);profile.avatar=v.avatar[0]?await upload(v.avatar[0],'payroll'):r.avatar||null;}
    return {action:kind==='employee'?'payroll.employee':'finance.resource',body:{kind,id,version:r.version??0,profile,legacy:historic?.id||null,opening:v.opening||'0',day:v.day||today()}};
-  });
+  },{permission:'edit',afterRender:f=>{
+   if(office&&kind==='box'){
+    f.prepend(make('p','wf-fin-hint',t('boxHint')));
+    if(r.id)f.elements.currency.disabled=true;
+   }
+   if(kind!=='employee'||!office)return;
+   const anchor=f.elements.cycleDay;
+   if(anchor){
+    const hint=make('output','wf-fin-cycle-hint');hint.setAttribute('aria-live','polite');
+    const updateCycle=()=>{
+     const start=Number(anchor.value),period=C.cycleMonth(today(),start);
+     const range=make('bdi',null,cycleLabel(C.payCycle(period,start)));range.dir='ltr';
+     hint.replaceChildren((r.cycleLocked?t('cycleLocked'):t('cycleToday'))+' · ',range);
+    };
+    anchor.disabled=!!r.cycleLocked;anchor.addEventListener('change',updateCycle);
+    anchor.closest('label').append(hint);updateCycle();
+   }
+   const model=f.elements.model,rate=f.elements.rate;
+   const update=()=>{rate.closest('label').firstChild.textContent=t(model.value==='piece'?'unit':'rate');};
+   model.addEventListener('change',update);update();
+  }});
  }
- function transactionForm(kind,r={}){
+ function transactionForm(kind,r={},mode){
   const cats=active(resources('category')).filter(c=>c.direction==='both'||c.direction===kind);
-  form(kind,[F('box','select',r.box||filters.box,named(active(lookups.boxes)),{required:true}),F('amount','decimal',r.originalAmount||(r.amount?String(r.amount).replace(/^-/,''):''),[],{required:true}),
-   F('day','date',r.day||today(),[],{required:true}),F('description','text',r.description,[],{required:true,max:240}),F('reference','text',r.reference),
+  const vendors=active(resources('vendor')).map(v=>textOption(partyKey({type:'vendor',id:v.id}),C.label(v,currentLang)));
+  if(mode==='purchase'&&!vendors.length)return prerequisite('vendor');
+  if(mode==='operating'&&!cats.length)return prerequisite('category');
+  const orderAccess=()=>office&&mode==='purchase'&&allowed('edit')&&api.can('purchasing.view')===true&&
+   root.WFAccountAccess?.canRoute?.('purchase-planner')===true&&root.WFAccountAccess.canRoute('purchase-followup')===true;
+  // Read only the current scoped order book. Never allocate sales or infer a paid balance.
+  function orderBook(){
+   const choices=new Map();
+   if(!orderAccess())return choices;
+   try{
+    const settings=root.WFOperations.state().settings,planner=root.WFPurchasePlannerCore;
+    const orders=planner.listOrders(settings),counts=new Map(),suppliers=new Map();
+    const key=value=>String(value||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+    for(const v of vendors){const name=key(v.label);suppliers.set(name,suppliers.has(name)?null:v.value);}
+    for(const order of orders){const ref=key(order?.orderNumber);counts.set(ref,(counts.get(ref)||0)+1);}
+    const report=root.WFProcurementFollowupCore.buildReport({settings});
+    const valid=new Set(report.orders.filter(x=>!x.futureEvents&&['prepared','ordered','partial','received'].includes(x.status)).map(x=>x.id));
+    for(const o of orders){
+     const reference=String(o?.orderNumber||'').trim(),name=String(o?.supplier?.name||'').trim(),party=suppliers.get(key(name));
+     if(!valid.has(o?.id)||!reference||reference.length>140||counts.get(key(reference))!==1||!party||!codes.includes(o.currency))continue;
+     try{
+      const {totalQuantity,totalCents}=planner.orderTotals(o.lines);
+      choices.set(o.id,{reference,name,party,currency:o.currency,totalQuantity,totalCents});
+     }catch{/* Ignore an invalid order while keeping manual payments available. */}
+    }
+   }catch{/* No readable order history in this session. */}
+   return choices;
+  }
+  const book=orderBook(),local=(...labels)=>labels[Math.max(0,C.languages.indexOf(currentLang))];
+  const orderFields=book.size?[F('purchaseOrder','select','',optionalOpts([...book].reverse().map(([id,o])=>textOption(id,o.reference+' · '+o.name+' · '+o.currency))),
+   {caption:local('Saved order (optional)','طلب مورّد محفوظ (اختياري)','Kayıtlı sipariş (isteğe bağlı)','Commande enregistrée (facultatif)','Сохранённый заказ (необязательно)')})]:[];
+  form(mode||kind,[...orderFields,F('box','select',r.box||filters.box,named(active(lookups.boxes)),{required:true}),F('amount','decimal',r.originalAmount||(r.amount?String(r.amount).replace(/^-/,''):''),[],{required:true}),
+   F('day','date',r.day||today(),[],{required:true}),F('description','text',r.description,[],{required:true,max:mode?237-t(mode).length:240}),F('reference','text',r.reference),
    F('currency','select',r.originalCurrency||r.currency||lookups.boxes.find(b=>b.id===(r.box||filters.box))?.currency||lookups.boxes[0]?.currency,choices(codes)),
    F('fxQuote','select',r.fxQuote,optionalOpts(quoteOptions(lookups.quotes))),F('method','select',r.method||'cash',choices(['cash','bank','card','cheque','other']),{caption:t('paymentMethod')}),
-   F('category','select',r.category,optionalOpts(named(cats))),F('party','select',r.party?ident(r.party):'',optionalOpts(partyOptions())),
+   F('category','select',r.category,optionalOpts(named(cats)),{required:mode==='operating'}),
+   F('party','select',partyKey(r.party),optionalOpts(mode==='purchase'?vendors:partyOptions(r.party)),{caption:t(mode==='purchase'?'vendor':'party'),required:mode==='purchase'}),
    F('note','textarea',r.note),...(r.attachments||[]).map(id=>F('keep_'+id,'checkbox',true,[],{caption:t('file')+' · '+id.slice(0,8)})),F('attachments','file','',[],{multiple:true,accept:'image/jpeg,image/png,image/webp,application/pdf'})],async v=>{
+    if(mode&&!v.description.trim())throw Error('INVALID_DESCRIPTION');
+    const checkOrder=()=>{
+     if(!v.purchaseOrder)return;
+     if(!orderAccess())throw Error('ACCESS_DENIED');
+     const current=orderBook().get(v.purchaseOrder);
+     if(!current||ident(current)!==ident(book.get(v.purchaseOrder))||current.reference!==v.reference||
+        current.currency!==v.currency||current.party!==v.party)throw Error('CONFLICT');
+    };
+    checkOrder();
     const files=(r.attachments||[]).filter(id=>v['keep_'+id]);if(files.length+v.attachments.length>5)throw Error('INVALID_ATTACHMENT');
     for(const f of v.attachments)files.push(await upload(f,'finance'));
-    return {action:'finance.transaction',body:{...v,kind,fxQuote:v.fxQuote||null,category:v.category||null,
+    if(v.attachments.length)checkOrder();
+    delete v.purchaseOrder;
+    return {action:'finance.transaction',body:{...v,description:mode?t(mode)+' · '+v.description.trim():v.description,kind,fxQuote:v.fxQuote||null,category:v.category||null,
      party:v.party?JSON.parse(v.party):null,replaces:r.id||null,attachments:files}};
-   },{afterRender:f=>{
+   },{permission:'edit',afterRender:f=>{
+    if(mode){
+     f.elements.description.placeholder=t(mode);
+     f.elements.amount.pattern='(0|[1-9][0-9]{0,9})([.][0-9]{1,2})?';
+     f.elements.amount.addEventListener('input',()=>f.elements.amount.setCustomValidity(/[1-9]/.test(f.elements.amount.value)?'':t('invalidValue')));
+     f.elements.box.addEventListener('change',()=>{
+      const box=lookups.boxes.find(b=>b.id===f.elements.box.value);
+      if(box&&!f.elements.purchaseOrder?.value)f.elements.currency.value=box.currency;
+     });
+    }
     const update=()=>{const dest=lookups.boxes.find(b=>b.id===f.elements.box.value)?.currency,src=f.elements.currency.value,sel=f.elements.fxQuote,prev=sel.value||r.fxQuote;
      sel.replaceChildren();for(const o of optionalOpts(quoteOptions(lookups.quotes.filter(q=>q.base===src&&q.counter===dest&&q.at.slice(0,10)<=f.elements.day.value))))sel.add(new Option(o.label,o.value));
      if([...sel.options].some(o=>o.value===prev))sel.value=prev;sel.required=src!==dest;sel.disabled=!sel.required;};
     for(const k of ['currency','box','day'])f.elements[k].addEventListener('change',update);update();
+    if(book.size){
+     const {purchaseOrder,reference,party,currency,description,amount}=f.elements;
+     const summary=make('output','wf-fin-total');summary.hidden=true;
+     purchaseOrder.closest('label').after(summary);
+     let manual,suggested='',lastOrder='';
+     const drafts=new Map();
+     purchaseOrder.addEventListener('change',()=>{
+      if(!orderAccess()){closeDialog();showError(Error('ACCESS_DENIED'));return;}
+      const o=book.get(purchaseOrder.value);
+      if(!manual)manual={reference:reference.value,party:party.value,currency:currency.value};
+      // Return to a manually entered payment without carrying it to a different order or currency.
+      drafts.set(lastOrder,{amount:amount.value,description:description.value===suggested?'':description.value});
+      lastOrder=purchaseOrder.value;
+      const draft=drafts.get(lastOrder);
+      amount.value=draft?.amount||'';amount.setCustomValidity('');
+      reference.readOnly=party.disabled=currency.disabled=!!o;
+      reference.value=o?.reference??manual.reference;party.value=o?.party??manual.party;currency.value=o?.currency??manual.currency;
+      suggested=o?.name.slice(0,description.maxLength)||'';
+      description.value=draft?.description||suggested;
+      summary.hidden=!o;
+      if(o){
+       const total=o.totalCents===null?local('Incomplete prices','أسعار غير مكتملة','Eksik fiyatlar','Prix incomplets','Неполные цены'):
+        (hideAmounts?'••••':C.amount(C.fixed(BigInt(o.totalCents)),currentLang))+' '+o.currency;
+       summary.textContent=[t('quantity')+' '+C.amount(o.totalQuantity,currentLang),
+        local('Order total','إجمالي الطلب','Sipariş toplamı','Total commande','Сумма заказа')+' '+total,
+        local('Enter this payment only','أدخل مبلغ هذه الدفعة فقط','Yalnızca bu ödemeyi girin','Saisissez ce règlement uniquement','Укажите только этот платёж')].join(' · ');
+      }else{summary.textContent='';manual=null;}
+      update();
+     });
+     const revoke=()=>{if(f.isConnected&&!orderAccess()){closeDialog();showError(Error('ACCESS_DENIED'));}};
+     const host=dialog;
+     root.addEventListener('wf-account-access-change',revoke);
+     host.addEventListener('close',()=>root.removeEventListener('wf-account-access-change',revoke),{once:true});
+    }
    }});
  }
  const quoteOptions=quotes=>quotes.map(q=>textOption(q.id,t(q.base)+' / '+q.counter+' · '+C.amount(q.rate,currentLang)+' · '+fmtDate(q.at,currentLang)+' · '+q.source+(q.stale?' · '+t('stale'):'')));
- function transferForm(){
-  form('transfer',[F('fromBox','select',filters.box,named(active(lookups.boxes)),{required:true}),F('toBox','select','',named(active(lookups.boxes)),{required:true}),
+ function transferForm(custody=false){
+  const funds=active(lookups.boxes);
+  if(custody&&!funds.some(b=>!b.system))return prerequisite('box');
+  form(custody?'custody':'transfer',[F('fromBox','select',filters.box,named(funds),{required:true}),F('toBox','select','',optionalOpts(named(custody?funds.filter(b=>!b.system):funds)),{required:true}),
    F('amount','decimal','',[],{required:true}),F('day','date',today(),[],{required:true}),F('quote','select','',optionalOpts(quoteOptions(lookups.quotes))),
-   F('reference'),F('note','textarea')],v=>({action:'finance.transfer',body:{...v,quote:v.quote||null}}),{afterRender:f=>{
+   F('reference'),F('note','textarea')],v=>({action:'finance.transfer',body:{...v,quote:v.quote||null}}),{permission:'edit',afterRender:f=>{
+    if(custody)f.prepend(make('p','wf-fin-hint',t('custodyHelp')));
     const update=()=>{const x=lookups.boxes.find(b=>b.id===f.elements.fromBox.value),y=lookups.boxes.find(b=>b.id===f.elements.toBox.value);
+     if(custody)for(const option of f.elements.toBox.options)option.disabled=option.value===x?.id;
+     if(custody&&x&&x===y)f.elements.toBox.value='';
      const sel=f.elements.quote,old=sel.value;sel.replaceChildren();for(const q of optionalOpts(quoteOptions(lookups.quotes.filter(q=>q.base===x?.currency&&q.counter===y?.currency&&q.at.slice(0,10)<=f.elements.day.value))))sel.add(new Option(q.label,q.value));
      if([...sel.options].some(o=>o.value===old))sel.value=old;sel.required=x?.currency!==y?.currency;sel.disabled=!sel.required;};
     for(const k of ['fromBox','toBox','day'])f.elements[k].addEventListener('change',update);update();}});
@@ -388,13 +675,84 @@ async function mount({container,api,lang,route,params}){
  }
  function reversal(r){form('reverse',[F('day','date',today(),[],{required:true}),F('reason','textarea','',[],{required:true})],v=>({action:route+'.reverse',body:{id:r.id,...v}}));}
  function attendanceForm(r={}){
-  const id=r.id||uid();form('attendance',[F('employee','select',r.employee||filters.employee,named(active(resources('employee'))),{required:true}),F('day','date',r.day||today(),[],{required:true}),
+  const employees=active(resources('employee')).filter(e=>(e.status||'active')==='active'||r.id&&r.employee===e.id);
+  const withinCycle=id=>{
+   if(!filters.period)return today();
+   const range=C.payCycle(filters.period,cycleDayFor(id));
+   return today()>=range.from&&today()<=range.to?today():range.from;
+  };
+  const original=(quantity,unit)=>r.id&&r.kind==='piece'&&!r.unit&&!unit&&r.value!=null&&C.units(quantity,3)===C.units(r.quantity,3);
+  if(!employees.length)return prerequisite('employee');
+  const id=r.id||uid();form('attendance',[F('employee','select',r.employee||filters.employee,optionalOpts(named(employees)),{required:true}),F('day','date',r.day||withinCycle(r.employee||filters.employee),[],{required:true}),
    F('kind','select',r.kind||'present',choices(events)),F('hours','decimal',r.hours||'0'),F('lateHours','decimal',r.lateHours||'0'),F('quantity','decimal',r.quantity||'0'),
    F('unit','decimal',r.unit||''),F('amount','decimal',r.amount||''),F('box','select',r.box,optionalOpts(named(active(lookups.boxes)))),F('note','textarea',r.note)],
-   v=>({action:'payroll.attendance',body:{rows:[{...v,id,version:r.version||0,hours:v.hours||'0',lateHours:v.lateHours||'0',quantity:v.quantity||'0',amount:v.amount||null,unit:v.unit||null,box:v.box||null}]}}),
-   {afterRender:f=>{const display={hours:['present','late','half','overtime'],lateHours:['late'],quantity:['piece'],unit:['piece'],amount:['bonus','advance','deduction'],box:['advance']};
-    const update=()=>{for(const [k,kinds] of Object.entries(display))f.elements[k].closest('label').hidden=!kinds.includes(f.elements.kind.value);};
-    f.elements.kind.onchange=update;update();}});
+   (v,f)=>{
+    const read=(key,fallback)=>f.elements[key].disabled?fallback:v[key]||fallback;
+    const e=employees.find(item=>item.id===v.employee);
+    if(!e)throw Error('INVALID_EMPLOYEE');
+    const price=v.kind==='piece'&&!original(v.quantity,v.unit)?v.unit||(e.model==='piece'?e.rate:null):null;
+    return {action:'payroll.attendance',body:{rows:[{id,version:r.version||0,employee:v.employee,day:v.day,kind:v.kind,note:v.note,
+     hours:read('hours','0'),lateHours:read('lateHours','0'),quantity:read('quantity','0'),amount:read('amount',null),unit:price,box:read('box',null)}]}};
+   },{permission:'edit',afterRender:f=>{
+    const display={hours:['present','late','half','overtime'],lateHours:['late'],quantity:['piece'],unit:['piece'],amount:['bonus','advance','deduction'],box:['advance']};
+    const {kind,quantity,unit,amount,employee,box,day,note}=f.elements;
+    if(r.id){employee.disabled=true;day.readOnly=true;}
+    note.maxLength=500;quantity.pattern='(0|[1-9][0-9]{0,9})([.][0-9]{1,3})?';
+    unit.pattern='(0|[1-9][0-9]{0,9})([.][0-9]{1,4})?';amount.pattern='(0|[1-9][0-9]{0,9})([.][0-9]{1,2})?';
+    const total=make('output','wf-fin-total');total.setAttribute('aria-live','polite');f.querySelector('.wf-fin-grid').append(total);
+    function preview(){
+     const e=employees.find(item=>item.id===employee.value);
+     total.hidden=true;quantity.setCustomValidity('');unit.setCustomValidity('');amount.setCustomValidity('');
+     if(!e)return;
+     const show=value=>{total.textContent=hideAmounts?'••••':value;total.hidden=false;};
+     if(!amount.disabled){
+      if(amount.value&&!/[1-9]/.test(amount.value))amount.setCustomValidity(t('invalidValue'));
+      if(kind.value==='advance'&&box.options.length===1)show(t('chooseBox'));
+      else if(amount.value&&amount.validity.valid)show(t(kind.value)+' · '+C.amount(amount.value,currentLang)+' '+e.currency);
+     }
+     if(kind.value!=='piece')return;
+     if(quantity.value&&quantity.validity.valid&&original(quantity.value,unit.value)){
+      show(t('oldRate')+' · '+C.amount(r.value,currentLang)+' '+e.currency);return;
+     }
+     const rate=unit.value||(e.model==='piece'?e.rate:'');
+     if(!rate||!quantity.value||unit.validity.patternMismatch||quantity.validity.patternMismatch)return;
+     // Same positive numeric precision as wow_fin.attend: 3 + 4 places, then
+     // round the whole row once to cents. This preview never posts a value.
+     const qty=C.units(quantity.value,3),price=C.units(rate,4),cents=(qty*price+50000n)/100000n;
+     if(price<=0n)unit.setCustomValidity(t('invalidValue'));
+     if(qty<=0n||cents<=0n)quantity.setCustomValidity(t('invalidValue'));
+     show(t('pieceTotal')+' · '+C.amount(quantity.value,currentLang)+' × '+C.amount(rate,currentLang)+' = '+C.amount(C.fixed(cents),currentLang)+' '+e.currency);
+    }
+    function update(){
+     const e=employees.find(item=>item.id===employee.value);
+     for(const [key,kinds] of Object.entries(display)){
+      const field=f.elements[key];field.disabled=field.closest('label').hidden=!kinds.includes(kind.value);
+      field.required=!field.disabled&&['quantity','amount','box'].includes(key);
+     }
+     const hasDefault=e?.model==='piece'&&C.units(e.rate)>0n;
+     unit.placeholder=hasDefault&&!hideAmounts?t('defaultRate')+' · '+C.amount(e.rate,currentLang):'';
+     unit.required=!unit.disabled&&!hasDefault;
+     const funds=active(lookups.boxes).filter(b=>b.currency===e?.currency),initial=employee.value===r.employee?r.box:null;
+     box.replaceChildren(...optionalOpts(named(funds)).map(o=>new Option(o.label,o.value)));
+     box.value=initial||e?.box||'';preview();
+    }
+    kind.addEventListener('change',update);
+    let userDate=false;
+    const dateInfo=make('small','wf-fin-cycle-hint');
+    const showCycle=()=>{
+     if(!employee.value||!day.value){dateInfo.textContent='';return;}
+     const start=cycleDayFor(employee.value),period=C.cycleMonth(day.value,start);
+     dateInfo.dir='ltr';dateInfo.textContent=cycleLabel(C.payCycle(period,start));
+    };
+    if(office)day.closest('label').append(dateInfo);
+    day.addEventListener('input',()=>{userDate=true;showCycle();});
+    employee.addEventListener('change',()=>{
+     unit.value='';if(!userDate&&!r.day)day.value=withinCycle(employee.value);
+     showCycle();update();
+    });showCycle();
+    for(const field of [quantity,unit,amount])field.addEventListener('input',preview);
+    update();
+   }});
  }
  function bulkForm(){
   const source=active(resources('employee')).filter(e=>e.status==='active'),ids=new Map(source.map(e=>[e.id,uid()]));
@@ -404,34 +762,60 @@ async function mount({container,api,lang,route,params}){
     const rows=source.filter(e=>v['emp_'+e.id]).map(e=>{const old=shiftsById.get(e.id);
      return {id:old?.id||ids.get(e.id),version:old?.version||0,employee:e.id,day:v.day,kind:v.kind,hours:'0',lateHours:'0',quantity:'0'};});
     if(rows.length===0||rows.length>200)throw Error('INVALID_ATTENDANCE_BATCH');return {action:'payroll.attendance',body:{rows}};
-   });
+   },{permission:'edit'});
  }
  function payForm(slips){
   if(!slips.length||slips.length>200)throw Error('INVALID_PAYROLL_SELECTION');
-  const specs=[F('period','display',slips[0].period),F('day','date',today(),[],{required:true}),F('note','textarea')];
+  const specs=[F('period','display',slips.length===1?cycleForRow(slips[0]):slips[0].period),F('day','date',today(),[],{required:true}),F('note','textarea')];
   for(const s of slips){const boxes=active(lookups.boxes).filter(b=>b.currency===s.currency);specs.push(F('box_'+s.employee,'select',s.box||boxes[0]?.id,named(boxes),
    {required:true,caption:s.name+' · '+C.amount(s.remaining,currentLang)+' '+s.currency}));if(slips.length===1)specs.push(F('amount','decimal',s.remaining,[],{required:true}));}
-  form('pay',specs,v=>({action:'payroll.pay',body:{period:slips[0].period,day:v.day,note:v.note,employees:slips.map(r=>({employee:r.employee,box:v['box_'+r.employee],expected:C.fixed(C.units(r.remaining)),amount:slips.length===1?v.amount:null}))}}));
+  form('pay',specs,v=>({action:'payroll.pay',body:{period:slips[0].period,day:v.day,note:v.note,employees:slips.map(r=>({employee:r.employee,cycleDay:r.cycleDay||1,box:v['box_'+r.employee],expected:C.fixed(C.units(r.remaining)),amount:slips.length===1?v.amount:null}))}}),{permission:'edit'});
  }
  function slip(r){
-  const dlg=panel('slip');dlg.append(make('h3',null,r.name+' · '+r.period));const data=make('dl','wf-fin-facts');
+  const dlg=panel('slip');dlg.append(make('h3',null,r.name+' · '+cycleForRow(r)));const data=make('dl','wf-fin-facts');
   for(const k of ['model','base','additions','deductions','advances','net','paidAmount','remaining','status'])append(data,make('dt',null,t(keyName(k))),make('dd',null,content(r,k)+(numFields.has(k)||k==='base'?' '+r.currency:'')));
-  for(const [k,v] of Object.entries(r.breakdown||{}))append(data,make('dt',null,t(k)+' × '+v.count),make('dd',null,C.amount(v.amount,currentLang)+' '+r.currency));
-  dlg.append(data);if(can('print'))dlg.append(button('print',()=>printDocument(t('slip'),[make('h2',null,r.name+' · '+r.period),data.cloneNode(true)])));
+  if(C.units(r.shortfall||'0')>0n)append(data,make('dt',null,t('shortfall')),make('dd',null,content(r,'shortfall')+' '+r.currency));
+  for(const [k,v] of Object.entries(r.breakdown||{})){
+   const label=k==='piece'&&v.quantity!=null?t('quantity')+' · '+C.amount(v.quantity,currentLang):t(k)+' × '+v.count;
+   append(data,make('dt',null,hideAmounts?t(k):label),make('dd',null,hideAmounts?'••••':C.amount(v.amount,currentLang)+' '+r.currency));
+  }
+  dlg.append(data);if(can('print'))dlg.append(button('printPDF',()=>printDocument(t('slip'),[make('h2',null,r.name+' · '+cycleForRow(r)),data.cloneNode(true)])));
  }
  function printDocument(title,nodes){
-  if(!can('print'))return;
-  const frame=make('iframe','wf-fin-print-frame');frame.title=title;document.body.append(frame);
+  if(!allowed('print')||document.querySelector('iframe.wf-fin-print-frame'))return;
+  const frame=make('iframe','wf-fin-print-frame');frame.title=title;frame.dataset.financeRoute=route;
+  frame.dataset.paper=printPrefs.paper;document.body.append(frame);
   const doc=frame.contentDocument;doc.documentElement.lang=currentLang;doc.documentElement.dir=currentLang==='ar'?'rtl':'ltr';doc.title=title;
   const style=doc.createElement('style');style.textContent='figure{display:inline-grid;justify-items:center;break-inside:avoid;vertical-align:top;margin:4mm;padding:2mm;max-width:90%}figure img{max-width:100%;max-height:38mm}figcaption,figure bdi,figure strong{display:block}@page{size:'+printPrefs.paper+';margin:14mm}body{font:12px system-ui;color:#171717}h1{font-size:22px;margin-bottom:6px}header{border-bottom:2px solid #8d784b;padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:14px 0}thead{display:table-header-group}tr{break-inside:avoid}td,th{text-align:start;border:1px solid #aaa;padding:5px;white-space:pre-line}dl{display:grid;grid-template-columns:1fr 1fr}dt,dd{margin:0;padding:5px;border-bottom:1px solid #ccc}small{display:block}';
-  doc.head.append(style);const h=doc.createElement('header'),label=make('b',null,document.querySelector('#navTitle')?.textContent||'Mark Robot');h.append(label,make('h1',null,title),make('time',null,fmtDate(new Date().toISOString(),currentLang)));doc.body.append(h);
+  style.textContent+='body{line-height:1.65;font-family:Tahoma,Arial,sans-serif}header{border-color:#445e77}h1{color:#304a61}th{background:#e8edf1;color:#243d50}td,th{overflow-wrap:anywhere;padding:4px;font-size:10px}tr:nth-child(even){background:#f6f8fa}dd{text-align:end}footer{margin-top:16px;white-space:pre-wrap}';
+  doc.head.append(style);const h=doc.createElement('header'),label=make('b',null,office?document.title:document.querySelector('#navTitle')?.textContent||'Mark Robot');h.append(label,make('h1',null,title),make('time',null,fmtDate(new Date().toISOString(),currentLang)));doc.body.append(h);
   const logo=document.querySelector('#navLogo img');if(printPrefs.logo&&logo){const img=doc.createElement('img');const src=logo.getAttribute('src')||'';
    if(src.startsWith('data:image/')||new URL(src,location.href).origin===location.origin){img.src=logo.src;img.alt='';img.width=72;h.prepend(img);}}
   for(const n of nodes)doc.body.append(doc.importNode(n,true));if(printPrefs.footer)doc.body.append(make('footer',null,printPrefs.footer));
-  const finish=()=>frame.remove();frame.contentWindow.addEventListener('afterprint',finish,{once:true});Promise.allSettled([...doc.images].map(img=>img.decode?.())).then(()=>{if(!visible()){finish();return;}frame.contentWindow.focus();frame.contentWindow.print();});setTimeout(finish,120000);
+  const finish=()=>{clearTimeout(timer);frame.remove();ctrl.signal.removeEventListener('abort',finish);};
+  const timer=setTimeout(finish,120000);ctrl.signal.addEventListener('abort',finish,{once:true});
+  frame.contentWindow.addEventListener('afterprint',finish,{once:true});
+  Promise.allSettled([...doc.images].map(img=>img.decode?.())).then(async()=>{
+   if(!frame.isConnected||!allowed('print')){finish();return;}
+   if(/AndroidBusiness\/1\b/.test(navigator.userAgent)){
+    if(await root.flutter_inappwebview?.callHandler('businessPrint',route)!==true)throw Error('PRINT_FAILED');
+    finish();return;
+   }
+   frame.contentWindow.focus();frame.contentWindow.print();
+  }).catch(()=>{finish();if(visible()){status.textContent=t('printFailed');api.notify?.(t('printFailed'),'error');}});
  }
  const printPrefs={paper:'A4',footer:'',logo:true};
- function printRows(items,cols,title){printDocument(t(title),[createTable(items,cols)]);}
+ function printRows(items,cols,title){
+  const heading=[filters.period,filters.from,filters.to,filters.employee&&C.label(resources('employee').find(r=>r.id===filters.employee),currentLang),
+   filters.box&&namedBox(filters.box),filters.party&&content(filters,'party')].filter(Boolean).join(' · ');
+  const nodes=heading?[make('p',null,heading)]:[];
+  if(route==='finance'&&tab==='ledger'&&title==='ledger')cols=[...cols,'category','party'];
+  nodes.push(createTable(items,cols));
+  if(!hideAmounts&&tab==='slips')for(const key of ['net','paidAmount','remaining']){
+   for(const r of C.cashTotals(items.filter(x=>x.eligible!==false),key))nodes.push(make('p',null,t(key)+' · '+C.amount(r.value,currentLang)+' '+r.currency));
+  }
+  printDocument(t(title),nodes);
+ }
  async function overview(){
   const dlg=panel('cashOverview'),period=make('input','fi'),label=make('label',null,t('month')),result=make('div');
   period.type='month';period.value=currentMonth();label.append(period);dlg.append(label,result);let ticket=0;
@@ -485,7 +869,7 @@ async function mount({container,api,lang,route,params}){
     for(const group of groups){
      const title=make('h3',null,t('monthlyFlow')+' · '+year+' · '+group.currency),
        months=createTable(group.monthly,['month','inflow','outflow','paidSalaries','net']),
-       categories=make('h3',null,t('annualCategories')+' · '+group.currency),
+       categories=make('h3',null,t('grossCategories')+' · '+group.currency),
        breakdown=createTable(group.breakdown.map(r=>({...r,category:r.category||t('uncategorized')})),['category','kind','amount','categoryShare']);
      const section=make('section','wf-fin-body');section.append(title,append(make('div','wf-fin-scroll'),months),categories,append(make('div','wf-fin-scroll'),breakdown));result.append(section);
      printable.push(title,months,categories,breakdown);
@@ -497,16 +881,18 @@ async function mount({container,api,lang,route,params}){
   criteria.onsubmit=e=>{e.preventDefault();draw();};draw();
  }
  function printOptions(){
-  const dlg=panel('print'),f=make('form','wf-fin-form'),go=make('button','btn btn-p',t('print'));go.type='submit';
+  if(!allowed('print'))return;
+  const dlg=panel('print'),f=make('form','wf-fin-form'),go=make('button','btn btn-p',t(office?'printPDF':'print'));go.type='submit';
   append(f,field(F('paper','select',printPrefs.paper,choices(['A4','Letter']))),field(F('footer','text',printPrefs.footer)),field(F('logo','checkbox',printPrefs.logo)),go);dlg.append(f);
   f.onsubmit=async e=>{e.preventDefault();go.disabled=true;try{const v=values(f);printPrefs.paper=v.paper==='Letter'?'Letter':'A4';printPrefs.footer=v.footer;printPrefs.logo=v.logo;
-   const data=await all(route,tab,filters);if(visible()&&dialog===dlg){closeDialog();printRows(data,fields(),tab);}}catch(err){showError(err);}finally{go.disabled=false;}};
+   if(!allowed('print'))throw Error('ACCESS_DENIED');
+   const data=await all(route,tab,filters,false,100);if(allowed('print')&&dialog===dlg){closeDialog();printRows(data,fields(),tab);}}catch(err){showError(err);}finally{go.disabled=false;}};
  }
  async function exportCSV(){
-  if(!can('export'))return;const captured=tab,data=await all(route,captured,filters);if(!visible()||captured!==tab)return;
-  const fieldsForExport=tab==='ledger'&&route==='finance'?[...fields(),'category','method','note']:fields();
+  if(!allowed('export'))return;const captured=tab,n=generation,data=await all(route,captured,filters,false,100);if(!allowed('export')||n!==generation||captured!==tab)return;
+  const fieldsForExport=tab==='ledger'&&route==='finance'?[...fields(),'party','category','method','note']:fields();
   const exportRows=data.map(r=>obj(fieldsForExport.map(k=>{
-   const display=hideAmounts&&(numFields.has(k)||k==='valuations'||k==='base'&&tab==='slips')||['box','status','valuations','category','method'].includes(k);
+   const display=hideAmounts&&(numFields.has(k)||k==='unit'||k==='valuations'||k==='base'&&tab==='slips')||['box','status','valuations','category','method','party'].includes(k);
    return [k,display?content(r,k):r[k]];
   })));
   download('WOW-'+route+'-'+tab+'-'+today()+'.csv',csvBlob(C.csv(exportRows,fieldsForExport,k=>t(k==='method'&&tab==='ledger'?'paymentMethod':keyName(k)))));
@@ -545,9 +931,32 @@ async function mount({container,api,lang,route,params}){
     const apply=button('restore',async()=>{apply.disabled=true;try{await api.request('finance.restore',{...payload,commandId:cmd,preview:false});if(visible()&&dialog===dlg){closeDialog();await refresh(true);status.textContent=t('saved');}}finally{apply.disabled=false;}},true);pre.append(apply);
    }catch(error){showError(error);}};
  }
+ function prerequisite(kind){
+  const dlg=panel('missing');
+  if(kind==='box')dlg.append(make('p','wf-fin-hint',t('custodyHelp')));
+  dlg.append(button(kind,()=>{if(allowed('edit'))resourceForm(kind);},true));
+ }
+ const workflows=route==='finance'?['purchase','operating','custody']:route==='payroll'?['piece','advance']:[];
+ async function quick(action){
+  if(!office||!workflows.includes(action)||!allowed('edit')||dialog||loading)return;
+  const destination=route==='finance'?'ledger':'attendance';
+  if(tab!==destination&&!await switchTab(destination))return;
+  if(!allowed('edit')||tab!==destination||dialog)return;
+  if(route==='payroll')attendanceForm({kind:action});
+  else if(action==='custody')transferForm(true);
+  else transactionForm('expense',{},action);
+ }
  function toolbar(){
   actions.replaceChildren();const add=(k,fn,primary=false)=>actions.append(button(k,fn,primary));
   if(can('edit')){
+   if(office&&['ledger','boxes','slips','attendance'].includes(tab)&&workflows.length){
+    const group=make('div','wf-fin-quick');
+    for(const action of workflows){
+     const b=button(action==='piece'?'pieceEntry':action,()=>quick(action));
+     b.dataset.financeAction=action;group.append(b);
+    }
+    actions.append(group);
+   }
    if(tab==='barcodes')add('generate',()=>barcodeForm(),true);
    if(tab==='boxes')add('add',()=>resourceForm('box'),true);
    if(tab==='ledger'&&route==='finance'){add('income',()=>transactionForm('income'),true);add('expense',()=>transactionForm('expense'));add('transfer',transferForm);}
@@ -566,7 +975,7 @@ async function mount({container,api,lang,route,params}){
   if(route==='finance'&&tab==='boxes'&&can('view'))add('cashOverview',overview);
   if(route==='finance'&&tab==='reports'&&can('view'))add('annualCash',annualReport);
   add('refresh',()=>refresh(true));if(!['audit','resources','customers','legacy'].includes(tab))add(hideAmounts?'showAmounts':'hideAmounts',()=>{hideAmounts=!hideAmounts;paint();});
-  if(can('print'))add('print',printOptions);
+  if(can('print'))add(office?'printPDF':'print',printOptions);
   if(can('export'))add('csv',exportCSV);
   if(['audit','legacy'].includes(tab)&&api.getSession()?.role==='owner'){add('backup',()=>archive());add('backupAll',()=>archive('all'));add('restore',restore);}
  }
@@ -575,7 +984,10 @@ async function mount({container,api,lang,route,params}){
   else if(['failed','conflict'].includes(r.status)){deferred.set(r.queueId,{action:r.action,state:r.status==='conflict'?'conflict':'failed',error:r.errorCode});renderPending();}
  });
  try{const queue=await api.listOutbox?.()||[];for(const r of queue)if(r.action.startsWith(route+'.'))deferred.set(r.queueId,{action:r.action,state:r.status==='pending'?'queued':r.status==='conflict'?'conflict':'failed',error:r.errorCode});
-  if(['slips','attendance'].includes(tab))filters.period=currentMonth();renderPending();tabs();toolbar();await refresh();
+  renderPending();tabs();toolbar();
+  const action=params?.action;
+  if(office&&workflows.includes(action)&&!Object.isSealed(params))delete params.action;
+  if(await refresh()&&action)await quick(action);
  }catch(e){receiptOff?.();throw e;}
  return {updateLanguage(next){currentLang=next;if(visible()){paint();renderPending();}},hasUnsavedChanges:()=>dirty,
   dispose(){disposed=true;generation++;ctrl.abort();receiptOff?.();closeDialog();selected.clear();deferred.clear();draftFileIds=new WeakMap();shell.remove();}};

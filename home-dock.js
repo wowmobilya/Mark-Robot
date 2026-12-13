@@ -92,8 +92,15 @@
       return true;
     }
     function place() {
-      if (!active()) { menu.hidden = true; close(false); return; }
-      menu.hidden = false;
+      // The business drawer covers this tab in CSS. Flipping [hidden] here
+      // would force a second document layout while the panel is moving.
+      if (win.WFBusinessApp && html.classList.contains('wf-mobile-menu-open')) {
+        close(false);
+        return;
+      }
+      if (!active()) { if (!menu.hidden) menu.hidden = true; close(false); return; }
+      if (menu.hidden) menu.hidden = false;
+      if (!opened && trigger.hasAttribute?.('data-wf-access-hidden')) return;
       const area = bounds(), gripWidth = trigger.offsetWidth || 14, gripHeight = trigger.offsetHeight || 86;
       const x = clamp(position.x, 0, 1), y = clamp(position.y, 0, 1), side = x < .5 ? 'left' : 'right';
       const left = area.edgeLeft + x * Math.max(0, area.edgeRight - area.edgeLeft - gripWidth);

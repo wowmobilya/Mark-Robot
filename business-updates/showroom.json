@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.7",
-  "versionCode": 8,
-  "sha256": "17ccddff05b036cdeee743edc5d177cca2ca348b629fe19d713887f83afd798e",
-  "size": 50403773,
-  "url": "/business-updates/releases/mark-showroom-8.apk",
+  "versionName": "1.0.8",
+  "versionCode": 9,
+  "sha256": "f5e6eec382d4c9f04c7bb84fc0b79d1e3d23a1541c0926b2ed2282f630ab11c3",
+  "size": 50862749,
+  "url": "/business-updates/releases/mark-showroom-9.apk",
   "channel": "test",
   "notes": {
-    "ar": "عدد النتائج المطابقة عبر كل الصفحات والبحث برقم الفاتورة أو الباركود مع الفواصل أو بدونها.",
-    "en": "See matches across pages and find invoice numbers or barcodes with or without separators.",
-    "tr": "Tüm sayfalarda eşleşmeleri görün, fatura numaralarını ve barkodları ayraçlı veya ayraçsız arayın.",
-    "fr": "Nombre de résultats sur toutes les pages et recherche des factures ou codes-barres avec ou sans séparateurs.",
-    "ru": "Число результатов на всех страницах и поиск номеров счетов и штрихкодов с разделителями или без них."
+    "ar": "بطاقات العملاء والمنتجات والفواتير وحاسبة العملات وإضافة سريعة. فتح أخف لشاشة الدخول، وقائمة جانبية تستجيب للضغط السريع حتى بدون إنترنت.",
+    "en": "Updated customer cards, products, invoices, currency calculator and shortcuts. Lighter sign-in and a drawer that responds to fast taps even offline.",
+    "tr": "Kartlar, faturalar, hesaplama ve kısayollar yenilendi. Daha hafif giriş ekranı ve çevrimdışıyken de hızlı dokunuşlara yanıt veren menü.",
+    "fr": "Fiches, factures, convertisseur et raccourcis actualisés. Connexion allégée et menu réactif aux appuis rapides, même hors ligne.",
+    "ru": "Обновлены карточки, счета, конвертер и быстрые действия. Облегчённый вход и быстрый отклик меню даже без сети."
   }
 }

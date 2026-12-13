@@ -96,6 +96,36 @@
   const locale = () => document.documentElement.lang.toLowerCase().split(/[-_]/)[0];
   const labelsForPage = () => Object.hasOwn(copy, locale()) ? copy[locale()] : copy.en;
   const storyForPage = () => globalThis.WFMarkProductStory?.forLanguage?.(locale());
+  const business = ['showroom', 'accounting'].includes(window.WFBusinessApp) ? window.WFBusinessApp : '';
+  function businessContent() {
+    const lang = ['ar','en','tr','fr','ru'].indexOf(locale());
+    const text = (...strings) => strings[lang] || strings[1];
+    const sales = business === 'showroom';
+    return {
+      role: text('مؤسّس مارك روبوت ومبرمجه','Founder and developer of Mark Robot','Mark Robot’un kurucusu ve geliştiricisi','Fondateur et développeur de Mark Robot','Основатель и разработчик Mark Robot'),
+      story: text('البداية','Origins','Başlangıç','Origines','История'),
+      features: text('الأدوات','Tools','Araçlar','Outils','Функции'),
+      storyTitle: text('من الصالة إلى المعمل','From showroom to workshop','Mağazadan atölyeye','Du magasin à l’atelier','Из салона в мастерскую'),
+      releaseBody: text('عند طلب الدعم، أرسل اسم التطبيق ورقم الإصدار.','Include the app name and version when requesting support.','Destek isterken uygulama adını ve sürümünü belirtin.','Pour une demande d’aide, indiquez le nom et la version de l’application.','При обращении в поддержку укажите приложение и его версию.'),
+      copyVersion: text('نسخ معلومات الإصدار','Copy version info','Sürüm bilgisini kopyala','Copier la version','Скопировать сведения'),
+      copied: text('تم النسخ','Copied','Kopyalandı','Copié','Скопировано'),
+      selectVersion: text('حدّد النص وانسخه يدويًا','Select and copy the text manually','Metni seçip kopyalayın','Sélectionnez et copiez le texte','Выделите и скопируйте текст'),
+      appBody: sales
+        ? text('من أول زيارة للعميل حتى تسليم الطلبية.','From the first visit to delivery.','İlk ziyaretten teslimata.','De la première visite à la livraison.','От первого визита до доставки.')
+        : text('من تكلفة القطعة إلى متابعة حسابات الشركة.','From unit costs to company accounts.','Birim maliyetten şirket hesaplarına.','Du coût unitaire aux comptes de l’entreprise.','От себестоимости до счетов компании.'),
+      tools: sales ? [
+        [text('العملاء','Customers','Müşteriler','Clients','Клиенты'),text('سجّل بيانات العميل وراجع فواتيره.','Save contact details and review invoices.','İletişim bilgilerini kaydedin ve faturaları inceleyin.','Enregistrez les coordonnées et consultez les factures.','Сохраняйте контакты и проверяйте счета.')],
+        [text('المنتجات','Products','Ürünler','Produits','Товары'),text('ابحث عن الموديل وراجع سعر البيع.','Find a model and check its selling price.','Modeli bulun ve satış fiyatını kontrol edin.','Retrouvez un modèle et son prix de vente.','Найдите модель и проверьте цену продажи.')],
+        [text('البروفورما','Pro forma','Proforma','Pro forma','Проформа'),text('اجمع القطع والكميات في عرض واحد.','Combine items and quantities in one quote.','Ürün ve adetleri tek teklifte toplayın.','Regroupez articles et quantités sur un devis.','Соберите товары и их количество в одном предложении.')],
+        [text('إتيكيت العرض','Price tags','Fiyat etiketleri','Étiquettes','Ценники'),text('جهّز بطاقات الأسعار للصالة.','Prepare price tags for display.','Mağaza için fiyat etiketleri hazırlayın.','Préparez les étiquettes du magasin.','Подготовьте ценники для салона.')]
+      ] : [
+        [text('تكلفة المنتج','Product costs','Ürün maliyeti','Coût du produit','Себестоимость'),text('راجع الخامات وتكلفة القطعة.','Check materials and unit costs.','Malzemeleri ve birim maliyeti inceleyin.','Consultez les matières et le coût unitaire.','Проверьте материалы и себестоимость изделия.')],
+        [text('التصنيع','Production','Üretim','Production','Производство'),text('تابع مراحل العمل في المعمل.','Follow progress on the workshop floor.','Atölyedeki üretim aşamalarını takip edin.','Suivez les étapes de fabrication.','Следите за этапами производства.')],
+        [text('الصناديق','Cashboxes','Kasalar','Caisses','Кассы'),text('راجع حركات القبض والصرف.','Review receipts and payments.','Tahsilat ve ödemeleri inceleyin.','Consultez les entrées et sorties.','Проверьте поступления и выплаты.')],
+        [text('التقارير','Reports','Raporlar','Rapports','Отчёты'),text('قارن المبيعات بالتكاليف وتابع الربح.','Compare sales with costs and track profit.','Satış ve maliyetleri karşılaştırıp kârı izleyin.','Comparez ventes et coûts et suivez le bénéfice.','Сравните продажи с расходами и оцените прибыль.')]
+      ]
+    };
+  }
   const scriptURL = document.currentScript?.src;
   const asset = file => scriptURL ? new URL(file, scriptURL).href : (/\/platform(?:\/|$)/.test(location.pathname) ? '../' : './') + file;
 
@@ -108,6 +138,11 @@
   function symbol(type) {
     const paths = {
       code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+      profile:'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+      story:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+      features:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      release:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+      copy:'M9 9h12v12H9zM15 6V3H3v12h3',
       close: 'm6 6 12 12M18 6 6 18'
     };
     const wrap = node('span', 'wf-dev-icon');
@@ -175,12 +210,17 @@
     const tag = node('div', 'wf-dev-tag'), tools = node('div', 'wf-dev-tools');
     const face = node('img', 'wf-dev-mark');
     face.width = 44; face.height = 44;
-    face.src = asset('assets/mark-face.svg');
-    tools.append(face);
+    const artwork = business && (document.querySelector('link[rel="icon"]')?.href || asset(business+'/icon-192.png'));
+    face.src = artwork || asset('assets/mark-face.svg');
+    if (business) {
+      tag.append(face);
+      document.getElementById('wfDevCredit')?.setAttribute('aria-controls',dialog.id);
+    } else tools.append(face);
     if (headerLabel) {
       headerLabel.removeAttribute('data-i18n');
       headerLabel.id = 'wfDevHeading';
-      tag.append(symbol('code'), headerLabel);
+      if (!business) tag.append(symbol('code'));
+      tag.append(headerLabel);
       dialog.setAttribute('aria-labelledby', headerLabel.id);
     }
     if (close) {
@@ -195,7 +235,13 @@
     originalDescription?.remove();
     bio.prepend(name, role);
     const photo = profile.querySelector('.wf-dev-photo img');
-    if (photo) photo.src = asset('developer-portrait.jpg');
+    if (photo) {
+      if (business) {
+        const fallback = () => photo.replaceWith(symbol('profile'));
+        photo.addEventListener('error', fallback, {once:true});
+        if (photo.complete && !photo.naturalWidth) fallback();
+      } else photo.src = asset('developer-portrait.jpg');
+    }
     const extras = [...dialog.children].filter(child => child !== header && child !== profile);
     const tabs = node('div', 'wf-dev-tabs'), body = node('div', 'wf-dev-body');
     tabs.setAttribute('role','tablist');
@@ -226,7 +272,7 @@
     const logo = node('img'), appName = node('bdi'), appDescription = node('p'), features = node('dl', 'wf-dev-disciplines');
     logo.alt = ''; logo.width = 88; logo.height = 36;
     appName.dir = 'auto';
-    const defaultLogo = asset('assets/mark-robot-logo.svg');
+    const defaultLogo = artwork || asset('assets/mark-robot-logo.svg');
     logo.addEventListener('error', () => { if (logo.getAttribute('src') !== defaultLogo) logo.src = defaultLogo; });
     brand.append(logo, appName);
     app.append(appTitle, brand, appDescription, features);
@@ -236,6 +282,43 @@
     notes.type = 'button';
     notes.setAttribute('aria-haspopup','dialog');
     release.append(releaseTitle, releaseValue, releaseBody, notes);
+    const copyButton = node('button','wf-dev-copy'), copyStatus = node('p','wf-dev-status');
+    const manual = node('input','wf-dev-manual');
+    let copyRequest = 0;
+    function resetCopy() {
+      copyRequest++;
+      manual.hidden = true;
+      copyStatus.textContent = '';
+    }
+    if (business) {
+      const actions = node('div','wf-dev-actions');
+      manual.readOnly = manual.hidden = true;
+      manual.addEventListener('click',()=>manual.select());
+      copyButton.type = 'button';
+      copyStatus.setAttribute('role','status');
+      actions.append(notes,copyButton);
+      release.append(actions,copyStatus,manual);
+      dialog.addEventListener('close',resetCopy);
+      copyButton.addEventListener('click',async () => {
+        const value = releaseValue.textContent;
+        if (!value || !dialog.open) return;
+        const labels = businessContent();
+        resetCopy();
+        const request = copyRequest;
+        try {
+          await navigator.clipboard.writeText(value);
+          if (request === copyRequest) copyStatus.textContent = labels.copied;
+        } catch {
+          if (request !== copyRequest || !dialog.open || chapters[3].pane.hidden) return;
+          copyStatus.textContent = labels.selectVersion;
+          manual.setAttribute('aria-label', labels.copyVersion);
+          manual.hidden = false;
+          manual.value = value;
+          manual.focus();
+          manual.select();
+        }
+      });
+    }
     chapters[0].pane.append(profile, approach, ...extras);
     chapters[1].pane.append(summary);
     chapters[2].pane.append(app);
@@ -248,6 +331,7 @@
       if (dialog.open) notesLauncher()?.click();
     });
     function select(index, focus = false) {
+      if (business && index !== 3) resetCopy();
       chapters.forEach(({tab,pane}, i) => {
         const active = i === index;
         tab.setAttribute('aria-selected', String(active));
@@ -271,23 +355,38 @@
     });
     select(0);
 
+    function refreshVersion() {
+      const data = document.querySelector('script[data-surface][data-release]')?.dataset;
+      const candidate = (business ? data?.appRelease : null) ?? data?.release ?? window.WFAppUpdates?.release;
+      const valid = /^\d{1,9}$/.test(String(candidate ?? ''));
+      releaseValue.hidden = !valid;
+      releaseValue.textContent = valid ? (business ? appName.textContent+' ' : '')+'v'+candidate : '';
+      copyButton.hidden = !valid;
+    }
     const refresh = () => {
-      const labels = labelsForPage(), info = storyForPage();
-      const current = identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {},locale());
+      const product = business && businessContent();
+      const labels = product ? {...labelsForPage(), ...product} : labelsForPage(), info = storyForPage();
+      const current = product ? {name:window.WFBusinessRoutes?.name(business) || document.title, logo:artwork}
+        : identity(window.WFAppIdentity, typeof S === 'object' ? S.settings : {},locale());
       if (headerLabel) headerLabel.textContent = labels.heading;
       name.textContent = info?.name || labels.name;
       role.textContent = labels.role;
       if (photo) photo.alt = '';
-      face.alt = labels.markRobot;
+      face.alt = product ? current.name : labels.markRobot;
       if (close) { close.title = labels.close; close.setAttribute('aria-label', labels.close); }
       tabs.setAttribute('aria-label', labels.tabs);
-      for(const {tab,key} of chapters)tab.textContent = labels[key];
+      for(const {tab,key} of chapters) {
+        if (product) tab.replaceChildren(symbol(key),node('span','',labels[key]));
+        else tab.textContent = labels[key];
+      }
       approachTitle.textContent = labels.approachTitle;
       biography.textContent = labels.bio;
       method.textContent = labels.approach;
-      summaryTitle.textContent = info?.storyHeading || labels.approachTitle;
-      paragraphs.replaceChildren(...(info?.story || [labels.bio, labels.approach]).map(text => node('p', '', text)));
-      features.replaceChildren(...(info?.features || []).map(({title,body}) => {
+      summaryTitle.textContent = labels.storyTitle || info?.storyHeading || labels.approachTitle;
+      const story = info?.story || [labels.bio, labels.approach];
+      paragraphs.replaceChildren(...(product ? story.slice(0,2) : story).map(text => node('p', '', text)));
+      const entries = product ? product.tools.map(([title,body])=>({title,body})) : info?.features || [];
+      features.replaceChildren(...entries.map(({title,body}) => {
         const field = node('div', 'wf-dev-discipline');
         field.append(node('dt', '', title), node('dd', '', body));
         return field;
@@ -296,19 +395,23 @@
       logo.src = current.logo === DEFAULT_LOGO ? defaultLogo : current.logo;
       appName.textContent = current.name;
       appDescription.textContent = labels.appBody;
-      const releaseScript = document.querySelector('script[data-surface][data-release]');
-      const candidate = releaseScript?.dataset.release ?? window.WFAppUpdates?.release;
-      const valid = /^\d{1,9}$/.test(String(candidate ?? ''));
       releaseTitle.textContent = labels.running;
-      releaseValue.hidden = !valid;
-      releaseValue.textContent = valid ? 'v'+candidate : '';
+      refreshVersion();
+      if (product) {
+        copyButton.replaceChildren(symbol('copy'),node('span','',labels.copyVersion));
+        resetCopy();
+      }
       releaseBody.textContent = labels.releaseBody;
       notes.textContent = labels.notes;
       notes.hidden = !notesLauncher();
     };
     let wasOpen = dialog.open;
     new MutationObserver(() => {
-      if (dialog.open && !wasOpen) { refresh(); select(0); }
+      if (dialog.open && !wasOpen) {
+        if (business) refreshVersion();
+        else refresh();
+        select(0);
+      }
       wasOpen = dialog.open;
     }).observe(dialog, {attributes:true, attributeFilter:['open']});
     return refresh;

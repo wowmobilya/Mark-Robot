@@ -44,7 +44,9 @@ function entryFirst(html, read, files, generated, release) {
   if(start<0||closeHead<start||body<closeHead||end<body)throw Error('Review public entry boundaries');
   // Move unrelated deferred scripts behind the lock, keeping execution order.
   const later=[];
-  const head=source.slice(0,start).replace(/<script src="[^"]+" defer><\/script>/g,tag=>{
+  // The gate already carries its own complete CSS. Keep the original cascade
+  // in the workspace, without blocking sign-in on separate WebView requests.
+  const head=source.slice(0,start).replace(/<script src="[^"]+" defer><\/script>|<link rel="stylesheet" href="[^"]+">/g,tag=>{
     later.push(tag);return '';
   });
   const tail=later.join('\n')+source.slice(start,closeHead)+source.slice(end);
@@ -113,7 +115,7 @@ export function buildBusinessStartup(root) {
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
     throw Error('Mismatched application and worker');
-  const files=new Set(['index.html','chat/fonts/alexandria.woff2','chat/fonts/manrope.woff2']);
+  const files=new Set(['index.html','developer-portrait.jpg','chat/fonts/alexandria.woff2','chat/fonts/manrope.woff2']);
   for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)) {
     const url=m[1].replace(/^\.\//,'');
     if (!/\.(?:m?js|css)(?:\?|$)/.test(url)) continue;
@@ -139,15 +141,15 @@ export function buildBusinessStartup(root) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=2','modules/finance/workspace.js?v=282',
-    'modules/finance/core.js?v=2','modules/files/core.js?v=1','modules/files/device-tools.css?v=396']){
+  for(const url of ['cashboxes.mjs?v=2','modules/finance/workspace.js?v=656',
+    'modules/finance/core.js?v=656','modules/files/core.js?v=1','modules/files/device-tools.css?v=656']){
     if(!fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./"+url+"'"))
       throw Error('Review changed offline dependency '+url);
     files.add(url);
   }
   const generated=new Map();
   generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release)));
-  const types={'.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json'};
+  const types={'.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   let offset=0;
   for(const url of files){

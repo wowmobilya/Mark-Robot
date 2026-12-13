@@ -1,7 +1,13 @@
 (() => {
   if (document.getElementById('mark-device-tools') || window.top !== window) return;
-  const language = document.documentElement.lang.toLowerCase().split('-')[0];
+  const language = () => document.documentElement.lang.toLowerCase().split('-')[0];
+  const business = () => ['showroom','accounting'].includes(document.documentElement.dataset.markApp);
   const translations = {
+  'Choose a file to preview, download or share.':['Önizlemek, indirmek veya paylaşmak için bir dosya seçin.','Choisissez un fichier à afficher, télécharger ou partager.','Выберите файл для просмотра, скачивания или отправки.'],
+  'Location is requested only when you tap the button.':['Konum yalnızca düğmeye dokununca istenir.','La localisation est demandée uniquement en appuyant sur le bouton.','Доступ к геопозиции запрашивается только при нажатии.'],
+  'Offline · Coordinates are available. Maps need a connection.':['Çevrimdışı · Koordinatlar hazır. Harita için bağlanın.','Hors ligne · Coordonnées disponibles. La carte nécessite une connexion.','Нет сети · Координаты доступны. Для карты нужен интернет.'],
+  'Offline · Check location services and retry.':['Çevrimdışı · Konum hizmetlerini kontrol edip tekrar deneyin.','Hors ligne · Vérifiez la localisation et réessayez.','Нет сети · Проверьте геолокацию и повторите попытку.'],
+  'Location timed out. Try again.':['Konum zaman aşımı. Tekrar deneyin.','Délai dépassé. Réessayez.','Время ожидания истекло. Повторите попытку.'],
   "Files & location": [
     "Dosyalar ve konum",
     "Fichiers et position",
@@ -94,11 +100,12 @@
   ]
 };
   function label(ar, en) {
-    if (language === 'ar') return ar;
-    return translations[en]?.[['tr','fr','ru'].indexOf(language)] || en;
+    if (language() === 'ar') return ar;
+    return translations[en]?.[['tr','fr','ru'].indexOf(language())] || en;
   }
   const launcher = document.createElement('button');
   launcher.id = 'mark-device-tools';
+  launcher.type = 'button';
   launcher.textContent = label('ملفات وموقع', 'Files & location');
   const paths={
     files:'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
@@ -116,17 +123,21 @@
     path.setAttribute('d',paths[key]);svg.append(path);return svg;
   }
   const launchText=document.createElement('span');launchText.textContent=launcher.textContent;
-  launcher.replaceChildren(glyph('files'),launchText);
+  const launchIcon=document.createElement('span');
+  launchIcon.className='nav-icon';launchIcon.setAttribute('aria-hidden','true');
+  launchIcon.append(glyph('files'));
+  launcher.replaceChildren(launchIcon,launchText);
   launcher.title=launchText.textContent;
   const source=document.currentScript?.src;
   if(source && !document.querySelector('link[data-mark-device-style]')){
     const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.markDeviceStyle='';
-    sheet.href=new URL('device-tools.css?v=396', source).href;document.head.append(sheet);
+    sheet.href=new URL('device-tools.css?v=656', source).href;document.head.append(sheet);
   }
   const panel = document.createElement('dialog');
   panel.id='mark-device-panel';
   panel.setAttribute('aria-label',launcher.textContent);
   launcher.setAttribute('aria-haspopup','dialog');
+  launcher.setAttribute('aria-controls',panel.id);
   const heading=document.createElement('h2');
   heading.append(glyph('files'),document.createTextNode(launcher.textContent));
   panel.append(heading);
@@ -137,7 +148,11 @@
   fileLabel.className='mark-file-source';
   const browse=document.createElement('span');browse.textContent=label('اختر الملف','Choose file');
   const filename=document.createElement('bdi');
-  fileLabel.append(glyph('files'),browse,filename,picker);
+  const fileSize=document.createElement('small');fileSize.dir='ltr';
+  fileLabel.append(glyph('files'),browse,filename,fileSize,picker);
+  const fileHint=document.createElement('p'), geoHint=document.createElement('p');
+  const locationStatus=document.createElement('p');
+  locationStatus.setAttribute('role','status');locationStatus.dir='auto';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const map = document.createElement('a');
@@ -145,21 +160,47 @@
   map.target = '_blank'; map.rel = 'noopener noreferrer'; map.hidden = true;
   const preview = document.createElement('div');
   let objectUrl, generation = 0, previewVersion = 0;
+  const captions=[];
   function button(a, e, fn) {
     const b = document.createElement('button');
     const key=e==='Find my location'?'location':e.toLowerCase();
     b.dataset.deviceAction=key;b.type='button';
     const text=document.createElement('span');text.textContent=label(a,e);b.append(glyph(key),text);
-    if(key==='close'){b.setAttribute('aria-label',text.textContent);b.title=text.textContent;}
+    captions.push(()=>{text.textContent=label(a,e);if(key==='close'){b.setAttribute('aria-label',text.textContent);b.title=text.textContent;}});
     b.onclick = async () => {
-      try { await fn(); } catch (err) { if (err.name !== 'AbortError') status.textContent = err.message; }
+      if (b.getAttribute('aria-busy')==='true') return;
+      const selected=picker.files[0];
+      if (key!=='close' && key!=='location') status.textContent='';
+      b.setAttribute('aria-busy','true');
+      try { await fn(); } catch (err) {
+        if (panel.open && err.name !== 'AbortError' && selected===picker.files[0]) status.textContent=err.message;
+      } finally { b.removeAttribute('aria-busy'); }
     };
     panel.append(b);
+    return b;
+  }
+  function localize(){
+    const name=label('ملفات وموقع','Files & location');
+    launchText.textContent=name;launcher.title=name;launcher.setAttribute('aria-label',name);
+    panel.setAttribute('aria-label',name);heading.lastChild.textContent=name;
+    browse.textContent=label('اختر الملف','Choose file');picker.setAttribute('aria-label',browse.textContent);
+    map.textContent=label('فتح في الخرائط','Open in Maps');
+    fileHint.textContent=label('اختر ملفًا لمعاينته أو تنزيله أو مشاركته.','Choose a file to preview, download or share.');
+    for (const update of captions)update();
+    syncMap();
   }
   let mediaPreview;
   function clearFile() {
     mediaPreview?.abort();mediaPreview=undefined;
-    filename.textContent=picker.files[0]?.name || '';
+    const selected=picker.files[0];
+    status.textContent='';
+    filename.textContent=selected?.name || '';
+    if (selected) {
+      const unit=selected.size>=1048576 ? 2 : selected.size>=1024 ? 1 : 0;
+      fileSize.textContent=new Intl.NumberFormat(language()||'en',{maximumFractionDigits:1}).format(selected.size/(1024**unit))+' '+['B','KB','MB'][unit];
+    } else fileSize.textContent='';
+    filename.title=selected?.name || '';
+    for(const b of panel.querySelectorAll('[data-device-action="open"],[data-device-action="share"],[data-device-action="download"]'))b.disabled=!selected;
     previewVersion++;
     preview.replaceChildren();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -228,7 +269,7 @@
 
   }
   {
-    panel.append(fileLabel, document.createElement('hr'));
+    panel.append(fileHint,fileLabel);
     button('فتح','Open',async () => {
       const f=file();clearFile();
       if(window.MarkModelAttachments?.supportedPreview(f)){
@@ -240,6 +281,7 @@
       const tag = /^image\/(png|jpeg|gif|webp)$/.test(f.type) ? 'img' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : f.type === 'application/pdf' ? 'iframe' : '';
       if (!tag) throw Error(label('نزّل الملف وافتحه بتطبيق يدعم صيغته','Download and open with a compatible app'));
       const el = document.createElement(tag); if(tag==='iframe') el.setAttribute('sandbox','');
+      el.onerror=()=>{if(panel.open && preview.contains(el)) {preview.replaceChildren();status.textContent=label('نزّل الملف وافتحه بتطبيق يدعم صيغته','Download and open with a compatible app');}};
       el.src = url(); el.controls = true; el.style.maxWidth = '100%'; preview.append(el);
     });
     button('تنزيل','Download',async () => { if(native)return sendFile('save',file()); const a=document.createElement('a'); a.download=file().name; a.href=url(); a.click(); });
@@ -250,20 +292,49 @@
       await navigator.share(data);
     });
   }
-  button('تحديد موقعي','Find my location',() => {
-    const id = ++generation; map.hidden = true;
-    status.textContent = label('جارٍ تحديد الموقع…','Locating…');
-    if (!navigator.geolocation) throw Error(label('الموقع غير متاح','Location unavailable'));
-    navigator.geolocation.getCurrentPosition(({coords}) => {
-      if (id !== generation) return;
-      const point = [coords.latitude,coords.longitude].map(v => v.toFixed(6)).join(',');
-      status.textContent = point + ' ± ' + Math.round(coords.accuracy) + ' m';
-      map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(point); map.hidden = false;
-    }, err => { if(id===generation) status.textContent=err.code===1?label('اسمح بالوصول إلى الموقع من إعدادات الجهاز','Allow location access in device settings'):label('تعذّر تحديد الموقع. حاول مجدداً.','Location unavailable. Try again.'); }, {enableHighAccuracy:true,timeout:20000});
+  panel.append(status,preview,document.createElement('hr'),geoHint);
+  let point='', locationTimer;
+  function syncMap(){
+    if(frame?.style.visibility==='visible')return;
+    map.hidden=!point || !navigator.onLine;
+    if(map.hidden)map.removeAttribute('href');
+    else map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point);
+    geoHint.textContent=point ? (navigator.onLine?'':label('دون اتصال · الإحداثيات متاحة. تحتاج الخرائط إلى اتصال.','Offline · Coordinates are available. Maps need a connection.')) : label('لا يُطلب موقعك إلا عند الضغط على الزر.','Location is requested only when you tap the button.');
+  }
+  function clearLocation(){
+    clearTimeout(locationTimer);generation++;point='';locationStatus.textContent='';
+    locate.disabled=false;locate.removeAttribute('aria-busy');syncMap();
+  }
+  const locate=button('تحديد موقعي','Find my location',() => {
+    clearLocation();const id=generation;
+    locate.disabled=true;
+    locationStatus.textContent=label('جارٍ تحديد الموقع…','Locating…');
+    function finish(message){
+      if(id!==generation || !panel.open)return;
+      clearTimeout(locationTimer);generation++;locate.disabled=false;
+      locationStatus.textContent=message;syncMap();
+    }
+    function fail(err){
+      if(err?.code===1)return finish(label('اسمح بالوصول إلى الموقع من إعدادات الجهاز','Allow location access in device settings'));
+      if(!navigator.onLine)return finish(label('دون اتصال · تحقّق من تفعيل الموقع وأعد المحاولة.','Offline · Check location services and retry.'));
+      if(err?.code===3)return finish(label('انتهى وقت تحديد الموقع. أعد المحاولة.','Location timed out. Try again.'));
+      finish(label('تعذّر تحديد الموقع. حاول مجدداً.','Location unavailable. Try again.'));
+    }
+    try {
+      if (!navigator.geolocation)return finish(label('الموقع غير متاح','Location unavailable'));
+      locationTimer=setTimeout(()=>fail({code:3}),21000);
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        if(id!==generation || !panel.open)return;
+        if(!Number.isFinite(coords.latitude)||!Number.isFinite(coords.longitude))return fail();
+        point=[coords.latitude,coords.longitude].map(v=>v.toFixed(6)).join(',');
+        finish(point+(Number.isFinite(coords.accuracy)?' ± '+Math.round(coords.accuracy)+' m':''));
+      },fail,{enableHighAccuracy:true,timeout:20000});
+    } catch(err){fail(err);}
   });
   button('إغلاق','Close',() => panel.close());
-  panel.append(status,map,preview);
-  panel.onclose = () => { generation++; map.hidden=true; map.removeAttribute('href'); status.textContent=''; picker.value=''; clearFile(); };
+  panel.append(locationStatus,map);
+  panel.onclose = () => { clearLocation(); map.hidden=true; map.removeAttribute('href'); picker.value=''; clearFile(); };
+  for(const type of ['online','offline'])window.addEventListener(type,()=>{if(panel.open)syncMap();});
   const hostedScript=Boolean(document.currentScript?.src);
   let frame, timer, flight, showBasic = false, pendingPick;
   function basic() {
@@ -356,7 +427,14 @@
     }
   };
   async function launch() {
+    if(panel.open || launcher.closest('[inert],[data-wf-access-hidden]') || window.WFAccountAccess?.isRevalidating?.())return;
+    const mobileDrawer=business() && launcher.closest('#sidebar.open');
+    if(mobileDrawer)window.closeSidebar?.();
     panel.showModal();
+    if(mobileDrawer)panel.addEventListener('close',()=>{
+      (document.querySelector('.page.active .wf-section-menu')||document.getElementById('desktopSidebarToggle'))?.focus({preventScroll:true});
+    },{once:true});
+    if(business() || !navigator.onLine)return;
     if(showBasic || !hostedScript || !window.AbortController || !window.WebAssembly || !['/', '/index.html', '/platform/', '/platform/index.html','/chat/','/chat/index.html'].includes(location.pathname))return;
     const attempt=flight=new AbortController();
     timer=setTimeout(basic,16000);
@@ -398,10 +476,12 @@
       else {const action=panel.querySelector('[data-device-action=location]');action.focus();action.click();}
     }
   });
+  clearFile();localize();
+  new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   launcher.onclick = launch;
   const sidebarEntry=document.getElementById('wfSidebarReleaseNotes');
   const utilityBar=document.querySelector('.platform-preferences,header .suite')?.parentElement;
-  if(sidebarEntry)sidebarEntry.before(launcher);
+  if(sidebarEntry){launcher.classList.add('nav-item');sidebarEntry.before(launcher);}
   else if(utilityBar){launcher.dataset.compact='true';utilityBar.append(launcher);}
   else document.body.append(launcher);
   document.body.append(panel);

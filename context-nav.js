@@ -161,51 +161,189 @@
   const can=route=>window.WFBusinessRoutes?.directory(route)&&window.WFAccountAccess?.canRoute(route)===true;
   const available=()=>dashboard.classList.contains('active')&&root.dataset.wfAccountState==='ready'&&
     !window.WFAccountAccess?.isRevalidating?.()&&can('dashboard');
+  const tools=sales?['select-invoice-type','select-client-type','quick-barcode','calculator','daily-tasks','cart']:
+    ['purchase','operating','piece','advance','custody','boxes','add-product','calculator','finance','payroll'];
+  const tasks={
+    custody:['finance','ledger'],purchase:['finance','ledger'],operating:['finance','ledger'],
+    piece:['payroll','attendance'],advance:['payroll','attendance']
+  };
+  Object.assign(copy,{
+    quick:['إضافة سريعة','Quick actions','Hızlı işlemler','Actions rapides','Быстрые действия'],
+    create:['إضافة','Add','Ekle','Ajouter','Создать'],
+    close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    up:['للأعلى','Top','Başa','Haut','Вверх'],
+    down:['للأسفل','End','Sona','Bas','Вниз'],
+    'select-client-type':['عميل جديد','New customer','Yeni müşteri','Nouveau client','Новый клиент'],
+    'quick-barcode':['مسح باركود','Scan barcode','Barkod tara','Scanner un code','Сканировать код'],
+    'daily-tasks':['مهام اليوم','Today’s tasks','Günlük görevler','Tâches du jour','Задачи на сегодня'],
+    calculator:['حاسبة العملات','Currency calculator','Döviz hesaplama','Calcul de change','Конвертер валют'],
+    boxes:['الصناديق','Cashboxes','Kasalar','Caisses','Кассы'],
+    custody:['عهدة','Custody','Emanet','Avance de frais','Под отчёт'],
+    purchase:['دفعة مشتريات','Purchase payment','Alım ödemesi','Régler un achat','Оплата закупки'],
+    operating:['مصروف تشغيلي','Operating expense','İşletme gideri','Frais courants','Текущие расходы'],
+    piece:['إنتاج بالقطعة','Piecework','Parça başı iş','Travail à la pièce','Сдельная работа'],
+    advance:['سلفة عامل','Pay advance','Avans','Avance sur salaire','Аванс'],
+    finance:['سجل الحركات','Ledger','Hesap hareketleri','Journal','Операции'],
+    payroll:['كشف الرواتب','Payroll','Bordro','Paie','Зарплата']
+  });
+  const label=key=>copy[key][['ar','en','tr','fr','ru'].indexOf(root.lang)]||copy[key][1];
+  const names={'select-invoice-type':'addInvoice','add-product':'addProduct'};
+  const paths={
+    custody:'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-11 0v2h4v-2',
+    boxes:'M3 6l9-4 9 4v2H3zM6 11v7m6-7v7m6-7v7M3 21h18',
+    purchase:'M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1M12 4h5m-2.5-2.5v5',
+    operating:'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6m-6 4h4',
+    piece:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V14',
+    advance:'M3 17h4l4 3h7l4-4c-1-1-2-1-3 0l-2 1h-5m-9-4h7l4 2h2a2 2 0 010 2M15 3a4 4 0 100 8 4 4 0 100-8Z',
+    calculator:'M7 2h10a3 3 0 013 3v14a3 3 0 01-3 3H7a3 3 0 01-3-3V5a3 3 0 013-3ZM8 7h8M8 12h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1m4 0h.1',
+    'select-client-type':'M9 4a4 4 0 100 8 4 4 0 100-8ZM2 21v-2a5 5 0 015-5h4a5 5 0 015 5v2M19 7v6m-3-3h6',
+    'select-invoice-type':'M5 3h10l4 4v14H5zM9 9h4m-1 4v5m-2.5-2.5h5',
+    'add-product':'M12 3l9 5-9 5-9-5zM3 8v9l9 5m0-9v9m6-8v7m-3.5-3.5h7',
+    'quick-barcode':'M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4m4-8v8m3-8v8m4-8v8m3-8v8',
+    'daily-tasks':'M5 4h14v17H5zM9 2v4m6-4v4m-6 7 2 2 5-5',
+    up:'M5 11l7-7 7 7m-7-7v16',down:'M5 13l7 7 7-7m-7 7V4',close:'M6 6l12 12M18 6 6 18',
+    payroll:'M4 6h16v13H4zM8 10h8m-8 5h4M8 3v5m8-5v5',
+    finance:'M3 5h18v15H3zM3 10h18M8 10v10M12 15h5'
+  };
+  function icon(key){
+    return paths[key]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+paths[key]+'"/></svg>':window.WFMarkSectionIcons?.svg(key)||'';
+  }
+  const allowedTool=key=>{
+    if(key==='boxes')return can('finance')&&window.WFModules?.can('finance.view')===true;
+    if(key==='calculator')return can('exchange')&&typeof window.openCurrCalc==='function';
+    const task=tasks[key];
+    if(!task)return can(key);
+    const owner=task[0],registry=window.WFModules;
+    return can(owner)&&registry?.can(owner+'.view')===true&&registry.can(owner+'.edit')===true;
+  };
+  const sheet=document.createElement('dialog'),head=document.createElement('header'),heading=document.createElement('h2');
+  const exit=document.createElement('button'),grid=document.createElement('div');
+  sheet.id='wowQuickCreate';
+  heading.id='wowQuickTitle';
+  sheet.setAttribute('aria-labelledby',heading.id);
+  exit.type='button';exit.innerHTML=icon('close');
+  head.append(heading,exit);sheet.append(head,grid);
+  document.body.append(sheet);
+  const dismiss=()=>{if(sheet.open)sheet.close();};
+  exit.addEventListener('click',dismiss);
+  sheet.addEventListener('click',e=>{
+    if(e.target===sheet){
+      const r=sheet.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
+    }
+  });
+  grid.addEventListener('click',event=>{
+    const target=event.target.closest('button[data-quick-route]');
+    if(!sheet.open||!target)return;
+    const key=target.dataset.quickRoute;
+    // Re-check at activation too. A role or session may change while reading.
+    const ok=available()&&tools.includes(key)&&allowedTool(key);
+    dismiss();
+    if(!ok)return;
+    if(key==='calculator')return window.openCurrCalc('usd-try');
+    const job=tasks[key];
+    if(key==='boxes')return window.WFModules.open('finance',{tab:'boxes'});
+    if(job)return window.WFModules.open(job[0],{tab:job[1],action:key});
+    window.showPage(key);
+  });
+  function openTools(){
+    if(sheet.open)return;
+    const choices=tools.filter(allowedTool);
+    if(!choices.length){sync();return;}
+    heading.textContent=label('quick');exit.setAttribute('aria-label',label('close'));
+    grid.replaceChildren(...choices.map(key=>{
+      const button=document.createElement('button'),symbol=document.createElement('span');
+      button.type='button';button.dataset.quickRoute=key;symbol.innerHTML=icon(key);
+      button.append(symbol,document.createTextNode(label(names[key]||key)));
+      return button;
+    }));
+    sheet.showModal();
+    window.WFNavigationMotion?.reveal(sheet);
+  }
   const buttons=routes.map(route=>{
     const button=document.createElement('button'),symbol=document.createElement('span');
     button.type='button';
     button.dataset.wowRoute=route;
     symbol.setAttribute('aria-hidden','true');
     if(route===add){
-      button.className='wow-create';
+      button.className='wow-create';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls',sheet.id);
       symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
     }else symbol.innerHTML=window.WFMarkSectionIcons?.svg(route)||'';
     if(route==='cart')symbol.append(document.createElement('bdi'));
     button.append(symbol,document.createElement('span'));
     button.addEventListener('click',()=>{
       // Reject stale clicks after a session change or an overlay taking focus.
-      if(!available()||!can(route)||!button.getClientRects().length)return;
+      if(!available()||!button.getClientRects().length)return;
+      if(route===add){openTools();return;}
+      if(!can(route))return;
       window.showPage(route);
       if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
     });
     dock.append(button);
     return button;
   });
+  const jump=document.createElement('button'),arrow=document.createElement('span'),caption=document.createElement('span');
+  jump.id='wowJump';jump.type='button';jump.hidden=true;
+  jump.append(arrow,caption);dock.append(jump);
+  let extent=0,frame=0,intent=null,settle;
+  function drawProgress(){
+    frame=0;
+    if(!extent||dock.hidden)return;
+    const ratio=Math.min(1,Math.max(0,window.scrollY/extent));
+    if(intent==='up'&&ratio<.005||intent==='down'&&ratio>.995)intent=null;
+    const next=(intent?intent==='down':ratio>.45)?'up':'down';
+    if(jump.dataset.direction!==next||caption.textContent!==label(next)){
+      jump.dataset.direction=next;arrow.innerHTML=icon(next);caption.textContent=label(next);
+      jump.setAttribute('aria-label',label(next));
+    }
+    jump.style.setProperty('--wow-progress',ratio.toFixed(3));
+  }
+  const scroll=()=>{if(!dock.hidden&&!frame)frame=requestAnimationFrame(drawProgress);};
+  function measure(){
+    if(dock.hidden)return;
+    extent=Math.max(0,document.scrollingElement.scrollHeight-window.innerHeight);
+    jump.hidden=extent<90;
+    scroll();
+  }
+  jump.addEventListener('click',()=>{
+    if(!available()||!jump.getClientRects().length)return;
+    const reduced=root.dataset.wfMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    intent=jump.dataset.direction;
+    window.scrollTo({top:intent==='up'?0:extent,behavior:reduced?'instant':'smooth'});
+    clearTimeout(settle);
+    settle=setTimeout(()=>{intent=null;scroll();},850);
+    scroll();
+  });
+  window.addEventListener('scroll',scroll,{passive:true});
+  window.addEventListener('resize',measure,{passive:true});
+  if(typeof ResizeObserver==='function'){
+    const resize=new ResizeObserver(measure);resize.observe(dashboard);resize.observe(dock);
+  }
   document.body.append(dock);
   function sync(){
     const ready=available();
-    const locale=['ar','en','tr','fr','ru'].indexOf(root.lang);
-    const label=key=>copy[key][locale]||copy[key][1];
+    if(sheet.open&&(!ready||[...grid.children].some(b=>!allowedTool(b.dataset.quickRoute))))dismiss();
     dock.setAttribute('aria-label',label('dock'));
     let count=0;
     for(const button of buttons){
       const route=button.dataset.wowRoute;
-      const allowed=ready&&can(route);
+      const allowed=ready&&(route===add?tools.some(allowedTool):can(route));
       button.hidden=!allowed;
-      let name=label(route===add?(sales?'addInvoice':'addProduct'):route);
+      let name=label(route===add?'quick':route);
       if(route==='cart'){
         const qty=allowed&&typeof QBL_CART==='object'?QBL_CART?.items?.reduce((total,item)=>total+item.qty,0):0;
         const badge=button.querySelector('bdi');
         badge.textContent=qty>99?'99+':qty>0?String(qty):'';
         if(qty>0)name+=' · '+qty;
       }
-      button.lastElementChild.textContent=label(route);
+      button.lastElementChild.textContent=label(route===add?'create':route);
       button.setAttribute('aria-label',name);
       button.title=name;
       if(allowed)count++;
     }
     dock.hidden=count===0;
     root.toggleAttribute('data-wow-home-dock',!!count);
+    if(count)requestAnimationFrame(measure);
   }
   // Watch only page activation and session changes. Live cards can re-render
   // independently without rebuilding the bar or losing keyboard focus.

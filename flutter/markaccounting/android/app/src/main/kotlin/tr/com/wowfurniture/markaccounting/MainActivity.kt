@@ -10,9 +10,31 @@ import tr.com.wowfurniture.businessupdates.BusinessChannel
 class MainActivity : FlutterActivity() {
     private var business: BusinessChannel? = null
     private var cameraResult: MethodChannel.Result? = null
+    private var locationResult: MethodChannel.Result? = null
+    private var locationChannel: MethodChannel? = null
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         business = BusinessChannel(this, engine.dartExecutor.binaryMessenger)
+        locationChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "mark/location").apply {
+            setMethodCallHandler { call, result ->
+                val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+                when {
+                    call.method != "foreground" -> result.notImplemented()
+                    !hasWindowFocus() || isFinishing || isDestroyed ||
+                        locationResult != null || cameraResult != null -> result.success(false)
+                    checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED -> result.success(true)
+                    else -> {
+                        locationResult = result
+                        try {
+                            requestPermissions(arrayOf(permission), 427)
+                        } catch (_: SecurityException) {
+                            locationResult = null
+                            result.success(false)
+                        }
+                    }
+                }
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "mark/scan").setMethodCallHandler { call, result ->
             when {
                 call.method != "camera" -> result.notImplemented()
@@ -37,6 +59,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(engine: FlutterEngine) {
+        locationChannel?.setMethodCallHandler(null)
+        locationChannel = null
+        locationResult?.success(false)
+        locationResult = null
         business?.close()
         business = null
         super.cleanUpFlutterEngine(engine)
@@ -44,6 +70,14 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(code: Int, names: Array<out String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, names, grants)
+        if (code == 427) {
+            val pending = locationResult
+            locationResult = null
+            pending?.success(
+                names.singleOrNull() == Manifest.permission.ACCESS_COARSE_LOCATION &&
+                    grants.singleOrNull() == PackageManager.PERMISSION_GRANTED
+            )
+        }
         if (code == 426) {
             cameraResult?.success(grants.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             cameraResult = null

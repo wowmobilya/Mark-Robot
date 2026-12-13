@@ -17,11 +17,12 @@ html[data-theme="dark"] :is(#mark-device-tools,#mark-device-panel){
 }
 #mark-device-tools{
   display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-inline-size:44px;min-block-size:44px;
-  padding:6px 13px;border:1px solid var(--md-line);border-radius:12px;background:var(--md-paper);color:var(--md-accent);
+  padding:6px 13px;border:1px solid var(--md-line);border-radius:var(--wow-control-radius,14px);background:var(--md-paper);color:var(--md-accent);
   cursor:pointer;font-size:.875rem;font-weight:650;line-height:1.3;vertical-align:middle;text-align:start;box-shadow:none
 }
+#sidebar #mark-device-tools[hidden]{display:none!important}
 #sidebar #mark-device-tools{justify-content:flex-start;inline-size:100%;border:0;padding-inline:12px;background:transparent;color:var(--md-ink)}
-#sidebar #mark-device-tools svg{padding:7px;box-sizing:content-box;background:var(--md-tint);border-radius:10px;color:var(--md-accent)}
+#mark-device-tools .nav-icon{display:inline-flex;align-items:center;color:var(--md-accent)}
 #mark-device-tools[data-compact]{margin-inline-start:auto;flex:none}
 #mark-device-panel{
   inline-size:min(420px,calc(100vw - 24px));max-inline-size:calc(100vw - 24px);max-block-size:calc(100dvh - 24px);
@@ -35,11 +36,11 @@ html[data-theme="dark"] :is(#mark-device-tools,#mark-device-panel){
   grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:10px;align-self:center;
   min-block-size:44px;margin:0;padding-inline-end:46px;font:inherit;font-weight:730;font-size:1.1rem;line-height:1.35
 }
-#mark-device-panel h2 svg{flex:none;padding:9px;background:var(--md-tint);border-radius:12px;color:var(--md-accent);box-sizing:content-box}
+#mark-device-panel h2 svg{flex:none;padding:9px;background:var(--md-tint);border-radius:var(--wow-control-radius,14px);color:var(--md-accent);box-sizing:content-box}
 #mark-device-panel > input,#mark-device-panel > a,#mark-device-panel > p,#mark-device-panel > div{grid-column:1/-1;min-inline-size:0}
 #mark-device-panel > .mark-file-source{
   grid-column:1/-1;position:relative;display:flex;align-items:center;gap:9px;min-inline-size:0;min-block-size:50px;
-  padding:0 13px;box-sizing:border-box;border:1px solid var(--md-line);border-radius:12px;
+  padding:0 13px;box-sizing:border-box;border:1px solid var(--md-line);border-radius:var(--wow-control-radius,14px);
   color:var(--md-accent);background:var(--md-tint);font-size:.9rem;font-weight:650;cursor:pointer
 }
 #mark-device-panel .mark-file-source bdi{margin-inline-start:auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;font-weight:500;color:var(--md-muted)}
@@ -48,14 +49,14 @@ html[data-theme="dark"] :is(#mark-device-tools,#mark-device-panel){
 #mark-device-panel hr,#mark-device-panel p:empty,#mark-device-panel div:empty{display:none}
 #mark-device-panel > button,#mark-device-panel > a{
   display:flex;align-items:center;justify-content:center;gap:7px;min-block-size:46px;min-inline-size:0;box-sizing:border-box;
-  padding:7px;border:1px solid var(--md-line);border-radius:12px;background:var(--md-paper);
+  padding:7px;border:1px solid var(--md-line);border-radius:var(--wow-control-radius,14px);background:var(--md-paper);
   color:var(--md-ink);font:inherit;font-size:.875rem;font-weight:650;line-height:1.3;text-align:center;overflow-wrap:anywhere;
   cursor:pointer;text-decoration:none;box-shadow:none;text-shadow:none
 }
 #mark-device-panel > button svg{color:var(--md-accent);flex:none}
 #mark-device-panel > button[data-device-action=location]{grid-column:1/-1;justify-content:flex-start;padding-inline:14px;background:var(--md-tint);color:var(--md-accent);border-color:transparent}
 #mark-device-panel > button[data-device-action=close]{grid-column:3;grid-row:1;justify-self:end;min-block-size:44px;inline-size:44px;padding:0;border-color:transparent}
-#mark-device-panel > button[data-device-action=close] span,#mark-device-tools[data-compact] span{
+#mark-device-panel > button[data-device-action=close] span,#mark-device-tools[data-compact] span:not(.nav-icon){
   position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0
 }
 #mark-device-panel > p{margin:0;color:var(--md-muted);font-size:.875rem;line-height:1.6;overflow-wrap:anywhere}
@@ -68,4 +69,39 @@ html[data-theme="dark"] :is(#mark-device-tools,#mark-device-panel){
 @media(max-width:460px){
   #mark-device-panel{padding:16px;border-radius:18px}
   #mark-device-panel > button:is([data-device-action=open],[data-device-action=download],[data-device-action=share]){flex-direction:column;gap:5px}
+}
+
+html[data-mark-app] #mark-device-panel {
+  --md-accent:var(--mk-ink,var(--ui-accent));
+  --md-tint:var(--mk-tint,var(--ui-soft));
+  --md-focus:var(--mk-fill,#3e7c95);
+  --md-line:var(--mk-line,var(--border));
+  inline-size:min(464px,calc(100vw - 24px));
+  gap:12px;
+}
+#mark-device-panel .mark-file-source small{flex:none;white-space:nowrap;font-size:.74rem}
+#mark-device-panel .mark-file-source :is(svg,span){flex:none}
+#mark-device-panel > button:disabled{opacity:.58;cursor:default}
+#mark-device-panel > button,#mark-device-panel .mark-file-source input,#mark-device-panel > a{touch-action:manipulation}
+#mark-device-panel > hr{display:block;grid-column:1/-1;width:100%;border:0;border-top:1px solid var(--md-line);margin:4px 0}
+#mark-device-panel > h2{color:var(--md-accent)}
+#mark-device-panel > p[role=status]:not(:empty){background:var(--md-tint);padding:10px 12px;border-radius:var(--wow-control-radius,14px);font-variant-numeric:tabular-nums;user-select:text}
+html[data-mark-app] #mark-device-panel > button[data-device-action=location] {
+  background:var(--mk-fill,#3e7c95);color:#fff;justify-content:center;min-block-size:49px;
+}
+html[data-mark-app] #mark-device-panel > button[data-device-action=location] svg{color:inherit}
+#mark-device-panel > button[data-device-action=close]{background:var(--md-tint)}
+#mark-device-panel > div:not(:empty){max-block-size:37dvh;overflow:auto}
+#mark-device-panel > div pre{font:inherit;direction:ltr;text-align:start;user-select:text}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #mark-device-panel[open]{animation:md-panel-in 135ms ease-out}
+  html:not([data-wf-motion=reduced]) #mark-device-panel > button{transition:transform 100ms ease,background-color 100ms ease}
+  html:not([data-wf-motion=reduced]) #mark-device-panel > button:enabled:active{transform:scale(.98)}
+}
+@keyframes md-panel-in{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:380px){
+  #mark-device-panel > .mark-file-source{display:grid;grid-template-columns:auto 1fr auto;padding:10px}
+  #mark-device-panel .mark-file-source bdi{grid-column:1/3;margin:0}
+  #mark-device-panel .mark-file-source :is(small,bdi):empty{display:none}
+  #mark-device-panel > button{padding:6px 2px;font-size:.8rem}
 }

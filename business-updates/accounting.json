@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.10",
-  "versionCode": 11,
-  "sha256": "164c2267a8f83755c47558e7c6c0c48dfe499a9e14212283838c72d6f9bfa680",
-  "size": 50408137,
-  "url": "/business-updates/releases/mark-accounting-11.apk",
+  "versionName": "1.0.11",
+  "versionCode": 12,
+  "sha256": "38a5cf39de72cd137e13ad8e16f9f3451528c0a19c1570ee6bf8e8341b3e3f79",
+  "size": 50867109,
+  "url": "/business-updates/releases/mark-accounting-12.apk",
   "channel": "test",
   "notes": {
-    "ar": "عدد النتائج المطابقة عبر كل الصفحات والبحث برقم الفاتورة أو الباركود مع الفواصل أو بدونها.",
-    "en": "See matches across pages and find invoice numbers or barcodes with or without separators.",
-    "tr": "Tüm sayfalarda eşleşmeleri görün, fatura numaralarını ve barkodları ayraçlı veya ayraçsız arayın.",
-    "fr": "Nombre de résultats sur toutes les pages et recherche des factures ou codes-barres avec ou sans séparateurs.",
-    "ru": "Число результатов на всех страницах и поиск номеров счетов и штрихкодов с разделителями или без них."
+    "ar": "دورات الرواتب وأجور القطعة والسلف، دفعات المشتريات والمصاريف وحسابات متعددة العملات وطباعة PDF واختصارات سريعة.",
+    "en": "Payroll cycles, piecework, advances, supplier payments, expenses, multi-currency accounts, PDF printing and shortcuts.",
+    "tr": "Bordro, parça ücreti, avans, tedarikçi ödemeleri, giderler, döviz hesapları, PDF yazdırma ve kısayollar.",
+    "fr": "Cycles de paie, travail à la pièce, avances, achats, frais, comptes multidevises, PDF et raccourcis.",
+    "ru": "Расчётные периоды, сдельный труд, авансы, закупки, расходы, валютные счета, печать PDF и быстрые действия."
   }
 }

@@ -23,7 +23,7 @@
   }
   async function loadCore(){
     if(!root.WFFinanceCore){
-      coreLoading||=script('core.js?v=2').finally(()=>{coreLoading=null;});
+      coreLoading||=script('core.js?v=656').finally(()=>{coreLoading=null;});
       await coreLoading;
     }
     if(!root.WFFinanceCore)throw Error('FINANCE_ASSET_UNAVAILABLE');
@@ -32,7 +32,7 @@
   async function load(){
     const assets=[];
     if(!root.WFFinanceCore)assets.push(loadCore());
-    if(!implementation)assets.push(script('workspace.js?v=282'));
+    if(!implementation)assets.push(script('workspace.js?v=656'));
     // Ordered classic scripts download together and also work on local file installations.
     await Promise.allSettled(assets);
     if(!root.WFFinanceCore||typeof implementation!=='function')throw Error('FINANCE_ASSET_UNAVAILABLE');

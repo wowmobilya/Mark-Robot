@@ -197,3 +197,53 @@ test('the main installation retains its navigation',async t=>{
   assert.equal(await p.locator('.wow-desk,.mk-quick-links').count(),0);
   assert.deepEqual(errors,[]);
 });
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+  test(app+' handles repeated touches on the final close target before motion ends',async t=>{
+    const {p,errors}=await open(t,engine,app,390,false);
+    await p.context().setOffline(true);
+    await p.locator('#desktopSidebarToggle').tap();
+    const close=p.locator('#wfSidebarClose');
+    const panel=p.locator('#sidebar');
+    await panel.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    const {x,y,width,height}=await close.boundingBox();
+    const cx=x+width/2,cy=y+height/2;
+    await p.touchscreen.tap(cx,cy);
+    await panel.waitFor({state:'hidden'});
+    const button=await p.locator('#desktopSidebarToggle').boundingBox();
+    for(const mode of ['full','reduced']){
+      await p.evaluate(mode=>document.documentElement.dataset.wfMotion=mode,mode);
+      for(let i=0;i<6;i++){
+        await p.touchscreen.tap(button.x+button.width/2,button.y+button.height/2);
+        assert.equal(await p.evaluate(([x,y])=>{
+          const el=document.getElementById('wfSidebarClose');
+          return el.contains(document.elementFromPoint(x,y))&&!el.closest('[inert]');
+        },[cx,cy]),true,'close is tappable immediately');
+        await p.touchscreen.tap(cx,cy);
+        assert.deepEqual(await p.evaluate(()=>[
+          document.querySelector('.page.active')?.id,document.getElementById('sidebar').inert,
+          !!document.querySelector('#sideOv.open'),navigator.onLine
+        ]),['page-dashboard',true,false,false]);
+      }
+    }
+    // Multiple overlays may overlap. A hidden or removed sheet must not
+    // uncover the dock until the last visible layer is gone.
+    const dock=p.locator('#wowHomeDock');
+    await dock.waitFor();
+    await p.evaluate(()=>{
+      const host=document.createElement('section');
+      host.id='test-stack';
+      host.innerHTML='<div class="modal-ov open"></div><div class="deliver-modal-ov open"></div>';
+      document.body.append(host);
+    });
+    await dock.waitFor({state:'hidden'});
+    await p.evaluate(()=>document.querySelector('#test-stack .modal-ov').classList.remove('open'));
+    assert.equal(await dock.isVisible(),false);
+    await p.evaluate(()=>document.querySelector('#test-stack .deliver-modal-ov').setAttribute('aria-hidden','true'));
+    await dock.waitFor();
+    await p.evaluate(()=>document.querySelector('#test-stack .modal-ov').classList.add('open'));
+    await dock.waitFor({state:'hidden'});
+    await p.evaluate(()=>document.getElementById('test-stack').remove());
+    await dock.waitFor();
+    assert.deepEqual(errors,[]);
+  });
+}

@@ -65,6 +65,73 @@
   function syncDetails(body) {
     const control = details.get(body); if (control) set(control, 'aria-expanded', body.classList.contains('open'));
   }
+  const contactIcons = {
+    '👤':'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2c0-6 16-6 16 0v2',
+    '📞':'M4 3h4l2 6-3 2q2 4 6 6l2-3 6 2v4q0 2-4 1C10 20 4 14 3 7q-1-4 1-4Z',
+    '📧':'M3 5h18v14H3zM3 6l9 7 9-7',
+    '🌐':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+    place:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  };
+  // Reuse the filtered records and statement values already rendered by renderCo.
+  // No second ledger pass, new links to external services or copied action handlers.
+  function customerPreview(card, actions, toggle) {
+    const header = card.querySelector('.co-hdr');
+    if (!header) return;
+    card.classList.add('wow-client');
+    header.append(toggle);
+    const badge = header.querySelector('.badge');
+    if (badge) badge.textContent = badge.textContent.replace(/^(?:🌍|🏠|📦)\s*/u,'');
+    const statement = actions.querySelector('[data-wf-statement-client]');
+    if (statement) statement.dataset.wfPermission = 'payments.view';
+    const body = card.querySelector('.co-details-body');
+    if (!body) return;
+    const contacts = document.createElement('div');
+    contacts.className = 'wow-client-contacts';
+    for (const row of body.querySelectorAll('.co-info')) {
+      const value = row.textContent.trim();
+      const match = value.match(/^(👤|📞|📧|🌐|🌍|🏙|🗺)\uFE0F?\s*/u);
+      if (!match) continue;
+      const kind = match[1];
+      const label = document.createElement('bdi');
+      label.textContent = value.slice(match[0].length);
+      if (kind === '📞') label.dir = 'ltr';
+      const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      icon.setAttribute('viewBox','0 0 24 24');
+      icon.setAttribute('aria-hidden','true');
+      const path = document.createElementNS(icon.namespaceURI,'path');
+      path.setAttribute('d',contactIcons[kind] || contactIcons.place);
+      icon.append(path);
+      row.replaceChildren(icon,label);
+      if (kind !== '📧' && kind !== '🌐') contacts.append(row);
+    }
+    if (contacts.childElementCount) header.after(contacts);
+    const summary = body.querySelector('.co-fin-summary');
+    if (summary) {
+      summary.dataset.wfPermission = 'payments.view';
+      for (const label of summary.querySelectorAll('.co-fin-lbl')) {
+        label.textContent = label.textContent.replace(/^(?:📄|💰|✅|⏳)\s*/u,'');
+      }
+      const warning = summary.querySelector(':scope > div:not(.co-fin-row)');
+      const rows = summary.querySelectorAll('.co-fin-row');
+      const preview = document.createElement('div');
+      preview.className = 'wow-client-amounts';
+      preview.dataset.wfPermission = 'payments.view';
+      if (warning) {
+        preview.classList.add('wow-client-review');
+        preview.textContent = warning.textContent;
+      } else if (rows.length >= 4) {
+        // Invoice count and credit (if any), otherwise the amount due.
+        preview.append(rows[0],rows[rows.length-1]);
+      }
+      if (preview.textContent) header.parentElement.append(preview);
+    }
+    // The disclosure controls the full set of actions and remaining fields.
+    card.querySelector('.co-details-toggle')?.remove();
+    body.classList.add('open');
+    if (!body.querySelector('.co-info')) body.querySelector('.co-details')?.remove();
+    if (body.childElementCount) actions.append(body);
+    else body.remove();
+  }
   function enhanceCard(card) {
     if (cards.has(card)) return;
     const actions = card.querySelector('.co-card-actions,.inv-card-actions');
@@ -77,6 +144,7 @@
     if (!actions.id) actions.id = 'wfBusinessActions-' + (++nextCard);
     toggle.setAttribute('aria-controls', actions.id);
     actions.before(toggle);
+    if (window.WFBusinessApp && card.classList.contains('co-card')) customerPreview(card,actions,toggle);
     card.classList.add('wf-business-card');
     cards.set(card, { actions, toggle, caption });
     toggle.addEventListener('click', event => {
@@ -107,6 +175,15 @@
   }
   for (const id of ['coGrid', 'invListContainer']) {
     const grid = document.getElementById(id); if (!grid) continue;
+    if (window.WFBusinessApp && id === 'coGrid') {
+      const refreshAccess = () => {
+        grid.toggleAttribute('data-no-edit',window.WFAccountAccess?.canRoute('add-company') !== true);
+        grid.toggleAttribute('data-no-payments',window.WFAccountAccess?.can('payments.view') !== true);
+      };
+      refreshAccess();
+      window.addEventListener('wf-account-access-change',refreshAccess);
+      new MutationObserver(refreshAccess).observe(root,{attributes:true,attributeFilter:['data-wf-account-state']});
+    }
     grids.push(grid);
     grid.querySelectorAll('.co-card,.inv-card').forEach(enhanceCard);
     new MutationObserver(records => {

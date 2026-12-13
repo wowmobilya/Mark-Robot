@@ -32,5 +32,116 @@
 @media(max-width:650px){.wf-fin-tabs{flex-wrap:nowrap;overflow:auto}.wf-fin-tabs .btn{white-space:nowrap}.wf-fin-table :is(th,td){padding:.45rem}.wf-fin-actions .btn{font-size:.86rem}.wf-fin-calendar{font-size:.7rem}}
 .wf-fin-record{max-inline-size:100%;max-block-size:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left}
 
+/* Retain the accounting app's local colour choice and control geometry. */
+.wf-fin-field[hidden],.wf-fin-total[hidden]{display:none!important}
+.wf-fin-total,.wf-fin-hint{
+  grid-column:1/-1;display:block;padding:14px;margin:0;line-height:1.65;
+  border-radius:var(--wow-control-radius,14px);background:var(--wow-soft,var(--bg2));
+  color:var(--wow-text,var(--text));font-weight:650;font-variant-numeric:tabular-nums;
+}
+@media screen{
+  .wf-fin[data-finance-desk]{grid-template-columns:minmax(0,1fr);gap:12px;--ops-accent:var(--wow-accent);--ops-panel:var(--card);--ops-line:var(--wow-edge)}
+  .wf-fin[data-finance-desk] :is(.btn,.fc,select,input:not([type=checkbox])){min-block-size:44px;border-radius:var(--wow-control-radius,14px)}
+  .wf-fin[data-finance-desk] .wf-fin-tabs,#page-finance .wf-fin[data-finance-desk] .wf-fin-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scroll-padding-inline:10px}
+  .wf-fin[data-finance-desk] .wf-fin-tabs .btn{flex:none;white-space:nowrap}
+  .wf-fin[data-finance-desk] .wf-fin-tabs [aria-current=page]{background:var(--wow-soft);color:var(--wow-text);border-color:var(--wow-edge)}
+  .wf-fin-quick{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px}
+  .wf-fin[data-finance-desk] .wf-fin-quick .btn{display:flex;gap:7px;justify-content:center;padding:12px 8px;min-height:52px;background:var(--wow-soft);color:var(--wow-text);border:1px solid var(--wow-edge);white-space:normal}
+  .wf-fin-quick .btn::before{content:"+";font:600 19px/1 system-ui}
+  .wf-fin[data-finance-desk] .wf-fin-dialog{box-sizing:border-box;padding:18px;border-radius:22px;max-height:88dvh;overscroll-behavior:contain;scroll-padding-block:6.25rem 10px;overflow-wrap:anywhere}
+  .wf-fin[data-finance-desk] .wf-fin-dialog header{position:sticky;inset-block-start:-18px;z-index:1;background:var(--card);padding-block:12px;border-bottom:1px solid var(--wow-edge)}
+  /* Keep reverse keyboard navigation clear of the heading, including after
+     the soft keyboard or a landscape rotation reduces usable height. */
+  @media(max-height:520px){
+    .wf-fin[data-finance-desk] .wf-fin-dialog{scroll-padding-block:10px}
+    .wf-fin[data-finance-desk] .wf-fin-dialog header{position:static}
+  }
+  .wf-fin[data-finance-desk] .wf-fin-field{min-width:0;font-weight:550;gap:6px}
+  .wf-fin[data-finance-desk] .wf-fin-filter .wf-fin-field{scroll-margin-top:90px}
+  .wf-fin[data-finance-desk] .wf-fin-field :is(input,textarea,select){box-sizing:border-box;min-width:0;width:100%}
+  .wf-fin[data-finance-desk] .wf-fin-field input[type=checkbox]{width:22px}
+  .wf-fin[data-finance-desk] .wf-fin-form>.btn{justify-self:stretch}
+  .wf-fin[data-finance-desk] .wf-fin-summary>span{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+  .wf-fin[data-finance-desk] :is(.wf-fin-summary strong,.wf-fin-warning){color:var(--wow-text,var(--text))}
+  .wf-fin[data-finance-desk] .wf-fin-row-actions input[type=checkbox]{flex:0 0 44px;inline-size:44px;min-block-size:44px;margin:0;accent-color:var(--wow-accent);cursor:pointer}
+  .wf-fin[data-finance-desk] .wf-fin-quick{min-width:0}
+  @container (min-width:18.5rem) and (width < 28rem){
+    .wf-fin[data-finance-desk=finance] .wf-fin-quick .btn:nth-child(3):last-child{grid-column:1/-1}
+  }
+  .wf-fin[data-finance-desk] :focus-visible{outline:2px solid var(--wow-text);outline-offset:2px}
+  @container (max-width:600px){
+    .wf-fin[data-finance-desk]:is([data-finance-tab=attendance],[data-finance-tab=slips],[data-finance-tab=ledger]) .wf-fin-scroll{border:0;overflow:visible}
+    .wf-fin[data-finance-desk]:is([data-finance-tab=attendance],[data-finance-tab=slips],[data-finance-tab=ledger]) .wf-fin-body{
+      & :is(table,tbody){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:transparent}
+      & thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+      & tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;background:var(--card);border:1px solid var(--wow-edge);border-radius:18px}
+      & td{display:grid;align-content:start;gap:3px;border:0;padding:0;overflow-wrap:anywhere;min-width:0;white-space:normal!important;font-weight:600}
+      & td[data-caption]::before{content:attr(data-caption);font-size:12px;font-weight:500;color:var(--wow-muted)}
+      & .wf-fin-row-actions{display:flex;grid-column:1/-1;align-items:center;border-top:1px solid var(--wow-edge);padding-top:10px;gap:8px}
+      & .wf-fin-row-actions:empty{display:none}
+    }
+  }
+}
+
 .wf-fin-label{display:inline-grid;justify-items:center;gap:.4rem;max-width:100%;break-inside:avoid;margin:1rem auto;padding:1rem;background:white;color:black;border:1px solid var(--ops-line,var(--bdr));border-radius:.35rem}
 .wf-fin-label img{max-width:100%;max-height:10rem;image-rendering:pixelated}.wf-fin-label-preview{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+
+/* Local balances and posted flows. Keep controls still during the one-shot reveal. */
+@media screen {
+  .wf-fin[data-finance-desk=finance] .wf-fin-summary{min-inline-size:0}
+  .wf-fin-ticker{
+    display:flex;gap:10px;align-items:start;inline-size:100%;min-inline-size:0;
+    padding:4px;box-sizing:border-box;overflow-x:auto;scroll-snap-type:x proximity;
+    scroll-padding-inline:4px;scrollbar-width:thin;overscroll-behavior-inline:contain
+  }
+  .wf-fin-indicator{
+    box-sizing:border-box;flex:1 0 min(90%,15rem);max-inline-size:26rem;min-inline-size:0;
+    border-radius:18px;border:1px solid var(--wow-edge);background:var(--card);
+    scroll-snap-align:start;color:var(--wow-text);overflow-wrap:anywhere
+  }
+  .wf-fin-indicator summary{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;
+    padding:13px;cursor:pointer;list-style:none;border-radius:inherit;touch-action:manipulation
+  }
+  .wf-fin-indicator summary::-webkit-details-marker{display:none}
+  .wf-fin-indicator summary::after{
+    content:"";grid-area:1/2;align-self:center;inline-size:8px;block-size:8px;
+    border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 4px 3px
+  }
+  .wf-fin-indicator[open] summary::after{transform:rotate(225deg);margin-block:3px 0}
+  .wf-fin-indicator[open] summary{background:var(--wow-soft)}
+  .wf-fin-tag,.wf-fin-range{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .wf-fin-tag bdi{padding:4px 8px;background:var(--wow-soft);border-radius:9px;font-size:13px;font-weight:700}
+  .wf-fin-indicator small{font-size:12px;line-height:1.5}
+  .wf-fin-indicator strong{font-size:clamp(18px,4cqi,24px);line-height:1.35;unicode-bidi:isolate;direction:ltr;text-align:match-parent}
+  .wf-fin-indicator :is(strong,.wf-fin-spark,.wf-fin-range){grid-column:1/-1}
+  .wf-fin-range{justify-content:space-between}
+  .wf-fin-spark{display:flex;position:relative;direction:ltr;height:40px;gap:3px;justify-content:center}
+  .wf-fin-spark::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid var(--wow-edge)}
+  .wf-fin-spark i{
+    flex:1;position:relative;top:50%;min-block-size:2px;border-radius:3px;
+    background:#229482;transform:translateY(-100%);transform-origin:center bottom
+  }
+  .wf-fin-spark i[data-sign=negative]{background:#d07147;transform:none;transform-origin:center top}
+  .wf-fin-spark i[data-sign=zero]{background:var(--wow-muted);transform:translateY(-50%)}
+  .wf-fin-indicator dl{
+    margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    padding:8px 13px 12px;gap:5px;font-size:13px;font-variant-numeric:tabular-nums
+  }
+  .wf-fin-indicator dd{margin:0;text-align:end;font-weight:650}
+  @media(prefers-reduced-motion:no-preference){
+    html:not([data-wf-motion=reduced]) .wf-fin-spark i{
+      animation:wf-fin-pulse .24s cubic-bezier(.22,1,.36,1) both
+    }
+    html:not([data-wf-motion=reduced]) .wf-fin-spark i:nth-child(even){animation-delay:45ms}
+  }
+}
+@keyframes wf-fin-pulse{from{scale:1 .2;opacity:.35}to{scale:1 1;opacity:1}}
+.wf-fin[data-finance-desk] .wf-fin-cycle{
+ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+ border-radius:14px; background:var(--mk-nav-surface,var(--card)); padding:6px 10px; margin-bottom:8px;
+ font-size:.9rem; font-weight:600; font-variant-numeric:tabular-nums
+}
+.wf-fin-cycle-hint{display:block; overflow-wrap:anywhere; font-size:.8rem; color:var(--mk-nav-ink,var(--text)); line-height:1.65}
+.wf-fin-cycle .btn{min-height:44px}
+.wf-fin-dialog select{max-inline-size:100%;text-overflow:ellipsis}

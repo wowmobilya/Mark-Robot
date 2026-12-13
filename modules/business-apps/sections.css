@@ -226,7 +226,7 @@
     min-block-size:53px!important;font-size:16px!important;
   }
   html[data-mark-app] #mainContent .page .wow-intro .wow-copy h2 {font-size:clamp(23px,3.6cqi,36px)!important}
-  html[data-mark-app] body #mainContent .page .wow-commands:not(:has(.btn:not([hidden],[data-wf-access-hidden]))) {display:none}
+  html[data-mark-app] body #mainContent .page .wow-commands:not(:has(.btn:not([hidden],[data-wf-access-hidden],[data-wow-denied]))) {display:none}
   html[data-mark-app] #mainContent .page .co-page-sticky .wf-heading-actions:has(.wf-search-toggle[hidden]):not(:has(.btn:not([data-wf-access-hidden],[hidden]))) {display:none!important}
   /* Once records exist the title and total share a short line. The welcome
      illustration stays on empty lists, leaving room here for real records. */
@@ -399,4 +399,102 @@
     html[data-mark-app] body #mainContent .page #invClientFilterBar {flex-wrap:wrap!important;align-items:center;gap:10px!important}
     html[data-mark-app] body #mainContent .page #invClientFilterBar button {flex:1 1 auto!important;justify-content:center!important}
   }
+}
+
+
+/* Product and invoice records share the client card's compact disclosure.
+   Never force an action back into view over a permission or route restriction. */
+@media screen {
+  html[data-mark-app] body #mainContent .page .wow-commands [data-wow-denied],
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record button:is([hidden],[data-wf-access-hidden]) {
+    display:none!important;
+  }
+  #mainContent :is(#prGrid,#invListContainer) .wow-record {
+    container-type:inline-size; align-self:start; min-width:0; color:var(--wow-ink); background:var(--wow-paper);
+  }
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record .wow-record-toggle {
+    display:grid!important; place-items:center!important; flex:none; margin:0!important; padding:0!important;
+    width:44px!important; inline-size:44px!important; height:44px!important; min-height:44px!important;
+    border-radius:var(--wow-control-radius,14px)!important; border:1px solid var(--wow-edge)!important;
+    color:var(--wow-text)!important; background:var(--wow-wash)!important; cursor:pointer; touch-action:manipulation;
+  }
+  #mainContent #invListContainer .wow-record-toggle > span:first-child {display:none}
+  #mainContent #prGrid .wow-product-actions {position:absolute;inset-inline-end:12px;inset-block-start:12px;z-index:1}
+  #mainContent #prGrid .wow-product-actions[aria-expanded=true] svg {transform:rotate(180deg)}
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record .wow-record-toggle[aria-expanded=true] {
+    background:var(--wow-accent)!important;color:white!important;
+  }
+  #mainContent #page-products #prGrid .wow-record :is(.pr-card-new-img,.wf-product-card-heading){cursor:pointer}
+  #mainContent #page-products #prGrid .wow-record .pr-card-new-img {position:relative;background:var(--wow-soft)!important}
+  #mainContent #page-products #prGrid .wow-record .pr-card-new-img:has(.wf-category-placeholder) .wf-category-product-fallback {height:100%}
+  #mainContent #page-products #prGrid .wow-record .pr-card-new-img:has(.wf-catalog-placeholder,.wf-category-placeholder):not(:has(img)) {
+    height:92px!important;min-height:92px!important;justify-content:center!important;
+  }
+  #mainContent #page-products #prGrid .wow-record .pr-card-type-badge {
+    max-inline-size:calc(100% - 78px);border-radius:var(--wow-control-radius,14px)!important;
+    background:var(--wow-paper)!important;color:var(--wow-text)!important;border:1px solid var(--wow-edge)!important;
+  }
+  #mainContent #page-products #prGrid .wow-record .wf-product-card-heading {background:transparent!important}
+  #mainContent #page-products #prGrid .wow-record .wf-product-card-heading > div:first-child {
+    font-size:18px!important;line-height:1.6!important;color:var(--wow-ink)!important;
+  }
+  #mainContent #page-products #prGrid .wow-record .wf-product-price,
+  #mainContent #invListContainer .wow-record :is(.inv-card-pay,.inv-card-meta){
+    border-radius:var(--wow-control-radius,14px)!important;border:1px solid var(--wow-edge)!important;
+    background:var(--wow-soft)!important;padding:11px 12px!important;
+  }
+  #mainContent #page-products #prGrid .wow-record .wf-product-price-value {color:var(--wow-text)!important;font-size:18px!important}
+  #mainContent #page-products #prGrid .wow-record .wf-product-details-toggle {border-radius:var(--wow-control-radius,14px)!important}
+  html[data-mark-app] body #mainContent #page-products #prGrid .wow-record:not(.wow-actions-open) .pr-card-new-actions >
+    button:not([onclick^="editPr("],[onclick^="addPrToInv("]) {display:none!important}
+  html[data-mark-app] body #mainContent #page-products #prGrid .wow-record:not(.wow-actions-open) .pr-card-new-actions:not(:has(
+    button:is([onclick^="editPr("],[onclick^="addPrToInv("]):not([hidden],[data-wf-access-hidden]))) {display:none!important}
+  #mainContent #invListContainer .wow-record .inv-card-hdr {
+    display:grid!important;grid-template-columns:42px minmax(0,1fr) 44px;align-items:center;gap:10px;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-avatar {width:42px;height:42px;border-radius:14px!important}
+  #mainContent #invListContainer .wow-record .inv-card-co {
+    overflow-wrap:anywhere;white-space:normal;line-height:1.5;color:var(--wow-muted);
+  }
+  #mainContent #invListContainer .wow-record .inv-card-num {font-size:16px;overflow-wrap:anywhere}
+  #mainContent #invListContainer .wow-record .inv-card-hdr-amount {
+    grid-column:1/-1;grid-row:2;margin-inline:0;width:100%;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;
+    gap:8px;min-width:0;padding:10px 0 0;border-block-start:1px solid var(--wow-edge);
+  }
+  #mainContent #invListContainer .wow-record .inv-card-total {color:var(--wow-text);font-size:20px;overflow-wrap:anywhere}
+  #mainContent #invListContainer .wow-record :is(.inv-card-meta-row,.inv-card-pay-footer){flex-wrap:wrap;gap:6px}
+  #mainContent #invListContainer .wow-record .inv-card-meta-row > span {min-width:0;overflow-wrap:anywhere}
+  #mainContent #invListContainer .wow-invoice-shortcuts {display:flex;align-items:stretch;gap:8px;padding:0 14px 14px}
+  #mainContent #invListContainer .wow-invoice-shortcuts > button {flex:1 1 0}
+  #mainContent #invListContainer .wow-invoice-shortcuts > button svg {flex:none}
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record:is(.is-open,.wow-actions-open) {
+    border-color:var(--wow-accent)!important; box-shadow:0 5px 18px #18304912!important;
+  }
+  #mainContent #invListContainer .wow-record :is(.wf-mark-invoice,.inv-card-actions > button[onclick^="delete"]) {grid-column:1/-1}
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record :is(.pr-card-new-actions,.inv-card-actions) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px 14px!important;
+    background:var(--wow-soft)!important;border-color:var(--wow-edge)!important;
+  }
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record
+  :is(.pr-card-new-actions,.inv-card-actions,.wow-invoice-shortcuts) > button {
+    display:flex;align-items:center;justify-content:center;min-width:0;gap:6px;padding:9px 6px!important;
+    min-height:44px!important;inline-size:auto!important;white-space:normal!important;overflow-wrap:anywhere;
+    font-size:13px!important;line-height:1.55!important;border-radius:var(--wow-control-radius,14px)!important;
+    background:var(--wow-paper)!important;border:1px solid var(--wow-edge)!important;
+    color:var(--wow-text)!important;box-shadow:none!important;touch-action:manipulation;
+  }
+  #mainContent #invListContainer .wow-record .wf-mark-invoice {margin:0!important}
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .wow-invoice-shortcuts > button[onclick^="previewSaved("] {
+    background:var(--wow-accent)!important;color:white!important;border-color:var(--wow-accent)!important;
+  }
+  html[data-mark-app] body #mainContent :is(#prGrid,#invListContainer) .wow-record
+    :is(.pr-card-new-actions,.inv-card-actions) > button[onclick^="delete"] {
+    color:var(--danger,#b63246)!important;order:5;
+  }
+  #mainContent :is(#prGrid,#invListContainer) .wow-record button:focus-visible {outline:2px solid var(--wow-text);outline-offset:2px}
+  @media(prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) #mainContent .wow-record-toggle svg {transition:transform 120ms ease-out}
+    html:not([data-wf-motion=reduced]) #mainContent #invListContainer .wow-record .inv-card-actions:not([hidden]) {animation:wow-record-open 120ms ease-out}
+  }
+  @keyframes wow-record-open {from{opacity:.72;transform:translateY(-3px)}to{opacity:1;transform:none}}
 }

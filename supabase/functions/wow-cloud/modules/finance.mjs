@@ -1,6 +1,9 @@
 // Public requests carry exact decimal strings. PostgreSQL owns balances, payroll and rounding.
 const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
-const currencies = ['USD','TRY','EUR','SYP'];
+// SIX ISO 4217 List One, 2026-09-17. Exclude funds, test, accounting units and metal codes.
+// The shared cash screen still recognizes only the four existing main accounts.
+const mainCurrencies = ['USD','TRY','EUR','SYP'];
+const currencies = Object.freeze('USD TRY EUR SYP AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SZL THB TJS TMT TND TOP TTD TWD TZS UAH UGX UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'.split(' '));
 const scopes = ['finance','payroll','metals'];
 const kinds = ['box','vendor','category','barcode','employee'];
 const dayKinds = ['present','absent','half','late','piece','overtime','bonus','advance','deduction'];
@@ -27,7 +30,7 @@ function time(v) {
   if (typeof v!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)||!/(Z|[+-]\d\d:\d\d)$/.test(v)||!Number.isFinite(Date.parse(v))) fail();
   return new Date(v).toISOString();
 }
-function box(v) { return currencies.some(c=>v==='main:'+c)?v:id(v); }
+function box(v) { return mainCurrencies.some(c=>v==='main:'+c)?v:id(v); }
 function typedId(v) { if (typeof v==='number') return integer(v,-Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER);return text(v,180,true); }
 function optional(v,fn) {return v==null||v===''?null:fn(v);}
 function array(v,max,mapper,min=0) { if(!Array.isArray(v)||v.length>max||v.length<min) fail();return v.map(mapper); }
@@ -46,7 +49,8 @@ function resource(b,employee=false) {
   const p=b.profile;if(!plain(p))fail();
   const profile={name:text(p.name,120,true),active:checkedBool(p.active??true)};
   if(kind==='box'||kind==='category')Object.assign(profile,{labels:labels(p.labels??{}),color:choice(p.color??'gold',['gold','green','blue','red','silver','purple'])});
-  if(kind==='box')Object.assign(profile,{currency:currency(p.currency),threshold:decimal(p.threshold??'0')});
+  if(kind==='box')Object.assign(profile,{currency:currency(p.currency),threshold:decimal(p.threshold??'0'),
+    ...(p.accountKind==null?{}:{accountKind:choice(p.accountKind,['cash','bank','custody'])})});
   if(kind==='category')profile.direction=choice(p.direction??'both',['income','expense','both']);
   if(kind==='barcode'){
     const format=choice(p.format,['CODE128','EAN13','QR']);let code=text(p.code,512,true);
@@ -61,6 +65,8 @@ function resource(b,employee=false) {
   if(kind==='vendor'||employee)Object.assign(profile,{phone:text(p.phone,50),phone2:text(p.phone2,50),email:text(p.email,254),notes:text(p.notes,1000)});
   if(kind==='vendor')Object.assign(profile,{company:text(p.company,150),city:text(p.city,120),address:text(p.address,300),taxNumber:text(p.taxNumber,100)});
   if(employee)Object.assign(profile,{position:text(p.position,100),department:text(p.department,100),start:optional(p.start,day),
+    // Missing on older clients and archived commands. Preserve the stored day in SQL.
+    ...(Object.hasOwn(p,'cycleDay')?{cycleDay:integer(p.cycleDay,1,31)}:{}),
     status:choice(p.status??'active',['active','inactive','leave','terminated']),model:choice(p.model,['monthly','daily','hourly','piece']),
     currency:currency(p.currency),rate:decimal(p.rate),absence:decimal(p.absence??'0'),lateRate:decimal(p.lateRate??'0'),
     overtimeRate:decimal(p.overtimeRate??'0',4),multiplier:decimal(p.multiplier??'1.5',3),days:integer(p.days??26,1,31),
@@ -118,6 +124,7 @@ const validators={
   'payroll.attendance':b=>({rows:distinct(array(b.rows,200,attendanceRow,1),'id')}),
   'payroll.remove':b=>({id:id(b.id),version:version(b.version)}),
   'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>({
+    ...(Object.hasOwn(e,'cycleDay')?{cycleDay:integer(e.cycleDay,1,31)}:{}),
     employee:id(e.employee),box:box(e.box),expected:decimal(e.expected,2,false),amount:optional(e.amount,v=>decimal(v,2,false))}),1),'employee')}),
   'metals.opening':b=>({metal:metal(b.metal),grams:decimal(b.grams,4,false),day:day(b.day),reference:text(b.reference,140,true)}),
   'metals.trade':b=>({metal:metal(b.metal),kind:choice(b.kind,['buy','sell']),grams:decimal(b.grams,4,false),quote:id(b.quote),
@@ -176,7 +183,11 @@ export function createFinanceActions({moduleRpc,quoteProvider}) {
       try{data.observation=observation(await quoteProvider({base:data.base,counter:data.counter}),data);}
       catch{fail('QUOTE_UNAVAILABLE',503);}
     }
-    return invoke(action,data,actor);
+    const response=await invoke(action,data,actor);
+    // Offer new accounts only when both the ledger and this Edge validator support them.
+    if(action.endsWith('.list')&&data.tab==='boxes'&&response?.isoCash===true)
+      return {...response,currencyCodes:currencies};
+    return response;
   }]));
   function importCommands(b) {
     const commands=array(b.commands,400,c=>{

@@ -184,7 +184,7 @@
   });
   syncDrawerControls();
  }
- function syncDrawerControls(){
+ function syncDrawerControls(toggling=false){
   const open=compact.matches?sidebar.classList.contains('open'):!root.classList.contains('wf-sidebar-collapsed');
   const inert=compact.matches&&!open;
   if(sidebar.inert!==inert)sidebar.inert=inert;
@@ -193,7 +193,12 @@
   if(handle&&handle.hidden!==hideHandle)handle.hidden=hideHandle;
   const lang=root.lang||'ar';const copy={ar:['فتح القائمة','طيّ القائمة'],tr:['Menüyü aç','Menüyü kapat'],en:['Open sidebar','Close sidebar'],fr:['Ouvrir le menu','Fermer le menu'],ru:['Открыть меню','Закрыть меню']}[lang]||['Open sidebar','Close sidebar'];
   const closeHome={ar:'إغلاق القائمة والعودة للرئيسية',en:'Close menu and return home',tr:'Menüyü kapat ve ana sayfaya dön',fr:'Fermer et revenir à l’accueil',ru:'Закрыть меню и вернуться на главную'};
-  for(const button of document.querySelectorAll('#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu')){
+  // A mobile toggle changes only the visible page. Full sync still runs
+  // when a section, direction or language changes.
+  const buttons=toggling&&window.WFBusinessApp&&compact.matches
+   ? '#desktopSidebarToggle,#wfSidebarClose,.page.active .wf-section-menu'
+   : '#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu';
+  for(const button of document.querySelectorAll(buttons)){
    const label=button===handle&&open&&!globalThis.WFBusinessApp?(closeHome[lang]||closeHome.en):copy[open?1:0];
    const shape=button===handle&&open?'close':open?'fold':'menu';
    if(button.dataset.drawable!==shape){
@@ -327,7 +332,7 @@
   lastSidebarOpen=open;
   const focused=document.activeElement;
   root.classList.toggle('wf-mobile-menu-open',open);
-  syncDrawerControls();
+  syncDrawerControls(true);
   if(open)document.getElementById('wfSidebarClose')?.focus({preventScroll:true});
   else if(compact.matches&&(sidebar.contains(focused)||focused===document.body)&&!document.querySelector('dialog[open],.modal-ov.open')){
    const trigger=returnFocus?.getClientRects().length?returnFocus:opener;
@@ -363,7 +368,7 @@
     production:{titles:['التصميم والإنتاج','Design and production','Tasarım ve üretim','Conception et production','Дизайн и производство'],icon:'design',routes:['cad','mark-designer','manufacturing','workflows','material-library','purchase-planner','purchase-followup']},
     finance:{titles:['المالية والتقارير','Finance and reports','Finans ve raporlar','Finances et rapports','Финансы и отчёты'],icon:'cost',routes:['reports','finance','cashboxes','exchange','payroll','metals','product-costs','cost-analysis','wfAccountStatementNav']},
     team:{titles:['الفريق والتواصل','Team and communication','Ekip ve iletişim','Équipe et communication','Команда и связь'],icon:'users',routes:['chat','communications','assistant','wfNotificationsNav','notifications','wfMarkHelpNav']},
-    resources:{titles:['الملفات والموقع','Files and website','Dosyalar ve site','Fichiers et site','Файлы и сайт'],icon:'files',routes:['files','website','wfSidebarReleaseNotes']},
+    resources:{titles:['الملفات والموقع','Files and website','Dosyalar ve site','Fichiers et site','Файлы и сайт'],icon:'files',routes:['files','mark-device-tools','website','wfSidebarReleaseNotes']},
     settings:{titles:['الإعدادات والدعم','Settings and support','Ayarlar ve destek','Paramètres et assistance','Настройки и поддержка'],icon:'settings',routes:['settings','support','server-admin','wfEmployeeSupportNav']}
   };
   const sectionFor=new Map(Object.entries(directorySections).flatMap(([section,config])=>config.routes.map(route=>[route,section])));

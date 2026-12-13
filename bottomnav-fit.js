@@ -31,6 +31,26 @@
   if(typeof document.addEventListener!=='function'||typeof window.matchMedia!=='function'||
     (!document.getElementById('bottomNav')&&!document.getElementById('wfContextNav')))return;
   const root=document.documentElement,view=window.visualViewport;
+  // Keep the generic .open class out of document-wide :has() selectors.
+  // Only a legacy modal can cover a dock. Native dialogs stay CSS-driven.
+  const layers='.modal-ov,.deliver-modal-ov,.delete-modal-ov,.wf-restore-ov,#wfUnifiedShareOverlay';
+  const shown=':is('+layers+').open:not([hidden]):not([aria-hidden=true])';
+  function syncLayers(){
+    root.toggleAttribute('data-wf-dock-layer',!!document.querySelector(shown));
+  }
+  const touchesLayer=node=>node.nodeType===1&&(node.matches(layers)||node.querySelector(layers));
+  new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==='attributes'
+         ?record.target.matches(layers)
+         :Array.prototype.some.call(record.addedNodes,touchesLayer)||
+          Array.prototype.some.call(record.removedNodes,touchesLayer)){
+        syncLayers();
+        return;
+      }
+    }
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden']});
+  syncLayers();
   const compact=window.matchMedia('(max-width:1024px)');
   const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;
   const editor='textarea,input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=date],[type=time],[type=month],[type=week],[type=hidden]),[contenteditable]:not([contenteditable=false])';

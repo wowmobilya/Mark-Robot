@@ -15,6 +15,36 @@ part 'src/workspace.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
 
+// Android's WebView geolocation callback supplies only the origin. Bind it to
+// a real click in the active tools dialog, not merely a script on that origin.
+// No account details or coordinates cross the Flutter channel.
+const _locationGuard = r'''(() => {
+  if (window !== top || window.__wowLocationTap) return;
+  let button, started, claimed;
+  const valid = b => b && !document.hidden &&
+    document.documentElement.dataset.wfAccountState === 'ready' &&
+    !window.WFAccountAccess?.isRevalidating?.() &&
+    b.closest('dialog#mark-device-panel[open]') && b.getClientRects().length > 0;
+  document.addEventListener('click', event => {
+    const b = event.target.closest?.('button[data-device-action="location"]');
+    if (!event.isTrusted || !valid(b) || b.disabled) return;
+    button = b;
+    started = performance.now();
+    claimed = false;
+  }, true);
+  document.addEventListener('close', event => {
+    if (event.target.id === 'mark-device-panel') button = null;
+  }, true);
+  Object.defineProperty(window, '__wowLocationTap', {value: (app, finish) => {
+    if (document.documentElement.dataset.markApp !== app || !valid(button) ||
+        !button.disabled || claimed !== finish ||
+        performance.now() - started > (finish ? 20000 : 3000)) return false;
+    if (finish) button = null;
+    else claimed = true;
+    return true;
+  }});
+})();''';
+
 enum MarkApp {
   showroom('واو للمبيعات'),
   accounting('واو للمحاسبة');
@@ -32,6 +62,73 @@ bool trusted(Uri url) =>
     url.host == site &&
     url.port == 443 &&
     url.userInfo.isEmpty;
+
+/// The Android bridge only takes a section name. Never accept HTML, file
+/// names, print URLs or an arbitrary script from a JS handler argument.
+String? financePrintRoute(
+  MarkApp app, {
+  required bool mainFrame,
+  required Uri origin,
+  required Uri request,
+  required List<dynamic> args,
+}) {
+  if (app != MarkApp.accounting ||
+      !mainFrame ||
+      !trusted(origin) ||
+      !app.contains(request) ||
+      args.length != 1) {
+    return null;
+  }
+  final route = args.single;
+  if (route is! String ||
+      !const {'finance', 'payroll', 'metals'}.contains(route)) {
+    return null;
+  }
+  return route;
+}
+
+// Android's plugin forwards iframe.print() to window.top.print(). Read only
+// the report frame instead, never the surrounding app, other tabs or settings.
+const _reportSnapshot = r'''((route, capture) => {
+  const html = document.documentElement;
+  const frames = document.querySelectorAll('body > iframe.wf-fin-print-frame');
+  if (window !== top || document.hidden || html.dataset.markApp !== 'accounting' ||
+      html.dataset.wfAccountState !== 'ready' ||
+      window.WFAccountAccess?.isRevalidating?.() !== false ||
+      !document.getElementById('page-'+route)?.classList.contains('active') ||
+      !window.WFModules?.can?.(route+'.view') || !window.WFModules.can(route+'.print') ||
+      frames.length !== 1 || frames[0].dataset.financeRoute !== route) return false;
+  const frame = frames[0], doc = frame.contentDocument;
+  if (!doc?.body || doc.URL !== 'about:blank' || !doc.body.querySelector('header h1') ||
+      doc.querySelector('script,iframe,object,embed,form,base,link,meta[http-equiv]')) return false;
+  if (!capture) return true;
+  const copy = doc.documentElement.cloneNode(true);
+  const policy = doc.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+  copy.querySelector('head').prepend(policy);
+  const images = copy.querySelectorAll('img');
+  for (let i=0;i<images.length;i++) {
+    const img = images[i], original = doc.images[i];
+    img.removeAttribute('srcset');
+    if (img.src.startsWith('data:image/') && original.naturalWidth) continue;
+    if (!original.naturalWidth) {
+      if (!img.closest('header')) return false;
+      img.remove();
+      continue;
+    }
+    // A local logo or barcode may use a blob URL tied to the source WebView.
+    const size = Math.min(1,2048/Math.max(original.naturalWidth,original.naturalHeight));
+    const canvas = doc.createElement('canvas');
+    canvas.width = Math.max(1,Math.round(original.naturalWidth*size));
+    canvas.height = Math.max(1,Math.round(original.naturalHeight*size));
+    canvas.getContext('2d').drawImage(original,0,0,canvas.width,canvas.height);
+    img.src = canvas.toDataURL();
+  }
+  const markup = '<!doctype html>'+copy.outerHTML;
+  if (markup.length > 8*1024*1024) return false;
+  return {markup, letter:frame.dataset.paper === 'Letter'};
+})''';
 
 void launchMark(MarkApp app) => runApp(
   MaterialApp(
@@ -75,6 +172,9 @@ class _BusinessPageState extends State<BusinessPage>
       updating = false;
   int attempt = 0, document = 0;
   Timer? _probe, _watch, _checks, _firstCheck;
+  HeadlessInAppWebView? _report;
+  bool _preparingReport = false;
+  Timer? _reportTimeout;
   BusinessLook? prefs;
   bool get arabic => look.language == 'ar';
   BusinessLook get look =>
@@ -101,6 +201,7 @@ class _BusinessPageState extends State<BusinessPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_report != null) unawaited(_releaseReport(_report!));
     if (Platform.isAndroid) _native.setMethodCallHandler(null);
     stopTimers();
     super.dispose();
@@ -166,7 +267,14 @@ class _BusinessPageState extends State<BusinessPage>
 
   Future<dynamic> _fromAndroid(MethodCall call) async {
     if (call.method == 'safeToUpdate') {
-      if (!foreground || loading || failed || deciding) return false;
+      if (!foreground ||
+          loading ||
+          failed ||
+          deciding ||
+          _preparingReport ||
+          _report != null) {
+        return false;
+      }
       final safe = await evaluate(_safeWorkspace);
       return safe == true && foreground && !loading && !deciding;
     }
@@ -217,6 +325,22 @@ class _BusinessPageState extends State<BusinessPage>
   void attach(InAppWebViewController c) {
     web = c;
     if (!Platform.isAndroid) return;
+    if (widget.app == MarkApp.accounting) {
+      c.addJavaScriptHandler(
+        handlerName: 'businessPrint',
+        callback: (JavaScriptHandlerFunctionData data) async {
+          final route = financePrintRoute(
+            widget.app,
+            mainFrame: data.isMainFrame,
+            origin: data.origin,
+            request: data.requestUrl,
+            args: data.args,
+          );
+          if (route == null) return false;
+          return _printReport(c, route);
+        },
+      );
+    }
     c.addJavaScriptHandler(
       handlerName: 'businessUpdate',
       callback: (JavaScriptHandlerFunctionData data) async {
@@ -235,6 +359,107 @@ class _BusinessPageState extends State<BusinessPage>
         return check(true);
       },
     );
+  }
+
+  Future<void> _releaseReport(HeadlessInAppWebView report) async {
+    if (report != _report) return;
+    _reportTimeout?.cancel();
+    _report = null;
+    try {
+      await report.dispose();
+    } on PlatformException {
+      // The WebView may already have been detached by the activity.
+    } on MissingPluginException {
+      return;
+    }
+  }
+
+  Future<bool> _printReport(InAppWebViewController source, String route) async {
+    final page = document;
+    bool active() =>
+        foreground &&
+        source == web &&
+        page == document &&
+        !failed &&
+        !loading &&
+        !deciding &&
+        !updating;
+    if (!active() || _preparingReport || _report != null) return false;
+    _preparingReport = true;
+    HeadlessInAppWebView? report;
+    bool submitted = false;
+    try {
+      final script = '$_reportSnapshot(${jsonEncode(route)},';
+      final data = await evaluate('${script}true)');
+      if (!active() || data is! Map || data['markup'] is! String) return false;
+      final loaded = Completer<InAppWebViewController?>();
+      final view = HeadlessInAppWebView(
+        initialData: InAppWebViewInitialData(data: data['markup'] as String),
+        initialSettings: InAppWebViewSettings(
+          javaScriptEnabled: false,
+          javaScriptBridgeEnabled: false,
+          allowFileAccess: false,
+          allowContentAccess: false,
+          blockNetworkLoads: true,
+          domStorageEnabled: false,
+          geolocationEnabled: false,
+        ),
+        onLoadStop: (c, _) {
+          if (!loaded.isCompleted) loaded.complete(c);
+        },
+        onReceivedError: (c, r, e) {
+          if (!loaded.isCompleted) loaded.complete(null);
+        },
+      );
+      _report = report = view;
+      await view.run().timeout(const Duration(seconds: 8));
+      final printer = await loaded.future.timeout(const Duration(seconds: 12));
+      if (printer == null ||
+          !active() ||
+          view != _report ||
+          await evaluate('${script}false)') != true ||
+          !active()) {
+        return false;
+      }
+      final job = await printer.printCurrentPage(
+        settings: PrintJobSettings(
+          handledByClient: true,
+          jobName: 'WOW - $route',
+          mediaSize: data['letter'] == true
+              ? PrintJobMediaSize.NA_LETTER
+              : PrintJobMediaSize.ISO_A4,
+        ),
+      );
+      if (job == null) return false;
+      submitted = true;
+      // Keep the isolated page alive across the system's print preview. The
+      // plugin cancels queued jobs on dispose, so only dispose terminal jobs.
+      job.onComplete = (_, _) async {
+        await _releaseReport(view);
+        try {
+          final state = (await job.getInfo())?.state;
+          if (state == PrintJobState.COMPLETED ||
+              state == PrintJobState.CANCELED ||
+              state == PrintJobState.FAILED) {
+            job.dispose();
+          }
+        } on PlatformException {
+          return;
+        } on MissingPluginException {
+          return;
+        }
+      };
+      _reportTimeout = Timer(
+        const Duration(minutes: 10),
+        () => unawaited(_releaseReport(view)),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      if (!submitted && report != null) await _releaseReport(report);
+      _preparingReport = false;
+    }
   }
 
   void watch() {
@@ -274,6 +499,8 @@ class _BusinessPageState extends State<BusinessPage>
     }
   }
 
+  int? _probingDocument;
+
   void probe(int id, {bool immediate = false}) {
     _probe?.cancel();
     if (!foreground || failed || !loading || id != document) return;
@@ -286,7 +513,12 @@ class _BusinessPageState extends State<BusinessPage>
             : 140,
       ),
       () async {
+        // Commit, timer and load-stop can arrive in the same frame.
+        // Only one visibility check may cross the bridge per document.
+        if (_probingDocument == id) return;
+        _probingDocument = id;
         final state = await evaluate(_readWorkspace);
+        if (_probingDocument == id) _probingDocument = null;
         if (!foreground || failed || id != document || !loading) return;
         if (state is Map && state['ready'] == true) {
           appearance(state);
@@ -296,6 +528,9 @@ class _BusinessPageState extends State<BusinessPage>
             slow = false;
           });
           scheduleChecks();
+          // launch.js replaces the initial document; its listeners do not
+          // survive document.open(). Bind only to the verified, ready shell.
+          if (Platform.isAndroid) unawaited(evaluate(_locationGuard));
         } else {
           probe(id);
         }
@@ -350,6 +585,66 @@ class _BusinessPageState extends State<BusinessPage>
       /* Keep the session intact if Android is busy. */
     } finally {
       deciding = false;
+    }
+  }
+
+  bool _locating = false;
+  Future<GeolocationPermissionShowPromptResponse> locationPermission(
+    InAppWebViewController controller,
+    String origin,
+  ) async {
+    GeolocationPermissionShowPromptResponse answer(bool allow) =>
+        GeolocationPermissionShowPromptResponse(
+          origin: origin,
+          allow: allow,
+          retain: false,
+        );
+    final url = Uri.tryParse(origin);
+    final id = document;
+    bool active() =>
+        foreground &&
+        !loading &&
+        !failed &&
+        web == controller &&
+        id == document;
+    Future<bool> validTap(bool finish) async =>
+        active() &&
+        await evaluate(
+              "window.__wowLocationTap?.('${widget.app.name}', $finish)",
+            ) ==
+            true &&
+        active();
+    if (!Platform.isAndroid ||
+        _locating ||
+        url == null ||
+        !trusted(url) ||
+        (url.path.isNotEmpty && url.path != '/') ||
+        url.hasQuery ||
+        url.hasFragment) {
+      return answer(false);
+    }
+    _locating = true;
+    try {
+      if (!await validTap(false)) return answer(false);
+      final allowed = await const MethodChannel('mark/location')
+          .invokeMethod<bool>('foreground')
+          .timeout(const Duration(seconds: 20));
+      if (allowed != true || !mounted) return answer(false);
+      // Android may deliver its result just before resuming the activity.
+      if (background) {
+        final resumed = Completer<void>();
+        final listener = AppLifecycleListener(onResume: resumed.complete);
+        try {
+          await resumed.future.timeout(const Duration(seconds: 2));
+        } finally {
+          listener.dispose();
+        }
+      }
+      return answer(await validTap(true));
+    } catch (_) {
+      return answer(false);
+    } finally {
+      _locating = false;
     }
   }
 
@@ -495,6 +790,7 @@ class _BusinessPageState extends State<BusinessPage>
                         url: WebUri.uri(widget.app.uri),
                       ),
                       initialSettings: InAppWebViewSettings(
+                        geolocationEnabled: Platform.isAndroid,
                         javaScriptEnabled: true,
                         transparentBackground: true,
                         useShouldInterceptRequest: Platform.isAndroid,
@@ -526,6 +822,9 @@ class _BusinessPageState extends State<BusinessPage>
                         return NavigationActionPolicy.CANCEL;
                       },
                       onPermissionRequest: permission,
+                      onGeolocationPermissionsShowPrompt: Platform.isAndroid
+                          ? locationPermission
+                          : null,
                       onDownloadStarting: (c, file) async {
                         await download(c, file);
                         return null;
@@ -547,6 +846,11 @@ class _BusinessPageState extends State<BusinessPage>
                       onWebContentProcessDidTerminate: (c) =>
                           fail(run, renderer: true),
                       onLoadStart: (c, url) => started(run),
+                      onPageCommitVisible: (c, url) {
+                        if (current(run) && c == web && loading) {
+                          probe(document, immediate: true);
+                        }
+                      },
                       onLoadStop: (c, url) {
                         if (current(run) && loading) {
                           probe(document, immediate: true);

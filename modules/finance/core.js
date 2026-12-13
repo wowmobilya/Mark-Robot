@@ -29,8 +29,30 @@ const dictionary={
  position:['Position','المنصب','Pozisyon','Poste','Должность'],department:['Department','القسم','Bölüm','Service','Отдел'],start:['Start date','تاريخ البدء','İşe giriş','Date de début','Начало работы'],model:['Pay basis','أساس الراتب','Ücret türü','Mode de rémunération','Вид оплаты'],monthly:['Monthly','شهري','Aylık','Mensuel','Месячный'],daily:['Daily','يومي','Günlük','Journalier','Подневный'],hourly:['Hourly','بالساعة','Saatlik','Horaire','Почасовой'],piece:['Piecework','بالقطعة','Parça başı','À la pièce','Сдельный'],absence:['Absence deduction per day','خصم الغياب لليوم','Günlük devamsızlık kesintisi','Retenue par jour absent','Вычет за день отсутствия'],lateRate:['Late deduction per hour','خصم التأخير للساعة','Saatlik gecikme kesintisi','Retenue par heure de retard','Вычет за час опоздания'],overtimeRate:['Overtime pay per hour','بدل الساعة الإضافية','Fazla mesai saat ücreti','Tarif horaire supplémentaire','Оплата сверхурочного часа'],multiplier:['Overtime multiplier','مضاعف الإضافي','Mesai katsayısı','Majoration des heures','Коэффициент сверхурочных'],days:['Work days','أيام العمل','Çalışma günleri','Jours travaillés','Рабочие дни'],hours:['Hours','الساعات','Saat','Heures','Часы'],lateHours:['Hours late','ساعات التأخير','Gecikme saati','Heures de retard','Часы опоздания'],avatar:['Profile photo','صورة الموظف','Profil fotoğrafı','Photo du profil','Фото профиля'],present:['Present','حاضر','Mevcut','Présent','Присутствие'],absent:['Absent','غائب','Yok','Absent','Отсутствие'],half:['Half day','نصف يوم','Yarım gün','Demi-journée','Полдня'],late:['Late','متأخر','Geç','En retard','Опоздание'],overtime:['Overtime','إضافي','Fazla mesai','Heures supplémentaires','Сверхурочные'],advance:['Cash advance','سلفة نقدية','Nakit avans','Avance','Аванс'],deduction:['Deduction','خصم','Kesinti','Retenue','Удержание'],bonus:['Bonus','مكافأة','Prim','Prime','Премия'],quantity:['Piece count','عدد القطع','Parça sayısı','Nombre de pièces','Количество изделий'],unit:['Price per piece','سعر القطعة','Birim fiyat','Prix par pièce','Цена изделия'],additions:['Additions','الإضافات','İlaveler','Suppléments','Начисления'],deductions:['Deductions','الخصومات','Kesintiler','Retenues','Удержания'],advances:['Advances','السلف','Avanslar','Avances','Авансы'],basePay:['Base pay','الأجر الأساسي','Temel ücret','Salaire de base','Базовая оплата'],pay:['Pay salary','دفع الراتب','Maaş öde','Payer le salaire','Выплатить'],bulk:['Bulk attendance','حضور جماعي','Toplu puantaj','Présences groupées','Групповой табель'],bulkPay:['Pay selected','دفع المحددين','Seçilenlere öde','Payer la sélection','Выплатить выбранным'],choose:['Select','اختيار','Seç','Sélectionner','Выбрать'],statement:['Statement','كشف حساب','Hesap ekstresi','Relevé','Выписка'],slip:['Payslip','قسيمة الراتب','Bordro','Bulletin de paie','Расчётный лист'],actor:['Actor','المنفّذ','Kullanıcı','Auteur','Исполнитель'],action:['Action','العملية','İşlem','Action','Действие'],file:['File','ملف','Dosya','Fichier','Файл'],newRows:['New commands','أوامر جديدة','Yeni komutlar','Nouvelles opérations','Новые операции'],existing:['Already applied','مطبّقة سابقاً','Uygulanmış','Déjà appliquées','Уже применены'],calculator:['Calculate','احسب','Hesapla','Calculer','Рассчитать'],labels:['Translated names','أسماء مترجمة','Çevrilmiş adlar','Noms traduits','Переводы названия'],printReceipt:['Print receipt','طباعة إيصال','Makbuz yazdır','Imprimer un reçu','Распечатать квитанцию'],history:['History','السجل','Geçmiş','Historique','История'],current:['Current','الحالي','Güncel','Actuel','Текущий'],excluded:['Excluded','مستبعد','Hariç','Exclu','Исключён'],calendar:['Attendance calendar','تقويم الحضور','Puantaj takvimi','Calendrier des présences','Календарь явки'],settings:['Company identity','هوية الشركة','Şirket bilgileri','Identité de l’entreprise','Реквизиты компании'],barcode:['Barcodes','الرموز الشريطية','Barkodlar','Codes-barres','Штрихкоды'],dateFilter:['Date and account filters','مرشّحات التاريخ والحساب','Tarih ve hesap filtreleri','Filtres de dates et comptes','Фильтры по дате и счёту'],perGram:['Price per gram','سعر الغرام','Gram fiyatı','Prix au gramme','Цена за грамм'],paper:['Paper size','حجم الورق','Kâğıt boyutu','Format papier','Размер листа'],footer:['Print footer','تذييل الطباعة','Yazdırma altbilgisi','Pied de page','Колонтитул'],legacy:['Legacy archive review','مراجعة أرشيف النظام السابق','Eski arşivi incele','Vérifier l’ancienne archive','Проверка прежнего архива']
 };
 function t(lang,key){return dictionary[key]?.[Math.max(0,languages.indexOf(lang))]??String(key??'');}
+const currencyDisplay=new Map();
+function currencyName(code,lang){
+ if(!/^[A-Z]{3}$/.test(code))return code;
+ try{
+  const locale=languages.includes(lang)?lang:'en';
+  if(!currencyDisplay.has(locale))currencyDisplay.set(locale,new Intl.DisplayNames([locale],{type:'currency'}));
+  const name=currencyDisplay.get(locale).of(code);
+  return name&&name!==code?code+' · '+name:code;
+ }catch{return code;}
+}
 function label(row,lang){return String(row?.labels?.[lang]||row?.name||row?.currency||'');}
 function day(date=new Date()){return String(date.getFullYear()).padStart(4,'0')+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
+// Period keys identify the starting month. Use local calendar dates, never UTC midnight.
+function payCycle(period,start=1){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||!Number.isInteger(start)||start<1||start>31)throw Error('INVALID_PERIOD');
+ const [y,m]=period.split('-').map(Number);
+ const anchor=i=>new Date(y,i-1,Math.min(start,new Date(y,i,0).getDate()),12);
+ const end=anchor(m+1);end.setDate(end.getDate()-1);
+ return {from:day(anchor(m)),to:day(end)};
+}
+function cycleMonth(date,start=1){
+ const period=date.slice(0,7),[y,m]=period.split('-').map(Number);
+ return date<payCycle(period,start).from?day(new Date(y,m-1,0,12)).slice(0,7):period;
+}
 function units(value,scale=2){
  const m=/^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));if(!m||/[1-9]/.test((m[3]||'').slice(scale)))throw Error('INVALID_DECIMAL');
  return (m[1]?-1n:1n)*(BigInt(m[2])*10n**BigInt(scale)+BigInt(((m[3]||'').slice(0,scale).padEnd(scale,'0'))||'0'));
@@ -56,6 +78,9 @@ function annualCashFlow(items,year){
   const income=units(r.inflow),expense=units(r.outflow),m=group.months[index];
   m.income+=income;m.expense+=expense;if(r.kind==='salary')m.salary+=expense;
   group.income+=income;group.expense+=expense;
+  // Keep every leg in cash movement, but internal transfers, reversals and
+  // opening balances are not new spending or income by category.
+  if(['transfer','reversal','opening'].includes(r.kind))continue;
   const key=r.category||'',category=group.categories.get(key)||{income:0n,expense:0n};
   category.income+=income;category.expense+=expense;group.categories.set(key,category);
  }
@@ -63,7 +88,7 @@ function annualCashFlow(items,year){
   const monthly=g.months.map((m,i)=>({month:year+'-'+String(i+1).padStart(2,'0'),currency,inflow:fixed(m.income),outflow:fixed(m.expense),paidSalaries:fixed(m.salary),net:fixed(m.income-m.expense)}));
   const breakdown=[];
   for(const kind of ['income','expense']){
-   const total=g[kind];if(!total)continue;
+   const total=[...g.categories.values()].reduce((sum,value)=>sum+value[kind],0n);if(!total)continue;
    for(const [category,values] of [...g.categories].sort(([,a],[,b])=>a[kind]===b[kind]?0:a[kind]>b[kind]?-1:1)){
     if(values[kind])breakdown.push({category,kind,currency,amount:fixed(values[kind]),categoryShare:Number((values[kind]*10000n+total/2n)/total)/10000});
    }
@@ -137,5 +162,5 @@ async function legacyCommands(input,workspace,scope){
  }
  return {format:'wow.finance.v1',workspace,scope,commands,inventory,excludedSettings};
 }
-return Object.freeze({languages,dictionary,t,label,day,units,fixed,amount,cashTotals,annualCashFlow,csv,ean13,barcodeImage,inspectLegacy,legacyCommands});
+return Object.freeze({languages,dictionary,t,label,currencyName,day,payCycle,cycleMonth,units,fixed,amount,cashTotals,annualCashFlow,csv,ean13,barcodeImage,inspectLegacy,legacyCommands});
 });

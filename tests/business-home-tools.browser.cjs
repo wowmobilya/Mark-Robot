@@ -37,7 +37,7 @@ async function home(p,app,routes){
   await p.locator('#mkWork .wf-smart-playback .mk-play-label').waitFor({state:'attached'});
   await p.locator('#wowHomeDock').waitFor();
   assert.equal(await p.locator('html').getAttribute('data-mark-app'),app);
-  assert.deepEqual(await p.locator('#wowHomeDock button:visible').evaluateAll(buttons=>
+  assert.deepEqual(await p.locator('#wowHomeDock button[data-wow-route]:visible').evaluateAll(buttons=>
     buttons.map(b=>b.dataset.wowRoute)),routes);
   assert.deepEqual(await p.locator('#page-dashboard a[href],#wowHomeDock a[href],#sidebar a[href]').evaluateAll((links,app)=>
     links.filter(a=>a.dataset.mkApp||a.pathname==='/'+(app==='showroom'?'accounting':'showroom')+'/')
@@ -46,6 +46,58 @@ async function home(p,app,routes){
 }
 
 for(const [engine,app,width,routes] of apps){
+  test(app+' keeps the live smart card above offline dashboard rows and releases the header',async t=>{
+    const {p,errors}=await open(t,engine,app,width);
+    await home(p,app,routes);
+    await p.context().setOffline(true);
+    const pin=p.locator('#mkBriefPin'),header=p.locator('nav.navbar');
+    const play=pin.locator('.wf-smart-playback');
+    const move=async y=>{
+      await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),y);
+      await p.waitForFunction(down=>document.documentElement.classList.contains('wf-dashboard-scrolled')===down,!!y);
+    };
+    const tapCurrent=async target=>{
+      const box=await target.boundingBox();
+      await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+    };
+    const original=await pin.boundingBox();
+    const jump=p.locator('#wowJump');
+    await jump.waitFor();
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await jump.tap();
+    await p.waitForFunction(()=>scrollY>100&&document.getElementById('wowJump').dataset.direction==='up');
+    await jump.tap();
+    await p.waitForFunction(()=>scrollY===0&&!document.documentElement.classList.contains('wf-dashboard-scrolled'));
+    await p.emulateMedia({reducedMotion:'no-preference'});
+
+    await move(560);
+    await p.waitForFunction(height=>document.querySelector('#mkBriefPin').getBoundingClientRect().height<=height*.951,original.height);
+    const top=await pin.boundingBox();
+    assert.ok(top.y>=0&&top.y<=12&&top.height>original.height*.88);
+    const nav=await header.boundingBox();
+    assert.ok(nav.y+nav.height<=0);
+    await tapCurrent(play);
+    assert.equal(await play.getAttribute('data-autoplay'),'false');
+    await p.emulateMedia({reducedMotion:'reduce'});
+    for(const [w,h] of [[width,568],[568,320],[740,390],[1366,900]]){
+      await p.setViewportSize({width:w,height:h});
+      await move(100000);
+      await p.waitForFunction(()=>{
+        const box=document.querySelector('#mkBriefPin').getBoundingClientRect();
+        return box.top>=0&&box.top<=12&&box.bottom<document.querySelector('#wowHomeDock').getBoundingClientRect().top;
+      });
+      const page=pin.locator('.wf-smart-page:not([aria-current=page])').first();
+      const expected=await page.getAttribute('aria-controls');
+      await tapCurrent(page);
+      assert.equal(await p.locator('#mkWork .wf-greeting-flip').getAttribute('data-smart-face'),expected);
+      assert.equal(await play.getAttribute('data-autoplay'),'false');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&scrollY>80));
+      await move(0);
+      assert.ok((await header.boundingBox()).y>=0);
+    }
+    assert.deepEqual(errors,[]);
+  });
+
   test(app+' smart card playback is local, survives reload and responds to rapid touch',async t=>{
     const {p,errors}=await open(t,engine,app,width);
     await home(p,app,routes);
@@ -99,10 +151,15 @@ for(const [engine,app,width,routes] of apps){
       const access=window.WFAccountAccess,original=access.canRoute;
       access.canRoute=route=>route!==id&&original.call(access,route);
       document.querySelector('#wowHomeDock [data-wow-route="'+id+'"]').click();
-      window.dispatchEvent(new Event('wf-account-access-change'));
     },blocked);
     assert.equal(await p.locator('.page.active').getAttribute('id'),'page-dashboard');
-    await home(p,app,routes.filter(id=>id!==blocked));
+    const create=p.locator('dialog#wowQuickCreate');
+    await create.waitFor();
+    assert.equal(await create.locator('[data-quick-route="'+blocked+'"]').count(),0);
+    assert.ok(await create.locator('[data-quick-route]:visible').count()>0);
+    await create.evaluate(dialog=>dialog.close());
+    await p.evaluate(()=>window.dispatchEvent(new Event('wf-account-access-change')));
+    await home(p,app,routes);
     await p.reload();
     await home(p,app,routes);
     await p.locator('#desktopSidebarToggle').tap();
@@ -116,6 +173,7 @@ for(const [engine,app,width,routes] of apps){
     await p.context().setOffline(true);
     for(const id of routes){
       await dock.locator('[data-wow-route="'+id+'"]').tap();
+      if(id===routes[2])await create.locator('[data-quick-route="'+id+'"]').tap();
       await p.locator('#page-'+id+'.active').waitFor();
       assert.equal(await p.locator('#wowHomeDock:visible,#bottomNav:visible,#wfContextNav:visible').count(),0,id);
       await p.evaluate(()=>showPage('dashboard'));

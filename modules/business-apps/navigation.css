@@ -2,6 +2,7 @@
    the dashboard offers a shortcut bar. Other pages keep their own actions. */
 @media screen {
   html[data-mark-app] {
+    --wow-control-radius:14px;
     --mk-nav-ink:var(--mk-ink,#305f73);
     --mk-nav-line:color-mix(in srgb,var(--mk-fill,#3e7c95) 18%,var(--card,#fff));
     --mk-nav-surface:color-mix(in srgb,var(--mk-fill,#3e7c95) 4%,var(--card,#fff));
@@ -127,8 +128,8 @@
   html[data-mark-app] #wowHomeDock button:active {background:var(--mk-nav-surface)}
   /* Share the shell keyboard signal and let the active sheet own all taps. */
   html[data-mark-app]:is(.wf-section-mode,.wf-booting,.wf-mobile-menu-open,.wf-touch-keyboard-open,[data-wf-dock-keyboard]) #wowHomeDock,
-  html[data-mark-app] body:has(:is(dialog[open],#wfHomeDock[open],.modal-ov.open,.deliver-modal-ov.open,
-    .delete-modal-ov.open,.wf-restore-ov.open,#wfUnifiedShareOverlay.open,#wfAppUpdate):not([hidden]):not([aria-hidden=true])) #wowHomeDock {
+  html[data-mark-app][data-wf-dock-layer] #wowHomeDock,
+  html[data-mark-app] body:has(:is(dialog[open],#wfHomeDock[open],#wfAppUpdate):not([hidden]):not([aria-hidden=true])) #wowHomeDock {
     display:none!important;
   }
   html[data-mark-app] body #mainContent .page:not(#page-dashboard) {
@@ -201,7 +202,7 @@
   html[data-mark-app].wf-notifications-enabled body nav.navbar .wf-header-controls :is(#desktopSidebarToggle,#wfNotificationsButton,#themeBtn,#headerSettingsBtn),
   html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-heading-row > :is(.sct-back-btn,.wf-section-menu,#wfNotificationsButton) {
     border:1px solid var(--mk-nav-line)!important;
-    border-radius:50%!important;
+    border-radius:var(--wow-control-radius)!important;
     background:var(--card)!important;
     color:var(--mk-nav-ink)!important;
     box-shadow:none!important;
@@ -209,7 +210,7 @@
   }
   html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) .wf-heading-row > button.sct-back-btn:not([hidden]) {
     border-color:currentColor!important;
-    border-radius:50%!important;
+    border-radius:var(--wow-control-radius)!important;
   }
   html[data-mark-app] body :is(#mainContent .wf-heading-row,.navbar .wf-header-controls) > button:focus-visible,
   html[data-mark-app] body #wfSettingsDialog .mk-editor-commands button:focus-visible {
@@ -310,7 +311,7 @@
     border:1px solid var(--mk-nav-line)!important;
     background:var(--card)!important;
     color:var(--mk-nav-ink)!important;
-    border-radius:50%!important;
+    border-radius:var(--wow-control-radius)!important;
     box-shadow:none!important;
   }
   html[data-mark-app] body #sidebar #wfSidebarSearch::-webkit-search-cancel-button {display:none}
@@ -425,6 +426,21 @@
     background:var(--mk-nav-surface)!important;
   }
 }
+/* The close target is already under the finger in the first frame.
+   The closed state still slides out and releases hit testing immediately. */
+@media screen and (max-width:1024px), screen and (max-width:1366px) and (hover:none) and (pointer:coarse) and (orientation:portrait) {
+  html[data-mark-app].wf-mobile-menu-open body #wfHomeDock {display:none!important}
+  @media (prefers-reduced-motion:no-preference) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) body aside#sidebar:not(.wf-icon-rail) {
+      opacity:0;
+      transition:transform 110ms var(--wf-drawer-ease),opacity 105ms ease-out,visibility 0s linear 110ms!important;
+    }
+    html[data-mark-app]:not([data-wf-motion=reduced]) body aside#sidebar:not(.wf-icon-rail).open {
+      opacity:1;
+      transition:opacity 105ms ease-out!important;
+    }
+  }
+}
 @media screen and (min-height:561px) {
   html[data-mark-app] body #sidebar:not(.wf-icon-rail) > #wfSidebarClose:not([hidden]) {
     inset-block-start:calc(28px + env(safe-area-inset-top,0px))!important;
@@ -483,3 +499,47 @@
   }
 }
 @media print { #wowHomeDock {display:none!important} }
+@media screen {
+  html[data-mark-app] #wowHomeDock button {border-radius:var(--wow-control-radius)}
+  html[data-mark-app] #wowHomeDock #wowJump > span:first-child::after {
+    content:""; position:absolute; inset-inline:4px; inset-block-end:1px;
+    height:2px; background:currentColor; transform:scaleX(var(--wow-progress,0));transform-origin:left;
+  }
+  html[data-mark-app] #wowHomeDock #wowJump:dir(rtl) > span:first-child::after {transform-origin:right}
+  html[data-mark-app] #wowQuickCreate {
+    position:fixed; inset:0; margin:auto auto max(10px,env(safe-area-inset-bottom));
+    box-sizing:border-box; width:min(470px,calc(100vw - 20px));
+    max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));
+    padding:0 14px 16px; overflow:auto; overscroll-behavior:contain;
+    color:var(--wow-ink,var(--text)); background:var(--card,#fff); border:1px solid var(--mk-nav-line);
+    border-radius:22px; box-shadow:0 12px 40px rgb(8 32 45 / 16%);
+    font-family:var(--wow-family,"WOW Alexandria","WOW Manrope",system-ui,sans-serif);
+  }
+  html[data-mark-app] #wowQuickCreate::backdrop {background:rgb(12 28 36 / 44%)}
+  #wowQuickCreate > header {display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; padding:12px 0; background:var(--card,#fff); z-index:1}
+  #wowQuickCreate h2 {font:inherit;font-weight:700; font-size:18px; margin:0}
+  #wowQuickCreate > div {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+  #wowQuickCreate button {color:inherit; background:var(--mk-nav-surface); padding:9px; gap:8px;
+    display:flex; align-items:center; text-align:start; font:inherit; font-size:14px; font-weight:600;
+    line-height:1.55; border:1px solid var(--mk-nav-line); border-radius:var(--wow-control-radius);
+    cursor:pointer; min-height:56px; min-width:0; overflow-wrap:anywhere; touch-action:manipulation}
+  #wowQuickCreate > header button {min-width:44px; min-height:44px; justify-content:center; color:var(--mk-nav-ink)}
+  #wowQuickCreate button span {display:grid; place-items:center; flex:none; width:34px; height:34px;
+    background:color-mix(in srgb,var(--accent-glyph,var(--mk-fill)) 16%,var(--card,#fff));
+    color:var(--mk-nav-ink); border-radius:11px}
+  #wowQuickCreate button:nth-child(3n+2) {--accent-glyph:#edab5a}
+  #wowQuickCreate button:nth-child(3n) {--accent-glyph:#43ba9a}
+  #wowQuickCreate svg {flex:none;width:21px;height:21px}
+  #wowQuickCreate button:focus-visible {outline:2px solid var(--mk-nav-ink);outline-offset:1px}
+  #wowQuickCreate button:active {border-color:var(--mk-nav-ink);background:var(--mk-tint,var(--card))}
+  @media(min-width:660px){ html[data-mark-app] #wowQuickCreate {margin:auto} }
+  @media(max-width:380px){#wowQuickCreate button {font-size:12px;gap:5px;padding:6px}
+    #wowQuickCreate button span {width:30px;height:32px}}
+  @media(max-width:300px){#wowQuickCreate > div{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:no-preference){
+    html:not([data-wf-motion=reduced]) #wowQuickCreate button svg {transition:transform 165ms cubic-bezier(.22,1,.36,1)}
+    html:not([data-wf-motion=reduced]) #wowQuickCreate button:active svg {transform:scale(.89)}
+    @media(hover:hover){html:not([data-wf-motion=reduced]) #wowQuickCreate button:hover:not(:active) svg {transform:translateY(-2px)}}
+  }
+}

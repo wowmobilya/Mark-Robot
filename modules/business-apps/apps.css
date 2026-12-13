@@ -366,3 +366,31 @@
     html[data-mark-app=accounting] .mk-palette label {flex:auto}
   }
 }
+
+/* Printed directly on the signed-in canvas. A single small vector tile per
+   app, with no scrolling overlay, external request or animated layer. */
+@media screen and (forced-colors:none) and (prefers-contrast:no-preference) {
+  html[data-mark-app=showroom][data-wf-account-state=ready] #mainContent {
+    /* Storefront, price tag, sideboard, shopping bag, parcel and cart. */
+    --mk-paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 232' width='260' height='232' fill='none' stroke='%233e8097' opacity='.105' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath transform='translate(18 16) rotate(-11 16 16)' d='M2 12l4-8h20l4 8q0 8-7 3-3 5-7 0-4 5-7 0-7 5-7-3zm3 6v10h22V18m-16 9v-7h7v7M10 5l-1 7m7-7v7m6-7 1 7'/%3E%3Cpath transform='translate(156 20) rotate(10 12 12)' d='M1 2h13l13 13-12 12L1 13zM9 8a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zm5 4 6 6m-10-3 5 5'/%3E%3Cpath transform='translate(89 85) rotate(8 17 12)' d='M1 3h32v17H1zm4 17v4m24-4v4M11 3v17m12-17v17M11 11h12M7 9v3m20-3v3M16 7h2m-2 8h2'/%3E%3Cpath transform='translate(213 101) rotate(-9 14 16)' d='M4 8h20l2 21H2zM9 11V6a5 5 0 1 1 10 0v5M10 18l3 3 6-6'/%3E%3Cpath transform='translate(32 166) rotate(13 15 15)' d='M2 8l13-7 13 7v14l-13 7-13-7zm0 0 13 7 13-7m-13 7v14M8 5l13 7v6'/%3E%3Cpath transform='translate(149 173) rotate(-12 16 16)' d='M0 2h5l4 18h17l4-13H7m5 6h12M13 26a2 2 0 1 1-4 0 2 2 0 0 1 4 0m14 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0'/%3E%3Cpath d='M81 35h8m-4-4v8m69 83h10m-5-5v10m68 68h9m-4-4v9M35 91q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7zm171-27 6 3m-9 3 6 3m-102 104 5-4m-1 9 5-4'/%3E%3C/svg%3E");
+  }
+  html[data-mark-app=accounting][data-wf-account-state=ready] #mainContent {
+    /* Calculator, ledger, receipt, bar chart, workshop and cashbook. */
+    --mk-paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 232' width='260' height='232' fill='none' stroke='%23577488' opacity='.115' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(17 15) rotate(-12 14 16)'%3E%3Crect width='25' height='32' rx='4'/%3E%3Cpath d='M5 5h15v6H5zm0 12h2m5 0h1m5 0h2M5 22h2m5 0h1m6 0v5M5 27h2m5 0h1'/%3E%3C/g%3E%3Cpath transform='translate(154 19) rotate(9 16 14)' d='M4 1h23v25H4q-3 0-3-3V4q0-3 3-3zm0 25q-6-3 0-6h23M7 1v19m5-13h10m-10 5h6'/%3E%3Cpath transform='translate(88 81) rotate(10 13 17)' d='M2 2h23v30l-6-4-5 4-6-4-6 4zm5 7h13M7 14h6m5 0h2M7 19h6m5 0h2m-9 5h9'/%3E%3Cpath transform='translate(211 103) rotate(-11 15 15)' d='M2 23v-8h5v8zm10 0V9h5v14zm10 0V3h5v20zM1 28h28'/%3E%3Cpath transform='translate(33 166) rotate(8 16 16)' d='M1 28V14l10-6v6l9-6v6h2l1-13h5l2 27zm6-9h2m4 0h2m4 0h2M7 23h2m4 0h2m4 0h2'/%3E%3Cpath transform='translate(149 171) rotate(-12 16 16)' d='M27 8H5q-6-2-1-5L23 1v7m4 0v18H5q-4 0-4-4V6m28 8h-9a3 3 0 1 0 0 6h9zm-7 3h1'/%3E%3Cpath d='M81 35h8m-4-4v8m69 83h10m-5-5v10m68 68h9m-4-4v9M35 91q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7zm171-27 6 3m-9 3 6 3m-102 104 5-4m-1 9 5-4'/%3E%3C/svg%3E");
+  }
+  html[data-mark-app][data-wf-account-state=ready] body #mainContent:not(:has(> :is(#page-cad,#page-mark-designer,#page-chat).active)) {
+    background-image:var(--mk-paper)!important;
+    background-size:260px 232px!important; background-repeat:repeat!important;
+    background-position:center top!important;
+  }
+  /* Only the quiet edge of the welcome panel carries the print. */
+  html[data-mark-app][data-wf-account-state=ready] body #mainContent :is(#mkWork .mk-banner,.wow-welcome .wow-intro) {
+    background-image:linear-gradient(var(--mk-paper-side,to right),var(--wow-soft) var(--mk-clear,45%),transparent 92%),var(--mk-paper),linear-gradient(155deg,var(--wow-soft),var(--wow-wash));
+    background-size:auto,260px 232px,auto;
+  }
+  html[data-mark-app][dir=rtl] body #mainContent #mkWork .mk-banner {--mk-paper-side:to left}
+  html[data-mark-app][data-wf-account-state=ready] body #mainContent .page .wow-welcome .wow-intro {--mk-paper-side:to top}
+  @container (min-width:700px) {
+    html[data-mark-app] #mainContent .page .wow-welcome .wow-intro {--mk-clear:76%}
+  }
+}

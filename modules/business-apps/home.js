@@ -263,58 +263,24 @@
     }
     const parent=layout&&!layout.hidden?layout:byId('page-dashboard');
     if(parent.firstElementChild!==board)parent.prepend(board);
-    const pin=byId('mkBriefPin');
-    if(pin&&pin.previousElementSibling)pin.parentElement.prepend(pin);
   }
-  function installBriefPin(card,playback,togglePlayback){
-    const dashboard=byId('page-dashboard'),header=document.querySelector('.navbar');
-    const faces=card.querySelector('.wf-greeting-faces'),pager=playback.parentElement;
-    if(!faces||!header||!w.IntersectionObserver)return;
-    const pin=node('div','mk-brief-pin'),row=node('div','mk-brief-strip');
-    const open=node('button','mk-brief-open'),count=node('bdi'),name=node('span');
-    const toggle=node('button','mk-brief-toggle');
-    pin.id='mkBriefPin';pin.hidden=true;
-    open.type=toggle.type='button';
-    open.setAttribute('aria-controls',card.id);
-    toggle.setAttribute('aria-controls',faces.id);
-    for(const symbol of playback.querySelectorAll('svg'))toggle.append(symbol.cloneNode(true));
-    open.append(count,name);
-    row.append(open,toggle);pin.append(row);dashboard.prepend(pin);
-    open.addEventListener('click',()=>{
-      w.scrollTo({top:0,behavior:'instant'});
-      (pager.hidden?card:playback).focus({preventScroll:true});
+  // The original faces and controls stay inside their gesture/keyboard owner.
+  // Extend their sticky track through *all* home rows, not just the first grid
+  // cell. The calendar and notices continue to scroll with the other content.
+  function installBriefPin(card,playback){
+    const dashboard=byId('page-dashboard'),faces=card.querySelector('.wf-greeting-faces');
+    if(!faces||!w.ResizeObserver)return;
+    const rail=node('div','mk-brief-rail'),pin=node('div','mk-brief-pin');
+    pin.id='mkBriefPin';
+    card.prepend(rail);rail.append(pin);pin.append(faces,playback.parentElement);
+    const watch=new ResizeObserver(entries=>{
+      for(const {target,contentRect,borderBoxSize} of entries){
+        if(!contentRect.height)continue;
+        if(target===pin)dashboard.style.setProperty('--mk-brief-height',contentRect.height+'px');
+        else rail.style.blockSize=(borderBoxSize?.[0]?.blockSize||contentRect.height)+'px';
+      }
     });
-    toggle.addEventListener('click',togglePlayback);
-    function update(){
-      const current=pager.querySelector('[aria-current="page"]');
-      if(!current)return;
-      const number=new Intl.NumberFormat(root.lang||'ar');
-      count.textContent=number.format(Number(current.dataset.faceIndex)+1)+' / '+number.format(pager.querySelectorAll('.wf-smart-page').length);
-      name.textContent=current.title;
-      open.title=text('عرض البطاقة','Show card','Kartı göster','Afficher la carte','Открыть карточку')+' · '+current.title;
-      open.setAttribute('aria-label',open.title);
-      toggle.hidden=pager.hidden;
-      toggle.dataset.autoplay=playback.dataset.autoplay;
-      toggle.setAttribute('aria-label',playback.title);toggle.title=playback.title;
-    }
-    new MutationObserver(update).observe(pager,{subtree:true,attributes:true,attributeFilter:['aria-current','title','hidden','data-autoplay']});
-    update();
-    // The condensed view takes over as the original pager meets the header.
-    // Keep the full card in flow and observe only crossings, never scroll events.
-    let observer,offset;
-    function measure(){
-      const top=Math.ceil(header.getBoundingClientRect().bottom);
-      if(top===offset)return;
-      offset=top;
-      dashboard.style.setProperty('--mk-brief-top',top+'px');
-      observer?.disconnect();
-      observer=new IntersectionObserver(([entry])=>{
-        pin.hidden=entry.isIntersecting||!entry.boundingClientRect.height||entry.boundingClientRect.bottom>top+1;
-      },{rootMargin:'-'+top+'px 0px 0px 0px'});
-      observer.observe(faces);
-    }
-    if(w.ResizeObserver)new ResizeObserver(measure).observe(header);
-    measure();
+    watch.observe(dashboard,{box:'border-box'});watch.observe(pin);
   }
   function installBrief(){
     const card=brief.querySelector('.wf-greeting-flip'),playback=card?.querySelector('.wf-smart-playback');
@@ -359,7 +325,7 @@
     }
     playback.addEventListener('click',togglePlayback,true);
     applyPlayback();
-    installBriefPin(card,playback,togglePlayback);
+    installBriefPin(card,playback);
   }
   let started=false,channel,active='',currentTab='daily',day='',queued=false;
   // One device-local appearance for Accounting. Never write to shared company settings.

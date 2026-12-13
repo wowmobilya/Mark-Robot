@@ -50,6 +50,8 @@
     matches:['نتائج مطابقة','Matches','Eşleşenler','Résultats','Результаты'],
     none:['لا توجد نتائج مطابقة','No matches','Eşleşme yok','Aucun résultat','Совпадений нет'],
     reset:['عرض الكل','Show all','Tümünü göster','Tout afficher','Показать все'],
+    actions:['الإجراءات','Actions','İşlemler','Actions','Действия'],
+    hideActions:['إخفاء الإجراءات','Hide actions','İşlemleri gizle','Masquer les actions','Скрыть действия'],
     clear:['مسح البحث','Clear search','Aramayı temizle','Effacer la recherche','Очистить поиск']
   };
   const tr = key => labels[key][lang()] || labels[key][1];
@@ -146,11 +148,106 @@
     document.fonts?.ready.then(schedule);
     return update;
   }
+  // Keep the original buttons, permission attributes and event handlers. Record
+  // lists are replaced during search, so enhance only newly rendered cards.
+  let nextDisclosure=0;
+  function recordActions(kind,grid){
+    if(kind==='companies')return;
+    const product=kind==='products';
+    const selector=product?'.pr-card-new':'.inv-card';
+    function sync(card){
+      const toggle=card.querySelector('.wow-product-actions');
+      if(!toggle)return;
+      const expanded=card.classList.contains('wow-actions-open');
+      const title=tr(expanded?'hideActions':'actions');
+      toggle.setAttribute('aria-expanded',String(expanded));
+      toggle.title=title;
+      const name=card.querySelector('.wf-product-card-heading > div')?.textContent;
+      toggle.setAttribute('aria-label',name?title+' · '+name:title);
+    }
+    function prepare(card){
+      if(card.classList.contains('wow-record'))return;
+      if(product){
+        const actions=card.querySelector('.pr-card-new-actions');
+        const header=card.querySelector('.pr-card-new-img');
+        if(!actions||!header)return;
+        const toggle=node('button','wow-record-toggle wow-product-actions',header);
+        toggle.type='button';
+        toggle.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+        if(!actions.id)actions.id='wow-product-actions-'+(++nextDisclosure);
+        toggle.setAttribute('aria-controls',actions.id);
+        sync(card);
+      }else{
+        const toggle=card.querySelector('.wf-business-card-toggle');
+        const header=card.querySelector('.inv-card-hdr');
+        const actions=card.querySelector('.inv-card-actions');
+        if(!actions||!toggle||!header)return;
+        header.append(toggle);
+        toggle.classList.add('wow-record-toggle');
+        const quick=node('div','wow-invoice-shortcuts');
+        quick.addEventListener('click',event=>event.stopPropagation());
+        actions.before(quick);
+        for(const button of actions.querySelectorAll('[onclick^="previewSaved("],[onclick^="openPaymentMgmt("]')){
+          // Moving these outside the original action tray also moves them out
+          // of the shell's icon scope. Keep any symbol it already rendered.
+          if(!button.querySelector('svg,.wf-ui-icon')){
+            text(button,button.textContent.replace(/^\s*(?:👁|💰)\uFE0F?\s*/u,'').trim());
+            const path=button.getAttribute('onclick').startsWith('previewSaved(')
+              ? 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'
+              : 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM3 10h18M7 15h4';
+            button.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>');
+          }
+          quick.append(button);
+        }
+        const mfg=actions.querySelector('[data-wf-mfg-action]');
+        if(mfg&&!mfg.dataset.wfPermission)mfg.dataset.wfPermission='manufacturing.view';
+        const send=card.querySelector('.wf-mark-invoice');
+        if(send)actions.append(send);
+      }
+      card.classList.add('wow-record');
+    }
+    if(product){
+      grid.addEventListener('click',event=>{
+        const card=event.target.closest('.wow-record');
+        if(!card||!event.target.closest('.wow-product-actions,.wf-product-card-heading,.pr-card-new-img'))return;
+        if(event.target.closest('button:not(.wow-product-actions),a,input'))return;
+        const expanded=card.classList.contains('wow-actions-open');
+        for(const previous of grid.querySelectorAll('.wow-actions-open')){
+          previous.classList.remove('wow-actions-open');sync(previous);
+        }
+        if(!expanded){card.classList.add('wow-actions-open');sync(card);}
+      });
+      grid.addEventListener('keydown',event=>{
+        const card=event.target.closest('.wow-actions-open');
+        if(event.key!=='Escape'||!card)return;
+        event.preventDefault();event.stopPropagation();
+        card.classList.remove('wow-actions-open');sync(card);
+        card.querySelector('.wow-product-actions').focus({preventScroll:true});
+      });
+      new MutationObserver(()=>grid.querySelectorAll(selector).forEach(sync)).observe(root,{attributes:true,attributeFilter:['lang']});
+    }
+    grid.querySelectorAll(selector).forEach(prepare);
+    new MutationObserver(records=>{
+      const changed=new Set();
+      for(const record of records){
+        for(const child of record.addedNodes){
+          if(child.nodeType!==1)continue;
+          if(child.matches(selector))changed.add(child);
+          else if(child.matches('.wf-business-card-toggle,.wf-product-price')){
+            const card=child.closest(selector);if(card)changed.add(card);
+          }
+          if(child.hasAttribute('data-wf-mfg-action')&&!child.dataset.wfPermission)child.dataset.wfPermission='manufacturing.view';
+        }
+      }
+      for(const card of changed)if(grid.contains(card))prepare(card);
+    }).observe(grid,{childList:true,subtree:true});
+  }
   function list(kind,gridId,first) {
     const page=document.getElementById('page-'+kind);
     const top=page?.querySelector('.co-page-sticky'),input=top?.querySelector('.wf-smart-search');
     const grid=document.getElementById(gridId),bar=top?.querySelector('.co-stats-bar');
     if (!input || !grid || !bar) return;
+    recordActions(kind,grid);
     const {wrap,title,hint,tools}=desk(page,kind);
     hint.setAttribute('role','status');
     hint.setAttribute('aria-atomic','true');
@@ -169,6 +266,7 @@
     bar.setAttribute('role','group');bar.setAttribute('aria-labelledby',caption.id);filters.append(bar);
     const updateStrip=categoryStrip(filters,bar);
     const commands=node('div','wow-commands',tools);
+    const route={companies:'select-client-type',products:'add-product',invoices:'select-invoice-type'}[kind];
     const place=()=>{
       for (const control of top.querySelectorAll('.co-toolbar-row > .btn, .wf-heading-actions > .btn:not(.wf-employee-settings)')) {
         if(control.hasAttribute('onclick') && control.getAttribute('onclick').startsWith("showPage(")) {
@@ -211,7 +309,10 @@
       const client=kind==='invoices'&&typeof S==='object'&&!!S.invClientFilter;
       const constrained=client || !!input.value.trim() || !!bar.querySelector('.co-stat-pill[aria-pressed=true]:not(:first-child)');
       const filtered=empty && (constrained || Number(total)>0);
-      const primary=commands.querySelector('.wow-create:not([data-wf-access-hidden]):not([hidden])');
+
+      const create=commands.querySelector('.wow-create');
+      if(create)create.toggleAttribute('data-wow-denied',window.WFAccountAccess?.canRoute(route)!==true);
+      const primary=create&&!create.matches('[data-wow-denied],[data-wf-access-hidden],[hidden],:disabled');
       const intro=empty && Number(total)===0 && !constrained;
       wrap.classList.toggle('wow-welcome',intro);
       page.classList.toggle('wow-has-empty',empty);
@@ -224,10 +325,11 @@
       clear.setAttribute('aria-label',tr('clear'));clear.hidden=!input.value;
       reset.hidden=!filtered;text(showAll,tr('reset'));text(message,filtered?tr('none'):'');
     }
+    window.addEventListener('wf-account-access-change',refresh);
     const monitor=new MutationObserver(refresh);
     monitor.observe(grid,{childList:true,attributes:true,attributeFilter:['data-wow-matches']});
     monitor.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});
-    monitor.observe(commands,{subtree:true,attributes:true,attributeFilter:['hidden','data-wf-access-hidden']});
+    monitor.observe(commands,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-wf-access-hidden']});
     monitor.observe(root,{attributes:true,attributeFilter:['lang']});
     refresh();
   }

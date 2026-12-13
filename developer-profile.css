@@ -218,3 +218,100 @@
     to { transform: none; opacity:1; }
   }
 }
+
+/* Business launchers share the workspace palette and the native modal. */
+@media screen {
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfDevCredit {
+    display:grid; grid-template-columns:36px minmax(0,1fr) 10px;
+    gap:10px; padding-block:8px; align-items:center; color:var(--text);
+    background:var(--mk-nav-surface); border:1px solid var(--mk-nav-line); border-radius:15px;
+  }
+  html[data-mark-app] body #sidebar #wfDevCredit svg {
+    width:34px; height:34px; padding:7px; color:var(--mk-nav-ink);
+    stroke:currentColor; background:color-mix(in srgb,var(--mk-nav-ink) 12%,var(--card)); border-radius:14px;
+  }
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfDevCredit::after {
+    content:""; width:7px; height:7px; border-block-start:2px solid;
+    border-inline-end:2px solid; transform:rotate(45deg); color:var(--mk-nav-ink);
+  }
+  html[data-mark-app][dir=rtl] body #sidebar:not(.wf-icon-rail) #wfDevCredit::after { transform:rotate(-45deg) }
+  html:root[data-mark-app] body dialog#wfDevDialog.wf-developer-profile {
+    --dev-width:49rem; --dev-gutter:var(--wf-dialog-gutter,16px);
+    --dev-line:var(--mk-nav-line); --dev-surface:var(--card); --dev-accent:var(--mk-nav-ink);
+    --dev-canvas:var(--mk-nav-surface);
+    --dev-secondary:color-mix(in srgb,var(--dev-ink) 78%,var(--card));
+    background:var(--dev-canvas)!important;
+  }
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile > header {
+    padding-inline:max(var(--dev-gutter),calc((100% - var(--dev-width))/2))!important;
+    border:none; background:var(--dev-surface);
+  }
+  html[data-mark-app] body #wfDevDialog img.wf-dev-mark {
+    width:46px; height:46px; background:none; border-radius:0; padding:0;
+  }
+  html[data-mark-app] #wfDevDialog .wf-dev-tag strong {font-size:clamp(1rem,2.3vw,1.2rem)}
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-tab {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px;
+    line-height:1.45; font-weight:650; border-radius:14px;
+  }
+  html[data-mark-app] #wfDevDialog .wf-dev-tab svg {width:19px;height:19px}
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-tab[aria-selected=true],
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-notes {
+    background:var(--mk-fill,#3e7c95); color:white; border-color:transparent;
+  }
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-body {
+    padding-block:clamp(16px,4vh,38px) max(20px,env(safe-area-inset-bottom));
+  }
+  html[data-mark-app] #wfDevDialog .wf-dev-profile {
+    grid-template-columns:clamp(84px,23vw,118px) minmax(0,1fr);
+    gap:clamp(12px,3vw,22px); padding:clamp(15px,3vw,26px);
+    border-radius:16px; border-color:var(--dev-line);
+    background:linear-gradient(130deg,color-mix(in srgb,var(--dev-accent) 12%,var(--dev-surface)),var(--dev-surface) 82%);
+  }
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-photo {
+    display:grid; align-items:center; aspect-ratio:1; padding:4px;
+    border-radius:16px; background:var(--dev-surface); color:var(--dev-accent);
+    box-shadow:0 0 0 1px var(--dev-line),0 7px 16px #172f4312;
+  }
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile :is(.wf-dev-photo img,.wf-dev-tools button) {border-radius:14px}
+  html[data-mark-app] #wfDevDialog.wf-developer-profile #wfDevName {font-size:clamp(1.1rem,3.4vw,1.65rem);line-height:1.6}
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-role {color:var(--dev-accent);line-height:1.6}
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-block {
+    border-radius:16px; padding:clamp(17px,3.2vw,30px); box-shadow:0 5px 18px #17395805;
+  }
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-block p {
+    max-inline-size:none; line-height:1.85; font-size:clamp(.94rem,2vw,1.04rem);
+  }
+  html[data-mark-app] #wfDevDialog .wf-dev-block h3 {color:var(--dev-accent);font-size:1.1rem}
+  html[data-mark-app] #wfDevDialog .wf-dev-app-identity img {width:46px;height:46px;padding:0;border:0;background:none}
+  html[data-mark-app] #wfDevDialog .wf-dev-discipline {border:none; border-radius:14px; background:var(--dev-canvas);padding:.9rem}
+  html[data-mark-app] #wfDevDialog .wf-dev-disciplines {margin-block-start:1rem;gap:.65rem}
+  html[data-mark-app] #wfDevDialog .wf-dev-version {font-size:clamp(1.2rem,4vw,1.65rem);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+  html[data-mark-app] #wfDevDialog .wf-dev-actions {display:flex;flex-wrap:wrap;gap:8px;margin-block:1rem .6rem}
+  html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-actions button:not([hidden]) {
+    display:flex;align-items:center;justify-content:center;gap:.45rem;flex:1 1 12rem;min-height:46px;
+    font:inherit;font-weight:650;line-height:1.5;margin:0;padding:.6rem 1rem;border-radius:14px;cursor:pointer;
+  }
+  html[data-mark-app] #wfDevDialog .wf-dev-copy {color:var(--dev-accent);background:var(--dev-canvas);border:1px solid var(--dev-line)}
+  html[data-mark-app] #wfDevDialog .wf-dev-manual:not([hidden]) {
+    width:100%; font:inherit; min-height:46px; border:1px solid var(--dev-line); background:var(--dev-canvas);
+    border-radius:14px; margin-top:8px; padding:8px; color:inherit; user-select:text;-webkit-user-select:text;
+  }
+  html[data-mark-app] #wfDevDialog button {touch-action:manipulation}
+  html[data-mark-app] #wfDevDialog button:active {opacity:.78}
+  @media(max-width:540px) {
+    html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-tab {flex-direction:column;flex-wrap:nowrap;gap:3px}
+  }
+  @media(max-width:425px) {
+    html[data-mark-app] #wfDevDialog .wf-dev-disciplines {grid-template-columns:minmax(0,1fr)}
+  }
+  @media(max-height:480px) {
+    html[data-mark-app] #wfDevDialog .wf-dev-tab .wf-dev-icon {display:none}
+    html[data-mark-app] body #wfDevDialog.wf-developer-profile .wf-dev-body {padding-block-start:10px}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) #wfDevDialog button {
+      transition:background-color 110ms,color 110ms,opacity 90ms;
+    }
+  }
+}
