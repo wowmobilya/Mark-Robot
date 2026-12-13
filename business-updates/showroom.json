@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.8",
-  "versionCode": 9,
-  "sha256": "f5e6eec382d4c9f04c7bb84fc0b79d1e3d23a1541c0926b2ed2282f630ab11c3",
-  "size": 50862749,
-  "url": "/business-updates/releases/mark-showroom-9.apk",
+  "versionName": "1.0.9",
+  "versionCode": 10,
+  "sha256": "be2e1efe8d5b089dfd4f06b3462ce5404d27aa8c4a8e66e143d8ada4693b99b4",
+  "size": 50862721,
+  "url": "/business-updates/releases/mark-showroom-10.apk",
   "channel": "test",
   "notes": {
-    "ar": "بطاقات العملاء والمنتجات والفواتير وحاسبة العملات وإضافة سريعة. فتح أخف لشاشة الدخول، وقائمة جانبية تستجيب للضغط السريع حتى بدون إنترنت.",
-    "en": "Updated customer cards, products, invoices, currency calculator and shortcuts. Lighter sign-in and a drawer that responds to fast taps even offline.",
-    "tr": "Kartlar, faturalar, hesaplama ve kısayollar yenilendi. Daha hafif giriş ekranı ve çevrimdışıyken de hızlı dokunuşlara yanıt veren menü.",
-    "fr": "Fiches, factures, convertisseur et raccourcis actualisés. Connexion allégée et menu réactif aux appuis rapides, même hors ligne.",
-    "ru": "Обновлены карточки, счета, конвертер и быстрые действия. Облегчённый вход и быстрый отклик меню даже без сети."
+    "ar": "ثبات البطاقة الذكية أثناء التمرير واختفاء الاختصارات عند حافتها، مع تحسين اللمس والشريط السفلي.",
+    "en": "Shortcuts stop below the pinned smart card as you scroll. Improved touch handling and bottom bar.",
+    "tr": "Kaydırırken kısayollar sabit kartın altında gizlenir. Dokunma ve alt çubuk iyileştirildi.",
+    "fr": "Les raccourcis disparaissent sous la carte fixe. Amélioration du toucher et de la barre inférieure.",
+    "ru": "Ярлыки скрываются у нижней границы закреплённой карточки. Улучшена нижняя панель и обработка касаний."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.11",
-  "versionCode": 12,
-  "sha256": "38a5cf39de72cd137e13ad8e16f9f3451528c0a19c1570ee6bf8e8341b3e3f79",
-  "size": 50867109,
-  "url": "/business-updates/releases/mark-accounting-12.apk",
+  "versionName": "1.0.12",
+  "versionCode": 13,
+  "sha256": "4681ab1f99afda047cf8fd6a71748363c4d0ca2251af04f774f6bad0c40e341d",
+  "size": 50867081,
+  "url": "/business-updates/releases/mark-accounting-13.apk",
   "channel": "test",
   "notes": {
-    "ar": "دورات الرواتب وأجور القطعة والسلف، دفعات المشتريات والمصاريف وحسابات متعددة العملات وطباعة PDF واختصارات سريعة.",
-    "en": "Payroll cycles, piecework, advances, supplier payments, expenses, multi-currency accounts, PDF printing and shortcuts.",
-    "tr": "Bordro, parça ücreti, avans, tedarikçi ödemeleri, giderler, döviz hesapları, PDF yazdırma ve kısayollar.",
-    "fr": "Cycles de paie, travail à la pièce, avances, achats, frais, comptes multidevises, PDF et raccourcis.",
-    "ru": "Расчётные периоды, сдельный труд, авансы, закупки, расходы, валютные счета, печать PDF и быстрые действия."
+    "ar": "ثبات البطاقة الذكية أثناء التمرير واختفاء الاختصارات عند حافتها، مع تحسين اللمس والشريط السفلي.",
+    "en": "Shortcuts stop below the pinned smart card as you scroll. Improved touch handling and bottom bar.",
+    "tr": "Kaydırırken kısayollar sabit kartın altında gizlenir. Dokunma ve alt çubuk iyileştirildi.",
+    "fr": "Les raccourcis disparaissent sous la carte fixe. Amélioration du toucher et de la barre inférieure.",
+    "ru": "Ярлыки скрываются у нижней границы закреплённой карточки. Улучшена нижняя панель и обработка касаний."
   }
 }

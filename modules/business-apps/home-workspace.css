@@ -27,12 +27,34 @@
   }
   html[data-mark-app] #mkWork .mk-brief {z-index:32}
   html[data-mark-app] #mkWork .mk-brief-rail {
-    position:absolute;inset:0 0 auto;pointer-events:none;
+    /* The tools, chat badge and calendar are positioned siblings. Keep their
+       complete stacking contexts below the rail, even during a slide change. */
+    position:absolute;inset:0 0 auto;pointer-events:none;z-index:4;
+  }
+  html[data-mark-app] #mkWork .mk-brief-stop {
+    position:sticky;inset-block-start:var(--mk-brief-edge);
+    display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate;
+  }
+  /* Keep the full column opaque through the corners and the safe area.
+     Match the card's vertical transform, including interrupted flings, without
+     scaling the width or reading scroll geometry from script. */
+  html[data-mark-app] #mkWork .mk-brief-stop::before {
+    content:"";position:absolute;z-index:-1;visibility:hidden;cursor:default;
+    --cover-top:calc(var(--mk-brief-edge) + 1px);
+    inset-inline:-6px;inset-block-start:calc(-1 * var(--cover-top));
+    block-size:calc(var(--mk-brief-height,310px) + var(--cover-top) + 8px);
+    box-sizing:border-box;transform-origin:center var(--cover-top);
+    background:var(--bg);border-block-end:1px solid var(--desk-hairline);
+  }
+  html[data-mark-app].wf-dashboard-scrolled #mkWork .mk-brief-stop::before {
+    visibility:visible;pointer-events:auto;transform:scaleY(var(--mk-brief-scale));
+  }
+  @media (max-width:549px) {
+    html[data-mark-app] #mkWork .mk-brief-stop::before {inset-inline:calc(50% - 50vw)}
   }
   html[data-mark-app] #mkBriefPin {
-    position:sticky;inset-block-start:var(--mk-brief-edge);
-    /* The sticky constraint uses the untransformed margin box. Account for
-       the scaled footprint so the last row cannot push it off a short screen. */
+    position:relative;
+    /* The stop follows the scaled footprint through the last row. */
     margin-block-end:calc(var(--mk-brief-height,0px)*(var(--mk-brief-scale) - 1));
     display:grid;grid-template-columns:minmax(0,1fr);
     grid-template-rows:var(--wf-smart-card-height) auto;
@@ -44,16 +66,21 @@
   }
   html[data-mark-app].wf-dashboard-scrolled #mkBriefPin {
     transform:scale(var(--mk-brief-scale));
-    box-shadow:0 0 0 1px var(--desk-hairline),0 8px 22px rgb(22 49 65 / 16%),0 -12px 0 18px var(--bg);
+    box-shadow:0 0 0 1px var(--desk-hairline),0 3px 8px rgb(22 49 65 / 10%);
   }
   html[data-mark-app] #page-dashboard :is(button,input,select,textarea,a,[tabindex]):not(#mkBriefPin *) {
     scroll-margin-block-start:calc(var(--mk-brief-height,310px)*var(--mk-brief-scale) + var(--mk-brief-edge) + 10px);
   }
-  @media (prefers-reduced-motion:no-preference) {
-    html[data-mark-app]:not([data-wf-motion=reduced]) #mkBriefPin {
-      transition:transform .16s ease-out;
-    }
+  html[data-mark-app] #mkWork .mk-brief-stop::before,
+  html[data-mark-app] #mkWork #mkBriefPin {
+    transition:transform .16s ease-out;
   }
+  @media (prefers-reduced-motion:reduce) {
+    html[data-mark-app] #mkWork .mk-brief-stop::before,
+    html[data-mark-app] #mkWork #mkBriefPin {transition:none!important}
+  }
+  html[data-mark-app][data-wf-motion=reduced] #mkWork .mk-brief-stop::before,
+  html[data-mark-app][data-wf-motion=reduced] #mkWork #mkBriefPin {transition:none!important}
   @media (max-height:620px) {
     html[data-mark-app] #page-dashboard {--mk-brief-scale:.87}
   }
@@ -77,6 +104,9 @@
         inline-size:calc(var(--mk-brief-lane) / var(--mk-brief-scale) - 18px);
         container:brief / inline-size;
       }
+      /* In landscape the briefing has a separate lane. Its unscaled width
+         extends over the list, so it must never paint or capture taps there. */
+      html[data-mark-app].wf-dashboard-scrolled #mkWork .mk-brief-stop::before {content:none}
       html[data-mark-app] #mkWork #mkBriefPin {
         transform:scale(var(--mk-brief-scale));transform-origin:left top;
       }
@@ -155,7 +185,15 @@
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback svg {inline-size:18px;block-size:18px}
   html[data-mark-app] #mkWork .mk-play-label {min-inline-size:4.5em;text-align:center}
   html[data-mark-app]:lang(ar) #mkWork .mk-play-label {min-inline-size:3.7em}
-  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-home-quick-tools {grid-row:3}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-home-quick-tools {
+    grid-row:3;isolation:isolate;z-index:0;
+  }
+  html[data-mark-app] #mkWork #wfHomeQuickTools .wf-quick-tool-hint:not([hidden]) {
+    inset-block-end:4px;
+  }
+  @media (min-height:471px), (max-width:549px) {
+    html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-home-quick-tools:not([hidden]) {margin-block-start:9px}
+  }
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-turkey-calendar {grid-row:4;margin-block-start:9px}
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:has(.wf-smart-pager[hidden]) :is(.wf-greeting-faces,.wf-greeting-faces>*) {
     border-radius:22px!important;

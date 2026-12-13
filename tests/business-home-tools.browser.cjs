@@ -182,3 +182,72 @@ for(const [engine,app,width,routes] of apps){
     assert.deepEqual(errors,[]);
   });
 }
+
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+  test(app+' masks the signed-in shortcuts at the smart card edge in both scroll directions',async t=>{
+    const {p,errors}=await open(t,engine,app,390);
+    const pin=p.locator('#mkBriefPin'),tools=p.locator('#wfHomeQuickTools');
+    await pin.waitFor();
+    // A guest dashboard doesn't show the three shortcuts that used to paint
+    // over the prayer face. Use an actual owner in this local test workspace.
+    await p.evaluate(()=>WFAccountAccess.service.bootstrapOwner({
+      name:'Demo',username:'demo_account',password:'Local-Owner-Test-657'
+    }));
+    await tools.waitFor();
+    await p.waitForFunction(()=>document.querySelectorAll('#wfHomeQuickTools > button:not([hidden])').length===3);
+    await p.context().setOffline(true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const prayer=pin.locator('.wf-smart-page[aria-controls=wfPrayer]');
+    await prayer.tap();
+    const card=p.locator('#mkWork .wf-greeting-flip');
+    assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
+    const scroll=async top=>{
+      await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),top);
+      await p.waitForFunction(down=>document.documentElement.classList.contains('wf-dashboard-scrolled')===down,top>24);
+      await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+    };
+    for(const [width,height] of [[390,845],[320,568],[412,735],[820,1024],[1366,900]]){
+      await scroll(0);
+      await p.setViewportSize({width,height});
+      await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+      const initial=await tools.boundingBox();
+      assert.ok(initial.y>=(await pin.boundingBox()).height);
+      await scroll(initial.y-105);
+      const check=async()=>{
+        const state=await p.evaluate(()=>{
+          const pin=document.querySelector('#mkBriefPin'),box=pin.getBoundingClientRect();
+          const shortcuts=document.querySelector('#wfHomeQuickTools'),row=shortcuts.getBoundingClientRect();
+          const dock=document.querySelector('#wowHomeDock').getBoundingClientRect();
+          const hits=(x,y)=>document.elementFromPoint(x,y);
+          const covered=[...shortcuts.querySelectorAll(':scope > button:not([hidden])')].map(button=>{
+            const b=button.getBoundingClientRect();
+            return pin.contains(hits(b.x+b.width/2,b.y+b.height/2));
+          });
+          // WebKit and Chromium reserve a 24px target for the owner's edge tab.
+          const boundary=[Math.max(25,row.left+2),row.left+row.width/2,Math.min(innerWidth-25,row.right-2)].every(x=>
+            [2,box.top+10,box.bottom-8,box.bottom+3].every(y=>hits(x,y)?.closest('.mk-brief-stop')));
+          return {covered,boundary,top:box.top,bottom:box.bottom,dock:dock.top,x:row.left+2,
+            width:document.documentElement.scrollWidth,screen:innerWidth};
+        });
+        assert.deepEqual(state.covered,[true,true,true]);
+        assert.ok(state.boundary&&state.top>=0&&state.top<=12&&state.bottom+7<state.dock&&state.width<=state.screen+1,JSON.stringify(state));
+        await p.touchscreen.tap(state.x,145);
+        assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
+        assert.equal(await p.locator('.page.active').getAttribute('id'),'page-dashboard');
+      };
+      await check();
+      await scroll(100000);
+      const end=await pin.boundingBox();
+      assert.ok(end.y>=0&&end.y<=12);
+      await scroll(initial.y-105);
+      await check();
+      await scroll(0);
+      const front=await tools.evaluate(el=>[...el.querySelectorAll(':scope > button:not([hidden])')].every(b=>{
+        const rect=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+      }));
+      assert.ok(front,'shortcuts return to the touch surface at the top on '+width);
+    }
+    assert.deepEqual(errors,[]);
+  });
+}

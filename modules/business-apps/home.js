@@ -270,9 +270,24 @@
   function installBriefPin(card,playback){
     const dashboard=byId('page-dashboard'),faces=card.querySelector('.wf-greeting-faces');
     if(!faces||!w.ResizeObserver)return;
-    const rail=node('div','mk-brief-rail'),pin=node('div','mk-brief-pin');
+    const rail=node('div','mk-brief-rail'),stop=node('div','mk-brief-stop'),pin=node('div','mk-brief-pin');
     pin.id='mkBriefPin';
-    card.prepend(rail);rail.append(pin);pin.append(faces,playback.parentElement);
+    // The unscaled stop owns the whole column, including the gutters. A tap
+    // on its edge must neither change the slide nor reach a covered button.
+    card.prepend(rail);rail.append(stop);stop.append(pin);pin.append(faces,playback.parentElement);
+    stop.addEventListener('click',event=>{if(event.target===stop)event.stopPropagation();});
+    // Browsers can focus a shortcut that is in the viewport but covered
+    // by the sticky surface. Reveal only that focus target, never a column
+    // beside the pinned card and never as part of the scroll event.
+    dashboard.addEventListener('focusin',event=>{
+      const target=event.target;
+      if(!target.matches(':focus-visible')||card===target||rail.contains(target)||
+         !document.documentElement.classList.contains('wf-dashboard-scrolled'))return;
+      const item=target.getBoundingClientRect(),edge=pin.getBoundingClientRect();
+      if(item.left<edge.right&&item.right>edge.left&&item.top<edge.bottom+10){
+        w.scrollBy({top:Math.floor(item.top-edge.bottom-10),behavior:'instant'});
+      }
+    });
     const watch=new ResizeObserver(entries=>{
       for(const {target,contentRect,borderBoxSize} of entries){
         if(!contentRect.height)continue;
