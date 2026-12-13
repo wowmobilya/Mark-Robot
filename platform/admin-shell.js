@@ -157,7 +157,7 @@
     developer.addEventListener('click',()=>{close();window.WFPlatformDeveloper?.open();});
     const signout=create('button','platform-drawer-signout',
       ({ar:'تسجيل الخروج',en:'Sign out',tr:'Çıkış yap',fr:'Se déconnecter',ru:'Выйти'})[doc.getElementById('lang')?.value]||'Sign out');
-    signout.type='button';window.WFAdminEmoji?.mark(signout,'lock');
+    signout.type='button';window.WFAdminEmoji?.mark(signout,'logout');
     signout.addEventListener('click',()=>{close();void window.WFPlatformLogout?.();});
     // Match the original WOW company application's sidebar: programmer credit is the final item.
     footer.append(signout);drawer.append(footer,developer);

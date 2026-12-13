@@ -1,0 +1,231 @@
+/* Admin operations. Keep the existing documents, plan forms and workspace
+   in source order. Each layout follows its real width beside the menu. */
+#content :is(#platform-page-plans,#platform-page-calls,#platform-page-server-guide,#platform-page-manufacturing){
+  --op-gap:clamp(.55rem,1.2vw,.9rem);
+  --op-pad:clamp(.72rem,1.5vw,1rem);
+  --op-card:var(--mc-panel,var(--card));
+  --op-inset:var(--mc-soft,var(--input));
+  --op-edge:var(--mc-line,var(--border));
+  --op-ink:var(--mc-ink,var(--text));
+  --op-muted:var(--mc-sub,var(--text2));
+  min-inline-size:0;
+  font-variant-numeric:tabular-nums;
+}
+#content :is(#platform-page-server-guide,#platform-page-manufacturing),
+#content #platform-page-server-guide>.platform-server-guide{
+  padding:0;border:0;box-shadow:none;background:none;
+}
+:is(#platform-page-plans .platform-pricing-dashboard,#platform-page-server-guide .platform-server-guide>div,#platform-page-calls .platform-relay){
+  gap:var(--op-gap);
+}
+#content #platform-page-server-guide .platform-server-guide>div>section,
+#content #platform-page-plans .platform-plan-editor,
+#content #platform-page-calls .platform-relay>:is(div,section),
+#content #platform-page-manufacturing .pm-control{
+  min-inline-size:0;
+  padding:var(--op-pad);
+  background:var(--op-card);
+  border:1px solid var(--op-edge);
+  border-radius:17px;
+  box-shadow:none;
+  color:var(--op-ink);
+}
+
+/* Compare packages. Pair the art with the name and cost, and reserve full
+   lines for long currency rates, limits and action labels. */
+#platform-page-plans .platform-pricing-cards{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:var(--op-gap);
+}
+#platform-page-plans .platform-pricing-card{
+  --plan-tone:var(--ui-accent);
+  --plan-halo:color-mix(in srgb,var(--plan-tone) 15%,transparent);
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) clamp(3.7rem,16vw,5rem);
+  align-items:center!important;
+  align-content:start;
+  gap:.3rem .6rem;
+  padding:var(--op-pad)!important;
+  border-color:var(--op-edge)!important;
+  border-radius:17px!important;
+  background:var(--op-card)!important;
+  box-shadow:none!important;
+  transform:none;
+  container-type:inline-size;
+}
+#platform-page-plans .platform-pricing-card>*{grid-column:1/-1;min-inline-size:0;overflow-wrap:anywhere}
+#platform-page-plans .platform-pricing-card :is(h4,.platform-plan-eyebrow,.platform-plan-price){
+  grid-column:1;margin:0;line-height:1.35;
+}
+#platform-page-plans .platform-pricing-card .platform-plan-eyebrow{
+  justify-self:start;max-inline-size:100%;padding:.21rem .6rem;
+  background:var(--op-inset);color:var(--op-muted);font-size:.77rem;
+}
+/* A draft uses its tier name as its title. Keep the cost recommendation
+   and the tier of any renamed, saved plan visible. */
+#platform-page-plans .platform-pricing-card:not([data-recommended]):has(.platform-plan-label[data-saved=false]) .platform-plan-eyebrow{display:none}
+#platform-page-plans .platform-pricing-card h4{font-size:1.06rem}
+#platform-page-plans .platform-pricing-card:not([data-recommended]):has(.platform-plan-label[data-saved=false]) h4{grid-row:1/3;font-size:1.17rem}
+#platform-page-plans .platform-pricing-card .platform-plan-price{grid-row:3;font-size:clamp(1.45rem,2.1vw,1.8rem);color:var(--op-ink)}
+#platform-page-plans .platform-pricing-card .wf-plan-art{
+  grid-row:1/4;grid-column:2;block-size:auto;aspect-ratio:1;
+  border:0;background:var(--op-inset);
+}
+#platform-page-plans .platform-pricing-card .wf-plan-art svg{inline-size:92%;block-size:92%;filter:none}
+#platform-page-plans .platform-pricing-card .platform-plan-pitch{grid-row:4;color:var(--op-muted)}
+#platform-page-plans .platform-pricing-card .platform-plan-fx{
+  grid-template-columns:1.65rem minmax(0,1fr) minmax(0,auto);gap:.1rem .5rem;
+  padding:.52rem .6rem;background:var(--op-inset);border:0;border-radius:.75rem;
+}
+#platform-page-plans .platform-plan-fx-icon{grid-row:1/3;border:0}
+#platform-page-plans .platform-plan-fx-value{grid-column:3;grid-row:1;justify-self:end;white-space:normal}
+#platform-page-plans .platform-plan-fx-note{grid-column:2/-1;font-size:.72rem;color:var(--op-muted)}
+#platform-page-plans .platform-pricing-card .platform-plan-duration{grid-column:2;grid-row:6;text-align:end}
+#platform-page-plans .platform-pricing-card .platform-plan-per-month{grid-column:1;grid-row:6}
+#platform-page-plans .platform-pricing-card .platform-plan-features{
+  grid-template-columns:minmax(0,1fr);margin:0;padding-block:.48rem;gap:.28rem .6rem;
+  border-color:var(--op-edge);
+}
+#platform-page-plans .platform-plan-feature{font-size:.81rem;gap:.42rem;color:var(--op-ink)}
+#platform-page-plans .platform-plan-feature-icon{
+  inline-size:1.6rem;block-size:1.6rem;flex-basis:1.6rem;
+  background:var(--op-inset);color:var(--ui-accent);
+}
+#platform-page-plans .platform-plan-label{justify-self:start}
+#platform-page-plans .platform-pricing-card .platform-plan-actions{
+  display:grid;grid-template-columns:minmax(0,1fr);margin-block-start:.35rem;gap:.4rem;
+}
+#content #platform-page-plans .platform-plan-actions :is(.platform-plan-activate,.platform-plan-edit){
+  grid-column:auto;margin:0;padding:.55rem .6rem;min-block-size:44px;
+  border-radius:12px;box-shadow:none;line-height:1.4;white-space:normal;
+}
+#platform-page-plans .platform-plan-actions .platform-plan-activate{
+  background:var(--op-inset);color:var(--op-ink);border:1px solid var(--op-edge);
+}
+#content #platform-page-plans .platform-plan-actions .platform-plan-edit{
+  background:var(--mc-strong,var(--ui-accent));color:var(--mc-on,var(--sh-paper));border:0;
+}
+#platform-page-plans .platform-plan-editor{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+  gap:var(--op-gap);align-items:end;
+}
+#platform-page-plans .platform-plan-editor label{display:grid;gap:.35rem;line-height:1.45;color:var(--op-muted)}
+#platform-page-plans .platform-sales-contact{background:var(--op-card);box-shadow:none}
+#platform-page-plans .platform-sales-contact-links .platform-sales-channel{
+  color:var(--op-ink);background:var(--op-inset);border-color:var(--op-edge);
+}
+@media(min-width:370px) and (max-width:680px){
+  #platform-page-plans .platform-plan-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #platform-page-plans .platform-plan-editor label{font-size:.87rem}
+  #platform-page-plans .platform-plan-editor label:nth-of-type(-n+2){grid-column:1/-1}
+}
+@media(hover:hover) and (pointer:fine){
+  #platform-page-plans .platform-sales-contact-links .platform-sales-channel:hover,
+  #platform-page-plans .platform-plan-actions .platform-plan-activate:hover{background:var(--ui-soft)}
+}
+@container (min-width:21rem){
+  #platform-page-plans .platform-pricing-card .platform-plan-features{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #platform-page-plans .platform-pricing-card .platform-plan-actions{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+}
+
+/* Authenticated readings. Value columns stay aligned for unavailable,
+   measured and multi-line values, with the server address on its own line. */
+#platform-page-calls>.platform-relay{grid-template-columns:minmax(0,1fr);font-size:.92rem}
+#platform-page-calls>.platform-relay>:is(p,div,section,button){grid-column:1;grid-row:auto}
+#platform-page-calls .platform-relay p,
+#platform-page-server-guide .platform-server-guide p{margin:.4rem 0;color:var(--op-muted);line-height:1.6}
+#platform-page-calls .platform-relay p[role=status]:not(:empty){color:var(--op-ink);font-weight:650}
+#platform-page-calls .platform-relay p:empty{display:none}
+#platform-page-calls .platform-server-info h3,
+#platform-page-server-guide .platform-server-guide h4{margin:0 0 .55rem;font-size:1.06rem;line-height:1.45}
+#platform-page-calls .platform-server-info>bdi{color:var(--op-muted);font-size:.87rem;unicode-bidi:isolate}
+#content :is(#platform-page-calls .platform-relay,#platform-page-server-guide .platform-server-guide) dl:not(:empty){
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;
+  margin-block:.7rem;background:var(--op-inset);border:0;border-radius:12px;overflow:hidden;
+}
+#content :is(#platform-page-calls .platform-relay,#platform-page-server-guide .platform-server-guide) :is(dt,dd){
+  margin:0;min-inline-size:0;padding:.52rem .6rem;background:transparent;
+  color:var(--op-muted);font-weight:500;font-size:.86rem;line-height:1.55;overflow-wrap:anywhere;
+  border:0;
+}
+#content :is(#platform-page-calls .platform-relay,#platform-page-server-guide .platform-server-guide) dl>:nth-child(n+3){
+  border-block-start:1px solid var(--op-edge);
+}
+#content :is(#platform-page-calls .platform-relay,#platform-page-server-guide .platform-server-guide) dd{
+  color:var(--op-ink);font-weight:750;text-align:end;
+}
+#platform-page-calls :is(.platform-relay-links,.platform-server-info) a,
+#platform-page-server-guide .platform-server-guide :is(nav a,section>a),
+#platform-page-server-guide .platform-server-guide>a{
+  display:inline-flex;align-items:center;gap:.4rem;min-block-size:44px;
+  color:var(--op-ink);text-underline-offset:.22em;text-decoration-thickness:1px;
+}
+#platform-page-server-guide .platform-server-guide>div{grid-template-columns:minmax(0,1fr);align-items:start}
+#platform-page-server-guide .platform-server-guide>div>section{font-size:.91rem;line-height:1.65;margin:0}
+#platform-page-server-guide .platform-server-guide>div>section:first-child,
+#platform-page-server-guide .platform-guide-files{
+  display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;
+}
+#platform-page-server-guide .platform-server-guide>div>section:is(:first-child,.platform-guide-files)>*{min-inline-size:0;flex:1 1 100%}
+#platform-page-server-guide .platform-server-guide>div>section:is(:first-child,.platform-guide-files)>h4{flex:1 1 8rem;margin:0}
+#platform-page-server-guide .platform-server-guide>div>section:is(:first-child,.platform-guide-files)>button{flex:0 1 auto}
+#platform-page-server-guide .platform-guide-files>div:empty{display:none}
+#platform-page-server-guide .platform-server-guide h5{margin:.8rem 0 .4rem;font-size:.94rem}
+#platform-page-server-guide .platform-server-guide :is(ul,dl){margin-block:.6rem}
+#platform-page-server-guide .platform-server-guide summary{min-height:44px;padding-block:.6rem;cursor:pointer}
+#platform-page-server-guide .platform-guide-files form{display:grid;gap:.65rem}
+#platform-page-server-guide .platform-guide-files form :is(label,input){width:100%;min-width:0}
+#platform-page-server-guide .platform-guide-files form label{color:var(--op-muted);font-size:.88rem}
+#platform-page-server-guide .platform-guide-files form button{justify-self:start}
+#platform-page-server-guide .platform-guide-file{padding:.6rem;border-radius:12px;background:var(--op-inset)}
+#platform-page-server-guide .platform-server-guide nav{gap:.5rem 1rem}
+
+/* Keep the company and mode switches adjacent. The workspace and CAD
+   viewport manage their own dimensions, scrolling and interaction. */
+#platform-page-manufacturing .pm-control{
+  --pm-ink:var(--op-ink);--pm-line:var(--op-edge);
+  grid-template-columns:minmax(0,1fr);gap:var(--op-gap);
+}
+#platform-page-manufacturing .pm-control .pm-head{
+  position:static;display:flex;flex-flow:row nowrap;align-items:center;gap:.7rem;
+  background:none;box-shadow:none;border:0;padding:0;margin:0;text-align:start;
+}
+/* The full admin page already gives this embedded workspace its translated title. */
+#platform-page-manufacturing>#platform-title-manufacturing+div .pm-head h3{display:none}
+#platform-page-manufacturing .pm-head p{font-size:.87rem;line-height:1.55;color:var(--op-muted)}
+#platform-page-manufacturing .pm-control .pm-face{
+  flex:none;inline-size:3rem;block-size:3rem;
+  background:radial-gradient(circle at 38% 20%,#fff,#dceafa 67%,#91abc5 95%)!important;
+  box-shadow:0 0 0 2px #456587;border-radius:50%;
+}
+#platform-page-manufacturing .pm-toolbar{
+  gap:.55rem;padding:0;background:none;border:0;border-radius:0;
+}
+#platform-page-manufacturing .pm-toolbar .pm-company{gap:.35rem;flex:1 1 10.5rem}
+#platform-page-manufacturing .pm-toolbar .pm-button:not([hidden]){flex:1 1 auto}
+#platform-page-manufacturing .pm-modes{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;padding:.25rem;
+  border-radius:15px;background:var(--op-inset);
+}
+#content #platform-page-manufacturing .pm-modes .pm-button{
+  min-inline-size:0;white-space:normal;line-height:1.4;padding:.5rem;
+  color:var(--op-muted);background:none;box-shadow:none;border:0;
+}
+#content #platform-page-manufacturing .pm-modes .pm-button[aria-pressed=true]{
+  background:var(--mc-strong,var(--ui-accent));color:var(--mc-on,var(--sh-paper));box-shadow:none;
+}
+#platform-page-manufacturing .pm-body>.pm-empty{
+  margin:0;padding:1rem;border:0;background:var(--op-inset);color:var(--op-muted);font-size:.92rem;
+}
+@media(min-width:800px){
+  #platform-page-calls>.platform-relay:has(>div:not(:empty)){
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto 1fr;
+  }
+  #platform-page-calls>.platform-relay>p:first-child{grid-column:1/-1}
+  #platform-page-calls>.platform-relay:has(>div:not(:empty))>section{grid-column:2;grid-row:2/5}
+  #platform-page-server-guide .platform-server-guide>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #platform-page-server-guide .platform-server-guide>div>:is(.platform-guide-supabase,nav,.platform-guide-files:has(iframe,pre),section:last-child){grid-column:1/-1}
+  #platform-page-manufacturing .pm-control{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+  #platform-page-manufacturing .pm-control>:is(.pm-head,.pm-body,.pm-note){grid-column:1/-1}
+}

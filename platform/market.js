@@ -132,6 +132,7 @@
     body.append(settings,chartBox,list,bars);dialog.append(head,body,footer);home.append(dialog);
     const values=new Map(),tiles=new Map(),quotes=new Map(),gaps=new Set();
     const rows=state.companies;
+    const consoleView=window.WFAdminControls?.instruments({home,language,t,open,server,clocks});
     function record(key,value,date=Date.now()){
       if(disposed)return;
       const series=history.get(key)||[];
@@ -151,11 +152,20 @@
       return {v,series,delta,change,prior};
     }
     function paintQuote(k){
-      const {v,change,delta}=model(k);
+      const {v,change,delta,series}=model(k);
+      consoleView?.paint(k,show(k,v),change,series,valid(v));
       for(const el of [tiles.get(k),quotes.get(k)]){
         if(!el)continue;
         const n=el.querySelector('bdi'),small=el.querySelector('small');
-        n.textContent=show(k,v);small.textContent=change;
+        const next=show(k,v);
+        if(n.textContent!==next){
+          if(n.textContent&&!staticMode()&&n.getClientRects().length){
+            for(const anim of n.getAnimations())anim.cancel();
+            n.animate?.([{transform:'perspective(220px) rotateX(-58deg)',opacity:.35},{transform:'none',opacity:1}],{duration:270,easing:'ease-out'});
+          }
+          n.textContent=next;
+        }
+        small.textContent=change;
         el.dataset.trend=delta>0?'up':delta<0?'down':'flat';
         const scope=t(pageKeys.includes(k)?'page':'global');
         el.setAttribute('aria-label',[t(k),scope,n.textContent,change].join(' · '));
@@ -334,7 +344,7 @@
     }
     drawTape();schedule();
     return {dispose(){
-      disposed=true;clearTimeout(timer);unsub?.();stopServer?.();resize.disconnect();watcher.disconnect();visibility.disconnect();inbox.disconnect();
+      disposed=true;consoleView?.dispose();clearTimeout(timer);unsub?.();stopServer?.();resize.disconnect();watcher.disconnect();visibility.disconnect();inbox.disconnect();
       document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);
       if(dialog.open)dialog.close();dialog.remove();ticker.remove();
     }};

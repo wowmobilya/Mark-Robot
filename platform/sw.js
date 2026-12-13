@@ -11,10 +11,14 @@ const offlineCopy={
 };
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+function isAdminLaunch(url){
+  const rules={adminNative:/^[1-9]\d{0,7}$/,adminTheme:/^(?:dark|light|system)$/,adminLang:/^(?:ar|en|fr|tr|ru)$/};
+  return [...url.searchParams].every(([key,value])=>Object.hasOwn(rules,key)&&rules[key].test(value)&&url.searchParams.getAll(key).length===1);
+}
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url),base=new URL('./',self.location.href);
   if(request.method!=='GET'||request.mode!=='navigate'||url.origin!==base.origin||
-    url.search||![base.pathname,base.pathname+'index.html'].includes(url.pathname))return;
+    !isAdminLaunch(url)||![base.pathname,base.pathname+'index.html'].includes(url.pathname))return;
   event.respondWith(fetch(request,{cache:'no-store'}).catch(()=>{
     const lang=(request.headers.get('Accept-Language')||self.navigator.language||'ar').slice(0,2);
     const locale=Object.hasOwn(offlineCopy,lang)?lang:'ar',[title,body,retry]=offlineCopy[locale];

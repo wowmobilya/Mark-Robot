@@ -386,6 +386,7 @@
         count.textContent=denom?num(value):'—';
         box.setAttribute('aria-label',[t(key),count.textContent,t('page'),num(denom)].join(' · '));
         bar.style.transform='scaleX('+(denom?value/denom:0)+')';
+        box.style.setProperty('--mc-share',(denom?Math.min(value/denom,1):0)*100+'%');
       }
       const items=data.filter(x=>x.reason).sort((a,b)=>priority.indexOf(a.reason)-priority.indexOf(b.reason)||a.deadline-b.deadline);
       const stamp=JSON.stringify([known,items.map(x=>[x.c.id,x.reason])]);

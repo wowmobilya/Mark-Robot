@@ -260,7 +260,7 @@
   }
   function btn(container,index,fn){
     const b=el('button',t(index));b.type='button';b.classList.add('platform-interactive');
-    window.WFAdminEmoji?.mark(b,({4:'lock',5:'edit',6:'key',9:'stop',10:'check',11:'undo',12:'redo',18:'plan',19:'save',21:'screen'})[index]);
+    window.WFAdminEmoji?.mark(b,({4:'logout',5:'edit',6:'key',9:'stop',10:'check',11:'undo',12:'redo',18:'plan',19:'save',21:'screen'})[index]);
     b.onclick=async()=>{
       if(b.disabled)return;
       b.disabled=true;b.dataset.phase='busy';b.setAttribute('aria-busy','true');
@@ -270,7 +270,7 @@
   }
   function submit(form,index,fn){
     const b=el('button',t(index));b.type='submit';b.className='platform-interactive platform-submit';
-    window.WFAdminEmoji?.mark(b,({3:'key',6:'plus',9:'stop',10:'check',19:'save'})[index]);
+    window.WFAdminEmoji?.mark(b,({3:'login',6:'plus',9:'stop',10:'check',19:'save'})[index]);
     form.append(b);
     form.onsubmit=async e=>{
       e.preventDefault();if(b.disabled)return;
@@ -949,6 +949,7 @@
     for(const key of (desktopMenu.matches?['home','companies','plans','calls','support','settings']:['companies','plans','home','support','calls','settings'])){
       const link=menu.querySelector('a[href="#'+key+'"]');if(link)menu.append(link);
     }
+    const railToggle=menu.querySelector('.mc-rail-button');if(railToggle)menu.append(railToggle);
     focused?.focus({preventScroll:true});
   }
   const topLabels={
@@ -1347,7 +1348,9 @@
         }).finally(()=>{loadingPlans=false;});
       }
       if(changed&&lastPage!==null&&!route){
-        const heading=id==='home'?panels.home:panels[id].querySelector('h2');heading.focus({preventScroll:true});heading.scrollIntoView({block:'nearest'});
+        const heading=id==='home'?panels.home:panels[id].querySelector('h2');heading.focus({preventScroll:true});
+        if(id==='home')window.scrollTo({top:0,behavior:'instant'});
+        else heading.scrollIntoView({block:'nearest',behavior:'instant'});
       }
       lastPage=id;lastHash=location.hash;
       if(languageDeferred&&id!=='manufacturing'&&navigator.onLine!==false&&!languageRefreshing){
@@ -1376,6 +1379,7 @@
       const cancel=el('button',word(5)),confirm=el('button',t(4));
       cancel.type=confirm.type='button';cancel.className='btn btn-s';confirm.className='btn btn-p';
       cancel.value='cancel';confirm.value='confirm';cancel.autofocus=true;
+      window.WFAdminEmoji?.mark(confirm,'logout');
       actions.className='wf-app-dialog-actions';actions.append(cancel,confirm);
       dialog.append(mascot,title,description,actions);content.append(dialog);
       cancel.onclick=()=>dialog.close('cancel');confirm.onclick=()=>dialog.close('confirm');
@@ -1774,6 +1778,7 @@
       language:lang.value,founder:verifiedName,userId:adminUserId});
     companyMonitor=window.WFCompanyMonitor?.mount({home:panels.home,companies:state.companies,
       clocks:subscriptionClocks,language:lang.value,userId:adminUserId});
+    window.WFAdminControls?.mount({home:panels.home,companies,settings:panels.settings,menu,language:lang.value,userId:adminUserId});
     market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,
       language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});
     showDestination();

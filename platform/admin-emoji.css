@@ -2,8 +2,8 @@
 html body [data-ma-icon]::before,html body [data-ma-art]::before,
 #content .platform-section-menu [data-ma-art]::before,#content .platform-page [data-ma-art]::before{
   content:"";display:inline-block;box-sizing:border-box;pointer-events:none;position:static;
-  width:var(--ma-size,1.22em);height:var(--ma-size,1.22em);flex:0 0 var(--ma-size,1.22em);
-  mask:none;-webkit-mask:none;vertical-align:-.23em;transform-origin:center 66%;border:none;
+  width:var(--ma-size,1.32em);height:var(--ma-size,1.32em);flex:0 0 var(--ma-size,1.32em);
+  mask:none;-webkit-mask:none;vertical-align:-.28em;transform-origin:center 66%;border:none;
   background:var(--ma-image) center / contain no-repeat;box-shadow:none;
 }
 html body [data-ma-icon]::before{margin-inline-end:.35em}
@@ -16,33 +16,50 @@ html[data-theme=dark] #content .platform-section-menu .platform-nav-orbit[data-m
 }
 html body :is(.sh-icon,.ac-glyph)[data-ma-art]{--ma-size:1.4rem}
 #content .platform-home-company-mark[data-ma-art]{--ma-size:26px}
-html body [data-ma-art]::before,html body [data-ma-icon]::before{filter:drop-shadow(0 1px 1px #0a1e3429)}
-html:not([data-theme=dark]) :is([data-ma-art],[data-ma-icon])::before{filter:saturate(.68) drop-shadow(0 1px .65px #0a1e3433)}
+html body :is([data-ma-art],[data-ma-icon])::before{filter:drop-shadow(0 1px .7px #020d2370)}
+html:not([data-theme=dark]) body :is([data-ma-art],[data-ma-icon])::before{filter:drop-shadow(0 1px .75px #0a254555)}
+/* Logical travel is independent from the decoration's animated transform. */
+
+
+html[dir=rtl] body :is([data-ma-icon=next],[data-ma-art=next],[data-ma-icon=previous],[data-ma-art=previous],[data-ma-icon=back],[data-ma-art=back])::before{scale:-1 1}
 @media (prefers-reduced-motion:no-preference){
   html:not([data-wf-motion=reduced]) :is([data-ma-art],[data-ma-icon])::before{
     transition:transform .17s cubic-bezier(.22,.7,.23,1);
   }
-  html:not([data-wf-motion=reduced]) :is([data-ma-icon],[data-ma-art]){--ma-move:ma-pop}
-  html:not([data-wf-motion=reduced]) :is([data-ma-icon=bell],[data-ma-art=bell],[data-ma-icon=warning],[data-ma-art=warning],[data-ma-art=chat],[data-ma-icon=support],[data-ma-icon=phone]){--ma-move:ma-ring}
-  html:not([data-wf-motion=reduced]) :is([data-ma-icon=refresh],[data-ma-icon=settings],[data-ma-art=settings],[data-ma-art=refresh],[data-ma-icon=reset],[data-ma-icon=gear]){--ma-move:ma-turn}
-  html:not([data-wf-motion=reduced]) :is([data-ma-icon=chart],[data-ma-art=chart],[data-ma-icon=send],[data-ma-icon=download]){--ma-move:ma-rise}
+  :is([data-ma-icon],[data-ma-art]){--ma-move:ma-pop;--ma-hover:translateY(-1px) scale(1.08)}
+  :is([data-ma-icon=bell],[data-ma-art=bell],[data-ma-icon=notification],[data-ma-art=notification],[data-ma-icon=warning],[data-ma-art=warning],[data-ma-art=chat],[data-ma-icon=support],[data-ma-icon=phone],[data-ma-art=phone]){
+    --ma-move:ma-ring;--ma-hover:rotate(-12deg)
+  }
+  :is([data-ma-icon=refresh],[data-ma-icon=settings],[data-ma-art=settings],[data-ma-art=refresh],[data-ma-icon=reset],[data-ma-icon=gear],[data-ma-icon=sun]){
+    --ma-move:ma-turn;--ma-hover:rotate(28deg)
+  }
+  :is([data-ma-icon=chart],[data-ma-art=chart],[data-ma-icon=send],[data-ma-icon=upload],[data-ma-icon=copy]){--ma-move:ma-rise;--ma-hover:translateY(-2px)}
+  :is([data-ma-icon=download],[data-ma-art=download]){--ma-move:ma-drop;--ma-hover:translateY(2px)}
+  :is([data-ma-icon=search],[data-ma-art=search],[data-ma-icon=eye],[data-ma-icon=expand]){--ma-move:ma-lens;--ma-hover:scale(1.15)}
+  :is([data-ma-icon=login],[data-ma-icon=logout],[data-ma-icon=next],[data-ma-art=next],[data-ma-icon=previous],[data-ma-art=previous],[data-ma-icon=back],[data-ma-art=back]){
+    --ma-move:ma-slide;--ma-hover:translateX(var(--ma-slide,2px))
+  }
+  :is([data-ma-icon=back],[data-ma-art=back],[data-ma-icon=previous],[data-ma-art=previous]){--ma-slide:-2px}
   html:not([data-wf-motion=reduced]) :is([data-ma-icon],[data-ma-art]):is(:focus-visible,[aria-pressed=true],[aria-current=page],[data-ma-go])::before,
-  html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button]):is(:focus-visible,[aria-current=page],[data-ma-go]) [data-ma-art]::before,
-  html:not([data-wf-motion=reduced]) :is(dialog[open] h3,.platform-section-menu .platform-nav-orbit,.ma-change)[data-ma-icon]::before{
-    animation:var(--ma-move,ma-pop) .42s cubic-bezier(.22,.72,.26,1) 1
+  html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button]):is(:focus-visible,[aria-current=page],[data-ma-go]) :is([data-ma-art],[data-ma-icon])::before,
+  html:not([data-wf-motion=reduced]) :is(dialog[open] h3,.ma-change)[data-ma-icon]::before{
+    animation:var(--ma-move,ma-pop) .38s cubic-bezier(.22,.72,.26,1) 1
   }
-  html:not([data-wf-motion=reduced]) :is([data-ma-icon],[data-ma-art]):active::before,
-  html:not([data-wf-motion=reduced]) :is(button,a,summary):active [data-ma-art]::before{transform:scale(.84);animation:none}
   html:not([data-wf-motion=reduced]) [data-ma-icon][aria-busy=true]::before{animation:ma-busy .86s ease-in-out 3}
-  @media (hover:hover){
-    html:not([data-wf-motion=reduced]) :is(button,a,summary):hover [data-ma-art]::before,
-    html:not([data-wf-motion=reduced]) :is(button,a,summary)[data-ma-icon]:hover::before{transform:translateY(-1px) rotate(-7deg) scale(1.1)}
+  @media (hover:hover) and (pointer:fine){
+    html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button]):where(:not(:disabled,[aria-disabled=true])):hover :is([data-ma-art],[data-ma-icon])::before,
+    html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button])[data-ma-icon]:where(:not(:disabled,[aria-disabled=true])):hover::before{transform:var(--ma-hover)}
   }
+  html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button]):active :is([data-ma-art],[data-ma-icon])::before,
+  html:not([data-wf-motion=reduced]) :is(button,a,summary,[role=button])[data-ma-icon]:active::before{transform:scale(.86);transition-duration:.065s;animation:none}
 }
-@keyframes ma-pop{0%{transform:scale(.74)}50%{transform:translateY(-2px) scale(1.14)}100%{transform:none}}
-@keyframes ma-ring{0%,100%{transform:none}25%{transform:rotate(18deg)}48%{transform:rotate(-14deg)}72%{transform:rotate(7deg)}}
-@keyframes ma-turn{0%{transform:rotate(-100deg) scale(.8)}100%{transform:none}}
-@keyframes ma-rise{0%{transform:translateY(2px) scale(.9)}56%{transform:translateY(-3px)}100%{transform:none}}
+@keyframes ma-pop{0%{transform:scale(.85)}52%{transform:translateY(-1px) scale(1.11)}}
+@keyframes ma-ring{25%{transform:rotate(16deg)}48%{transform:rotate(-12deg)}72%{transform:rotate(6deg)}}
+@keyframes ma-turn{from{transform:rotate(-115deg) scale(.88)}}
+@keyframes ma-rise{0%{transform:translateY(2px) scale(.9)}54%{transform:translateY(-3px)}}
+@keyframes ma-drop{0%{transform:translateY(-2px)}54%{transform:translateY(3px)}}
+@keyframes ma-slide{48%{transform:translateX(var(--ma-slide,2px)) scale(.95)}}
+@keyframes ma-lens{0%{transform:scale(.9)}42%{transform:translateY(-1px) rotate(9deg) scale(1.18)}}
 @keyframes ma-busy{50%{opacity:.5;transform:scale(.86)}}
 @media(forced-colors:active){[data-ma-icon]::before,[data-ma-art]::before{forced-color-adjust:none;filter:none!important}}
 
@@ -53,7 +70,7 @@ html[data-theme=dark] #content .platform-section-link[aria-current=page] .platfo
 #content :is(.platform-company-profile-nav,.platform-company-shortcuts) a[data-ma-icon]::before{
   background:var(--ma-image) center / contain no-repeat;mask:none;-webkit-mask:none
 }
-html body :is([data-ma-icon],[data-ma-art])::before{stroke-opacity:1}
+
 html body :is(.cm-dialog,.sh-home) button[data-ma-icon]::before{margin-inline-end:.1em}
-html body :is(button,a)[data-ma-icon]::before{filter:drop-shadow(0 1px 1.3px #020d2385)}
+
 html body .platform-nav-orbit[data-ma-art]::before{filter:drop-shadow(0 1px 2px #041225aa)}

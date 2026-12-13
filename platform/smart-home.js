@@ -452,7 +452,13 @@
         view.replaceChildren(mark(heading,slideArt[slide.key]),value,node('p','sh-desc',slide.detail));
         choose.textContent=slide.button;mark(choose,actionArt[slide.key]);
         last=signature;
-        if(animate&&!motionOff())window.WFNavigationMotion?.reveal(view);
+        if(animate&&!motionOff()){
+          if(view.animate){
+            for(const animation of view.getAnimations())animation.cancel();
+            view.animate([{transform:'perspective(520px) rotateX(-36deg)',opacity:.42},{transform:'perspective(520px) rotateX(0)',opacity:1}],
+              {duration:295,easing:'cubic-bezier(.16,.82,.24,1)'});
+          }else window.WFNavigationMotion?.reveal(view);
+        }
       }
       for(const [i,button] of [...dots.children].entries()){
         button.setAttribute('aria-pressed',String(current===i));
