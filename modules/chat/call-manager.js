@@ -15,7 +15,7 @@
   if(!api?.realtimeCredentials||!root.WFCallRealtime||!root.RTCPeerConnection)throw fail('CALLS_UNSUPPORTED');
   let alive=true,room=null,channel=null,callChannel=null,call=null,local=null,ice=null,iceLoading=null,muted=false;
   let relayReady=null,iceExpiresAt=0,cameraEnabled=true,cameraChanging=false,quality='unknown',qualityAt=-Infinity;
-  let peers=new Map(),joining=false,busy=false,polling=false,mediaToken=0,heartAt=-Infinity,connectedAck=false;
+  let peers=new Map(),joining=false,busy=false,polling=null,pendingStatus=null,mediaToken=0,heartAt=-Infinity,connectedAck=false;
   let heartWallAt=-Infinity,wakePollToken=null;
   let networkOffline=root.navigator?.onLine===false;
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
@@ -211,7 +211,7 @@
    if(stagedVoice){closeGraph(stagedVoice);stagedVoice=null;}
    disposeVoice();restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=-Infinity;
-   muted=false;connectedAck=false;heartAt=heartWallAt=-Infinity;wakePollToken=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
+   muted=false;connectedAck=false;heartAt=heartWallAt=-Infinity;wakePollToken=null;pendingStatus=polling=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
   function accepted(c){return c?.participants?.filter(p=>p.status==='joined'&&valid(p.id))||[];}
@@ -555,7 +555,7 @@
    await sendCallEnd(all||row.callerId===me?'end':'leave',row.id);
    await publishRoom('end',row);fetchHistory();
   }
-  async function refreshCall(){
+  async function refreshCall(owner){
    if(!call||busy)return;const cid=call.id,token=mediaToken,epoch=upgradeEpoch;
    // A heartbeat rechecks the same session and room membership and returns
    // the full server snapshot, just like status. Use that snapshot on renewal.
@@ -569,8 +569,12 @@
    }
    const sentAt=clock(),sentWall=Date.now();
    try{
-    const row=await request(renew?'heartbeat':'status',{callId:cid});
-    if(!currentCall(cid,token))return;
+    const reading=!renew&&local&&call.status==='active';
+    if(reading)pendingStatus=owner;
+    let row;
+    try{row=await request(renew?'heartbeat':'status',{callId:cid});}
+    finally{if(pendingStatus===owner)pendingStatus=null;}
+    if(polling!==owner||!currentCall(cid,token))return;
     if(sessionScope()!==initialScope){cleanup();return;}
     if(renew){heartAt=sentAt;heartWallAt=sentWall;}
     if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
@@ -594,7 +598,7 @@
      await request('heartbeat',{callId:cid});
      if(currentCall(cid,token)){heartAt=first;heartWallAt=firstWall;}
     }
-   }catch(error){handleError(error);}
+   }catch(error){if(polling===owner)handleError(error);}
   }
   function presentInvitation(row,id,roomId){
    if(!alive||busy||call||!initialScope||sessionScope()!==initialScope||declinedInvitations.has(id)||
@@ -603,17 +607,23 @@
    call=row;emit();
   }
   async function poll(){
-   if(!alive||polling||busy)return;
+   if(!alive)return;
    if(!initialScope||sessionScope()!==initialScope){if(call||local)cleanup();return;}
-   polling=true;const pending=notified;
+   if(busy)return;
+   // A suspended status read must not consume the next membership renewal.
+   // Only a due heartbeat may supersede that read. Never race two heartbeats
+   // or start a second status request while the first remains unresolved.
+   if(polling&&polling!==pendingStatus)return;
+   if(pendingStatus&&!(local&&call?.status==='active'&&renewalDue()))return;
+   const owner=polling={},pending=notified;
    try{
     if(call){
      // A retained WebView may miss statechange/mute events while locked.
      // Recover existing processing only. Device capture remains user driven.
      const cid=call.id,token=mediaToken;
      if(call.status==='active'&&voice&&!voiceBusy&&!retryingMicrophone)resumeVoice();
-     await refreshCall();
-     if(currentCall(cid,token)&&call.status==='active'&&local&&sessionScope()===initialScope){
+     await refreshCall(owner);
+     if(polling===owner&&currentCall(cid,token)&&call.status==='active'&&local&&sessionScope()===initialScope){
       if(call.kind==='video'&&!cameraChanging&&localCamera()!==lastCamera)cameraChanged();
       if(connected()&&due(qualityAt,statsInterval)){
        // Browser stats can stall when locked. They must never block the next heartbeat.
@@ -637,7 +647,8 @@
     if(notified===pending&&notified&&([401,403,404].includes(error?.status)||['ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)))notified=null;
     message(error);
    }finally{
-    polling=false;
+    if(polling!==owner)return;
+    polling=null;
     // A wake can race an older renewal. Coalesce wake events and recheck only
     // if that response did not cover the elapsed interval for this call.
     const overdue=wakePollToken===mediaToken&&call?.status==='active'&&local&&root.navigator?.onLine!==false&&renewalDue();
@@ -1266,6 +1277,8 @@
   root.addEventListener?.('offline',offline);
   emit();
   return Object.freeze({selectRoom:joinRoom,teamCue,start,invitePeople,invitePerson,accept,decline,finish,poll,notifyInvitation,setVoicePreset,micToggle,retryMicrophone,cameraToggle,parkCamera,unparkCamera,switchCamera,switchMode,decideVideo:changeVideoMode,setEffects,stop,
+   canResumeMedia:id=>alive&&!!initialScope&&sessionScope()===initialScope&&call?.status==='active'&&call.id===id&&
+    !!local&&accepted(call).some(p=>p.id===me),
    getState:snapshot});
  }
  root.WFCallManager=Object.freeze({create});

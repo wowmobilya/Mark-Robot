@@ -52,13 +52,56 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  await page.evaluate(()=>{setHidden(false);dispatchEvent(new Event('pageshow'));});
  await playing(true);
  assert.deepEqual(await page.evaluate(()=>[stats.plays,stats.parks,stats.restores]),[1,1,[true]]);
+ // WebView can pause a renderer without delivering pause, or miss visibilitychange altogether.
+ await page.waitForFunction(()=>[...document.querySelectorAll('.wf-call-stage video')].filter(v=>v.srcObject&&!v.paused).length===2);
+ await page.evaluate(()=>{
+  stats.videoPlays=0;
+  for(const video of document.querySelectorAll('.wf-call-stage video')){
+   const play=video.play.bind(video);video.play=()=>{stats.videoPlays++;return play();};
+  }
+  window.interruptPlayers=async()=>{
+   const audio=document.querySelector('.wf-calling-videos audio');
+   const silent=new Promise(resolve=>audio.addEventListener('pause',e=>{e.stopImmediatePropagation();resolve();},{capture:true,once:true}));
+   audio.pause();
+   for(const video of document.querySelectorAll('.wf-call-stage video'))video.pause();
+   await silent;
+  };
+  window.mediaCounts=()=>[stats.plays,stats.videoPlays];
+ });
+ await page.evaluate(async()=>{setHidden(true);await interruptPlayers();nativeEvent('call-resumed');});
+ assert.deepEqual(await page.evaluate(()=>mediaCounts()),[1,0]);
+ await page.evaluate(()=>{setHidden(false);dispatchEvent(new Event('pageshow'));nativeEvent('call-resumed');});
+ assert.deepEqual(await page.evaluate(()=>mediaCounts()),[2,2],'resume both existing muted videos and the previously authorized audio once');
+ const flowing=()=>page.waitForFunction(()=>[...document.querySelectorAll('.wf-calling-videos audio,.wf-call-stage video')].every(el=>!!el.srcObject&&!el.paused&&(el.tagName!=='VIDEO'||el.muted)));
+ await flowing();
+ await page.evaluate(async()=>{
+  await interruptPlayers();
+  nativeEvent('call-resumed',{roomId:crypto.randomUUID()});
+  session.authenticated=false;nativeEvent('call-resumed');session.authenticated=true;
+ });
+ assert.deepEqual(await page.evaluate(()=>mediaCounts()),[2,2]);
+ await page.evaluate(()=>{nativeEvent('call-resumed');nativeEvent('call-resumed');});
+ await flowing();
+ assert.deepEqual(await page.evaluate(()=>mediaCounts()),[3,4]);
+ const frozenPulse=await page.evaluate(()=>{
+  setHidden(true);
+  const now=performance.now(),wall=Date.now;
+  Object.defineProperty(performance,'now',{configurable:true,value:()=>now});
+  const polls=stats.polls;
+  Date.now=()=>wall()+4000;
+  nativeEvent('call-pulse');nativeEvent('call-pulse');
+  Date.now=wall;delete performance.now;
+  const delta=stats.polls-polls;setHidden(false);return delta;
+ });
+ assert.equal(frozenPulse,1,'wall time carries a native pulse through a frozen renderer clock');
+ const beforeMute=await page.evaluate(()=>stats.plays);
  // A route reset after a phone interruption must never undo an explicit pause.
  await page.evaluate(()=>{
   document.querySelector('[data-call-control=speaker]').click();
   setHidden(true);nativeEvent('call-route',{ready:false});nativeEvent('call-route',{ready:true});
  });
  await page.waitForFunction(()=>document.querySelector('.wf-calling-videos audio').dataset.audioReady==='true'&&!document.querySelector('[data-call-control=speaker]').disabled);
- assert.deepEqual(await page.evaluate(()=>[stats.plays,document.querySelector('.wf-calling-videos audio').muted]),[1,true]);
+ assert.deepEqual(await page.evaluate(()=>[stats.plays,document.querySelector('.wf-calling-videos audio').muted]),[beforeMute,true]);
  await page.evaluate(()=>setHidden(false));
  await playing(false);
  await page.evaluate(()=>document.querySelector('[data-call-control=speaker]').click());

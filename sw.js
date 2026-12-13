@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=624');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v624-cloud';
+const CACHE_NAME = 'wow-furniture-v625-cloud';
 const urlsToCache = [
-  './app-updates.js?v=624', './release-notes-browser.js?v=624', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=625', './release-notes-browser.js?v=625', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=619', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=1', './modules/business-apps/apps.css?v=620',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=623', './install-identity.js?v=624', './ui-navigation.js?v=619',
@@ -434,8 +434,8 @@ const urlsToCache = [
   './assets/call-backgrounds/living.jpg',
   './assets/call-backgrounds/designer.jpg',
   './assets/call-backgrounds/historic.jpg',
-  './modules/chat/call-manager.js?v=617',
-  './modules/chat/call-ui.js?v=623',
+  './modules/chat/call-manager.js?v=625',
+  './modules/chat/call-ui.js?v=625',
   './modules/chat/call-directory.js?v=346',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=274',
@@ -814,7 +814,7 @@ const urlsToCache = [
   './chat/wow-faces.svg?v=610', './chat/icon-192.png?v=624',
   './chat/icon-512.png?v=624',
   './device-dialog.js?v=268',
-  './install-guide.js?v=624',
+  './install-guide.js?v=625',
   './install-guide.css?v=268',
   './app-permissions.js?v=396',
   './app-permissions.css?v=268',

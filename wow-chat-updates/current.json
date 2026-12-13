@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 9,
-  "versionName": "1.0.8",
-  "sha256": "9825835080d27c6540a4ccd92fb6f2c46dddb477c0e69c8a8d281bde293e3548",
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "sha256": "d5f46e3d39a780b331cdb12ff8215ce880d7382971f654ed5f77f2fbfd0f7dfd",
   "size": 3858521,
   "notes": {
-    "en": "WOW FURNITURE lettering now follows the curve of the chat bubble. The new icon appears at sign-in, during calls and when leaving the app.",
-    "ar": "تظهر حروف WOW FURNITURE بميل الفقاعة ومسافات أوضح على أيقونة واو شات وفي شاشات الدخول والمكالمة والخروج.",
-    "tr": "WOW FURNITURE yazısı sohbet balonunun eğimini izliyor. Yeni simge girişte, aramalarda ve çıkışta görünür.",
-    "fr": "Les lettres WOW FURNITURE suivent la courbe de la bulle. La nouvelle icône apparaît à la connexion, pendant les appels et à la sortie.",
-    "ru": "Надпись WOW FURNITURE повторяет наклон облачка. Новый значок виден при входе, во время звонков и при выходе."
+    "en": "After you unlock your phone, WOW CHAT checks the audio route and resumes interrupted playback for the same call. Your mute and camera choices stay unchanged.",
+    "ar": "عند فتح القفل، يتحقق واو شات من مخرج الصوت ويستأنف التشغيل المتوقف للمكالمة نفسها، مع احترام اختيارك للكتم والكاميرا.",
+    "tr": "Telefonun kilidini açtığınızda WOW SOHBET ses çıkışını kontrol eder ve aynı görüşmede duraklayan ses ve görüntüyü sürdürür. Sessize alma ve kamera ayarlarınız korunur.",
+    "fr": "Au déverrouillage, WOW TCHAT vérifie la sortie audio et relance la lecture interrompue du même appel. Vos choix pour le son et la caméra sont conservés.",
+    "ru": "При разблокировке ВАУ ЧАТ проверяет аудиовыход и возобновляет прерванное воспроизведение того же звонка. Настройки звука и камеры сохраняются."
   }
 }

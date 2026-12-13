@@ -50,7 +50,8 @@ function fixture(names, state = {}) {
     usdToTry:value=>Number(value)*40,usdToEur:value=>Number(value)*.92,t:key=>key,wfUiText:value=>value,wfCancelPendingRender(){},wfBuildClientFinancialIndex:()=>new Map(),wfStatementLabel:()=> 'Statement',wfUpdateDashboardTrends(){},wfRenderDashboardIntelligence(){},getCurrentPage:()=> 'dashboard',
     wfRefreshProductUpdateNotice(){},isKnownColor:()=>false,getInvColorOptionsHTML:()=>'',qblUpdateQtyTotal(){},calcTotalCBM(){},getTierPrice:p=>Number(p.priceA||p.priceUSD||0),getDeliveryInfo:()=>null,wfProductColorLabel:value=>value,
     wfStatementInvoicePayments:inv=>inv.payments||[],wfStatementPaymentUSD:p=>Number(p.amountUSD||0),wfStatementInvoiceMoney:amount=>'$'+Number(amount).toFixed(2),
-    WOWStatementCore:{paymentValue:p=>({originalAmount:Number(p.originalAmount||p.amountUSD||0),originalCurrency:p.originalCurrency||'USD'})},
+    WOWStatementCore:require('../account-statement-core.js'),
+    WFBusinessLedger:require('../modules/business-apps/ledger.js'),
     wfInvoiceOrderDate:inv=>inv.date||'',wfPdfUpperText:value=>String(value??'').toUpperCase(),wfPdfUpperHTML:value=>value,wfPdfMeasure:value=>String(Number(value)||0),wfLocalizeInvoiceNotes:value=>String(value||''),numberToWords:()=> 'One hundred',renderQrHtmlSync:()=>'',
     event:{stopPropagation(){}},__wfXss:0
   });

@@ -430,6 +430,50 @@ test('wake renews once after an in-flight heartbeat when the WebView timer froze
  }finally{f.manager.stop();}
 });
 
+test('a stalled status read during lock cannot block heartbeats or rewind a newer call snapshot',async()=>{
+ for(const outcome of ['stale','rejected']){
+  const f=await fixture(),request=f.api.request;
+  let reads=0,beats=0,release;
+  try{
+   f.api.request=async(action,body)=>{
+    if(action==='chat.call.status'){
+     reads++;
+     if(reads===1)return new Promise((resolve,reject)=>{release=()=>outcome==='stale'?resolve(null):reject(Error('late status'));});
+    }
+    if(action==='chat.call.heartbeat')beats++;
+    return request(action,body);
+   };
+   f.context.document.hidden=true;f.listeners.get('document:visibilitychange')();
+   const stalled=f.manager.poll();await f.flush();assert.equal(reads,1);
+   const frozen=f.context.Date.now();f.context.performance={now:()=>frozen};
+   await f.tick(3500);await f.manager.poll();assert.equal(beats,0);
+   await f.tick(11500);await Promise.all([f.manager.poll(),f.manager.poll()]);
+   assert.equal(beats,1,'one renewal despite simultaneous pulses');
+   await f.tick(3500);await f.manager.poll();assert.equal(reads,1,'do not stack pending reads');
+   await f.tick(11000);await f.manager.poll();assert.equal(beats,2);
+   release();await stalled;await f.flush();
+   assert.equal(f.track.readyState,'live');assert.equal(f.pc.restarts,0);
+   assert.equal(f.manager.getState().call.status,'active');assert.deepEqual(f.errors,[]);
+   await f.manager.poll();assert.equal(reads,2,'ordinary status checks resume after the late read settles');
+  }finally{f.manager.stop();}
+ }
+});
+
+test('a blocked status request cannot delay local teardown after session rotation',async()=>{
+ const f=await fixture(),req=f.api.request;
+ let release;
+ try{
+  f.api.request=async(action,body)=>{
+   if(action==='chat.call.status')await new Promise(resolve=>{release=resolve;});
+   return req(action,body);
+  };
+  const pending=f.manager.poll();await f.flush();
+  f.api.getSession=()=>({userId:f.me,authenticated:true,sessionVersion:2});
+  await f.manager.poll();assert.equal(f.track.readyState,'ended');
+  release();await pending;assert.equal(f.manager.getState().call,null);
+ }finally{f.manager.stop();}
+});
+
 test('a failed renewal, reversed clock and stalled statistics cannot suppress membership checks',async()=>{
  const f=await fixture(),request=f.api.request;
  let attempts=0,stats=0;

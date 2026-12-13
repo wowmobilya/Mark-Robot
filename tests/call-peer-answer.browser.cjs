@@ -29,7 +29,12 @@ async function callFixture(t){
    window.routes=[];window.MarkCallAudioPort={postMessage(raw){const p=JSON.parse(raw);routes.push(p.action);
     const speaker=p.action==='chooseOutput';queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:p.id,value:{status:'handled',ready:true,speaker,label:speaker?'Speaker':'Receiver'}})}));}};
    const create=WFCallManager.create;window.WFCallManager={create(opts){window.manager=create({...opts,onState(s){window.callState=s;opts.onState(s);}});return manager;}};
+   // Freeze only this renderer’s scheduled ticks in the lock test. The native
+   // pulse and real call manager must carry the membership check on their own.
+   const interval=window.setInterval;
+   window.setInterval=(callback,ms,...args)=>interval(()=>{if(!window.freezeTicks)callback(...args);},ms);
    window.ui=WFChatCallUI.mount({container:document.body,lang:'en',api:{can:()=>true,getSession,request:async(action,payload)=>{try{return await voiceRpc(action,payload);}catch(e){const code=String(e.message).match(/SESSION_(?:REVOKED|EXPIRED)|AUTH_REQUIRED|ACCESS_DENIED/)?.[0];if(code)throw Object.assign(Error(code),{code,status:code==='ACCESS_DENIED'?403:401});throw e;}},realtimeCredentials:async()=>({userId:id})}});
+   window.setInterval=interval;
   },{id:db.people[who].id,organization:db.workspace,peerIds:['owner','worker','third'].map(name=>db.people[name].id)});
   return page;
  }
@@ -171,6 +176,11 @@ test('video call stays live beyond the server lease with both pages hidden and a
     return {packets:inbound.find(s=>s.kind==='audio')?.packetsReceived||0,frames:inbound.find(s=>s.kind==='video')?.framesDecoded||0};
    };
    window.visibility=hidden=>{
+    window.freezeTicks=hidden;
+    if(hidden){
+     const stamp=performance.now();
+     Object.defineProperty(performance,'now',{configurable:true,value:()=>stamp});
+    }else delete performance.now;
     Object.defineProperties(document,{hidden:{configurable:true,value:hidden},visibilityState:{configurable:true,value:hidden?'hidden':'visible'}});
     document.dispatchEvent(new Event('visibilitychange'));
    };
@@ -179,14 +189,27 @@ test('video call stays live beyond the server lease with both pages hidden and a
  }
  const first=await Promise.all(pages.map(p=>p.evaluate(()=>counters())));
  const mark=events.length;
+ // Hold the first status response on one endpoint beyond several renewals.
+ // Its eventual stale answer must not unwind the still-active session.
+ const extended=process.env.WOW_LONG_CALL==='1';
+ if(extended)await a.evaluate(()=>{
+  const rpc=voiceRpc;
+  window.voiceRpc=async(action,payload)=>{
+   if(action==='chat.call.status'&&!window.releaseStatus){
+    return new Promise(resolve=>{window.releaseStatus=()=>resolve(null);});
+   }
+   return rpc(action,payload);
+  };
+ });
  for(const p of pages)await p.evaluate(()=>visibility(true));
  // Exercise actual media for longer than the server's 50s no-heartbeat cutoff
  // in the extended smoke run. The fixture supplies only the OS events.
- const rounds=process.env.WOW_LONG_CALL==='1'?17:2;
+ const rounds=extended?17:2;
  for(let i=0;i<rounds;i++){
   await new Promise(resolve=>setTimeout(resolve,4000));
   await Promise.all(pages.map(page=>page.evaluate(callId=>dispatchEvent(new CustomEvent('mark-native-call-pulse',{detail:{callId}})),cid)));
  }
+ if(extended)await a.evaluate(()=>window.releaseStatus());
  const second=await Promise.all(pages.map(p=>p.evaluate(()=>counters())));
  t.diagnostic(JSON.stringify({hiddenSeconds:4*rounds,first,second}));
  for(let i=0;i<2;i++){

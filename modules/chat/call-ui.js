@@ -592,7 +592,12 @@
    const tracks=(unit.audio?stream?.getTracks?.():stream?.getVideoTracks?.())||[];
    if(unit.watchedStream===stream&&tracks.length===unit.watchedTracks?.length&&tracks.every((track,i)=>track===unit.watchedTracks[i]))return;
    unit.stopWatch?.();unit.watchedStream=stream;unit.watchedTracks=tracks;
-   const changed=()=>{if(!disposed){watchVideo(unit,stream);render();}};
+   const changed=event=>{
+    if(disposed||unit.watchedStream!==stream)return;
+    watchVideo(unit,stream);render();
+    // A camera can unmute only after the document has already returned.
+    if(event?.type==='unmute'&&event.target?.kind==='video'&&mayResumeMedia())resumePicture(unit);
+   };
    for(const track of tracks)for(const event of ['mute','unmute','ended'])track.addEventListener?.(event,changed);
    for(const event of ['addtrack','removetrack'])stream?.addEventListener?.(event,changed);
    unit.stopWatch=()=>{for(const track of tracks)for(const event of ['mute','unmute','ended'])track.removeEventListener?.(event,changed);for(const event of ['addtrack','removetrack'])stream?.removeEventListener?.(event,changed);};
@@ -1243,16 +1248,16 @@
     if(!disposed&&selection===historySelection&&api.can('chat.edit')&&Array.isArray(result.history)){historyRows=result.history;displayHistory();}
    }catch(_){}
   }
-  let lastCallPoll=-Infinity;
+  let lastCallPoll=-Infinity,lastPollWall=-Infinity;
   const tick=()=>{
    if(doc.visibilityState==='visible'||lastState?.call?.status==='active'){
-    lastCallPoll=root.performance.now();manager?.poll().catch(()=>{});
+    lastCallPoll=root.performance.now();lastPollWall=Date.now();manager?.poll().catch(()=>{});
    }
   };
   // Android samples the retained renderer even when WebView page timers are suspended.
   const nativePulse=event=>{
    if(nativeAudio&&lastState?.call?.status==='active'&&event.detail?.callId===lastState.call.id&&
-      root.performance.now()-lastCallPoll>=3500)tick();
+      (root.performance.now()-lastCallPoll>=3500||Date.now()-lastPollWall>=3500))tick();
   };
   const matchesNativeCall=d=>{
    const c=lastState?.call,session=api.getSession?.();
@@ -1264,26 +1269,48 @@
    if(event.type==='mark-native-task-detached'){pendingAttach=null;manager.parkCamera?.();return;}
    if(event.type==='mark-native-task-attached')pendingAttach=doc.hidden?{...event.detail}:null;
    if(doc.hidden)return;
+   if(event.type==='mark-native-call-resumed'){restorePlayback();return;}
    if(event.type==='mark-native-task-attached'){
     manager.unparkCamera?.(event.detail.camera===true).catch(reason=>reportError(reason,event.detail.callId));
+    restorePlayback();
    }else{minimized=false;render();}
   };
+  function mayResumeMedia(){
+   const c=lastState?.call,session=api.getSession?.();
+   return !disposed&&!doc.hidden&&c?.status==='active'&&session?.authenticated===true&&
+    c.participants?.some(p=>p.id===session.userId&&p.status==='joined')&&manager?.canResumeMedia?.(c.id)!==false;
+  }
+  function resumePicture(unit){
+   const video=unit.video,stream=unit===selfUnit?lastState.localStream:unit.stream;
+   if(lastState.call.kind!=='video'||!video.isConnected||video.hidden||!video.paused||unit.card.hidden||
+      !stream||video.srcObject!==stream||!stream.getVideoTracks().some(track=>track.enabled&&!track.muted&&track.readyState==='live'))return;
+   // Replay the existing muted picture only. Never request capture or change the selected camera.
+   video.muted=true;
+   Promise.resolve(video.play()).catch(()=>{});
+  }
+  function restorePlayback(){
+   if(!mayResumeMedia())return;
+   resumePicture(selfUnit);
+   for(const unit of remote.values()){
+    resumePicture(unit);
+    // pause events can be delayed or dropped while the WebView is frozen.
+    const resume=unit.resumeOnReturn||unit.audioPlaying;
+    unit.resumeOnReturn=false;
+    if(!resume||!unit.audio.paused||!unit.routeReady||remoteMuted||pausedByUser||outputState==='held'||
+       unit.audio.muted||unit.audio.srcObject!==unit.stream||!unit.stream?.getAudioTracks().some(track=>track.readyState==='live'))continue;
+    unit.audioPlaying=false;syncAudioState();playIncoming(unit);
+   }
+  }
   function onVisibility(){
    syncClock();
    if(!doc.hidden&&lastState?.call?.status==='active'){
     if(pendingAttach)nativePresentation({type:'mark-native-task-attached',detail:pendingAttach});
     pendingAttach=null;
-    // A system interruption may pause a previously audible track while hidden.
-    // Retry once on return, never switch routes or bypass an explicit mute.
-    for(const unit of remote.values()){
-     const resume=unit.resumeOnReturn;unit.resumeOnReturn=false;
-     if(resume&&unit.audio.paused&&unit.routeReady&&unit.audio.srcObject===unit.stream&&
-        unit.stream?.getAudioTracks().some(track=>track.readyState==='live'))playIncoming(unit);
-    }
+    restorePlayback();
    }
    tick();
   }
-  const presentationEvents=['mark-native-task-detached','mark-native-task-attached','mark-native-show-call'];
+  const presentationEvents=['mark-native-task-detached','mark-native-task-attached','mark-native-show-call','mark-native-call-resumed'];
   const nativeExpired=event=>{
    const d=event.detail,c=lastState?.call,session=api.getSession?.();
    if(nativeAudio&&c?.status==='active'&&session?.authenticated===true&&d?.callId===c.id&&
