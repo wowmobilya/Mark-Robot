@@ -21,6 +21,11 @@ test('WOW stickers are unique in motion, still art, and exact backward-compatibl
     assert.equal(faces.find(text+'!'),undefined);
     for(const lang of ['en','ar','tr','fr','ru'])assert(!faces.title(item,lang).includes('undefined'));
   }
+  for(const [symbol,id] of [['🙅','no'],['🙇','sorry'],['🙋','hello']]){
+    const item=faces.find(symbol+' [WOW]');
+    assert.equal(item.id,id);
+    assert.notEqual(item.emoji,symbol);
+  }
   assert.equal(faces.find('🧩 [WOW]'),undefined);
   assert.equal(faces.find('<script> [WOW]'),undefined);
 });

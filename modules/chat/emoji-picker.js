@@ -72,7 +72,7 @@
     };
     const recent=histories.get(owner)||[];
     histories.set(owner,recent);
-    let state,active='recent',page=0,requesting=false,catalog,failed=false;
+    let showPack,state,active='recent',page=0,requesting=false,catalog,failed=false;
 
     function render(){
       if(!state)return;
@@ -152,13 +152,25 @@
       menu.onclick=null;
       menu.dataset.catalog='';
       menu.replaceChildren(search,choices,label,grid,pager,status,retry);
-      if(stickers)root.WFChatStickers?.attach({menu,group,summary,locale,...stickers});
+      if(stickers)showPack=root.WFChatStickers?.attach({menu,group,summary,locale,...stickers,loadEmoji:()=>{render();void fetchCatalog();}});
       state={search,choices,label,grid,pager,previous,next,number,status,retry,categories:buttons};
+    }
+    if(stickers?.trigger){
+      const trigger=stickers.trigger;
+      // Keep focus within the same picker when the user switches tools by touch.
+      trigger.addEventListener('pointerdown',e=>{if(group.open)e.preventDefault();});
+      trigger.onclick=()=>{
+        if(!trigger.isConnected||summary.getAttribute('aria-disabled')==='true')return;
+        if(group.open&&menu.hasAttribute('data-stickers')){group.open=false;trigger.focus({preventScroll:true});return;}
+        if(!state)initialize();
+        group.open=true;
+        showPack?.();
+      };
     }
     group.addEventListener('toggle',()=>{
       if(!group.open)return;
       if(!state)initialize();
-      render();void fetchCatalog();
+      if(!menu.hasAttribute('data-stickers')){render();void fetchCatalog();}
     });
   }
   root.WFChatEmojiPicker=Object.freeze({attach});

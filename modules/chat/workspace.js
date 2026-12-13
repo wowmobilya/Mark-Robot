@@ -498,7 +498,13 @@
     }
     const chatPage=container.closest('#page-chat'),viewport=root.visualViewport;
     const compactChat=root.matchMedia?.('(max-width:719px), (max-width:950px) and (max-height:500px)');
-    const dismissMenus=event=>{for(const group of app.querySelectorAll('.wf-chat-more-tools[open]'))if(!group.contains(event.target))group.open=false;};
+    const dismissMenus=event=>{
+      for(const group of app.querySelectorAll('.wf-chat-more-tools[open]')){
+        if(group.contains(event.target))continue;
+        if(group.classList.contains('wf-chat-emoji-picker')&&emojiTools.contains(event.target))continue;
+        group.open=false;
+      }
+    };
     const escapeMenus=event=>{if(event.key!=='Escape')return;const group=app.querySelector('.wf-chat-more-tools[open]');if(group){event.preventDefault();group.open=false;group.querySelector('summary')?.focus();}};
     root.document.addEventListener('pointerdown',dismissMenus);root.document.addEventListener('focusin',dismissMenus);root.document.addEventListener('keydown',escapeMenus);
     function exitChat(){
@@ -2866,10 +2872,12 @@
         };
         if(root.WFChatEmojiPicker){
           const packRoom=room.id,epoch=generation;
+          const trigger=stickers&&plainComposer()?stickers.shortcut(draft.ownerDocument,language):null;
+          if(trigger){trigger.disabled=sending;emojiTools.append(trigger);}
           const canSendSticker=()=>alive&&roomNow(packRoom)&&epoch===generation&&edit()&&identity()===mountedIdentity&&
             !sending&&!recording&&!requestingCapture&&restoringComposer!==generation&&plainComposer();
           root.WFChatEmojiPicker.attach({...emoji,owner:draft,fallback:H.reactions,locale:language,insert:insertEmoji,
-            stickers:stickers&&plainComposer()?{
+            stickers:trigger?{trigger,
               emojiLabel:t('emoji'),
               context:()=>draft.value.trim()||feed?.messages?.findLast(m=>!m.deleted&&!m.event&&!m.production&&!m.expiresAt&&m.authorId!==me.id)?.text,
               send:text=>{

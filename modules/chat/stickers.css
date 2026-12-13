@@ -64,3 +64,13 @@
   html:not([data-wf-motion=reduced]) #page-chat .wf-sticker-grid button{transition:transform .14s ease,background .14s ease}
   html:not([data-wf-motion=reduced]) #page-chat .wf-sticker-grid button:active{transform:scale(.92)}
 }
+#page-chat .wf-chat .wf-chat-send-tools button.wf-sticker-trigger{
+  display:grid;place-items:center;flex:none;background:transparent;border:0;padding:4px;touch-action:manipulation;
+}
+#page-chat .wf-sticker-mark{display:block;width:34px;pointer-events:none}
+#page-chat .wf-chat-input-shell .wf-sticker-mark .wf-sticker-head>svg{inline-size:100%;block-size:auto;stroke:none;fill:none}
+#page-chat .wf-chat .wf-chat-send-tools button.wf-sticker-trigger[aria-expanded=true]{background:var(--mark-chat-soft)}
+/* At the narrowest widths the same camera remains in Attachments. */
+@media(max-width:365px){
+  #page-chat .wf-chat .wf-chat-input-shell:has(.wf-sticker-trigger) .wf-chat-camera-trigger{display:none}
+}

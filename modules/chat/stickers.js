@@ -8,6 +8,9 @@
   const lang=value=>Math.max(0,codes.indexOf(value));
   const encode=item=>item.emoji+' [WOW]';
   const incoming=new Map(items.map(item=>[encode(item),item]));
+  // Keep the original three legacy fallbacks readable after switching to neutral symbols.
+  for(const [emoji,id] of [['🙅','no'],['🙇','sorry'],['🙋','hello']])
+    incoming.set(emoji+' [WOW]',items.find(item=>item.id===id));
   const find=text=>incoming.get(text);
   const labels={
     tab:['Stickers','ملصقات','Çıkartmalar','Autocollants','Стикеры'],
@@ -57,21 +60,28 @@
       paint(g,'M-26 -13Q-28 17 -4 17Q23 20 26 -13Q0 -19 -26 -13Z');
       line(g,'M-17 5L-4 -8M-6 6L5 -5',4,'#758296');return;
     }
-    const big=type==='big'||type==='wide',size=big?18:14;
+    const big=type==='big'||type==='wide',size=big?18:13.5;
     if(type==='shy'||type==='side'||type==='up'){
       oval(g,0,0,18,19,'#c7d5df');oval(g,0,-1,17,18,'#fff');
     }
     const iris=group(g,'wf-iris');
     const dx=type==='side'?6:type==='shy'?-4:0,dy=type==='up'?-6:type==='shy'?5:0;
-    const rx=['side','shy','up'].includes(type)?11:size,ry=rx===11?12:type==='blink'?14:big?23:21;
+    const rx=['side','shy','up'].includes(type)?11:size,ry=rx===11?12:type==='blink'?14:big?23:19.5;
     oval(iris,dx,dy,rx,ry,'#19181d');oval(iris,dx,dy-2,rx-.6,ry-2,'#302e32');
     oval(iris,dx-2,dy-ry*.38,rx*.76,ry*.51,'#49464b',.52);
-    oval(iris,dx-4,dy-ry*.48,rx*.31,ry*.29,'#fff');
+    oval(iris,dx-4,dy-ry*.48,rx*.29,ry*.265,'#fff');
     oval(iris,dx+rx*.43,dy+ry*.39,rx*.15,rx*.15,'#fff');
     if(type==='tears')oval(g,0,15,13,5,water,.87);
     if(type==='blink')line(g,'M-15 -9H15',5);
   }
-  const brows={happy:'M-13 0Q0 -10 13 0',sad:'M-14 3Q2 2 12 -8',raised:'M-13 -6Q0 -20 13 -7',angry:'M-14 -6Q0 4 14 5',flat:'M-13 0H13'};
+  // Both brows taper toward the temple. The inner ends carry a little more weight.
+  const brows={
+    happy:'M-16 1Q-7 -10 12 -5Q19 -2 13 2Q-1 -2 -14 3Z',
+    sad:'M-16 4Q0 -1 10 -10Q17 -12 15 -5Q6 4 -16 6Z',
+    raised:'M-16 -4Q-7 -20 12 -13Q18 -10 13 -6Q-4 -13 -15 -2Z',
+    angry:'M-16 -7Q-2 -3 13 0Q19 5 13 8Q-5 5 -16 -5Z',
+    flat:'M-16 0Q-7 -5 12 -4Q18 0 13 3L-16 2Z'
+  };
   function mouth(p,type){
     const g=group(group(p,'','translate(112 144)'),'wf-mouth');
     switch(type){
@@ -97,12 +107,12 @@
     for(const side of [-1,1]){
       if(['blush','hearts','freckles','flush'].includes(detail)||eyes==='shy'){
         const x=112+side*55;
-        for(let i=0;i<5;i++)oval(features,x,131,19-i*2.6,11-i*1.5,'#ff5871',detail==='flush' ? .23 : .13);
+        for(let i=0;i<5;i++)oval(features,x,131,19-i*2.6,11-i*1.5,'#f68061',detail==='flush' ? .19 : .095);
         if(detail==='freckles')for(const [dx,dy] of [[-7,0],[0,-4],[7,1]])oval(features,x+dx,130+dy,2,2,'#b8665e');
       }
       const browType=brow==='one'?(side===1?'raised':'flat'):brow;
       const frame=group(features,'',`translate(${112+side*31} 72) scale(${-side} 1)`);
-      line(group(frame,'wf-brow'),brows[browType],4.8);
+      paint(group(frame,'wf-brow'),brows[browType]);
       eye(features,eyes,side===1);
     }
     if(eyes==='glasses')line(features,'M56 93H168',5);
@@ -132,7 +142,7 @@
     peek:[[-3,2,-7,-19],[-4,-1,-9,-24],[-4,-1,-9,-24],[4,-5,10,19],[4,-5,9,18],[1,1,-3,-4]],
     shock:[[0,2,1,0,1.06,.89],[0,-7,-7,-9,1.08,1.11],[0,-6,-7,-9,1.08,1.1],[0,2,4,4,.99,.92],[0,-3,-1,-4]],
     kiss:[[-1,-1,-5,-10],[2,-3,8,15,1.1,1.07],[2,-4,8,15,1.1,1.07],[0,2,3,8,.97,.95],[0,-2,-1,-3]],
-    tilt:[[0,-3,3,4],[3,-1,16,18],[3,-1,16,18],[2,-2,12,14],[0,1,-3,-4]]
+    tilt:[[0,-3,3,4],[3,-1,12,16],[3,-1,12,16],[2,-2,9,12],[0,1,-3,-4]]
   };
   const controls=new WeakMap();
   function animate(holder,item){
@@ -209,7 +219,16 @@
     const sample=String(text||'').slice(-256);
     return hints.find(([,match])=>match.test(sample))?.[0];
   }
-  function attach({menu,group:wrapper,summary,locale,emojiLabel,send,context}){
+  function shortcut(doc,locale){
+    const trigger=doc.createElement('button');
+    trigger.type='button';trigger.className='wf-chat-icon wf-sticker-trigger';
+    trigger.title=labels.tab[lang(locale)];trigger.setAttribute('aria-label',trigger.title);
+    trigger.setAttribute('aria-expanded','false');
+    const icon=doc.createElement('span');icon.setAttribute('aria-hidden','true');icon.className='wf-sticker-mark';
+    art(icon,items.find(item=>item.id==='wink'));trigger.append(icon);
+    return trigger;
+  }
+  function attach({menu,group:wrapper,summary,locale,emojiLabel,send,context,trigger,loadEmoji}){
     const doc=menu.ownerDocument,i=lang(locale);
     const make=(name,cls,text)=>{
       const node=doc.createElement(name);node.className=cls;if(text)node.textContent=text;return node;
@@ -218,7 +237,7 @@
       const node=make('button',cls,label);node.type='button';node.onclick=action;return node;
     };
     const tabs=make('div','wf-sticker-switch');
-    const emoji=button('',emojiLabel,()=>toggle(false)),stickers=button('wf-sticker-tab',labels.tab[i],()=>toggle(true));
+    const emoji=button('',emojiLabel,()=>{toggle(false);loadEmoji();}),stickers=button('wf-sticker-tab',labels.tab[i],()=>toggle(true));
     tabs.append(emoji,stickers);
     const tray=make('div','wf-sticker-tray'),categories=make('div','wf-sticker-packs'),grid=make('div','wf-sticker-grid');
     categories.setAttribute('role','group');categories.setAttribute('aria-label',labels.categories[i]);
@@ -231,7 +250,7 @@
       });
       node.dataset.stickerGroup=id;categories.append(node);return node;
     });
-    let current='daily';
+    let current='daily',returnTarget;
     function draw(id){
       current=id;
       const hint=id==='daily'?suggested(context()):null;
@@ -246,7 +265,7 @@
       grid.replaceChildren(...choices.map((item,index)=>{
         const b=button('','',()=>{
           if(!wrapper.open||!b.isConnected||!send(encode(item)))return;
-          wrapper.open=false;summary.focus({preventScroll:true});
+          wrapper.open=false;(returnTarget||summary).focus({preventScroll:true});
         });
         b.dataset.sendSticker=item.id;
         if(hint===item.id)b.dataset.suggested='';
@@ -266,13 +285,24 @@
       grid.scrollTop=0;
     }
     function toggle(on){
-      tray.hidden=!on;menu.toggleAttribute('data-stickers',on);
+      tray.hidden=!on;menu.toggleAttribute('data-stickers',on);trigger?.setAttribute('aria-expanded',String(on));
       stickers.setAttribute('aria-pressed',String(on));emoji.setAttribute('aria-pressed',String(!on));
       if(on)draw(current);
       menu.scrollTop=0;
     }
     toggle(false);
-    wrapper.addEventListener('toggle',()=>{if(!wrapper.open)toggle(false);});
+    wrapper.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!wrapper.open||!returnTarget)return;
+      event.preventDefault();event.stopPropagation();wrapper.open=false;
+      returnTarget.focus({preventScroll:true});
+    },true);
+    wrapper.addEventListener('toggle',()=>{
+      if(!wrapper.open){toggle(false);returnTarget=null;grid.replaceChildren();}
+    });
+    return ()=>{
+      returnTarget=trigger;
+      toggle(true);stickers.focus({preventScroll:true});
+    };
   }
-  root.WFChatStickers=Object.freeze({find,append,attach,title,suggested});
+  root.WFChatStickers=Object.freeze({find,append,attach,shortcut,title,suggested});
 })(globalThis);

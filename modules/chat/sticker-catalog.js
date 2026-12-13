@@ -23,7 +23,7 @@
   face('angry','😡','squint','angry','frown','flush','shake',"Angry","غضبان","Kızgınım","En colère","Злюсь");
   face('cry','😭','tears','sad','gasp','tears','shiver',"Crying","عم ببكي","Ağlıyorum","Je pleure","Плачу");
   face('kiss','😘','wink','happy','kiss','hearts','kiss',"Blowing a kiss","بوسة إلك","Öpücük","Un bisou","Лови поцелуй");
-  face('no','🙅','closed','angry','flat','none','shake',"No way","مستحيل","Olmaz","Pas question","Ни за что");
+  face('no','🚫','closed','angry','flat','none','shake',"No way","مستحيل","Olmaz","Pas question","Ни за что");
   face('shy','☺️','shy','happy','smile','blush','peek',"Feeling shy","خجلت","Utandım","Un peu timide","Смущаюсь");
 
   category('joy',"Joy","فرحة","Neşe","Joie","Радость");
@@ -105,7 +105,7 @@
   face('withyou','🤝','blink','sad','smile','freckles','nod',"I’m with you","أنا معك","Yanındayım","Je suis avec toi","Я с тобой");
   face('hope','🤞','up','sad','smile','stars','shiver',"Fingers crossed","يا رب تزبط","Umarım olur","Je croise les doigts","Держу кулачки");
   face('relax','😌','closed','flat','smile','none','sigh',"Take it easy","روّق شوي","Rahat ol","Du calme","Спокойно");
-  face('sorry','🙇','shy','sad','frown','blush','nod',"I’m sorry","حقّك عليّ","Özür dilerim","Pardon","Прости");
+  face('sorry','🤲','shy','sad','frown','blush','nod',"I’m sorry","حقّك عليّ","Özür dilerim","Pardon","Прости");
   face('better','🌷','open','sad','smile','hearts','tilt',"Feel better soon","سلامتك","Geçmiş olsun","Bon rétablissement","Поправляйся");
   face('shine','✨','star','happy','smile','freckles','wink',"You shine!","منوّر!","Parlıyorsun!","Tu rayonnes !","Ты сияешь!");
   face('go','🚀','wide','angry','teeth','stars','jump',"Go for it!","انطلق!","Haydi başla!","Fonce !","Вперёд!");
@@ -125,7 +125,7 @@
   face('back','👋','wink','raised','grin','freckles','jump',"I’m back!","رجعت!","Döndüm!","Me revoilà !","Я снова здесь!");
 
   category('team',"Team chat","مع الفريق","Ekip sohbeti","En équipe","В команде");
-  face('hello','🙋','open','raised','grin','blush','wink',"Hello!","أهلين!","Merhaba!","Salut !","Привет!");
+  face('hello','🤚','open','raised','grin','blush','wink',"Hello!","أهلين!","Merhaba!","Salut !","Привет!");
   face('ready','🫡','wink','flat','smile','none','nod',"Ready!","جاهز!","Hazırım!","En place !","Всё готово!");
   face('done','✅','closed','happy','teeth','stars','nod',"Done","تمّ","Tamamlandı","C’est fait","Готово");
   face('agreed','👌','wink','happy','grin','none','nod',"Agreed","اتفقنا","Anlaştık","D’accord","Договорились");
