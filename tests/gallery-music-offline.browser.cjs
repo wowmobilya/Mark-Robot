@@ -131,6 +131,37 @@ async function fixtureFiles(){
     'mark-designer/web/push-client.js', 'mark-designer/web/step-browser.js',
     'mark-designer/web/styles.css', 'mark-designer/web/trace.js'
   ]);
+  // Public install assets only. Keep application data, arbitrary files and
+  // download directories out of the loopback server's allowlist.
+  const publicAppFiles=new Set([
+    ...['accounting','showroom'].flatMap(app=>
+      ['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(name=>app+'/'+name)),
+    'chat/access.css', 'chat/app.js', 'chat/brand.css',
+    'chat/brand.js', 'chat/fonts/alexandria.woff2', 'chat/fonts/manrope.woff2',
+    'chat/icon-180.png', 'chat/icon-192.png', 'chat/icon-512.png',
+    'chat/index.html', 'chat/manifest.webmanifest', 'chat/scroll-progress.js',
+    'chat/wow-faces.svg', 'platform/account-password.css', 'platform/account-password.js',
+    'platform/admin-audio.js', 'platform/admin-emoji.css', 'platform/admin-emoji.js',
+    'platform/admin-shell.js', 'platform/analytics.js', 'platform/announcements.js',
+    'platform/app-catalog.js', 'platform/app-center.css', 'platform/app-center.js',
+    'platform/briefing-audio/ar.mp3', 'platform/briefing-audio/en.mp3', 'platform/briefing-audio/fr.mp3',
+    'platform/briefing-audio/ru.mp3', 'platform/briefing-audio/tr.mp3', 'platform/company-brand.css',
+    'platform/company-brand.js', 'platform/company-create-plan.css', 'platform/company-create-plan.js',
+    'platform/company-inspect.css', 'platform/company-inspect.js', 'platform/company-monitor.css',
+    'platform/company-monitor.js', 'platform/dashboard.css', 'platform/dashboard.js',
+    'platform/developer-entry.js', 'platform/enrollment.css', 'platform/home-command-center.css',
+    'platform/hosting-billing.css', 'platform/hosting-billing.js', 'platform/index.html',
+    'platform/install.js', 'platform/invite-links.css', 'platform/login-experience.css',
+    'platform/login-experience.js', 'platform/manifest.webmanifest', 'platform/manufacturing-control.css',
+    'platform/manufacturing-control.js', 'platform/market.css', 'platform/market.js',
+    'platform/owner-alert-device.js', 'platform/owner-alerts.css', 'platform/owner-alerts.js',
+    'platform/preferences.js', 'platform/pricing-cards.js', 'platform/qr-invite.js',
+    'platform/relay.js', 'platform/robot-briefing.js', 'platform/server-guide-speech.js',
+    'platform/server-guide.css', 'platform/server-guide.js', 'platform/server-reader.css',
+    'platform/server-reader.js', 'platform/server-robot.css', 'platform/server-robot.js',
+    'platform/smart-home.css', 'platform/smart-home.js', 'platform/subscription-clocks.js',
+    'platform/support-tools.css', 'platform/support.js',
+  ]);
   const names=new Set();
   for(const item of manifest.elements){
     assert.equal(item?.type,'Literal');assert.equal(typeof item.value,'string');
@@ -142,7 +173,7 @@ async function fixtureFiles(){
       assert.match(item.value,/^\.\/mark-designer\/web\/index\.html\?v=\d+&collection=1$/);
     }else assert.match(item.value,/^\.\/[A-Za-z0-9_./-]+(?:\?v=[A-Za-z0-9_.-]+)?$/);
     assert.equal(relative.split('/').some(piece=>piece==='..'||piece.startsWith('.')),false);
-    assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||['chat/app.js','chat/access.css','chat/scroll-progress.js','chat/wow-faces.svg','chat/index.html','chat/manifest.webmanifest','chat/icon-180.png','chat/icon-192.png','chat/icon-512.png','platform/index.html','platform/account-password.css','platform/account-password.js','platform/dashboard.js','platform/dashboard.css','platform/manufacturing-control.js','platform/manufacturing-control.css','platform/install.js','platform/support.js','platform/owner-alert-device.js','platform/owner-alerts.js','platform/owner-alerts.css','platform/announcements.js','platform/server-robot.js','platform/server-robot.css','platform/robot-briefing.js','platform/hosting-billing.js','platform/hosting-billing.css','platform/briefing-audio/ar.mp3','platform/briefing-audio/en.mp3','platform/briefing-audio/tr.mp3','platform/briefing-audio/fr.mp3','platform/briefing-audio/ru.mp3','platform/admin-shell.js','platform/company-inspect.js','platform/company-inspect.css','platform/relay.js','platform/preferences.js','platform/company-brand.css','platform/company-brand.js','platform/manifest.webmanifest','platform/company-create-plan.js','platform/company-create-plan.css','platform/login-experience.css','platform/enrollment.css','platform/invite-links.css','platform/qr-invite.js','platform/analytics.js','platform/pricing-cards.js','platform/admin-audio.js','platform/subscription-clocks.js','platform/login-experience.js','platform/developer-entry.js','platform/server-reader.css','platform/server-reader.js','platform/server-guide.css','platform/server-guide.js','platform/server-guide-speech.js','platform/home-command-center.css'].includes(relative),'Only public shell directories may be read: '+relative);
+    assert.ok(!relative.includes('/')||publicDesignerFiles.has(relative)||['modules','assets','vendor'].includes(relative.split('/')[0])||publicAppFiles.has(relative),'Only public shell directories may be read: '+relative);
     assert.ok(mime[path.extname(relative)],'Unsupported public asset type: '+relative);
     names.add(relative);
     files.set(url.pathname+url.search,{relative,type:mime[path.extname(relative)]});
