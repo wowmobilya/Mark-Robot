@@ -124,8 +124,10 @@ for(const [engine,app,width,routes] of apps){
     assert.deepEqual(await p.evaluate(()=>WFSmartCardSettings.current()),prefs);
     await p.emulateMedia({reducedMotion:'reduce'});
     await card.locator('.wf-smart-playback[data-autoplay=false]').waitFor();
-    const dots=card.locator('.wf-smart-page');
-    const targets=await dots.evaluateAll(nodes=>nodes.map(b=>{
+    const pages=card.locator('.wf-smart-page');
+    assert.equal(await pages.locator('.mk-glyph[aria-hidden=true] svg').count(),await pages.count());
+    assert.ok(await pages.evaluateAll(nodes=>nodes.every(b=>b.title&&b.getAttribute('aria-label'))));
+    const targets=await pages.evaluateAll(nodes=>nodes.map(b=>{
       const r=b.getBoundingClientRect();
       return {x:r.left+r.width/2,y:r.top+r.height/2,id:b.getAttribute('aria-controls')};
     }));
@@ -198,7 +200,15 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     await p.context().setOffline(true);
     await p.emulateMedia({reducedMotion:'reduce'});
     const prayer=pin.locator('.wf-smart-page[aria-controls=wfPrayer]');
+    await p.clock.setFixedTime(new Date('2026-12-18T08:25:00Z'));
+    await p.evaluate(()=>{
+      const key='wf.prayer.v1.'+JSON.stringify([window.WFCloud?.getSnapshot?.()?.workspaceId||'',WFAccountAccess.actor().id]);
+      localStorage.setItem(key,JSON.stringify({lat:41.008,lon:28.978,method:'Turkey',school:'Shafi',mode:'off'}));
+      dispatchEvent(new StorageEvent('storage',{key}));
+    });
     await prayer.tap();
+    await pin.locator('.wf-prayer-sermon:not([hidden])').waitFor();
+    assert.equal(await pin.locator('.wf-prayer-home-times [aria-current=time]').count(),1);
     const card=p.locator('#mkWork .wf-greeting-flip');
     assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
     const scroll=async top=>{
@@ -226,12 +236,31 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
           // WebKit and Chromium reserve a 24px target for the owner's edge tab.
           const boundary=[Math.max(25,row.left+2),row.left+row.width/2,Math.min(innerWidth-25,row.right-2)].every(x=>
             [2,box.top+10,box.bottom-8,box.bottom+3].every(y=>hits(x,y)?.closest('.mk-brief-stop')));
-          return {covered,boundary,top:box.top,bottom:box.bottom,dock:dock.top,x:row.left+2,
+          const guard=pin.parentElement,fade=getComputedStyle(guard,'::after');
+          const surface=document.querySelector('#wfPrayer');
+          const within=el=>{
+            const r=el.getBoundingClientRect(),face=surface.getBoundingClientRect();
+            return r.top>=face.top-1&&r.bottom<=face.bottom+1&&r.left>=face.left-1&&r.right<=face.right+1;
+          };
+          return {covered,boundary,top:box.top,bottom:box.bottom,dock:dock.top,x:Math.max(28,row.left+2),
+            cardWidth:box.width,edge:box.left,soft:fade.pointerEvents==='none'&&fade.opacity==='1'&&
+              getComputedStyle(guard,'::before').borderBottomWidth==='0px'&&
+              (innerWidth>550||getComputedStyle(document.querySelector('#wowHomeDock'),'::before').borderTopWidth==='0px'),
+            fadeMask:(fade.maskImage||fade.webkitMaskImage||'').includes('linear-gradient'),
+            fits:[...surface.querySelectorAll('button:not([hidden]),strong,.wf-prayer-home-times time,.wf-prayer-remaining')].every(within),
+            readable:surface.querySelector('.wf-prayer-heading').offsetHeight<54,
             width:document.documentElement.scrollWidth,screen:innerWidth};
         });
         assert.deepEqual(state.covered,[true,true,true]);
         assert.ok(state.boundary&&state.top>=0&&state.top<=12&&state.bottom+7<state.dock&&state.width<=state.screen+1,JSON.stringify(state));
-        await p.touchscreen.tap(state.x,145);
+        assert.ok(state.soft&&state.fadeMask&&state.fits&&state.readable,JSON.stringify(state));
+        if(width<550){
+          assert.ok(state.cardWidth>=width-20&&state.edge>=7,JSON.stringify(state));
+          // Probe the actual gutter. The widened face now owns the old x coordinate.
+          await p.touchscreen.tap(state.edge/2,145);
+          assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
+        }
+        await p.touchscreen.tap(state.x,state.bottom+2);
         assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
         assert.equal(await p.locator('.page.active').getAttribute('id'),'page-dashboard');
       };

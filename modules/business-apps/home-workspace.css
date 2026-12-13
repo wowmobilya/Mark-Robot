@@ -39,18 +39,41 @@
      Match the card's vertical transform, including interrupted flings, without
      scaling the width or reading scroll geometry from script. */
   html[data-mark-app] #mkWork .mk-brief-stop::before {
-    content:"";position:absolute;z-index:-1;visibility:hidden;cursor:default;
+    content:"";position:absolute;z-index:-1;pointer-events:auto;cursor:default;
     --cover-top:calc(var(--mk-brief-edge) + 1px);
     inset-inline:-6px;inset-block-start:calc(-1 * var(--cover-top));
-    block-size:calc(var(--mk-brief-height,310px) + var(--cover-top) + 8px);
+    block-size:calc(var(--mk-brief-height,310px) + var(--cover-top) + 5px);
     box-sizing:border-box;transform-origin:center var(--cover-top);
-    background:var(--bg);border-block-end:1px solid var(--desk-hairline);
+    background:var(--bg);
   }
   html[data-mark-app].wf-dashboard-scrolled #mkWork .mk-brief-stop::before {
-    visibility:visible;pointer-events:auto;transform:scaleY(var(--mk-brief-scale));
+    transform:scaleY(var(--mk-brief-scale));
+  }
+  /* The opaque stop never depends on a scroll event. Only the narrow
+     trailing strip blurs. Its transform follows the bottom of the pin. */
+  html[data-mark-app] #mkWork .mk-brief-stop::after {
+    content:"";position:absolute;inset-inline:-6px;pointer-events:none;z-index:-1;
+    inset-block-start:calc(var(--mk-brief-height,310px) + 3px);
+    block-size:clamp(12px,2.5vh,22px);opacity:0;
+    background:linear-gradient(var(--bg),transparent);
+    transition:transform .16s ease-out,opacity .16s ease-out;
+  }
+  html[data-mark-app].wf-dashboard-scrolled #mkWork .mk-brief-stop::after {
+    opacity:1;transform:translateY(calc(var(--mk-brief-height,310px) * (var(--mk-brief-scale) - 1)));
+  }
+  @supports (mask-image:linear-gradient(black,transparent)) or (-webkit-mask-image:linear-gradient(black,transparent)) {
+    html[data-mark-app] #mkWork .mk-brief-stop::after {
+      background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 16%,transparent));
+      -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+      -webkit-mask-image:linear-gradient(black 8%,transparent);mask-image:linear-gradient(black 8%,transparent);
+    }
+  }
+  @media (prefers-reduced-transparency:reduce) {
+    html[data-mark-app] #mkWork .mk-brief-stop::after {-webkit-backdrop-filter:none;backdrop-filter:none}
   }
   @media (max-width:549px) {
-    html[data-mark-app] #mkWork .mk-brief-stop::before {inset-inline:calc(50% - 50vw)}
+    html[data-mark-app] #mkWork .mk-brief-stop::before,
+    html[data-mark-app] #mkWork .mk-brief-stop::after {inset-inline:calc(50% - 50vw)}
   }
   html[data-mark-app] #mkBriefPin {
     position:relative;
@@ -77,9 +100,11 @@
   }
   @media (prefers-reduced-motion:reduce) {
     html[data-mark-app] #mkWork .mk-brief-stop::before,
+    html[data-mark-app] #mkWork .mk-brief-stop::after,
     html[data-mark-app] #mkWork #mkBriefPin {transition:none!important}
   }
   html[data-mark-app][data-wf-motion=reduced] #mkWork .mk-brief-stop::before,
+  html[data-mark-app][data-wf-motion=reduced] #mkWork .mk-brief-stop::after,
   html[data-mark-app][data-wf-motion=reduced] #mkWork #mkBriefPin {transition:none!important}
   @media (max-height:620px) {
     html[data-mark-app] #page-dashboard {--mk-brief-scale:.87}
@@ -106,7 +131,8 @@
       }
       /* In landscape the briefing has a separate lane. Its unscaled width
          extends over the list, so it must never paint or capture taps there. */
-      html[data-mark-app].wf-dashboard-scrolled #mkWork .mk-brief-stop::before {content:none}
+      html[data-mark-app] #mkWork .mk-brief-stop::before,
+      html[data-mark-app] #mkWork .mk-brief-stop::after {content:none}
       html[data-mark-app] #mkWork #mkBriefPin {
         transform:scale(var(--mk-brief-scale));transform-origin:left top;
       }
@@ -161,8 +187,8 @@
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-pager:not([hidden]) {
     position:static;transform:none;grid-row:2;display:flex;
     box-sizing:border-box;align-items:center;justify-content:center;
-    width:100%;min-width:0;inline-size:100%;padding:4px 10px;gap:2px;
-    background:var(--card);border:1px solid var(--desk-hairline);border-radius:0 0 22px 22px;
+    width:100%;min-width:0;inline-size:100%;padding:4px 8px;gap:1px;
+    background:var(--card);border:1px solid var(--brief-rule,var(--desk-hairline));border-radius:0 0 22px 22px;
   }
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page {
     flex:0 1 44px;inline-size:auto;min-inline-size:24px;block-size:44px;
@@ -177,14 +203,137 @@
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback {
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
     color:var(--desk-color);font-weight:700;font-size:13px;
-    inline-size:auto;block-size:44px;flex:none;
-    padding-inline:12px!important;border-radius:var(--wow-control-radius,14px)!important;
-    background:var(--wow-wash)!important;
+    inline-size:auto;block-size:40px;min-height:40px;flex:none;
+    padding-inline:10px!important;margin-inline-start:4px!important;border-radius:var(--wow-control-radius,14px)!important;
+    background:var(--brief-tint,var(--wow-wash))!important;
   }
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback::before {content:none}
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback svg {inline-size:18px;block-size:18px}
   html[data-mark-app] #mkWork .mk-play-label {min-inline-size:4.5em;text-align:center}
   html[data-mark-app]:lang(ar) #mkWork .mk-play-label {min-inline-size:3.7em}
+  /* Grow only inside the phone safe area. Leave the landscape rail and the
+     tablet's two independent board columns in charge of their own widths. */
+  @media (max-width:549px) and (min-height:471px) {
+    html[data-mark-app] #mkWork #mkBriefPin {
+      --brief-gutter:max(9px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+      justify-self:center;inline-size:calc(100vw - 2 * var(--brief-gutter));
+    }
+  }
+  @media (min-height:471px) {
+    html[data-mark-app].wf-dashboard-scrolled #mkWork #mkBriefPin {transform:scaleY(var(--mk-brief-scale))}
+  }
+  html[data-mark-app] #mkWork #mkBriefPin {
+    --brief-tint:color-mix(in srgb,var(--desk-color) 8%,var(--card));
+    --brief-rule:color-mix(in srgb,var(--desk-color) 14%,var(--card));
+    --brief-dim:color-mix(in srgb,var(--wow-ink) 72%,var(--card));
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page:has(.mk-glyph)::before {content:none}
+  html[data-mark-app] #mkWork #mkBriefPin .wf-smart-page .mk-glyph {
+    display:grid;place-items:center;inline-size:min(100%,39px);block-size:38px;
+    border-radius:12px;pointer-events:none;color:var(--brief-dim);
+  }
+  html[data-mark-app] #mkWork #mkBriefPin .wf-smart-page svg {display:block;width:20px;height:20px}
+  html[data-mark-app] #mkWork #mkBriefPin .wf-smart-page[aria-current=page] .mk-glyph {
+    background:var(--desk-fill);color:#fff;box-shadow:0 2px 4px color-mix(in srgb,var(--desk-fill) 15%,transparent);
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback::after {content:none!important}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page:focus-visible {outline-offset:-1px}
+  @media(hover:hover) {
+    html[data-mark-app] #mkWork #mkBriefPin .wf-smart-page:not([aria-current=page]):hover .mk-glyph {
+      color:var(--desk-color);background:var(--brief-tint);
+    }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mkWork .wf-smart-page .mk-glyph {transition:transform .12s ease-out,background-color .12s ease-out}
+    html[data-mark-app] #mkWork .wf-smart-page:active .mk-glyph {transform:scale(.92)}
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer {
+    --prayer-blue:var(--desk-color);grid-template-columns:minmax(0,1fr) auto;
+    row-gap:.5rem;column-gap:.4rem;align-items:center;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer::before {content:none}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-heading {font-size:1.05rem;gap:.35rem;line-height:1.4}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-mark {color:var(--desk-color)}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-mark svg {inline-size:1.85rem;block-size:1.85rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-actions {grid-row:1;grid-column:2;justify-self:end}
+  html[data-mark-app] #mkBriefPin #wfPrayer :is(.wf-prayer-next-line,.wf-prayer-home-times,.wf-prayer-home-countdown) {
+    grid-column:1/-1;inline-size:100%;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-next-line {justify-content:space-between}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-next-line span {font-size:.83rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-next-line b {color:var(--desk-color);font-size:.98rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times {gap:5px}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times>div {
+    border-radius:13px;border-color:var(--brief-rule);padding-block:.32rem;gap:.2rem;background:var(--card);
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-icon {
+    block-size:1.38rem;border:0;background:none;color:var(--desk-color);
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-icon svg {inline-size:1.16rem;block-size:1.16rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times dt {font-size:.73rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times dd {font-size:.85rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times [aria-current=time] {
+    background:var(--desk-fill);border-color:var(--desk-fill);
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer [aria-current=time] :is(dt,dd,.wf-prayer-home-icon) {color:white}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-countdown {
+    padding:.13rem .12rem;border:none;background:none;gap:.36rem;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-remaining {font-size:.82rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-remaining bdi {font-size:1.14rem}
+  html[data-mark-app] body #mainContent #page-dashboard #mkBriefPin #wfPrayerOpen {
+    font-size:.8rem;background:var(--brief-tint);border:1px solid var(--brief-rule);color:var(--desk-color);min-height:40px;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-home-times[hidden]) {
+    grid-template-columns:minmax(0,1fr);row-gap:12px;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-home-times[hidden]) .wf-prayer-actions {
+    grid-area:3/1;justify-self:start;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-home-times[hidden]) .wf-prayer-next-line {max-inline-size:67%}
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-home-times[hidden])::before,
+  html[data-mark-app] #mkBriefPin #wfGreetingWeather:not([data-weather-state=ready])::before {
+    content:"";position:absolute;pointer-events:none;inset:auto;inset-inline-end:3%;inset-block-end:6%;
+    inline-size:33%;block-size:65%;border:0;transform:none;border-radius:0;
+    color:var(--desk-color);background:currentColor;opacity:.18;
+    mask:var(--brief-scene) center / contain no-repeat;
+    -webkit-mask:var(--brief-scene) center / contain no-repeat;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer {
+    --brief-scene:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 124' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 112h116m-93 0V78h70v34M34 78c0-20 20-22 30-40 10 18 30 20 30 40M64 38v-8m-10 82V96q0-7 10-12 10 5 10 12v16m-33-19v7m46-7v7M14 112V47l5-14 5 14v65M11 54h16m74 0h16m-13 58V47l5-14 5 14v65M66 9a11 11 0 1 0 9 15 11 11 0 0 1-9-15Z M88 18v8m-4-4h8M42 34v6m-3-3h6'/%3E%3C/svg%3E");
+  }
+  html[data-mark-app] #mkBriefPin #wfGreetingWeather {
+    --brief-scene:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 124' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M33 61a23 23 0 1 1 38-24M48 8v9M15 20l7 7M4 49h10M80 20l-7 7M35 94a19 19 0 1 1 6-37 29 29 0 0 1 55 9 14 14 0 1 1 0 28ZM45 105h35m-16 10h31'/%3E%3C/svg%3E");
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times dt span {
+    max-inline-size:100%;min-inline-size:0;overflow-wrap:anywhere;hyphens:auto;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-heading {min-inline-size:0}
+  html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-actions {max-inline-size:100%}
+  /* A sermon introduces a second, translated action. Never squeeze the
+     heading into the space remaining beside the two buttons. */
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) {
+    grid-template-columns:minmax(0,1fr);row-gap:.32rem;padding-block:6px!important;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .wf-prayer-actions {
+    grid-area:5/1;inline-size:100%;display:grid;grid-template-columns:auto minmax(0,1fr);justify-self:stretch;gap:6px;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .btn {
+    padding:.24rem .54rem!important;font-size:.8rem;white-space:normal;line-height:1.15;min-inline-size:0;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .wf-prayer-home-times {
+    grid-template-columns:1fr 1.42fr 1fr 1fr 1fr;gap:3px;
+  }
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .wf-prayer-home-icon {display:none}
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .wf-prayer-home-times>div {padding-block:.17rem}
+  html[data-mark-app] #mkBriefPin #wfPrayer:has(.wf-prayer-sermon:not([hidden])) .wf-prayer-next-line b {font-size:.87rem}
+  @container brief (max-width:360px) {
+    html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times dt {font-size:.67rem}
+    html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-home-times dd {font-size:.77rem}
+    html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-heading {font-size:.96rem}
+    html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-next-line span {font-size:.77rem}
+    html[data-mark-app] #mkBriefPin #wfPrayer .wf-prayer-next-line b {font-size:.86rem}
+  }
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-home-quick-tools {
     grid-row:3;isolation:isolate;z-index:0;
   }
@@ -300,8 +449,8 @@
   }
   html[data-mark-app] #mkWork .mk-empty {padding-block:18px;text-wrap:balance}
   html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout .wf-greeting-faces > * {
-    border-color:var(--desk-hairline)!important;border-radius:22px;
-    background:linear-gradient(145deg,var(--card),var(--desk-mist))!important;
+    border-color:var(--brief-rule,var(--desk-hairline))!important;border-radius:22px;
+    background:linear-gradient(135deg,var(--brief-tint,var(--desk-mist)),var(--card) 58%)!important;
   }
   html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot #wfRobotTitle {
     font-size:clamp(17px,2vw,22px);line-height:1.35;

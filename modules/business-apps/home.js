@@ -297,6 +297,23 @@
     });
     watch.observe(dashboard,{box:'border-box'});watch.observe(pin);
   }
+  // Keep the carousel's own buttons, translated names and keyboard order.
+  // A settings change can bring back a face that wasn't in the initial pager.
+  function identifyBriefPages(pager){
+    const symbols={
+      greetingCard:'daily-tasks',tipCardStandalone:'smart-studio',
+      wfGreetingWeather:'weather-day',wfGreetingLogo:'gallery',
+      wfGreetingRobot:'reports',wfPrayer:'prayer-times'
+    };
+    function decorate(){
+      for(const button of pager.querySelectorAll('.wf-smart-page:empty')){
+        const symbol=symbols[button.getAttribute('aria-controls')];
+        if(symbol)button.append(icon(symbol));
+      }
+    }
+    decorate();
+    new MutationObserver(decorate).observe(pager,{childList:true});
+  }
   function installBrief(){
     const card=brief.querySelector('.wf-greeting-flip'),playback=card?.querySelector('.wf-smart-playback');
     if(!playback||!w.WFSmartCardSettings)return;
@@ -340,6 +357,7 @@
     }
     playback.addEventListener('click',togglePlayback,true);
     applyPlayback();
+    identifyBriefPages(playback.parentElement);
     installBriefPin(card,playback);
   }
   let started=false,channel,active='',currentTab='daily',day='',queued=false;

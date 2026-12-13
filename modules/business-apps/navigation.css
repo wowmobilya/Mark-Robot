@@ -58,9 +58,18 @@
       content:"";position:absolute;z-index:-1;
     }
     html[data-mark-app] #wowHomeDock::before {
-      inset-inline:calc(-1 * var(--edge) - 1px);
-      inset-block:-6px calc(-1 * var(--wow-dock-gap) - 1px);
-      background:var(--bg);border-block-start:1px solid var(--mk-nav-line);
+      inset-inline:calc(50% - 50vw);
+      inset-block:-18px calc(-1 * var(--wow-dock-gap) - 1px);
+      background:linear-gradient(transparent,var(--bg) 15px);
+    }
+    @supports (mask-image:linear-gradient(black,transparent)) or (-webkit-mask-image:linear-gradient(black,transparent)) {
+      html[data-mark-app] #wowHomeDock::before {
+        -webkit-mask-image:linear-gradient(transparent,black 14px);mask-image:linear-gradient(transparent,black 14px);
+        -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+      }
+    }
+    @media (prefers-reduced-transparency:reduce) {
+      html[data-mark-app] #wowHomeDock::before {-webkit-backdrop-filter:none;backdrop-filter:none}
     }
     html[data-mark-app] #wowHomeDock::after {
       inset:-1px;border-radius:inherit;pointer-events:none;
