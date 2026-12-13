@@ -2,7 +2,8 @@
 (function(root){
   'use strict';
   const common=['dashboard','companies','invoices','payment-management','invoice-archive','products','exchange','settings',
-    'global-search','notifications','chat','communications','files','daily-tasks','wfAccountStatementNav','wfShowroomCardsNav'];
+    'global-search','notifications','chat','communications','files','daily-tasks','prayer-times','weather-day',
+    'wfAccountStatementNav','wfShowroomCardsNav'];
   const showroom=new Set([...common,'add-company','select-client-type','select-invoice-type','create-invoice','cart','quick-barcode',
     'gallery','gallery-orders','my-orders','gallery-studio','package-labels','print-history']);
   const accounting=new Set([...common,'finance','cashboxes','reports','payroll','metals','manufacturing','workflows','add-product',
@@ -15,6 +16,7 @@
   const app=root.WFBusinessApp;
   const locale=()=>['ar','en','tr','fr','ru'].indexOf(root.document.documentElement.lang);
   const name=key=>names[key]?.[locale()]||names[key]?.[1]||'Mark Robot';
+  const summaryName=()=>['موجز اليوم','Today at a glance','Gün özeti','Résumé du jour','Обзор дня'][locale()]||'Today at a glance';
   const directory=(route,id)=>{
     if(!app||!route&&!['wfShowroomCardsNav','wfAccountStatementNav'].includes(id))return true;
     return (app==='showroom'?showroom:accounting).has(route||id);
@@ -39,5 +41,5 @@
     }
     return url.href;
   }
-  root.WFBusinessRoutes=Object.freeze({name,directory,initial,available,href});
+  root.WFBusinessRoutes=Object.freeze({name,summaryName,directory,initial,available,href});
 })(window);

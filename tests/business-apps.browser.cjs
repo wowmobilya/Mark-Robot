@@ -32,6 +32,9 @@ async function snap(page,id){
 test('Factory product → showroom sale → collection in the accounting app → Mark',async t=>{
   const {open,errors}=await setup(t,chromium,1280);
   const mark=await open(''),sales=await open('showroom'),finance=await open('accounting');
+  assert.equal(await mark.locator('.mk-palette,.mk-today').count(),0);
+  assert.equal(await mark.locator('html').getAttribute('data-mk-tone'),null);
+  assert.equal(await mark.evaluate(()=>new URL(WFMarkSectionIcons.artwork('cad'),location.href).pathname),'/assets/mark-section/cad.webp');
   await finance.evaluate(async()=>{
     await dbPut('products',{id:'p',name:'Test 606',priceA:160,priceB:140,barcode:'606',costing:{unitCostUSD:65}});
     await dbPut('companies',{id:'c',name:'Test Client',type:'external'}); S.companies=await dbGetAll('companies'); S.products=await dbGetAll('products');
@@ -93,12 +96,66 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
     await p.locator('#wfHomeMetrics').waitFor();
     await p.waitForTimeout(350);
     await snap(p,app+'-dash'+width);
+    assert.equal(await p.locator('#mkWork [data-mk-app=main]').count(),0);
+    assert.equal(await p.locator('#wfGreetingRobot .wf-robot-face').isVisible(),false);
+    assert.doesNotMatch(await p.locator('#wfGreetingRobot').innerText(),/مارك رو?بوت|Mark Robot/i);
+    assert.doesNotMatch(await p.locator('#wfSidebarBrand').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/mark-face/);
+    const cardSettings=await p.evaluate(()=>JSON.stringify(S.settings?.smartCard||null));
+    for(const face of ['wfPrayer','wfGreetingWeather','greetingCard']){
+      await p.locator('.mk-today button[aria-controls='+face+']').tap();
+      await p.locator('.wf-greeting-flip[data-smart-face='+face+']').waitFor();
+      if(face==='wfPrayer')await p.locator('#wfPrayerOpen').waitFor({state:'visible'});
+      await p.locator('.wf-smart-page[aria-controls=wfGreetingRobot]').tap();
+      await p.locator('.wf-greeting-flip[data-smart-face=wfGreetingRobot] .mk-today').waitFor();
+    }
+    assert.equal(await p.evaluate(()=>JSON.stringify(S.settings?.smartCard||null)),cardSettings);
+    await p.evaluate(()=>showToast('Test','in'));
+    assert.equal(await p.locator('.toast .wf-expression-avatar').count(),0);
+    await p.locator('.toast .toast-close').last().click();
     await p.locator('#wfHomeMetrics [data-mk-panel='+ (app==='accounting'?'factory':'daily')+']').tap();
     if(app==='accounting'){
       for(const tab of ['factory','daily','factory'])await p.locator('.mk-tabs [data-tab='+tab+']').tap();
       await p.locator('#mkWork [data-mk-route=product-costs]').waitFor();
     }
-    assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(62, 124, 149)');
+    const fill=app==='accounting'?'rgb(68, 94, 119)':'rgb(62, 124, 149)';
+    assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
+    if(app==='accounting'){
+      const main=p.locator('#mkWork .mk-banner .mk-primary');
+      const style=await main.evaluate(el=>{
+        const s=getComputedStyle(el);
+        return [s.backgroundColor,s.color,s.borderRadius,el.getBoundingClientRect().height>=44];
+      });
+      assert.deepEqual(style,[fill,'rgb(255, 255, 255)','14px',true]);
+      const tool=p.locator('#mkWork .mk-tools button').first();
+      assert.deepEqual(await tool.evaluate(el=>{
+        const s=getComputedStyle(el);
+        // Mark keeps a tiny nonzero duration so transitionend can still fire.
+        return [s.flexDirection,s.borderRadius,el.getBoundingClientRect().height>=44,parseFloat(s.transitionDuration)<.001];
+      }),['row','14px',true,true]);
+      await tool.focus();
+      assert.equal(await tool.evaluate(el=>el===document.activeElement),true);
+      const picker=p.locator('#mkWork .mk-palette');
+      const waitForPalette=async tone=>{
+        const color=tone==='cad'?fill:'rgb(11, 117, 110)';
+        assert.equal(await picker.locator('input:checked').inputValue(),tone);
+        // Paint can land one frame after the native change event in Chromium.
+        await p.waitForFunction(value=>getComputedStyle(document.querySelector('#mkWork .mk-banner .mk-primary')).backgroundColor===value,color,{timeout:1500});
+        assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundColor),color);
+        assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),tone);
+      };
+      for(const tone of ['teal','cad','teal']){
+        await picker.locator('input[value='+tone+']').tap();
+        await waitForPalette(tone);
+      }
+      await p.reload();
+      await p.locator('#wfHomeMetrics [data-mk-panel=factory]').tap();
+      await waitForPalette('teal');
+      await picker.locator('input[value=cad]').tap();
+      await waitForPalette('cad');
+    }else{
+      assert.equal(await p.locator('.mk-palette').count(),0);
+      assert.equal(await p.locator('html').getAttribute('data-mk-tone'),null);
+    }
     await snap(p,app+width);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const target=app==='showroom'?'cart':'cashboxes';

@@ -72,9 +72,9 @@
   }
   function link(key){
     const a=node('a','mk-switch'),img=node('img');
-    img.src=key?'/'+key+'/icon-192.png':'/app-icon-192.png?v=224';img.alt='';
-    a.href=routes.href(key);a.dataset.mkApp=key||'main';
-    const label=key?routes.name(key):text('مارك روبوت','Mark Robot');
+    img.src='/'+key+'/icon-192.png';img.alt='';
+    a.href=routes.href(key);a.dataset.mkApp=key;
+    const label=routes.name(key);
     a.append(img,node('strong','',label));
     if(app!==key&&!/\bMarkBusiness\//.test(navigator.userAgent)){a.target='_blank';a.rel='noopener';}
     return a;
@@ -206,6 +206,35 @@
   const home=node('section','mk-work'),finance=node('section','mk-work');
   home.id='mkWork';finance.id='mkFinance';
   let started=false,channel,active='',currentTab='daily',day='',queued=false;
+  // One device-local appearance for Accounting. Never write to shared company settings.
+  const toneKey='wf.accounting.tone.v1';
+  function applyTone(value){
+    const tone=value==='teal'?'teal':'cad';
+    root.dataset.mkTone=tone;
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.content=getComputedStyle(root).getPropertyValue('--mk-fill').trim()||'#445e77';
+    document.querySelectorAll('.mk-palette input').forEach(input=>{input.checked=input.value===tone;});
+  }
+  function palette(place){
+    const group=node('div','mk-palette');
+    const title=text('لون المحاسبة','Accounting color','Muhasebe rengi','Couleur des comptes','Цвет бухгалтерии');
+    group.setAttribute('role','radiogroup');group.setAttribute('aria-label',title);
+    group.append(node('strong','',title));
+    for(const [id,word] of [
+      ['cad',text('أزرق كاد','CAD blue','CAD mavisi','Bleu CAO','Синий CAD')],
+      ['teal',text('فيروزي','Teal','Turkuaz','Turquoise','Бирюза')]]){
+      const label=node('label'),radio=node('input'),dot=node('span','mk-dot');
+      radio.type='radio';radio.name='mk-tone-'+place;radio.value=id;
+      radio.checked=(root.dataset.mkTone||'cad')===id;
+      radio.addEventListener('change',()=>{
+        if(!radio.checked)return;
+        applyTone(id);
+        try{localStorage.setItem(toneKey,id);}catch{/* The current tab still applies the selection. */}
+      });
+      dot.setAttribute('aria-hidden','true');label.append(radio,dot,node('span','',word));group.append(label);
+    }
+    return group;
+  }
   function brand(sales,embedded){
     const key=sales?'showroom':'accounting';
     const header=node('div','mk-banner'),img=node('img'),group=node('div','mk-name'),actions=node('div','mk-actions');
@@ -220,7 +249,6 @@
     if(usable(primary))actions.append(destination(primary,'mk-small mk-primary'));
     if(embedded){if(routes.available('accounting'))actions.append(link('accounting'));}
     else {
-      if(access()?.appAllowed?.('mark')!==false)actions.append(link(''));
       const other=sales?'accounting':'showroom';
       if(routes.available(other))actions.append(link(other));
     }
@@ -228,7 +256,9 @@
       const login=node('a','mk-switch',text('دخول الشركة','Company login','Şirket girişi','Connexion','Вход'));
       login.href='/'+key+'/?wf-cloud=employee';actions.append(login);
     }
-    header.append(img,group,actions);return header;
+    header.append(img,group,actions);
+    if(app==='accounting'&&!embedded)header.append(palette('home'));
+    return header;
   }
   function workspace(target,sales,embedded){
     target.replaceChildren(brand(sales,embedded));
@@ -241,7 +271,7 @@
         const b=button(label,()=>{
           if(currentTab===key)return;
           currentTab=key;render();
-          const next=target.querySelector('[aria-pressed=true]');next?.focus({preventScroll:true});
+          const next=target.querySelector('.mk-tabs [aria-pressed=true]');next?.focus({preventScroll:true});
           w.WFNavigationMotion?.reveal?.(target.querySelector('.mk-tools'));
         },'mk-action',symbol);
         b.dataset.tab=key;b.setAttribute('aria-pressed',String(currentTab===key));tabs.append(b);
@@ -267,7 +297,9 @@
         const source=document.querySelector('#wf-nav-main [data-page="'+route+'"],#wf-nav-main [data-wf-module-route="'+route+'"]');
         if(!can(route)||!source||source.dataset.wfNavUnavailable==='true')continue;
         const name=source.querySelector('span:not(.nav-icon):not(.nav-badge)')?.textContent.trim()||source.textContent.trim();
-        section.append(button(name,()=>w.showPage(route),'mk-action',route));
+        const action=button(name,()=>w.showPage(route),'mk-action',route);
+        action.dataset.mkRoute=route;
+        section.append(action);
       }
       if(section.childElementCount>1)body.append(section);
     }
@@ -365,6 +397,17 @@
     home.tabIndex=-1;
     byId('page-dashboard').append(home);
     byId('page-finance')?.querySelector('.wf-ops-body')?.before(finance);
+    if(app==='accounting'){
+      const panel=byId('stab-app-identity');
+      if(panel){
+        panel.append(palette('settings'));
+        new MutationObserver(()=>panel.querySelector('.mk-palette')?.replaceWith(palette('settings')))
+          .observe(root,{attributes:true,attributeFilter:['lang']});
+      }
+      w.addEventListener('storage',e=>{
+        if(e.key===toneKey||e.key===null)applyTone(e.newValue);
+      });
+    }
 
     const changes=new MutationObserver(()=>{if(w.getCurrentPage()!==active)schedule();});
     document.querySelectorAll('.page').forEach(page=>changes.observe(page,{attributes:true,attributeFilter:['class']}));

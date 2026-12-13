@@ -33,11 +33,15 @@ void launchMark(MarkApp app) => runApp(
     title: app.title,
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorSchemeSeed: const Color(0xff3e7c95),
+      colorSchemeSeed: app == MarkApp.accounting
+          ? const Color(0xff445e77)
+          : const Color(0xff3e7c95),
       useMaterial3: true,
     ),
     darkTheme: ThemeData(
-      colorSchemeSeed: const Color(0xff8fcce5),
+      colorSchemeSeed: app == MarkApp.accounting
+          ? const Color(0xffccdae9)
+          : const Color(0xff8fcce5),
       brightness: Brightness.dark,
       useMaterial3: true,
     ),
@@ -249,6 +253,16 @@ class _BusinessPageState extends State<BusinessPage> {
                         ),
                         const SizedBox(height: 16),
                         FilledButton(
+                          style: widget.app == MarkApp.accounting
+                              ? FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xff445e77),
+                                  foregroundColor: const Color(0xffffffff),
+                                  minimumSize: const Size(44, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                )
+                              : null,
                           onPressed: () => setState(() {
                             attempt++;
                             failed = false;

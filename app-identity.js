@@ -83,7 +83,7 @@
   let label,info,app,install,chat;
   if(tabs&&content&&!window.WFMarkChatApp){
     const tab=el('button','tab-btn');tab.type='button';tab.id='wf-settings-tab-app-identity';tab.setAttribute('onclick',"switchTab('app-identity')");tab.setAttribute('aria-controls','stab-app-identity');
-    const mark=el('img','wf-app-identity-mark');mark.src=DEFAULT_LOGO;mark.alt='';mark.width=34;mark.height=34;label=el('span');tab.append(mark,label);tabs.append(tab);
+    const mark=el('img','wf-app-identity-mark');mark.src=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-192.png':DEFAULT_LOGO;mark.alt='';mark.width=34;mark.height=34;label=el('span');tab.append(mark,label);tabs.append(tab);
     const panel=el('section','wf-app-identity-settings');panel.id='stab-app-identity';panel.style.display='none';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);
     info=el('p');app=el('h3');install=el('button','wf-app-identity-secondary');install.type='button';install.onclick=()=>window.WFInstallGuide?.open?.(install);
     chat=el('span');panel.append(app,info,install,chat);content.append(panel);

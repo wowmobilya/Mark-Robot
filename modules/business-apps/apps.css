@@ -1,23 +1,33 @@
 /* Shared Mark surfaces, focused launcher palette and compact touch targets. */
 @media screen {
+  html[data-mark-app=accounting] {
+    /* Midtone sampled from the top rim of the original CAD face (141,19 in cad.webp). */
+    --mk-fill:#445e77;--mk-ink:#384d60;--mk-tint:#e8edf3;--mk-line:#c6d1dc;
+    --mk-button-bg:var(--mk-fill);--mk-button-text:white;--mk-button-line:var(--mk-fill);
+    --mk-hover:color-mix(in srgb,var(--mk-fill) 86%,#111923);
+    --mk-active:#314457;--mk-button-radius:14px;
+  }
+  html[data-mark-app=accounting][data-theme=dark] {
+    --mk-ink:#ccdae9;--mk-tint:#263441;--mk-line:#465869;
+  }
   html body .mk-work:empty,html body .mk-tools:empty,html body .mk-columns:empty {display:none!important}
-  html[data-mark-app]:not([data-theme=dark]) body {
-    --brand-primary:#3e7c95;--ui-accent:#3e7c95;--ui-soft:#eaf2f6;--bg:#f5f6f8;--card:#fff;
+  html[data-mark-app]:not([data-theme=dark]) body:where(:not(:has(#page-cad.active))) {
+    --brand-primary:var(--mk-fill,#3e7c95);--ui-accent:var(--mk-fill,#3e7c95);--ui-soft:var(--mk-tint,#eaf2f6);--bg:#f5f6f8;--card:#fff;
     background-color:#f5f6f8;
   }
   html[data-mark-app] #mainContent :is(.price-tier-btn,.pay-method-card,.tg-opt,.pm-receipt-type).sel,
   html[data-mark-app] #mainContent :is(.tab-btn,.nav-item).active,
   html[data-mark-app] #sidebar .nav-item.active {
-    background:#3e7c95!important;border-color:#3e7c95!important;color:white!important
+    background:var(--mk-fill,#3e7c95)!important;border-color:var(--mk-fill,#3e7c95)!important;color:white!important
   }
   html[data-mark-app] #mainContent :is(.price-tier-btn,.pay-method-card,.tg-opt,.pm-receipt-type).sel > span,
   html[data-mark-app] #sidebar .nav-item.active :is(span,.nav-icon){color:inherit!important}
   html[data-mark-app] #mkWork{margin-top:18px;scroll-margin-top:88px}
-  html[data-mark-app] #mkWork:focus-visible{outline:3px solid #3e7c95;outline-offset:3px;border-radius:20px}
+  html[data-mark-app] #mkWork:focus-visible{outline:3px solid var(--mk-fill,#3e7c95);outline-offset:3px;border-radius:20px}
   .mk-work .mk-stock .mk-filters button::before{content:'';box-sizing:border-box;display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid #a5c0cb;border-radius:50%;line-height:1}
-  .mk-work .mk-stock .mk-filters button[aria-pressed=true]::before{content:'✓';color:#3e7c95;background:white;border-color:white}
+  .mk-work .mk-stock .mk-filters button[aria-pressed=true]::before{content:'✓';color:var(--mk-fill,#3e7c95);background:white;border-color:white}
   html body #wfHomeMetrics .stat-card[data-mk-panel] img{width:31px;height:31px;object-fit:contain}
-  .mk-work {--mk-accent:#3e7c95;--mk-soft:#eaf2f6;--mk-border:color-mix(in srgb,var(--border) 70%,#b4c8d1);--mk-warn:#9b4217;min-width:0;color:var(--text);line-height:1.55}
+  .mk-work {--mk-accent:var(--mk-fill,#3e7c95);--mk-soft:var(--mk-tint,#eaf2f6);--mk-border:color-mix(in srgb,var(--border) 70%,#b4c8d1);--mk-warn:#9b4217;min-width:0;color:var(--text);line-height:1.55}
   [data-theme=dark] .mk-work{--mk-accent:#94cfe5;--mk-soft:#1e3b47;--mk-border:#385465;--mk-warn:#ffb290}
   .mk-work{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:15px;margin:0 auto 18px;max-width:1480px;width:100%}
   .mk-work *{box-sizing:border-box;min-inline-size:0}
@@ -35,7 +45,7 @@
   .mk-work .mk-launchers:empty{display:none}
   .mk-work .mk-launchers .mk-switch {justify-content:flex-start;gap:15px;padding:10px 18px;font-size:17px;color:var(--mk-accent)}
   .mk-work .mk-launchers img{width:54px;height:54px;object-fit:contain}
-  .mk-work .mk-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:clamp(14px,2.1cqi,25px);background:#3e7c95;color:#fff;border-radius:21px;box-shadow:0 7px 20px #213e5418}
+  .mk-work .mk-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:clamp(14px,2.1cqi,25px);background:var(--mk-fill,#3e7c95);color:#fff;border-radius:21px;box-shadow:0 7px 20px #213e5418}
   .mk-banner>img{width:clamp(70px,10cqi,108px);height:auto;flex:none;filter:drop-shadow(0 4px 4px #263d4d5c)}
   .mk-name {flex:1 1 220px;overflow-wrap:anywhere}
   .mk-name>span{display:block;color:#ffffff;font-size:13px;margin-top:5px}
@@ -45,7 +55,7 @@
   .mk-line,.mk-line h2{flex:1;justify-content:space-between}
   .mk-work .mk-small{padding:6px 11px;color:var(--mk-accent);font-size:12px;background:var(--mk-soft);border:1px solid transparent}
   .mk-work .mk-small svg{width:17px;height:17px}
-  .mk-work .mk-primary,.mk-work [aria-pressed=true]{background:#3e7c95;color:white;border-color:#3e7c95}
+  .mk-work .mk-primary,.mk-work [aria-pressed=true]{background:var(--mk-fill,#3e7c95);color:white;border-color:var(--mk-fill,#3e7c95)}
   .mk-work [aria-pressed=true] .mk-glyph{color:inherit}
   .mk-work .mk-banner .mk-primary{background:white;color:#265b72;font-size:14px}
   .mk-work .mk-banner .mk-primary .mk-glyph{color:inherit}
@@ -71,10 +81,10 @@
   .mk-work .mk-product{width:52px;height:52px;object-fit:contain;border-radius:10px}
   .mk-work .mk-empty{text-align:center;font-size:14px;padding:22px 8px}
 
-  #page-finance .wf-fin{--ops-accent:var(--mk-accent,#3e7c95);gap:14px}
+  #page-finance .wf-fin{--ops-accent:var(--mk-accent,var(--mk-fill,#3e7c95));gap:14px}
   #page-finance .wf-fin-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:18px}
   #page-finance .wf-fin-tabs button.btn{min-height:46px;white-space:normal;font-weight:700;border-radius:12px}
-  #page-finance .wf-fin-tabs button.btn[aria-current=page]{background:#3e7c95!important;color:white!important}
+  #page-finance .wf-fin-tabs button.btn[aria-current=page]{background:var(--mk-fill,#3e7c95)!important;color:white!important}
   #page-finance .wf-fin-summary>span{flex:1;min-inline-size:min(100%,150px);background:var(--card);border-radius:16px}
   #page-finance .wf-fin-body{min-width:0;overflow:auto;background:var(--card);border-radius:16px;border:1px solid var(--border)}
   #page-finance .wf-fin-empty{padding:16px}
@@ -100,15 +110,196 @@
 @media print{#mkFinance,#mkWork{display:none!important}}
 @media screen {
   html[data-mark-app] #wfAccountLock {
-    --login-button:#3e7c95;--login-on-button:#fff;
+    --login-button:var(--mk-button-bg,#3e7c95);--login-on-button:var(--mk-button-text,#fff);
     --login-luster:rgba(62,124,149,.11);--login-amber:rgba(148,193,215,.10);
     --login-shadow:0 18px 66px -38px #22435652,0 2px 8px -5px #213e4f24;
   }
   html[data-mark-app]:not([data-theme=dark]) #wfAccountLock {
     --login-paper:#f5f6f8;--login-card:white;--login-ink:#183b4b;--login-copy:#4d6571;
-    --login-line:#d1dce1;--login-field:#fbfcfd;--login-accent:#326c83;
-    --login-soft:#eaf2f6;--login-fine:#7094a3;
+    --login-line:#d1dce1;--login-field:#fbfcfd;--login-accent:var(--mk-ink,#326c83);
+    --login-soft:var(--mk-tint,#eaf2f6);--login-fine:#7094a3;
   }
   html[data-mark-app] #wfAccountLock .wf-login-brand-name{font-size:clamp(25px,7.25vw,54px);line-height:1.27;letter-spacing:normal}
-  html[data-mark-app] #wfAccountLock input[type=checkbox]{accent-color:#3e7c95}
+  html[data-mark-app] #wfAccountLock input[type=checkbox]{accent-color:var(--mk-fill,#3e7c95)}
+
+  /* Accounting follows the Mark CAD Open Project control. Keep tiles, amounts and
+     destructive commands distinct from plain action buttons. */
+  html[data-mark-app=accounting] body:where(:not(:has(#page-cad.active))) {
+    --brand-primary:var(--mk-fill);--brand-accent:var(--mk-fill);--gold:var(--mk-fill);
+    --gold2:var(--mk-ink);--ui-accent:var(--mk-ink);--ui-soft:var(--mk-tint);
+    --gold-light:var(--mk-tint);--mk-accent:var(--mk-ink);
+  }
+  html[data-mark-app=accounting] #wfAccountLock {
+    --login-accent:var(--mk-ink);--login-soft:var(--mk-tint);
+    --login-luster:rgba(68,94,119,.12);--login-amber:rgba(173,190,208,.1);
+  }
+  html[data-mark-app=accounting] #wfAccountLock[data-entry-layout] .wf-account-login-submit {
+    border-radius:var(--mk-button-radius);gap:7px;border:1px solid var(--mk-button-line);
+  }
+  html[data-mark-app=accounting] .mk-work {
+    --mk-accent:var(--mk-ink);--mk-soft:var(--mk-tint);--mk-border:var(--mk-line);
+  }
+  html[data-mark-app=accounting] .mk-banner {
+    background:var(--card);color:var(--text);border:1px solid var(--mk-line);
+    border-radius:16px;box-shadow:none;
+  }
+  html[data-mark-app=accounting] .mk-name>span {color:var(--text2)}
+  html[data-mark-app=accounting] .mk-banner .mk-switch {
+    color:var(--text);border-color:var(--mk-line);background:var(--card);
+  }
+  html[data-mark-app=accounting] .mk-work :is(.mk-action,.mk-small,.mk-switch) {
+    min-height:44px;min-width:44px;padding:8px 12px;gap:7px;
+    border-radius:var(--mk-button-radius);font-size:13px;font-weight:650;line-height:1.35;
+    box-shadow:none;
+  }
+  html[data-mark-app=accounting] .mk-work .mk-small:not(.mk-primary,[aria-pressed=true]) {
+    border-color:var(--mk-line);background:var(--card);
+  }
+  html[data-mark-app=accounting] .mk-work :is(.mk-primary,[aria-pressed=true]) {
+    background:var(--mk-button-bg);color:var(--mk-button-text);border-color:var(--mk-button-line);
+  }
+  html[data-mark-app=accounting] .mk-work :is(.mk-primary,[aria-pressed=true]) .mk-glyph {color:inherit}
+  html[data-mark-app=accounting] .mk-work .mk-tools {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,164px),1fr));gap:8px;
+  }
+  html[data-mark-app=accounting] .mk-work .mk-tools .mk-action {
+    flex-direction:row;justify-content:flex-start;text-align:start;min-height:48px;
+  }
+  html[data-mark-app=accounting] .mk-work .mk-tools .mk-glyph {
+    background:transparent;inline-size:18px;block-size:18px;
+  }
+  html[data-mark-app=accounting] .mk-work :is(.mk-action,.mk-small) svg {width:18px;height:18px}
+  html[data-mark-app=accounting] body :is(.btn.btn-p,.btn.btn-g,.btn.btn-s,#page-finance .wf-fin-tabs button.btn) {
+    min-block-size:44px;gap:7px;border-radius:var(--mk-button-radius)!important;
+    box-shadow:none!important;
+  }
+  html[data-mark-app=accounting] body :is(.btn.btn-p,.btn.btn-g,.wf-fin-tabs .btn[aria-current=page]) {
+    background:var(--mk-button-bg)!important;border-color:var(--mk-button-line)!important;color:var(--mk-button-text)!important;
+  }
+  html[data-mark-app=accounting] :is(.mk-work button,.mk-switch,.btn,.wf-account-login-submit):focus-visible {
+    outline:3px solid var(--mk-ink);outline-offset:2px;
+  }
+  html[data-mark-app=accounting] :is(.mk-work button,.btn,.wf-account-login-submit):disabled {
+    opacity:.48;cursor:default;box-shadow:none!important;
+  }
+  @container (max-width:380px) {
+    html[data-mark-app=accounting] .mk-work .mk-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-mark-app=accounting] .mk-work .mk-tools .mk-action {padding-inline:9px}
+  }
+  @media(hover:hover) and (pointer:fine) {
+    html[data-mark-app=accounting] .mk-work :is(.mk-action,.mk-switch,.mk-small):not(.mk-primary,[aria-pressed=true],:disabled):hover {
+      background:var(--mk-tint);border-color:var(--mk-ink);
+    }
+    html[data-mark-app=accounting] body :is(.mk-primary,.mk-work [aria-pressed=true],.wf-account-login-submit,.btn.btn-p,.btn.btn-g):enabled:hover {
+      background:var(--mk-hover)!important;
+    }
+  }
+  html[data-mark-app=accounting] body :is(.mk-primary,.mk-work [aria-pressed=true],.wf-account-login-submit,.btn.btn-p,.btn.btn-g):enabled:active {
+    background:var(--mk-active)!important;
+  }
+  @media(prefers-reduced-motion:no-preference){
+    html[data-mark-app=accounting]:not([data-wf-motion=reduced]) .mk-work :is(.mk-action,.mk-switch,.mk-small) {
+      transition:background-color .14s ease-out,border-color .14s ease-out,color .14s ease-out;
+    }
+  }
+}
+
+@media screen {
+  html[data-mark-app] body #sidebar #wfSidebarBrand::before {content:none!important;background:none!important}
+  html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand #wfSidebarLogo {
+    display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;
+    object-fit:contain;padding:0!important;
+  }
+  html[data-mark-app=accounting][data-theme=dark] body #bottomNav .bnav-btn.bnav-active .bnav-label {
+    color:var(--mk-ink)!important;
+  }
+  html[data-mark-app] #wfAccountLock .wf-login-face,
+  html[data-mark-app] #wfGreetingRobot :is(.wf-robot-display,.wf-robot-speak),
+  html[data-mark-app] #wfGreetingRobot .mk-today [hidden],
+  html[data-mark-app] #wfGreetingRobot .mk-today[hidden] {display:none!important}
+  html[data-mark-app] #wfAccountLock .wf-login-hero {justify-content:center;text-align:center}
+  html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot {
+    grid-template-rows:auto minmax(0,1fr) 44px;gap:8px;
+  }
+  html[data-mark-app] #wfGreetingRobot .wf-robot-heading {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;
+  }
+  html[data-mark-app] #wfGreetingRobot #wfRobotTitle {font-size:15px}
+  html[data-mark-app] #wfGreetingRobot .mk-today {
+    display:flex;align-items:stretch;align-self:center;gap:7px;min-width:0;
+  }
+  html[data-mark-app] #wfGreetingRobot .mk-today button {
+    display:flex;flex:1 1 0;min-width:0;min-height:60px;flex-direction:column;
+    align-items:center;justify-content:center;gap:6px;padding:8px 3px;
+    font:650 12px/1.35 var(--font,system-ui);color:var(--text);background:var(--card);
+    border:1px solid var(--mk-line,var(--border));border-radius:9px;
+    touch-action:manipulation;cursor:pointer;overflow-wrap:anywhere;
+  }
+  html[data-mark-app] #wfGreetingRobot .mk-today svg {
+    width:22px;height:22px;color:var(--mk-ink,var(--ui-accent));fill:none;
+    stroke:currentColor;stroke-width:var(--wf-icon-ink,1.75);stroke-linecap:round;stroke-linejoin:round;
+  }
+  html[data-mark-app] #wfGreetingRobot .mk-today button:is(:active,:focus-visible) {
+    background:var(--ui-soft);border-color:var(--ui-accent);
+  }
+  html[data-mark-app] #wfGreetingRobot .mk-today button:focus-visible {
+    outline:2px solid var(--ui-accent);outline-offset:1px;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot .wf-robot-report {
+    min-block-size:44px;block-size:44px;border-radius:var(--mk-button-radius,9px);
+    background:var(--mk-button-bg,#3e7c95);color:var(--mk-button-text,white);border:1px solid var(--mk-button-line,#3e7c95);
+  }
+  @media (hover:hover) and (pointer:fine){
+    html[data-mark-app] #wfGreetingRobot .mk-today button:hover {background:var(--ui-soft);border-color:var(--ui-accent)}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    html[data-mark-app]:not([data-wf-motion=reduced]) .mk-today svg {transition:transform .14s ease-out}
+    html[data-mark-app]:not([data-wf-motion=reduced]) .mk-today button:active svg {transform:scale(.9)}
+  }
+}
+
+@media screen {
+  html[data-mark-app=accounting][data-mk-tone=teal] {
+    --mk-fill:#0b756e;--mk-ink:#09655f;--mk-tint:#e4f4f1;--mk-line:#c5dbd8;--mk-active:#075b55;
+  }
+  html[data-mark-app=accounting][data-mk-tone=teal][data-theme=dark] {
+    --mk-ink:#8fe1df;--mk-tint:#153d3c;--mk-line:#355957;
+  }
+  html[data-mark-app=accounting][data-mk-tone=teal] #wfAccountLock {
+    --login-luster:rgba(11,117,110,.12);--login-amber:rgba(72,183,177,.08);
+  }
+  html[data-mark-app=accounting] .mk-palette {
+    display:flex;align-items:center;flex-wrap:wrap;flex:1 0 100%;gap:7px;min-width:0;
+    padding-block-start:10px;border-top:1px solid var(--mk-line);
+    font:650 13px/1.4 var(--font,system-ui);color:var(--text);
+  }
+  html[data-mark-app=accounting] .mk-palette strong {margin-inline-end:auto;font:inherit;color:var(--text2)}
+  html[data-mark-app=accounting] .mk-palette label {
+    display:inline-flex;gap:7px;position:relative;justify-content:center;align-items:center;
+    min-height:44px;margin:0;cursor:pointer;touch-action:manipulation;padding:7px 11px;
+    border-radius:var(--mk-button-radius);background:var(--card);color:var(--text);
+    border:1px solid var(--mk-line);font:inherit;
+  }
+  html[data-mark-app=accounting] .mk-palette label:has(input:checked) {
+    background:var(--mk-tint);color:var(--mk-ink);border-color:var(--mk-ink);
+  }
+  html[data-mark-app=accounting] .mk-palette label:has(input:focus-visible){outline:3px solid var(--mk-ink);outline-offset:2px}
+  html[data-mark-app=accounting] .mk-palette label input {
+    position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;
+  }
+  html[data-mark-app=accounting] .mk-palette .mk-dot {
+    display:grid;place-items:center;border-radius:50%;width:18px;height:18px;
+    border:1px solid #ffffff60;background:#0b756e;color:#fff;flex:none;
+  }
+  html[data-mark-app=accounting] .mk-palette input[value=cad]+.mk-dot {background:#445e77}
+  html[data-mark-app=accounting] .mk-palette input:checked+.mk-dot::after {content:"✓";font:800 13px/1 system-ui}
+  @media (prefers-reduced-motion:no-preference){
+    html[data-mark-app=accounting]:not([data-wf-motion=reduced]) .mk-palette label {
+      transition:background-color .14s,border-color .14s;
+    }
+  }
+  @container (max-width:316px) {
+    html[data-mark-app=accounting] .mk-palette strong {flex-basis:100%}
+    html[data-mark-app=accounting] .mk-palette label {flex:auto}
+  }
 }

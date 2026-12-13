@@ -1,13 +1,13 @@
 importScripts('./install-identity.js?v=624');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v625-cloud';
+const CACHE_NAME = 'wow-furniture-v626-cloud';
 const urlsToCache = [
-  './app-updates.js?v=625', './release-notes-browser.js?v=625', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=626', './release-notes-browser.js?v=626', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
-  './modules/business-apps/routes.js?v=619', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=1', './modules/business-apps/apps.css?v=620',
-  './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=623', './install-identity.js?v=624', './ui-navigation.js?v=619',
+  './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=626', './modules/business-apps/apps.css?v=626',
+  './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=626', './install-identity.js?v=624', './ui-navigation.js?v=619',
   './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
-  './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=622', './accounting/icon-192.png', './accounting/icon-192.png?v=622', './accounting/icon-512.png?v=622',
+  './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=626', './accounting/icon-192.png', './accounting/icon-192.png?v=626', './accounting/icon-512.png?v=626',
   './modules/cad/sofa-studio.mjs?v=614',
   './modules/cad/sofa-mounts.mjs?v=614',
   './modules/cad/sofa-mount-export.mjs?v=614',
@@ -631,7 +631,7 @@ const urlsToCache = [
   './developer-portrait.jpg',
   './business-ui.css?v=1',
   './settings-responsive.css?v=6',
-  './smart-card-settings.js?v=511',
+  './smart-card-settings.js?v=626',
   './smart-card-settings.css?v=1',
   './ui-turn.js?v=470',
   './settings-navigation.js?v=442',
@@ -759,7 +759,7 @@ const urlsToCache = [
   './modules/files/model-attachments.js?v=397', './cad-workspace.css?v=495', './cad-workspace.css?v=518', './cad-photo-ui.css?v=441',
   './mark-help.css?v=270',
   './mark-help-entry.css?v=270',
-  './robot-face.js?v=487',
+  './robot-face.js?v=626',
   './robot-face.css?v=10',
   './dialog-surfaces.css?v=487',
   './label-business-icons.js?v=269',
@@ -790,7 +790,7 @@ const urlsToCache = [
   './turkey-calendar.css?v=446',
   './platform/hosting-billing.js?v=276',
   './platform/hosting-billing.css?v=276',
-  './shell-fullscreen.css?v=512', './shell-fullscreen.js?v=512', './greeting-carousel.js?v=529',
+  './shell-fullscreen.css?v=512', './shell-fullscreen.js?v=512', './greeting-carousel.js?v=626',
   './currency-calculator.css?v=11',
   './currency-calculator.js?v=8',
   './ui-i18n.js?v=282',

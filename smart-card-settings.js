@@ -60,7 +60,8 @@
   if (typeof document === 'undefined') return;
 
   const root = document.documentElement;
-  const t = key => copy[key][Math.max(0,langs.indexOf(root.lang))];
+  const t = key => key==='wfGreetingRobot' && window.WFBusinessApp && window.WFBusinessRoutes
+    ? window.WFBusinessRoutes.summaryName() : copy[key][Math.max(0,langs.indexOf(root.lang))];
   const byId = id => document.getElementById(id);
   const workspace = byId('page-settings')?.querySelector('.wf-settings-workspace');
   if (!workspace) return;

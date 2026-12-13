@@ -127,13 +127,16 @@
     return autoplay && (motionOptIn || !(reduced.matches || document.documentElement.dataset.wfMotion === 'reduced'));
   }
 
-  function setAutoplay(enabled) {
+  function setAutoplay(enabled, save = true) {
     if (enabled === autoplay && enabled === autoplayEnabled()) return;
     autoplay = enabled;
     if (enabled) motionOptIn = true;
     if (!enabled && animation?.automatic) cancelFlip();
     syncPager();
     schedule();
+    // A manual page change pauses this visit, without editing the company's
+    // settings. Staff without settings access may still control playback.
+    if (!save || (window.WFBusinessApp && !window.WFAccountAccess?.can?.('settings.edit'))) return;
     if (window.WFSmartCardSettings) window.WFSmartCardSettings.setAutoplay(enabled);
     else try { localStorage.setItem(autoplayKey, String(enabled)); } catch (_) {}
   }
@@ -147,6 +150,31 @@
     }
   }
 
+  // The business dashboard reuses the existing slide order, visibility,
+  // report launcher and prayer/weather panels. It never writes a second set of preferences.
+  const summary = window.WFBusinessApp && window.WFBusinessRoutes && robot
+    ? document.createElement('div') : null;
+  if (summary) {
+    summary.className='mk-today';
+    const shortcuts = {
+      wfPrayer:'M20.6 14.2A9 9 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8ZM17 3v6m-3-3h6',
+      wfGreetingWeather:'M7 11a5 5 0 1 1 9-3M9 2v1m-7 7h1m1-6 1 1M7 20a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6Z',
+      greetingCard:'M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4'
+    };
+    for (const [id,d] of Object.entries(shortcuts)) {
+      const shortcut=document.createElement('button');
+      shortcut.type='button';
+      shortcut.setAttribute('aria-controls',id);
+      shortcut.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg><span></span>';
+      shortcut.addEventListener('click',event=>{
+        event.stopPropagation();
+        const next=faces.findIndex(panel=>panel.id===id);
+        if(next!==-1)chooseFace(next);
+      });
+      summary.append(shortcut);
+    }
+    robot.querySelector('.wf-robot-actions').before(summary);
+  }
   function syncPager() {
     const locale = document.documentElement.lang || 'ar';
     const text = carouselWords[locale] || carouselWords.en;
@@ -161,12 +189,21 @@
     faces.forEach((panel, index) => {
       const daily = panel.id === 'greetingCard' && panel.dataset.wfDailyFace !== undefined;
       if (panel.id === 'greetingCard') panel.setAttribute('aria-labelledby', daily ? 'wfSmartDailyTitle' : 'greetingSub');
-      const name = (daily && (dailyNames[locale] || dailyNames.en)) || text.names[faceNames.indexOf(panel.id)] || text.slide;
+      const name = (summary && panel===robot && window.WFBusinessRoutes.summaryName()) ||
+        (daily && (dailyNames[locale] || dailyNames.en)) || text.names[faceNames.indexOf(panel.id)] || text.slide;
       const button = pageButtons[index];
       button.setAttribute('aria-label', `${text.open} ${name} (${number.format(index + 1)} / ${number.format(faces.length)})`);
       button.title = name;
       panel.setAttribute('aria-roledescription', text.slide);
     });
+    if(summary){
+      for(const button of summary.querySelectorAll('button')){
+        const panel=faces.find(item=>item.id===button.getAttribute('aria-controls'));
+        button.hidden=!panel;
+        if(panel)button.lastElementChild.textContent=allButtons.get(panel).title;
+      }
+      summary.hidden=!summary.querySelector('button:not([hidden])');
+    }
     syncSelection();
   }
 
@@ -389,7 +426,9 @@
 
   function syncLogo() {
     const image = identityLogo;
-    logoTarget.replaceChildren(image ? image.cloneNode(false) : document.createTextNode('∞'));
+    const logo = image ? image.cloneNode(false) : document.createTextNode('∞');
+    if (image && window.WFBusinessApp) logo.removeAttribute('id');
+    logoTarget.replaceChildren(logo);
     const identity = window.WFAppIdentity?.current?.();
     if (identity?.name) logoTitle.textContent = identity.name;
   }
@@ -490,7 +529,7 @@
   function chooseFace(index, focusPager = false) {
     if (faces.length < 2) return;
     const next = (index + faces.length) % faces.length;
-    setAutoplay(false);
+    setAutoplay(false, !window.WFBusinessApp);
     if (focusPager) pageButtons[next].focus({preventScroll:true});
     flip(next, Math.sign(index - face) || 1);
   }

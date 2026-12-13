@@ -300,9 +300,11 @@
 
     function render() {
       const copy = messages[locale];
-      title.textContent = copy.title;
+      const business=window.WFBusinessApp && window.WFBusinessRoutes;
+      title.textContent = business ? business.name(window.WFBusinessApp) : copy.title;
       const statusKey=state==='ready'&&!recordingAvailable()&&!offlineReady()?'unavailable':state;
-      status.textContent = reportViewRequest ? copy.reportLoading : speechMessage(statusKey);
+      status.textContent = reportViewRequest ? copy.reportLoading :
+        business && state==='ready' ? business.summaryName() : speechMessage(statusKey);
       status.title = status.textContent;
       const introActive = active() && sessionKind === 'intro';
       const reportActive = active() && sessionKind === 'report';

@@ -18,6 +18,8 @@ test('card tap sends once, exposes channel results and stays usable in all suppo
     await page.route('**/*',route=>{if(route.request().url()!=='https://invoice-fixture.invalid/'){external++;return route.abort();}
       return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><main id="invListContainer"></main>'});});
     await page.goto('https://invoice-fixture.invalid/');
+    await page.addScriptTag({path:path.join(__dirname,'../account-statement-core.js')});
+    await page.addScriptTag({path:path.join(__dirname,'../modules/business-apps/ledger.js')});
     await page.addScriptTag({content:source});await page.addScriptTag({content:rendering});await page.addStyleTag({content:css});
     await page.evaluate(lang=>{
       document.documentElement.dir=lang==='ar'?'rtl':'ltr';
