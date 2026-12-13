@@ -780,23 +780,33 @@ test('gallery fallback prepares and improves a private image offline without tou
   assert.deepEqual(await page.evaluate(()=>[requests.length,typeof variantPayload]),[0,'undefined']);
 });
 
-test('the standalone launcher stays quiet and provides retry after a genuine network failure',async t=>{
-  const page=await mount(t,{viewport:{width:320,height:650}});
-  let rejectShell,attempts=0;
-  const refused=new Promise(resolve=>{rejectShell=resolve;});
-  await page.route('https://cloud-bot.test/chat/',route=>route.fulfill({path:path.join(root,'chat/index.html')}));
-  await page.route('https://cloud-bot.test/index.html',async route=>{
-    if(++attempts===1){await refused;await route.abort('internetdisconnected');return;}
-    await route.fulfill({contentType:'text/html',body:'<!doctype html><div id="wf-owner-activation-bootstrap">Shared shell ready</div>'});
+for(const truncated of [false,true]){
+  const problem=truncated?'an incomplete HTML page':'a genuine network failure';
+  test('the standalone launcher stays quiet and provides retry after '+problem,async t=>{
+    const page=await mount(t,{viewport:{width:320,height:650}});
+    let rejectShell,attempts=0;
+    const refused=new Promise(resolve=>{rejectShell=resolve;});
+    await page.route('https://cloud-bot.test/chat/',route=>route.fulfill({path:path.join(root,'chat/index.html')}));
+    await page.route('https://cloud-bot.test/index.html',async route=>{
+      const shell='<!doctype html><html><body><div id="wf-owner-activation-bootstrap">Shared shell ready</div>';
+      if(++attempts===1){
+        await refused;
+        if(!truncated)return route.abort('internetdisconnected');
+        return route.fulfill({contentType:'text/html',body:shell});
+      }
+      return route.fulfill({contentType:'text/html',body:shell+'</body></html>'});
+    });
+    await page.goto('https://cloud-bot.test/chat/',{waitUntil:'domcontentloaded'});
+    assert.equal(await page.locator('#state').textContent(),'');
+    assert.equal(await page.locator('#retry').isVisible(),false);
+    rejectShell();
+    await page.locator('#retry').waitFor({state:'visible'});
+    assert.equal(await page.getByText('Shared shell ready').count(),0);
+    await page.locator('#retry').click();
+    await page.getByText('Shared shell ready').waitFor();
+    assert.equal(attempts,2);
   });
-  await page.goto('https://cloud-bot.test/chat/',{waitUntil:'domcontentloaded'});
-  assert.equal(await page.locator('#state').textContent(),'');
-  assert.equal(await page.locator('#retry').isVisible(),false);
-  rejectShell();
-  await page.locator('#retry').click();
-  await page.getByText('Shared shell ready').waitFor();
-  assert.equal(attempts,2);
-});
+}
 
 test('WOW device assistant never forwards private turns or drafts to the cloud, even after reconnect',async t=>{
   const page=await mount(t,{lang:'ar',viewport:{width:390,height:844},device:true,appShell:true});
