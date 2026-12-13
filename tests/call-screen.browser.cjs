@@ -871,7 +871,18 @@ test('system output requires consent and audio controls stay readable in five la
    await remote.evaluate(el=>el.pause());await page.waitForFunction(()=>document.querySelector('dialog').dataset.audioPlaying==='false');
    await retryPlay.waitFor();await retryPlay.click();await page.waitForFunction(()=>document.querySelector('dialog').dataset.audioPlaying==='true');
    assert.equal(await remote.evaluate(el=>el.paused||el.muted),false);
-   await remote.evaluate(el=>el.pause());await retryPlay.waitFor();
+   // WebKit may resume live media before the next automation round-trip.
+   // Sample the actual pause event after the UI handler, then allow native play.
+   const pausedState=await remote.evaluate(el=>new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error('No native pause event')),4000);
+    el.addEventListener('pause',()=>{
+     clearTimeout(timer);
+     const panel=el.closest('dialog'),button=panel.querySelector('[data-call-control="speaker"]');
+     resolve([el.paused,panel.dataset.audioPlaying,button?.getAttribute('aria-label'),!!button?.getClientRects().length]);
+    },{once:true});
+    el.pause();
+   }));
+   assert.deepEqual(pausedState,[true,'false','Play incoming audio',true]);
    await remote.evaluate(el=>el.play());await page.waitForFunction(()=>document.querySelector('dialog').dataset.audioPlaying==='true');
    assert.equal(await retryPlay.count(),0);
    await remote.evaluate(async el=>{

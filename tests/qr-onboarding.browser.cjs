@@ -15,23 +15,40 @@ async function fixture(t){
   const browser=process.env.BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
   t.after(()=>browser.close());
   const page=await browser.newPage(),requests=[],logs=[];
+  const virtualCamera=process.platform==='win32' && browser.browserType()===webkit &&
+    await page.evaluate(()=>typeof HTMLCanvasElement.prototype.captureStream!=='function' && typeof MediaStream==='undefined');
+  if(virtualCamera)t.diagnostic('Windows WebKit uses virtual camera tracks for scanner lifecycle tests.');
   page.on('request',req=>requests.push(req.url()+' '+(req.postData()||'')));
   page.on('console',event=>logs.push(event.text()));
   await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><main></main>'}));
   async function mount(type='owner',lang='en',url=base){
     await page.goto(url);
     for(const file of ['owner-invite.js','company-join.js'])await page.addScriptTag({path:path.join(__dirname,'..',file)});
-    await page.evaluate(({type,lang,base,workspace})=>{
+    await page.evaluate(({type,lang,base,workspace,virtualCamera})=>{
       // Keep camera mocks on a stable object. WebKit can collect the native
       // MediaDevices wrapper and discard a method assigned directly to it.
       Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
+      // Playwright's Windows WebKit port has no captureStream or MediaStream.
+      // Keep the same late-delivery and track disposal assertions on that port.
+      if(virtualCamera){
+        class VirtualCameraStream {
+          constructor(tracks){this.tracks=tracks;}
+          getTracks(){return this.tracks.slice();}
+          getVideoTracks(){return this.getTracks().filter(track=>track.kind==='video');}
+        }
+        window.MediaStream=VirtualCameraStream;
+        HTMLCanvasElement.prototype.captureStream=()=>new VirtualCameraStream([
+          {kind:'video',readyState:'live',stop(){this.readyState='ended';}}
+        ]);
+        Object.defineProperty(HTMLVideoElement.prototype,'srcObject',{writable:true,value:null});
+      }
       const container=document.querySelector('main');
       window.signedIn=false;
       window.WFCloudClient={getClient:()=>({getSnapshot:()=>({authenticated:window.signedIn})})};
       if(type==='company')window.scanner=WFCompanyJoin.mountApplicant({container,base,lang});
       else window.scanner=WFOwnerInvite.mount(container,base,lang,{type,...(type==='review'?{workspace,isAvailable:()=>true,onAccept:()=>{window.reviewed=true;}}:{})});
       document.querySelector('details').open=true;
-    },{type,lang,base:new URL("./",url).href,workspace});
+    },{type,lang,base:new URL("./",url).href,workspace,virtualCamera});
     await page.locator('summary').waitFor();
   }
   async function paste(value){
