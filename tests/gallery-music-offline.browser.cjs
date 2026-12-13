@@ -141,6 +141,8 @@ async function fixtureFiles(){
     'chat/icon-180.png', 'chat/icon-192.png', 'chat/icon-512.png',
     'chat/index.html', 'chat/login-sad.svg', 'chat/manifest.webmanifest', 'chat/scroll-progress.js',
     'chat/wow-faces.svg', 'platform/account-password.css', 'platform/account-password.js',
+    'platform/assistant/company-data.js', 'platform/assistant/control.js', 'platform/assistant/labels.js',
+    'platform/assistant/panel.css', 'platform/assistant/panel.js', 'platform/assistant/understand.js',
     'platform/admin-controls.css', 'platform/admin-controls.js', 'platform/operations-design.css',
     'platform/admin-audio.js', 'platform/admin-emoji.css', 'platform/admin-emoji.js',
     'platform/admin-shell.js', 'platform/analytics.js', 'platform/announcements.js',
