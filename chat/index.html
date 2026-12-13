@@ -4,15 +4,38 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>WOW CHAT</title><meta name="apple-mobile-web-app-title" content="WOW CHAT"><meta name="theme-color" content="#f5f6f8">
 <link rel="manifest" href="/chat/manifest.webmanifest?v=624"><link rel="apple-touch-icon" href="/chat/icon-180.png?v=624">
 <script>
-// Start the single shell request before render-blocking fonts and branding scripts.
-window.wowEntryRequest=(()=>{
+// Use the installed shell if the service worker took control during launch.
+// Slow links may still be making progress well after ten seconds.
+window.wowEntryRequest=(async()=>{
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),10000);
-  return fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',signal:controller.signal})
-    .then(response=>{
-      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||''))throw Error('SHELL_UNAVAILABLE');
-      return response.text();
-    }).catch(()=>null).finally(()=>clearTimeout(timeout));
+  const deadline=setTimeout(()=>controller.abort(),60000);
+  let idle;
+  function watchDelay(ms){
+    clearTimeout(idle);
+    idle=setTimeout(()=>controller.abort(),ms);
+  }
+  try{
+    watchDelay(20000);
+    const response=await fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',
+      headers:{'X-WOW-Business-Shell':'1'},signal:controller.signal});
+    if(response.status!==200||!/^text\/html\b/i.test(response.headers.get('content-type')||''))return null;
+    if(!response.body?.getReader||!window.TextDecoder){
+      clearTimeout(idle);
+      return await response.text();
+    }
+    const reader=response.body.getReader(),decoder=new TextDecoder();
+    let html='';
+    watchDelay(15000);
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)return html+decoder.decode();
+      if(value.byteLength){
+        html+=decoder.decode(value,{stream:true});
+        watchDelay(15000);
+      }
+    }
+  }catch{return null;}
+  finally{clearTimeout(idle);clearTimeout(deadline);}
 })();
 try {
   if (localStorage.getItem('wf_theme') === 'dark') {
@@ -33,7 +56,7 @@ try {
   button{min-block-size:44px;border:0;border-radius:.7rem;padding:.5rem 1rem;background:var(--wow-primary,#09746e);color:#fff;font:inherit}
 </style>
 </head><body>
-<main aria-busy="true"><img src="/chat/icon-192.png?v=624" width="92" height="92" alt="" style="margin-block-end:.8rem"><h1 dir="ltr">WOW CHAT</h1><p id="state" role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main>
+<main aria-busy="true"><img src="/chat/icon-192.png?v=624" width="92" height="92" alt="" fetchpriority="low" style="margin-block-end:.8rem"><h1 dir="ltr">WOW CHAT</h1><p id="state" role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main>
 <script>
 (async()=>{
   const locales={ar:['WOW CHAT','تعذّر فتح المحادثات. تحقق من اتصالك وأعد المحاولة.','إعادة المحاولة'],en:['WOW CHAT','Could not open chats. Check your connection and retry.','Retry'],fr:['WOW CHAT','Vérifiez la connexion et réessayez.','Réessayer'],tr:['WOW CHAT','Bağlantıyı kontrol edip yeniden deneyin.','Yeniden dene'],ru:['WOW CHAT','Проверьте подключение и попробуйте снова.','Повторить']};
@@ -43,6 +66,16 @@ try {
   document.title=window.WOWChatBrand?.name(lang)||copy[0];
   document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;
   window.WOWChatBrand?.paint(main.querySelector('h1'),lang);retry.textContent=copy[2];
+  const waiting=setTimeout(()=>{
+    const slow={
+      ar:'الاتصال بطيء. ما زلنا نحمّل المحادثات…',
+      en:'Slow connection. Chats are still loading…',
+      tr:'Bağlantı yavaş. Sohbetler yükleniyor…',
+      fr:'Connexion lente. Chargement des discussions en cours…',
+      ru:'Медленное соединение. Чаты ещё загружаются…'
+    };
+    state.textContent=slow[lang]||slow.en;
+  },4500);
   try{
     // Read the shared shell while the launcher finishes loading its manifest.
     const readyToReplace = (async () => {
@@ -50,9 +83,10 @@ try {
       await new Promise(resolve=>requestAnimationFrame(resolve));
     })();
     const shell=await window.wowEntryRequest;delete window.wowEntryRequest;
-    if(!shell?.includes('id="wf-owner-activation-bootstrap"'))throw Error('SHELL_UNAVAILABLE');
+    if(!shell?.includes('id="wf-owner-activation-bootstrap"')||!/<\/html>\s*$/i.test(shell))throw Error('SHELL_UNAVAILABLE');
     await readyToReplace;
+    clearTimeout(waiting);
     document.open();document.write(shell);document.close();
-  }catch(_){main.removeAttribute('aria-busy');state.textContent=copy[1];retry.hidden=false;retry.onclick=()=>location.reload();}
+  }catch(_){clearTimeout(waiting);main.removeAttribute('aria-busy');state.textContent=copy[1];retry.hidden=false;retry.onclick=()=>location.reload();}
 })();
 </script></body></html>
