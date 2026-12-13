@@ -339,6 +339,34 @@ for(const engine of [chromium,webkit])test('WOW CHAT • sad login face follows 
   assert.equal(attempts,1);
   await mascot.evaluate(m=>Promise.all(m.getAnimations().map(a=>a.finished.catch(()=>{}))));
   await screenshot('sad');
+  const original=await mascot.elementHandle();
+  for(const [width,height] of [[844,390],[360,420],[320,310],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(({width,height})=>{
+      const gate=document.querySelector('#wfAccountLock');
+      const mark=gate.querySelector('.wf-login-face[data-chat] .wow-mascot');
+      const box=mark.getBoundingClientRect();
+      return gate.style.getPropertyValue('--entry-vh')===height+'px'&&box.width>=32&&
+        box.top>=0&&box.bottom<=height&&box.left>=0&&box.right<=width;
+    },{width,height},{timeout:3500});
+    assert(await mascot.evaluate((el,prev)=>el===prev,original));
+    assert.equal(await mascot.count(),1);
+    assert(await user.evaluate(el=>document.activeElement===el));
+    await check(true);
+    const fits=await page.locator('#wfAccountLoginStatus').evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      return bounds.bottom<=innerHeight+1&&bounds.top>=0&&el.scrollWidth<=el.clientWidth+1;
+    });
+    assert(fits,'error must be visible at '+width+'×'+height);
+    await screenshot('retry-'+width);
+    if(width===844){
+      await user.blur();
+      await page.locator('#wfAccountLock[data-entry-keyboard=false] .wf-login-hero .wow-mascot').waitFor();
+      await check(true);
+      await user.focus();
+    }
+  }
+  await original.dispose();
   assert.equal(await user.inputValue(),'');
   assert.equal(await password.inputValue(),'');
   assert.equal(await password.getAttribute('type'),'password');

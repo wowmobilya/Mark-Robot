@@ -358,6 +358,7 @@
   function mountEntryLayout(shell,session){
     if(!lockSurface.getBoundingClientRect)return null;
     const gate=lockSurface,panels=[],viewport=root.visualViewport;
+    const chatHero=root.WFMarkChatApp===true?face.parentElement:null;
     let activePanel=null,frame=0;
     function closePanel(restore=true){
       if(!activePanel)return;
@@ -403,6 +404,12 @@
       gate.dataset.entryWide=String(width>=510);
       gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
       if(standaloneEntry)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
+      if(chatHero){
+        // Keep one expression visible when the keyboard replaces the full header.
+        const compact=gate.dataset.entryKeyboard==='true'||(gate.dataset.entryLayout==='mobile'&&height<545);
+        const holder=compact?loginTitle.parentElement:chatHero;
+        if(face.parentElement!==holder)holder.prepend(face);
+      }
       placePanel();
     }
     function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
