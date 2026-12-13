@@ -61,3 +61,18 @@ test('a shared shell update preserves the right standalone notes in each languag
   assert.equal(runtime.releaseForApp(version,'__proto__'),version);
   assert.equal(runtime.notesFor('__proto__','main','en'),null);
 });
+
+test('admin assets stay available offline without replacing the chat shell version',async()=>{
+  const {withAdminAssets}=await import('../scripts/build-release-notes.mjs');
+  const sw="['./release-notes-browser.js?v=10','./platform/index.html','./platform/dashboard.js?v=9',]";
+  const html='<script src="dashboard.js?v=11"></script><script src="../release-notes-browser.js?v=11"></script>'+
+    '<link href="new-controls.css?v=3"><script src="https://other.invalid/bundle.js?v=11"></script>';
+  const generated=withAdminAssets(sw,html);
+  assert.ok(generated.includes("'./platform/dashboard.js?v=11'")&&!generated.includes('dashboard.js?v=9'));
+  assert.ok(generated.includes("'./platform/new-controls.css?v=3'")&&!generated.includes('other.invalid'));
+  for(const v of [10,11])assert.ok(generated.includes("'./release-notes-browser.js?v="+v+"'"));
+  assert.equal(withAdminAssets(generated,html),generated);
+  assert.throws(()=>withAdminAssets(sw,html+'<script src="dashboard.js?v=12"></script>'),/Conflicting/);
+  const actual=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  assert.equal(withAdminAssets(actual,fs.readFileSync(path.join(root,'platform/index.html'),'utf8')),actual);
+});

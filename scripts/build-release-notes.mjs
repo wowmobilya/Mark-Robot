@@ -10,6 +10,33 @@ const languages=['en','ar','tr','fr','ru'];
 const require=createRequire(import.meta.url);
 const asset='release-notes-browser.js';
 
+// Standalone Admin and WOW CHAT share the root worker. An Admin-only
+// release can change its own assets without bumping the main shell.
+export function withAdminAssets(worker,html){
+  const anchor="'./platform/index.html',";
+  if(!worker.includes(anchor))throw Error('Missing Admin entry in sw.js');
+  const updated=new Map();
+  for(const [,reference] of html.matchAll(/\b(?:src|href)=["']((?:\.\.\/|\.\/)?[\w./-]+\.(?:m?js|css)\?v=\d+)["']/g)){
+    // Resolve only document-relative code under this project.
+    if(reference.startsWith('/')||reference.replace(/^\.\.\//,'').includes('../'))continue;
+    const address='./'+path.posix.join('platform',reference);
+    const name=address.split('?')[0];
+    if(updated.has(name)&&updated.get(name)!==address)throw Error('Conflicting Admin versions for '+name);
+    updated.set(name,address);
+  }
+  const missing=[];
+  for(const [name,current] of updated){
+    if(worker.includes("'"+current+"'"))continue;
+    // A shared script may be needed at different versions by the two shells.
+    // Only replace an unambiguous, Admin-owned URL.
+    const previous=name.startsWith('./platform/')?
+      [...worker.matchAll(/'(\.\/platform\/[\w./-]+\.(?:m?js|css)\?v=\d+)'/g)].filter(match=>match[1].split('?')[0]===name):[];
+    if(previous.length===1)worker=worker.replace(previous[0][0],"'"+current+"'");
+    else missing.push("'"+current+"',");
+  }
+  return missing.length?worker.replace(anchor,anchor+'\n  '+missing.join('\n  ')):worker;
+}
+
 export async function buildReleaseNotesBrowser(){
   const catalogueFile=path.join(root,'release-notes.js');
   const source=await readFile(catalogueFile,'utf8');
@@ -53,6 +80,14 @@ export async function buildReleaseNotesBrowser(){
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
   await buildRegistry(process.argv.includes('--check'));
   const output=await buildReleaseNotesBrowser();
+  const workerFile=path.join(root,'sw.js');
+  const worker=await readFile(workerFile,'utf8');
+  const synced=withAdminAssets(worker,await readFile(path.join(root,'platform/index.html'),'utf8'));
+  if(worker!==synced){
+    if(process.argv.includes('--check'))throw Error('Regenerate sw.js with scripts/build-release-notes.mjs before release');
+    await writeFile(workerFile,synced,'utf8');
+    console.log('sw.js · updated Admin offline assets');
+  }
   const file=path.join(root,asset);
   if(process.argv.includes('--check')){
     if((await readFile(file,'utf8')).replaceAll('\r\n','\n')!==output)throw Error('Regenerate '+asset+' before release');
