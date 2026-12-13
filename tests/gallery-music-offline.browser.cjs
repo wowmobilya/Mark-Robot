@@ -153,7 +153,6 @@ async function fixtureFiles(){
     'platform/developer-entry.js', 'platform/enrollment.css', 'platform/home-command-center.css',
     'platform/hosting-billing.css', 'platform/hosting-billing.js', 'platform/index.html',
     'platform/install.js', 'platform/invite-links.css', 'platform/login-experience.css',
-    'platform/local-glossary.js', 'platform/local-language.css', 'platform/local-language.js',
     'platform/login-experience.js', 'platform/manifest.webmanifest', 'platform/manufacturing-control.css',
     'platform/manufacturing-control.js', 'platform/market.css', 'platform/market.js',
     'platform/owner-alert-device.js', 'platform/owner-alerts.css', 'platform/owner-alerts.js',
