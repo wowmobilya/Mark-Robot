@@ -6148,7 +6148,17 @@ test('bedroom human scale reference loads on demand, animates the rendered wardr
       while(performance.now()<deadline){
         v=document.querySelector('model-viewer[data-wardrobe-renderer][data-state=ready]');
         if(v?.loaded&&v.dataset.person===side){
-          const b=await (await fetch(v.src)).arrayBuffer(),len=new DataView(b).getUint32(12,true);
+          // Changing height can replace the side preview and revoke its blob
+          // while WebKit reads it. Only retry a superseded render.
+          const src=v.src;
+          let b;
+          try{b=await (await fetch(src)).arrayBuffer();}
+          catch(error){
+            if(v.isConnected&&v.src===src)throw error;
+            continue;
+          }
+          if(!v.isConnected||v.src!==src)continue;
+          const len=new DataView(b).getUint32(12,true);
           const g=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,len))),node=g.nodes.find(n=>n.name==='Mark scale person');
           if(node?.extras?.height_mm===height&&node.extras.side===side&&g.skins?.length&&v.availableAnimations.includes('mark-person-face'))return;
         }
@@ -8725,9 +8735,13 @@ test('the full wardrobe gallery and editor use the mobile viewport and allow nat
   });
   assert.deepEqual(highResolution,[1600,1120]);
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await firstCard.locator('[data-showroom-swatch=turkish-walnut]').tap();
   const layer=firstCard.locator('.cad-wardrobe-previous-photo');
-  await page.waitForFunction(el=>el.getAnimations().some(animation=>animation.playState==='running'),await layer.elementHandle(),{timeout:2000});
+  // Arm the check before tapping. The 240 ms crossfade can finish before
+  // Playwright regains control on a busy runner.
+  await Promise.all([
+    page.waitForFunction(el=>el.getAnimations().some(animation=>animation.playState==='running'),await layer.elementHandle(),{timeout:5000}),
+    firstCard.locator('[data-showroom-swatch=turkish-walnut]').tap()
+  ]);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.route('**/gallery-mark-custom-matte-rose.webp*',async route=>{await new Promise(resolve=>setTimeout(resolve,270));await route.fallback();});
   await firstCard.locator('[data-showroom-swatch=matte-rose]').tap();
