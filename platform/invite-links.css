@@ -154,7 +154,7 @@
   margin:0 0 .5rem;
   padding:.9rem;
   border:1px solid var(--border,#d9e4e6);
-  border-inline-start:3px solid var(--ui-accent,#36758a);
+  box-shadow:var(--sh-sheen,none);
   border-radius:14px;
   background:var(--ui-soft,#eef4f5);
   color:var(--text,#173746);

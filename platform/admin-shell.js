@@ -129,6 +129,7 @@
       mark.setAttribute('aria-hidden','true');
       const url=getComputedStyle(source).getPropertyValue('--section-icon');
       if(url)mark.style.setProperty('--admin-nav-icon',url);
+      window.WFAdminEmoji?.route(mark,key);
       link.append(mark,create('span','',source.textContent));
       link.addEventListener('click',close);navLinks.append(link);
     }
@@ -156,7 +157,8 @@
     developer.addEventListener('click',()=>{close();window.WFPlatformDeveloper?.open();});
     const signout=create('button','platform-drawer-signout',
       ({ar:'تسجيل الخروج',en:'Sign out',tr:'Çıkış yap',fr:'Se déconnecter',ru:'Выйти'})[doc.getElementById('lang')?.value]||'Sign out');
-    signout.type='button';signout.addEventListener('click',()=>window.WFPlatformLogout?.());
+    signout.type='button';window.WFAdminEmoji?.mark(signout,'lock');
+    signout.addEventListener('click',()=>{close();void window.WFPlatformLogout?.();});
     // Match the original WOW company application's sidebar: programmer credit is the final item.
     footer.append(signout);drawer.append(footer,developer);
     updateAppearance();syncDrawerActive();
@@ -182,6 +184,7 @@
     const previous=lastOrbit?.nav===nav&&lastOrbit.active!==active?orbit.getBoundingClientRect():null;
     nav.style.setProperty('--admin-nav-x',Math.round(center*10)/10+'px');
     orbit.style.setProperty('--admin-orbit-icon',getComputedStyle(active).getPropertyValue('--section-icon'));
+    window.WFAdminEmoji?.route(orbit,active.getAttribute('href')?.slice(1));
     if(previous?.width){
       window.WFNavigationMotion?.moveDockMarker(orbit,previous.left+previous.width/2-navLeft-center);
     }
@@ -198,7 +201,7 @@
   window.addEventListener('resize',queueOrbit,{passive:true});
   window.visualViewport?.addEventListener('resize',queueOrbit,{passive:true});
   window.addEventListener('hashchange',()=>{syncDrawerActive();queueOrbit();});
-  let directoryObserver;
+  let directoryObserver,stopHome;
   function mountOverview(companies,state){
     directoryObserver?.disconnect();directoryObserver=null;
     const cards=[...companies.querySelectorAll(':scope > .platform-company-card')];
@@ -225,7 +228,9 @@
     }[locale]||['Company access','Owner account','Subscription'];
     const all=create('option','',w.all);all.value='all';filter.append(all);
     for(const [label,items] of [[groups[0],[['active',w.active],['suspended',w.suspended]]],
-      [groups[1],[['awaiting_approval',filterWords[0]]]],[groups[2],[['expired',filterWords[1]]]]]){
+      [groups[1],[['awaiting_approval',filterWords[0]]]],[groups[2],[['expired',filterWords[1]],
+        ['soon',({ar:'ينتهي خلال ٣ أيام',en:'Under 3 days left',fr:'Moins de 3 jours',tr:'3 günden az',ru:'Менее 3 дней'})[locale]],
+        ['missing',({ar:'بلا اشتراك',en:'No subscription',fr:'Sans abonnement',tr:'Abonelik yok',ru:'Без подписки'})[locale]]]]]){
       const group=create('optgroup');group.label=label;
       for(const [value,text] of items){const option=create('option','',text);option.value=value;group.append(option);}
       filter.append(group);
@@ -240,6 +245,7 @@
       name:normalize(card.querySelector('.platform-company-name')?.textContent||''),
       status:card.dataset.companyStatus
     }));
+    const subscriptionFilter=()=>['expired','soon','missing'].includes(filter.value);
     const apply=()=>{
       const terms=normalize(search.value).trim().split(/\s+/),kind=filter.value;
       let visible=0,unverified=0;
@@ -248,13 +254,13 @@
         const matches=terms.every(term=>name.includes(term));
         let current=status;
         if(kind==='awaiting_approval')current=card.querySelector('[data-link-state]')?.dataset.linkState;
-        if(kind==='expired')current=card.querySelector('.wf-subscription-clock')?.dataset.state;
+        if(subscriptionFilter())current=card.querySelector('.wf-subscription-clock')?.dataset.state;
         if(matches&&[undefined,'checking','unknown','unavailable'].includes(current))unverified++;
         const show=matches&&(kind==='all'||kind===current);
         card.hidden=!show;if(show)visible++;
       }
       stats.textContent=w.results+': '+visible+' / '+cards.length+' · '+w.page;
-      if(unverified&&['awaiting_approval','expired'].includes(kind))stats.textContent+=' · '+filterWords[2]+' '+unverified;
+      if(unverified&&(filter.value==='awaiting_approval'||subscriptionFilter()))stats.textContent+=' · '+filterWords[2]+' '+unverified;
       empty.hidden=visible!==0||unverified!==0;
     };
     search.addEventListener('input',apply);
@@ -268,7 +274,7 @@
       apply();
     });
     directoryObserver=new MutationObserver(()=>{
-      if(['awaiting_approval','expired'].includes(filter.value))apply();
+      if(filter.value==='awaiting_approval'||subscriptionFilter())apply();
     });
     directoryObserver.observe(companies,{subtree:true,attributes:true,attributeFilter:['data-link-state','data-state']});
     outer.append(tools,stats,empty);
@@ -276,7 +282,8 @@
     if(panel)panel.after(outer);else companies.prepend(outer);
     apply();
   }
-  function mount({state,companies,menu,links,preferences}){
+  function mount({state,companies,menu,links,preferences,home,nav:accountBar,companyRows,titles}){
+    stopHome?.();
     button.hidden=themeButton.hidden=false;header.classList.add('platform-authenticated');
     button.setAttribute('aria-label',language().menu);
     button.title=language().menu;
@@ -302,9 +309,11 @@
       preferenceHosts=[preferences];
     }else preferenceHosts=[];
     mountOverview(companies,state);
+    stopHome=home&&window.WFPlatformApps?.mountHome({home,companies,rows:state.companies,links,nav:accountBar,companyRows,titles,lang:html.lang});
     updateAppearance();queueOrbit();
   }
   function reset(){
+    stopHome?.();stopHome=null;
     directoryObserver?.disconnect();directoryObserver=null;
     close();button.hidden=true;themeButton.hidden=false;
     header.classList.remove('platform-authenticated');

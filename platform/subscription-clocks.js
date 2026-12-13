@@ -18,7 +18,8 @@
   function mount({cards,request,language='ar'}={}){
     if(!Array.isArray(cards)||!cards.length||typeof request!=='function')return {dispose(){}};
     const texts=copy[language]||copy.ar,entries=new Map();
-    let disposed=false,clockAdjustment=0,interval=null;
+    let disposed=false,clockAdjustment=0,interval=null,busy=false;
+    const listeners=new Set(),pendingChanges=new Set();
     const date=value=>{
       try{return new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
       catch{return String(value||'');}
@@ -27,6 +28,7 @@
       e.wrapper.dataset.state=state;
       e.header.textContent=headline;
       e.value.textContent='';
+      e.end.removeAttribute('datetime');
       e.end.textContent=detail;
     };
     for(const {id,host} of cards){
@@ -62,24 +64,63 @@
         e.end.dateTime=s.expiresAt;
       }
     }
-    const visibility=()=>{if(document.visibilityState==='visible')paint();};
+    const visibility=()=>{if(document.visibilityState==='visible'){paint();notify(true);}};
     document.addEventListener('visibilitychange',visibility);
     const ids=[...entries.keys()];
-    // This request returns only authenticated founder-visible deadlines, without changing a tenant session.
-    request('company.subscriptionSummaries',{workspaceIds:ids}).then(result=>{
-      if(disposed)return;
-      if(!result||!Array.isArray(result.subscriptions))throw Error('INVALID_RESPONSE');
-      const serverClock=Date.parse(result.checkedAt);
-      clockAdjustment=Number.isFinite(serverClock)?Date.now()-serverClock:0;
-      for(const s of result.subscriptions)if(entries.has(s.workspaceId))entries.get(s.workspaceId).subscription=s;
-      for(const e of entries.values())if(!e.subscription)label(e,'unavailable',texts.unavailable);
-      paint();
-      interval=setInterval(()=>{if(document.visibilityState==='visible')paint();},30000);
-    }).catch(()=>{
-      if(disposed)return;
-      for(const e of entries.values())label(e,'unavailable',texts.unavailable);
-    });
-    return {dispose(){disposed=true;clearInterval(interval);document.removeEventListener('visibilitychange',visibility);}};
+    // Share the same founder-authorized reading with the review panel. Never poll the network.
+    const notify=(tick=false)=>{if(!disposed)for(const listener of listeners)listener(tick);};
+    async function check(workspaceIds){
+      if(disposed||busy||!workspaceIds.length)return;
+      busy=true;notify();
+      try{
+        const result=await request('company.subscriptionSummaries',{workspaceIds});
+        if(disposed)return;
+        const serverClock=Date.parse(result?.checkedAt);
+        if(!Number.isFinite(serverClock)||!Array.isArray(result?.subscriptions))throw Error('INVALID_RESPONSE');
+        const received=new Map();
+        for(const item of result.subscriptions){
+          if(!workspaceIds.includes(item?.workspaceId)||received.has(item.workspaceId)||
+            typeof item.hasSubscription!=='boolean')throw Error('INVALID_RESPONSE');
+          received.set(item.workspaceId,item);
+        }
+        clockAdjustment=serverClock-Date.now();
+        for(const id of workspaceIds){
+          const e=entries.get(id);
+          e.subscription=received.get(id)||null;
+          e.checkedAt=serverClock;
+          if(!e.subscription)label(e,'unavailable',texts.unavailable);
+        }
+        paint();
+      }catch{
+        if(disposed)return;
+        for(const id of workspaceIds){
+          const e=entries.get(id);
+          e.subscription=null;e.checkedAt=null;label(e,'unavailable',texts.unavailable);
+        }
+      }finally{
+        busy=false;
+        if(!disposed&&pendingChanges.size){
+          const changed=[...pendingChanges];pendingChanges.clear();void check(changed);
+        }else notify();
+      }
+    }
+    void check(ids);
+    interval=setInterval(visibility,30000);
+    return {
+      snapshot(){
+        return {busy,now:Date.now()+clockAdjustment,items:new Map(Array.from(entries,([id,e])=>[id,{
+          status:e.wrapper.dataset.state,subscription:e.subscription&&{...e.subscription},checkedAt:e.checkedAt
+        }]))};
+      },
+      refreshCompany(id){
+        if(disposed||!entries.has(id))return;
+        if(busy)pendingChanges.add(id);else void check([id]);
+      },
+      refreshAll(){return check(ids);},
+      retryUnavailable(){return check(ids.filter(id=>entries.get(id).wrapper.dataset.state==='unavailable'));},
+      subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
+      dispose(){disposed=true;listeners.clear();clearInterval(interval);document.removeEventListener('visibilitychange',visibility);}
+    };
   }
   window.WFPlatformSubscriptionClocks=Object.freeze({mount});
 })();

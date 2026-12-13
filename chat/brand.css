@@ -32,36 +32,36 @@ html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height
 html[data-wf-chat-app] #page-chat .wf-chat-brand.wow-wordmark{font-size:.79rem;color:var(--text)}
 
 /* The printed eye is the resting frame. Only the small eyelid area animates. */
-html[data-wf-chat-app] .wow-mascot{position:relative;display:block;aspect-ratio:1;pointer-events:none;flex-shrink:0}
-html[data-wf-chat-app] .wow-mascot img{display:block;width:100%;height:100%;object-fit:contain}
-html[data-wf-chat-app] .wf-login-face .wow-mascot{width:100%}
-html[data-wf-chat-app] .wow-sign-out.wf-app-dialog{
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-mascot{position:relative;display:block;aspect-ratio:1;pointer-events:none;flex-shrink:0}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-mascot img{display:block;width:100%;height:100%;object-fit:contain}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wf-login-face .wow-mascot{width:100%}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out.wf-app-dialog{
   width:min(360px,calc(100% - 32px));padding:22px;text-align:center;
   border-radius:26px;color:var(--text);font-family:var(--wow-font);
 }
-html[data-wf-chat-app] .wow-sign-out .wow-mascot{width:clamp(64px,18dvh,124px);margin:0 auto 10px}
-html[data-wf-chat-app] .wow-sign-out h2{font-size:21px;font-weight:760;line-height:1.45;margin:0 0 8px}
-html[data-wf-chat-app] .wow-sign-out p{font-weight:450;font-size:14px;line-height:1.7;color:var(--text2);text-wrap:pretty}
-html[data-wf-chat-app] .wow-sign-out .wf-app-dialog-actions button{
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out .wow-mascot{width:clamp(64px,18dvh,124px);margin:0 auto 10px}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out h2{font-size:21px;font-weight:760;line-height:1.45;margin:0 0 8px}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out p{font-weight:450;font-size:14px;line-height:1.7;color:var(--text2);text-wrap:pretty}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out .wf-app-dialog-actions button{
   flex:1 1 110px;min-height:48px;border-radius:16px;white-space:normal;font-size:14px;font-weight:650
 }
-html[data-wf-chat-app] .wow-sign-out .wf-app-dialog-actions .btn-p{background:var(--wow-primary);border-color:transparent;color:white}
+html:is([data-wf-chat-app],[data-wf-mark-admin]) .wow-sign-out .wf-app-dialog-actions .btn-p{background:var(--wow-primary);border-color:transparent;color:white}
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid{
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wow-lid{
     display:block;position:absolute;left:47.4%;top:55.21%;width:11.46%;height:16.67%;
     background:linear-gradient(135deg,#f6f7fa,#ebeff5);border-radius:50%;opacity:0;
     animation:wow-lid .54s linear .32s 1;
   }
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wf-login-face .wow-lid{animation-delay:1.2s}
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::before,
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::after{
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wf-login-face .wow-lid{animation-delay:1.2s}
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wow-lid::before,
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wow-lid::after{
     content:"";position:absolute;inset:0;animation:inherit;
   }
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::before{
-    background:url('/chat/icon-192.png?v=624') 53.53% 66.25%/872.73% 600% no-repeat;
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wow-lid::before{
+    background:var(--wow-mascot-image,url('/chat/icon-192.png?v=624')) 53.53% 66.25%/872.73% 600% no-repeat;
     border-radius:50%;animation-name:wow-eye;
   }
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-lid::after{
+  html:is([data-wf-chat-app],[data-wf-mark-admin]):not([data-wf-motion=reduced]) .wow-lid::after{
     background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 32'%3E%3Cpath d='M3 18Q11 9 19 18' fill='none' stroke='%23252529' stroke-linecap='round' stroke-width='3.6'/%3E%3C/svg%3E");
     opacity:0;animation-name:wow-smile;
   }

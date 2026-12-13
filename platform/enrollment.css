@@ -11,7 +11,7 @@
 .owner-field:first-child {grid-column:1/-1}
 .owner-field input {min-width:0;width:100%;font-size:1rem}
 .owner-field input[aria-invalid=true] {border:2px solid var(--ui-danger,#b53e38)}
-#owner-invite-feedback:not(:empty) {margin:0;padding:.7rem 1rem;border-inline-start:3px solid var(--ui-danger,#b53e38);background:var(--ui-soft);border-radius:var(--ui-control)}
+#owner-invite-feedback:not(:empty) {margin:0;padding:.7rem 1rem;color:var(--sh-negative,var(--ui-danger,#b53e38));background:var(--ui-soft);border-radius:var(--ui-control)}
 @media(max-width:36rem){.owner-field-grid{grid-template-columns:minmax(0,1fr)}}
 .owner-field > span {display:flex;gap:.45rem;align-items:center}
 .owner-field svg {width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

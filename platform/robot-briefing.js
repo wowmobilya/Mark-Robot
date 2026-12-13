@@ -9,7 +9,7 @@
     unavailable:['تسجيل مارك الأصلي لهذه الحالة غير متاح. تفاصيل الفحص معروضة أدناه.','An original Mark recording for this status is unavailable. The check details appear below.','Bu durum için özgün Mark kaydı mevcut değil. Kontrol ayrıntıları aşağıda gösteriliyor.','L’enregistrement original de Mark pour cet état est indisponible. Les détails du contrôle figurent ci-dessous.','Для этого состояния исходная запись Марка недоступна. Подробности проверки приведены ниже.'],
     written:['الأرقام الحالية معروضة في التقرير.','Current figures appear in the written report.','Güncel değerler yazılı raporda yer alıyor.','Les chiffres actuels figurent dans le rapport écrit.','Текущие показатели приведены в тексте отчёта.']
   };
-  function mount({host,language,read}){
+  function mount({host,language,read,waitForCheck}){
     const index=Math.max(0,languages.indexOf(language)),word=key=>labels[key][index];
     const wrapper=document.createElement('div'),button=document.createElement('button'),message=document.createElement('span');
     wrapper.className='platform-robot-briefing';button.className='platform-server-robot-refresh';message.className='platform-server-robot-note';
@@ -41,17 +41,26 @@
     async function play(event){
       if(!event.isTrusted||disposed||document.hidden||!host.isConnected)return;
       if(pending){stop();return;}
-      const reading=read(),{state}=reading;showDetails(reading);
+      let reading=read(),state=reading.state;showDetails(reading);
       const loudness=window.WFVoiceLoudness,prefs=loudness?.markPreferences?.();
       if(prefs&&(prefs.speechEnabled===false||!prefs.speechVolume)){message.textContent=word('muted');return;}
       const catalog=window.WFMarkVoice,AudioEngine=window.AudioContext||window.webkitAudioContext;
       if(language!=='ar'||!catalog||!AudioEngine||!loudness?.prepareMarkBuffer){message.textContent=word('unavailable');return;}
       let context;try{context=new AudioEngine();}catch{message.textContent=word('unavailable');return;}
-      const attempt={state,context,controller:new AbortController(),node:null,gain:null,timer:null};
+      const attempt={state,context,controller:new AbortController(),node:null,gain:null,timer:null,waiting:false};
       pending=attempt;message.textContent='';button.textContent=word('stop');
       attempt.timer=setTimeout(()=>{if(pending===attempt){stop();message.textContent=word('unavailable');}},12000);
       try{
-        const [clip]=await Promise.all([catalog.adminClip(language,state,attempt.controller.signal),context.resume()]);
+        // Resume on the trusted click, then choose the verified clip once the live check settles.
+        const resumed=context.resume(),check=waitForCheck?.();
+        if(check){
+          attempt.waiting=true;
+          await Promise.all([check,resumed]);
+          if(pending!==attempt||disposed||document.hidden||!host.isConnected)return;
+          reading=read();state=attempt.state=reading.state;
+          attempt.waiting=false;showDetails(reading);
+        }
+        const [clip]=await Promise.all([catalog.adminClip(language,state,attempt.controller.signal),resumed]);
         if(!valid(attempt))return;
         if(!clip)throw Error('VOICE_UNAVAILABLE');
         const bytes=await catalog.audioBytes(clip,attempt.controller.signal);
@@ -79,7 +88,10 @@
       else if(pending.gain)pending.gain.gain.value=prefs.speechVolume;
     }
     function changed(){if(pending&&!valid(pending)){stop();message.textContent='';}}
-    const observer=new MutationObserver(()=>{stop();clearDetails();message.textContent='';});
+    const observer=new MutationObserver(()=>{
+      if(pending?.waiting)return;
+      stop();clearDetails();message.textContent='';
+    });
     if(report)observer.observe(report,{attributes:true,attributeFilter:['data-state']});
     button.addEventListener('click',play);
     document.addEventListener('visibilitychange',changed);

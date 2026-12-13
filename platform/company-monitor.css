@@ -1,0 +1,132 @@
+/* Shared Mark colours and dialog primitives. All navigation stays in the admin page. */
+#content dialog.cm-dialog{
+  width:min(61rem,96vw);max-width:96vw;height:min(51rem,93dvh);max-height:93dvh;
+  margin:auto;overflow:hidden;padding:0;gap:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  background:var(--card);color:var(--text);font-size:.9rem;line-height:1.52;text-align:start;
+  border-color:var(--sh-line);container:monitor / inline-size
+}
+#content .cm-dialog [hidden]{display:none!important}
+#content .cm-dialog :is(button,a,input,select){
+  width:auto;min-width:0;max-width:100%;min-height:44px;height:auto;margin:0;
+  padding:.48rem .7rem;font:inherit;font-size:.84rem;line-height:1.35;font-weight:650;
+  background:var(--sh-panel);color:var(--text);border:1px solid var(--sh-line);border-radius:12px;
+  box-shadow:none;text-decoration:none;overflow-wrap:anywhere;touch-action:manipulation
+}
+#content .cm-dialog :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:.28rem;cursor:pointer}
+#content .cm-dialog :is(button:disabled){opacity:.58;cursor:default}
+#content .cm-dialog :is(button[aria-pressed=true],.cm-download,.cm-save,.cm-csv,.cm-ics){
+  background:var(--sh-ink);color:var(--sh-paper);border-color:transparent
+}
+#content .cm-dialog :is(.cm-x,.cm-prev,.cm-next,.cm-pin){font-size:1.35rem;padding:0;min-width:44px}
+#content .cm-dialog :is(input,select){font-size:1rem;display:block;width:100%;font-weight:500}
+#content .cm-dialog input::placeholder{color:var(--muted)}
+.cm-head,.cm-footer,.cm-tabs,.cm-tools,.cm-actions,.cm-controls,.cm-month,.cm-export{
+  display:flex;align-items:center;gap:.45rem;min-width:0
+}
+.cm-head,.cm-footer,.cm-export,.cm-tabs{padding:.75rem 1rem}
+.cm-head,.cm-footer,.cm-month{justify-content:space-between}
+.cm-text,.cm-footer>span,.cm-total,.cm-fields label>span{font-size:.8rem;color:var(--text2);font-weight:550}
+#content .cm-dialog h3{font-size:1.1rem;margin:0;padding:0;border:none;background:none}
+.cm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:0;border-bottom:1px solid var(--sh-line)}
+.cm-body{overflow:auto;overscroll-behavior:contain;padding:1rem;min-height:0;background:var(--bg);scrollbar-width:thin}
+.cm-summary,.cm-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
+.cm-summary:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+#content .cm-dialog .cm-stat{display:grid;justify-items:start;justify-content:stretch;text-align:start;gap:0;padding:.8rem}
+.cm-stat>strong{font-size:1.65rem;font-variant-numeric:tabular-nums}
+.cm-stat small{font-size:.78rem;font-weight:500}
+.cm-tools{margin-top:.75rem}
+#content .cm-dialog .cm-find{flex:1;min-width:6rem}
+#content .cm-dialog .cm-filters{
+  display:grid;padding:.8rem;gap:.5rem;border:1px solid var(--sh-line);
+  border-radius:16px;background:var(--card);margin:.7rem 0 0
+}
+.cm-fields label{display:grid;min-width:0;align-content:end;gap:.25rem}
+.cm-actions,.cm-controls,.cm-export,.cm-footer{flex-wrap:wrap}
+.cm-total{margin:.75rem 0}
+.cm-results{display:grid;grid-template-columns:minmax(0,1fr);gap:.62rem}
+.cm-entry,#content .cm-dialog .cm-breakdown{
+  display:grid;align-items:center;gap:.4rem .8rem;grid-template-columns:minmax(0,1fr) auto minmax(9rem,auto);
+  border:1px solid var(--sh-line);background:var(--card);border-radius:16px;
+  padding:.8rem;box-shadow:var(--sh-sheen);overflow-wrap:anywhere;min-width:0
+}
+.cm-info,.cm-count,.cm-time{display:grid;gap:.12rem;min-width:0}
+.cm-count{text-align:center}
+.cm-info strong{font-size:.98rem;unicode-bidi:isolate;text-align:match-parent}
+.cm-count strong{font-size:1.12rem}
+.cm-time{text-align:end}
+.cm-badge{font-size:.82rem;font-weight:750;color:var(--sh-positive,var(--text))}
+.cm-badge:is([data-status=expired],[data-status=unknown]){color:var(--sh-negative,var(--text))}
+.cm-badge:is([data-status=due],[data-status=missing],[data-status=undated]){color:var(--sh-warning,var(--text))}
+.cm-controls{grid-column:1/-1;margin-top:.2rem}
+.cm-controls a:first-of-type{margin-inline-start:auto!important}
+.cm-empty{padding:1.5rem 0;text-align:center;color:var(--text2)}
+#content .cm-dialog .cm-breakdown{grid-template-columns:1.5fr repeat(4,1fr);text-align:start}
+.cm-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.5rem}
+.cm-comparison .cm-entry{grid-template-columns:1fr;align-items:start;grid-template-rows:subgrid;grid-row:span 4}
+.cm-comparison :is(.cm-time,.cm-count){text-align:start}
+.cm-comparison .cm-controls>*{flex:1 0 100%}
+.cm-month,.cm-grid{max-width:38rem;width:100%;margin-inline:auto}
+.cm-month strong{flex:1;text-align:center}
+.cm-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.28rem;text-align:center}
+.cm-grid>span{font-size:.78rem;overflow-wrap:anywhere;color:var(--text2)}
+#content .cm-dialog .cm-day{padding:0;font-size:.92rem}
+.cm-day small{font-size:.67rem;min-width:1.12rem;line-height:1.12rem;background:var(--sh-ink);color:var(--sh-paper);border-radius:50%}
+#content .cm-dialog .cm-day:disabled{background:transparent;border-color:transparent;opacity:.68}
+#content .cm-dialog .cm-day[aria-current]{border-color:var(--ui-accent)}
+.cm-export,.cm-footer{border-top:1px solid var(--sh-line)}
+.cm-footer{grid-row:5}
+.cm-export p,.cm-footer span{flex:1 1 12rem}
+@media(hover:hover){
+  #content .cm-dialog :is(button:enabled,a):hover{border-color:var(--ui-accent)}
+}
+@media(prefers-reduced-motion:no-preference){
+  #content .cm-dialog :is(button,a){transition:background-color .15s,color .15s,transform .11s}
+  #content .cm-dialog :is(button:enabled,a):active{transform:scale(.976)}
+}
+@container monitor (max-width:42rem){
+  .cm-fields,.cm-summary,.cm-summary:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+  #content .cm-dialog .cm-stat{padding:.6rem;grid-template-columns:1fr auto;align-items:center;gap:0 .2rem}
+  .cm-stat>strong{grid-column:2;grid-row:1/3;font-size:1.28rem}
+  #content .cm-dialog .cm-stat:nth-child(5){grid-column:1/-1}
+  .cm-head,.cm-footer,.cm-body,.cm-export{padding:.6rem}
+  .cm-tabs{padding:0 .6rem .6rem;gap:.24rem}
+  #content .cm-dialog :is(button,a){padding:.38rem .45rem;font-size:.79rem}
+  #content .cm-dialog .cm-tab{padding:.25rem .12rem}
+  #content .cm-dialog :is(.cm-x,.cm-prev,.cm-next,.cm-pin){font-size:1.25rem}
+  .cm-entry{padding:.64rem;gap:.45rem;grid-template-columns:1fr auto}
+  .cm-time{grid-column:1/-1;grid-template-columns:auto 1fr}
+  .cm-controls{display:grid;grid-template-columns:auto 1fr 1fr;gap:.28rem}
+  .cm-comparison .cm-time,.cm-comparison .cm-controls{grid-template-columns:1fr}
+  #content .cm-entry .cm-controls .cm-link:first-of-type{grid-column:1/3;margin:0!important}
+  #content .cm-comparison .cm-entry .cm-controls .cm-link:first-of-type{grid-column:1/-1}
+  #content .cm-dialog .cm-breakdown{grid-template-columns:1fr 1fr}
+  .cm-breakdown strong{grid-column:1/-1}
+  .cm-tools{display:grid;grid-template-columns:1fr 1fr;gap:.32rem}
+  .cm-tools .cm-find:has(~.cm-reset:not([hidden])){grid-column:1/-1}
+  .cm-footer>span{flex:1 1 6rem;font-size:.74rem}
+  .cm-export{max-height:28dvh;overflow:auto}
+  .cm-export p{flex-basis:100%}
+  .cm-grid{gap:.17rem}
+  #content .cm-dialog .cm-day{flex-direction:column;gap:0;font-size:.8rem}
+}
+@media(max-height:490px){
+  #content dialog.cm-dialog{height:96dvh;max-height:96dvh;overflow:auto;grid-template-rows:auto}
+  .cm-body{overflow:visible}
+  .cm-head{position:sticky;top:0;background:var(--card);z-index:2}
+}
+@container monitor (min-width:17rem) and (max-width:42rem){
+  .cm-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-comparison .cm-entry{padding:.52rem}
+  .cm-comparison :is(.cm-info,.cm-time){align-self:stretch;align-content:space-between;gap:.35rem}
+  .cm-comparison .cm-info strong{font-size:.9rem}
+  .cm-comparison .cm-controls{margin:0}
+  #content .cm-comparison .cm-controls :is(a,button){margin:0!important;width:100%;font-size:.78rem;padding:.38rem .18rem}
+}
+#content .cm-dialog .cm-tab{flex-wrap:wrap}
+#content .cm-dialog :is(.cm-controls,.cm-tools,.cm-tabs,.cm-footer,.cm-export,.cm-actions) [data-ma-icon]::before{margin-inline-end:0}
+@container monitor (max-width:36rem){
+  #content .cm-dialog .cm-tab{flex-direction:column;flex-wrap:nowrap;gap:.14rem;--ma-size:1.26rem;font-size:.74rem}
+  #content .cm-dialog .cm-stat>span{font-size:.76rem}
+  #content .cm-dialog :is(.cm-tools,.cm-actions,.cm-footer,.cm-controls,.cm-export) :is(button,a){font-size:.76rem;padding-inline:.33rem}
+  #content .cm-dialog .cm-controls .cm-pin{font-size:1.25rem}
+}

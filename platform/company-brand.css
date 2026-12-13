@@ -32,10 +32,10 @@
 /* Scope the directory presentation to summary cards. Profile forms share these nodes. */
 #platform-page-companies>.platform-company-card-v2{
   display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto;
-  gap:.55rem!important;border:1px solid var(--border);border-inline-start:3px solid var(--ui-accent,#3f7c94);
+  gap:.55rem!important;border:1px solid var(--border);
   background:var(--card);align-items:start;
 }
-#platform-page-companies>.platform-company-card-v2[data-company-status=suspended]{border-inline-start-color:var(--text2)}
+#platform-page-companies>.platform-company-card-v2[data-company-status=suspended]{background:color-mix(in srgb,var(--text2) 5%,var(--card))}
 #platform-page-companies .platform-company-hero .platform-brand-avatar{inline-size:42px;block-size:42px;flex-basis:42px;border-radius:12px}
 #platform-page-companies .platform-company-name{font-size:clamp(1rem,1.6vw,1.2rem);line-height:1.4}
 #platform-page-companies .platform-company-pills{gap:.4rem .65rem;align-items:center}

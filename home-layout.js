@@ -5,9 +5,12 @@
   const keys = Object.freeze(['welcome', 'sales', 'metrics', 'rates', 'recent', 'insights']);
   const storageKey = 'wf.dashboard.layout.v1';
   const legacyKey = 'wf.dashboard.hiddenSections';
+  // Mark and founder administration share layout semantics, with independent
+  // card lists and storage. An admin layout never migrates company preferences.
+  function layoutFor(keys, storageKey, legacyKey, wide) {
   function defaults() {
     return { version: 1, order: [...keys], hidden: [],
-      sizes: Object.fromEntries(keys.map(key => [key, key === 'insights' ? 'wide' : 'normal'])) };
+      sizes: Object.fromEntries(keys.map(key => [key, wide.includes(key) ? 'wide' : 'normal'])) };
   }
   function normalize(value) {
     const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -26,6 +29,7 @@
       if (saved != null) {
         try { return normalize(JSON.parse(saved)); } catch (_) { return defaults(); }
       }
+      if (!legacyKey) return defaults();
       const legacy = JSON.parse(storage?.getItem(legacyKey) || 'null');
       return normalize({ hidden: Array.isArray(legacy) ? legacy : [] });
     } catch (_) { return defaults(); }
@@ -52,6 +56,10 @@
       restore: () => present(committed, false)
     };
   }
+    return { defaults, normalize, readPreferences, createModel };
+  }
+  const { defaults, normalize, readPreferences, createModel } = layoutFor(keys, storageKey, legacyKey, ['insights']);
+  if (typeof document !== 'undefined') root.WFCreateHomeLayout = (ids, key, wide=[]) => layoutFor([...ids], key, null, wide);
   const languages = ['ar', 'en', 'tr', 'fr', 'ru'];
   const copy = {
     metrics: ['إحصاءات النشاط', 'Activity and shortcuts', 'Etkinlik ve kısayollar', 'Activité et raccourcis', 'Активность и быстрые действия'],

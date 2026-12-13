@@ -356,7 +356,7 @@ html[data-wf-motion=reduced] #platform-page-home > *{animation:none;transition:n
   }
 }
 .platform-relay-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.65rem;margin:.75rem 0}
-.platform-relay-facts>div{min-inline-size:0;padding:.5rem;border-inline-start:2px solid currentColor}
+.platform-relay-facts>div{min-inline-size:0;padding:.5rem;background:var(--sh-panel,var(--ui-soft));border-radius:12px}
 .platform-relay-facts dt{display:flex;align-items:baseline;gap:.4em;font-size:.8rem;opacity:.85}
 .platform-relay-facts dd{margin:.25em 0 0;font-weight:650;overflow-wrap:anywhere}
 .platform-relay-links{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -409,9 +409,9 @@ html[data-wf-motion=reduced] #platform-page-home > *{animation:none;transition:n
 .platform-ops-alerts ul{display:grid;gap:.45rem;margin:.45rem 0 0;padding:0;list-style:none}
 .platform-ops-alerts :is(p,ul):empty{display:none}
 .platform-ops-alerts p{font-size:.85rem;margin:.35rem 0 0;color:var(--text2)}
-.platform-ops-alerts a{display:grid;gap:.15rem;align-content:center;min-block-size:44px;border-inline-start:3px solid var(--border);padding:.3rem .7rem;color:inherit;text-decoration:none;overflow-wrap:anywhere}
-.platform-ops-alerts [data-priority="0"] a{border-inline-start-color:#cb5a49}
-.platform-ops-alerts [data-priority="1"] a,.platform-ops-alerts [data-priority="2"] a{border-inline-start-color:#b48232}
+.platform-ops-alerts a{display:grid;gap:.15rem;align-content:center;min-block-size:44px;background:var(--sh-panel,var(--ui-soft));border-radius:12px;padding:.45rem .7rem;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.platform-ops-alerts [data-priority="0"] a{background:color-mix(in srgb,#cb5a49 10%,var(--card))}
+.platform-ops-alerts [data-priority="1"] a,.platform-ops-alerts [data-priority="2"] a{background:color-mix(in srgb,#b48232 10%,var(--card))}
 .platform-ops-alerts a:is(:hover,:focus-visible) strong{text-decoration:underline}
 .platform-ops-alerts a span{font-size:.82rem;color:var(--text2)}
 .platform-owner-readings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.5rem 0}

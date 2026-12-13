@@ -94,7 +94,7 @@ html[data-wf-motion=reduced] .platform-robot-blink,html[data-wf-motion=reduced] 
 
 .platform-server-robot-directory{display:flex;align-items:center;justify-content:space-between;min-block-size:44px;gap:.6rem;margin-block-start:.6rem;padding:.2rem .7rem;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--card);text-decoration:underline;text-underline-offset:.2em;font-weight:650}
 .platform-server-robot-directory strong{font-variant-numeric:tabular-nums}
-.platform-server-robot-guide,.platform-server-robot-notice{margin-block:.5rem;padding:.55rem .65rem;border-inline-start:3px solid var(--ui-accent,var(--brand-primary));border-radius:5px;background:var(--card);color:var(--text);font-size:.84rem;line-height:1.5}
+.platform-server-robot-guide,.platform-server-robot-notice{margin-block:.5rem;padding:.55rem .65rem;border:0;border-radius:13px;background:var(--card);color:var(--text);font-size:.84rem;line-height:1.5}
 .platform-server-robot-guide ul{margin:.2rem 0 0;padding-inline-start:1.2rem}
 .platform-server-robot-guide p{margin:.2rem 0 0}
 .platform-server-robot-issues li>span{display:block}

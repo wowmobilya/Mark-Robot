@@ -1,0 +1,170 @@
+/* The inbox lives in a variable-width panel alongside other administration tools. */
+#platform-page-support .platform-support{
+  container-type:inline-size;
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+.platform-support :is(.ps-tools,.ps-fields,.ps-choices,.ps-editor){
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.65rem;
+  min-inline-size:0;
+}
+.platform-support :is(.ps-tools,.ps-templates) label{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:end;
+  gap:.25rem;
+  color:var(--text2);
+  font-size:.89rem;
+}
+.platform-support :is(.ps-tools,.ps-templates) :is(input,select,textarea){
+  box-sizing:border-box;
+  min-inline-size:0;
+  inline-size:100%;
+  min-block-size:44px;
+  padding-inline:.65rem;
+  font:inherit;
+  font-size:1rem;
+  background:var(--input);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:var(--ui-control,12px);
+  text-overflow:ellipsis;
+}
+.platform-support .ps-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.platform-support :is(.ps-tools,.ps-templates) button{
+  min-block-size:44px;
+  min-inline-size:0;
+  max-inline-size:100%;
+  padding:.42rem .72rem;
+  margin:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.platform-support .ps-actions button[data-filter]{flex:1 1 auto}
+.platform-support button[data-ma-icon]{
+  max-inline-size:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.platform-support form label>span[data-ma-icon]{display:block;margin-block-end:.3rem}
+.platform-support [data-ma-icon]::before{flex:none}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .platform-support label:focus-within>span[data-ma-icon]::before{
+    animation:var(--ma-move,ma-pop) .36s cubic-bezier(.22,.72,.26,1);
+  }
+}
+#platform-page-support .ps-tools button[aria-pressed=true],
+#platform-page-support .platform-support button[type=submit]{
+  background:var(--sh-ink,var(--text));
+  color:var(--sh-paper,var(--card));
+  border-color:transparent;
+  font-weight:750;
+}
+.platform-support .ps-count{
+  flex:1 1 8rem;
+  color:var(--text2);
+  font-size:.88rem;
+  font-variant-numeric:tabular-nums;
+}
+.platform-support .ps-count bdi{white-space:nowrap;font-weight:700}
+.platform-support .ps-fields input::placeholder{color:var(--muted);opacity:1}
+.platform-support .ps-case{position:relative;min-inline-size:0;margin-block:.6rem}
+#platform-page-support .ps-case .platform-support-row{margin:0}
+.platform-support .ps-case time{padding-inline-end:3rem}
+#platform-page-support .ps-case .ps-star{
+  position:absolute;
+  inset-inline-end:.36rem;
+  inset-block-end:.36rem;
+  inline-size:44px;
+  min-inline-size:44px;
+  block-size:44px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:var(--input);
+}
+#platform-page-support .ps-star::before{margin:0}
+#platform-page-support .ps-star[aria-pressed=false]::before{filter:grayscale(1);opacity:.64}
+#platform-page-support .ps-star[aria-pressed=true]{background:var(--ui-soft);box-shadow:inset 0 0 0 1px var(--ui-accent)}
+.platform-support .ps-draft{margin-block:.55rem;min-inline-size:0;background:var(--sh-panel,var(--input));border-radius:var(--ui-control,12px)}
+.platform-support .ps-draft summary{cursor:pointer;padding:.7rem;min-block-size:44px;font-weight:700}
+.platform-support .ps-draft summary span,.platform-support form small{font-size:.88rem;color:var(--text2);font-variant-numeric:tabular-nums}
+.platform-support .ps-draft p{margin:0;padding:0 .7rem .7rem;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere}
+.platform-support form .ps-near-limit{font-weight:700;color:var(--sh-warning,var(--text))}
+#platform-page-support .platform-support .platform-support-row{
+  border:1px solid transparent;
+  border-radius:18px;
+  padding:.95rem;
+  background:var(--card);
+  gap:.25rem .55rem;
+  white-space:normal;
+  color:var(--text);
+  grid-template-columns:minmax(0,1fr) fit-content(40%);
+}
+#platform-page-support .platform-support-row small{
+  grid-column:2;
+  grid-row:1;
+  color:var(--text2);
+}
+#platform-page-support .platform-support-row span{
+  grid-column:1/-1;
+  color:var(--text2);
+  font-size:.9rem;
+}
+#platform-page-support .platform-support .platform-support-row[data-unread=true]{
+  background:linear-gradient(125deg,color-mix(in srgb,var(--ui-accent) 12%,var(--card)),var(--sh-panel));
+  border:1px solid transparent;
+  box-shadow:inset 0 1px 0 #cdeaff0d;
+}
+#platform-page-support .platform-support .platform-support-row[data-unread=true] small{
+  color:var(--ui-accent);
+  border-radius:1rem;
+  background:color-mix(in srgb,var(--ui-accent) 9%,var(--card));
+  padding:.22rem .54rem;
+  font-weight:750;
+}
+.platform-support .ps-templates{
+  box-sizing:border-box;
+  max-inline-size:44rem;
+  margin-block:1rem;
+  border-radius:var(--ui-radius,14px);
+  border:1px solid var(--border);
+  padding-inline:.8rem;
+  color:var(--text);
+}
+.platform-support .ps-templates[open]{padding-block-end:.8rem}
+.platform-support .ps-templates summary{cursor:pointer;line-height:1.6;padding-block:.65rem;font-weight:700}
+.platform-support .ps-templates>p{color:var(--text2);font-size:.88rem;margin-block:0 .65rem}
+.platform-support .ps-preview{padding:.65rem;background:var(--sh-panel,var(--input));border-radius:var(--ui-control,12px);margin:0}
+.platform-support .ps-templates [role=status]:not(:empty){display:block;margin-block-start:.4rem}
+.platform-support :is(.ps-tools,.ps-templates) :focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.platform-support :is(.ps-tools,.ps-templates) [hidden]{display:none}
+@container (max-width:26rem){
+  .platform-support .ps-tools button[data-ma-icon]{padding-inline:.45rem;font-size:.91rem}
+  .platform-support .ps-tools .ps-count{flex-basis:100%}
+  .platform-support .ps-tools .ps-actions button{flex-grow:1}
+  .platform-support .ps-templates .ps-actions button{flex:1 1 auto}
+}
+@container (max-width:30rem){
+  .platform-support .ps-tools .ps-read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+  .platform-support .ps-tools .ps-read button[data-ma-icon]{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:.2rem;
+    padding:.35rem .14rem;
+  }
+  .platform-support .ps-read button[data-ma-icon]::before{margin-inline:0}
+}
+@container (min-width:18rem){
+  .platform-support .ps-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .platform-support .ps-fields label:first-child{grid-column:1/-1}
+}
+@container (min-width:48rem){
+  .platform-support .ps-fields{grid-template-columns:minmax(0,1.65fr) repeat(2,minmax(0,1fr))}
+  .platform-support .ps-fields label:first-child{grid-column:auto}
+}

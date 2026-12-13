@@ -484,8 +484,11 @@
     thresholdLabel.append(threshold);choices.append(thresholdLabel);
     settings.append(choices);
     readings.append(jumps,settings);
+    let currentCheck=null;
     const stopBriefing=window.WFPlatformRobotBriefing?.mount({
       host:header,language,
+      // A click can arrive just before the first intersection callback.
+      waitForCheck:()=>currentCheck||(report.dataset.state==='idle'&&navigator.onLine!==false?checkServer():null),
       read:()=>({
         state:report.dataset.state,
         details:Array.from(serverData.querySelectorAll('.platform-server-robot-notice, .platform-server-robot-guide li:not([hidden]), .platform-agent-attention:not([hidden])'),node=>node.textContent),
@@ -660,10 +663,20 @@
       issues.append(make('summary','',t.failures),list);serverData.append(issues);
     }
     let observer,ageTimer,nextReading=0;
+    const readingListeners=new Set();
+    let lastReading;
+    function publishReading(reading){
+      lastReading=Object.freeze(reading);
+      for(const listener of readingListeners)listener(lastReading);
+    }
     let visible=typeof IntersectionObserver!=='function';
     const refreshInterval=5*60*1000;
     const maxAge=15*60*1000;
-    async function checkServer(){
+    function checkServer(){
+      if(!currentCheck)currentCheck=runServerCheck().finally(()=>{currentCheck=null;});
+      return currentCheck;
+    }
+    async function runServerCheck(){
       if(refresh.disabled||!report.isConnected)return;
       nextReading=Date.now()+refreshInterval;clearTimeout(ageTimer);refresh.disabled=true;setState('checking');
       try{
@@ -679,10 +692,16 @@
           style:'unit',unit:'millisecond',maximumFractionDigits:0
         }).format(publicHealth.latency):null;
         showOperations(data,latency);
+        publishReading({
+          latency:publicHealth.state==='ready'&&quantity(publicHealth.latency)?Math.round(publicHealth.latency):null,
+          incidents:complete?data.activeIncidents:null,connections:complete?data.database?.clientConnections:null,
+          checkedAt:complete?parseTime(data.checkedAt).getTime():null
+        });
         clearTimeout(ageTimer);
         if(complete&&publicHealth.state==='ready'){
           const markOld=()=>{
             if(!report.isConnected)return;
+            publishReading({latency:null,incidents:null,connections:null});
             setState('staleState');renderResources(previousReport,false);
             if(currentDiagnostic){
               const {data,rows,reasons,entries}=currentDiagnostic;
@@ -796,7 +815,10 @@
       });
       observer.observe(report);
     }else refreshVisible();
-    return {noticePreferences:()=>({provider:alertOptions.provider,billing:alertOptions.billing}),dispose(){
+    return {readNow:checkServer,subscribeReadings(listener){
+      readingListeners.add(listener);if(lastReading)listener(lastReading);return ()=>readingListeners.delete(listener);
+    },noticePreferences:()=>({provider:alertOptions.provider,billing:alertOptions.billing}),dispose(){
+      readingListeners.clear();
       stopBriefing?.();
       observer?.disconnect();clearTimeout(ageTimer);clearInterval(refreshTimer);
       document.removeEventListener('visibilitychange',refreshVisible);

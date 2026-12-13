@@ -18,7 +18,7 @@ html[data-theme=dark] .hosting-billing-actions .hosting-billing-primary {backgro
 .platform-hosting-billing [hidden],.hosting-billing-cue[hidden],.hosting-billing-feedback:empty {display:none!important}
 .hosting-billing-cue {display:grid;gap:3px;padding:12px 16px;margin-block:10px 16px;text-decoration:none;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
 .hosting-billing-cue span {color:var(--text2,#536776)}
-.hosting-billing-cue:is([data-state=prepare],[data-state=today],[data-state=past]) {border-inline-start:4px solid #a56325}
+.hosting-billing-cue:is([data-state=prepare],[data-state=today],[data-state=past]) {background:color-mix(in srgb,#df9c45 11%,var(--card));border-radius:15px}
 .platform-hosting-billing :is(input,button):focus-visible,.hosting-billing-cue:focus-visible {outline:3px solid var(--ui-accent,#426c80);outline-offset:2px}
 @media(max-width:440px){.platform-hosting-billing .hosting-billing-fields{grid-template-columns:minmax(0,1fr)}}
 .hosting-invoice-facts:not(:empty){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45rem .8rem}

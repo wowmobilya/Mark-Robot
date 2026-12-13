@@ -140,7 +140,7 @@
     const t=catalog[language]||catalog.ar;
     const words=relayWords[language]||relayWords.ar;
     const rows=state.companies,active=rows.filter(x=>x.status==='active').length,paused=rows.filter(x=>x.status==='suspended').length;
-    const accounts=rows.reduce((n,x)=>n+(Number.isSafeInteger(x.accounts)&&x.accounts>=0?x.accounts:0),0);
+    const accounts=rows.every(x=>Number.isSafeInteger(x.accounts)&&x.accounts>=0)?rows.reduce((n,x)=>n+x.accounts,0):null;
     const total=Number.isSafeInteger(state.total)&&state.total>=0?state.total:null,loaded=rows.length;
     const section=make('section','platform-analytics');
     const header=make('header','platform-analytics-header');

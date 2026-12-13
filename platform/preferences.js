@@ -49,7 +49,7 @@
   if(themes.includes(launcherTheme))save(key,launcherTheme);
   const primaryTheme=read('wf_theme'),savedTheme=themes.includes(launcherTheme)?launcherTheme:read(key);
   let theme=themes.includes(savedTheme)?savedTheme:['light','dark'].includes(primaryTheme)?primaryTheme:'system';
-  function sync(){
+  function sync(scope=doc){
     html.lang=locale;html.dir=locale==='ar'?'rtl':'ltr';language.value=locale;
     const strings=labels[locale];
     language.setAttribute('aria-label',strings[0]);
@@ -58,12 +58,12 @@
     const browserBar=doc.querySelector('meta[name="theme-color"]');
     const background=getComputedStyle(html).getPropertyValue('--bg').trim();
     if(browserBar&&background)browserBar.content=background;
-    for(const pick of doc.querySelectorAll('[data-admin-pref="language"]'))pick.value=locale;
-    for(const pick of doc.querySelectorAll('#platformTheme,[data-admin-pref="theme"]')){
+    for(const pick of scope.querySelectorAll('[data-admin-pref="language"]'))pick.value=locale;
+    for(const pick of scope.querySelectorAll('#platformTheme,[data-admin-pref="theme"]')){
       pick.value=theme;pick.setAttribute('aria-label',strings[1]);
       for(const opt of pick.options){const i=themes.indexOf(opt.value);if(i>=0)opt.textContent=strings[i+2];}
     }
-    for(const span of doc.querySelectorAll('[data-admin-pref-label]'))span.textContent=strings[span.dataset.adminPrefLabel==='language'?0:1];
+    for(const span of scope.querySelectorAll('[data-admin-pref-label]'))span.textContent=strings[span.dataset.adminPrefLabel==='language'?0:1];
     const current=languages.find(item=>item.id===locale);
     if(headerTrigger){
       headerTrigger.querySelector('.platform-language-flag').textContent=current.flag;
@@ -71,7 +71,7 @@
       headerTrigger.setAttribute('aria-label',dialogLabels[locale][0]+': '+current.name);
       headerTrigger.title=dialogLabels[locale][0]+' · '+current.name;
     }
-    for(const trigger of doc.querySelectorAll('[data-admin-language-trigger]')){
+    for(const trigger of scope.querySelectorAll('[data-admin-language-trigger]')){
       trigger.textContent=current.flag+'  '+current.name;
       trigger.setAttribute('aria-label',dialogLabels[locale][0]+': '+current.name);
     }
@@ -119,7 +119,8 @@
       }
       fields.append(row);
     }
-    host.append(fields);sync();
+    // The dashboard may still be assembling a detached settings page.
+    host.append(fields);sync(host.isConnected?doc:host);
   }
   function openDialog(trigger=headerTrigger){
     if(!languageDialog)return;

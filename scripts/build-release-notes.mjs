@@ -3,6 +3,7 @@ import {realpathSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {buildRegistry} from './build-app-registry.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const languages=['en','ar','tr','fr','ru'];
@@ -38,6 +39,7 @@ export async function buildReleaseNotesBrowser(){
 }
 
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
+  await buildRegistry(process.argv.includes('--check'));
   const output=await buildReleaseNotesBrowser();
   const file=path.join(root,asset);
   if(process.argv.includes('--check')){

@@ -20,7 +20,8 @@
   const el=(tag,text)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;return node;};
   let token='',adminUserId='',verifiedName='',offset=0,generation=0,listSequence=0,expiryTimer,setup=null,draft=null;
   let ownerAlerts=null;
-  let serverRobot=null;
+  let serverRobot=null,smartHome=null,companyMonitor=null,market=null;
+  const marketHistory=new Map();
   let hostingBilling=null;
   let loginExperience=null;
   let scanner=null,supportInbox=null,supportAlerts={enabled:false,seen:new Set()};
@@ -96,6 +97,7 @@
   }
   function pauseSession(){
     if(!token)return;sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
+    content.querySelectorAll('dialog.ac-dialog[open]').forEach(dialog=>dialog.close());
     window.WFPlatformAccountPassword?.close();window.WFPlatformCompanyInspector?.close();window.WFLocationShare?.close();companyProfilePanel?.close();companyProfilePanel=null;
     // #content is a grid in the shared stylesheet; its author display rule can
     // override the browser's [hidden] rule, so a paused private view is explicit.
@@ -108,6 +110,7 @@
     content.style.removeProperty('display');headerActions.style.removeProperty('display');
     delete content.dataset.sessionState;
     failureIndex=null;status.textContent='';
+    if(content.querySelector('.platform-company-page[data-company-view=apps]:not([hidden])')&&!companyProfilePanel)showDestination?.();
   }
   function supersededDenial(active,stamp){
     if(active!==token)return true;
@@ -206,7 +209,7 @@
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null;
-  function clear(){sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -222,8 +225,8 @@
     try{return await fetch(url,init);}catch{throw failure(2);}
   }
   async function request(action,params={}){
-    const controller=action==='company.setAccountPassword'?new AbortController():null;
-    const deadline=controller?setTimeout(()=>controller.abort(),30000):null;
+    const controller=action==='company.list'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
+    const deadline=controller?setTimeout(()=>controller.abort(),action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal);}
     finally{if(deadline!==null)clearTimeout(deadline);}
   }
@@ -257,6 +260,7 @@
   }
   function btn(container,index,fn){
     const b=el('button',t(index));b.type='button';b.classList.add('platform-interactive');
+    window.WFAdminEmoji?.mark(b,({4:'lock',5:'edit',6:'key',9:'stop',10:'check',11:'undo',12:'redo',18:'plan',19:'save',21:'screen'})[index]);
     b.onclick=async()=>{
       if(b.disabled)return;
       b.disabled=true;b.dataset.phase='busy';b.setAttribute('aria-busy','true');
@@ -266,6 +270,7 @@
   }
   function submit(form,index,fn){
     const b=el('button',t(index));b.type='submit';b.className='platform-interactive platform-submit';
+    window.WFAdminEmoji?.mark(b,({3:'key',6:'plus',9:'stop',10:'check',19:'save'})[index]);
     form.append(b);
     form.onsubmit=async e=>{
       e.preventDefault();if(b.disabled)return;
@@ -276,7 +281,10 @@
     return b;
   }
   function login(){
+    market?.dispose();market=null;marketHistory.clear();
     loginExperience?.dispose();loginExperience=null;
+    companyMonitor?.dispose();companyMonitor=null;
+    smartHome?.dispose();smartHome=null;
     window.WFPlatformShell?.reset();
     headerActions.hidden=true;headerActions.replaceChildren();
     scanner?.dispose();content.replaceChildren();const form=el('form'),email=field(form,1,'text'),pass=field(form,2,'password');
@@ -301,24 +309,40 @@
     }
     scanner=window.WFOwnerInvite?.mount(content,new URL('../',location.href),lang.value);
     loginExperience=window.WFPlatformLoginExperience?.mount({content,form,language:lang.value,endpoint:config.endpoint,feedback:status})||null;
-    submit(form,3,async()=>{
+    const busyLabel={ar:'جارٍ تسجيل الدخول…',en:'Signing in…',fr:'Connexion en cours…',tr:'Giriş yapılıyor…',ru:'Выполняется вход…'};
+    const enter=submit(form,3,async()=>{
       const epoch=++authEpoch;
-      const result=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({action:'auth.signIn',founderOnly:true,workspaceId:config.workspaceId,username:email.value.trim(),password:pass.value})});
-      pass.value='';if(pass.type!=='password')toggle.click();if(!form.isConnected||epoch!==authEpoch||navigator.onLine===false)return;
-      if(result.status===401)throw failure(0);
-      if(result.status===403)throw failure(3);
-      if(result.status===429)throw failure(1);
-      if(!result.ok)throw Error();const data=await result.json(),{session,identity}=data;
-      if(epoch!==authEpoch||!form.isConnected)return;
-      forget(saved()?.id);bearerContinuation=null;adminUserId=identity?.currentAccount?.id;token=session.access_token;verifiedName=identity?.currentAccount?.name||'';
-      try{await list();}catch(error){if(epoch===authEpoch){clear();login();}throw error;}
-      if(epoch!==authEpoch||!token)return;
-      const stamp=stampSession(data);
-      if(remember.checked&&stamp&&canRemember()){
-        const entry={...stamp,id:crypto.randomUUID(),verifiedAt:Date.now()};
-        try{localStorage.setItem(trustKey,JSON.stringify(entry));rememberedId=entry.id;bearerContinuation={id:entry.id,...stamp};}catch{}
+      const current=()=>epoch===authEpoch&&form.isConnected;
+      failureIndex=null;status.textContent='';
+      if(pass.type!=='password')toggle.click();
+      email.readOnly=pass.readOnly=toggle.disabled=remember.disabled=true;
+      enter.textContent=busyLabel[lang.value]||busyLabel.en;
+      try{
+        const {reply:result,data}=await sessionJson('auth.signIn',{founderOnly:true,workspaceId:config.workspaceId,username:email.value.trim(),password:pass.value});
+        if(!current())return;
+        if(navigator.onLine===false)throw failure(2);
+        if(result.status===401)throw failure(0);
+        if(result.status===403)throw failure(3);
+        if(result.status===429)throw failure(1);
+        const {session,identity}=data||{};
+        if(!result.ok||data?.ok===false||!session?.access_token||!Number.isFinite(session.expires_at))throw failure(2);
+        forget(saved()?.id);bearerContinuation=null;adminUserId=identity?.currentAccount?.id;token=session.access_token;verifiedName=identity?.currentAccount?.name||'';
+        try{await list();}catch(error){if(epoch===authEpoch){clear();login();}throw error;}
+        if(epoch!==authEpoch||!token)return;
+        const stamp=stampSession(data);
+        if(remember.checked&&stamp&&canRemember()){
+          const entry={...stamp,id:crypto.randomUUID(),verifiedAt:Date.now()};
+          try{localStorage.setItem(trustKey,JSON.stringify(entry));rememberedId=entry.id;bearerContinuation={id:entry.id,...stamp};}catch{}
+        }
+        schedule(session);
+      }catch(error){
+        if(current()||error?.index===3||error?.index===4)throw error;
+        if(!token&&epoch+1===authEpoch&&content.querySelector('.platform-login'))throw error;
+      }finally{
+        pass.value='';
+        email.readOnly=pass.readOnly=toggle.disabled=remember.disabled=false;
+        enter.textContent=t(3);
       }
-      schedule(session);
     });
   }
   const salesWords={
@@ -445,8 +469,10 @@
     };
     submit(form,19,async()=>{
       const expiresAt=expiry.value===originalDate?(state.expiresAt||null):expiry.value?new Date(expiry.value).toISOString():null;
+      const clocks=subscriptionClocks;
       await request('limits.set',{workspaceId:company.id,planId:select.value||null,expiresAt,
         extraDevices:select.value?Number(extras.value):0,doubleBundle:select.value&&doubled.checked,version:state.version});
+      clocks?.refreshCompany?.(company.id);
       await subscription(container,company);status.textContent=sale(17);
     });
     container.append(usageMetrics(state),form);
@@ -911,6 +937,7 @@
     ru:['Связь с программой','Проверка активации владельца','Владелец активен','Ожидается принятие приглашения','Срок приглашения истёк','Приглашение не создано','Не удалось проверить','Обновить статус','Онлайн-статус недоступен','Аккаунты','Открыть программу']
   };
   let showDestination=null;
+  const appDrafts=new Map();
   const header=document.querySelector('main > header'),headerActions=el('div');
   headerActions.className='platform-header-actions';headerActions.hidden=true;header.append(headerActions);
   // One predictable order across mobile and desktop, matching WOW's primary workspaces.
@@ -1005,8 +1032,10 @@
     return section;
   }
   const companyRoute=()=>{
-    const match=/^#company\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(activation|devices|usage|subscription|management)(?:\/([0-9a-f]{32}))?)?$/i.exec(location.hash);
-    return match&&(!match[3]||match[2].toLowerCase()==='devices')?match:null;
+    const match=/^#company\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(activation|devices|usage|subscription|management|apps)(?:\/([0-9a-z-]{1,40}))?)?$/i.exec(location.hash);
+    if(!match)return null;
+    if(match[2]?.toLowerCase()==='apps')return window.WFPlatformApps&&(!match[3]||window.WFPlatformCatalog?.some(app=>app.id!=='platform'&&app.id===match[3]))?match:null;
+    return !match[3]||match[2]?.toLowerCase()==='devices'&&/^[0-9a-f]{32}$/i.test(match[3])?match:null;
   };
   const companyPageWords={
     ar:['صفحة الشركة','العودة إلى الشركات','إعدادات الشركة','إعادة المحاولة','نظرة عامة','الأجهزة والجلسات','استهلاك الشركة','تحديث الاستهلاك','جارِ قراءة الاستهلاك من الخادم…','تعذّر قراءة استهلاك الشركة.'],
@@ -1035,6 +1064,7 @@
     // Only a current successful read may replace the rendered authority scope.
     // A workspace opened or edited while waiting keeps its view and draft.
     const ticket=++generation;
+    market?.dispose();market=null;
     manufacturingControl?.dispose();manufacturingControl=null;
     companyTranslation?.dispose();companyTranslation=null;
     window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();
@@ -1062,6 +1092,7 @@
       title.tabIndex=-1;title.id='platform-title-'+id;
       link.className='platform-section-link';link.href='#'+id;
       const tile=el('span'),caption=el('span',id==='home'?homepage.navHome:title.textContent);
+      window.WFAdminEmoji?.route(tile,id);
       tile.className='platform-nav-icon';caption.className='platform-nav-label';
       tile.setAttribute('aria-hidden','true');link.append(tile,caption);
       panel.className='platform-page';panel.id='platform-page-'+id;panel.hidden=true;
@@ -1092,6 +1123,8 @@
     const createCompany=el('a',homepage.create);
     createCompany.className='platform-agent-create-company';createCompany.href='#companies';
     createCompany.setAttribute('aria-label',homepage.create);
+    companyMonitor?.dispose();companyMonitor=null;
+    smartHome?.dispose();smartHome=null;
     serverRobot=window.WFPlatformServerRobot?.mount({
       host:hero,state:{...result,offset},request,language:lang.value,endpoint:config.endpoint,createCompany
     });
@@ -1104,6 +1137,7 @@
       ru:['Компании на этой странице','Все компании','Аккаунты','На этой странице нет компаний','Неизвестный статус','Открыть компанию']
     }[lang.value];
     const preview=el('section'),previewHead=el('div'),previewTitle=el('h3',previewWords[0]),directoryLink=el('a',previewWords[1]),previewList=el('div');
+    window.WFAdminEmoji?.mark(previewTitle,'companies');
     preview.className='platform-home-directory';previewHead.className='platform-home-directory-head';previewList.className='platform-home-directory-list';
     directoryLink.href='#companies';previewHead.append(previewTitle,directoryLink);preview.append(previewHead,previewList);
     const validCount=value=>Number.isSafeInteger(value)&&value>=0?value.toLocaleString(lang.value):'—';
@@ -1135,10 +1169,12 @@
     const profileTitle=el('h2',profileWords[2]),profileBody=el('div'),companyRows=new Map();
     const profileNav=el('nav'),profilePanel=el('div'),profileHeader=el('header');
     const profileLinks=new Map([
-      ['overview',profileWords[4]],['devices',profileWords[5]],['usage',profileWords[6]],
+      ['overview',profileWords[4]],...(window.WFPlatformApps?[['apps',WFPlatformApps.caption(lang.value)]]:[]),
+      ['devices',profileWords[5]],['usage',profileWords[6]],
       ['subscription',t(18)],['activation',activationWords[lang.value][0]],['management',companyMenu[lang.value]]
     ].map(([section,label])=>{
       const link=el('a',label);link.className='platform-company-'+section+'-tab';
+      window.WFAdminEmoji?.mark(link,({overview:'eye',apps:'apps',devices:'screen',usage:'chart',subscription:'plan',activation:'key',management:'gear'})[section]);
       profileNav.append(link);
       return [section,link];
     }));
@@ -1166,7 +1202,7 @@
     }
     async function enterCompany(route){
       const sequence=++routeTicket,id=route[1].toLowerCase(),section=route[2]?.toLowerCase()||'overview';
-      const viewDevices=section==='devices',viewUsage=section==='usage',externalPanel=viewDevices||viewUsage;
+      const viewDevices=section==='devices',viewUsage=section==='usage',viewApps=section==='apps',externalPanel=viewDevices||viewUsage||viewApps;
       const previousSection=shownCompany?.id===id?shownCompany.section:null;
       const reference=route[3]?.toLowerCase()||null,previousReference=shownCompany?.deviceReference||null;
       if(shownCompany?.id!==id){
@@ -1198,6 +1234,11 @@
         }finally{if(sequence===routeTicket)profileBody.removeAttribute('aria-busy');}
       }
       if(shownCompany?.id!==id)return;
+      // Returning home should keep the same company selected for every quick action.
+      const launchPicker=panels.home.querySelector('.ac-launch select');
+      if(launchPicker&&launchPicker.value!==id&&[...launchPicker.options].some(option=>option.value===id)){
+        launchPicker.value=id;launchPicker.dispatchEvent(new Event('change'));
+      }
       shownCompany.section=section;shownCompany.deviceReference=reference;
       if(externalPanel&&companyTranslation?.panel.open)companyTranslation.panel.open=false;
       profile.dataset.companyView=section;
@@ -1207,10 +1248,17 @@
         else link.removeAttribute('aria-current');
       }
       profileNav.hidden=false;profilePanel.hidden=!externalPanel;shownCompany.detail.hidden=externalPanel;
-      if(previousSection===section&&reference===previousReference)return;
+      if(previousSection===section&&reference===previousReference&&(!externalPanel||companyProfilePanel))return;
       shownCompany.row.querySelector('.platform-company-edit-dialog[open]')?.close();
       companyProfilePanel?.close();companyProfilePanel=null;
-      if(viewDevices){
+      if(viewApps){
+        companyProfilePanel=window.WFPlatformApps.mount({host:profilePanel,request,lang:lang.value,company:{id,name:shownCompany.name},
+          rows:state.companies,initial:reference,drafts:appDrafts,onSelect:appId=>{
+            if(shownCompany?.id===id&&shownCompany.section==='apps'){
+              shownCompany.deviceReference=appId;lastHash=location.hash;
+            }
+          }});
+      }else if(viewDevices){
         companyProfilePanel=window.WFPlatformCompanyInspector?.mountDevices({
           host:profilePanel,company:{id,name:shownCompany.name},request,language:lang.value,reference
         });
@@ -1276,7 +1324,12 @@
           initialCompanyId:route?.[1]?.toLowerCase()||'',initialMode:route?.[2]||'workflow'})||null;
       }
       const route=companyRoute();profile.hidden=!route;
-      if(route){companies.hidden=true;void enterCompany(route);}
+      if(route){
+        companies.hidden=true;
+        const entering=!shownCompany||shownCompany.id!==route[1];
+        void enterCompany(route);
+        if(entering)profileHeader.scrollIntoView({block:'start',behavior:'instant'});
+      }
       else {routeTicket++;const previous=shownCompany;releaseCompany();
         if(id==='companies'&&previous){
           const target=previous.marker&&!previous.hidden?previous.row.querySelector('.platform-company-page-link'):companies.querySelector('h2');
@@ -1310,21 +1363,39 @@
       tr:'Bu cihazda Mark Yönetimi’nden çıkış yapılsın mı?',fr:'Se déconnecter de l’administration Mark sur cet appareil ?',ru:'Выйти из панели администрирования Марк на этом устройстве?'};
     window.WFPlatformLogout=async()=>{
       if(!token||content.querySelector('.platform-signout-dialog'))return;
-      const epoch=authEpoch,actor=adminUserId,dialog=el('dialog'),form=el('form'),title=el('h3',t(4));
-      dialog.className='platform-signout-dialog';dialog.setAttribute('aria-label',title.textContent);
-      form.method='dialog';
+      const epoch=authEpoch,actor=adminUserId,dialog=el('dialog'),actions=el('div'),title=el('h2',t(4));
+      const description=el('p',logoutWords[lang.value]);
+      title.id='wowSignOutTitle';description.id='wfDialogMessage';
+      dialog.className='platform-signout-dialog wf-app-dialog wow-sign-out';
+      dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-labelledby',title.id);
+      dialog.setAttribute('aria-describedby',description.id);
+      const mascot=el('span'),image=el('img'),lid=el('span');
+      mascot.className='wow-mascot';mascot.setAttribute('aria-hidden','true');
+      image.src='admin-icon-192.png?v=625';image.alt='';image.width=image.height=192;
+      lid.className='wow-lid';mascot.append(image,lid);
       const cancel=el('button',word(5)),confirm=el('button',t(4));
+      cancel.type=confirm.type='button';cancel.className='btn btn-s';confirm.className='btn btn-p';
       cancel.value='cancel';confirm.value='confirm';cancel.autofocus=true;
-      form.append(title,el('p',logoutWords[lang.value]),cancel,confirm);
-      dialog.append(form);content.append(dialog);dialog.showModal();
-      await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
-      dialog.remove();
+      actions.className='wf-app-dialog-actions';actions.append(cancel,confirm);
+      dialog.append(mascot,title,description,actions);content.append(dialog);
+      cancel.onclick=()=>dialog.close('cancel');confirm.onclick=()=>dialog.close('confirm');
+      try{
+        dialog.showModal();cancel.focus({preventScroll:true});
+        await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+      }finally{dialog.remove();}
       if(dialog.returnValue!=='confirm'||epoch!==authEpoch||actor!==adminUserId)return;
-      const previous=token;ownerAlerts?.detachDevice();forget();clear();login();
+      const previous=token;
+      try{ownerAlerts?.detachDevice();}catch{}
+      forget();clear();
+      if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+      login();
+      const loggedOut=authEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+      content.querySelector('[autocomplete=username]')?.focus({preventScroll:true});
       try{await platformFetch(config.endpoint,{method:'POST',cache:'no-store',redirect:'error',credentials:'omit',
-        headers:{apikey:config.publishableKey,'Content-Type':'application/json',Authorization:'Bearer '+previous},
+        signal:controller.signal,headers:{apikey:config.publishableKey,'Content-Type':'application/json',Authorization:'Bearer '+previous},
         body:JSON.stringify({action:'auth.signOut'})}).then(reply=>{if(!reply.ok)throw failure(2);});}
-      catch(error){fail(error);}
+      catch(error){if(loggedOut===authEpoch&&!token)fail(error);}
+      finally{clearTimeout(timer);}
     };
     const preferences=el('section'),account=el('section');
     preferences.className=account.className='platform-settings-group';
@@ -1442,7 +1513,15 @@
       openPage.setAttribute('aria-label',profileWords[0]+' · '+company.name);
       openDevices.className='platform-company-device-link';openDevices.href=openPage.getAttribute('href')+'/devices';
       openDevices.setAttribute('aria-label',profileWords[5]+' · '+company.name);
+      window.WFAdminEmoji?.mark(openPage,'eye');
+      window.WFAdminEmoji?.mark(openDevices,'screen');
       shortcuts.append(openPage,openDevices);
+      if(window.WFPlatformApps){
+        const appLink=el('a',WFPlatformApps.caption(lang.value));
+        appLink.className='platform-company-apps-link';appLink.href=WFPlatformApps.entry(company.id);
+        appLink.setAttribute('aria-label',appLink.textContent+' · '+company.name);
+        window.WFAdminEmoji?.mark(appLink,'apps');shortcuts.append(appLink);
+      }
       hero.className='platform-company-hero';pills.className='platform-company-pills';
       actions.className='platform-company-primary-actions';summaryLine.className='platform-company-connectivity';
       name.className='platform-company-name';name.dir='auto';
@@ -1550,6 +1629,7 @@
       const deletion=el('section');deletion.className='platform-company-delete-panel';
       const delCopy=deleteCompanyWords[lang.value]||deleteCompanyWords.en;
       const deleteButton=el('button',delCopy.action);deleteButton.type='button';
+      window.WFAdminEmoji?.mark(deleteButton,'trash');
       deleteButton.className='platform-tool platform-tool-delete';tools.append(deleteButton);
       deleteButton.onclick=async()=>{
         if(deleteButton.disabled)return;
@@ -1651,7 +1731,8 @@
     // Responsive chrome and local-only company filters reuse the authorized list,
     // without altering the authenticated data source or modifying server state.
     subscriptionClocks=window.WFPlatformSubscriptionClocks?.mount({cards:clockCards,request,language:lang.value})||null;
-    window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred});
+    window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred,home:panels.home,nav,companyRows,
+      titles:{manufacturing:manufacturingTitle.textContent,'server-guide':guideTitle.textContent}});
     window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
       billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});
     const serviceLabels={
@@ -1669,6 +1750,8 @@
     for(const [caption,selector] of [[serviceLabels[1],'.platform-project-resources h5'],[serviceLabels[2],'.platform-provider-usage h4']]){
       if(!panels.home.querySelector(selector))continue;
       const button=el('button',caption);
+      window.WFAdminEmoji?.mark(button,selector.includes('usage')?'chart':'server');
+      button.dataset.homeTarget=selector;
       button.type='button';
       button.onclick=()=>{
         const heading=panels.home.querySelector(selector);
@@ -1687,6 +1770,12 @@
       serviceNav.append(relayLink);
     }
     if(serviceNav.childElementCount>1)hero.querySelector('.platform-server-robot-head')?.after(serviceNav);
+    smartHome=window.WFAdminSmartHome?.mount({home:panels.home,nav,state,links,createCompany,
+      language:lang.value,founder:verifiedName,userId:adminUserId});
+    companyMonitor=window.WFCompanyMonitor?.mount({home:panels.home,companies:state.companies,
+      clocks:subscriptionClocks,language:lang.value,userId:adminUserId});
+    market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,
+      language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});
     showDestination();
   }
   let submittedWorkspace='',ownerApproval=null,approvalTimer=null;
