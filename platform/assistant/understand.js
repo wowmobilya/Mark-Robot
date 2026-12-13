@@ -31,7 +31,7 @@
   });
   const topics=dictionary({
     devices:'جهاز|الأجهزة|أجهزة|أجهزتها|devices|device|cihazlar|appareils|устройства',
-    usage:'استخدام|الاستخدام|استهلاك|الاستهلاك|استهلاكها|مساحة|التخزين|usage|storage|kullanım|consommation|расход',
+    usage:'استهلكت|استهلك|استهلكنا|المتبقي من|استخدام|الاستخدام|استهلاك|الاستهلاك|استهلاكها|مساحة|التخزين|usage|storage|kullanım|consommation|расход',
     subscription:'اشتراك|الاشتراك|اشتراكها|باقة|الباقة|تجديد|جدد|مدد|subscription|renew|abonelik|abonnement|подписка',
     activation:'تفعيل|التفعيل|التنشيط|دعوة|الموافقة|موافقة|وافق|approval|activation|onay|активация',
     management:'إدارة|الإدارة|إيقاف|تعليق|علق|جمد|اسم|أعد تسمية|إلغاء التعليق|suspend|resume|rename|management|gestion|yönetim|управление',
@@ -172,5 +172,30 @@
     }
     return {...result,kind:'inspect',topic:topic||(appIds.length?'apps':'overview')};
   }
-  window.WFMarkUnderstand=Object.freeze({parse});
+  // Hide directory names before classification. Never read words inside a name
+  // as a command, including when a company has a verb for a name.
+  function mask(text,{companies=[],apps=[]}={}){
+    const words=normalize(text.replace(/^يا مارك\s+/u,'')).split(' ');
+    const spans=entities(words,companies,apps);
+    const ids=type=>unique(spans.flatMap(s=>s.hits.filter(h=>h.type===type).map(h=>h.id)));
+    const companyIds=ids('company'),appIds=ids('app');
+    let ambiguous=spans.length!==companyIds.length+appIds.length;
+    const rest=words.slice(),model=words.slice();
+    for(const [i,span] of spans.entries()){
+      const {start,end,hits}=span;
+      if(i&&spans[i-1].end>start||new Set(hits.map(h=>h.type)).size>1)ambiguous=true;
+      rest.fill('',start,end);
+      model.fill('',start,end);
+      model[start]=hits[0].type==='company'?'الشركة':'التطبيق';
+    }
+    const harmless=new Set('ياك حضرتك هلق فورا حاليا بليز لو سمحت تكرمت فضلك الله يخليك بسرعه ترجع يرجع يرجعلي شغال تشتغل يشتغل خليه خلي حاجز متوقف سكرلي طفيلي رجعلي حجب احرم عطيني افتحلي افتح رجع طفي اطفئ'.split(' '));
+    let rolesFound=0;
+    const simpleApp=spans.length===2&&rest.every((w,i)=>{
+      if(!w||scope.has(w)||filler.has(w)||harmless.has(w)||matches(rest,i,actions))return true;
+      if(matches(rest,i,roles))return ++rolesFound===1;
+      return false;
+    });
+    return {companyIds,appIds,ambiguous,simpleApp,text:model.filter(Boolean).join(' ').replace(/(?:^|\s)[بل]?الشركه الشركة|(?:^|\s)[بل]?شركه الشركة/g,' الشركة').trim()};
+  }
+  window.WFMarkUnderstand=Object.freeze({parse,mask});
 })();

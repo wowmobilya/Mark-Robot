@@ -58,12 +58,12 @@
     const optionKey='wow.admin.helper.v1.'+userId;
     const prefs={home:true,suggest:true};
     try{const saved=JSON.parse(localStorage.getItem(optionKey));for(const k in prefs)if(saved?.[k]===false)prefs[k]=false;}catch{}
-    const dialog=node('dialog','ms-dialog'),head=node('div','ms-head'),title=node('h2','',t('assistant'));
+    const dialog=node('dialog','ms-dialog'),head=node('div','ms-head'),title=node('h2','',t('ask'));
     const close=mark(node('button','ms-close'),'close'),explain=node('p','ms-help',t('local'));
     const face=node('img','ms-mark');face.src='admin-icon-192.png?v=624';face.alt='';face.width=50;face.height=50;
     close.setAttribute('aria-label',t('close'));head.append(face,title,close);dialog.setAttribute('aria-label',t('assistant'));
     const field=node('label','ms-question',t('question')),input=node('input','ms-query'),clear=mark(node('button','ms-clear'),'undo');
-    input.type='search';input.maxLength=120;input.dir='auto';input.autocomplete='off';input.spellcheck=false;
+    input.type='search';input.maxLength=300;input.dir='auto';input.autocomplete='off';input.spellcheck=false;
     input.placeholder=t('hint');input.setAttribute('autocorrect','off');input.setAttribute('enterkeyhint','search');
     field.append(input);clear.setAttribute('aria-label',t('clear'));clear.title=t('clear');
     const box=node('div','ms-entry'),results=node('div','ms-results'),notice=node('p','ms-help');
@@ -136,7 +136,7 @@
         const scoped=control.suggest(query);
         if(scoped.length)cards.unshift(...scoped);
       }
-      const signature=JSON.stringify(cards);
+      const signature=JSON.stringify([query,cards]);
       clear.disabled=!input.value&&!choosing;notice.hidden=!!cards.length;
       if(!cards.length)notice.textContent=t('nomatch');
       if(previous===signature)return;
@@ -149,7 +149,7 @@
         b.dataset.intent=key;b.append(caption,node('small','',detail));
         b.onclick=()=>{
           if(!live()||!dialog.open)return;
-          if(command){control.select(command,input.value.trim());return;}
+          if(command){if(input.value.trim()===query)control.select(command,query);return;}
           if(key==='settings'){options.open=true;summary.focus();return;}
           if(key==='apps'){
             choosing=true;input.value='';results.scrollTop=0;update();results.querySelector('button')?.focus();

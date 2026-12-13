@@ -9,13 +9,13 @@
 #content dialog.ms-dialog .ms-entry button.ms-clear:not([hidden]) {
   padding:0;--ma-size:23px;
 }
-#content dialog.ms-dialog :is(button.mk-browse,.ms-results button.ms-result.mk-intent):not([hidden]) {
+#content dialog.ms-dialog :is(button.mk-browse,button.mk-hub,.ms-results button.ms-result.mk-intent):not([hidden]) {
   background:var(--mk-tint);
   border-color:var(--mk-edge);
   box-shadow:none;
   min-block-size:46px;
 }
-#content dialog.ms-dialog button.mk-browse:not([hidden]) {
+#content dialog.ms-dialog :is(button.mk-browse,button.mk-hub):not([hidden]) {
   display:flex;justify-content:center;align-items:center;
   gap:4px;padding:8px 12px;flex:none;
 }
@@ -146,6 +146,21 @@
 #content dialog.ms-dialog .mk-panel button.mk-primary:not(:disabled,[hidden]){
   color:var(--mc-on)!important;background:var(--mc-strong)!important;
   border-color:transparent!important;font-weight:750;box-shadow:var(--mc-lift)!important;
+}
+#content .mk-shelf,#content .mk-command-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;
+}
+#content .mk-shelf {flex:none}
+#content .mk-shelf button:is(.mk-browse,.mk-hub) {min-width:0;line-height:1.4;white-space:normal;font-size:.86rem}
+#content .mk-panel .mk-command-grid>button {text-align:start;align-items:center;justify-content:flex-start}
+#content .mk-command-grid button::before {flex:none}
+#content .mk-review-fields b,#content .mk-scope bdi {white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+#content .mk-pricing {display:flex;align-items:center;gap:10px;min-height:48px;font-size:.9rem;color:var(--mc-ink)}
+#content .mk-pricing input[type=checkbox] {flex:none;width:22px;height:22px;margin:0}
+#content .mk-body>.mk-decide .mk-primary {flex:2 1 10rem}
+#content .mk-shelf[hidden] {display:none}
+@media(max-width:360px){
+  #content .mk-command-grid,#content .mk-review-fields {grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:420px){
   #content .mk-panel .mk-grid {grid-template-columns:minmax(0,1fr)}

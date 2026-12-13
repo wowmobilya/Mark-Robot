@@ -20,10 +20,13 @@
     const active=()=>dialog.open&&live()&&navigator.onLine!==false;
     const data=window.WFMarkCompanyData.create({request,live:active,validateApps:apps.validated});
     const approval=window.WFMarkApproval.create({request,live:active,data,hasDraft,changed,apps});
+    const cmds=window.WFMarkCommands,translate=cmds.label(language),ct=k=>translate(k)||w(k);
+    const runner=window.WFMarkExecutor.create({access,data,language,active});
+    const isBusy=()=>approval.isBusy()||runner.busy();
     const make=(cls,text,click,icon)=>{
       const b=node('button',cls,text);
       if(icon)mark(b,icon);
-      b.onclick=()=>{if(active()&&!approval.isBusy())click();};
+      b.onclick=()=>{if(active()&&!isBusy())click();};
       return b;
     };
     const panel=node('section','mk-panel'),bar=node('div','mk-bar'),heading=node('strong','');
@@ -33,14 +36,16 @@
     banner.setAttribute('role','status');panel.hidden=true;
     bar.append(back,heading,refresh);panel.append(bar,banner,body);head.after(panel);
     const browse=make('mk-browse',w('browse'),()=>directory(0),'companies');
-    box.after(browse);explain.textContent=w('explain');
-    const hide=[explain,box,browse,results,options];
+    const shelf=node('div','mk-shelf');
+    const commandsButton=make('mk-hub',ct('hub'),()=>hub(),'sparkles');
+    shelf.append(commandsButton,browse);box.after(shelf);explain.textContent=ct('intro');
+    const hide=[explain,box,shelf,results,options];
     let mode='',company=null,view=null,focusedApp='',review=null,serial=0,timer=0,pageOffset=0,prior=[],loading=false,source='';
     function state(label,kind='ok'){
       banner.dataset.state=kind;banner.textContent=label;
     }
     function clear(){
-      clearTimeout(timer);serial++;loading=false;approval.cancel();review=null;
+      clearTimeout(timer);serial++;loading=false;approval.cancel();runner.stop();review=null;
       back.disabled=false;refresh.disabled=false;close.disabled=false;refresh.hidden=false;
       body.removeAttribute('aria-busy');body.replaceChildren();body.scrollTop=0;
     }
@@ -73,15 +78,15 @@
       if(mode==='review'||mode==='outcome')return loadCompany(company,focusedApp);
       if(mode==='usage'||mode==='app')return loadCompany(company);
       if(mode==='company'&&source==='directory')return directory(pageOffset);
-      reset();update();browse.focus({preventScroll:true});
+      reset();update();box.querySelector('input').focus({preventScroll:true});
     }
     function reload(){
       if(mode==='directory')return directory(pageOffset);
       if(mode==='usage')return usage();
       if(company)return loadCompany(company,focusedApp);
     }
-    async function directory(offset,filter=''){
-      enter('directory',w('browse'));source='directory';company=null;view=null;focusedApp='';
+    async function directory(offset,filter='',cmd=null){
+      enter('directory',cmd?(cmd.pickApp?w(cmd.kind)+' · '+title(cmd.appIds[0]):ct(cmd.kind)):w('browse'));refresh.hidden=!!cmd;source='directory';company=null;view=null;focusedApp='';
       const key=serial;pageOffset=offset;refresh.disabled=true;state(w('checking'),'busy');
       try{
         const {companies:rows,total,nextOffset}=await data.list(offset);
@@ -94,7 +99,7 @@
           const visible=rows.filter(c=>normal(c.name).includes(text)||c.id.includes(text));
           list.replaceChildren();
           for(const c of visible){
-            const row=make('mk-company','',()=>loadCompany(c));
+            const row=make('mk-company','',()=>cmd?.pickApp?loadCompany(c,cmd.appIds[0],{...cmd,companyIds:[c.id]}):cmd?startCommand(cmd,c):loadCompany(c));
             const name=node('strong','',clean(c.name));name.dir='auto';
             const status=node('small','',w(c.status)+' · '+w('accounts')+' '+number(c.accounts)+' · '+c.id.slice(-8));
             row.dataset.company=c.id;row.append(name,status);list.append(row);
@@ -102,8 +107,8 @@
           if(!visible.length)list.append(note(w('noMatch')));
         }
         query.oninput=show;show();
-        const prev=make('',w('prev'),()=>directory(prior.pop(),query.value));
-        const next=make('',w('next'),()=>{prior.push(offset);directory(nextOffset,query.value);});
+        const prev=make('',w('prev'),()=>directory(prior.pop(),query.value,cmd));
+        const next=make('',w('next'),()=>{prior.push(offset);directory(nextOffset,query.value,cmd);});
         prev.disabled=!prior.length;next.disabled=nextOffset===null;pager.append(prev,next);
         state(w('choose')+' · '+number(rows.length?offset+1:0)+'–'+number(offset+rows.length)+' / '+number(total));
         body.append(label);
@@ -153,7 +158,7 @@
       const links=node('div','mk-actions');
       links.append(make('mk-primary',w('usageNow'),usage,'chart'),action('overview','overview','eye'),
         action('subscription','subscription','plan'),action('devices','devices','screen'),action('usage','usage','chart'),
-        action('activation','activation','key'),action('management','management','gear'),action('apps','apps','apps'));
+        make('mk-hub',ct('hub'),()=>hub(company),'sparkles'),action('activation','activation','key'),action('management','management','gear'),action('apps','apps','apps'));
       const status=company.status==='active'?'suspend':'activate';
       for(const key of ['accounts','rename',status]){
         const item=make('',w(key),()=>{
@@ -178,7 +183,7 @@
       if(!editable)body.append(note(w(company.status==='active'?'pending':'paused')));
       const actions=node('div','mk-actions');
       const firstUse=!row.enabled&&row.revision===0&&!row.blockedRoles.length;
-      if(firstUse)body.append(note(w('firstUse')));
+      if(firstUse)body.append(note(ct('first')));
       const op=row.enabled?'disable':'enable';
       if(editable&&!firstUse)actions.append(make('mk-primary',w(op),()=>propose(op),row.enabled?'stop':'check'));
       actions.append(make('',w('draftTools'),()=>jump('apps',focusedApp),'gear'));
@@ -187,7 +192,7 @@
       for(const role of apps.roles){
         const allowed=!firstUse&&!row.blockedRoles.includes(role),cmd=allowed?'block':'allow';
         const b=make('mk-role','',()=>propose(cmd,role));
-        b.dataset.role=role;b.disabled=!editable||!row.enabled;b.setAttribute('aria-pressed',String(allowed));
+        b.dataset.role=role;b.disabled=!editable||!row.enabled&&!firstUse;b.setAttribute('aria-pressed',String(allowed));
         b.append(node('strong','',w(role)+' · '+number(view.apps.roles[role]??0)),node('small','',w(allowed?'allowed':'denied')+(b.disabled?'':' · '+w(cmd))));
         grid.append(b);
       }
@@ -275,6 +280,15 @@
       body.append(scope(),h(title(focusedApp)));
       if(r.problem){
         state(w(r.problem),'warn');refresh.hidden=false;
+        if(r.problem==='firstUse'){
+          body.append(note(ct('first')));
+          const picks=node('div','mk-command-grid');
+          for(const role of apps.roles){
+            const pick=make('',w(role)+' · '+number(view.apps.roles[role]??0),()=>propose('allow',role),'people');
+            pick.dataset.firstRole=role;picks.append(pick);
+          }
+          body.append(picks);
+        }
         const links=node('div','mk-actions');links.append(make('',w('draftTools'),()=>jump('apps',focusedApp),'gear'));
         body.append(links);return;
       }
@@ -309,6 +323,156 @@
         if(valid(key)&&review===r){approval.cancel();ok.disabled=true;refresh.hidden=false;state(w('expiredReview'),'warn');}
       },60000);
     }
+    function groupLabel(k){
+      return k==='create'?w('newCompany'):ct(cmds.scope(k));
+    }
+    function hub(target=null){
+      enter('commands',ct('hub'));refresh.hidden=true;
+      company=target;state(ct('check'));
+      if(target)body.append(scope());
+      for(const group of cmds.groups()){
+        if(target&&cmds.scope(group[0])!=='company')continue;
+        const links=node('div','mk-command-grid');
+        body.append(h(ct(cmds.scope(group[0]))),links);
+        for(const kind of group){
+          const variants=kind==='theme'?['dark','light','system']:kind==='audio'?['true','false']:[''];
+          for(const value of variants){
+            const caption=ct(kind)+(value?' · '+ct(kind==='theme'?value:value==='true'?'on':'off'):'');
+            const button=make('',caption,()=>startCommand({kind,value,operation:true,companyIds:[]},target),commandIcon(kind));
+            button.dataset.kind=kind;links.append(button);
+          }
+        }
+      }
+    }
+    const commandIcon=k=>({apps:'apps',suspend:'stop',resume:'check',owner:'key',create:'plus',price:'plan',rename:'edit',limit:'chart',
+      relayOn:'phone',relayOff:'phone',audio:'bell',theme:'gear',billing:'calendar',subscribe:'plan',extend:'time',
+      reply:'mail',announce:'mail',factoryOn:'bell',factoryOff:'bell',revoke:'screen'})[k]||'companies';
+    async function resolveOperation(cmd,question){
+      if(!cmd.operation||!cmds.scope(cmd.kind))return;
+      if(cmds.scope(cmd.kind)!=='company')return startCommand(cmd,null);
+      enter('resolve',ct(cmd.kind));refresh.hidden=true;state(w('checking'),'busy');
+      const key=serial;
+      try{
+        const rows=await runner.directory(()=>valid(key));
+        if(!valid(key))return;
+        if(rows){
+          const context={companies:rows,apps:known,language};
+          const found=cmds.suggest(question,window.WFMarkUnderstand.parse(question,context),context);
+          if(!found||found.kind!==cmd.kind||found.companyIds.length>1||
+              cmd.companyIds.length&&cmd.companyIds[0]!==found.companyIds[0]){
+            state(ct('invalidScope'),'warn');return;
+          }
+          const match=rows.find(c=>c.id===found.companyIds[0]);
+          if(match)return startCommand(found,match);
+        }
+        return directory(0,'',cmd);
+      }catch{if(valid(key))error();}
+    }
+    async function startCommand(cmd,target){
+      if(!active()||isBusy()||!cmds.scope(cmd.kind))return;
+      if(cmds.scope(cmd.kind)==='company'&&!target)return directory(0,'',cmd);
+      company=target;focusedApp='';view=null;
+      if(cmd.kind==='apps')return loadCompany(target);
+      if(cmd.kind==='reply'&&!cmd.caseId){
+        enter('compose',ct('reply'));refresh.hidden=true;body.append(scope());
+        const key=serial;state(w('checking'),'busy');
+        try{
+          const cases=await runner.cases(target,()=>valid(key));
+          if(!valid(key))return;
+          state(ct(cases.length?'selectCase':'noCase'),cases.length?'ok':'warn');
+          for(const item of cases){
+            const card=make('mk-company','',()=>startCommand({...cmd,caseId:item.id,caseStamp:JSON.stringify(item)},target));
+            card.append(node('bdi','',clean(item.authorName)+' · '+date(item.updatedAt)),node('bdi','',clean(item.text)),node('small','',item.id));body.append(card);
+          }
+        }catch{if(valid(key))error();}
+        return;
+      }
+      if(cmds.editable(cmd.kind)){
+        enter('compose',ct(cmd.kind));refresh.hidden=true;
+        const key=serial;
+        if(target)body.append(scope());else body.append(note(groupLabel(cmd.kind)));
+        let plans=[];
+        if(['subscribe','price'].includes(cmd.kind)){
+          state(w('checking'),'busy');
+          try{
+            const r=await request('plans.list',{},()=>valid(key));
+            plans=r.plans.filter(p=>typeof p.name==='string').slice(0,100).map(p=>p.name);
+          }catch{if(valid(key))error();return;}
+          if(!valid(key))return;
+        }
+        state(ct('check'));
+        window.WFMarkEditor.draw({body,node,make,language,w,command:cmd,company:target,plans,
+          submit:next=>{if(valid(key)&&next.kind===cmd.kind)void checkCommand(next,target);}});
+        return;
+      }
+      return checkCommand(cmd,target);
+    }
+    function showChanges(fields){
+      for(const [label,before,after] of fields){
+        const title=h(label);title.dir='auto';body.append(title);
+        const compare=node('div','mk-compare mk-review-fields');
+        for(const [k,v] of [['from',before],['to',after]]){
+          const item=node('div',''),value=node('b','',String(v));value.dir='auto';
+          item.append(node('span','',ct(k)),value);compare.append(item);
+        }
+        body.append(compare);
+      }
+    }
+    async function checkCommand(cmd,target){
+      enter('checking',ct(cmd.kind));refresh.hidden=true;state(w('checking'),'busy');
+      const key=serial,ticket=await runner.review(cmd,target);
+      if(!valid(key))return;
+      mode='approval';
+      body.append(target?scope():h(groupLabel(cmd.kind)));
+      const edit=()=>startCommand(cmd,target);
+      if(ticket.problem){
+        state(ct(ticket.problem),ticket.problem==='unchanged'?'ok':'warn');
+        if(ticket.detail)body.append(note(ticket.detail));
+        if(cmds.editable(cmd.kind))body.append(make('',ct('edit'),edit,'edit'));
+        body.append(make('',ct('another'),goBack,'undo'));return;
+      }
+      showChanges(ticket.fields);
+      const pricing=node('input','');
+      if(ticket.pricing){
+        pricing.type='checkbox';pricing.checked=false;
+        const terms=node('label','mk-pricing');terms.append(pricing,node('span','',ct('pricing')));body.append(terms);
+      }
+      const actions=node('div','mk-decide'),reject=make('',w('cancel'),goBack,'undo');
+      const amend=make('',ct('edit'),edit,'edit');
+      const apply=make('mk-primary',w('confirmAction'),async()=>{
+        if(!valid(key)||apply.disabled||ticket.pricing&&!pricing.checked||runner.busy())return;
+        clearTimeout(timer);
+        reject.disabled=amend.disabled=apply.disabled=back.disabled=close.disabled=pricing.disabled=true;
+        state(w('sending'),'busy');
+        const result=await runner.approve(ticket,pricing.checked===true);
+        if(!valid(key))return;
+        enter('receipt',ct(cmd.kind));refresh.hidden=true;
+        const saved=result==='saved'||result==='verifiedAfter';
+        state(ct(result),saved?'ok':'warn');
+        body.append(target?scope():h(groupLabel(cmd.kind)));
+        if(saved){
+          for(const [label,,after] of ticket.fields){
+            const receipt=node('div','mk-scope');receipt.append(node('small','',label),node('bdi','',String(after)));body.append(receipt);
+          }
+          if(target&&['suspend','resume','rename'].includes(cmd.kind)){
+            const c=companies.find(c=>c.id===target.id);if(c&&cmd.kind==='rename')c.name=cmd.value;
+          }
+        }
+        const links=node('div','mk-actions');
+        if(target&&saved)links.append(make('mk-primary',w('overview'),()=>loadCompany({...target,name:cmd.kind==='rename'?cmd.value:target.name}),'eye'));
+        if(saved&&cmd.kind==='create')links.append(make('mk-primary',ct('invitation'),()=>{dismiss();location.hash='companies';},'key'));
+        if(saved&&access.reload&&cmds.scope(cmd.kind)!=='here')links.append(make('',ct('directory'),()=>{dismiss();access.reload();},'refresh'));
+        links.append(make('',ct('another'),()=>{box.querySelector('input').value='';goBack();},'sparkles'));body.append(links);
+      },'check');
+      apply.disabled=ticket.pricing;
+      pricing.onchange=()=>{apply.disabled=!pricing.checked||Date.now()-ticket.when>=60000;};
+      actions.append(reject);if(cmds.editable(cmd.kind))actions.append(amend);
+      actions.append(apply);body.append(actions);
+      state(w('notSent'));
+      timer=setTimeout(()=>{
+        if(valid(key)){runner.stop();pricing.disabled=apply.disabled=true;state(w('expiredReview'),'warn');}
+      },60000);
+    }
     const routes=[
       ['newCompany','companies','companies',/إضافة شركة|اضافه شركه|انش[اأ]ء شرك[ةه]|شركة جديدة|add company|new company|şirket ekle|ajouter une société|добавить компанию/iu],
       ['announcement','support','mail',/تعميم|[إا]علان|announcement|duyuru|annonce|объявление/iu],
@@ -319,7 +483,16 @@
     ];
     function suggest(text){
       if(!text)return [];
-      const command=window.WFMarkUnderstand.parse(text,{companies,apps:known});
+      const context={companies,apps:known,language};
+      const parsed=window.WFMarkUnderstand.parse(text,context),suggestion=cmds.suggest(text,parsed,context);
+      if(suggestion?.kind==='sensitive')return [{key:'privacy',id:'settings',icon:'shield',label:ct('sensitive'),detail:'',command:suggestion}];
+      const command=suggestion||parsed;
+      if(command.operation){
+        const firm=companies.find(c=>c.id===command.companyIds[0]);
+        const target=firm?clean(firm.name):cmds.scope(command.kind)==='company'?w('choose'):groupLabel(command.kind);
+        const detail=[command.learned?ct('local'):'',ct('check')].filter(Boolean).join(' · ');
+        return [{key:'execute-'+command.kind,id:'companies',icon:commandIcon(command.kind),label:ct(command.kind)+' · '+target,detail,command}];
+      }
       const direct=routes.find(row=>row[3].test(text));
       const extra=direct?[{key:direct[0],id:direct[1],icon:direct[2],label:w(direct[0]),detail:w('tryAction')}]:[];
       if(command.kind==='none')return extra;
@@ -331,6 +504,16 @@
       return [...extra,{key:'readCompany',id:'companies',icon:'companies',label,detail,command}];
     }
     async function select(command,question){
+      if(!active()||isBusy())return;
+      if(command.kind==='sensitive'){box.querySelector('input').value='';update();return;}
+      if(command.operation)return resolveOperation(command,question);
+      if(command.requested&&!command.search&&writes.has(command.requested)&&command.appIds?.length===1){
+        // Validate a missing target against a synthetic placeholder first so extra
+        // conditions or an unknown firm cannot survive a manual selection.
+        const probe=window.WFMarkUnderstand.parse(question+' شركة XMarkScope',{companies:[{name:'XMarkScope',id:'only'}],apps:known});
+        if(probe.kind===command.requested&&probe.appIds[0]===command.appIds[0]&&probe.role===command.role)
+          return directory(0,'',{...probe,pickApp:true});
+      }
       // Directory names may collide after transliteration. Resolve the current server
       // directory on demand before preparing any write, with bounded paging.
       if(writes.has(command.kind)||command.search){
@@ -351,7 +534,10 @@
           }
           if(!valid(key))return;
           if(offset!==null||total!==all.size)return directory(0,command.search||'');
-          const verified=window.WFMarkUnderstand.parse(question,{companies:[...all.values()],apps:known});
+          const context={companies:[...all.values()],apps:known,language};
+          const parsed=window.WFMarkUnderstand.parse(question,context);
+          const verified=cmds.suggest(question,parsed,context)||parsed;
+          if(verified.operation||!verified.companyIds)return directory(0);
           const id=verified.companyIds[0];
           if(verified.companyIds.length!==1||!all.has(id)||verified.kind==='unclear'||
             command.companyIds.length&&command.companyIds[0]!==id)return directory(0,command.search||'');
@@ -367,8 +553,8 @@
       if(!choice||command.kind==='unclear')return directory(0,command.search||'');
       return loadCompany(choice,command.appIds[0]||'',command);
     }
-    dialog.addEventListener('cancel',event=>{if(approval.isBusy())event.preventDefault();});
-    return {suggest,select,active:()=>!panel.hidden,busy:approval.isBusy,reset};
+    dialog.addEventListener('cancel',event=>{if(isBusy())event.preventDefault();});
+    return {suggest,select,active:()=>!panel.hidden,busy:isBusy,reset};
   }
   window.WFMarkPanel=Object.freeze({mount});
 })();

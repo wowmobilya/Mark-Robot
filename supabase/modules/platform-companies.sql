@@ -37,6 +37,14 @@ declare wid uuid; company_name text; claim text; expiry timestamptz; target_stat
  workspace_revision bigint; fk record; occupied boolean; blockers jsonb; protected_name boolean;
 begin
  perform public.wow_platform_require(p_user,p_session);
+ if p_action in ('company.rename','company.status') and p_data ? 'expectedRevision' then
+   select w.control_revision into workspace_revision
+     from public.wow_workspaces w where w.id=(p_data->>'workspaceId')::uuid for update;
+   if not found then raise exception using message='COMPANY_NOT_FOUND',errcode='P0001';end if;
+   if p_data->>'expectedRevision' is distinct from workspace_revision::text then
+     raise exception using message='CONFLICT',errcode='P0001';
+   end if;
+ end if;
  if p_action='company.create' then
    company_name=btrim(coalesce(p_data->>'name',''));claim=p_data->>'claimHash';
    begin expiry=(p_data->>'expiresAt')::timestamptz; exception when others then raise exception using message='INVALID_COMPANY',errcode='P0001'; end;

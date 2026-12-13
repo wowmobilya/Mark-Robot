@@ -42,6 +42,7 @@ create or replace function wow_support.summary(c wow_support.cases,uid uuid,foun
  select jsonb_build_object('id',c.id,'companyName',w.name,'authorName',a.name,'text',left(m.text,250),
    'createdAt',c.created_at,'updatedAt',c.updated_at,'hasPhoto',c.photo is not null,
    'unread',(case when founder then c.latest_tenant else c.latest_founder end)>coalesce(r.seen,0))
+   || case when founder then jsonb_build_object('workspaceId',c.workspace_id) else '{}'::jsonb end
  from public.wow_workspaces w join public.wow_accounts a on a.id=c.author join wow_support.messages m on m.case_id=c.id and m.seq=1
  left join wow_support.receipts r on r.case_id=c.id and r.reader=uid and r.founder_view=founder where w.id=c.workspace_id;
 $$;

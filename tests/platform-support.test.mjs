@@ -51,6 +51,8 @@ test('member complaints reach only their author and verified platform founders, 
  }
  await assert.rejects(call('platform.support.list',{},f.owner),/ACCESS_DENIED/);
  const founderList=await call('platform.support.list',{},f.foreign);
+ assert.equal(founderList.cases[0].workspaceId,f.workspace);
+ assert.equal(Object.hasOwn((await call('support.list')).cases[0],'workspaceId'),false);
  assert.equal(founderList.unreadCases,1);assert.equal(founderList.cases[0].hasPhoto,true);assert.equal(founderList.cases[0].photo,undefined);
  const opened=await call('platform.support.open',ref,f.foreign);
  assert.equal(opened.messages.length,1);assert.equal(opened.messages[0].fromFounder,false);assert.equal(opened.case.unread,false);

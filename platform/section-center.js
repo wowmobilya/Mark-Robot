@@ -4,8 +4,8 @@
   const words={
     ask:["اسأل مارك","Ask Mark","Mark’a sor","Demander à Mark","Спросить Марка"],
     assistant:["مساعد الإدارة","Admin assistant","Yönetim asistanı","Assistant de gestion","Помощник администратора"],
-    local:["يفهم طلبات الإدارة على جهازك ويقترح خطوات تفتحها بنفسك. لا يغيّر البيانات.","Matches admin requests on this device. You choose what to open. It never edits records.","İstekleri bu cihazda eşleştirir. Neyi açacağınıza siz karar verirsiniz. Kayıtları değiştirmez.","Les demandes sont traitées sur cet appareil. Vous choisissez quoi ouvrir. Aucune donnée n’est modifiée.","Подбирает действия на устройстве. Вы решаете, что открыть. Записи не меняются."],
-    question:["ما الذي تريد متابعته؟","What would you like to check?","Neyi kontrol etmek istersiniz?","Que voulez-vous vérifier ?","Что хотите проверить?"],
+    local:["أفهم طلبك على جهازك. أراجع البيانات معك قبل أي تعديل.","I process requests on this device and ask before any change.","İsteği bu cihazda yorumlar, değiştirmeden önce onayınızı isterim.","Je traite la demande sur cet appareil et demande votre accord avant toute modification.","Обрабатываю запросы на устройстве и запрашиваю подтверждение перед изменениями."],
+    question:["شو حابب تعرف أو تغيّر؟","What should I check or change?","Neyi kontrol etmek istersiniz?","Que voulez-vous vérifier ?","Что хотите проверить?"],
     hint:["مثلاً، مين اشتراكه منتهي؟","Try “Whose subscription expired?”","Örn. Kimin aboneliği bitti?","Ex. Quels abonnements ont expiré ?","Например, у кого истекла подписка?"],
     nomatch:["جرّب كلمة مثل الباقات أو الدعم أو الفيديو.","Try plans, support or video.","Paketler, destek veya video yazın.","Essayez forfaits, assistance ou vidéo.","Попробуйте «тарифы», «поддержка» или «видео»."],
     clear:["مسح السؤال","Clear query","Soruyu sil","Effacer la question","Очистить запрос"],

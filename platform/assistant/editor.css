@@ -1,0 +1,40 @@
+/* The assistant owns scrolling, focus restoration and entry motion. */
+#content dialog.ms-dialog .mk-editor,
+#content dialog.ms-dialog .mk-editor :is(.mk-pair,.mk-control):not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr);
+  gap:var(--mk-gap);min-inline-size:0;
+}
+#content dialog.ms-dialog .mk-editor .mk-pair:not([hidden]){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));
+}
+#content dialog.ms-dialog .mk-editor label {
+  color:var(--mc-ink);min-inline-size:0;line-height:1.65;margin:0;
+}
+#content dialog.ms-dialog .mk-editor .mk-find :is(input,select,textarea) {
+  box-sizing:border-box;inline-size:100%;min-inline-size:0;min-block-size:48px;
+  padding:9px 12px;margin:0;scroll-margin-block:8px;
+  color:var(--mc-ink);background-color:var(--mc-soft);
+  border:1px solid var(--mc-line);border-radius:14px;font:inherit;
+  line-height:1.55;font-weight:500;font-size:max(16px,1rem);
+}
+#content dialog.ms-dialog .mk-editor textarea {
+  min-height:6rem;max-height:30dvh;resize:vertical;
+}
+#content .mk-editor .mk-count {
+  justify-self:end;color:var(--mc-sub);font-size:.78rem;font-weight:500;
+}
+#content dialog.ms-dialog .mk-editor .mk-default {
+  display:flex;align-items:center;gap:10px;min-height:46px;
+  font-size:.88rem;padding-inline:12px;border-radius:14px;
+  background:var(--mc-soft);cursor:pointer;
+}
+#content dialog.ms-dialog .mk-editor .mk-default:has(:checked) {
+  background:var(--mk-tint);box-shadow:inset 0 0 0 1px var(--mk-edge);
+}
+#content .mk-editor .mk-default input[type=checkbox] {
+  inline-size:19px;block-size:19px;min-height:0;flex:none;margin:0;
+}
+#content dialog.ms-dialog .mk-editor .mk-find [aria-invalid=true] {border-color:var(--mc-stop)}
+#content .mk-editor .mk-problem {color:var(--mc-stop)}
+#content .mk-editor .mk-problem:empty {display:none}
+#content .mk-editor .mk-preview {display:flex;align-items:center;justify-content:center;gap:6px}

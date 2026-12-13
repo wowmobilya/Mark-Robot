@@ -142,7 +142,7 @@ test('poll only the visible company, expired approval and lock cleanup',async t=
   assert.equal(calls.some(r=>r.action==='platform.company.status'),false);
   assert.deepEqual(errors,[]);
 });
-test('first use needs explicit role selection and existing editor save',async t=>{
+test('first use requires explicit selection, isolated to the chosen role after approval',async t=>{
   const {p,api}=await setup(t,chromium);
   await question(p,'شو وضع دار الخشب');await p.locator('.mk-grid').waitFor();
   const row=api.values.get(selected.id).apps.find(r=>r.appId==='chat');
@@ -152,6 +152,21 @@ test('first use needs explicit role selection and existing editor save',async t=
   await p.locator('.mk-live[data-state=warn]').waitFor();
   assert.equal(await p.locator(review).count(),0);
   assert.equal(api.writes.length,0);
+  await p.locator('[data-first-role=sales]').tap();await p.locator(review).waitFor();
+  assert.equal(api.writes.length,0);await p.locator(review).tap();
+  await p.waitForFunction(()=>!document.querySelector('.mk-decide'));
+  assert.equal(api.writes.length,1);assert.equal(api.writes[0].workspaceId,selected.id);
+  const next=api.writes[0].change;
+  assert.equal(next.enabled,true);assert.equal(next.blockedRoles.length,7);assert.ok(!next.blockedRoles.includes('sales'));
+});
+test('a question missing only company keeps its app and waits for explicit selection',async t=>{
+  const {p,api}=await setup(t,chromium);
+  await question(p,'وقف واو شات');
+  await p.locator('[data-company="'+selected.id+'"].mk-company').tap();await p.locator(review).waitFor();
+  assert.equal(api.writes.length,0);
+  await p.locator(review).tap();await p.waitForFunction(()=>!document.querySelector('.mk-decide'));
+  assert.equal(api.writes.length,1);assert.equal(api.writes[0].workspaceId,selected.id);
+  assert.equal(api.writes[0].change.appId,'chat');assert.equal(api.writes[0].change.enabled,false);
 });
 test('duplicate name outside current page needs company selection even for a clear instruction',async t=>{
   const s=await setup(t,chromium),{p,api}=s;

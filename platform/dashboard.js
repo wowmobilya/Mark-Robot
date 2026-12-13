@@ -227,7 +227,7 @@
   async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
     const monitoring=['plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
-    const controller=monitoring||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
+    const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal,canSend);}
     finally{if(deadline!==null)clearTimeout(deadline);}
@@ -1830,6 +1830,25 @@
     sectionCenter=window.WFAdminSections?.mount({panels,profile,links,language:lang.value,userId:adminUserId,clocks:subscriptionClocks,
       access:{request,openTool,companies:state.companies.map(({id,name})=>({id,name})),
         hasDraft:(id,app)=>appDrafts.has(id+'/'+app),
+        blocked:(kind,id)=>!!(id&&[...appDrafts.keys()].some(key=>key.startsWith(id+'/'))||
+          manufacturingControl?.hasUnsavedChanges?.()||kind==='create'&&(draft||name.value.trim())),
+        reload:()=>{if(ticket===generation&&epoch===authEpoch)void list().catch(()=>{if(ticket===generation)status.textContent=t(15);});},
+        async create(company,guard){
+          if(!guard()||ticket!==generation||epoch!==authEpoch)return 'conflict';
+          const code=inviteCode();
+          const candidate={code,company};
+          let created;
+          try{created=await request('company.create',{name:company,setupToken:code},guard);}
+          catch(error){
+            if(ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!draft)draft=candidate;
+            throw error;
+          }
+          if(!created.ok||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(created.workspaceId)||
+            ticket!==generation||epoch!==authEpoch||activeAccount!==adminUserId)return 'uncertain';
+          setup={code,workspace:created.workspaceId};
+          renderSetupInvitation();
+          return 'saved';
+        },
         changed:id=>{if(shownCompany?.id===id&&shownCompany.section==='apps')companyProfilePanel?.refresh?.();}},
       current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused});
     market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,refreshSources,

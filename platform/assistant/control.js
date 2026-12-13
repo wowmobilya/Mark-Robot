@@ -17,7 +17,8 @@
         !['enable','disable','allow','block'].includes(command))return {problem:'unavailable'};
       if(hasDraft(id,appId))return {problem:'pending'};
       if(snapshot.company.status!=='active')return {problem:'paused'};
-      if(!row.enabled&&row.revision===0&&!row.blockedRoles.length)return {problem:'firstUse'};
+      const firstUse=!row.enabled&&row.revision===0&&!row.blockedRoles.length;
+      if(firstUse&&(command!=='allow'||!roles.includes(role)))return {problem:'firstUse'};
       const before={enabled:row.enabled,blockedRoles:[...row.blockedRoles]};
       const after={enabled:row.enabled,blockedRoles:[...row.blockedRoles]};
       if(command==='enable'||command==='disable'){
@@ -25,8 +26,13 @@
         after.enabled=command==='enable';
       }else{
         if(!roles.includes(role))return {problem:'unavailable'};
-        if(!row.enabled)return {problem:'off'};
-        after.blockedRoles=roles.filter(r=>r===role?command==='block':row.blockedRoles.includes(r));
+        if(firstUse){
+          // Grant only the explicitly selected role on first enrollment.
+          after.enabled=true;after.blockedRoles=roles.filter(r=>r!==role);
+        }else{
+          if(!row.enabled)return {problem:'off'};
+          after.blockedRoles=roles.filter(r=>r===role?command==='block':row.blockedRoles.includes(r));
+        }
       }
       if(equal(after,before))return {problem:'unchanged'};
       if(after.enabled&&after.blockedRoles.length===roles.length)return {problem:'pick'};
