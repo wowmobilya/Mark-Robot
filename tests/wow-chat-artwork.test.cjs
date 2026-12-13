@@ -12,6 +12,9 @@ test('WOW CHAT uses the same versioned icon at install, sign-in, in calls and of
   const launcher = source('chat/index.html');
   const manifest = JSON.parse(source('chat/manifest.webmanifest'));
   const cache = source('sw.js');
+  const sad = source('chat/brand.css').match(/url\("\.\/(login-sad\.svg\?v=\d+)"\)/);
+  assert.ok(sad && cache.includes("'./chat/" + sad[1] + "'"));
+  assert.ok(source('chat/login-sad.svg').includes('viewBox="0 0 192 192"'));
   const refs = new Set();
   for (const icon of manifest.icons) refs.add(icon.src);
   refs.add(launcher.match(/href="(\/chat\/icon-180\.png\?v=\d+)"/)[1]);

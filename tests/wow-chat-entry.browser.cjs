@@ -251,7 +251,9 @@ test('WOW CHAT • invalid login correction and native owner handoff use one req
   assert.deepEqual(attempts,['fixture_corrected']);
   assert.equal(await user.isEditable(),true);
   assert.notEqual(await user.getAttribute('aria-invalid'),'true');
-  assert.equal(await user.inputValue(),'fixture_corrected');
+  assert.equal(await user.inputValue(),'');
+  assert.equal(await password.inputValue(),'');
+  assert(await user.evaluate(el=>document.activeElement===el));
 
   // Only a fixture port is available. Nothing is passed to an external app.
   await page.evaluate(()=>{
@@ -297,5 +299,77 @@ for(const engine of [chromium,webkit])test('WOW identity • '+engine.name()+' �
     return [css.maskImage||css.webkitMaskImage,css.pointerEvents,css.inset];
   });
   assert.match(wall[0],/wow-faces/);assert.deepEqual(wall.slice(1),['none','0px']);
+  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test('WOW CHAT • sad login face follows invalid input and rejected credentials • '+engine.name(),async t=>{
+  let attempts=0;
+  const dark=engine===webkit;
+  const {page,activate,screenshot,errors}=await fixture(t,engine,{mobile:true,width:390,height:844,dark,
+    onSignIn(route){attempts++;return route.fulfill({status:401,json:{ok:false,code:'INVALID_CREDENTIALS'}});}
+  });
+  const mascot=page.locator('#wfAccountLock .wf-login-face[data-chat] .wow-mascot');
+  const user=page.locator('#wfAccountLoginUsername'),password=page.locator('#wfAccountLoginPassword');
+  const submit=page.locator('#wfAccountLoginForm [type=submit]');
+  const check=async sad=>{
+    await page.waitForFunction(sad=>{
+      const m=document.querySelector('#wfAccountLock .wf-login-face[data-chat] .wow-mascot');
+      return (m.parentElement.dataset.pose==='error')===sad &&
+        getComputedStyle(m,'::after').opacity===(sad?'1':'0');
+    },sad,{timeout:3500});
+    assert.equal(await mascot.getAttribute('aria-hidden'),'true');
+    const status=page.locator('#wfAccountLoginStatus');
+    assert.equal(await status.getAttribute('aria-live'),'polite');
+    if(sad){
+      assert((await status.textContent()).trim().length>0);
+      assert.equal(await mascot.locator('.wow-lid').isVisible(),false);
+      const state=await mascot.evaluate(async m=>{
+        const css=getComputedStyle(m,'::after');
+        const overlay=new Image();overlay.src=css.backgroundImage.split('"')[1];await overlay.decode();
+        return [overlay.naturalWidth,getComputedStyle(m).animationName,css.transitionDuration];
+      });
+      assert.equal(state[0],192);
+      if(dark){assert.equal(state[1],'none');assert(parseFloat(state[2])<.001);}
+    }
+  };
+  await check(false);
+  await activate(submit);await check(true);assert.equal(attempts,0);
+  await user.fill('demo');await check(false);
+  await password.fill('login-fixture-only');await activate(submit);await check(true);
+  assert.equal(attempts,1);
+  await mascot.evaluate(m=>Promise.all(m.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  await screenshot('sad');
+  assert.equal(await user.inputValue(),'');
+  assert.equal(await password.inputValue(),'');
+  assert.equal(await password.getAttribute('type'),'password');
+  assert(await user.evaluate(el=>document.activeElement===el));
+  await user.fill('demo2');await check(false);
+  await password.fill('correcting');
+  const eye=page.locator('#wfAccountLoginForm .wf-login-visibility');
+  const remember=page.locator('#wfAccountLoginForm input[type=checkbox]');
+  await activate(remember);await activate(eye);
+  assert.equal(await password.getAttribute('type'),'text');
+  await activate(submit);await check(true);
+  assert.equal(await user.inputValue(),'');
+  assert.equal(await password.inputValue(),'');
+  assert.equal(await password.getAttribute('type'),'password');
+  assert.equal(await eye.getAttribute('aria-pressed'),'false');
+  assert.equal(await remember.isChecked(),false);
+  await user.fill('changed');await check(false);
+  assert.equal(attempts,2);
+  assert.deepEqual(errors,[]);
+});
+
+test('WOW CHAT • connection failure keeps the username and clears the password',async t=>{
+  const {page,activate,errors}=await fixture(t,chromium,{mobile:true,width:360,height:740,dark:false,
+    onSignIn:route=>route.abort('internetdisconnected')
+  });
+  const user=page.locator('#wfAccountLoginUsername'),password=page.locator('#wfAccountLoginPassword');
+  await user.fill('fixture_user');await password.fill('fixture-password-only');
+  await activate(page.locator('#wfAccountLoginForm [type=submit]'));
+  await page.locator('#wfAccountLock .wf-login-face[data-pose=error]').waitFor();
+  assert.equal(await user.inputValue(),'fixture_user');
+  assert.equal(await password.inputValue(),'');
+  assert(await password.evaluate(el=>document.activeElement===el));
   assert.deepEqual(errors,[]);
 });

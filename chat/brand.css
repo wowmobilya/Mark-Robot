@@ -69,3 +69,24 @@ html:is([data-wf-chat-app],[data-wf-mark-admin],[data-mark-app]) .wow-sign-out .
 @keyframes wow-lid{0%,100%{opacity:0}2%,98%{opacity:1}}
 @keyframes wow-eye{0%,100%{transform:scaleY(1)}33%,67%{transform:scaleY(0)}}
 @keyframes wow-smile{0%,20%,80%,100%{opacity:0}33%,67%{opacity:1}}
+
+/* The login mascot is the same 192-square artwork in both directions.
+   Only change the expression while the form is reporting an error. */
+html[data-wf-chat-app] #wfAccountLock .wf-login-face[data-chat] .wow-mascot::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:center/contain no-repeat url("./login-sad.svg?v=1");opacity:0;
+}
+html[data-wf-chat-app] #wfAccountLock .wf-login-face[data-chat][data-pose=error] .wow-mascot::after{opacity:1}
+html[data-wf-chat-app] #wfAccountLock .wf-login-face[data-chat][data-pose=error] .wow-lid{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock .wf-login-face[data-chat] .wow-mascot::after{
+    transition:opacity 145ms var(--wow-move,ease-out);
+  }
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #wfAccountLock .wf-login-face[data-chat][data-pose=error] .wow-mascot{
+    animation:wow-login-nod 380ms var(--wow-move,ease-out);
+  }
+}
+@keyframes wow-login-nod{
+  0%,100%{transform:none}
+  44%{transform:translateY(3%) rotate(3deg)}
+}

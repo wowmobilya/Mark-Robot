@@ -657,6 +657,7 @@
         }
         field.removeAttribute('aria-invalid');
       }
+      let retryField;
       loginBusy=true;lockCredentials(true);submit.disabled=true;loginForm.setAttribute('aria-busy','true');feedback();pose('checking');
       const value=password.value;password.value='';password.type='password';showPassword.setAttribute('aria-pressed','false');translateLock();
       try{
@@ -679,8 +680,19 @@
           setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();
         }
       }
-      catch(error){feedback(signInErrors.get(error?.code)||'failed','error');pose('error');password.focus();}
-      finally{loginBusy=false;lockCredentials(false);submit.disabled=false;loginForm.removeAttribute('aria-busy');translateLock();}
+      catch(error){
+        const reason=signInErrors.get(error?.code)||'failed';
+        feedback(reason,'error');pose('error');
+        retryField=password;
+        if(root.WFMarkChatApp===true&&reason==='failed'){
+          username.value=password.value='';
+          retryField=username;
+        }
+      }
+      finally{
+        loginBusy=false;lockCredentials(false);submit.disabled=false;loginForm.removeAttribute('aria-busy');translateLock();
+        if(!lockSurface.hidden)retryField?.focus();
+      }
     });
     translateLock();
   }
