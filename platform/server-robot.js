@@ -278,6 +278,14 @@
       month:'Минуты за текущий месяц UTC.',details:'Открыть подробный расход'
     }
   };
+  // The tiles explain the latest authorized report without fetching any company records.
+  const signalCopy={
+    ar:['إشعارات معلّقة','زمن وصول طلب من جهازك إلى الخادم وعودة الرد.','عدد الاتصالات المفتوحة بقاعدة البيانات. قد يفتح المستخدم الواحد عدة اتصالات.','الإشعارات التي تنتظر الإرسال.','التنبيهات المفتوحة التي تحتاج إلى متابعة.','الحد الأقصى','مفعّل','متوقف','إرسال الإشعارات','تعذّر الإرسال خلال ٢٤ ساعة','عرض التفاصيل','تعذّر تحديث بعض القراءات. حاول مجددًا.','حدّث القراءة للتحقق من الحالة.','طابور الإشعارات فارغ.','لا توجد حالات مفتوحة.','الاتصالات تقترب من الحد الأقصى.'],
+    en:['Queued alerts','Time for a request to travel from this device to the server and back.','Open database connections. A single user can have several connections.','Notifications waiting to be sent.','Open incidents that need attention.','Limit','Enabled','Off','Push delivery','Failed in 24 hours','View details','Some readings could not be refreshed. Try again.','Refresh to check the status.','The notification queue is empty.','No open incidents.','Connections are near the limit.'],
+    tr:['Bekleyen bildirimler','Bu cihazdan sunucuya giden isteğin yanıt süresi.','Açık veritabanı bağlantıları. Bir kullanıcının birden fazla bağlantısı olabilir.','Gönderilmeyi bekleyen bildirimler.','İlgilenmeniz gereken açık olaylar.','Üst sınır','Etkin','Kapalı','Bildirim gönderimi','Son 24 saatte başarısız','Ayrıntıları aç','Bazı ölçümler yenilenemedi. Tekrar deneyin.','Durumu kontrol etmek için yenileyin.','Bildirim kuyruğu boş.','Açık olay yok.','Bağlantı sayısı üst sınıra yaklaşıyor.'],
+    fr:['En attente','Temps aller-retour entre cet appareil et le serveur.','Connexions ouvertes à la base de données. Un utilisateur peut en ouvrir plusieurs.','Notifications en attente d’envoi.','Incidents ouverts à examiner.','Limite','Activé','Désactivé','Envoi de notifications','Échecs sur 24 h','Voir les détails','Certaines mesures sont indisponibles. Réessayez.','Actualisez pour vérifier l’état.','Aucune notification en attente.','Aucun incident ouvert.','Le nombre de connexions approche de la limite.'],
+    ru:['В очереди','Время от запроса с этого устройства до ответа сервера.','Открытые подключения к базе. У одного пользователя их может быть несколько.','Уведомления, ожидающие отправки.','Открытые инциденты, требующие внимания.','Лимит','Включено','Выключено','Отправка уведомлений','Ошибки за 24 часа','Подробнее','Часть данных не обновилась. Повторите попытку.','Обновите данные для проверки.','Очередь уведомлений пуста.','Открытых инцидентов нет.','Число подключений близко к лимиту.']
+  };
   const resourceLabels={
     ar:['موارد المشروع','حجم ملفات التخزين','عناصر التخزين','معالجات منطقية','ذاكرة خادم قاعدة البيانات','نظام ملفات الخادم','السعة المتاحة','جميع حاويات التخزين','عناصر بلا حجم مسجّل','آخر قياس للخادم','لم يوفّر المصدر هذه القراءة','القراءة السابقة','قاعدة البيانات الحالية','الاتصالات الحالية / الحد المضبوط'],
     en:['Project resources','Stored object bytes','Storage objects','Logical processors','Database host RAM','Host filesystem','Available','All project buckets','Objects with unknown size','Host measured','Measurement unavailable','Previous reading','Current database','Connected / configured maximum'],
@@ -303,6 +311,8 @@
     devices:'<rect x="3" y="3" width="15" height="12" rx="2"/><path d="M9 15v4m-4 1h7"/><rect x="14" y="9" width="7" height="12" rx="2"/>',
     storage:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
     refresh:'<path d="M20 6v5h-5M4 18v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/>',
+    bell:'<path d="M5.5 10a6.5 6.5 0 0 1 13 0c0 3.5 1.5 4.5 2 6.5h-17c.5-2 2-3 2-6.5ZM10 20a3 3 0 0 0 4 0M12 2v1"/>',
+    pulse:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
     ready:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     attention:'<path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3h.01"/>',
     time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -370,11 +380,12 @@
       clearTimeout(timeout);
     }
   }
-  function mount({host,state,request,language='ar',endpoint,createCompany}){
+  function mount({host,state,request,language='ar',endpoint,createCompany,onRefreshAll}){
     if(!host||typeof request!=='function'||host.querySelector('.platform-server-robot'))return;
     const t=copy[language]||copy.ar;
     const number=new Intl.NumberFormat(language,{maximumFractionDigits:2});
     const timeFormat=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'medium'});
+    const clockFormat=new Intl.DateTimeFormat(language,{timeStyle:'medium'});
     const format=value=>quantity(value)?number.format(value):t.unknown;
     const bytes=value=>{
       if(!quantity(value))return t.unknown;
@@ -552,6 +563,10 @@
     function setTime(node,label,date){
       node.textContent=date?label+' · '+timeFormat.format(date):'';
       if(date)node.dateTime=date.toISOString();else node.removeAttribute('datetime');
+      if(node===checked&&date){
+        node.title=node.textContent;node.setAttribute('aria-label',node.title);
+        if(date.toDateString()===new Date().toDateString())node.textContent=label+' · '+clockFormat.format(date);
+      }
     }
     const pose={ready:'M 267 244 C 286 269 314 270 333 244',attention:'M 279 251 C 292 249 308 249 321 254',
       unavailable:'M 278 254 C 291 246 308 246 322 254',unreachable:'M 278 254 C 291 246 308 246 322 254'};
@@ -673,7 +688,7 @@
       }
       issues.append(make('summary','',t.failures),list);serverData.append(issues);
     }
-    let observer,ageTimer,nextReading=0;
+    let observer,ageTimer,refreshTimer,nextReading=0;
     // The quick readings and the market tape use the same sample. No polling per metric.
     const labels={
       ar:['الاستجابة','الاتصالات','حالات نشطة','تحديث تلقائي','متوقف','يعمل'],
@@ -681,12 +696,62 @@
       tr:['Yanıt','Bağlantılar','Olaylar','Otomatik yenile','Kapalı','Açık'],
       fr:['Réponse','Connexions','Incidents','Actualisation auto','Inactive','Active'],
       ru:['Отклик','Соединения','Инциденты','Автообновление','Выкл.','Вкл.']
-    }[language]||[];
+    }[language]||['Response','Connections','Incidents','Auto refresh','Off','On'];
     let automatic=true;
-    const strip=make('dl','mc-server-values'),numbers=[];
-    for(const [i,key] of ['latency','connections','incidents'].entries()){
-      const item=make('div'),label=make('dt','',labels[i]),value=make('dd','','—');
-      item.dataset.signal=key;item.append(label,value);strip.append(item);numbers.push(value);
+    const text=signalCopy[language]||signalCopy.en;
+    const strip=make('dl','mc-server-values'),signals=new Map();
+    const detail=make('div','mc-signal-focus'),message=make('p'),facts=make('div','mc-signal-facts');
+    const inspect=titled('button','mc-signal-inspect',text[10],'server');
+    const feedback=make('p','mc-signal-feedback');feedback.setAttribute('role','status');
+    detail.id='mark-server-signal';detail.hidden=true;inspect.type='button';
+    detail.append(message,facts,inspect);
+    let selected=null,latest=null;
+    function explain(){
+      const currentSignal=signals.get(selected);detail.hidden=!currentSignal;
+      if(!currentSignal)return;
+      const {hint,available}=currentSignal;
+      const {database,push,scheduler}=latest||{};
+      facts.replaceChildren();
+      function add(label,value){
+        const chip=make('span','',label+' · ');chip.append(make('bdi','',value));facts.append(chip);
+      }
+      message.textContent=text[hint];
+      if(!available)message.textContent+=' '+text[12];
+      if(selected==='connections'&&database){
+        if(quantity(database.maxConnections)&&database.maxConnections>0){
+          add(text[5],format(database.maxConnections));
+          if(available&&database.clientConnections/database.maxConnections>=.85)message.textContent+=' '+text[15];
+        }
+        if(quantity(database.bytes))add(t.database,bytes(database.bytes));
+        if(quantity(latest?.storage?.bytes))add(t.storage,bytes(latest.storage.bytes));
+      }else if(selected==='queue'&&push){
+        if(push.configured===false)message.textContent=t.pushOff;
+        else if(push.overdue>0)message.textContent=t.backlog;
+        else if(push.pending===0)message.textContent=text[13];
+        if(typeof push.configured==='boolean')add(text[8],text[push.configured?6:7]);
+        add(t.overdue,format(push.overdue));add(text[9],format(push.failed24h));
+      }else if(selected==='incidents'&&latest){
+        if(latest.activeIncidents===0)message.textContent=text[14];
+        const lastRun=parseTime(scheduler?.lastRunAt);
+        if(lastRun)add(t.scheduler,timeFormat.format(lastRun));
+        if(quantity(scheduler?.failedRuns24h))add(t.today,format(scheduler.failedRuns24h));
+      }
+    }
+    function selectSignal(key){
+      selected=selected===key?null:key;
+      for(const [id,row] of signals)row.button.setAttribute('aria-expanded',String(id===selected));
+      explain();
+    }
+    inspect.onclick=()=>{
+      const target=selected==='connections'?resources.querySelector('h5'):serverHeading;
+      readings.open=true;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center',behavior:'instant'});
+    };
+    for(const [key,name,glyph,hint] of [['latency',labels[0],'pulse',1],['connections',labels[1],'database',2],['queue',text[0],'bell',3],['incidents',labels[2],'attention',4]]){
+      const item=make('div'),label=make('dt'),value=make('dd','','—'),button=titled('button','mc-signal',name,glyph);
+      button.type='button';button.setAttribute('aria-controls',detail.id);button.setAttribute('aria-expanded','false');
+      button.onclick=()=>selectSignal(key);
+      button.onkeydown=event=>{if(event.key==='Escape'&&selected!==null){event.stopPropagation();selectSignal(selected);}};
+      label.append(button);item.dataset.signal=key;item.append(label,value);strip.append(item);signals.set(key,{name,button,item,value,hint});
     }
     const auto=make('button','mc-server-auto');auto.type='button';
     function reflectAuto(){
@@ -697,33 +762,38 @@
       automatic=!automatic;reflectAuto();
       if(automatic){nextReading=0;refreshVisible();}
     };
-    if(window.WFAdminControls){header.after(strip);readings.querySelector('summary')?.after(auto);}
+    if(window.WFAdminControls){header.append(strip,detail,feedback);readings.querySelector('summary')?.after(auto);}
     const readingListeners=new Set();
     let lastReading;
-    function publishReading(reading){
-      const metrics=[reading.latency,reading.connections,reading.incidents];
-      for(const [i,value] of metrics.entries()){
-        const available=quantity(value);
-        numbers[i].textContent=available?(i===0?new Intl.NumberFormat(language,{style:'unit',unit:'millisecond',maximumFractionDigits:0}).format(value):format(value)):'—';
-        numbers[i].title=available?labels[i]:t.unknown;
-        numbers[i].parentNode.toggleAttribute('data-alert',available&&i===2&&value>0);
+    const elapsed=new Intl.NumberFormat(language,{style:'unit',unit:'millisecond',maximumFractionDigits:0});
+    function publishReading(reading,data=null){
+      latest=data;
+      for(const [key,row] of signals){
+        const value=key==='queue'?data?.push?.pending:reading[key];
+        row.available=quantity(value);
+        row.value.textContent=row.available?(key==='latency'?elapsed.format(value):format(value)):'—';
+        row.button.setAttribute('aria-label',row.name+' · '+(row.available?row.value.textContent:t.unknown));
+        const warn=key==='queue'?(data?.push?.configured===false||data?.push?.overdue>0):
+          key==='incidents'?value>0:key==='connections'&&data?.database?.maxConnections>0&&value/data.database.maxConnections>=.85;
+        row.item.toggleAttribute('data-alert',!!warn);
       }
+      explain();
       lastReading=Object.freeze(reading);
       for(const listener of readingListeners)listener(lastReading);
     }
     let visible=typeof IntersectionObserver!=='function';
-    const refreshInterval=5*60*1000;
+    const refreshInterval=60000;
 
     function checkServer(){
-      if(!currentCheck)currentCheck=runServerCheck().finally(()=>{currentCheck=null;});
+      if(!currentCheck)currentCheck=runServerCheck().finally(()=>{currentCheck=null;refreshVisible();});
       return currentCheck;
     }
     async function runServerCheck(){
-      if(refresh.disabled||!report.isConnected)return;
+      if(refresh.disabled||!report.isConnected)return false;
       nextReading=Date.now()+refreshInterval;clearTimeout(ageTimer);refresh.disabled=true;setState('checking');strip.setAttribute('aria-busy','true');
       try{
         const [health,operations]=await Promise.allSettled([readHealth(endpoint),request('operationsReport')]);
-        if(!report.isConnected)return;
+        if(!report.isConnected)return false;
         const publicHealth=health.status==='fulfilled'?health.value:{state:'unverified'};
         const data=operations.status==='fulfilled'?operations.value:null;
         const now=Date.now(),stamp=parseTime(data?.checkedAt);
@@ -746,7 +816,7 @@
           latency,incidents:measured&&quantity(data.activeIncidents)?data.activeIncidents:null,
           connections:measured&&quantity(data.database?.clientConnections)?data.database.clientConnections:null,
           checkedAt:measured?stamp.getTime():null
-        });
+        },measured?data:null);
         if(measured||live){
           const expire=()=>{
             if(!report.isConnected)return;
@@ -758,9 +828,20 @@
           const oldest=Math.min(now,measured?stamp.getTime():now,live&&publicHealth.at?publicHealth.at.getTime():now);
           ageTimer=setTimeout(expire,Math.max(1,oldest+maxAge-now));
         }
-      }finally{refresh.disabled=false;strip.removeAttribute('aria-busy');}
+        return measured&&live&&[data.activeIncidents,data.database?.clientConnections,data.push?.pending].every(quantity);
+      }finally{refresh.disabled=refresh.hasAttribute('aria-busy');strip.removeAttribute('aria-busy');}
     }
-    refresh.onclick=checkServer;setState('idle');
+    refresh.onclick=async()=>{
+      if(refresh.disabled||refresh.hasAttribute('aria-busy'))return;
+      feedback.textContent='';
+      if(typeof onRefreshAll!=='function')return checkServer();
+      refresh.setAttribute('aria-busy','true');
+      try{
+        const results=await Promise.allSettled([checkServer(),Promise.resolve().then(()=>onRefreshAll())]);
+        if(report.isConnected&&results.some(r=>r.status==='rejected'||r.value===false))feedback.textContent=text[11];
+      }finally{refresh.disabled=false;refresh.removeAttribute('aria-busy');refreshVisible();}
+    };
+    setState('idle');
 
     let rows=companyRows(state?.companies),offset=quantity(state?.offset)?state.offset:0,total=state?.total,pageCount=state?.companies?.length||0;
     let companyTicket=0;
@@ -849,25 +930,38 @@
     runCompany.onclick=readCompany;select.onchange=readCompany;previous.onclick=()=>loadPage(Math.max(0,offset-50));next.onclick=()=>loadPage(offset+pageCount);
     pickCompanies();
     function refreshVisible(){
-      if(automatic&&visible&&!document.hidden&&navigator.onLine!==false&&Date.now()>=nextReading)void checkServer();
+      clearTimeout(refreshTimer);
+      if(!automatic||!visible||document.hidden||navigator.onLine===false||!report.isConnected||report.closest('[hidden],[inert]'))return;
+      if(refresh.disabled)return;
+      if(Date.now()>=nextReading)void checkServer();
+      else refreshTimer=setTimeout(refreshVisible,nextReading-Date.now());
     }
-    const refreshTimer=setInterval(refreshVisible,refreshInterval);
+    const panelVisibility=new MutationObserver(refreshVisible);
     document.addEventListener('visibilitychange',refreshVisible);
     function reconnect(){nextReading=0;refreshVisible();}
     window.addEventListener('online',reconnect);
-    if(!visible){
-      observer=new IntersectionObserver(entries=>{
-        visible=entries.some(entry=>entry.isIntersecting);
-        refreshVisible();
-      });
-      observer.observe(report);
-    }else refreshVisible();
+    // The dashboard mounts the robot into a detached hero before placing it in Home.
+    // The ticker also consumes this sample when the hero is below the fold.
+    queueMicrotask(()=>{
+      if(!report.isConnected)return;
+      const home=report.closest('#platform-page-home');
+      for(const panel of [host,home,home?.parentElement]){
+        if(panel)panelVisibility.observe(panel,{attributes:true,attributeFilter:['hidden','inert']});
+      }
+      if(!visible){
+        observer=new IntersectionObserver(entries=>{
+          visible=entries.some(entry=>entry.isIntersecting);
+          refreshVisible();
+        });
+        observer.observe(home||report);
+      }else refreshVisible();
+    });
     return {readNow:checkServer,subscribeReadings(listener){
       readingListeners.add(listener);if(lastReading)listener(lastReading);return ()=>readingListeners.delete(listener);
     },noticePreferences:()=>({provider:alertOptions.provider,billing:alertOptions.billing}),dispose(){
       readingListeners.clear();
       stopBriefing?.();
-      observer?.disconnect();clearTimeout(ageTimer);clearInterval(refreshTimer);
+      observer?.disconnect();panelVisibility.disconnect();clearTimeout(ageTimer);clearTimeout(refreshTimer);
       document.removeEventListener('visibilitychange',refreshVisible);
       window.removeEventListener('online',reconnect);
       companyTicket++;report.remove();

@@ -24,21 +24,40 @@
     fr:['Disque provisionné du projet · capacité incluse','Stockage de fichiers · facturation au prorata','Requêtes de journaux','Ingestion des journaux','Utilisateurs SSO mensuels','Utilisateurs mensuels avec authentification tierce'],
     ru:['Выделенный диск проекта · квота тарифа','Хранилище файлов · расчёт за период','Данные запросов к журналам','Приём данных журналов','Пользователи SSO за месяц','Пользователи сторонней авторизации за месяц']
   };
+  const monitorCopy={
+    ar:['المكالمات الآن','صوت','فيديو','يرنّ','آخر قراءة للمكالمات','يفتح تفاصيل المكالمات','تحديث تلقائي','لم يرسل المزوّد قراءة للنقل','عرض آخر استهلاك موثّق','وقت التحقق من الاستهلاك','بيانات الترحيل من خادم مستقل','بانتظار عودة الاتصال'],
+    en:['Calls now','Voice','Video','Ringing','Call snapshot','View call details','Auto refresh','No traffic reading from the provider','Show last verified usage','Usage verified','Independently hosted relay','Waiting for connection'],
+    tr:['Şu anki aramalar','Ses','Video','Çalıyor','Son arama ölçümü','Arama ayrıntıları','Otomatik yenileme','Sağlayıcı trafik verisi göndermedi','Son doğrulanan kullanımı göster','Kullanım doğrulaması','Bağımsız aktarma sunucusu','Bağlantı bekleniyor'],
+    fr:['Appels en cours','Audio','Vidéo','Sonnerie','Relevé des appels','Voir les appels','Actualisation auto','Trafic non communiqué par le fournisseur','Voir le dernier relevé vérifié','Trafic vérifié','Relais indépendant','En attente de connexion'],
+    ru:['Текущие вызовы','Аудио','Видео','Звонок','Данные о вызовах','Подробности вызовов','Автообновление','Нет данных о трафике от провайдера','Последние данные расхода','Проверка трафика','Собственный ретранслятор','Ожидание подключения']
+  };
   function providerMeter(language,unknown){
     const w=providerText[language]||providerText.en,box=make('section','platform-provider-usage'),meta=make('p'),status=make('p'),tiles=make('div','platform-provider-tiles');
     const more=make('details'),extraTiles=make('div','platform-provider-tiles');
     const extraLabel={ar:'مقاييس الحساب الإضافية',en:'Additional account metrics',tr:'Diğer hesap ölçümleri',fr:'Autres mesures du compte',ru:'Дополнительные показатели аккаунта'};
     more.append(make('summary','',extraLabel[language]||extraLabel.en),extraTiles);more.hidden=true;
     box.append(make('h4','',w[0]),make('small','',w[1]),meta,tiles,more,status);status.setAttribute('role','status');status.textContent=w[7];
+    const archived=make('details','mc-archived-usage'),openArchive=make('summary','',(monitorCopy[language]||monitorCopy.en)[8]);
+    archived.append(openArchive);archived.hidden=true;box.append(archived);
+    function historic(old){
+      const wrapper=old?archived:box;
+      box.dataset.snapshot=old?'history':'current';
+      archived.hidden=!old;
+      if(tiles.parentNode!==wrapper){
+        if(old)wrapper.append(tiles,more);
+        else status.before(tiles,more);
+      }
+    }
     const previous=new Map(),number=new Intl.NumberFormat(language,{maximumFractionDigits:4}),date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeZone:'UTC'});
     const stamp=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
     const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
     const formatDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?date.format(new Date(value)):unknown;
     function draw(data,failed){
-      if(failed){status.textContent=previous.size?w[19]:w[7];return;}
+      if(failed){historic(previous.size>0);status.textContent=previous.size?w[19]:w[7];return;}
       if(data?.provider!=='supabase'||data.source!=='billing_dashboard'||!Array.isArray(data.metrics)||!Number.isFinite(Date.parse(data.verifiedAt))){
-        tiles.replaceChildren();extraTiles.replaceChildren();more.hidden=true;meta.textContent='';previous.clear();status.textContent=w[7];return;
+        historic(false);tiles.replaceChildren();extraTiles.replaceChildren();more.hidden=true;meta.textContent='';previous.clear();status.textContent=w[7];return;
       }
+      historic(data.stale===true);
       meta.textContent=(data.stale?w[6]:w[5])+' · '+stamp.format(new Date(data.verifiedAt))+' UTC · '+formatDate(data.periodStart)+' — '+w[8]+' '+formatDate(data.periodEnd);
       status.textContent='';const visible=new Set();
       for(const m of data.metrics){
@@ -115,8 +134,10 @@
           const i=providerKeys.indexOf(m.key);if(i<0||m.unlimited===true)continue;
           check(i<2?e[i]:i>=10?e[i-8]:w[i+9],m.used,m.limit,'provider');
         }
-        if(Number.isFinite(relay?.turnEgressBytes)&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',relay.turnEgressBytes/1e9,relay.includedGb,'calls');
-        else add(3,1,t[8],'','calls');
+        if(relay?.provider!=='coturn'&&relay?.usageStatus!=='unconfigured'){
+          if(Number.isSafeInteger(relay?.turnEgressBytes)&&relay.turnEgressBytes>=0&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',relay.turnEgressBytes/1e9,relay.includedGb,'calls');
+          else add(3,1,t[8],'','calls');
+        }
         for(const {band,target,items} of categories.values())add(band,Number.MAX_SAFE_INTEGER,t[15-band],items.join(' · '),target);
         if(incomplete.length)add(3,2,t[11],Array.from(new Set(incomplete)).join(' · '),'provider');
       }
@@ -185,28 +206,67 @@
     for(const [href,label] of [['#calls',words[10]],['#server-guide',words[11]]]){
       const link=make('a','',label);link.href=href;links.append(link);
     }
-    network.append(head,value,track,usage,facts,links,status);
+    const wordsLive=monitorCopy[language]||monitorCopy.en;
+    const nowCalls=make('a','mc-live-calls'),liveTitle=make('strong','',wordsLive[0]),asOf=make('time'),callGrid=make('span','mc-call-metrics');
+    nowCalls.href='#calls';nowCalls.title=wordsLive[5];nowCalls.hidden=true;
+    const cells=['activeAudio','activeVideo','ringing'].map((key,i)=>{
+      const item=make('span'),label=make('span','',wordsLive[i+1]),number=make('bdi','',t.unknown);
+      item.dataset.liveCall=key;item.append(label,number);callGrid.append(item);return {key,number};
+    });
+    nowCalls.append(liveTitle,asOf,callGrid);
+    const timeFormat=new Intl.DateTimeFormat(language,{timeStyle:'medium'});
+    const fullTime=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'});
+    function drawCalls(data){
+      const stamp=Date.parse(data?.capturedAt);
+      const age=Date.now()-stamp;
+      const usable=age>=-60000&&age<=120000&&cells.every(({key})=>Number.isSafeInteger(data[key])&&data[key]>=0);
+      nowCalls.hidden=!usable;
+      if(!usable){for(const {number} of cells)number.textContent='—';return;}
+      asOf.dateTime=data.capturedAt;
+      asOf.textContent=wordsLive[4]+' · '+timeFormat.format(stamp);
+      for(const {key,number} of cells)number.textContent=fmt(language,data[key]);
+    }
+    const auto=make('small','mc-auto-check',wordsLive[6]);
+    network.append(nowCalls,head,auto,value,track,usage,facts,links,status);
     const size=n=>fmt(language,n)+' '+t.units;
     const valid=n=>Number.isFinite(n)&&n>=0;
     const provider=providerMeter(language,t.unknown);
     const notices=operationalNotices({host,language,billingNotice,noticePreferences,providerBox:provider.box});
-    let lastAttempt=0;
-    refresh.onclick=async()=>{
+    let lastAttempt=0,pending=null,disposed=false;
+    async function read(){
       if(refresh.disabled||!section.isConnected)return;
       lastAttempt=Date.now();refresh.disabled=true;network.setAttribute('aria-busy','true');status.textContent=t.loading;
       try{
         const [relay,snapshot]=await Promise.allSettled([request('relay.get'),request('plans.list',{includeServerUsage:true})]);
-        if(!section.isConnected)return;
+        if(disposed||!section.isConnected||navigator.onLine===false)return false;
+        const source=snapshot.value?.serverUsage;
+        const verified=source?.provider==='supabase'&&source.source==='billing_dashboard'&&source.stale===false&&
+          Number.isFinite(Date.parse(source.verifiedAt))&&Array.isArray(source.metrics)&&source.metrics.length>0;
+        drawCalls(relay.value?.calls);
         provider.draw(snapshot.value?.serverUsage,snapshot.status==='rejected');
         notices.update(snapshot.value?.serverUsage,relay.value);
         if(relay.status==='rejected')throw relay.reason;
         const data=relay.value;
-        const bytes=data?.turnEgressBytes;
+        if(!data||typeof data!=='object')throw Error();
+        const selfHosted=data.provider==='coturn';
+        const bytes=selfHosted?null:data.turnEgressBytes;
+        for(const item of [value,usage,quota.result.parentNode,remaining.result.parentNode])item.hidden=selfHosted;
+        if(selfHosted){
+          configuration.result.textContent='coturn';activation.result.textContent=words[4];
+          checked.caption.textContent=wordsLive[4];checked.result.textContent=nowCalls.hidden?t.unknown:fullTime.format(Date.parse(data.calls.capturedAt));
+          track.hidden=true;status.textContent=wordsLive[10];
+          return verified&&!nowCalls.hidden;
+        }
         configuration.result.textContent=typeof data?.configured==='boolean'?words[data.configured?1:2]:t.unknown;
-        activation.result.textContent=typeof data?.enabled==='boolean'?words[data.enabled?4:5]:t.unknown;
-        checked.result.textContent=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'}).format(new Date());
-        const used=valid(bytes)?bytes/1e9:null;
-        value.textContent=used===null?t.unknown:size(used);
+        const active=data.active??data.enabled;
+        activation.result.textContent=typeof active==='boolean'?words[active?4:5]:t.unknown;
+        checked.caption.textContent=wordsLive[9];
+        const measuredAt=Date.parse(data.usageCheckedAt);
+        const used=Number.isSafeInteger(bytes)&&bytes>=0?bytes/1e9:null;
+        checked.result.textContent=used!==null&&Number.isFinite(measuredAt)?fullTime.format(measuredAt):t.unknown;
+        value.textContent=used===null?t.unknown:bytes>0&&bytes<1e7?new Intl.NumberFormat(language,{
+          style:'unit',unit:bytes>=1e6?'megabyte':bytes>=1e3?'kilobyte':'byte',maximumFractionDigits:2
+        }).format(bytes/(bytes>=1e6?1e6:bytes>=1e3?1e3:1)):size(used);
         quota.result.textContent=valid(data.includedGb)?size(data.includedGb):t.unknown;
         const actual=valid(data.remainingGb);
         remaining.caption.textContent=words[actual||used===null?8:9];
@@ -217,12 +277,26 @@
           progress.style.inlineSize=percent.toFixed(2)+'%';
           track.setAttribute('aria-valuemax',String(data.includedGb));
           track.setAttribute('aria-valuenow',String(Math.min(used,data.includedGb)));
-          usage.textContent=fmt(language,used)+' / '+fmt(language,data.includedGb)+' '+t.units+' · '+t.usage+'. '+t.trafficNote;
+          usage.textContent=size(data.includedGb)+' · '+t.usage+'. '+t.trafficNote;
         }else{track.hidden=true;usage.textContent=t.trafficNote;}
-        status.textContent='';
-      }catch{if(section.isConnected){status.textContent=t.failed;}}
-      finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
-    };
+        status.textContent=used===null?wordsLive[7]:'';
+        return verified&&used!==null&&(!Object.hasOwn(data,'calls')||!nowCalls.hidden);
+      }catch{
+        if(section.isConnected)unavailable(t.failed);
+        return false;
+      }finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
+    }
+    function unavailable(message){
+      drawCalls(null);track.hidden=true;track.removeAttribute('aria-valuenow');progress.style.inlineSize='0%';
+      for(const field of [configuration,activation,quota,remaining,checked])field.result.textContent=t.unknown;
+      value.textContent=t.unknown;usage.textContent=t.trafficNote;status.textContent=message;
+    }
+    function update(){
+      if(disposed||!section.isConnected||navigator.onLine===false)return Promise.resolve(false);
+      if(!pending)pending=read().finally(()=>{pending=null;});
+      return pending;
+    }
+    refresh.onclick=update;
     section.append(provider.box,network,header,cards,viz);
     const hero=host.querySelector('.platform-home-hero');
     const form=host.querySelector('.platform-create-form');
@@ -233,19 +307,37 @@
     const readings=alertSettings?.closest('.platform-server-readings');
     if(readings)readings.before(notices.panel);else if(alertSettings)alertSettings.after(notices.panel);else section.append(notices.panel);
     notices.render();
-    function autoRefresh(){
-      if(!document.hidden&&!section.closest('[hidden]')&&Date.now()-lastAttempt>=60000)refresh.onclick();
+    // Schedule once per visible home. Coalesce manual, resume and periodic reads.
+    let timer;
+    function autoRefresh(event){
+      clearTimeout(timer);
+      if(!section.isConnected){dispose();return;}
+      if(document.hidden||section.closest('[hidden],[inert]')||disposed)return;
+      if(navigator.onLine===false){unavailable(wordsLive[11]);lastAttempt=0;return;}
+      if(!nowCalls.hidden&&Date.now()-Date.parse(asOf.dateTime)>120000)drawCalls(null);
+      const interval=60000;
+      const due=lastAttempt+interval-Date.now();
+      if(event?.type==='online'||due<=0)void update();
+      timer=setTimeout(autoRefresh,Math.max(1000,interval-(Date.now()-lastAttempt)));
     }
-    const timer=setInterval(autoRefresh,60000);
-    const observer=new MutationObserver(()=>{
-      if(section.isConnected){autoRefresh();return;}
-      clearInterval(timer);observer.disconnect();document.removeEventListener('visibilitychange',autoRefresh);notices.dispose();
-    });
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
-    document.addEventListener('visibilitychange',autoRefresh);autoRefresh();
+    function dispose(){
+      if(disposed)return;
+      disposed=true;clearTimeout(timer);observer.disconnect();
+      document.removeEventListener('visibilitychange',autoRefresh);
+      for(const name of ['online','offline','pageshow'])window.removeEventListener(name,autoRefresh);
+      notices.dispose();
+    }
+    const observer=new MutationObserver(()=>autoRefresh());
+    for(let parent=section;parent;parent=parent.parentElement){
+      observer.observe(parent,{childList:parent!==section,attributes:true,attributeFilter:['hidden','inert']});
+    }
+    document.addEventListener('visibilitychange',autoRefresh);
+    for(const name of ['online','offline','pageshow'])window.addEventListener(name,autoRefresh);
+    autoRefresh();
     requestAnimationFrame(()=>{
       if(section.isConnected)circle.style.setProperty('--platform-active-share',ratio.toFixed(3)+'%');
     });
+    return {refresh:update,dispose};
   }
   window.WFPlatformAnalytics=Object.freeze({mount});
 })();

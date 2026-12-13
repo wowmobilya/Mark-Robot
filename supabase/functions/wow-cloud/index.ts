@@ -103,7 +103,8 @@ const maintenance=async()=>{
 const voiceTurn={url:Deno.env.get('WOW_TURN_URL'),urls:Deno.env.get('WOW_TURN_URLS'),secret:Deno.env.get('WOW_TURN_SHARED_SECRET'),
   cloudflareKeyId:Deno.env.get('WOW_CF_TURN_KEY_ID'),cloudflareToken:Deno.env.get('WOW_CF_TURN_API_TOKEN')};
 const relay=turnConfiguration(voiceTurn);
-const relayActions=createRelayActions({...remote,managed:relay.managed,accountId:Deno.env.get('WOW_CF_ACCOUNT_ID'),
+const relayActions=createRelayActions({...remote,managed:relay.managed,coturn:Boolean(relay.secret&&relay.urls.length),
+  accountId:Deno.env.get('WOW_CF_ACCOUNT_ID'),
   analyticsToken:Deno.env.get('WOW_CF_ANALYTICS_TOKEN')});
 const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote),...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createFilesActions(remote),
   ...customerAuth.actions,...ownerActivation.actions,...createPublicShareActions(publicShareOptions),...communications.actions,

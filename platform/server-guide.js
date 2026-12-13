@@ -167,8 +167,9 @@
     const num=new Intl.NumberFormat(lang,{maximumFractionDigits:3}),usd=new Intl.NumberFormat(lang,{style:'currency',currency:'USD',currencyDisplay:'code',maximumFractionDigits:3});
     const amount=(n,format,suffix='')=>Number.isFinite(n)&&n>=0?format.format(n)+suffix:t.unknown;
     function fact(key,value){facts.append(el('dt',t[key]),el('dd',value));}
+    let lastRead=0;
     async function load(){
-      if(refresh.disabled)return;refresh.disabled=true;feedback.textContent=t.loading;
+      if(refresh.disabled)return;lastRead=Date.now();refresh.disabled=true;feedback.textContent=t.loading;
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
       try{
         const url=new URL(window.WOW_CLOUD_CONFIG.endpoint,location.href);
@@ -180,9 +181,13 @@
         const r=relay.value||{},h=service.value||{};
         const flag=value=>typeof value==='boolean'?(value?t.yes:t.no):t.unknown;
         facts.replaceChildren();fact('health',service.status==='fulfilled'?t.up:t.down);
-        fact('relay',typeof r.active==='boolean'?(r.active?t.on:t.off):t.unknown);
-        fact('usage',amount(Number.isFinite(r.turnEgressBytes)?r.turnEgressBytes/1e9:null,num,' GB'));
-        fact('left',amount(r.remainingGb,num,' GB'));fact('cap',amount(r.includedGb,num,' GB'));fact('cost',amount(r.overageUsdPerGb,usd));
+        const local=(Object.hasOwn(r,'provider')?r.provider:h.turnProvider)==='coturn';
+        fact('relay',local?'coturn · '+t.on:typeof r.active==='boolean'?(r.active?'Cloudflare · '+t.on:t.off):t.unknown);
+        if(!local){
+          fact('usage',amount(Number.isSafeInteger(r.turnEgressBytes)?r.turnEgressBytes/1e9:null,num,' GB'));
+          if(Number.isFinite(r.remainingGb))fact('left',amount(r.remainingGb,num,' GB'));
+          fact('cap',amount(r.includedGb,num,' GB'));fact('cost',amount(r.overageUsdPerGb,usd));
+        }
         fact('sms',flag(h.orderSmsConfigured));fact('email',flag(h.statementChannels?.email));fact('wa',flag(h.statementChannels?.whatsapp));
         fact('when',new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'medium',timeZone:'UTC'}).format(new Date())+' UTC');
         feedback.textContent=relay.status==='rejected'||service.status==='rejected'?t.retry:'';
@@ -205,7 +210,19 @@
     for(const [label,href] of [[t.companies,'#companies'],[t.calls,'#calls']]){const a=el('a',label);a.href=href;nav.append(a);}
     content.append(nav);refresh.onclick=load;load();
     const stopSpeech=window.WFPlatformGuideSpeech?.mount(content,lang);
-    const cleanup=()=>{clearFiles();stopSpeech?.();};
+    function automatic(event){
+      if(guide.isConnected&&!document.hidden&&!guide.closest('[hidden],[inert]')&&navigator.onLine!==false&&
+        (event?.type==='online'||Date.now()-lastRead>=60000))void load();
+    }
+    const updates=setInterval(automatic,60000);
+    document.addEventListener('visibilitychange',automatic);window.addEventListener('online',automatic);
+    const lifecycle=new MutationObserver(()=>automatic());
+    lifecycle.observe(host,{attributes:true,attributeFilter:['hidden','inert']});
+    const cleanup=()=>{
+      clearInterval(updates);lifecycle.disconnect();
+      document.removeEventListener('visibilitychange',automatic);window.removeEventListener('online',automatic);
+      clearFiles();stopSpeech?.();
+    };
     const observer=new MutationObserver(()=>{if(!guide.isConnected){observer.disconnect();cleanup();}});
     observer.observe(document.getElementById('platform-content')||document.body,{childList:true,subtree:true});
     return {close(){observer.disconnect();cleanup();guide.remove();}};

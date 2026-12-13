@@ -232,7 +232,7 @@
       mark(settings.querySelector(selector),key);
     }
   }
-  function instruments({home,language,t,open,server,clocks}){
+  function instruments({home,language,t,open,server,clocks,refreshSources}){
     const stats=home.querySelector('.sh-stats'),meters=stats?.querySelector('.ac-meters');
     if(!meters)return;
     const words=copy[language]||copy.en;
@@ -255,9 +255,9 @@
       if(refresh.disabled)return;
       refresh.disabled=true;refresh.setAttribute('aria-busy','true');feedback.textContent=words[8];
       try{
-        const results=await Promise.allSettled([server?.readNow?.(),clocks?.refreshAll?.()]);
+        const results=await Promise.allSettled([server?.readNow?.(),refreshSources?refreshSources():clocks?.refreshAll?.()]);
         const complete=['latency','connections','incidents','due'].every(key=>readable.has(key));
-        feedback.textContent=!complete||results.some(r=>r.status==='rejected')?words[25]:'';
+        feedback.textContent=!complete||results.some(r=>r.status==='rejected'||r.value===false)?words[25]:'';
       }finally{refresh.disabled=false;refresh.removeAttribute('aria-busy');}
     };
     foot.append(refresh,feedback);back.append(bank,foot);

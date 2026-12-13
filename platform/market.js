@@ -49,7 +49,7 @@
     const el=document.createElement(tag);if(c)el.className=c;if(text!==undefined)el.textContent=text;
     if(key)window.WFAdminEmoji?.mark(el,key);return el;
   };
-  function mount({home,state,offset,history,server,clocks,userId,language,support}){
+  function mount({home,state,offset,history,server,clocks,refreshSources,userId,language,support}){
     const toolbar=home.querySelector('.sh-toolbar');
     if(!toolbar||!userId)return;
     const lang=['ar','en','tr','fr','ru'].indexOf(language),t=key=>labels[key][lang]||labels[key][1];
@@ -132,7 +132,7 @@
     body.append(settings,chartBox,list,bars);dialog.append(head,body,footer);home.append(dialog);
     const values=new Map(),tiles=new Map(),quotes=new Map(),gaps=new Set();
     const rows=state.companies;
-    const consoleView=window.WFAdminControls?.instruments({home,language,t,open,server,clocks});
+    const consoleView=window.WFAdminControls?.instruments({home,language,t,open,server,clocks,refreshSources});
     function record(key,value,date=Date.now()){
       if(disposed)return;
       const series=history.get(key)||[];

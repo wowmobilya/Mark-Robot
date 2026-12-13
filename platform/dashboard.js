@@ -226,8 +226,8 @@
   }
   async function request(action,params={}){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
-    const controller=monitoring||action==='company.list'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
+    const monitoring=(action==='plans.list'&&params?.includeServerUsage===true)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const controller=monitoring||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal);}
     finally{if(deadline!==null)clearTimeout(deadline);}
@@ -1128,7 +1128,14 @@
     createCompany.setAttribute('aria-label',homepage.create);
     companyMonitor?.dispose();companyMonitor=null;
     smartHome?.dispose();smartHome=null;
+    let analytics=null;
+    async function refreshSources(){
+      if(!panels.home.isConnected||ticket!==generation||epoch!==authEpoch||activeAccount!==adminUserId)return false;
+      const checks=await Promise.allSettled([analytics?.refresh(),hostingBilling?.refresh(),subscriptionClocks?.refreshAll()]);
+      return checks.every(check=>check.status==='fulfilled'&&check.value!==false);
+    }
     serverRobot=window.WFPlatformServerRobot?.mount({
+      onRefreshAll:refreshSources,
       host:hero,state:{...result,offset},request,language:lang.value,endpoint:config.endpoint,createCompany
     });
     // Home uses only the founder-authorized list already loaded above; no second request.
@@ -1754,7 +1761,7 @@
     subscriptionClocks=window.WFPlatformSubscriptionClocks?.mount({cards:clockCards,request,language:lang.value})||null;
     window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred,home:panels.home,nav,companyRows,
       titles:{manufacturing:manufacturingTitle.textContent,'server-guide':guideTitle.textContent}});
-    window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
+    analytics=window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
       billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});
     const serviceLabels={
       ar:['الخدمات والموارد','قاعدة البيانات والتخزين','استهلاك المزوّدين','خادم المكالمات'],
@@ -1796,7 +1803,7 @@
     companyMonitor=window.WFCompanyMonitor?.mount({home:panels.home,companies:state.companies,
       clocks:subscriptionClocks,language:lang.value,userId:adminUserId});
     window.WFAdminControls?.mount({home:panels.home,companies,settings:panels.settings,menu,language:lang.value,userId:adminUserId});
-    market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,
+    market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,refreshSources,
       language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});
     showDestination();
   }

@@ -99,6 +99,8 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     communicationsRpc:(action,data)=>call('/rest/v1/rpc/wow_communications_worker',{body:{p_action:action,p_data:data},kind:'rpc'}),
     health:()=>call('/rest/v1/rpc/wow_operations_health',{body:{},kind:'rpc'}),
     relayEnabled:()=>call('/rest/v1/rpc/wow_relay_enabled',{body:{},kind:'rpc'}),
+    platformCallMetrics:actor=>call('/rest/v1/rpc/wow_platform_call_metrics',{kind:'rpc',body:{
+      p_user:actor.userId,p_session:actor.sessionId}}),
     platformRelay:(actor,enabled,acceptPricing)=>call('/rest/v1/rpc/wow_platform_relay',{kind:'rpc',body:{
       p_user:actor.userId,p_session:actor.sessionId,p_enabled:enabled,p_accept_pricing:acceptPricing}}),
     // Fixed service-only credential lookup; never part of module/app dispatch.

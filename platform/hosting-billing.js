@@ -142,7 +142,7 @@
       amount.value=data.amount||'';currency.value=data.currency||'';confirm.hidden=reload.hidden=true;render();
     }
     async function run(action,payload={},preserveDraft=false){
-      if(busy||disposed)return;busy=true;controls();
+      if(busy||disposed)return false;busy=true;controls();
       try{
         const reply=await request('hostingBilling.'+action,payload);
         if(disposed)return;
@@ -153,8 +153,9 @@
         }else{
           populate(reply.billing);status.textContent=action==='save'?t('saved'):action==='clear'?t('removed'):'';
         }
+        return true;
       }catch(error){
-        if(disposed)return;
+        if(disposed)return false;
         blocked=true;reload.hidden=false;confirm.hidden=true;
         clearTimeout(timer);model=null;source.hidden=true;facts.replaceChildren();form.hidden=false;cue.dataset.state=section.dataset.state='unavailable';
         cueText.textContent=summary.textContent=t('unavailable');
@@ -164,6 +165,7 @@
           due.value=lead.value=amount.value=currency.value='';dirty=false;
         }
         status.textContent=t(code==='CONFLICT'?'conflict':action==='get'?'unavailable':'uncertain');
+        return false;
       }finally{if(!disposed){busy=false;controls();}}
     }
     form.addEventListener('input',()=>{dirty=true;confirm.hidden=true;controls();});
@@ -179,16 +181,24 @@
     cancel.addEventListener('click',()=>{confirm.hidden=true;remove.focus();});
     yes.addEventListener('click',()=>{if(model&&!busy&&!blocked)void run('clear',{expectedRevision:model.revision});});
     reload.addEventListener('click',()=>run('get'));
+    // Never replace an edit, repeat a write, or dismiss a confirmation in the background.
+    function refresh(){
+      if(disposed||busy||dirty||!confirm.hidden||form.contains(document.activeElement))return false;
+      return run('get');
+    }
     const visible=()=>{if(!document.hidden&&!busy&&!blocked&&model)void run('get',{},dirty);};
+    const resumeRead=()=>{if(!document.hidden&&!home.closest('[hidden],[inert]')&&navigator.onLine!==false)void refresh();};
+    const poll=setInterval(resumeRead,15*60*1000);
+    window.addEventListener('online',resumeRead);
     const resumed=event=>{if(event.persisted)visible();};
     document.addEventListener('visibilitychange',visible);window.addEventListener('pageshow',resumed);
     source.hidden=true;void run('get');
-    return {notice(){
+    return {refresh,notice(){
       if(!model)return cue.dataset.state==='unavailable'?{unavailable:true}:null;
       if(!model.dueDate)return null;
       const now=Date.parse(model.checkedAt)+Math.max(0,performance.now()-anchor);
       return {days:(day(model.dueDate)-day(istanbulDate(now)))/dayMs,due:model.dueDate,projected:providerModel(model),text:cueText.textContent};
-    },attachGuide(host){guideCard?.remove();guideCard=node('section','hosting-invoice-guide');host.append(guideCard);mirror();},dispose(){disposed=true;clearTimeout(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();guideCard?.remove();}};
+    },attachGuide(host){guideCard?.remove();guideCard=node('section','hosting-invoice-guide');host.append(guideCard);mirror();},dispose(){disposed=true;clearTimeout(timer);clearInterval(poll);window.removeEventListener('online',resumeRead);document.removeEventListener('visibilitychange',visible);window.removeEventListener('pageshow',resumed);model=null;section.remove();cue.remove();guideCard?.remove();}};
   }
   window.WFHostingBilling=Object.freeze({mount});
 })();

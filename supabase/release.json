@@ -1,5 +1,5 @@
 {
-  "version": 228,
+  "version": 229,
   "name": "مارك ربوت",
   "projectRef": "sldthbnigivpsqixccah",
   "productionOrigin": "https://markrobot.wowfurniture.com.tr",
@@ -80,6 +80,7 @@
     "modules/call-live-invites.sql",
     "modules/call-live-invite-push.sql",
     "modules/call-video-upgrade.sql",
+    "modules/platform-call-metrics.sql",
     "modules/platform-company-usage.sql",
     "modules/chat-presence.sql",
     "modules/platform-apps.sql",

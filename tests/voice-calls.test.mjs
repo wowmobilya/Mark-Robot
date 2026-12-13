@@ -140,7 +140,8 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/callUI\?\.renderHistoryInFeed\?\.\(\)/);
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
- assert.equal(JSON.parse(manifest).version,228);
+ assert.equal(JSON.parse(manifest).version,229);
+ assert.ok(JSON.parse(manifest).migrations.includes('modules/platform-call-metrics.sql'));
 });
 
 test('founder can independently limit or pause one company and call leases honor its UTC budget',async t=>{
