@@ -18,7 +18,6 @@
     ['guide','server-guide','server','الخادم السيرفر سيرفر حالة اتصال استضافة الشبكة server health network hosting sunucu bağlantı serveur hébergement сервер сеть'],
     ['relay','server-guide','phone','تمرير المكالمات relay turn aktarım relais ретрансляция'],
     ['manufacturing','manufacturing','gear','تصنيع التصنيع مصنع ورشة انتاج الماكينة مسارات تصميم manufacture manufacturing factory production workflow cad üretim fabrika fabrication atelier производство цех'],
-    ['language','settings','globe','الذكاء ذكاء أدوات اللغة ترجمة بحث محلي قاموس bilge translate translation semantic local ai çeviri sözlük traduction dictionnaire перевод словарь'],
     ['settings','settings','sliders','الذكاء ذكاء ذكاء اصطناعي ai إعدادات اعدادات المساعد التحكم مارك assistant preferences settings ayarlar asistan réglages paramètres настройки помощника']
   ];
   function words(s){
@@ -98,7 +97,6 @@
       };
     }
     options.append(alert);
-    const local=()=>settings.querySelector('.wf-local-language details');
     const choices=new Map(intents.map(([key,id,icon])=>[key,{id,icon}]));
     let rank,trigger,previous='',choosing=false;
     function recommended(){
@@ -113,11 +111,11 @@
         if(id==='calls')list.push('video','missed');
         if(id==='profile')list.push('apps');
       }
-      return [...new Set([...list,'companies','apps','plans','support','calls','guide','manufacturing','updates',...(local()?['language']:[])])];
+      return [...new Set([...list,'companies','apps','plans','support','calls','guide','manufacturing','updates'])];
     }
     function describe(key){
       const {id,icon}=choices.get(key);
-      if(['apps','settings','language'].includes(key))return {key,id,icon,label:t(key),detail:t('open')};
+      if(['apps','settings'].includes(key))return {key,id,icon,label:t(key),detail:t('open')};
       const r=snapshot(id),shown=value(id,key,r);
       return {key,id,icon,label:t(key)+(shown==='—'?'':' · '+shown),
         detail:r.status==='loading'&&route()!==id?t('opening'):stamp(id,r)};
@@ -129,7 +127,7 @@
       if(query&&!rank)rank=indexFor(intents,t);
       const picker=home.querySelector('.ac-launch select');
       const matches=(query?rank(query):recommended()).filter(k=>
-        (k!=='language'||local())&&(k!=='apps'||picker?.length));
+        (k!=='apps'||picker?.length));
       const cards=choosing?[...picker.options].map(option=>({
         key:'app-'+option.value,company:option.value,label:option.textContent,detail:t('apps'),icon:'companies'
       })):matches.map(describe);

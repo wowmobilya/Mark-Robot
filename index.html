@@ -6797,9 +6797,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=650" defer data-release="650"></script>
+<script src="app-updates.js?v=652" defer data-release="652"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=650" defer data-surface="main" data-release="650"></script>
+<script src="release-notes-browser.js?v=652" defer data-surface="main" data-release="652"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6863,7 +6863,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=650">
 <script src="modules/business-apps/ledger.js?v=1" defer></script>
 <script src="modules/business-apps/home.js?v=650" defer></script>
-<script src="modules/business-apps/sections.js?v=650" defer></script>
+<script src="modules/business-apps/sections.js?v=652" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -15615,6 +15615,7 @@ function renderCo(){
     const matchSearch=businessMatch?businessMatch(c):String(c.name??'').toLowerCase().includes(search)||String(c.buyerName??'').toLowerCase().includes(search);
     return matchTab&&matchSearch;
   });
+  if(businessMatch)grid.dataset.wowMatches=String(list.length);
   if(!list.length){
     grid.innerHTML=`<div class="co-empty-state"><div class="ei">👥</div><h3>${t('no_co')}</h3><p>${S.coTabFilter!=='all'?t('no_co_filter'):t('no_co_start')}</p><button class="btn btn-p" onclick="showPage('select-client-type')">➕ ${t('btn_add_co')}</button></div>`;
     return;
@@ -16386,6 +16387,7 @@ function renderPr(){
     if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',String(selected));
   });
 
+  if(businessMatch)grid.dataset.wowMatches=String(matching.length);
   page.count=Math.ceil(matching.length/pageSize);
   page.index=Math.min(page.index,Math.max(0,page.count-1));
   const offset=page.index*pageSize;
@@ -17637,6 +17639,7 @@ function renderInvList(){
     const matchTab   = S.invTabFilter==='all'||(inv.companyType||'external')===S.invTabFilter;
     return matchTab&&matchSearch;
   });
+  if(businessMatch)container.dataset.wowMatches=String(list.length);
 
 
   if(!list.length){

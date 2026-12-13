@@ -99,9 +99,9 @@ for(const engine of [chromium,webkit]){
     const s=await setup(t,engine,390),{p,api,errors}=s;
     s.delay=380;
     await p.locator('.ms-home-ask').tap();
-    await p.locator('.ms-query').fill('أدوات الذكاء واللغة');
-    await p.locator('[data-intent=language]').tap();
-    await p.locator('.wf-local-language details[open]').waitFor();
+    await p.locator('.ms-query').fill('تحديث البرنامج');
+    await p.locator('[data-intent=updates]').tap();
+    await p.locator('#platform-page-settings:visible .mc-updates').waitFor();
     await p.locator('.ms-brief:visible .ms-ask').tap();
     await p.locator('[data-intent=support]').tap();
     await p.locator('.ps-read [data-filter=unread][aria-pressed=true]').waitFor();

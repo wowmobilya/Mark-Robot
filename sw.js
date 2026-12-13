@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v650-cloud';
+const CACHE_NAME = 'wow-furniture-v652-cloud';
 const urlsToCache = [
-  './app-updates.js?v=650', './release-notes-browser.js?v=650', './context-nav.js?v=650', './ui-navigation.js?v=643', './modules/business-apps/home.js?v=650', './modules/business-apps/navigation.css?v=650', './modules/business-apps/sections.css?v=650', './modules/business-apps/home-workspace.css?v=650', './modules/business-apps/sections.js?v=650',
+  './app-updates.js?v=652', './release-notes-browser.js?v=652', './context-nav.js?v=650', './ui-navigation.js?v=643', './modules/business-apps/home.js?v=650', './modules/business-apps/navigation.css?v=650', './modules/business-apps/sections.css?v=650', './modules/business-apps/home-workspace.css?v=650', './modules/business-apps/sections.js?v=652',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=650', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -558,13 +558,9 @@ const urlsToCache = [
   './wow-dialog.js?v=623',
   './wow-dialog.css?v=1',
   './platform/index.html',
-  './release-notes-browser.js?v=651',
   './workflow-workspace.js?v=271',
-  './platform/section-assistant.js?v=651',
-  './platform/section-center.js?v=651',
-  './platform/local-language.css?v=650',
-  './platform/local-glossary.js?v=650',
-  './platform/local-language.js?v=650',
+  './platform/section-assistant.js?v=652',
+  './platform/section-center.js?v=652',
   './release-notes-browser.js?v=648',
   './release-notes-browser.js?v=644',
   './release-notes-browser.js?v=642',
@@ -636,7 +632,7 @@ const urlsToCache = [
   './platform/manifest.webmanifest?v=282',
   './platform/account-password.css?v=267',
   './platform/account-password.js?v=638',
-  './platform/dashboard.js?v=651',
+  './platform/dashboard.js?v=652',
   './platform/home-command-center.css?v=625',
   './platform/dashboard.css?v=625',
   './touch-keyboard.js?v=484',

@@ -18,9 +18,13 @@
     const normalized=fold(value).trim();
     if(!normalized)return ()=>true;
     const phone=kind==='co' && /^[+\d ().-]+$/.test(normalized) && normalized.replace(/\D/g,'');
+    // Ignore separators only for identifiers. Preserve word matching in names.
+    const compact=code=>code.replace(/[\s./_#\u2010-\u2015-]+/g,'');
+    const identifier=kind!=='co' && /\d/.test(normalized) && compact(normalized);
     const words=normalized.split(/\s+/);
     return row=>{
       if(phone&&fold(row.phone).replace(/\D/g,'').includes(phone))return true;
+      if(identifier&&compact(fold(kind==='pr'?row.barcode:row.invNo)).includes(identifier))return true;
       const content=kind==='co'?[row.name,row.buyerName,row.phone]:
         kind==='pr'?[row.name,row.barcode,categories.get(row.type)]:[row.invNo,row.companyName];
       const terms=fold(content.join(' '));
@@ -43,6 +47,7 @@
     expand:['عرض كل التصنيفات','Show all categories','Tüm kategorileri göster','Voir toutes les catégories','Показать все категории'],
     collapse:['طي التصنيفات','Collapse categories','Kategorileri daralt','Réduire les catégories','Свернуть категории'],
     count:['الإجمالي','Total','Toplam','Total','Всего'],
+    matches:['نتائج مطابقة','Matches','Eşleşenler','Résultats','Результаты'],
     none:['لا توجد نتائج مطابقة','No matches','Eşleşme yok','Aucun résultat','Совпадений нет'],
     reset:['عرض الكل','Show all','Tümünü göster','Tout afficher','Показать все'],
     clear:['مسح البحث','Clear search','Aramayı temizle','Effacer la recherche','Очистить поиск']
@@ -147,6 +152,8 @@
     const grid=document.getElementById(gridId),bar=top?.querySelector('.co-stats-bar');
     if (!input || !grid || !bar) return;
     const {wrap,title,hint,tools}=desk(page,kind);
+    hint.setAttribute('role','status');
+    hint.setAttribute('aria-atomic','true');
     top.after(wrap);
     top.classList.add('wow-list-header');
     const strip=node('div','wow-list-strip',top);
@@ -202,21 +209,23 @@
       const total=bar.querySelector('.csp-num')?.textContent || '0';
       const empty=!!grid.querySelector('.co-empty-state');
       const client=kind==='invoices'&&typeof S==='object'&&!!S.invClientFilter;
-      const filtered=empty && (client || !!input.value || Number(total)>0 || !!bar.querySelector('.co-stat-pill[aria-pressed=true]:not(:first-child)'));
+      const constrained=client || !!input.value.trim() || !!bar.querySelector('.co-stat-pill[aria-pressed=true]:not(:first-child)');
+      const filtered=empty && (constrained || Number(total)>0);
       const primary=commands.querySelector('.wow-create:not([data-wf-access-hidden]):not([hidden])');
-      const intro=empty && Number(total)===0 && !client;
+      const intro=empty && Number(total)===0 && !constrained;
       wrap.classList.toggle('wow-welcome',intro);
       page.classList.toggle('wow-has-empty',empty);
       text(title,tr(kind));
       const tip=primary ? tr(first) : grid.querySelector('h3')?.textContent||'';
-      text(hint,intro ? tip : tr('count')+' · '+total);
+      const count=grid.dataset.wowMatches;
+      text(hint,intro ? tip : constrained && count!==undefined ? tr('matches')+' · '+count : tr('count')+' · '+total);
       text(label,tr('search'));text(caption,tr('filter'));
       updateStrip();
       clear.setAttribute('aria-label',tr('clear'));clear.hidden=!input.value;
       reset.hidden=!filtered;text(showAll,tr('reset'));text(message,filtered?tr('none'):'');
     }
     const monitor=new MutationObserver(refresh);
-    monitor.observe(grid,{childList:true});
+    monitor.observe(grid,{childList:true,attributes:true,attributeFilter:['data-wow-matches']});
     monitor.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});
     monitor.observe(commands,{subtree:true,attributes:true,attributeFilter:['hidden','data-wf-access-hidden']});
     monitor.observe(root,{attributes:true,attributeFilter:['lang']});

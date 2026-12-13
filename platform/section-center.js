@@ -40,7 +40,6 @@
     selected:["الشركة المختارة","Selected company","Seçili şirket","Société sélectionnée","Выбранная компания"],
     choose:["اختر شركة","Choose a company","Şirket seçin","Choisir une société","Выберите компанию"],
     apps:["تطبيقات الشركات وصلاحياتها","Company apps and permissions","Şirket uygulamaları ve izinler","Applications et droits","Приложения и права"],
-    language:["أدوات الذكاء واللغة المحلية","Local AI and language tools","Yerel yapay zekâ ve dil araçları","IA et langues sur cet appareil","Локальный ИИ и языки"],
     read:["آخر قراءة","Last read","Son okuma","Relevé","Проверено"],
     refresh:["تحديث القراءة","Refresh reading","Yenile","Actualiser","Обновить"],
     offline:["غير متصل","Offline","Çevrimdışı","Hors ligne","Нет сети"],
@@ -157,7 +156,6 @@
         }
       }else if(id==='calls')reveal(find('.call-guide'));
       else if(id==='settings'){
-        if(key==='language')return reveal(find('.wf-local-language details'));
         const group=find('[data-mc-group=updates]');
         if(group?.hasAttribute('data-mc-folded'))group.querySelector('.mc-disclosure')?.click();
         reveal(find('.mc-web-update:not([hidden])')||find('.mc-check'));

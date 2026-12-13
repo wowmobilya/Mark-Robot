@@ -66,6 +66,8 @@ for(const [engine,app,width,lang] of [[chromium,'showroom',390,'ar'],[webkit,'ac
       ['invoices','#invSearch','#invPill-internal_wholesale','#invListContainer .inv-card']
     ]){
       await go(p,route);
+      const summary=p.locator('.page.active .wow-copy p[role=status]');
+      assert.match(await summary.textContent(),/ · 48$/);
       const top=p.locator('.page.active > .co-page-sticky'),search=top.locator(field);
       const toggle=top.locator('.wow-filter-toggle'),target=top.locator('.co-stats-bar '+filter);
       await search.waitFor();
@@ -96,9 +98,20 @@ for(const [engine,app,width,lang] of [[chromium,'showroom',390,'ar'],[webkit,'ac
       assert.ok(await p.evaluate(()=>window.scrollY>100),route+' unexpected jump to top');
       await search.fill('REF42');
       await p.waitForFunction(s=>document.querySelectorAll(s).length===1,records);
+      assert.match(await summary.textContent(),/ · 1$/);
+      if(route!=='companies'){
+        await search.fill(route==='products'?'٦٠٦-٤٢':'REF / ۴۲');
+        await settle(p);
+        assert.equal(await p.locator(records).count(),1);
+        assert.match(await summary.textContent(),/ · 1$/);
+      }
+      await search.fill('ZZ-no-match');
+      await p.waitForFunction(s=>!document.querySelector(s),records);
+      assert.match(await summary.textContent(),/ · 0$/);
       await activate(top.locator('.wow-clear'));
       await p.waitForFunction(s=>document.querySelectorAll(s).length>=20,records);
       assert.equal(await search.inputValue(),'');
+      assert.match(await summary.textContent(),/ · 24$/);
       assert.equal(await target.getAttribute('aria-pressed'),'true');
       assert.equal(await p.locator(field).count(),1);
     }
