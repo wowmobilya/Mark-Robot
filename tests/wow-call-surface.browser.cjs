@@ -147,7 +147,9 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  assert.match(await status.textContent(),/أولوية الصوت/);
  assert.match(await bar.locator('button:first-child').getAttribute('aria-label'),/أولوية الصوت/);
  await page.evaluate(()=>{state.audioPriority=false;events.onState(state);});
- assert.match(await status.textContent(),/إشارة ضعيفة/);
+ assert.match(await status.textContent(),/^الشبكة ضعيفة/);
+ assert.doesNotMatch(await status.textContent(),/أولوية الصوت/);
+ assert.match(await bar.locator('button:first-child').getAttribute('aria-label'),/الشبكة ضعيفة/);
  // The branded background is opt-in and never replaces the unmodified video by default.
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-call-control=effects]').tap();
