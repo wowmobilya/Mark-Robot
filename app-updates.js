@@ -215,7 +215,8 @@
     const wasHidden=banner.hidden;
     const chatBlocked=chat&&available&&(!phoneChat()||!update.available&&!installFailed||
       (update.available?!!update.reason:!!blocking(safety()))||wasHidden&&Date.now()-lastInteraction<2500);
-    const businessBlocked=business&&(document.documentElement.dataset.wfAccountState!=='ready'||nativeUpdateOpen||!manualCheck&&!update.available&&!installFailed||!!update.reason||wasHidden&&Date.now()-lastInteraction<2500);
+    const offlineInstallFailure=installFailed&&!update.available&&!manualCheck&&navigator.onLine===false;
+    const businessBlocked=business&&(document.documentElement.dataset.wfAccountState!=='ready'||nativeUpdateOpen||offlineInstallFailure||!manualCheck&&!update.available&&!installFailed||!!update.reason||wasHidden&&Date.now()-lastInteraction<2500);
     banner.hidden=businessBlocked||chatBlocked||!available||dismissed||update.reloaded||nativeOwnsWindow||waitForChatInbox||!!update.chatInbox&&update.canAutoReload;
     banner.dataset.state=installing&&!update.available?'installing':pendingInstall&&installFailed||refreshButton.disabled?'blocked':'ready';
     const expressionURL=business?new URL(business+'/icon-192.png?v=626',script?.src||document.baseURI).href:chat?new URL('chat/icon-192.png?v=624',script?.src||document.baseURI).href:portraitURL+banner.dataset.state+'.svg';
@@ -408,6 +409,7 @@
   });
   navigator.serviceWorker?.addEventListener('controllerchange',inspectController);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')cancelPendingNavigation?.();checkVisible();});window.addEventListener('focus',checkVisible);window.addEventListener('online',checkVisible);
+  if(business)window.addEventListener('offline',()=>{if(installFailed)render();});
   function preserveCachedPage(event){if(event.persisted){fromPageCache=true;preserveResumedDocument=true;}}
   window.addEventListener('pagehide',event=>{suspended=true;cancelPendingNavigation?.();preserveCachedPage(event);stopTimers();});
   window.addEventListener('pageshow',event=>{preserveCachedPage(event);if(suspended||event.persisted){suspended=false;checkVisible();}});

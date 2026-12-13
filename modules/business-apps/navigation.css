@@ -345,10 +345,15 @@
   }
   html[data-mark-app] body #sidebar .mk-quick-links button:hover {border-color:var(--mk-nav-ink)}
 }
+/* The shared drawer keeps visibility until the slide finishes and disables
+   hits immediately. Keep its transition intact when reversing direction. */
+@media screen {
+  html[data-mark-app].wf-mobile-menu-open #wfAppUpdate {display:none!important}
+}
 @media screen and (prefers-reduced-motion:no-preference) {
   @media (max-width:1024px) {
     html[data-mark-app]:not([data-wf-motion=reduced]) body #sidebar:not(.wf-icon-rail) {
-      transition:transform 180ms cubic-bezier(.2,.8,.2,1)!important;
+      will-change:transform;
     }
   }
   html[data-mark-app]:not([data-wf-motion=reduced]) body :is(.mk-quick-links button,.mk-editor-commands button) {

@@ -4,6 +4,12 @@ const {test}=require('node:test');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const launch=read('modules/business-apps/launch.js');
+test('both Android WebViews receive the operating system network state',()=>{
+  for(const app of ['accounting','showroom']){
+    const manifest=read('flutter/mark'+app+'/android/app/src/main/AndroidManifest.xml');
+    assert.match(manifest,/<uses-permission android:name="android\.permission\.ACCESS_NETWORK_STATE"\s*\/>/);
+  }
+});
 const valid='<!doctype html><script id="wf-owner-activation-bootstrap">window.WFBusinessApp=location.pathname.split("/")[1];</script>';
 
 function fixture(app,reply,{legacy=false}={}){

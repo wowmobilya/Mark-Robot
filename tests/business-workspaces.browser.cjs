@@ -140,6 +140,42 @@ test('responsive directory layout stays readable and unclipped at small, tablet 
   }
   assert.deepEqual(errors,[]);
 });
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+  test(app+' drawer closes visibly, reverses, and releases the page while offline',async t=>{
+    const {p,errors}=await open(t,engine,app,390,false);
+    await go(p,'companies');
+    await p.context().setOffline(true);
+    const opener=p.locator('#page-companies .wf-section-menu');
+    await opener.tap();
+    const drawer=p.locator('#sidebar');
+    await p.locator('#sidebar.open').waitFor();
+    await drawer.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    assert.deepEqual(await p.evaluate(async()=>{
+      const panel=document.getElementById('sidebar');
+      const update=document.getElementById('wfAppUpdate');
+      const wasHidden=update.hidden;
+      update.hidden=false;
+      const overlaps=update.getClientRects().length>0;
+      update.hidden=wasHidden;
+      document.getElementById('wfSidebarClose').click();
+      await Promise.resolve();
+      const style=getComputedStyle(panel);
+      const closing=[overlaps,style.visibility,style.pointerEvents,panel.inert];
+      document.querySelector('#page-companies .wf-section-menu').click();
+      return closing;
+    }),[false,'visible','none',true]);
+    await p.locator('#sidebar.open').waitFor();
+    await p.locator('#wfSidebarClose').tap();
+    await drawer.waitFor({state:'hidden'});
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await opener.tap();
+    await p.locator('#sidebar.open').waitFor();
+    await p.touchscreen.tap(18,320);
+    await drawer.waitFor({state:'hidden'});
+    assert.equal(await p.locator('.page.active').getAttribute('id'),'page-companies');
+    assert.deepEqual(errors,[]);
+  });
+}
 test('the main installation retains its navigation',async t=>{
   const {p,errors}=await open(t,chromium,'',390,true);
   await p.evaluate(()=>showPage('companies'));
