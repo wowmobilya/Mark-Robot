@@ -16,6 +16,15 @@
  --wf-drawer-close:165ms;
  --wf-drawer-ease:cubic-bezier(.22,.72,.25,1);
 }
+html:is([data-mark-app="showroom"],[data-mark-app="accounting"]) {
+ --wf-turn-time:90ms;
+ --wf-appearance-time:120ms;
+ --wf-appearance-step:10ms;
+ --wf-window-time:145ms;
+ --wf-window-close:100ms;
+ --wf-drawer-open:155ms;
+ --wf-drawer-close:115ms;
+}
 @keyframes wf-turn-in {
  from {opacity:var(--wf-turn-opacity);transform:var(--wf-panel-start);}
  to {opacity:1;transform:none;}

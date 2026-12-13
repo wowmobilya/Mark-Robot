@@ -40,7 +40,7 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
         }
         if(action==='auth.signIn'){
           attempts.push(username);
-          return route.fulfill({status:401,json:{ok:false,code:'INVALID_CREDENTIALS'}});
+          return route.fulfill({status:401,json:app==='showroom'?{ok:false,error:{code:'AUTH_REQUIRED'}}:{ok:false,code:'INVALID_CREDENTIALS'}});
         }
         if(action==='auth.companyJoin'){
           joins.push(username);
@@ -105,6 +105,14 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
     await activate(page.locator('#wfAccountLoginForm [type=submit]'));
     await page.locator('#wfAccountLoginStatus:not(:empty)').waitFor();
     assert.deepEqual(attempts,['fixture_staff']);assert.equal(await password.inputValue(),'');
+    assert.equal(await user.inputValue(),'');
+    const sad=page.locator('.wf-login-face[data-rejected] .wow-login-frown');
+    await sad.waitFor();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wow-login-frown')).opacity==='1');
+    await snap('rejected');
+    await user.fill('next_attempt');
+    assert.equal(await sad.count(),0);
+    await user.blur();
     await password.blur(); // Release the short-screen software keyboard before switching panels.
     await activate(options);await fits(reader);await snap('qr');
     assert.equal(await page.evaluate(()=>cameraRequests),0);
@@ -129,7 +137,7 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
     const proof=Buffer.from(JSON.stringify({tokenHash:'b'.repeat(64),workspaceId,userId:'f8a1a6ab-d3b8-4f6c-87fb-f641cd843cba'})).toString('base64url');
     await paste(origin+'/?wf-cloud=employee&workspace='+workspaceId+'#wf-device-pair='+proof);
     await reader.locator('.wf-qr-continue').waitFor();assert.equal(page.url(),base);
-    await page.keyboard.press('Escape');await user.waitFor();assert.equal(await user.inputValue(),'fixture_staff');
+    await page.keyboard.press('Escape');await user.waitFor();assert.equal(await user.inputValue(),'next_attempt');
     await activate(options);await reader.waitFor();
     assert.equal(await reader.locator('.wf-qr-continue').isVisible(),false);
     await paste(origin+'/'+join);

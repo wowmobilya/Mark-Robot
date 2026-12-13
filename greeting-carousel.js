@@ -445,8 +445,11 @@
     entrancePending=false;
     if(activePanel===robot && robot.animate && dashboard.classList.contains('active') && !document.hidden &&
         ['', '#dashboard'].includes(window.location?.hash||'') && !reduced.matches && root.dataset.wfMotion!=='reduced'){
-      entrance=robot.animate([{translate:'0 6px',opacity:.65},{translate:'0 0',opacity:1}],
-        {duration:240,easing:'cubic-bezier(.25,.46,.45,.94)'});
+      try {
+        entrance=robot.animate([{translate:'0 6px',opacity:.65},{translate:'0 0',opacity:1}],
+          {duration:240,easing:'cubic-bezier(.25,.46,.45,.94)'});
+        entrance?.finished?.catch?.(()=>{});
+      } catch { entrance=null; }
     }
   }
   function showFace(index) {
@@ -481,6 +484,7 @@
     const leaving = activePanel;
     const entering = faces[next];
     const animate = leaving?.animate && entering.animate && !document.hidden && !reduced.matches
+      && !(window.WFBusinessApp && animation)
       && document.documentElement.dataset.wfMotion !== 'reduced';
     const travel = direction * (isRtl() ? -1 : 1) * (phoneWidth.matches ? 16 : 24);
     const rest = {x:0, opacity:1};
@@ -502,6 +506,7 @@
       cancelFlip();
       schedule();
     };
+    exit.finished.catch(settle);
     entry.finished.then(settle, settle);
   }
 
@@ -513,17 +518,14 @@
   function slideFace(panel, start, end) {
     const translate = [start.x+'px', end.x+'px'];
     const opacity = [start.opacity, end.opacity];
-    if (!window.Motion?.animate) {
+    const duration=window.WFBusinessApp ? 120 : 165;
+    const shared=window.WFNavigationMotion?.play;
+    if (shared) return shared(panel,{translate,opacity},duration,[.2,.75,.25,1]);
+    // The standalone card can run without the navigation bundle.
+    try {
       return panel.animate(translate.map((x,i)=>({translate:x,opacity:opacity[i]})),
-        {duration:165,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'});
-    }
-    const saved = {translate:panel.style.translate, opacity:panel.style.opacity};
-    const controls = window.Motion.animate(panel,{translate,opacity},
-      {duration:.165,ease:[.2,.75,.25,1]});
-    return {finished:controls.finished,cancel(){
-      controls.cancel();
-      Object.assign(panel.style,saved);
-    }};
+        {duration,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'});
+    } catch { return {finished:Promise.resolve(),cancel(){}}; }
   }
 
   function chooseFace(index, focusPager = false) {
@@ -535,7 +537,8 @@
   }
 
   function cancelFlip() {
-    entrance?.cancel();entrance=null;
+    try { entrance?.cancel(); } catch { /* Already disposed. */ }
+    entrance=null;
     if (!animation) return;
     const {leaving, exit, entry} = animation;
     animation = null;

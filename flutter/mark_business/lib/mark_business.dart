@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'src/experience.dart';
+part 'src/startup_pack.dart';
 part 'src/workspace.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
@@ -64,6 +65,7 @@ class _BusinessPageState extends State<BusinessPage>
     with WidgetsBindingObserver {
   static const _native = MethodChannel('mark/business');
   InAppWebViewController? web;
+  late final _pack = BusinessStartupPack(widget.app);
   bool failed = false,
       loading = true,
       slow = false,
@@ -89,6 +91,7 @@ class _BusinessPageState extends State<BusinessPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (Platform.isAndroid) {
+      unawaited(_pack.prepare());
       _native.setMethodCallHandler(_fromAndroid);
       unawaited(restoreLook());
     }
@@ -478,6 +481,9 @@ class _BusinessPageState extends State<BusinessPage>
         if (!popped) unawaited(back());
       },
       child: Scaffold(
+        backgroundColor: look.dark
+            ? const Color(0xff111215)
+            : const Color(0xffffffff),
         body: SafeArea(
           child: Stack(
             fit: StackFit.expand,
@@ -494,6 +500,8 @@ class _BusinessPageState extends State<BusinessPage>
                       ),
                       initialSettings: InAppWebViewSettings(
                         javaScriptEnabled: true,
+                        transparentBackground: true,
+                        useShouldInterceptRequest: Platform.isAndroid,
                         domStorageEnabled: true,
                         allowFileAccess: false,
                         allowContentAccess: false,
@@ -507,6 +515,8 @@ class _BusinessPageState extends State<BusinessPage>
                         useOnDownloadStart: true,
                         useOnRenderProcessGone: true,
                       ),
+                      shouldInterceptRequest: (c, request) =>
+                          _pack.intercept(request),
                       onWebViewCreated: (c) {
                         if (current(run)) attach(c);
                       },

@@ -1,15 +1,26 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-mark-app="showroom"><head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="واو للمبيعات">
 <title>واو للمبيعات</title><meta name="theme-color" content="#ffffff">
+<script>
+// Begin while the launcher and artwork download. Never forward the activation URL.
+window.wowBusinessEntryRequest=(()=>{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  return fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',referrerPolicy:'no-referrer',
+    headers:{'X-WOW-Business-Shell':'1'},signal:controller.signal})
+    .then(response=>response.ok&&/^text\/html\b/i.test(response.headers.get('content-type')||'')?response.text():null)
+    .catch(()=>null).finally(()=>clearTimeout(timeout));
+})();
+</script>
 <link rel="manifest" href="/showroom/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/showroom/icon-180.png?v=626">
 <link rel="icon" href="/showroom/icon-192.png?v=626">
-<script src="/modules/business-apps/launch.js?v=631"></script>
+<script src="/modules/business-apps/launch.js?v=634" defer></script>
 <style>
 html{--brand:#3e7c95;background:white;color:#172b35}html[data-theme=dark]{background:#111215;color:#f1f5f7}
 @font-face{font-family:Alexandria;src:url(/chat/fonts/alexandria.woff2) format('woff2');font-display:swap}
@@ -23,4 +34,4 @@ i{width:8px;height:8px;border:3px solid currentColor;box-shadow:0 1px 0 1px colo
 i:nth-child(2){color:#e85d55;--d:155ms}i:nth-child(3){color:#e6ac20;--d:310ms}i:nth-child(4){color:#20a565;--d:465ms}
 @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) i{animation:pulse 1.5s var(--d,0ms) ease-in-out infinite}}
 @keyframes pulse{0%,55%,100%{transform:scale(1)}26%{transform:scale(1.72)}}
-</style></head><body><main aria-busy="true"><img src="/showroom/icon-512.png" width="276" height="276" alt=""><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمبيعات</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main></body></html>
+</style></head><body><main aria-busy="true"><img src="/showroom/icon-512.png" decoding="async" fetchpriority="low" loading="lazy" width="276" height="276" alt=""><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمبيعات</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main></body></html>

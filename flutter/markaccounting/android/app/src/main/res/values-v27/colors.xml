@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wow_navigation_surface">@color/wow_start_surface</color>
+</resources>

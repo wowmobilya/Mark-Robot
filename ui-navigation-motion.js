@@ -2,6 +2,53 @@
   'use strict';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const enabled = () => !document.hidden && !motion.matches && document.documentElement.dataset.wfMotion !== 'reduced';
+  const business = ['showroom','accounting'].includes(window.WFBusinessApp);
+  // The UI has already switched state. A missing or interrupted animation must
+  // never block navigation, leave an inline style behind or retain its caller.
+  function play(element, frames, duration, ease) {
+    const saved = {};
+    for (const key of Object.keys(frames)) saved[key] = element.style[key];
+    let controls, restore = false, timer, done;
+    const finished = new Promise(resolve => { done = resolve; });
+    function stop() {
+      try { controls?.cancel?.(); } catch { /* The provider may already have disposed it. */ }
+      if (restore) Object.assign(element.style,saved);
+      controls = null;
+    }
+    function cancel() {
+      if (!done) return;
+      const settle = done;
+      done = null;
+      clearTimeout(timer);
+      stop();
+      settle();
+    }
+    function watch() {
+      const end = controls?.finished;
+      if (typeof end?.then !== 'function') return false;
+      if (typeof controls.cancel !== 'function') { end.then(()=>{},()=>{});return false; }
+      end.then(cancel,cancel);
+      if (done) timer = setTimeout(cancel,duration + 180);
+      return true;
+    }
+    const handle = {finished,cancel};
+    try {
+      if (typeof window.Motion?.animate === 'function') {
+        restore = true;
+        controls = window.Motion.animate(element,frames,{duration:duration/1000,ease});
+        if (watch()) return handle;
+      }
+    } catch { /* Fall back to native keyframes. */ }
+    stop();
+    restore = false;
+    try {
+      const easing = Array.isArray(ease) ? 'cubic-bezier('+ease.join(',')+')' : 'ease-out';
+      controls = element.animate(frames,{duration,easing});
+      if (watch()) return handle;
+    } catch { /* No Web Animations support. Keep the final state. */ }
+    cancel();
+    return handle;
+  }
   const orbitAnimations = new Map();
   let entry, lastEntry = -Infinity;
   function enterPage(page) {
@@ -12,31 +59,15 @@
     const rapid = now - lastEntry < 200;
     lastEntry = now;
     page.toggleAttribute('data-wf-rapid-entry', rapid);
-    const managed = enabled() && !!window.Motion?.animate && page.id !== 'platform-page-settings';
+    const managed = enabled() && (business || typeof window.Motion?.animate === 'function') && page.id !== 'platform-page-settings';
     page.toggleAttribute('data-wf-motion-entry', managed);
     if (!managed || rapid) return;
-    const original = page.style.opacity;
-    const animation = window.Motion.animate(page, {opacity:[.94,1]}, {duration:.11,ease:'easeOut'});
-    const handle = {cancel(){animation.cancel();page.style.opacity=original;}};
-    entry = handle;
-    animation.finished.then(() => {
-      if (entry === handle) {page.style.opacity=original;entry=null;}
-    }, () => {});
+    const handle = entry = play(page,{opacity:[.94,1]},business ? 85 : 110,'easeOut');
+    handle.finished.then(() => {if (entry === handle) entry=null;});
   }
 
   function animateTransform(element, from, to, duration) {
-    if (!window.Motion?.animate) return element.animate([{transform:from},{transform:to}],
-      {duration,easing:'cubic-bezier(.18,.72,.28,1)'});
-    const original = element.style.transform;
-    const animation = window.Motion.animate(element, {transform:[from,to]},
-      {duration:duration/1000,ease:[.18,.72,.28,1]});
-    let active = true;
-    function release() {
-      if (!active) return;
-      active = false;
-      element.style.transform = original;
-    }
-    return {finished:animation.finished.then(release,release),cancel(){animation.cancel();release();}};
+    return play(element,{transform:[from,to]},duration,[.18,.72,.28,1]);
   }
 
   function moveDockMarker(marker, offset) {
@@ -77,11 +108,15 @@
   const surfaces = new Map();
   function reveal(element, direction = 0) {
     if (!element) return;
-    surfaces.get(element)?.cancel();
+    const previous=surfaces.get(element);
+    previous?.cancel();
+    if (business && previous) return;
     if (!enabled() || !element.animate || !element.isConnected) return;
     const sign=document.documentElement.dir==='rtl'?-1:1;
     const from=direction?'translateX('+sign*direction*18+'px)':'translateY(10px)';
-    const animation=animateTransform(element,from,'translate(0,0)',210);
+    // Login controls and the tool grid keep their touch targets stationary.
+    const animation=business ? play(element,{opacity:[.9,1]},110,'easeOut')
+      : animateTransform(element,from,'translate(0,0)',210);
     surfaces.set(element,animation);
     const release=()=>{if(surfaces.get(element)===animation)surfaces.delete(element);};
     animation.finished.then(release,release);
@@ -91,12 +126,13 @@
     entry?.cancel();
     entry = null;
     lastEntry = -Infinity;
-    for (const animation of surfaces.values()) animation.cancel();
-    for (const animation of orbitAnimations.values()) animation.cancel();
-    for (const animation of glyphAnimations.values()) animation.cancel();
+    for (const active of [surfaces,orbitAnimations,glyphAnimations]) {
+      for (const animation of active.values()) animation.cancel();
+      active.clear();
+    }
   }
   motion.addEventListener('change', stopInactiveMotion);
   document.addEventListener('visibilitychange', stopInactiveMotion);
   new MutationObserver(stopInactiveMotion).observe(document.documentElement, {attributes:true,attributeFilter:['data-wf-motion']});
-  window.WFNavigationMotion = Object.freeze({moveDockMarker, glyphBox, handoffGlyph, enterPage, reveal});
+  window.WFNavigationMotion = Object.freeze({play, moveDockMarker, glyphBox, handoffGlyph, enterPage, reveal});
 })();

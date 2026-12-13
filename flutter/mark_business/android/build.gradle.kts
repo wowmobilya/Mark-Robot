@@ -15,3 +15,17 @@ android {
 dependencies {
     implementation("androidx.core:core:1.17.0")
 }
+
+// A single indexed asset keeps the signed Flutter bootstrap independent of the
+// network. Regenerate on every Android build, including runs from the IDE.
+val wowAssets = layout.buildDirectory.dir("generated/wowStartup")
+val assembleWowStartup = tasks.register<Exec>("assembleWowStartup") {
+    val script = project.file("../../../scripts/build-business-startup.mjs")
+    commandLine("node", script.absolutePath, wowAssets.get().asFile.absolutePath)
+    outputs.dir(wowAssets)
+    outputs.upToDateWhen { false }
+}
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addStaticSourceDirectory(wowAssets.get().asFile.absolutePath)
+}
+tasks.named("preBuild") { dependsOn(assembleWowStartup) }

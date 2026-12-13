@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 draws the launch icon. Leave only the plain host behind it. -->
+    <style name="LaunchTheme" parent="NormalTheme">
+        <item name="android:windowSplashScreenBackground">@color/wow_start_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/business_splash</item>
+    </style>
+</resources>

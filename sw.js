@@ -1,7 +1,9 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v635-cloud';
+const CACHE_NAME = 'wow-furniture-v636-cloud';
 const urlsToCache = [
+  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=636', './ui-navigation-motion.js?v=636', './ui-motion.css?v=636', './greeting-carousel.js?v=636',
+  './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=634',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',
   './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=632', './accounts-access.js?v=632', './company-join.js?v=631', './install-guide.js?v=631', './install-identity.js?v=631', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=631', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
@@ -932,6 +934,7 @@ const VERSIONED_SHELL_URLS = new Set(urlsToCache.filter(value =>
   value.startsWith('./') && /[?&]v=/.test(value) && /\.(?:m?js|css)(?:\?|$)/.test(value) &&
   !/config[^/]*\.(?:m?js)(?:\?|$)/.test(value)
 ).map(value => new URL(value, self.location.href).href));
+VERSIONED_SHELL_URLS.add(new URL('./vendor/motion-15.0.2/dom-mini.js',self.location.href).href);
 // These bundled images are refreshed during every install. Render the active
 // release's own branding immediately, including on a stalled connection.
 const SHELL_BRAND_URLS = new Set([
@@ -1146,6 +1149,14 @@ self.addEventListener('fetch', event => {
         return fetch(shell,{cache:'no-cache',credentials:'same-origin'});
       }).catch(()=>Response.error()));return;
     }
+  }
+  // First start can race activation after the launcher has already loaded.
+  if (request.method==='GET' && url.href===new URL('./index.html',self.location.href).href &&
+      request.headers?.get?.('X-WOW-Business-Shell')==='1' && request.cache!=='no-store' &&
+      !['authorization','apikey','range'].some(name=>request.headers.has(name))) {
+    event.respondWith(caches.match(url.href,{cacheName:CACHE_NAME})
+      .then(saved=>saved?.ok?saved:fetch(request),()=>fetch(request)));
+    return;
   }
   const identityResponse = self.wfInstallIdentityWorker?.respond(request);
   if (identityResponse) { event.respondWith(identityResponse); return; }

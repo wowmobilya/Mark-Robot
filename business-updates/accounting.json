@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.4",
-  "versionCode": 5,
-  "sha256": "4e5d795cc990398a6fb2bb15204c5ab01eaa5366c4820efcddb6d474ca5a1392",
-  "size": 46856688,
-  "url": "/business-updates/releases/mark-accounting-5.apk",
+  "versionName": "1.0.5",
+  "versionCode": 6,
+  "sha256": "42cdc257afe2999b8a9e450e3ed4ad672f9fb044530e00f589c4cad1ed10a0d5",
+  "size": 50233433,
+  "url": "/business-updates/releases/mark-accounting-6.apk",
   "channel": "test",
   "notes": {
-    "ar": "واو للمحاسبة • شاشة فتح جديدة ودخول بحساب الشركة أو بالرمز. زر الخروج يضع التطبيق في الخلفية، ويمكنك التحقق من التحديثات من داخل التطبيق.",
-    "en": "WOW Accounting • New launch screen, company sign-in and code entry. Exit keeps the app in the background. Check for updates in the app.",
-    "tr": "Yeni açılış ekranı ve şirket hesabı veya kodla giriş. Çıkış uygulamayı arka plana alır. Güncellemeleri uygulamada kontrol edin.",
-    "fr": "Nouvel écran de démarrage et accès par compte ou code. Quitter place l’application en arrière-plan. Recherchez les mises à jour dans l’application.",
-    "ru": "Новый экран запуска, вход по аккаунту компании или коду. Выход сворачивает приложение. Проверка обновлений доступна в приложении."
+    "ar": "فتح أسرع بشعار التطبيق وواجهة مضمّنة. بعد المزامنة الأولى يمكن العمل بلا اتصال ضمن صلاحية الحساب. عند رفض بيانات الدخول يفرغ الحقلان ويحزن الوجه. تحسين الاستجابة للضغط المتكرر.",
+    "en": "Faster branded startup with built-in screens. Work offline after the first sync while authorized. A rejected sign-in clears both fields and changes the face. Smoother rapid taps.",
+    "tr": "Hızlı açılış ve yerleşik arayüz. İlk eşitlemeden sonra izin süresince çevrimdışı çalışın. Hatalı girişte iki alan temizlenir ve yüz ifadesi değişir. Daha akıcı gezinme.",
+    "fr": "Démarrage accéléré avec interface intégrée. Accès hors ligne après la première synchronisation selon vos droits. Les deux champs sont effacés et le visage change après un refus. Navigation plus fluide.",
+    "ru": "Более быстрый запуск. Работа без сети после первой синхронизации при действующем разрешении. При неверных данных очищаются оба поля и меняется выражение лица. Улучшена навигация."
   }
 }

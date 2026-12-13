@@ -155,7 +155,11 @@
   function feedback(key='',tone=''){
     statusKey=key;status.dataset.tone=tone;status.textContent=key?text(key):'';
   }
-  function pose(next){if(face)face.dataset.pose=next;}
+  function pose(next,rejected=false){
+    if(!face)return;
+    face.dataset.pose=next;
+    if(businessEntry)face.toggleAttribute('data-rejected',rejected);
+  }
   let rememberMember,rememberCaption,waitingForApproval=false,cancelWait;
   function celebrateActivation(){
     const notice=make('aside','wf-activation-notice'),message=make('strong'),bubbles=make('span','wf-activation-bubbles');
@@ -547,7 +551,15 @@
     image.src='/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':'');
     image.alt='';image.width=image.height=192;
     holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');
-    holder.append(image,make('span','wow-lid'));return holder;
+    // The face stays in the same 192px coordinate system as the app artwork.
+    const expression=make('span','wow-login-frown');
+    expression.innerHTML='<svg viewBox="0 0 192 192" width="100%" height="100%" aria-hidden="true">'+
+      '<g fill="none" stroke-linecap="round">'+
+      '<path stroke="var(--brow-paper)" stroke-width="8" d="M62 100 Q69 94 77 100 M95 102 Q103 98 110 105"/>'+
+      '<path stroke="var(--mouth-paper)" stroke-width="8" d="M76 138 Q83 148 92 140"/>'+
+      '<path stroke="#27262a" stroke-width="3.6" d="M62 102 Q70 102 76 95 M96 97 Q102 104 111 105"/>'+
+      '<path stroke="#27262a" stroke-width="4.1" d="M76 143 Q83 133 92 145"/></g></svg>';
+    holder.append(image,make('span','wow-lid'),expression);return holder;
   }
   function buildLock(){
     if(lockSurface)return;
@@ -681,9 +693,18 @@
         }
       }
       catch(error){
+        const rejected=businessEntry&&(
+          ['AUTH_REQUIRED','INVALID_CREDENTIALS','LOGIN_FAILED','INVALID_USERNAME','INVALID_PASSWORD'].includes(error?.code)||
+          (error?.status===401&&error?.code==='CLOUD_ERROR'));
         const reason=signInErrors.get(error?.code)||'failed';
-        feedback(reason,'error');pose('error');
-        retryField=password;
+        feedback(reason,'error');pose('error',rejected);
+        if(rejected){
+          username.value='';password.value='';
+          // Leave the feedback visible on phones without raising the keyboard.
+          if(root.matchMedia?.('(pointer: coarse)').matches){
+            username.blur();password.blur();
+          }else retryField=username;
+        }else retryField=password;
         if(root.WFMarkChatApp===true&&reason==='failed'){
           username.value=password.value='';
           retryField=username;
