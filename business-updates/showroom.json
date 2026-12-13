@@ -1,0 +1,16 @@
+{
+  "packageName": "tr.com.wowfurniture.markshowroom",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "sha256": "2a361c16b10ce2f10ed5e80629e62484c5c18c40de7ae56990a767d4707d1c8d",
+  "size": 45487232,
+  "url": "/business-updates/releases/mark-showroom-1.apk",
+  "channel": "test",
+  "notes": {
+    "ar": "نسخة تجريبية للصالة تشمل العملاء والبروفورما وفواتير البيع وإتيكيت العرض.",
+    "en": "Showroom test build for customers, proformas, sales invoices and price tags.",
+    "tr": "Müşteriler, proforma, satış faturaları ve fiyat etiketleri için mağaza test sürümü.",
+    "fr": "Version de test en boutique pour clients, pro forma, factures et étiquettes.",
+    "ru": "Тестовая версия салона для клиентов, проформ, счетов и ценников."
+  }
+}

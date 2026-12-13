@@ -1,0 +1,16 @@
+{
+  "packageName": "tr.com.wowfurniture.markaccounting",
+  "versionName": "1.0.3",
+  "versionCode": 4,
+  "sha256": "b0ddd4ab43d8c379773cb7e24b01aa365a9d347e375ff8e95534dd40d30348cf",
+  "size": 45491600,
+  "url": "/business-updates/releases/mark-accounting-4.apk",
+  "channel": "test",
+  "notes": {
+    "ar": "نسخة تجريبية للمحاسبة وإدارة المعمل بأيقونة الشركة ولون أزرق رمادي.",
+    "en": "Test build for accounting and factory management with a blue-grey office icon.",
+    "tr": "Muhasebe ve fabrika yönetimi için mavi gri şirket simgeli test sürümü.",
+    "fr": "Version de test pour la comptabilité et l’usine avec l’icône bleu-gris du siège.",
+    "ru": "Тестовая версия для бухгалтерии и производства с серо-синим значком офиса."
+  }
+}
