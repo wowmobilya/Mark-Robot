@@ -54,6 +54,7 @@
     refresh:['تحديث الخادم','Refresh server','Sunucuyu yenile','Actualiser le serveur','Обновить статус'],
     inbox:['فتح الدعم','Open support','Desteği aç','Ouvrir le support','Открыть поддержку'],
     review:['مراجعة الطلبات','Review requests','Talepleri incele','Voir les demandes','К запросам'],
+    backTop:['العودة إلى أعلى الرئيسية','Back to the top of Home','Ana sayfanın başına dön','Haut de l’accueil','К началу главной страницы'],
     greeting:['أهلًا','Welcome','Merhaba','Bienvenue','Добро пожаловать'],
     play:['تشغيل التبديل','Play slides','Oynat','Lecture','Запустить'],
     pause:['إيقاف التبديل','Pause slides','Duraklat','Pause','Пауза'],
@@ -316,6 +317,86 @@
     };
     return dialog;
   }
+  // Keep the original action, selection, focus and server observers when the card folds.
+  function homeDock(home,card,nav,toolbar,t,choose,pause){
+    const header=document.querySelector('main>header'),anchor=document.createComment('account controls');
+    nav.before(anchor);
+    const top=glyphButton(t('backTop'),'sh-back-top','',()=>{
+      window.scrollTo({top:0,behavior:'instant'});
+      choose.focus({preventScroll:true});
+    });
+    top.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14M6 15l6-6 6 6M12 9v11"/></svg>';
+    pause.after(top);
+    let first=false,paired=null,active=false,frame=0,expanded=0,offset=0,lastTravel=0;
+    function measure(){
+      if(!active)return;
+      offset=header.getBoundingClientRect().bottom+5;
+      home.style.setProperty('--sh-top',offset+'px');
+      if(!lastTravel)expanded=card.getBoundingClientRect().height;
+      update();
+    }
+    function reset(){
+      lastTravel=0;
+      card.removeAttribute('data-folded');
+      card.removeAttribute('data-folding');
+      card.style.removeProperty('--sh-height');
+      card.style.removeProperty('--sh-travel');
+    }
+    function update(){
+      if(!active)return;
+      // The space released by the summary is exactly the distance already scrolled.
+      // In particular, an intermediate scroll position must not obscure the owner controls.
+      const travel=Math.min(Math.max(0,expanded-64),Math.max(0,Math.floor(offset-home.getBoundingClientRect().top)));
+      if(travel===lastTravel)return;
+      if(!travel){
+        if(document.activeElement===top)choose.focus({preventScroll:true});
+        reset();return;
+      }
+      if(!lastTravel){
+        if(card.querySelector('.sh-dot:focus'))choose.focus({preventScroll:true});
+        card.style.setProperty('--sh-height',expanded+'px');
+      }
+      lastTravel=travel;
+      card.style.setProperty('--sh-travel',travel+'px');
+      const folded=expanded-travel<154;
+      card.toggleAttribute('data-folding',!folded);
+      card.toggleAttribute('data-folded',folded);
+    }
+    function scroll(){
+      if(active&&!frame)frame=requestAnimationFrame(()=>{frame=0;update();});
+    }
+    const resize=new ResizeObserver(measure);
+    function sync(){
+      const show=first&&!home.hidden&&!!header;
+      if(active===show)return;
+      active=show;
+      if(active){
+        toolbar.before(nav);
+        resize.observe(header);resize.observe(card);resize.observe(home);
+        window.addEventListener('scroll',scroll,{passive:true});
+        measure();
+      }else{
+        window.removeEventListener('scroll',scroll);
+        resize.disconnect();cancelAnimationFrame(frame);frame=0;
+        reset();anchor.after(nav);
+      }
+    }
+    return {
+      arrange(leading,second){
+        reset();first=leading;
+        paired?.removeAttribute('data-sh-pair');
+        paired=first&&card.dataset.homeSize==='normal'&&second?.dataset.homeSize==='normal'?second:null;
+        paired?.setAttribute('data-sh-pair','');
+        card.toggleAttribute('data-sh-wide',!paired);
+        home.toggleAttribute('data-sh-lead',first);
+        if(first)home.prepend(card);
+        if(first&&active)measure();else sync();
+      },
+      sync,
+      dispose(){first=false;sync();anchor.remove();}
+    };
+  }
+
   function mount({home,nav,state,links,createCompany,language,founder,userId}){
     if(!home||!userId||!window.WFCreateHomeLayout||home.classList.contains('sh-home'))return;
     const index=['ar','en','tr','fr','ru'].indexOf(language),t=key=>labels[key]?.[index]||labels[key]?.[1]||'';
@@ -363,10 +444,11 @@
     foot.append(choose,prior,dots,next,pause);intro.append(mark(greeting,'sparkles'),view);
     card.setAttribute('aria-label',t('welcome'));card.append(intro,face,foot);
     register('welcome',card);
+    const dock=homeDock(home,card,nav,toolbar,t,choose,pause);
     function openOwners(){
       if(!owners)return;
       owners.open=true;owners.querySelector('summary')?.focus({preventScroll:true});
-      owners.scrollIntoView({behavior:'instant',block:'center'});
+      owners.scrollIntoView({behavior:'instant',block:'nearest'});
     }
     const goSupport=()=>{location.hash='support';};
     function meter(key,action,route){
@@ -417,6 +499,8 @@
         home.append(block);
       }
       empty.hidden=prefs.hidden.length!==keys.length;
+      const visible=prefs.order.filter(k=>!prefs.hidden.includes(k));
+      dock.arrange(visible[0]==='welcome',blocks.get(visible[1]));
       for(const action of home.querySelectorAll('[data-home-target]')){
         action.hidden=!!by(action.dataset.homeTarget)?.closest('[data-home-card][hidden]');
       }
@@ -450,7 +534,7 @@
         const heading=node('h3','sh-slide-title',slide.title),value=node('bdi','sh-value',slide.value);
         if(animate)heading.classList.add('ma-change');
         view.replaceChildren(mark(heading,slideArt[slide.key]),value,node('p','sh-desc',slide.detail));
-        choose.textContent=slide.button;mark(choose,actionArt[slide.key]);
+        choose.textContent=slide.button;choose.title=slide.button;mark(choose,actionArt[slide.key]);
         last=signature;
         if(animate&&!motionOff()){
           if(view.animate){
@@ -521,7 +605,7 @@
     for(const target of [pending,support,serverStatus,feed.querySelector('time'),follow]){
       if(target)dataObserver.observe(target,{subtree:true,attributes:true,childList:true,characterData:true,attributeFilter:['hidden','data-unread']});
     }
-    const onChange=()=>{if(home.hidden&&dialog.open)dialog.close();schedule();};
+    const onChange=()=>{if(home.hidden&&dialog.open)dialog.close();dock.sync();schedule();};
     const motionChange=()=>{if(motionOff())playing=false;schedule();};
     const motionObserver=new MutationObserver(motionChange);
     motionObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-motion']});
@@ -534,7 +618,7 @@
     const visibility=()=>{if(!document.hidden)today();schedule();};
     document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',motionChange);
     return {dispose(){
-      stopped=true;clearTimeout(timer);dataObserver.disconnect();pageObserver.disconnect();dialogsObserver.disconnect();motionObserver.disconnect();
+      stopped=true;dock.dispose();clearTimeout(timer);dataObserver.disconnect();pageObserver.disconnect();dialogsObserver.disconnect();motionObserver.disconnect();
       reduced.removeEventListener('change',motionChange);document.removeEventListener('visibilitychange',visibility);
       if(dialog.open)dialog.close();
     }};
