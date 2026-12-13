@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.8",
-  "versionCode": 9,
-  "sha256": "fff3ee15d76032a8263d322689e617e1abb21076ad86d1e207f2c4b25e2a9f3c",
-  "size": 50393557,
-  "url": "/business-updates/releases/mark-accounting-9.apk",
+  "versionName": "1.0.9",
+  "versionCode": 10,
+  "sha256": "4fe154567f07a8b5894598436bb68aab8d66a2096e2ed42250667ea17f44a668",
+  "size": 50408549,
+  "url": "/business-updates/releases/mark-accounting-10.apk",
   "channel": "test",
   "notes": {
-    "ar": "إغلاق سلس للقائمة الجانبية ومنع ظهور تنبيهات التحديث فوقها، وتصحيح اكتشاف انقطاع الإنترنت وعودته.",
-    "en": "Smoother side menu closing, no update notices over the menu, and corrected detection of network loss and reconnection.",
-    "tr": "Yan menü daha akıcı kapanır. Güncelleme bildirimleri menüyü kapatmaz. Ağ kesintisi ve yeniden bağlanma algılanır.",
-    "fr": "Fermeture fluide du volet, avis de mise à jour masqués dans le menu et détection corrigée de la perte et du retour du réseau.",
-    "ru": "Меню закрывается плавно. Уведомления об обновлениях не перекрывают его. Исправлено определение потери и восстановления сети."
+    "ar": "بحث وتصنيفات ثابتة، رقم الهاتف والباركود في البحث، اختصارات خاصة بكل تطبيق وبطاقة متحركة مع زر إيقاف.",
+    "en": "Pinned search and filters, phone and barcode lookup, app shortcuts and a rotating brief with a pause control.",
+    "tr": "Sabit arama ve filtreler, telefon ve barkod araması, uygulama kısayolları ve duraklatılabilir özet.",
+    "fr": "Recherche et filtres fixes, téléphone et code-barres, raccourcis et résumé défilant avec pause.",
+    "ru": "Закреплённые фильтры, поиск по телефону и штрихкоду, быстрые действия и сводка с кнопкой паузы."
   }
 }

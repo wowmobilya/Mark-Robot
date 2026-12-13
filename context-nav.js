@@ -130,6 +130,99 @@
  sync();
 })();
 
+/* Standalone dashboard shortcuts. Keep the original route owners in charge of
+   editors, history and authorization. No dashboard command moves between pages. */
+(() => {
+  'use strict';
+  const app=window.WFBusinessApp;
+  if(app!=='showroom'&&app!=='accounting')return;
+  const root=document.documentElement, dashboard=document.getElementById('page-dashboard');
+  if(!dashboard||document.getElementById('wowHomeDock'))return;
+  const dock=document.createElement('nav');
+  dock.id='wowHomeDock';
+  dock.hidden=true;
+  const copy={
+    dock:['اختصارات الرئيسية','Home shortcuts','Ana sayfa kısayolları','Raccourcis de l’accueil','Быстрые действия'],
+    companies:['العملاء','Clients','Müşteriler','Clients','Клиенты'],
+    products:['المنتجات','Products','Ürünler','Produits','Товары'],
+    cart:['السلة','Cart','Sepet','Panier','Корзина'],
+    cashboxes:['الصناديق','Cash','Kasalar','Caisses','Кассы'],
+    reports:['التقارير','Reports','Raporlar','Rapports','Отчёты'],
+    invoices:['الفواتير','Invoices','Faturalar','Factures','Счета'],
+    'global-search':['بحث','Search','Ara','Chercher','Поиск'],
+    'select-invoice-type':['فاتورة','Invoice','Fatura','Facture','Счёт'],
+    'add-product':['منتج','Product','Ürün','Produit','Товар'],
+    addInvoice:['فاتورة جديدة','New invoice','Yeni fatura','Nouvelle facture','Новый счёт'],
+    addProduct:['إضافة منتج','Add product','Ürün ekle','Ajouter un produit','Добавить товар']
+  };
+  const sales=app==='showroom';
+  const add=sales?'select-invoice-type':'add-product';
+  const routes=sales?['companies','products',add,'cart','global-search']:['cashboxes','reports',add,'invoices','global-search'];
+  const can=route=>window.WFBusinessRoutes?.directory(route)&&window.WFAccountAccess?.canRoute(route)===true;
+  const available=()=>dashboard.classList.contains('active')&&root.dataset.wfAccountState==='ready'&&
+    !window.WFAccountAccess?.isRevalidating?.()&&can('dashboard');
+  const buttons=routes.map(route=>{
+    const button=document.createElement('button'),symbol=document.createElement('span');
+    button.type='button';
+    button.dataset.wowRoute=route;
+    symbol.setAttribute('aria-hidden','true');
+    if(route===add){
+      button.className='wow-create';
+      symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
+    }else symbol.innerHTML=window.WFMarkSectionIcons?.svg(route)||'';
+    if(route==='cart')symbol.append(document.createElement('bdi'));
+    button.append(symbol,document.createElement('span'));
+    button.addEventListener('click',()=>{
+      // Reject stale clicks after a session change or an overlay taking focus.
+      if(!available()||!can(route)||!button.getClientRects().length)return;
+      window.showPage(route);
+      if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
+    });
+    dock.append(button);
+    return button;
+  });
+  document.body.append(dock);
+  function sync(){
+    const ready=available();
+    const locale=['ar','en','tr','fr','ru'].indexOf(root.lang);
+    const label=key=>copy[key][locale]||copy[key][1];
+    dock.setAttribute('aria-label',label('dock'));
+    let count=0;
+    for(const button of buttons){
+      const route=button.dataset.wowRoute;
+      const allowed=ready&&can(route);
+      button.hidden=!allowed;
+      let name=label(route===add?(sales?'addInvoice':'addProduct'):route);
+      if(route==='cart'){
+        const qty=allowed&&typeof QBL_CART==='object'?QBL_CART?.items?.reduce((total,item)=>total+item.qty,0):0;
+        const badge=button.querySelector('bdi');
+        badge.textContent=qty>99?'99+':qty>0?String(qty):'';
+        if(qty>0)name+=' · '+qty;
+      }
+      button.lastElementChild.textContent=label(route);
+      button.setAttribute('aria-label',name);
+      button.title=name;
+      if(allowed)count++;
+    }
+    dock.hidden=count===0;
+    root.toggleAttribute('data-wow-home-dock',!!count);
+  }
+  // Watch only page activation and session changes. Live cards can re-render
+  // independently without rebuilding the bar or losing keyboard focus.
+  const changes=new MutationObserver(sync);
+  changes.observe(dashboard,{attributes:true,attributeFilter:['class']});
+  changes.observe(root,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
+  // A long translation or larger system text can add a second line. Preserve
+  // the last measured gap under temporary overlays to avoid jumping the page.
+  if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
+    const height=entry.borderBoxSize?.[0]?.blockSize||dock.offsetHeight;
+    if(height)root.style.setProperty('--wow-dock-height',Math.ceil(height)+'px');
+  }).observe(dock);
+  for(const event of ['wf-account-access-change','wf-cloud-session-change','pageshow'])window.addEventListener(event,sync);
+  if(sales)window.addEventListener('wf-cart-state',sync);
+  sync();
+})();
+
 /* One curved dock, with controls belonging to the current section. Saves and
    choices click the original controls, preserving validation and busy guards. */
 (() => {

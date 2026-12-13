@@ -77,7 +77,7 @@
         time.dateTime = new Date(item.timestamp).toISOString(); time.textContent = formatter.format(item.timestamp);
         if (item.eventId === state.selected) row.setAttribute('aria-current', 'true');
         row.dataset.unread=String(!item.read);
-        const mark=root.WFRobotExpression?.avatar(doc,item.title+' '+item.body,item.kind,item.read?2:0);
+        const mark=!root.WFBusinessApp&&root.WFRobotExpression?.avatar(doc,item.title+' '+item.body,item.kind,item.read?2:0);
         if(mark)row.append(mark);
         const meta=node('div','wf-push-meta');meta.append(time);
         if(!item.read){const marker=node('span','wf-push-unread');marker.lang=locale();marker.textContent=text('unread');meta.append(marker);}

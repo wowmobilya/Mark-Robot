@@ -5,7 +5,9 @@
   const doc = root.document,
     C = root.WFFlowCopy,
     scriptUrl = doc.currentScript?.src,
-    faceSrc = scriptUrl ? new URL('assets/mark-face.svg', scriptUrl).href : 'assets/mark-face.svg';
+    faceSrc = root.WFBusinessApp === 'accounting' ? '/accounting/icon-192.png?v=626' :
+      root.WFBusinessApp === 'showroom' ? '/showroom/icon-192.png' :
+      scriptUrl ? new URL('assets/mark-face.svg', scriptUrl).href : 'assets/mark-face.svg';
   const glyphs = {
     design: 'M4 4h6v6H4zM15 15h5v5h-5zM7 10v7h8',
     recipes: 'M4 5h7l2 2h7v13h-7l-2-2H4z',

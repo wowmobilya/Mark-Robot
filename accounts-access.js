@@ -165,6 +165,9 @@
   }
   let rememberMember,rememberCaption,waitingForApproval=false,cancelWait;
   function celebrateActivation(){
+    if(businessEntry&&typeof root.showToast==='function'&&doc.getElementById('toastBox')){
+      root.showToast(text('approved'),'ok');return;
+    }
     const notice=make('aside','wf-activation-notice'),message=make('strong'),bubbles=make('span','wf-activation-bubbles');
     notice.setAttribute('role','status');bubbles.setAttribute('aria-hidden','true');
     for(let i=0;i<9;i++)bubbles.append(make('i'));
@@ -275,6 +278,8 @@
     const title=make('h2','',names[paused]||paused);title.id='wf-app-restricted-title';
     appGate.replaceChildren(title,make('p','',text('appPaused')));
     for(const [key,name] of Object.entries(names)){
+      // A paused submodule can still offer a return to this app's own authorized home.
+      if(businessEntry&&key!==surface)continue;
       if(!appAllowed(key,state)||key==='chat'&&!policy.canRoute(state.currentAccount,'chat'))continue;
       if(key==='showroom'&&!['companies','products','invoices','gallery','cart'].some(route=>policy.canRoute(state.currentAccount,route)))continue;
       if(key==='accounting'&&!['finance','payroll','metals','manufacturing','reports','workflows','cashboxes'].some(route=>policy.canRoute(state.currentAccount,route)))continue;

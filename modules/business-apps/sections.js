@@ -4,6 +4,29 @@
   'use strict';
   if (!['showroom','accounting'].includes(window.WFBusinessApp)) return;
   const root = document.documentElement;
+  // Compile once per render. Never cache personal fields across account changes.
+  const fold=value=>String(value??'').normalize('NFKD').toLowerCase()
+    .replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g,'')
+    .replace(/[ىی]/g,'ي').replace(/ı/g,'i').replace(/[٠-٩۰-۹]/g,n=>String(n.charCodeAt(0)&15));
+  const categories=new Map(Object.entries({
+    coffee_table:'طاولة قهوة وسط sehpa orta coffee table table basse журнальный стол',
+    dresser:'طاولة كونسول konsol console dresser консоль',
+    side_table:'طاولة جانبية yan sehpa side table table appoint приставной стол',
+    tv_table:'طاولة تلفاز تلفزيون tv ünitesi stand meuble télé тумба телевизор'
+  }).map(([key,value])=>[key,fold(value)]));
+  window.WOWBusinessFilter=(kind,value)=>{
+    const normalized=fold(value).trim();
+    if(!normalized)return ()=>true;
+    const phone=kind==='co' && /^[+\d ().-]+$/.test(normalized) && normalized.replace(/\D/g,'');
+    const words=normalized.split(/\s+/);
+    return row=>{
+      if(phone&&fold(row.phone).replace(/\D/g,'').includes(phone))return true;
+      const content=kind==='co'?[row.name,row.buyerName,row.phone]:
+        kind==='pr'?[row.name,row.barcode,categories.get(row.type)]:[row.invNo,row.companyName];
+      const terms=fold(content.join(' '));
+      return words.every(word=>terms.includes(word));
+    };
+  };
   const lang = () => ['ar','en','tr','fr','ru'].indexOf(root.lang);
   const labels = {
     companies:['دليل العملاء','Client directory','Müşteri rehberi','Répertoire clients','Клиенты'],
@@ -17,6 +40,8 @@
     chooseHint:['اختر الفئة المناسبة لتحديد عملة الفاتورة.','Select a category to set the invoice currency.','Fatura para birimi için bir kategori seçin.','Choisissez une catégorie pour définir la devise.','Выберите категорию для определения валюты счёта.'],
     search:['البحث','Search','Ara','Rechercher','Поиск'],
     filter:['التصنيف','Category','Kategori','Catégorie','Категория'],
+    expand:['عرض كل التصنيفات','Show all categories','Tüm kategorileri göster','Voir toutes les catégories','Показать все категории'],
+    collapse:['طي التصنيفات','Collapse categories','Kategorileri daralt','Réduire les catégories','Свернуть категории'],
     count:['الإجمالي','Total','Toplam','Total','Всего'],
     none:['لا توجد نتائج مطابقة','No matches','Eşleşme yok','Aucun résultat','Совпадений нет'],
     reset:['عرض الكل','Show all','Tümünü göster','Tout afficher','Показать все'],
@@ -56,6 +81,66 @@
     const tools=node('div','wow-tools',wrap);
     return {wrap,tools,title,hint};
   }
+  // Keep one set of real filter controls, even when the product catalogue
+  // replaces its category buttons. Scroll only the strip, never the page.
+  function categoryStrip(container,bar) {
+    const toggle=node('button','wow-filter-toggle',container);
+    toggle.type='button';
+    toggle.setAttribute('aria-controls',bar.id);
+    toggle.hidden=true;
+    toggle.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    let frame=0;
+    function measure(){
+      frame=0;
+      if(!container.clientWidth)return;
+      if(!container.classList.contains('is-expanded')){
+        const fits=bar.scrollWidth<=container.clientWidth+1;
+        if(toggle.hidden!==fits)toggle.hidden=fits;
+        const selected=bar.querySelector('.co-stat-pill[aria-pressed=true]');
+        if(!selected||fits)return;
+        const bounds=bar.getBoundingClientRect(),item=selected.getBoundingClientRect();
+        if(item.left<bounds.left-1)bar.scrollLeft+=item.left-bounds.left;
+        else if(item.right>bounds.right+1)bar.scrollLeft+=item.right-bounds.right;
+      }
+    }
+    function schedule(){if(!frame)frame=requestAnimationFrame(measure);}
+    function update(){
+      const open=container.classList.contains('is-expanded');
+      toggle.title=tr(open?'collapse':'expand');
+      toggle.setAttribute('aria-label',toggle.title);
+      toggle.setAttribute('aria-expanded',String(open));
+      schedule();
+    }
+    function expand(open){
+      container.classList.toggle('is-expanded',open);
+      bar.scrollTop=0;
+      update();
+    }
+    toggle.addEventListener('click',()=>{
+      // Safari does not focus tapped buttons. Give Escape a stable owner.
+      toggle.focus({preventScroll:true});
+      expand(!container.classList.contains('is-expanded'));
+    });
+    // WebKit may clamp the document to the top while a list clears its old
+    // rows. Restore the reading position after the original handler repaints,
+    // letting the browser clamp it to the remaining results.
+    let beforeFilter=0;
+    bar.addEventListener('click',()=>{beforeFilter=window.scrollY;},true);
+    bar.addEventListener('click',event=>{
+      if(!event.target.closest('.co-stat-pill'))return;
+      if(container.classList.contains('is-expanded'))expand(false);
+      if(window.scrollY<beforeFilter&&bar.closest('.page.active')){
+        window.scrollTo({top:beforeFilter,behavior:'instant'});
+      }
+    });
+    container.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!container.classList.contains('is-expanded'))return;
+      event.preventDefault();event.stopPropagation();expand(false);toggle.focus({preventScroll:true});
+    });
+    if(typeof ResizeObserver==='function')new ResizeObserver(schedule).observe(container);
+    document.fonts?.ready.then(schedule);
+    return update;
+  }
   function list(kind,gridId,first) {
     const page=document.getElementById('page-'+kind);
     const top=page?.querySelector('.co-page-sticky'),input=top?.querySelector('.wf-smart-search');
@@ -63,16 +148,19 @@
     if (!input || !grid || !bar) return;
     const {wrap,title,hint,tools}=desk(page,kind);
     top.after(wrap);
-    const field=node('div','wow-field',tools),label=node('label','wow-label',field);
+    top.classList.add('wow-list-header');
+    const strip=node('div','wow-list-strip',top);
+    const field=node('div','wow-field',strip),label=node('label','wow-label',field);
     label.htmlFor=input.id;
     const search=node('div','wow-search',field);
     search.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>';
     search.append(input);
     const clear=node('button','wow-clear',search);
     clear.type='button';clear.textContent='×';
-    const filters=node('div','wow-field',tools),caption=node('div','wow-label',filters);
+    const filters=node('div','wow-filters',strip),caption=node('div','wow-label',filters);
     caption.id='wow-caption-'+kind;
     bar.setAttribute('role','group');bar.setAttribute('aria-labelledby',caption.id);filters.append(bar);
+    const updateStrip=categoryStrip(filters,bar);
     const commands=node('div','wow-commands',tools);
     const place=()=>{
       for (const control of top.querySelectorAll('.co-toolbar-row > .btn, .wf-heading-actions > .btn:not(.wf-employee-settings)')) {
@@ -83,7 +171,7 @@
     };
     place();
     // Extension tools can register after the toolbar has mounted.
-    new MutationObserver(place).observe(top,{childList:true,subtree:true});
+    new MutationObserver(place).observe(top.querySelector('.co-toolbar-row'),{childList:true,subtree:true});
     const toggle=top.querySelector('.wf-search-toggle');
     // Keep the shell's / and Ctrl+K shortcuts: this search is always visible.
     if(toggle) toggle.hidden=true;
@@ -123,6 +211,7 @@
       const tip=primary ? tr(first) : grid.querySelector('h3')?.textContent||'';
       text(hint,intro ? tip : tr('count')+' · '+total);
       text(label,tr('search'));text(caption,tr('filter'));
+      updateStrip();
       clear.setAttribute('aria-label',tr('clear'));clear.hidden=!input.value;
       reset.hidden=!filtered;text(showAll,tr('reset'));text(message,filtered?tr('none'):'');
     }

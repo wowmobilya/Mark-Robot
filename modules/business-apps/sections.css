@@ -62,59 +62,99 @@
     min-width:0;width:100%;max-width:680px;align-self:center;justify-self:center;
     gap:18px;padding:clamp(16px,4.5cqi,34px);
   }
-  html[data-mark-app] #mainContent .page .wow-field {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:6px}
-  html[data-mark-app] #mainContent .page .wow-label {
-    font:inherit;font-size:14px;font-weight:750;line-height:1.5;text-align:start;color:var(--wow-ink);margin:0;
+  /* One header owns the live search field and the category strip. The shell
+     controls the sticky offset, safe area and the touch-keyboard fallback. */
+  html[data-mark-app].wf-section-mode body #mainContent .page:not(#page-dashboard) > .co-page-sticky.wow-list-header {
+    padding-block-end:8px!important;margin-block-end:12px!important;
+  }
+  html[data-mark-app] #mainContent .page .wow-list-strip {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:start;
+    min-inline-size:0;margin:8px auto 0;max-inline-size:1260px;
+  }
+  html[data-mark-app] #mainContent .wow-list-strip .wow-label {
+    position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
   }
   html[data-mark-app] #mainContent .page .wow-search {
-    display:flex;align-items:center;gap:8px;background:var(--wow-soft);color:var(--wow-text);
-    border:1px solid var(--wow-edge);border-radius:15px;padding-inline:14px 4px;min-height:50px;
+    display:flex;align-items:center;gap:8px;background:var(--wow-paper);color:var(--wow-text);
+    border:1px solid var(--wow-edge);border-radius:15px;padding-inline:14px 4px;min-height:46px;
   }
   html[data-mark-app] #mainContent .page .wow-search svg {flex:none}
   html[data-mark-app] #mainContent .page .wow-search:focus-within {outline:2px solid var(--wow-text);outline-offset:1px}
   html[data-mark-app] body #mainContent.main .page .wow-search input.fc.wf-smart-search:is(.open,:not(.open)) {
     display:block!important;position:static!important;flex:1!important;order:0!important;
-    width:100%!important;min-width:0!important;max-width:100%!important;min-height:46px!important;
-    margin:0!important;padding:0!important;height:46px!important;opacity:1!important;visibility:visible!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;min-height:44px!important;
+    margin:0!important;padding:0!important;height:44px!important;opacity:1!important;visibility:visible!important;
     color:var(--wow-ink)!important;pointer-events:auto!important;background:transparent!important;
     border:0!important;outline:0!important;box-shadow:none!important;transform:none!important;font-size:16px!important;
   }
   html[data-mark-app] #mainContent .wow-search input::-webkit-search-cancel-button {display:none}
   html[data-mark-app] body #mainContent .wow-search .wow-clear {
-    width:44px;min-height:44px;background:none;border:0;font-size:24px;color:inherit;cursor:pointer;
+    flex:none;width:44px;min-height:44px;background:none;border:0;font-size:24px;color:inherit;cursor:pointer;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk .co-stats-bar:is(#coStatsBar,#invStatsBar,#prStatsBar) {
-    box-sizing:border-box;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
-    background:var(--wow-wash)!important;gap:4px!important;border:none!important;box-shadow:none!important;
-    border-radius:16px!important;padding:5px!important;margin:0!important;overflow:visible!important;
+  html[data-mark-app] #mainContent .wow-filters {
+    display:flex;align-items:start;min-inline-size:0;gap:6px;position:relative;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk #prStatsBar.co-stats-bar {
-    display:flex!important;flex-flow:row nowrap!important;overflow-x:auto!important;
-    overscroll-behavior-inline:contain;scrollbar-width:thin;justify-content:flex-start!important;
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-products,#page-invoices) .wow-filters .co-stats-bar:is(#coStatsBar,#invStatsBar,#prStatsBar) {
+    box-sizing:border-box;display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;
+    width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;
+    flex:1 1 0;gap:6px!important;border:0!important;box-shadow:none!important;background:none!important;
+    border-radius:13px!important;padding:0!important;margin:0!important;overflow:auto hidden!important;
+    overscroll-behavior-inline:contain;scrollbar-width:none;scroll-snap-type:none;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+  html[data-mark-app] #mainContent .wow-filters .co-stats-bar::-webkit-scrollbar {display:none}
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-products,#page-invoices) .wow-filters.is-expanded .co-stats-bar:is(#coStatsBar,#invStatsBar,#prStatsBar) {
+    flex-wrap:wrap!important;max-block-size:min(240px,27vh);overflow:auto!important;overscroll-behavior:contain;
+  }
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+    --tint:var(--wow-accent);
     display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;
-    flex:1 0 auto!important;gap:7px!important;padding:9px 8px!important;min-height:46px!important;
-    height:auto!important;width:auto!important;min-width:0!important;max-width:none!important;
-    color:var(--wow-muted)!important;background:transparent!important;border:0!important;
-    box-shadow:none!important;border-radius:12px!important;transform:none!important;margin:0!important;
-    font-size:14px!important;font-weight:650!important;cursor:pointer;line-height:1.55!important;
+    flex:1 0 auto!important;gap:6px!important;padding:6px 10px!important;min-height:44px!important;
+    height:auto!important;width:auto!important;min-width:0!important;max-width:100%!important;
+    color:var(--wow-ink)!important;background:color-mix(in srgb,var(--tint) 7%,var(--wow-paper))!important;
+    border:1px solid color-mix(in srgb,var(--tint) 21%,var(--wow-paper))!important;
+    box-shadow:none!important;border-radius:13px!important;transform:none!important;margin:0!important;
+    font-size:13px!important;font-weight:600!important;cursor:pointer;line-height:1.5!important;touch-action:manipulation;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill > span:not(.csp-icon) {
-    display:inline-block!important;max-width:none!important;overflow:visible!important;
-    word-break:normal!important;white-space:normal!important;overflow-wrap:normal!important;line-height:1.5!important;
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill:nth-child(4n+2) {--tint:#4b98d1}
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill:nth-child(4n+3) {--tint:#36b48d}
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill:nth-child(4n+4) {--tint:#dc9b47}
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill > span:not(.csp-icon) {
+    display:inline-block!important;max-width:none!important;min-width:0!important;
+    word-break:normal!important;white-space:nowrap!important;overflow-wrap:normal!important;line-height:1.5!important;
     color:inherit!important;font-size:inherit!important;font-weight:inherit!important;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill .csp-num {
-    min-width:23px!important;padding:1px 5px!important;font-variant-numeric:tabular-nums;
-    background:color-mix(in srgb,var(--wow-accent) 11%,transparent)!important;border-radius:8px!important;flex:none;
+  html[data-mark-app] body #mainContent #page-products .wow-filters #prStatsBar .co-stat-pill > span:not([class]) {
+    text-overflow:ellipsis;overflow:hidden;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill[aria-pressed=true] {
-    color:var(--wow-text)!important;background:var(--wow-paper)!important;font-weight:800!important;
-    box-shadow:0 2px 6px rgb(21 54 72 / .09)!important;
+  html[data-mark-app] body #mainContent .page .wow-filters.is-expanded #prStatsBar .co-stat-pill > span:not([class]) {
+    white-space:normal!important;overflow-wrap:anywhere!important;
   }
-  html[data-mark-app] body #mainContent .page .wow-desk #invPill-archived {grid-column:1/-1!important}
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill .csp-num {
+    min-width:22px!important;padding:1px 5px!important;font-variant-numeric:tabular-nums;text-align:center;
+    background:color-mix(in srgb,var(--tint) 15%,transparent)!important;border-radius:8px!important;flex:none;
+  }
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill[aria-pressed=true] {
+    color:white!important;background:var(--wow-accent)!important;border-color:var(--wow-accent)!important;
+  }
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill[aria-pressed=true] .csp-num {
+    background:rgb(255 255 255 / .19)!important;
+  }
+  html[data-mark-app] #mainContent .wow-filters .wow-filter-toggle {
+    display:grid;place-items:center;flex:0 0 44px;min-block-size:44px;color:var(--wow-text);
+    border:1px solid var(--wow-edge);background:var(--wow-paper);border-radius:13px;cursor:pointer;touch-action:manipulation;
+  }
+  html[data-mark-app] #mainContent .wow-filters .wow-filter-toggle[hidden] {display:none!important}
+  html[data-mark-app] #mainContent .wow-filters.is-expanded .wow-filter-toggle svg {transform:rotate(180deg)}
+  html[data-mark-app] body #mainContent .page .wow-list-strip :is(.co-stat-pill,button):focus-visible {
+    outline:2px solid var(--wow-text)!important;outline-offset:-3px!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-list-strip .co-stat-pill[aria-pressed=true]:focus-visible {outline-color:white!important}
+  @container (max-width:640px) {
+    html[data-mark-app] body #mainContent .page .wow-filters .co-stat-pill .csp-icon {display:none!important}
+  }
+  @container (min-width:800px) {
+    html[data-mark-app] #mainContent .page .wow-list-strip {grid-template-columns:minmax(220px,32%) minmax(0,1fr);gap:12px}
+  }
   html[data-mark-app] #mainContent .page .wow-desk .wow-commands {
     display:flex;flex-wrap:wrap;gap:9px;align-items:stretch;min-width:0;
   }
@@ -157,18 +197,12 @@
   html[data-mark-app] body #mainContent .page .wow-choice .ctsc-desc {color:var(--wow-muted)!important;font-size:14px!important;line-height:1.6!important}
   html[data-mark-app] body #mainContent .page .wow-choice .ctsc-arrow {color:var(--wow-text)!important}
   html[data-mark-app] #mainContent .page #wfCartEmpty .wow-art {width:190px!important;margin-inline:auto}
-  @container (max-width:425px) {
-    html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill .csp-icon {display:none!important}
-    html[data-mark-app]:not([lang=ar]) body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill {font-size:13px!important;gap:4px!important}
-  }
   @container (min-width:700px) {
     html[data-mark-app] body #mainContent .page .wow-desk {grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
     html[data-mark-app] #mainContent .page .wow-desk .wow-intro {flex-direction:column;justify-content:center;text-align:center;padding:28px;gap:16px}
     html[data-mark-app] #mainContent .page .wow-desk svg.wow-art {width:160px!important}
     html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) svg.wow-art {width:clamp(220px,31cqi,340px)!important}
     html[data-mark-app] body #mainContent .page :is(.wow-welcome,.wow-choice) {min-height:clamp(478px,67vh,700px)}
-    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-tools {padding-block:20px;gap:12px}
-    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn.wow-create {flex-basis:135px!important}
   }
   @media(max-height:680px) {
     html[data-mark-app] #mainContent .page :is(.wow-welcome,.wow-choice) .wow-intro {flex-direction:row;text-align:start;padding:10px 18px;gap:6px}
@@ -192,11 +226,42 @@
     min-block-size:53px!important;font-size:16px!important;
   }
   html[data-mark-app] #mainContent .page .wow-intro .wow-copy h2 {font-size:clamp(23px,3.6cqi,36px)!important}
-  html[data-mark-app] body #mainContent .page .wow-desk .wow-label {font-size:14px!important}
-  html[data-mark-app] body #mainContent .page .wow-desk .co-stat-pill .csp-num:empty {display:none!important}
   html[data-mark-app] body #mainContent .page .wow-commands:not(:has(.btn:not([hidden],[data-wf-access-hidden]))) {display:none}
   html[data-mark-app] #mainContent .page .co-page-sticky .wf-heading-actions:has(.wf-search-toggle[hidden]):not(:has(.btn:not([data-wf-access-hidden],[hidden]))) {display:none!important}
-  html[data-mark-app] #mainContent #page-products .wow-desk .co-stats-bar {scrollbar-color:var(--wow-edge) transparent}
+  /* Once records exist the title and total share a short line. The welcome
+     illustration stays on empty lists, leaving room here for real records. */
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) {
+    grid-template-columns:minmax(0,1fr);margin:0 auto 14px;border-radius:18px;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-intro {
+    display:block;padding:10px 14px;background:var(--wow-paper);text-align:start;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-copy {
+    display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-copy h2 {
+    font-size:16px!important;line-height:1.5!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-copy p {
+    font-size:13px!important;margin:0!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-art {display:none!important}
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-tools {
+    max-width:none;padding:0 10px 10px;
+  }
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands {gap:6px}
+  html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn {
+    flex:1 1 120px!important;padding:7px!important;min-block-size:44px!important;min-height:44px!important;
+    border-radius:12px!important;gap:6px!important;font-size:13px!important;
+  }
+  @container (min-width:760px) {
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) {
+      grid-template-columns:auto minmax(0,1fr);align-items:center;
+    }
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-tools {padding:9px}
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands {justify-content:end}
+    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn {flex:0 1 178px!important}
+  }
   /* Same shape, spacing and focus across editors, ledger, stock and reports.
      Preserve semantic states, disabled controls and validation colours. */
   html[data-mark-app] body #mainContent .page:not(#page-dashboard,#page-chat,#page-cad,#page-mark-designer)
@@ -267,21 +332,17 @@
   }
   html[data-mark-app] body #mainContent .page .wf-business-card .wf-business-card-toggle[aria-expanded=true] {background:var(--wow-wash)!important}
   @container (max-width:350px) {
-    html[data-mark-app] body #mainContent .page .wow-desk :is(#coStatsBar,#invStatsBar) .co-stat-pill {font-size:12px!important;gap:4px!important;padding:6px 3px!important}
     html[data-mark-app] body #mainContent .page .wow-choice .client-type-step-card {gap:10px!important;padding:10px!important}
     html[data-mark-app] body #mainContent .page .wow-tools {padding:14px;gap:14px}
   }
-  @container (min-width:351px) and (max-width:699px) {
-    html[data-mark-app] body #mainContent .page .wow-desk:not(.wow-welcome,.wow-choice) .wow-commands .btn.wow-create {flex-basis:145px!important}
-  }
   @media (prefers-reduced-motion:no-preference) {
-    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent .wow-desk :is(button,.co-stat-pill,.wow-search) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent :is(.wow-list-strip,.wow-desk) :is(button,.co-stat-pill,.wow-search) {
       transition:background-color .14s ease-out,color .12s ease-out,border-color .14s ease-out,box-shadow .14s ease-out!important;
     }
-    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent .wow-desk :is(button,.co-stat-pill):active {filter:brightness(.93)}
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent :is(.wow-list-strip,.wow-desk) :is(button,.co-stat-pill):active {filter:brightness(.93)}
   }
   @media (hover:hover) and (pointer:fine) {
-    html[data-mark-app] #mainContent .page .wow-desk :is(.wow-commands .btn,.co-stat-pill,.client-type-step-card):hover {box-shadow:inset 0 0 0 2px var(--wow-edge)!important}
+    html[data-mark-app] #mainContent .page :is(.wow-list-strip,.wow-desk) :is(.wow-commands .btn,.co-stat-pill,.client-type-step-card):hover {box-shadow:inset 0 0 0 2px var(--wow-edge)!important}
   }
 }
 @media screen {

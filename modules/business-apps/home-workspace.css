@@ -8,6 +8,52 @@
     --desk-mist:var(--wow-soft);
     --desk-hairline:var(--wow-edge);
     --desk-shadow:var(--wow-shadow);
+    --desk-sea:#12776e;--desk-sky:#346fa5;--desk-gold:#965909;
+  }
+  html[data-mark-app][data-theme=dark] #page-dashboard {
+    --desk-sea:#8ce6d4;--desk-sky:#9fcdfc;--desk-gold:#f4cd8d;
+  }
+  html[data-mark-app] body #mainContent.main > #page-dashboard.active {
+    padding-block-end:var(--wow-home-dock-space,0px)!important;
+  }
+  html[data-mark-app] #mkBriefPin,
+  html[data-mark-app] #mkBriefPin [hidden] {display:none}
+  @media (min-height:480px) {
+    html[data-mark-app] #page-dashboard.active #mkBriefPin:not([hidden]) {
+      display:block;position:sticky;inset-block-start:var(--mk-brief-top,72px);z-index:32;
+      block-size:54px;margin-block-end:-54px;max-inline-size:510px;margin-inline:auto;
+    }
+    html[data-mark-app] #page-dashboard :is(#wfHomeLayout,#mkWork) :is(button,input,select,textarea,a,[tabindex]) {
+      scroll-margin-block-start:calc(var(--mk-brief-top,72px) + 64px);
+    }
+    html[data-mark-app] #mkBriefPin .mk-brief-strip {
+      display:flex;align-items:center;gap:5px;padding:4px;
+      border:1px solid var(--desk-hairline);border-radius:0 0 18px 18px;
+      background:var(--card);box-shadow:0 6px 16px rgb(22 49 65 / 12%);
+    }
+    html[data-mark-app] #mkBriefPin button:not([hidden]) {
+      display:flex;align-items:center;gap:10px;min-inline-size:0;block-size:44px;padding-inline:10px;
+      font:inherit;font-size:14px;font-weight:650;color:var(--wow-ink);background:transparent;
+      border:0;border-radius:14px;touch-action:manipulation;cursor:pointer;
+    }
+    html[data-mark-app] #mkBriefPin button:focus-visible {outline:2px solid var(--desk-color);outline-offset:-2px}
+    html[data-mark-app] #mkBriefPin .mk-brief-open {flex:1}
+    html[data-mark-app] #mkBriefPin .mk-brief-open::after {
+      content:"";flex:none;margin-inline-start:auto;inline-size:8px;block-size:8px;
+      border:solid var(--desk-color);border-width:2px 2px 0 0;transform:rotate(-45deg) translateY(2px);
+    }
+    html[data-mark-app] #mkBriefPin bdi {
+      flex:none;direction:ltr;white-space:nowrap;background:var(--desk-mist);
+      border-radius:10px;padding:5px 9px;color:var(--desk-color);font-size:12px;
+    }
+    html[data-mark-app] #mkBriefPin .mk-brief-open span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    html[data-mark-app] #mkBriefPin .mk-brief-toggle:not([hidden]) {
+      flex:none;inline-size:44px;justify-content:center;background:var(--desk-mist);color:var(--desk-color);
+    }
+    html[data-mark-app] #mkBriefPin svg {inline-size:20px;block-size:20px;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;fill:none}
+    html[data-mark-app] #mkBriefPin .wf-smart-play-icon {fill:currentColor;stroke:none}
+    html[data-mark-app] #mkBriefPin [data-autoplay=true] .wf-smart-play-icon,
+    html[data-mark-app] #mkBriefPin [data-autoplay=false] .wf-smart-pause-icon {display:none}
   }
   html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout {
     --home-edge:var(--desk-hairline);
@@ -21,12 +67,66 @@
     container-type:inline-size;gap:14px;min-inline-size:0;
     margin:0 auto;width:100%;align-items:start;
   }
-  html[data-mark-app] #mkWork.mk-board>.mk-work {
+  html[data-mark-app] #mkWork.mk-board>.mk-work,
+  html[data-mark-app] #mkWork .mk-brief>.mk-identity {
     display:contents;container-type:normal;color:var(--wow-ink);font-family:inherit;
+  }
+  html[data-mark-app] #mkWork .mk-brief {
+    display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0;
+    container:brief / inline-size;
   }
   html[data-mark-app] #mkWork .mk-palette {font-family:inherit}
   html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip {
     grid-area:auto!important;min-width:0;align-self:start;margin:0!important;
+    --wf-smart-card-height:clamp(14.25rem,48cqi,16rem);
+    --wf-smart-card-padding:clamp(12px,4cqi,20px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:var(--wf-smart-card-height) auto;
+    block-size:auto;row-gap:0;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip[data-smart-density=comfortable] {
+    --wf-smart-card-height:clamp(17rem,55cqi,19rem);
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-faces {
+    grid-row:1;border-radius:22px 22px 0 0;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-faces > * {
+    padding-inline-end:var(--wf-smart-card-padding)!important;
+    border-radius:22px 22px 0 0!important;border-block-end:0!important;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-pager:not([hidden]) {
+    position:static;transform:none;grid-row:2;display:flex;
+    box-sizing:border-box;align-items:center;justify-content:center;
+    width:100%;min-width:0;inline-size:100%;padding:4px 10px;gap:2px;
+    background:var(--card);border:1px solid var(--desk-hairline);border-radius:0 0 22px 22px;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page {
+    flex:0 1 44px;inline-size:auto;min-inline-size:24px;block-size:44px;
+    color:var(--desk-color);
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page::before {
+    inline-size:19px;block-size:7px;transform:scaleX(.37);opacity:.35;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-page[aria-current=page]::before {
+    transform:scaleX(1);opacity:1;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    color:var(--desk-color);font-weight:700;font-size:13px;
+    inline-size:auto;block-size:44px;flex:none;
+    padding-inline:12px!important;border-radius:15px!important;
+    background:var(--wow-wash)!important;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback::before {content:none}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-smart-playback svg {inline-size:18px;block-size:18px}
+  html[data-mark-app] #mkWork .mk-play-label {min-inline-size:4.5em;text-align:center}
+  html[data-mark-app]:lang(ar) #mkWork .mk-play-label {min-inline-size:3.7em}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-home-quick-tools {grid-row:3}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-turkey-calendar {grid-row:4;margin-block-start:9px}
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:has(.wf-smart-pager[hidden]) :is(.wf-greeting-faces,.wf-greeting-faces>*) {
+    border-radius:22px!important;
+  }
+  html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:has(.wf-smart-pager[hidden]) .wf-greeting-faces>* {
+    border-block-end:1px solid var(--desk-hairline)!important;
   }
   html[data-mark-app] #mkWork :is(.mk-banner,.mk-launch,.mk-panel) {
     background:var(--card);box-shadow:var(--desk-shadow);border-radius:22px;
@@ -130,11 +230,24 @@
   html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot #wfRobotTitle {
     font-size:clamp(17px,2vw,22px);line-height:1.35;
   }
+  html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot:has(.mk-today[hidden]) {
+    grid-template-rows:auto 44px;align-content:center;gap:18px;
+  }
   html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today button {
     background:var(--card);border:1px solid var(--desk-hairline);border-radius:15px;
     font-size:clamp(12px,1.35vw,14px);min-block-size:76px;gap:8px;
   }
-  html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today svg {color:var(--desk-color);width:24px;height:24px}
+  html[data-mark-app] #mkWork :is([aria-controls=wfPrayer],[data-mk-route=wfAccountStatementNav],[data-mk-route=finance],[data-mk-route=cart],[data-mk-route=product-costs]) {--mk-glyph-ink:var(--desk-sea)}
+  html[data-mark-app] #mkWork :is([aria-controls=wfGreetingWeather],[data-mk-route=products],[data-mk-route=manufacturing],[data-mk-route=wfShowroomCardsNav],[data-mk-route=exchange]) {--mk-glyph-ink:var(--desk-gold)}
+  html[data-mark-app] #mkWork :is([aria-controls=greetingCard],[data-mk-route=companies],[data-mk-route=invoices],[data-mk-route=purchase-planner],[data-mk-route=reports]) {--mk-glyph-ink:var(--desk-sky)}
+  html[data-mark-app] #mkWork .mk-tools .mk-action .mk-glyph,
+  html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today svg {
+    color:var(--mk-glyph-ink,var(--desk-color));
+    background:color-mix(in srgb,currentColor 10%,var(--card));
+  }
+  html[data-mark-app] #page-dashboard #wfGreetingRobot .mk-today svg {
+    width:34px;height:34px;padding:5px;box-sizing:border-box;border-radius:12px;
+  }
   html[data-mark-app] body #mainContent #page-dashboard #wfGreetingRobot .wf-robot-report {
     border-radius:14px;font-size:14px;
   }
@@ -148,24 +261,32 @@
   html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeMetricsTitle::before,
   html[data-mark-app] body #mainContent #page-dashboard.wf-home-customized #wfHomeLayout .wf-dash-sales::before {content:none}
   @container desk (min-width:725px) {
-    html[data-mark-app] #page-dashboard #mkWork.mk-board:has(>.wf-greeting-flip:not([data-home-size=wide])) {
+    html[data-mark-app] #page-dashboard #mkWork.mk-board {
       grid-template-columns:minmax(0,43fr) minmax(0,57fr);
     }
-    html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:not([data-home-size=wide]) {
-      grid-column:1!important;grid-row:2!important;align-self:center;
+    html[data-mark-app] #mkWork .mk-identity .mk-banner {
+      justify-content:center;padding-block:18px;
     }
-    html[data-mark-app] #mkWork .mk-identity:has(+ .wf-greeting-flip:not([data-home-size=wide])) .mk-banner {
-      grid-column:1;grid-row:1;align-self:stretch;justify-content:center;
-      padding-block:26px;
-    }
-    html[data-mark-app] #mkWork .wf-greeting-flip:not([data-home-size=wide]) + .mk-work .mk-launch {
-      grid-column:2;grid-row:1/3;
-    }
+    html[data-mark-app] #mkWork .mk-launch {grid-column:2;grid-row:1}
     html[data-mark-app] #mkWork .mk-columns {grid-column:1/-1}
   }
-  @container desk (min-width:900px) {
-    html[data-mark-app] #mkWork .mk-identity:has(+ .wf-greeting-flip:not([data-home-size=wide])) .mk-name {
-      flex-basis:100%;text-align:center;
+  @media (min-height:830px) {
+    @container desk (min-width:725px) {
+      /* Reserve a real column for the pinned briefing throughout this board,
+         so the queue and stock controls can never slide underneath it. */
+      html[data-mark-app] #mkWork .mk-brief {
+        grid-column:1;grid-row:1/3;position:sticky;top:calc(84px + env(safe-area-inset-top,0px));
+      }
+      html[data-mark-app] #mkWork .mk-columns {grid-column:2;grid-row:2}
+    }
+  }
+  @container brief (max-width:330px) {
+    html[data-mark-app] #mkWork .mk-play-label {display:none}
+    html[data-mark-app]:not([lang=ar]) #page-dashboard #wfGreetingRobot .mk-today button {
+      font-size:11px;padding-inline:1px;hyphens:auto;
+    }
+    html[data-mark-app] body #mainContent #page-dashboard #mkWork .wf-greeting-flip:not([data-smart-density=comfortable]) {
+      --wf-smart-card-height:16rem;
     }
   }
   @container launch (min-width:510px) {

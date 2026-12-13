@@ -126,9 +126,23 @@ test('responsive directory layout stays readable and unclipped at small, tablet 
       const issues=await p.evaluate(()=>{
         const result=[];
         const root=document.querySelector('.page.active');
-        for (const el of root.querySelectorAll('.wow-commands button,#coStatsBar .co-stat-pill,#invStatsBar .co-stat-pill,.wow-search input,.wf-section-menu,.sct-back-btn')){
-          const r=el.getBoundingClientRect();
+        for (const el of root.querySelectorAll('.wow-commands button,.wow-filters .co-stat-pill,.wow-filter-toggle,.wow-search input,.wf-section-menu,.sct-back-btn')){
+          let r=el.getBoundingClientRect();
           if(!r.width)continue;
+          // A scrollable row can be wider than the screen. Each pill must
+          // still fit, and be fully reachable without scrolling the page.
+          const row=el.closest('.co-stats-bar');
+          if(row){
+            const bounds=row.getBoundingClientRect(),start=row.scrollLeft;
+            if(row.scrollWidth>row.clientWidth){
+              if(getComputedStyle(row).overflowX!=='auto'||!row.parentElement.querySelector('.wow-filter-toggle:not([hidden])'))
+                result.push(['missing category disclosure',row.id]);
+              row.scrollLeft+=r.left-bounds.left;
+              r=el.getBoundingClientRect();
+              row.scrollLeft=start;
+            }
+            if(r.left<bounds.left-1||r.right>bounds.right+1)result.push(['unreachable category',el.innerText]);
+          }
           if (r.height<43||r.left<-.5||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2)
             result.push([el.className,el.innerText,el.scrollWidth,el.clientWidth,Math.round(r.height)]);
         }

@@ -1,7 +1,8 @@
 const path=require("node:path"),{randomUUID}=require("crypto");
 const origin="https://admin.fixture.test";
 const companies=['واو للأثاث','دار الخشب','رويال موبيليا','المتحدة للصناعة','مفروشات النور','جوري'].map((name,i)=>({id:randomUUID(),name,accounts:[24,12,5,9,21,3][i],status:i===3?'suspended':'active'}));
-async function start(page,lang='ar',handle,adminId=randomUUID()){
+async function start(page,lang='ar',handle,adminId=randomUUID(),site=origin){
+  const origin=site;
 
   await page.route('**/*',async r=>{
     const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();

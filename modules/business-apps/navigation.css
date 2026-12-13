@@ -1,5 +1,5 @@
-/* Sales and Accounting share the existing, permission-aware drawer. Page
-   commands stay with the form/list, never inside a second navigation bar. */
+/* Sales and Accounting share the existing, permission-aware drawer. Only
+   the dashboard offers a shortcut bar. Other pages keep their own actions. */
 @media screen {
   html[data-mark-app] {
     --mk-nav-ink:var(--mk-ink,#305f73);
@@ -25,6 +25,112 @@
     padding-block-end:var(--mk-nav-end)!important;
   }
   html[data-mark-app] body #mainContent > #page-dashboard {padding-block-end:0!important}
+  html[data-mark-app][data-wow-home-dock] {
+    --wow-dock-gap:calc(10px + env(safe-area-inset-bottom,0px));
+    --wow-home-dock-space:calc(var(--wow-dock-gap) + var(--wow-dock-height,68px) + 8px);
+    scroll-padding-block-end:var(--wow-home-dock-space);
+  }
+  html[data-mark-app] #wowHomeDock {
+    --edge:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    position:fixed;
+    inset-inline:var(--edge);
+    inset-block-end:var(--wow-dock-gap);
+    margin-inline:auto;
+    max-inline-size:510px;
+    box-sizing:border-box;
+    z-index:950;
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);
+    padding:5px;
+    border:1px solid var(--mk-nav-line);
+    border-radius:24px;
+    box-shadow:0 8px 28px rgb(22 49 65 / 14%),0 2px 6px rgb(22 49 65 / 5%);
+    background:var(--card,#fff);
+    font-family:var(--wow-family,"WOW Alexandria","WOW Manrope",system-ui,sans-serif);
+  }
+  html[data-mark-app] #wowHomeDock[hidden],
+  html[data-mark-app] #wowHomeDock [hidden] {display:none!important}
+  html[data-mark-app] #wowHomeDock button {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-inline-size:0;
+    min-block-size:56px;
+    padding:2px 0;
+    border:none;
+    border-radius:17px;
+    color:var(--wow-ink,var(--text));
+    background:transparent;
+    font:inherit;
+    font-size:clamp(11px,2.8vw,13px);
+    font-weight:600;
+    line-height:1.45;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  html[data-mark-app] #wowHomeDock button > span:last-child {
+    max-inline-size:100%;
+    overflow-wrap:break-word;
+    text-align:center;
+  }
+  html[data-mark-app] #wowHomeDock button > span:first-child {
+    position:relative;
+    display:grid;
+    place-items:center;
+    inline-size:38px;
+    block-size:30px;
+    border-radius:12px;
+    color:var(--mk-nav-ink);
+    background:var(--mk-tint,var(--wow-wash,#e7f2f6));
+  }
+  html[data-mark-app] #wowHomeDock button:nth-child(2) > span:first-child {
+    background:color-mix(in srgb,#5dcba5 19%,var(--card));
+  }
+  html[data-mark-app] #wowHomeDock button:nth-child(4) > span:first-child {
+    background:color-mix(in srgb,#f5b565 23%,var(--card));
+  }
+  html[data-mark-app] #wowHomeDock svg {inline-size:21px;block-size:21px}
+  html[data-mark-app] #wowHomeDock button.wow-create {font-weight:700;color:var(--mk-nav-ink)}
+  html[data-mark-app] #wowHomeDock button.wow-create > span:first-child {
+    inline-size:44px;
+    block-size:36px;
+    margin-block-start:-6px;
+    border-radius:14px;
+    color:#fff;
+    background:var(--mk-fill,#3e7c95);
+    box-shadow:0 3px 7px color-mix(in srgb,var(--mk-fill,#3e7c95) 22%,transparent);
+  }
+  html[data-mark-app] #wowHomeDock .wow-create svg {inline-size:25px;block-size:25px}
+  html[data-mark-app] #wowHomeDock bdi:not(:empty) {
+    position:absolute;
+    inset-block-start:-4px;
+    inset-inline-end:-5px;
+    padding-inline:4px;
+    min-inline-size:16px;
+    border-radius:12px;
+    text-align:center;
+    font-size:10px;
+    line-height:16px;
+    font-weight:700;
+    direction:ltr;
+    color:white;
+    background:var(--mk-fill,#3e7c95);
+  }
+  html[data-mark-app] #wowHomeDock button:focus-visible {
+    outline:2px solid var(--mk-nav-ink);
+    outline-offset:-1px;
+  }
+  html[data-mark-app] #wowHomeDock button:active {background:var(--mk-nav-surface)}
+  /* Share the shell keyboard signal and let the active sheet own all taps. */
+  html[data-mark-app]:is(.wf-section-mode,.wf-booting,.wf-mobile-menu-open,.wf-touch-keyboard-open,[data-wf-dock-keyboard]) #wowHomeDock,
+  html[data-mark-app] body:has(:is(dialog[open],#wfHomeDock[open],.modal-ov.open,.deliver-modal-ov.open,
+    .delete-modal-ov.open,.wf-restore-ov.open,#wfUnifiedShareOverlay.open,#wfAppUpdate):not([hidden]):not([aria-hidden=true])) #wowHomeDock {
+    display:none!important;
+  }
   html[data-mark-app] body #mainContent .page:not(#page-dashboard) {
     --wf-workspace-chrome:var(--mk-nav-surface);
     --wf-workspace-chrome-shadow:none;
@@ -339,6 +445,7 @@
   }
 }
 @media screen and (hover:hover) {
+  html[data-mark-app] #wowHomeDock button:hover {background:var(--mk-nav-surface)}
   html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main[data-wf-directory=true] .wf-group-toggle:has(.wf-group-icon):hover,
   html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wf-nav-main .nav-item:not(.active):hover {
     background:var(--mk-nav-surface)!important;
@@ -351,6 +458,12 @@
   html[data-mark-app].wf-mobile-menu-open #wfAppUpdate {display:none!important}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wowHomeDock button > span:first-child {
+    transition:transform 135ms cubic-bezier(.2,.7,.3,1);
+  }
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wowHomeDock button:active > span:first-child {
+    transform:scale(.92);
+  }
   @media (max-width:1024px) {
     html[data-mark-app]:not([data-wf-motion=reduced]) body #sidebar:not(.wf-icon-rail) {
       will-change:transform;
@@ -363,3 +476,10 @@
     opacity:.8;
   }
 }
+@media screen and (min-width:1025px) and (orientation:landscape),
+       screen and (min-width:1025px) and (hover:hover),screen and (min-width:1367px) {
+  html[data-mark-app]:not(.wf-sidebar-collapsed) #wowHomeDock {
+    inset-inline-start:calc(var(--side-w,0px) + var(--edge));
+  }
+}
+@media print { #wowHomeDock {display:none!important} }

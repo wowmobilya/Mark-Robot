@@ -1,0 +1,10 @@
+# Python 3.11+ in an isolated environment. Use local trusted wheels only.
+# Select a CUDA-enabled torch wheel for translation.
+torch>=2.6,<3
+transformers>=4.57.1,<6
+sentence-transformers>=5.1,<6
+safetensors>=0.5.3,<1
+accelerate>=1.6,<2
+psutil>=6,<8
+# Optional, only needed for NF4 translation on a smaller BF16-capable GPU:
+# bitsandbytes>=0.47,<1

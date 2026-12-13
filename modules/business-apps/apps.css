@@ -1,6 +1,8 @@
 /* Shared Mark surfaces, focused launcher palette and compact touch targets. */
 @media screen {
+  html[data-mark-app=showroom] {--mk-app-art:url("/showroom/icon-192.png")}
   html[data-mark-app=accounting] {
+    --mk-app-art:url("/accounting/icon-192.png?v=626");
     /* Midtone sampled from the top rim of the original CAD face (141,19 in cad.webp). */
     --mk-fill:#445e77;--mk-ink:#384d60;--mk-tint:#e8edf3;--mk-line:#c6d1dc;
     --mk-button-bg:var(--mk-fill);--mk-button-text:white;--mk-button-line:var(--mk-fill);
@@ -246,6 +248,28 @@
 }
 
 @media screen {
+  /* Keep shared notices and tools within the active installation's identity. */
+  html[data-mark-app] .wf-startup-face>svg,
+  html[data-mark-app] :is(#wfRobotSettingsPreview,.wf-reader-face) .wf-robot-face,
+  html[data-mark-app] .wf-robot-settings-icon>svg,
+  html[data-mark-app] svg.wf-mark-chat-face>* {display:none!important}
+  html[data-mark-app] :is(.wf-robot-settings-icon,#wfRobotSettingsPreview .wf-robot-display,.wf-reader-face:not(:empty),svg.wf-mark-chat-face),
+  html[data-mark-app] .wf-push-inbox li::before {background:var(--mk-app-art) center / contain no-repeat}
+  html[data-mark-app] img[alt=""][src$="/assets/mark-face.svg"],
+  html[data-mark-app] img[alt=""][src="assets/mark-face.svg"] {content:var(--mk-app-art);object-fit:contain}
+  html[data-mark-app] body #toastBox .toast {
+    --mk-status:var(--toast-accent,var(--mk-fill,#3e7c95));
+    padding:3px 8px;padding-inline-start:14px;gap:10px;border-radius:15px;
+    border:1px solid var(--border);border-color:color-mix(in srgb,var(--mk-status) 22%,var(--card));
+    background:color-mix(in srgb,var(--mk-status) 5%,var(--card));box-shadow:0 5px 18px #13283d14;
+    pointer-events:none;
+  }
+  html[data-mark-app] body #toastBox .toast::before {
+    content:"";inline-size:8px;block-size:8px;border-radius:50%;background:var(--mk-status);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--mk-status) 12%,transparent);
+  }
+  html[data-mark-app] body #toastBox .toast-close {pointer-events:auto}
+  html[data-mark-app][data-wf-motion=reduced] body #toastBox .toast {animation:none}
   html[data-mark-app] body #sidebar #wfSidebarBrand::before {content:none!important;background:none!important}
   html[data-mark-app] body #sidebar:not(.wf-icon-rail) #wfSidebarBrand #wfSidebarLogo {
     display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;

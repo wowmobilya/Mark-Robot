@@ -249,19 +249,117 @@
   const financeTools=['cashboxes','wfAccountStatementNav','companies','invoices','reports','exchange','payroll','finance','invoice-archive'];
   const home=node('section','mk-work'),finance=node('section','mk-work');
   const board=app?node('div','mk-board'):home,identityPane=app?node('div','mk-work mk-identity'):null;
+  const brief=app?node('div','mk-brief'):null;
   board.id='mkWork';finance.id='mkFinance';
-  if(app)board.append(identityPane,home);
-  // The layout editor owns the order, visibility and size of the live cards.
-  // Pair the leading smart card with the tools, never clone it or save a new layout.
+  if(app){brief.append(identityPane);board.append(brief,home);}
+  // Pin the original carousel only in WOW. The other cards retain the order
+  // chosen in Mark's layout editor; do not write through to that preference.
   function placeBoard(){
     const layout=byId('wfHomeLayout'),welcome=w.WFHomeLayout?.element('welcome');
-    if(!layout||layout.hidden){
-      byId('page-dashboard').prepend(board);
-      return;
+    if(welcome){
+      welcome.hidden=false;welcome.inert=false;
+      welcome.classList.remove('dashboard-off');
+      if(brief.firstElementChild!==welcome)brief.prepend(welcome);
     }
-    const first=layout.querySelector(':scope > .wf-home-section:not([hidden])');
-    if(first===welcome)identityPane.after(welcome);
-    layout.prepend(board);
+    const parent=layout&&!layout.hidden?layout:byId('page-dashboard');
+    if(parent.firstElementChild!==board)parent.prepend(board);
+    const pin=byId('mkBriefPin');
+    if(pin&&pin.previousElementSibling)pin.parentElement.prepend(pin);
+  }
+  function installBriefPin(card,playback,togglePlayback){
+    const dashboard=byId('page-dashboard'),header=document.querySelector('.navbar');
+    const faces=card.querySelector('.wf-greeting-faces'),pager=playback.parentElement;
+    if(!faces||!header||!w.IntersectionObserver)return;
+    const pin=node('div','mk-brief-pin'),row=node('div','mk-brief-strip');
+    const open=node('button','mk-brief-open'),count=node('bdi'),name=node('span');
+    const toggle=node('button','mk-brief-toggle');
+    pin.id='mkBriefPin';pin.hidden=true;
+    open.type=toggle.type='button';
+    open.setAttribute('aria-controls',card.id);
+    toggle.setAttribute('aria-controls',faces.id);
+    for(const symbol of playback.querySelectorAll('svg'))toggle.append(symbol.cloneNode(true));
+    open.append(count,name);
+    row.append(open,toggle);pin.append(row);dashboard.prepend(pin);
+    open.addEventListener('click',()=>{
+      w.scrollTo({top:0,behavior:'instant'});
+      (pager.hidden?card:playback).focus({preventScroll:true});
+    });
+    toggle.addEventListener('click',togglePlayback);
+    function update(){
+      const current=pager.querySelector('[aria-current="page"]');
+      if(!current)return;
+      const number=new Intl.NumberFormat(root.lang||'ar');
+      count.textContent=number.format(Number(current.dataset.faceIndex)+1)+' / '+number.format(pager.querySelectorAll('.wf-smart-page').length);
+      name.textContent=current.title;
+      open.title=text('عرض البطاقة','Show card','Kartı göster','Afficher la carte','Открыть карточку')+' · '+current.title;
+      open.setAttribute('aria-label',open.title);
+      toggle.hidden=pager.hidden;
+      toggle.dataset.autoplay=playback.dataset.autoplay;
+      toggle.setAttribute('aria-label',playback.title);toggle.title=playback.title;
+    }
+    new MutationObserver(update).observe(pager,{subtree:true,attributes:true,attributeFilter:['aria-current','title','hidden','data-autoplay']});
+    update();
+    // The condensed view takes over as the original pager meets the header.
+    // Keep the full card in flow and observe only crossings, never scroll events.
+    let observer,offset;
+    function measure(){
+      const top=Math.ceil(header.getBoundingClientRect().bottom);
+      if(top===offset)return;
+      offset=top;
+      dashboard.style.setProperty('--mk-brief-top',top+'px');
+      observer?.disconnect();
+      observer=new IntersectionObserver(([entry])=>{
+        pin.hidden=entry.isIntersecting||!entry.boundingClientRect.height||entry.boundingClientRect.bottom>top+1;
+      },{rootMargin:'-'+top+'px 0px 0px 0px'});
+      observer.observe(faces);
+    }
+    if(w.ResizeObserver)new ResizeObserver(measure).observe(header);
+    measure();
+  }
+  function installBrief(){
+    const card=brief.querySelector('.wf-greeting-flip'),playback=card?.querySelector('.wf-smart-playback');
+    if(!playback||!w.WFSmartCardSettings)return;
+    const key='wow.'+app+'.autoplay.v1';
+    let enabled=true,manualMotion=false,preferences=w.WFSmartCardSettings.current();
+    try{enabled=localStorage.getItem(key)!=='paused';}catch{}
+    const label=node('span','mk-play-label');
+    label.setAttribute('aria-hidden','true');playback.append(label);
+    function syncLabel(){
+      label.textContent=playback.dataset.autoplay==='true'?
+        text('إيقاف','Pause','Duraklat','Pause','Пауза'):text('تشغيل','Play','Başlat','Lecture','Пуск');
+    }
+    // Reuse the native carousel timer and gesture handlers. Override playback
+    // in this document only, keeping its selected faces, order and interval.
+    function applyPlayback(){
+      const prefs={...preferences,autoplay:enabled,autoplayExplicit:manualMotion};
+      w.dispatchEvent(new CustomEvent('wf-smart-card-change',{detail:{prefs,resetFace:false,wowPlayback:true}}));
+      syncLabel();
+    }
+    const reduced=w.matchMedia('(prefers-reduced-motion: reduce)');
+    const motionReduced=()=>reduced.matches||root.dataset.wfMotion==='reduced';
+    function motionChanged(){
+      if(manualMotion&&!motionReduced()){manualMotion=false;applyPlayback();}
+    }
+    reduced.addEventListener('change',motionChanged);
+    new MutationObserver(motionChanged).observe(root,{attributes:true,attributeFilter:['data-wf-motion']});
+    new MutationObserver(syncLabel).observe(playback,{attributes:true,attributeFilter:['data-autoplay','aria-label']});
+    w.addEventListener('wf-smart-card-change',event=>{
+      if(event.detail?.wowPlayback||!event.detail?.prefs)return;
+      preferences=event.detail.prefs;
+      applyPlayback();
+    });
+    // Do not let a dashboard pause update shared company smart-card settings.
+    function togglePlayback(event){
+      event.stopImmediatePropagation();
+      event.currentTarget.focus({preventScroll:true});
+      enabled=playback.dataset.autoplay!=='true';
+      manualMotion=enabled&&motionReduced();
+      try{localStorage.setItem(key,enabled?'playing':'paused');}catch{}
+      applyPlayback();
+    }
+    playback.addEventListener('click',togglePlayback,true);
+    applyPlayback();
+    installBriefPin(card,playback,togglePlayback);
   }
   let started=false,channel,active='',currentTab='daily',day='',queued=false;
   // One device-local appearance for Accounting. Never write to shared company settings.
@@ -305,11 +403,7 @@
     group.append(node('span','',[S.settings?.companyName,identity,day].filter(Boolean).join(' · ')));
     const primary=sales?'select-invoice-type':'cashboxes';
     if(usable(primary))actions.append(destination(primary,'mk-small mk-primary'));
-    if(embedded){if(app!=='accounting'&&routes.available('accounting'))actions.append(link('accounting'));}
-    else {
-      const other=sales?'accounting':'showroom';
-      if(routes.available(other))actions.append(link(other));
-    }
+    if(!app&&embedded&&routes.available('accounting'))actions.append(link('accounting'));
     if(!access().isRemote()&&location.hostname==='markrobot.wowfurniture.com.tr'){
       const login=node('a','mk-switch',text('دخول الشركة','Company login','Şirket girişi','Connexion','Вход'));
       login.href='/'+key+'/?wf-cloud=employee';actions.append(login);
@@ -403,7 +497,7 @@
     if(!grid)return;
     // Keep the live greeting carousel, original six-button grid, card editor and
     // context navigation. Only the job-specific action slots need different targets.
-    const slots=app==='showroom'?[['add-product','daily',routes.name(app)]]:[
+    const slots=app==='showroom'?[['add-product','daily',text('أدوات المبيع','Sales tools','Satış araçları','Outils de vente','Инструменты продаж')]]:[
       ['select-client-type','daily',text('التحصيل','Collections','Tahsilat','Encaissements','Платежи')],
       ['select-invoice-type','factory',text('إدارة المعمل','Factory','Fabrika','Usine','Завод')]
     ];
@@ -485,6 +579,7 @@
     board.tabIndex=-1;
     if(app){
       placeBoard();
+      installBrief();
       w.addEventListener('wf-home-layout-change',placeBoard);
     }else byId('page-dashboard').append(home);
     byId('page-finance')?.querySelector('.wf-ops-body')?.before(finance);
