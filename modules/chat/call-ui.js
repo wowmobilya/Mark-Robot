@@ -1256,8 +1256,15 @@
   };
   // Android samples the retained renderer even when WebView page timers are suspended.
   const nativePulse=event=>{
-   if(nativeAudio&&lastState?.call?.status==='active'&&event.detail?.callId===lastState.call.id&&
-      (root.performance.now()-lastCallPoll>=3500||Date.now()-lastPollWall>=3500))tick();
+   const d=event.detail;
+   if(!nativeAudio||lastState?.call?.status!=='active'||d?.callId!==lastState.call.id)return;
+   // Older signed clients only send callId. They may request a status read,
+   // while transport recovery also requires the joined room and actor.
+   if(d.roomId!==undefined||d.actorId!==undefined||d.networkChanged!==undefined){
+    if(!matchesNativeCall(d))return;
+    manager?.networkPulse?.(d.callId,d.networkChanged===true);
+   }
+   if(root.performance.now()-lastCallPoll>=3500||Date.now()-lastPollWall>=3500)tick();
   };
   const matchesNativeCall=d=>{
    const c=lastState?.call,session=api.getSession?.();

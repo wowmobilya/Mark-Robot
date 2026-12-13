@@ -520,6 +520,64 @@ test('recent receive loss drives the indicator and sustained outgoing audio loss
  }finally{f.manager.stop();}
 });
 
+test('a scoped native watch runs a suspended retry once and preserves mute, timing and retry limits',async()=>{
+ const f=await fixture(),id=f.manager.getState().call.id;
+ let wall=f.context.Date.now();
+ f.context.performance={now:()=>1000};f.context.Date.now=()=>wall;
+ const pulse=async(changed=false)=>{f.manager.networkPulse(id,changed);await f.flush();};
+ try{
+  f.manager.micToggle();assert.equal(f.track.enabled,false);
+  await pulse(true);f.context.navigator.connection.type='cellular';
+  f.listeners.get('connection:change')();await f.tick(500);
+  assert.equal(f.pc.restarts,0,'healthy handover does not renegotiate');
+  f.pc.setState('disconnected');
+  wall+=1799;await pulse();assert.equal(f.pc.restarts,0);
+  wall+=1;f.manager.networkPulse('old-call',true);await f.flush();assert.equal(f.pc.restarts,0);
+  await pulse();await pulse(true);assert.equal(f.pc.restarts,1);
+  await f.tick(1800);assert.equal(f.pc.restarts,1,'late renderer callback was cancelled');
+  for(let i=0;i<5;i++){wall+=8100;await pulse();}
+  assert.equal(f.pc.restarts,3);assert.deepEqual(f.errors,['CALL_CONNECTION_FAILED']);
+  f.callChannel.setConnected(false);await pulse(true);assert.equal(f.pc.restarts,3);
+  f.callChannel.setConnected(true);wall+=400;await pulse();
+  assert.equal(f.pc.restarts,4);assert.equal(f.track.enabled,false);
+  f.pc.setState('connected');wall+=9000;await pulse();assert.equal(f.pc.restarts,4);
+ }finally{f.manager.stop();}
+});
+
+test('native hints recover missed ICE events without waking a revoked session or spending retries offline',async()=>{
+ const f=await fixture(),id=f.manager.getState().call.id;
+ const pulse=async()=>{f.manager.networkPulse(id,true);await f.flush();};
+ try{
+  f.pc.iceConnectionState='failed';
+  f.context.navigator.onLine=false;await pulse();assert.equal(f.pc.restarts,0);
+  f.context.navigator.onLine=true;await pulse();await pulse();assert.equal(f.pc.restarts,1);
+  f.api.getSession=()=>({authenticated:false});await f.tick(12000);await pulse();
+  assert.equal(f.pc.restarts,1);
+ }finally{f.manager.stop();}
+});
+
+test('frozen media clock still protects speech after repeated 5% audio loss and restores exact video limits',async()=>{
+ const f=await fixture(),writes=[];
+ let audio=.0,video=.05,wall=f.context.Date.now(),encoding={maxBitrate:750000,maxFramerate:25};
+ const initial={...encoding};
+ f.context.performance={now:()=>500};f.context.Date.now=()=>wall;
+ f.pc.senders.push({track:{kind:'video',enabled:true},getParameters:()=>({encodings:[{...encoding}]}),
+  setParameters:async p=>{encoding=p.encodings[0];writes.push(encoding);}});
+ f.pc.getStats=async()=>new Map([
+  ['a',{type:'remote-inbound-rtp',kind:'audio',fractionLost:audio}],
+  ['v',{type:'remote-inbound-rtp',kind:'video',fractionLost:video}]
+ ]);
+ const step=async()=>{wall+=8000;await f.manager.poll();await f.flush();};
+ try{
+  await step();await step();assert.equal(writes.length,0);
+  audio=.05;video=0;await step();assert.equal(writes.length,0);
+  await step();assert.deepEqual(encoding,{maxBitrate:260000,maxFramerate:12});
+  assert.equal(f.track.enabled,true);
+  audio=0;await step();await step();assert.equal(writes.length,1);
+  await step();assert.equal(writes.length,2);assert.deepEqual(encoding,initial);
+ }finally{f.manager.stop();}
+});
+
 function installVoiceEffects(f){
  const graphs=[],sender=f.pc.senders[0];
  sender.replaceTrack=async track=>{sender.track=track;};

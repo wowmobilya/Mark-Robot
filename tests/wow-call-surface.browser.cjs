@@ -21,7 +21,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
     participants:[{id:me,status:'joined'},{id:peer,status:'joined',name:'لينا'}]};
   window.state={call,connected:true,quality:'good',muted:false,localStream:stream,localCamera:'on'};
   window.session={userId:me,authenticated:true};
-  window.stats={parks:0,restores:[],polls:0,plays:0};
+  window.stats={parks:0,restores:[],polls:0,plays:0,hints:[]};
   window.nativeEvent=(name,options={})=>dispatchEvent(new CustomEvent('mark-native-'+name,{detail:{actorId:me,callId:call.id,roomId:call.roomId,camera:true,...options}}));
   window.setHidden=hidden=>{
    Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
@@ -34,7 +34,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
   window.WFCallVideoEffects={supported:()=>true};
   window.WFCallManager={create(options){window.events=options;return {
    async setEffects(settings){state.effects=settings;options.onState(state);},
-   async poll(){stats.polls++;},stop(){},parkCamera(){stats.parks++;},async unparkCamera(camera){stats.restores.push(camera);},
+   networkPulse(id,changed){stats.hints.push(changed);},async poll(){stats.polls++;},stop(){},parkCamera(){stats.parks++;},async unparkCamera(camera){stats.restores.push(camera);},
    micToggle(){state.muted=!state.muted;options.onState(state);}
   };}};
   window.view=WFChatCallUI.mount({container:document.body,api:{getSession:()=>session,can:()=>true}});
@@ -83,6 +83,13 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
  await page.evaluate(()=>{nativeEvent('call-resumed');nativeEvent('call-resumed');});
  await flowing();
  assert.deepEqual(await page.evaluate(()=>mediaCounts()),[3,4]);
+ assert.deepEqual(await page.evaluate(()=>{
+  nativeEvent('call-pulse',{actorId:'stale',networkChanged:true});
+  nativeEvent('call-pulse',{roomId:'stale',networkChanged:true});
+  session.authenticated=false;nativeEvent('call-pulse',{networkChanged:true});session.authenticated=true;
+  nativeEvent('call-pulse',{networkChanged:true});
+  return stats.hints;
+ }),[true]);
  const frozenPulse=await page.evaluate(()=>{
   setHidden(true);
   const now=performance.now(),wall=Date.now;

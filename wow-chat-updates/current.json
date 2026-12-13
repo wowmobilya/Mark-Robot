@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 10,
-  "versionName": "1.0.9",
-  "sha256": "d5f46e3d39a780b331cdb12ff8215ce880d7382971f654ed5f77f2fbfd0f7dfd",
+  "versionCode": 11,
+  "versionName": "1.0.10",
+  "sha256": "22062ad14e906c7b0ff39a66bf1e2ef32c4591485955c3ca8cb8e4521c6f332d",
   "size": 3858521,
   "notes": {
-    "en": "After you unlock your phone, WOW CHAT checks the audio route and resumes interrupted playback for the same call. Your mute and camera choices stay unchanged.",
-    "ar": "عند فتح القفل، يتحقق واو شات من مخرج الصوت ويستأنف التشغيل المتوقف للمكالمة نفسها، مع احترام اختيارك للكتم والكاميرا.",
-    "tr": "Telefonun kilidini açtığınızda WOW SOHBET ses çıkışını kontrol eder ve aynı görüşmede duraklayan ses ve görüntüyü sürdürür. Sessize alma ve kamera ayarlarınız korunur.",
-    "fr": "Au déverrouillage, WOW TCHAT vérifie la sortie audio et relance la lecture interrompue du même appel. Vos choix pour le son et la caméra sont conservés.",
-    "ru": "При разблокировке ВАУ ЧАТ проверяет аудиовыход и возобновляет прерванное воспроизведение того же звонка. Настройки звука и камеры сохраняются."
+    "en": "WOW CHAT on Android detects network switches while the screen is locked. If the connection fails, recovery can continue even when page timers pause.",
+    "ar": "يتعرّف واو شات على أندرويد على تبدّل الشبكة والشاشة مقفلة. إذا انقطع الاتصال، تستمر محاولات استعادته حتى عند توقّف مؤقتات الصفحة.",
+    "tr": "Android’de WOW SOHBET ekran kilitliyken ağ değişimini algılar. Bağlantı koparsa sayfa zamanlayıcıları dursa bile yeniden bağlanmayı dener.",
+    "fr": "Sur Android, WOW TCHAT détecte les changements de réseau quand l’écran est verrouillé. Si la connexion tombe, les tentatives de reconnexion continuent même lorsque les minuteries de la page sont suspendues.",
+    "ru": "На Android ВАУ ЧАТ замечает смену сети при заблокированном экране. Если связь прервётся, попытки восстановления продолжатся даже при остановке таймеров страницы."
   }
 }

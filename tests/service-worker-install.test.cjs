@@ -50,6 +50,18 @@ function fixture({fail=()=>false,seed=false,previousName='wow-furniture-v205-tes
   function request(asset,options={}){let pending;handlers.fetch({request:{url:url(asset),method:'GET',mode:'cors',headers:new Headers(),...options},respondWith(value){pending=value;}});return pending;}
   return{context,message:event=>handlers.message(event),install,activate,request,calls,requests,installModes,imports,stores,get maximum(){return maximum;},get skip(){return skip;}};
 }
+test('WOW CHAT downloads and version checks never fall back to HTML or stale cached bytes',async()=>{
+  const assets=['/wow-chat-updates/releases/wow-chat-11.apk','/wow-chat-updates/current.json'];
+  let offline=false;
+  const f=fixture({seed:assets,fail:()=>offline});await f.install();
+  for(const asset of assets){
+    const options={mode:asset.endsWith('.apk')?'navigate':'cors'};
+    offline=false;assert.equal((await f.request(asset,options)).tag,'network:'+url(asset));
+    assert.equal(f.requests.at(-1).options.cache,'no-store');
+    assert.equal(f.stores.get(f.context.qa.CACHE_NAME).has(url(asset)),false);
+    offline=true;await assert.rejects(f.request(asset,options),/network unavailable/);
+  }
+});
 test('perspective correction code is available after installation without a network',async()=>{
   let offline=false;
   const f=fixture({fail:()=>offline});await f.install();offline=true;

@@ -25,6 +25,7 @@ async function callFixture(t){
     async connect(){await cfg.credentials();channel=new BroadcastChannel(cfg.topic);channel.onmessage=e=>cfg.onBroadcast(e.data);cfg.onStatus('connected');},
     isConnected:()=>!!channel,presence:()=>peerIds.map(key=>({key})),async broadcast(message){channel?.postMessage(message);},stop(){channel?.close();}
    };}};
+   window.testActor=id;
    const getSession=()=>({authenticated:true,userId:id,workspaceId:organization,authGeneration:1,sessionVersion:1});
    window.routes=[];window.MarkCallAudioPort={postMessage(raw){const p=JSON.parse(raw);routes.push(p.action);
     const speaker=p.action==='chooseOutput';queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:p.id,value:{status:'handled',ready:true,speaker,label:speaker?'Speaker':'Receiver'}})}));}};
@@ -207,9 +208,25 @@ test('video call stays live beyond the server lease with both pages hidden and a
  const rounds=extended?17:2;
  for(let i=0;i<rounds;i++){
   await new Promise(resolve=>setTimeout(resolve,4000));
-  await Promise.all(pages.map(page=>page.evaluate(callId=>dispatchEvent(new CustomEvent('mark-native-call-pulse',{detail:{callId}})),cid)));
+  if(extended&&i===1)await a.evaluate(()=>{
+   // Drop only the disconnected timer. The real peer must renegotiate once
+   // via the verified Android watch, without waiting for the tab to wake.
+   const pc=originalPeer,schedule=window.setTimeout,restart=pc.restartIce.bind(pc);
+   window.observedRestarts=0;
+   pc.restartIce=()=>{window.observedRestarts++;delete pc.connectionState;restart();};
+   Object.defineProperty(pc,'connectionState',{configurable:true,get:()=>'disconnected'});
+   window.setTimeout=(fn,delay,...args)=>delay===1800?-1:schedule(fn,delay,...args);
+   try{pc.onconnectionstatechange();}finally{window.setTimeout=schedule;}
+  });
+  await Promise.all(pages.map(page=>page.evaluate(({callId,networkChanged})=>{
+   const detail={callId,actorId:window.testActor,roomId:callState.call.roomId,networkChanged};
+   dispatchEvent(new CustomEvent('mark-native-call-pulse',{detail}));
+  },{callId:cid,networkChanged:extended&&i===1&&page===a})));
  }
- if(extended)await a.evaluate(()=>window.releaseStatus());
+ if(extended){
+  assert.equal(await a.evaluate(()=>window.observedRestarts),1);
+  await a.evaluate(()=>window.releaseStatus());
+ }
  const second=await Promise.all(pages.map(p=>p.evaluate(()=>counters())));
  t.diagnostic(JSON.stringify({hiddenSeconds:4*rounds,first,second}));
  for(let i=0;i<2;i++){
