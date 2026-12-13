@@ -1,0 +1,174 @@
+/* Ask Mark uses the same surfaces, type and touch targets as the Admin controls. */
+#content dialog.ms-dialog {
+  max-width:calc(100vw - 20px);
+  --mk-tint:color-mix(in srgb,var(--mc-meter) 14%,var(--mc-panel));
+  --mk-gap:clamp(8px,1.6vw,12px);
+  --mk-edge:color-mix(in srgb,var(--mc-meter) 36%,var(--mc-panel));
+}
+#content dialog.ms-dialog .ms-head button.ms-close:not([hidden]),
+#content dialog.ms-dialog .ms-entry button.ms-clear:not([hidden]) {
+  padding:0;--ma-size:23px;
+}
+#content dialog.ms-dialog :is(button.mk-browse,.ms-results button.ms-result.mk-intent):not([hidden]) {
+  background:var(--mk-tint);
+  border-color:var(--mk-edge);
+  box-shadow:none;
+  min-block-size:46px;
+}
+#content dialog.ms-dialog button.mk-browse:not([hidden]) {
+  display:flex;justify-content:center;align-items:center;
+  gap:4px;padding:8px 12px;flex:none;
+}
+#content dialog.ms-dialog[open]:has(.mk-panel:not([hidden])) {
+  width:min(39rem,calc(100vw - 20px));gap:var(--mk-gap);
+  max-height:min(48rem,calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}
+#content dialog.ms-dialog .mk-panel:not([hidden]) {
+  display:flex;flex-direction:column;gap:var(--mk-gap);min-height:0;margin:0 -6px;
+  overflow-wrap:anywhere;line-height:1.55;font-variant-numeric:tabular-nums;
+}
+#content .mk-panel :is(.mk-bar,.mk-body,.mk-live,.mk-scope,.mk-find,.mk-title,.mk-note,.mk-actions,.mk-grid,.mk-stats,.mk-roles,.mk-decide,.mk-pager,.mk-compare){
+  margin:0;min-inline-size:0;
+}
+#content dialog.ms-dialog .mk-bar {
+  display:flex;align-items:center;gap:8px;
+  border:0;border-block-start:1px solid var(--mc-line);padding:var(--mk-gap) 0 0;
+  background:transparent;flex:none;flex-wrap:nowrap;margin-inline:6px;
+}
+#content .mk-bar strong {flex:1;min-inline-size:0;text-align:center;font-size:.94rem}
+#content dialog.ms-dialog .mk-panel button:not([hidden]) {
+  min-inline-size:0;min-block-size:46px;padding:9px 11px;
+  line-height:1.55;white-space:normal;font-size:.86rem;scroll-margin-block:8px;
+}
+#content dialog.ms-dialog .mk-bar button.mk-back:not([hidden]) {max-inline-size:42%;padding-inline:9px}
+#content dialog.ms-dialog .mk-bar button.mk-refresh:not([hidden]) {
+  display:grid;place-items:center;padding:0;inline-size:46px;flex:none;--ma-size:23px;
+}
+#content .mk-refresh::before {margin:0}
+#content .mk-panel .mk-live {
+  display:block;padding-inline:6px;color:var(--mc-sub);font-size:.78rem;font-weight:550;flex:none;
+}
+#content .mk-live[data-state]:not(:empty)::before {
+  content:"";display:inline-block;vertical-align:.08em;width:8px;height:8px;
+  border-radius:50%;margin-inline-end:7px;background:var(--mc-meter);
+}
+#content .mk-live[data-state=ok]::before {background:var(--sh-positive,#257765)}
+#content .mk-live[data-state=warn] {color:var(--mc-stop)}
+#content .mk-live[data-state=warn]::before {background:currentColor}
+/* Preserve the identity and status at the top while scrolling the active tool. */
+#content .mk-panel .mk-body {
+  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;
+  align-content:start;gap:var(--mk-gap);min-height:92px;
+  overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;
+  padding:6px;margin-block:-6px;scrollbar-width:thin;
+}
+#content .mk-panel .mk-list {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;
+}
+#content .mk-panel .mk-find {
+  display:grid;gap:5px;font-size:.85rem;font-weight:650;
+}
+#content .mk-find input {
+  width:100%;min-inline-size:0;border:1px solid var(--mc-line);border-radius:14px;
+  color:var(--mc-ink);background:var(--mc-soft);font:inherit;font-size:1rem;min-height:46px;
+}
+#content dialog.ms-dialog .mk-panel :is(.mk-scope,.mk-company,button.mk-role,button.mk-app):not([hidden]) {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  gap:3px 10px;text-align:start;inline-size:100%;max-inline-size:100%;
+  background:var(--mc-soft);border:1px solid transparent;border-radius:15px;
+  padding:11px 13px;box-shadow:none;
+}
+#content dialog.ms-dialog .mk-panel :is(.mk-scope,div.mk-company):not([hidden]) {
+  background:var(--mc-surface);border-color:var(--mc-line);
+}
+#content .mk-panel :is(.mk-scope,.mk-company,.mk-app,.mk-role) strong {
+  color:var(--mc-ink);font-weight:700;font-size:.9rem;
+}
+#content .mk-panel :is(.mk-scope,.mk-company,.mk-app,.mk-role) small,
+#content .mk-panel :is(.mk-stat,.mk-compare) span {
+  color:var(--mc-sub);font-size:.78rem;font-weight:500;overflow-wrap:anywhere;
+}
+#content dialog.ms-dialog .mk-panel :is(.mk-company[data-ma-icon],.mk-app:has(>img),.mk-app[data-ma-icon],.mk-role[data-ma-icon]):not([hidden]) {
+  grid-template-columns:auto minmax(0,1fr);
+}
+#content .mk-panel :is(.mk-company,.mk-app,.mk-role)[data-ma-icon]::before,
+#content .mk-panel .mk-app>img {
+  grid-column:1;grid-row:1/3;align-self:center;margin:0;
+}
+#content dialog.ms-dialog .mk-panel button.mk-company:not([hidden]) {
+  grid-template-columns:minmax(0,1fr) auto;
+}
+#content dialog.ms-dialog .mk-panel button.mk-company[data-ma-icon]:not([hidden]) {
+  grid-template-columns:auto minmax(0,1fr) auto;
+}
+#content .mk-panel button.mk-company::after {
+  content:"";grid-column:-2;grid-row:1/3;width:8px;height:8px;
+  border-block-start:2px solid var(--mc-sub);border-inline-end:2px solid var(--mc-sub);
+  transform:rotate(45deg);margin-inline-end:3px;
+}
+#content .mk-panel button.mk-company:dir(rtl)::after {transform:rotate(-45deg)}
+#content .mk-app>img {width:36px;height:36px;object-fit:contain}
+#content .mk-app>bdi {
+  grid-column:1/-1;justify-self:start;font-size:.78rem;max-inline-size:100%;
+  margin-block-start:4px;color:var(--mc-ink);font-weight:650;
+}
+#content .mk-app[data-state=on]>bdi {color:var(--sh-positive,#176951)}
+#content .mk-app[data-state=off]>bdi {color:var(--mc-stop)}
+#content .mk-app[data-state=limit]>bdi {color:var(--sh-warning,#805619)}
+#content .mk-panel :is(.mk-stats,.mk-compare,.mk-roles,.mk-grid) {
+  display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#content .mk-panel .mk-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.6rem),1fr))}
+#content .mk-panel :is(.mk-stat,.mk-compare>div) {
+  display:grid;gap:4px;align-content:space-between;background:var(--mc-soft);
+  border-radius:13px;padding:10px 12px;min-inline-size:0;
+}
+#content .mk-panel .mk-compare>div:nth-child(2) {background:var(--mk-tint)}
+#content .mk-stat bdi,#content .mk-compare b {
+  font-size:1rem;color:var(--mc-ink);font-weight:750;line-height:1.5;
+}
+#content .mk-stat bdi,#content .mk-scope small {justify-self:start;max-inline-size:100%}
+#content .mk-panel .mk-note {
+  font-size:.82rem;line-height:1.7;color:var(--mc-sub);padding:0;
+}
+#content .mk-panel .mk-title {
+  margin-block-start:5px;color:var(--mc-ink);font-size:1rem;font-weight:750;
+}
+#content .mk-panel :is(.mk-pager,.mk-actions,.mk-decide){
+  display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;
+}
+#content .mk-panel .mk-actions>button {flex:1 1 9rem}
+#content .mk-panel :is(.mk-pager,.mk-decide)>button {flex:1 1 7rem}
+#content .mk-panel .mk-decide {padding-block-start:var(--mk-gap);border-block-start:1px solid var(--mc-line)}
+#content dialog.ms-dialog .mk-panel button[aria-pressed=true]:not([hidden]){
+  background:var(--mk-tint)!important;border-color:var(--mk-edge);
+}
+#content dialog.ms-dialog .mk-panel button.mk-primary:not(:disabled,[hidden]){
+  color:var(--mc-on)!important;background:var(--mc-strong)!important;
+  border-color:transparent!important;font-weight:750;box-shadow:var(--mc-lift)!important;
+}
+@media(max-width:420px){
+  #content .mk-panel .mk-grid {grid-template-columns:minmax(0,1fr)}
+  #content .mk-panel .mk-actions>button {flex-basis:7.8rem}
+}
+@media(max-width:360px),(max-height:580px) {
+  #content dialog.ms-dialog[open] {padding:10px;gap:8px}
+  #content dialog.ms-dialog .ms-head .ms-mark {width:42px;height:42px}
+  #content dialog.ms-dialog .ms-head h2 {font-size:1rem}
+}
+@media(max-height:430px) {
+  #content .mk-panel .mk-body {min-height:10rem;overflow:visible}
+  #content dialog.ms-dialog .mk-panel:not([hidden]) {flex:none}
+  #content dialog.ms-dialog .ms-results {flex:none;overflow:visible}
+}
+@media(hover:hover) and (pointer:fine) {
+  #content dialog.ms-dialog .mk-panel button:not(:disabled):hover {outline:1px solid var(--mk-edge);outline-offset:-1px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #content .mk-panel .mk-app>img {transition:transform .16s ease-out}
+  html:not([data-wf-motion=reduced]) #content .mk-panel .mk-app:active>img {transform:scale(.9)}
+  html:not([data-wf-motion=reduced]) #content .mk-live[data-state=busy]::before {animation:ms-read 1s ease-in-out 4}
+}
+@media(forced-colors:active) {
+  #content .mk-panel button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-4px}
+}

@@ -53,7 +53,7 @@
       return scores.filter(x=>x.score>=7&&x.score>=scores[0].score*.45).slice(0,4).map(x=>x.key);
     };
   }
-  function mount({panels,root,profile,userId,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics}){
+  function mount({panels,root,profile,userId,access,language,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics}){
     const settings=panels.settings,home=panels.home;
     const optionKey='wow.admin.helper.v1.'+userId;
     const prefs={home:true,suggest:true};
@@ -72,6 +72,7 @@
     options.append(summary);dialog.append(head,explain,box,notice,results,options);
     // Keep the assistant outside any card it can navigate or scroll.
     root.append(dialog);
+    const control=window.WFMarkPanel?.mount({node,mark,dialog,head,explain,close,notice,box,results,options,dismiss,update,live,language,t,access});
     const homeAsk=mark(node('button','ms-home-ask',t('ask')),'sparkles');
     const greeting=home.querySelector('.sh-hello');
     if(greeting)greeting.after(homeAsk);
@@ -121,7 +122,7 @@
         detail:r.status==='loading'&&route()!==id?t('opening'):stamp(id,r)};
     }
     function update(){
-      if(!dialog.open)return;
+      if(!dialog.open||control?.active())return;
       if(!live()){dismiss();return;}
       const query=input.value.trim();
       if(query&&!rank)rank=indexFor(intents,t);
@@ -131,6 +132,10 @@
       const cards=choosing?[...picker.options].map(option=>({
         key:'app-'+option.value,company:option.value,label:option.textContent,detail:t('apps'),icon:'companies'
       })):matches.map(describe);
+      if(query&&!choosing&&control){
+        const scoped=control.suggest(query);
+        if(scoped.length)cards.unshift(...scoped);
+      }
       const signature=JSON.stringify(cards);
       clear.disabled=!input.value&&!choosing;notice.hidden=!!cards.length;
       if(!cards.length)notice.textContent=t('nomatch');
@@ -138,11 +143,13 @@
       previous=signature;
       const focus=results.contains(document.activeElement)?document.activeElement.dataset.intent:null;
       const scroll=results.scrollTop;
-      const rows=cards.map(({key,id,icon,label,detail,company})=>{
+      const rows=cards.map(({key,id,icon,label,detail,company,command})=>{
         const b=node('button','ms-result'),caption=mark(node('strong','',label),icon);
+        if(command)b.classList.add('mk-intent');
         b.dataset.intent=key;b.append(caption,node('small','',detail));
         b.onclick=()=>{
           if(!live()||!dialog.open)return;
+          if(command){control.select(command,input.value.trim());return;}
           if(key==='settings'){options.open=true;summary.focus();return;}
           if(key==='apps'){
             choosing=true;input.value='';results.scrollTop=0;update();results.querySelector('button')?.focus();
@@ -159,7 +166,7 @@
       results.replaceChildren(...rows);results.scrollTop=scroll;
       if(focus)(rows.find(el=>el.dataset.intent===focus)||input).focus({preventScroll:true});
     }
-    function reset(){choosing=false;input.value='';results.replaceChildren();previous='';options.open=false;alert.hidden=true;dialog.scrollTop=0;}
+    function reset(){control?.reset();choosing=false;input.value='';results.replaceChildren();previous='';options.open=false;alert.hidden=true;dialog.scrollTop=0;}
     function dismiss(){if(dialog.open)dialog.close();reset();}
     function open(from,edit=false){
       if(!live()||dialog.open)return;
@@ -173,7 +180,7 @@
       if(trigger?.isConnected&&!trigger.closest('[hidden],[inert]')&&document.activeElement===document.body)trigger.focus({preventScroll:true});
       trigger=null;
     };
-    dialog.onclick=e=>{if(e.target===dialog){
+    dialog.onclick=e=>{if(e.target===dialog&&!control?.busy()){
       const r=dialog.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
     }};

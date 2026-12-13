@@ -1,0 +1,60 @@
+/* Founder console copy. App names and permissions are shared with the manual editor. */
+(()=>{
+  'use strict';
+  const labels={
+    browse:['الشركات والتطبيقات','Companies and apps','Şirketler ve uygulamalar','Sociétés et applications','Компании и приложения'],
+    explain:['أقرأ بيانات الشركة من الخادم. أي تعديل للصلاحيات يحتاج موافقتك.','Company data comes from the server. Access changes require your approval.','Şirket verilerini sunucudan okurum. Yetki değişiklikleri onayınızı gerektirir.','Données lues sur le serveur. Chaque modification des droits exige votre accord.','Данные поступают с сервера. Изменения прав требуют подтверждения.'],
+    back:['رجوع','Back','Geri','Retour','Назад'],
+    overview:['نظرة عامة','Overview','Genel bakış','Aperçu','Обзор'],
+    usageNow:['الاستهلاك والحدود','Usage and limits','Kullanım ve sınırlar','Consommation et limites','Расход и лимиты'],
+    recorded:['آخر قراءة','Last reading','Son okuma','Dernier relevé','Снято'],
+    received:['استُلمت البيانات','Received','Alındı','Reçu','Получено'],
+    auto:['تحديث كل ٣٠ ثانية','Refreshes every 30 s','30 sn’de bir yenilenir','Actualisé toutes les 30 s','Обновление каждые 30 с'],
+    choose:['اختر شركة واحدة للمتابعة','Select one company','Bir şirket seçin','Choisissez une société','Выберите компанию'],
+    clarify:['حدّد الشركة والتطبيق ثم اختر إجراءً واحدًا.','Select a company, an app and one action.','Bir şirket, uygulama ve işlem seçin.','Choisissez une société, une application et une action.','Выберите компанию, приложение и одно действие.'],
+    pageSearch:['بحث في هذه الصفحة','Search this page','Bu sayfada ara','Chercher sur cette page','Поиск на странице'],
+    next:['التالي','Next','Sonraki','Suivant','Далее'],
+    prev:['السابق','Previous','Önceki','Précédent','Назад'],
+    accounts:['الحسابات','Accounts','Hesaplar','Comptes','Аккаунты'],
+    registeredDevices:['أجهزة مسجّلة','Registered devices','Kayıtlı cihazlar','Appareils enregistrés','Устройства'],
+    unclosedSessions:['جلسات لم تُغلق','Unclosed sessions','Kapanmamış oturumlar','Sessions non fermées','Незакрытые сеансы'],
+    files:['الملفات','Files','Dosyalar','Fichiers','Файлы'],
+    lastRecord:['آخر تعديل للسجلات','Last record change','Son kayıt değişikliği','Dernière modification','Последнее изменение'],
+    ends:['انتهاء الاشتراك','Expiry','Bitiş','Expiration','До'],
+    noData:['تعذّرت القراءة من الخادم. حاول التحديث.','Could not read the server. Try refreshing.','Sunucu okunamadı. Yenileyin.','Serveur inaccessible. Réessayez.','Данные недоступны. Обновите.'],
+    management:['إدارة الشركة','Manage company','Şirket yönetimi','Gérer la société','Управление'],
+    activation:['تفعيل المالك','Owner activation','Sahip onayı','Activation du propriétaire','Активация владельца'],
+    rename:['تغيير الاسم','Rename','Adı değiştir','Renommer','Переименовать'],
+    suspend:['إيقاف الشركة','Suspend company','Şirketi askıya al','Suspendre la société','Приостановить компанию'],
+    activate:['تنشيط الشركة','Activate company','Şirketi etkinleştir','Activer la société','Активировать компанию'],
+    tryAction:['افتح للمراجعة','Open for review','İncelemek için aç','Ouvrir pour vérifier','Открыть для проверки'],
+    enable:['تفعيل التطبيق','Enable app','Uygulamayı etkinleştir','Activer l’application','Включить приложение'],
+    disable:['إيقاف التطبيق','Disable app','Uygulamayı kapat','Désactiver l’application','Отключить приложение'],
+    allow:['السماح للدور','Allow role','Role izin ver','Autoriser le rôle','Разрешить роли'],
+    block:['حجب الدور','Block role','Rolü engelle','Bloquer le rôle','Запретить роли'],
+    changedBy:['يشمل التغيير','Affected roles','Etkilenen roller','Rôles concernés','Затронутые роли'],
+    confirmAction:['أوافق، نفّذ التغيير','Approve and apply','Onayla ve uygula','Confirmer et appliquer','Подтвердить и применить'],
+    notSent:['لم يُرسل أي تعديل بعد','No change sent yet','Henüz değişiklik gönderilmedi','Aucun changement envoyé','Изменение ещё не отправлено'],
+    expiredReview:['انتهت مهلة الموافقة. أعد قراءة البيانات.','Approval expired. Refresh the data.','Onay süresi doldu. Yenileyin.','Validation expirée. Actualisez.','Время подтверждения истекло. Обновите.'],
+    unchanged:['الإعداد مطابق لطلبك. لا حاجة للتغيير.','Already set as requested.','Bu ayar zaten seçili.','Réglage déjà en place.','Настройка уже применена.'],
+    verifiedAfter:['انقطع الرد. تحقّقت من الخادم أن الإعداد المطلوب موجود.','Reply lost. The server now shows the requested setting.','Yanıt alınamadı. Sunucuda istenen ayar doğrulandı.','Réponse perdue. Le serveur affiche le réglage demandé.','Ответ потерян. Нужная настройка подтверждена на сервере.'],
+    sending:['أتحقق من النسخة وأطبّق التغيير…','Verifying and applying…','Kontrol ediliyor ve uygulanıyor…','Vérification et application…','Проверка и применение…'],
+    usedDevices:['أجهزة محسوبة','Metered devices','Sayılan cihazlar','Appareils décomptés','Учтённые устройства'],
+    usedBytes:['التخزين','Storage','Depolama','Stockage','Хранилище'],
+    usedVoiceMinutes:['دقائق الصوت','Voice minutes','Ses dakikası','Minutes audio','Минуты аудио'],
+    usedVideoMinutes:['دقائق الفيديو','Video minutes','Video dakikası','Minutes vidéo','Минуты видео'],
+    cycle:['المستخدم / الحد. دقائق الاتصال للشهر الحالي بتوقيت UTC.','Used / limit. Call minutes this month in UTC.','Kullanılan / sınır. Bu ayki arama dakikaları UTC.','Utilisation / limite. Minutes du mois en UTC.','Использовано / лимит. Минуты за месяц по UTC.'],
+    openTools:['إجراءات أخرى','More controls','Diğer işlemler','Autres actions','Другие действия'],
+    scope:['الشركة فقط','Only this company','Yalnızca bu şirket','Cette société uniquement','Только эта компания'],
+    newCompany:['إضافة شركة','Add company','Şirket ekle','Ajouter une société','Добавить компанию'],
+    billing:['الاستضافة والفواتير','Hosting and billing','Barındırma ve fatura','Hébergement et facturation','Хостинг и счета'],
+    alerts:['إعدادات التنبيهات','Notifications','Bildirimler','Notifications','Уведомления'],
+    announcement:['إعداد إعلان','Prepare announcement','Duyuru hazırla','Préparer une annonce','Подготовить объявление'],
+    device:['اللغة والمظهر والصوت','Language, appearance and sound','Dil, görünüm ve ses','Langue, affichage et son','Язык, оформление и звук'],
+    account:['الحساب وتسجيل الخروج','Account and sign-out','Hesap ve çıkış','Compte et déconnexion','Аккаунт и выход']
+  };
+  window.WFMarkLabels=(language,app,common)=>{
+    const index=['ar','en','tr','fr','ru'].indexOf(language);
+    return key=>Object.hasOwn(labels,key)?labels[key][index]||labels[key][1]:app(key)||common(key);
+  };
+})();

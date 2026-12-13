@@ -795,7 +795,7 @@
       }finally{if(current()){lock(false);if(change)editor.querySelector('.ac-toggle')?.focus({preventScroll:true});}}
     }
     refresh.onclick=()=>read();void read();motion(screen);
-    return {close(){alive=false;review?.close();screen.remove();}};
+    return {refresh:()=>read(),close(){alive=false;review?.close();screen.remove();}};
   }
-  window.WFPlatformApps=Object.freeze({mountHome,mount,caption:lang=>lexicon(lang).t('apps'),entry});
+  window.WFPlatformApps=Object.freeze({mountHome,mount,validated,lexicon,roles:Object.freeze([...roles]),caption:lang=>lexicon(lang).t('apps'),entry});
 })();

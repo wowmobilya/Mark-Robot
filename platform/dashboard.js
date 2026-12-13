@@ -224,20 +224,21 @@
   async function platformFetch(url,init){
     try{return await fetch(url,init);}catch{throw failure(2);}
   }
-  async function request(action,params={}){
+  async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=['plans.list','support.list','company.subscriptionSummaries'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=['plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
-    try{return await performRequest(action,params,controller?.signal);}
+    try{return await performRequest(action,params,controller?.signal,canSend);}
     finally{if(deadline!==null)clearTimeout(deadline);}
   }
-  async function performRequest(action,params,signal){
+  async function performRequest(action,params,signal,canSend){
     if(navigator.onLine===false)throw failure(2);
     const epoch=authEpoch,actor=adminUserId;
     if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
+    if(typeof canSend==='function'&&!canSend())throw failure(-1);
     const active=token,sent=bearerContinuation,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if([401,403].includes(reply.status)&&supersededDenial(active,sent))throw failure(-1);
@@ -1212,6 +1213,25 @@
       if(invite)createPanel.after(invite);
       shownCompany=null;
     }
+    // Launch only a native review or read-only inspector. Never click submit.
+    let pendingTool=null;
+    function openTool(target,tool){
+      if(ticket!==generation||epoch!==authEpoch||activeAccount!==adminUserId||!token||sessionPaused)return;
+      const hash='#company/'+target.id+'/management';
+      pendingTool={target,tool,hash,until:Date.now()+20000};
+      if(location.hash===hash)showDestination?.();else location.hash=hash;
+    }
+    function launchTool(pending){
+      const {target,tool,hash,until}=pending;
+      if(Date.now()>=until||ticket!==generation||epoch!==authEpoch||activeAccount!==adminUserId||
+         sessionPaused||!token||location.hash!==hash||shownCompany?.id!==target.id||
+         shownCompany.section!=='management'||shownCompany.name!==target.name||profile.hidden||
+         shownCompany.row.dataset.companyStatus!==target.status||content.querySelector('dialog[open]'))return;
+      const row=shownCompany.row;
+      const button=tool==='accounts'?row.querySelector('.platform-tool-link.platform-tool-accounts'):
+        tool==='rename'?row.querySelector('.platform-tool-rename'):row.querySelector('.platform-tool-status');
+      if(button&&!button.disabled&&(tool==='accounts'||tool==='rename'||button.dataset.action===tool))button.click();
+    }
     async function enterCompany(route){
       const sequence=++routeTicket,id=route[1].toLowerCase(),section=route[2]?.toLowerCase()||'overview';
       const viewDevices=section==='devices',viewUsage=section==='usage',viewApps=section==='apps',externalPanel=viewDevices||viewUsage||viewApps;
@@ -1296,6 +1316,7 @@
       window.WFPlatformShell?.updateLanguage?.(links);languageDeferred=true;return true;
     };
     showDestination=()=>{
+      const launch=pendingTool;pendingTool=null;
       const id=pageFromUrl(),changed=id!==lastPage;
       if(manufacturingControl&&lastHash!==location.hash){
         if(!manufacturingControl.canLeave()){history.replaceState(history.state,'',lastHash||'#manufacturing');return;}
@@ -1339,7 +1360,8 @@
       if(route){
         companies.hidden=true;
         const entering=!shownCompany||shownCompany.id!==route[1];
-        void enterCompany(route);
+        const entered=enterCompany(route);
+        if(launch&&launch.hash===location.hash)void entered.then(()=>launchTool(launch));
         if(entering)profileHeader.scrollIntoView({block:'start',behavior:'instant'});
       }
       else {routeTicket++;const previous=shownCompany;releaseCompany();
@@ -1806,6 +1828,9 @@
       clocks:subscriptionClocks,language:lang.value,userId:adminUserId});
     window.WFAdminControls?.mount({home:panels.home,companies,settings:panels.settings,menu,language:lang.value,userId:adminUserId});
     sectionCenter=window.WFAdminSections?.mount({panels,profile,links,language:lang.value,userId:adminUserId,clocks:subscriptionClocks,
+      access:{request,openTool,companies:state.companies.map(({id,name})=>({id,name})),
+        hasDraft:(id,app)=>appDrafts.has(id+'/'+app),
+        changed:id=>{if(shownCompany?.id===id&&shownCompany.section==='apps')companyProfilePanel?.refresh?.();}},
       current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused});
     market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,refreshSources,
       language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});

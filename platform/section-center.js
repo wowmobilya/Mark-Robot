@@ -62,7 +62,7 @@
   function reading(el){
     try{return JSON.parse(el?.dataset.sectionReading||'null');}catch{return null;}
   }
-  function mount({panels,profile,language,userId,clocks,current}){
+  function mount({panels,profile,language,userId,clocks,current,access}){
     const root=panels.home.parentElement,header=document.querySelector('main>header');
     const index=['ar','en','tr','fr','ru'].indexOf(language);
     const t=k=>words[k]?.[index]||words[k]?.[1]||'';
@@ -140,6 +140,8 @@
     function target(id,key){
       if(!live()||route()!==id)return;
       const find=s=>section(id,s);
+      if(key==='newCompany')return reveal(find('details.platform-create-panel'));
+      if(key==='announcement')return reveal(find('form.platform-announcement-form')?.closest('details'));
       if(id==='companies'){
         const filter=find('.platform-overview-status select');
         if(!filter)return;
@@ -156,8 +158,10 @@
         }
       }else if(id==='calls')reveal(find('.call-guide'));
       else if(id==='settings'){
-        const group=find('[data-mc-group=updates]');
+        const bucket=['device','billing','account','alerts'].includes(key)?key:'updates';
+        const group=find('[data-mc-group='+bucket+']');
         if(group?.hasAttribute('data-mc-folded'))group.querySelector('.mc-disclosure')?.click();
+        if(bucket!=='updates')return reveal(group?.querySelector('.mc-disclosure'));
         reveal(find('.mc-web-update:not([hidden])')||find('.mc-check'));
       }else if(id==='server-guide')reveal(find('.ms-guide-refresh'));
       else if(id==='manufacturing')reveal(find('.pm-company select'));
@@ -171,7 +175,7 @@
       const {id,key,until}=pending;
       if(!live()||location.hash!=='#'+id||Date.now()>until){cancel();return;}
       if(route()!==id)return;
-      if(id==='support'&&!section(id,'.ps-read')){
+      if(id==='support'&&key!=='announcement'&&!section(id,'.ps-read')){
         if(section(id,'[data-case-open]')||['unavailable','offline'].includes(snapshot(id).status))cancel();
         return;
       }
@@ -201,7 +205,7 @@
       else if(id==='plans'&&find('.ms-retry-plans'))find('.ms-retry-plans').click();
       else panels[id].dispatchEvent(request());
     }
-    const helper=window.WFAdminAssistant?.mount({panels,root,profile,userId,language,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics});
+    const helper=window.WFAdminAssistant?.mount({panels,root,profile,userId,access,language,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics});
     function create(id){
       const page=panels[id],heading=page.querySelector(':scope > h2,:scope > .mc-heading');
       if(!heading)return;
