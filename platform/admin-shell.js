@@ -137,7 +137,14 @@
     const quick=create('div','platform-drawer-quick');
     const theme=create('button','platform-drawer-theme');theme.type='button';
     theme.addEventListener('click',()=>pref()?.toggleTheme?.());
-    quick.append(theme);drawer.append(quick);
+    quick.append(theme);
+    if(pref()?.showLanguage){
+      const pick=create('button','platform-drawer-language');pick.type='button';
+      pick.dataset.adminLanguageTrigger='';pref().showLanguage(pick);
+      pick.addEventListener('click',()=>{close();pref().openLanguageDialog(button);});
+      quick.prepend(pick);
+    }
+    drawer.append(quick);
     const footer=create('footer','platform-drawer-footer');
     const developerText={
       ar:['برمجة وتطوير','م. معتز بالله حاج شعبان'],

@@ -51,6 +51,14 @@ test('the complete repeatable release installs and the production Edge entrypoin
   }
   const fn=path.split('/').at(-1);
   try{
+   if(fn==='wow_app_require'||fn==='wow_platform_apps'){
+    const b=JSON.parse(options.body);
+    assert.equal(options.headers.authorization,'Bearer local-fixture-service');
+    const result=fn==='wow_app_require'
+      ?await db.query('select public.wow_app_require($1,$2,$3) v',[b.p_user,b.p_session,b.p_app])
+      :await db.query('select public.wow_platform_apps($1,$2,$3,$4::jsonb) v',[b.p_user,b.p_session,b.p_workspace,b.p_change?JSON.stringify(b.p_change):null]);
+    return Response.json(result.rows[0].v);
+   }
    if(fn==='wow_operations_health')return Response.json((await db.query('select public.wow_operations_health() v')).rows[0].v);
    if(fn==='wow_relay_enabled')return Response.json((await db.query('select public.wow_relay_enabled() v')).rows[0].v);
    if(fn==='wow_password_login_version')return Response.json((await db.query('select public.wow_password_login_version($1) v',[JSON.parse(options.body).p_user])).rows[0].v);
@@ -76,6 +84,20 @@ test('the complete repeatable release installs and the production Edge entrypoin
   const response=await call(action,body),value=await response.json();assert.equal(response.status,200,action+': '+JSON.stringify(value));
   assert.equal(value.ok,true);if(action==='assistant.status')assert.equal(value.provider.configured,false,'absence of provider secrets stays explicit');
  }
+ assert.equal((await call('platform.company.apps.get',{workspaceId:w})).status,403);
+ await db.query('insert into public.wow_platform_owners(user_id) values($1)',[uid]);
+ const setChat=(enabled,revision)=>call('platform.company.apps.set',{workspaceId:w,change:{appId:'chat',enabled,revision,blockedRoles:[],confirmed:true}});
+ const directory=await (await call('platform.company.apps.get',{workspaceId:w})).json();
+ assert.ok(directory.apps.find(a=>a.appId==='chat').enabled);
+ assert.equal((await setChat(false,0)).status,200);
+ assert.equal((await setChat(true,0)).status,409);
+ for(const name of ['assistant.botStatus','chat.init','offline.memberGrant','offline.ownerGrant']){
+   const result=await call(name);
+   assert.equal(result.status,403,name);assert.equal((await result.json()).error.code,'APP_ACCESS_DENIED');
+ }
+ assert.equal((await call('gallery.snapshot')).status,200);
+ assert.equal((await setChat(true,1)).status,200);
+ await db.query('delete from public.wow_platform_owners where user_id=$1',[uid]);
  const botStatusResponse=await call('assistant.botStatus');
  assert.equal(botStatusResponse.status,200);
  assert.deepEqual(await botStatusResponse.json(),{ok:true,dailyLimit:12,usedToday:0,

@@ -80,7 +80,10 @@
     "modules/call-live-invites.sql",
     "modules/call-live-invite-push.sql",
     "modules/call-video-upgrade.sql",
-    "modules/platform-company-usage.sql"
+    "modules/platform-company-usage.sql",
+    "modules/chat-presence.sql",
+    "modules/platform-apps.sql",
+    "modules/platform-app-catalog.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

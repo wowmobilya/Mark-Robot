@@ -65,7 +65,8 @@
       const names={ar:'لغة الدخول',en:'Sign-in language',tr:'Giriş dili',fr:'Langue de connexion',ru:'Язык входа'};
       languageButton=node('button','platform-language-open platform-auth-language');languageButton.type='button';
       languageButton.setAttribute('aria-label',names[language]||names.en);languageButton.title=names[language]||names.en;
-      languageButton.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>';
+      languageButton.setAttribute('aria-haspopup','dialog');
+      const icon=window.WFPlatformPreferences.flag?.(language);if(icon)languageButton.append(icon);
       languageButton.append(node('span','',language.toUpperCase()));
       languageButton.addEventListener('click',()=>window.WFPlatformPreferences.openLanguageDialog(languageButton));
       document.querySelector('main>header .platform-preferences')?.prepend(languageButton);

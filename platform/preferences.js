@@ -5,13 +5,27 @@
   if(!language)return;
   const options={ar:'العربية',en:'English',tr:'Türkçe',fr:'Français',ru:'Русский'};
   const themes=['system','light','dark'];
-  const languages=[
-    {id:'ar',flag:'🇸🇦',name:'العربية',subtitle:'Arabic'},
-    {id:'en',flag:'🇬🇧',name:'English',subtitle:'English'},
-    {id:'tr',flag:'🇹🇷',name:'Türkçe',subtitle:'Turkish'},
-    {id:'fr',flag:'🇫🇷',name:'Français',subtitle:'French'},
-    {id:'ru',flag:'🇷🇺',name:'Русский',subtitle:'Russian'}
-  ];
+  // Same bundled artwork as the WOW CHAT launcher. Independent of OS emoji fonts.
+  const flags={
+    ar:'<svg class="wf-flag" width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" focusable="false"><path fill="#19854a" d="M0 0h32v7.33H0z"/><path fill="#fff" d="M0 7.33h32v7.34H0z"/><path fill="#111" d="M0 14.67h32V22H0z"/><g fill="#c42828"><path d="M7 8.4l.6 1.8h1.9l-1.55 1.1.6 1.8L7 12l-1.55 1.1.6-1.8-1.55-1.1h1.9z"/><path d="M16 8.4l.6 1.8h1.9l-1.55 1.1.6 1.8L16 12l-1.55 1.1.6-1.8-1.55-1.1h1.9z"/><path d="M25 8.4l.6 1.8h1.9l-1.55 1.1.6 1.8L25 12l-1.55 1.1.6-1.8-1.55-1.1h1.9z"/></g></svg>',
+    tr:'<svg class="wf-flag" width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" focusable="false"><path fill="#e30a17" d="M0 0h32v22H0z"/><circle cx="12" cy="11" r="6" fill="#fff"/><circle cx="13.7" cy="11" r="4.8" fill="#e30a17"/><path fill="#fff" d="m19 7.2.8 2.5h2.6l-2.1 1.5.8 2.5-2.1-1.5-2.1 1.5.8-2.5-2.1-1.5h2.6z"/></svg>',
+    en:'<svg class="wf-flag" width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" focusable="false"><path fill="#012169" d="M0 0h32v22H0z"/><path stroke="#fff" stroke-width="5" d="M0 0l32 22M32 0 0 22"/><path stroke="#c8102e" stroke-width="2" d="M0 0l32 22M32 0 0 22"/><path stroke="#fff" stroke-width="7" d="M16 0v22M0 11h32"/><path stroke="#c8102e" stroke-width="4" d="M16 0v22M0 11h32"/></svg>',
+    fr:'<svg class="wf-flag" width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" focusable="false"><path fill="#002395" d="M0 0h11v22H0z"/><path fill="#fff" d="M11 0h10v22H11z"/><path fill="#ed2939" d="M21 0h11v22H21z"/></svg>',
+    ru:'<svg class="wf-flag" width="32" height="22" viewBox="0 0 32 22" aria-hidden="true" focusable="false"><path fill="#fff" d="M0 0h32v7.34H0z"/><path fill="#0039a6" d="M0 7.34h32v7.33H0z"/><path fill="#d52b1e" d="M0 14.67h32V22H0z"/></svg>'
+  };
+  const languages=Object.keys(flags).map(id=>({id,name:options[id]}));
+  function flag(id=locale){
+    const el=make('span','platform-language-choice-flag');
+    el.innerHTML=flags[Object.hasOwn(flags,id)?id:'en'];
+    return el;
+  }
+  function showLanguage(trigger){
+    const name=make('span','',options[locale]);name.lang=locale;name.dir='auto';
+    trigger.replaceChildren(flag(),name);
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.setAttribute('aria-controls','platform-language-dialog');
+    trigger.setAttribute('aria-label',dialogLabels[locale][0]+' · '+options[locale]);
+  }
   const dialogLabels={
     ar:['لغة البرنامج','اختر لغة الواجهة','اختر لغتك، وسيُحدَّث البرنامج فورًا.','إغلاق','اللغة الحالية'],
     en:['App language','Choose your language','Choose a language to update the interface instantly.','Close','Current language'],
@@ -28,7 +42,7 @@
   };
   const media=window.matchMedia('(prefers-color-scheme: dark)');
   const key='wow.platform.theme';
-  let headerTrigger=null,languageDialog=null,lastTrigger=null;
+  let languageDialog=null,lastTrigger=null;
   const languageButtons=new Map();
   const make=(tag,className,text)=>{const node=doc.createElement(tag);if(className)node.className=className;if(text!=null)node.textContent=text;return node;};
   function read(name){try{return localStorage.getItem(name);}catch{return null;}}
@@ -64,17 +78,7 @@
       for(const opt of pick.options){const i=themes.indexOf(opt.value);if(i>=0)opt.textContent=strings[i+2];}
     }
     for(const span of scope.querySelectorAll('[data-admin-pref-label]'))span.textContent=strings[span.dataset.adminPrefLabel==='language'?0:1];
-    const current=languages.find(item=>item.id===locale);
-    if(headerTrigger){
-      headerTrigger.querySelector('.platform-language-flag').textContent=current.flag;
-      headerTrigger.querySelector('.platform-language-code').textContent=locale.toUpperCase();
-      headerTrigger.setAttribute('aria-label',dialogLabels[locale][0]+': '+current.name);
-      headerTrigger.title=dialogLabels[locale][0]+' · '+current.name;
-    }
-    for(const trigger of scope.querySelectorAll('[data-admin-language-trigger]')){
-      trigger.textContent=current.flag+'  '+current.name;
-      trigger.setAttribute('aria-label',dialogLabels[locale][0]+': '+current.name);
-    }
+    for(const trigger of scope.querySelectorAll('[data-admin-language-trigger]'))showLanguage(trigger);
     doc.dispatchEvent(new CustomEvent('wf-platform-appearance-changed',{detail:{theme,effective}}));
     if(languageDialog){
       languageDialog.querySelector('#platform-language-title').textContent=dialogLabels[locale][1];
@@ -122,7 +126,7 @@
     // The dashboard may still be assembling a detached settings page.
     host.append(fields);sync(host.isConnected?doc:host);
   }
-  function openDialog(trigger=headerTrigger){
+  function openDialog(trigger=null){
     if(!languageDialog)return;
     lastTrigger=trigger;
     sync();
@@ -149,8 +153,8 @@
     const list=make('div','platform-language-options');list.setAttribute('role','group');
     for(const item of languages){
       const button=make('button','platform-language-choice');button.type='button';button.dataset.langChoice=item.id;
-      const icon=make('span','platform-language-choice-flag',item.flag),copy=make('span','platform-language-choice-copy');
-      icon.setAttribute('aria-hidden','true');copy.append(make('strong','',item.name),make('small','',item.subtitle));
+      const icon=flag(item.id),copy=make('span','platform-language-choice-copy');
+      copy.lang=item.id;copy.dir='auto';copy.append(make('strong','',item.name));
       const check=make('span','platform-language-current');check.setAttribute('aria-hidden','true');
       button.append(icon,copy,check);
       button.addEventListener('click',()=>{
@@ -174,5 +178,5 @@
   buildDialog();
   function getAppearance(){return {mode:theme,effective:theme==='system'?(media.matches?'dark':'light'):theme};}
   function toggleTheme(){changeTheme(getAppearance().effective==='dark'?'light':'dark');}
-  window.WFPlatformPreferences=Object.freeze({mount,openLanguageDialog:openDialog,setTheme:changeTheme,toggleTheme,getAppearance});sync();
+  window.WFPlatformPreferences=Object.freeze({mount,flag,showLanguage,openLanguageDialog:openDialog,setTheme:changeTheme,toggleTheme,getAppearance});sync();
 })();

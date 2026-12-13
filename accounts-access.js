@@ -8,6 +8,7 @@
   const standaloneEntry=businessEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
+    appPaused:['الوصول إلى هذا التطبيق متوقف لحسابك. راجع مسؤول الشركة أو اختر تطبيقًا متاحًا.','Access to this app is disabled for your account. Contact your company administrator or choose an available app.','Bu uygulamaya erişiminiz kapalı. Şirket yöneticinize başvurun veya açık bir uygulama seçin.','Votre accès à cette application est désactivé. Contactez votre administrateur ou choisissez une application disponible.','Доступ к этому приложению отключён. Обратитесь к администратору или выберите доступное приложение.'],
     approvalWaiting:['طلب تفعيل حسابك قيد المراجعة. سيفتح البرنامج تلقائيًا بعد الموافقة.','Your activation request is under review. The app will open automatically after approval.','Etkinleştirme isteğiniz inceleniyor. Onaydan sonra uygulama otomatik olarak açılacak.','Votre demande est en cours d’examen. L’application s’ouvrira automatiquement après validation.','Заявка на активацию рассматривается. После одобрения приложение откроется автоматически.'],
     cancelWait:['إلغاء الانتظار','Cancel waiting','Beklemeyi iptal et','Arrêter l’attente','Отменить ожидание'],
     approved:['مبروك! تم تفعيل حسابك.','Congratulations! Your account is active.','Tebrikler! Hesabınız etkinleştirildi.','Félicitations ! Votre compte est activé.','Поздравляем! Ваш аккаунт активирован.'],
@@ -213,12 +214,85 @@
   const auditActions=new WeakMap();
   const hiddenDisplays=new WeakMap();
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
+  const surface=root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
+  const sectionsByApp=new Map([
+    ['chat','chat'],['finance','accounting'],['payroll','accounting'],['metals','accounting'],
+    ['manufacturing','accounting'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
+    ['assistant','mark'],['server','mark']
+  ]);
+  // A linked local owner still has a separate local identity. Never reuse the
+  // previous cloud account's choices after disconnecting or changing owners.
+  let linked=null;
+  const bundledApps=['mark','chat','showroom','accounting'];
+  function appAllowed(app,state){
+    if(typeof app!=='string'||app==='platform'||!/^[a-z][a-z0-9-]{0,39}$/.test(app))return false;
+    const scope=remoteMode?state:state.currentAccount?.role==='owner'&&linked?.linkedOwner&&linked.authenticated?linked:null;
+    if(!scope)return bundledApps.includes(app);
+    if(!scope.currentAccount||scope.currentAccount.status!=='active'||!(scope.authenticated||scope.offlineVerified))return false;
+    // An offline grant only covers the built-in projections. Legacy snapshots
+    // cannot implicitly authorize a newly discovered app.
+    if(scope.offlineVerified&&!bundledApps.includes(app))return false;
+    const allowed=scope.allowedApps===undefined?bundledApps:scope.allowedApps;
+    return Array.isArray(allowed)&&allowed.includes(app)&&
+      (scope.restrictedApps===undefined||Array.isArray(scope.restrictedApps)&&!scope.restrictedApps.includes(app));
+  }
+  const scopeKey=state=>JSON.stringify([state?.workspaceId,state?.userId,state?.authenticated,state?.offlineVerified,
+    state?.linkedOwner,state?.allowedApps,state?.restrictedApps]);
+  function inScope(state,key){
+    if(!appAllowed(surface,state))return false;
+    if(typeof key!=='string')return true;
+    if(key.startsWith('@route:')){
+      if(key==='@route:workflows')return appAllowed('accounting',state);
+      key=policy.permissionForRoute(key.slice(7));
+    }
+    const app=sectionsByApp.get(key?.split('.')[0]);
+    return !app||appAllowed(app,state);
+  }
+  let appGate,resolveGate,pendingGate,deniedCheck=0;
+  function checkApp(state){
+    const route=doc.querySelector('.page.active')?.id?.replace(/^page-/,'');
+    const section=route==='workflows'?'accounting':route&&sectionsByApp.get(policy.permissionForRoute(route)?.split('.')[0]);
+    const paused=!appAllowed(surface,state)?surface:section&&!appAllowed(section,state)?section:null;
+    if(!paused){
+      appGate?.close();appGate?.remove();appGate=null;resolveGate?.();resolveGate=pendingGate=null;return;
+    }
+    if(!appGate){
+      appGate=make('dialog','wf-app-restricted');
+      appGate.oncancel=e=>e.preventDefault();
+      appGate.setAttribute('aria-labelledby','wf-app-restricted-title');
+      pendingGate=new Promise(resolve=>{resolveGate=resolve;});
+      doc.body.append(appGate);
+    }
+    const names={mark:locale()==='ar'?'مارك روبوت':'Mark Robot',chat:'WOW CHAT',
+      showroom:root.WFBusinessRoutes?.name('showroom')||'WOW Sales',accounting:root.WFBusinessRoutes?.name('accounting')||'WOW Accounting'};
+    const title=make('h2','',names[paused]||paused);title.id='wf-app-restricted-title';
+    appGate.replaceChildren(title,make('p','',text('appPaused')));
+    for(const [key,name] of Object.entries(names)){
+      if(!appAllowed(key,state)||key==='chat'&&!policy.canRoute(state.currentAccount,'chat'))continue;
+      if(key==='showroom'&&!['companies','products','invoices','gallery','cart'].some(route=>policy.canRoute(state.currentAccount,route)))continue;
+      if(key==='accounting'&&!['finance','payroll','metals','manufacturing','reports','workflows','cashboxes'].some(route=>policy.canRoute(state.currentAccount,route)))continue;
+      const a=make('a','',name),url=new URL(key==='mark'?'/':'/'+key+'/',root.location.origin);
+      const mode=new URLSearchParams(root.location.search).get('wf-cloud');
+      if(['employee','owner'].includes(mode))url.searchParams.set('wf-cloud',mode);
+      if(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(state.workspaceId))url.searchParams.set('workspace',state.workspaceId);
+      a.href=url.href;appGate.append(a);
+    }
+    const retry=make('button','',text('retry')),lock=make('button','',text('lock'));
+    retry.onclick=async()=>{retry.disabled=true;try{await (remoteMode?fresh():root.WFCloud.refresh());}catch{root.showToast?.(text('denied'),'er');}finally{retry.disabled=false;}};
+    lock.onclick=()=>requestLock(true);appGate.append(retry,lock);
+    if(!appGate.open)appGate.showModal();
+    return pendingGate;
+  }
   function can(key){
     if(checking||resumeChecking||explicitLockPending)return false;
+    const state=snapshot();if(!inScope(state,key))return false;
     if(key==='@personal:device')return root.WFLocationShare?.canOpenDeviceSettings?.()===true;
-    const state=snapshot();return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));
+    return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));
   }
-  function canRoute(route){if(checking||resumeChecking||explicitLockPending)return false;const state=snapshot();return !state.configured||policy.canRoute(state.currentAccount,route);}
+  function canRoute(route){
+    if(checking||resumeChecking||explicitLockPending)return false;
+    const state=snapshot();return !state.configured||inScope(state,'@route:'+String(route).replace(/^#/,''))&&policy.canRoute(state.currentAccount,route);
+  }
   function denied(){if(!resumeChecking&&!checking)root.showToast?.(text('denied'),'er');return false;}
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
   function allow(key){return can(key)||denied();}
@@ -673,8 +747,13 @@
     if(!remoteMode)root.WFCloud?.localIdentityChanged?.();
     const previous=lastSnapshot;lastSnapshot=state;refreshFounder(state);
     if(booted&&state.configured&&!state.currentAccount){if(!explicitLockPending)invalidate();return;}
-    if(previous?.currentAccount&&state.currentAccount&&previous.currentAccount.id!==state.currentAccount.id&&booted){invalidate();return;}
-    const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|')].join(':');
+    if(previous?.currentAccount&&state.currentAccount&&booted&&
+      (previous.currentAccount.id!==state.currentAccount.id||remoteMode&&previous.workspaceId!==state.workspaceId)){invalidate();return;}
+    const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|'),scopeKey(state)].join(':');
+    if(booted&&key!==lastUIKey&&!explicitLockPending)checkApp(state);
+    if(booted&&state.lastError==='APP_ACCESS_DENIED'&&Date.now()>deniedCheck){
+      deniedCheck=Date.now()+15000;fresh().catch(refreshFailed);
+    }
     const resumed=remoteMode&&state.resumedDevice===true&&(state.authenticated||state.offlineVerified)&&account?.status==='active';
     if(loginResolve&&!loginBusy&&(remoteOwner(state)||resumed)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
     if(key!==lastUIKey){lastUIKey=key;updateSession();scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));}
@@ -685,20 +764,28 @@
     while(state.configured&&!state.currentAccount){
       loginWait=loginWait||new Promise(resolve=>{loginResolve=resolve;});showLogin();await loginWait;loginWait=null;state=snapshot();
     }
-    booted=true;setLocked(false);updateSession();scheduleControls();
+    booted=true;setLocked(false);
+    if(!appAllowed(surface,state))await checkApp(state);
+    updateSession();scheduleControls();
     if(service?.takeApprovalNotice?.())celebrateActivation();
   }
   function initialRoute(requested){
     const state=snapshot();if(!state.configured)return requested||'dashboard';
-    return policy.canRoute(state.currentAccount,requested)?requested:policy.safeHome(state.currentAccount);
+    if(canRoute(requested))return requested;
+    const preferred=policy.safeHome(state.currentAccount);
+    if(canRoute(preferred))return preferred;
+    // A role's usual landing page may be paused for this company.
+    const fallback=['dashboard','invoices','products','companies','daily-tasks','package-labels','gallery','chat','finance','settings'];
+    return fallback.find(canRoute)||Array.from(doc.querySelectorAll('.page[id^="page-"]'),page=>page.id.slice(5)).find(canRoute)||null;
   }
-  async function requestLock(){
+  async function requestLock(fromGate=false){
     await ready;
     if(explicitLockPending)return;
     if(!snapshot().configured)return;
     if(!snapshot().currentAccount){showLogin();return;}
     const signOut=standaloneEntry?root.WFMarkChatInstall?.signOutLabel?.(locale()):null;
-    if(!await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut,mascot:businessEntry?businessMascot:undefined}:undefined))return;
+    const confirmed=fromGate===true&&appGate?.open?root.confirm(text('lockConfirm')):await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut,mascot:businessEntry?businessMascot:undefined}:undefined);
+    if(!confirmed)return;
     explicitLockPending=true;buildLock();setLocked(true);loginBusy=true;submit.disabled=true;translateLock();
     // signOut publishes a locked session before committing its audit event.
     // Keep the page alive until that transaction settles, then clear all state.
@@ -817,7 +904,7 @@
         current.userId!==account.id||scope?.mode!=='remote'||scope.workspaceId!==current.workspaceId||
         scope.userId!==account.id||scope.sessionVersion!==account.sessionVersion||engine?.canWriteLocally?.()!==true)throw error;
     }
-    if(checking||resumeChecking||explicitLockPending||reloading)throw new Error('ACCESS_DENIED');
+    if(checking||resumeChecking||explicitLockPending||reloading||!appAllowed(surface,snapshot()))throw new Error('ACCESS_DENIED');
   }
   async function prepareWrites(operations){
     await freshForWrite();const state=snapshot();if(!state.configured)return operations;
@@ -832,11 +919,11 @@
       dataPolicy.validateWrite(account,operation,undefined,operation.value);auditActions.set(operation,writeAction(operation));return operation;
     });
   }
-  function assertSameSession(account){const current=snapshot().currentAccount;if(!current||current.id!==account.id||current.sessionVersion!==account.sessionVersion)throw new Error('ACCESS_DENIED');}
+  function assertSameSession(account){const state=snapshot(),current=state.currentAccount;if(!appAllowed(surface,state)||!current||current.id!==account.id||current.sessionVersion!==account.sessionVersion)throw new Error('ACCESS_DENIED');}
   async function assertCurrentSession(){await freshForWrite();const state=snapshot();if(state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');}
   function finalizeWrite(operation,latest,next){
     const state=snapshot();if(!state.configured)return next;
-    const account=state.currentAccount;if(!account)throw new Error('ACCESS_DENIED');
+    const account=state.currentAccount;if(!appAllowed(surface,state)||!account)throw new Error('ACCESS_DENIED');
     const preserved=dataPolicy.preserveRestrictedFields?.(account,operation.store,latest??null,next)??next;
     dataPolicy.validateWrite(account,operation,latest??null,preserved);return preserved;
   }
@@ -845,9 +932,9 @@
     const account=assert('invoices.edit');
     return dataPolicy.captureTrustedInvoiceCosts(account,latest,next,products,root.WFCostCore);
   }
-  function projectRead(store,value){const state=snapshot();if(checking||resumeChecking||explicitLockPending||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');return state.configured?dataPolicy.projectRead(state.currentAccount,store,value):value;}
+  function projectRead(store,value){const state=snapshot();if(checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');return state.configured?dataPolicy.projectRead(state.currentAccount,store,value):value;}
   function projectKeys(store,value){
-    const state=snapshot();if(checking||resumeChecking||explicitLockPending||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');
+    const state=snapshot();if(checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');
     if(!state.configured||state.currentAccount.role==='owner')return value;
     const keys=Array.isArray(value)?value:[];
     if(store==='settings')return keys.filter(key=>String(key).startsWith('cashbox-entry/')&&can('payments.view'));
@@ -977,6 +1064,16 @@
     service=root.WFAccountsCore.createService({read:provider.read,commit:async(revision,state)=>{await provider.commit(revision,state);channel?.postMessage({revision:state.revision});},crypto:root.crypto,policy,sessionStore});
     }
     service.subscribe(onSnapshot);
+    if(!remoteMode&&root.WFCloud?.subscribe){
+      const observeCloud=state=>{
+        const prior=linked;linked=state;
+        if(!booted||explicitLockPending||reloading)return;
+        if(scopeKey(prior)!==scopeKey(state)){
+          checkApp(snapshot());scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));
+        }
+      };
+      observeCloud(root.WFCloud.getSnapshot?.());root.WFCloud.subscribe(observeCloud);
+    }
     const employeeStartup=remoteMode&&/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||'')&&service.ready;
     ready=(employeeStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
@@ -984,7 +1081,7 @@
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
   root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
-    hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncControls:scheduleControls};
+    appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncControls:scheduleControls};
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   function changesControlTree(record){
     if(record.type==='attributes')return true;

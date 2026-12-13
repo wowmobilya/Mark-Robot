@@ -32,6 +32,14 @@
   const hash=async(crypto,text)=>encode(await crypto.subtle.digest('SHA-256',te.encode(text)));
   const thumb=(crypto,jwk)=>hash(crypto,JSON.stringify(part(jwk)));
   const staffRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','custom']);
+  // v1 grants describe a single shared projection of these bundled apps.
+  const bundledApps=Object.freeze(['mark','chat','showroom','accounting']);
+  function restrictedBundle(s){
+    for(const list of [s.allowedApps,s.restrictedApps]){
+      if(list!==undefined&&(!Array.isArray(list)||!list.every(id=>typeof id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(id))))return true;
+    }
+    return bundledApps.some(id=>s.restrictedApps?.includes(id)||s.allowedApps!==undefined&&!s.allowedApps.includes(id));
+  }
   async function verify(envelope,cfg,device,expected,crypto=root.crypto,clock=Date.now) {
     requireValue(cfg?.origin?.startsWith('https://')&&cfg.endpoint?.startsWith('https://')&&word.test(cfg.pin||''));
     const key=part(envelope?.publicKey);requireValue(await thumb(crypto,key)===cfg.pin);
@@ -118,7 +126,8 @@
   function create({store,cloud,local,config,liveIdentity,notify,crypto=root.crypto,now=Date.now,
     online=()=>root.navigator?.onLine!==false,setTimer=setTimeout,clearTimer=clearTimeout,retirementStore=()=>root.localStorage}) {
     let restorable=null,restored=null,lastSlot='',lastKey='',nextTry=0,inflight=null,timer=null,serial=0,highWater=0;
-    const terminal=s=>s.connection==='signed-out'||['AUTH_REQUIRED','SESSION_REVOKED','ACCESS_DENIED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','SESSION_EXPIRED'].includes(s.lastError);
+    const terminal=s=>s.connection==='signed-out'||restrictedBundle(s)||
+      ['AUTH_REQUIRED','SESSION_REVOKED','ACCESS_DENIED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','SESSION_EXPIRED'].includes(s.lastError);
     function localOwner(initialize=false) {
       const l=local(),a=l?.currentAccount;
       if(!l?.configured||a?.role!=='owner'||a.status!=='active'||!validLocal(a.id)||!Number.isSafeInteger(a.sessionVersion)||
@@ -137,9 +146,9 @@
       if(!l||!enabled(cfg)||cfg.pin!==restored.pin||l.localOwner!==c.localOwner||l.localEpoch!==c.localEpoch||l.localFence!==c.localFence||
         s.mode!=='local'||s.authenticated||terminal(s)||cfg.endpoint!==c.iss||cfg.origin!==c.aud||
         at/1000>=c.exp||at/1000<c.iat-30||at<highWater-1000||
-        (s.userId&&s.userId!==c.sub)||(s.workspaceId&&s.workspaceId!==c.workspace))return null;
+        (s.userId&&s.userId!==c.sub)||(s.workspaceId&&s.workspaceId!==c.workspace)||(s.sessionVersion&&s.sessionVersion!==c.serverEpoch))return null;
       highWater=Math.max(highWater,at);
-      return {authenticated:false,offlineVerified:true,mode:'local',connection:'offline',workspaceId:c.workspace,userId:c.sub,role:'owner',
+      return {authenticated:false,offlineVerified:true,mode:'local',connection:'offline',workspaceId:c.workspace,userId:c.sub,role:'owner',allowedApps:bundledApps,
         sessionVersion:c.serverEpoch,authGeneration:'offline-'+c.iat+'-'+restored.seal,lastVerifiedAt:c.iat*1000,offlineExpiresAt:c.exp*1000,
         grantSeal:restored.seal,currentAccount:{id:c.sub,role:'owner',status:'active',permissions:[],sessionVersion:c.serverEpoch,expiresAt:c.cloudExpiresAt}};
     }
@@ -159,7 +168,7 @@
       const id=s.authenticated?liveIdentity(s):null;
       const mode=terminal(s)?'deny':s.authenticated&&id&&s.currentAccount?.role==='owner'?'live':
         !s.authenticated&&(!online()||s.connection==='offline'||s.connection==='error'&&['SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(s.lastError)||restored)?'saved':'idle';
-      const k=JSON.stringify([slot,who.localFence,cfg.pin,mode,s.authGeneration,id?.scope]);
+      const k=JSON.stringify([slot,who.localFence,cfg.pin,mode,s.authGeneration,s.workspaceId,s.userId,s.sessionVersion,id?.scope]);
       if(k===lastKey && (inflight||now()<nextTry))return inflight;
       const stamp=++serial;lastKey=k;nextTry=now()+60000;
       const old=restored;
@@ -168,6 +177,7 @@
       function guard(){
         const l=localOwner(),cur=cloud.getSnapshot(),latest=config();
         if(stamp!==serial||cur.authGeneration!==s.authGeneration||!l||l.localOwner!==who.localOwner||l.localEpoch!==who.localEpoch||l.localFence!==who.localFence||cur.mode!=='local'||
+          cur.workspaceId!==s.workspaceId||cur.userId!==s.userId||cur.sessionVersion!==s.sessionVersion||
           cfg.pin!==latest.pin||cfg.endpoint!==latest.endpoint||cfg.origin!==latest.origin||
           (mode==='live'?liveIdentity(cur)?.runtime!==id?.runtime||terminal(cur):mode==='saved'&&(cur.authenticated||terminal(cur))))throw err();
       }
@@ -178,7 +188,7 @@
         const record=await store.savedGrant(slot,guard);
         const device=await deviceFor(store,crypto,mode==='live',guard);guard();
         if(!device)return;
-        const expected={...who,user:s.userId,workspace:s.workspaceId,serverEpoch:id?.cloudVersion};
+        const expected={...who,user:s.userId,workspace:s.workspaceId,serverEpoch:id?.cloudVersion??s.sessionVersion};
         let claims=null;
         if(record && (!b||record.seal===b.seal)) {
           try{claims=await verify(record.envelope,cfg,device,expected,crypto,now);}catch{}

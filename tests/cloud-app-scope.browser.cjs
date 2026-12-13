@@ -1,0 +1,53 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const workspaceId='11111111-1111-4111-a111-111111111111',origin='https://company.invalid';
+for(const [engine,width] of [[chromium,360],[webkit,820]])test('future application gates follow current company grants in '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width,height:800},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000);
+  let revision=1,allowedApps=['chat','showroom'],role='owner';
+  await page.route('**/*',route=>{
+    if(route.request().isNavigationRequest())return route.fulfill({contentType:'text/html',
+      body:'<!doctype html><html lang="ar" dir="rtl"><body><main id="page-dashboard" class="page active"></main></body></html>'});
+    if(route.request().url()!==origin+'/cloud')return route.abort();
+    const account={id:'fixture',username:'user',role,status:'active',sessionVersion:1,
+      permissions:role==='owner'?[]:['manufacturing.view','tasks.view']};
+    return route.fulfill({json:{ok:true,workspaceId,identity:{revision,allowedApps,currentAccount:account,accounts:[account],audit:[]},
+      session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
+  });
+  async function open(app){
+    await page.goto(origin+(app?'/'+app:'')+'/?wf-cloud=employee&workspace='+workspaceId);
+    await page.evaluate(({origin,workspaceId,app})=>{
+      if(app)window.WFBusinessApp=app;
+      window.WOW_CLOUD_CONFIG={enabled:true,endpoint:origin+'/cloud',publishableKey:'fixture',productionOrigin:origin,workspaceId};
+    },{origin,workspaceId,app});
+    const src=file=>path.resolve(__dirname,'..',file);
+    for(const file of ['accounts-policy.js','accounts-data-policy.js','modules/platform/cloud/wow-cloud-client.js','modules/business-apps/routes.js'])
+      await page.addScriptTag({path:src(file)});
+    await page.evaluate(async()=>{await WFCloud.signIn({username:'user',password:'fixture',rememberDevice:false});});
+    await page.addScriptTag({path:src('accounts-access.js')});
+    await page.addStyleTag({path:src('accounts-access.css')});
+    await page.evaluate(()=>{WFAccountAccess.beforeInit().then(()=>window.started=true);});
+  }
+  await open('stock-v2');
+  const gate=page.locator('dialog.wf-app-restricted');
+  await gate.waitFor();await page.keyboard.press('Escape');assert.equal(await gate.isVisible(),true);
+  const rights=()=>page.evaluate(()=>{
+    const access=WFAccountAccess;let read=false,write=false;
+    try{access.projectRead('products',[]);read=true;}catch{}
+    try{access.finalizeWrite({store:'products',type:'put',value:{id:'p'}},null,{id:'p'});write=true;}catch{}
+    return [access.appAllowed('stock-v2'),access.canRoute('dashboard'),access.canRoute('finance'),access.canRoute('chat'),read,write];
+  });
+  assert.deepEqual(await rights(),[false,false,false,false,false,false]);
+  assert.deepEqual(await gate.locator('a').evaluateAll(links=>links.map(a=>a.pathname).sort()),['/chat/','/showroom/']);
+  revision++;allowedApps=['stock-v2','chat'];await page.evaluate(()=>WFCloud.refresh());
+  await page.waitForFunction(()=>window.started);await gate.waitFor({state:'detached'});
+  assert.deepEqual(await rights(),[true,true,false,true,true,true]);
+  revision++;allowedApps=['showroom'];await page.evaluate(()=>WFCloud.refresh());
+  await gate.waitFor();assert.deepEqual(await rights(),[false,false,false,false,false,false]);
+  role='carpentry';allowedApps=['mark'];await open('');
+  await page.waitForFunction(()=>window.started);
+  assert.equal(await page.evaluate(()=>WFAccountAccess.initialRoute('manufacturing')),'daily-tasks');
+  assert.deepEqual(errors,[]);
+});

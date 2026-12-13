@@ -41,6 +41,7 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
   const staffRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','custom']);
   async function principal(actor,remote){
     const identity=await rpc('session.snapshot',{userId:actor.userId,sessionId:actor.sessionId}),a=identity?.identity?.currentAccount;
+    check(!identity?.identity?.restrictedApps?.some(app=>['mark','chat','showroom','accounting'].includes(app)),'APP_ACCESS_DENIED',403);
     check((remote?staffRoles.has(a?.role):a?.role==='owner')&&a.status==='active'&&a.id===actor.userId&&uuid.test(a.id)&&uuid.test(identity.workspaceId)&&
       Number.isSafeInteger(a.sessionVersion)&&a.sessionVersion>0&&(!a.expiresAt||Date.parse(a.expiresAt)>now()),'ACCESS_DENIED',403);
     return {identity,a};

@@ -74,6 +74,11 @@
     online:['تتطلب الحسابات المقيّدة اتصالًا للتحقق من الصلاحيات.','Restricted accounts need a connection to verify access.','Kısıtlı hesapların doğrulama için bağlantıya ihtiyacı var.','Une connexion est nécessaire pour vérifier les accès restreints.','Для проверки ограниченного доступа нужно подключение.'],
     paused:['الشركة موقوفة. تفعيل التطبيق لا يعيد تشغيل الشركة.','This company is suspended. App access cannot reactivate it.','Şirket askıda. Uygulama şirketi etkinleştirmez.','Société suspendue. L’application ne peut pas la réactiver.','Компания приостановлена. Включение приложения это не изменит.'],
     unlinked:['بانتظار ربط الخادم','Awaiting server registration','Sunucu kaydı bekleniyor','En attente du serveur','Ожидает подключения'],
+    firstUse:['متوقف افتراضيًا. فعّل التطبيق واختر الأدوار لهذه الشركة فقط.','Off by default. Enable the app and select roles for this company only.','Varsayılan olarak kapalı. Uygulamayı açıp yalnız bu şirket için rol seçin.','Désactivée par défaut. Activez l’application et choisissez les rôles pour cette société uniquement.','По умолчанию отключено. Включите приложение и выберите роли только для этой компании.'],
+    revision:['إصدار الصلاحيات','Policy revision','Yetki sürümü','Version des droits','Версия прав'],
+    baseline:['الإعداد الافتراضي','Default policy','Varsayılan ayar','Droits par défaut','Настройки по умолчанию'],
+    serverOnly:['تطبيق مسجّل على الخادم','Server-registered app','Sunucuya kayıtlı uygulama','Application enregistrée sur le serveur','Приложение зарегистрировано на сервере'],
+    pendingLink:['لم يُرجع الخادم صلاحيات هذا التطبيق. حدّث بعد اكتمال الربط.','The server returned no policy for this app. Refresh after registration.','Sunucu bu uygulamanın izinlerini göndermedi. Kayıttan sonra yenileyin.','Le serveur n’a fourni aucun droit pour cette application. Actualisez après l’enregistrement.','Сервер не вернул настройки этого приложения. Обновите после регистрации.'],
     filters:['بحث وتصفية','Search and filter','Ara ve filtrele','Recherche et filtres','Поиск и фильтры'],
     appName:['اسم التطبيق','App name','Uygulama adı','Nom de l’application','Название приложения'],
     clear:['مسح التصفية','Clear filters','Filtreleri temizle','Effacer les filtres','Сбросить фильтры'],
@@ -131,7 +136,8 @@
   const motion=node=>window.WFNavigationMotion?.reveal?.(node);
   const byId=id=>catalog.find(a=>a.id===id);
   const entry=(company,app)=>'#company/'+company+'/apps'+(app?'/'+app:'');
-  const managed=catalog.filter(app=>app.id!=='platform');
+  const validApp=id=>typeof id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(id)&&id!=='platform';
+  const localApps=catalog.filter(app=>validApp(app.id));
   const integer=n=>Number.isSafeInteger(n)&&n>=0;
   const validRoles=list=>Array.isArray(list)&&list.every(r=>roles.includes(r))&&new Set(list).size===list.length;
   const same=(a,b)=>a.enabled===b.enabled&&roles.every(r=>a.blockedRoles.includes(r)===b.blockedRoles.includes(r));
@@ -143,7 +149,7 @@
       !result.roles||typeof result.roles!=='object'||Array.isArray(result.roles)||Object.entries(result.roles).some(([r,v])=>!roles.includes(r)||!integer(v))||
       !integer(Object.values(result.roles).reduce((sum,n)=>sum+n,0))||
       !Array.isArray(result.apps)||new Set(result.apps.map(r=>r.appId)).size!==result.apps.length||
-      result.apps.some(r=>typeof r.appId!=='string'||!integer(r.revision)||r.revision>999999999||!validRoles(r.blockedRoles)||
+      result.apps.some(r=>!validApp(r.appId)||!integer(r.revision)||r.revision>999999999||!validRoles(r.blockedRoles)||
         r.enabled&&r.blockedRoles.length===roles.length||
         typeof r.enabled!=='boolean'||r.count!=null&&!integer(r.count)||!Array.isArray(r.history)||
         r.history.some(h=>!validRoles(h.blockedRoles)||typeof h.enabled!=='boolean'||!Number.isFinite(Date.parse(h.at)))))throw Error('INVALID_RESPONSE');
@@ -157,7 +163,7 @@
 
   // App tools are projections of the last validated company response. A disabled
   // company always wins over the app setting. Account permissions still apply.
-  function permissionTools({lang,itemFor,draftFor,jump,tiles,editor}){
+  function permissionTools({lang,managed,itemFor,draftFor,jump,tiles,editor}){
     const {t,name,num}=lexicon(lang);
     const root=el('div','ac-tools'),bar=el('div','ac-tool-bar'),switches=new Map();
     let data=null;
@@ -336,7 +342,7 @@
       paths.forEach((key,i)=>shortcuts.children[i].href='#company/'+wid+(i?'/'+key:''));
     }
     if(rows.length)head.append(picker(rows,rows[0].id,t('target'),point));
-    for(const app of managed){
+    for(const app of localApps){
       const a=link('#companies','','ac-app');a.append(badge(app),el('bdi','',name(app)));
       if(rows.length)targets.push([a,app.id]);
       grid.append(a);
@@ -417,7 +423,7 @@
     for(const id of ['manufacturing','server-guide'])if(titles[id])destinations.push(['#'+id,titles[id],id]);
     for(const c of rows){
       destinations.push(['#company/'+c.id,c.name,'companies'],[entry(c.id),c.name+' · '+t('apps'),'companies']);
-      for(const app of managed)destinations.push([entry(c.id,app.id),c.name+' · '+name(app),'companies',app]);
+      for(const app of localApps)destinations.push([entry(c.id,app.id),c.name+' · '+name(app),'companies',app]);
     }
     const normalize=s=>normalized(s,lang);
     function match(){
@@ -458,15 +464,29 @@
     const info=el('p','ac-info',t('shared'),'info'),feedback=el('p','ac-notice'),refresh=el('button','ac-secondary',t('refresh'),'refresh');
     const time=new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short'});
     const draftKey=key=>id+'/'+key;
-    let alive=true,selected=managed.find(a=>a.id===initial)||managed[0],data=null,busy=false,review=null;
-    const current=()=>alive&&screen.isConnected;
+    // A newer server can list apps before this build has their translated names.
+    // Never share a tenant's live registry, revisions or decisions with another mount.
+    const managed=[...localApps],registry=new Map(managed.map(app=>[app.id,app]));
+    function register(key){
+      if(!registry.has(key)){
+        const app={id:key,names:locales.map(()=>key),remote:true};
+        registry.set(key,app);managed.push(app);
+      }
+      return registry.get(key);
+    }
+    let alive=true,selected=validApp(initial)?register(initial):managed[0],data=null,busy=false,review=null;
+    let route=entry(id,initial||'');
+    const current=()=>alive&&screen.isConnected&&location.hash.toLowerCase()===route;
     const row=key=>data?.apps.find(r=>r.appId===key);
     const trail=new Map(),draftFor=key=>drafts.get(draftKey(key));
-    const tools=permissionTools({lang,itemFor:row,draftFor,tiles,editor,jump:app=>activate(app,true)});
+    const tools=permissionTools({lang,managed,itemFor:row,draftFor,tiles,editor,jump:app=>activate(app,true)});
     const companies=rows.some(c=>c.id===id)?rows:[company,...rows];
     screen.dataset.workspace=id;
     const select=picker(companies,id,t('target'),value=>{
-      if(value!==id){lock(true);location.hash=entry(value,selected.id);}
+      if(value!==id&&current()&&!review?.open&&companies.some(c=>c.id===value)){
+        lock(true);tools.root.hidden=true;tiles.replaceChildren();editor.replaceChildren();notice(t('checking'));
+        location.hash=entry(value,selected.id);
+      }else select.value=id;
     });
     head.append(el('h3','',t('center'),'apps'),select,refresh);
     feedback.setAttribute('role','status');
@@ -475,13 +495,13 @@
       feedback.dataset.tone=tone;feedback.textContent=message;
       window.WFAdminEmoji?.mark(feedback,tone==='warn'?'warning':tone==='ok'?'check':'clock');
     }
-    function lock(flag){
-      busy=flag;select.disabled=refresh.disabled=flag;tools.root.inert=tiles.inert=editor.inert=flag;screen.setAttribute('aria-busy',String(flag));
+    function lock(flag,writing=false){
+      busy=flag;select.disabled=writing;refresh.disabled=flag;tools.root.inert=tiles.inert=editor.inert=flag;screen.setAttribute('aria-busy',String(flag));
     }
     function activate(app,jump=false){
       if(!current()||busy||review?.open)return;
       if(selected!==app){
-        selected=app;history.replaceState(history.state,'',entry(id,app.id));onSelect?.(app.id);paint();
+        selected=app;route=entry(id,app.id);history.replaceState(history.state,'',route);onSelect?.(app.id);paint();
       }
       const target=jump?editor:tiles.querySelector('[aria-pressed=true]');
       if(jump)editor.tabIndex=-1;
@@ -496,8 +516,10 @@
         const count=el('small'),key=data?stateOf(item):'unknown';
         button.dataset.app=app.id;button.dataset.tone=key;
         button.setAttribute('aria-pressed',String(app===selected));
-        copy.append(el('bdi','',name(app)),el('span','ac-status',t(key),stateIcons[key]));
-        if(item&&integer(item.count)&&t(app.id)){count.textContent=num(item.count)+' · '+t(app.id);copy.append(count);}
+        const prefix=data&&drafts.has(draftKey(app.id))?t('current')+' · ':'';
+        copy.append(el('bdi','',name(app)),el('span','ac-status',prefix+t(key),stateIcons[key]));
+        if(item&&integer(item.count)&&t(app.id+'Note')){count.textContent=num(item.count)+' · '+t(app.id);copy.append(count);}
+        else if(item&&app.remote)copy.append(el('small','',t('serverOnly')));
         if(drafts.has(draftKey(app.id)))copy.append(el('small','ac-dirty',t('pending'),'edit'));
         button.append(badge(app),copy);
         button.onclick=()=>activate(app);
@@ -510,7 +532,7 @@
       editor.setAttribute('role','region');editor.setAttribute('aria-label',name(app));
       if(!source){
         tools.sync(data);
-        editor.append(el('h3','',name(app),'apps'),el('p','',data?t('unlinked'):t('accessError'),'warning'));
+        editor.append(el('h3','',name(app),'apps'),el('p','',data?t('pendingLink'):t('accessError'),'warning'));
         if(data&&drafts.has(key)){
           const discard=el('button','ac-secondary',t('reset'),'reset');
           discard.onclick=()=>{drafts.delete(key);trail.delete(key);paint();activate(app,true);};
@@ -519,11 +541,18 @@
         return;
       }
       const stored=drafts.get(key),stale=!!stored&&stored.revision!==source.revision;
+      const firstUse=!source.enabled&&source.revision===0&&!source.blockedRoles.length;
       const draft=stored||{enabled:source.enabled,blockedRoles:[...source.blockedRoles],revision:source.revision};
       const top=el('div','ac-head'),title=el('h3','',name(app)),toggle=el('button','ac-toggle');
       toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',t('status')+' · '+name(app));
       top.append(badge(app),title,toggle);editor.append(top);
+      const scope=el('div','ac-policy');
+      scope.append(el('bdi','',company.name,'companies'),el('bdi','',app.id),
+        el('span','',source.revision?t('revision')+' '+num(source.revision):t('baseline'),'shield'));
+      editor.append(scope);
       if(data.status==='suspended')editor.append(el('p','ac-dirty',t('paused'),'stop'));
+      const activation=el('p','ac-note ac-first-use',t('firstUse'),'key');
+      if(firstUse)editor.append(activation);
       if(t(app.id+'Note'))editor.append(el('p','ac-note',t(app.id+'Note')));
       const field=el('fieldset','ac-roles'),picks=el('div','ac-options'),note=el('p','ac-note',t('roleNote'));
       field.append(el('legend','',t('access'),'key'),picks,note);
@@ -547,7 +576,8 @@
       controls.append(undo,redo,adminOnly,label,copy);
       extras.append(el('summary','',t('draftTools'),'edit'),el('p','ac-note',t('draftOnly')),controls);
       extras.ontoggle=()=>{if(extras.open)motion(controls);};
-      const editable=()=>current()&&!busy&&!stale&&!review?.open&&selected===app&&row(app.id)===source;
+      const matches=()=>current()&&toggle.isConnected&&select.value===id&&selected===app&&row(app.id)===source;
+      const editable=()=>matches()&&!busy&&!stale&&!review?.open;
       function change(next){
         if(!editable()||!next||same(draft,next))return;
         if(stack.undo.length>=32)stack.undo.shift();
@@ -567,18 +597,28 @@
       const sum=rs=>rs.reduce((n,r)=>n+(data.roles[r]||0),0);
       const total=sum(roles);
       track.setAttribute('aria-hidden','true');track.append(bar);
-      summary.append(el('span','',t('covered'),'people'),eligible,track);editor.append(summary);
+      const summaryTitle=el('span','','','people');
+      summary.append(summaryTitle,eligible,track);editor.append(summary);
       const affected=()=>roles.reduce((sum,r)=>sum+(permitted(draft,r)!==permitted(source,r)?data.roles[r]||0:0),0);
       const historyPanel=el('details','ac-history');
       function update(){
         const dirty=!same(source,draft),invalid=draft.enabled&&draft.blockedRoles.length===roles.length;
-        const covered=sum(roles.filter(r=>permitted(draft,r)));
+        const paused=data.status==='suspended';
+        const covered=paused?0:sum(roles.filter(r=>permitted(draft,r)));
+        activation.hidden=draft.enabled;
+        summaryTitle.textContent=(dirty?t('draft')+' · ':'')+t('covered');
         eligible.dir='ltr';eligible.textContent=num(covered)+' / '+num(total);
-        summary.dataset.tone=stateOf(draft);
+        summary.dataset.tone=paused?'off':stateOf(draft);
         bar.style.transform='scaleX('+(total?covered/total:0)+')';
         if(dirty)drafts.set(key,draft);else drafts.delete(key);
         field.disabled=stale||!draft.enabled;toggle.disabled=stale;toggle.textContent=t(draft.enabled?'on':'off');toggle.setAttribute('aria-checked',String(draft.enabled));
-        for(const input of picks.querySelectorAll('input'))input.checked=!draft.blockedRoles.includes(input.dataset.role);
+        for(const input of picks.querySelectorAll('input')){
+          const allowed=!draft.blockedRoles.includes(input.dataset.role);
+          input.checked=allowed&&(!firstUse||draft.enabled);
+          const status=paused?'suspended':!draft.enabled?'off':allowed?'allowed':'denied';
+          const flag=input.parentElement.querySelector('.ac-role-state');
+          flag.textContent=t(status);flag.dataset.access=status;
+        }
         undo.disabled=stale||!stack.undo.length;redo.disabled=stale||!stack.redo.length;
         from.disabled=stale||!draft.enabled||!sources.length;
         adminOnly.disabled=stale||!draft.enabled||same(admins,draft);copyState();
@@ -587,6 +627,7 @@
         indicator.textContent=stale?t('conflict'):invalid?t('pick'):dirty?t('pending')+' · '+t('changed')+' '+num(affected()):'';
         if(indicator.textContent)window.WFAdminEmoji?.mark(indicator,stale||invalid?'warning':'edit');
         const tile=tiles.querySelector('[aria-pressed=true] .ac-app-copy');
+        if(tile)tile.querySelector('.ac-status').textContent=(dirty?t('current')+' · ':'')+t(stateOf(source));
         if(!dirty)tile?.querySelector('.ac-dirty')?.remove();
         else if(!tile?.querySelector('.ac-dirty'))tile?.append(el('small','ac-dirty',t('pending'),'edit'));
         tools.sync(data);
@@ -596,9 +637,11 @@
         input.onchange=()=>{
           change({...draft,blockedRoles:roles.filter(r=>r===role?!input.checked:draft.blockedRoles.includes(r))});
         };
-        box.append(input,el('span','',t(role),roleIcons[role]),el('small','',num(data.roles[role]||0)));picks.append(box);
+        box.append(input,el('span','',t(role),roleIcons[role]),el('small','',num(data.roles[role]||0)),el('em','ac-role-state'));picks.append(box);
       }
-      toggle.onclick=()=>change({...draft,enabled:!draft.enabled});
+      // Require an explicit role choice on first activation. Preserve existing
+      // restrictions when reactivating a previously configured policy.
+      toggle.onclick=()=>change({enabled:!draft.enabled,blockedRoles:firstUse?(draft.enabled?[]:roles):draft.blockedRoles});
       reset.onclick=()=>{trail.delete(key);drafts.delete(key);paint();editor.querySelector('.ac-toggle')?.focus({preventScroll:true});};
       buttons.append(reviewBtn,reset);indicator.setAttribute('role','status');editor.append(field,extras,indicator,buttons);
       historyPanel.append(el('summary','',t('history')+' · '+num(source.history.length),'history'));
@@ -621,27 +664,31 @@
         const dialog=el('dialog','ac-dialog'),actions=el('div','ac-buttons'),ok=el('button','ac-primary',t('confirm'),'save'),cancel=el('button','ac-secondary',t('cancel'),'close');
         review=dialog;dialog.setAttribute('aria-label',t('save'));cancel.autofocus=true;
         const target=el('h3','',null,'shield');target.append(el('bdi','',company.name),' · ',el('bdi','',name(app)));
-        dialog.append(target,el('p','',t(stateOf(source))+(lang==='ar'?' ← ':' → ')+t(stateOf(draft))),el('p','',t('changed')+' · '+num(affected())));
+        const identifiers=el('bdi','ac-policy-id',app.id+' · '+id);
+        identifiers.dir='ltr';
+        dialog.append(target,identifiers,el('p','',t(stateOf(source))+(lang==='ar'?' ← ':' → ')+t(stateOf(draft))),el('p','',t('changed')+' · '+num(affected())));
+        if(data.status==='suspended')dialog.append(el('p','ac-dirty',t('paused'),'stop'));
         const list=rs=>rs.map(t).join(lang==='ar'?'، ':', ');
         const added=roles.filter(r=>permitted(draft,r)&&!permitted(source,r));
         const removed=roles.filter(r=>!permitted(draft,r)&&permitted(source,r));
         if(added.length)dialog.append(el('p','',t('added')+' · '+list(added),'check'));
         if(removed.length){
           dialog.append(el('p','',t('removed')+' · '+list(removed),'lock'));
-          if(['mark','chat','showroom','accounting'].includes(app.id))dialog.append(el('p','ac-info',t('online')));
+          dialog.append(el('p','ac-info',t('online')));
         }
         dialog.append(el('p','ac-info',t('shared')),actions);actions.append(cancel,ok);screen.append(dialog);
         dialog.onclose=()=>{dialog.remove();if(review===dialog)review=null;};
         cancel.onclick=()=>dialog.close();
-        ok.onclick=()=>{if(busy||review!==dialog||!dialog.open||!current()||selected!==app||row(app.id)!==source||reviewBtn.disabled)return;
-          dialog.close();void read({...draft,appId:app.id,confirmed:true});};
+        const change={...snapshot(draft),revision:source.revision,appId:app.id,confirmed:true};
+        ok.onclick=()=>{if(busy||review!==dialog||!dialog.open||!matches()||reviewBtn.disabled||!same(change,draft))return;
+          dialog.close();void read(change);};
         dialog.showModal();motion(dialog);
       };
       update();
     }
     async function read(change){
-      if(!current()||busy)return;
-      lock(true);notice(t('checking'));
+      if(!current()||busy||select.value!==id||review?.open)return;
+      lock(true,!!change);notice(t('checking'));
       let saved=false,reason='';
       try{
         let result;
@@ -657,6 +704,7 @@
         if(!current())return;
         data=result||validated(await request('company.apps.get',{workspaceId:id}),id);
         if(!current())return;
+        for(const item of data.apps)register(item.appId);
         if(change){
           const updated=row(change.appId);
           saved=!!updated&&updated.revision===change.revision+1&&same(updated,change);

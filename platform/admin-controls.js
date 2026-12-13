@@ -18,6 +18,48 @@
   const read=k=>{try{return localStorage.getItem(k)==='1';}catch{return false;}};
   const write=(k,v)=>{try{localStorage.setItem(k,v?'1':'0');}catch{}};
   const nativeCode=new URL(location.href).searchParams.get('adminNative');
+  const webCopy={
+    ar:['تحديث الواجهة','احفظ أي تعديلات مفتوحة قبل إعادة تحميل الإدارة. هل تريد المتابعة؟','تعذّر التحقق من إصدار الواجهة.'],
+    en:['Update interface','Save any edits before reloading Admin. Continue?','Could not check the web version.'],
+    tr:['Arayüzü güncelle','Yönetimi yenilemeden önce değişiklikleri kaydedin. Devam edilsin mi?','Web sürümü kontrol edilemedi.'],
+    fr:['Mettre à jour l’interface','Enregistrez les modifications avant de recharger. Continuer ?','Version web indisponible.'],
+    ru:['Обновить интерфейс','Сохраните изменения перед перезагрузкой. Продолжить?','Не удалось проверить веб-версию.']
+  };
+  let lastWebCheck=Date.now(),onResume=null;
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&Date.now()-lastWebCheck>=300000)onResume?.();
+  });
+  function webCheck(host,language){
+    const words=webCopy[language]||webCopy.en;
+    const release=Number(document.querySelector('script[data-surface="admin"]')?.dataset.release);
+    const update=make('button','mc-web-update'),error=make('small','mc-web-message');
+    error.setAttribute('role','status');update.hidden=true;error.hidden=true;
+    host.append(update,error);
+    let pending=false;
+    const check=async(manual=false)=>{
+      if(!host.isConnected){if(onResume===check)onResume=null;return;}
+      if(!release||pending)return;
+      pending=true;lastWebCheck=Date.now();error.hidden=true;
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+      try{
+        const result=await fetch('./index.html',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+        if(!result.ok)throw Error();
+        const next=Number(/<script\b[^>]*\bdata-surface="admin"[^>]*\bdata-release="(\d{1,8})"/i.exec(await result.text())?.[1]);
+        if(!Number.isSafeInteger(next)||next<1)throw Error();
+        if(!host.isConnected||next<=release)return;
+        update.textContent=words[0]+' · '+next;mark(update,'download');update.hidden=false;
+        update.onclick=()=>{
+          if(!window.confirm(words[1]))return;
+          const dest=new URL('./',location.href);
+          if(/^[1-9]\d{0,7}$/.test(nativeCode||''))dest.searchParams.set('adminNative',nativeCode);
+          dest.searchParams.set('v',next);dest.hash='settings';location.replace(dest.href);
+        };
+      }catch{if(manual){error.textContent=words[2];error.hidden=false;}}
+      finally{clearTimeout(timer);pending=false;}
+    };
+    onResume=check;
+    return check;
+  }
   function updatePanel(host,t,language){
     const box=make('div','mc-updates'),status=make('p','mc-check-state'),actions=make('div','mc-update-actions');
     const version=host.querySelector('small');
@@ -36,8 +78,10 @@
     }
     actions.append(check,download);
     box.append(actions,status,details);host.querySelector('h3').after(box);
+    const checkWeb=webCheck(box,language);
     check.onclick=async()=>{
       if(check.disabled)return;
+      void checkWeb(true);
       check.disabled=true;check.setAttribute('aria-busy','true');
       details.hidden=download.hidden=true;download.removeAttribute('href');status.textContent=t[8];
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
@@ -59,7 +103,33 @@
       finally{clearTimeout(timer);check.disabled=false;check.removeAttribute('aria-busy');}
     };
   }
+  // Keep the existing service callbacks and status regions alive during layout changes.
+  function servicePanel(home){
+    const card=home.querySelector('.platform-server-robot');
+    if(!card)return;
+    const header=card.querySelector('.platform-server-robot-head');
+    const refresh=header?.querySelector(':scope>.platform-server-robot-refresh');
+    const brief=header?.querySelector('.platform-robot-briefing');
+    const add=header?.querySelector('.platform-agent-create-company');
+    const services=card.querySelector('.platform-home-services');
+    const alerts=card.querySelector('.platform-ops-alerts');
+    const details=card.querySelector('.platform-server-readings');
+    if(header&&refresh&&!header.querySelector('.mc-service-actions')){
+      const row=make('div','mc-service-actions');
+      header.append(row);row.append(refresh);mark(refresh,'refresh');
+      if(brief){row.append(brief);mark(brief.querySelector('button'),'play');}
+      // The same company action is already available in the editable shortcut group.
+      if(add){row.append(add);mark(add,'plus');}
+    }
+    mark(services?.querySelector('a'),'phone');
+    mark(alerts?.querySelector('h4'),'bell');mark(details?.querySelector('summary'),'tools');
+    mark(home.querySelector('.hosting-billing-cue strong'),'calendar');
+    mark(card.querySelector('.platform-server-diagnostics button'),'copy');
+    mark(card.querySelector('.platform-server-alert-settings summary'),'sliders');
+    card.classList.add('mc-services');
+  }
   function mount({home,companies,settings,menu,language,userId}){
+    servicePanel(home);
     const t=copy[language]||copy.en;
     const prefix='wow.admin.layout.v2.'+userId+'.';
     const toggle=make('button','mc-rail-button');

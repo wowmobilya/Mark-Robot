@@ -193,7 +193,13 @@ export function createHandler(deps) {
   // Only server-assembled modules extend this allowlist. They cannot replace a
   // core/public action, and ordinary modules run after Auth verifies the bearer.
   const moduleActions=new Map(Object.entries(deps.moduleActions||{}));
-  for(const [action,handler] of moduleActions)requireValue(typeof action==='string'&&/^[a-z][a-zA-Z0-9.]{2,79}$/.test(action)&&!ACTIONS.has(action)&&typeof handler==='function','SERVER_CONFIGURATION',503);
+  const appAction=/^app\.([a-z][a-z0-9-]{0,39})\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/;
+  const appRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','customer','custom']);
+  for(const [action,handler] of moduleActions){
+    const id=appAction.exec(action)?.[1];
+    const valid=action.startsWith('app.')?id&&id!=='platform'&&action.length<=80:/^[a-z][a-zA-Z0-9.]{2,79}$/.test(action);
+    requireValue(valid&&!ACTIONS.has(action)&&typeof handler==='function','SERVER_CONFIGURATION',503);
+  }
   // Only these named proof endpoints may run before bearer authentication.
   // Ordinary module registration cannot make arbitrary actions public.
   const publicActions=new Map(Object.entries(deps.publicActions||{}));
@@ -384,6 +390,34 @@ export function createHandler(deps) {
     }
     const token=(request.headers.get('authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1];
     const actor=await verifyToken(token);
+    // High-volume chat, gallery, workflow, finance and sync RPCs enforce access in SQL.
+    // New app.<manifest-id>.* handlers and cross-module operations use a trusted server namespace.
+    const application=appAction.exec(action)?.[1];
+    const feature=application||(
+      /^assistant\.bot/.test(action)?'chat':
+      /^(gallery\.share\.|orderSms\.)/.test(action)?'showroom':
+      /^(cad\.|chat\.production\.)/.test(action)||action==='chat.send'&&own(body,'productionRef')?'accounting':
+      /^(operations\.|assistant\.)/.test(action)?'mark':
+      ['offline.ownerGrant','offline.memberGrant'].includes(action)?'@offline':
+      /^(offline\.|communications\.|statement\.|invoice\.)/.test(action)?'@business':null);
+    if(feature){
+      const grant=await deps.requireApp?.(actor,feature);
+      requireValue(grant?.allowed===true,'APP_ACCESS_DENIED',403);
+      if(application){
+        // Only the database may assign a tenant or a role. Never expose the raw
+        // HTTP request or bearer to app modules. Their RPCs must re-check access.
+        requireValue(typeof grant.workspaceId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(grant.workspaceId)
+          &&appRoles.has(grant.role),'APP_ACCESS_DENIED',403);
+        const scope=Object.freeze({workspaceId:grant.workspaceId,role:grant.role,appId:application});
+        const input={...body};
+        for(const key of ['workspaceId','appId','role','actor','scope','accountId','userId','tenantId','sessionId','__proto__']){
+          if(!own(input,key))continue;
+          requireValue((key==='workspaceId'||key==='appId')&&input[key]===scope[key],'APP_ACCESS_DENIED',403);
+          delete input[key];
+        }
+        return {ok:true,...await moduleActions.get(action)({actor:Object.freeze({...actor}),scope,body:input})};
+      }
+    }
     if(moduleActions.has(action))return {ok:true,...await moduleActions.get(action)({body,actor,request})};
     if(action==='auth.signOut') {
       await rpc('session.close',actor);try{await auth.signOut(token);}catch(_){}return {ok:true};
@@ -478,7 +512,16 @@ export function createHandler(deps) {
       return {ok:true,url:await storage.sign(body.storagePath,60),expiresAt:new Date(now()+60000).toISOString(),contentType:record.value.contentType};
     }
     const state=await snapshot(actor),account=state.identity.currentAccount;
-    if(action==='permissions.assert') { requireValue(typeof body.permission==='string'&&policy.can(account,body.permission),'ACCESS_DENIED',403);return {ok:true}; }
+    if(action==='permissions.assert'){
+      requireValue(typeof body.permission==='string'&&policy.can(account,body.permission),'ACCESS_DENIED',403);
+      const section=body.permission.split('.')[0];
+      const app=['gallery','orders','myorders'].includes(section)?'showroom':
+        ['finance','payroll','metals','manufacturing','workflows'].includes(section)?'accounting':
+        section==='chat'?'chat':['assistant','server'].includes(section)?'mark':null;
+      if(app)requireValue(!state.identity.restrictedApps?.includes(app)&&
+        (!Array.isArray(state.identity.allowedApps)||state.identity.allowedApps.includes(app)),'APP_ACCESS_DENIED',403);
+      return {ok:true};
+    }
     if(action==='activity.record') {
       const payload=body.payload||{};
       const event={action:textValue(payload.action,80,'INVALID_ACTIVITY',true),targetType:textValue(payload.targetType,40,'INVALID_ACTIVITY'),targetId:textValue(payload.targetId,180,'INVALID_ACTIVITY')};

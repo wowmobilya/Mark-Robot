@@ -10,6 +10,31 @@
   const copy=value=>value==null?value:JSON.parse(JSON.stringify(value));
   const freeze=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
   const roles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','customer','custom']);
+  // Legacy identities and version 1 offline grants predate the app catalog.
+  // They cannot confer access to a newly registered app.
+  const bundledApps=['mark','chat','showroom','accounting'],businessApps=['mark','showroom','accounting'];
+  const validApp=id=>typeof id==='string'&&id!=='platform'&&/^[a-z][a-z0-9-]{0,39}$/.test(id);
+  const permits=(policy,id)=>validApp(id)&&(policy.allowedApps??bundledApps).includes(id)&&!policy.restrictedApps?.includes(id);
+  const sections=new Map([['chat','chat'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
+    ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],
+    ['assistant','mark'],['server','mark']]);
+  function actionApps(action,payload){
+    if(action.startsWith('app.')){
+      const id=action.length<=80&&/^app\.([a-z][a-z0-9-]{0,39})\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.exec(action)?.[1];
+      return [id];
+    }
+    if(action==='permissions.assert')return [sections.get(payload?.permission?.split?.('.')[0])].filter(Boolean);
+    if(/^chat\.call\.(end|leave|decline)$/.test(action))return [];
+    if(/^chat\.production\./.test(action)||action==='chat.send'&&Object.hasOwn(payload||{},'productionRef'))return ['chat','accounting'];
+    if(/^(chat\.|assistant\.bot)/.test(action))return ['chat'];
+    if(/^(gallery|orderSms)\./.test(action))return ['showroom'];
+    if(/^(cad|finance|payroll|metals|workflow)\./.test(action))return ['accounting'];
+    if(/^(operations|assistant)\./.test(action))return ['mark'];
+    if(/^offline\.(ownerGrant|memberGrant)$/.test(action))return bundledApps;
+    if(action.startsWith('files.'))return ['@files'];
+    if(/^(sync|media|offline|communications|statement|invoice)\./.test(action))return ['@business'];
+    return [];
+  }
   function failure(code,status=0,details){const error=new Error(code);error.code=code;error.status=status;if(Array.isArray(details?.conflicts))error.conflicts=copy(details.conflicts);return error;}
   function ownerRequest(search){try{return new URLSearchParams(search||'').get('wf-cloud')==='owner';}catch(_){return false;}}
   function remoteRequest(search){try{return ['employee','owner'].includes(new URLSearchParams(search||'').get('wf-cloud'));}catch(_){return false;}}
@@ -154,8 +179,9 @@
     // The chat launcher uses the same sign-in and continuation store on a fresh phone.
     const chatLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
       ['/chat','/chat/','/chat/index.html'].includes(root.location?.pathname);
-    const businessLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&
-      /^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(root.location?.pathname);
+    const launchId=/^\/([a-z][a-z0-9-]{0,39})(?:\/index\.html|\/)?$/.exec(root.location?.pathname)?.[1];
+    const businessLaunch=ordinaryEntry&&configured&&root.location?.origin===config.productionOrigin&&launchId&&
+      (launchId==='showroom'||launchId==='accounting'||launchId===root.WFBusinessApp);
     const nativeLaunch=ordinaryEntry&&configured&&root.location?.pathname==='/'&&
       root.location.origin===config.productionOrigin&&/\bMarkRobotAndroid\/\d/.test(root.navigator?.userAgent||'');
     const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||businessLaunch||chatLaunch)?'remote':'local';
@@ -186,12 +212,13 @@
       // An expired offline authorization locks its data until renewed; it does not retire the same identity’s pending work.
       discardCopies(null);generation++;lastVerifiedAt=0;lastError=reason;connection='offline';emit();
     }
+    const limitedCopy=()=>bundledApps.some(app=>!permits(identity,app));
     function guardCopy(expected,d,live){
       checkGeneration(expected);
       const latest=rememberedScope();
       if(!latest||latest.continuationId!==d.continuationId||latest.user!==d.user||latest.workspace!==d.workspace||
         latest.role!==d.role||latest.serverEpoch!==d.serverEpoch||!!session!==live||
-        live&&(identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
+        live&&(limitedCopy()||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
         throw Object.assign(failure('SESSION_REVOKED',401),{local:true});
     }
     async function restoreCopies(expected){
@@ -215,7 +242,7 @@
       return emit();
     }
     function enrollCopies(){
-      if(!copies||!session||enrolling||now()<nextEnrollment)return enrolling;
+      if(!copies||!session||limitedCopy()||enrolling||now()<nextEnrollment)return enrolling;
       const d=rememberedScope(),a=identity.currentAccount;
       if(!d||!a||a.role==='customer')return;
       const expected=generation,guard=()=>guardCopy(expected,d,true);
@@ -429,7 +456,7 @@
     function snapshot(){
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
-      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[]}:identity;
+      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:bundledApps}:identity;
       return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
         workspaceId:saved?.claims.workspace||workspaceId||link?.workspaceId||workspaceHint||null,userId:account?.id||link?.userId||null,
         sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineExpiresAt:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
@@ -464,6 +491,10 @@
         !Array.isArray(account.permissions)||!account.permissions.every(key=>typeof key==='string')||
         !Number.isSafeInteger(account.sessionVersion)||account.sessionVersion<1||!Array.isArray(value.accounts)||!Array.isArray(value.audit))throw failure('INVALID_RESPONSE',502);
       if(account.expiresAt!=null&&(!Number.isFinite(Date.parse(account.expiresAt))||Date.parse(account.expiresAt)<=now()))throw failure('ACCOUNT_UNAVAILABLE',403);
+      for(const key of ['restrictedApps','allowedApps']){
+        const list=value[key];
+        if(list===undefined?identity[key]!==undefined:!Array.isArray(list)||!list.every(validApp))throw failure('SESSION_REVOKED',401);
+      }
       const result=copy(value);result.configured=true;
       if(account.role!=='owner'){
         result.accounts=result.accounts.filter(row=>row.id===account.id);
@@ -515,7 +546,13 @@
         next.currentAccount.sessionVersion!==restoreOwner.cloudVersion||result.workspaceId!==restoreOwner.workspaceId))throw failure('AUTH_REQUIRED',401);
       if(mode==='local'&&next.currentAccount.role!=='owner')throw failure('REMOTE_MODE_REQUIRED',403);
       const previous=identity.currentAccount;
-      if(previous&&!authentication&&!allowEpochChange&&(previous.id!==next.currentAccount.id||previous.sessionVersion!==next.currentAccount.sessionVersion||previous.role!==next.currentAccount.role))throw failure('SESSION_REVOKED',401);
+      if(previous&&(workspaceId!==result.workspaceId||previous.id!==next.currentAccount.id||previous.role!==next.currentAccount.role||
+        (allowEpochChange?next.currentAccount.sessionVersion<previous.sessionVersion:next.currentAccount.sessionVersion!==previous.sessionVersion)))
+        throw failure('SESSION_REVOKED',401);
+      // The company control revision covers account and application changes.
+      // A delayed refresh may rotate a token but cannot restore older grants.
+      if(previous&&Number.isSafeInteger(identity.revision)&&!Number.isSafeInteger(next.revision))throw failure('SESSION_REVOKED',401);
+      const stale=previous&&next.revision<identity.revision;
       if(authentication){
         const value=result.session;
         if(!value||typeof value.access_token!=='string'||!value.access_token||typeof value.refresh_token!=='string'||!value.refresh_token||!Number.isFinite(value.expires_at))throw failure('INVALID_RESPONSE',502);
@@ -523,9 +560,12 @@
         signedAt=memberClock?.started??now();lastActiveAt=memberClock?.active??signedAt;pendingActivity=false;
       }
       if(savedAccess)discardCopies(null);
-      identity=next;workspaceId=result.workspaceId;lastVerifiedAt=now();connection='online';lastError='';
+      if(!stale){identity=next;lastVerifiedAt=now();}
+      workspaceId=result.workspaceId;connection='online';lastError='';
       if(mode==='local'&&next.currentAccount.role==='owner')link={workspaceId,userId:next.currentAccount.id};
-      rememberOwner();return emit();
+      rememberOwner();
+      if(copies&&limitedCopy())discardCopies(rememberedScope());
+      return emit();
     }
     function terminalAuth(error){return error?.status===401||['DEVICE_ALREADY_BOUND','DEVICE_BLOCKED','AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','ACCOUNT_SUSPENDED','ACCOUNT_DELETED'].includes(error?.code);}
     function temporary(error){return error?.status!==403&&!terminalAuth(error)&&(error?.code==='NETWORK'||[408,425,429].includes(error?.status)||error?.status>=500);}
@@ -700,8 +740,12 @@
       const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
       assertNotCancelled();
       expire();const expected=generation;
-      if(options.authenticated===false)return transport(action,payload);
+      if(options.authenticated===false){
+        if(action.startsWith('app.'))throw Object.assign(failure('AUTH_REQUIRED',401),{local:true});
+        return transport(action,payload);
+      }
       await ensureAccess();checkGeneration(expected);
+      const apps=actionApps(action,payload),platform=action.startsWith('platform.');
       // The local owner can lock or switch accounts while an access token refreshes.
       // Module callers supply their live local and cloud authorization guard.
       async function authorize(){
@@ -709,10 +753,21 @@
         await options.assertAuthorized?.();
         assertNotCancelled();
         checkGeneration(expected);
+        if(!platform&&payload?.workspaceId!=null&&payload.workspaceId!==workspaceId)
+          throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
+        if(action.startsWith('app.')&&Object.hasOwn(payload||{},'appId')&&payload.appId!==apps[0])
+          throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
+        const allowed=app=>permits(identity,app);
+        if(!apps.every(id=>id==='@business'?businessApps.some(allowed):id==='@files'?bundledApps.some(allowed):allowed(id)))
+          throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
       }
       await authorize();
       const firstToken=session.access_token;
-      const send=async token=>{const result=await transport(action,payload,token,{signal:options.signal});checkGeneration(expected);await authorize();return result;};
+      const send=async token=>{
+        const result=await transport(action,payload,token,{signal:options.signal});checkGeneration(expected);await authorize();
+        if(!platform&&result.workspaceId!=null&&result.workspaceId!==workspaceId)throw failure('SESSION_REVOKED',401);
+        return result;
+      };
       try{
         try{return await send(firstToken);}catch(error){
           assertNotCancelled();
@@ -723,12 +778,32 @@
           return await send(session.access_token);
         }
       }
-      catch(error){if(expected===generation&&!error?.local){if(terminalAuth(error))invalidateSession(error.code);else{lastError=error.code||'CLOUD_ERROR';emit();}}throw error;}
+      catch(error){
+        if(expected===generation&&!error?.local){
+          if(terminalAuth(error))invalidateSession(error.code);
+          else{
+            if(error.code==='APP_ACCESS_DENIED'){
+              // An explicit server rejection supersedes an earlier snapshot.
+              // Never infer which app was refused for a multi-app operation.
+              if(apps.length===1&&validApp(apps[0])){
+                if(identity.allowedApps)identity.allowedApps=identity.allowedApps.filter(id=>id!==apps[0]);
+                else identity.restrictedApps=[...new Set([...(identity.restrictedApps||[]),apps[0]])];
+              }
+              if(copies&&apps.some(id=>!validApp(id)||bundledApps.includes(id)))discardCopies(rememberedScope());
+            }
+            lastError=error.code||'CLOUD_ERROR';emit();
+          }
+        }
+        throw error;
+      }
     }
     async function authenticate(action,input){
       await ready;expire();checkGeneration(generation);invalidateSession('');const expected=generation;connection='checking';emit();
       try{
         const result=await transport(action,input);checkGeneration(expected);
+        if(input.workspaceId&&result.workspaceId!==input.workspaceId){
+          await discardReturnedSession(result);throw failure('AUTH_REQUIRED',401);
+        }
         if(result.pendingApproval===true&&(action==='auth.enrollOwner'||action==='auth.signIn'&&input.approvalToken&&result.workspaceId===input.workspaceId)){
           invalidateSession('');return {pendingApproval:true,workspaceId:result.workspaceId};
         }
@@ -832,7 +907,12 @@
       catch(error){if(expected===generation&&terminalAuth(error))invalidateSession(error.code);throw error;}
     }
     function touch(){expire();if(!session)return false;lastActiveAt=now();pendingActivity=true;return true;}
-    function can(key){expire();const account=identity.currentAccount;if(!session||!account)return false;return root.WFAccountPolicy?.can?root.WFAccountPolicy.can(account,key):account.permissions.includes(key);}
+    function appAllowed(app){expire();return session&&identity.currentAccount?permits(identity,app):!!savedAccess&&bundledApps.includes(app);}
+    function can(key){
+      expire();const account=identity.currentAccount;if(!session||!account||typeof key!=='string')return false;
+      const app=sections.get(key.split('.')[0]);if(app&&!permits(identity,app))return false;
+      return root.WFAccountPolicy?.can?root.WFAccountPolicy.can(account,key):account.permissions.includes(key);
+    }
     function cacheName(){
       if(mode==='local')return 'WowFurnitureDB';
       expire();const account=identity.currentAccount||savedAccess?.account,tenant=workspaceId||savedAccess?.claims.workspace;
@@ -908,7 +988,7 @@
     return Object.freeze({ready,request,takeApprovalNotice,realtimeCredentials,getSnapshot:snapshot,subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
       canRememberMember,canResumeAfterReload,isConfigured:()=>configured,isRemote:()=>mode==='remote',isRemoteMode:()=>mode==='remote',isLinkedOwner:()=>mode==='local'&&!!link,
       recheckSavedAccess(){enrolledCopy=null;nextEnrollment=0;if(savedAccess)restoreCopies(generation).catch(()=>{});},
-      localIdentityChanged,lockLocalAccess,invalidateSession,cacheName,entryUrl,can,touch,refresh,signIn,signOut,enrollOwner,bootstrapOwner:enrollOwner,
+      localIdentityChanged,lockLocalAccess,invalidateSession,cacheName,entryUrl,can,appAllowed,touch,refresh,signIn,signOut,enrollOwner,bootstrapOwner:enrollOwner,
       customerAuthOptions:()=>customerAuth('auth.customerOptions'),
       customerRegister:input=>customerAuth('auth.customerRegister',input),
       customerRecover:input=>customerAuth('auth.customerRecover',input),

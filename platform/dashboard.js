@@ -1035,7 +1035,7 @@
   const companyRoute=()=>{
     const match=/^#company\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(activation|devices|usage|subscription|management|apps)(?:\/([0-9a-z-]{1,40}))?)?$/i.exec(location.hash);
     if(!match)return null;
-    if(match[2]?.toLowerCase()==='apps')return window.WFPlatformApps&&(!match[3]||window.WFPlatformCatalog?.some(app=>app.id!=='platform'&&app.id===match[3]))?match:null;
+    if(match[2]?.toLowerCase()==='apps')return window.WFPlatformApps&&(!match[3]||match[3]!=='platform'&&/^[a-z][a-z0-9-]{0,39}$/.test(match[3]))?match:null;
     return !match[3]||match[2]?.toLowerCase()==='devices'&&/^[0-9a-f]{32}$/i.test(match[3])?match:null;
   };
   const companyPageWords={

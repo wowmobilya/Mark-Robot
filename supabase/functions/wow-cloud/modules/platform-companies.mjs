@@ -1,10 +1,29 @@
 import {sha256,failure,updatePasswordWithReceipt} from '../core.mjs';
 
-export function createPlatformActions({platformRpc,storage,auth,requirePlatformFounder,manageDevices,inspectCompany,subscriptionSummaries,deviceObservations,ownerApprovalAlerts,accountPasswordReset,completePasswordReset}){
+export function createPlatformActions({platformRpc,storage,auth,requirePlatformFounder,manageDevices,inspectCompany,subscriptionSummaries,deviceObservations,ownerApprovalAlerts,accountPasswordReset,completePasswordReset,platformApps}){
   const handlers={'platform.identity':async({actor})=>{
     try{await requirePlatformFounder(actor);return {verifiedFounder:true};}
     catch(error){if(error?.code==='ACCESS_DENIED')return {verifiedFounder:false};throw error;}
   }};
+  for(const op of ['get','set'])handlers['platform.company.apps.'+op]=async({actor,body})=>{
+    const {workspaceId,change}=body;
+    const keys=op==='get'?['action','workspaceId']:['action','workspaceId','change'];
+    if(typeof workspaceId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(workspaceId)
+       ||Object.keys(body).some(k=>!keys.includes(k)))throw failure('INVALID_REQUEST',422);
+    if(op==='set'){
+      const roles=['owner','manager','sales','carpentry','assembly','warehouse','customer','custom'];
+      if(!change||Object.keys(change).length!==5||change.confirmed!==true||typeof change.enabled!=='boolean'||
+         typeof change.appId!=='string'||!/^[a-z][a-z0-9-]{0,39}$/.test(change.appId)||change.appId==='platform'||
+         !Number.isSafeInteger(change.revision)||change.revision<0||change.revision>999999999||
+         !Array.isArray(change.blockedRoles)||change.blockedRoles.length>roles.length||
+         change.blockedRoles.some(r=>!roles.includes(r))||new Set(change.blockedRoles).size!==change.blockedRoles.length||
+         (change.enabled&&change.blockedRoles.length===roles.length))throw failure('INVALID_REQUEST',422);
+    }
+    // Service-only SQL rechecks the live founder session before reading and at commit.
+    const result=await platformApps(actor,workspaceId.toLowerCase(),change??null);
+    if(result?.workspaceId!==workspaceId.toLowerCase()||!Array.isArray(result.apps))throw failure('SERVICE_UNAVAILABLE',503);
+    return result;
+  };
   handlers['platform.company.setAccountPassword']=async({actor,body})=>{
     const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
     if(typeof body.workspaceId!=='string'||!uuid.test(body.workspaceId)||typeof body.accountId!=='string'||

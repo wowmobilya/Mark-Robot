@@ -15,7 +15,7 @@ function rpcError(value) {
   const duplicateCompanyName=value?.code==='23505'&&value.message==='duplicate key value violates unique constraint "wow_workspaces_company_name_key"';
   const code=duplicateCompanyName?'COMPANY_NAME_TAKEN':value?.code==='P0001'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(value.message||'')?value.message:'SERVICE_UNAVAILABLE';
   let details={};try{details=JSON.parse(value?.details||'{}');}catch(_){}
-  const status=AUTH_CODES.has(code)?401:FORBIDDEN_CODES.has(code)?403:CONFLICT_CODES.has(code)?409:code==='RATE_LIMITED'?429:
+  const status=AUTH_CODES.has(code)?401:FORBIDDEN_CODES.has(code)||code==='APP_ACCESS_DENIED'?403:CONFLICT_CODES.has(code)?409:code==='RATE_LIMITED'?429:
     ['ACCOUNT_NOT_FOUND','PLAN_NOT_FOUND','COMPANY_NOT_FOUND'].includes(code)?404:code.startsWith('INVALID_')||code==='WORKSPACE_REQUIRED'?422:503;
   return failure(code,status,{...(Array.isArray(details.conflicts)?{conflicts:details.conflicts}:{}),...(Number.isFinite(details.retryAfter)?{retryAfter:details.retryAfter}:{})});
 }
@@ -72,6 +72,10 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
   const resolvePath=(path,mode)=>companyFolders?folders.resolve(path,mode):Promise.resolve(path);
   return {
     organizeCompanyStorage:folders.organize,
+    platformApps:(actor,workspace,change)=>call('/rest/v1/rpc/wow_platform_apps',{kind:'rpc',
+      body:{p_user:actor.userId,p_session:actor.sessionId,p_workspace:workspace,p_change:change}}),
+    requireApp:(actor,app)=>call('/rest/v1/rpc/wow_app_require',{kind:'rpc',
+      body:{p_user:actor.userId,p_session:actor.sessionId,p_app:app}}),
     ownerEnrollment:(action,data)=>call('/rest/v1/rpc/wow_owner_enrollment',{body:{p_action:action,p_data:data},kind:'rpc'}),
     rpc:(action,data)=>call('/rest/v1/rpc/wow_service',{body:{p_action:action,p_data:data},kind:'rpc'}),
     deviceSession:(action,data)=>call('/rest/v1/rpc/wow_device_session',{body:{p_action:action,p_data:data},kind:'rpc'}),
