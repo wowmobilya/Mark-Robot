@@ -17,6 +17,8 @@
     send:['Send','إرسال','Gönder','Envoyer','Отправить'],
     replay:['Replay','إعادة الحركة','Tekrar oynat','Rejouer','Повторить'],
     recommended:['Suggested','مقترح','Öneri','Suggestion','Совет'],
+    previous:['Previous pack','المجموعة السابقة','Önceki paket','Pack précédent','Предыдущий набор'],
+    next:['Next pack','المجموعة التالية','Sonraki paket','Pack suivant','Следующий набор'],
     categories:['Sticker packs','مجموعات الملصقات','Çıkartma paketleri','Packs','Наборы']
   };
   const title=(item,locale)=>labels.tab[lang(locale)]+' · '+item.labels[lang(locale)];
@@ -193,9 +195,13 @@
     });
     return holder;
   }
-  function append(parent,item,locale){
+  function append(parent,item,locale,previous){
     const doc=parent.ownerDocument;
-    const replay=doc.createElement('button');replay.className='wf-sticker-replay';replay.type='button';
+    if(previous?.firstElementChild?.dataset.sticker===item.id&&previous.lang===locale){
+      parent.classList.add('wf-sticker-bubble');parent.append(previous);
+      return;
+    }
+    const replay=doc.createElement('button');replay.className='wf-sticker-replay';replay.type='button';replay.lang=locale;
     const picture=face(doc,item,locale);
     replay.setAttribute('aria-label',labels.replay[lang(locale)]+' · '+title(item,locale));
     replay.onclick=e=>{e.stopPropagation();animate(picture,item);};
@@ -228,7 +234,7 @@
     art(icon,items.find(item=>item.id==='wink'));trigger.append(icon);
     return trigger;
   }
-  function attach({menu,group:wrapper,summary,locale,emojiLabel,send,context,trigger,loadEmoji}){
+  function attach({menu,group:wrapper,summary,locale,emojiLabel,send,context,trigger,loadEmoji,closeLabel,closeIcon,arrow,fitPicker}){
     const doc=menu.ownerDocument,i=lang(locale);
     const make=(name,cls,text)=>{
       const node=doc.createElement(name);node.className=cls;if(text)node.textContent=text;return node;
@@ -236,22 +242,55 @@
     const button=(cls,label,action)=>{
       const node=make('button',cls,label);node.type='button';node.onclick=action;return node;
     };
+    // Two modes, one fixed header. Catalog and search results scroll below the tabs.
+    menu.classList.add('wf-wow-picker');
+    const header=make('div','wf-sticker-header'),body=make('div','wf-wow-emoji-body');
+    body.append(...menu.children);
+    const close=button('wf-sticker-close','',()=>{
+      wrapper.open=false;(returnTarget||summary).focus({preventScroll:true});
+    });
+    close.title=closeLabel;close.setAttribute('aria-label',closeLabel);close.append(closeIcon);
     const tabs=make('div','wf-sticker-switch');
     const emoji=button('',emojiLabel,()=>{toggle(false);loadEmoji();}),stickers=button('wf-sticker-tab',labels.tab[i],()=>toggle(true));
-    tabs.append(emoji,stickers);
+    tabs.append(emoji,stickers);header.append(tabs,close);
     const tray=make('div','wf-sticker-tray'),categories=make('div','wf-sticker-packs'),grid=make('div','wf-sticker-grid');
     categories.setAttribute('role','group');categories.setAttribute('aria-label',labels.categories[i]);
-    tray.append(categories,grid);menu.prepend(tabs);menu.append(tray);
-    const packButtons=groups.map(({id,labels:names})=>{
-      const node=button('',names[i],()=>{
-        draw(id);
-        const r=node.getBoundingClientRect(),box=categories.getBoundingClientRect();
-        if(r.left<box.left||r.right>box.right)categories.scrollLeft+=r.left-box.left-(box.width-r.width)/2;
+    const strip=make('div','wf-sticker-strip');
+    function step(delta,label){
+      const nav=button('wf-sticker-step','',()=>{
+        const n=groups.findIndex(g=>g.id===current);
+        const index=(n+delta+groups.length)%groups.length;
+        packButtons[index].click();
       });
-      node.dataset.stickerGroup=id;categories.append(node);return node;
+      nav.setAttribute('aria-label',label);nav.title=label;
+      nav.append(arrow.cloneNode(true));return nav;
+    }
+    strip.append(step(-1,labels.previous[i]),categories,step(1,labels.next[i]));
+    tray.append(strip,grid);menu.append(header,body,tray);
+    categories.lang=codes[i];
+    function reveal(node){
+      const r=node.getBoundingClientRect(),box=categories.getBoundingClientRect();
+      // Keep the active pack in view without scrolling the chat or moving focus.
+      if(r.left<box.left-.5)categories.scrollLeft+=r.left-box.left;
+      else if(r.right>box.right+.5)categories.scrollLeft+=r.right-box.right;
+    }
+    const packButtons=groups.map(({id,labels:names})=>{
+      const node=button('','',()=>{
+        if(current!==id)draw(id);
+        reveal(node);
+      });
+      node.dataset.stickerGroup=id;
+      node.append(make('span','wf-pack-name',names[i]));
+      categories.append(node);
+      return node;
     });
-    let current='daily',returnTarget;
+    let current='daily',returnTarget,previewAnimations=[];
+    function stopPreview(){
+      for(const animation of previewAnimations)animation.cancel();
+      previewAnimations=[];
+    }
     function draw(id){
+      stopPreview();
       current=id;
       const hint=id==='daily'?suggested(context()):null;
       const choices=items.filter(item=>item.group===id);
@@ -262,7 +301,7 @@
         choices.unshift(suggestedItem);
       }
       for(const b of packButtons)b.setAttribute('aria-pressed',String(b.dataset.stickerGroup===id));
-      grid.replaceChildren(...choices.map((item,index)=>{
+      grid.replaceChildren(...choices.map(item=>{
         const b=button('','',()=>{
           if(!wrapper.open||!b.isConnected||!send(encode(item)))return;
           wrapper.open=false;(returnTarget||summary).focus({preventScroll:true});
@@ -271,37 +310,49 @@
         if(hint===item.id)b.dataset.suggested='';
         b.title=item.labels[i];b.setAttribute('aria-label',(hint===item.id?labels.recommended[i]+' · ':'')+labels.send[i]+' · '+b.title);
         const icon=face(doc,item,locale,false);
-        // Animate one row at a time. A closed, swapped or offscreen tray never starts a new row.
-        if(!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&doc.documentElement.dataset.wfMotion!=='reduced'){
-          root.setTimeout(()=>{
-            if(!wrapper.open||tray.hidden||!b.isConnected||doc.hidden)return;
-            const r=b.getBoundingClientRect(),visible=grid.getBoundingClientRect();
-            if(r.bottom>visible.top&&r.top<visible.bottom)animate(icon,item);
-          },60+Math.floor(index/4)*480+(index%4)*70);
-        }
-        b.onpointerenter=e=>{if(e.pointerType==='mouse')animate(icon,item);};
-        b.onfocus=()=>animate(icon,item);b.append(icon);return b;
+        // No staggered head movement while browsing. Only the focused face
+        // gives a small expression cue, without moving the touch target.
+        const preview=()=>{
+          if(!b.isConnected||doc.hidden||doc.documentElement.dataset.wfMotion==='reduced'||
+             root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+          stopPreview();
+          for(const part of icon.querySelectorAll('.wf-eye,.wf-mouth')){
+            const dip=part.classList.contains('wf-eye') ? .35 : 1.1;
+            if(part.animate)previewAnimations.push(part.animate([{transform:'scaleY(1)'},{transform:'scaleY('+dip+')'},
+              {transform:'scaleY(1)'}],{duration:320,easing:'ease-in-out'}));
+          }
+        };
+        b.onpointerenter=e=>{if(e.pointerType==='mouse')preview();};
+        b.onfocus=()=>{if(b.matches(':focus-visible'))preview();};
+        b.append(icon);return b;
       }));
       grid.scrollTop=0;
     }
     function toggle(on){
       tray.hidden=!on;menu.toggleAttribute('data-stickers',on);trigger?.setAttribute('aria-expanded',String(on));
       stickers.setAttribute('aria-pressed',String(on));emoji.setAttribute('aria-pressed',String(!on));
-      if(on)draw(current);
+      body.hidden=on;
+      menu.setAttribute('aria-label',on?labels.tab[i]:emojiLabel);
+      if(on){
+        draw(current);
+        reveal(packButtons.find(node=>node.dataset.stickerGroup===current));
+      }
+      else stopPreview();
       menu.scrollTop=0;
     }
-    toggle(false);
+    toggle(false);fitPicker?.();
     wrapper.addEventListener('keydown',event=>{
       if(event.key!=='Escape'||!wrapper.open||!returnTarget)return;
       event.preventDefault();event.stopPropagation();wrapper.open=false;
       returnTarget.focus({preventScroll:true});
     },true);
     wrapper.addEventListener('toggle',()=>{
-      if(!wrapper.open){toggle(false);returnTarget=null;grid.replaceChildren();}
+      if(!wrapper.open){toggle(false);returnTarget=null;grid.replaceChildren();body.scrollTop=0;}
+      else fitPicker?.();
     });
     return ()=>{
       returnTarget=trigger;
-      toggle(true);stickers.focus({preventScroll:true});
+      fitPicker?.();toggle(true);stickers.focus({preventScroll:true});
     };
   }
   root.WFChatStickers=Object.freeze({find,append,attach,shortcut,title,suggested});

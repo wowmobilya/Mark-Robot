@@ -138,6 +138,7 @@ test('a sticker queues offline without touching the draft, then arrives once aft
   await page.locator(love).tap();
   const pending=page.locator('[data-pending]');
   await pending.waitFor();
+  const playback=await pending.locator('.wf-sticker-replay').elementHandle();
   const requestId=await pending.getAttribute('data-pending');
   assert(requestId);
   await page.waitForFunction(async id=>{
@@ -157,6 +158,8 @@ test('a sticker queues offline without touching the draft, then arrives once aft
   await page.context().setOffline(false);
   await page.locator('[data-msg="67"].own '+face).waitFor();
   await pending.waitFor({state:'detached'});
+  assert(await playback.evaluate(el=>el===document.querySelector('[data-msg="67"] .wf-sticker-replay')),
+    'reconciling a pending message should reuse the same sticker');
   assert.deepEqual(wire.map(row=>[row.requestId,row.text]),[[requestId,stickerText]]);
   assert.equal(await page.locator(draft).inputValue(),draftText);
   assert.equal(prefs.draft,draftText);
@@ -200,5 +203,60 @@ test('a winking shortcut toggles the panel, keeps ordinary emoji accessible and 
   assert.deepEqual(wire.map(item=>item.text),['😉 [WOW]']);
   assert.equal(await page.locator(draft).inputValue(),draftText);
   assert(await page.locator('[data-msg="67"] .wf-chat-receipt').isVisible());
+  assert.deepEqual(errors,[]);
+});
+
+test('sticker drawer stays still while switching packs, tabs, and closing rapidly',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{}:{executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const wire=[],errors=[];
+  const {page}=await openChat(browser,{sender:true,wire,errors});
+  const quick=page.locator('.wf-sticker-trigger'),menu=page.locator('.wf-wow-picker');
+  await quick.tap();
+  const grid=menu.locator('.wf-sticker-grid');
+  const next=menu.locator('.wf-sticker-step').last();
+  const previous=menu.locator('.wf-sticker-step').first();
+  const dismiss=menu.locator('.wf-sticker-close');
+  const first=grid.locator('button').first();
+  await first.waitFor();
+  const panel=await menu.boundingBox(),slot=await first.boundingBox(),close=await dismiss.boundingBox();
+  assert(close.width>=44&&close.height>=44);
+  const active=menu.locator('[data-sticker-group][aria-pressed="true"]');
+  const seen=new Set();
+  for(let n=0;n<9;n++){
+    seen.add(await active.getAttribute('data-sticker-group'));
+    assert.deepEqual(await menu.boundingBox(),panel);
+    assert.deepEqual(await first.boundingBox(),slot);
+    assert.deepEqual(await dismiss.boundingBox(),close);
+    assert(await active.evaluate(node=>{
+      const r=node.getBoundingClientRect(),p=node.parentElement.getBoundingClientRect();
+      return r.left>=p.left-1&&r.right<=p.right+1;
+    }));
+    await next.tap();
+  }
+  assert.equal(seen.size,9);
+  assert.equal(await active.getAttribute('data-sticker-group'),'daily');
+  await previous.tap();
+  assert.equal(await active.getAttribute('data-sticker-group'),'team');
+  await first.focus();
+  assert.deepEqual(await first.boundingBox(),slot);
+  await page.waitForTimeout(550);
+  const moving=await grid.evaluate(el=>[...el.querySelectorAll('.wf-sticker-head')]
+    .filter(icon=>icon.getAnimations({subtree:true}).some(a=>a.playState==='running')).length);
+  assert.equal(moving,0,'opening a pack must not start an animation wave');
+  for(let n=0;n<3;n++){
+    await menu.locator('.wf-sticker-switch button').first().tap();
+    await menu.locator('.wf-chat-emoji-grid').waitFor();
+    assert.deepEqual(await menu.boundingBox(),panel);
+    assert.deepEqual(await dismiss.boundingBox(),close);
+    await menu.locator('.wf-sticker-tab').tap();
+    await first.waitFor();
+    assert.deepEqual(await first.boundingBox(),slot);
+  }
+  await dismiss.tap();
+  await menu.waitFor({state:'hidden'});
+  assert(await quick.evaluate(el=>el===document.activeElement));
+  assert.equal(wire.length,0);
+  assert.equal(await page.locator(draft).inputValue(),draftText);
   assert.deepEqual(errors,[]);
 });

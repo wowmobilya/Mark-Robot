@@ -312,7 +312,7 @@
       try{if(JSON.stringify(state).length<=2097152)return state;state.views=[];return JSON.stringify(state).length<=2097152?state:null;}catch(_){return null;}
     }
     const act=(label,fn,cls)=>button(label,run(fn),cls);
-    const shapes={businessBadge:'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6zM8 12l2.5 2.5L16 9',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',retry:'M20 7v5h-5 M20 12a8 8 0 1 0-2.4 5.7',back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
+    const shapes={packArrow:'M9 5l7 7-7 7',businessBadge:'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6zM8 12l2.5 2.5L16 9',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',retry:'M20 7v5h-5 M20 12a8 8 0 1 0-2.4 5.7',back:'M19 12H5m6-6-6 6 6 6',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',direct:'M4 5h12M4 9h9M4 13h6M14 20l2.5-.5L22 14l-2-2-5.5 5.5z',group:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M20 8v6m-3-3h6',profile:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',archive:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',send:'M22 2L9 15m13-13-7 20-4-9-9-4z',attach:'M17 7v10a5 5 0 0 1-10 0V5a3 3 0 0 1 6 0v12a1 1 0 0 1-2 0V6',more:'M12 4h.01M12 12h.01M12 20h.01',close:'M6 6l12 12M6 18 18 6',document:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',gallery:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l5-5 5 5 3-3 5 5M15 7h.01',camera:'M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',quick:'m13 2-9 12h7l-1 8 10-13h-7z',order:'M9 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 11h10M7 16h7',location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',folder:'M3 5h6l2 2h10v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18',video:'M4 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM17 10l5-3v10l-5-3'};
     shapes.sent='m5 12 4 4L20 5'; shapes.read='m2 12 4 4L17 5m-5 10 2 2L24 6';
     shapes.dockRooms='M21 11a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 0 1 3 12v-1a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 9h8m-8 4h5';
     shapes.dockCalls='M6 3h3l2 5-2 2a14 14 0 0 0 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3z';
@@ -513,8 +513,16 @@
       const back=chatPage?.querySelector(':scope > .wf-heading-row .sct-back-btn');
       if(back)back.click();else if(api.open)api.open('dashboard');else root.showPage?.('dashboard');
     }
+    function fitPicker(){
+      const picker=emojiTools.querySelector('details[open] .wf-wow-picker');
+      if(!picker||!alive)return;
+      const top=Math.max(viewport?.offsetTop||0,app.getBoundingClientRect().top);
+      const room=Math.floor(composer.getBoundingClientRect().top-top-12);
+      picker.style.setProperty('--wf-chat-picker-space',Math.max(140,room)+'px');
+    }
     function fitKeyboard(){
       if(!alive||!chatPage||!viewport)return;
+      if(emojiTools.querySelector('details[open]'))root.requestAnimationFrame(fitPicker);
       const inset=root.innerHeight-viewport.height;
       let available='';
       if(inset>100&&viewport.scale===1&&app.contains(document.activeElement)&&document.activeElement.matches('textarea,input')){
@@ -1584,13 +1592,13 @@
       date.dateTime=posted.toISOString();feedBox.append(date);
     }
     const pendingLabel=item=>t(item.state==='sent'?'sent':item.state==='sending'?'sendingNote':item.state==='failed'?'sendFailed':'queued');
-    function appendOutgoing(key,item){
+    function appendOutgoing(key,item,previous){
       const row=el('article',null,'wf-chat-line own'),bubble=el('div',null,'wf-chat-bubble');
       row.dataset.timelineKey='pending:'+key;row.dataset.pending=key;
       row.dataset.receipt=['sent','failed'].includes(item.state)?item.state:'pending';row.dataset.receiptLabel=pendingLabel(item);
       if(item.previewData){const picture=el('img',null,'wf-chat-draft-image');picture.src=item.previewData;picture.alt=item.fileName||t('attachment');bubble.append(picture);}
       const face=!item.fileName&&!item.production&&stickers?.find(item.text);
-      if(face)stickers.append(bubble,face,language);
+      if(face){row.dataset.stickerRoom=room.id;stickers.append(bubble,face,language,previous);}
       else bubble.append(el('p',item.text||t('attachment')));
       bubble.append(el('small',pendingLabel(item)));
       if(item.state==='failed'&&item.retry)bubble.append(iconButton('retry',t('retry'),item.retry),act(t('cancel'),()=>{
@@ -1602,6 +1610,12 @@
       return ['read','delivered','sent'].includes(message.receipt)?message.receipt:(!H.after(message.id,source.readByPeer)?'read':'sent');
     }
     function drawMessages(priorMessages=[],previousFeed=null){
+      // Preserve a sticker's playback state when receipts and pending rows are reconciled.
+      const priorFaces=new Map();
+      for(const button of feedBox.querySelectorAll('.wf-sticker-replay')){
+        const row=button.closest('[data-timeline-key]');
+        if(row?.dataset.stickerRoom===room?.id)priorFaces.set(row.dataset.timelineKey,button);
+      }
       const priorPolls=new Map(priorMessages.filter(m=>m.poll).map(m=>[m.id,m.poll]));
       if(reconcileTargets())drawComposer();
       voiceNotes?.sync(feed?.messages.filter(m=>!m.expiresAt||Date.parse(m.expiresAt)>Date.now())||[],room?.id||null);
@@ -1628,7 +1642,7 @@
           previous=null;continue;
         }
         if(event.kind==='pending'){
-          appendOutgoing(event.key,m);previous=null;continue;
+          appendOutgoing(event.key,m,priorFaces.get('pending:'+event.key));previous=null;continue;
         }
         const unreadBoundary=m.id===unreadStart&&!before&&!query&&!filter;
         if(unreadBoundary){const divider=el('div',t('newMessages'),'wf-chat-unread-marker');feedBox.append(divider);}
@@ -1654,7 +1668,11 @@
             vote:payload=>{if(!edit()||!currentMessage(ref)?.poll)throw Error('ACCESS_DENIED');return req('pollVote',payload);},
             refresh:()=>roomNow(ref.roomId)&&loadFeed()}));
         }else if(locationCard)bubble.append(locationCard);
-        else if(sticker)stickers.append(bubble,sticker,language);
+        else if(sticker){
+          row.dataset.stickerRoom=room.id;
+          const existing=priorFaces.get(key)||(m.authorId===me.id&&m.requestId&&priorFaces.get('pending:'+m.requestId));
+          stickers.append(bubble,sticker,language,existing);
+        }
         else if(m.text&&(!m.production||(m.production.available&&productionAccess()))){
           const p=el('p');p.dir='auto';
           for(const run of H.content(m.text,query)){
@@ -2878,7 +2896,7 @@
             !sending&&!recording&&!requestingCapture&&restoringComposer!==generation&&plainComposer();
           root.WFChatEmojiPicker.attach({...emoji,owner:draft,fallback:H.reactions,locale:language,insert:insertEmoji,
             stickers:trigger?{trigger,
-              emojiLabel:t('emoji'),
+              emojiLabel:t('emoji'),closeLabel:t('close'),closeIcon:glyph('close'),arrow:glyph('packArrow'),fitPicker,
               context:()=>draft.value.trim()||feed?.messages?.findLast(m=>!m.deleted&&!m.event&&!m.production&&!m.expiresAt&&m.authorId!==me.id)?.text,
               send:text=>{
                 if(!canSendSticker()||!stickers.find(text))return false;
