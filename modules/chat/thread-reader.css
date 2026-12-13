@@ -1,9 +1,10 @@
 .wf-thread-reader {
-  --reader-accent: var(--mark-chat-accent, var(--brand-primary, #286980));
+  --reader-accent: var(--wow-brand-ink, var(--mark-chat-accent, var(--brand-primary, #286980)));
   --reader-tint: var(--mark-chat-soft, var(--input, #edf2f4));
   box-sizing: border-box;
   inline-size: min(42rem, calc(100% - 2rem));
   max-inline-size: 100%;
+  block-size: min(48rem, 100dvh);
   max-block-size: calc(100dvh - max(2rem, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
   margin: auto;
   padding: 1rem;
@@ -11,6 +12,7 @@
   border-radius: var(--rl, 20px);
   background: var(--card, #fff);
   color: var(--text, #19262b);
+  font-weight: 450;
   box-shadow: var(--shadow2);
 }
 
@@ -23,6 +25,15 @@
 
 .wf-thread-reader::backdrop { background: rgb(12 25 34 / 45%); }
 .wf-thread-reader-header { display: flex; align-items: start; gap: .75rem; justify-content: space-between; }
+.wf-thread-reader .wf-thread-reader-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--reader-tint);
+}
 .wf-thread-reader-header h2 { margin: 0; font-size: 1.12rem; line-height: 1.45; }
 .wf-thread-reader-header h2:focus { outline: none; }
 .wf-thread-reader-header p { margin: .15rem 0 0; color: var(--text2); line-height: 1.55; font-size: .86rem; }
@@ -48,6 +59,7 @@
 }
 .wf-thread-reader :is(input[type=search],select) {
   inline-size: 100%;
+  text-overflow: ellipsis;
   background: var(--input, #edf2f4);
   font-size: 1rem;
 }
@@ -58,23 +70,65 @@
   outline-offset: -2px;
 }
 .wf-thread-reader-toolbar {
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
+  grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  gap: .4rem;
   font-size: .85rem;
 }
+.wf-thread-reader-toolbar [role=status] {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.wf-thread-reader .wf-thread-reader-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 0;
+  min-inline-size: 44px;
+  padding-inline: .55rem;
+  color: var(--reader-accent);
+  background: var(--reader-tint);
+}
+.wf-thread-reader-toolbar svg, .wf-thread-reader-close svg {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
 .wf-thread-reader-list {
+  flex: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .45rem;
   align-content: start;
+  grid-auto-rows: max-content;
   min-block-size: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 .wf-thread-reader-day, .wf-thread-reader-empty { margin: 0; padding: .2rem .3rem; font-size: .85rem; color: var(--text2); }
-.wf-thread-reader button.wf-thread-reader-item { padding-block: .45rem; text-align: start; inline-size: 100%; }
+.wf-thread-reader button.wf-thread-reader-item { padding: .6rem .7rem; text-align: start; inline-size: 100%; block-size: auto; }
+.wf-thread-reader button.wf-thread-reader-item[aria-current=true] {
+  background: var(--reader-tint);
+  border-color: var(--reader-accent);
+}
+.wf-thread-reader-item mark {
+  background: var(--mark-chat-action, var(--brand-primary, #286980));
+  color: var(--mark-chat-on-action, white);
+  border-radius: .28em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .wf-thread-reader-item-content { display: grid; gap: .15rem; min-inline-size: 0; }
 .wf-thread-reader-meta {
   display: flex;
@@ -98,14 +152,47 @@
 @media (max-width: 480px) {
   .wf-thread-reader { inline-size: calc(100% - 1rem); padding: .65rem; }
   .wf-thread-reader-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wf-thread-reader-reset span { display: none; }
+  .wf-thread-reader-query { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+  .wf-thread-reader-exact { overflow-wrap: anywhere; }
 }
 
-@media (max-height: 420px) {
+@media (max-height: 700px) {
+  .wf-thread-reader[open] { gap: .45rem; }
+  .wf-thread-reader-header p { display: none; }
+}
+
+@media (max-height: 600px) {
   .wf-thread-reader[open] { overflow-y: auto; overscroll-behavior: contain; }
-  .wf-thread-reader-list { min-block-size: 5rem; }
+  .wf-thread-reader-list { min-block-size: 8rem; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .wf-thread-reader[open] {
+    display: grid;
+    inline-size: min(56rem, calc(100% - 1rem));
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+    padding: .5rem;
+    gap: .35rem .7rem;
+  }
+  .wf-thread-reader-header { grid-column: 1 / -1; align-items: center; }
+  .wf-thread-reader-controls {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    grid-row: 2 / 5;
+    overflow-y: auto;
+    align-content: start;
+    gap: .2rem .45rem;
+  }
+  .wf-thread-reader-list { min-block-size: 0; }
+  .wf-thread-reader-reset span { display: none; }
+  .wf-thread-reader-footer { max-block-size: 48px; overflow-y: auto; }
+  .wf-thread-reader-query { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html:not([data-wf-motion="reduced"]) .wf-thread-reader button {
+    transition: background-color .12s ease, border-color .12s ease;
+  }
   html:not([data-wf-motion="reduced"]) .wf-thread-reader[open] {
     animation: wf-thread-reader-enter .18s cubic-bezier(.18, .72, .28, 1);
   }

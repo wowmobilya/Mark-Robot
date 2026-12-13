@@ -38,6 +38,7 @@
 | صور القطعة والتصيير | [مراجعة الزوايا والعزل](mark-designer/web/camera-reconstruction.html) · [إعداد TripoSR المحلي](mark-designer/prepare_photo_shape.py) · [رندر GLB في الورشة](mark-designer/glb_catalog.py) · [مشهد الكتان النهاري](mark-designer/engine/build_linen_example.py) |
 | المحادثات والمكالمات | [المحادثات](modules/chat/) · [منتقي الإيموجي](modules/chat/emoji-picker.js) · [متابعة التسليم](modules/chat/delivery.js) · [مركز متابعة العمل](modules/chat/work-center.js) · [عمليات الشركة](modules/chat/company-operations-view.js) · [أرصدة الفواتير المصرح بها](modules/chat/company-invoices.js) · [اختبارات صلاحيات الفواتير](tests/chat-company-invoices.browser.cjs) · [مساعد الحياة اليومية](modules/chat/cloud-bot-view.js) · [تشغيل صوت مارك](docs/assistant.md) · [الاتصالات](modules/communications/) |
 | المهام اليومية | [الواجهة](daily-tasks.js) · [الفرز والفلاتر والتعديل الجماعي](daily-tasks-core.js) · [التذكيرات](daily-task-reminders.js) |
+| قائمة واو شات | [بدء التحميل والتصفية والرجوع](modules/chat/workspace.js) · [المحادثات](modules/chat/styles.css) · [فلاتر واو شات](chat/access.css) · [اختبارات القائمة والصلاحيات](tests/wow-chat-inbox.browser.cjs) |
 | محتويات المحادثة | [بحث الرسائل وتصفيتها](modules/chat/thread-reader.js) · [اختبار المحادثة](tests/chat-thread-reader.browser.cjs) |
 | الفواتير | [أدوات معاينة الصفحات](invoice-preview.js) · [اختبار المعاينة](tests/invoice-dialog-polish.browser.cjs) |
 | البحث الشامل | [الترتيب والفلاتر والبحث المحفوظ](global-search.js) · [اختبار مسار البحث](tests/global-search.browser.cjs) |

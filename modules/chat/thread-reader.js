@@ -10,17 +10,17 @@
     search: ['Find text or a sender', 'ابحث عن نص أو مُرسِل', 'Metin veya gönderen ara', 'Rechercher un texte ou un expéditeur', 'Поиск текста или отправителя'],
     kind: ['Message type', 'نوع الرسالة', 'Mesaj türü', 'Type de message', 'Тип сообщения'],
     day: ['Date', 'التاريخ', 'Tarih', 'Date', 'Дата'],
-    allDays: ['All days', 'كل الأيام', 'Tüm günler', 'Tous les jours', 'Все дни'],
+    allDays: ['All days', 'كل الأيام', 'Tüm günler', 'Toutes', 'Все дни'],
     today: ['Today', 'اليوم', 'Bugün', 'Aujourd’hui', 'Сегодня'],
     week: ['Last 7 days', 'آخر ٧ أيام', 'Son 7 gün', '7 derniers jours', 'Последние 7 дней'],
     month: ['Last 30 days', 'آخر ٣٠ يومًا', 'Son 30 gün', '30 derniers jours', 'Последние 30 дней'],
     sender: ['Sender', 'المُرسِل', 'Gönderen', 'Expéditeur', 'Отправитель'],
-    allSenders: ['All senders', 'كل المُرسِلين', 'Tüm gönderenler', 'Tous les expéditeurs', 'Все отправители'],
+    allSenders: ['All senders', 'كل المُرسِلين', 'Herkes', 'Tous', 'Все'],
     exact: ['Exact phrase', 'العبارة المطابقة', 'Tam ifade', 'Expression exacte', 'Точная фраза'],
     order: ['Order', 'الترتيب', 'Sıra', 'Ordre', 'Порядок'],
-    recent: ['Newest first', 'الأحدث أولاً', 'En yeni önce', 'Plus récents en premier', 'Сначала новые'],
-    oldest: ['Oldest first', 'الأقدم أولاً', 'En eski önce', 'Plus anciens en premier', 'Сначала старые'],
-    all: ['All messages', 'كل الرسائل', 'Tüm mesajlar', 'Tous les messages', 'Все сообщения'],
+    recent: ['Newest first', 'الأحدث أولاً', 'Yeni → eski', 'Plus récents', 'Новые'],
+    oldest: ['Oldest first', 'الأقدم أولاً', 'Eski → yeni', 'Plus anciens', 'Старые'],
+    all: ['All messages', 'كل الرسائل', 'Tümü', 'Tous', 'Все'],
     text: ['Text message', 'رسالة نصية', 'Metin mesajı', 'Message texte', 'Текстовое сообщение'],
     location: ['Shared location', 'موقع مشترك', 'Paylaşılan konum', 'Position partagée', 'Местоположение'],
     links: ['Links', 'الروابط', 'Bağlantılar', 'Liens', 'Ссылки'],
@@ -44,9 +44,12 @@
     close: ['Close', 'إغلاق', 'Kapat', 'Fermer', 'Закрыть'],
     unavailable: ['This message is no longer available here.', 'الرسالة ما عادت متاحة هون.', 'Bu mesaj artık burada kullanılabilir değil.', 'Ce message n’est plus disponible ici.', 'Это сообщение больше здесь недоступно.'],
     unavailableFilter: ['No longer available', 'لم يعد متاحًا', 'Artık kullanılamıyor', 'N’est plus disponible', 'Больше недоступно'],
+    previous: ['Previous match', 'النتيجة السابقة', 'Önceki sonuç', 'Résultat précédent', 'Предыдущий результат'],
+    next: ['Next match', 'النتيجة التالية', 'Sonraki sonuç', 'Résultat suivant', 'Следующий результат'],
+    stickers: ['Stickers', 'الملصقات', 'Çıkartmalar', 'Autocollants', 'Стикеры'],
     matches: ['Matches', 'النتائج', 'Sonuçlar', 'Résultats', 'Результаты']
   };
-  const categories = ['all', 'links', 'attachments', 'files', 'image', 'video', 'audio', 'polls', 'starred'];
+  const categories = ['all', 'starred', 'text', 'links', 'attachments', 'files', 'image', 'video', 'audio', 'stickers', 'polls', 'location'];
   const periods = new Map([['@today', ['today', 1]], ['@week', ['week', 7]], ['@month', ['month', 30]]]);
   const pageSize = 36;
   const copyLimit = 100000;
@@ -73,6 +76,22 @@
     return node;
   }
 
+  function iconButton(label, type, action) {
+    const node = button('', 'wf-thread-reader-' + type, action);
+    node.setAttribute('aria-label', label);
+    node.title = label;
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(icon.namespaceURI, 'path');
+    const icons = {close: 'M6 6l12 12M18 6L6 18', previous: 'M6 15l6-6 6 6', next: 'M6 9l6 6 6-6', reset: 'M3 4v6h6M3 10a9 9 0 1 1 2 8'};
+    path.setAttribute('d', icons[type]);
+    icon.append(path);
+    node.append(icon);
+    if (type === 'reset') node.append(element('span', '', label));
+    return node;
+  }
+
   function field(label, control) {
     const wrapper = element('label', 'wf-thread-reader-field');
     wrapper.append(element('span', '', label), control);
@@ -96,23 +115,82 @@
   }
 
   function normalize(value, lang) {
-    return value.toLocaleLowerCase(lang).normalize('NFD').replace(/\p{M}/gu, '');
+    return value.toLocaleLowerCase(lang).normalize('NFD').replace(/[\p{M}\u0640]/gu, '')
+      .replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
   }
 
   function searchableText(text, lang) {
     return normalize(text, lang).trim().replace(/\s+/gu, ' ');
   }
 
-  function trimPreview(value) {
-    const text = value.trim().replace(/\s+/gu, ' ');
-    return text.length > 160 ? Array.from(text).slice(0, 156).join('') + '…' : text;
+  function queryTerms(state) {
+    const text = searchableText(state.search.value, state.lang);
+    return text ? state.exact.checked ? [text] : [...new Set(text.split(' '))] : [];
+  }
+
+  // Highlight original glyphs, not the normalized search text. Arabic vowel signs
+  // and accents may span several code units but must stay on the same letter.
+  const arabicLetter = /[\p{Script=Arabic}\p{M}]/u;
+  function excerpt(node, source, state) {
+    const text = source.trim().replace(/\s+/gu, ' ');
+    const folded = state.terms.length ? normalize(text, state.lang) : '';
+    const ranges = [];
+    for (const term of state.terms) {
+      let at = folded.indexOf(term);
+      if (at < 0) continue;
+      const stop = at + 160;
+      while (at >= 0 && at < stop) {
+        ranges.push([at, at + term.length]);
+        at = folded.indexOf(term, at + term.length);
+      }
+    }
+    ranges.sort((a, b) => a[0] - b[0]);
+    // Bound the number of marks for dense matches, e.g. one repeated letter.
+    ranges.length = Math.min(12, ranges.length);
+    if (ranges.length && folded.length !== text.length) {
+      const offsets = [];
+      const last = Math.max(...ranges.map(range => range[1]));
+      for (const part of text.matchAll(/.\p{M}*/gu)) {
+        const length = normalize(part[0], state.lang).length;
+        for (let n = 0; n < length; n++) offsets.push(part.index);
+        if (offsets.length > last) break;
+      }
+      offsets.push(text.length);
+      for (const range of ranges) {
+        range[0] = offsets[range[0]];
+        range[1] = offsets[range[1]];
+      }
+    }
+    const first = ranges[0];
+    let start = Math.max(0, (first?.[0] || 0) - 32);
+    if (start && /[\uDC00-\uDFFF]/.test(text[start])) start--;
+    let end = Math.min(text.length, Math.max(start + 160, first?.[1] || 0));
+    if (end < text.length && /[\uDC00-\uDFFF]/.test(text[end])) end++;
+    if (start) node.append('…');
+    let cursor = start;
+    for (let [from, to] of ranges) {
+      if (from >= end) break;
+      if (from < cursor) continue;
+      // WebKit can drop glyphs when a mark splits an Arabic joining run.
+      if (arabicLetter.test(text[from])) {
+        while (from > cursor && arabicLetter.test(text[from - 1])) from--;
+      }
+      if (arabicLetter.test(text[to - 1])) {
+        while (to < end && arabicLetter.test(text[to])) to++;
+      }
+      node.append(text.slice(cursor, from), element('mark', '', text.slice(from, to)));
+      cursor = to;
+    }
+    node.append(text.slice(cursor, end));
+    if (end < text.length) node.append('…');
   }
 
   function localDay(date) {
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
   }
 
-  function prepare(snapshot, lang) {
+  function prepare(snapshot, state) {
+    const {lang, cache} = state;
     const rows = [];
     let soonest = Infinity;
     const now = Date.now();
@@ -133,25 +211,35 @@
       const rawText = String(message.text || '');
       const location = rawText.trim().startsWith('https://www.openstreetmap.org/?mlat=') || !!message.location;
       const content = location ? '' : rawText;
-      const kind = location ? 'location' : message.poll ? 'polls' : message.asset ?
+      const sticker = !location && !message.poll && !message.asset && root.WFChatStickers?.find(content);
+      const kind = location ? 'location' : sticker ? 'stickers' : message.poll ? 'polls' : message.asset ?
         (['image', 'video', 'audio'].includes(assetKind) ? assetKind : 'files') : 'text';
-      const links = root.WFChatCore?.links(content) || [];
-      const domains = new Set(links.map(href => new URL(href).hostname));
-      const searchable = [author, poll, content, file].filter(Boolean).map(text => searchableText(text, lang));
+      // Reuse expensive text and URL parsing only while this dialog is open.
+      // Room, visibility, expiry, type and copy permission are checked on every pass.
+      let indexed = cache.get(message);
+      if (!indexed || indexed.author !== author || indexed.poll !== poll || indexed.content !== content ||
+          indexed.file !== file || indexed.sticker !== sticker) {
+        const fields = [sticker && root.WFChatStickers.title(sticker, lang), poll, content, file].filter(Boolean);
+        const searchable = fields.map(value => searchableText(value, lang));
+        searchable.push(searchableText(author, lang));
+        const links = root.WFChatCore?.links(content) || [];
+        const domains = new Set(links.map(href => new URL(href).hostname));
+        indexed = {author, poll, content, file, sticker, fields, searchable, domains, needle: searchable.join('\n')};
+        cache.set(message, indexed);
+      }
+      const {fields, searchable, domains, needle} = indexed;
       rows.push({
         id: message.id, date, author, day: localDay(date), kind, domains, starred: !!message.starred,
         authorKey: author && (message.authorId ? 'id:' + message.authorId : 'name:' + author),
         attachment: !!message.asset,
-        copyText: kind === 'text' && !message.expiresAt && !links.length ? content.trim() : '',
-        preview: trimPreview(poll || content || file),
-        searchable,
-        needle: searchable.join('\n')
+        copyText: kind === 'text' && !message.expiresAt && !domains.size ? content.trim() : '',
+        fields, searchable, needle
       });
     }
     return {rows, soonest};
   }
 
-  function matchingRows(state, rows) {
+  function matchingRows(state, rows, terms = queryTerms(state)) {
     const {value: day} = state.day;
     const {value: kind} = state.kind;
     const sender = state.sender.value;
@@ -159,17 +247,15 @@
     const period = periods.get(day);
     const now = new Date();
     const start = period ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - period[1] + 1) : null;
-    const needle = searchableText(state.search.value, state.lang);
-    const terms = needle.split(' ').filter(Boolean);
+    const oldest = state.order.value === 'oldest';
     const matches = rows.filter(row => {
       const inPeriod = !day || (start ? row.date >= start && row.date <= now : row.day === day);
       const byKind = ({links: row.domains.size > 0, starred: row.starred, attachments: row.attachment})[kind] ?? row.kind === kind;
-      const byText = state.exact.checked && needle ? row.searchable.some(value => value.includes(needle))
-        : terms.every(term => row.needle.includes(term));
+      const byText = terms.every(term => row.needle.includes(term));
       return inPeriod && (kind === 'all' || byKind) && (!sender || sender === row.authorKey) &&
         (!domain || row.domains.has(domain)) && byText;
     });
-    return matches.sort((a, b) => state.order.value === 'oldest' ? a.date - b.date : b.date - a.date);
+    return matches.sort((a, b) => oldest ? a.date - b.date : b.date - a.date);
   }
 
   function create({lang, snapshot, jump}) {
@@ -181,6 +267,7 @@
       current = null;
       clearTimeout(state.expiry);
       document.removeEventListener('visibilitychange', state.visibility);
+      state.cache = null;
       state.dialog.replaceChildren();
       if (state.dialog.open) state.dialog.close();
       state.dialog.remove();
@@ -188,22 +275,25 @@
     }
 
     function live(state) {
+      if (current !== state) return null;
       const data = snapshot();
-      return current === state && data?.roomId === state.roomId && Array.isArray(data.messages) ? data : null;
+      return data?.roomId === state.roomId && Array.isArray(data.messages) ? data : null;
     }
 
     function focusMessage(state, id) {
+      if (current !== state) return;
       const data = live(state);
-      if (!data) { close(); return; }
-      if (!prepare(data, state.lang).rows.some(row => row.id === id)) { refresh(); return; }
+      if (!data || document.hidden) { close(); return; }
+      if (!matchingRows(state, prepare(data, state).rows).some(row => row.id === id)) { refresh(); return; }
       if (jump(id) === true) close();
       else state.feedback.textContent = state.t('unavailable');
     }
 
     async function copyMatches(state) {
+      if (current !== state) return;
       const data = live(state);
       if (!data || document.hidden) { close(); return; }
-      const rows = matchingRows(state, prepare(data, state.lang).rows);
+      const rows = matchingRows(state, prepare(data, state).rows);
       let length = 0;
       const excerpts = [];
       for (const row of rows) {
@@ -230,10 +320,13 @@
       meta.append(type, time);
       content.append(meta);
       if (row.author) {
-        const author = element('bdi', 'wf-thread-reader-author', row.author);
+        const author = element('bdi', 'wf-thread-reader-author');
+        excerpt(author, row.author, state);
         content.append(author);
       }
-      const preview = element('span', 'wf-thread-reader-preview', row.preview || state.t(row.kind));
+      const preview = element('span', 'wf-thread-reader-preview');
+      const field = row.fields.findIndex((_, index) => state.terms.some(term => row.searchable[index].includes(term)));
+      excerpt(preview, row.fields[Math.max(field, 0)] || state.t(row.kind), state);
       preview.dir = 'auto';
       content.append(preview);
       const node = button('', 'wf-thread-reader-item', () => focusMessage(state, row.id));
@@ -242,12 +335,18 @@
       return node;
     }
 
-    function refresh() {
+    function move(state, delta) {
+      if (current !== state) return;
+      refresh(delta);
+      state.list.querySelector('[aria-current="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }
+
+    function refresh(delta = 0) {
       const state = current;
       if (!state) return;
       const data = live(state);
       if (!data || document.hidden) { close(); return; }
-      const {rows, soonest} = prepare(data, state.lang);
+      const {rows, soonest} = prepare(data, state);
       clearTimeout(state.expiry);
       const now = new Date();
       const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
@@ -277,13 +376,24 @@
       setOptions(state.sender, [['', state.t('allSenders')], ...senderOptions], state.sender.value, unavailable);
       state.domainField.hidden = state.kind.value !== 'links';
       setOptions(state.domain, [['', state.t('allDomains')], ...[...domains].sort().map(domain => [domain, domain])], state.domainField.hidden ? '' : state.domain.value, unavailable);
-      const matches = matchingRows(state, newest);
+      state.terms = queryTerms(state);
+      const matches = matchingRows(state, newest, state.terms);
+      const count = matches.length;
+      const previous = matches.findIndex(row => row.id === state.selected);
+      const index = count ? (Math.max(previous, 0) + delta + count) % count : -1;
+      state.selected = matches[index]?.id;
+      state.previous.disabled = state.next.disabled = count < 2;
+      if (index >= state.limit) state.limit = Math.ceil((index + 1) / pageSize) * pageSize;
       const rendered = matches.slice(0, state.limit);
-      const summary = state.t('matches') + ' ' + state.number.format(matches.length);
+      const summary = state.t('matches') + ' \u2066' + state.number.format(index + 1) + ' / ' + state.number.format(count) + '\u2069';
       if (state.feedback.textContent !== summary) state.feedback.textContent = summary;
       state.copy.disabled = !matches.some(row => row.copyText);
-      const signature = JSON.stringify([matches.length, rendered.map(({id, day, author, kind, preview, date}) => [id, day, author, kind, preview, date])]);
-      if (signature === state.signature) return;
+      const signature = JSON.stringify([state.terms, count, rendered.map(({id, day, author, kind, fields, date}) => [id, day, author, kind, fields, date])]);
+      if (signature === state.signature) {
+        state.list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        if (index >= 0) state.list.querySelectorAll('[data-reader-message]')[index].setAttribute('aria-current', 'true');
+        return;
+      }
       state.signature = signature;
       const focused = document.activeElement?.dataset.readerMessage;
       const fragment = document.createDocumentFragment();
@@ -293,7 +403,9 @@
           previousDay = row.day;
           fragment.append(element('h3', 'wf-thread-reader-day', days.get(row.day)));
         }
-        fragment.append(item(state, row));
+        const node = item(state, row);
+        if (row.id === state.selected) node.setAttribute('aria-current', 'true');
+        fragment.append(node);
       }
       if (!matches.length) fragment.append(element('p', 'wf-thread-reader-empty', state.t('empty')));
       state.list.replaceChildren(fragment);
@@ -310,7 +422,7 @@
       const t = key => translated(key, locale);
       const dialog = element('dialog', 'wf-thread-reader');
       const state = {
-        roomId: data.roomId, lang: locale, dialog, trigger, t, limit: pageSize,
+        roomId: data.roomId, lang: locale, dialog, trigger, t, limit: pageSize, cache: new WeakMap(),
         time: new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'}),
         dayFormat: new Intl.DateTimeFormat(locale, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}),
         number: new Intl.NumberFormat(locale), collator: new Intl.Collator(locale)
@@ -319,13 +431,14 @@
       dialog.lang = locale;
       dialog.dir = locale === 'ar' ? 'rtl' : 'ltr';
       dialog.setAttribute('aria-label', t('title'));
+      dialog.setAttribute('aria-description', t('scope'));
       const header = element('header', 'wf-thread-reader-header');
       const intro = element('div');
       const heading = element('h2', '', t('title'));
       heading.tabIndex = -1;
       heading.autofocus = true;
       intro.append(heading, element('p', '', t('scope')));
-      header.append(intro, button(t('close'), 'wf-thread-reader-close', () => close(true)));
+      header.append(intro, iconButton(t('close'), 'close', () => close(true)));
       const controls = element('div', 'wf-thread-reader-controls');
       const search = state.search = element('input');
       search.type = 'search';
@@ -349,15 +462,33 @@
       state.order = element('select');
       setOptions(state.kind, categories.map(key => [key, t(key)]), 'all');
       setOptions(state.order, ['recent', 'oldest'].map(key => [key, t(key)]), 'recent');
-      const filter = () => { state.limit = pageSize; refresh(); state.list.scrollTop = 0; };
+      const filter = () => {
+        state.selected = undefined;
+        state.limit = pageSize;
+        refresh();
+        state.list.scrollTop = 0;
+      };
       search.addEventListener('input', filter);
+      search.enterKeyHint = 'go';
+      search.addEventListener('keydown', event => {
+        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          move(state, event.key === 'ArrowDown' ? 1 : -1);
+        } else if (event.key === 'Enter' && state.selected) {
+          event.preventDefault();
+          focusMessage(state, state.selected);
+        }
+      });
       for (const control of [state.exact, state.kind, state.day, state.sender, state.domain, state.order]) control.addEventListener('change', filter);
       controls.append(query, field(t('kind'), state.kind), field(t('day'), state.day),
         field(t('sender'), state.sender), field(t('order'), state.order), state.domainField);
       const toolbar = element('div', 'wf-thread-reader-toolbar');
       state.feedback = element('span');
       state.feedback.setAttribute('role', 'status');
-      toolbar.append(state.feedback, button(t('reset'), 'wf-thread-reader-reset', () => {
+      state.previous = iconButton(t('previous'), 'previous', () => move(state, -1));
+      state.next = iconButton(t('next'), 'next', () => move(state, 1));
+      toolbar.append(state.previous, state.feedback, state.next, iconButton(t('reset'), 'reset', () => {
         search.value = '';
         state.exact.checked = false;
         state.kind.value = 'all';
@@ -397,7 +528,7 @@
       return true;
     }
 
-    return Object.freeze({label: () => translated('title', languageOf(lang())), open, refresh, close, dispose: close});
+    return Object.freeze({label: () => translated('title', languageOf(lang())), open, refresh: () => refresh(), close, dispose: close});
   }
 
   root.WFChatThreadReader = Object.freeze({create});

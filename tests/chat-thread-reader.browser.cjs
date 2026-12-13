@@ -198,3 +198,78 @@ test('reader combines exact senders, recent dates, phrases, attachments and link
   assert.deepEqual(await ids(dialog), []);
   assert(await copy.isDisabled(), 'removing a selected sender does not widen the clipboard selection');
 });
+
+test('local reader navigates all loaded matches with visible highlights, stable selection and no stale jumps', async t => {
+  const page = await setup(t, 'en');
+  await page.setViewportSize({width: 320, height: 568});
+  await page.evaluate(items => { window.rows = items; }, Array.from({length: 43}, (_, index) =>
+    message(String(index + 1), {text: 'Long passage '.repeat(25) + 'CAFÉ ' + index,
+      createdAt: new Date(Date.UTC(2026, 9, 9, 13, index)).toISOString()})));
+  await page.locator('#open').tap();
+  const dialog = page.getByRole('dialog');
+  const field = dialog.getByRole('searchbox');
+  await field.fill('Cafe');
+  const selected = dialog.locator('[aria-current=true]');
+  const current = () => selected.getAttribute('data-reader-message');
+  assert.equal(await current(), '43');
+  assert.equal(await selected.locator('mark').textContent(), 'CAFÉ');
+  assert.equal(await selected.evaluate(el => el.scrollHeight <= el.clientHeight + 1), true);
+  await field.press('ArrowUp');
+  assert.equal(await current(), '1', 'previous wraps past the first 36 results');
+  assert.equal(await field.evaluate(el => document.activeElement === el), true);
+  await dialog.getByRole('button', {name: 'Next match'}).tap();
+  assert.equal(await current(), '43');
+  await field.press('ArrowDown');
+  assert.equal(await current(), '42');
+  await page.setViewportSize({width: 667, height: 320});
+  const bounds = await dialog.locator('.wf-thread-reader-list').boundingBox();
+  assert(bounds.height >= 100 && bounds.y + bounds.height <= 320, 'results stay usable in landscape');
+  assert.equal(await current(), '42');
+  await page.evaluate(item => { rows.push(item); reader.refresh(); }, message('44', {text: 'Cafe', createdAt: '2026-10-11T00:00:00Z'}));
+  assert.equal(await current(), '42', 'a new arrival must not steal the chosen result');
+  assert.match(await dialog.getByRole('status').textContent(), /3 \/ 44/);
+  await page.evaluate(() => { rows.find(row => row.id === '42').text = 'Edited'; });
+  await field.press('Enter');
+  assert.deepEqual(await page.evaluate(() => jumps), [], 'do not jump to a stale match');
+  assert.equal(await current(), '44');
+  await field.press('Enter');
+  assert.deepEqual(await page.evaluate(() => jumps), ['44']);
+  assert.equal(await dialog.count(), 0);
+});
+
+test('Arabic search matches original digits and vowel marks, including attachment names and sticker titles', async t => {
+  const page = await setup(t);
+  for (const file of ['sticker-catalog.js', 'stickers.js']) await page.addScriptTag({path: path.join(root, file)});
+  await page.evaluate(items => { window.rows = items; }, [
+    message('text', {author: 'مُعْتَز', text: 'فاتُورة ۱۲۳ <img src=x>'}),
+    message('file', {text: 'مرفق', asset: {kind: 'pdf', name: 'فاتورة ١٢٣.pdf'}}),
+    message('wink', {text: '😉 [WOW]'}),
+    message('location', {text: 'https://www.openstreetmap.org/?mlat=4.000000&mlon=1.000000'})
+  ]);
+  await page.locator('#open').tap();
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByRole('searchbox');
+  await search.fill('فاتورة 123');
+  assert.deepEqual(await ids(dialog), ['text', 'file']);
+  assert.deepEqual(await dialog.locator('mark').allTextContents(), ['فاتُورة', '۱۲۳', 'فاتورة', '١٢٣']);
+  assert.equal(await dialog.locator('img').count(), 0, 'message markup stays plain text');
+  await search.fill('تورة');
+  assert.deepEqual(await dialog.locator('mark').allTextContents(), ['فاتُورة', 'فاتورة'],
+    'preserve joined Arabic glyphs on partial matches in WebKit');
+  await search.fill('معتز');
+  assert.equal(await dialog.locator('mark').textContent(), 'مُعْتَز');
+  await search.fill('');
+  await dialog.locator('[data-reader-kind]').selectOption('stickers');
+  const title = await page.evaluate(() => WFChatStickers.title(WFChatStickers.find('😉 [WOW]'), 'ar'));
+  await search.fill(title);
+  assert.deepEqual(await ids(dialog), ['wink']);
+  assert.equal(await dialog.locator('.wf-thread-reader-copy').isDisabled(), true);
+  await search.fill('');
+  await dialog.locator('[data-reader-kind]').selectOption('location');
+  assert.deepEqual(await ids(dialog), ['location']);
+  assert.doesNotMatch(await dialog.textContent(), /openstreetmap|mlat|mlon/);
+  await page.evaluate(() => { window.roomId = 'room-b'; });
+  await search.press('Enter');
+  assert.equal(await dialog.count(), 0);
+  assert.deepEqual(await page.evaluate(() => jumps), []);
+});
