@@ -118,3 +118,88 @@ test('a permission check racing the chat mount cannot leave a permanently loadin
   });
   assert.equal(await page.evaluate(()=>WOWChatResume.repair()),false);
 });
+
+test('a failed WOW CHAT launch recovers once in place after reconnect and keeps manual retry available',async t=>{
+  const browser=await launch(t);
+  for(const retryFails of [false,true]){
+    const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,locale:'ar',serviceWorkers:'block'});
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(()=>{Object.defineProperty(navigator,'onLine',{get:()=>!!window.connected});});
+    page.setDefaultTimeout(5500);
+    const entry='https://wow-entry.test/chat/?open=fixture#join';
+    let attempts=0,documentLoads=0,release;
+    const wait=new Promise(resolve=>{release=resolve;});
+    await page.route('**/*',async route=>{
+      const url=new URL(route.request().url());
+      if(url.origin!=='https://wow-entry.test')return route.abort();
+      if(url.pathname==='/chat/'){
+        documentLoads++;
+        return route.fulfill({path:path.resolve(__dirname,'../chat/index.html'),contentType:'text/html'});
+      }
+      if(url.pathname!=='/index.html')return route.abort();
+      attempts++;
+      if(attempts===1)return route.abort('internetdisconnected');
+      if(attempts===2){
+        await wait;
+        if(retryFails)return route.fulfill({status:503,body:'unavailable'});
+      }
+      return route.fulfill({contentType:'text/html',body:'<html><body id="wf-owner-activation-bootstrap">Ready</body></html>'});
+    });
+    await page.goto(entry);
+    const retry=page.locator('#retry');
+    await retry.waitFor();
+    assert.equal(await page.locator('main img').isVisible(),false,'no broken image on a cold offline start');
+    assert.equal(attempts,1);
+    assert.equal(await page.locator('.entry-art svg').isVisible(),true);
+    assert.match(await page.locator('#state').textContent(),/عودة الإنترنت/);
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await retry.isVisible(),true,'no background read while still offline');
+    const signal=()=>page.evaluate(()=>{
+      window.connected=true;
+      window.dispatchEvent(new Event('online'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+      document.querySelector('#retry')?.click();
+    });
+    const started=page.waitForRequest('https://wow-entry.test/index.html');
+    await signal();await started;
+    assert.equal(await retry.isVisible(),false);
+    release();
+    if(retryFails){
+      await retry.waitFor();
+      await page.evaluate(()=>{window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'));});
+      assert.equal(await retry.isVisible(),true,'no automatic retry loop');
+      await retry.tap();
+    }
+    await page.getByText('Ready',{exact:true}).waitFor();
+    await signal();
+    assert.equal(documentLoads,1);
+    assert.equal(attempts,retryFails?3:2);
+    assert.equal(page.url(),entry);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
+
+test('a reconnect during a stalled first launch waits for that read to fail before retrying',async t=>{
+  const page=await (await launch(t)).newPage({serviceWorkers:'block'});
+  page.setDefaultTimeout(6000);
+  let attempts=0,release;
+  const wait=new Promise(resolve=>{release=resolve;});
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/chat/')return route.fulfill({path:path.resolve(__dirname,'../chat/index.html')});
+    if(url.pathname!=='/index.html')return route.abort();
+    if(++attempts===1){await wait;return route.abort('connectionreset');}
+    return route.fulfill({contentType:'text/html',body:'<html><body id="wf-owner-activation-bootstrap">Recovered</body></html>'});
+  });
+  await page.goto('https://wow-entry.test/chat/');
+  await page.evaluate(()=>{
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+  });
+  assert.equal(attempts,1);
+  release();
+  await page.getByText('Recovered',{exact:true}).waitFor();
+  assert.equal(attempts,2);
+});
