@@ -7,7 +7,26 @@
  const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
  const fail=code=>Object.assign(new Error(code),{code});
  const valid=id=>typeof id==='string'&&UUID.test(id);
- const audioLimits={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+ // Optional constraints let the device keep its hardware processing and native clock.
+ const audioLimits={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1}};
+ function speechTrack(track){
+  try{if(track&&'contentHint' in track)track.contentHint='speech';}catch{}
+  return track;
+ }
+ // Only processed voices pass through this curve. Keep normal speech linear,
+ // and leave headroom for peaks after pitch shift and EQ without adding lookahead.
+ let voiceCurve;
+ function voiceOutput(context,level,sink){
+  if(!context.createWaveShaper){level.connect(sink);return;}
+  const trim=context.createGain(),shape=context.createWaveShaper();
+  trim.gain.value=.5;
+  if(!voiceCurve)voiceCurve=Float32Array.from({length:4097},(_,i)=>{
+   const signal=(i-2048)/1024,peak=Math.abs(signal);
+   return peak<=.72?signal:Math.sign(signal)*(.72+.2*Math.tanh((peak-.72)/.2));
+  });
+  shape.curve=voiceCurve;
+  level.connect(trim).connect(shape).connect(sink);
+ }
  const videoLimits={width:{ideal:640},height:{ideal:360},frameRate:{ideal:15}};
  const relayOnly=ice=>ice?.relayProvider==='coturn'||ice?.iceTransportPolicy==='relay';
  const rtcConfig=ice=>({iceServers:ice.iceServers||[],iceTransportPolicy:relayOnly(ice)?'relay':'all'});
@@ -181,12 +200,14 @@
    peers.delete(uid);clearCue(uid);quality=aggregateQuality();
    p.stopVideoWatch?.();
    cancelRecovery(p);
+   clearAudioBuffer(p);
    p.pc.onnegotiationneeded=null;p.pc.onicecandidate=null;p.pc.ontrack=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
    try{p.pc.close();}catch(_){}onRemote(uid,null);
   }
   function configureAudioSession(kind){
    const session=root.navigator?.audioSession;
-   const type=kind==='audio'?'play-and-record':null;
+   const ios=/iPhone|iPad|iPod/.test(root.navigator?.userAgent)||root.navigator?.platform==='MacIntel'&&root.navigator?.maxTouchPoints>1;
+   const type=kind==='audio'||ios&&kind==='video'?'play-and-record':null;
    if(!session||!type)return;
    try{
     const previous=session.type;
@@ -483,7 +504,7 @@
     throw error;
    }
    if(!alive||mediaToken!==token||!initialScope||sessionScope()!==initialScope){for(const tr of stream.getTracks())tr.stop();throw fail('CALL_CANCELLED');}
-   local=stream;observeMicrophone(stream.getAudioTracks()[0]);observeLocal(stream.getVideoTracks()[0]);emit();return stream;
+   local=stream;observeMicrophone(speechTrack(stream.getAudioTracks()[0]));observeLocal(stream.getVideoTracks()[0]);emit();return stream;
   }
   async function start(target,kind='audio'){
    if(!alive||call||busy||!target||!valid(target.id)||!['audio','video'].includes(kind))throw fail('CALL_BUSY');
@@ -683,14 +704,49 @@
    peer.sampling=null;peer.quality=null;peer.pairKey=null;
    resetHistory(peer);
   }
+  // A playout hint is scoped to one receiving peer. Do not replace tracks,
+  // renegotiate, rewrite SDP or force latency on browsers with automatic buffers.
+  function clearAudioBuffer(peer){
+   const previous=peer.playout;
+   peer.playout=null;
+   if(!previous)return;
+   try{
+    if(previous.receiver.jitterBufferTarget===previous.target)
+     previous.receiver.jitterBufferTarget=previous.original;
+   }catch{}
+  }
+  function tuneAudioBuffer(peer,jitter,concealment){
+   const severe=jitter>=.055||concealment>=.06;
+   const strained=severe||jitter>=.025||concealment>=.025;
+   const state=peer.playout;
+   if(!strained){
+    if(state&&++state.clean>=3)clearAudioBuffer(peer);
+    return;
+   }
+   if(state)state.clean=0;
+   try{
+    const receiver=peer.pc.getReceivers?.().find(r=>r.track?.kind==='audio'&&r.track.readyState==='live');
+    if(!receiver||!('jitterBufferTarget' in receiver))return;
+    if(state&&state.receiver!==receiver)clearAudioBuffer(peer);
+    const target=severe?100:65;
+    if(peer.playout&&peer.playout.target>=target)return;
+    const original=peer.playout?peer.playout.original:receiver.jitterBufferTarget;
+    if(original!=null&&(!Number.isFinite(original)||original>=target))return;
+    receiver.jitterBufferTarget=target;
+    peer.playout={receiver,target,original,clean:0};
+   }catch{} // Unsupported hint, leave the engine in control.
+  }
   function resetHistory(peer){
+   clearAudioBuffer(peer);
    peer.counters=null;peer.needsBaseline=true;
    if(peer.uplink)peer.uplink.bad=peer.uplink.good=0;
   }
   function aggregateQuality(){
    const samples=[...peers.values()].filter(p=>p.pc.connectionState==='connected'&&!failed(p)&&p.quality).map(p=>p.quality);
    const worstRtt=Math.max(...samples.map(s=>s.rtt)),worstLoss=Math.max(...samples.map(s=>s.loss));
-   return !samples.length?'unknown':worstRtt>.6||worstLoss>.08?'poor':worstRtt>.25||worstLoss>.03?'fair':'good';
+   if(!samples.length)return 'unknown';
+   if(worstRtt>.6||worstLoss>.08||samples.some(s=>s.jitter>=.055||s.concealment>=.06))return 'poor';
+   return worstRtt>.25||worstLoss>.03||samples.some(s=>s.jitter>=.025||s.concealment>=.025)?'fair':'good';
   }
   function publishQuality(){
    const next=aggregateQuality();
@@ -743,7 +799,7 @@
     const stats=await peer.pc.getStats();
     if(!current())return;
     if(due(sample.at,statsInterval)||Date.now()-sample.wall>=statsInterval){resetSample(peer);publishQuality();return;}
-    let rtt,sendLoss,audioLoss,loss;
+    let rtt,sendLoss,audioLoss,loss,jitter,concealment;
     const counters=new Map(),selected=new Set();
     for(const report of stats.values()){
      if(report.type==='transport'&&report.selectedCandidatePairId)selected.add(report.selectedCandidatePairId);
@@ -762,7 +818,16 @@
      if(report.type==='inbound-rtp'&&Number.isFinite(report.packetsLost)&&Number.isFinite(report.packetsReceived)){
       const key=report.id??[report.kind,report.ssrc].join(':');
       const previous=peer.counters?.get(key),{packetsReceived:received,packetsLost:lost}=report;
-      counters.set(key,{received,lost});
+      const audio=(report.kind??report.mediaType)==='audio';
+      const {totalSamplesReceived:samples,concealedSamples:hidden}=report;
+      counters.set(key,{received,lost,samples,hidden});
+      if(audio&&Number.isFinite(report.jitter)&&report.jitter>=0&&(!previous||received>previous.received))
+       jitter=Math.max(jitter??0,report.jitter);
+      // Absolute concealment counts may include the previous Wi-Fi or mobile path.
+      if(audio&&previous&&received>previous.received&&Number.isFinite(samples)&&Number.isFinite(hidden)){
+       const count=samples-previous.samples,missing=hidden-previous.hidden;
+       if(count>=800&&missing>=0&&missing<=count)concealment=Math.max(concealment??0,missing/count);
+      }
       // Ignore lifetime totals that may include losses on the previous route.
       if(peer.needsBaseline)continue;
       const continuous=previous&&received>=previous.received;
@@ -772,8 +837,9 @@
      }
     }
     peer.counters=counters;peer.needsBaseline=false;
+    tuneAudioBuffer(peer,jitter,concealment);
     tuneVideo(peer,rtt,sendLoss,audioLoss);
-    peer.quality=rtt==null&&sendLoss==null&&loss==null?null:{rtt:rtt??0,loss:Math.max(sendLoss??0,loss??0)};
+    peer.quality=rtt==null&&sendLoss==null&&loss==null&&jitter==null&&concealment==null?null:{jitter,concealment,rtt:rtt??0,loss:Math.max(sendLoss??0,loss??0)};
    }catch{if(!current())return;resetSample(peer);}
    finally{
     peer.statsPending--;
@@ -847,8 +913,9 @@
     const source=context.createMediaStreamSource(new root.MediaStream([original]));
     const processor=new root.AudioWorkletNode(context,"soundtouch-processor",{outputChannelCount:[2]});
     const sink=context.createMediaStreamDestination(),filters=voiceFilters(context);
-    source.connect(processor).connect(filters.body).connect(filters.resonance).connect(filters.presence).connect(filters.air).connect(filters.level).connect(sink);
-    return {context,source,processor,filters,output:sink.stream.getAudioTracks()[0]};
+    source.connect(processor).connect(filters.body).connect(filters.resonance).connect(filters.presence).connect(filters.air).connect(filters.level);
+    voiceOutput(context,filters.level,sink);
+    return {context,source,processor,filters,output:speechTrack(sink.stream.getAudioTracks()[0])};
    }catch(error){context.close().catch(()=>{});throw error;}
    finally{
     root.clearTimeout(timer);
@@ -916,7 +983,7 @@
     next=capture.getAudioTracks()[0];
     if(!next||next.readyState!=='live'||next.muted)throw fail('MICROPHONE_UNAVAILABLE');
     // Stay silent until every current sender accepts the new track and mute intent is applied.
-    next.enabled=false;stagedMicrophone=next;
+    next.enabled=false;stagedMicrophone=speechTrack(next);
     // A device retry must never silently switch a processed call to raw audio.
     // Prepare the replacement graph while both input and output are silent.
     if(voice){

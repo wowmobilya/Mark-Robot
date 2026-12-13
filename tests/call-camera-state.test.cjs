@@ -58,7 +58,7 @@ async function fixture({delayAcceptance=false}={}){
       }}};
     vm.runInNewContext(source,context);
     const manager=context.WFCallManager.create({api,onRemote:(uid,stream)=>streams.set(uid,stream),onState:s=>states.push(s),onError:code=>errors.push(code)});
-    return {id,api,manager,pcs,captures,states,streams,mediaDevices:context.navigator.mediaDevices,audioSession:context.navigator.audioSession,get state(){return manager.getState();},
+    return {id,api,manager,pcs,captures,states,streams,navigator:context.navigator,mediaDevices:context.navigator.mediaDevices,audioSession:context.navigator.audioSession,get state(){return manager.getState();},
       get channel(){return channels.find(c=>c.id===id&&c.options.topic==='wow-call:'+callId);}};
   }
   const a=endpoint(caller),b=endpoint(callee);
@@ -593,4 +593,14 @@ test('missed camera mute and recovery events converge on a health poll without r
  local.muted=false;await a.manager.poll();await flush();
  assert.equal(a.state.localCamera,'off');assert.equal(b.state.remoteCameras[a.id],'off');
  assert.equal(a.captures.length,1);
+});
+
+test('iPhone video selects duplex audio, keeps mono optional and restores the session on hangup',async()=>{
+ const {a,b,roomId}=await fixture();
+ try{
+  await a.manager.finish();a.navigator.userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
+  await a.manager.start({id:roomId},'video');
+  assert.equal(a.audioSession.type,'play-and-record');assert.equal(a.captures.at(-1).audio.channelCount.ideal,1);
+  await a.manager.finish();assert.equal(a.audioSession.type,'auto');
+ }finally{a.manager.stop();b.manager.stop();}
 });

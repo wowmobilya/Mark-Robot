@@ -579,6 +579,13 @@ test('focused incoming, connected, compact and restored calls on mobile and desk
    await dialog.getByRole('button',{name:'تبديل الكاميرا'}).click();
    assert.equal(await page.evaluate(()=>cameraFlips),1);
    assert.equal(await dialog.locator('.wf-call-preview video').evaluate(el=>getComputedStyle(el).transform),'none','rear camera is not mirrored');
+   await page.evaluate(()=>{fixtureState.quality='poor';fixtureState.audioPriority=true;emit();});
+   const signal=dialog.locator('.wf-call-link-state');
+   assert.match(await signal.textContent(),/الشبكة ضعيفة.*أولوية الصوت/);
+   assert.equal(await dialog.locator('.wf-calling-header [aria-live=polite]').textContent(),'الشبكة ضعيفة');
+   await page.evaluate(()=>{fixtureState.quality='good';fixtureState.audioPriority=false;emit();});
+   assert.match(await signal.textContent(),/تحسّن الاتصال/);
+   assert.equal(await remoteAudio.evaluate(el=>el.srcObject===peerStream&&!el.muted),true);
    await page.evaluate(()=>{fixtureState.quality='fair';emit();});
    await dialog.getByText(/إشارة متوسطة/).waitFor();
    const mute=dialog.getByRole('button',{name:'كتم الصوت'});

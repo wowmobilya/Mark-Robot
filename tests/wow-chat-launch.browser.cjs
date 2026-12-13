@@ -12,7 +12,11 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     serviceWorkers:'block',reducedMotion:'reduce',locale:'ar',
     userAgent:webAndroid?'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36':android?'Mozilla/5.0 (Linux; Android 15; wv) MarkRobotAndroid/1.0.0 WowChatAndroid/1':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
   page.setDefaultTimeout(16000);
-  const errors=[],requests=[];
+  const errors=[],requests=[],badPreloads=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(/^\/chat\/(?:chat\/|modules\/|accounts-|modern-ui)/.test(path))badPreloads.push(path);
+  });
   const workspaceId='60000000-0000-4000-8000-000000000068';
   const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'فريق الاختبار',username:'chat_employee',status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
   if(webAndroid)actor.permissions.push('assistant.view','finance.view','invoices.view','payments.view','tasks.view','products.view');
@@ -66,6 +70,8 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   });
   if(android&&!webAndroid)await page.addInitScript(()=>{
     window.permissionChecks=[];
+    window.updateChecks=[];
+    window.WowChatUpdatesPort={postMessage:value=>updateChecks.push(value)};
     const state={notifications:false,microphone:true,camera:false,location:false,fullScreen:false};
     window.WowChatAccess={postMessage(value){
       const [id,key]=value.split(':');permissionChecks.push(key);
@@ -82,6 +88,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.locator('#wfAccountLoginUsername').waitFor();
   await page.locator('#wfStartupCover').waitFor({state:'hidden'});
   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-'+shot+'.png')});
+  assert.deepEqual(badPreloads,[],'the preloader must never request duplicate /chat/modules or /chat/chat assets');
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
   const primary=async button=>assert.deepEqual(await button.evaluate(el=>{
     const css=getComputedStyle(el);return [css.backgroundColor,css.color];
@@ -211,8 +218,16 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await menu.getByRole('button',{name:/ما الجديد/}).tap();
     await primary(notes.locator('.wf-release-done'));
     await notes.locator('.wf-release-check').tap();
-    await notes.getByText(/تعذّر التحقق/).waitFor({timeout:2500});
-    await notes.locator('.wf-release-done').tap();
+    if(installed&&android){
+      await notes.waitFor({state:'hidden'});
+      assert.deepEqual(await page.evaluate(()=>updateChecks),['check']);
+      await menu.locator('summary').first().tap({timeout:3000});
+      await menu.getByRole('button',{name:/البحث عن تحديث/}).tap();
+      assert.deepEqual(await page.evaluate(()=>updateChecks),['check','check']);
+    }else{
+      await notes.getByText(/تعذّر التحقق/).waitFor({timeout:2500});
+      await notes.locator('.wf-release-done').tap();
+    }
     assert.equal(await menu.evaluate(node=>node.open),false);
     await menu.locator('summary').first().tap({timeout:3000});
     await menu.getByRole('button',{name:'إعدادات الدردشة',exact:true}).tap();

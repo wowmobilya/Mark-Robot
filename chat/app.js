@@ -41,6 +41,22 @@
     if(!note){note=doc.createElement('section');note.id='wf-mark-chat-access';note.setAttribute('role','status');doc.body.append(note);}
     const words=copy(),text=doc.createElement('p'),signOut=doc.createElement('button');text.textContent=words[2];signOut.type='button';signOut.textContent=words[3];signOut.onclick=()=>account.requestLock();note.replaceChildren(text,signOut);
   }
+  // The standalone shell hides all other routes, including the default dashboard.
+  // A route request rejected during foreground verification must be retried only
+  // after the same access checks used by the router are open again.
+  function repair(){
+    const account=root.WFAccountAccess,page=doc.getElementById('page-chat');
+    if(doc.hidden||!page||doc.documentElement.dataset.wfAccountState!=='ready'||
+       account?.isRevalidating?.()||!account?.actor?.()?.id||account.canRoute?.('chat')!==true)return false;
+    if(!page.classList.contains('active')||doc.documentElement.classList.contains('wf-booting')){
+      if(root.showPage?.('chat',false)===false||!page.classList.contains('active'))return false;
+    }
+    root.WFModules?.resumeChat?.();
+    return true;
+  }
+  root.WOWChatResume=Object.freeze({repair});
+  root.addEventListener('pageshow',repair);
+  doc.addEventListener('visibilitychange',repair);
   function ready(){
     name();access();
     const url=new URL(location.href);
@@ -54,7 +70,7 @@
     const hidden=installed();
     for(const b of doc.querySelectorAll('[data-mark-chat-install]'))b.hidden=hidden;
   }
-  root.addEventListener('wf-account-access-change',access);
+  root.addEventListener('wf-account-access-change',()=>{access();repair();});
   root.addEventListener('wf-install-identity-change',refreshInstall);
   root.addEventListener('appinstalled',()=>{installationObserved=true;refreshInstall();});
   if(doc.readyState==='complete')ready();else doc.addEventListener('DOMContentLoaded',ready,{once:true});
@@ -107,6 +123,10 @@
     retry:['تحقّق مجددًا','Check again','Tekrar kontrol et','Vérifier à nouveau','Проверить снова'],
     done:['تم','Done','Tamam','Terminé','Готово'],
     install:['من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح واو شات من أيقونته لتفعيل التنبيهات.','In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.','Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW SOHBET simgesini açın.','Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW TCHAT depuis son icône pour activer les alertes.','В меню «Поделиться» выберите «На экран Домой». Откройте ВАУ ЧАТ с этого значка и включите уведомления.'],
+    iosInstall:['في Safari اختر «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». فعّل «فتح كتطبيق ويب» إن ظهر، ثم افتح واو شات من أيقونته لتفعيل التنبيهات.','In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown. Launch WOW CHAT from its icon to enable alerts.','Safari’de Paylaş, ardından Ana Ekrana Ekle’yi seçin. Varsa Web Uygulaması Olarak Aç’ı etkinleştirin. Bildirimler için WOW SOHBET’i simgesinden açın.','Dans Safari, touchez Partager puis Sur l’écran d’accueil. Si proposé, activez « Ouvrir comme app web ». Ouvrez WOW TCHAT depuis son icône pour activer les alertes.','В Safari выберите «Поделиться», затем «На экран Домой». Включите «Открыть как веб-приложение», если доступно. Запустите ВАУ ЧАТ с нового значка и включите уведомления.'],
+    iosUnsupported:['تحتاج التنبيهات إلى iOS أو iPadOS 16.4 أو أحدث وتطبيق ويب يدعم الإشعارات.','Alerts require iOS or iPadOS 16.4 or later and a web app that supports push.','Bildirimler için iOS veya iPadOS 16.4 ya da üzeri ve bildirim destekleyen bir web uygulaması gerekir.','Les alertes nécessitent iOS ou iPadOS 16.4 ou ultérieur et une app web compatible avec les notifications.','Нужна версия iOS или iPadOS 16.4 или новее и веб-приложение с поддержкой уведомлений.'],
+    iosDenied:['من إعدادات الجهاز، افتح «الإشعارات» واسمح بتنبيهات واو شات، ثم عُد إلى التطبيق.','In device Settings, open Notifications and allow alerts for WOW CHAT, then return here.','Ayarlar’da Bildirimler’i açıp WOW SOHBET bildirimlerine izin verin, ardından uygulamaya dönün.','Dans Réglages, ouvrez Notifications et autorisez celles de WOW TCHAT, puis revenez ici.','В настройках устройства откройте «Уведомления», разрешите их для ВАУ ЧАТ и вернитесь в приложение.'],
+    iosLock:['للتنبيه عند القفل، راجع «شاشة القفل» و«التركيز» في إعدادات الجهاز.','For alerts while locked, check Lock Screen and Focus in device settings.','Kilitliyken bildirim almak için Kilit Ekranı ve Odak ayarlarını kontrol edin.','Pour les alertes en veille, vérifiez Écran verrouillé et Concentration dans Réglages.','Для оповещений при блокировке проверьте настройки экрана блокировки и фокусирования.'],
     unlinked:['التنبيهات غير مرتبطة بالحساب','Alerts not linked to this account','Bildirimler hesaba bağlı değil','Alertes non liées au compte','Уведомления не привязаны к аккаунту'],
     choose:['اختر إذنًا أو اطلب الأذونات بالتتابع.','Choose one permission or request them in order.','Bir izin seçin veya sırayla isteyin.','Choisissez une autorisation ou demandez-les dans l’ordre.','Выберите одно разрешение или запросите их по очереди.']
   };
@@ -119,7 +139,17 @@
   const allLabel=['تفعيل الكل','Enable all','Tümünü aç','Tout activer','Включить всё'];
   const scopeLabel=['التنبيهات والميكروفون والكاميرا','Alerts, microphone and camera','Bildirimler, mikrofon ve kamera','Alertes, micro et caméra','Уведомления, микрофон и камера'];
   const withLocation=[' والموقع',' and location',' ve konum',' et localisation',' и геопозиция'];
-  function open(batch=false){
+  const appleWeb=!port&&(/iP(?:hone|ad|od)/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function appleStatus(snap){
+    if(!appleWeb)return '';
+    if(!navigator.standalone&&!root.matchMedia?.('(display-mode: standalone)').matches&&
+       !root.matchMedia?.('(display-mode: fullscreen)').matches)return 'install';
+    if(!root.Notification||!navigator.serviceWorker||!root.PushManager||!snap)return 'unsupported';
+    if(root.Notification.permission==='denied')return 'denied';
+    if(snap.status==='enabled'&&(!snap.bound||root.Notification.permission!=='granted'))return 'unlinked';
+    return snap.status;
+  }
+  function open(batch=false,gesture){
     const previous=doc.getElementById('wfChatAccess');
     if(previous&&!previous.open)previous.remove();
     if(!ready()||doc.hidden||previous?.open||inCall()||doc.querySelector('dialog[open]:not(.wf-chat-dialog[hidden])'))return;
@@ -156,51 +186,77 @@
       icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d="'+paths[i]+'"/></svg>';
       add('span',w[i+1],line);
       rows.set(k,{line,badge:add('small','…',line)});
-      line.onclick=()=>run(()=>ask([k]));
+      line.onclick=event=>{if(!appleWeb||event.isTrusted)run(()=>ask([k]));};
     });
     const note=add('p','',list);note.setAttribute('role','status');
     const actions=add('div','',list);actions.className='wow-access-actions';
     const bind=add('button',w[14],actions),full=add('button',w[10],actions),settings=add('button',w[9],actions);
+    const pushText=key=>root.WFCallPushStatus?.text?.(key,lang)||'';
+    const test=appleWeb&&pushText('test')?add('button',pushText('test'),actions):null;
+    if(test)test.hidden=true;
     const start=add('button',w[5]);
-    let state={},busy=false,failed=false,pending='',checked=false;
+    let state={},busy=false,failed=false,pending='',checked=false,testRequested=false;
     const blocked=new Set(),missing=new Set();
     const linked=snap=>state.notifications&&snap?.status==='enabled'&&snap.bound;
     function requestable(name){
+      if(appleWeb&&name==='notifications'){
+        const snap=push?.getSnapshot?.();
+        return checked&&appleStatus(snap)==='ready'&&snap.canEnable===true;
+      }
       if(state[name]||blocked.has(name)||missing.has(name)||!checked)return false;
       if(port)return true;
       if(name==='notifications')return !!root.Notification&&root.Notification.permission!=='denied'&&push?.getSnapshot?.().canEnable===true;
       return !!navigator.mediaDevices?.getUserMedia;
     }
     function paint(){
-      const snap=push?.getSnapshot?.(),enabled=linked(snap);
-      const allowed=keys.filter(k=>state[k]).length;
+      const snap=push?.getSnapshot?.(),apple=appleStatus(snap);
+      const enabled=appleWeb?apple==='enabled':linked(snap);
+      const granted=name=>appleWeb&&name==='notifications'?enabled:state[name];
+      const allowed=keys.filter(granted).length;
+      if(appleWeb)d.dataset.pushState=apple;
       for(const name of blocked)if(state[name])blocked.delete(name);
       progress.value=allowed;count.textContent=allowed+' / '+keys.length;
       intro.hidden=allowed===keys.length;
       for(const [name,{line,badge}] of rows){
         const canAsk=requestable(name);
-        const value=pending===name?'waiting':state[name]?'allowed':blocked.has(name)?'denied':
+        const appleAlert=appleWeb&&name==='notifications';
+        const value=pending===name?'waiting':granted(name)?'allowed':
+          appleAlert?(apple==='denied'?'denied':['install','unsupported'].includes(apple)?'unavailable':canAsk?'allow':'inactive'):
+          blocked.has(name)?'denied':
           missing.has(name)?'unavailable':canAsk?'allow':'inactive';
         const label=({allowed:'✓ '+w[7],inactive:checked?w[8]:'…'})[value]||t(value);
         if(badge.textContent!==label)badge.textContent=label;
         line.dataset.state=value;line.disabled=busy||!canAsk;
       }
       let hint='';
-      if(enabled)hint=w[15];
+      if(appleWeb&&enabled)hint=w[15]+'. '+t('iosLock');
+      else if(apple==='install')hint=t('iosInstall');
+      else if(apple==='unsupported')hint=t('iosUnsupported');
+      else if(apple==='denied')hint=t('iosDenied');
+      else if(apple==='unlinked')hint=t('unlinked');
+      else if(enabled)hint=w[15];
       else if(snap?.status==='install')hint=t('install');
       else if(!snap?.canEnable&&(!port||state.notifications)){
         const status=snap?.status||'unsupported';
         hint=root.WFCallPushStatus?.describe?.({status})?.replace(/Mark Robot|مارك ربوت|Марк Робот/gi,root.WOWChatBrand?.name(lang)||'WOW CHAT')||t('unlinked');
       }else if(state.notifications)hint=t('unlinked');
-      const messages=[failed?w[16]:'',state.restricted?w[11]:'',!port&&blocked.size?t('blocked'):'',hint];
+      const blockedMedia=!port&&[...blocked].some(k=>!appleWeb||k!=='notifications');
+      const messages=[failed?w[16]:'',state.restricted?w[11]:'',blockedMedia?t('blocked'):'',hint,
+        testRequested&&enabled?pushText('testQueued'):''];
       const info=messages.filter(Boolean).join(' · ');
       if(note.textContent!==info)note.textContent=info;
       note.hidden=!info;settings.hidden=!port;full.hidden=!port||state.fullScreen!==false;
-      bind.hidden=!state.notifications||!snap?.canEnable||!port&&!root.Notification;
-      actions.hidden=bind.hidden&&full.hidden&&settings.hidden;
+      bind.hidden=appleWeb||!state.notifications||!snap?.canEnable||!port&&!root.Notification;
+      if(test){
+        test.hidden=!enabled||!snap.canTest||!push.test||testRequested;
+        test.disabled=busy;
+      }
+      actions.hidden=bind.hidden&&full.hidden&&settings.hidden&&(!test||test.hidden);
       const any=keys.some(requestable)||!bind.hidden,complete=allowed===keys.length&&enabled;
-      start.dataset.action=any?'ask':complete?'done':'check';
-      start.textContent=busy?(pending?t('waiting'):t('checking')):any?allLabel[languages.indexOf(lang)]:complete?t('done'):t('retry');
+      const manual=appleWeb&&['install','unsupported','denied'].includes(apple);
+      const prompt=appleWeb&&requestable('notifications')&&!keys.slice(1).some(requestable)?w[14]:allLabel[languages.indexOf(lang)];
+      start.dataset.action=any?'ask':complete||manual?'done':'check';
+      start.textContent=busy?(pending?t('waiting'):t('checking')):any?prompt:complete?t('done'):manual?w[6]:t('retry');
       for(const n of [start,bind,full,settings])n.disabled=busy;
       d.setAttribute('aria-busy',String(busy));
     }
@@ -265,7 +321,8 @@
     async function enableAll(firstRun=false){
       // Web Push needs the original trusted gesture, including when permission
       // is already granted on this phone but this account is not linked.
-      if(!port&&root.Notification&&root.Notification.permission!=='denied'&&push?.getSnapshot?.().canEnable){
+      const snap=push?.getSnapshot?.();
+      if(!port&&root.Notification&&root.Notification.permission!=='denied'&&snap?.canEnable&&(!appleWeb||appleStatus(snap)==='ready')){
         pending='notifications';paint();
         try{await push.enable();}catch{failed=true;}
         if(!live())return;
@@ -275,7 +332,19 @@
       if(firstRun)await inspect();
       if(live())await ask(port?keys:keys.slice(1));
     }
-    start.onclick=()=>{
+    if(test)test.onclick=event=>{
+      if(!event.isTrusted||testRequested)return;
+      run(async()=>{
+        const snap=push?.getSnapshot?.();
+        if(appleStatus(snap)!=='enabled'||!snap.canTest)return;
+        await push.test();
+        if(!current())return;
+        testRequested=push.getSnapshot().feedback==='testQueued';
+        failed=!testRequested;
+      });
+    };
+    start.onclick=event=>{
+      if(appleWeb&&!event.isTrusted)return;
       if(start.dataset.action==='done')return d.close();
       if(start.dataset.action==='ask')return run(()=>enableAll());
       return run(async()=>{blocked.clear();missing.clear();await inspect();if(live())await push?.refresh?.();});
@@ -284,9 +353,12 @@
       state=await request(action);
       if(live())await push?.refresh?.();
     });
-    bind.onclick=()=>run(async()=>{await push.enable();if(!port)state.notifications=root.Notification?.permission==='granted';});
+    if(!appleWeb)bind.onclick=()=>run(async()=>{await push.enable();if(!port)state.notifications=root.Notification?.permission==='granted';});
     function guardAccess(){
       if(!current()){session.abort();if(d.open)d.close();}
+      // An OS prompt or a trip to Settings can complete while the same account
+      // is revalidating. Paint the current link after the guard opens again.
+      else if(appleWeb&&!busy)paint();
     }
     const guard=new MutationObserver(guardAccess);
     guard.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
@@ -301,7 +373,7 @@
     doc.body.append(d);d.showModal();root.WFNavigationMotion?.reveal(d);
     doc.getElementById('wowSetupCard')?.remove();
     rememberOffer(identity(false));
-    run(batch===true?()=>enableAll(true):inspect);
+    run(batch===true&&(!appleWeb||gesture?.isTrusted===true)?()=>enableAll(true):inspect);
   }
   function rememberOffer(owner){
     offered.add(owner);
@@ -327,7 +399,7 @@
     dismiss.textContent='×';dismiss.className='wow-setup-dismiss';dismiss.setAttribute('aria-label',w[6]);
     const valid=()=>card.isConnected&&scope===identity()&&ready();
     review.onclick=()=>{if(valid())open();};
-    allow.onclick=()=>{if(valid())open(true);};
+    allow.onclick=event=>{if(valid())open(true,event);};
     dismiss.onclick=()=>{
       if(valid())rememberOffer(owner);
       card.remove();list.querySelector('button')?.focus({preventScroll:true});

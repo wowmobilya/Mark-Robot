@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=624');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v629-cloud';
+const CACHE_NAME = 'wow-furniture-v630-cloud';
 const urlsToCache = [
-  './app-updates.js?v=629', './release-notes-browser.js?v=629', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=630', './release-notes-browser.js?v=630', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=626', './install-identity.js?v=624', './ui-navigation.js?v=619',
@@ -410,7 +410,7 @@ const urlsToCache = [
   './modules/platform/offline/styles.css?v=282',
   './modules/customer-auth/workspace.js?v=616',
   './modules/customer-auth/styles.css?v=1',
-  './modules/platform/registry.js?v=601',
+  './modules/platform/registry.js?v=630',
   './modules/platform/styles.css?v=4',
   './modules/files/core.js?v=1',
   './modules/chat/core.js?v=609',
@@ -434,8 +434,8 @@ const urlsToCache = [
   './assets/call-backgrounds/living.jpg',
   './assets/call-backgrounds/designer.jpg',
   './assets/call-backgrounds/historic.jpg',
-  './modules/chat/call-manager.js?v=628',
-  './modules/chat/call-ui.js?v=628',
+  './modules/chat/call-manager.js?v=630',
+  './modules/chat/call-ui.js?v=630',
   './modules/chat/call-directory.js?v=346',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=274',
@@ -459,13 +459,13 @@ const urlsToCache = [
   './modules/chat/emoji-picker.js?v=459',
   './modules/chat/thread-reader.js?v=495', './modules/chat/composer-tools.js?v=487',
   './modules/chat/thread-reader.css?v=495', './modules/chat/composer-tools.css?v=487',
-  './modules/chat/workspace.js?v=624', './modules/chat/delivery.js?v=457',
+  './modules/chat/workspace.js?v=630', './modules/chat/delivery.js?v=457',
   './modules/chat/styles.css?v=623',
   './modules/chat/smart-measures.js?v=611',
   './modules/chat/work-center.js?v=615', './modules/chat/work-center-view.js?v=617', './modules/chat/work-center.css?v=617',
   './modules/chat/company-operations-view.js?v=624', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
   './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/device-assistant.js?v=623', './modules/chat/cloud-bot-view.js?v=624', './modules/chat/cloud-bot.css?v=617',
-  './modules/chat/call-ui.css?v=624',
+  './modules/chat/call-ui.css?v=630',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=282',
   './modules/communications/workspace.js?v=1',
@@ -822,7 +822,7 @@ const urlsToCache = [
   './manifest.json?v=6',
   './manifest.json?v=276',
   './install-identity.js?v=600',
-  './chat/app.js?v=624', './chat/scroll-progress.js?v=609',
+  './chat/app.js?v=630', './chat/scroll-progress.js?v=609',
   './chat/index.html', './chat/brand.js?v=624', './chat/brand.css?v=624',
   './chat/fonts/alexandria.woff2', './chat/fonts/manrope.woff2',
   './chat/manifest.webmanifest?v=624',
@@ -830,7 +830,7 @@ const urlsToCache = [
   './chat/wow-faces.svg?v=610', './chat/icon-192.png?v=624',
   './chat/icon-512.png?v=624',
   './device-dialog.js?v=268',
-  './install-guide.js?v=629',
+  './install-guide.js?v=630',
   './install-guide.css?v=268',
   './app-permissions.js?v=396',
   './app-permissions.css?v=268',
@@ -1256,7 +1256,15 @@ self.addEventListener('fetch', event => {
 
   event.respondWith(
     fetch(request, sameOrigin && (request.mode === 'navigate' || /\.(?:m?js|css)$/.test(url.pathname)) ? {cache:'no-cache'} : {})
-      .then(response => {
+      .then(async response => {
+        // Only the installed generation's public bootstrap config can cover
+        // a transient failure. Never fall back for auth errors or API traffic.
+        if (sameOrigin && url.href === new URL('./modules/platform/cloud/wow-cloud-config.js?v=2',self.location.href).href &&
+            request.mode !== 'navigate' && !request.headers?.has?.('range') &&
+            [408,429,500,502,503,504].includes(response?.status)) {
+          const local=await caches.match(request,{cacheName:CACHE_NAME}).catch(()=>null);
+          if(local?.ok)return local;
+        }
         if (response && response.ok && !/(?:^|,)\s*(?:no-store|private)(?:\s|,|=|$)/i.test(response.headers?.get?.('cache-control') || '')) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, clone)).catch(() => {});

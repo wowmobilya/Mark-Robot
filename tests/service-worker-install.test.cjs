@@ -465,3 +465,17 @@ test('a tab joining an installation can recover the latest checked-file count',a
  assert.equal(messages.length,1);assert.equal(messages[0].checked,messages[0].total);
  assert.ok(messages[0].total>0);
 });
+
+test('a rate-limited public chat config reuses only its installed release and never bypasses denial or no-store',async()=>{
+ const config='./modules/platform/cloud/wow-cloud-config.js?v=2';
+ let status=429;
+ const f=fixture({networkResponse:request=>url(request)===url(config)?new Response(null,{status}):null});
+ await f.install();
+ const current=f.stores.get(f.context.qa.CACHE_NAME);
+ for(status of [429,503,504])assert.equal((await f.request(config)).tag,current.get(url(config)).tag);
+ assert.equal((await f.request(config,{cache:'no-store'})).status,504);
+ assert.equal((await f.request(config,{headers:new Headers({Authorization:'test'})})).status,504);
+ for(status of [401,403,404])assert.equal((await f.request(config)).status,status);
+ current.delete(url(config));status=429;
+ assert.equal((await f.request(config)).status,429);
+});

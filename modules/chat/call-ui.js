@@ -124,7 +124,9 @@
   audioPriority:['أولوية الصوت','Audio first','Ses öncelikli','Priorité audio','Приоритет звука'],
   qualityGood:['إشارة قوية','Good signal','İyi bağlantı','Bon signal','Хороший сигнал'],
   qualityFair:['إشارة متوسطة','Fair signal','Orta bağlantı','Signal moyen','Средний сигнал'],
-  qualityPoor:['إشارة ضعيفة','Weak signal','Zayıf bağlantı','Signal faible','Слабый сигнал']
+  qualityPoor:['إشارة ضعيفة','Weak signal','Zayıf bağlantı','Signal faible','Слабый сигнал'],
+  weakNetwork:['الشبكة ضعيفة','Weak connection','Bağlantı zayıf','Connexion faible','Слабая связь'],
+  steadyNetwork:['تحسّن الاتصال','Connection improved','Bağlantı düzeldi','Connexion rétablie','Связь улучшилась']
  };
  function mount({container,historyContainer,api,invitation,lang=()=>root.document?.documentElement.lang||'ar'}){
   const doc=container.ownerDocument||root.document;
@@ -136,6 +138,10 @@
   const selfCard=doc.createElement('div'),selfVideo=doc.createElement('video'),selfLabel=doc.createElement('small');
   const selfFace=doc.createElement('span'),selfPlaceholder=doc.createElement('div'),selfCameraStatus=doc.createElement('span'),pipArea=doc.createElement('div'),pipHelp=doc.createElement('p');
   info.className='wf-call-link-state';
+  const networkNotice=doc.createElement('span');
+  networkNotice.className='wf-call-mic-announcement';
+  networkNotice.setAttribute('aria-live','polite');networkNotice.setAttribute('aria-atomic','true');
+  let networkCall=null,weak=false,improvedUntil=0;
   kindLabel.className='wf-call-kind';
   const mark=doc.createElement('span'),kindText=doc.createElement('span');
   mark.className='wf-call-mark';mark.setAttribute('aria-hidden','true');kindLabel.append(mark,kindText);
@@ -172,7 +178,7 @@
   panel.addEventListener('cancel',event=>{event.preventDefault();collapse.click();});
   avatar.className='wf-call-avatar';avatar.setAttribute('aria-hidden','true');stage.className='wf-call-stage';
   problem.className='wf-calling-notice';problem.setAttribute('role','status');
-  stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info,security);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
+  stage.append(avatar,videos,selfCard,pipArea,pipHelp);head.append(collapse,kindLabel,title,info,security,networkNotice);dock.append(problem,outputChoicesBox,actions);panel.append(stage,head,utilities,dock);
   note.setAttribute('role','status');
   history.className='wf-calling-history';historyTitle.className='wf-calling-history-title';
   historyTitle.type='button';historyList.className='wf-calling-history-list';
@@ -597,6 +603,7 @@
     watchVideo(unit,stream);render();
     // A camera can unmute only after the document has already returned.
     if(event?.type==='unmute'&&event.target?.kind==='video'&&mayResumeMedia())resumePicture(unit);
+    if(event?.type==='unmute'&&event.target?.kind==='audio'&&unit.audio)restorePlayback();
    };
    for(const track of tracks)for(const event of ['mute','unmute','ended'])track.addEventListener?.(event,changed);
    for(const event of ['addtrack','removetrack'])stream?.addEventListener?.(event,changed);
@@ -691,8 +698,16 @@
    }
    const started=Date.parse(c.startedAt),elapsed=c.status==='active'&&Number.isFinite(started)?duration(Math.max(0,Math.floor((Date.now()-started)/1000))):'';
    const protecting=link==='connected'&&state.audioPriority===true;
-   const suffix=[protecting?t('audioPriority'):indicator&&t(indicator),!invited&&state.muted&&t('micMuted')];
-   const status=[t(link),elapsed,...suffix].filter(Boolean).join(' · ');
+   if(networkCall!==c.id){networkCall=c.id;weak=false;improvedUntil=0;}
+   if(link!=='connected'){weak=false;improvedUntil=0;}
+   else if(state.quality==='poor'){weak=true;improvedUntil=0;}
+   else if(weak&&state.quality==='good'){weak=false;improvedUntil=Date.now()+3500;}
+   const alert=indicator&&state.quality==='poor'?t('weakNetwork'):
+    indicator&&state.quality==='good'&&Date.now()<improvedUntil?t('steadyNetwork'):'';
+   // Announce transitions, never elapsed seconds. Keep weak signal visible during audio priority.
+   writeText(networkNotice,alert);
+   const suffix=[protecting?t('audioPriority'):!alert&&indicator&&t(indicator),!invited&&state.muted&&t('micMuted')];
+   const status=[alert||t(link),elapsed,...suffix].filter(Boolean).join(' · ');
    writeText(info,status);
    const microphoneStatus=!invited&&state.localMicrophone==='unavailable'?t(state.retryingMicrophone?'reconnectingMic':'micUnavailable'):'';
    const videoRequested=c.canUpgradeVideo&&c.videoUpgrade?.status==='pending'&&c.videoUpgrade.targetId===api.getSession?.()?.userId;
@@ -702,7 +717,7 @@
    writeText(restoreName,title.textContent);
    writeText(restoreState,(interrupted?[status,...alerts]:[...alerts,status]).join(' · '));
    // Keep elapsed seconds out of the accessible name of the focused restore button.
-   writeAttribute(restore,'aria-label',[t('restore'),title.textContent,t(link),...alerts,...suffix].filter(Boolean).join(' · '));
+   writeAttribute(restore,'aria-label',[t('restore'),title.textContent,alert||t(link),...alerts,...suffix].filter(Boolean).join(' · '));
    writeAttribute(restore,'title',[t('restore'),title.textContent,restoreState.textContent].join(' · '));
   }
   function syncClock(){
@@ -1308,6 +1323,12 @@
     unit.audioPlaying=false;syncAudioState();playIncoming(unit);
    }
   }
+  // WebKit may resume its audio session after the visibility event.
+  // Reuse the existing media only and respect the user's mute and output route.
+  const audioSession=root.navigator?.audioSession;
+  function onAudioSession(){
+   if(audioSession?.state==='active'&&mayResumeMedia())restorePlayback();
+  }
   function onVisibility(){
    syncClock();
    if(!doc.hidden&&lastState?.call?.status==='active'){
@@ -1336,6 +1357,7 @@
   if(manager){
    ticking=root.setInterval(tick,3500);tick();
    if(nativeAudio){for(const name of presentationEvents)root.addEventListener(name,nativePresentation);root.addEventListener('mark-native-call-pulse',nativePulse);root.addEventListener('mark-native-call-expired',nativeExpired);}
+   audioSession?.addEventListener?.('statechange',onAudioSession);
    doc.addEventListener('visibilitychange',onVisibility);root.addEventListener('pageshow',onVisibility);root.addEventListener('online',tick);
    root.navigator?.serviceWorker?.addEventListener('message',wake);
   }
@@ -1360,7 +1382,7 @@
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
-    for(const name of presentationEvents)root.removeEventListener(name,nativePresentation);root.removeEventListener('mark-native-call-expired',nativeExpired);root.removeEventListener('mark-native-call-pulse',nativePulse);root.clearTimeout(endedTimer);doc.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('pageshow',onVisibility);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
+    for(const name of presentationEvents)root.removeEventListener(name,nativePresentation);root.removeEventListener('mark-native-call-expired',nativeExpired);root.removeEventListener('mark-native-call-pulse',nativePulse);root.clearTimeout(endedTimer);audioSession?.removeEventListener?.('statechange',onAudioSession);doc.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('pageshow',onVisibility);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
  }
  root.WFChatCallUI=Object.freeze({mount});
 })(globalThis);

@@ -1,0 +1,14 @@
+# Private company workspaces. These directives are not access controls.
+User-agent: *
+Disallow: /chat/
+Disallow: /platform/
+Disallow: /modules/
+Disallow: /supabase/
+Disallow: /tests/
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: CCBot
+User-agent: Applebot-Extended
+Disallow: /

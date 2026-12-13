@@ -718,3 +718,38 @@ test('a stuck gesture allows a later explicit graph repair without recapturing o
   assert.equal(f.manager.getState().voiceStrength,85);assert.equal(f.manager.getState().muted,true);
  }finally{f.manager.stop();}
 });
+
+test('jitter and recent concealed speech adjust only remote playout, then restore the previous target',async()=>{
+ const f=await fixture(),audio={track:{kind:'audio',readyState:'live'},jitterBufferTarget:null};
+ const video={track:{kind:'video',readyState:'live'},jitterBufferTarget:20};
+ f.pc.getReceivers=()=>[video,audio];
+ let jitter=.01,concealed=90000,total=1500000,received=5000;
+ f.pc.getStats=async()=>new Map([['in',{type:'inbound-rtp',id:'speech',kind:'audio',jitter,packetsReceived:received+=100,
+  packetsLost:0,totalSamplesReceived:total+=10000,concealedSamples:concealed}]]);
+ try{
+  assert.equal(await sampleLink(f),'good');assert.equal(audio.jitterBufferTarget,null);
+  concealed+=1000;assert.equal(await sampleLink(f),'poor');assert.equal(audio.jitterBufferTarget,100);
+  await sampleLink(f);await sampleLink(f);assert.equal(audio.jitterBufferTarget,100);
+  assert.equal(await sampleLink(f),'good');assert.equal(audio.jitterBufferTarget,null);
+  jitter=.035;assert.equal(await sampleLink(f),'fair');assert.equal(audio.jitterBufferTarget,65);
+  jitter=.085;assert.equal(await sampleLink(f),'poor');assert.equal(audio.jitterBufferTarget,100);
+  assert.equal(video.jitterBufferTarget,20);assert.equal(f.track.enabled,true);
+  f.pc.setState('disconnected');assert.equal(audio.jitterBufferTarget,null);
+  f.pc.setState('connected');Object.freeze(audio);
+  assert.equal(await sampleLink(f),'poor');assert.equal(audio.jitterBufferTarget,null);
+ }finally{f.manager.stop();}
+});
+
+test('speech effects keep quiet samples linear and bound both polarities of loud transients',async()=>{
+ const f=await fixture(),{graphs}=installVoiceEffects(f);
+ f.context.AudioContext.prototype.createWaveShaper=function(){return this.shape={connect:node=>node};};
+ try{
+  await f.manager.setVoicePreset(9,150);
+  const curve=graphs[0].shape.curve;
+  assert.equal(curve[2048],0);assert.equal(curve[2560],.5);
+  assert(curve.at(-1)<.93&&curve.at(-1)>.9);
+  for(let n=1;n<curve.length;n++){
+   assert(curve[n]>=curve[n-1]);assert(Math.abs(curve[n]+curve[curve.length-1-n])<1e-6);
+  }
+ }finally{f.manager.stop();}
+});

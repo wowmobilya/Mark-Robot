@@ -387,6 +387,16 @@ html[data-wf-chat-app] [data-call-quality] :is(.wf-call-link-state,.wf-call-rest
  background-repeat:no-repeat;
 }
 html[data-wf-chat-app] [data-call-quality=poor]{--wf-link-middle:#ffffff54}
+html[data-wf-chat-app] [data-call-quality=poor] :is(.wf-call-link-state,.wf-call-restore-state){
+ color:var(--wf-link-tint);font-weight:650;
+}
+html[data-wf-chat-app] [data-call-quality=poor] .wf-call-link-state{box-shadow:inset 0 0 0 1px #ffdb9366}
+@media (prefers-reduced-motion:no-preference){
+ html[data-wf-chat-app]:not([data-wf-motion=reduced]):not([data-mark-native-pip]) [data-call-quality=poor] :is(.wf-call-link-state,.wf-call-restore-state)::before{
+  animation:wfCallWeakSignal .55s ease-in-out 2 alternate
+ }
+}
+@keyframes wfCallWeakSignal{from{opacity:.5}to{opacity:1}}
 html[data-wf-chat-app] :is([data-call-quality=poor],[data-call-quality=fair]){--wf-link-high:#ffffff54}
 html[data-wf-chat-app] .wf-call-restore:is([data-call-link=lost],[data-call-link=reconnecting]) .wf-call-restore-state{color:var(--wf-link-tint)}
 html[data-wf-chat-app] .wf-call-restore :is([data-call-compact=mic][aria-pressed=true],[data-call-compact=camera][aria-pressed=false]){

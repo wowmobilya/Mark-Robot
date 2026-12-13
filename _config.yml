@@ -1,3 +1,44 @@
 # GitHub Pages must publish the Android Digital Asset Links association.
 include:
   - .well-known
+
+# Publish the application, not backend sources, local tools or generated source maps.
+exclude:
+  - node_modules
+  - vendor/bundle
+  - vendor/cache
+  - vendor/gems
+  - vendor/ruby
+  - supabase
+  - tests
+  - scripts
+  - tools
+  - ops
+  - deployment
+  - flutter
+  - AGENTS.md
+  - PROJECT-MAP.md
+  - package-lock.json
+  - package.json
+  - device-tools-flutter/flutter.js.map
+  - mark-designer/engine
+  - mark-designer/tests
+  - mark-designer/Render-Catalog.cmd
+  - mark-designer/Start-Mark-Designer.cmd
+  - mark-designer/Start-Sofa-Workshop.ps1
+  - mark-designer/cad_references.py
+  - mark-designer/catalog_render.py
+  - mark-designer/design_tools.py
+  - mark-designer/glb_catalog.py
+  - mark-designer/hardware.py
+  - mark-designer/install_local_model.py
+  - mark-designer/local_brief.py
+  - mark-designer/local_classifier.py
+  - mark-designer/local_qwen.py
+  - mark-designer/photo_shape.py
+  - mark-designer/photo_shape_worker.py
+  - mark-designer/photo_vision.py
+  - mark-designer/prepare_photo_shape.py
+  - mark-designer/requirements-local-ai.txt
+  - mark-designer/workshop.py
+  - mark-designer/workshop_push.py

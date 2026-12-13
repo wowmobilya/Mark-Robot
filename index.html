@@ -93,6 +93,7 @@ html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) i
   window.WFStartupCover={mode,lang};
 })();
 </script>
+<base id="wf-entry-base" href="/">
 <script id="wf-initial-theme">
 try {
   const theme = localStorage.getItem("wf_theme");
@@ -103,11 +104,15 @@ try {
 if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFMarkChatApp=true;
   document.documentElement.dataset.wfChatApp='';
-  const base=document.createElement('base');base.href='/';document.head.append(base);
+
 }else if(/^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFBusinessApp=location.pathname.split('/')[1];
   document.documentElement.dataset.markApp=window.WFBusinessApp;
-  const base=document.createElement('base');base.href='/';document.head.append(base);
+}else{
+  // The preload scanner needs a literal base before it sees the first stylesheet.
+  // Normal Mark links must still inherit the document query and fragment.
+  document.getElementById('wf-entry-base').remove();
+
 }
 </script>
 <style>html[data-wf-chat-app] :is(.navbar,#sidebar,#bottomNav,.page:not(#page-chat),.wf-chat-exit,.sct-back-btn){display:none!important}
@@ -6593,13 +6598,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
 <script src="install-identity.js?v=624" defer></script>
-<script src="chat/app.js?v=624" defer></script>
+<script src="chat/app.js?v=630" defer></script>
 <script src="chat/scroll-progress.js?v=609" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
 <link rel="stylesheet" href="app-permissions.css?v=268">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=629" defer></script>
+<script src="install-guide.js?v=630" defer></script>
 <script src="app-permissions.js?v=396" defer></script>
 <script src="location-share.js?v=391" defer></script>
 <script src="app-identity.js?v=626" defer></script>
@@ -6682,7 +6687,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/platform/offline/transport.js?v=346" defer></script>
 <script src="modules/platform/offline/status.js?v=282" defer></script>
 <link rel="stylesheet" href="modules/platform/offline/styles.css?v=282">
-<script src="modules/platform/registry.js?v=601" defer></script>
+<script src="modules/platform/registry.js?v=630" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
 <script src="modules/files/core.js?v=1" defer></script>
 <script src="modules/chat/core.js?v=609" defer></script>
@@ -6698,8 +6703,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=624" defer></script>
- <script src="modules/chat/call-manager.js?v=628" defer></script>
- <script src="modules/chat/call-ui.js?v=628" defer></script>
+ <script src="modules/chat/call-manager.js?v=630" defer></script>
+ <script src="modules/chat/call-ui.js?v=630" defer></script>
  <script src="modules/chat/call-directory.js?v=346" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
@@ -6724,7 +6729,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/emoji-picker.js?v=459" defer></script>
 <script src="modules/chat/thread-reader.js?v=495" defer></script>
 <script src="modules/chat/composer-tools.js?v=487" defer></script>
-<script src="modules/chat/workspace.js?v=624" defer></script>
+<script src="modules/chat/workspace.js?v=630" defer></script>
 <script src="modules/chat/entry.js?v=518" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=623">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=495">
@@ -6737,7 +6742,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=487">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=624">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=630">
  <link rel="stylesheet" href="modules/chat/call-directory.css?v=345">
 <script src="modules/communications/core.js?v=282" defer></script>
 <script src="modules/communications/workspace.js?v=1" defer></script>
@@ -6778,9 +6783,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=629" defer data-release="629"></script>
+<script src="app-updates.js?v=630" defer data-release="630"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=629" defer data-surface="main" data-release="629"></script>
+<script src="release-notes-browser.js?v=630" defer data-surface="main" data-release="630"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -21461,6 +21466,9 @@ async function wfRefreshCloudView(){
 async function init(){
   loadTheme();
   if(!window.WFAccountAccess)throw new Error('IDENTITY_MODULES');
+  if(window.WFMarkChatApp&&location.origin==='https://markrobot.wowfurniture.com.tr'&&
+     (!window.WFCloudClient?.isRemoteMode?.()||!window.WFCloudClient.getClient().isConfigured()))
+    throw new Error('CHAT_CONFIGURATION_UNAVAILABLE');
   await window.WFAccountAccess.beforeInit();
   if(window.WFMarkChatApp){
     const lang=window.WOWChatBrand?.language()||document.documentElement.lang||'ar';

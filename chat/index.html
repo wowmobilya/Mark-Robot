@@ -4,6 +4,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>WOW CHAT</title><meta name="apple-mobile-web-app-title" content="WOW CHAT"><meta name="theme-color" content="#f5f6f8">
 <link rel="manifest" href="/chat/manifest.webmanifest?v=624"><link rel="apple-touch-icon" href="/chat/icon-180.png?v=624">
 <script>
+// Start the single shell request before render-blocking fonts and branding scripts.
+window.wowEntryRequest=(()=>{
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  return fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',signal:controller.signal})
+    .then(response=>{
+      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||''))throw Error('SHELL_UNAVAILABLE');
+      return response.text();
+    }).catch(()=>null).finally(()=>clearTimeout(timeout));
+})();
 try {
   if (localStorage.getItem('wf_theme') === 'dark') {
     document.documentElement.dataset.theme = 'dark';
@@ -33,19 +43,16 @@ try {
   document.title=window.WOWChatBrand?.name(lang)||copy[0];
   document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title;
   window.WOWChatBrand?.paint(main.querySelector('h1'),lang);retry.textContent=copy[2];
-  const request=new AbortController(),timeout=setTimeout(()=>request.abort(),10000);
   try{
     // Read the shared shell while the launcher finishes loading its manifest.
     const readyToReplace = (async () => {
       if(document.readyState!=='complete')await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
       await new Promise(resolve=>requestAnimationFrame(resolve));
     })();
-    const response=await fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',signal:request.signal});
-    if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||''))throw Error('SHELL_UNAVAILABLE');
-    const shell=await response.text();if(!shell.includes('id="wf-owner-activation-bootstrap"'))throw Error('SHELL_UNAVAILABLE');
-    clearTimeout(timeout);await readyToReplace;
+    const shell=await window.wowEntryRequest;delete window.wowEntryRequest;
+    if(!shell?.includes('id="wf-owner-activation-bootstrap"'))throw Error('SHELL_UNAVAILABLE');
+    await readyToReplace;
     document.open();document.write(shell);document.close();
   }catch(_){main.removeAttribute('aria-busy');state.textContent=copy[1];retry.hidden=false;retry.onclick=()=>location.reload();}
-  finally{clearTimeout(timeout);}
 })();
 </script></body></html>

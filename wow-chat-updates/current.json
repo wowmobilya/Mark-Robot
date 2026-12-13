@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 12,
-  "versionName": "1.0.11",
-  "sha256": "419ee6410f4869b870610dfcb3f8f756ddc4dec2d53c3e3f33e18022afbb21a8",
-  "size": 3858521,
+  "versionCode": 13,
+  "versionName": "1.0.12",
+  "sha256": "6a65dda5a14dffb0b9fa5bb1d8d429c291273969fb3998b3f11fdbbcdc054fc3",
+  "size": 1699985,
   "notes": {
-    "en": "On Android, Exit is red and Stay is teal, just as in Mark Admin. Exit puts WOW CHAT in the background and keeps you signed in.",
-    "ar": "على أندرويد، أصبح زر «خروج» أحمر وزر «بقاء» بلون واو، مثل تطبيق الإدارة. ينقل «خروج» واو شات إلى الخلفية ويظل حسابك مسجّلًا.",
-    "tr": "Android’de Çık düğmesi kırmızı, Kal düğmesi turkuaz oldu. Çık ile WOW SOHBET arka plana geçer ve oturumunuz açık kalır.",
-    "fr": "Sur Android, Quitter est en rouge et Rester en turquoise. Quitter place WOW TCHAT en arrière-plan sans fermer votre session.",
-    "ru": "На Android кнопка выхода стала красной, а кнопка «Остаться» — бирюзовой. ВАУ ЧАТ переходит в фоновый режим, сохраняя вход в аккаунт."
+    "en": "Open chats with fewer duplicate requests. After returning, WOW CHAT checks access before restoring the conversation. Check for updates in the chat menu and read what’s new before installing. Calls highlight weak connections and soften loud peaks in voice effects.",
+    "ar": "قلّلنا طلبات الفتح المكررة. عند العودة يتحقق واو شات من صلاحيتك قبل استعادة المحادثة. من قائمة الدردشات اختر «البحث عن تحديث» واقرأ الجديد قبل التثبيت. تنبّهك المكالمة عند ضعف الشبكة، وخفّفنا حدّة الصوت المرتفع مع المؤثرات.",
+    "tr": "Yinelenen açılış istekleri azaltıldı. Dönüşte sohbetiniz açılmadan önce erişim denetlenir. Sohbet menüsünden güncellemeleri denetleyip yenilikleri okuyun. Aramalar zayıf bağlantıları gösterir ve ses efektlerindeki ani yükselmeleri yumuşatır.",
+    "fr": "Moins de requêtes au lancement. Au retour, l’accès est vérifié avant la reprise du fil. Cherchez les mises à jour dans le menu et lisez les nouveautés avant l’installation. Les appels signalent une connexion faible et atténuent les pics des effets vocaux.",
+    "ru": "При запуске стало меньше повторных запросов. При возврате доступ проверяется до восстановления чата. В меню чатов можно проверить обновления и прочитать об изменениях до установки. Во время звонка видна слабая связь, а пики голосовых эффектов стали мягче."
   }
 }

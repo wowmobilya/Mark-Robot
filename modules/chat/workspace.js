@@ -817,6 +817,15 @@
       const sync=chatPage?.querySelector('.wf-module-sync-trigger');if(sync)tools.menu.append(act(t('syncStatus'),()=>openChatSettings('storage')));
       if(root.WFDeviceFeedback?.mount)tools.menu.append(act(t('soundTouch'),()=>openChatSettings('notifications')));
       if(root.WFMarkChatApp&&root.WOWChatUpdates)tools.menu.append(act(root.WOWChatUpdates.label(language),()=>root.WOWChatUpdates.open()));
+      if(root.WFMarkChatApp&&(root.WowChatUpdatesPort?.postMessage||root.WFAppUpdates?.checkFromUser)){
+        const check={ar:'البحث عن تحديث',en:'Check for updates',fr:'Rechercher une mise à jour',tr:'Güncellemeleri denetle',ru:'Проверить обновления'};
+        const version=root.WowChatUpdatesPort&&root.navigator?.userAgent?.match(/MarkRobotAndroid\/(\d+\.\d+\.\d+)/)?.[1];
+        tools.menu.append(act((check[language]||check.en)+(version?' · \u2066'+version+'\u2069':''),()=>{
+          tools.group.open=false;tools.summary.focus({preventScroll:true});
+          if(root.WowChatUpdatesPort?.postMessage)return root.WowChatUpdatesPort.postMessage('check');
+          return root.WFAppUpdates?.checkFromUser?.();
+        },'wf-chat-check-updates'));
+      }
       if(root.WOWChatSetup)tools.menu.append(act(root.WOWChatSetup.label(language),()=>root.WOWChatSetup.open()));
       if(root.WFMarkChatInstall)tools.menu.append(root.WFMarkChatInstall.button(language));
       if(root.WFMarkChatApp&&root.WFMarkChatInstall?.signOutLabel&&root.WFAccountAccess?.requestLock)

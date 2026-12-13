@@ -136,6 +136,13 @@
   const group=doc.createElement('div');group.className='wf-module-nav';
   doc.getElementById('wf-nav-main')?.append(group);
 
+  const standaloneChat=entry=>root.WFMarkChatApp===true&&entry?.id==='chat';
+  let cachedPage=false;
+  function resumeChat(){
+    const entry=entries.get('chat');
+    if(!standaloneChat(entry)||current()!=='chat'||cachedPage||revalidating()||entry.loading)return;
+    if(!entry.instance||entry.chatView?.parentNode!==entry.surface.body)schedule();
+  }
   function release(entry){
     const identity=scope(moduleSession());
     if(entry.id==='chat'){
@@ -147,7 +154,7 @@
     entry.generation++;entry.loading=false;
     try{typeof entry.instance==='function'?entry.instance():entry.instance?.dispose?.();}catch(_){}
     entry.status?.dispose();entry.transport?.dispose();entry.status=null;entry.transport=null;
-    entry.instance=null;entry.mountedScope='';entry.surface.body.replaceChildren();
+    entry.instance=null;entry.mountedScope='';entry.chatView=null;entry.chatScroll=null;entry.surface.body.replaceChildren();
   }
   function localOwner(){
     const active=local(),account=active?.currentAccount;
@@ -193,6 +200,7 @@
   }
   async function activate(entry,force=false){
     if(current()!==entry.id)return;
+    if(standaloneChat(entry)&&(cachedPage||revalidating()))return;
     const state=moduleSession(),identity=scope(state);
     if(!identity){release(entry);notice(entry,connectionNotice(entry,state));return;}
     if(state.offlineVerified&&!offlineRoute(entry.definition.permission)){
@@ -202,7 +210,18 @@
       release(entry);notice(entry,permitted?live:'denied');return;
     }
     if(!can(entry.definition.permission)){release(entry);notice(entry,'denied');return;}
-    if(!force&&(entry.loading||entry.mountedScope===identity))return;
+    if(!force&&(entry.loading||entry.mountedScope===identity)){
+      // Reattach the original panel, including the composer and reading position.
+      // Never cross the account, permission, or session generation boundary above.
+      if(standaloneChat(entry)&&entry.mountedScope===identity&&entry.chatView&&
+         entry.chatView.parentNode!==entry.surface.body&&!doc.hidden&&
+         doc.documentElement.dataset.wfAccountState==='ready'&&root.WFAccountAccess?.canRoute?.('chat')===true){
+        entry.surface.body.replaceChildren(entry.chatView);
+        for(const [pane,top] of entry.chatScroll||[])pane.scrollTop=top;
+        entry.chatScroll=null;
+      }
+      return;
+    }
     release(entry);const generation=entry.generation;entry.loading=true;
     const sameSession=()=>identity===scope(moduleSession())&&generation===entry.generation;
     const checkingSession=()=>sameSession()&&revalidating();
@@ -259,9 +278,17 @@
       const instance=await entry.definition.mount({container:entry.surface.body,api,lang:locale(),locale,params:entry.params,initialState,route:entry.id,
         request,can,onNavigate:open});
       if(generation!==entry.generation||identity!==scope(moduleSession())||!can(entry.definition.permission)){
-        try{typeof instance==='function'?instance():instance?.dispose?.();}catch(_){}return;
+        try{typeof instance==='function'?instance():instance?.dispose?.();}catch(_){}
+        // A foreground check may close the permission gate between mount and this
+        // continuation. Do not strand this generation with loading=true forever.
+        if(generation===entry.generation){
+          release(entry);
+          if(revalidating())notice(entry,'checking');else schedule();
+        }
+        return;
       }
       entry.instance=instance;entry.mountedScope=identity;entry.loading=false;
+      if(standaloneChat(entry))entry.chatView=entry.surface.body.querySelector('.wf-chat');
     }catch(_){if(generation===entry.generation){release(entry);const latest=moduleSession();notice(entry,scope(latest)?'error':connectionNotice(entry,latest));}}
   }
   function availableInNavigation(entry){
@@ -337,14 +364,22 @@
   root.addEventListener('hashchange',schedule);
   root.addEventListener('pagehide',event=>{
     if(event.persisted&&callUi?.hasActiveCall?.())return;
-    for(const entry of entries.values())release(entry);
-    releaseCalls();
+    const chat=entries.get('chat');
+    cachedPage=!!(event.persisted&&standaloneChat(chat)&&current()==='chat'&&chat.chatView);
+    // Keep the panel in memory while cached, but never show private content in
+    // a restored document until the account has been checked again.
+    if(cachedPage&&chat.chatView.parentNode===chat.surface.body){
+      chat.chatScroll=Array.from(chat.chatView.querySelectorAll('.wf-chat-rooms,.wf-chat-feed'),pane=>[pane,pane.scrollTop]);
+      notice(chat,'checking');
+    }
+    for(const entry of entries.values())if(!cachedPage||entry!==chat)release(entry);
+    if(!cachedPage)releaseCalls();
   });
-  root.addEventListener('pageshow',schedule);root.addEventListener('online',schedule);root.addEventListener('offline',schedule);doc.addEventListener?.('visibilitychange',schedule);
+  root.addEventListener('pageshow',()=>{cachedPage=false;schedule();});root.addEventListener('online',schedule);root.addEventListener('offline',schedule);doc.addEventListener?.('visibilitychange',schedule);
   root.addEventListener('beforeunload',event=>{if(callUi?.hasActiveCall()||[...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}
   guard();root.addEventListener('load',guard,{once:true});
-  root.WFModules=Object.freeze({register,open,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
+  root.WFModules=Object.freeze({register,open,resumeChat,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
     canAutoUpdateChatInbox:()=>current()==='chat'&&!revalidating()&&!callUi?.hasActiveCall?.()&&entries.get('chat')?.instance?.canAutoUpdateInbox?.()===true,
     getSession:session,canResumeSavedOwner:()=>ownerGrant?.canResumeAfterReload()===true,can,locale});
 })(typeof window==='object'?window:globalThis);
