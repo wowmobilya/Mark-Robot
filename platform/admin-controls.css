@@ -749,3 +749,36 @@ html body #content #platform-page-home .mc-services .platform-server-alert-setti
 
 html body #content .mc-updates :is(.mc-web-update,.mc-web-message)[hidden]{display:none!important}
 html body #content .mc-updates button.mc-web-update:not([hidden]){width:100%;background:var(--mc-strong);color:var(--mc-on);font-weight:700}
+
+/* Operation readings use the timestamp and scope of the verified report. */
+#content #platform-page-home .mc-services .mc-server-values{
+  margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch
+}
+#content #platform-page-home .mc-server-values>div{
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;
+  min-width:0;padding:10px 4px;text-align:center;border-radius:14px;
+  background:var(--mc-soft);box-shadow:inset 0 1px 0 #ffffff0a
+}
+#content #platform-page-home .mc-server-values dt{
+  font-size:.73rem;line-height:1.45;overflow-wrap:anywhere;color:var(--mc-sub);font-weight:540
+}
+#content #platform-page-home .mc-server-values dd{
+  margin:0;font-size:clamp(.9rem,4cqi,1.16rem);line-height:1.45;font-weight:720;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--mc-ink)
+}
+#content #platform-page-home .mc-server-values [data-alert] dd{color:var(--mc-stop)}
+#content #platform-page-home .mc-server-values[aria-busy=true]{opacity:.55}
+html body #content #platform-page-home .mc-services .mc-server-auto{width:100%;margin:8px 0;font-size:.84rem}
+html body #content #platform-page-home .mc-services .mc-server-auto[aria-pressed=true]{background:var(--mc-lit);color:var(--mc-ink)}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mc-server-values{transition:opacity .15s ease}
+  html:not([data-wf-motion=reduced]) .mc-services[data-state=checking] .mc-service-actions>button::before{animation:mc-probe .9s linear infinite;transform-origin:center}
+}
+@keyframes mc-probe{to{transform:rotate(1turn)}}
+@media(min-width:1050px){
+  html body #content #platform-page-home .platform-analytics:has(.platform-provider-tiles:empty){
+    display:grid;grid-template-columns:1fr;align-items:start
+  }
+  #content #platform-page-home .platform-analytics:has(.platform-provider-tiles:empty)>*{grid-column:1;grid-row:auto}
+  #content #platform-page-home .platform-analytics:has(.platform-provider-tiles:empty) .platform-analytics-traffic dl{grid-template-columns:repeat(auto-fit,minmax(144px,1fr))}
+}

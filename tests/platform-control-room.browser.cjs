@@ -55,3 +55,48 @@ for(const [engine,width,lang,theme] of [[chromium,320,'ar','dark'],[webkit,390,'
     assert.deepEqual(errors,[]);
   });
 }
+
+test('health and monitoring are checked independently, stale and future readings never enter live metrics',async t=>{
+  const b=await chromium.launch();t.after(()=>b.close());
+  const p=await b.newPage({viewport:{width:375,height:812},hasTouch:true,serviceWorkers:'block'});
+  p.setDefaultTimeout(6000);
+  let reports=0,offset=0,backlog=0,fail=false;
+  const mock=controls(),adminId=require('node:crypto').randomUUID();
+  await start(p,'ar',async(body,r)=>{
+    if(body.action==='auth.refresh'){
+      const workspaceId=require('./fixtures/admin-smart.cjs').companies[0].id;
+      await r.fulfill({json:{ok:true,workspaceId,identity:{currentAccount:{id:adminId,name:'مدير',sessionVersion:1,status:'active'}},
+        session:{access_token:'renewed',refresh_token:'rotated',expires_at:Math.floor(Date.now()/1000)+3600}}});
+      return true;
+    }
+    if(body.action!=='platform.operationsReport')return mock.route(body,r);
+    reports++;
+    await r.fulfill(fail?{status:503,json:{ok:false}}:{json:{
+      ok:true,healthy:true,checkedAt:new Date(Date.now()+offset).toISOString(),
+      activeIncidents:0, database:{clientConnections:9,maxConnections:70},push:{overdue:backlog}
+    }});
+    return true;
+  },adminId);
+  const card=p.locator('.mc-services'),refresh=card.locator('.mc-service-actions>button');
+  const value=key=>card.locator('[data-signal='+key+'] dd').textContent();
+  const state=async name=>p.locator('.mc-services[data-state='+name+'] .mc-service-actions>button:enabled').waitFor();
+  await refresh.scrollIntoViewIfNeeded();await state('ready');
+  assert.equal(await value('incidents'),'0');assert.equal(await value('connections'),'9');
+  for(offset of [-960000,3600000]){
+    await refresh.tap();await state('staleState');
+    assert.equal(await value('incidents'),'—');assert.equal(await value('connections'),'—');
+  }
+  offset=0;backlog=1;await refresh.tap();await state('attention');
+  fail=true;await refresh.tap();await state('partial');
+  assert.equal(await value('connections'),'—');assert.notEqual(await value('latency'),'—');
+  fail=false;backlog=0;
+  await card.locator('.platform-server-readings>summary').tap();
+  const auto=card.locator('.mc-server-auto');await auto.tap();
+  assert.equal(await auto.getAttribute('aria-pressed'),'false');
+  const count=reports;
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await refresh.tap();await state('ready');assert.equal(reports,count+1);
+  await auto.tap();assert.equal(await auto.getAttribute('aria-pressed'),'true');
+  await state('ready');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+});

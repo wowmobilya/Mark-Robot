@@ -341,6 +341,17 @@
     </svg>`;
     return face;
   }
+  const maxAge=15*60*1000;
+  function current(date,now=Date.now()){
+    return !!date&&date.getTime()<=now+60000&&date.getTime()>now-maxAge;
+  }
+  function needsReview(data){
+    const db=data?.database;
+    return data?.healthy===false||data?.activeIncidents>0||data?.scheduler?.configured===false||
+      data?.scheduler?.staleWorkspaces>0||data?.push?.configured===false||data?.push?.overdue>0||
+      (Array.isArray(data?.incidents)&&data.incidents.some(i=>i?.active===true))||
+      (quantity(db?.clientConnections)&&quantity(db?.maxConnections)&&db.maxConnections>0&&db.clientConnections/db.maxConnections>=.85);
+  }
   async function readHealth(endpoint){
     if(typeof endpoint!=='string'||!endpoint)return {state:'unverified'};
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
@@ -510,9 +521,9 @@
     function renderResources(data,fresh){
       setTime(resourceTime,fresh?t.last:previousLabel,parseTime(data?.checkedAt));tiles.replaceChildren();
       const {database,storage,host}=data||{},hostDate=parseTime(host?.checkedAt);
-      const observedHost=hostDate?host:null;
+      const observedHost=current(hostDate)?host:null;
       const cpu=observedHost?.logicalCpus,memory=observedHost?.memory,disk=observedHost?.disk;
-      const sampled=hostDate?hostStamp+' · '+timeFormat.format(hostDate):unavailableLabel;
+      const sampled=observedHost?hostStamp+' · '+timeFormat.format(hostDate):unavailableLabel;
       const availability=part=>quantity(part?.available)?availableLabel+' · '+bytes(part.available):sampled;
       const missing=quantity(storage?.unknownSizes)&&storage.unknownSizes>0;
       const connectionRatio=quantity(database?.clientConnections)&&quantity(database?.maxConnections)&&database.maxConnections>0?database.clientConnections/database.maxConnections:null;
@@ -634,7 +645,7 @@
       for(const item of Array.isArray(data.incidents)?data.incidents:[]){
         if(item.active && Object.hasOwn(codeLabels,item.code) && !reasons.includes(codeLabels[item.code]))reasons.push(codeLabels[item.code]);
       }
-      if(reasons.length || data.healthy===false){
+      if(reasons.length || needsReview(data)){
         const guide=make('div','platform-server-robot-guide'),list=make('ul');
         for(const reason of reasons){
           const notice=make('li','',reason);
@@ -646,7 +657,7 @@
         guide.append(make('strong','',t.review));
         if(reasons.length)guide.append(list);else guide.append(make('p','',t.other));
         serverData.append(guide);
-      }else if(fresh)serverData.append(make('p','platform-server-robot-note',t.normal));
+      }else if(fresh&&report.dataset.state==='ready')serverData.append(make('p','platform-server-robot-note',t.normal));
       serverData.append(metrics(rows.filter(([label])=>label!==t.database&&label!==t.connections)));
       const active=Array.isArray(data.incidents)?data.incidents.filter(item=>item.active).map(item=>({code:item.code,at:item.lastSeenAt})):[];
       const failures=Array.isArray(data.recentFailures)?data.recentFailures:[];
@@ -663,56 +674,91 @@
       issues.append(make('summary','',t.failures),list);serverData.append(issues);
     }
     let observer,ageTimer,nextReading=0;
+    // The quick readings and the market tape use the same sample. No polling per metric.
+    const labels={
+      ar:['الاستجابة','الاتصالات','حالات نشطة','تحديث تلقائي','متوقف','يعمل'],
+      en:['Response','Connections','Incidents','Auto refresh','Off','On'],
+      tr:['Yanıt','Bağlantılar','Olaylar','Otomatik yenile','Kapalı','Açık'],
+      fr:['Réponse','Connexions','Incidents','Actualisation auto','Inactive','Active'],
+      ru:['Отклик','Соединения','Инциденты','Автообновление','Выкл.','Вкл.']
+    }[language]||[];
+    let automatic=true;
+    const strip=make('dl','mc-server-values'),numbers=[];
+    for(const [i,key] of ['latency','connections','incidents'].entries()){
+      const item=make('div'),label=make('dt','',labels[i]),value=make('dd','','—');
+      item.dataset.signal=key;item.append(label,value);strip.append(item);numbers.push(value);
+    }
+    const auto=make('button','mc-server-auto');auto.type='button';
+    function reflectAuto(){
+      auto.textContent=labels[3]+' · '+labels[automatic?5:4];auto.setAttribute('aria-pressed',String(automatic));
+      window.WFAdminEmoji?.mark(auto,automatic?'pause':'play');
+    }
+    reflectAuto();auto.onclick=()=>{
+      automatic=!automatic;reflectAuto();
+      if(automatic){nextReading=0;refreshVisible();}
+    };
+    if(window.WFAdminControls){header.after(strip);readings.querySelector('summary')?.after(auto);}
     const readingListeners=new Set();
     let lastReading;
     function publishReading(reading){
+      const metrics=[reading.latency,reading.connections,reading.incidents];
+      for(const [i,value] of metrics.entries()){
+        const available=quantity(value);
+        numbers[i].textContent=available?(i===0?new Intl.NumberFormat(language,{style:'unit',unit:'millisecond',maximumFractionDigits:0}).format(value):format(value)):'—';
+        numbers[i].title=available?labels[i]:t.unknown;
+        numbers[i].parentNode.toggleAttribute('data-alert',available&&i===2&&value>0);
+      }
       lastReading=Object.freeze(reading);
       for(const listener of readingListeners)listener(lastReading);
     }
     let visible=typeof IntersectionObserver!=='function';
     const refreshInterval=5*60*1000;
-    const maxAge=15*60*1000;
+
     function checkServer(){
       if(!currentCheck)currentCheck=runServerCheck().finally(()=>{currentCheck=null;});
       return currentCheck;
     }
     async function runServerCheck(){
       if(refresh.disabled||!report.isConnected)return;
-      nextReading=Date.now()+refreshInterval;clearTimeout(ageTimer);refresh.disabled=true;setState('checking');
+      nextReading=Date.now()+refreshInterval;clearTimeout(ageTimer);refresh.disabled=true;setState('checking');strip.setAttribute('aria-busy','true');
       try{
         const [health,operations]=await Promise.allSettled([readHealth(endpoint),request('operationsReport')]);
         if(!report.isConnected)return;
         const publicHealth=health.status==='fulfilled'?health.value:{state:'unverified'};
         const data=operations.status==='fulfilled'?operations.value:null;
-        const attention=data?.healthy===false||(quantity(data?.activeIncidents)&&data.activeIncidents>0);
-        const complete=typeof data?.healthy==='boolean'&&Boolean(parseTime(data.checkedAt));
-        setState(publicHealth.state==='ready'?(complete?(attention?'attention':'ready'):'partial'):publicHealth.state);
-        setTime(checked,t.checked,publicHealth.at||new Date());
-        const latency=quantity(publicHealth.latency)?new Intl.NumberFormat(language,{
+        const now=Date.now(),stamp=parseTime(data?.checkedAt);
+        const complete=typeof data?.healthy==='boolean'&&!!stamp;
+        const fresh=complete&&current(stamp,now);
+        const responded=publicHealth.state==='ready';
+        const live=responded&&(!publicHealth.at||current(publicHealth.at,now));
+        const old=(complete&&!fresh)||(responded&&!live);
+        const state=!responded?publicHealth.state:old?'staleState':!fresh?'partial':needsReview(data)?'attention':'ready';
+        setState(state);
+        setTime(checked,t.checked,live&&publicHealth.at||new Date(now));
+        const latency=live&&quantity(publicHealth.latency)?Math.round(publicHealth.latency):null;
+        const duration=quantity(latency)?new Intl.NumberFormat(language,{
           style:'unit',unit:'millisecond',maximumFractionDigits:0
-        }).format(publicHealth.latency):null;
-        showOperations(data,latency);
+        }).format(latency):null;
+        showOperations(fresh?data:null,duration);
+        if(old)serverData.prepend(make('p','platform-server-robot-notice',t.outdated));
+        const measured=fresh&&!old;
         publishReading({
-          latency:publicHealth.state==='ready'&&quantity(publicHealth.latency)?Math.round(publicHealth.latency):null,
-          incidents:complete?data.activeIncidents:null,connections:complete?data.database?.clientConnections:null,
-          checkedAt:complete?parseTime(data.checkedAt).getTime():null
+          latency,incidents:measured&&quantity(data.activeIncidents)?data.activeIncidents:null,
+          connections:measured&&quantity(data.database?.clientConnections)?data.database.clientConnections:null,
+          checkedAt:measured?stamp.getTime():null
         });
-        clearTimeout(ageTimer);
-        if(complete&&publicHealth.state==='ready'){
-          const markOld=()=>{
+        if(measured||live){
+          const expire=()=>{
             if(!report.isConnected)return;
-            publishReading({latency:null,incidents:null,connections:null});
-            setState('staleState');renderResources(previousReport,false);
-            if(currentDiagnostic){
-              const {data,rows,reasons,entries}=currentDiagnostic;
-              showDiagnostic(data,rows,reasons,entries,false);
-            }
+            publishReading({latency:null,incidents:null,connections:null,checkedAt:null});
+            if(['ready','attention','partial'].includes(report.dataset.state))setState('staleState');
+            showOperations(null,null);
             serverData.prepend(make('p','platform-server-robot-notice',t.outdated));
           };
-          const remaining=parseTime(data.checkedAt).getTime()+maxAge-Date.now();
-          if(remaining<=0)markOld();else ageTimer=setTimeout(markOld,remaining);
+          const oldest=Math.min(now,measured?stamp.getTime():now,live&&publicHealth.at?publicHealth.at.getTime():now);
+          ageTimer=setTimeout(expire,Math.max(1,oldest+maxAge-now));
         }
-      }finally{refresh.disabled=false;}
+      }finally{refresh.disabled=false;strip.removeAttribute('aria-busy');}
     }
     refresh.onclick=checkServer;setState('idle');
 
@@ -803,11 +849,12 @@
     runCompany.onclick=readCompany;select.onchange=readCompany;previous.onclick=()=>loadPage(Math.max(0,offset-50));next.onclick=()=>loadPage(offset+pageCount);
     pickCompanies();
     function refreshVisible(){
-      if(visible&&!document.hidden&&navigator.onLine!==false&&Date.now()>=nextReading)void checkServer();
+      if(automatic&&visible&&!document.hidden&&navigator.onLine!==false&&Date.now()>=nextReading)void checkServer();
     }
     const refreshTimer=setInterval(refreshVisible,refreshInterval);
     document.addEventListener('visibilitychange',refreshVisible);
-    window.addEventListener('online',refreshVisible);
+    function reconnect(){nextReading=0;refreshVisible();}
+    window.addEventListener('online',reconnect);
     if(!visible){
       observer=new IntersectionObserver(entries=>{
         visible=entries.some(entry=>entry.isIntersecting);
@@ -822,7 +869,7 @@
       stopBriefing?.();
       observer?.disconnect();clearTimeout(ageTimer);clearInterval(refreshTimer);
       document.removeEventListener('visibilitychange',refreshVisible);
-      window.removeEventListener('online',refreshVisible);
+      window.removeEventListener('online',reconnect);
       companyTicket++;report.remove();
     }};
   }

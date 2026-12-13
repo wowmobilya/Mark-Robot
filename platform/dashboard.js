@@ -225,8 +225,10 @@
     try{return await fetch(url,init);}catch{throw failure(2);}
   }
   async function request(action,params={}){
-    const controller=action==='company.list'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
-    const deadline=controller?setTimeout(()=>controller.abort(),action.startsWith('company.apps.')?15000:30000):null;
+    // Reporting must release its refresh controls when a connection hangs.
+    const monitoring=action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const controller=monitoring||action==='company.list'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
+    const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal);}
     finally{if(deadline!==null)clearTimeout(deadline);}
   }
@@ -1996,7 +1998,16 @@
     const id=rememberedId||pendingContinuationId;
     if((event.key===trustKey||event.key===retiredKey+id||event.key===null)&&id&&saved()?.id!==id){clear();login();}
   });
-  window.addEventListener('online',()=>{if(token&&rememberedId)resume(true).catch(restoreFailed);else if(token){if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);}else if(!window.WFPlatformAccountPassword?.isOpen())list().catch(fail);}else resume().catch(restoreFailed);});
+  window.addEventListener('online',()=>{
+    if(!token||rememberedId){resume(!!token).catch(restoreFailed);return;}
+    if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);return;}
+    if(window.WFPlatformAccountPassword?.isOpen())return;
+    // A redundant online event must not tear down an active console or unsaved edits.
+    // Still verify the live founder grant. A denied company list retires this session.
+    if(content.querySelector('.mc-services')){
+      request('company.list',{offset}).catch(fail);
+    }else list().catch(fail);
+  });
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token&&rememberedId&&(sessionPaused||Date.now()>=sessionExpiry-30000))resume(true).catch(restoreFailed);});
   lang.onchange=()=>{
     if(manufacturingLanguage?.())return;
