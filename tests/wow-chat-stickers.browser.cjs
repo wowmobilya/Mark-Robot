@@ -15,7 +15,7 @@ const face='.wf-chat-sticker[data-sticker="love"][role="img"]';
 
 // The two pages use isolated browser storage. Only the chat.send payload crosses
 // from the author's account to the other account's chat.feed response.
-async function openChat(browser,{sender,wire,errors}){
+async function openChat(browser,{sender,wire,errors,lang=sender?'ar':'en'}){
   const page=await browser.newPage({viewport:{width:sender?320:390,height:sender?640:844},
     isMobile:true,hasTouch:true,reducedMotion:sender?'no-preference':'reduce',serviceWorkers:'block'});
   page.setDefaultTimeout(8000);
@@ -49,7 +49,7 @@ async function openChat(browser,{sender,wire,errors}){
     }));
     return {messages,prefs};
   });
-  await prepare(page,{lang:sender?'ar':'en'});
+  await prepare(page,{lang});
   if(sender)await page.addScriptTag({path:path.join(chat,'../../vendor/motion-15.0.2/dom-mini.js')});
   // The sticker panel must work even if the optional Unicode catalog fails.
   await page.route('**/modules/chat/emoji-data-18.json*',route=>route.fulfill({status:503,body:''}));
@@ -204,6 +204,37 @@ test('a winking shortcut toggles the panel, keeps ordinary emoji accessible and 
   assert.equal(await page.locator(draft).inputValue(),draftText);
   assert(await page.locator('[data-msg="67"] .wf-chat-receipt').isVisible());
   assert.deepEqual(errors,[]);
+});
+
+test('active sticker pack names stay whole across supported languages at phone widths',async t=>{
+  const browser=await (webKit?webkit:chromium).launch(webKit?{}:{executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  for(const lang of ['ar','en','tr','fr','ru']){
+    const wire=[],errors=[];
+    const {page}=await openChat(browser,{sender:true,wire,errors,lang});
+    await page.locator('.wf-sticker-trigger').tap();
+    await page.locator('.wf-sticker-grid button').first().waitFor();
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:740});
+      const broken=await page.evaluate(()=>{
+        const failures=[];
+        for(let n=0;n<9;n++){
+          const active=document.querySelector('[data-sticker-group][aria-pressed=true]');
+          const title=active.querySelector('.wf-pack-name');
+          const line=parseFloat(getComputedStyle(title).lineHeight);
+          const rect=title.getBoundingClientRect(),strip=active.parentElement.getBoundingClientRect();
+          if(rect.height>line+1||rect.left<strip.left-1||rect.right>strip.right+1||
+             title.scrollWidth>title.clientWidth+1)failures.push(title.textContent);
+          document.querySelector('.wf-sticker-step:last-child').click();
+        }
+        return failures;
+      });
+      assert.deepEqual(broken,[],lang+' at '+width+'px');
+    }
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(wire,[]);
+    await page.close();
+  }
 });
 
 test('sticker drawer stays still while switching packs, tabs, and closing rapidly',async t=>{

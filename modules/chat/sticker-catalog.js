@@ -12,7 +12,7 @@
     items.push(Object.freeze({id,group,emoji,labels:Object.freeze(labels),eyes,brow,mouth,detail,motion}));
   }
 
-  category('daily',"Everyday","كل يوم","Günlük","Au quotidien","На каждый день");
+  category('daily',"Everyday","كل يوم","Günlük","Quotidien","Будни");
   face('love','😍','heart','happy','smile','hearts','tilt',"Love it!","حبيتها!","Bayıldım!","J’adore !","В восторге!");
   face('wink','😉','wink','one','smirk','none','wink',"Wink","غمزة","Göz kırpma","Clin d’œil","Подмигиваю");
   face('laugh','😂','closed','happy','laugh','tears','laugh',"Tears of joy","دموع الضحك","Gülmekten ağladım","Mort de rire","Смеюсь до слёз");
@@ -40,7 +40,7 @@
   face('delight','😊','closed','happy','smile','freckles','tilt',"That made me smile","رسمت البسمة ع وجهي","Beni gülümsettin","Ça me fait sourire","Улыбаюсь");
   face('excited','🤩','star','raised','gasp','flush','shiver',"So excited!","متحمّس!","Çok heyecanlıyım!","J’ai trop hâte !","Не терпится!");
 
-  category('affection',"Affection","محبّة","Sevgi","Tendresse","Тепло");
+  category('affection',"Love","محبّة","Sevgi","Amour","Тепло");
   face('hug','🤗','closed','happy','smile','hearts','nod',"Big hug","حضن كبير","Sımsıkı sarılıyorum","Gros câlin","Крепко обнимаю");
   face('dear','🥰','shy','happy','smile','hearts','tilt',"You’re precious","غالي ع قلبي","Çok değerlisin","Tu comptes pour moi","Ты мне очень дорог");
   face('miss','💌','up','sad','pout','hearts','sigh',"Miss you","اشتقتلك","Seni özledim","Tu me manques","Скучаю");
@@ -54,7 +54,7 @@
   face('sincere','❤️','open','happy','smile','hearts','nod',"From the heart","من القلب","Yürekten","De tout cœur","От всего сердца");
   face('touched','🥹','tears','happy','smile','tear','tilt',"I’m touched","تأثّرت","Duygulandım","Ça me touche","До глубины души");
 
-  category('fun',"Playful","مزح","Şakalar","Pour rire","Шутки");
+  category('fun',"Fun","مزح","Şakalar","Rire","Шутки");
   face('tease','😜','wink','one','tongue','freckles','wink',"Just teasing","عم بمزح","Şaka yapıyorum","Je te taquine","Шучу");
   face('goofy','🤪','cross','one','tongue','blush','shake',"Goofy","هبل بهبل","Şapşallık","Grimace","Дурачусь");
   face('cheeky','😏','side','one','smirk','none','tilt',"Cheeky","يا خبيث!","Seni gidi!","Petit malin !","Вот хитрец!");
@@ -68,7 +68,7 @@
   face('dizzy','😵','cross','flat','wave','stars','shake',"Dizzy","دخت","Başım döndü","Ça tourne","Голова кругом");
   face('yummy','😋','closed','happy','tongue','blush','tilt',"Yummy","يا لذيذ!","Nefis","Miam","Вкусно");
 
-  category('wonder',"Surprise","دهشة","Şaşkınlık","Surprise","Удивление");
+  category('wonder',"Surprise","دهشة","Şaşkınlık","Surprise","Ого");
   face('shock','😱','wide','raised','gasp','sweat','shock',"What?!","شو؟!","Ne?!","Quoi ?!","Что?!");
   face('mindblown','🤯','cross','raised','wow','stars','shock',"Mind blown","طار عقلي","Aklım uçtu","Incroyable","С ума сойти");
   face('amazed','😲','star','raised','wow','stars','peek',"Amazing!","يا عيني!","İnanılmaz!","Épatant !","Потрясающе!");
@@ -82,7 +82,7 @@
   face('puzzled','❓','open','one','wow','sweat','tilt',"How so?","كيف يعني؟","Nasıl yani?","Comment ça ?","Это как?");
   face('startled','😳','wide','raised','pout','flush','shock',"You startled me","خضّيتني","Ödümü kopardın","Quelle frayeur !","Вот это испуг!");
 
-  category('moods',"Tough moments","لحظات صعبة","Zor anlar","Moments difficiles","Трудные минуты");
+  category('moods',"Moods","زعل","Duygular","Humeurs","Эмоции");
   face('sad','😢','tears','sad','frown','tear','sigh',"I’m sad","زعلان","Üzgünüm","Ça me rend triste","Мне грустно");
   face('broken','💔','closed','sad','wave','tears','shake',"Heartbroken","انكسر خاطري","Kalbim kırıldı","Cœur brisé","Сердце разбито");
   face('upset','😞','sleep','sad','frown','none','sigh',"Disappointed","خاب أملي","Hayal kırıklığı","Quelle déception","Как обидно");
@@ -96,7 +96,7 @@
   face('enough','😣','squint','sad','wave','tear','shake',"Enough!","بكفّي!","Yeter!","Ça suffit !","Хватит!");
   face('sigh','😔','closed','sad','pout','none','sigh',"Deep sigh","آخ يا قلبي","Derin bir iç çekiş","Gros soupir","Тяжело вздыхаю");
 
-  category('support',"Encouragement","تشجيع","Destek","Encouragements","Поддержка");
+  category('support',"Support","تشجيع","Destek","Soutien","Поддержка");
   face('strong','💪','open','angry','grin','stars','nod',"You’ve got this!","قدّها!","Yapabilirsin!","Tu peux le faire !","У тебя получится!");
   face('bravo','👏','blink','raised','laugh','stars','nod',"Bravo!","برافو!","Bravo!","Bravo !","Браво!");
   face('proud','🏆','closed','raised','smirk','stars','tilt',"Proud of you","فخور فيك","Seninle gurur duyuyorum","Tu fais ma fierté","Горжусь тобой");
@@ -110,7 +110,7 @@
   face('shine','✨','star','happy','smile','freckles','wink',"You shine!","منوّر!","Parlıyorsun!","Tu rayonnes !","Ты сияешь!");
   face('go','🚀','wide','angry','teeth','stars','jump',"Go for it!","انطلق!","Haydi başla!","Fonce !","Вперёд!");
 
-  category('rest',"Break time","استراحة","Mola","Pause","Перерыв");
+  category('rest',"Break","راحة","Mola","Pause","Перерыв");
   face('morning','🌞','big','raised','smile','blush','jump',"Good morning","صباح الخير","Günaydın","Bonjour","Доброе утро");
   face('night','🌙','sleep','happy','smile','stars','sigh',"Good night","تصبح على خير","İyi geceler","Bonne nuit","Спокойной ночи");
   face('sleepy','😴','closed','flat','wow','none','tilt',"Falling asleep","غلبني النعاس","Uykum geldi","Je m’endors","Засыпаю");
@@ -124,7 +124,7 @@
   face('holiday','🏖️','glasses','happy','smile','blush','dance',"On vacation","بإجازة","Tatildeyim","En vacances","В отпуске");
   face('back','👋','wink','raised','grin','freckles','jump',"I’m back!","رجعت!","Döndüm!","Me revoilà !","Я снова здесь!");
 
-  category('team',"Team chat","مع الفريق","Ekip sohbeti","En équipe","В команде");
+  category('team',"Team","الفريق","Takım","Équipe","Команда");
   face('hello','🤚','open','raised','grin','blush','wink',"Hello!","أهلين!","Merhaba!","Salut !","Привет!");
   face('ready','🫡','wink','flat','smile','none','nod',"Ready!","جاهز!","Hazırım!","En place !","Всё готово!");
   face('done','✅','closed','happy','teeth','stars','nod',"Done","تمّ","Tamamlandı","C’est fait","Готово");

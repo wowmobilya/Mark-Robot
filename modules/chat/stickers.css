@@ -59,18 +59,25 @@
 #page-chat .wf-sticker-strip:dir(rtl) .wf-sticker-step:last-child svg{transform:rotate(180deg)}
 #page-chat .wf-sticker-packs{
   flex:1;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;
-  scroll-snap-type:x mandatory;--visible-packs:2;
+  scroll-snap-type:x mandatory;--visible-packs:1;
 }
-#page-chat .wf-sticker-packs:lang(ar){--visible-packs:3}
+#page-chat .wf-sticker-packs:lang(ar){--visible-packs:2}
 #page-chat .wf-chat .wf-wow-picker .wf-sticker-packs button{
   flex:0 0 calc((100% + 4px)/var(--visible-packs) - 4px);padding:0 1px;min-block-size:44px;
   border-radius:0;scroll-snap-align:start;white-space:normal;overflow-wrap:anywhere;
   text-align:center;line-height:1.12;font-size:.8rem;
 }
-@container (min-width:345px){
+/* Reserve both 44px arrows and make room for the boldest label at the user's font size. */
+@container (min-width:calc(92px + 11.5rem)){
+  #page-chat .wf-sticker-packs{--visible-packs:2}
+}
+@container (min-width:calc(96px + 11.25rem)){
+  #page-chat .wf-sticker-packs:lang(ar){--visible-packs:3}
+}
+@container (min-width:calc(100px + 15.25rem)){
   #page-chat .wf-sticker-packs:lang(ar){--visible-packs:4}
 }
-@container (min-width:410px){
+@container (min-width:calc(96px + 17.25rem)){
   #page-chat .wf-sticker-packs{--visible-packs:3}
 }
 #page-chat .wf-sticker-packs::-webkit-scrollbar,#page-chat .wf-wow-emoji-body .wf-chat-emoji-categories::-webkit-scrollbar{display:none}
