@@ -166,3 +166,54 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
   }
   assert.deepEqual(errors,[]);
 });
+
+test('price fallback, live refresh, filters and existing cart stay consistent across applications',async t=>{
+ const {open,errors}=await setup(t,chromium,390);
+ const sales=await open('showroom'),office=await open('accounting');
+ const put=priceA=>office.evaluate(async priceA=>{
+   await dbPut('products',{id:'p6',name:'Table 606',barcode:'606',priceA,priceB:0,type:'other'});
+ },priceA);
+ await put(150);await sales.bringToFront();
+ const search=sales.locator('#mkWork .mk-stock input.mk-find');
+ const bar=sales.locator('#mkWork .mk-stock .mk-filters');
+ await sales.locator('#mkWork .mk-stock .mk-entry').waitFor();
+ await bar.locator('button').nth(1).tap();
+ await search.fill('606');await search.focus();
+ assert.match(await sales.locator('.mk-stock .mk-fallback').innerText(),/A/);
+ await sales.locator('#mkWork .mk-stock .mk-primary').tap();
+ await search.focus();
+ await sales.evaluate(()=>window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:['payments']}})));
+ assert.equal(await search.evaluate(n=>n===document.activeElement),true);
+ await search.blur();await put(162);
+ await sales.waitForFunction(()=>S.products[0]?.priceA===162&&QBL_CART.items[0]?.product?.priceA===162);
+ assert.equal(await search.inputValue(),'606');
+ assert.match(await bar.locator('[aria-pressed=true]').innerText(),/B$/);
+ const check=await sales.evaluate(()=>{
+   const product=S.products[0];
+   Object.assign(QBL,{currentProduct:product,selectedTier:'B',pendingQty:2});
+   qblBuildResult(product,'B',true);
+   return [document.getElementById('qblPriceRows').textContent,document.getElementById('qblQtyTotal').textContent];
+ });
+ assert.match(check[0],/162\.00/);assert.match(check[1],/324\.00/);
+ await sales.locator('#mkWork [data-mk-route=cart]').first().tap();
+ await sales.locator('#page-cart.active').waitFor();
+ await sales.locator('[data-section=cart] button:visible,#wfCartCreateInvoice:visible').filter({hasText:/فاتورة|invoice/i}).first().tap();
+ await sales.waitForFunction(()=>S.invItems[0]?.priceUSD===162);
+ assert.deepEqual(errors,[]);
+});
+test('cancelled invoices reject late collections, keep form data and do not write orphan payments',async t=>{
+ const {open,errors}=await setup(t,chromium,1240);
+ const p=await open('accounting');
+ const result=await p.evaluate(async()=>{
+   const inv={id:'i',companyId:'c',companyName:'Test',currency:'USD',grandTotal:12,regDate:WOWStatementCore.today(),invNo:'T1',payments:[]};
+   await dbPut('companies',{id:'c',name:'Test',type:'external'});S.companies=await dbGetAll('companies');
+   await dbPut('invoices',inv);S.invoices=await dbGetAll('invoices');openPaymentMgmt('i');
+   document.getElementById('pmNewAmt').value='5';
+   document.getElementById('pmNewNote').value='cash';
+   await dbPut('invoices',{...inv,status:'cancelled'});
+   await addPaymentToInv();
+   return [(await dbGetAll('payments')).length,(await dbGet('invoices','i')).status,
+     document.getElementById('pmNewAmt').value,document.getElementById('pmNewNote').value,addPaymentToInv.pending];
+ });
+ assert.deepEqual(result,[0,'cancelled','5','cash',false]);assert.deepEqual(errors,[]);
+});

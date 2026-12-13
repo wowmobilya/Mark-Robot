@@ -118,15 +118,25 @@
   }
   const empty=label=>node('p','mk-empty',label);
   const none=()=>text('لا توجد نتائج مطابقة','No matches','Sonuç yok','Aucun résultat','Нет результатов');
+  // Keep the operator's search, price tier and position through a data-only refresh.
+  // State is never persisted or shared with a different account or company.
+  let scope='',filters=new Map();
+  function filterState(key,limit){
+    if(!filters.has(key))filters.set(key,{query:'',index:0,limit});
+    return filters.get(key);
+  }
   function followUp(data,sales){
     const box=panel('mk-queue');
     heading(box,sales?text('طلبات التسليم','Deliveries','Teslimatlar','Livraisons','Доставка'):text('متابعة التحصيل','Collections','Tahsilatlar','Recouvrement','Сбор платежей'),'invoices');
     const modes=sales?['deliveries','rows']:['open','rows'];
     const labels=[sales?text('لم تُسلّم','Pending','Bekleyen','En attente','В ожидании'):text('ذمم مفتوحة','Outstanding','Açık','Impayées','К оплате'),text('الكل','All','Tümü','Toutes','Все')];
     const bar=node('div','mk-filters'),list=node('div','mk-list');
-    let current=0,limit=6;
+    const state=filterState(sales?'delivery':'collections',6);
+    let {index:current,limit}=state;
     const search=finder(text('اسم العميل أو رقم الفاتورة','Customer or invoice number','Müşteri veya fatura no.','Client ou numéro de facture','Клиент или счёт'),()=>{limit=6;draw();});
+    search.value=state.query;
     function draw(){
+      Object.assign(state,{index:current,limit,query:search.value});
       const query=search.value.trim().toLowerCase();
       const rows=data[modes[current]].filter(r=>(r.client+' '+r.number).toLowerCase().includes(query));
       for(const [i,b] of [...bar.children].entries())b.setAttribute('aria-pressed',String(i===current));
@@ -157,11 +167,14 @@
     const cost=!sales&&grant('costs.view');
     heading(box,text('منتجات المعمل','Factory products','Fabrika ürünleri','Produits de l’usine','Продукция фабрики'),sales?'products':'add-product');
     const bar=node('div','mk-filters'),list=node('div','mk-list');
-    let mode=0,limit=5;
+    const state=filterState(sales?'prices':'cost',5);
+    let {index:mode,limit}=state;
     const costOf=p=>w.WFCostCore.savedUnitCost(p.costing);
     const options=sales?['A','B','C']:[text('الكل','All','Tümü','Tous','Все'),text('بلا تكلفة','Cost missing','Maliyet eksik','Coût manquant','Нет затрат')];
     const search=finder(text('ابحث بالموديل أو الباركود','Model or barcode','Model veya barkod','Modèle ou code-barres','Модель или штрихкод'),()=>{limit=5;draw();});
+    search.value=state.query;
     function draw(){
+      Object.assign(state,{index:mode,limit,query:search.value});
       const q=search.value.trim().toLowerCase();
       const items=S.products.filter(p=>[p.name,p.model,p.code,p.barcode,p.sku,p.color].join(' ').toLowerCase().includes(q)&&(!cost||!mode||costOf(p)==null));
       for(const [i,b] of [...bar.children].entries())b.setAttribute('aria-pressed',String(i===mode));
@@ -176,6 +189,8 @@
         const details=[p.code||p.barcode,p.color,typeof p.dimensions==='string'?p.dimensions:''].filter(Boolean);
         if(details.length)info.append(node('small','',details.join(' · ')));
         const price=Number(getTierPrice(p,sales?options[mode]:'A'));
+        const hint=sales&&w.WFCartPage?.fallbackLabel?.(p,options[mode]);
+        if(hint)info.append(node('small','mk-fallback',hint));
         if(cost){
           const value=costOf(p);
           info.append(node('small','',text('التكلفة','Cost','Maliyet','Coût','Затраты')+'  '+money(value)));
@@ -349,6 +364,10 @@
   function render(){
     queued=false;
     if(!started)return;
+    const next=ready()?JSON.stringify([wfBusinessDBName(),access()?.actor?.()?.id??null]):'';
+    if(!next||next!==scope){scope=next;filters.clear();currentTab='daily';}
+    const input=next&&document.activeElement?.matches('.mk-work .mk-find')?document.activeElement:null;
+    const resume=input&&[input.closest('.mk-stock')?'.mk-stock':'.mk-queue',input.selectionStart,input.selectionEnd];
     active=w.getCurrentPage();
     if(!ready()){
       document.querySelectorAll('#wfHomeMetrics [data-mk-panel]').forEach(b=>b.remove());
@@ -367,6 +386,10 @@
       workspace(finance,false,true);
     }else finance.replaceChildren();
     if(app){updateCart();installShortcuts();}
+    if(resume){
+      const search=(active==='finance'?finance:home).querySelector(resume[0]+' .mk-find');
+      search?.focus({preventScroll:true});search?.setSelectionRange(resume[1],resume[2]);
+    }
   }
   function schedule(){if(!queued){queued=true;queueMicrotask(render);}}
   const stores=['products','companies','invoices','payments','settings'];
@@ -414,7 +437,12 @@
     new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
     w.addEventListener('wf-account-access-change',()=>{connect();schedule();});
     w.addEventListener('wf-cloud-session-change',schedule);
-    w.addEventListener('wf-cloud-data-change',schedule);
+    w.addEventListener('wf-cloud-data-change',event=>{
+      const changed=event.detail?.stores||[];
+      // A cart restored before its new product arrived must be reconciled once products are visible.
+      if(ready()&&can('cart')&&changed.includes('products'))w.qblCartLoad();
+      schedule();
+    });
     w.addEventListener('wf-cart-state',updateCart);
     w.addEventListener('storage',e=>{if(ready()&&e.key===access().cartKey()&&can('cart'))w.qblCartLoad();});
     w.addEventListener('pagehide',()=>channel?.close());

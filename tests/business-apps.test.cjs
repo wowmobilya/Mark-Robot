@@ -30,3 +30,16 @@ test('Cancelled or draft invoices do not create a delivery or a receivable',()=>
   }
   assert.equal(run({...invoice,delivered:true}).deliveries.length,0);
 });
+
+test('Numeric legacy invoice number with two collections on the same day reconciles',()=>{
+  const data=run({...invoice,invNo:45,depositUSD:0},[1,2].map((id,i)=>({id,invoiceId:'i',date:day,amountUSD:[23,5][i]})));
+  assert.equal(data.due,132);
+  assert.equal(data.received,28);
+  assert.equal(data.review,false);
+  assert.equal(data.rows[0].number,'45');
+});
+test('Cancelled imports with mixed case and padded status are excluded from collections',()=>{
+  const data=run({...invoice,status:' Cancelled '});
+  assert.equal(data.sales,0);
+  assert.equal(data.open.length,0);
+});

@@ -120,7 +120,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
 <link rel="stylesheet" href="./account-statement.css?v=26">
-<script src="./account-statement-core.js?v=25" defer></script>
+<script src="./account-statement-core.js?v=627" defer></script>
 <script src="./account-statement.js?v=282" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
@@ -6564,7 +6564,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="owner-invite.js?v=607" defer></script>
 <script src="company-join.js?v=607" defer></script>
 <script src="accounts-access.js?v=624" defer></script>
-<script src="cart-page.js?v=1" defer></script>
+<script src="cart-page.js?v=627" defer></script>
 <script src="mark-section-icons.js?v=460" defer></script>
 <script src="operations-workspace.js?v=591" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
@@ -6778,9 +6778,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=487" defer></script>
-<script src="app-updates.js?v=626" defer data-release="626"></script>
+<script src="app-updates.js?v=627" defer data-release="627"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=626" defer data-surface="main" data-release="626"></script>
+<script src="release-notes-browser.js?v=627" defer data-surface="main" data-release="627"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=11">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6840,7 +6840,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=626">
 <script src="modules/business-apps/ledger.js?v=1" defer></script>
-<script src="modules/business-apps/home.js?v=626" defer></script>
+<script src="modules/business-apps/home.js?v=627" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -18056,6 +18056,7 @@ function updateReceiptTypeLabels() {
 function openPaymentMgmt(invId) {
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('payments.view'))return;
 
+  PM_STATE.editor={};
   S.currentPayInvId = invId;
   const inv = S.invoices.find(i => i.id === invId);
   if (!inv) return;
@@ -18287,14 +18288,25 @@ async function addPaymentToInv() {
   };
 
   if(addPaymentToInv.pending)return;
+  const editor=PM_STATE.editor;
+  const fields=['pmNewAmt','pmNewDate','pmNewNote'];
+  const submitted=fields.map(id=>document.getElementById(id).value);
+  let saved=false;
   addPaymentToInv.pending=true;
   try{
   const committed=await wfWriteBatch([
     {store:'payments',value:payment},
     invoicePaymentChange(inv,payment,null),
   ]);
+  saved=true;
   await wfPublishCommittedInvoice(committed[1],inv);
-  S.payments.push(payment);
+  if(!S.payments.some(p=>p.id===payment.id))S.payments.push(payment);
+  renderInvList();updateDash();
+  if(S.currentPayInvId!==invId||editor!==PM_STATE.editor)return;
+  renderPayHistory(invId);
+  showToast('✅ ' + t('btn_add_pay'), 'ok');
+  if(fields.some((id,i)=>document.getElementById(id).value!==submitted[i])||
+     PM_STATE.currency!==selCur||PM_STATE.receiptType!==rt)return;
 
   document.getElementById('pmNewAmt').value = '';
   document.getElementById('pmNewNote').value = '';
@@ -18304,10 +18316,14 @@ async function addPaymentToInv() {
   PM_STATE.conversionAccepted = false;
   PM_STATE.convertedAmtUSD = 0;
 
-  showToast('✅ ' + t('btn_add_pay'), 'ok');
-  renderPayHistory(invId);
-  renderInvList();
-  updateDash();
+  }catch(error){
+    const changed=['MISSING_INVOICE','INVOICE_CHANGED'].includes(error?.message);
+    const msg=saved?
+      {ar:'تم حفظ الدفعة. حدّث الصفحة قبل أي دفعة أخرى.',en:'Payment saved. Refresh before another payment.',tr:'Ödeme kaydedildi. Yeni ödemeden önce yenileyin.',fr:'Paiement enregistré. Actualisez avant un autre règlement.',ru:'Платёж сохранён. Обновите страницу перед следующим платежом.'}:
+      changed?{ar:'تغيّرت الفاتورة أو أُلغيت. لم تُحفظ الدفعة. راجع الفاتورة.',en:'Invoice changed or cancelled. Payment not saved. Review the invoice.',tr:'Fatura değişti veya iptal edildi. Ödeme kaydedilmedi.',fr:'Facture modifiée ou annulée. Paiement non enregistré.',ru:'Счёт изменён или отменён. Платёж не сохранён.'}:
+      {ar:'تعذّر تأكيد حفظ الدفعة. راجع سجل الدفعات قبل إعادة المحاولة.',en:'Payment unconfirmed. Check payment history before retrying.',tr:'Ödeme onaylanamadı. Tekrar denemeden önce geçmişi kontrol edin.',fr:'Paiement non confirmé. Vérifiez l’historique avant de réessayer.',ru:'Платёж не подтверждён. Проверьте историю перед повтором.'};
+    showToast(msg[S.lang]||msg.en,'er');
+    if(saved&&S.currentPayInvId===invId&&editor===PM_STATE.editor&&document.getElementById('pmNewAmt').value===submitted[0])document.getElementById('pmNewAmt').value='';
   }finally{addPaymentToInv.pending=false;}
 }
 
@@ -18320,28 +18336,29 @@ function invoicePaymentChange(opened,added,removed){
   return {store:'invoices',type:'merge',id:opened.id,value:added,merge(latest,newRow){
     if(!latest)throw new Error('MISSING_INVOICE');
     if(String(latest.companyId)!==String(opened.companyId)||latest.currency!==opened.currency||
-        latest.voided||latest.cancelled||latest.canceled||latest.deleted||latest.isDeleted)throw new Error('INVOICE_CHANGED');
+        WOWStatementCore.excludedInvoice(latest))throw new Error('INVOICE_CHANGED');
     const payments=wfStatementInvoicePayments(latest,legacy).filter(p=>removed==null||String(p.id)!==String(removed));
     if(newRow)payments.push(newRow);
     const deposit=window.WFBusinessLedger?.deposit(latest.depositUSD,payments,latest)??latest.depositUSD??0;
-    const paid=payments.reduce((sum,p)=>sum+wfStatementPaymentUSD(p,latest),deposit);
-    return {...latest,payments,totalPaidUSD:paid,remainingUSD:Math.max(0,(latest.grandTotal||0)-paid)};
+    const paid=payments.reduce((sum,p)=>sum+WOWStatementCore.cents(wfStatementPaymentUSD(p,latest)),WOWStatementCore.cents(deposit));
+    const total=WOWStatementCore.cents(latest.grandTotal??latest.grandTotalUSD);
+    if(total==null||!Number.isSafeInteger(paid))throw new Error('INVOICE_CHANGED');
+    return {...latest,payments,totalPaidUSD:paid/100,remainingUSD:Math.max(0,total-paid)/100};
   }};
 }
 
 async function deletePayment(payId, invId) {
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('payments.delete'))return;
 
-  openDM('Payment #' + payId.slice(-4), async () => {
-    const remainingPayments = S.payments.filter(p => p.id !== payId);
+  openDM('Payment #' + String(payId).slice(-4), async () => {
     const inv = S.invoices.find(i => i.id === invId);
     const operations = [{store:'payments',type:'delete',id:payId}];
     if (inv) operations.push(invoicePaymentChange(inv,null,payId));
     const committed=await wfWriteBatch(operations);
     if(inv)await wfPublishCommittedInvoice(committed[1],inv);
-    S.payments = remainingPayments;
+    S.payments = S.payments.filter(p => String(p.id)!==String(payId));
     showToast(t('deleted'), 'in');
-    renderPayHistory(invId);
+    if(S.currentPayInvId===invId)renderPayHistory(invId);
     renderInvList();
     updateDash();
   });
@@ -23116,12 +23133,7 @@ function qblBuildResult(p, tier, preserveQuantity=false) {
   const icon = TYPE_ICONS[p.type] || '📦';
   const typeName = tx.type_labels[p.type] || p.type;
 
-  const prices = {
-    A: p.priceA || p.priceUSD || 0,
-    B: p.priceB || 0,
-    C: p.priceC || 0,
-  };
-  const usd = Number(prices[tier]) || 0;
+  const usd = Number(getTierPrice(p,tier)) || 0;
   const tierColors = { A:'#c8a96e', B:'#3182ce', C:'#38a169' };
   const tc = tierColors[tier] || 'var(--gold)';
 
@@ -23266,6 +23278,10 @@ function qblBuildResult(p, tier, preserveQuantity=false) {
       </div>`;
   }
 
+  const priceHint=window.WFCartPage?.fallbackLabel(p,tier);
+  if(priceRows&&priceHint){
+    const note=document.createElement('small');note.textContent=priceHint;priceRows.append(note);
+  }
   set('qblQtyNum',String(QBL.pendingQty||1));
   qblUpdateQtyTotal();
 
@@ -23564,12 +23580,7 @@ function qblUpdateQtyTotal() {
   const p = QBL.currentProduct;
   if (!p || !QBL.selectedTier) return;
 
-  const prices = {
-    A: p.priceA || p.priceUSD || 0,
-    B: p.priceB || 0,
-    C: p.priceC || 0,
-  };
-  const unitUSD  = prices[QBL.selectedTier] || 0;
+  const unitUSD = Number(getTierPrice(p,QBL.selectedTier)) || 0;
   const totalUSD = unitUSD * (QBL.pendingQty || 1);
 
   const totalEl = document.getElementById('qblQtyTotal');
@@ -23602,12 +23613,7 @@ function qblUpdateCartUI() {
 
   const totalItems = QBL_CART.items.reduce((s, i) => s + i.qty, 0);
   const totalUSD   = QBL_CART.items.reduce((s, i) => {
-    const prices = {
-      A: i.product.priceA || i.product.priceUSD || 0,
-      B: i.product.priceB || 0,
-      C: i.product.priceC || 0,
-    };
-    return s + (prices[i.tier] || 0) * i.qty;
+    return s + (Number(getTierPrice(i.product,i.tier)) || 0) * i.qty;
   }, 0);
 
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -23697,12 +23703,7 @@ function qblRenderCartList() {
   const tierColors = { A:'#c8a96e', B:'#3182ce', C:'#38a169' };
 
   list.innerHTML = QBL_CART.items.map((item, idx) => {
-    const prices = {
-      A: item.product.priceA || item.product.priceUSD || 0,
-      B: item.product.priceB || 0,
-      C: item.product.priceC || 0,
-    };
-    const unitUSD  = Number(prices[item.tier]) || 0;
+    const unitUSD = Number(getTierPrice(item.product,item.tier)) || 0;
     const totalUSD = unitUSD * item.qty;
     const tc       = tierColors[item.tier] || 'var(--gold)';
     const icon     = TYPE_ICONS[item.product.type] || '📦';
@@ -23834,14 +23835,29 @@ function qblSendToInvoice() {
   const lang = S.lang || 'ar';
   const tx   = QBL_CART_TEXTS[lang] || QBL_CART_TEXTS.ar;
 
+  // Never consume a cart replaced in another tab, or transfer into a new draft.
+  const cart=QBL_CART.items,cartKey=window.WFAccountAccess?.cartKey?.();
+  const reviewed=cart.map(({product,tier,qty})=>({product,tier,qty,price:getTierPrice(product,tier)}));
+  const stored=()=>localStorage.getItem(cartKey||'wf_qbl_cart');
+  let saved;try{saved=stored();}catch{ /* in-memory cart */ }
   qblStopCamera();
   qblCloseCart();
-  showPage('create-invoice');
+  if(showPage('create-invoice')===false)return;
+  const draft=S.invItems,editing=S.editInvId;
+  const request=qblSendToInvoice.request={};
 
   setTimeout(() => {
     // A transfer abandoned by navigation must not consume the saved cart.
     if (!document.getElementById('page-create-invoice')?.classList.contains('active')) return;
-    QBL_CART.items.forEach(cartItem => {
+    if(qblSendToInvoice.request!==request||S.invItems!==draft||S.editInvId!==editing||
+       cartKey!==window.WFAccountAccess?.cartKey?.()||window.WFAccountAccess?.canRoute?.('create-invoice')===false)return;
+    let changed=false;
+    if(saved!==undefined)try{changed=saved!==stored();}catch{changed=true;}
+    if(changed||QBL_CART.items!==cart||cart.length!==reviewed.length||reviewed.some((r,i)=>
+      cart[i].product!==r.product||cart[i].tier!==r.tier||cart[i].qty!==r.qty||getTierPrice(r.product,r.tier)!==r.price)){
+      window.WFCartPage?.notifyChanged?.();return;
+    }
+    reviewed.forEach(cartItem => {
       S.invTier = cartItem.tier;
 
       const existing = S.invItems.find(i => i.productId === cartItem.product.id && i.tier === cartItem.tier);

@@ -1,10 +1,10 @@
 importScripts('./install-identity.js?v=624');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v626-cloud';
+const CACHE_NAME = 'wow-furniture-v627-cloud';
 const urlsToCache = [
-  './app-updates.js?v=626', './release-notes-browser.js?v=626', './context-nav.js?v=619', './home-quick-tools.js?v=619',
+  './app-updates.js?v=627', './release-notes-browser.js?v=627', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
-  './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=626', './modules/business-apps/apps.css?v=626',
+  './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=1', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=626', './install-identity.js?v=624', './ui-navigation.js?v=619',
   './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
   './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=626', './accounting/icon-192.png', './accounting/icon-192.png?v=626', './accounting/icon-512.png?v=626',
@@ -774,7 +774,7 @@ const urlsToCache = [
   './company-identity.css?v=5',
   './color-picker.js?v=1',
   './color-picker.css?v=1',
-  './cart-page.js?v=1',
+  './cart-page.js?v=627',
   './cart-page.css?v=1',
   './currency-bank-catalog.js?v=1',
   './currency-sources.js?v=3',
@@ -882,7 +882,7 @@ const urlsToCache = [
   './app-icon-512.png?v=224',
   './app-icon-192.png',
   './app-icon-512.png',
-  './account-statement-core.js?v=25',
+  './account-statement-core.js?v=627',
   './account-statement.js?v=282',
   './statement-delivery.js?v=1',
   './mark-invoice.js?v=267',
@@ -1199,6 +1199,8 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
+  // Never cache APKs or substitute the app shell for an offline download.
+  if (sameOrigin && url.pathname.startsWith('/business-updates/releases/')) { event.respondWith(fetch(request)); return; }
   // The reference installer is the only network path for its runtime modules.
   // Worker imports then stay offline too; a missing module is a failed pack,
   // never a reason to fetch a different engine or silently change the voice.

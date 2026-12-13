@@ -26,7 +26,7 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 function dateOf(r,kind){const list=kind==='invoice'?[r.regDate,r.orderDate,r.createdAt,r.date]:[r.date,r.paymentDate,r.createdAt];for(const v of list){const d=day(v);if(d)return d;}return null;}
 function currency(v){const s=String(v||'USD').toUpperCase();return s==='TL'?'TRY':s;}
 function rateFrom(r,cur){if(cur==='USD')return 1;const key=cur==='TRY'?'usdTry':cur==='EUR'?'usdEur':null;if(!key)return null;for(const n of [r?.[key],r?.rates?.[key],r?.exchangeRates?.[key],r?.fx?.[key]]){const v=value(n);if(valid(v)&&v>0)return v;}return null;}
-function excludedInvoice(i){return i.deleted||i.isDeleted||i.cancelled||i.canceled||i.voided||['draft','void','cancelled','canceled'].includes(String(i.status||'').toLowerCase());}
+function excludedInvoice(i){return i.deleted||i.isDeleted||i.cancelled||i.canceled||i.voided||['draft','void','cancelled','canceled'].includes(String(i.status||'').trim().toLowerCase());}
 function salesByCurrency(invoices){
  const totals=new Map(['TRY','SYP','USD','EUR'].map(code=>[code,{units:0,missing:0}]));
  const seen=new Set();
@@ -115,7 +115,7 @@ function build(state,companyId,options={}){
  function checkDate(date,ref){if(!date)warn('undated',ref,'review');}
  function checkMoney(c,ref){if(c==null)warn('invalidAmount',ref,'review');}
  function pushPayment(raw,record,inv,overrides={}){
-  const pv=paymentValue(raw,inv||{}),date=overrides.date??dateOf(raw,'payment'),ref=inv?.invNo||id(raw.invoiceId)||'';
+  const pv=paymentValue(raw,inv||{}),date=overrides.date??dateOf(raw,'payment'),ref=id(inv?.invNo||raw.invoiceId);
   if(pv.issue)warn(pv.issue,raw.id||ref,pv.issue==='estimatedFX'?'estimate':'review');
   checkDate(date,raw.id||ref);
   const p={id:record.key,invoiceId:id(inv?.id||raw.invoiceId),invNo:ref,date,kind:overrides.kind||(raw.isDeposit||raw.kind==='deposit'||raw.type==='deposit'?'deposit':pv.cents<0?'refund':'payment'),
@@ -195,5 +195,5 @@ function financialIndex(state){
  const out=new Map();for(const [key,data] of co){const m=build(data,key,{to:'9999-12-31'});out.set(key,{count:m.invoices.length,totalInvoiced:m.totals.invoiced-m.totals.creditNotes,
   totalPaid:m.totals.received-m.totals.refunded,remaining:m.totals.due,credit:m.totals.credit,balance:m.totals.closing,incomplete:m.incomplete||m.estimated});}return out;
 }
-return {salesByCurrency,build,newPayment,paymentValue,collectPayments,financialIndex,day,days,today,cents,version:22};
+return {excludedInvoice,salesByCurrency,build,newPayment,paymentValue,collectPayments,financialIndex,day,days,today,cents,version:22};
 });

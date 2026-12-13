@@ -56,7 +56,7 @@ function setup({items=[],saved=null,products=[],customer='selected-client',custo
 
 test('cart totals retain existing tier prices and quantities without mutating products or combining tiers',()=>{
  const product=Object.freeze({id:'one',priceA:12.5,priceUSD:99,priceB:8,priceC:0}),items=Object.freeze([Object.freeze({product,tier:'A',qty:2}),Object.freeze({product,tier:'B',qty:3}),Object.freeze({product,tier:'C',qty:1})]);
- const result=cartSummary(items);assert.equal(result.quantity,6);assert.equal(result.total,49);assert.deepEqual(result.rows.map(row=>row.unit),[12.5,8,0]);assert.equal(result.rows[0].item,items[0]);
+ const result=cartSummary(items);assert.equal(result.quantity,6);assert.equal(result.total,61.5);assert.deepEqual(result.rows.map(row=>row.unit),[12.5,8,12.5]);assert.equal(result.rows[0].item,items[0]);
  assert.equal(cartSummary([{product:{priceUSD:7},tier:'A',qty:2}]).total,14);
 });
 
@@ -131,4 +131,27 @@ test('Cart registers before navigation and the boot router accepts a direct Cart
  const cart=html.indexOf('src="cart-page.js?'),navigation=html.indexOf('src="ui-navigation.js?');assert(cart>=0&&cart<navigation);
  assert.match(html,/href="cart-page\.css\?v=\d+"/);
  const match=html.match(/const validPages=(\[[^;]+\]);/);assert(match);const pages=vm.runInNewContext(match[1]);assert(pages.includes('cart'));
+});
+
+test('a missing B or C price uses the same A price in the cart and transferred invoice',()=>{
+ const product={id:4,name:'Set',priceA:71,priceB:0};
+ const f=setup({items:[{product,qty:2,tier:'B'},{product,qty:1,tier:'C'}]});
+ assert.equal(cartSummary(f.cart.items).total,213);
+ assert.match(f.row(0).querySelector('.wf-cart-tier').textContent,/Using price A/);
+ f.get('wfCartCreateInvoice').click();f.flush();
+ assert.deepEqual(f.context.S.invItems.map(i=>i.totalUSD),[142,71]);
+});
+test('a changed quantity, another tab or a different draft cannot be consumed by a delayed transfer',()=>{
+ for(const change of [f=>f.cart.items[0].qty++,f=>f.storage.set('wf_qbl_cart','[]'),f=>f.context.S.invItems=[]]){
+   const f=setup({items:[{product:{id:4,priceA:12},tier:'A',qty:1}]});
+   f.get('wfCartCreateInvoice').click();change(f);f.flush();
+   assert.equal(f.context.S.invItems.length,0);
+   assert.equal(f.cart.items.length,1);
+   assert.equal(f.calls.writes.length,0);
+ }
+});
+test('two rapid transfer requests only consume the reviewed items once',()=>{
+ const f=setup({items:[{product:{id:4,priceA:12},tier:'A',qty:1}]});
+ f.get('wfCartCreateInvoice').click();f.get('wfCartCreateInvoice').click();f.flush();
+ assert.equal(f.context.S.invItems.length,1);assert.equal(f.calls.invoices,1);assert.equal(f.calls.writes.length,1);
 });

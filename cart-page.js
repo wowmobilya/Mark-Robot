@@ -1,10 +1,14 @@
 /* The cart is a normal application section. Existing cart actions own all writes. */
 (function(root){
   'use strict';
+  // Product registration stores unspecified tiers as zero. The invoice uses A in their place.
+  const usesBase=(p,tier)=>['B','C'].includes(tier)&&!p['price'+tier];
   function cartSummary(items){
     const rows=(Array.isArray(items)?items:[]).map(item=>{
-      const product=item.product||{},prices={A:product.priceA||product.priceUSD||0,B:product.priceB||0,C:product.priceC||0};
-      const unit=prices[item.tier]||0;
+      const product=item.product||{},tier=item.tier;
+      const price=root.getTierPrice?root.getTierPrice(product,tier):
+        tier==='A'||usesBase(product,tier)?product.priceA||product.priceUSD:product['price'+tier];
+      const unit=Number(price)||0;
       return {item,unit,total:unit*item.qty};
     });
     return {rows,quantity:rows.reduce((total,row)=>total+row.item.qty,0),total:rows.reduce((total,row)=>total+row.total,0)};
@@ -16,6 +20,8 @@
   if(!main||!group||!state())return;
   const languages=['ar','en','tr','fr','ru'];
   const copy={
+    fallback:['يُستخدم سعر A','Using price A','A fiyatı uygulanır','Tarif A appliqué','Используется цена A'],
+    changed:['تغيّرت السلة. راجعها قبل نقل المنتجات.','Cart changed. Review it before transferring items.','Sepet değişti. Aktarmadan önce kontrol edin.','Le panier a changé. Vérifiez-le avant le transfert.','Корзина изменилась. Проверьте её перед переносом.'],
     title:['السلة','Cart','Sepet','Panier','Корзина'],
     subtitle:['راجع المنتجات والكميات قبل إنشاء الفاتورة.','Review products and quantities before creating an invoice.','Fatura oluşturmadan önce ürünleri ve adetleri kontrol edin.','Vérifiez les produits et les quantités avant de créer une facture.','Проверьте товары и количество перед созданием счёта.'],
     empty:['السلة فارغة','Your cart is empty','Sepetiniz boş','Votre panier est vide','Корзина пуста'],
@@ -40,6 +46,7 @@
   };
   const locale=()=>languages.includes(document.documentElement.lang)?document.documentElement.lang:'ar';
   const word=key=>copy[key][languages.indexOf(locale())];
+  const fallbackLabel=(product,tier)=>usesBase(product,tier)&&Number(product.priceA||product.priceUSD)>0?word('fallback'):'';
   const number=value=>new Intl.NumberFormat(locale()).format(value);
   const money=value=>new Intl.NumberFormat(locale(),{style:'currency',currency:'USD'}).format(value);
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
@@ -89,7 +96,7 @@
   const wordmark=document.querySelector('.navbar .wf-nav-wordmark'),headerLink=node('button','wf-cart-header-link'),headerCount=node('span');
   headerLink.id='wfCartHeaderButton';headerLink.type='button';headerLink.hidden=true;headerLink.append(icon('cart'),headerCount);headerLink.addEventListener('click',()=>root.qblOpenCart());wordmark?.append(headerLink);
   const rows=new Map();let lastState='',restoring=false;
-  try{restoring=!state().items.length&&JSON.parse(root.localStorage.getItem('wf_qbl_cart')||'[]')?.length>0;}catch(_){/* Existing restoration owns invalid stored data. */}
+  try{restoring=!state().items.length&&JSON.parse(root.localStorage.getItem(root.WFAccountAccess?.cartKey?.()||'wf_qbl_cart')||'[]')?.length>0;}catch(_){/* Existing restoration owns invalid stored data. */}
   function closeLegacy(){
     state().open=false;
     for(const id of ['qblCartOverlay','qblCartBar'])document.getElementById(id)?.classList.remove('open');
@@ -127,7 +134,7 @@
     for(const [item,row]of rows)if(!cart.items.includes(item)){row.el.remove();rows.delete(item);}
     data.rows.forEach(({item,unit:unitPrice,total:rowTotal},index)=>{
       const row=rowFor(item),product=item.product||{};
-      row.name.textContent=product.name||'';row.tier.textContent=word('tier')+' '+item.tier;row.unit.textContent=money(unitPrice)+' / '+word('unit');
+      row.name.textContent=product.name||'';row.tier.textContent=[word('tier')+' '+item.tier,fallbackLabel(product,item.tier)].filter(Boolean).join(' · ');row.unit.textContent=money(unitPrice)+' / '+word('unit');
       row.dimensions.textContent=product.dimensions||'';row.dimensions.hidden=!product.dimensions;
       const src=typeof product.image==='string'?product.image:'';
       if(row.image.getAttribute('src')!==src){if(src)row.image.setAttribute('src',src);else row.image.removeAttribute('src');row.image.hidden=!src;row.fallback.hidden=!!src;}
@@ -148,5 +155,5 @@
   if(typeof oldLoad==='function')root.qblCartLoad=function(...args){try{return oldLoad.apply(this,args);}finally{restoring=false;render();}};
   document.documentElement.classList.add('wf-cart-page-enabled');
   new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  root.WFCartPage=Object.freeze({render,open:root.qblOpenCart});render();
+  root.WFCartPage=Object.freeze({render,open:root.qblOpenCart,fallbackLabel,notifyChanged:()=>root.showToast(word('changed'),'in')});render();
 })(typeof window==='undefined'?globalThis:window);
