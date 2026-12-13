@@ -58,7 +58,7 @@
     return catalogRequest;
   }
 
-  function attach({group,menu,owner,fallback,locale,insert}){
+  function attach({group,menu,summary,owner,fallback,locale,insert,stickers}){
     const doc=menu.ownerDocument,lang=Math.max(0,position.indexOf(locale));
     const t=key=>words[key][lang];
     const create=(tag,className,text)=>{
@@ -152,6 +152,7 @@
       menu.onclick=null;
       menu.dataset.catalog='';
       menu.replaceChildren(search,choices,label,grid,pager,status,retry);
+      if(stickers)root.WFChatStickers?.attach({menu,group,summary,locale,...stickers});
       state={search,choices,label,grid,pager,previous,next,number,status,retry,categories:buttons};
     }
     group.addEventListener('toggle',()=>{

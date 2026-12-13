@@ -220,6 +220,7 @@
       return panel;
     }
     let previewActive=0;
+    const stickers=root.WFChatStickers;
     const edit=()=>api.can('chat.edit'),del=()=>api.can('chat.delete');
     async function req(action,data={},options){
       try{return await api.request('chat.'+action,data,options);}
@@ -944,7 +945,8 @@
         const b=act('',event=>openRoom(r.id,null,event.currentTarget),'wf-chat-room');b.setAttribute('aria-current','false');roomRows.set(r.id,b);addAvatar(b,r);
         const description=el('span',null,'wf-chat-room-label'),last=r.last?.expiresAt&&Date.parse(r.last.expiresAt)<=Date.now()?null:r.last;
         b.dataset.roomId=r.id;b.dataset.unread=String(Number(r.unread)>0);
-        const name=el('strong',roomName(r)),preview=el('small',last?.event?t(last.event):last?.text||((last?.attachment||last?.production)?t('attachment'):r.description||roomKind(r)));
+        const face=stickerFor(last);
+        const name=el('strong',roomName(r)),preview=el('small',face?face.emoji+' '+stickers.title(face,language):last?.event?t(last.event):last?.text||((last?.attachment||last?.production)?t('attachment'):r.description||roomKind(r)));
         name.dir='auto';name.title=roomName(r);preview.dir='auto';
         const nameLine=el('span',null,'wf-chat-company-name');nameLine.append(name);setCompanyBadge(nameLine,r);
         if(pins?.has(r.id)){
@@ -1500,7 +1502,11 @@
       for(const [d,refs] of boundDialogs)if(!d.open||refs.some(ref=>!currentMessage(ref)||changed(ref))){if(d.open)d.close();boundDialogs.delete(d);}
       return composerChanged;
     }
-    function quote(m){return m.production?t('attachment'):(m.text||m.asset?.name||t('attachment'));}
+    function stickerFor(m){return m&&!m.attachment&&!m.asset&&!m.production&&!m.deleted&&!m.poll&&!m.event&&stickers?.find(m.text);}
+    function quote(m){
+      const face=stickerFor(m);
+      return face?stickers.title(face,language):m.production?t('attachment'):(m.text||m.asset?.name||t('attachment'));
+    }
     function setReply(ref,focus=true){
       const m=currentMessage(ref);if(!edit()||!m||restoringComposer===generation)return;
       beginContext();if(editing)draft.value=drafts.get(room.id)||'';
@@ -1577,7 +1583,10 @@
       row.dataset.timelineKey='pending:'+key;row.dataset.pending=key;
       row.dataset.receipt=['sent','failed'].includes(item.state)?item.state:'pending';row.dataset.receiptLabel=pendingLabel(item);
       if(item.previewData){const picture=el('img',null,'wf-chat-draft-image');picture.src=item.previewData;picture.alt=item.fileName||t('attachment');bubble.append(picture);}
-      bubble.append(el('p',item.text||t('attachment')),el('small',pendingLabel(item)));
+      const face=!item.fileName&&!item.production&&stickers?.find(item.text);
+      if(face)stickers.append(bubble,face,language);
+      else bubble.append(el('p',item.text||t('attachment')));
+      bubble.append(el('small',pendingLabel(item)));
       if(item.state==='failed'&&item.retry)bubble.append(iconButton('retry',t('retry'),item.retry),act(t('cancel'),()=>{
         if(durable.get(key)===item&&!item.running){durable.delete(key);redrawTimeline();}
       }));
@@ -1625,12 +1634,13 @@
         const bubble=el('div',null,'wf-chat-bubble'),by=el('div',null,'wf-chat-by');by.append(el('b',m.author));
         if(m.mentions?.includes(me.id)){const ping=el('small',t('mentionedYou'),'wf-chat-mention');by.append(ping);}
         if(m.forwarded)by.append(el('small',t('forwarded')));by.append(act('⋯',()=>messageMenu(m),'wf-chat-menu'));by.lastChild.setAttribute('aria-label',t('actions'));bubble.append(by);
-        if(m.reply&&(!m.reply.expiresAt||Date.parse(m.reply.expiresAt)>Date.now())){const q=act(m.reply.author+' · '+(m.reply.text||t('attachment')),async()=>{
+        if(m.reply&&(!m.reply.expiresAt||Date.parse(m.reply.expiresAt)>Date.now())){const q=act(m.reply.author+' · '+quote(m.reply),async()=>{
           if(jumpToVisibleMessage(m.reply.id,{focus:true}))return;
           const epoch=generation,id=room?.id;
           stack.push(before);before=String(BigInt(m.reply.id)+1n);lastFeed='';await loadFeed();
           if(epoch===generation&&roomNow(id))jumpToVisibleMessage(m.reply.id,{focus:true});
         },'wf-chat-quote');bubble.append(q);}
+        const sticker=stickerFor(m);
         const locationCard=!m.poll&&!m.production&&chatLocation?.render(m);
         if(m.poll&&root.WFChatPolls){
           const ref=reference(m);
@@ -1638,6 +1648,7 @@
             vote:payload=>{if(!edit()||!currentMessage(ref)?.poll)throw Error('ACCESS_DENIED');return req('pollVote',payload);},
             refresh:()=>roomNow(ref.roomId)&&loadFeed()}));
         }else if(locationCard)bubble.append(locationCard);
+        else if(sticker)stickers.append(bubble,sticker,language);
         else if(m.text&&(!m.production||(m.production.available&&productionAccess()))){
           const p=el('p');p.dir='auto';
           for(const run of H.content(m.text,query)){
@@ -1768,7 +1779,7 @@
       else restoreReading(position);
       toggleLatest();
     }
-    function canEditMessage(m){return edit()&&!m.poll&&m.authorId===me.id&&!m.forwarded&&(room.role!=='member'||Date.now()-Date.parse(m.createdAt)<=1800000);}
+    function canEditMessage(m){return edit()&&!stickerFor(m)&&!m.poll&&m.authorId===me.id&&!m.forwarded&&(room.role!=='member'||Date.now()-Date.parse(m.createdAt)<=1800000);}
     function canDeleteMessage(m){return del()&&!m.event&&(room.role!=='member'||(m.authorId===me.id&&Date.now()-Date.parse(m.createdAt)<=3600000));}
     function forwardable(m){return !m.poll&&!m.production&&m.asset?.source!=='files';}
     function messageMenu(source){
@@ -2854,7 +2865,18 @@
           draft.dispatchEvent(new Event('input'));draft.focus();return true;
         };
         if(root.WFChatEmojiPicker){
-          root.WFChatEmojiPicker.attach({...emoji,owner:draft,fallback:H.reactions,locale:language,insert:insertEmoji});
+          const packRoom=room.id,epoch=generation;
+          const canSendSticker=()=>alive&&roomNow(packRoom)&&epoch===generation&&edit()&&identity()===mountedIdentity&&
+            !sending&&!recording&&!requestingCapture&&restoringComposer!==generation&&plainComposer();
+          root.WFChatEmojiPicker.attach({...emoji,owner:draft,fallback:H.reactions,locale:language,insert:insertEmoji,
+            stickers:stickers&&plainComposer()?{
+              emojiLabel:t('emoji'),
+              context:()=>draft.value.trim()||feed?.messages?.findLast(m=>!m.deleted&&!m.event&&!m.production&&!m.expiresAt&&m.authorId!==me.id)?.text,
+              send:text=>{
+                if(!canSendSticker()||!stickers.find(text))return false;
+                sendText(packRoom,text,true);return true;
+              }
+            }:null});
         }else for(const value of H.reactions){
           const choice=act(value,()=>insertEmoji(value));choice.dataset.emoji=value;emoji.menu.append(choice);
         }
@@ -2993,14 +3015,15 @@
         if(row)row.querySelector('small').textContent=pendingLabel(item);
       }
     }
-    function sendText(id,text){
-      const original=draft.value;
-      for(const pending of durable.values())if(pending.roomId===id&&pending.original===original&&pending.retry&&(pending.running||pending.state==='failed'))return pending.retry();
-      const key=root.crypto.randomUUID(),flight=draftFlights.get(id),draftRevision=draftBases.get(id)??null;
+    function sendText(id,text,standaloneSticker=false){
+      // A sticker is its own outbox command. Never claim or acknowledge the text draft.
+      const original=standaloneSticker?null:draft.value;
+      if(!standaloneSticker)for(const pending of durable.values())if(pending.roomId===id&&pending.original===original&&pending.retry&&(pending.running||pending.state==='failed'))return pending.retry();
+      const key=root.crypto.randomUUID(),flight=!standaloneSticker&&draftFlights.get(id),draftRevision=standaloneSticker?null:draftBases.get(id)??null;
       const payload={roomId:id,text,requestId:key,replyId:null,draftRevision,...(flight&&flight.draftRevision===draftRevision?{draftWriteId:flight.draftWriteId}:{}),
-        ...(room.kind==='direct'?{}:mentionData(draftMentions.get(id),text))};
-      const intent=captureComposer(id,original,payload.mentionTargets),item={roomId:id,action:'chat.send',text,original};
-      clearTimeout(draftTimer);draftEpochs.set(id,(draftEpochs.get(id)||0)+1);
+        ...(standaloneSticker||room.kind==='direct'?{}:mentionData(draftMentions.get(id),text))};
+      const intent=standaloneSticker?null:captureComposer(id,original,payload.mentionTargets),item={roomId:id,action:'chat.send',text,original};
+      if(!standaloneSticker){clearTimeout(draftTimer);draftEpochs.set(id,(draftEpochs.get(id)||0)+1);}
       stageOutgoing(key,item);
       const submit=()=>{
         if(!alive||identity()!==mountedIdentity||!edit()||!rooms.some(r=>r.id===id)||durable.get(key)!==item||item.running)return;
@@ -3012,7 +3035,7 @@
           requireSendReceipt(key,result);
           // A cleared field acknowledges only a committed encrypted outbox entry or a server receipt.
           // Keep any newer input, including an edit made while this device was writing.
-          const sameEdit=!intent||intent.edits===intent.state.edits;
+          const sameEdit=!standaloneSticker&&(!intent||intent.edits===intent.state.edits);
           if(sameEdit&&drafts.get(id)===original){draftRooms.delete(id);drafts.delete(id);}
           if(sameEdit&&roomNow(id)&&plainComposer()&&draft.value===original){
             draftRooms.delete(id);draft.value='';written=false;draftMentions.delete(id);draftConflicts.delete(id);mentions.replaceChildren();drawComposer();
