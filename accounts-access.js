@@ -34,6 +34,7 @@
     accountingProduct:['الحسابات والتكاليف وإدارة المعمل.','Accounts, costs and factory management.','Hesaplar, maliyetler ve üretim yönetimi.','Comptes, coûts et gestion de l’atelier.','Учёт, затраты и управление производством.'],
     businessDeviceHelp:['أدخل بيانات حساب الشركة أو امسح رمز جهازك الذي أصدره المسؤول.','Use your company account or scan the device code from your administrator.','Şirket hesabınızla giriş yapın veya yöneticinin verdiği cihaz kodunu tarayın.','Utilisez votre compte d’entreprise ou scannez le code fourni pour cet appareil.','Войдите с учётной записью компании или отсканируйте код устройства от администратора.'],
     businessOwnerHelp:['لتفعيل شركتك، افتح دعوة المالك من المسؤول وأكمل بياناتك ثم عُد لتسجيل الدخول.','Open the owner invitation from your administrator, complete setup, then return to sign in.','Yönetici tarafından iletilen sahip davetini açın, kurulumu tamamlayın ve giriş yapın.','Ouvrez l’invitation du propriétaire, terminez la configuration puis revenez vous connecter.','Откройте приглашение владельца, завершите настройку и вернитесь для входа.'],
+    chatOffline:['أنت غير متصل بالإنترنت. اتصل بالشبكة لتسجيل الدخول.','You’re offline. Connect to the internet to sign in.','Çevrimdışısınız. Giriş yapmak için internete bağlanın.','Vous êtes hors ligne. Connectez-vous à Internet pour vous identifier.','Нет сети. Для входа подключитесь к интернету.'],
     businessNetwork:['تعذّر الاتصال بخادم الشركة. تحقق من الإنترنت ثم أعد المحاولة.','Could not reach the company server. Check your connection and retry.','Şirket sunucusuna bağlanılamadı. Bağlantınızı kontrol edip yeniden deneyin.','Connexion au serveur impossible. Vérifiez Internet et réessayez.','Не удалось подключиться к серверу компании. Проверьте Интернет и повторите попытку.'],
     businessStorage:['حدّث التطبيق واسمح بالتخزين على هذا الجهاز، ثم أعد المحاولة.','Update the app and allow device storage, then try again.','Uygulamayı güncelleyin, cihaz depolamasına izin verin ve tekrar deneyin.','Mettez l’application à jour et autorisez le stockage sur cet appareil, puis réessayez.','Обновите приложение и разрешите хранение данных на этом устройстве, затем повторите попытку.'],
     businessCloud:['تتحقّق الشركة من حسابك وصلاحياتك عند تسجيل الدخول.','Your account and permissions are verified when you sign in.','Giriş yaptığınızda hesabınız ve izinleriniz doğrulanır.','Votre compte et vos droits sont vérifiés à la connexion.','При входе проверяются ваша учётная запись и права доступа.'],
@@ -86,7 +87,7 @@
     CLOUD_UNCONFIGURED:'cloudUnavailable',IDENTITY_STORAGE:'storage',STORAGE_ERROR:'storage',
     IDENTITY_STATE_INVALID:'storage',CONFLICT:'storage'
   }));
-  const entryText=businessEntry?{entryOwnerHelp:'businessOwnerHelp',entryDeviceHelp:'businessDeviceHelp',cloud:'businessCloud',network:'businessNetwork',deviceStorage:'businessStorage'}:{};
+  const entryText=businessEntry?{entryOwnerHelp:'businessOwnerHelp',entryDeviceHelp:'businessDeviceHelp',cloud:'businessCloud',network:'businessNetwork',deviceStorage:'businessStorage'}:root.WFMarkChatApp?{network:'businessNetwork'}:{};
   const text=key=>words[entryText[key]||key][locales.indexOf(locale())];
   const make=(tag,cls,caption)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(caption!==undefined)el.textContent=caption;return el;};
   const lockIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
@@ -745,6 +746,19 @@
     });
     translateLock();
   }
+  // This is a passive signal, separate from a rejected sign-in or server error.
+  // Connectivity events never submit credentials or replace a pending action.
+  function chatConnectionChanged(){
+    if(!remoteMode||!root.WFMarkChatApp||!lockSurface||lockSurface.hidden||loginForm.hidden||loginBusy)return;
+    if(root.navigator?.onLine===false){
+      if(!statusKey&&!status.textContent)feedback('chatOffline');
+    }else if(statusKey==='chatOffline')feedback();
+  }
+  if(root.WFMarkChatApp){
+    root.addEventListener('offline',chatConnectionChanged);
+    root.addEventListener('online',chatConnectionChanged);
+    root.addEventListener('pageshow',chatConnectionChanged);
+  }
   function showLogin(error){
     const arriving=!lockSurface||lockSurface.hidden;
     buildLock();setLocked(true);entryLayout?.layout();
@@ -754,7 +768,10 @@
     else{
       loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());
       if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
-      else{feedback(remoteMode&&root.navigator?.onLine===false?'network':'');pose('idle');}
+      else{
+        const offline=remoteMode&&root.navigator?.onLine===false;
+        feedback(offline?(root.WFMarkChatApp?'chatOffline':'network'):'');pose('idle');
+      }
       const openJoin=lockSurface.querySelector('.wf-company-join-applicant[open] > summary');
       if(openJoin){
         if(standaloneEntry)lockSurface.querySelector('.wf-company-join-applicant .wf-entry-sheet-close')?.focus({preventScroll:true});

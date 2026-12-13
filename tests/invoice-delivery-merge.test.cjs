@@ -137,11 +137,17 @@ test('repeated delivery preserves original dates and a legacy restore preserves 
 });
 
 test('legacy invoice list search tolerates missing invoice numbers and numeric customer and invoice labels', () => {
-  const list=(rows,search,invTabFilter='all',invClientFilter='',businessMatch=undefined)=>
-    Array.from(vm.runInNewContext(listFilter+'list.map(row=>row.id);',{S:{invoices:rows,invTabFilter,invClientFilter},search,businessMatch}));
+  const list=(rows,search,invTabFilter='all',invClientFilter='',businessMatch=undefined)=>{
+    const container={dataset:{}};
+    const context={S:{invoices:rows,invTabFilter,invClientFilter},search,businessMatch,container};
+    const ids=Array.from(vm.runInNewContext(listFilter+'list.map(row=>row.id);',context));
+    assert.equal(container.dataset.wowMatches,businessMatch?String(ids.length):undefined);
+    return ids;
+  };
   const rows=[{id:'none',companyId:'c'},{id:'arch',archived:true,companyName:42},{id:'num',companyId:'c',invNo:731}];
   assert.deepEqual(list(rows,''),['num','none']);
   assert.deepEqual(list(rows,'4','archived'),['arch']);
   assert.deepEqual(list(rows,'73','all','c'),['num']);
   assert.deepEqual(list(rows,'custom','all','c',row=>row.id==='none'),['none']);
+  assert.deepEqual(list(rows,'absent','all','c',()=>false),[]);
 });

@@ -108,6 +108,18 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     assert.equal(requests.filter(x=>x==='auth.customerOptions').length,2);
     assert.equal(requests.includes('auth.customerRecover'),false);
   }
+  const connection=page.locator('#wfAccountLoginStatus');
+  const userField=page.locator('#wfAccountLoginUsername');
+  await userField.fill('test-reconnect');
+  const beforeSignIn=requests.length;
+  await page.context().setOffline(true);
+  await page.waitForFunction(()=>document.getElementById('wfAccountLoginStatus').textContent.includes('غير متصل'));
+  await page.context().setOffline(false);
+  await page.waitForFunction(()=>!document.getElementById('wfAccountLoginStatus').textContent);
+  assert.equal(await userField.inputValue(),'test-reconnect');
+  assert.equal(await connection.textContent(),'');
+  assert.equal(requests.slice(beforeSignIn).some(action=>action==='auth.signIn'),false);
+  await userField.fill('');
   assert.equal(await page.locator('.wf-login-brand-name').textContent(),'واو شات');
   assert.equal(await page.evaluate(()=>WFAccountAccess.isRemote()),true);
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);
