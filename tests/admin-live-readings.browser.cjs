@@ -10,7 +10,7 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
     const browser=await browserType.launch();t.after(()=>browser.close());
     const page=await browser.newPage({viewport:{width,height:840},hasTouch:true,isMobile:width<600,serviceWorkers:'block'});
     const errors=[],events=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(5500);
-    let failed=false,old=false,selfHosted=false,video=1;
+    let failed=false,old=false,selfHosted=false,video=1,shared=false,skew=0;
     const userId=randomUUID();
     const shot=await start(page,lang,async (b,route)=>{
       events.push(b.action);
@@ -22,7 +22,8 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
       const timestamp=new Date(Date.now()-(old?86400000:0)).toISOString();
       if(b.action==='platform.relay.get'){
         if(failed){await route.abort();return true;}
-        await route.fulfill({json:{ok:true,configured:true,enabled:true,active:!selfHosted,provider:selfHosted?'coturn':'cloudflare',usageStatus:'ok',usageCheckedAt:timestamp,
+        await route.fulfill({json:{ok:true,configured:true,enabled:true,active:!selfHosted,provider:selfHosted?'coturn':'cloudflare',usageStatus:'ok',usageCheckedAt:skew?new Date(Date.now()+skew).toISOString():timestamp,
+          ...(shared?{usageScope:'turn_only',remainingGb:889.12}:{}),
           calls:{capturedAt:timestamp,activeAudio:0,activeVideo:video,ringing:0,audio24h:4,video24h:2,missed24h:1},includedGb:1000,turnEgressBytes:8500000}});
         return true;
       }
@@ -42,7 +43,17 @@ for(const [browserType,lang,width] of [[chromium,'ar',360],[webkit,'en',390],[ch
     old=true;await button.tap();await home.locator('[data-snapshot=history] summary').first().waitFor();
     assert.equal(await reads.isVisible(),false);
     assert.equal(await home.locator('.mc-archived-usage').evaluate(d=>d.open),false);
-    old=false;failed=true;await button.tap();await network.locator('.platform-analytics-feedback:not(:empty)').waitFor();
+    const track=network.locator('.platform-analytics-track'),value=network.locator('.platform-analytics-traffic-value');
+    const balance=network.locator('.platform-relay-facts dd').nth(3);
+    const missing=await value.textContent();
+    assert.equal(await track.isVisible(),false);assert.equal(await track.getAttribute('aria-valuenow'),null);
+    old=false;shared=true;
+    const refresh=async()=>{await button.tap();await network.locator('.platform-analytics-refresh:enabled').waitFor();};
+    await refresh();assert.notEqual(await value.textContent(),missing);
+    assert.equal(await balance.textContent(),missing);assert.equal(await track.isVisible(),false);
+    skew=3600000;await refresh();assert.equal(await value.textContent(),missing);
+    assert.equal(await reads.isVisible(),true);
+    skew=0;failed=true;await button.tap();await network.locator('.platform-analytics-feedback:not(:empty)').waitFor();
     await page.waitForFunction(()=>!document.querySelector('.platform-analytics-refresh').disabled);
     assert.equal(await network.locator('.platform-analytics-track').getAttribute('aria-valuenow'),null);
     failed=false;selfHosted=true;video=3;await page.evaluate(()=>window.dispatchEvent(new Event('online')));

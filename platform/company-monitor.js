@@ -13,6 +13,9 @@
     remove:['إزالة','Remove','Kaldır','Retirer','Убрать'],
     compare:['مقارنة','Compare','Karşılaştır','Comparer','Сравнить'],
     all:['الكل','All','Tümü','Tout','Все'],
+    attention:['بحاجة لمتابعة','Needs attention','Takip gerekenler','À surveiller','Требуют внимания'],
+    manage:['مراجعة حالة الشركة','Review company status','Şirket durumunu incele','Vérifier la société','Проверить статус компании'],
+    attentionHint:['شركات موقوفة أو بيانات تعذّر التحقق منها أو اشتراكات منتهية أو قريبة التجديد أو مفقودة.','Suspended companies, unverified data, and expired, upcoming or missing subscriptions.','Askıdaki şirketler, doğrulanamayan veriler ve süresi dolan, yaklaşan veya eksik abonelikler.','Sociétés suspendues, données non vérifiées et abonnements expirés, à renouveler ou absents.','Приостановленные компании, непроверенные данные, истёкшие, истекающие и отсутствующие подписки.'],
     due:['تجديد قريب','Due soon','Yaklaşan','À renouveler','Скоро истекает'],
     expired:['منتهي','Expired','Süresi doldu','Expiré','Истёк'],
     missing:['بلا اشتراك','No subscription','Abonelik yok','Sans abonnement','Без подписки'],
@@ -149,16 +152,26 @@
     mark(heading.firstChild,'companies');
     const tabs=node('div','cm-tabs'),tabsByKey=new Map(),scroll=node('div','cm-body');
     const cards=node('div','cm-summary'),results=node('div','cm-results');
+    let attentionOnly=false;
+    const attention=btn('cm-attention','',()=>{
+      attentionOnly=!attentionOnly;
+      switchTo('list');
+    });
+    const attentionCount=node('strong'),attentionLabel=node('span','',t('attention'));
+    const attentionHint=node('p','cm-text cm-attention-hint',t('attentionHint'));
+    mark(attentionLabel,'warning');attention.append(attentionLabel,attentionCount);
+    attentionHint.id='cm-attention-hint';attention.setAttribute('aria-describedby',attentionHint.id);
     const tools=node('div','cm-tools'),search=node('input','cm-find');
     search.type='search';search.autocomplete='off';search.maxLength=120;search.placeholder=t('names');search.setAttribute('aria-label',t('names'));
     const filter=btn('cm-filter',t('filter'),()=>{filters.hidden=!filters.hidden;setPressed(filter,!filters.hidden);filter.setAttribute('aria-expanded',String(!filters.hidden));});
-    const reset=btn('cm-reset',t('reset'),()=>applySettings());
+    const reset=btn('cm-reset',t('reset'),()=>{applySettings();attention.focus({preventScroll:true});});
     filter.setAttribute('aria-expanded','false');filter.setAttribute('aria-controls','cm-filters');
     tools.append(search,filter,reset);
     const filters=node('section','cm-filters');filters.id='cm-filters';filters.hidden=true;
     const fields=node('div','cm-fields'),actions=node('div','cm-actions');
     const message=node('p','cm-text');message.setAttribute('role','status');
     const totals=node('div','cm-total'),footer=node('div','cm-footer');
+    totals.setAttribute('role','status');
     const exportBox=node('div','cm-export');exportBox.hidden=true;
     const pin=new Set(),review=new Map(),selected=new Set();
     let tab='list',month=monthOf(new Date()),day='',slice=[],visible=[],source=[],asOf=0;
@@ -199,6 +212,7 @@
       }catch{}
     }
     function applySettings(values=['14','all','all','byDate','','']){
+      attentionOnly=false;
       [horizon,status,access,sort,min,max].forEach((e,i)=>e.value=values[i]);
       day='';group.value='all';stage.value='all';search.value='';message.textContent='';render();
     }
@@ -240,7 +254,7 @@
       mark(action,({list:'list',calendar:'calendar',plans:'plan',compare:'compare'})[key]);
       tabs.append(action);tabsByKey.set(key,action);
     }
-    scroll.append(cards,tools,filters,totals,results);
+    scroll.append(attention,attentionHint,cards,tools,filters,totals,results);
     box.append(top,tabs,scroll,exportBox,footer);home.append(box);
     function switchTo(key){
       tab=key;day='';scroll.scrollTop=0;exportBox.hidden=true;exports.setAttribute('aria-expanded','false');
@@ -269,12 +283,17 @@
         (a.deadline?.getTime()??Infinity)-(b.deadline?.getTime()??Infinity);
       return by||collator.compare(a.name,b.name);
     }
-    function filterRows(ignoreStatus=false){
+    function needsAttention(r){
+      return r.access!=='active'||['expired','due','missing','unknown'].includes(r.status);
+    }
+    function matchesStatus(r){
+      return status.value==='all'||(status.value==='trial'?r.trial:r.status===status.value);
+    }
+    function filterRows(){
       const terms=fold(search.value).trim().split(/\s+/);
       return source.filter(r=>{
         if(!terms.every(term=>fold(r.name).includes(term)))return false;
         if(access.value!=='all'&&r.access!==access.value)return false;
-        if(!ignoreStatus&&status.value!=='all'&&!(status.value==='trial'?r.trial:r.status===status.value))return false;
         if(group.value!=='all'&&group.value!==r.planId)return false;
         if(min.value&&(r.accounts===null||r.accounts<Number(min.value)))return false;
         if(max.value&&(r.accounts===null||r.accounts>Number(max.value)))return false;
@@ -298,7 +317,15 @@
       const valid=min.validity.valid&&max.validity.valid&&(!min.value||!max.value||Number(min.value)<=Number(max.value));
       store.disabled=!valid;
       const comparison=tab==='compare';
-      slice=comparison?source.filter(r=>selected.has(r.id)):valid?filterRows():[];
+      // Keep the queue local to this page. A suspended company with an expired
+      // subscription appears once, with both reasons and both actions.
+      const pool=valid&&!comparison?filterRows():[];
+      const flagged=pool.filter(needsAttention);
+      const scope=attentionOnly?flagged:pool;
+      slice=comparison?source.filter(r=>selected.has(r.id)):scope.filter(matchesStatus);
+      attention.hidden=comparison;attentionHint.hidden=comparison||!attentionOnly;
+      setPressed(attention,attentionOnly);
+      attentionCount.textContent=!valid?'—':snapshot.busy?'…':num(flagged.filter(matchesStatus).length);
       visible=slice;
       if(tab==='calendar'){
         const monthRows=slice.filter(r=>r.deadline&&monthOf(r.deadline).getTime()===month.getTime());
@@ -311,16 +338,16 @@
       for(const [k,button] of tabsByKey)setPressed(button,k===tab);
       tabsByKey.get('compare').textContent=t('compare')+(selected.size?' · '+num(selected.size):'');
       const total=rows=>rows.every(r=>r.accounts!==null)?num(rows.reduce((n,r)=>n+r.accounts,0)):'—';
-      if(!comparison)renderCards(total,snapshot,valid?filterRows(true):[]);
+      if(!comparison)renderCards(total,snapshot,scope);
       totals.textContent=!valid&&!comparison?t('invalid'):t(comparison?'compare':'results')+' · '+num(visible.length)+'   /   '+t('count')+' · '+total(visible);
-      reset.hidden=!search.value&&access.value==='all'&&status.value==='all'&&!min.value&&!max.value&&group.value==='all'&&stage.value==='all'&&sort.value==='byDate'&&horizon.value==='14'&&valid;
+      reset.hidden=!attentionOnly&&!search.value&&access.value==='all'&&status.value==='all'&&!min.value&&!max.value&&group.value==='all'&&stage.value==='all'&&sort.value==='byDate'&&horizon.value==='14'&&valid;
       summary.textContent=t('marked')+' · '+num(pin.size)+'   /   '+t('pending')+' · '+num(source.length-review.size);
       csv.disabled=exports.disabled=!visible.length||snapshot.busy;ics.disabled=!future().length||snapshot.busy;
       csv.textContent=t('csv')+' · '+num(visible.length);ics.textContent=t('ics')+' · '+num(future().length);
       if(!visible.length){exportBox.hidden=true;exports.setAttribute('aria-expanded','false');}
       results.replaceChildren();
       if(comparison)renderComparison();
-      else if(!slice.length)results.append(node('p','cm-empty',t('empty')));
+      else if(!slice.length)results.append(node('p','cm-empty',t(snapshot.busy&&attentionOnly?'checking':'empty')));
       else if(tab==='plans')renderPlans(total);
       else if(tab==='calendar')renderCalendar();
       else renderList(slice);
@@ -358,7 +385,7 @@
     }
     function detailLink(r,page,label){
       const link=node('a','cm-link',t(label));
-      mark(link,page==='apps'?'apps':'plan');link.href='#company/'+r.id+'/'+page;
+      mark(link,({apps:'apps',subscription:'plan',management:'gear'})[page]);link.href='#company/'+r.id+'/'+page;
       link.setAttribute('aria-label',t(label)+' · '+r.name);
       link.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey)box.close();};
       return link;
@@ -368,6 +395,11 @@
       const name=node('strong','',r.name);name.dir='auto';
       const plan=node('span','cm-text',[r.planName,r.trial?t('trial'):'',t(r.access)].filter(Boolean).join(' · '));
       info.append(name,plan);
+      if(attentionOnly&&tab!=='compare'&&r.access!=='active'){
+        plan.textContent=[r.planName,r.trial?t('trial'):''].filter(Boolean).join(' · ');
+        const state=node('span','cm-attention-state',t('access')+' · '+t(r.access));
+        mark(state,'warning');info.append(state);
+      }
       const time=node('div','cm-time'),badge=node('span','cm-badge',t(r.status));
       badge.dataset.status=r.status;
       mark(badge,({current:'check',expired:'warning',due:'clock',missing:'stop'})[r.status]||'info');
@@ -392,6 +424,15 @@
         compareButton.removeAttribute('aria-pressed');
       }
       controls.append(compareButton,detailLink(r,'subscription','open'),detailLink(r,'apps','apps'));
+      if(attentionOnly&&tab!=='compare'){
+        if(r.access!=='active')controls.append(detailLink(r,'management','manage'));
+        if(r.status==='unknown'){
+          const check=btn('cm-recheck',t('retry'),()=>{
+            attention.focus();retry.click();
+          });
+          mark(check,'refresh');check.disabled=retry.disabled;controls.append(check);
+        }
+      }
       entry.append(info,count,time,controls);
       return entry;
     }

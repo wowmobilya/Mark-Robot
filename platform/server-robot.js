@@ -372,6 +372,7 @@
       const response=await fetch(url,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
       const data=await response.json().catch(()=>null);
       if(data?.service!=='mark-robot')return {state:'unverified'};
+      if(data?.checkedAt!=null&&!parseTime(data.checkedAt))return {state:'unverified'};
       if(response.ok&&data.ok===true)return {state:'ready',at:parseTime(data.checkedAt),latency:performance.now()-started};
       return {state:response.status>=500&&data.ok===false?'unavailable':'unverified'};
     }catch{
@@ -379,6 +380,71 @@
     }finally{
       clearTimeout(timeout);
     }
+  }
+  // One entry per completed check, limited to this mounted founder view.
+  // Never retain a workspace, request body, server error or user identifier.
+  const journalCopy={
+    ar:['سجل الفحوص','آخر 12 فحصًا في هذه الجلسة، الأحدث أولًا.','تحتاج متابعة','كل الفحوص','لا توجد فحوص مطابقة.','بيانات غير مكتملة','عادت القراءات','وقت الفحص','آخر فحص مكتمل','التحديث متوقف','انتهت صلاحية القراءة. حدّث حالة الخادم.'],
+    en:['Check history','Last 12 checks in this session, newest first.','Needs review','All checks','No matching checks.','Incomplete readings','Readings restored','Check time','Last complete check','Refresh paused','Readings have expired. Refresh server status.'],
+    tr:['Kontrol geçmişi','Bu oturumun son 12 kontrolü, en yenisi önce.','İncelenecek','Tüm kontroller','Eşleşen kontrol yok.','Eksik ölçümler','Ölçümler geri geldi','Kontrol saati','Son tam kontrol','Yenileme duraklatıldı','Ölçümler eskidi. Sunucu durumunu yenileyin.'],
+    fr:['Historique des contrôles','Les 12 derniers contrôles de la session, du plus récent au plus ancien.','À vérifier','Tous les contrôles','Aucun contrôle correspondant.','Mesures incomplètes','Mesures rétablies','Heure du contrôle','Dernier contrôle complet','Actualisation suspendue','Les mesures ont expiré. Actualisez le serveur.'],
+    ru:['История проверок','Последние 12 проверок сеанса, начиная с новой.','Для проверки','Все проверки','Нет подходящих проверок.','Неполные данные','Данные восстановлены','Время проверки','Последняя полная проверка','Обновление на паузе','Данные устарели. Обновите состояние сервера.']
+  };
+  function checkJournal({language,t,format,clockFormat,timeFormat}){
+    const w=journalCopy[language]||journalCopy.en;
+    const box=make('details','mc-checks'),title=titled('summary','',w[0],'pulse');
+    const trace=make('span','mc-check-trace'),total=make('span','mc-check-total');
+    trace.setAttribute('aria-hidden','true');
+    title.append(trace,total);
+    const body=make('div','mc-check-body'),hint=make('p','',w[1]),last=make('p','mc-check-last');
+    const nav=make('div','mc-check-filter'),all=make('button','',w[3]),issues=make('button');
+    nav.setAttribute('role','group');nav.setAttribute('aria-label',w[0]);
+    all.type=issues.type='button';
+    const list=make('ol','mc-check-list'),empty=make('p','',w[4]);
+    list.tabIndex=0;list.setAttribute('aria-label',w[0]);nav.append(all,issues);
+    body.append(hint,last,nav,list,empty);box.append(title,body);box.hidden=true;
+    const entries=[];
+    let reviewOnly=false;
+    function filter(value){
+      reviewOnly=value;
+      issues.setAttribute('aria-pressed',String(value));all.setAttribute('aria-pressed',String(!value));
+      for(const entry of entries)entry.row.hidden=value&&!entry.review;
+      empty.hidden=entries.some(entry=>!entry.row.hidden);
+    }
+    all.onclick=()=>filter(false);issues.onclick=()=>filter(true);
+    function record(state,now,complete,values){
+      const date=new Date(now),review=state!=='ready'||!complete;
+      const kind=review?(state==='attention'?'attention':'gap'):'ok';
+      const restored=complete&&entries[0]?.complete===false;
+      const row=make('li'),label=make('strong'),when=make('time','',clockFormat.format(date));
+      row.dataset.result=kind;
+      const caption=state==='ready'&&!complete?w[5]:t[state];
+      label.textContent=restored?w[6]+' · '+caption:caption;
+      when.dateTime=date.toISOString();when.title=w[7]+' · '+timeFormat.format(date);
+      when.setAttribute('aria-label',when.title);
+      const facts=make('span','mc-check-snapshot');
+      for(const [name,value] of values){
+        const pair=make('span','',name+' ');
+        pair.append(make('bdi','',value));facts.append(pair);
+      }
+      row.append(icon(({ok:'ready',attention:'attention',gap:'unknown'})[kind]),when,label,facts);
+      const point=make('i');point.dataset.result=kind;
+      list.prepend(row);trace.prepend(point);
+      entries.unshift({complete,review,date,row,point});
+      if(entries.length>12){
+        const old=entries.pop();old.row.remove();old.point.remove();
+      }
+      const count=format(entries.filter(entry=>entry.review).length);
+      issues.textContent=w[2]+' · '+count;
+      total.textContent=format(entries.length);
+      total.setAttribute('aria-label',w[3]+' · '+total.textContent+' · '+issues.textContent);
+      const recent=entries.find(entry=>entry.complete);
+      last.hidden=!recent;
+      last.textContent=recent?w[8]+' · '+timeFormat.format(recent.date):'';
+      if(!box.open)list.scrollTop=0;
+      filter(reviewOnly);box.hidden=false;
+    }
+    return {box,record};
   }
   function mount({host,state,request,language='ar',endpoint,createCompany,onRefreshAll}){
     if(!host||typeof request!=='function'||host.querySelector('.platform-server-robot'))return;
@@ -506,7 +572,7 @@
     thresholdLabel.append(threshold);choices.append(thresholdLabel);
     settings.append(choices);
     readings.append(jumps,settings);
-    let currentCheck=null;
+    let currentCheck=null,feedbackFromCheck=false;
     const stopBriefing=window.WFPlatformRobotBriefing?.mount({
       host:header,language,
       // A click can arrive just before the first intersection callback.
@@ -600,7 +666,7 @@
       diagnostics.hidden=false;
       diagnosticText.value=[
         t.title+' · '+t.server,
-        t[report.dataset.state],
+        status.textContent,
         ...(!fresh&&measured?[t.earlierDiagnostic]:[]),
         ...(measured?[t.last+' · '+measured.toISOString()]:[]),
         ...rows.filter(([,value])=>value!==t.unknown).map(([label,value])=>label+' · '+value),
@@ -672,7 +738,7 @@
         guide.append(make('strong','',t.review));
         if(reasons.length)guide.append(list);else guide.append(make('p','',t.other));
         serverData.append(guide);
-      }else if(fresh&&report.dataset.state==='ready')serverData.append(make('p','platform-server-robot-note',t.normal));
+      }else if(fresh&&report.dataset.state==='ready'&&!report.hasAttribute('data-incomplete'))serverData.append(make('p','platform-server-robot-note',t.normal));
       serverData.append(metrics(rows.filter(([label])=>label!==t.database&&label!==t.connections)));
       const active=Array.isArray(data.incidents)?data.incidents.filter(item=>item.active).map(item=>({code:item.code,at:item.lastSeenAt})):[];
       const failures=Array.isArray(data.recentFailures)?data.recentFailures:[];
@@ -753,8 +819,13 @@
       button.onkeydown=event=>{if(event.key==='Escape'&&selected!==null){event.stopPropagation();selectSignal(selected);}};
       label.append(button);item.dataset.signal=key;item.append(label,value);strip.append(item);signals.set(key,{name,button,item,value,hint});
     }
+    const journal=checkJournal({language,t,format,clockFormat,timeFormat});
+    const journalText=journalCopy[language]||journalCopy.en;
+    const paused=make('small','mc-paused',journalText[9]);
     const auto=make('button','mc-server-auto');auto.type='button';
     function reflectAuto(){
+      paused.hidden=automatic;
+      if(!automatic)clearTimeout(refreshTimer);
       auto.textContent=labels[3]+' · '+labels[automatic?5:4];auto.setAttribute('aria-pressed',String(automatic));
       window.WFAdminEmoji?.mark(auto,automatic?'pause':'play');
     }
@@ -762,15 +833,20 @@
       automatic=!automatic;reflectAuto();
       if(automatic){nextReading=0;refreshVisible();}
     };
-    if(window.WFAdminControls){header.append(strip,detail,feedback);readings.querySelector('summary')?.after(auto);}
+    if(window.WFAdminControls){
+      title.append(paused);header.append(strip,detail,feedback);
+      readings.querySelector('summary')?.after(auto);
+      report.insertBefore(journal.box,readings);
+    }
     const readingListeners=new Set();
     let lastReading;
     const elapsed=new Intl.NumberFormat(language,{style:'unit',unit:'millisecond',maximumFractionDigits:0});
+    const count=value=>Number.isSafeInteger(value)&&value>=0;
     function publishReading(reading,data=null){
       latest=data;
       for(const [key,row] of signals){
         const value=key==='queue'?data?.push?.pending:reading[key];
-        row.available=quantity(value);
+        row.available=key==='latency'?quantity(value):count(value);
         row.value.textContent=row.available?(key==='latency'?elapsed.format(value):format(value)):'—';
         row.button.setAttribute('aria-label',row.name+' · '+(row.available?row.value.textContent:t.unknown));
         const warn=key==='queue'?(data?.push?.configured===false||data?.push?.overdue>0):
@@ -790,12 +866,21 @@
     }
     async function runServerCheck(){
       if(refresh.disabled||!report.isConnected)return false;
-      nextReading=Date.now()+refreshInterval;clearTimeout(ageTimer);refresh.disabled=true;setState('checking');strip.setAttribute('aria-busy','true');
+      // Keep the previous sample's deadline active until its replacement arrives.
+      nextReading=Date.now()+refreshInterval;refresh.disabled=true;setState('checking');strip.setAttribute('aria-busy','true');
       try{
-        const [health,operations]=await Promise.allSettled([readHealth(endpoint),request('operationsReport')]);
+        const [health,operations]=await Promise.allSettled([readHealth(endpoint),Promise.resolve().then(()=>request('operationsReport'))]);
         if(!report.isConnected)return false;
+        clearTimeout(ageTimer);
         const publicHealth=health.status==='fulfilled'?health.value:{state:'unverified'};
-        const data=operations.status==='fulfilled'?operations.value:null;
+        // Reject malformed counters once, before they can reach a tile, alert or copied report.
+        const source=operations.status==='fulfilled'?operations.value:null;
+        const counter=value=>count(value)?value:null;
+        const data=source&&{
+          ...source,activeIncidents:counter(source.activeIncidents),
+          database:source.database&&{...source.database,clientConnections:counter(source.database.clientConnections)},
+          push:source.push&&{...source.push,pending:counter(source.push.pending)}
+        };
         const now=Date.now(),stamp=parseTime(data?.checkedAt);
         const complete=typeof data?.healthy==='boolean'&&!!stamp;
         const fresh=complete&&current(stamp,now);
@@ -806,20 +891,27 @@
         setState(state);
         setTime(checked,t.checked,live&&publicHealth.at||new Date(now));
         const latency=live&&quantity(publicHealth.latency)?Math.round(publicHealth.latency):null;
-        const duration=quantity(latency)?new Intl.NumberFormat(language,{
-          style:'unit',unit:'millisecond',maximumFractionDigits:0
-        }).format(latency):null;
+        const duration=quantity(latency)?elapsed.format(latency):null;
+        const measured=fresh&&!old;
+        const completeCheck=measured&&live&&[data.activeIncidents,data.database?.clientConnections,data.push?.pending].every(count);
+        if((state==='ready'||state==='attention')&&!completeCheck){
+          status.append(' · '+journalText[5]);
+        }
+        report.toggleAttribute('data-incomplete',!completeCheck);
         showOperations(fresh?data:null,duration);
         if(old)serverData.prepend(make('p','platform-server-robot-notice',t.outdated));
-        const measured=fresh&&!old;
         publishReading({
-          latency,incidents:measured&&quantity(data.activeIncidents)?data.activeIncidents:null,
-          connections:measured&&quantity(data.database?.clientConnections)?data.database.clientConnections:null,
+          latency,incidents:measured?data.activeIncidents:null,
+          connections:measured?data.database?.clientConnections??null:null,
           checkedAt:measured?stamp.getTime():null
         },measured?data:null);
+        if(window.WFAdminControls)journal.record(state,now,completeCheck,
+          Array.from(signals.values(),row=>[row.name,row.available?row.value.textContent:'—']));
         if(measured||live){
           const expire=()=>{
             if(!report.isConnected)return;
+            report.setAttribute('data-incomplete','');
+            if(!feedback.textContent){feedbackFromCheck=true;feedback.textContent=journalText[10];}
             publishReading({latency:null,incidents:null,connections:null,checkedAt:null});
             if(['ready','attention','partial'].includes(report.dataset.state))setState('staleState');
             showOperations(null,null);
@@ -828,7 +920,8 @@
           const oldest=Math.min(now,measured?stamp.getTime():now,live&&publicHealth.at?publicHealth.at.getTime():now);
           ageTimer=setTimeout(expire,Math.max(1,oldest+maxAge-now));
         }
-        return measured&&live&&[data.activeIncidents,data.database?.clientConnections,data.push?.pending].every(quantity);
+        if(completeCheck&&feedbackFromCheck){feedbackFromCheck=false;feedback.textContent='';}
+        return completeCheck;
       }finally{refresh.disabled=refresh.hasAttribute('aria-busy');strip.removeAttribute('aria-busy');}
     }
     refresh.onclick=async()=>{
@@ -838,7 +931,11 @@
       refresh.setAttribute('aria-busy','true');
       try{
         const results=await Promise.allSettled([checkServer(),Promise.resolve().then(()=>onRefreshAll())]);
-        if(report.isConnected&&results.some(r=>r.status==='rejected'||r.value===false))feedback.textContent=text[11];
+        if(report.isConnected){
+          const failed=result=>result.status==='rejected'||result.value===false;
+          feedbackFromCheck=failed(results[0])&&!failed(results[1]);
+          if(results.some(failed))feedback.textContent=text[11];
+        }
       }finally{refresh.disabled=false;refresh.removeAttribute('aria-busy');refreshVisible();}
     };
     setState('idle');

@@ -29,6 +29,25 @@
 #content .cm-dialog h3{font-size:1.1rem;margin:0;padding:0;border:none;background:none}
 .cm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:0;border-bottom:1px solid var(--sh-line)}
 .cm-body{overflow:auto;overscroll-behavior:contain;padding:1rem;min-height:0;background:var(--bg);scrollbar-width:thin}
+#content .cm-dialog .cm-attention{
+  display:flex;width:100%;align-items:center;justify-content:space-between;gap:.6rem;
+  margin:0 0 .56rem;padding:.5rem .78rem;border-radius:14px;text-align:start
+}
+.cm-attention>span{display:flex;align-items:center;gap:.38rem}
+.cm-attention strong{
+  min-width:2rem;text-align:center;font-size:1rem;font-variant-numeric:tabular-nums;
+  padding:.14rem .52rem;border-radius:10px;background:color-mix(in srgb,currentColor 10%,transparent)
+}
+/* Preserve pressed states against the shared neutral button surface. */
+#content #platform-page-home .cm-dialog button[aria-pressed=true]:not([hidden]){
+  color:var(--sh-paper);background:var(--sh-ink);border-color:transparent
+}
+#content .cm-dialog .cm-attention-hint{margin:.15rem 0 .6rem;line-height:1.55;overflow-wrap:anywhere}
+.cm-attention-state{font-size:.82rem;font-weight:700;color:var(--sh-negative,var(--text))}
+.cm-controls:has(:is(.cm-recheck,[href$="/management"])){flex-wrap:wrap}
+#content #platform-page-home .cm-dialog .cm-controls :is(.cm-recheck,[href$="/management"]){
+  grid-column:1/-1;background:var(--sh-ink);color:var(--sh-paper);border-color:transparent
+}
 .cm-summary,.cm-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
 .cm-summary:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
 #content .cm-dialog .cm-stat{display:grid;justify-items:start;justify-content:stretch;text-align:start;gap:0;padding:.8rem}
@@ -129,4 +148,13 @@
   #content .cm-dialog .cm-stat>span{font-size:.76rem}
   #content .cm-dialog :is(.cm-tools,.cm-actions,.cm-footer,.cm-controls,.cm-export) :is(button,a){font-size:.76rem;padding-inline:.33rem}
   #content .cm-dialog .cm-controls .cm-pin{font-size:1.25rem}
+}
+@container monitor (max-width:22rem){
+  #content #platform-page-home .cm-dialog :is(.cm-controls,.cm-tools) :is(a,button){
+    --ma-size:1.25em;font-size:.74rem;padding:.32rem .2rem;line-height:1.4;gap:.15rem
+  }
+  #content #platform-page-home .cm-controls .cm-pin{font-size:1.22rem}
+  #content #platform-page-home .cm-dialog .cm-controls :is(.cm-choose,.cm-review,.cm-link){
+    flex-direction:column
+  }
 }

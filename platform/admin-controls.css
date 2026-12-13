@@ -1055,3 +1055,68 @@ html body #content #platform-page-home .platform-analytics-traffic .platform-rel
 @container traffic (max-width:239px){
   html body #content #platform-page-home .platform-analytics-traffic .platform-relay-facts{grid-template-columns:minmax(0,1fr)}
 }
+
+/* The journal uses completed readings from the home card. No rolling estimates. */
+html body #content #platform-page-home .mc-services[data-incomplete][data-state=ready]{--robot-tone:var(--mc-sub)}
+#content #platform-page-home .mc-services .mc-paused:not([hidden]){
+  display:block;color:var(--mc-sub);font-size:.77rem;line-height:1.5
+}
+#content #platform-page-home .mc-services>.mc-checks{
+  min-width:0;max-width:100%;padding:0;margin:0;border:0;border-radius:16px;
+  background:var(--mc-soft);color:var(--mc-ink);box-shadow:var(--mc-lift)
+}
+#content #platform-page-home .mc-checks summary{
+  list-style:none;cursor:pointer;min-height:48px;padding:8px 12px;display:flex;align-items:center;
+  border:0;gap:8px;font-size:.88rem;line-height:1.55;font-weight:650;border-radius:16px;background:none
+}
+#content .mc-checks summary::-webkit-details-marker{display:none}
+#content .mc-checks summary::after{
+  content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;
+  flex:none;transform:rotate(45deg);margin-inline:5px 2px
+}
+#content .mc-checks[open] summary::after{transform:rotate(225deg)}
+#content .mc-checks .platform-agent-icon{width:19px;height:19px;flex:none;color:var(--mc-meter);margin:0}
+#content .mc-check-total{font-size:.85rem;color:var(--mc-sub);font-variant-numeric:tabular-nums}
+#content .mc-check-trace{
+  margin-inline-start:auto;display:flex;gap:3px;align-items:center;justify-content:end;
+  height:20px;flex:0 1 105px;min-width:0;overflow:hidden
+}
+#content .mc-check-trace i{width:6px;min-width:2px;height:13px;flex-shrink:1;border-radius:4px;background:var(--signal-tone)}
+#content .mc-check-trace i[data-result=attention]{background:var(--mc-stop);height:19px}
+#content .mc-check-trace i[data-result=gap]{background:var(--mc-sub);height:5px}
+#content .mc-check-body{display:grid;gap:9px;padding:2px 12px 12px;min-width:0}
+#content #platform-page-home .mc-check-body p{font-size:.81rem;line-height:1.55;color:var(--mc-sub);margin:0}
+#content .mc-check-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;background:var(--mc-panel);border-radius:14px;gap:3px}
+html body #content #platform-page-home .mc-check-filter>button{
+  border:0;box-shadow:none;background:transparent;min-height:44px;color:var(--mc-sub);
+  min-width:0;width:100%;font-size:.82rem;line-height:1.4;overflow-wrap:anywhere;padding:5px;border-radius:11px
+}
+html body #content #platform-page-home .mc-check-filter>button[aria-pressed=true]{
+  color:var(--mc-ink);background:var(--mc-lit);box-shadow:var(--mc-lift)
+}
+#content .mc-check-list{
+  list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:min(44dvh,345px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#content .mc-check-list>li:not([hidden]){
+  display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;
+  margin:0;padding:10px;border-radius:13px;background:var(--mc-panel);color:var(--mc-ink);
+  line-height:1.5;font-size:.8rem;overflow-wrap:anywhere
+}
+#content .mc-check-list time{grid-area:1/3;color:var(--mc-sub);font-size:.77rem;font-variant-numeric:tabular-nums}
+#content .mc-check-list li[data-result=ok] svg{color:var(--signal-tone)}
+#content .mc-check-list li[data-result=attention] svg{color:var(--mc-stop)}
+#content .mc-check-snapshot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--mc-sub)}
+#content .mc-check-snapshot bdi{font-weight:650;color:var(--mc-ink);font-variant-numeric:tabular-nums}
+@container services (max-width:365px){
+  #content .mc-check-list>li:not([hidden]){grid-template-columns:auto minmax(0,1fr)}
+  #content .mc-check-list time{grid-area:1/2}
+  #content .mc-check-list strong{grid-column:1/-1}
+  #content .mc-check-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #content .mc-check-trace{flex-basis:62px;gap:2px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mc-checks[open] .mc-check-body,
+  html:not([data-wf-motion=reduced]) .mc-check-trace i:first-child{animation:mc-open-sheet .18s ease-out}
+  html:not([data-wf-motion=reduced]) .mc-checks summary::after{transition:transform .16s ease-out}
+}

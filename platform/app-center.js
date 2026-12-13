@@ -37,6 +37,7 @@
     noMatch:['لا توجد نتائج','No matches','Sonuç yok','Aucun résultat','Совпадений нет'],
     status:['إتاحة التطبيق','App access','Uygulama erişimi','Accès à l’application','Доступ к приложению'],
     on:['مفعّل','Enabled','Etkin','Activé','Включено'],
+    allRoles:['كل الأدوار','All roles','Tüm roller','Tous les rôles','Все роли'],
     off:['متوقف','Disabled','Kapalı','Désactivé','Выключено'],
     limit:['مقيّد','Restricted','Sınırlı','Restreint','Ограничено'],
     access:['الأدوار المسموح لها','Allowed roles','İzinli roller','Rôles autorisés','Разрешённые роли'],
@@ -197,7 +198,35 @@
     root.append(bar);root.hidden=true;
     const filters=panel('filters','filter'),matrix=panel('matrix','shield'),compare=panel('compare','compare');
     const input=el('input','ac-query'),clear=el('button','ac-secondary',t('clear'),'reset');
-    const status=picker(['all','on','limit','off','unlinked','pending'].map(id=>({id,name:t(id)})),'all',t('status'),filter);
+    const savedStates=['all','on','limit','off','unlinked'];
+    const stateName=key=>t(key==='on'?'allRoles':key);
+    const status=picker([...savedStates,'pending'].map(id=>({id,name:stateName(id)})),'all',t('status'),filter);
+    const summary=el('div','ac-access-summary'),paused=el('p','ac-access-paused',t('paused'),'stop');
+    summary.setAttribute('role','group');summary.setAttribute('aria-label',t('current'));
+    const counters=new Map();
+    for(const key of savedStates){
+      const button=el('button','ac-access-filter'),value=el('strong');
+      button.dataset.state=key;
+      button.append(el('span','',stateName(key),key==='all'?'apps':stateIcons[key]),value);
+      button.onclick=()=>{
+        // The count always covers the whole selected company, even after a text search.
+        status.value=key===status.value&&!input.value?'all':key;input.value='';filter();
+        motion(tiles);
+      };
+      summary.append(button);counters.set(key,{button,value});
+    }
+    const title=el('div','ac-access-title');
+    title.append(el('span','',t('current')),paused);root.prepend(title,summary);
+    function updateCounts(){
+      paused.hidden=data.status!=='suspended';
+      const counts={all:managed.length,on:0,limit:0,off:0,unlinked:0};
+      for(const app of managed)counts[stateOf(itemFor(app.id))]++;
+      for(const [key,{button,value}] of counters){
+        value.textContent=num(counts[key]);
+        button.disabled=!counts[key];
+        button.hidden=key==='unlinked'&&!counts[key];
+      }
+    }
     const count=el('span','ac-filter-count'),empty=el('p','ac-no-match',t('noMatch'));
     empty.hidden=true;count.setAttribute('role','status');
     input.type='search';input.autocomplete='off';input.placeholder=t('appName');input.setAttribute('aria-label',t('appName'));
@@ -214,10 +243,12 @@
         if(!tile.hidden)shown++;
       });
       empty.hidden=shown>0;
+      tiles.classList.toggle('ac-single-result',shown===1);
       // A filter must never leave a different, hidden app open for editing.
       editor.hidden=!tiles.querySelector('[aria-pressed=true]:not([hidden])');
       const stats=num(shown)+' / '+num(managed.length);
       count.textContent=stats;
+      for(const [state,{button}] of counters)button.setAttribute('aria-pressed',String(key===state&&!input.value));
       filters.button.textContent=t('filters');
       if(key!=='all'||input.value){
         const ratio=el('bdi','',stats);ratio.dir='ltr';filters.button.append(ratio);
@@ -246,7 +277,13 @@
         if(state==='allowed')allowed++;
         if(state!=='unlinked')linked++;
         label.dataset.tone=state==='allowed'?'on':state==='unlinked'?'warn':'off';
-        line.dataset.access=state;line.append(el('bdi','',name(app)),label);coverageList.append(line);
+        const open=el('button','ac-coverage-open'),arrow=el('span','ac-arrow','›');
+        arrow.setAttribute('aria-hidden','true');
+        open.dataset.forApp=app.id;
+        open.setAttribute('aria-label',[t('open'),name(app),t(role),t(state)].join(' · '));
+        open.append(el('bdi','',name(app)),label,arrow);
+        open.onclick=()=>{clearFilters();matrix.button.click();jump(app);};
+        line.dataset.access=state;line.append(open);coverageList.append(line);
       }
       // The API groups only active accounts; a missing group has zero active accounts.
       const n=data.roles[role]||0;
@@ -306,11 +343,16 @@
     }
     function sync(snapshot){
       const changed=data!==snapshot;data=snapshot;root.hidden=!data;
-      if(!data){editor.hidden=false;wrap.replaceChildren();coverageList.replaceChildren();compare.panel.replaceChildren();stats.textContent='';return;}
+      if(!data){
+        editor.hidden=false;wrap.replaceChildren();coverageList.replaceChildren();compare.panel.replaceChildren();stats.textContent='';
+        for(const {value} of counters.values())value.textContent='';
+        return;
+      }
+      if(changed)updateCounts();
       if(changed&&!matrix.panel.hidden)drawMatrix();
       drawDrafts();filter();
     }
-    return {root,sync};
+    return {root,sync,clearFilters};
   }
 
   function mountHome({home,companies,rows,links,nav,lang,companyRows,titles}){
@@ -744,6 +786,9 @@
         const msg=saved?t('saved'):reason?t(reason):'';
         notice((msg?msg+' · ':'')+time.format(new Date(data.checkedAt)),saved?'ok':reason?'warn':'');
         paint();
+        // A reviewed save can change the app's category or clear its last draft.
+        // Keep the same app visible for confirmation, including reconciled writes.
+        if(change&&editor.hidden)tools.clearFilters();
       }catch{
         if(!current())return;
         data=null;trail.clear();notice(t(change?'uncertain':'accessError'),'warn');paint();

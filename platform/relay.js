@@ -58,6 +58,53 @@
       own:'Марк передаёт аудио- и видеовызовы через coturn.',backup:'Отключить резервный ретранслятор Cloudflare',none:'Ретранслятор не настроен.'
     }
   };
+  const guideWords={
+    ar:{
+      title:'تحليل المكالمات وحلّ المشاكل',answered:'المُجاب عنها في 24 ساعة',zero:'لا توجد مكالمات مُجاب عنها في آخر 24 ساعة.',
+      retry:'حدّث سجل المكالمات لعرض توزيع الصوت والفيديو.',offline:'الجهاز غير متصل. سنحدّث القراءات عند عودة الاتصال.',
+      unreachable:'تعذّر الوصول إلى الخدمة. تأكد من اتصالك ثم اضغط «فحص الخدمة».',
+      direct:'عند تعذّر الاتصال المباشر، قد تحتاج المكالمة إلى خادم تمرير. راجع إعدادات التمرير أدناه.',
+      device:'إذا غاب الصوت أو الفيديو، تحقّق من إذن الميكروفون والكاميرا على الجهازين ثم جرّب مكالمة قصيرة.',
+      shared:'راجع فوترة Cloudflare لمعرفة الحصة المتبقية.',
+      outdated:'تعذّر تأكيد وقت قراءة الاستهلاك. انتظر التحديث التالي.'
+    },
+    en:{
+      title:'Call insights and troubleshooting',answered:'Answered in the last 24 hours',zero:'No calls were answered during this period.',
+      retry:'Refresh the call log to see the voice and video breakdown.',offline:'This device is offline. Readings will refresh on reconnect.',
+      unreachable:'The service did not respond. Check your connection, then select “Check service”.',
+      direct:'Calls may need a relay if a direct connection fails. Review the relay settings below.',
+      device:'If audio or video is missing, check microphone and camera permissions on both devices and try a short call.',
+      shared:'Check Cloudflare billing for the remaining allowance.',
+      outdated:'Usage time could not be verified. Wait for the next reading.'
+    },
+    tr:{
+      title:'Arama analizi ve sorun giderme',answered:'Son 24 saatte yanıtlananlar',zero:'Bu süre içinde yanıtlanan arama yok.',
+      retry:'Ses ve görüntü dağılımını görmek için arama kaydını yenileyin.',offline:'Cihaz çevrimdışı. Bağlantı kurulunca veriler yenilenecek.',
+      unreachable:'Hizmet yanıt vermedi. Bağlantınızı kontrol edip “Hizmeti denetle”yi seçin.',
+      direct:'Doğrudan bağlantı kurulamazsa aktarım gerekebilir. Aşağıdaki aktarım ayarlarını kontrol edin.',
+      device:'Ses veya görüntü yoksa iki cihazdaki mikrofon ve kamera izinlerini kontrol edin, ardından kısa bir arama deneyin.',
+      shared:'Kalan kota için Cloudflare faturasına bakın.',
+      outdated:'Kullanım zamanı doğrulanamadı. Sonraki ölçümü bekleyin.'
+    },
+    fr:{
+      title:'Analyse et dépannage des appels',answered:'Appels décrochés en 24 h',zero:'Aucun appel décroché sur cette période.',
+      retry:'Actualisez le journal pour voir la répartition audio et vidéo.',offline:'Appareil hors ligne. Les données seront actualisées à la reconnexion.',
+      unreachable:'Le service ne répond pas. Contrôlez votre connexion, puis sélectionnez « Vérifier le service ».',
+      direct:'En cas d’échec de la connexion directe, un relais peut être nécessaire. Vérifiez ses réglages ci-dessous.',
+      device:'Si le son ou la vidéo manque, vérifiez les autorisations du micro et de la caméra sur les deux appareils, puis passez un appel bref.',
+      shared:'Consultez la facturation Cloudflare pour le quota restant.',
+      outdated:'Heure du relevé non vérifiée. Attendez le prochain relevé.'
+    },
+    ru:{
+      title:'Анализ звонков и помощь',answered:'Принятые звонки за 24 часа',zero:'За этот период нет принятых звонков.',
+      retry:'Обновите журнал, чтобы увидеть доли аудио- и видеозвонков.',offline:'Устройство не в сети. Данные обновятся при подключении.',
+      unreachable:'Сервис не отвечает. Проверьте соединение и нажмите «Проверить сервис».',
+      direct:'Если прямое соединение невозможно, может потребоваться ретранслятор. Проверьте настройки ниже.',
+      device:'Если нет звука или видео, проверьте доступ к микрофону и камере на обоих устройствах и сделайте короткий звонок.',
+      shared:'Остаток квоты уточняйте в счетах Cloudflare.',
+      outdated:'Время измерения трафика не подтверждено. Дождитесь следующего обновления.'
+    }
+  };
   const make=(tag,text,cls)=>{
     const node=document.createElement(tag);
     if(text!=null)node.textContent=text;
@@ -65,6 +112,11 @@
     return node;
   };
   const stamp=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT/.test(value)&&Number.isFinite(Date.parse(value));
+  function recent(stampAt){
+    if(!stamp(stampAt))return false;
+    const age=Date.now()-Date.parse(stampAt);
+    return age>=-60000&&age<=120000;
+  }
   const count=value=>Number.isSafeInteger(value)&&value>=0;
   const valid=n=>Number.isFinite(n)&&n>=0;
   function link(title,href){
@@ -85,7 +137,7 @@
   }
 
   function mount(host,lang,request){
-    const t=words[lang]||words.ar,c=callWords[lang]||callWords.ar;
+    const t=words[lang]||words.ar,c=callWords[lang]||callWords.ar,g=guideWords[lang]||guideWords.ar;
     const service=serviceWords[lang]||serviceWords.ar,labels=capabilities[lang]||capabilities.ar;
     const number=new Intl.NumberFormat(lang),date=new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'medium'});
     const time=new Intl.DateTimeFormat(lang,{timeStyle:'medium'});
@@ -117,7 +169,21 @@
       summary.append(row);
     }
     summary.append(feedback,refresh);
-    hero.append(banner,summary,make('small',c.note));
+    const guide=make('details',null,'call-guide'),toggle=make('summary',g.title),content=make('div');
+    const total=make('strong'),mix=make('div',null,'call-mix'),track=make('div',null,'call-split');
+    const audio=make('span'),video=make('span'),advice=make('p',null,'call-advice');
+    const percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1});
+    track.setAttribute('aria-hidden','true');
+    window.WFAdminEmoji?.mark(toggle,'chart');
+    mix.append(audio,video,track);
+    const breakdown=make('div');breakdown.append(total,mix);
+    content.append(breakdown,advice);guide.append(toggle,content);
+    guide.ontoggle=()=>{
+      if(!guide.open||!visible())return;
+      explain();
+      window.WFNavigationMotion?.reveal?.(content);
+    };
+    hero.append(banner,summary,make('small',c.note),guide);
     const config=window.WOW_CLOUD_CONFIG,endpoint=new URL(config.endpoint,location.href);
     const checked=make('p'),check=make('button',service[6]),details=make('dl');
     check.type='button';
@@ -128,11 +194,28 @@
     host.append(hero,body,info);
     window.WFNavigationMotion?.reveal?.(hero);
     let disposed=false,serviceRequest=null,reportedProvider=null,state=null,lastCalls=null,signature=null;
-    let timer,pending=false,lastRead=0,control=null;
+    let timer,pending=false,lastRead=0,control=null,connectionVersion=0;
     const visible=()=>!disposed&&host.isConnected&&!document.hidden&&!host.closest('[hidden],[inert]');
+    function explain(){
+      // Missed and ringing calls are separate. The log is not a record of every attempt.
+      const calls=hero.dataset.reading==='ok'&&recent(lastCalls?.capturedAt)?lastCalls:null;
+      const answered=calls?calls.audio24h+calls.video24h:null;
+      mix.hidden=!count(answered)||answered===0;
+      total.textContent=!count(answered)?g.retry:answered===0?g.zero:g.answered+'\u00a0·\u00a0'+number.format(answered);
+      if(!mix.hidden){
+        audio.textContent=c.audio+' '+percent.format(calls.audio24h/answered);
+        video.textContent=c.video+' '+percent.format(calls.video24h/answered);
+        track.style.setProperty('--voice-share',calls.audio24h/answered);
+      }
+      const serviceStatus=hero.dataset.service;
+      if(serviceStatus==='offline'){total.textContent=c.unavailable;advice.textContent='';}
+      else if(serviceStatus==='unavailable')advice.textContent=g.unreachable;
+      else if(serviceStatus==='checking'||(!state&&pending))advice.textContent=t[20];
+      else if(!state)advice.textContent='';
+      else advice.textContent=providerMode(state)==='coturn'||state.active?g.device:g.direct;
+    }
     function showCalls(sample){
-      const age=Date.now()-Date.parse(sample?.capturedAt);
-      const fresh=age>=-60000&&age<=120000&&stamp(sample?.capturedAt)&&[...counters.keys()].every(key=>count(sample[key]));
+      const fresh=recent(sample?.capturedAt)&&[...counters.keys()].every(key=>count(sample[key]));
       if(fresh)lastCalls=sample;
       hero.dataset.reading=fresh?'ok':lastCalls?'previous':'missing';
       const captured=lastCalls&&new Date(lastCalls.capturedAt);
@@ -144,6 +227,7 @@
         if(lastCalls)reading.removeAttribute('aria-label');else reading.setAttribute('aria-label',t[10]);
       }
       feedback.textContent=fresh?'':c.unavailable;
+      explain();
     }
     function providerMode(s){
       if((Object.hasOwn(s,'provider')?s.provider:reportedProvider)==='coturn')return 'coturn';
@@ -163,7 +247,7 @@
         }else{
           const readings=make('dl'),resources=make('div',null,'platform-relay-links');
           resources.append(link(t[12],'https://developers.cloudflare.com/realtime/sfu/platform/pricing/'),link(t[13],'https://dash.cloudflare.com/?to=/:account/billing'));
-          body.append(make('p',t[1]),readings,make('p',null,'call-usage'),make('p',t[11]),resources);
+          body.append(make('p',t[1]),readings,make('p',null,'call-usage'),make('p',null,'call-scope'),resources);
         }
         const form=make('form'),submit=make('button',mode==='coturn'?c.backup:t[s.enabled?16:15]);
         submit.type='submit';
@@ -176,7 +260,7 @@
         control=()=>{submit.disabled=pending||(!s.enabled&&(!canEnable||!checkbox.checked));};
         control();form.append(submit);
         form.onsubmit=event=>{
-          event.preventDefault();if(!visible()||pending||submit.disabled||!form.isConnected)return;
+          event.preventDefault();if(!visible()||body.hidden||pending||submit.disabled||!form.isConnected)return;
           perform('relay.set',s.enabled?{enabled:false}:{enabled:true,acceptPricing:true});
         };
         body.append(make('p',t[17]),form);
@@ -187,12 +271,18 @@
       readings.replaceChildren();
       add(t[2],!s.configured?t[5]:s.active?t[3]:t[4]);
       add(t[6],value(s.includedGb,unit));add(t[7],value(s.overageUsdPerGb,usd));
-      add(t[8],traffic(s.turnEgressBytes));add(t[9],value(s.remainingGb,unit));
+      // Older relays omitted both the status and timestamp. Keep those totals explicitly undated.
+      const legacy=!Object.hasOwn(s,'usageStatus')&&!Object.hasOwn(s,'usageCheckedAt');
+      const measured=s.usageStatus==='ok'&&recent(s.usageCheckedAt)&&count(s.turnEgressBytes);
+      add(t[8],measured||legacy?traffic(s.turnEgressBytes):t[10]);
+      add(t[9],s.usageScope!=='turn_only'&&(measured||legacy)?value(s.remainingGb,unit):t[10]);
+      body.querySelector('.call-scope').textContent=s.usageScope==='turn_only'?t[11]+' '+g.shared:t[11];
       usage.textContent=s.usageStatus==='unconfigured'?c.metering:s.usageStatus==='unavailable'?c.failed:
-        stamp(s.usageCheckedAt)?c.usage+' · '+date.format(new Date(s.usageCheckedAt)):'';
+        measured?c.usage+' · '+date.format(new Date(s.usageCheckedAt)):g.outdated;
     }
     async function checkService(){
       if(!visible()||serviceRequest)return;
+      if(navigator.onLine===false)return disconnected();
       check.disabled=true;
       if(!health.textContent||Date.now()-lastRead>2*interval){
         hero.dataset.service='checking';health.textContent=t[20];
@@ -225,6 +315,7 @@
         if(serviceRequest===stop){
           serviceRequest=null;check.disabled=false;
           checked.textContent=service[4]+' · '+date.format(new Date());
+          explain();
         }
       }
     }
@@ -235,25 +326,32 @@
     }
     async function perform(action,params={}){
       if(!visible()||pending)return;
+      if(navigator.onLine===false)return disconnected();
+      const version=connectionVersion;
       clearTimeout(timer);pending=true;refresh.disabled=true;refresh.setAttribute('aria-busy','true');control?.();
       if(lastCalls&&Date.now()-lastRead>2*interval)showCalls(null);
       if(!lastCalls||hero.dataset.reading==='previous')feedback.textContent=t[20];
       if(action==='relay.get')checkService();
       try{
         const result=await request(action,params);
-        if(disposed||!host.isConnected)return;
+        if(disposed||!host.isConnected||version!==connectionVersion)return;
         if(typeof result?.enabled!=='boolean'||typeof result.configured!=='boolean'||typeof result.active!=='boolean')throw Error();
         state=result;
         showRelay(state);showCalls(state.calls);
         if(action==='relay.set')checkService();
       }catch{
-        if(disposed||!host.isConnected)return;
+        if(disposed||!host.isConnected||version!==connectionVersion)return;
         state=null;signature=null;control=null;
         body.replaceChildren(make('h3',t[0]),make('p',t[19]));
         showCalls(null);
       }finally{
         pending=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');control?.();
-        lastRead=Date.now();schedule();
+        if(!disposed){
+          if(navigator.onLine===false)disconnected();
+          // The connection returned before the previous request finished. Reconcile by reading only.
+          else if(version!==connectionVersion)perform('relay.get');
+          else{body.hidden=false;lastRead=Date.now();explain();schedule();}
+        }
       }
     }
     refresh.onclick=()=>perform('relay.get');
@@ -261,16 +359,25 @@
     function pause(){
       clearTimeout(timer);serviceRequest?.abort();serviceRequest=null;check.disabled=false;
     }
+    function disconnected(){
+      // Keep previous counters labelled and preserve the form until we can recheck its terms.
+      connectionVersion++;pause();lastRead=0;body.hidden=true;refresh.disabled=check.disabled=true;
+      details.replaceChildren();checked.textContent='';
+      hero.dataset.service='offline';health.textContent=g.offline;
+      showCalls(null);feedback.textContent='';
+    }
     function close(){
       if(disposed)return;
       disposed=true;pause();observer.disconnect();
       document.removeEventListener('visibilitychange',resume);
+      window.removeEventListener('offline',disconnected);
       window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume);
       window.removeEventListener('pagehide',pause);
     }
     function resume(event){
       if(!host.isConnected){close();return;}
       if(!visible()){pause();return;}
+      if(navigator.onLine===false)return disconnected();
       const remaining=lastRead+interval-Date.now();
       if(!pending&&(remaining<=0||event?.type==='online'))perform('relay.get');
       else{
@@ -284,6 +391,7 @@
       observer.observe(node,{attributes:true,attributeFilter:['hidden','inert'],childList:node!==host});
     }
     document.addEventListener('visibilitychange',resume);
+    window.addEventListener('offline',disconnected);
     window.addEventListener('online',resume);window.addEventListener('pageshow',resume);
     window.addEventListener('pagehide',pause);
     resume();

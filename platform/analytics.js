@@ -31,6 +31,23 @@
     fr:['Appels en cours','Audio','Vidéo','Sonnerie','Relevé des appels','Voir les appels','Actualisation auto','Trafic non communiqué par le fournisseur','Voir le dernier relevé vérifié','Trafic vérifié','Relais indépendant','En attente de connexion'],
     ru:['Текущие вызовы','Аудио','Видео','Звонок','Данные о вызовах','Подробности вызовов','Автообновление','Нет данных о трафике от провайдера','Последние данные расхода','Проверка трафика','Собственный ретранслятор','Ожидание подключения']
   };
+  const usageCopy={
+    ar:['الحصة مشتركة. قراءة المكالمات وحدها لا تكفي لمعرفة المتبقي.','القراءة بلا تاريخ.','لا تتوفر قراءة حديثة لاستهلاك المكالمات.'],
+    en:['The allowance is shared. Call traffic alone cannot determine the remaining amount.','This reading is undated.','No recent call traffic reading.'],
+    tr:['Kota ortaktır. Yalnızca arama trafiğinden kalan miktar hesaplanamaz.','Ölçümün tarihi yok.','Güncel arama trafiği verisi yok.'],
+    fr:['Le quota est partagé. Le trafic des appels seul ne permet pas de calculer le solde.','Relevé sans date.','Aucun relevé récent du trafic des appels.'],
+    ru:['Квота общая. По трафику звонков нельзя определить остаток.','Замер без даты.','Нет свежих данных о трафике звонков.']
+  };
+  // An undated legacy response is displayed as such. It cannot drive a live usage alert.
+  function usageSample(data){
+    const legacy=!!data&&!Object.hasOwn(data,'usageStatus')&&!Object.hasOwn(data,'usageCheckedAt');
+    const at=typeof data?.usageCheckedAt==='string'?Date.parse(data.usageCheckedAt):NaN;
+    const age=Date.now()-at;
+    const recent=data?.usageStatus==='ok'&&age>=-60000&&age<=120000;
+    const bytes=data?.turnEgressBytes;
+    const valid=Number.isSafeInteger(bytes)&&bytes>=0&&data?.provider!=='coturn';
+    return {at,legacy,bytes:valid&&(legacy||recent)?bytes:null};
+  }
   function providerMeter(language,unknown){
     const w=providerText[language]||providerText.en,box=make('section','platform-provider-usage'),meta=make('p'),status=make('p'),tiles=make('div','platform-provider-tiles');
     const more=make('details'),extraTiles=make('div','platform-provider-tiles');
@@ -135,7 +152,8 @@
           check(i<2?e[i]:i>=10?e[i-8]:w[i+9],m.used,m.limit,'provider');
         }
         if(relay?.provider!=='coturn'&&relay?.usageStatus!=='unconfigured'){
-          if(Number.isSafeInteger(relay?.turnEgressBytes)&&relay.turnEgressBytes>=0&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',relay.turnEgressBytes/1e9,relay.includedGb,'calls');
+          const sample=usageSample(relay);
+          if(sample.bytes!==null&&!sample.legacy&&Number.isFinite(relay?.includedGb))check('Cloudflare TURN',sample.bytes/1e9,relay.includedGb,'calls');
           else add(3,1,t[8],'','calls');
         }
         for(const {band,target,items} of categories.values())add(band,Number.MAX_SAFE_INTEGER,t[15-band],items.join(' · '),target);
@@ -249,7 +267,9 @@
         const data=relay.value;
         if(!data||typeof data!=='object')throw Error();
         const selfHosted=data.provider==='coturn';
-        const bytes=selfHosted?null:data.turnEgressBytes;
+        const {bytes,legacy,at:measuredAt}=usageSample(data);
+        const shared=data.usageScope==='turn_only',copy=usageCopy[language]||usageCopy.en;
+        resetTrack();
         for(const item of [value,usage,quota.result.parentNode,remaining.result.parentNode])item.hidden=selfHosted;
         if(selfHosted){
           configuration.result.textContent='coturn';activation.result.textContent=words[4];
@@ -261,17 +281,17 @@
         const active=data.active??data.enabled;
         activation.result.textContent=typeof active==='boolean'?words[active?4:5]:t.unknown;
         checked.caption.textContent=wordsLive[9];
-        const measuredAt=Date.parse(data.usageCheckedAt);
-        const used=Number.isSafeInteger(bytes)&&bytes>=0?bytes/1e9:null;
+        const used=bytes===null?null:bytes/1e9;
         checked.result.textContent=used!==null&&Number.isFinite(measuredAt)?fullTime.format(measuredAt):t.unknown;
         value.textContent=used===null?t.unknown:bytes>0&&bytes<1e7?new Intl.NumberFormat(language,{
           style:'unit',unit:bytes>=1e6?'megabyte':bytes>=1e3?'kilobyte':'byte',maximumFractionDigits:2
         }).format(bytes/(bytes>=1e6?1e6:bytes>=1e3?1e3:1)):size(used);
         quota.result.textContent=valid(data.includedGb)?size(data.includedGb):t.unknown;
-        const actual=valid(data.remainingGb);
-        remaining.caption.textContent=words[actual||used===null?8:9];
-        remaining.result.textContent=actual?size(data.remainingGb):used!==null&&valid(data.includedGb)?size(Math.max(0,data.includedGb-used)):t.unknown;
-        if(used!==null&&valid(data.includedGb)&&data.includedGb>0){
+        const actual=!shared&&used!==null&&valid(data.remainingGb);
+        const estimate=!shared&&legacy&&!actual&&used!==null&&valid(data.includedGb);
+        remaining.caption.textContent=words[estimate?9:8];
+        remaining.result.textContent=actual?size(data.remainingGb):estimate?size(Math.max(0,data.includedGb-used)):t.unknown;
+        if(!shared&&used!==null&&valid(data.includedGb)&&data.includedGb>0){
           track.hidden=false;
           const percent=Math.max(0,Math.min(100,(used/data.includedGb)*100));
           progress.style.inlineSize=percent.toFixed(2)+'%';
@@ -279,15 +299,19 @@
           track.setAttribute('aria-valuenow',String(Math.min(used,data.includedGb)));
           usage.textContent=size(data.includedGb)+' · '+t.usage+'. '+t.trafficNote;
         }else{track.hidden=true;usage.textContent=t.trafficNote;}
-        status.textContent=used===null?wordsLive[7]:'';
+        if(shared)usage.textContent=copy[0];
+        status.textContent=used===null?(data.usageStatus==='ok'?copy[2]:wordsLive[7]):legacy?copy[1]:'';
         return verified&&used!==null&&(!Object.hasOwn(data,'calls')||!nowCalls.hidden);
       }catch{
         if(section.isConnected)unavailable(t.failed);
         return false;
       }finally{refresh.disabled=false;network.removeAttribute('aria-busy');}
     }
+    function resetTrack(){
+      track.hidden=true;track.removeAttribute('aria-valuenow');track.removeAttribute('aria-valuemax');progress.style.inlineSize='0%';
+    }
     function unavailable(message){
-      drawCalls(null);track.hidden=true;track.removeAttribute('aria-valuenow');progress.style.inlineSize='0%';
+      drawCalls(null);resetTrack();
       for(const field of [configuration,activation,quota,remaining,checked])field.result.textContent=t.unknown;
       value.textContent=t.unknown;usage.textContent=t.trafficNote;status.textContent=message;
     }

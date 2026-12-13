@@ -385,9 +385,42 @@ html[data-wf-mark-admin] #content :is(dialog.cm-dialog,dialog.ma-console,dialog.
 #platform-page-calls .call-overview>small{
   grid-column:1/-1;padding:0 var(--op-pad) var(--op-pad);font-size:.79rem;line-height:1.55;color:var(--op-muted);
 }
+#platform-page-calls .call-guide{
+  grid-column:1/-1;margin:0 var(--op-pad) var(--op-pad);padding:0 var(--op-pad);
+  background:var(--op-inset);border:0;border-radius:12px;font-size:.89rem;line-height:1.55;
+}
+#platform-page-calls .call-guide>summary{
+  display:flex;align-items:center;gap:.3rem;min-block-size:46px;padding-block:.4rem;
+  list-style:none;cursor:pointer;font-weight:650;color:var(--op-ink);text-align:start;
+}
+#platform-page-calls .call-guide>summary::-webkit-details-marker{display:none}
+#platform-page-calls .call-guide>summary::after{
+  content:"";flex:none;inline-size:8px;block-size:8px;margin-inline:auto 4px;
+  border:solid var(--op-muted);border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+#platform-page-calls .call-guide[open]>summary::after{transform:rotate(225deg)}
+#platform-page-calls .call-guide>div{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--op-gap);padding-block:.3rem var(--op-pad);
+}
+#platform-page-calls .call-guide .call-advice{margin:0;color:var(--op-muted);font-size:.86rem}
+#platform-page-calls .call-mix:not([hidden]){
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem;margin-block-start:.35rem;
+  font-weight:650;color:var(--op-ink);font-size:.84rem;
+}
+#platform-page-calls .call-mix>span:first-child{color:var(--call-mint)}
+#platform-page-calls .call-split{
+  flex-basis:100%;height:7px;overflow:hidden;border-radius:6px;
+  background:color-mix(in srgb,var(--op-ink) 44%,var(--op-card));
+}
+#platform-page-calls .call-split::before{
+  content:"";display:block;block-size:100%;background:var(--call-mint);
+  transform-origin:left;transform:scaleX(var(--voice-share));
+}
+#platform-page-calls .call-split:dir(rtl)::before{transform-origin:right}
 #platform-page-calls .platform-server-info button{margin-inline-end:.7rem}
 #platform-page-calls .call-provider form button{justify-self:stretch}
 @container(min-width:34rem){
+  #platform-page-calls .call-guide>div{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:center}
   #platform-page-calls .call-overview{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
   #platform-page-calls .call-banner{
     flex-direction:column;justify-content:center;text-align:center;border-radius:0;
@@ -397,6 +430,8 @@ html[data-wf-mark-admin] #content :is(dialog.cm-dialog,dialog.ma-console,dialog.
   #platform-page-calls .call-overview>small{padding-block-start:.85rem}
 }
 @media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #platform-page-calls .call-guide>summary::after,
+  html:not([data-wf-motion=reduced]) #platform-page-calls .call-split::before{transition:transform .18s}
   html:not([data-wf-motion=reduced]) #platform-page-calls .call-overview:has([aria-busy=true]) .call-orbit::after{
     animation:call-signal 1.35s ease-out infinite;
   }

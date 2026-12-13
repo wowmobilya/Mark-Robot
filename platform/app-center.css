@@ -38,6 +38,7 @@
 [dir=rtl] .ac-track i{transform-origin:right}
 .ac-launch,.ac-follow{display:flex;flex-direction:column;gap:.75rem}
 .ac-launch-grid,.ac-tiles,.ac-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ac-tiles.ac-single-result{grid-template-columns:minmax(0,1fr)}
 #content .ac-app,.ac-founder,.ac-issue,.ac-result{
   background:var(--ac-soft);border:1px solid transparent;border-radius:14px;padding:.6rem;color:var(--text);text-align:start;font-size:.9rem
 }
@@ -159,6 +160,7 @@ html body #content .ac-workspace .ac-tiles .ac-app[aria-pressed=true] .ac-dirty{
   .ac-workspace{grid-template-columns:minmax(14.5rem,.85fr) minmax(0,2fr);align-items:start;gap:.85rem}
   .ac-workspace>.ac-head,.ac-workspace>.ac-notice,.ac-workspace>.ac-info{grid-column:1/-1}
   .ac-tiles{grid-template-columns:minmax(0,1fr)}
+  .ac-tiles:has(+.ac-editor[hidden]){grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
   #content .ac-tiles .ac-app{padding:.8rem}
 }
 @media(min-width:1050px){
@@ -237,6 +239,31 @@ html body #content .ac-workspace .ac-tiles .ac-app[aria-pressed=true] .ac-dirty{
 /* The catalogue tools are scoped to the currently verified company. */
 .ac-workspace .ac-editor{scroll-margin-block-start:100px}
 .ac-workspace .ac-tools{grid-column:1/-1;min-inline-size:0}
+.ac-access-title{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-block-end:.4rem;color:var(--ac-quiet);font-size:.82rem;font-weight:700}
+.ac-access-paused{color:var(--mc-stop,var(--text))}
+.ac-access-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem;margin-block-end:.6rem}
+html body #content .ac-workspace .ac-tools .ac-access-summary button.ac-access-filter:not([hidden]),
+html body #content .ac-workspace .ac-tools .ac-coverage li button.ac-coverage-open:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:.45rem;
+  width:100%;min-inline-size:0;min-block-size:46px;margin:0;padding:.4rem .65rem;
+  background:var(--ac-soft);border:1px solid var(--ac-line);box-shadow:none;
+  font-size:.82rem;line-height:1.5;text-align:start;border-radius:12px
+}
+html body #content .ac-workspace .ac-tools .ac-access-summary button.ac-access-filter[aria-pressed=true]:not([hidden]){
+  background:var(--mc-lit,var(--ui-soft));border-color:var(--mc-meter,var(--ui-accent));
+  box-shadow:inset 0 0 0 1px var(--mc-meter,var(--ui-accent))
+}
+#content .ac-workspace .ac-access-summary .ac-access-filter[hidden]{display:none!important}
+#content .ac-access-summary .ac-access-filter strong{font-size:1.06rem;line-height:1.35;font-variant-numeric:tabular-nums}
+#content .ac-access-summary .ac-access-filter:disabled{color:var(--ac-quiet);cursor:default}
+.ac-access-filter[data-state=unlinked]{grid-column:1/-1}
+@media(min-width:1200px){
+  .ac-access-summary:has([data-state=unlinked]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.55fr)}
+  .ac-access-filter[data-state=unlinked]{grid-column:auto}
+}
+@media(max-width:760px){
+  .ac-access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #content .ac-workspace :is(.ac-tools,.ac-tool-panel,.ac-tiles .ac-app,.ac-no-match,.ac-editor)[hidden]{display:none!important}
 .ac-tool-bar,.ac-tool-actions,.ac-tool-panel{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:0}
 #content .ac-workspace :is(.ac-tool-bar,.ac-tool-actions,.ac-tool-panel) button.ac-secondary{
@@ -264,9 +291,9 @@ html body #content .ac-workspace .ac-tiles .ac-app[aria-pressed=true] .ac-dirty{
 #ac-tool-matrix,#ac-tool-compare{display:grid;gap:.7rem;grid-template-columns:minmax(0,1fr)}
 .ac-role-label{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;min-width:0;font-weight:700}
 .ac-coverage{display:grid;gap:.45rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));list-style:none;margin:0;padding:0}
-.ac-coverage li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.84rem;
-  border-radius:12px;background:var(--ac-soft);padding:.5rem .65rem}
-.ac-coverage .ac-status{max-width:55%}
+.ac-coverage li,.ac-coverage bdi{min-inline-size:0}
+.ac-coverage .ac-status{margin-inline-start:auto}
+.ac-coverage .ac-arrow{margin-inline-start:0}
 .ac-matrix-scroll{max-width:100%;overflow:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
 .ac-matrix-scroll th:first-child{box-shadow:0 0 0 1px var(--ac-line)}
 .ac-matrix-scroll:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
@@ -314,7 +341,7 @@ html body #content .ac-workspace .ac-tiles .ac-app[aria-pressed=true] .ac-dirty{
   .ac-workspace>.ac-head button[data-ma-icon]{padding-inline:.6rem}
 }
 @media(prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) :is(.ac-issue:focus-visible,.ac-app[aria-pressed=true],.ac-options label:has(input:focus-visible)) [data-ma-icon]::before,
+  html:not([data-wf-motion=reduced]) :is(.ac-issue:focus-visible,.ac-app[aria-pressed=true],.ac-access-filter[aria-pressed=true],.ac-options label:has(input:focus-visible)) [data-ma-icon]::before,
   html:not([data-wf-motion=reduced]) .ac-workspace :is(.ac-pending:not(:empty),.ac-notice[data-tone=ok],.ac-notice[data-tone=warn])[data-ma-icon]::before{
     animation:var(--ma-move,ma-pop) .36s cubic-bezier(.22,.72,.26,1) 1
   }
