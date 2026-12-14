@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.20",
-  "versionCode": 21,
-  "sha256": "01a951dba60c1c1f45a4bd4204be69ab851c0328ac19ea349be3998cbed47be0",
-  "size": 49463249,
-  "url": "/business-updates/releases/mark-showroom-21.apk",
+  "versionName": "1.0.21",
+  "versionCode": 22,
+  "sha256": "c9593733e4d0bb74059bcc67b47c4903677ea592442429f90b2d71c3653ac1e0",
+  "size": 49460509,
+  "url": "/business-updates/releases/mark-showroom-22.apk",
   "channel": "test",
   "notes": {
-    "en": "Save consecutive orders offline. Search saved files and contacts. Pending orders sync when reconnected. Save message drafts and templates offline. Sending remains manual.",
-    "ar": "سجّل عدة طلبيات متتالية بلا إنترنت، وابحث في الملفات وجهات الاتصال المحفوظة. تتزامن الطلبات تلقائيًا عند عودة الاتصال. احفظ مسودات المراسلات والقوالب بلا إنترنت. الإرسال يبقى بقرارك.",
-    "tr": "Arka arkaya çevrimdışı sipariş kaydedin. Kayıtlı dosya ve kişileri arayın. Bağlantı geri gelince siparişler eşitlenir. Mesaj taslaklarını ve şablonları çevrimdışı kaydedin. Gönderim sizin onayınızla yapılır.",
-    "fr": "Saisissez plusieurs commandes hors ligne et recherchez les fichiers et contacts enregistrés. Synchronisation automatique au retour du réseau. Enregistrez brouillons et modèles hors ligne. L’envoi reste manuel.",
-    "ru": "Создавайте несколько заказов подряд без сети. Ищите сохранённые файлы и контакты. Заказы синхронизируются при подключении. Черновики и шаблоны сохраняются без сети. Отправка остаётся ручной."
+    "en": "Shortcuts are grouped in compact tabs. Search across categories. Check quantities and changed prices before confirming an order. The cart stays intact until the order is saved. Smoother search and image previews. Repeated taps no longer duplicate back steps or file deletion. Late responses respect the latest draft.",
+    "ar": "اختصارات بفئات صغيرة وبحث واحد بكل الفئات. راجع الكميات وأي تغيّر في السعر قبل تأكيد الطلب. تبقى السلة حتى تأكيد الحفظ، مع تحسين البحث ومعاينة الصور. منع تكرار خطوات الرجوع وحذف الملفات عند الضغط السريع. الردود المتأخرة ما عادت تغلق المسودة الجديدة.",
+    "tr": "Kısayollar sekmelerde. Tüm kategorilerde arama yapın. Siparişten önce miktarları ve değişen fiyatları kontrol edin. Kayıt onaylanana kadar sepet korunur. Arama ve önizleme iyileştirildi. Tekrarlanan dokunuşlarda geri adımları ve dosya silme yinelenmez. Geç yanıtlar yeni taslağı kapatmaz.",
+    "fr": "Les raccourcis sont regroupés par onglet. Cherchez dans toutes les catégories. Vérifiez les quantités et les changements de prix avant confirmation. Le panier est conservé tant que la commande n’est pas enregistrée. Recherche et aperçus plus fluides. Les appuis répétés ne dupliquent plus la navigation ni la suppression de fichiers. Une réponse tardive ne ferme plus le nouveau brouillon.",
+    "ru": "Ярлыки сгруппированы по вкладкам. Поиск работает по всем категориям. Проверьте количество и изменения цен перед подтверждением заказа. Корзина сохраняется до подтверждения записи. Улучшены поиск и просмотр изображений. Быстрые нажатия не дублируют переходы и удаление файлов. Поздние ответы не закрывают новый черновик."
   }
 }

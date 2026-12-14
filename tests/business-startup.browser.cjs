@@ -11,7 +11,7 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=2']);
-  for(const file of ['modules/finance/workspace.js?v=676','vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
+  for(const file of ['modules/finance/workspace.js?v=678','vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(!index['/sw.js']&&!index['/business-updates/accounting.json']);
   return data=key=>{
     if(!Object.hasOwn(index,key))return null;
@@ -234,6 +234,11 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit],['mark',c
       await cold.evaluate(id=>showPage(id),id);
       await cold.locator('#page-'+id+'.active').waitFor({timeout:5000});
       assert.equal(new URL(cold.url()).pathname,basePath,'Keep navigation and export scope for '+id);
+      if(app&&id==='companies')assert.equal(await cold.evaluate(()=>{
+        const start=history.length;
+        for(let i=0;i<5;i++)showPage('companies');
+        return history.length-start;
+      }),0,'Repeated navigation to the same section should not add back steps');
     }
     assert.equal(grants,1);
     assert.deepEqual(errors,[]);

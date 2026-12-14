@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.23",
-  "versionCode": 24,
-  "sha256": "7bc5724eab34b9f4c438071510c42d7679f5010c68b5f8e5dbe05a37cf6d061f",
-  "size": 49467605,
-  "url": "/business-updates/releases/mark-accounting-24.apk",
+  "versionName": "1.0.24",
+  "versionCode": 25,
+  "sha256": "4ccb9071d19b7924f65024c82c92d805e2620797ed23fb33f3ead319ebbd2d45",
+  "size": 49464869,
+  "url": "/business-updates/releases/mark-accounting-25.apk",
   "channel": "test",
   "notes": {
-    "en": "Save receipts and entries offline. Payroll and cashbox data are prepared after login. Pending saves resume automatically. Save message drafts and templates offline. Sending remains manual.",
-    "ar": "احفظ القيود ومرفقاتها دون اتصال. تُجهّز بيانات الرواتب والصناديق بعد الدخول وتُزامَن العمليات المعلّقة تلقائيًا عند عودة الشبكة. احفظ مسودات المراسلات والقوالب بلا إنترنت. الإرسال يبقى بقرارك.",
-    "tr": "Kayıtları ve ekleri çevrimdışı kaydedin. Girişten sonra maaş ve kasa verileri hazırlanır. Bağlantı geri gelince kayıtlar eşitlenir. Mesaj taslaklarını ve şablonları çevrimdışı kaydedin. Gönderim sizin onayınızla yapılır.",
-    "fr": "Enregistrez les écritures et justificatifs hors ligne. Paie et caisses sont préparées après connexion. Reprise automatique de la synchronisation. Enregistrez brouillons et modèles hors ligne. L’envoi reste manuel.",
-    "ru": "Сохраняйте проводки и вложения без сети. После входа загружаются данные касс и зарплат. При подключении синхронизация возобновляется. Черновики и шаблоны сохраняются без сети. Отправка остаётся ручной."
+    "en": "Shortcuts are grouped in compact tabs. Search across categories. Keep your search when reconnecting. An older attachment can no longer replace the current draft. Repeated refresh taps reuse the current request. Repeated taps no longer duplicate back steps or file deletion. Late responses respect the latest draft.",
+    "ar": "اختصارات بفئات صغيرة وبحث واحد بكل الفئات. يبقى بحثك عند رجوع الاتصال. المرفق المتأخّر ما عاد يستبدل المسودة الجديدة، والضغط المتكرر على التحديث يكتفي بطلب واحد. منع تكرار خطوات الرجوع وحذف الملفات عند الضغط السريع. الردود المتأخرة ما عادت تغلق المسودة الجديدة.",
+    "tr": "Kısayollar sekmelerde. Tüm kategorilerde arama yapın. Bağlantı geri geldiğinde aramanız korunur. Geç gelen ekler yeni taslağı değiştirmez. Art arda yenilemeler tek istek kullanır. Tekrarlanan dokunuşlarda geri adımları ve dosya silme yinelenmez. Geç yanıtlar yeni taslağı kapatmaz.",
+    "fr": "Les raccourcis sont regroupés par onglet. Cherchez dans toutes les catégories. La recherche reste en place au retour du réseau. Une pièce jointe tardive ne remplace plus le nouveau brouillon. Les actualisations répétées partagent une seule requête. Les appuis répétés ne dupliquent plus la navigation ni la suppression de fichiers. Une réponse tardive ne ferme plus le nouveau brouillon.",
+    "ru": "Ярлыки сгруппированы по вкладкам. Поиск работает по всем категориям. При восстановлении сети поиск сохраняется. Запоздавшее вложение не заменит новый черновик. Повторные нажатия на обновление выполняют один запрос. Быстрые нажатия не дублируют переходы и удаление файлов. Поздние ответы не закрывают новый черновик."
   }
 }

@@ -6700,7 +6700,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/platform/delta.js?v=1" defer></script>
 <script src="modules/platform/offline/device-folder.js?v=282" defer></script>
 <script src="modules/platform/offline/transport.js?v=676" defer></script>
-<script src="modules/platform/offline/status.js?v=282" defer></script>
+<script src="modules/platform/offline/status.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/platform/offline/styles.css?v=282">
 <script src="modules/platform/registry.js?v=677" defer></script>
 <link rel="stylesheet" href="modules/platform/styles.css?v=4">
@@ -6711,10 +6711,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/gallery/public-share.js?v=1" defer></script>
 <script src="modules/gallery/music.js?v=1" defer></script>
 <script src="modules/gallery/legacy-layout.js?v=2" defer></script>
-<script src="modules/gallery/workspace.js?v=676" defer></script>
+<script src="modules/gallery/workspace.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/gallery/styles.css?v=5">
 <script src="modules/files/model-attachments.js?v=502" defer></script><script src="modules/files/device-tools.js?v=656" defer></script>
-<script src="modules/files/workspace.js?v=676" defer></script>
+<script src="modules/files/workspace.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=624" defer></script>
@@ -6770,9 +6770,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
  <link rel="stylesheet" href="modules/chat/call-ui.css?v=630">
  <link rel="stylesheet" href="modules/chat/call-directory.css?v=345">
 <script src="modules/communications/core.js?v=676" defer></script>
-<script src="modules/communications/workspace.js?v=676" defer></script>
+<script src="modules/communications/workspace.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=676" defer></script>
+<script src="modules/finance/entry.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/finance/styles.css?v=676">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=1" defer></script>
@@ -6809,9 +6809,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=677" defer data-release="677"></script>
+<script src="app-updates.js?v=678" defer data-release="678"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=677" defer data-surface="main" data-release="677"></script>
+<script src="release-notes-browser.js?v=678" defer data-surface="main" data-release="678"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6874,9 +6874,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=671">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=658">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=678">
 <script src="modules/business-apps/ledger.js?v=661" defer></script>
-<script src="modules/business-apps/home.js?v=669" defer></script>
+<script src="modules/business-apps/home.js?v=678" defer></script>
 <script src="modules/business-apps/sections.js?v=674" defer></script>
 </head>
 <body>
@@ -14192,7 +14192,7 @@ updateQabActive(id); // ✅ أضف هنا
 window.scrollTo({top:0,behavior:'auto'});
   if(pushHistory&&!_isPopState){
     const url=window.WFMarkChatApp?location.pathname+location.search+'#chat':wfPageUrl(id);
-    if(window.location.hash===url)history.replaceState({...history.state,page:id},'',url);
+    if(window.location.hash==='#'+id)history.replaceState({...history.state,page:id},'',url);
     else history.pushState({page:id},'',url);
   }
 }
