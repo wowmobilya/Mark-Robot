@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.14",
-  "versionCode": 15,
-  "sha256": "afe7ed185e4f3dbc0bda8c0415a712fd4e913a7b370a4eb55ba0c2fabf1003d4",
-  "size": 48751937,
-  "url": "/business-updates/releases/mark-accounting-15.apk",
+  "versionName": "1.0.15",
+  "versionCode": 16,
+  "sha256": "c985a6c345502aaa7e3467529de0a7081ce7286998bd9caa2c684adb53185332",
+  "size": 48750541,
+  "url": "/business-updates/releases/mark-accounting-16.apk",
   "channel": "test",
   "notes": {
-    "ar": "فتح بلا شعار انتظار كبير، إجراءات ثابتة، بحث أفضل عن الدولة، بطاقات محاسبة ومراجعة الدفعات، وفحص التحديث عند عودة الاتصال.",
-    "en": "Simpler launch, pinned actions, improved country search, accounting cards, payment review and update checks on reconnect.",
-    "tr": "Sade açılış, sabit işlemler, ülke araması, muhasebe kartları, ödeme kontrolü ve yeniden bağlanınca güncelleme denetimi.",
-    "fr": "Démarrage allégé, actions fixes, recherche de pays, cartes comptables, contrôle des paiements et mises à jour à la reconnexion.",
-    "ru": "Упрощённый запуск, закреплённые действия, поиск страны, карточки учёта, проверка платежей и обновлений при подключении."
+    "en": "The app logo is back above the loading indicator. Android now starts on a light surface even in night mode. Your chosen theme returns after loading.",
+    "ar": "رجع شعار كل تطبيق فوق مؤشرات التحميل. يبدأ أندرويد بخلفية فاتحة حتى في الوضع الليلي، وبعد التحميل تظهر ألوانك المختارة.",
+    "tr": "Yükleme göstergesinin üzerinde uygulama logosu geri döndü. Android gece modunda da açık renkle başlar. Ardından seçtiğiniz tema uygulanır.",
+    "fr": "Le logo revient au-dessus de l’indicateur. Android démarre sur fond clair même en mode nuit, puis retrouve votre thème.",
+    "ru": "Логотип вернулся над индикатором загрузки. Android запускается на светлом фоне даже в ночном режиме, затем включается выбранная тема."
   }
 }

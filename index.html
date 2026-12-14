@@ -74,9 +74,11 @@ html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) i
 @keyframes wf-startup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes wf-startup-dot{0%,55%,100%{transform:scale(1);opacity:.8}26%{transform:scale(1.72);opacity:1}}
 html[data-mark-app] #wfStartupCover{background:#f5f6f8;color:#172b35;font-family:"WOW Alexandria",system-ui,sans-serif}
-html[data-mark-app][data-theme=dark] #wfStartupCover{background:#212930;color:#f1f5f7}
+html[data-mark-app] #wfStartupCover{color-scheme:light}
 html[data-mark-app] .wf-startup-card{gap:0}
-html[data-mark-app] .wf-startup-face{display:none}
+html[data-mark-app] .wf-startup-face{inline-size:min(100%,276px,clamp(92px,100dvh - 166px,276px));aspect-ratio:1}
+html[data-mark-app] .wf-startup-face img{width:100%;height:auto;display:block}
+html[data-mark-app][data-wf-startup=failed] .wf-startup-face{max-width:144px}
 html[data-mark-app] #wfStartupTitle{order:2;margin-block-start:10px;font-size:16px;font-weight:600}
 html[data-mark-app] :is(#wfStartupDetail,#wfStartupRetry){order:3;margin-block-start:12px}
 html[data-mark-app][data-wf-startup=opening] #wfStartupDetail{display:none}
@@ -6797,9 +6799,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=659" defer data-release="659"></script>
+<script src="app-updates.js?v=660" defer data-release="660"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=659" defer data-surface="main" data-release="659"></script>
+<script src="release-notes-browser.js?v=660" defer data-surface="main" data-release="660"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6905,6 +6907,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
   const words=copy[lang]||copy.ar;
   if(window.WFBusinessApp){
     const name=document.title;
+    const app=window.WFBusinessApp, face=cover.querySelector('.wf-startup-face');
+    const image=new Image();
+    image.alt=''; image.width=276; image.height=276;
+    image.onerror=()=>{face.style.display='none'};
+    image.src='/'+app+'/icon-512.png'+(app==='accounting'?'?v=626':'');
+    face.replaceChildren(image);
     words[0]=name;
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,name);
   }else if(window.WFMarkChatApp){

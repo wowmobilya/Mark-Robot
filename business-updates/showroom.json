@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.11",
-  "versionCode": 12,
-  "sha256": "da6ed1cb0a2e78f2d26ad8f7831d2d24e2d9b4a9c253d40f7fb548b2ca3282f3",
-  "size": 48747581,
-  "url": "/business-updates/releases/mark-showroom-12.apk",
+  "versionName": "1.0.12",
+  "versionCode": 13,
+  "sha256": "eeacbf9e1360f6364cfb13b0ae6a41265ee208463599e71ce69dfa061a8f7d1c",
+  "size": 48746185,
+  "url": "/business-updates/releases/mark-showroom-13.apk",
   "channel": "test",
   "notes": {
-    "ar": "فتح بلا شعار انتظار كبير، إجراءات ثابتة، بحث أفضل عن الدولة، بطاقات محاسبة ومراجعة الدفعات، وفحص التحديث عند عودة الاتصال.",
-    "en": "Simpler launch, pinned actions, improved country search, accounting cards, payment review and update checks on reconnect.",
-    "tr": "Sade açılış, sabit işlemler, ülke araması, muhasebe kartları, ödeme kontrolü ve yeniden bağlanınca güncelleme denetimi.",
-    "fr": "Démarrage allégé, actions fixes, recherche de pays, cartes comptables, contrôle des paiements et mises à jour à la reconnexion.",
-    "ru": "Упрощённый запуск, закреплённые действия, поиск страны, карточки учёта, проверка платежей и обновлений при подключении."
+    "en": "The app logo is back above the loading indicator. Android now starts on a light surface even in night mode. Your chosen theme returns after loading.",
+    "ar": "رجع شعار كل تطبيق فوق مؤشرات التحميل. يبدأ أندرويد بخلفية فاتحة حتى في الوضع الليلي، وبعد التحميل تظهر ألوانك المختارة.",
+    "tr": "Yükleme göstergesinin üzerinde uygulama logosu geri döndü. Android gece modunda da açık renkle başlar. Ardından seçtiğiniz tema uygulanır.",
+    "fr": "Le logo revient au-dessus de l’indicateur. Android démarre sur fond clair même en mode nuit, puis retrouve votre thème.",
+    "ru": "Логотип вернулся над индикатором загрузки. Android запускается на светлом фоне даже в ночном режиме, затем включается выбранная тема."
   }
 }
