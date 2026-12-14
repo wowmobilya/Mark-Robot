@@ -4,13 +4,14 @@ const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 
-for (const engine of [chromium,webkit]) test(engine.name()+' business views hand offline saves to sync once',async t=>{
+for (const engine of [chromium,webkit]) for(const surface of ['mark','accounting'])
+test(engine.name()+' '+surface+' views hand offline saves to sync once',async t=>{
  const browser=await engine.launch();t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:360,height:760},hasTouch:true,reducedMotion:'reduce',colorScheme:engine===webkit?'dark':'light'});
  page.setDefaultTimeout(3500);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>r.request().url()==='https://views.test/'?r.fulfill({contentType:'text/html; charset=utf-8',
-  body:'<!doctype html><html lang="ar" dir="rtl" data-mark-app="accounting"><main></main></html>'}):r.abort());
+  body:'<!doctype html><html lang="ar" dir="rtl"'+(surface==='mark'?'':' data-mark-app="accounting"')+'><main></main></html>'}):r.abort());
  await page.goto('https://views.test/');
  await page.evaluate(()=>{
   window.WFModules={register:d=>{window[d.id+'Module']=d;}};

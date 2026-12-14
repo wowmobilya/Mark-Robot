@@ -127,8 +127,8 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
 
 // The fake company signs a real device grant in memory. No production
 // account, key, API or network is used during an offline cold start.
-for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
-  test(app+' reopens a signed employee workspace offline and keeps routes usable',async t=>{
+for(const [app,engine] of [['accounting',chromium],['showroom',webkit],['mark',chromium],['mark',webkit]]){
+  test(app+' '+engine.name()+' reopens a signed employee workspace offline and keeps routes usable',async t=>{
     const {webcrypto,createHash,randomUUID}=require('node:crypto');
     const {createOfflineGrantActions}=await import('../supabase/functions/wow-cloud/modules/offline-grant.mjs');
     const {permissionKeys}=require('../accounts-policy.js');
@@ -139,12 +139,15 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const endpoint=origin+'/fixture',workspaceId=randomUUID(),sessionId=randomUUID();
     const actor={id:randomUUID(),role:'custom',name:'Fixture',username:'fixture_ok',status:'active',sessionVersion:1,
       permissions:['customers.view','products.view','invoices.view','finance.view','reports.view','communications.view']};
+    const main=app==='mark',basePath=main?'/':'/'+app+'/';
+    if(main)actor.permissions.push('gallery.view','myorders.view','files.view','payroll.view');
     const snapshot={workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[],revision:1}};
     const issue=createOfflineGrantActions({rpc:async()=>snapshot,offlineSessionTimes:async()=>({started_at:new Date(),last_active_at:new Date()}),
       origins:[origin],endpoint,permissionKeys,signingKey,now:Date.now})['offline.memberGrant'];
     const config=fs.readFileSync(path.join(__dirname,'../modules/platform/cloud/wow-cloud-config.js'),'utf8');
     const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint,workspaceId,offlineGrantPin,publishableKey:'test'})+';';
-    const get=await startup(),gate=get('/index.html').body.toString().replace(config,()=>fixture);
+    const get=main?null:await startup(),root=path.resolve(__dirname,'..');
+    const gate=main?fs.readFileSync(path.join(root,'index.html'),'utf8'):get('/index.html').body.toString().replace(config,()=>fixture);
     const b=await engine.launch();t.after(()=>b.close());
     const ctx=await b.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:800},serviceWorkers:'block'});
     let online=true,grants=0,primed;
@@ -163,7 +166,12 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
         if(action==='communications.list')payload={items:[draft],more:false};
         if(action==='communications.templates'||action==='communications.contacts'||action==='finance.list')payload={items:[],more:false};
         if(action==='communications.status')primed();
-        if(action.startsWith('communications.'))reads.push([action,body.kind||'']);
+        reads.push([action,body.kind||body.tab||'',body.manage]);
+        if(main&&action==='finance.list'&&body.tab==='boxes')payload={items:[{id:'cash',name:'Demo till',currency:'USD',balance:'20'}],more:false};
+        if(main&&action==='gallery.snapshot')payload={items:[{productId:7,name:'Demo console',collection:'console',priceMinor:1200,currency:'USD',published:true,stock:5,dims:[]}],hasMore:false};
+        if(main&&action==='gallery.personal')payload={items:[],hasMore:false};
+        if(main&&action==='payroll.list')payload={items:[],more:false};
+        if(main&&action==='files.list')payload={files:[{id:'sample',name:'Demo invoice.pdf',kind:'pdf',bytes:12}],count:1,quota:100,used:12,folders:[]};
         if(action==='offline.memberGrant'){
           payload=await issue({actor:{userId:actor.id,sessionId},body,request:new Request(endpoint,{headers:{origin}})});
           grants++;
@@ -172,12 +180,18 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
           payload={...snapshot,session:{access_token:'qa-access',refresh_token:'qa-refresh',expires_at:Math.floor(Date.now()/1000)+3600}};
         return r.fulfill({json:{ok:true,...payload}});
       }
-      if(u.pathname==='/'+app+'/')return r.fulfill({contentType:'text/html',body:gate});
+      if(u.pathname===basePath)return r.fulfill({contentType:'text/html',body:gate});
+      if(main){
+        if(u.pathname==='/modules/platform/cloud/wow-cloud-config.js')return r.fulfill({contentType:'text/javascript',body:fixture});
+        const file=path.resolve(root,'.'+u.pathname);
+        if(!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return r.abort();
+        return r.fulfill({path:file});
+      }
       const saved=get(u.pathname+u.search);
       return saved?r.fulfill(saved):r.abort('internetdisconnected');
     });
     const first=await ctx.newPage();
-    await first.goto(origin+'/'+app+'/');
+    await first.goto(origin+basePath+(main?'?wf-cloud=employee&workspace='+workspaceId:''));
     await first.locator('#wfAccountLoginUsername').fill(actor.username);
     await first.locator('#wfAccountLoginPassword').fill('fixture-only');
     await first.locator('#wfAccountLoginForm [type=submit]').tap();
@@ -194,20 +208,32 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert(reads.some(([name,kind])=>name==='communications.contacts'&&kind==='company'));
     assert(!reads.some(([name,kind])=>name==='communications.contacts'&&kind==='order'));
     assert(!reads.some(([name])=>name==='communications.send'));
+    if(main){
+      assert.equal(await first.evaluate(()=>window.WFBusinessApp||window.WFMarkChatApp||'mark'),'mark');
+      for(const action of ['gallery.snapshot','gallery.personal','files.list','finance.list','payroll.list'])
+        assert(reads.some(([name])=>name===action),action);
+      assert(!reads.some(([name,,manage])=>['gallery.orders','metals.list'].includes(name)||name==='gallery.snapshot'&&manage));
+    }
     await first.close();
     online=false;
     await ctx.setOffline(true);
     const cold=await ctx.newPage();
-    await cold.goto(origin+'/'+app+'/');
+    await cold.goto(origin+basePath);
     await cold.locator(ready).waitFor({timeout:15000});
     assert.deepEqual(await cold.evaluate(()=>[navigator.onLine,WFAccountAccess.service.getSnapshot().offlineVerified]),[false,true]);
     await cold.evaluate(()=>{for(const id of ['communications','companies','dashboard','communications'])showPage(id);});
     await cold.locator('#page-communications.active .wf-mail-card h3').filter({hasText:'Saved example'}).waitFor({timeout:7000});
     assert.equal(await cold.locator('#page-communications .wf-mail-card').count(),1);
+    if(main){
+      for(const [id,text] of [['finance','Demo till'],['files','Demo invoice.pdf'],['gallery','Demo console']]){
+        await cold.evaluate(id=>showPage(id),id);
+        await cold.locator('#page-'+id+'.active').getByText(text,{exact:true}).first().waitFor({timeout:6000});
+      }
+    }
     for(const id of ['companies','products','invoices','notifications','dashboard']){
       await cold.evaluate(id=>showPage(id),id);
       await cold.locator('#page-'+id+'.active').waitFor({timeout:5000});
-      assert.equal(new URL(cold.url()).pathname,'/'+app+'/','Keep native navigation and export scope for '+id);
+      assert.equal(new URL(cold.url()).pathname,basePath,'Keep navigation and export scope for '+id);
     }
     assert.equal(grants,1);
     assert.deepEqual(errors,[]);

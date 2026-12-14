@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=666');
-const CACHE_NAME = 'wow-furniture-v676-cloud';
+const CACHE_NAME = 'wow-furniture-v677-cloud';
 const urlsToCache = [
-  './app-updates.js?v=676', './release-notes-browser.js?v=676', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=669', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=674',
+  './app-updates.js?v=677', './release-notes-browser.js?v=677', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=669', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=674',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=654', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -425,7 +425,7 @@ const urlsToCache = [
   './modules/platform/offline/styles.css?v=282',
   './modules/customer-auth/workspace.js?v=616',
   './modules/customer-auth/styles.css?v=1',
-  './modules/platform/registry.js?v=676',
+  './modules/platform/registry.js?v=677',
   './modules/platform/styles.css?v=4',
   './modules/files/core.js?v=1',
   './modules/chat/core.js?v=609',
