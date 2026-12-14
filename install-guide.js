@@ -120,6 +120,31 @@
     other.textContent = t('steps');
     if ((action.hidden && document.activeElement === action) || (other.hidden && document.activeElement === other)) dialog.close.focus();
   }
+  // The embedded version is usable immediately, even if a refresh is offline.
+  // Accept only the expected package and construct a local path from its numeric build.
+  async function refreshChatInstaller(view, link) {
+    const controller = view.controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch('/wow-chat-updates/current.json', {
+        cache:'no-store', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer', signal:controller.signal
+      });
+      if (!response.ok || Number(response.headers.get('content-length')) > 32768) return;
+      const release = await response.json();
+      if (controller.signal.aborted || view !== active || !link.isConnected ||
+          release.packageName !== 'tr.com.wowfurniture.wowchat' ||
+          !Number.isSafeInteger(release.versionCode) || release.versionCode <= 14 || release.versionCode > 2147483647 ||
+          typeof release.versionName !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(release.versionName) ||
+          !Number.isSafeInteger(release.size) || release.size <= 0 || release.size > 268435456 ||
+          !/^[a-f0-9]{64}$/.test(release.sha256)) return;
+      link.href = '/wow-chat-updates/releases/wow-chat-' + release.versionCode + '.apk';
+      link.download = 'WOW-CHAT-' + release.versionName + '.apk';
+    } catch { /* Preserve the bundled installer on offline or malformed responses. */ }
+    finally {
+      clearTimeout(timer);
+      if (view.controller === controller) view.controller = null;
+    }
+  }
   async function verifyCompany(view) {
     view.verification = 'checking'; render();
     const controller = new AbortController(); view.controller = controller;
@@ -154,6 +179,7 @@
     if (active || !available() || window.wfInstallIdentity.status().installed) return;
     if (window.wfInstallIdentity.status().canInstall) outcome = '';
     const lang = ui.language(buttons.get(trigger)?.language?.()), t = key => text(key,lang);
+    let chatInstaller;
     const dialog = ui.dialog(trigger,'wfInstallGuide',lang,t('close'),() => { active?.controller?.abort(); active = null; });
     const identity = ui.element('div','wf-install-identity'), image = ui.element('img'), detail = ui.element('div');
     image.alt = ''; image.width = 52; image.height = 52;
@@ -171,11 +197,13 @@
       dialog.panel.append(apk);
     }else if(window.WFMarkChatApp&&device==='android'){
       const apk=ui.element('a','wf-device-secondary',t('apk'));
-      apk.href='/wow-chat-updates/releases/wow-chat-13.apk';apk.download='WOW-CHAT-1.0.12.apk';
+      apk.href='/wow-chat-updates/releases/wow-chat-14.apk';apk.download='WOW-CHAT-1.0.13.apk';
+      chatInstaller = apk;
       dialog.panel.append(apk);
     }
     active = {dialog,name,badge,image,list,help,status,action,other,lang,manual:false,verification:companyRoute?'checking':'ready'};
     if (companyRoute) void verifyCompany(active); else render();
+    if (chatInstaller && !companyRoute) void refreshChatInstaller(active, chatInstaller);
   }
   window.addEventListener('wf-install-identity-change', event => {
     const availableNow = event.detail?.canInstall === true;

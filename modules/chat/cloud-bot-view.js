@@ -356,6 +356,25 @@
         drawControls();
       }catch{/* The browser does not expose a local language pack. */}
     }
+    async function requestDictation(setup){
+      if(!current()||doc.hidden||busy()||dictationSetup||clip)return;
+      const view=ui;
+      if(view.mayDictate){
+        const token={};dictationSetup=token;drawControls();
+        try{await checkDictation();}
+        finally{if(dictationSetup===token)dictationSetup=null;}
+        if(!current()||view!==ui)return;
+        view.mayDictate=false;drawControls();
+        if(doc.hidden||busy()||clip)return;
+      }
+      if(dictationLanguage){
+        if(setup)notice(t('dictate'));
+        else startDictation();
+      }else if(view.dictationPackage&&typeof Recognition?.install==='function'){
+        if(setup)await installDictation();
+        else {view.openSettings(true);notice(t('enableDictation'));}
+      }else notice(t('dictateUnavailable'));
+    }
     async function installDictation(){
       if(!current()||doc.hidden||!ui.dictationPackage||busy()||dictationSetup||typeof Recognition?.install!=='function')return;
       const view=ui,operation={};dictationSetup=operation;
@@ -475,16 +494,17 @@
       webField.hidden=!webReady;
       web.disabled=!webReady||busy()||!!image;web.checked=useWeb;
       webHint.textContent=t(webReady?'webHint':'webUnavailable');
-      voice.hidden=!configured&&!androidHost&&!dictationLanguage&&!ui.dictationPackage;
+      const localMic=!!nativeSpeech||!!dictationLanguage||!!ui.mayDictate&&!canRecord();
+      voice.hidden=!configured&&!androidHost&&!dictationLanguage&&!ui.dictationPackage&&!ui.mayDictate;
       voiceField.hidden=!offersVoice();
       voiceOption.disabled=busy()||!online();voiceOption.checked=useVoice;
-      voiceUnavailable.textContent=t(nativeSpeech||dictationLanguage?'dictate':canRecord()?'micStatus':androidHost?'updateVoiceTools':'recordUnavailable');
+      voiceUnavailable.textContent=t(localMic?'dictate':canRecord()?'micStatus':androidHost?'updateVoiceTools':'recordUnavailable');
       ui.markVoiceStatus.hidden=local||offersVoice();
-      start.hidden=(!canRecord()&&!dictationLanguage&&!nativeSpeech)||!!recorder||!!dictation||nativeListening||!!clip;
-      start.lastElementChild.textContent=t(dictationLanguage||nativeSpeech?'dictate':'record');
-      start.disabled=busy();
+      start.hidden=(!canRecord()&&!localMic)||!!recorder||!!dictation||nativeListening||!!clip;
+      start.lastElementChild.textContent=t(localMic?'dictate':'record');
+      start.disabled=busy()||!!dictationSetup;
       finish.hidden=!recorder&&!dictation&&!nativeListening;
-      ui.installDictation.hidden=!!dictationLanguage||!ui.dictationPackage||typeof Recognition?.install!=='function';
+      ui.installDictation.hidden=!!dictationLanguage||(!ui.dictationPackage&&!ui.mayDictate)||typeof Recognition?.install!=='function';
       ui.installDictation.disabled=busy()||!!dictationSetup;
       reset.disabled=busy()||(!turns.length&&!draft&&!clip&&!image);
       copy.disabled=!turns.length;
@@ -907,7 +927,11 @@
       if(!current()||doc.hidden||ui.voicePrepared)return;
       ui.voicePrepared=true;
       synthesis?.addEventListener?.('voiceschanged',refreshDeviceVoice);
-      refreshDeviceVoice();checkDictation();drawControls();
+      // Some embedded browsers expose a speech API without the device service.
+      // Opening the assistant must not start a recognizer or query language packs.
+      ui.mayDictate=typeof Recognition?.available==='function'&&!!Recognition.prototype&&
+        'processLocally' in Recognition.prototype&&!!dictationLanguages[locale(language())];
+      refreshDeviceVoice();drawControls();
     }
     function open(){
       if(disposed||signal?.aborted||!allowed()||!host.isConnected||!host.getClientRects().length)return false;
@@ -1015,12 +1039,13 @@
       voiceLabel.append(voiceOption,el('span',t('spoken')));voiceField.append(voiceLabel,spokenHint);voiceField.hidden=true;
       voiceOption.addEventListener('change',()=>{useVoice=voiceOption.checked;});
       const voice=el('div',null,'wf-chat-cloud-voice');
-      const start=button('',()=>nativeSpeech?playOrListenNative('listen'):dictationLanguage?startDictation():startRecording(),'wf-chat-cloud-mic');
+      const start=button('',()=>nativeSpeech?playOrListenNative('listen'):
+        dictationLanguage||ui.mayDictate&&!canRecord()?requestDictation(false):startRecording(),'wf-chat-cloud-mic');
       if(nativeSpeech)start.dataset.markPersonalMic='';
       if(icon)start.append(icon('voice'));start.append(el('span',t('record')));
       const finish=button(t('recordStop'),finishMic,'wf-chat-cloud-mic-stop');if(icon)finish.prepend(icon('stop'));
       const voiceUnavailable=el('p',t('recordUnavailable'));
-      const setupDictationButton=button(t('enableDictation'),installDictation);
+      const setupDictationButton=button(t('enableDictation'),()=>requestDictation(true));
       const preview=el('div',null,'wf-chat-cloud-preview');
       const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.setAttribute('aria-label',t('review'));
       const transcript=button(t('transcribe'),transcribeClip),discard=button(t('discard'),discardClip);

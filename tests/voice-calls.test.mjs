@@ -136,11 +136,19 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  const workerRelease=/\bconst CACHE_NAME\s*=\s*'wow-furniture-v(\d+)-cloud'/.exec(sw)?.[1];
  assert(pageRelease&&Number(pageRelease)>=240,'retain the voice-call release baseline');
  assert.equal(pageRelease,workerRelease,'page and worker releases must match');
- assert.match(workspace,/callUI\.controls\(room\)/);
- assert.match(workspace,/callUI\?\.renderHistoryInFeed\?\.\(\)/);
+ // Compiled and editable builds use different local identifiers. Verify that
+ // the mounted call UI supplies the same room for direct and team controls.
+ const mounted=/\bconst\s+([\w$]+)\s*=\s*[\w$]+\.callUi\s*\|\|\s*[\w$]+\.WFChatCallUI\?\.mount\?\.\(/.exec(workspace);
+ assert(mounted,'bind the chat call UI');
+ const controls=/([\w$]+)\.kind\s*===\s*['"]team['"]\s*\?\s*([\w$]+)\.controls\(\1,\s*[\w$]+\)\s*:\s*\2\.controls\(\1\)/.exec(workspace);
+ assert(controls,'team and direct call controls share the current room');
+ assert.equal(controls[2],mounted[1],'render controls on the mounted UI');
+ const history=/([\w$]+)\?\.renderHistoryInFeed\?\.\(\)/.exec(workspace);
+ assert.equal(history?.[1],mounted[1],'the same UI renders history in the chat feed');
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
- assert.equal(JSON.parse(manifest).version,229);
+ const schema=JSON.parse(manifest);
+ assert.equal(schema.version,schema.migrations.includes('modules/chat-automation.sql')?230:229);
  assert.ok(JSON.parse(manifest).migrations.includes('modules/platform-call-metrics.sql'));
 });
 

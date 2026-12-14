@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.15",
-  "versionCode": 16,
-  "sha256": "e8d1a69408e3da66bd08dc82fecb6f2e8529aeef6e6fcacedf77caf0c3952343",
-  "size": 48773165,
-  "url": "/business-updates/releases/mark-showroom-16.apk",
+  "versionName": "1.0.16",
+  "versionCode": 17,
+  "sha256": "495232045500f4e042d7d38ebdd327a71eefbabb1dcd2011f18f5a213cd94671",
+  "size": 48773801,
+  "url": "/business-updates/releases/mark-showroom-17.apk",
   "channel": "test",
   "notes": {
-    "en": "Review pro forma invoice details and choose a loading date with shortcuts based on the registration date. Saved active showroom invoices feed the factory plan in Accounting. You can use the original invoice without re-entering the sale. Existing permissions still apply. In WOW Chat settings, company owners can select recipients for private messages or alerts when pro formas, payments or production tickets are saved. Off by default.",
-    "ar": "راجع بيانات البروفورما بسرعة واختر موعد التحميل من المواعيد المقترحة حسب تاريخ التسجيل. تظهر بنود فواتير المعرض المحفوظة والنشطة في خطة المعمل بالمحاسبة مع مرجع الفاتورة الأصلية، من دون إعادة تسجيل المبيع. تبقى الصلاحيات كما هي. يحدّد مالك الشركة من إعدادات واو شات من تصله رسالة خاصة أو إشعار عند حفظ البروفورما أو تعديلها أو تسجيل دفعة أو فتح بطاقة تصنيع. الإرسال متوقف افتراضيًا.",
-    "tr": "Proforma fatura bilgilerini kontrol edin ve kayıt tarihine göre önerilen yükleme tarihlerinden birini seçin. Kaydedilen aktif mağaza faturaları muhasebedeki üretim planına kaynak olur. Satışı yeniden girmeden ilk faturayı kullanabilirsiniz. Mevcut yetkiler korunur. Şirket sahibi WOW Sohbet ayarlarında proforma, ödeme ve üretim fişi için özel mesaj veya bildirim alacak kişileri seçebilir. Başlangıçta kapalıdır.",
-    "fr": "Vérifiez les données de la facture pro forma et choisissez une date de chargement parmi les suggestions calculées à partir de la date d’enregistrement. Les factures actives enregistrées dans le showroom alimentent le plan de fabrication en comptabilité. Les ventes ne sont pas ressaisies et les droits restent inchangés. Dans WOW Chat, le propriétaire choisit les destinataires des messages privés ou alertes pour les factures pro forma, paiements et fiches de fabrication. Désactivé par défaut.",
-    "ru": "Проверьте данные счёта-проформы и выберите дату погрузки из вариантов, рассчитанных от даты регистрации. Сохранённые действующие счета салона служат основой для плана производства в бухгалтерии. Не нужно повторно вводить продажу. Права доступа не изменились. В настройках чата WOW владелец выбирает получателей личных сообщений или уведомлений о проформах, платежах и производственных заданиях. По умолчанию отключено."
+    "en": "Workshop tickets preserve product dimensions and separate different sizes. Within a priority, dated orders come first. Converted payments now use the same rounding in the preview and on save. Existing payment amounts are preserved.",
+    "ar": "بطاقات المعمل تحفظ مقاسات المنتج وتفصل بين المقاسات المختلفة. تظهر الطلبات المؤرخة أولاً ضمن الأولوية نفسها. تُقرّب الدفعات المحوّلة بالطريقة نفسها في المعاينة وعند الحفظ. تبقى مبالغ الدفعات السابقة كما سُجّلت.",
+    "tr": "Atölye fişleri ürün ölçülerini korur ve farklı boyutları ayrı tutar. Aynı öncelikte tarihi olan siparişler önce görünür. Ödeme dönüşümleri önizlemede ve kayıtta aynı şekilde yuvarlanır. Önceki ödeme tutarları korunur.",
+    "fr": "Les fiches d’atelier conservent les dimensions et séparent les tailles. À priorité égale, les commandes datées passent en premier. Les paiements convertis sont arrondis de la même façon à l’aperçu et à l’enregistrement. Les anciens montants sont conservés.",
+    "ru": "В цеховых заданиях сохраняются размеры, разные размеры остаются отдельно. При равном приоритете сначала идут заказы с датой. При пересчёте платежей суммы округляются одинаково в предпросмотре и при сохранении. Старые суммы сохранены."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.18",
-  "versionCode": 19,
-  "sha256": "cc6dfd950f2e1c8c57a0abcaa6ea517ea9c9ae4020df75a13573e2e25487cdf2",
-  "size": 48777521,
-  "url": "/business-updates/releases/mark-accounting-19.apk",
+  "versionName": "1.0.19",
+  "versionCode": 20,
+  "sha256": "d43f582006df9c0315fed2f19d249ae53633aed7b90d24ec0f060d9d8b1aa878",
+  "size": 48778157,
+  "url": "/business-updates/releases/mark-accounting-20.apk",
   "channel": "test",
   "notes": {
-    "en": "Accounting groups matching items from active saved invoices, with quantities and references to the original orders. Add a factory request manually, track progress and print the plan without recording another sale. Review pro forma invoice details and choose a loading date with shortcuts based on the registration date. Sharper QR codes on documents. Local glossary for the production plan. In WOW Chat settings, company owners can select recipients for private messages or alerts when pro formas, payments or production tickets are saved. Off by default.",
-    "ar": "يجمع قسم التصنيع في المحاسبة البنود المتطابقة من الفواتير النشطة المحفوظة، ويعرض الكميات ومراجع الطلبيات الأصلية. أضف طلب معمل يدويًا وتابع التنفيذ واطبع الخطة من دون تسجيل مبيع إضافي. راجع بيانات البروفورما بسرعة واختر موعد التحميل من المواعيد المقترحة حسب تاريخ التسجيل. رموز QR أوضح للمستندات وقاموس محلي لخطة التصنيع. يحدّد مالك الشركة من إعدادات واو شات من تصله رسالة خاصة أو إشعار عند حفظ البروفورما أو تعديلها أو تسجيل دفعة أو فتح بطاقة تصنيع. الإرسال متوقف افتراضيًا.",
-    "tr": "Muhasebedeki üretim bölümü, kayıtlı aktif faturaların aynı özellikteki ürünlerini miktarları ve sipariş referanslarıyla gruplar. Yeni bir satış kaydetmeden elle üretim talebi ekleyin, ilerlemeyi izleyin ve planı yazdırın. Proforma fatura bilgilerini kontrol edin ve kayıt tarihine göre önerilen yükleme tarihlerinden birini seçin. Belgelerde daha net QR kodları ve üretim planında yerel sözlük. Şirket sahibi WOW Sohbet ayarlarında proforma, ödeme ve üretim fişi için özel mesaj veya bildirim alacak kişileri seçebilir. Başlangıçta kapalıdır.",
-    "fr": "Dans la comptabilité, la fabrication regroupe les articles identiques des factures actives enregistrées, avec les quantités et les références des commandes. Ajoutez une demande de fabrication manuelle, suivez son avancement et imprimez le plan sans enregistrer une autre vente. Vérifiez les données de la facture pro forma et choisissez une date de chargement parmi les suggestions calculées à partir de la date d’enregistrement. Codes QR plus nets et glossaire local pour le plan de fabrication. Dans WOW Chat, le propriétaire choisit les destinataires des messages privés ou alertes pour les factures pro forma, paiements et fiches de fabrication. Désactivé par défaut.",
-    "ru": "В бухгалтерии раздел производства группирует одинаковые позиции сохранённых действующих счетов с указанием количества и исходных заказов. Добавляйте заявки на производство вручную, отслеживайте выполнение и печатайте план без оформления новой продажи. Проверьте данные счёта-проформы и выберите дату погрузки из вариантов, рассчитанных от даты регистрации. Чёткие QR-коды и локальный словарь для плана производства. В настройках чата WOW владелец выбирает получателей личных сообщений или уведомлений о проформах, платежах и производственных заданиях. По умолчанию отключено."
+    "en": "Converted payments now use the same rounding in the preview and on save. Existing payment amounts are preserved. Workshop tickets preserve product dimensions and separate different sizes. Within a priority, dated orders come first.",
+    "ar": "تُقرّب الدفعات المحوّلة بالطريقة نفسها في المعاينة وعند الحفظ. تبقى مبالغ الدفعات السابقة كما سُجّلت. بطاقات المعمل تحفظ مقاسات المنتج وتفصل بين المقاسات المختلفة. تظهر الطلبات المؤرخة أولاً ضمن الأولوية نفسها.",
+    "tr": "Ödeme dönüşümleri önizlemede ve kayıtta aynı şekilde yuvarlanır. Önceki ödeme tutarları korunur. Atölye fişleri ürün ölçülerini korur ve farklı boyutları ayrı tutar. Aynı öncelikte tarihi olan siparişler önce görünür.",
+    "fr": "Les paiements convertis sont arrondis de la même façon à l’aperçu et à l’enregistrement. Les anciens montants sont conservés. Les fiches d’atelier conservent les dimensions et séparent les tailles. À priorité égale, les commandes datées passent en premier.",
+    "ru": "При пересчёте платежей суммы округляются одинаково в предпросмотре и при сохранении. Старые суммы сохранены. В цеховых заданиях сохраняются размеры, разные размеры остаются отдельно. При равном приоритете сначала идут заказы с датой."
   }
 }

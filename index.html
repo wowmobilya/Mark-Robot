@@ -135,7 +135,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
 <link rel="stylesheet" href="./account-statement.css?v=26">
-<script src="./account-statement-core.js?v=627" defer></script>
+<script src="./account-statement-core.js?v=667" defer></script>
 <script src="./account-statement.js?v=282" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
@@ -6617,7 +6617,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=268">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=631" defer></script>
+<script src="install-guide.js?v=667" defer></script>
 <script src="app-permissions.js?v=396" defer></script>
 <script src="location-share.js?v=391" defer></script>
 <script src="app-identity.js?v=626" defer></script>
@@ -6654,7 +6654,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="material-library.js?v=269" defer></script>
 <script src="cost-analysis-core.js?v=1" defer></script>
 <script src="cost-analysis.js?v=2" defer></script>
-<script src="manufacturing-core.js?v=1" defer></script>
+<script src="manufacturing-core.js?v=667" defer></script>
 <script src="manufacturing.js?v=666" defer></script>
 <script src="invoice-archive-core.js?v=1" defer></script>
 <script src="invoice-archive.js?v=282" defer></script>
@@ -6662,7 +6662,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-reprint-history.js?v=2" defer></script>
 <script src="package-labels.js?v=8" defer></script>
 <script src="daily-tasks-core.js?v=495" defer></script>
-<script src="factory-core.js?v=666" defer></script>
+<script src="factory-core.js?v=667" defer></script>
 <script src="factory-orders.js?v=666" defer></script>
 <script src="daily-task-reminders.js?v=493" defer></script>
 <script src="daily-tasks.js?v=495" defer></script>
@@ -6740,7 +6740,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/company-invoices.js?v=601" defer></script>
 <script src="modules/chat/cloud-bot-audio.js?v=457" defer></script>
 <script src="modules/chat/device-assistant.js?v=623" defer></script>
-<script src="modules/chat/cloud-bot-view.js?v=624" defer></script>
+<script src="modules/chat/cloud-bot-view.js?v=667" defer></script>
 <script src="modules/chat/sticker-catalog.js?v=646" defer></script>
 <script src="modules/chat/stickers.js?v=645" defer></script>
 <script src="modules/chat/emoji-picker.js?v=641" defer></script>
@@ -6804,9 +6804,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=666" defer data-release="666"></script>
+<script src="app-updates.js?v=667" defer data-release="667"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=666" defer data-surface="main" data-release="666"></script>
+<script src="release-notes-browser.js?v=667" defer data-surface="main" data-release="667"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -17948,30 +17948,31 @@ function checkPmCurrencyMismatch() {
   }
 
   // ── احسب المبلغ المحوَّل وسعر الصرف
-  let amtInInvCur = 0;
+  const amtInInvCur = WOWStatementCore.paymentConversion(amt,selCur,invCur,S);
+  PM_STATE.conversionAccepted = false;
+  PM_STATE.convertedAmtUSD = 0;
+  PM_STATE.statementRates = null;
+  if (amtInInvCur == null || amtInInvCur <= 0) {
+    alertBox.style.display = 'none';
+    return;
+  }
   let rateDesc = '';
 
   if (selCur === 'USD' && invCur === 'TRY') {
-    amtInInvCur = amt * S.usdTry;
     rateDesc = `1 USD = ₺${S.usdTry.toFixed(2)}`;
   } else if (selCur === 'TRY' && invCur === 'USD') {
-    amtInInvCur = amt / S.usdTry;
     rateDesc = `1 TRY = $${(1 / S.usdTry).toFixed(5)}`;
   } else if (selCur === 'EUR' && invCur === 'USD') {
-    amtInInvCur = amt / S.usdEur;
     rateDesc = `1 EUR = $${(1 / S.usdEur).toFixed(4)}`;
   } else if (selCur === 'USD' && invCur === 'EUR') {
-    amtInInvCur = amt * S.usdEur;
     rateDesc = `1 USD = €${S.usdEur.toFixed(4)}`;
   } else if (selCur === 'EUR' && invCur === 'TRY') {
-    amtInInvCur = amt * (S.usdTry / S.usdEur);
     rateDesc = `1 EUR = ₺${(S.usdTry / S.usdEur).toFixed(2)}`;
   } else if (selCur === 'TRY' && invCur === 'EUR') {
-    amtInInvCur = amt * (S.usdEur / S.usdTry);
     rateDesc = `1 TRY = €${(S.usdEur / S.usdTry).toFixed(6)}`;
   } else {
-    amtInInvCur = amt;
-    rateDesc = `1 ${selCur} = 1 ${invCur}`;
+    alertBox.style.display = 'none';
+    return;
   }
 
   PM_STATE.convertedAmtUSD = amtInInvCur;
@@ -17994,7 +17995,7 @@ function checkPmCurrencyMismatch() {
     t('pm_conv_reject');
 
   document.getElementById('pmConvResult').textContent =
-    `${symFrom}${amt.toFixed(2)} ${selCur}  =  ${symTo}${amtInInvCur.toFixed(4)} ${invCur}`;
+    `${symFrom}${amt.toFixed(2)} ${selCur}  =  ${symTo}${amtInInvCur.toFixed(2)} ${invCur}`;
 
   // ── أعد ألوان الـ alertBox للحالة الأصلية
   // (في حال كان المستخدم قبل سابقاً ثم غيَّر المبلغ)
@@ -18007,6 +18008,7 @@ function checkPmCurrencyMismatch() {
 
 
 function pmAcceptConversion() {
+  if (!PM_STATE.statementRates || !(PM_STATE.convertedAmtUSD>0)) return;
   PM_STATE.conversionAccepted = true;
   const alertBox = document.getElementById('pmCurrConvAlert');
 
@@ -18284,7 +18286,9 @@ async function addPaymentToInv() {
   let originalAmount = null;
 
   if (selCur !== invCur) {
-    if (!PM_STATE.conversionAccepted) {
+    if (!PM_STATE.conversionAccepted || !PM_STATE.statementRates ||
+        WOWStatementCore.paymentConversion(rawAmt,selCur,invCur,PM_STATE.statementRates)!==PM_STATE.convertedAmtUSD) {
+      checkPmCurrencyMismatch();
       showToast(wfStatementLabel('acceptConversion'),'er');return;
     } else {
       finalAmtInInvCur = PM_STATE.convertedAmtUSD;
