@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 16,
-  "versionName": "1.0.15",
-  "sha256": "1a0da679a753a8465cff4d76b6be47215f2ea140b4684e818495d0e889546a79",
-  "size": 950738,
+  "versionCode": 17,
+  "versionName": "1.0.16",
+  "sha256": "f31f795bd6cf49857f799ee7e74e3ee1010c8570fd279dc3d374a093d09a2e57",
+  "size": 954890,
   "releaseNotes": {
-    "ar": "اختر لغة التطبيق من الأعلام، وبدّل المظهر واطّلع على الجديد في نوافذ محدّثة. تجمع إعدادات الجهاز الآن حالة الإشعارات والمظهر وإصدار التطبيق في مكان واحد.",
-    "en": "Pick a language by its flag, switch themes, and review changes in the new panels. Device settings now appear together with the current notification status and app version.",
-    "tr": "Yenilenen pencerelerde bayraklardan dilinizi seçin, temayı değiştirin ve yeniliklere göz atın. Bildirim durumu, tema ve uygulama sürümü artık cihaz ayarlarında bir arada.",
-    "fr": "Choisissez votre langue grâce aux drapeaux, changez de thème et consultez les nouveautés dans les nouvelles fenêtres. Les réglages regroupent désormais les notifications, le thème et la version de l’application.",
-    "ru": "Выбирайте язык по флагу, меняйте тему и просматривайте новинки в обновлённых окнах. Статус уведомлений, тема и версия приложения теперь собраны в настройках устройства."
+    "ar": "افتح تقرير الاستهلاك من شاشة البداية لمراجعة دقائق واو شات وحجم الصوت والفيديو الذي يشاركه معلّمو تلاوة لايف. يلزم تسجيل الدخول إلى الإدارة.",
+    "en": "Open usage from the home screen to review WOW CHAT minutes and the audio and video data shared by Tilawa Live teachers. Admin sign-in is required.",
+    "tr": "Ana ekrandan WOW CHAT dakikalarını ve Tilawa Live öğretmenlerinin paylaştığı ses ve video veri miktarını inceleyin. Yönetici girişi gerekir.",
+    "fr": "Depuis l’accueil, consultez les minutes WOW CHAT et le volume de données audio et vidéo partagé par les enseignants de Tilawa Live. La connexion à l’administration est requise.",
+    "ru": "На главном экране можно открыть отчёт о минутах WOW CHAT и объёме аудио и видео, которым делятся преподаватели Tilawa Live. Требуется вход в панель управления."
   }
 }
