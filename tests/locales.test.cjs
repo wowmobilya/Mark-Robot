@@ -46,7 +46,22 @@ test('every static binding points to a complete dictionary entry',()=>{
 });
 test('account statement labels share the same keys in all five languages',()=>{
  const src=fs.readFileSync(path.join(root,'account-statement.js'),'utf8');
- let checked=0;walk.simple(acorn.parse(src,{ecmaVersion:'latest'}),{VariableDeclarator(n){if(!['TEXT','METHODS'].includes(n.id.name))return;const data=staticValue(n.init);for(const l of languages)assert.deepEqual(Object.keys(data[l]).sort(),Object.keys(data.en).sort());checked++;}});assert.equal(checked,2);
+ // Published bundles shorten local variable names. Identify the dictionaries
+ // by required translation keys, then compare the complete key sets.
+ const seen=[];
+ walk.simple(acorn.parse(src,{ecmaVersion:'latest'}),{ObjectExpression(n){
+   if(!n.properties.some(p=>(p.key?.name??p.key?.value)==='en'))return;
+   const data=staticValue(n);
+   for(const key of ['bank_transfer','dateRangeError']){
+     if(!Object.hasOwn(data.en||{},key))continue;
+     seen.push(key);
+     for(const l of languages){
+       assert.ok(data[l],l+' missing for '+key);
+       assert.deepEqual(Object.keys(data[l]).sort(),Object.keys(data.en).sort(),l+' keys for '+key);
+     }
+   }
+ }});
+ assert.deepEqual(seen.sort(),['bank_transfer','dateRangeError']);
 });
 test('Russian quantity labels do not retain English plural suffixes',()=>{
  const count=context.window.wfItemCount;assert.equal(count(1,'ru'),'1 позиция');assert.equal(count(2,'ru'),'2 позиции');assert.equal(count(5,'ru'),'5 позиций');assert.equal(count(21,'ru'),'21 позиция');
