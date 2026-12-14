@@ -100,7 +100,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' links only authorized
  await p.locator('.wf-fin-actions').getByText(/PDF/).tap();await save();
  await p.waitForFunction(()=>printed.length===1);
  assert.match(await p.evaluate(()=>printed[0]),/الخشب/);
- assert.ok(await p.evaluate(()=>confirmed.filter(([tab])=>tab==='resources').every(([,limit])=>limit===200)));
+ const resources=await p.evaluate(()=>confirmed.filter(([tab])=>tab==='resources'));
+ assert.ok(resources.length>0&&resources.every(([,limit])=>limit===100));
  await p.evaluate(()=>{missing();return enter();});await edit.tap();await save();
  assert.equal(await p.evaluate(()=>writes[2].data.party.id),supplier);
  const {validateFinanceAction}=await import('../supabase/functions/wow-cloud/modules/finance.mjs');

@@ -22,6 +22,7 @@ function harness(options={}) {
     guard();calls.push({action,p:structuredClone(p)});return handler(action,p);
   },store,crypto:webcrypto,storageManager:manager,channel:null,now:()=>clock.ms,random:()=>0.5,isOnline:()=>online,isVisible:()=>visible,
   setTimeout(fn,ms){timers.set(++count,{fn,ms});return count;},clearTimeout:key=>timers.delete(key),
+  revalidating:options.revalidating,whenRevalidated:options.whenRevalidated,
   verifySession:async()=>{id={...id,verifiedAt:++clock.ms};}});
   engine.start();
   return {factory,engine,store,calls,clock,timers,view:route=>engine.view(route),setOnline(v){online=v;engine.resumed();},hide(v){visible=!v;engine.resumed();},
@@ -251,7 +252,7 @@ test('local quota budget omits a large projection and bounded storage never inve
   h.remote(()=>({items:['a'.repeat(800)]}));
   assert.equal((await v.request('gallery.snapshot'))._sync.source,'server');h.setOnline(false);
   await assert.rejects(v.request('gallery.snapshot'),{code:'OFFLINE_NOT_CACHED'});
-  for(const action of ['gallery.image.upload','gallery.command.review','chat.profile','chat.read','files.rename','finance.archive','finance.attach','finance.attachment','finance.restore','metals.quote.live','assistant.ask']){
+  for(const action of ['gallery.image.upload','gallery.command.review','chat.profile','chat.read','files.rename','finance.archive','communications.send','communications.prepare','communications.delete','finance.attachment','finance.restore','metals.quote.live','assistant.ask']){
     await assert.rejects(v.request(action,{}),{code:'NETWORK'});
   }
   await assert.rejects(v.request('gallery.stock',{commandId:uu(),rows:[{productId:7}]}),{code:'INVALID_GALLERY_INPUT'});
@@ -768,4 +769,58 @@ test('offline room avatars require a matching roster, active account and digest-
  assert.equal(await v.localChatAvatars.get({purpose:'room',roomId},asset),null);
  h.setAllowed(p=>p!=='chat.view');await assert.rejects(v.localChatAvatars.get({purpose:'profile',targetId},profileAsset));
  h.engine.dispose();
+});
+
+test('resume during session revalidation wakes the durable queue without another focus',async()=>{
+  const gate=pause(),posted=pause();let checking=false;
+  const h=harness({online:false,revalidating:()=>checking,whenRevalidated:()=>gate.promise});
+  const api=h.view('communications.view'),id=uu();
+  const input={commandId:uu(),id,version:0,name:'Notice',language:'en',body:'Private test template'};
+  const first=await api.request('communications.template.save',input);
+  assert.equal((await api.request('communications.template.save',input)).queueId,first.queueId);
+  h.remote((action,p)=>{assert.equal(action,'communications.template.save');assert.equal(p.id,id);return {id};});
+  api.subscribeReceipts(posted.release);
+  checking=true;h.setOnline(true);
+  const fire=()=>{const [key,value]=[...h.timers][0];h.timers.delete(key);value.fn();};
+  fire();await new Promise(r=>setImmediate(r));
+  assert.equal(h.calls.length,0);checking=false;gate.release();
+  await new Promise(r=>setImmediate(r));
+  assert.equal(h.timers.size,1);fire();await posted.promise;
+  assert.equal(h.calls.length,1);assert.deepEqual(await api.listOutbox(),[]);
+  assert.equal((await rows(h.store,'payload')).length,0);h.engine.dispose();
+});
+
+test('encrypted finance files retain their IDs through a lost receipt and block a rejected dependent entry',async()=>{
+  for(const rejected of [false,true]){
+    const h=harness({online:false}),v=h.view('finance.view'),id=uu(),f={commandId:id,scope:'finance',
+      file:{name:'private-receipt.pdf',mime:'application/pdf',data:btoa('%PDF-1.4\nfixture\n%%EOF')}};
+    await assert.rejects(v.request('finance.attach',{...f,file:{...f.file,data:btoa('bad attachment bytes')}}),{code:'INVALID_ATTACHMENT'});
+    const ack=await v.request('finance.attach',f);assert.equal(ack.id,id);assert.equal(ack.queued,true);
+    const tx={commandId:uu(),attachments:[id],description:'receipt fixture'};
+    assert.equal((await v.request('finance.transaction',tx)).queued,true);
+    const raw=JSON.stringify([await rows(h.store,'payload'),await rows(h.store,'jobs')]);
+    assert.ok(!raw.includes(f.file.name)&&!raw.includes(f.file.data)&&!raw.includes(tx.description));
+    h.engine.dispose();
+    const restored=harness({factory:h.factory,clock:h.clock});
+    let uploaded=0,posts=0;
+    restored.remote((action,p)=>{
+      if(action==='finance.attach'){
+        assert.deepEqual(p,f);
+        if(rejected) throw Object.assign(Error('INVALID_ATTACHMENT_QUOTA'),{status:422,code:'INVALID_ATTACHMENT_QUOTA'});
+        if(!uploaded++)throw network();
+        return {id};
+      }
+      assert.equal(action,'finance.transaction');assert.deepEqual(p,tx);posts++;return {id:p.commandId};
+    });
+    await restored.engine.run();assert.equal(posts,0);
+    restored.advance(10000);await restored.engine.run();
+    const out=await restored.view('finance.view').listOutbox();
+    if(rejected){
+      assert.equal(posts,0);assert.deepEqual(out.map(r=>r.status).sort(),['conflict','failed']);
+      assert.equal((await rows(restored.store,'payload')).length,2);
+    }else{
+      assert.equal(uploaded,2);assert.equal(posts,1);assert.deepEqual(out,[]);
+    }
+    restored.engine.dispose();
+  }
 });

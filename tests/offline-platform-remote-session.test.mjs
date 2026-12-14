@@ -93,12 +93,12 @@ test('a signed employee cold start restores precise saved routes and distinguish
  const pages=[
   ['gallery','gallery.snapshot',{}],['gallery-studio','gallery.snapshot',{manage:true}],
   ['my-orders','gallery.orders',{scope:'own'}],['gallery-orders','gallery.orders',{scope:'staff'}],
-  ['files','files.list',{query:'saved'}],['finance','finance.list',{tab:'transactions'}],
+  ['communications','communications.list',{}],['files','files.list',{query:'saved'}],['finance','finance.list',{tab:'transactions'}],
   ['payroll','payroll.list',{tab:'employees'}],['metals','metals.list',{tab:'trades'}]
  ];
  f.account.permissions=[...new Set(['chat.view','chat.edit','assistant.view','communications.view',...pages.map(([route])=>policy.permissionForRoute(route))])];
  f.readResults=new Map(pages.map(([,action])=>[action,{items:[{id:'saved-'+action}]}]));
- function routes(tab){for(const id of [...pages.map(([id])=>id),'assistant','communications','server-admin'])tab.register(id);}
+ function routes(tab){for(const id of [...pages.map(([id])=>id),'assistant','server-admin'])tab.register(id);}
  async function open(tab,id){const n=tab.mounted.length;tab.root.showPage(id);await until(()=>tab.mounted.length>n);return tab.mounted.at(-1);}
  const online=f.tab();routes(online);await online.cloud.ready;await login(online.cloud);await until(()=>online.mounted.length);
  for(const [route,action,params] of pages){
@@ -111,7 +111,7 @@ test('a signed employee cold start restores precise saved routes and distinguish
  }
  const files=await open(saved,'files');
  await assert.rejects(files.request('files.list',{query:'never viewed'}),{code:'OFFLINE_NOT_CACHED'});
- for(const [id,caption] of [['assistant','This section needs internet access.'],['communications','This section needs internet access.'],['server-admin','Your account does not have permission']]){
+ for(const [id,caption] of [['assistant','This section needs internet access.'],['server-admin','Your account does not have permission']]){
   const mounts=saved.mounted.length;saved.root.showPage(id);
   const body=saved.surfaces.get(id).body;await until(()=>body.children[0]?.children[0]?.textContent);
   assert(body.children[0].children[0].textContent.startsWith(caption));assert.equal(body.children[0].children.length,1);

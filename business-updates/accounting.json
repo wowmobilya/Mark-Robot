@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.22",
-  "versionCode": 23,
-  "sha256": "f3f0b3b040d57673752d0eb54453442197b1649f6ee48d88eb6763505475329a",
-  "size": 49469773,
-  "url": "/business-updates/releases/mark-accounting-23.apk",
+  "versionName": "1.0.23",
+  "versionCode": 24,
+  "sha256": "7bc5724eab34b9f4c438071510c42d7679f5010c68b5f8e5dbe05a37cf6d061f",
+  "size": 49467605,
+  "url": "/business-updates/releases/mark-accounting-24.apk",
   "channel": "test",
   "notes": {
-    "en": "Transfers check the destination and exchange rate. Salary payments check the remaining balance. Clearer statements and offline barcode scanning. Back and file saving work after visiting notifications.",
-    "ar": "تحقّق من صندوق الوجهة وسعر الصرف قبل التحويل، ومن المتبقّي قبل صرف الراتب. كشف حساب أوضح ومسح الباركود دون إنترنت. إصلاح الرجوع وحفظ الملفات بعد فتح الإشعارات.",
-    "tr": "Transferde hedef kasa ve kur, maaşta kalan bakiye kontrol edilir. Daha anlaşılır ekstre ve çevrimdışı barkod tarama. Bildirimlerden sonra geri dönüş ve dosya kaydı düzeltildi.",
-    "fr": "Vérification de la caisse et du taux de change avant virement, et du solde salarial avant paiement. Relevés améliorés et lecture de codes-barres hors ligne. Retour et enregistrement rétablis après consultation des notifications.",
-    "ru": "Проверка кассы, курса и остатка зарплаты перед выплатой. Обновлённые выписки и сканирование штрихкодов без сети. Исправлены возврат и сохранение файлов после просмотра уведомлений."
+    "en": "Save receipts and entries offline. Payroll and cashbox data are prepared after login. Pending saves resume automatically. Save message drafts and templates offline. Sending remains manual.",
+    "ar": "احفظ القيود ومرفقاتها دون اتصال. تُجهّز بيانات الرواتب والصناديق بعد الدخول وتُزامَن العمليات المعلّقة تلقائيًا عند عودة الشبكة. احفظ مسودات المراسلات والقوالب بلا إنترنت. الإرسال يبقى بقرارك.",
+    "tr": "Kayıtları ve ekleri çevrimdışı kaydedin. Girişten sonra maaş ve kasa verileri hazırlanır. Bağlantı geri gelince kayıtlar eşitlenir. Mesaj taslaklarını ve şablonları çevrimdışı kaydedin. Gönderim sizin onayınızla yapılır.",
+    "fr": "Enregistrez les écritures et justificatifs hors ligne. Paie et caisses sont préparées après connexion. Reprise automatique de la synchronisation. Enregistrez brouillons et modèles hors ligne. L’envoi reste manuel.",
+    "ru": "Сохраняйте проводки и вложения без сети. После входа загружаются данные касс и зарплат. При подключении синхронизация возобновляется. Черновики и шаблоны сохраняются без сети. Отправка остаётся ручной."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.19",
-  "versionCode": 20,
-  "sha256": "23fb06daa5886d7cf6771cc589eb3303eab3981b24d1beadc498b6db9871f495",
-  "size": 49465413,
-  "url": "/business-updates/releases/mark-showroom-20.apk",
+  "versionName": "1.0.20",
+  "versionCode": 21,
+  "sha256": "01a951dba60c1c1f45a4bd4204be69ab851c0328ac19ea349be3998cbed47be0",
+  "size": 49463249,
+  "url": "/business-updates/releases/mark-showroom-21.apk",
   "channel": "test",
   "notes": {
-    "en": "Find customers by city or contact details and products by HS code. Opening a customer clears old invoice filters. Clearer statements and offline barcode scanning. Back and file saving work after visiting notifications.",
-    "ar": "ابحث عن العميل بالمدينة أو بيانات التواصل وعن المنتج بالرمز الجمركي. فتح فواتير العميل يزيل الفلاتر السابقة. كشف حساب أوضح ومسح الباركود دون إنترنت. إصلاح الرجوع وحفظ الملفات بعد فتح الإشعارات.",
-    "tr": "Şehir veya iletişim bilgileriyle müşteri, HS koduyla ürün arayın. Müşteri faturalarını açarken filtreler temizlenir. Yeni ekstre ve çevrimdışı barkod tarama. Bildirimlerden sonra geri dönüş ve dosya kaydı düzeltildi.",
-    "fr": "Recherche par ville, coordonnées et code SH. Les filtres précédents sont retirés à l’ouverture des factures du client. Relevés améliorés et codes-barres hors ligne. Retour et enregistrement rétablis après consultation des notifications.",
-    "ru": "Поиск по городу, контактам и коду ТН ВЭД. При открытии счетов клиента фильтры сбрасываются. Обновлённые выписки и сканер без сети. Исправлены возврат и сохранение файлов после просмотра уведомлений."
+    "en": "Save consecutive orders offline. Search saved files and contacts. Pending orders sync when reconnected. Save message drafts and templates offline. Sending remains manual.",
+    "ar": "سجّل عدة طلبيات متتالية بلا إنترنت، وابحث في الملفات وجهات الاتصال المحفوظة. تتزامن الطلبات تلقائيًا عند عودة الاتصال. احفظ مسودات المراسلات والقوالب بلا إنترنت. الإرسال يبقى بقرارك.",
+    "tr": "Arka arkaya çevrimdışı sipariş kaydedin. Kayıtlı dosya ve kişileri arayın. Bağlantı geri gelince siparişler eşitlenir. Mesaj taslaklarını ve şablonları çevrimdışı kaydedin. Gönderim sizin onayınızla yapılır.",
+    "fr": "Saisissez plusieurs commandes hors ligne et recherchez les fichiers et contacts enregistrés. Synchronisation automatique au retour du réseau. Enregistrez brouillons et modèles hors ligne. L’envoi reste manuel.",
+    "ru": "Создавайте несколько заказов подряд без сети. Ищите сохранённые файлы и контакты. Заказы синхронизируются при подключении. Черновики и шаблоны сохраняются без сети. Отправка остаётся ручной."
   }
 }
