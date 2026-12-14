@@ -332,3 +332,32 @@ test('a filtered bulk view grant requires save and does not grant pricing or edi
   const payload=await reply(page,'configure',{revision:3,people});
   assert.deepEqual(payload,{revision:2,grants:['Sam','Sami'].map(id=>({id,edit:false,prices:false}))});
 });
+
+const teams={
+  ar:['خالد · التنسيق','عمر · التجهيز','نور · المبيعات'],
+  en:['Alex · Coordination','Sam · Warehouse','Drew · Sales'],
+  tr:['Deniz · Koordinasyon','Emre · Depo','Can · Satış'],
+  fr:['Alix · Coordination','Sam · Entrepôt','Lou · Ventes'],
+  ru:['Саша · Координация','Максим · Склад','Дима · Продажи']
+};
+for(const [lang,names] of Object.entries(teams))test('owner can grant warehouse and sales different permissions across viewports in '+lang,async t=>{
+  const page=await mount(t,{lang,owner:true});
+  await reply(page,'list',list);
+  await action(page,'settings').click();
+  const people=names.map((name,i)=>({name,id:'00000000-0000-4000-8000-00000000000'+i,canEdit:i===1,canPrice:i===2,view:false,edit:false,prices:false}));
+  await reply(page,'settings',{revision:7,people});
+  const boxes=page.locator('.pf-person');
+  await boxes.nth(2).waitFor();
+  await action(page,'allowVisible').click();
+  assert.equal(await boxes.locator('[name=view]:checked').count(),3);
+  assert.equal(await boxes.locator('[name=prices]:checked, [name=edit]:checked').count(),0);
+  await boxes.nth(1).locator('[name=edit]').check();
+  await boxes.nth(2).locator('[name=prices]').check();
+  for(const width of [320,390,844,1366]){
+    await page.setViewportSize({width,height:width===320?568:width===390?844:830});
+    await checkLayout(page,lang==='ar'?'rtl':'ltr');
+  }
+  await action(page,'save').click();
+  const change=await reply(page,'configure',{revision:8,people});
+  assert.deepEqual(change.grants,people.map((person,i)=>({id:person.id,edit:i===1,prices:i===2})));
+});

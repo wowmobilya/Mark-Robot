@@ -110,6 +110,10 @@ jobs:
       - name: Select the installed Playwright Chromium
         id: browser_ready
         run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'CHROMIUM_PATH=' + require('playwright').chromium.executablePath() + '\n')"
+      - name: Verify WOW CHAT inbox, resume and interrupted media in Chromium
+        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node --test --test-concurrency=2 tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs tests/wow-call-surface.browser.cjs
       - name: Verify synthetic gallery controls, RTL layout and PDF download
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -159,10 +163,6 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 3
         run: node --test --test-concurrency=2 tests/chat-composer-tools.browser.cjs tests/chat-thread-reader.browser.cjs tests/mark-section-transition.browser.cjs tests/designer-startup.browser.cjs tests/invoice-dialog-polish.browser.cjs tests/developer-profile.browser.cjs tests/bottom-dock-isolation.browser.cjs
-      - name: Verify WOW CHAT inbox, resume and interrupted media in Chromium
-        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
-        timeout-minutes: 2
-        run: node --test --test-concurrency=2 tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs tests/wow-call-surface.browser.cjs
       - name: Verify integrated WOW mobile RTL workspaces
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -210,6 +210,13 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         run: node --test tests/accounts-login.browser.cjs
+      # This fixture loads the full shell for each input/viewport case. Avoid
+      # competing with the WebKit chat group during its 8 s navigation checks.
+      - name: Verify rapid card, drawer and phone navigation separately in WebKit
+        timeout-minutes: 3
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test tests/smart-card-motion.browser.cjs
   webkit-fixtures:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -227,12 +234,17 @@ jobs:
       - name: Install WebKit and its system dependencies
         timeout-minutes: 15
         run: npx playwright install --with-deps webkit
+      - name: Verify WOW CHAT inbox and resume in WebKit
+        env:
+          BROWSER_ENGINE: webkit
+        timeout-minutes: 2
+        run: node --test --test-concurrency=2 tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs
       - name: Verify chat, password controls and release notes in WebKit
         timeout-minutes: 6
         env:
           BROWSER_ENGINE: webkit
         # Local synthetic fixtures only; this is browser-engine coverage, not a physical iPhone test.
-        run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/release-notes.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/smart-card-motion.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
+        run: node --test tests/chat-layout.browser.cjs tests/chat-reentry.browser.cjs tests/chat-drafts.browser.cjs tests/chat-timeline.browser.cjs tests/chat-polls.browser.cjs tests/chat-entry.browser.cjs tests/platform-account-password.browser.cjs tests/platform-owner-recovery.browser.cjs tests/release-notes.browser.cjs tests/platform-login-experience.browser.cjs tests/platform-session.browser.cjs tests/install-guide.browser.cjs tests/app-permissions.browser.cjs tests/location-share.browser.cjs tests/touch-keyboard.browser.cjs tests/qr-onboarding.browser.cjs tests/company-install-routes.browser.cjs tests/prayer-card.browser.cjs tests/turkey-calendar.browser.cjs tests/hosting-billing.browser.cjs tests/label-translation-ui.browser.cjs
       - name: Verify movable call presentation and explicit output consent in WebKit
         timeout-minutes: 2
         env:
@@ -246,11 +258,6 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         run: node --test --test-concurrency=2 tests/chat-composer-tools.browser.cjs tests/chat-thread-reader.browser.cjs tests/mark-section-transition.browser.cjs tests/designer-startup.browser.cjs tests/invoice-dialog-polish.browser.cjs tests/developer-profile.browser.cjs tests/bottom-dock-isolation.browser.cjs
-      - name: Verify WOW CHAT inbox and resume in WebKit
-        env:
-          BROWSER_ENGINE: webkit
-        timeout-minutes: 2
-        run: node --test --test-concurrency=2 tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs
       - name: Verify workflow and Mark playback in WebKit
         timeout-minutes: 4
         env:
