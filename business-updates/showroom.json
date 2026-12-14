@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.17",
-  "versionCode": 18,
-  "sha256": "67c1bd5f5d7a9000c4f4f74bceeba02b26413654c449f7a187204e17d0a3a191",
-  "size": 48794137,
-  "url": "/business-updates/releases/mark-showroom-18.apk",
+  "versionName": "1.0.18",
+  "versionCode": 19,
+  "sha256": "dc607ec86f7937c8cb61201074f8467ad70a9583c6aecb00206628616d64703b",
+  "size": 48796405,
+  "url": "/business-updates/releases/mark-showroom-19.apk",
   "channel": "test",
   "notes": {
-    "en": "Android 10+ groups exports in Downloads/WOW Sales. Search invoices by product code and review matching items. Improved resume.",
-    "ar": "على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Sales. ابحث في الفواتير برمز المنتج وراجع البنود المطابقة. تحسّنت العودة للتطبيق.",
-    "tr": "Android 10+ çıktıları Downloads/WOW Sales altında gruplar. Ürün koduyla fatura arayın ve eşleşen satırları görün. Uygulamaya dönüş iyileştirildi.",
-    "fr": "Android 10+ classe les exports dans Téléchargements/WOW Sales. Recherche par code produit dans les factures, lignes correspondantes et reprise améliorée.",
-    "ru": "Android 10+ сортирует экспорт в папке Загрузки/WOW Sales. Поиск счетов по коду товара, просмотр совпадений и улучшенное возобновление работы."
+    "en": "Easier touch controls for print and confirmations, better keyboard navigation and return from nested previews. Android 10+ groups exports in Downloads/WOW Sales. Search invoices by product code and review matching items. Improved resume.",
+    "ar": "أزرار أوضح للطباعة والتأكيد، وتنقّل أسهل بلوحة المفاتيح وعودة للنافذة السابقة من المعاينة. على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Sales. ابحث في الفواتير برمز المنتج وراجع البنود المطابقة. تحسّنت العودة للتطبيق.",
+    "tr": "Yazdırma ve onay düğmeleri, klavye gezintisi ve önizlemeden geri dönüş iyileştirildi. Android 10+ çıktıları Downloads/WOW Sales altında gruplar. Ürün koduyla fatura arayın ve eşleşen satırları görün. Uygulamaya dönüş iyileştirildi.",
+    "fr": "Boutons d’impression et de confirmation plus accessibles, navigation au clavier et retour depuis les aperçus améliorés. Android 10+ classe les exports dans Téléchargements/WOW Sales. Recherche par code produit dans les factures, lignes correspondantes et reprise améliorée.",
+    "ru": "Улучшены кнопки печати и подтверждения, навигация с клавиатуры и возврат из предпросмотра. Android 10+ сортирует экспорт в папке Загрузки/WOW Sales. Поиск счетов по коду товара, просмотр совпадений и улучшенное возобновление работы."
   }
 }

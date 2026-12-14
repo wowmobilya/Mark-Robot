@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.20",
-  "versionCode": 21,
-  "sha256": "e5b0735e2bf9be1ef83e685996f03ccc3dce481f4b7206f34f57981599e7ef55",
-  "size": 48798497,
-  "url": "/business-updates/releases/mark-accounting-21.apk",
+  "versionName": "1.0.21",
+  "versionCode": 22,
+  "sha256": "5ecc6145941f1f00538d34e753e25a6f6d5a86608c5424c207adc30339efbf89",
+  "size": 48800765,
+  "url": "/business-updates/releases/mark-accounting-22.apk",
   "channel": "test",
   "notes": {
-    "en": "Android 10+ groups exports in Downloads/WOW Accounting. Workshop orders check for changed specifications. More reliable resume.",
-    "ar": "على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Accounting. يتحقق المعمل من تغيّر المواصفات قبل اعتماد الطلب، مع تحسين العودة للتطبيق.",
-    "tr": "Android 10+ çıktıları Downloads/WOW Accounting altında gruplar. Atölye siparişlerinde değişen özellikler kontrol edilir. Uygulamaya dönüş iyileştirildi.",
-    "fr": "Android 10+ classe les exports dans Téléchargements/WOW Accounting. Vérification des modifications des commandes en atelier et reprise améliorée.",
-    "ru": "Android 10+ сортирует экспорт в папке Загрузки/WOW Accounting. Проверка изменений параметров заказа и улучшенное возобновление работы."
+    "en": "Easier touch controls for print and confirmations, better keyboard navigation and return from nested previews. Android 10+ groups exports in Downloads/WOW Accounting. Workshop orders check for changed specifications. More reliable resume.",
+    "ar": "أزرار أوضح للطباعة والتأكيد، وتنقّل أسهل بلوحة المفاتيح وعودة للنافذة السابقة من المعاينة. على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Accounting. يتحقق المعمل من تغيّر المواصفات قبل اعتماد الطلب، مع تحسين العودة للتطبيق.",
+    "tr": "Yazdırma ve onay düğmeleri, klavye gezintisi ve önizlemeden geri dönüş iyileştirildi. Android 10+ çıktıları Downloads/WOW Accounting altında gruplar. Atölye siparişlerinde değişen özellikler kontrol edilir. Uygulamaya dönüş iyileştirildi.",
+    "fr": "Boutons d’impression et de confirmation plus accessibles, navigation au clavier et retour depuis les aperçus améliorés. Android 10+ classe les exports dans Téléchargements/WOW Accounting. Vérification des modifications des commandes en atelier et reprise améliorée.",
+    "ru": "Улучшены кнопки печати и подтверждения, навигация с клавиатуры и возврат из предпросмотра. Android 10+ сортирует экспорт в папке Загрузки/WOW Accounting. Проверка изменений параметров заказа и улучшенное возобновление работы."
   }
 }
