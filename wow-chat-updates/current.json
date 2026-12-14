@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 14,
-  "versionName": "1.0.13",
-  "sha256": "3285c98914d9c0d8b97524f12755860a1155edfaa328fb753cd6b671473a4624",
+  "versionCode": 15,
+  "versionName": "1.0.14",
+  "sha256": "3197b556f7884e52ee43d254b361444916398e899499d66f96ace1c52e16cedb",
   "size": 1700041,
   "notes": {
-    "en": "If WOW Chat cannot open while offline, it retries automatically when the internet returns and the app is in front. The new screen explains the wait and keeps a manual retry button. Company owners can configure optional work alerts in Settings.",
-    "ar": "إذا تعذّر فتح واو شات دون إنترنت، يعيد المحاولة تلقائيًا عند عودة الاتصال والتطبيق أمامك. توضّح الشاشة سبب الانتظار وتتيح المحاولة يدويًا. يمكن لمالك الشركة ضبط تنبيهات العمل الاختيارية من الإعدادات.",
-    "tr": "WOW Sohbet çevrimdışıyken açılmazsa internet geri geldiğinde ve uygulama ön plandayken yeniden dener. Yeni ekran bekleme nedenini gösterir ve elle tekrar denemenizi sağlar. Şirket sahibi Ayarlar bölümünden isteğe bağlı iş bildirimlerini düzenleyebilir.",
-    "fr": "Si WOW Chat ne peut pas démarrer hors ligne, il réessaie au retour de la connexion lorsque l’application est au premier plan. L’écran explique l’attente et propose un nouvel essai manuel. Le propriétaire peut configurer les alertes de travail dans les réglages.",
-    "ru": "Если WOW Чат не открылся без интернета, он повторит попытку при восстановлении связи, когда приложение на экране. Добавлены пояснение и кнопка ручного повтора. Владелец компании может настроить рабочие уведомления в настройках."
+    "en": "In WOW CHAT 1.0.14 on Android 10 or later, tap Download in a preview. Files are sorted in Downloads / WOW CHAT by type. Improved handling of delayed call confirmation while the window is still visible. A local guide finds incomplete proforma lines. A slow refresh keeps your open quantity for review.",
+    "ar": "في واو شات 1.0.14 على أندرويد 10 أو أحدث، اضغط «تنزيل» من المعاينة. ستجد الملف حسب نوعه في التنزيلات ضمن WOW CHAT. تحسين تأكيد الرد المتأخر ما دامت نافذة الاتصال ظاهرة. مساعد محلي يقودك إلى البنود الناقصة في البروفورما، والكمية التي تكتبها تبقى للمراجعة عند تعثّر التحديث.",
+    "tr": "Android 10 ve üzeri için WOW SOHBET 1.0.14 sürümünde önizlemede İndir’e dokunun. Dosyalar İndirilenler / WOW CHAT içinde türe göre ayrılır. Pencere açıkken geciken arama onayı iyileştirildi. Yerel asistan eksik kalemleri bulur. Yenileme kesilirse açık miktar girişi inceleme için korunur.",
+    "fr": "Dans WOW TCHAT 1.0.14 sur Android 10 ou ultérieur, touchez Télécharger dans l’aperçu. Les fichiers sont classés par type dans Téléchargements / WOW CHAT. La confirmation tardive d’un appel est mieux gérée si la fenêtre reste visible. L’aide locale repère les lignes incomplètes. Une actualisation interrompue conserve la saisie pour vérification.",
+    "ru": "В ВАУ ЧАТ 1.0.14 на Android 10 и выше нажмите «Скачать» в окне просмотра. Файлы сохраняются по типам в папке «Загрузки / WOW CHAT». Улучшено подтверждение ответа с задержкой, пока окно открыто. Локальный помощник находит незавершённые позиции. При сбое обновления ввод остаётся для проверки."
   }
 }

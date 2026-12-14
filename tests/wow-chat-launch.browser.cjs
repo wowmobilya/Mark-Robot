@@ -412,9 +412,20 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await button.tap();
       await page.waitForFunction(()=>{const f=document.querySelector('.wf-chat-feed');return f.scrollHeight-f.clientHeight-f.scrollTop<2;});
       assert.ok(await feed.evaluate(f=>f.querySelector('[data-msg="64"]').getBoundingClientRect().bottom<=f.parentElement.querySelector('.wow-progress').getBoundingClientRect().top));
+      // The transition belongs to the first read render. A subsequent presence
+      // refresh can replace that row before Playwright inspects it.
+      await page.evaluate(()=>{
+        const observer=new MutationObserver(()=>{
+          const row=document.querySelector('[data-msg="64"][data-receipt=read]');
+          if(!row)return;
+          window.firstReadTransition=row.querySelectorAll('.wow-receipt-advanced').length;
+          observer.disconnect();
+        });
+        observer.observe(document.querySelector('.wf-chat-thread'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-receipt']});
+      });
       receipt='read';
       await page.locator('[data-msg="64"][data-receipt=read]').waitFor({timeout:13000});
-      assert.equal(await page.locator('[data-msg="64"] .wow-receipt-advanced').count(),1);
+      assert.equal(await page.evaluate(()=>window.firstReadTransition),1);
       await page.locator('.wf-chat-head .wf-chat-more-tools summary').first().tap();
       await page.locator('.wow-pin-action').tap({timeout:3500});
       await page.locator('.wf-chat-room [data-wow-glyph=pin]').waitFor({state:'attached',timeout:2600});

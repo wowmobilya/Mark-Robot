@@ -322,3 +322,19 @@ test('combine follows current text and never silently truncates a draft',async t
   await field.fill('Ready');
   assert.equal(await combine.isVisible(),true);
 });
+
+test('a stalled decorative asset cannot block a validated chat shell',async t=>{
+  const page=await (await launch(t)).newPage({serviceWorkers:'block'});
+  let release;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/chat/')return route.fulfill({path:path.resolve(__dirname,'../chat/index.html')});
+    if(url.pathname==='/index.html')return route.fulfill({contentType:'text/html',body:'<html><body id="wf-owner-activation-bootstrap">Ready now</body></html>'});
+    await blocked;await route.abort().catch(()=>{});
+  });
+  try{
+    await page.goto('https://wow-entry.test/chat/',{waitUntil:'commit'});
+    await page.getByText('Ready now',{exact:true}).waitFor({timeout:3500});
+  }finally{release();}
+});

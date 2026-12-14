@@ -33,9 +33,16 @@ test('pro forma actions derive scope from the session and reject undocumented or
   assert.equal(db.length,3);
   await run('configure',{grants:[grant],revision:1});
   assert.deepEqual(db.at(-1).data.grants,[grant]);
+  for(const cursor of [{id:7,due:'2026-01-02'},{id:'7',due:''}]){
+    await run('list',{cursor});assert.deepEqual(db.at(-1).data.cursor,cursor);
+  }
+  for(const cursor of [null,[],{due:'',id:1,key:1},{due:'bad',id:1},{due:'',id:{}},{due:''}]){
+    await assert.rejects(run('list',{cursor}),{code:'INVALID_REQUEST'});
+  }
 });
 test('only a resolved raster in the same company may receive a one minute photo link',async()=>{
-  const {run,signed}=fixture(),args={key,invoiceId:7};
+  const {run,signed,db}=fixture(),args={key,invoiceId:7,mediaVersion:'a'.repeat(64)};
+  await assert.rejects(run('photo',{...args,mediaVersion:'bad'}),{code:'INVALID_REQUEST'});
   await assert.rejects(run('photo',{...args,storagePath:photo.storagePath}),{code:'INVALID_REQUEST'});
   for(const invalid of [{workspaceId:randomUUID()},{contentType:'image/svg+xml'},{size:9000000},{storagePath:workspaceId+'/../photo.png'},{image:'https://example.com/x'}]){
     fixture.image={...photo,...invalid};
@@ -45,12 +52,15 @@ test('only a resolved raster in the same company may receive a one minute photo 
   fixture.image=photo;
   assert.deepEqual(await run('photo',args),{url:'signed',contentType:'image/png',size:123});
   assert.deepEqual(signed,[{path:photo.storagePath,seconds:60}]);
+  assert.equal(db.at(-1).data.mediaVersion,args.mediaVersion);
   fixture.image={image:'data:image/webp;base64,AAAA'};
   assert.deepEqual(await run('photo',args),fixture.image);
 });
 test('live board actions are registered at both authenticated boundaries',async()=>{
   const src=f=>readFile(new URL('../'+f,import.meta.url),'utf8');
-  assert.ok(JSON.parse(await src('supabase/release.json')).migrations.includes('modules/chat-proforma.sql'));
+  const schema=JSON.parse(await src('supabase/release.json'));
+  assert.ok(schema.migrations.includes('modules/chat-proforma.sql'));
+  assert.ok(schema.migrations.indexOf('modules/chat-proforma-v2.sql')>schema.migrations.indexOf('modules/chat-proforma.sql'));
   assert.match(await src('supabase/functions/wow-cloud/rest.mjs'),/'wow_chat_proforma_service'/);
   assert.match(await src('supabase/functions/wow-cloud/index.ts'),/\.\.\.createChatProformaActions\(remote\)/);
 });

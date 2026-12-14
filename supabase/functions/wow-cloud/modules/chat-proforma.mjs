@@ -3,25 +3,35 @@ import {bool,context,demand,integer,short,uuid} from './files.mjs';
 // This endpoint is deliberately independent of chat messages and offline jobs.
 // The caller may identify an invoice and a line, never a tenant, price or path.
 const fields={
-  settings:[],configure:['revision','grants'],list:['query','offset'],detail:['invoiceId'],
-  set:['invoiceId','key','revision','ready'],photo:['invoiceId','key']
+  settings:[],configure:['revision','grants'],list:['query','offset','cursor'],detail:['invoiceId'],
+  set:['invoiceId','key','revision','ready'],photo:['invoiceId','key','mediaVersion']
 };
 const check=(v,names)=>demand(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>names.includes(k)));
 function input(op,actor,b){
   check(b,['action',...fields[op]]);
   const data=context(actor);
-  if(fields[op].includes('invoiceId')){
-    const id=b.invoiceId;
+  const invoiceId=id=>{
     demand(Number.isSafeInteger(id)||(typeof id==='string'&&short(id,180)===id));
-    data.invoiceId=id;
-  }
+    return id;
+  };
+  if(fields[op].includes('invoiceId'))data.invoiceId=invoiceId(b.invoiceId);
   if(fields[op].includes('key')){
     demand(typeof b.key==='string'&&/^[0-9a-f]{64}$/.test(b.key));data.key=b.key;
+  }
+  if(op==='photo'&&Object.hasOwn(b,'mediaVersion')){
+    demand(typeof b.mediaVersion==='string'&&/^[0-9a-f]{64}$/.test(b.mediaVersion));
+    data.mediaVersion=b.mediaVersion;
   }
   if(fields[op].includes('revision'))data.revision=integer(b.revision,0,2147483647);
   if(op==='set')data.ready=integer(b.ready,0,2147483647);
   if(op==='list'){
     data.query=short(b.query??'',100,true);data.offset=integer(b.offset??0,0,100000);
+    if(Object.hasOwn(b,'cursor')){
+      check(b.cursor,['due','id']);
+      const {due,id}=b.cursor;
+      demand(typeof due==='string'&&/^(?:\d{4}-\d\d-\d\d)?$/.test(due));
+      data.cursor={due,id:invoiceId(id)};
+    }
   }
   if(op==='configure'){
     demand(Array.isArray(b.grants)&&b.grants.length<=500);

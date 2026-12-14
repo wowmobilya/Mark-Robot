@@ -1,0 +1,82 @@
+.wf-proforma .pf-guide,
+.wf-proforma .pf-guide-ready {
+  color: inherit;
+  background: var(--pf-soft);
+  border-radius: 1rem;
+  padding-inline: 1rem;
+}
+.wf-proforma .pf-guide-ready {
+  padding-block: 0.75rem;
+}
+.pf-guide > summary,
+.pf-guide > div {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem 0.85rem;
+  flex-wrap: wrap;
+  padding-block: 0.7rem;
+  min-block-size: 48px;
+}
+.pf-guide > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+.pf-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.pf-guide > summary:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+  border-radius: 0.6rem;
+}
+.pf-guide > summary span {
+  grid-row: 2;
+  font-size: 0.86rem;
+}
+.pf-guide > summary::after {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin-inline-start: auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pf-guide[open] > summary::after {
+  transform: rotate(225deg);
+}
+.pf-guide > div {
+  border-block-start: 1px solid var(--pf-line);
+}
+.pf-guide > div > div {
+  flex: 1 1 12rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.8rem;
+}
+.pf-guide small {
+  flex: 1 0 100%;
+}
+.pf-guide strong {
+  font-size: 0.93rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-wf-motion='reduced']) .pf-guide > summary::after {
+    transition: transform 160ms ease-out;
+  }
+  html:not([data-wf-motion='reduced']) .pf-guide[open] > div {
+    animation: wow-guide-enter 160ms ease-out;
+  }
+  @keyframes wow-guide-enter {
+    from {
+      opacity: 0.55;
+      transform: translateY(-3px);
+    }
+  }
+}

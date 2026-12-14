@@ -346,6 +346,7 @@
     if(reason?.code!=='CALL_CANCELLED'&&lastState?.localMicrophone==='unavailable')reportError('MICROPHONE_RETRY_FAILED',callId);
    }
   }
+  let playbackPending=null;
   function receiveState(next){
    if(error){
     const c=next.call,me=api.getSession?.()?.userId;
@@ -359,6 +360,11 @@
    if(next.call?.id!==lastState?.call?.id)pausedByUser=false;
    if(next.call?.id!==lastState?.call?.id||next.call?.status!=='active')pendingAttach=null;
    lastState=next;render();
+   if(pendingAttach&&mayResumeMedia())resumeAttachment();
+   if(playbackPending){
+    if(next.call?.id!==playbackPending||next.call.status!=='active'||api.getSession?.()?.authenticated!==true)playbackPending=null;
+    else if(mayResumeMedia())restorePlayback();
+   }
   }
   const button=(key,action,cls='')=>{
    const b=doc.createElement('button');b.type='button';b.className='btn wf-calling-button '+cls;b.textContent=t(key);
@@ -770,6 +776,11 @@
    const current=()=>!!cid&&lastState?.call?.id===cid&&!disposed&&attempt===unit.playAttempt&&epoch===outputEpoch&&
     outputState!=='held'&&unit.audio.isConnected&&unit.routeReady&&!remoteMuted&&!unit.audio.muted&&!!unit.audio.srcObject;
    if(!current())return;
+   if(manager?.canResumeMedia?.(cid)===false){
+    unit.audio.muted=true;unit.resumeOnReturn=true;unit.deferredRoute=epoch;playbackPending=cid;
+    return;
+   }
+   unit.deferredRoute=null;
    unit.resumeOnReturn=false;
    let played=false;
    try{await unit.audio.play();played=true;}catch(_){}
@@ -1289,14 +1300,21 @@
   const nativePresentation=event=>{
    if(!matchesNativeCall(event.detail))return;
    if(event.type==='mark-native-task-detached'){pendingAttach=null;manager.parkCamera?.();return;}
-   if(event.type==='mark-native-task-attached')pendingAttach=doc.hidden?{...event.detail}:null;
+   if(event.type==='mark-native-task-attached')pendingAttach={...event.detail};
    if(doc.hidden)return;
    if(event.type==='mark-native-call-resumed'){restorePlayback();return;}
    if(event.type==='mark-native-task-attached'){
-    manager.unparkCamera?.(event.detail.camera===true).catch(reason=>reportError(reason,event.detail.callId));
+    resumeAttachment();
     restorePlayback();
    }else{minimized=false;render();}
   };
+  function resumeAttachment(){
+   const detail=pendingAttach;
+   if(!detail||!matchesNativeCall(detail)){pendingAttach=null;return;}
+   if(doc.hidden||detail.camera===true&&!mayResumeMedia())return;
+   pendingAttach=null;
+   manager.unparkCamera?.(detail.camera===true).catch(reason=>reportError(reason,detail.callId));
+  }
   function mayResumeMedia(){
    const c=lastState?.call,session=api.getSession?.();
    return !disposed&&!doc.hidden&&c?.status==='active'&&session?.authenticated===true&&
@@ -1311,11 +1329,20 @@
    Promise.resolve(video.play()).catch(()=>{});
   }
   function restorePlayback(){
-   if(!mayResumeMedia())return;
+   if(!mayResumeMedia()){
+    if(!doc.hidden&&lastState?.call?.status==='active')playbackPending=lastState.call.id;
+    return;
+   }
+   playbackPending=null;
    resumePicture(selfUnit);
    for(const unit of remote.values()){
     resumePicture(unit);
     // pause events can be delayed or dropped while the WebView is frozen.
+    // A route accepted during a stale session stays muted until confirmation.
+    const deferred=unit.deferredRoute===outputEpoch&&unit.resumeOnReturn;
+    if(deferred&&unit.routeReady&&!remoteMuted&&!pausedByUser&&outputState!=='held'&&unit.audio.srcObject===unit.stream){
+     unit.deferredRoute=null;unit.audio.muted=false;playIncoming(unit);continue;
+    }
     const resume=unit.resumeOnReturn||unit.audioPlaying;
     unit.resumeOnReturn=false;
     if(!resume||!unit.audio.paused||!unit.routeReady||remoteMuted||pausedByUser||outputState==='held'||
@@ -1327,13 +1354,12 @@
   // Reuse the existing media only and respect the user's mute and output route.
   const audioSession=root.navigator?.audioSession;
   function onAudioSession(){
-   if(audioSession?.state==='active'&&mayResumeMedia())restorePlayback();
+   if(audioSession?.state==='active')restorePlayback();
   }
   function onVisibility(){
    syncClock();
    if(!doc.hidden&&lastState?.call?.status==='active'){
-    if(pendingAttach)nativePresentation({type:'mark-native-task-attached',detail:pendingAttach});
-    pendingAttach=null;
+    resumeAttachment();
     restorePlayback();
    }
    tick();

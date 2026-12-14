@@ -148,7 +148,7 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
  const schema=JSON.parse(manifest);
- assert.equal(schema.version,schema.migrations.includes('modules/chat-proforma.sql')?231:schema.migrations.includes('modules/chat-automation.sql')?230:229);
+ assert.equal(schema.version,schema.migrations.includes('modules/chat-proforma-v2.sql')?232:schema.migrations.includes('modules/chat-proforma.sql')?231:schema.migrations.includes('modules/chat-automation.sql')?230:229);
  assert.ok(JSON.parse(manifest).migrations.includes('modules/platform-call-metrics.sql'));
 });
 

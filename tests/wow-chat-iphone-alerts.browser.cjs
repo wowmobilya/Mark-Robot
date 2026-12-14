@@ -5,9 +5,9 @@ const path=require('node:path');
 const {webkit}=require('playwright');
 
 const dialog='#wfChatAccess',alerts=dialog+' [data-permission=notifications]';
-async function fixture(browser,lang,{standalone=true,supported=true,permission='default',status='ready',bound=false}={}){
+async function fixture(browser,lang,{wrapper=false,standalone=true,supported=true,permission='default',status='ready',bound=false}={}){
   const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true,reducedMotion:lang==='ar'?'reduce':'no-preference',
-    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'});
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'+(wrapper?' WowChatIOS/1':'')});
   page.setDefaultTimeout(4200);
   await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html data-wf-account-state="ready" data-wf-chat-app><meta name="viewport" content="width=device-width,initial-scale=1"><body><button id="open">Open</button></body></html>'}));
   await page.goto('https://test.invalid/chat/');
@@ -100,6 +100,18 @@ test('iPhone denied, unsupported and unbound states never claim notifications ar
       });
       assert.equal(await page.locator(dialog).getAttribute('data-push-state'),'enabled');
     }
+    assert.deepEqual(await page.evaluate(()=>requests),[]);
+    await page.close();
+  }
+});
+
+test('iOS wrapper never offers a web permission loop or claims native lock screen alerts',async t=>{
+  const browser=await webkit.launch();t.after(()=>browser.close());
+  for(const lang of ['ar','en','tr','fr','ru']){
+    const page=await fixture(browser,lang,{wrapper:true,standalone:false,permission:'granted',status:'enabled',bound:true});
+    assert.equal(await page.locator(dialog).getAttribute('data-push-state'),'wrapper');
+    assert.match(await page.locator('[role=status]').textContent(),/Safari/);
+    assert(await page.locator(alerts).isDisabled());
     assert.deepEqual(await page.evaluate(()=>requests),[]);
     await page.close();
   }

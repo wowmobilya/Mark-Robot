@@ -33,6 +33,7 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
   }};
   window.WFCallVideoEffects={supported:()=>true};
   window.WFCallManager={create(options){window.events=options;return {
+   canResumeMedia(id){return id===state.call?.id&&!window.stale;},
    async setEffects(settings){state.effects=settings;options.onState(state);},
    networkPulse(id,changed){stats.hints.push(changed);},async poll(){stats.polls++;},stop(){},parkCamera(){stats.parks++;},async unparkCamera(camera){stats.restores.push(camera);},
    micToggle(){state.muted=!state.muted;options.onState(state);}
@@ -126,6 +127,32 @@ test('WOW CHAT restores interrupted audio and matched native camera exactly once
   return [stats.restores,extraPolls];
  });
  assert.deepEqual(checks,[[true],1]);
+ // A task or audio-route callback can precede the server's membership response.
+ // No browser replay or native camera capture while that response is pending.
+ const beforeRecheck=await page.evaluate(()=>stats.plays);
+ await page.evaluate(async()=>{
+  window.stale=true;
+  setHidden(true);nativeEvent('task-detached');nativeEvent('task-attached');
+  await interruptPlayers();
+  setHidden(false);dispatchEvent(new Event('pageshow'));
+  nativeEvent('call-resumed');events.onState(state);
+ });
+ assert.deepEqual(await page.evaluate(()=>[stats.plays,stats.restores]),[beforeRecheck,[true]],'stale native attach');
+ await page.evaluate(async()=>{
+  nativeEvent('call-route',{ready:false});nativeEvent('call-route',{ready:true});
+  // Let the entire asynchronous route selection chain settle before checking play().
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+ });
+ assert.deepEqual(await page.evaluate(()=>[stats.plays,stats.restores]),[beforeRecheck,[true]],'stale native route');
+ await page.evaluate(()=>{window.stale=false;events.onState(state);events.onState(state);});
+ await playing(true);
+ assert.deepEqual(await page.evaluate(()=>[stats.plays,stats.restores]),[beforeRecheck+1,[true,true]],'one verified recovery');
+ // A detach supersedes an unconfirmed attach, even when membership later renews.
+ await page.evaluate(()=>{
+  window.stale=true;nativeEvent('task-detached');nativeEvent('task-attached');nativeEvent('task-detached');
+  window.stale=false;events.onState(state);
+ });
+ assert.deepEqual(await page.evaluate(()=>stats.restores),[true,true]);
  await page.evaluate(()=>{state.connected=false;events.onState(state);});
  const status=page.locator('.wf-call-link-state');
  assert.match(await status.textContent(),/إعادة الاتصال/);

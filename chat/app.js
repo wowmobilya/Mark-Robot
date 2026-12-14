@@ -123,6 +123,7 @@
     retry:['تحقّق مجددًا','Check again','Tekrar kontrol et','Vérifier à nouveau','Проверить снова'],
     done:['تم','Done','Tamam','Terminé','Готово'],
     install:['من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح واو شات من أيقونته لتفعيل التنبيهات.','In Share, choose Add to Home Screen. Open WOW CHAT from its icon to enable alerts.','Paylaş menüsünde Ana Ekrana Ekle seçeneğini seçin. Bildirimler için WOW SOHBET simgesini açın.','Dans Partager, choisissez Sur l’écran d’accueil. Ouvrez WOW TCHAT depuis son icône pour activer les alertes.','В меню «Поделиться» выберите «На экран Домой». Откройте ВАУ ЧАТ с этого значка и включите уведомления.'],
+    iosWrapper:['التنبيهات ورنين المكالمات عند إغلاق التطبيق غير متاحين في هذه النسخة. للتنبيهات، افتح واو شات في Safari وأضفه إلى الشاشة الرئيسية.','This build cannot receive alerts or ring for calls when closed. For alerts, open WOW CHAT in Safari and add it to your Home Screen.','Bu sürüm kapalıyken bildirim alamaz veya çalamaz. Bildirimler için WOW SOHBET’i Safari’de açıp Ana Ekrana ekleyin.','Cette version fermée ne peut ni recevoir les alertes ni sonner. Pour les alertes, ouvrez WOW TCHAT dans Safari et ajoutez-le à l’écran d’accueil.','В закрытом приложении этой версии нет уведомлений и звонков. Для уведомлений откройте ВАУ ЧАТ в Safari и добавьте его на экран «Домой».'],
     iosInstall:['في Safari اختر «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». فعّل «فتح كتطبيق ويب» إن ظهر، ثم افتح واو شات من أيقونته لتفعيل التنبيهات.','In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown. Launch WOW CHAT from its icon to enable alerts.','Safari’de Paylaş, ardından Ana Ekrana Ekle’yi seçin. Varsa Web Uygulaması Olarak Aç’ı etkinleştirin. Bildirimler için WOW SOHBET’i simgesinden açın.','Dans Safari, touchez Partager puis Sur l’écran d’accueil. Si proposé, activez « Ouvrir comme app web ». Ouvrez WOW TCHAT depuis son icône pour activer les alertes.','В Safari выберите «Поделиться», затем «На экран Домой». Включите «Открыть как веб-приложение», если доступно. Запустите ВАУ ЧАТ с нового значка и включите уведомления.'],
     iosUnsupported:['تحتاج التنبيهات إلى iOS أو iPadOS 16.4 أو أحدث وتطبيق ويب يدعم الإشعارات.','Alerts require iOS or iPadOS 16.4 or later and a web app that supports push.','Bildirimler için iOS veya iPadOS 16.4 ya da üzeri ve bildirim destekleyen bir web uygulaması gerekir.','Les alertes nécessitent iOS ou iPadOS 16.4 ou ultérieur et une app web compatible avec les notifications.','Нужна версия iOS или iPadOS 16.4 или новее и веб-приложение с поддержкой уведомлений.'],
     iosDenied:['من إعدادات الجهاز، افتح «الإشعارات» واسمح بتنبيهات واو شات، ثم عُد إلى التطبيق.','In device Settings, open Notifications and allow alerts for WOW CHAT, then return here.','Ayarlar’da Bildirimler’i açıp WOW SOHBET bildirimlerine izin verin, ardından uygulamaya dönün.','Dans Réglages, ouvrez Notifications et autorisez celles de WOW TCHAT, puis revenez ici.','В настройках устройства откройте «Уведомления», разрешите их для ВАУ ЧАТ и вернитесь в приложение.'],
@@ -142,6 +143,8 @@
   const appleWeb=!port&&(/iP(?:hone|ad|od)/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function appleStatus(snap){
     if(!appleWeb)return '';
+    // Presentation only. An app user agent never grants account or device access.
+    if(/\bWowChatIOS\/\d+/i.test(navigator.userAgent))return 'wrapper';
     if(!navigator.standalone&&!root.matchMedia?.('(display-mode: standalone)').matches&&
        !root.matchMedia?.('(display-mode: fullscreen)').matches)return 'install';
     if(!root.Notification||!navigator.serviceWorker||!root.PushManager||!snap)return 'unsupported';
@@ -221,7 +224,7 @@
         const canAsk=requestable(name);
         const appleAlert=appleWeb&&name==='notifications';
         const value=pending===name?'waiting':granted(name)?'allowed':
-          appleAlert?(apple==='denied'?'denied':['install','unsupported'].includes(apple)?'unavailable':canAsk?'allow':'inactive'):
+          appleAlert?(apple==='denied'?'denied':['wrapper','install','unsupported'].includes(apple)?'unavailable':canAsk?'allow':'inactive'):
           blocked.has(name)?'denied':
           missing.has(name)?'unavailable':canAsk?'allow':'inactive';
         const label=({allowed:'✓ '+w[7],inactive:checked?w[8]:'…'})[value]||t(value);
@@ -230,6 +233,7 @@
       }
       let hint='';
       if(appleWeb&&enabled)hint=w[15]+'. '+t('iosLock');
+      else if(apple==='wrapper')hint=t('iosWrapper');
       else if(apple==='install')hint=t('iosInstall');
       else if(apple==='unsupported')hint=t('iosUnsupported');
       else if(apple==='denied')hint=t('iosDenied');
@@ -253,7 +257,7 @@
       }
       actions.hidden=bind.hidden&&full.hidden&&settings.hidden&&(!test||test.hidden);
       const any=keys.some(requestable)||!bind.hidden,complete=allowed===keys.length&&enabled;
-      const manual=appleWeb&&['install','unsupported','denied'].includes(apple);
+      const manual=appleWeb&&['wrapper','install','unsupported','denied'].includes(apple);
       const prompt=appleWeb&&requestable('notifications')&&!keys.slice(1).some(requestable)?w[14]:allLabel[languages.indexOf(lang)];
       start.dataset.action=any?'ask':complete||manual?'done':'check';
       start.textContent=busy?(pending?t('waiting'):t('checking')):any?prompt:complete?t('done'):manual?w[6]:t('retry');
@@ -272,7 +276,7 @@
         state.notifications=root.Notification?.permission==='granted';
         blocked.clear();missing.clear();
         if(root.Notification?.permission==='denied')blocked.add('notifications');
-        if(!root.Notification||['install','unsupported'].includes(push?.getSnapshot?.().status))missing.add('notifications');
+        if(!root.Notification||['wrapper','install','unsupported'].includes(push?.getSnapshot?.().status))missing.add('notifications');
         await Promise.all(['microphone','camera'].map(async name=>{
           if(!navigator.mediaDevices?.getUserMedia){missing.add(name);return;}
           try{

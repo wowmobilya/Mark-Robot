@@ -6611,13 +6611,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
 <script src="install-identity.js?v=631" defer></script>
-<script src="chat/app.js?v=630" defer></script>
+<script src="chat/app.js?v=672" defer></script>
 <script src="chat/scroll-progress.js?v=609" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
 <link rel="stylesheet" href="app-permissions.css?v=268">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=667" defer></script>
+<script src="install-guide.js?v=672" defer></script>
 <script src="app-permissions.js?v=396" defer></script>
 <script src="location-share.js?v=391" defer></script>
 <script src="app-identity.js?v=626" defer></script>
@@ -6718,8 +6718,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/files/styles.css?v=2">
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=624" defer></script>
- <script src="modules/chat/call-manager.js?v=630" defer></script>
- <script src="modules/chat/call-ui.js?v=630" defer></script>
+ <script src="modules/chat/call-manager.js?v=672" defer></script>
+ <script src="modules/chat/call-ui.js?v=672" defer></script>
  <script src="modules/chat/call-directory.js?v=346" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
@@ -6747,8 +6747,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/thread-reader.js?v=649" defer></script>
 <script src="modules/chat/composer-tools.js?v=487" defer></script>
 <script src="chat-automation.js?v=666" defer></script>
-<script src="modules/chat/proforma.js?v=668" defer></script>
-<script src="modules/chat/workspace.js?v=668" defer></script>
+<script src="modules/chat/prep-assistant.js?v=672" defer></script>
+<script src="modules/chat/proforma.js?v=672" defer></script>
+<script src="modules/chat/phone-files.js?v=672" defer></script>
+<script src="modules/chat/workspace.js?v=672" defer></script>
 <script src="modules/chat/entry.js?v=518" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=668">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=646">
@@ -6759,7 +6761,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/chat/cloud-bot.css?v=617">
 <link rel="stylesheet" href="modules/chat/settings.css?v=457">
 <link rel="stylesheet" href="chat-automation.css?v=666">
-<link rel="stylesheet" href="modules/chat/proforma.css?v=668">
+<link rel="stylesheet" href="modules/chat/proforma.css?v=672">
+<link rel="stylesheet" href="modules/chat/prep-assistant.css?v=672">
 <link rel="stylesheet" href="modules/chat/production.css?v=274">
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=487">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
@@ -6806,9 +6809,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=671" defer data-release="671"></script>
+<script src="app-updates.js?v=672" defer data-release="672"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=671" defer data-surface="main" data-release="671"></script>
+<script src="release-notes-browser.js?v=672" defer data-surface="main" data-release="672"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -17232,7 +17235,8 @@ function addItemToInv(product){
     const dp=wfGetProductDims(product);
 
     S.invItems.push({
-      productId:product.id,name:product.name,
+      // Persist identity once. Opening an older invoice must never re-key its lines.
+      lineId:wfNewRecordId(),productId:product.id,name:product.name,
       dimensions:product.dimensions||'',
       dimPieces:dp, // Physical dimensions displayed and edited in the invoice.
       color:product.color||'STANDARD',
@@ -24004,6 +24008,7 @@ function qblSendToInvoice() {
         const dp=wfGetProductDims(cartItem.product);
 
         S.invItems.push({
+          lineId:     wfNewRecordId(),
           productId:  cartItem.product.id,
           name:       cartItem.product.name,
           dimensions: cartItem.product.dimensions || '',

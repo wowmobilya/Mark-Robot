@@ -753,3 +753,33 @@ test('speech effects keep quiet samples linear and bound both polarities of loud
   }
  }finally{f.manager.stop();}
 });
+
+test('a frozen call waits for a fresh server check, without dropping a live microphone on timeout',async()=>{
+ const f=await fixture(),id=f.states.at(-1).call.id,request=f.api.request;
+ assert.equal(f.manager.canResumeMedia(id),true);
+ f.context.document.hidden=true;f.listeners.get('document:visibilitychange')();
+ f.context.performance={now:()=>1000000};
+ await f.tick(45000);
+ f.api.request=async()=>{throw Object.assign(Error('slow'),{status:504});};
+ f.context.document.hidden=false;f.listeners.get('document:visibilitychange')();await flush();
+ assert.equal(f.manager.canResumeMedia(id),false);
+ assert.equal(f.track.readyState,'live');
+ f.api.request=request;await f.manager.poll();
+ assert.equal(f.manager.canResumeMedia(id),true);
+ f.manager.stop();
+});
+test('an old heartbeat after lock cannot authorize replay, or revive a revoked participant',async()=>{
+ const f=await fixture(),id=f.states.at(-1).call.id,request=f.api.request;
+ await f.tick(15000);
+ let release;
+ f.api.request=async(...args)=>{await new Promise(resolve=>{release=resolve;});return request(...args);};
+ const response=f.manager.poll();
+ await f.tick(41000);
+ release();await response;
+ assert.equal(f.manager.canResumeMedia(id),false);
+ f.api.request=async(...args)=>({...await request(...args),participants:[{id:f.me,status:'invited'}]});
+ await f.manager.poll();
+ assert.equal(f.manager.canResumeMedia(id),false);
+ assert.equal(f.track.readyState,'ended');
+ f.manager.stop();
+});

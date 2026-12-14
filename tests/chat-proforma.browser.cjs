@@ -30,10 +30,10 @@ async function mount(t,{lang='en',owner=false}={}){
   });
   await page.goto('https://chat-proforma.test/');
   for(const file of ['mark-night.css','ui-identity.css','modules/chat/styles.css','modules/chat/settings.css',
-    'modules/chat/company-operations.css','chat/brand.css','modules/chat/proforma.css']){
+    'modules/chat/company-operations.css','chat/brand.css','modules/chat/proforma.css','modules/chat/prep-assistant.css']){
     await page.addStyleTag({path:path.join(root,file)});
   }
-  for(const file of ['settings.js','proforma.js'])await page.addScriptTag({path:path.join(root,'modules/chat',file)});
+  for(const file of ['settings.js','prep-assistant.js','proforma.js'])await page.addScriptTag({path:path.join(root,'modules/chat',file)});
   await page.evaluate(({lang,owner})=>{
     window.WFMarkChatApp=true;
     window.calls=[];
@@ -360,4 +360,246 @@ for(const [lang,names] of Object.entries(teams))test('owner can grant warehouse 
   await action(page,'save').click();
   const change=await reply(page,'configure',{revision:8,people});
   assert.deepEqual(change.grants,people.map((person,i)=>({id:person.id,edit:i===1,prices:i===2})));
+});
+
+async function simulateWatch(page){
+  await page.evaluate(()=>{
+    const delay=setTimeout;
+    window.setTimeout=(fn,ms,...args)=>{
+      if(ms===45000){window.checkOrder=fn;return delay(()=>{},600000);}
+      return delay(fn,ms,...args);
+    };
+  });
+}
+async function checkNow(page){
+  await page.evaluate(()=>{void checkOrder();});
+  await page.waitForFunction(()=>calls.some(c=>c.action==='detail'));
+}
+async function rejectRead(page){
+  await page.evaluate(()=>calls.shift().reject({status:504,code:'NETWORK_TIMEOUT'}));
+  await page.locator('.pf-status[data-state=verify]').waitFor();
+}
+
+test('a failed poll or manual check retains a local quantity and requires a fresh revision before submission',async t=>{
+  const page=await mount(t,{lang:'ar'});
+  await simulateWatch(page);
+  await openDetail(page,detail({showPrices:true}));
+  await action(page,'adjust').tap();
+  const input=page.locator('[name=ready]');
+  await input.fill('4');
+  await checkNow(page);await rejectRead(page);
+  assert.equal(await input.inputValue(),'4');
+  assert(await action(page,'apply').isDisabled());
+  await input.press('Enter');
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  assert.doesNotMatch(await page.locator('.wf-proforma').textContent(),/842\.35/);
+  await action(page,'refresh').tap();await rejectRead(page);
+  assert.equal(await input.inputValue(),'4');
+  await action(page,'verify').tap();
+  await reply(page,'detail',detail({ready:2,revision:3}));
+  assert.equal(await input.inputValue(),'4');
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  await action(page,'apply').tap();
+  assert.deepEqual(await reply(page,'set',detail({ready:4,revision:4})),{invoiceId:order.id,key,revision:3,ready:4});
+  await action(page,'adjust').tap();
+  await input.fill('3');await action(page,'refresh').tap();
+  await reply(page,'detail',detail({canEdit:false}));
+  assert.equal(await input.count(),0);
+  assert.equal(await page.evaluate(()=>calls.length),0);
+});
+
+test('owner can stay, discard or explicitly save after using Escape or either back button',async t=>{
+  const page=await mount(t,{owner:true,lang:'ar'});
+  const person={id:'staff',name:'Sam',canEdit:true,canPrice:true,view:false,edit:false,prices:false};
+  const grant=async()=>{
+    await reply(page,'list',list);
+    await action(page,'settings').click();
+    await reply(page,'settings',{revision:12,people:[person]});
+    await page.locator('[name=view]').check();
+  };
+  await grant();await page.locator('[name=view]').focus();await page.keyboard.press('Escape');
+  assert(await action(page,'stay').evaluate(n=>n===document.activeElement));
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  await action(page,'stay').click();
+  assert(await page.locator('[name=view]').isChecked());
+  await page.locator('.wf-chat-settings-back').click();
+  await action(page,'discard').click();
+  await grant();await action(page,'back').click();
+  await action(page,'save').click();
+  assert.deepEqual(await reply(page,'configure',{revision:13,people:[{...person,view:true}]}),
+    {revision:12,grants:[{id:'staff',edit:false,prices:false}]});
+  await reply(page,'list',list);
+  assert.equal(await action(page,'order').count(),1);
+});
+
+test('after cursor pagination, back revalidates the selected page, search and focus',async t=>{
+  const page=await mount(t,{lang:'ar'});
+  const first=Array.from({length:25},(_,i)=>({...order,id:i+1,number:'PF-'+(i+1)}));
+  const nextCursor={due:'2026-12-21',id:25};
+  await reply(page,'list',list);
+  const search=page.locator('input[name=query]');
+  await search.fill('PF');await search.press('Enter');
+  await reply(page,'list',{orders:first,more:true,nextCursor});
+  await action(page,'more').click();
+  const second={orders:[{...order,id:'26',number:'PF-26'}],more:false};
+  assert.deepEqual(await reply(page,'list',second),{query:'PF',offset:25,cursor:nextCursor});
+  await action(page,'order').last().click();
+  await reply(page,'detail',{...detail(),id:'26'});
+  await action(page,'back').click();
+  assert.deepEqual(await reply(page,'list',second),{query:'PF',offset:25});
+  assert.equal(await search.inputValue(),'PF');
+  assert(await action(page,'order').evaluate(n=>n===document.activeElement&&n.textContent.includes('PF-26')));
+  await action(page,'previous').click();
+  assert.deepEqual(await reply(page,'list',{orders:first,more:true}),{query:'PF',offset:0});
+});
+
+function manyLines(total){
+  const data=detail();
+  for(let i=1;i<total;i++)data.lines.push({...data.lines[0],key:'row'+i,name:'Model '+i});
+  return data;
+}
+test('large orders bound mounted rows and search every page. Completing an unfinished item keeps focus visible',async t=>{
+  const page=await mount(t,{lang:'ar'});
+  const record=manyLines(251);
+  await openDetail(page,record);
+  assert.equal(await lines(page).count(),40);
+  await action(page,'next').click();
+  assert.equal(await lines(page).first().getAttribute('data-key'),'row40');
+  const search=page.locator('[name=itemSearch]');
+  await search.fill('Model 250');
+  assert.equal(await lines(page).count(),1);
+  assert.equal(await lines(page).first().getAttribute('data-key'),'row250');
+  await search.fill('');await action(page,'remaining').click();
+  await action(page,'complete').nth(15).click();
+  Object.assign(record.lines[15],{ready:5,revision:1});
+  await reply(page,'set',record);
+  const target=page.locator('tr[data-key=row16] [data-pf-action=adjust]');
+  assert(await target.evaluate(n=>{
+    const r=n.getBoundingClientRect();
+    return n===document.activeElement&&r.top>=document.querySelector('.wf-chat-settings-header').getBoundingClientRect().bottom&&r.bottom<=innerHeight+1;
+  }));
+  await checkLayout(page,'rtl');
+});
+
+test('orders needing review are visible without preparation actions or false completion',async t=>{
+  const page=await mount(t,{lang:'fr'});
+  await reply(page,'list',{orders:[{...order,review:true,qty:0},{...order,id:4}],more:false});
+  const review=action(page,'order').first();
+  assert.equal(await review.getAttribute('aria-disabled'),'true');
+  assert.equal(await review.locator('progress').count(),0);
+  await review.press('Enter');
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  await action(page,'order').last().click();
+  await reply(page,'detail',{id:4,lines:[],review:true,canEdit:false,showPrices:false});
+  await page.locator('.pf-status[data-state=needsReview]').waitFor();
+  assert.equal(await lines(page).count(),0);
+  assert.equal(await action(page,'complete').count(),0);
+});
+
+async function fillPhotos(page,n){
+  await page.waitForFunction(n=>calls.length===n,n);
+  return page.evaluate(async n=>{
+    const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    return calls.splice(0,n).map(call=>{
+      if(call.action!=='photo')throw Error('Unexpected operation '+call.action);
+      if(call.payload.mediaVersion)(window.sentVersions??=[]).push(call.payload.mediaVersion);
+      const image=URL.createObjectURL(blob);call.resolve({image});return image;
+    });
+  },n);
+}
+
+test('filtering out a zoomed photo never blocks synchronization while the search retains focus',async t=>{
+  const page=await mount(t);
+  await simulateWatch(page);
+  const data=manyLines(5);
+  data.lines[0].hasPhoto=true;data.lines[1].name='Sofa';
+  await openDetail(page,data);await fillPhotos(page,1);
+  await page.locator('.pf-zoom').click();
+  await page.locator('.pf-expanded').waitFor();
+  const search=page.locator('[name=itemSearch]');
+  await search.fill('Sofa');
+  assert.equal(await page.locator('.pf-expanded').count(),0);
+  data.lines[1].ready=2;data.lines[1].revision=1;
+  await checkNow(page);await reply(page,'detail',data);
+  await page.locator('.pf-status[data-state=synced]').waitFor();
+  assert.equal(await lines(page).locator('progress').evaluate(n=>n.value),2);
+  assert(await search.evaluate(n=>n===document.activeElement));
+});
+
+test('three trusted photos are reused on two progress saves and revoked on version change and close',async t=>{
+  const page=await mount(t);
+  await page.evaluate(()=>{
+    window.revoked=[];window.sentVersions=[];
+    const release=URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL=url=>{revoked.push(url);release(url);};
+  });
+  const data=manyLines(3);
+  data.lines.forEach((line,i)=>Object.assign(line,{hasPhoto:true,mediaVersion:String(i+1).repeat(64)}));
+  await openDetail(page,data);
+  const first=await fillPhotos(page,3);
+  assert.deepEqual(await page.evaluate(()=>sentVersions.slice().sort()),data.lines.map(r=>r.mediaVersion));
+  await page.waitForFunction(()=>document.querySelectorAll('.pf-zoom').length===3);
+  for(let i=0;i<2;i++){
+    await action(page,'complete').first().click();
+    Object.assign(data.lines[i],{revision:1,ready:5});
+    await reply(page,'set',data);
+    await page.waitForFunction(()=>document.querySelectorAll('.pf-zoom').length===3);
+    assert.deepEqual(await page.evaluate(()=>[calls.length,revoked.length]),[0,0]);
+  }
+  data.lines[2].mediaVersion='f'.repeat(64);
+  await action(page,'complete').first().click();
+  Object.assign(data.lines[2],{revision:1,ready:5});
+  await reply(page,'set',data);
+  const fresh=await fillPhotos(page,1);
+  assert.equal(await page.evaluate(()=>revoked.length),1);
+  await action(page,'back').click();
+  assert.deepEqual(await page.evaluate(()=>revoked.slice().sort()),first.concat(fresh).sort());
+});
+
+test('the Arabic preparation guide reveals and focuses a filtered item on the second page',async t=>{
+  const page=await mount(t,{lang:'ar'});
+  const record=manyLines(71);
+  Object.assign(record.lines[54],{name:'طاولة زرقاء',ready:4});
+  await openDetail(page,record);
+  const search=page.locator('[name=itemSearch]');
+  await search.fill('Oak desk');
+  assert.equal(await lines(page).count(),1);
+  await page.locator('.pf-guide summary').tap();
+  await checkLayout(page,'rtl');
+  await page.locator('.pf-guide button').first().tap();
+  const selected=page.locator('tr[data-key=row54]');
+  assert.equal(await search.inputValue(),'');
+  assert.equal(await lines(page).first().getAttribute('data-key'),'row40');
+  assert(await selected.evaluate(n=>n===document.activeElement&&n.getBoundingClientRect().top<innerHeight));
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  await checkLayout(page,'rtl');
+});
+
+test('expired or downgraded image access is never reused, and hidden views discard in-flight edits',async t=>{
+  const page=await mount(t);
+  const data=detail({showPrices:true});
+  Object.assign(data.lines[0],{hasPhoto:true,mediaVersion:'c'.repeat(64)});
+  await openDetail(page,data);
+  await fillPhotos(page,1);
+  await page.locator('.pf-zoom').waitFor();
+  await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+61000;});
+  for(const ready of [5,0]){
+    await action(page,ready?'complete':'reset').click();
+    Object.assign(data.lines[0],{revision:data.lines[0].revision+1,ready});
+    if(!ready)data.showPrices=false;
+    await reply(page,'set',data);
+    await fillPhotos(page,1);await page.locator('.pf-zoom').waitFor();
+  }
+  assert.equal(await prices(page).count(),0);
+  await action(page,'adjust').click();
+  await page.locator('[name=ready]').fill('2');
+  await action(page,'refresh').click();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await reply(page,'detail',data);
+  assert.equal(await page.locator('.wf-proforma').count(),0);
+  assert.equal(await page.evaluate(()=>calls.length),0);
 });

@@ -36,6 +36,13 @@
   let relayReady=null,iceExpiresAt=0,cameraEnabled=true,cameraChanging=false,quality='unknown',qualityAt=-Infinity,qualityWallAt=-Infinity;
   let peers=new Map(),joining=false,busy=false,polling=null,pendingStatus=null,mediaToken=0,heartAt=-Infinity,connectedAck=false;
   let heartWallAt=-Infinity,wakePollToken=null;
+  // A live audio path may survive a radio change. Only restarting a paused
+  // path needs a recent membership snapshot. Count suspension in either clock.
+  let verifiedAt=-Infinity,verifiedWall=-Infinity,voiceOnReturn=false;
+  function membershipFresh(){
+   const elapsed=Date.now()-verifiedWall;
+   return elapsed>=0&&elapsed<30000&&!due(verifiedAt,30000);
+  }
   let networkOffline=root.navigator?.onLine===false;
   let stopLocalVideoWatch=null,stagedCamera=null,lastCamera='unknown',cameraRevision=0;
   let stopMicrophoneWatch=null,retryingMicrophone=false,stagedMicrophone=null;
@@ -232,6 +239,7 @@
    if(stagedVoice){closeGraph(stagedVoice);stagedVoice=null;}
    disposeVoice();restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=qualityWallAt=nativeHandoffAt=-Infinity;
+   verifiedAt=verifiedWall=-Infinity;voiceOnReturn=false;
    muted=false;connectedAck=false;heartAt=heartWallAt=-Infinity;wakePollToken=null;pendingStatus=polling=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
@@ -512,11 +520,13 @@
    busy=true;const token=++mediaToken;emit();
    try{
     await acquire(kind,token);
+    const before=clock(),wall=Date.now();
     const row=await request('start',{roomId:target.id,kind});
     if(!alive||token!==mediaToken||sessionScope()!==initialScope){
      if(valid(row?.id)&&sessionScope()===initialScope)await request('end',{callId:row.id}).catch(()=>{});
      throw fail('CALL_CANCELLED');
     }
+    verifiedAt=before;verifiedWall=wall;
     call={...row,kind};busy=false;emit();await publishRoom('ring');
     if(room?.id!==row.roomId)poll().catch(()=>{});
     return row;
@@ -557,10 +567,12 @@
    busy=true;const cid=call.id,token=++mediaToken;emit();
    try{
     await acquire(call.kind,token);
+    const before=clock(),wall=Date.now();
     const row=await request('accept',{callId:cid});
     if(!alive||call?.id!==cid||token!==mediaToken||sessionScope()!==initialScope){
      if(sessionScope()===initialScope)await request('leave',{callId:cid}).catch(()=>{});throw fail('CALL_CANCELLED');
     }
+    verifiedAt=before;verifiedWall=wall;
     call=row;busy=false;emit();await publishRoom('accept');await openCallChannel();
    }catch(error){
     if(token===mediaToken){
@@ -608,13 +620,22 @@
     if(polling!==owner||!currentCall(cid,token))return;
     if(sessionScope()!==initialScope){cleanup();return;}
     if(renew){heartAt=sentAt;heartWallAt=sentWall;}
-    if(!callValid(row)||!row.participants?.some(p=>p.id===me&&['invited','joined'].includes(p.status))){cleanup();fetchHistory();return;}
+    if(!callValid(row)||row.id!==cid||row.roomId!==call.roomId||
+       !row.participants?.some(p=>p.id===me&&(p.status==='joined'||(!local&&p.status==='invited')))){
+     cleanup();fetchHistory();return;
+    }
     if(epoch!==upgradeEpoch)return;
+    verifiedAt=sentAt;verifiedWall=sentWall;
     const previousJoined=new Set(accepted(call).map(p=>p.id));
     const upgraded=applyCallRow(row);
     const joined=new Set(accepted(row).map(p=>p.id));
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
     emit();
+    if(call.status==='active'&&local&&membershipFresh()&&voice&&!voiceBusy&&!retryingMicrophone){
+     const trigger=voiceOnReturn&&!root.document?.hidden?'foreground':'automatic';
+     voiceOnReturn=false;
+     resumeVoice(trigger);
+    }
     if(call.status==='active'&&local){
      if(!callChannel)await openCallChannel();
      else if(upgraded||[...joined].some(uid=>uid!==me&&!previousJoined.has(uid))){
@@ -626,8 +647,11 @@
     // heartbeat immediately, including when the call channel took time to join.
     if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&renewalDue()){
      const first=clock(),firstWall=Date.now();
-     await request('heartbeat',{callId:cid});
-     if(currentCall(cid,token)){heartAt=first;heartWallAt=firstWall;}
+     const confirmed=await request('heartbeat',{callId:cid});
+     if(polling!==owner||!currentCall(cid,token))return;
+     if(sessionScope()!==initialScope||!callValid(confirmed)||confirmed.id!==cid||
+        confirmed.roomId!==call.roomId||!accepted(confirmed).some(p=>p.id===me)){cleanup();return;}
+     heartAt=verifiedAt=first;heartWallAt=verifiedWall=firstWall;
     }
    }catch(error){if(polling===owner)handleError(error);}
   }
@@ -858,6 +882,10 @@
     graph.attempted=false;graph.pending=null;graph.attempt=null;return;
    }
    if(muted||!['suspended','interrupted'].includes(graph.context.state))return;
+   if(call.status==='active'&&!membershipFresh()){
+    if(trigger==='foreground')voiceOnReturn=true;
+    return;
+   }
    if(trigger==='automatic'&&graph.attempted)return;
    // An automatic resume can remain pending until a fresh user gesture.
    // Permit one foreground attempt and one gesture to supersede it in order.
@@ -1105,10 +1133,15 @@
     await cameraWaiter.done;
     if(epoch!==cameraEpoch||!cameraParked)return;
    }
+   if(mayResume===true&&resumeCameraSettings&&(root.document?.hidden||!canResumeMedia(call?.id))){
+    // A second lock can occur during a camera rollback. Leave the camera off
+    // and let the user explicitly retry once the call is verified again.
+    cameraParked=false;cameraEnabled=false;cameraChanged();return false;
+   }
    cameraParked=false;
    if(!resumeCameraSettings||mayResume!==true){resumeCameraSettings=null;cameraChanged();return;}
    cameraEnabled=true;
-   await changeCamera(false,resumeCameraSettings);
+   await changeCamera(false,resumeCameraSettings,true);
    if(epoch===cameraEpoch)resumeCameraSettings=null;
   }
   async function cameraToggle(){
@@ -1152,13 +1185,14 @@
     next.stop();await Promise.allSettled(changes.map(async undo=>undo()));throw error;
    }finally{if(stagedCamera===next)stagedCamera=null;}
   }
-  async function changeCamera(flip,restoreSettings=null){
+  async function changeCamera(flip,restoreSettings=null,automatic=false){
    if(!call||!local||!root.navigator?.mediaDevices?.getUserMedia)throw fail('CALLS_UNSUPPORTED');
    if(call.kind!=='video')throw fail('VIDEO_CALL_REQUIRED');
    if(cameraChanging)throw fail('CALL_BUSY');
    const token=mediaToken,cid=call.id,stream=local,devices=root.navigator.mediaDevices;
    const epoch=cameraEpoch;
-   const current=()=>epoch===cameraEpoch&&!cameraParked&&currentCall(cid,token)&&local===stream&&!!initialScope&&sessionScope()===initialScope;
+   const current=()=>epoch===cameraEpoch&&!cameraParked&&currentCall(cid,token)&&local===stream&&!!initialScope&&sessionScope()===initialScope&&
+    (!automatic||!root.document?.hidden&&canResumeMedia(cid));
    const check=()=>{if(!current())throw fail('CALL_CANCELLED');};
    check();
    const previous=stream.getVideoTracks().find(track=>track.readyState==='live')||stream.getVideoTracks()[0];
@@ -1330,10 +1364,11 @@
    }
    poll().catch(message);
   }
-  const canResumeMedia=id=>alive&&!!initialScope&&sessionScope()===initialScope&&call?.status==='active'&&call.id===id&&
+  const joinedLocally=id=>alive&&!!initialScope&&sessionScope()===initialScope&&call?.status==='active'&&call.id===id&&
    !!local&&accepted(call).some(p=>p.id===me);
+  const canResumeMedia=id=>joinedLocally(id)&&membershipFresh();
   function networkPulse(id,changed=false){
-   if(!canResumeMedia(id)||root.navigator?.onLine===false)return;
+   if(!joinedLocally(id)||root.navigator?.onLine===false)return;
    const now=Date.now();
    if(changed){nativeHandoffAt=now;lastNetworkType=networkType()||lastNetworkType;}
    for(const [uid,peer] of peers){
