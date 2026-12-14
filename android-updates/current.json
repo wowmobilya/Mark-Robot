@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 49,
-  "versionName": "0.6.43",
-  "sha256": "998dc65718b2b2217922ae8fa34651c623bc45d32d2af71c65436cfd06b2a483",
-  "size": 3378953,
+  "versionCode": 50,
+  "versionName": "0.6.44",
+  "sha256": "015f512a6b0d55e9bb3a44db95ef97595f20a4047aaea74f1fcd1a6c790d5466",
+  "size": 3399489,
   "notes": {
-    "ar": "تذكيرات المهام اليومية من أندرويد عند تفعيل إشعارات الجهاز، وإملاء المهمة بالصوت على الأجهزة المدعومة.",
-    "en": "Android daily task reminders after device notifications are enabled, plus on-device dictation on supported devices.",
-    "tr": "Cihaz bildirimleri etkinleştirildiğinde Android görev hatırlatmaları ve desteklenen cihazlarda yerel sesli giriş.",
-    "fr": "Rappels des tâches sur Android après activation des notifications et dictée locale sur les appareils compatibles.",
-    "ru": "Напоминания о задачах после включения уведомлений Android и локальная диктовка на поддерживаемых устройствах."
+    "en": "Sign in online so Mark can save the accounting and showroom data you can access. Only saved data is available offline. If the home screen cannot open offline, the app tries again automatically when the connection returns.",
+    "ar": "سجّل الدخول بوجود الإنترنت ليحفظ مارك بيانات المحاسبة والمعرض حسب صلاحياتك. عند انقطاع الاتصال تظهر البيانات المحفوظة فقط. إذا تعذّر فتح الصفحة الرئيسية بسبب انقطاع الإنترنت، يعيد التطبيق المحاولة تلقائيًا عند عودة الاتصال.",
+    "tr": "Mark’ın yetkiniz olan muhasebe ve mağaza verilerini kaydetmesi için internete bağlıyken giriş yapın. Çevrimdışıyken yalnızca kayıtlı veriler görünür. İnternet yokken ana ekran açılamazsa bağlantı geri geldiğinde uygulama otomatik olarak yeniden dener.",
+    "fr": "Connectez-vous en ligne pour que Mark enregistre les données de comptabilité et du magasin auxquelles vous avez accès. Hors ligne, seules les données enregistrées sont disponibles. Si l’accueil ne peut pas s’ouvrir hors ligne, l’application réessaie automatiquement dès le retour de la connexion.",
+    "ru": "Войдите в сеть, чтобы Mark сохранил доступные вам данные бухгалтерии и магазина. Без интернета видны только сохранённые данные. Если главная страница не открылась без интернета, приложение автоматически повторит попытку при восстановлении связи."
   }
 }
