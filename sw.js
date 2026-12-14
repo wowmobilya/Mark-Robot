@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=666');
-const CACHE_NAME = 'wow-furniture-v673-cloud';
+const CACHE_NAME = 'wow-furniture-v674-cloud';
 const urlsToCache = [
-  './app-updates.js?v=673', './release-notes-browser.js?v=673', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=669', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=669', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=671',
+  './app-updates.js?v=674', './release-notes-browser.js?v=674', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=669', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=674',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=654', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -485,10 +485,10 @@ const urlsToCache = [
   './modules/communications/core.js?v=282',
   './modules/communications/workspace.js?v=1',
   './modules/communications/styles.css?v=1',
-  './modules/finance/entry.js?v=659',
+  './modules/finance/entry.js?v=674',
   './modules/finance/core.js?v=656',
-  './modules/finance/workspace.js?v=659', './modules/finance/workspace.js?v=656',
-  './modules/finance/styles.css?v=659',
+  './modules/finance/workspace.js?v=674', './modules/finance/workspace.js?v=656',
+  './modules/finance/styles.css?v=674',
   './modules/server/core.js?v=1',
   './modules/server/workspace.js?v=1',
   './modules/server/styles.css?v=1',
@@ -549,7 +549,7 @@ const urlsToCache = [
   './product-labels.css?v=3',
   './business-workspace.js?v=656',
   './internal-workspace.css?v=2',
-  './notifications-workspace.js?v=2',
+  './notifications-workspace.js?v=674',
   './notifications-workspace.css?v=2',
   './unified-workspaces.css?v=2',
   './product-workspace.css?v=471',
@@ -949,7 +949,7 @@ const urlsToCache = [
   './app-icon-192.png',
   './app-icon-512.png',
   './account-statement-core.js?v=667',
-  './account-statement.js?v=282',
+  './account-statement.js?v=674',
   './statement-delivery.js?v=1',
   './mark-invoice.js?v=267',
   './assets/prayer/makkah-sai-excerpt.mp3',
@@ -965,7 +965,7 @@ const urlsToCache = [
   './assets/galeri-tr/tv-slide.webp',
   './assets/galeri-tr/orta-slide.webp',
   './assets/galeri-tr/dresuar-slide.webp',
-  './account-statement.css?v=26',
+  './account-statement.css?v=674',
   'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
   'https://h.top4top.io/p_3861refg81.png'
 ];

@@ -11,7 +11,7 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=2']);
-  assert(index['/modules/finance/workspace.js?v=656']);
+  for(const file of ['modules/finance/workspace.js?v=674','vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(!index['/sw.js']&&!index['/business-updates/accounting.json']);
   return data=key=>{
     if(!Object.hasOwn(index,key))return null;
@@ -31,6 +31,9 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const config=fs.readFileSync(path.join(__dirname,'../modules/platform/cloud/wow-cloud-config.js'),'utf8');
     const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/fixture',workspaceId,publishableKey:'test'})+';';
     const gate=get('/index.html').body.toString();
+    assert.match(gate,/face\.replaceChildren\(image\)/);
+    assert.match(gate,/html\[data-mark-app\] \.wf-startup-face\{inline-size/);
+    assert.doesNotMatch(gate,/#wfStartupCover\{background:#212930/);
     assert.ok(gate.includes(config)&&gate.length<900000);
     assert.doesNotMatch(gate,/<link rel="stylesheet"/,'no render-blocking section styles on the sign-in path');
     let release;
@@ -181,9 +184,10 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await cold.goto(origin+'/'+app+'/');
     await cold.locator(ready).waitFor({timeout:15000});
     assert.deepEqual(await cold.evaluate(()=>[navigator.onLine,WFAccountAccess.service.getSnapshot().offlineVerified]),[false,true]);
-    for(const id of ['companies','products','invoices','dashboard']){
+    for(const id of ['companies','products','invoices','notifications','dashboard']){
       await cold.evaluate(id=>showPage(id),id);
       await cold.locator('#page-'+id+'.active').waitFor({timeout:5000});
+      assert.equal(new URL(cold.url()).pathname,'/'+app+'/','Keep native navigation and export scope for '+id);
     }
     assert.equal(grants,1);
     assert.deepEqual(errors,[]);

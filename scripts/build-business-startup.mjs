@@ -61,10 +61,8 @@ function entryFirst(html, read, files, generated, release) {
     '" data-showroom="'+read('showroom/icon-192.png').toString('base64')+'">'+
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
-  // The Flutter launch image is already visible; reuse the smaller sign-in
-  // artwork for the web cover instead of decoding a second image.
-  const cover=source.slice(body,end).replace(/icon\.src='\/'\+window\.WFBusinessApp\+'\/icon-512\.png'[^;]*;/,
-    'icon.src="data:image/png;base64,"+document.getElementById("wfBusinessArtwork").dataset[window.WFBusinessApp];');
+  // The embedded artwork is reserved for the actual sign-in form.
+  const cover=source.slice(body,end);
   return head+warm+'<style id="wfEarlyLook">*{box-sizing:border-box}body{margin:0}'+critical+
     '</style></head>'+cover+first.join('\n')+
     '<script id="wfWorkspaceParcel" src="'+name+'" onerror="window.WFStartupCover?.show();window.WFStartupCover?.fail()"></script>';
@@ -141,7 +139,8 @@ export function buildBusinessStartup(root) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=2','modules/finance/workspace.js?v=656',
+  for(const url of ['cashboxes.mjs?v=2','modules/finance/workspace.js?v=674',
+    'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=656','modules/files/core.js?v=1','modules/files/device-tools.css?v=656']){
     if(!fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./"+url+"'"))
       throw Error('Review changed offline dependency '+url);

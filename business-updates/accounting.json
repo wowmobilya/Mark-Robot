@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.21",
-  "versionCode": 22,
-  "sha256": "5ecc6145941f1f00538d34e753e25a6f6d5a86608c5424c207adc30339efbf89",
-  "size": 48800765,
-  "url": "/business-updates/releases/mark-accounting-22.apk",
+  "versionName": "1.0.22",
+  "versionCode": 23,
+  "sha256": "f3f0b3b040d57673752d0eb54453442197b1649f6ee48d88eb6763505475329a",
+  "size": 49469773,
+  "url": "/business-updates/releases/mark-accounting-23.apk",
   "channel": "test",
   "notes": {
-    "en": "Easier touch controls for print and confirmations, better keyboard navigation and return from nested previews. Android 10+ groups exports in Downloads/WOW Accounting. Workshop orders check for changed specifications. More reliable resume.",
-    "ar": "أزرار أوضح للطباعة والتأكيد، وتنقّل أسهل بلوحة المفاتيح وعودة للنافذة السابقة من المعاينة. على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Accounting. يتحقق المعمل من تغيّر المواصفات قبل اعتماد الطلب، مع تحسين العودة للتطبيق.",
-    "tr": "Yazdırma ve onay düğmeleri, klavye gezintisi ve önizlemeden geri dönüş iyileştirildi. Android 10+ çıktıları Downloads/WOW Accounting altında gruplar. Atölye siparişlerinde değişen özellikler kontrol edilir. Uygulamaya dönüş iyileştirildi.",
-    "fr": "Boutons d’impression et de confirmation plus accessibles, navigation au clavier et retour depuis les aperçus améliorés. Android 10+ classe les exports dans Téléchargements/WOW Accounting. Vérification des modifications des commandes en atelier et reprise améliorée.",
-    "ru": "Улучшены кнопки печати и подтверждения, навигация с клавиатуры и возврат из предпросмотра. Android 10+ сортирует экспорт в папке Загрузки/WOW Accounting. Проверка изменений параметров заказа и улучшенное возобновление работы."
+    "en": "Transfers check the destination and exchange rate. Salary payments check the remaining balance. Clearer statements and offline barcode scanning. Back and file saving work after visiting notifications.",
+    "ar": "تحقّق من صندوق الوجهة وسعر الصرف قبل التحويل، ومن المتبقّي قبل صرف الراتب. كشف حساب أوضح ومسح الباركود دون إنترنت. إصلاح الرجوع وحفظ الملفات بعد فتح الإشعارات.",
+    "tr": "Transferde hedef kasa ve kur, maaşta kalan bakiye kontrol edilir. Daha anlaşılır ekstre ve çevrimdışı barkod tarama. Bildirimlerden sonra geri dönüş ve dosya kaydı düzeltildi.",
+    "fr": "Vérification de la caisse et du taux de change avant virement, et du solde salarial avant paiement. Relevés améliorés et lecture de codes-barres hors ligne. Retour et enregistrement rétablis après consultation des notifications.",
+    "ru": "Проверка кассы, курса и остатка зарплаты перед выплатой. Обновлённые выписки и сканирование штрихкодов без сети. Исправлены возврат и сохранение файлов после просмотра уведомлений."
   }
 }

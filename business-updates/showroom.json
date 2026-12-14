@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.18",
-  "versionCode": 19,
-  "sha256": "dc607ec86f7937c8cb61201074f8467ad70a9583c6aecb00206628616d64703b",
-  "size": 48796405,
-  "url": "/business-updates/releases/mark-showroom-19.apk",
+  "versionName": "1.0.19",
+  "versionCode": 20,
+  "sha256": "23fb06daa5886d7cf6771cc589eb3303eab3981b24d1beadc498b6db9871f495",
+  "size": 49465413,
+  "url": "/business-updates/releases/mark-showroom-20.apk",
   "channel": "test",
   "notes": {
-    "en": "Easier touch controls for print and confirmations, better keyboard navigation and return from nested previews. Android 10+ groups exports in Downloads/WOW Sales. Search invoices by product code and review matching items. Improved resume.",
-    "ar": "أزرار أوضح للطباعة والتأكيد، وتنقّل أسهل بلوحة المفاتيح وعودة للنافذة السابقة من المعاينة. على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Sales. ابحث في الفواتير برمز المنتج وراجع البنود المطابقة. تحسّنت العودة للتطبيق.",
-    "tr": "Yazdırma ve onay düğmeleri, klavye gezintisi ve önizlemeden geri dönüş iyileştirildi. Android 10+ çıktıları Downloads/WOW Sales altında gruplar. Ürün koduyla fatura arayın ve eşleşen satırları görün. Uygulamaya dönüş iyileştirildi.",
-    "fr": "Boutons d’impression et de confirmation plus accessibles, navigation au clavier et retour depuis les aperçus améliorés. Android 10+ classe les exports dans Téléchargements/WOW Sales. Recherche par code produit dans les factures, lignes correspondantes et reprise améliorée.",
-    "ru": "Улучшены кнопки печати и подтверждения, навигация с клавиатуры и возврат из предпросмотра. Android 10+ сортирует экспорт в папке Загрузки/WOW Sales. Поиск счетов по коду товара, просмотр совпадений и улучшенное возобновление работы."
+    "en": "Find customers by city or contact details and products by HS code. Opening a customer clears old invoice filters. Clearer statements and offline barcode scanning. Back and file saving work after visiting notifications.",
+    "ar": "ابحث عن العميل بالمدينة أو بيانات التواصل وعن المنتج بالرمز الجمركي. فتح فواتير العميل يزيل الفلاتر السابقة. كشف حساب أوضح ومسح الباركود دون إنترنت. إصلاح الرجوع وحفظ الملفات بعد فتح الإشعارات.",
+    "tr": "Şehir veya iletişim bilgileriyle müşteri, HS koduyla ürün arayın. Müşteri faturalarını açarken filtreler temizlenir. Yeni ekstre ve çevrimdışı barkod tarama. Bildirimlerden sonra geri dönüş ve dosya kaydı düzeltildi.",
+    "fr": "Recherche par ville, coordonnées et code SH. Les filtres précédents sont retirés à l’ouverture des factures du client. Relevés améliorés et codes-barres hors ligne. Retour et enregistrement rétablis après consultation des notifications.",
+    "ru": "Поиск по городу, контактам и коду ТН ВЭД. При открытии счетов клиента фильтры сбрасываются. Обновлённые выписки и сканер без сети. Исправлены возврат и сохранение файлов после просмотра уведомлений."
   }
 }
