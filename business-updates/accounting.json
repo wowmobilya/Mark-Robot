@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.19",
-  "versionCode": 20,
-  "sha256": "d43f582006df9c0315fed2f19d249ae53633aed7b90d24ec0f060d9d8b1aa878",
-  "size": 48778157,
-  "url": "/business-updates/releases/mark-accounting-20.apk",
+  "versionName": "1.0.20",
+  "versionCode": 21,
+  "sha256": "e5b0735e2bf9be1ef83e685996f03ccc3dce481f4b7206f34f57981599e7ef55",
+  "size": 48798497,
+  "url": "/business-updates/releases/mark-accounting-21.apk",
   "channel": "test",
   "notes": {
-    "en": "Converted payments now use the same rounding in the preview and on save. Existing payment amounts are preserved. Workshop tickets preserve product dimensions and separate different sizes. Within a priority, dated orders come first.",
-    "ar": "تُقرّب الدفعات المحوّلة بالطريقة نفسها في المعاينة وعند الحفظ. تبقى مبالغ الدفعات السابقة كما سُجّلت. بطاقات المعمل تحفظ مقاسات المنتج وتفصل بين المقاسات المختلفة. تظهر الطلبات المؤرخة أولاً ضمن الأولوية نفسها.",
-    "tr": "Ödeme dönüşümleri önizlemede ve kayıtta aynı şekilde yuvarlanır. Önceki ödeme tutarları korunur. Atölye fişleri ürün ölçülerini korur ve farklı boyutları ayrı tutar. Aynı öncelikte tarihi olan siparişler önce görünür.",
-    "fr": "Les paiements convertis sont arrondis de la même façon à l’aperçu et à l’enregistrement. Les anciens montants sont conservés. Les fiches d’atelier conservent les dimensions et séparent les tailles. À priorité égale, les commandes datées passent en premier.",
-    "ru": "При пересчёте платежей суммы округляются одинаково в предпросмотре и при сохранении. Старые суммы сохранены. В цеховых заданиях сохраняются размеры, разные размеры остаются отдельно. При равном приоритете сначала идут заказы с датой."
+    "en": "Android 10+ groups exports in Downloads/WOW Accounting. Workshop orders check for changed specifications. More reliable resume.",
+    "ar": "على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Accounting. يتحقق المعمل من تغيّر المواصفات قبل اعتماد الطلب، مع تحسين العودة للتطبيق.",
+    "tr": "Android 10+ çıktıları Downloads/WOW Accounting altında gruplar. Atölye siparişlerinde değişen özellikler kontrol edilir. Uygulamaya dönüş iyileştirildi.",
+    "fr": "Android 10+ classe les exports dans Téléchargements/WOW Accounting. Vérification des modifications des commandes en atelier et reprise améliorée.",
+    "ru": "Android 10+ сортирует экспорт в папке Загрузки/WOW Accounting. Проверка изменений параметров заказа и улучшенное возобновление работы."
   }
 }

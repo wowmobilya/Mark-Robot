@@ -6662,8 +6662,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-reprint-history.js?v=2" defer></script>
 <script src="package-labels.js?v=8" defer></script>
 <script src="daily-tasks-core.js?v=495" defer></script>
-<script src="factory-core.js?v=667" defer></script>
-<script src="factory-orders.js?v=666" defer></script>
+<script src="factory-core.js?v=669" defer></script>
+<script src="factory-orders.js?v=669" defer></script>
 <script src="daily-task-reminders.js?v=493" defer></script>
 <script src="daily-tasks.js?v=495" defer></script>
 <script src="daily-task-home.js?v=494" defer></script>
@@ -6798,17 +6798,17 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
 <link rel="stylesheet" href="mark-section-motion.css?v=487">
-<script src="home-dock.js?v=656" defer></script>
+<script src="home-dock.js?v=669" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
 <script src="invoice-preview.js?v=495" defer></script>
-<script src="proforma-tools.js?v=666" defer></script>
+<script src="proforma-tools.js?v=669" defer></script>
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=668" defer data-release="668"></script>
+<script src="app-updates.js?v=669" defer data-release="669"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=668" defer data-surface="main" data-release="668"></script>
+<script src="release-notes-browser.js?v=669" defer data-surface="main" data-release="669"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6862,19 +6862,19 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="package-labels.css?v=5">
 <link rel="stylesheet" href="label-reprint-history.css?v=1">
 <link rel="stylesheet" href="invoice-preview.css?v=495">
-<link rel="stylesheet" href="proforma-tools.css?v=666">
+<link rel="stylesheet" href="proforma-tools.css?v=669">
 <link rel="stylesheet" href="daily-tasks.css?v=495">
 <link rel="stylesheet" href="purchase-planner.css?v=1">
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=656">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=669">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=659">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=669">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=658">
 <script src="modules/business-apps/ledger.js?v=661" defer></script>
-<script src="modules/business-apps/home.js?v=661" defer></script>
-<script src="modules/business-apps/sections.js?v=661" defer></script>
+<script src="modules/business-apps/home.js?v=669" defer></script>
+<script src="modules/business-apps/sections.js?v=669" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -17755,6 +17755,7 @@ function renderInvList(){
           </div>
 
           <!-- شارات -->
+          ${businessMatch?.detail?.(inv) ? `<div class="wow-invoice-match" dir="auto">${wfEsc(businessMatch.detail(inv))}</div>` : ''}
           <div class="inv-card-badges">
             <span class="badge ${tm.cls}">${tm.icon} ${tm.lbl()}</span>
             <span class="badge" style="background:rgba(200,169,110,.12);color:var(--gold2);">${pmIcon} ${pmLabel}</span>

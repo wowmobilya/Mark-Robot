@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=666');
-const CACHE_NAME = 'wow-furniture-v668-cloud';
+const CACHE_NAME = 'wow-furniture-v669-cloud';
 const urlsToCache = [
-  './app-updates.js?v=668', './release-notes-browser.js?v=668', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=661', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=659', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=661',
+  './app-updates.js?v=669', './release-notes-browser.js?v=669', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=669', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=669', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=669',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=654', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -11,7 +11,7 @@ const urlsToCache = [
   './chat-automation.js?v=666', './chat-automation.css?v=666',
   './modules/chat/workspace.js?v=668', './modules/chat/emoji-picker.js?v=641',
   './app-updates.js?v=637', './release-notes-browser.js?v=637', './accounts-access.js?v=637', './chat/brand.css?v=637',
-  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=656', './ui-navigation-motion.js?v=659', './ui-motion.css?v=636', './greeting-carousel.js?v=636',
+  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=669', './ui-navigation-motion.js?v=659', './ui-motion.css?v=636', './greeting-carousel.js?v=636',
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',
@@ -495,15 +495,15 @@ const urlsToCache = [
   './modules/assistant/workspace.js?v=2',
   './modules/assistant/styles.css?v=1',
   './invoice-preview.js?v=495',
-  './proforma-tools.js?v=666',
+  './proforma-tools.js?v=669',
   './invoice-preview.css?v=495',
-  './proforma-tools.css?v=666',
+  './proforma-tools.css?v=669',
   './label-reprint-history-core.js?v=1',
   './label-reprint-history.js?v=2',
   './label-reprint-history.css?v=1',
   './daily-tasks-core.js?v=495',
-  './factory-core.js?v=667',
-  './factory-orders.js?v=666',
+  './factory-core.js?v=669',
+  './factory-orders.js?v=669',
   './daily-task-reminders.js?v=493', './daily-task-home.js?v=494', './daily-tasks.js?v=495',
   './daily-tasks.css?v=495',
   './purchase-planner-core.js?v=2',
@@ -555,7 +555,7 @@ const urlsToCache = [
   './business-workspace.css?v=656',
   './home-layout.js?v=2',
   './home-layout.css?v=3',
-  './home-dock.js?v=656',
+  './home-dock.js?v=669',
   './home-customizer.js?v=4',
   './home-customizer.css?v=5',
   './invoice-workspace.js?v=1',

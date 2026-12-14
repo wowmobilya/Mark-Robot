@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.16",
-  "versionCode": 17,
-  "sha256": "495232045500f4e042d7d38ebdd327a71eefbabb1dcd2011f18f5a213cd94671",
-  "size": 48773801,
-  "url": "/business-updates/releases/mark-showroom-17.apk",
+  "versionName": "1.0.17",
+  "versionCode": 18,
+  "sha256": "67c1bd5f5d7a9000c4f4f74bceeba02b26413654c449f7a187204e17d0a3a191",
+  "size": 48794137,
+  "url": "/business-updates/releases/mark-showroom-18.apk",
   "channel": "test",
   "notes": {
-    "en": "Workshop tickets preserve product dimensions and separate different sizes. Within a priority, dated orders come first. Converted payments now use the same rounding in the preview and on save. Existing payment amounts are preserved.",
-    "ar": "بطاقات المعمل تحفظ مقاسات المنتج وتفصل بين المقاسات المختلفة. تظهر الطلبات المؤرخة أولاً ضمن الأولوية نفسها. تُقرّب الدفعات المحوّلة بالطريقة نفسها في المعاينة وعند الحفظ. تبقى مبالغ الدفعات السابقة كما سُجّلت.",
-    "tr": "Atölye fişleri ürün ölçülerini korur ve farklı boyutları ayrı tutar. Aynı öncelikte tarihi olan siparişler önce görünür. Ödeme dönüşümleri önizlemede ve kayıtta aynı şekilde yuvarlanır. Önceki ödeme tutarları korunur.",
-    "fr": "Les fiches d’atelier conservent les dimensions et séparent les tailles. À priorité égale, les commandes datées passent en premier. Les paiements convertis sont arrondis de la même façon à l’aperçu et à l’enregistrement. Les anciens montants sont conservés.",
-    "ru": "В цеховых заданиях сохраняются размеры, разные размеры остаются отдельно. При равном приоритете сначала идут заказы с датой. При пересчёте платежей суммы округляются одинаково в предпросмотре и при сохранении. Старые суммы сохранены."
+    "en": "Android 10+ groups exports in Downloads/WOW Sales. Search invoices by product code and review matching items. Improved resume.",
+    "ar": "على أندرويد 10 وأحدث تُرتّب الملفات المصدّرة في التنزيلات ضمن WOW Sales. ابحث في الفواتير برمز المنتج وراجع البنود المطابقة. تحسّنت العودة للتطبيق.",
+    "tr": "Android 10+ çıktıları Downloads/WOW Sales altında gruplar. Ürün koduyla fatura arayın ve eşleşen satırları görün. Uygulamaya dönüş iyileştirildi.",
+    "fr": "Android 10+ classe les exports dans Téléchargements/WOW Sales. Recherche par code produit dans les factures, lignes correspondantes et reprise améliorée.",
+    "ru": "Android 10+ сортирует экспорт в папке Загрузки/WOW Sales. Поиск счетов по коду товара, просмотр совпадений и улучшенное возобновление работы."
   }
 }
