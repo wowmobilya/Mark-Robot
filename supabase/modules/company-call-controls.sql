@@ -122,6 +122,58 @@ begin
 end $migration$;
 revoke all on function wow_limits.company_calls_base(uuid,uuid,text,jsonb) from public,anon,authenticated,service_role;
 
+-- Read on explicit founder request only. Use the same UTC clock, lease cutoff
+-- and audio-to-video split as admission. No participant or room identifiers.
+create or replace function wow_limits.call_subscription_usage()
+returns jsonb language sql stable set search_path='' as $report$
+ with bounds as (
+   select statement_timestamp() as sampled,
+     date_trunc('month',statement_timestamp() at time zone 'UTC') at time zone 'UTC' as first_at
+ ), activity as materialized (
+   select c.workspace_id,
+     count(*) filter (where c.started_at<=b.sampled and least(c.ended_at,c.expires_at,b.sampled)>greatest(b.first_at,c.started_at)) connected,
+     count(*) filter (where c.started_at is null and c.created_at>=b.first_at and
+       (c.status in ('missed','declined') or c.ended_at<=b.sampled or c.expires_at<=b.sampled)) unanswered
+   from wow_voice.calls c cross join bounds b
+   where c.created_at between b.first_at-interval '2 hours' and b.sampled
+   group by c.workspace_id
+ ), usage as materialized (
+   select w.id, w.name, w.status='active' and coalesce(cc.enabled,true) as enabled,
+     s.plan_id is not null as subscribed, coalesce(s.expires_at<=b.sampled,false) as expired,
+     coalesce(cc.voice_minutes,p.voice_minutes*case when s.double_bundle then 2 else 1 end) as voice_limit,
+     coalesce(cc.video_minutes,p.video_minutes*case when s.double_bundle then 2 else 1 end) as video_limit,
+     case when a.connected>0 then round(wow_limits.seconds_used(w.id,'audio',b.sampled)) else 0 end as voice,
+     case when a.connected>0 then round(wow_limits.seconds_used(w.id,'video',b.sampled)) else 0 end as video,
+     coalesce(a.connected,0) as connected, coalesce(a.unanswered,0) as unanswered
+   from public.wow_workspaces w cross join bounds b
+   left join activity a on a.workspace_id=w.id
+   left join wow_limits.subscriptions s on s.workspace_id=w.id
+   left join wow_limits.plans p on p.id=s.plan_id
+   left join wow_limits.company_calls cc on cc.workspace_id=w.id
+ ), ranked as (
+   select * from usage order by voice+video desc,subscribed desc,id limit 100
+ )
+ select jsonb_build_object(
+   'capturedAt',b.sampled,'periodStart',b.first_at,
+   'periodEnd',((b.first_at at time zone 'UTC')+interval '1 month') at time zone 'UTC',
+   'companyCount',u.n,'nearCount',u.near_count,'reachedCount',u.reached_count,'truncated',u.n>100,'voiceSeconds',u.voice,'videoSeconds',u.video,
+   'connectedCount',u.connected,'unconnectedCount',u.unanswered,
+   'rows',coalesce((select jsonb_agg(jsonb_build_object(
+      'workspaceId',r.id,'name',r.name,'enabled',r.enabled,'subscribed',r.subscribed,'expired',r.expired,
+      'voiceLimit',r.voice_limit,'videoLimit',r.video_limit,'voiceSeconds',r.voice,'videoSeconds',r.video
+    ) order by r.voice+r.video desc,r.subscribed desc,r.id) from ranked r),'[]'::jsonb)
+ ) from bounds b cross join (
+   select count(*) n, coalesce(sum(voice),0) voice,coalesce(sum(video),0) video,
+          coalesce(sum(connected),0) connected,coalesce(sum(unanswered),0) unanswered,
+          count(*) filter (where peak>=0.8 and peak<1) near_count,
+          count(*) filter (where peak>=1) reached_count
+   from usage cross join lateral (select greatest(
+     voice/nullif(voice_limit::numeric*60,0),video/nullif(video_limit::numeric*60,0)
+   ) as peak) pressure
+ ) u;
+$report$;
+revoke all on function wow_limits.call_subscription_usage() from public,anon,authenticated,service_role;
+
 create or replace function public.wow_platform_limits(p_user uuid,p_session uuid,p_action text,p_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare wid uuid; settings wow_limits.company_calls; payload jsonb; result jsonb; switched boolean;
@@ -129,6 +181,15 @@ declare wid uuid; settings wow_limits.company_calls; payload jsonb; result jsonb
  period_start timestamptz:=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC';
 begin
  perform public.wow_platform_require(p_user,p_session);
+ if p_action='platform.plans.list' and p_data->'includeSubscriptionUsage'='true'::jsonb then
+   result:=wow_limits.call_subscription_usage();
+   if p_data->'includeServerUsage'='true'::jsonb then
+     -- The home and assistant need totals only. Keep company names out.
+     return jsonb_build_object('serverUsage',wow_limits.provider_usage_snapshot(),
+       'subscriptionUsage',result-array['rows','truncated']);
+   end if;
+   return jsonb_build_object('subscriptionUsage',result);
+ end if;
  if p_action='platform.plans.list' and p_data->'includeServerUsage'='true'::jsonb then
    return jsonb_build_object('serverUsage',wow_limits.provider_usage_snapshot());
  end if;
@@ -187,7 +248,13 @@ end $$;
 revoke all on function public.wow_platform_limits(uuid,uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.wow_platform_limits(uuid,uuid,text,jsonb) to service_role;
 
--- Stop at the last authorized lease even if cleanup only runs much later.
+-- A replay on a video-capable installation must retain the split meter from
+-- call-video-upgrade.sql. Only the earlier meter needs the lease cutoff below.
+do $lease$
+begin
+ if position('video_started_at' in pg_get_functiondef(to_regprocedure('wow_limits.seconds_used(uuid,text,timestamptz,uuid)')))>0 then
+   return;
+ end if;
 create or replace function wow_limits.seconds_used(wid uuid,media_kind text,at_time timestamptz default now(),omitted uuid default null)
 returns numeric language sql stable set search_path='' as $$
  select coalesce(sum(greatest(0,extract(epoch from least(c.ended_at,c.expires_at,at_time)
@@ -196,6 +263,7 @@ returns numeric language sql stable set search_path='' as $$
    and c.started_at<at_time and c.expires_at>(date_trunc('month',at_time at time zone 'UTC') at time zone 'UTC')
    and (omitted is null or c.id<>omitted);
 $$;
+end $lease$;
 
 create or replace function wow_limits.admit_call() returns trigger language plpgsql security definer set search_path='' as $$
 declare settings wow_limits.company_calls; cap integer; leased numeric; available numeric; used_seconds numeric;

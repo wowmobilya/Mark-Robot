@@ -30,6 +30,10 @@ create table if not exists wow_ops.hosting_billing_provider(
 alter table wow_ops.hosting_billing_provider enable row level security;
 revoke all on wow_ops.hosting_billing_provider from public,anon,authenticated;
 
+alter table wow_ops.hosting_billing_provider
+  add column if not exists previous_amount numeric(16,3),
+  add column if not exists previous_verified_at timestamptz;
+
 create or replace function wow_ops.hosting_provider_projection(p_today date)
 returns jsonb language sql stable set search_path='' as $$
   with snapshot as (
@@ -46,9 +50,62 @@ returns jsonb language sql stable set search_path='' as $$
     'daysRemaining',(due_date+make_interval(months=>n))::date-p_today,
     'verifiedAt',verified_at,'plan',plan,'subtotal',trim_scale(subtotal)::text,'estimatedTax',trim_scale(estimated_tax)::text,
     'amount',trim_scale(subtotal+estimated_tax)::text,'estimatedAmount',true,'currency',currency,'spendCapEnabled',spend_cap_enabled)
+    || case when n=0 and previous_amount<subtotal+estimated_tax and previous_verified_at<verified_at
+       then jsonb_build_object('previousAmount',trim_scale(previous_amount)::text,'previousVerifiedAt',previous_verified_at)
+       else '{}'::jsonb end
   from cycle
 $$;
 revoke all on function wow_ops.hosting_provider_projection(date) from public,anon,authenticated;
+
+-- Private operator import. Both dashboard tabs must describe the same current cycle.
+-- Never let an older run overwrite a newer observation or renew a stale observation.
+create or replace function wow_ops.record_provider_observation(
+  p_start date,p_end date,p_verified timestamptz,p_bill jsonb,p_metrics jsonb)
+returns boolean language plpgsql security invoker set search_path='' as $import$
+declare
+  prior wow_ops.hosting_billing_provider;
+  baseline numeric; baseline_at timestamptz; total numeric;
+begin
+  if jsonb_typeof(p_bill) is distinct from 'object'
+    or (p_bill-array['plan','currency','dueDate','subtotal','estimatedTax','amount','spendCapEnabled'])<>'{}'::jsonb
+    or jsonb_typeof(p_bill->'plan') is distinct from 'string' or p_bill->>'plan' !~ '^[A-Za-z][A-Za-z0-9 +.-]{0,39}$'
+    or coalesce(p_bill->>'currency','') !~ '^[A-Z]{3}$'
+    or jsonb_typeof(p_bill->'spendCapEnabled') is distinct from 'boolean'
+    or p_bill->>'dueDate' is distinct from to_char(p_end,'YYYY-MM-DD')
+    or p_verified is null or not isfinite(p_verified) or p_verified<clock_timestamp()-interval '1 hour'
+    or p_verified>clock_timestamp()+interval '5 minutes'
+    or exists(select 1 from unnest(array['subtotal','estimatedTax','amount']) k
+         where coalesce(p_bill->>k,'') !~ '^(0|[1-9][0-9]{0,11})(\.[0-9]{1,3})?$')
+    or jsonb_typeof(p_metrics) is distinct from 'array'
+    or not (p_metrics @> '[{"key":"egress_gb"},{"key":"file_storage_gb"},{"key":"edge_invocations"},{"key":"mau"},{"key":"realtime_messages"},{"key":"realtime_peak_connections"}]'::jsonb)
+    then raise exception 'INVALID_REQUEST'; end if;
+  total:=(p_bill->>'amount')::numeric;
+  if total<>(p_bill->>'subtotal')::numeric+(p_bill->>'estimatedTax')::numeric then raise exception 'INVALID_REQUEST'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('wow-hosting-observation',0));
+  select * into prior from wow_ops.hosting_billing_provider where singleton for update;
+  if prior.verified_at>=p_verified or prior.period_start>p_start or prior.period_end>p_end then return false; end if;
+  if (prior.period_start,prior.period_end,prior.currency)=(p_start,p_end,p_bill->>'currency') then
+    if total>prior.subtotal+prior.estimated_tax then
+      baseline:=prior.subtotal+prior.estimated_tax; baseline_at:=prior.verified_at;
+    elsif total=prior.subtotal+prior.estimated_tax then
+      baseline:=prior.previous_amount; baseline_at:=prior.previous_verified_at;
+    end if;
+  end if;
+  if not public.wow_record_provider_usage(p_start,p_end,p_verified,p_metrics) then return false; end if;
+  insert into wow_ops.hosting_billing_provider as dest(singleton,period_start,period_end,due_date,verified_at,plan,
+    subtotal,estimated_tax,currency,spend_cap_enabled,previous_amount,previous_verified_at)
+  values(true,p_start,p_end,p_end,p_verified,p_bill->>'plan',(p_bill->>'subtotal')::numeric,
+    (p_bill->>'estimatedTax')::numeric,p_bill->>'currency',(p_bill->>'spendCapEnabled')::boolean,baseline,baseline_at)
+  on conflict(singleton) do update set period_start=excluded.period_start,period_end=excluded.period_end,
+    due_date=excluded.due_date,verified_at=excluded.verified_at,plan=excluded.plan,subtotal=excluded.subtotal,
+    estimated_tax=excluded.estimated_tax,currency=excluded.currency,spend_cap_enabled=excluded.spend_cap_enabled,
+    previous_amount=excluded.previous_amount,previous_verified_at=excluded.previous_verified_at
+  where dest.verified_at<excluded.verified_at;
+  if not found then raise exception 'CONFLICT'; end if;
+  return true;
+end $import$;
+revoke all on function wow_ops.record_provider_observation(date,date,timestamptz,jsonb,jsonb)
+  from public,anon,authenticated,service_role;
 
 create or replace function public.wow_hosting_billing(p_user uuid,p_session uuid,p_action text,p_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$

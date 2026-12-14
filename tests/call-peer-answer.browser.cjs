@@ -64,6 +64,46 @@ test('employee calls the owner across two signed sessions, transfers actual RTC 
  await a.evaluate(()=>manager.finish());assert.equal((await db.request('worker','history',{roomId:room})).history[0].status,'completed');
 });
 
+test('a live RTC call recovers a lost start report using the existing heartbeat and the SQL start time',async t=>{
+ const {db,room,open,events}=await callFixture(t);
+ const pages=await Promise.all([open('worker'),open('owner')]),[caller,owner]=pages;
+ for(const page of pages)await page.evaluate(()=>{
+  window.freezeTicks=true;
+  const rpc=window.voiceRpc;
+  window.voiceRpc=async(action,payload)=>{
+   if(action==='chat.call.connected'&&!window.droppedStart){
+    window.droppedStart=true;throw Error('NETWORK');
+   }
+   return rpc(action,payload);
+  };
+ });
+ const call=await caller.evaluate(room=>manager.start({id:room},'audio'),room);
+ await owner.evaluate(()=>manager.poll());await owner.getByRole('button',{name:'Answer',exact:true}).click();
+ await owner.waitForFunction(()=>callState.call?.status==='active');await caller.evaluate(()=>manager.poll());
+ for(const page of pages){
+  await page.waitForFunction(()=>window.droppedStart&&callState.connected);
+  await page.waitForFunction(()=>[...document.querySelectorAll('.wf-calling-videos audio')].some(x=>!x.paused&&x.currentTime>.2));
+  assert(await page.evaluate(async()=>[...(await testPeers[0].getStats()).values()].some(r=>
+   r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>0)));
+ }
+ const status=()=>db.request('worker','status',{callId:call.id});
+ assert.equal((await status()).startedAt,null);
+ for(const page of pages){
+  await page.evaluate(async()=>{
+   const now=performance.now.bind(performance);
+   Object.defineProperty(performance,'now',{configurable:true,value:()=>now()+16000});
+   await manager.poll();
+  });
+  await page.waitForFunction(()=>Number.isFinite(Date.parse(callState.call?.startedAt)));
+  assert.equal(await page.evaluate(()=>callState.call.startedAt),(await status()).startedAt);
+  assert.equal(await page.evaluate(()=>testPeers.length===1&&callState.connected),true);
+ }
+ assert.equal(events.filter(([,verb])=>verb==='connected').length,1);
+ await caller.evaluate(()=>manager.finish(true));
+ const history=(await db.request('worker','history',{roomId:room})).history;
+ assert.equal(history[0].id,call.id);assert.equal(history[0].status,'completed');
+});
+
 for(const kind of ['audio','video'])test('a joined participant adds a third human to a live '+kind+' call without disclosing the original chat',async t=>{
  const {open,db,room,events}=await callFixture(t);
  const fs=require('node:fs/promises');

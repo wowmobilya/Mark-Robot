@@ -1,0 +1,71 @@
+/* Use the Calls panel's container, reduced-motion policy and light/dark controls. */
+#content #platform-page-calls>.platform-relay>.sub-usage{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1;grid-row:auto;
+  min-inline-size:0;gap:var(--op-gap);font-variant-numeric:tabular-nums;
+  font-size:.88rem;line-height:1.5;overflow-wrap:anywhere;
+}
+#content #platform-page-calls .sub-usage[hidden],#content #platform-page-calls .sub-usage [hidden]{display:none!important}
+.sub-usage .su-head{
+  display:flex;justify-content:space-between;align-items:center;gap:.25rem .75rem;flex-wrap:wrap;
+}
+#platform-page-calls .su-head h3{margin:0;font-size:1.06rem;line-height:1.5}
+.sub-usage small,.sub-usage .su-meter span{color:var(--op-muted);font-size:.8rem}
+.sub-usage[data-sample=previous] .su-head small,.su-meter[data-alert] small{color:var(--mc-stop);font-weight:650}
+.sub-usage .su-totals{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;
+}
+.su-totals>div{
+  display:grid;grid-template-rows:1fr auto;gap:.25rem;align-items:center;text-align:center;
+  color:var(--op-muted);background:var(--op-inset);font-size:.82rem;padding:.55rem .35rem;border-radius:12px;
+}
+#platform-page-calls .su-totals strong{color:var(--op-ink);font-weight:750;font-size:clamp(1rem,3.4cqi,1.25rem)}
+#platform-page-calls .su-totals>div:nth-child(-n+2){
+  background:color-mix(in srgb,var(--mc-meter) 11%,var(--op-card));
+}
+#platform-page-calls .su-detail{background:var(--op-inset);border-radius:13px;padding-inline:.72rem;min-inline-size:0}
+#platform-page-calls .su-detail summary{
+  display:flex;align-items:center;min-block-size:46px;padding-block:.45rem;cursor:pointer;
+  font-weight:700;color:var(--op-ink);list-style:none;
+}
+.su-detail summary::-webkit-details-marker{display:none}
+.su-detail summary::after{
+  content:"";inline-size:8px;block-size:8px;flex:none;margin-inline:auto 4px;
+  border:solid var(--op-muted);border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.su-detail[open] summary::after{transform:rotate(225deg)}
+.su-panel,.su-list{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;min-inline-size:0}
+.su-panel{padding-block:.25rem .7rem}
+#platform-page-calls .su-search{margin:0;min-inline-size:0;inline-size:100%;padding:.55rem .8rem}
+#platform-page-calls .su-list{list-style:none;padding:0;margin:0}
+#platform-page-calls .su-list li{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;
+  padding:.72rem;background:var(--op-card);border:1px solid var(--op-edge);border-radius:12px;
+}
+.su-name,.su-meter{display:grid;align-content:start;min-inline-size:0;gap:.18rem}
+.su-name,.su-adjust{grid-column:1/-1}
+.su-name bdi:first-child,.su-meter bdi{font-weight:700}
+.su-name bdi:nth-child(2){color:var(--op-muted);direction:ltr;justify-self:start;font-size:.78rem}
+.su-track{block-size:5px;background:var(--mc-line);border-radius:5px;overflow:hidden;margin-block:.16rem}
+.su-track::before{
+  display:block;content:"";transform:scaleX(var(--su-ratio));block-size:100%;
+  transform-origin:left;background:var(--mc-meter);
+}
+.su-track:dir(rtl)::before{transform-origin:right}
+.su-meter[data-alert] .su-track::before{background:var(--mc-stop)}
+#platform-page-calls a.su-adjust{
+  display:flex;align-items:center;justify-content:center;align-self:center;
+  min-block-size:46px;min-inline-size:0;padding:.48rem .65rem;text-align:center;
+  border-radius:12px;border:1px solid var(--op-edge);background:var(--mc-button);box-shadow:var(--mc-lift);
+  font-size:.84rem;color:var(--op-ink);font-weight:650;text-decoration:none;
+}
+#platform-page-calls a.su-adjust:is(:hover,:focus-visible){border-color:var(--mc-meter)}
+@container(min-width:36rem){
+  .sub-usage .su-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #platform-page-calls .su-list li{
+    grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)) minmax(7.5rem,.9fr);gap:.8rem;
+  }
+  .su-name,.su-adjust{grid-column:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .su-detail summary::after{transition:transform .18s}
+}

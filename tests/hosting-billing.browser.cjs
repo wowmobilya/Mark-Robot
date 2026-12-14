@@ -41,7 +41,7 @@ async function fixture(t,{initial=empty,lang='en',error=null,clock=false}={}){
 }
 const cue='.hosting-billing-cue',status='[role=status]',input=name=>'input[name="'+name+'"]';
 test('provider estimates show their origin, verified time and tax on home and in the guide',async t=>{
-  const initial={...empty,source:'supabase-dashboard',estimate:true,estimatedAmount:true,verifiedAt:'2026-11-27T12:00:00Z',periodStart:'2026-11-03',periodEnd:'2026-12-02',
+  const initial={...empty,source:'supabase-dashboard',estimate:true,estimatedAmount:true,verifiedAt:'2026-11-27T14:00:00.123456+00:00',periodStart:'2026-11-03',periodEnd:'2026-12-02',
     dueDate:'2026-12-03',daysRemaining:5,amount:'54',subtotal:'50',estimatedTax:'4',currency:'EUR',plan:'Demo',spendCapEnabled:false};
   const page=await fixture(t,{initial});
   await page.evaluate(()=>{const guide=document.createElement('div');guide.id='guide';document.body.append(guide);active.attachGuide(guide);});
@@ -52,6 +52,121 @@ test('provider estimates show their origin, verified time and tax on home and in
   assert.equal(await page.getByRole('button',{name:'Save reminder'}).count(),0);
   await page.evaluate(()=>{model.source='monthly-projection';draw('en');});
   await page.locator(cue).getByText(/Monthly projection/).waitFor();
+});
+test('a server refresh never makes an old projected cycle current or guarantees a spending ceiling',async t=>{
+  const initial={...empty,source:'monthly-projection',estimatedAmount:true,verifiedAt:'2026-11-25T23:00:00Z',
+    dueDate:'2026-12-03',daysRemaining:5,amount:'54',currency:'EUR',spendCapEnabled:true};
+  const page=await fixture(t,{initial});
+  await page.evaluate(()=>{const guide=document.createElement('div');guide.id='guide';document.body.append(guide);active.attachGuide(guide);});
+  for(const selector of [cue,'#settings','#guide']){
+    const view=page.locator(selector);
+    assert.match(await view.innerText(),/Outdated estimate.*Nov 26, 2026.*Istanbul/s);
+    if(selector===cue)continue;
+    assert.equal(await view.getByText('On',{exact:true}).count(),0);
+    assert.match(await view.innerText(),/Compute, branch compute and optional add-ons/);
+    const link=view.getByRole('link',{name:'Review Supabase cost controls'});
+    assert.equal(await link.getAttribute('href'),'https://supabase.com/docs/guides/platform/cost-control');
+    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+  }
+  await page.evaluate(async()=>{model.amount='0';await active.refresh();});
+  assert.equal(await page.locator(cue).getAttribute('data-reading'),'stale');
+  assert.doesNotMatch(await page.locator('body').innerText(),/EUR|€/);
+  for(const lang of ['ar','fr','tr','ru']){
+    await page.evaluate(lang=>draw(lang),lang);
+    assert.equal(await page.locator(cue).getAttribute('data-reading'),'stale');
+    assert.match(await page.locator(cue).innerText(),/Istanbul/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  assert.equal(await page.evaluate(()=>calls.every(c=>c.action==='get')),true);
+});
+test('unknown or future verification times hide monetary and cap claims while preserving the reminder',async t=>{
+  const initial={...empty,source:'supabase-dashboard',estimatedAmount:true,verifiedAt:'2026-11-28T11:59:00Z',
+    dueDate:'2026-12-03',daysRemaining:5,amount:'54',currency:'EUR',spendCapEnabled:true};
+  const page=await fixture(t,{initial});
+  assert.equal(await page.locator(cue).getAttribute('data-reading'),'estimate');
+  await page.getByText('On',{exact:true}).waitFor();
+  for(const value of [null,42,'2026-11-29T12:00:00Z','2026-11-28T12:00:00','2026-02-30T12:00:00Z','invalid']){
+    await page.evaluate(async value=>{model.verifiedAt=value;await active.refresh();},value);
+    for(const selector of [cue,'.platform-hosting-billing']){
+      const view=page.locator(selector);
+      assert.equal(await view.getAttribute('data-reading'),'unverified');
+      assert.match(await view.innerText(),/Unverified snapshot date/);
+      assert.match(await view.innerText(),/Dec 3, 2026/);
+      assert.doesNotMatch(await view.innerText(),/EUR|€|Last verified|\bOn\b|Prepare your card/);
+    }
+    assert.equal(await page.getByRole('button',{name:'Save reminder'}).count(),0);
+  }
+  await page.evaluate(async()=>{fail='NETWORK';await active.refresh();});
+  assert.equal(await page.locator(cue).getAttribute('data-state'),'unavailable');
+  for(const key of ['due','amount','currency'])assert.equal(await page.locator(input(key)).inputValue(),'');
+  assert.equal(await page.evaluate(()=>calls.every(c=>c.action==='get')),true);
+});
+test('the provider snapshot ages on the server clock even if the device clock is wrong',async t=>{
+  const page=await fixture(t,{clock:true,initial:{...empty,source:'monthly-projection',estimatedAmount:true,
+    verifiedAt:'2026-11-27T12:00:30Z',dueDate:'2026-12-03',daysRemaining:5,amount:'54',currency:'EUR'}});
+  assert.equal(await page.locator(cue).getAttribute('data-reading'),'estimate');
+  await page.clock.fastForward(60001);
+  assert.equal(await page.locator(cue).getAttribute('data-reading'),'stale');
+  assert.equal(await page.evaluate(()=>calls.length),1);
+});
+test('same-cycle increases and a disabled cap are explicit in five languages and never inferred from bad data',async t=>{
+  const initial={...empty,source:'supabase-dashboard',estimatedAmount:true,verifiedAt:'2026-11-28T11:30:00Z',
+    dueDate:'2026-12-12',daysRemaining:14,amount:'54.001',currency:'EUR',spendCapEnabled:false,
+    previousAmount:'54',previousVerifiedAt:'2026-11-27T08:15:00+00:00'};
+  const page=await fixture(t,{initial});
+  for(const [language,increased,disabled] of [['en','Invoice estimate increased','Spend cap is off'],
+    ['ar','ارتفع تقدير الفاتورة','سقف الإنفاق متوقف'],['tr','Fatura tahmini yükseldi','Harcama sınırı kapalı'],
+    ['fr','La facture estimée a augmenté','Plafond désactivé'],['ru','Оценка счёта выросла','Лимит расходов отключён']]){
+    await page.evaluate(lang=>draw(lang),language);
+    for(const selector of [cue,'#settings']){
+      const text=await page.locator(selector).innerText();
+      assert.ok(text.includes(increased)&&text.includes(disabled),text);
+    }
+    assert.equal(await page.evaluate(()=>active.notice().risk),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await page.evaluate(()=>{draw('en');active.attachGuide(document.body);});
+  assert.match(await page.locator('.hosting-invoice-guide').innerText(),/Invoice estimate increased.*Spend cap is off.*54\.001.*Previous estimate this cycle.*54\.00.*Nov 27, 2026/s);
+  const set=patch=>page.evaluate(async ({initial,patch})=>{model={...initial,spendCapEnabled:true,...patch};await active.refresh();},{initial,patch});
+  for(const patch of [{previousAmount:'54.001'},{previousAmount:'54.002'},{previousAmount:53},{previousAmount:'5e1'},
+    {previousVerifiedAt:'invalid'},{previousVerifiedAt:initial.verifiedAt},{previousVerifiedAt:'2026-11-28T11:59:00Z'},
+    {source:'monthly-projection'},{verifiedAt:'2026-11-27T11:29:00Z'},{verifiedAt:null}]){
+    await set(patch);
+    assert.equal(await page.evaluate(()=>active.notice().risk),false);
+    assert.doesNotMatch(await page.locator('body').innerText(),/Invoice estimate increased|Spend cap is off|Previous estimate this cycle/);
+  }
+  await set({spendCapEnabled:false,previousAmount:null});
+  assert.match(await page.locator(cue).innerText(),/Spend cap is off/);
+  assert.equal(await page.evaluate(()=>calls.every(c=>c.action==='get')),true);
+});
+test('visible billing polls every ten minutes, recovers after failed reads, pauses when hidden and respects drafts',async t=>{
+  const initial={...empty,source:'supabase-dashboard',estimatedAmount:true,verifiedAt:'2026-11-28T11:30:00Z',
+    dueDate:'2026-12-12',daysRemaining:14,amount:'54',currency:'EUR',spendCapEnabled:true};
+  const page=await fixture(t,{initial,clock:true});
+  const tick=()=>page.clock.fastForward(600001);
+  const reads=()=>page.evaluate(()=>calls.length);
+  await page.evaluate(()=>{home.hidden=true;fail='NETWORK';});
+  await tick();assert.equal(await reads(),2);
+  assert.equal(await page.locator(cue).getAttribute('data-state'),'unavailable');
+  await page.evaluate(()=>{fail=null;model.spendCapEnabled=false;});
+  await tick();assert.equal(await reads(),3);
+  assert.equal(await page.evaluate(()=>active.notice().risk),true);
+  await page.evaluate(()=>{settings.hidden=true;});
+  await tick();assert.equal(await reads(),3);
+  await page.evaluate(()=>{home.hidden=false;fail='NETWORK';});
+  await tick();assert.equal(await reads(),4);
+  await page.evaluate(()=>{fail=null;model.spendCapEnabled=true;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+  assert.equal(await reads(),5);
+  assert.equal(await page.evaluate(()=>active.notice().risk),false);
+  await page.evaluate(async value=>{settings.hidden=false;model=value;await active.refresh();},empty);
+  await page.locator(input('due')).fill('2026-12-05');
+  await page.locator(input('due')).blur();
+  await tick();
+  assert.equal(await reads(),6);
+  assert.equal(await page.locator(input('due')).inputValue(),'2026-12-05');
+  await page.evaluate(()=>active.dispose());await tick();
+  assert.equal(await reads(),6);
+  assert.equal(await page.evaluate(()=>calls.every(c=>c.action==='get')),true);
 });
 test('a founder saves an optional amount and gets an Istanbul-date home cue; removing requires a separate choice',async t=>{
   const page=await fixture(t);assert.match(await page.locator(cue).innerText(),/No payment date/);

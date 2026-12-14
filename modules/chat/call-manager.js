@@ -34,7 +34,7 @@
   if(!api?.realtimeCredentials||!root.WFCallRealtime||!root.RTCPeerConnection)throw fail('CALLS_UNSUPPORTED');
   let alive=true,room=null,channel=null,callChannel=null,call=null,local=null,ice=null,iceLoading=null,muted=false;
   let relayReady=null,iceExpiresAt=0,cameraEnabled=true,cameraChanging=false,quality='unknown',qualityAt=-Infinity,qualityWallAt=-Infinity;
-  let peers=new Map(),joining=false,busy=false,polling=null,pendingStatus=null,mediaToken=0,heartAt=-Infinity,connectedAck=false;
+  let peers=new Map(),joining=false,busy=false,polling=null,pendingStatus=null,mediaToken=0,heartAt=-Infinity,startReport=null;
   let heartWallAt=-Infinity,wakePollToken=null;
   // A live audio path may survive a radio change. Only restarting a paused
   // path needs a recent membership snapshot. Count suspension in either clock.
@@ -240,7 +240,7 @@
    disposeVoice();restoreAudioSession();
    callChannel?.stop();callChannel=null;call=null;ice=null;iceLoading=null;iceExpiresAt=0;relayReady=null;quality='unknown';qualityAt=qualityWallAt=nativeHandoffAt=-Infinity;
    verifiedAt=verifiedWall=-Infinity;voiceOnReturn=false;
-   muted=false;connectedAck=false;heartAt=heartWallAt=-Infinity;wakePollToken=null;pendingStatus=polling=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
+   muted=false;startReport=null;heartAt=heartWallAt=-Infinity;wakePollToken=null;pendingStatus=polling=null;cameraEnabled=true;finishCameraChange();busy=false;emit();
   }
   const callValid=c=>c&&valid(c.id)&&valid(c.roomId)&&['ringing','active'].includes(c.status);
   function accepted(c){return c?.participants?.filter(p=>p.status==='joined'&&valid(p.id))||[];}
@@ -365,6 +365,53 @@
    };
    task.timer=root.setTimeout(task.run,delay);
   }
+  // SQL stores one startedAt per call, shared by every participant. Only an
+  // authenticated snapshot can acknowledge it. Never derive it from a local clock.
+  const hasStart=row=>typeof row?.startedAt==='string'&&Number.isFinite(Date.parse(row.startedAt));
+  const deniedCall=error=>[401,403].includes(error?.status)||
+   ['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCESS_DENIED','APP_ACCESS_DENIED',
+    'VOICE_CALL_UNAVAILABLE','SUBSCRIPTION_EXPIRED','VOICE_MINUTES_EXHAUSTED','VIDEO_MINUTES_EXHAUSTED'].includes(error?.code);
+  async function reportStart(previous=null){
+   if(startReport!==previous||call?.status!=='active'||!local||!initialScope||sessionScope()!==initialScope||
+     root.navigator?.onLine===false||!accepted(call).some(p=>p.id===me)||
+     ![...peers.values()].some(peer=>peer.current()&&canSample(peer.pc)))return;
+   if(hasStart(call)){startReport={startedAt:call.startedAt};return;}
+   const attempt=startReport={count:(previous?.count||0)+1},callId=call.id,token=mediaToken;
+   const current=()=>currentCall(callId,token)&&sessionScope()===initialScope;
+   try{
+    const row=await request('connected',{callId});
+    if(!current())return;
+    if(row?.id===callId&&row.roomId===call.roomId){
+     if(['completed','missed','declined'].includes(row.status)){cleanup();fetchHistory();return;}
+     if(startReport===attempt&&row.status==='active'&&Array.isArray(row.participants)&&accepted(row).some(p=>p.id===me)&&hasStart(row)){
+      attempt.startedAt=row.startedAt;
+      // A slow receipt must not roll back a later video upgrade or participant list.
+      call={...call,startedAt:row.startedAt};emit();return;
+     }
+    }
+   }catch(error){
+    if(!current())return;
+    if(deniedCall(error)){cleanup();message(error);return;}
+    if(startReport!==attempt)return;
+    if(error?.status>=400&&error.status<500&&![408,429].includes(error.status)){message(error);return;}
+   }
+   // No timer and no immediate replay. Require a subsequent successful renewal
+   // that explicitly reports a missing start, with at most two retries per call.
+   attempt.recheck=true;
+  }
+  function reconcileStart(row,previous){
+   if(row?.id!==call?.id||row.roomId!==call.roomId||row.status!=='active'||!Array.isArray(row.participants)||
+     !accepted(row).some(p=>p.id===me))return;
+   if(hasStart(row)){
+    startReport={startedAt:row.startedAt};
+    if(!hasStart(call)){call={...call,startedAt:row.startedAt};emit();}
+    return;
+   }
+   if(row.startedAt!==null||startReport!==previous)return;
+   if(!previous){void reportStart();return;}
+   if(previous.count<3)void reportStart(previous);
+   else{previous.recheck=false;message(fail('SERVICE_UNAVAILABLE'));}
+  }
   async function buildPeer(peerId){
    if(!call||!callChannel?.isConnected()||!local||!valid(peerId)||peerId===me)return null;
    if(peers.has(peerId))return peers.get(peerId);
@@ -402,7 +449,7 @@
     if(pc.connectionState==='connected'&&!failed(pc)){
      peer.ready=true;peer.retry=0;peer.recoveryPending=false;peer.failureReported=false;peer.wakeRetryUsed=false;
      cancelRecovery(peer);
-     if(!connectedAck){connectedAck=true;request('connected',{callId}).catch(()=>{});}
+     if(!startReport)void reportStart();
     }else if(failed(pc)){
      recoverPeer(peerId,peer,recoveryDelay(pc));
     }else if(pc.connectionState==='closed'){onRemote(peerId,null);}
@@ -605,7 +652,7 @@
    const renew=local&&call.status==='active'&&renewalDue();
    function handleError(error){
     if(!currentCall(cid,token))return;
-    if([401,403].includes(error?.status)||['AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCESS_DENIED','VOICE_CALL_UNAVAILABLE'].includes(error?.code)){
+    if(deniedCall(error)){
      cleanup();if(renew&&error?.code==='VOICE_CALL_UNAVAILABLE')fetchHistory();
     }
     message(error);
@@ -614,6 +661,7 @@
    try{
     const reading=!renew&&local&&call.status==='active';
     if(reading)pendingStatus=owner;
+    const retry=renew&&startReport?.recheck?startReport:null;
     let row;
     try{row=await request(renew?'heartbeat':'status',{callId:cid});}
     finally{if(pendingStatus===owner)pendingStatus=null;}
@@ -627,9 +675,10 @@
     if(epoch!==upgradeEpoch)return;
     verifiedAt=sentAt;verifiedWall=sentWall;
     const previousJoined=new Set(accepted(call).map(p=>p.id));
-    const upgraded=applyCallRow(row);
+    const upgraded=applyCallRow(startReport?.startedAt&&!hasStart(row)?{...row,startedAt:startReport.startedAt}:row);
     const joined=new Set(accepted(row).map(p=>p.id));
     for(const [uid,peer] of peers)if(!joined.has(uid))disconnectPeer(uid,peer);
+    reconcileStart(row,retry);
     emit();
     if(call.status==='active'&&local&&membershipFresh()&&voice&&!voiceBusy&&!retryingMicrophone){
      const trigger=voiceOnReturn&&!root.document?.hidden?'foreground':'automatic';
@@ -647,11 +696,12 @@
     // heartbeat immediately, including when the call channel took time to join.
     if(currentCall(cid,token)&&!renew&&local&&call.status==='active'&&renewalDue()){
      const first=clock(),firstWall=Date.now();
+     const retryFirst=startReport?.recheck?startReport:null;
      const confirmed=await request('heartbeat',{callId:cid});
      if(polling!==owner||!currentCall(cid,token))return;
      if(sessionScope()!==initialScope||!callValid(confirmed)||confirmed.id!==cid||
         confirmed.roomId!==call.roomId||!accepted(confirmed).some(p=>p.id===me)){cleanup();return;}
-     heartAt=verifiedAt=first;heartWallAt=verifiedWall=firstWall;
+     heartAt=verifiedAt=first;heartWallAt=verifiedWall=firstWall;reconcileStart(confirmed,retryFirst);
     }
    }catch(error){if(polling===owner)handleError(error);}
   }

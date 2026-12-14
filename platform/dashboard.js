@@ -439,6 +439,7 @@
   async function subscription(container,company){
     const [state,{plans}]=await Promise.all([request('limits.get',{workspaceId:company.id}),request('plans.list')]);
     if(!container.isConnected)return;
+    if(state?.workspaceId!==company.id)throw failure(2);
     container.replaceChildren();const form=el('form'),label=el('label',t(22)),select=el('select'),none=el('option',sale(14));
     none.value='';select.append(none);for(const p of plans){const o=el('option',p.name);o.value=p.id;select.append(o);}select.value=state.planId||'';
     label.append(select);form.append(label);const expiry=field(form,23,'datetime-local');
@@ -474,8 +475,9 @@
     submit(form,19,async()=>{
       const expiresAt=expiry.value===originalDate?(state.expiresAt||null):expiry.value?new Date(expiry.value).toISOString():null;
       const clocks=subscriptionClocks;
-      await request('limits.set',{workspaceId:company.id,planId:select.value||null,expiresAt,
+      const receipt=await request('limits.set',{workspaceId:company.id,planId:select.value||null,expiresAt,
         extraDevices:select.value?Number(extras.value):0,doubleBundle:select.value&&doubled.checked,version:state.version});
+      if(receipt?.workspaceId!==company.id)throw failure(2);
       clocks?.refreshCompany?.(company.id);
       await subscription(container,company);status.textContent=sale(17);
     });
@@ -629,6 +631,7 @@
         for(const input of form.elements)input.disabled=true;
         try{
           const updated=await request('limits.set',{workspaceId,callControls});
+          if(updated?.workspaceId!==workspaceId)throw failure(2);
           const saved=updated.callControls;
           if(!saved||saved.enabled!==callControls.enabled||saved.voiceMinutes!==callControls.voiceMinutes||saved.videoMinutes!==callControls.videoMinutes)throw Error();
           if(active()){render(updated);note.textContent=copy[7];}
@@ -645,6 +648,7 @@
       if(!automatic)note.textContent=words[8];
       try{
         const data=await request('limits.get',{workspaceId});
+        if(data?.workspaceId!==workspaceId)throw failure(2);
         if(active()){render(data);note.textContent=copy[12]+' · '+new Intl.DateTimeFormat(lang.value,{timeStyle:'short'}).format(new Date());}
       }catch{
         if(active())note.textContent=words[9];

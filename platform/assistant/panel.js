@@ -81,6 +81,7 @@
       reset();update();box.querySelector('input').focus({preventScroll:true});
     }
     function reload(){
+      if(mode==='month')return monthlyReport();
       if(mode==='directory')return directory(pageOffset);
       if(mode==='usage')return usage();
       if(company)return loadCompany(company,focusedApp);
@@ -141,7 +142,7 @@
       else{
         const grid=node('div','mk-grid');
         for(const row of permissions.apps){
-          const id=row.appId,status=appState(row);
+          const id=row.appId,status=company.status==='active'?appState(row):'off';
           const card=make('mk-app','',()=>loadCompany(company,id));
           card.dataset.app=id;card.dataset.state=status;
           const badge=known.find(a=>a.id===id)?.icon;
@@ -173,11 +174,11 @@
       const row=view.apps?.apps.find(r=>r.appId===focusedApp);
       body.append(scope());
       if(!row){body.append(note(view.apps?w('unlinked'):w('accessError')));return;}
-      const status=appState(row),stats=node('div','mk-stats');
+      const status=company.status==='active'?appState(row):'off',stats=node('div','mk-stats');
       stat(stats,w('status'),w(status));
       if(appCount(row))stat(stats,w(focusedApp),number(row.count));
       stat(stats,w('revision'),number(row.revision));
-      stat(stats,w('covered'),company.status==='active'&&row.enabled?number(apps.roles.reduce((sum,r)=>sum+(row.blockedRoles.includes(r)?0:view.apps.roles[r]??0),0)):'—');
+      stat(stats,w('covered'),company.status==='active'&&row.enabled?number(apps.roles.reduce((sum,r)=>sum+(row.blockedRoles.includes(r)?0:view.apps.roles[r]??0),0)):number(0));
       body.append(stats);
       const editable=company.status==='active'&&!hasDraft(company.id,focusedApp);
       if(!editable)body.append(note(w(company.status==='active'?'pending':'paused')));
@@ -190,7 +191,7 @@
       body.append(actions,h(w('roleScope')),note(w('roleNote')));
       const grid=node('div','mk-roles');
       for(const role of apps.roles){
-        const allowed=!firstUse&&!row.blockedRoles.includes(role),cmd=allowed?'block':'allow';
+        const allowed=company.status==='active'&&row.enabled&&!row.blockedRoles.includes(role),cmd=allowed?'block':'allow';
         const b=make('mk-role','',()=>propose(cmd,role));
         b.dataset.role=role;b.disabled=!editable||!row.enabled&&!firstUse;b.setAttribute('aria-pressed',String(allowed));
         b.append(node('strong','',w(role)+' · '+number(view.apps.roles[role]??0)),node('small','',w(allowed?'allowed':'denied')+(b.disabled?'':' · '+w(cmd))));
@@ -330,6 +331,10 @@
       enter('commands',ct('hub'));refresh.hidden=true;
       company=target;state(ct('check'));
       if(target)body.append(scope());
+      else {
+        const reports=node('div','mk-actions');
+        reports.append(make('mk-primary',w('charges'),monthlyReport,'chart'));body.append(reports);
+      }
       for(const group of cmds.groups()){
         if(target&&cmds.scope(group[0])!=='company')continue;
         const links=node('div','mk-command-grid');
@@ -473,6 +478,57 @@
         if(valid(key)){runner.stop();pricing.disabled=apply.disabled=true;state(w('expiredReview'),'warn');}
       },60000);
     }
+    // Reports never pass through the mutation runner. A partial source cannot
+    // silently turn into a zero-dollar estimate or a scope change.
+    function monthlyReport(){
+      company=null;focusedApp='';enter('month',w('charges'));
+      const key=serial;
+      const utc=new Intl.DateTimeFormat(language,{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'});
+      async function check(){
+        if(!valid(key))return;
+        if(document.hidden){timer=setTimeout(check,30000);return;}
+        refresh.disabled=true;state(w('checking'),'busy');
+        const [usage,hosting]=await Promise.allSettled([
+          request('plans.list',{includeSubscriptionUsage:true,includeServerUsage:true}),
+          request('hostingBilling.get')
+        ]);
+        if(!valid(key))return;
+        const report=window.WFSubscriptionUsage?.summary(usage.value?.subscriptionUsage,language);
+        const billing=window.WFHostingBilling,b=hosting.value?.billing;
+        const verified=billing?.providerTime?.(b?.verifiedAt);
+        const age=Date.now()-verified;
+        const current=b?.source==='supabase-dashboard'&&billing?.valid?.(b)&&
+          age>=-60000&&age<=86400000&&verified<=Date.parse(b.checkedAt)+60000;
+        const stats=node('div','mk-stats'),links=node('div','mk-actions');
+        if(report)for(const [label,value] of report.fields)stat(stats,label,value);
+        const index=[...body.querySelectorAll('button')].indexOf(document.activeElement),scroll=body.scrollTop;
+        body.replaceChildren(h(w('month')),report?stats:note(w('noData')));
+        if(report)body.append(note(report.scope+' · UTC · '+utc.format(report.at)));
+        body.append(h(w('billing')));
+        if(current){
+          const total=node('div','mk-scope');
+          total.append(node('small','',w('estimated')),node('bdi','',b.amount+' '+b.currency+' · '+b.dueDate));
+          body.append(total,note(w('recorded')+' · '+date(verified)));
+        }else body.append(note(w('noEstimate')));
+        const jumpTo=id=>{dismiss();location.hash=id;};
+        links.append(make('mk-primary',w('month'),()=>jumpTo('calls'),'phone'),
+          make('',w('billing'),()=>{dismiss();document.querySelector('.hosting-billing-cue')?.click();},'calendar'));
+        body.append(links);body.scrollTop=scroll;
+        if(index>=0)links.children[index]?.focus({preventScroll:true});
+        refresh.disabled=false;
+        state((report&&current?'':t('partial')+' · ')+w('auto'),report&&current?'ok':'warn');
+        timer=setTimeout(check,30000);
+      }
+      void check().catch(()=>{if(valid(key)){error();refresh.disabled=false;}});
+    }
+    function webUpdate(id){
+      const release=window.WFAdminReleaseNotes?.(id,language);
+      enter('edition',title(id));refresh.hidden=true;company=null;
+      if(!release){state(w('noRelease'),'warn');return;}
+      state(release.version);
+      body.append(note(w('sharedRelease')),h(release.intro));
+      for(const item of release.items)body.append(h(item.title),note(item.body));
+    }
     const routes=[
       ['newCompany','companies','companies',/إضافة شركة|اضافه شركه|انش[اأ]ء شرك[ةه]|شركة جديدة|add company|new company|şirket ekle|ajouter une société|добавить компанию/iu],
       ['announcement','support','mail',/تعميم|[إا]علان|announcement|duyuru|annonce|объявление/iu],
@@ -493,6 +549,18 @@
         const detail=[command.learned?ct('local'):'',ct('check')].filter(Boolean).join(' · ');
         return [{key:'execute-'+command.kind,id:'companies',icon:commandIcon(command.kind),label:ct(command.kind)+' · '+target,detail,command}];
       }
+      const q=normal(text);
+      if(!command.requested&&!writes.has(command.kind)&&!command.search&&command.companyIds?.length===0){
+        if(command.appIds?.length===1&&/الجديد|تحديث|اصدار|شو نزل|what.s new|update|release|version|yenilik|guncelleme|nouveaut|обновлен|нового/.test(q)){
+          const app=command.appIds[0];
+          return [{key:'edition',id:'settings',icon:'refresh',label:title(app),detail:w('sharedRelease'),command:{kind:'edition',app}}];
+        }
+        const media=/مكالم|فيديو|صوت|دقايق|دقائق|calls?|voice|video|minutes?|arama|dakika|appel|звон|минут/.test(q);
+        const consumption=/استهلاك|استهلك|استخدام|باقي|صرف|تكلف|شهر|دقايق|دقائق|usage|consum|month|minutes|kullanim|mois|consomm|расход|месяц/.test(q);
+        const hosting=/supabase|استضاف|سوبابيس/.test(q)&&/فاتور|دفع|تكلف|مصاري|تقدير|خصم|bill|cost|estimate|fatura|facture|счет/.test(q);
+        if(!command.appIds?.length&&(media&&consumption||hosting)&&!/شركه|company|sirket|societe|компани/.test(q))
+          return [{key:'month',id:'calls',icon:'chart',label:w('charges'),detail:w('month'),command:{kind:'month'}}];
+      }
       const direct=routes.find(row=>row[3].test(text));
       const extra=direct?[{key:direct[0],id:direct[1],icon:direct[2],label:w(direct[0]),detail:w('tryAction')}]:[];
       if(command.kind==='none')return extra;
@@ -506,6 +574,8 @@
     async function select(command,question){
       if(!active()||isBusy())return;
       if(command.kind==='sensitive'){box.querySelector('input').value='';update();return;}
+      if(command.kind==='month')return monthlyReport();
+      if(command.kind==='edition')return webUpdate(command.app);
       if(command.operation)return resolveOperation(command,question);
       if(command.requested&&!command.search&&writes.has(command.requested)&&command.appIds?.length===1){
         // Validate a missing target against a synthetic placeholder first so extra

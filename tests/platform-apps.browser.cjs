@@ -36,14 +36,17 @@ for(const [engine,width,lang] of [[chromium,1366,'ar'],[webkit,390,'ar'],[chromi
     await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});assert.equal(api.writes.length,0);
     api.drop=true;const prior=api.reads;
     await review.click();await dialog.locator('.ac-primary').click();
-    await find('.ac-notice[data-tone=ok]').waitFor();
-    assert.equal(api.writes.length,1);assert.equal(api.reads,prior+1);
+    // A dropped receipt is never a confirmed write. Preflight plus one scoped read.
+    await find('.ac-notice[data-tone=warn]').waitFor();
+    assert.match(await find('.ac-notice').innerText(),/لم يصل تأكيد|No save receipt|Enregistrement non confirmé/);
+    assert.equal(api.writes.length,1);assert.equal(api.reads,prior+2);
     assert.equal(api.writes[0].workspaceId,companies[0].id);
     assert.deepEqual(api.writes[0].change,{enabled:true,blockedRoles:['sales'],revision:0,appId:'chat',confirmed:true});
     assert.equal(await find('.ac-history').count(),1);
     api.drop=false;api.conflict=true;
     await find('.ac-toggle').tap();await review.click();await dialog.locator('.ac-primary').click();
     await find('.ac-notice[data-tone=warn]').waitFor();
+    assert.match(await find('.ac-notice').innerText(),/تغيّرت الصلاحيات|Access changed|Les droits ont changé/);
     assert.ok(await review.isDisabled());await find('.ac-editor .ac-buttons .ac-secondary').click();
     assert.ok(await sales.isChecked());assert.equal(await find('[data-role=manager]').isChecked(),false);
     api.wrong=true;await refresh.click();await find('.ac-editor input').first().waitFor({state:'detached'});

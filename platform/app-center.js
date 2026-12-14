@@ -60,6 +60,9 @@
     showroomNote:['مدخل الصالة وخدمات المعرض والطلبات.','Showroom entry, gallery and order services.','Mağaza girişi, galeri ve sipariş hizmetleri.','Accès au magasin, galerie et commandes.','Вход в салон, галерея и заказы.'],
     accountingNote:['مدخل المحاسبة والدفتر السحابي والرواتب ومراحل العمل.','Accounting entry, cloud ledger, payroll and workflows.','Muhasebe girişi, bulut defteri, bordro ve iş akışları.','Comptabilité, journal cloud, paie et processus.','Вход в бухгалтерию, облачный журнал, зарплата и процессы.'],
     saved:['حُفظت الصلاحيات','Access saved','Erişim kaydedildi','Accès enregistré','Доступ сохранён'],
+    reviewExpired:['انتهت مهلة الدقيقة. راجع التغييرات مجددًا.','The one-minute review expired. Review changes again.','Bir dakikalık onay süresi doldu. Değişiklikleri yeniden inceleyin.','Le délai d’une minute a expiré. Vérifiez à nouveau les changements.','Минута истекла. Проверьте изменения ещё раз.'],
+    observed:['لم يصل تأكيد الحفظ. الإعداد المطلوب ظاهر الآن على الخادم.','No save receipt. The server now shows the requested setting.','Kayıt yanıtı alınamadı. İstenen ayar şu an sunucuda görünüyor.','Enregistrement non confirmé. Le serveur affiche maintenant le réglage demandé.','Сохранение не подтверждено. Сейчас на сервере видна нужная настройка.'],
+    proforma:['تتطلب متابعة جاهزية الفواتير الأولية صلاحية واو شات والمحاسبة معًا، وموافقة المالك وصلاحيات الحساب.','Pro forma tracking requires both WOW CHAT and Accounting, owner approval and account permissions.','Proforma takibi için WOW SOHBET ve Muhasebe erişimi, sahip onayı ve hesap izinleri gerekir.','Le suivi des factures pro forma nécessite WOW TCHAT et Comptabilité, l’accord du propriétaire et les droits du compte.','Для отслеживания проформ требуются доступ к ВАУ ЧАТ и учёту, согласие владельца и права аккаунта.'],
     pending:['تغييرات غير محفوظة','Unsaved changes','Kaydedilmedi','Modifications en attente','Не сохранено'],
     save:['مراجعة التغييرات','Review changes','Değişiklikleri incele','Vérifier les modifications','Проверить изменения'],
     confirm:['تأكيد الحفظ','Confirm save','Kaydı onayla','Confirmer','Подтвердить'],
@@ -739,42 +742,70 @@
           content.append(el('p','ac-removed',t('removed')+' · '+list(removed),'lock'));
           content.append(el('p','ac-info',t('online')));
         }
+        if(app.id==='chat'||app.id==='accounting')content.append(el('p','ac-info ac-dependency',t('proforma'),'info'));
         content.append(el('p','ac-info',t('shared')));
         dialog.append(header,content,actions);actions.append(cancel,ok);screen.append(dialog);
         dialog.onclose=()=>{dialog.remove();if(review===dialog)review=null;};
         cancel.onclick=()=>dialog.close();
         const change={...snapshot(draft),revision:source.revision,appId:app.id,confirmed:true};
-        ok.onclick=()=>{if(busy||review!==dialog||!dialog.open||!matches()||reviewBtn.disabled||!same(change,draft))return;
-          dialog.close();void read(change);};
+        const opened=Date.now(),status=data.status,before=snapshot(source);
+        const counts=[...added,...removed].map(role=>[role,data.roles[role]??0]);
+        const valid=()=>matches()&&drafts.get(key)===draft&&same(change,draft)&&draft.revision===change.revision&&
+          Date.now()>=opened&&Date.now()-opened<60000;
+        const unchanged=fresh=>{
+          const item=fresh.apps.find(a=>a.appId===app.id);
+          return fresh.status===status&&item?.revision===change.revision&&same(item,before)&&
+            counts.every(([role,n])=>(fresh.roles[role]??0)===n);
+        };
+        ok.onclick=()=>{
+          if(busy||review!==dialog||!dialog.open||!matches()||reviewBtn.disabled)return;
+          dialog.close();
+          if(!valid()){notice(t('reviewExpired'),'warn');return;}
+          void read({change,valid,unchanged});
+        };
         dialog.showModal();cancel.focus({preventScroll:true});content.scrollTop=0;motion(dialog);
       };
       update();
     }
-    async function read(change){
+    async function read(approval){
       if(!current()||busy||select.value!==id||review?.open)return;
+      const change=approval?.change;
       lock(true,!!change);notice(t('checking'));
-      let saved=false,reason='';
+      let saved=false,attempted=false,reason='';
+      const fetchCurrent=async()=>validated(await request('company.apps.get',{workspaceId:id}),id);
       try{
-        let result;
+        // Compare the reviewed policy and affected population before the revision-checked write.
+        let result=await fetchCurrent();
+        if(!current())return;
         if(change){
-          try{
-            result=validated(await request('company.apps.set',{workspaceId:id,change}),id);
-          }catch(error){
-            if(!current()||error.index===-1||error.index===4) return;
-            reason=error.code==='CONFLICT'?'conflict':'uncertain';
-            // Only reconcile by reading. Never replay a change after a timeout.
+          if(!approval.valid())reason='reviewExpired';
+          else if(!approval.unchanged(result))reason='conflict';
+          else{
+            try{
+              // Recheck the deadline and route even if the transport had to resume a session.
+              attempted=true;
+              result=validated(await request('company.apps.set',{workspaceId:id,change},approval.valid),id);
+            }catch(error){
+              if(!current())return;
+              if(error?.index===-1&&!approval.valid())reason='reviewExpired';
+              else if(error?.index===4||error?.index===-1||error?.code==='ACCESS_DENIED'){
+                reason='accessError';throw error;
+              }else{
+                reason=error?.code==='CONFLICT'?'conflict':'uncertain';
+                // Reconcile once without replay. A matching re-read is not a write receipt.
+                result=await fetchCurrent();
+              }
+            }
+            const updated=result.apps.find(a=>a.appId===change.appId);
+            if(updated?.revision===change.revision+1&&same(updated,change)){
+              if(reason==='uncertain')reason='observed';
+              saved=!reason;
+            }else reason=reason||'uncertain';
           }
         }
         if(!current())return;
-        data=result||validated(await request('company.apps.get',{workspaceId:id}),id);
-        if(!current())return;
+        data=result;
         for(const item of data.apps)register(item.appId);
-        if(change){
-          const updated=row(change.appId);
-          saved=!!updated&&updated.revision===change.revision+1&&same(updated,change);
-          if(saved){drafts.delete(draftKey(change.appId));trail.delete(draftKey(change.appId));}
-          else reason=reason||'uncertain';
-        }
         for(const app of managed){
           const key=draftKey(app.id);
           if(trail.get(key)?.revision!==row(app.id)?.revision)trail.delete(key);
@@ -791,7 +822,7 @@
         if(change&&editor.hidden)tools.clearFilters();
       }catch{
         if(!current())return;
-        data=null;trail.clear();notice(t(change?'uncertain':'accessError'),'warn');paint();
+        data=null;trail.clear();notice(t(reason||(attempted?'uncertain':'accessError')),'warn');paint();
       }finally{if(current()){lock(false);if(change)editor.querySelector('.ac-toggle')?.focus({preventScroll:true});}}
     }
     refresh.onclick=()=>read();void read();motion(screen);

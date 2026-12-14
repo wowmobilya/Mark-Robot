@@ -159,7 +159,7 @@ test('saving a subscription refreshes only that company and clears the outdated 
     }
     if(b.action==='platform.limits.get'||b.action==='platform.limits.set'){
       if(b.action.endsWith('.set'))changed=true;
-      await r.fulfill({json:{ok:true,version:changed?1:0,planId:changed?planId:null,plan:changed?plan:null,usedUsers:0,usedBytes:0,usedDevices:0}});
+      await r.fulfill({json:{ok:true,workspaceId:b.workspaceId,version:changed?1:0,planId:changed?planId:null,plan:changed?plan:null,usedUsers:0,usedBytes:0,usedDevices:0}});
       return true;
     }
     if(changed&&b.action===action){
@@ -180,3 +180,69 @@ test('saving a subscription refreshes only that company and clears the outdated 
   assert.equal(await missing.locator('.cm-review').getAttribute('aria-pressed'),'false');
   await check();
 });
+
+for(const engine of [chromium,webkit]){
+  test('billing risks override the seven-day window and UTC call counters expire at year rollover · '+engine.name(),async t=>{
+    const browser=await engine.launch();t.after(()=>browser.close());
+    const page=await browser.newPage({timezoneId:'Europe/Istanbul',viewport:{width:390,height:800}});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.clock.install({time:new Date('2030-12-31T23:59:50Z')});
+    await page.setContent('<main></main>');
+    for(const file of ['subscription-usage','analytics'])await page.addScriptTag({path:require.resolve('../platform/'+file+'.js')});
+    await page.evaluate(()=>{
+      const host=document.querySelector('main');
+      const capturedAt='2030-12-31T23:59:50Z';
+      window.report={capturedAt,periodStart:'2030-12-01T00:00:00Z',periodEnd:'2031-01-01T00:00:00Z',
+        voiceSeconds:65,videoSeconds:123,connectedCount:2,unconnectedCount:1,companyCount:1};
+      window.relay={provider:'cloudflare',active:true,configured:true,usageStatus:'unconfigured',
+        usageCheckedAt:capturedAt,turnEgressBytes:0,includedGb:10,usageFrom:'2030-12-01'};
+      const serverUsage={provider:'supabase',source:'billing_dashboard',stale:false,verifiedAt:capturedAt,
+        metrics:[{key:'egress_gb',used:1,limit:10,remaining:9,unit:'GB'}]};
+      window.bill={days:15,due:'2031-01-15',text:'Spend cap is off.',projected:true,risk:true};
+      window.prefs={};
+      window.repaint=()=>host.dispatchEvent(new Event('wow-admin-notices-changed'));
+      window.view=WFPlatformAnalytics.mount({host,language:'en',state:{companies:[],total:0},
+        billingNotice:()=>bill,noticePreferences:()=>prefs,request:async action=>{
+          if(action==='relay.get')return {...relay};
+          if(action==='plans.list')return {subscriptionUsage:{...report},serverUsage};
+          throw Error(action);
+        }});
+    });
+    const monthly=page.locator('.mc-month-calls'),warnings=page.locator('.platform-ops-alerts');
+    const billing=warnings.locator('a[href="#settings"]'),calls=warnings.locator('a[href="#calls"]');
+    const traffic=page.locator('.platform-analytics-traffic-value');
+    await monthly.waitFor();
+    const utc=await page.evaluate(()=>new Intl.DateTimeFormat('en',{timeZone:'UTC',timeStyle:'medium'}).format(Date.parse(report.capturedAt)));
+    assert.equal(await monthly.locator('time').textContent(),utc);
+    assert.equal(await traffic.textContent(),'Unavailable');
+    assert.match(await calls.innerText(),/TURN usage unavailable/);
+    assert.match(await billing.innerText(),/Review hosting costs.*Spend cap is off/s);
+    await page.evaluate(()=>{bill.days=2;repaint();});
+    assert.equal(await billing.count(),1);
+    await page.evaluate(()=>{prefs.billing=false;repaint();});
+    assert.equal(await billing.count(),0);
+    await page.evaluate(()=>{prefs.billing=true;bill.days=15;bill.risk=false;relay.active=false;return view.refresh();});
+    assert.equal(await billing.count(),0);assert.equal(await calls.count(),0);
+    await page.evaluate(()=>{Object.assign(relay,{active:true,usageStatus:'ok',turnEgressBytes:9e9});return view.refresh();});
+    assert.equal(await traffic.textContent(),'9 GB');assert.match(await calls.innerText(),/90%/);
+    await page.clock.fastForward(11000);
+    assert.equal(await monthly.isVisible(),false);
+    assert.equal(await monthly.textContent(),'');
+    assert.equal(await traffic.textContent(),'Unavailable');
+    assert.equal(await page.locator('.platform-analytics-track').getAttribute('aria-valuenow'),null);
+    assert.match(await calls.innerText(),/TURN usage unavailable/);
+    // A previous-period reply can still be only seconds old. Do not restore either counter.
+    await page.evaluate(()=>view.refresh());
+    assert.equal(await monthly.textContent(),'');assert.equal(await traffic.textContent(),'Unavailable');
+    await page.evaluate(()=>{relay.usageCheckedAt=new Date().toISOString();return view.refresh();});
+    assert.equal(await traffic.textContent(),'Unavailable');
+    await page.evaluate(()=>{
+      Object.assign(report,{capturedAt:relay.usageCheckedAt,periodStart:report.periodEnd,periodEnd:'2031-02-01T00:00:00Z',voiceSeconds:0});
+      Object.assign(relay,{usageFrom:'2031-01-01',turnEgressBytes:0});
+      return view.refresh();
+    });
+    assert.equal(await monthly.locator('bdi').first().textContent(),'0 min');
+    assert.equal(await traffic.textContent(),'0 GB');assert.equal(await calls.count(),0);
+    assert.deepEqual(errors,[]);
+  });
+}

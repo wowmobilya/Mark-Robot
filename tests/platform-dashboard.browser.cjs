@@ -108,7 +108,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
     let qrDownloads=0,issuedSetupToken='';
     const guideFiles=new Map();
     let callControls={enabled:true,voiceMinutes:null,videoMinutes:null,version:0,periodStart:'2026-11-01',periodEnd:'2026-12-01'};
-    const companyLimits=()=>({callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
+    const companyLimits=()=>({workspaceId:wid,callControls,usedUsers:3,usedBytes:500000000,usedDevices:1,usedVoiceMinutes:12.34,usedVideoMinutes:0,effectiveVoiceMinutes:callControls.voiceMinutes??500,effectiveVideoMinutes:callControls.videoMinutes,planId:assigned?.id||null,plan:assigned,expiresAt,version:0,extraDevices:addonExtra,doubleBundle:addonDouble});
     let relayConfigured=false,relayEnabled=false,serverHealthy=true,healthRelayProvider='cloudflare';const relayWrites=[];
     const events=[],wid=randomUUID(),scope='https://platform.test';let plans=[],assigned=null,expiresAt=null,addonExtra=0,addonDouble=false,created=false,rejection='wrong',companyName='Test',companyStatus='active',activation='pending',canRecover=false;
     await page.route('**/*',async route=>{
@@ -205,7 +205,7 @@ test('founder can provision, scan the owner setup URL, and save a plan in mobile
             else {assert.equal(body.expiresAt,null);expiresAt=null;}
             if(body.planId){assert.equal(body.extraDevices,2);assert.equal(body.doubleBundle,true);}
             addonExtra=body.extraDevices;addonDouble=body.doubleBundle;
-            assigned=plans.find(p=>p.id===body.planId);response={};break;
+            assigned=plans.find(p=>p.id===body.planId);response=companyLimits();break;
           case 'platform.plans.save':
             if(body.founderGuide){
               const {id,filename,base64,category}=body.founderGuide,bytes=Buffer.from(base64,'base64');

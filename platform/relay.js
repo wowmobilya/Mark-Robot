@@ -191,7 +191,9 @@
     if(/^[a-z0-9]{20}$/.test(config.projectRef)&&endpoint.hostname===config.projectRef+'.supabase.co'){
       info.append(link(service[5],'https://supabase.com/dashboard/project/'+config.projectRef));
     }
-    host.append(hero,body,info);
+    const month=make('div');
+    const subscription=window.WFSubscriptionUsage?.mount({host:month,lang});
+    host.append(hero,...(subscription?[month]:[]),body,info);
     window.WFNavigationMotion?.reveal?.(hero);
     let disposed=false,serviceRequest=null,reportedProvider=null,state=null,lastCalls=null,signature=null;
     let timer,pending=false,lastRead=0,control=null,connectionVersion=0;
@@ -328,6 +330,15 @@
       clearTimeout(timer);
       if(visible()&&!pending)timer=setTimeout(()=>perform('relay.get'),delay);
     }
+    // A missing provider meter must not hide the database's admitted call time.
+    // This endpoint is only read while the founder has Calls open.
+    async function readMonth(version){
+      if(!subscription)return;
+      let report=null;
+      try{report=(await request('plans.list',{includeSubscriptionUsage:true}))?.subscriptionUsage;}
+      catch{/* Do not turn a failed request into a zero-minute report. */}
+      if(!disposed&&host.isConnected&&version===connectionVersion)subscription.update(report);
+    }
     async function perform(action,params={}){
       if(!visible()||pending)return;
       if(navigator.onLine===false)return disconnected();
@@ -336,6 +347,7 @@
       if(lastCalls&&Date.now()-lastRead>2*interval)showCalls(null);
       if(!lastCalls||hero.dataset.reading==='previous')feedback.textContent=t[20];
       if(action==='relay.get')checkService();
+      const monthly=readMonth(version);
       try{
         const result=await request(action,params);
         if(disposed||!host.isConnected||version!==connectionVersion)return;
@@ -349,6 +361,7 @@
         body.replaceChildren(make('h3',t[0]),make('p',t[19]));
         showCalls(null);
       }finally{
+        await monthly;
         pending=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');control?.();
         if(!disposed){
           if(navigator.onLine===false)disconnected();
@@ -365,14 +378,14 @@
     }
     function disconnected(){
       // Keep previous counters labelled and preserve the form until we can recheck its terms.
-      connectionVersion++;pause();lastRead=0;body.hidden=true;refresh.disabled=check.disabled=true;
+      connectionVersion++;pause();subscription?.update(null);lastRead=0;body.hidden=true;refresh.disabled=check.disabled=true;
       details.replaceChildren();checked.textContent='';
       hero.dataset.service='offline';health.textContent=g.offline;
       showCalls(null);feedback.textContent='';
     }
     function close(){
       if(disposed)return;
-      disposed=true;pause();observer.disconnect();
+      disposed=true;pause();subscription?.dispose();observer.disconnect();
       document.removeEventListener('visibilitychange',resume);
       window.removeEventListener('offline',disconnected);
       window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume);
