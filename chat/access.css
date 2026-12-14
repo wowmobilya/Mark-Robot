@@ -374,11 +374,11 @@ html[data-wf-chat-app] #page-chat .wf-chat .wow-clear-filters{
 html[data-wf-chat-app] #page-chat .wf-chat .wow-clear-filters{
   margin:6px auto;min-height:44px;align-self:center;justify-self:center;cursor:pointer;border-radius:18px;padding:.55rem 1rem
 }
-html[data-wf-chat-app] #page-chat .wow-unread-count:not([hidden]){
-  direction:ltr;display:inline-grid;place-items:center;border-radius:13px;min-width:20px;min-height:20px;padding:0 4px;
+html[data-wf-chat-app] #page-chat .wow-filter-count:not([hidden]){
+  direction:ltr;display:inline-grid;place-items:center;box-sizing:border-box;flex:none;white-space:nowrap;border-radius:13px;min-width:20px;min-height:20px;padding:0 4px;
   background:var(--wow-primary,#09746e);color:white;font-size:12px;font-variant-numeric:tabular-nums
 }
-html[data-wf-chat-app] #page-chat [aria-pressed=true] .wow-unread-count{background:white;color:#225b75}
+html[data-wf-chat-app] #page-chat [aria-pressed=true] .wow-filter-count{background:white;color:#225b75}
 html[data-wf-chat-app] #page-chat .wow-pin-action{display:flex;gap:9px;align-items:center}
 html[data-wf-chat-app] #page-chat [data-wow-glyph=pin]{flex:none;width:18px;height:18px;color:var(--wow-ink-warm)}
 html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-room .wf-chat-room-label small.wow-draft{color:var(--wow-ink-warm);font-weight:700}
@@ -402,7 +402,7 @@ html[data-wf-chat-app] .wf-voice-mix input{accent-color:var(--wow-primary,#09746
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-filters button{
     transition:background-color .18s ease-out,color .16s ease-out
   }
-  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-filters [aria-pressed=true] .wow-unread-count,
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-filters [aria-pressed=true] .wow-filter-count,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wow-receipt-advanced svg,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wf-scene-deck[aria-busy=false] [aria-pressed=true]::after,
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wf-team-cue-status:not([hidden]){

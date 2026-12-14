@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
-const {prepare,webKit}=require('./fixtures/chat-reentry.cjs');
+const {prepare,launch,webKit}=require('./fixtures/chat-reentry.cjs');
 
 function fixture(t,initialDraft=''){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'mark-chat-drafts-'));
@@ -174,6 +174,91 @@ test('a competing tab can select the newer checkpoint; sending the stale tab’s
   assert.equal(f.sends.length,0);
 });
 
+async function holdCheckpointRead(page){
+  await page.evaluate(()=>{
+    const decrypt=SubtleCrypto.prototype.decrypt;
+    SubtleCrypto.prototype.decrypt=async function(algorithm,...args){
+      if(algorithm.additionalData&&JSON.parse(new TextDecoder().decode(algorithm.additionalData))[1]==='composer'){
+        SubtleCrypto.prototype.decrypt=decrypt;await new Promise(resolve=>window.finishCheckpointRead=resolve);
+      }
+      return decrypt.call(this,algorithm,...args);
+    };
+  });
+}
+
+async function competingEditor(t){
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext(),first=await context.newPage(),second=await context.newPage();
+  for(const page of [first,second]){
+    await page.addInitScript(()=>{window.WFMarkChatApp=true;});
+    await prepare(page,{employee:true});await page.locator('[data-msg="64"]').waitFor();await waitForDraft(page);
+  }
+  // Only the first tab loses connectivity. Keep its checkpoint local and the shared server revision unchanged.
+  await first.evaluate(()=>{window.networkHeld=true;});
+  await field(first).fill('First version');await committed(first,'composers',r=>r.sealed);
+  const now=Date.now();await second.clock.install({time:now});await second.clock.pauseAt(now+1000);
+  await field(second).fill('Discarded version');
+  return second;
+}
+
+test('accepting a newer checkpoint from another tab cancels the discarded text autosave',async t=>{
+  const second=await competingEditor(t);
+  await second.getByRole('button',{name:'Use newer draft',exact:true}).click();
+  await second.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea').value==='First version');
+  await second.clock.runFor(1000);
+  const writes=await second.evaluate(()=>requestLog.filter(r=>r.action==='chat.draft').map(r=>r.payload.text));
+  assert.ok(!writes.includes('Discarded version'),'Discarded text reached chat.draft');
+  assert.equal(await field(second).inputValue(),'First version');
+});
+
+test('combining two tabs keeps both paragraphs in the editor without an automatic message',async t=>{
+  const second=await competingEditor(t),merged='Discarded version\n\nFirst version';
+  await second.locator('.wf-chat-combine').click();
+  assert.equal(await field(second).inputValue(),merged);
+  await second.clock.runFor(1000);
+  await second.waitForFunction(()=>requestLog.some(r=>r.action==='chat.draft'));
+  const actions=await second.evaluate(()=>requestLog.filter(r=>['chat.draft','chat.send'].includes(r.action)).map(r=>[r.action,r.payload.text]));
+  assert.deepEqual(actions,[['chat.draft',merged]]);
+});
+
+test('a combined cloud and device draft survives an offline restart without sending',async t=>{
+  const f=fixture(t),mine='موعد التسليم غدًا',remote='تأكيد القياسات',merged=mine+'\n\n'+remote;
+  let page=await f.open();await page.context().setOffline(true);
+  await field(page).fill(mine);const local=await committed(page,'composers',r=>r.sealed);await f.close();
+  f.prefs.draft=remote;f.prefs.draftRevision='9';
+  page=await f.open({hold:true});await page.evaluate(()=>unlockNetwork());
+  await page.locator('.wf-chat-combine').click();
+  assert.equal(await field(page).inputValue(),merged);
+  await committed(page,'composers',r=>r.sealed&&r.stamp!==local.stamp&&f.prefs.draft===merged);
+  assert.deepEqual(f.writes.map(w=>[w.text,w.draftRevision]),[[merged,'9']]);
+  await f.close();page=await f.open({hold:true,offline:true});
+  assert.equal(await field(page).inputValue(),merged);
+  assert.equal(f.sends.length,0);
+});
+
+test('typing while a newer checkpoint is being read leaves the new input and conflict choice intact',async t=>{
+  const second=await competingEditor(t);
+  const use=second.getByRole('button',{name:'Use newer draft',exact:true});
+  await use.waitFor();await holdCheckpointRead(second);
+  await use.click();await second.waitForFunction(()=>typeof finishCheckpointRead==='function');
+  await field(second).fill('Typed while opening the other tab’s version');
+  // The store rechecks the stamp after decryption. Wait for that read, not a fixed delay.
+  await second.evaluate(()=>{
+    const get=IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get=function(...args){
+      if(this.name==='composers'){
+        IDBObjectStore.prototype.get=get;
+        this.transaction.addEventListener('complete',()=>{window.checkpointVerified=true;});
+      }
+      return get.apply(this,args);
+    };
+    finishCheckpointRead();
+  });
+  await second.waitForFunction(()=>window.checkpointVerified);await second.clock.runFor(1000);
+  assert.equal(await field(second).inputValue(),'Typed while opening the other tab’s version');
+  assert.equal(await use.isVisible(),true);
+});
+
 test('a failed composer checkpoint leaves the field editable and reports device storage failure until the next commit',async t=>{
   const f=fixture(t),page=await f.open(),draft=field(page);await page.context().setOffline(true);
   await page.evaluate(()=>{
@@ -201,7 +286,11 @@ for(const convert of [false,true]){
     await page.context().setOffline(true);await draft.press('Enter');
     assert.equal(await draft.inputValue(),answer);assert.equal((await diskRows(page,'jobs')).length,0);
     if(convert){
-      await release.click();await committed(page,'composers',r=>r.stamp!==initial.stamp);
+      // The original draft may have synced while the reply menu was open.
+      // Wait for a commit newer than that sync, not just the initial keystroke.
+      const before=(await diskRows(page,'composers'))[0];
+      await release.click();
+      await committed(page,'composers',r=>r.sealed&&r.stamp!==before.stamp&&r.stamp!==initial.stamp);
     }else{
       await page.locator('.wf-chat-back').click();await page.locator('.wf-chat-room').first().click();
       await page.waitForFunction(prior=>document.querySelector('.wf-chat-composer textarea').value===prior,prior);
@@ -271,15 +360,7 @@ test('a retained room cannot submit its stale field while the current sent marke
   const initial=await committed(first,'composers',r=>r.sealed);
   await leaveFor(first,'room list');await prepare(second);await second.locator('[data-msg="64"]').waitFor();
   await field(second).press('Enter');await committed(second,'composers',r=>r.stamp!==initial.stamp);
-  await first.evaluate(()=>{
-    const decrypt=SubtleCrypto.prototype.decrypt;
-    SubtleCrypto.prototype.decrypt=async function(algorithm,...args){
-      if(algorithm.additionalData&&JSON.parse(new TextDecoder().decode(algorithm.additionalData))[1]==='composer'){
-        SubtleCrypto.prototype.decrypt=decrypt;await new Promise(resolve=>window.finishCheckpointRead=resolve);
-      }
-      return decrypt.call(this,algorithm,...args);
-    };
-  });
+  await holdCheckpointRead(first);
   await first.locator('.wf-chat-room').first().click();await first.waitForFunction(()=>typeof finishCheckpointRead==='function');
   assert.equal(await field(first).isDisabled(),true);
   await field(first).dispatchEvent('keydown',{key:'Enter'});assert.equal((await diskRows(first,'jobs')).length,1);

@@ -8,7 +8,7 @@ const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|<link\b[^>]*re
 const scripts=['accounts-policy.js','modules/platform/delta.js','modules/platform/offline/store.js','modules/platform/offline/device-folder.js','modules/platform/offline/transport.js','modules/platform/offline/status.js','modules/files/core.js','modules/chat/core.js','modules/chat/settings.js','modules/chat/production.js','modules/platform/push/wow-device-feedback.js','modules/platform/registry.js','modules/chat/native-adapter.js','modules/chat/workspace.js'];
 const launch=()=> (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium'});
 const screenshot=async(page,name)=>{if(process.env.CHAT_SCREENSHOT_DIR){fs.mkdirSync(process.env.CHAT_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,name+'.png')});}};
-async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0,native=false,samples=null}={}){
+async function prepare(page,{lang='en',hold=false,initial=true,media=false,folder=false,production=false,employee=false,offset=0,native=false,samples=null,beforeOpen=null}={}){
   const origin=native?'https://markrobot.wowfurniture.com.tr':'https://reentry.test';
   await page.route(origin+'/**',async route=>{
     const asset=new URL(route.request().url()).pathname;
@@ -76,6 +76,7 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
   },{lang,hold,media,folder,production,employee,offset,samples});
   if(samples){await page.addScriptTag({url:origin+'/modules/chat/private-pdf.js'});await page.addScriptTag({path:path.join(root,'modules/chat/voice-notes.js')});}
   for(const script of scripts)await page.addScriptTag({path:path.join(root,script)});
+  if(beforeOpen)await page.evaluate(beforeOpen);
   await page.evaluate(()=>WFModules.open('chat',{roomId:room.id}));
 }
 module.exports={prepare,launch,webKit,screenshot};

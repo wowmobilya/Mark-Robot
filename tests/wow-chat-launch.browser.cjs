@@ -34,6 +34,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
+    if(url.protocol==='blob:')return route.continue();
     if(url.origin!==origin)return route.abort();
     if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/fixture',workspaceId,publishableKey:'test'})});
     if(url.pathname==='/fixture'){
@@ -46,6 +47,12 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       const respond=data=>route.fulfill({json:{ok:true,...data}});
       if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))return respond({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
         session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}});
+      if(action==='chat.proforma.list')return respond({orders:[{id:7,number:'PF-107',loadDate:'2026-12-20',lines:1,qty:4,ready:2}],more:false});
+      if(action==='chat.proforma.detail')return respond({id:7,number:'PF-107',canEdit:false,showPrices:false,lines:[
+        {key:'a'.repeat(64),name:'Pera',color:'Beige',qty:4,ready:2,revision:1,hasPhoto:true}
+      ]});
+      if(action==='chat.proforma.photo')return respond({image:'data:image/webp;base64,'+
+        require('node:fs').readFileSync(path.join(root,'assets/cad-home/sofas/pera.webp')).toString('base64')});
       if(action==='finance.list')return respond({items:[{id:'inv1',reference:'TEST-237',customer:'Authorized fixture',day:'2026-10-10',remaining:'240.00',currency:'TRY',status:'pending'}],more:false});
       if(action==='assistant.status')return respond({provider:{configured:true},sources:{chat:true}});
       if(action==='assistant.inspect')return respond({fingerprint:'wow-test-only',rows:[
@@ -324,7 +331,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       assert.ok(await duration()<=0.00001);
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.ok(await duration()>.1);
-      await select('calls');await select('rooms');await select('more');await select('rooms');
+      await select('calls');await select('rooms');await select('more');
+      const board=page.locator('[data-setting=proforma]');
+      assert.equal(await board.count(),webAndroid?1:0);
+      if(webAndroid){
+        await board.tap();
+        await page.locator('.wf-proforma [data-pf-action=order]').tap();
+        const photo=page.locator('.wf-proforma .pf-zoom');
+        await photo.tap();assert.equal(await photo.getAttribute('aria-expanded'),'true');
+        assert.equal(await page.locator('.wf-proforma :is(.pf-price,[data-pf-action=adjust])').count(),0);
+        await photo.tap();
+      }
+      await select('rooms');
+      assert.equal(await page.locator('.wf-proforma').count(),0);
       await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,370)));
       assert.equal(await dock.locator('[aria-current=page]').count(),1);
       assert.equal(await dock.locator('[data-wow-glyph]').count(),3);

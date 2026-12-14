@@ -10,7 +10,7 @@ const row = '.wf-chat-room[data-room-id]';
 const avatar = '.wf-chat-avatar img';
 const badge = '.wf-chat-company-badge';
 
-async function fixture(t, scenario) {
+async function fixture(t, scenario, language='ar') {
   const browser = await launch();
   const page = await browser.newPage({
     viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: 'reduce'
@@ -39,7 +39,10 @@ async function fixture(t, scenario) {
   for (const file of ['modules/files/core.js', 'modules/chat/core.js', 'modules/chat/sticker-catalog.js', 'modules/chat/stickers.js', 'modules/chat/workspace.js']) {
     await page.addScriptTag({path: path.join(root, file)});
   }
-  await page.evaluate(scenario => {
+  await page.evaluate(({scenario, language}) => {
+    document.documentElement.lang=language;
+    document.documentElement.dir=language==='ar'?'rtl':'ltr';
+    document.documentElement.dataset.theme=language==='ar'?'dark':'light';
     window.WFMarkChatApp = true;
     window.WOW_CLOUD_CONFIG = {projectUrl: location.origin};
     const me = {id: crypto.randomUUID(), name: 'Worker', role: 'owner'};
@@ -60,7 +63,8 @@ async function fixture(t, scenario) {
         {...group('صورة'),kind:'direct',last:{text:'😍 [WOW]',incoming:false}},
         {...group('رسالة عابرة'),kind:'direct',last:{...incoming,expiresAt:'2099-01-01T00:00:00Z'}},
         {...group('عمل'),kind:'direct',last:{...incoming,production:{available:false}}},
-        {...group('عام'),last:{incoming:true,text:'رسالة جماعية'}}
+        {...group('عام'),last:{incoming:true,text:'رسالة جماعية'}},
+        {...group('أرشيف'),kind:'direct',last:incoming,archived:true,unread:3}
       ];
     }
     if (scenario === 'roster') model.rooms.push(group('Stable'), group('Removed'));
@@ -71,8 +75,8 @@ async function fixture(t, scenario) {
     }];
     Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => model.online});
     const gate = new Promise(resolve => { model.release = resolve; });
-    model.controller = WFChat.mount({lang: 'ar', params:scenario==='back'?{roomId:cached.id}:{}, container: document.querySelector('#mount'), api: {
-      can: () => true,
+    model.controller = WFChat.mount({lang: language, params:scenario==='back'?{roomId:cached.id}:{}, container: document.querySelector('#mount'), api: {
+      can: key => key!=='chat.edit'||!model.readOnly,
       getSession: () => session,
       getCacheIdentity: () => model.bound ? 'inbox_fixture' : null,
       readCached: async action => {
@@ -105,7 +109,7 @@ async function fixture(t, scenario) {
         return {};
       }
     }});
-  }, scenario);
+  }, {scenario,language});
   return page;
 }
 
@@ -203,10 +207,13 @@ test('reply queue, localized sticker search and keyboard navigation stay scoped 
   const search=page.locator('.wf-chat-room-search input');
   const filter=key=>page.locator('[data-inbox-filter="'+key+'"]').tap();
   const count=page.locator('.wow-match-count');
+  const replies=page.locator('[data-inbox-filter=replyQueue] .wow-filter-count');
   await filter('replyQueue');
+  assert.equal(await replies.innerText(),'2');
   assert.equal(await page.locator(row).count(),2);
   await search.fill('احْمَد 125');
   assert.equal(await count.innerText(),'1');
+  assert.equal(await replies.innerText(),'1');
   await search.press('ArrowDown');
   assert(await page.locator(row).first().evaluate(n=>n===document.activeElement));
   await page.keyboard.press('ArrowUp');
@@ -221,9 +228,59 @@ test('reply queue, localized sticker search and keyboard navigation stay scoped 
   assert.equal(await page.locator(row).count(),6);
   await search.fill('حبيتها');
   assert.equal(await count.innerText(),'1');
+  assert(await replies.isHidden());
   assert.equal(await page.locator(row+' strong').innerText(),'صورة');
   assert.equal(await page.evaluate(()=>inbox.requests.includes('chat.feed')),false);
   await search.press('Enter');
   await page.locator('.wf-chat-head .wf-chat-back').waitFor();
   assert.equal(await page.evaluate(()=>inbox.requests.filter(a=>a==='chat.feed').length),1);
+});
+
+test('draft badge follows typing and clearing, filter paging and permissions', async t=>{
+  const page=await fixture(t,'search');
+  const draftTab=page.locator('[data-inbox-filter=chatDrafts]');
+  const count=draftTab.locator('.wow-filter-count');
+  await page.locator(row).first().tap();
+  const field=page.locator('.wf-chat-composer textarea');
+  await field.fill('saved text');
+  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter=chatDrafts] .wow-filter-count')?.textContent==='1');
+  await field.fill('  ');
+  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter=chatDrafts] .wow-filter-count')?.hidden);
+  await field.fill('new private note');
+  await page.locator('.wf-chat-head .wf-chat-back').tap();
+  await count.waitFor();
+  const inRail=()=>draftTab.evaluate(tab=>{
+    const box=tab.getBoundingClientRect(),rail=tab.parentElement.getBoundingClientRect();
+    return box.left>=rail.left-1&&box.right<=rail.right+1;
+  });
+  for(let i=0;i<10&&!await inRail();i++)await page.locator('.wow-filter-step').tap();
+  assert(await inRail());
+  await draftTab.tap();
+  assert.equal(await draftTab.getAttribute('aria-pressed'),'true');
+  assert.equal(await count.innerText(),'1');
+  assert.equal(await page.locator(row).count(),1);
+  assert(!(await page.locator('.wow-filter-rail').innerText()).includes('private note'));
+  await page.evaluate(()=>{inbox.readOnly=true;window.dispatchEvent(new Event('wf-account-access-change'));});
+  assert.equal(await page.locator('[data-inbox-filter=replyQueue],[data-inbox-filter=chatDrafts]').count(),0);
+  assert.equal(await page.locator('[data-inbox-filter=allChats]').getAttribute('aria-pressed'),'true');
+});
+
+for(const language of ['en','fr','tr','ru'])test('large inbox counts fit phone, tablet and desktop sizes in '+language,async t=>{
+  const page=await fixture(t,'search',language);
+  await page.locator(row).first().waitFor();
+  await page.evaluate(()=>{
+    inbox.rooms=Array.from({length:101},()=>({...inbox.rooms[0],id:crypto.randomUUID(),unread:1}));
+    inbox.reconnect();
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-inbox-filter=replyQueue] .wow-filter-count')?.textContent==='99+');
+  assert.match(await page.locator('[data-inbox-filter=replyQueue]').getAttribute('aria-label'),/ · 101$/);
+  for(const width of [320,390,768,1366]){
+    await page.setViewportSize({width,height:844});
+    const badges=page.locator('.wow-filter-count:not([hidden])');
+    assert.deepEqual(await badges.allTextContents(),['99+','99+']);
+    assert(await badges.evaluateAll(nodes=>nodes.every(badge=>{
+      const b=badge.parentElement;
+      return b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1;
+    })));
+  }
 });

@@ -1,0 +1,167 @@
+/* Proforma is a detail page inside the existing chat settings shell. */
+.wf-chat-settings-page[data-settings-view="proforma"] .wf-chat-settings-panel{max-inline-size:72rem}
+.wf-chat-settings-page[data-settings-view="proforma"] .wf-chat-settings-form{display:block}
+.wf-proforma{
+  --pf-card:var(--card,var(--wf-chat-surface,#fff));
+  --pf-line:var(--settings-line,var(--border,#dce3e5));
+  --pf-accent:var(--wow-brand-ink,var(--mark-chat-accent,#2a6178));
+  --pf-soft:color-mix(in srgb,var(--pf-accent) 10%,var(--pf-card));
+  --pf-secondary:var(--text2,#556870);
+  container:proforma / inline-size;min-inline-size:0;line-height:1.4;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--text,inherit);
+}
+.wf-proforma *{min-inline-size:0;box-sizing:border-box}
+.wf-proforma [hidden]{display:none!important}
+.wf-proforma :is(p,small){margin:0;color:var(--pf-secondary)}
+.wf-proforma small{font-size:.82rem;line-height:1.45}
+.wf-proforma svg{flex:none;color:var(--pf-accent)}
+.wf-proforma:dir(rtl) [data-pf-action=back] svg{transform:rotate(180deg)}
+.wf-chat-settings-form .wf-proforma button{
+  display:inline-flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.4rem;
+  min-block-size:44px;min-inline-size:44px;padding:.54rem .82rem;border:1px solid var(--pf-line);
+  border-radius:.9rem;background:var(--pf-card);box-shadow:none;color:inherit;
+  font:inherit;font-size:.89rem;font-weight:650;line-height:1.35;white-space:normal;
+  text-transform:none;touch-action:manipulation;cursor:pointer;
+}
+.wf-proforma :is(button,input):focus-visible{outline:2px solid var(--pf-accent);outline-offset:2px}
+.wf-proforma button:disabled,.wf-proforma label:has(input:disabled){opacity:.54;cursor:default}
+.wf-proforma button:not(:disabled):active,.wf-proforma button[aria-pressed=true]{
+  background:var(--pf-soft);color:var(--pf-accent);border-color:var(--pf-accent)
+}
+.wf-chat-settings-form .wf-proforma button.pf-primary{
+  background:var(--mark-chat-action,#3f7c94);color:var(--mark-chat-on-action,#fff);border:0
+}
+.wf-proforma .pf-primary svg{color:inherit}
+.wf-chat-settings-form .wf-proforma input:is([type=number],[type=search]){
+  font:inherit;font-size:max(1rem,16px);border-color:var(--pf-line);background:var(--pf-card);
+  color:inherit;padding:.6rem .82rem;min-height:44px;min-width:0;
+}
+.wf-proforma input::placeholder{color:var(--pf-secondary);opacity:1}
+.wf-proforma :is(.pf-toolbar,.pf-quick,.pf-footer,.pf-summary,.pf-editor,.pf-actions){
+  display:flex;align-items:center;flex-wrap:wrap;gap:.5rem
+}
+.wf-proforma .pf-toolbar{margin-block-end:.8rem}
+.wf-proforma .pf-toolbar button:last-child{margin-inline-start:auto}
+.wf-proforma input[type=search]{flex:1 1 14rem}
+.wf-proforma .pf-status:not(:empty){padding:.75rem 1rem;margin-block-end:.8rem;border-radius:1rem;background:var(--pf-soft);color:var(--pf-accent)}
+.wf-proforma .pf-status:is([data-state=failed],[data-state=conflict],[data-state=denied]){color:var(--wow-ink-warm,var(--text))}
+.wf-proforma .pf-content{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.wf-proforma .pf-content>button{justify-self:center}
+.wf-proforma .pf-orders{
+  display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr))
+}
+.wf-chat-settings-form .wf-proforma button.pf-order{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:start;
+  border-radius:1.2rem;padding:1rem;gap:.8rem;font-weight:500;align-content:start
+}
+.wf-proforma .pf-order>svg{inline-size:42px;block-size:42px;padding:.58rem;border-radius:.87rem;background:var(--pf-soft)}
+.wf-proforma .pf-order .pf-group{grid-column:2}
+.wf-proforma .pf-items{grid-column:3;max-inline-size:7rem}
+.wf-proforma .pf-order .pf-progress{grid-column:1/-1}
+.wf-proforma .pf-group,.wf-proforma .pf-progress{display:grid;gap:.25rem}
+.wf-proforma .pf-number{justify-self:start;font-weight:750;font-size:1.05rem}
+.wf-proforma .pf-count,.wf-proforma .pf-left,.wf-proforma .pf-total{color:var(--pf-accent);font-weight:700;font-size:.9rem}
+.wf-proforma .pf-count bdi{direction:ltr}
+.wf-proforma progress{
+  display:block;appearance:none;width:100%;height:6px;overflow:hidden;
+  border:0;border-radius:8px;background:var(--pf-line);accent-color:var(--pf-accent)
+}
+.wf-proforma progress::-webkit-progress-bar{background:transparent}
+.wf-proforma progress::-webkit-progress-value{background:var(--pf-accent);border-radius:8px}
+.wf-proforma progress::-moz-progress-bar{background:var(--pf-accent);border-radius:8px}
+.wf-proforma :is(.pf-summary,.pf-lines,.pf-roster,.pf-footer,.pf-empty,.pf-hint){
+  border:1px solid var(--pf-line);border-radius:1.2rem;background:var(--pf-card)
+}
+.wf-proforma :is(.pf-hint,.pf-summary,.pf-empty){padding:1rem}
+.wf-proforma .pf-summary{gap:1rem;justify-content:space-between}
+.wf-proforma .pf-summary .pf-progress{flex:1 1 8rem;max-width:17rem}
+.wf-proforma .pf-summary .pf-group{flex:1 1 12rem}
+.wf-proforma .pf-lines{
+  border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;margin:0;text-align:start
+}
+.wf-proforma .pf-lines :is(th,td){
+  border:0;background:transparent;color:inherit;text-align:start;
+  vertical-align:middle;white-space:normal;padding:.8rem;font-size:.9rem;line-height:1.45
+}
+.wf-proforma .pf-lines th{font-size:.8rem;color:var(--pf-secondary)}
+.wf-proforma .pf-lines th:first-child{width:25%}
+.wf-proforma .pf-lines td{border-block-start:1px solid var(--pf-line)}
+.wf-proforma .pf-product{display:flex;align-items:center;gap:.7rem;font-weight:700}
+.wf-proforma .pf-photo{
+  flex:none;display:grid;place-items:center;width:4rem;height:4rem;overflow:hidden;
+  background:var(--pf-soft);border-radius:.92rem
+}
+.wf-proforma .pf-photo img{display:block;min-block-size:0;inline-size:100%;block-size:100%;object-fit:contain}
+.wf-proforma .pf-specs bdi,.wf-proforma .pf-price span,.wf-proforma .pf-ready small{display:block;text-align:match-parent}
+.wf-proforma .pf-specs bdi+bdi,.wf-proforma .pf-ready small{margin-block-start:.35rem;color:var(--pf-secondary)}
+.wf-proforma .pf-price span{font-size:.8rem;color:var(--pf-secondary)}
+.wf-proforma .pf-price bdi{font-weight:650;color:var(--text,inherit)}
+.wf-proforma .pf-price span+span{margin-block-start:.25rem}
+.wf-proforma .pf-stepper{display:flex;align-items:center;gap:.25rem;inline-size:100%;direction:ltr}
+.wf-chat-settings-form .wf-proforma .pf-stepper :is(button,input){padding:.25rem;text-align:center;font-size:1rem}
+.wf-proforma .pf-stepper button{flex:none}
+.wf-proforma input[type=number]{appearance:textfield;direction:ltr}
+.wf-proforma input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
+.wf-proforma .pf-actions button{flex:1 1 5rem}
+.wf-proforma .pf-person{display:grid;align-items:center;grid-template-columns:2fr 1fr 1.5fr 1fr;gap:.5rem;padding:.66rem 1rem}
+.wf-proforma .pf-person+.pf-person{border-block-start:1px solid var(--pf-line)}
+.wf-proforma .pf-person bdi{justify-self:start;font-weight:700}
+.wf-proforma .pf-person label{
+  display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.35rem .55rem;
+  font-size:.86rem;cursor:pointer;border-radius:.8rem
+}
+.wf-proforma .pf-person label:has(:checked){background:var(--pf-soft);color:var(--pf-accent)}
+.wf-proforma .pf-person input[type=checkbox]{flex:none;min-height:0;inline-size:21px;block-size:21px;margin:0}
+.wf-proforma .pf-footer{position:sticky;bottom:0;z-index:1;padding:.65rem}
+.wf-proforma .pf-total{margin-inline-end:auto}
+@container proforma (max-width:54rem){
+  .wf-proforma table.pf-lines,.wf-proforma table.pf-lines tbody{
+    display:grid;gap:.75rem;background:none;border:0
+  }
+  .wf-proforma .pf-lines thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+  .wf-proforma .pf-line{
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:.7rem;
+    padding:.9rem;background:var(--pf-card);border:1px solid var(--pf-line);border-radius:1.2rem
+  }
+  .wf-proforma .pf-lines tr td{display:block;padding:0;border:none}
+  .wf-proforma .pf-line td:is(:first-child,.pf-ready,:last-child){grid-column:1/-1}
+  .wf-proforma .pf-line td.pf-specs:not(:has(+.pf-price)){grid-column:1/-1}
+  .wf-proforma .pf-line .pf-specs bdi+bdi{margin-block-start:.1rem}
+  .wf-proforma .pf-stepper{max-width:12rem}
+}
+@container proforma (min-width:40rem) and (max-width:54rem){
+  .wf-proforma table.pf-lines tbody{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wf-proforma .pf-line{align-content:start}
+}
+@container proforma (max-width:39.99rem){
+  .wf-proforma .pf-toolbar input[type=search],.wf-proforma .pf-quick input[type=search]{flex-basis:100%}
+  .wf-proforma .pf-toolbar button,.wf-proforma .pf-quick button{flex:1 1 7rem}
+  .wf-proforma .pf-summary .pf-group{flex-basis:100%}
+  .wf-proforma .pf-summary button{width:100%}
+  .wf-proforma .pf-person{grid-template-columns:repeat(3,1fr);padding:.75rem;gap:.35rem}
+  .wf-proforma .pf-person bdi{grid-column:1/-1}
+  .wf-proforma .pf-person label{
+    flex-direction:column;justify-content:flex-start;padding:.55rem .25rem;
+    gap:.3rem;text-align:center;height:100%;font-size:.8rem
+  }
+  .wf-proforma .pf-footer{position:static}
+  .wf-proforma .pf-footer:has([data-pf-action=save]:enabled){position:sticky;bottom:env(safe-area-inset-bottom,0px)}
+}
+@media (max-height:480px){.wf-proforma .pf-footer{position:static!important}}
+@media (hover:hover){.wf-chat-settings-form .wf-proforma button:not(:disabled):hover{border-color:var(--pf-accent)}}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wf-proforma button{transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
+  html:not([data-wf-motion=reduced]) .wf-proforma :is(.pf-editor,.pf-photo img){animation:wf-chat-settings-enter 150ms cubic-bezier(.2,.75,.25,1)}
+}
+@media print{.wf-proforma{display:none!important}}
+
+.wf-proforma .pf-deadline{display:block;margin-block-start:.15rem;color:var(--pf-accent)}
+.wf-proforma .pf-late{color:var(--wow-ink-warm,var(--text))}
+.wf-chat-settings-form .wf-proforma button.pf-zoom{
+  display:block;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:transparent;cursor:zoom-in
+}
+.wf-chat-settings-form .wf-proforma button.pf-zoom:focus-visible{outline-offset:-3px}
+.wf-chat-settings-form .wf-proforma button.pf-zoom[aria-expanded=true]{cursor:zoom-out}
+.wf-proforma .pf-product.pf-expanded{display:grid;gap:.4rem}
+.wf-proforma .pf-expanded .pf-photo{width:100%;height:clamp(9rem,48cqi,21rem)}
+.wf-proforma .pf-price bdi{margin-inline-end:.25em}

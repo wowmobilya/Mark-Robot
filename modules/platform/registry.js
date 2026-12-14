@@ -237,13 +237,19 @@
       const invoiceList=entry.id==='chat'&&action==='finance.list'&&payload.tab==='invoices';
       const chatReport=invoiceList||entry.id==='chat'&&action==='finance.list'&&payload.tab==='reports';
       const automation=action==='chat.automation.get'||action==='chat.automation.set';
-      if(entry.id==='chat'&&(chatAssistantActions.has(action)||chatReport||automation)){
+      const proforma=/^chat\.proforma\.(list|detail|set|photo|settings|configure)$/.test(action);
+      if(entry.id==='chat'&&(chatAssistantActions.has(action)||chatReport||automation||proforma)){
         // The feature has a separate grant. Its denial must not revoke Chat's offline binding.
         const assertAuthorized=()=>{
           if(options.signal?.aborted)throw Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
           if(invoiceList&&(!can('payments.view')||!can('invoices.view')))throw Object.assign(failure(),{local:true});
           if(automation&&(session().currentAccount?.role||session().role)!=='owner')throw Object.assign(failure(),{local:true});
-          if(!active()||!session().authenticated||!can(automation?'chat.view':chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
+          if(proforma){
+            const role=session().currentAccount?.role||session().role;
+            if(role!=='owner'&&(!role||role==='customer'||!can('manufacturing.view')&&!can('invoices.view')||
+              action==='chat.proforma.set'&&!can('manufacturing.edit')||action==='chat.proforma.settings'||action==='chat.proforma.configure'))throw Object.assign(failure(),{local:true});
+          }
+          if(!active()||!session().authenticated||!can(automation||proforma?'chat.view':chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
         };
         assertAuthorized();
         if(action==='assistant.botReply'||action==='assistant.botVariant'){

@@ -476,6 +476,33 @@ html body #mainContent #page-chat .wf-chat-send-tools textarea:focus-visible {ou
 #page-chat .wf-chat .wf-chat-primary-action svg {inline-size:27px;block-size:27px;stroke-width:2}
 #page-chat .wf-chat-composer:has(textarea[hidden]) .wf-chat-trailing-tools {flex:1;flex-wrap:wrap}
 #page-chat .wf-chat-composer .wf-chat-draft-info {max-block-size:25dvh;overflow:auto}
+/* Resolve drafts in place without a modal or a single-edge selection stripe. */
+#page-chat .wf-chat .wf-chat-draft-info:has(.wf-chat-draft-choice) {
+  padding:.5rem;border:0;border-radius:16px;background:var(--chat-tint);
+  container-type:inline-size;max-block-size:min(38dvh,13rem);overscroll-behavior:contain;
+}
+#page-chat .wf-chat .wf-chat-draft-choice {
+  display:grid;flex:1 1 100%;min-inline-size:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  color:var(--text);font-size:.82rem;line-height:1.45;
+}
+#page-chat .wf-chat .wf-chat-draft-choice span {grid-column:1/-1;padding-inline:4px}
+#page-chat .wf-chat .wf-chat-draft-choice button {
+  white-space:normal;overflow-wrap:anywhere;min-inline-size:0;min-block-size:44px;
+  padding:.35rem .45rem;border:0;border-radius:12px;background:var(--card);
+  font:inherit;font-weight:650;color:var(--text);box-shadow:none;
+}
+#page-chat .wf-chat .wf-chat-draft-choice .wf-chat-combine {grid-column:1/-1;background:var(--chat-primary);color:var(--chat-primary-ink)}
+#page-chat .wf-chat .wf-chat-draft-choice button[hidden] {display:none}
+#page-chat .wf-chat .wf-chat-draft-choice button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+#page-chat .wf-chat .wf-chat-draft-choice button:active {filter:brightness(.9)}
+@container (min-width: 28rem) {
+  #page-chat .wf-chat .wf-chat-draft-choice:has(.wf-chat-combine:not([hidden])) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #page-chat .wf-chat .wf-chat-draft-choice .wf-chat-combine {grid-column:auto}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat-draft-choice button {transition:filter .12s ease-out}
+}
+
 #page-chat .wf-chat .wf-chat-send-tools .wf-collab-primary {background:var(--chat-primary);border-color:var(--chat-primary);color:var(--chat-primary-ink)}
 #page-chat .wf-chat-indicators:not(:empty) {
   display:inline-grid;

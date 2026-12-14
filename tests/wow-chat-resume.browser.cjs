@@ -37,6 +37,7 @@ test('WOW CHAT restores the original verified conversation after rapid lifecycle
     if(width<1000)await field.tap();else await field.focus();
     await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-feed [data-timeline-key]').length>=64);
     await field.fill(draft);
+    assert.equal(await field.inputValue(),draft,'Initial draft was not entered at '+width+'px');
     await page.evaluate(()=>{
       window.original=document.querySelector('.wf-chat');
       window.originalDraft=original.querySelector('.wf-chat-composer textarea');
@@ -202,4 +203,122 @@ test('a reconnect during a stalled first launch waits for that read to fail befo
   release();
   await page.getByText('Recovered',{exact:true}).waitFor();
   assert.equal(attempts,2);
+});
+
+// Freeze just the composer debounce. Even a task already taken off the timer
+// queue must not write after a decision or a subsequent edit.
+async function conflictingDraft(t,{mine='Here',other='There',lang='en',width=390,mentions=[],beforeOpen=null}={}){
+  const browser=await launch(t);
+  const page=await browser.newPage({viewport:{width,height:760},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(6500);
+  await page.addInitScript(()=>{
+    window.WFMarkChatApp=true;
+    document.addEventListener('DOMContentLoaded',()=>document.documentElement.dataset.wfChatApp='');
+  });
+  await prepare(page,{lang,employee:true,beforeOpen});
+  const field=page.locator('.wf-chat-composer textarea:enabled');
+  await page.locator('[data-msg="64"]').waitFor();
+  await field.waitFor();
+  await page.evaluate(()=>{
+    const later=window.setTimeout.bind(window);
+    window.edits=[];
+    window.setTimeout=(fn,ms,...args)=>{
+      if(ms!==550)return later(fn,ms,...args);
+      edits.push(()=>fn(...args));
+      return later(()=>{},60000);
+    };
+  });
+  await field.fill(mine);
+  assert.equal(await field.inputValue(),mine);
+  await page.evaluate(({other,mentions})=>{
+    if(!edits.length)throw Error('Missing pending save');
+    Object.assign(prefs,{draft:other,draftRevision:'2',draftMentions:mentions});
+    window.clockOffset+=90000;
+    dispatchEvent(new Event('online'));
+  },{other,mentions});
+  const panel=page.locator('.wf-chat-draft-info');
+  await panel.locator('button').first().waitFor();
+  return {page,field,panel};
+}
+async function drainDebounce(page){
+  await page.evaluate(async()=>{
+    for(const run of edits.splice(0))await run();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+}
+const writes=page=>page.evaluate(()=>requestLog.filter(r=>r.action==='chat.draft').map(r=>r.payload));
+
+test('device refresh between a server conflict and a tap cannot replace the verified merge target',async t=>{
+  const {page,field,panel}=await conflictingDraft(t,{beforeOpen:()=>{
+    const mount=WFChat.mount;
+    WFChat.mount=args=>mount({...args,api:{...args.api,request:async(...params)=>{
+      const result=await args.api.request(...params);
+      return params[0]==='chat.feed'&&window.devicePreview?{...result,_sync:{source:'device',stale:false}}:result;
+    }}});
+  }});
+  await page.evaluate(()=>{
+    window.devicePreview=true;
+    Object.assign(prefs,{draft:'Cached preview must not be accepted',draftRevision:'2'});
+    window.messageCount=65;window.clockOffset+=90000;
+    dispatchEvent(new Event('online'));
+  });
+  await page.locator('[data-msg="65"]').waitFor();
+  await panel.locator('.wf-chat-combine').tap();
+  assert.equal(await field.inputValue(),'Here\n\nThere');
+  await drainDebounce(page);
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.draft'));
+  assert.deepEqual((await writes(page)).map(r=>[r.text,r.draftRevision]),[['Here\n\nThere','2']]);
+});
+
+test('accepting a newer draft cannot replay discarded text or erase it with an old clear',async t=>{
+  const {page,field,panel}=await conflictingDraft(t);
+  await field.fill('');
+  await panel.getByRole('button',{name:'Use newer draft',exact:true}).tap();
+  assert.equal(await field.inputValue(),'There');
+  await drainDebounce(page);
+  assert.deepEqual(await writes(page),[]);
+  assert.equal(await page.evaluate(()=>prefs.draft),'There');
+  await field.fill('A new edit');
+  await drainDebounce(page);
+  assert.deepEqual((await writes(page)).map(r=>[r.text,r.draftRevision]),[['A new edit','2']]);
+});
+
+test('keeping my draft submits one save even when earlier callbacks run',async t=>{
+  const {page,field,panel}=await conflictingDraft(t);
+  await field.fill('Latest text');
+  await panel.getByRole('button',{name:'Keep my draft',exact:true}).tap();
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.draft'));
+  await drainDebounce(page);
+  assert.deepEqual((await writes(page)).map(r=>[r.text,r.draftRevision]),[['Latest text','2']]);
+});
+
+test('combine keeps text and selected mentions, remains editable and never posts a message',async t=>{
+  const member={id:'00000000-0000-4000-8000-000000000003',username:'samir'};
+  const {page,field,panel}=await conflictingDraft(t,{lang:'ar',width:320,mine:'مسودتي',other:'للورشة @samir',mentions:[member]});
+  const combine=panel.getByRole('button',{name:'دمج المسودتين',exact:true});
+  await combine.waitFor();
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('button')].every(b=>b.offsetHeight>=44)));
+  await combine.tap();
+  const text='مسودتي\n\nللورشة @samir';
+  assert.equal(await field.inputValue(),text);
+  await page.waitForFunction(()=>requestLog.some(r=>r.action==='chat.draft'));
+  await drainDebounce(page);
+  const saved=await writes(page);
+  assert.equal(saved.length,1);
+  assert.deepEqual([saved[0].draftRevision,saved[0].text,saved[0].mentionTargets],['2',text,[member]]);
+  assert.equal(await page.evaluate(()=>requestLog.some(r=>r.action==='chat.send')),false);
+  assert.equal(await field.isEditable(),true);
+});
+
+test('combine follows current text and never silently truncates a draft',async t=>{
+  const {field,panel}=await conflictingDraft(t);
+  const combine=panel.getByRole('button',{name:'Combine drafts',exact:true});
+  await combine.waitFor();
+  for(const text of ['There',' ','x'.repeat(7994)]){
+    await field.fill(text);
+    assert.equal(await combine.isVisible(),false);
+    assert.equal(await field.inputValue(),text);
+  }
+  await field.fill('Ready');
+  assert.equal(await combine.isVisible(),true);
 });

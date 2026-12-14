@@ -21,7 +21,11 @@ test('the released company and founder entries load the shared story and chat ca
     const story=paths.indexOf(prefix+'mark-product-story.js'),profile=paths.indexOf(prefix+'developer-profile.js');
     assert.ok(story>=0&&profile>story,file+' loads story before profile');
   }
-  assert.ok(read('modules/platform/push/wow-push-sw.js').includes('wow-push-device.js?v=274'));
+  const device=scripts.filter(src=>/^modules\/platform\/push\/wow-push-device\.js\?v=\d+$/.test(src));
+  assert.equal(device.length,1,'load a single versioned push device client');
+  const worker=read('modules/platform/push/wow-push-sw.js');
+  assert.equal(/importScripts\(["']\.\/(modules\/platform\/push\/wow-push-device\.js\?v=\d+)["']\)/.exec(worker)?.[1],device[0]);
+  assert.ok(read('sw.js').includes("'./"+device[0]+"'"),'page, worker and offline cache must agree');
 });
 
 async function fixture(t,width,lang){
