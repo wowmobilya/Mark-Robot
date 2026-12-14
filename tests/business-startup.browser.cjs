@@ -138,7 +138,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const offlineGrantPin=createHash('sha256').update(JSON.stringify({crv,kty,x,y})).digest('base64url');
     const endpoint=origin+'/fixture',workspaceId=randomUUID(),sessionId=randomUUID();
     const actor={id:randomUUID(),role:'custom',name:'Fixture',username:'fixture_ok',status:'active',sessionVersion:1,
-      permissions:['customers.view','products.view','invoices.view','finance.view','reports.view']};
+      permissions:['customers.view','products.view','invoices.view','finance.view','reports.view','communications.view']};
     const snapshot={workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[],revision:1}};
     const issue=createOfflineGrantActions({rpc:async()=>snapshot,offlineSessionTimes:async()=>({started_at:new Date(),last_active_at:new Date()}),
       origins:[origin],endpoint,permissionKeys,signingKey,now:Date.now})['offline.memberGrant'];
@@ -147,7 +147,10 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const get=await startup(),gate=get('/index.html').body.toString().replace(config,()=>fixture);
     const b=await engine.launch();t.after(()=>b.close());
     const ctx=await b.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:800},serviceWorkers:'block'});
-    let online=true,grants=0;
+    let online=true,grants=0,primed;
+    const readyCopies=new Promise(resolve=>{primed=resolve;});
+    const reads=[],draft={id:randomUUID(),source:{kind:'company',id:'test'},recipient:{company:'Fixture'},
+      subject:'Saved example',body:'Saved text',status:'draft',channel:'email',createdAt:new Date().toISOString()};
     const errors=[];
     ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
     await ctx.route('**/*',async r=>{
@@ -157,6 +160,10 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
         if(!online)return r.abort('internetdisconnected');
         const body=req.postDataJSON(),action=body.action;
         let payload={};
+        if(action==='communications.list')payload={items:[draft],more:false};
+        if(action==='communications.templates'||action==='communications.contacts'||action==='finance.list')payload={items:[],more:false};
+        if(action==='communications.status')primed();
+        if(action.startsWith('communications.'))reads.push([action,body.kind||'']);
         if(action==='offline.memberGrant'){
           payload=await issue({actor:{userId:actor.id,sessionId},body,request:new Request(endpoint,{headers:{origin}})});
           grants++;
@@ -177,6 +184,16 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const ready='html[data-wf-account-state=ready]:not(.wf-booting) #page-dashboard.active';
     await first.locator(ready).waitFor({timeout:15000});
     assert.equal(grants,1);
+    // Never enter the correspondence workspace online. The launch must have
+    // prepared the permitted archive in the background before this cold start.
+    let timeout;
+    try {
+      await Promise.race([readyCopies,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Background reads not completed')),15000);})]);
+    } finally { clearTimeout(timeout); }
+    assert(reads.some(([name])=>name==='communications.list'));
+    assert(reads.some(([name,kind])=>name==='communications.contacts'&&kind==='company'));
+    assert(!reads.some(([name,kind])=>name==='communications.contacts'&&kind==='order'));
+    assert(!reads.some(([name])=>name==='communications.send'));
     await first.close();
     online=false;
     await ctx.setOffline(true);
@@ -184,6 +201,9 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await cold.goto(origin+'/'+app+'/');
     await cold.locator(ready).waitFor({timeout:15000});
     assert.deepEqual(await cold.evaluate(()=>[navigator.onLine,WFAccountAccess.service.getSnapshot().offlineVerified]),[false,true]);
+    await cold.evaluate(()=>{for(const id of ['communications','companies','dashboard','communications'])showPage(id);});
+    await cold.locator('#page-communications.active .wf-mail-card h3').filter({hasText:'Saved example'}).waitFor({timeout:7000});
+    assert.equal(await cold.locator('#page-communications .wf-mail-card').count(),1);
     for(const id of ['companies','products','invoices','notifications','dashboard']){
       await cold.evaluate(id=>showPage(id),id);
       await cold.locator('#page-'+id+'.active').waitFor({timeout:5000});

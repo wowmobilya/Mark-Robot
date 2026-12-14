@@ -121,10 +121,24 @@ test('a restored cloud session still cannot mount under a different remote local
   assert.equal(f.mounts.length,0);assert.equal(f.root.WFModules.can('communications.view'),false);
 });
 
-for(const connection of ['checking','offline','error'])test('a valid saved-copy grant keeps correspondence live-only while showing the actual '+connection+' state',async()=>{
+for(const connection of ['checking','offline','error'])test('a saved-copy grant mounts correspondence and replaces only the saved instance upon login during '+connection,async()=>{
   const f=fixture({connection,linkedOwner:true,offlineGrant:true});await settle();
+  assert.equal(f.root.WFModules.can('communications.view'),true);
+  assert.equal(f.mounts.length,1);assert.equal(f.calls.refresh,0);
+  assert(f.surface.body.textContent.includes('Private correspondence'));
+  f.verify();await settle();
+  assert.equal(f.mounts.length,2);assert.equal(f.mounts[0].disposed,true);
+  assert.equal(f.mounts[1].disposed,false);
+  f.setLocal({currentAccount:null});await settle();
+  assert.equal(f.root.WFModules.can('communications.view'),false);
+  assert.equal(f.mounts[1].disposed,true);
+  assert(!f.surface.body.textContent.includes('Private correspondence'));
+});
+
+for(const connection of ['checking','offline','error'])test('a valid saved-copy grant keeps the remote assistant live-only while showing the actual '+connection+' state',async()=>{
+  const f=fixture({connection,linkedOwner:true,offlineGrant:true,section:'assistant'});await settle();
   assert.equal(f.root.WFModules.can('gallery.view'),true,'the saved-copy grant is usable for an allowed offline section');
-  assert.equal(f.root.WFModules.can('communications.view'),false);assert.equal(f.mounts.length,0);
+  assert.equal(f.root.WFModules.can('assistant.view'),false);assert.equal(f.mounts.length,0);
   let click,held;
   if(connection==='checking'){
     assert.equal(f.notice().getAttribute('aria-busy'),'true');assert.equal(f.buttons().length,0);
