@@ -70,6 +70,49 @@ for(const [app,engine] of [['showroom',chromium],['accounting',webkit]]){
     assert.equal(await groups.nth(1).getAttribute('aria-pressed'),'true');
     await groups.first().evaluate(el=>{const buttons=el.parentElement.children;for(let i=0;i<21;i++)buttons[i%3].click();});
     assert.equal(await groups.nth(2).getAttribute('aria-pressed'),'true');
+    // A focus or reconnect check can finish after the button was replaced.
+    // A second tap wins. An intervening account switch or revoked grant cancels it.
+    await p.evaluate(()=>{
+      const a=window.WFAccountAccess, original={...a};
+      window.beginCheck=()=>{
+        let done;
+        const pending=new Promise(resolve=>{done=resolve;});
+        a.isRevalidating=()=>true;a.whenRevalidated=()=>pending;
+        window.endCheck=async mode=>{
+          Object.assign(a,original);
+          if(mode==='again'){
+            a.isRevalidating=()=>true;
+            setTimeout(()=>{Object.assign(a,original);dispatchEvent(new Event('wf-account-access-change'));},20);
+          }
+          if(mode==='owner')a.actor=()=>({id:'another-user'});
+          if(mode==='revoked')a.canRoute=route=>route!=='companies'&&original.canRoute(route);
+          dispatchEvent(new Event('wf-account-access-change'));
+          done();await new Promise(ok=>setTimeout(ok,mode==='again'?120:25));
+          Object.assign(a,original);
+        };
+      };
+    });
+    const choose=async(mode,indices)=>p.evaluate(async([mode,indices])=>{
+      window.beginCheck();
+      for(const n of indices)document.querySelectorAll('#mkWork .mk-categories button')[n].click();
+      dispatchEvent(new Event('wf-cloud-session-change'));await Promise.resolve();
+      await window.endCheck(mode);
+    },[mode,indices]);
+    await choose('same',[0,1]);
+    assert.equal(await groups.nth(1).getAttribute('aria-pressed'),'true');
+    await choose('again',[0,2]);
+    assert.equal(await groups.nth(2).getAttribute('aria-pressed'),'true');
+    await choose('owner',[2]);
+    assert.notEqual(await groups.nth(2).getAttribute('aria-pressed'),'true');
+    for(const mode of ['revoked','cancel','ok']){
+      await p.evaluate(async mode=>{
+        beginCheck();showPage('companies');
+        if(mode==='cancel')dispatchEvent(new Event('pointerdown'));
+        await endCheck(mode);
+      },mode);
+      assert.equal(await p.locator('.page.active').getAttribute('id'),mode==='ok'?'page-companies':'page-dashboard');
+    }
+    await p.evaluate(()=>showPage('dashboard'));
     await field.fill(app==='showroom'?'السلة':'الصناديق');
     await field.press('Enter');
     await p.locator(app==='showroom'?'#page-cart.active':'#page-cashboxes.active').waitFor();

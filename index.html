@@ -6809,9 +6809,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=679" defer data-release="679"></script>
+<script src="app-updates.js?v=680" defer data-release="680"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=679" defer data-surface="main" data-release="679"></script>
+<script src="release-notes-browser.js?v=680" defer data-surface="main" data-release="680"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6876,7 +6876,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=678">
 <script src="modules/business-apps/ledger.js?v=661" defer></script>
-<script src="modules/business-apps/home.js?v=678" defer></script>
+<script src="modules/business-apps/home.js?v=680" defer></script>
 <script src="modules/business-apps/sections.js?v=674" defer></script>
 </head>
 <body>
@@ -14136,6 +14136,7 @@ function wfIsTouchTablet(){
 ============================================================ */
 let _isPopState=false;
 function showPage(id,pushHistory=true){
+  if(window.WFBusinessApp&&window.WFBusinessHome?.deferRoute?.(id,pushHistory))return false;
   if(window.WFMarkChatApp&&id!=='chat')return false;
   if(window.WFAccountAccess&&!window.WFAccountAccess.canRoute(id)){window.WFAccountAccess.allow('unknown.route');return false;}
   wfCancelPendingRenders();
