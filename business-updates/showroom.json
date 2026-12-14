@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.13",
-  "versionCode": 14,
-  "sha256": "fe655ed09706a5e47fea8cba3eebf32ad923fe6f667985115b8a8ccc99e46c0c",
-  "size": 48763185,
-  "url": "/business-updates/releases/mark-showroom-14.apk",
+  "versionName": "1.0.14",
+  "versionCode": 15,
+  "sha256": "75a3b512b1da0529a353f5259fa8f33b22bf4b331a53a4e99dbb7baa472cd050",
+  "size": 48763161,
+  "url": "/business-updates/releases/mark-showroom-15.apk",
   "channel": "test",
   "notes": {
-    "en": "Find codes with Arabic digits or without dashes. Retry opening the app after a temporary loading problem. Keep items while the catalog loads. Review the statement when customer credit offsets an open bill.",
-    "ar": "ابحث بالأرقام العربية أو اكتب الرمز دون شرطات. يمكنك إعادة فتح التطبيق عند تعثّر التحميل مؤقتًا. تبقى أصناف السلة محفوظة أثناء تحميل المنتجات. عند وجود رصيد يخفّض المستحق، يظهر كشف العميل للمراجعة قبل التحصيل.",
-    "tr": "Kodları Arapça rakamlarla veya tire olmadan arayın. Geçici yükleme sorunlarında uygulamayı yeniden açmayı deneyin. Katalog yüklenirken sepet korunur. Müşteri alacağı varsa tahsilattan önce ekstreyi inceleyin.",
-    "fr": "Recherchez un code sans tirets ou avec des chiffres arabes. Relancez le chargement en cas d’erreur temporaire. Le panier est conservé pendant le chargement. En cas d’avoir, vérifiez le relevé avant encaissement.",
-    "ru": "Ищите коды без дефисов или с арабскими цифрами. Повторите запуск после временного сбоя загрузки. Состав корзины сохраняется во время загрузки. Если есть переплата, проверьте выписку до приёма денег."
+    "en": "Android checks for a visible screen after unlocking or returning to the app without reloading your form. Repeated delays show recovery options. The original page returns if it responds. Update checks no longer overlap.",
+    "ar": "يتحقّق التطبيق من ظهور الصفحة بعد فتح قفل الشاشة أو الرجوع من الخلفية، دون إعادة تحميل النموذج تلقائيًا. إذا تكرّر التأخّر تظهر خيارات الاستعادة. تعود الصفحة نفسها عند استجابتها، ولا تتداخل فحوص التحديث.",
+    "tr": "Android uygulaması kilidi açınca veya geri dönünce formu yenilemeden görünümü denetler. Gecikmeler tekrarlanırsa kurtarma seçenekleri görünür. Yanıt geldiğinde aynı sayfa geri döner. Güncelleme kontrolleri çakışmaz.",
+    "fr": "Au déverrouillage et au retour dans l’application Android, un contrôle visuel préserve le formulaire sans le recharger. En cas de délais répétés, les options de récupération apparaissent. La page revient dès qu’elle répond. Les vérifications de mise à jour sont espacées.",
+    "ru": "После разблокировки или возврата приложение Android проверяет видимость страницы без перезагрузки формы. При повторных задержках появятся варианты восстановления. Страница вернётся, когда ответит. Проверки обновлений не пересекаются."
   }
 }
