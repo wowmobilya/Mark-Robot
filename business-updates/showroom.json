@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.10",
-  "versionCode": 11,
-  "sha256": "f292838154108138d9e57cd0f8c946564bf67071c1520f7d26a8f60739261b14",
-  "size": 50864533,
-  "url": "/business-updates/releases/mark-showroom-11.apk",
+  "versionName": "1.0.11",
+  "versionCode": 12,
+  "sha256": "da6ed1cb0a2e78f2d26ad8f7831d2d24e2d9b4a9c253d40f7fb548b2ca3282f3",
+  "size": 48747581,
+  "url": "/business-updates/releases/mark-showroom-12.apk",
   "channel": "test",
   "notes": {
-    "ar": "بطاقة أعرض واختصارات بالرموز ومواقيت أوضح وتلاشٍ ناعم للصفوف عند التمرير.",
-    "en": "Wider smart card, icon shortcuts, clearer prayer times and soft fading edges when scrolling.",
-    "tr": "Daha geniş akıllı kart, simgeli kısayollar, net namaz vakitleri ve kaydırırken yumuşak geçiş.",
-    "fr": "Carte plus large, raccourcis illustrés, horaires de prière plus lisibles et défilement en douceur.",
-    "ru": "Широкая карточка, значки разделов, удобное расписание молитв и плавное исчезновение строк при прокрутке."
+    "ar": "فتح بلا شعار انتظار كبير، إجراءات ثابتة، بحث أفضل عن الدولة، بطاقات محاسبة ومراجعة الدفعات، وفحص التحديث عند عودة الاتصال.",
+    "en": "Simpler launch, pinned actions, improved country search, accounting cards, payment review and update checks on reconnect.",
+    "tr": "Sade açılış, sabit işlemler, ülke araması, muhasebe kartları, ödeme kontrolü ve yeniden bağlanınca güncelleme denetimi.",
+    "fr": "Démarrage allégé, actions fixes, recherche de pays, cartes comptables, contrôle des paiements et mises à jour à la reconnexion.",
+    "ru": "Упрощённый запуск, закреплённые действия, поиск страны, карточки учёта, проверка платежей и обновлений при подключении."
   }
 }

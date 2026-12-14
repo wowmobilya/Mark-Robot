@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="واو للمبيعات">
-<title>واو للمبيعات</title><meta name="theme-color" content="#ffffff">
+<title>واو للمبيعات</title><meta name="theme-color" content="#f5f6f8">
 <script>
-// Begin while the launcher and artwork download. Never forward the activation URL.
+// Begin while the launcher downloads. Never forward the activation URL.
 window.wowBusinessEntryRequest=(()=>{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
   return fetch('/index.html',{credentials:'same-origin',cache:'no-cache',redirect:'error',referrerPolicy:'no-referrer',
@@ -20,12 +20,12 @@ window.wowBusinessEntryRequest=(()=>{
 <link rel="manifest" href="/showroom/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/showroom/icon-180.png?v=626">
 <link rel="icon" href="/showroom/icon-192.png?v=626">
-<script src="/modules/business-apps/launch.js?v=634" defer></script>
+<script src="/modules/business-apps/launch.js?v=659" defer></script>
 <style>
-html{--brand:#3e7c95;background:white;color:#172b35}html[data-theme=dark]{background:#111215;color:#f1f5f7}
+html{--brand:#3e7c95;background:#f5f6f8;color:#172b35}html[data-theme=dark]{background:#212930;color:#f1f5f7}
 @font-face{font-family:Alexandria;src:url(/chat/fonts/alexandria.woff2) format('woff2');font-display:swap}
 body{margin:0;display:grid;min-height:100dvh;place-items:center;font:16px Alexandria,system-ui;text-align:center}
-main{padding:16px}img{display:block;margin:auto;width:min(78vw,clamp(126px,100dvh - 166px,276px));height:auto}
+main{padding:16px}
 h1{font-size:16px;margin:10px 0 0;font-weight:600}
 button{font:inherit;min-height:48px;background:var(--brand);color:white;border:none;border-radius:16px;padding:.5rem 1.4rem}
 [role=status]:empty,main:not([aria-busy]) .rings{display:none}
@@ -34,4 +34,4 @@ i{width:8px;height:8px;border:3px solid currentColor;box-shadow:0 1px 0 1px colo
 i:nth-child(2){color:#e85d55;--d:155ms}i:nth-child(3){color:#e6ac20;--d:310ms}i:nth-child(4){color:#20a565;--d:465ms}
 @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) i{animation:pulse 1.5s var(--d,0ms) ease-in-out infinite}}
 @keyframes pulse{0%,55%,100%{transform:scale(1)}26%{transform:scale(1.72)}}
-</style></head><body><main aria-busy="true"><img src="/showroom/icon-512.png" decoding="async" fetchpriority="low" loading="lazy" width="276" height="276" alt=""><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمبيعات</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main></body></html>
+</style></head><body><main aria-busy="true"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمبيعات</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main></body></html>

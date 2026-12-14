@@ -73,10 +73,10 @@ html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) i
 @keyframes wf-startup-blink{0%,17%,23%,100%{transform:scaleY(1)}20%{transform:scaleY(.12)}}
 @keyframes wf-startup-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes wf-startup-dot{0%,55%,100%{transform:scale(1);opacity:.8}26%{transform:scale(1.72);opacity:1}}
-html[data-mark-app] #wfStartupCover{background:#fff;color:#172b35;font-family:"WOW Alexandria",system-ui,sans-serif}
-html[data-mark-app][data-theme=dark] #wfStartupCover{background:#111215;color:#f1f5f7}
+html[data-mark-app] #wfStartupCover{background:#f5f6f8;color:#172b35;font-family:"WOW Alexandria",system-ui,sans-serif}
+html[data-mark-app][data-theme=dark] #wfStartupCover{background:#212930;color:#f1f5f7}
 html[data-mark-app] .wf-startup-card{gap:0}
-html[data-mark-app] .wf-startup-face{inline-size:min(78vw,clamp(126px,100dvh - 166px,276px))}
+html[data-mark-app] .wf-startup-face{display:none}
 html[data-mark-app] #wfStartupTitle{order:2;margin-block-start:10px;font-size:16px;font-weight:600}
 html[data-mark-app] :is(#wfStartupDetail,#wfStartupRetry){order:3;margin-block-start:12px}
 html[data-mark-app][data-wf-startup=opening] #wfStartupDetail{display:none}
@@ -6596,7 +6596,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=591" defer></script><script src="mark-designer-entry.js?v=498" defer></script><script src="modules/cad/smart-studio-entry.js?v=444" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=636" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=659" defer></script>
 <script src="modules/business-apps/routes.js?v=640" defer></script>
 <script src="ui-navigation.js?v=656" defer></script>
 <script src="bottomnav-fit.js?v=656" defer></script>
@@ -6761,8 +6761,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/communications/core.js?v=282" defer></script>
 <script src="modules/communications/workspace.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=656" defer></script>
-<link rel="stylesheet" href="modules/finance/styles.css?v=656">
+<script src="modules/finance/entry.js?v=659" defer></script>
+<link rel="stylesheet" href="modules/finance/styles.css?v=659">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=1" defer></script>
 <link rel="stylesheet" href="modules/server/styles.css?v=1">
@@ -6774,8 +6774,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="speech-controls.js?v=276" defer></script>
 <script src="vendor/adhan/adhan.umd.min.js?v=1" defer></script>
 <script src="vendor/tz-lookup/tz.js?v=1" defer></script>
-<link rel="stylesheet" href="country-picker.css?v=446">
-<script src="country-picker.js?v=529" defer></script>
+<link rel="stylesheet" href="country-picker.css?v=659">
+<script src="country-picker.js?v=659" defer></script>
 <link rel="stylesheet" href="prayer-card.css?v=490">
 <link rel="stylesheet" href="friday-sermon.css?v=445">
 <script src="friday-sermon-sources.js?v=451" defer></script>
@@ -6797,9 +6797,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=658" defer data-release="658"></script>
+<script src="app-updates.js?v=659" defer data-release="659"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=658" defer data-surface="main" data-release="658"></script>
+<script src="release-notes-browser.js?v=659" defer data-surface="main" data-release="659"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6858,12 +6858,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=656">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=658">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=656">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=658">
-<script src="modules/business-apps/ledger.js?v=1" defer></script>
-<script src="modules/business-apps/home.js?v=658" defer></script>
-<script src="modules/business-apps/sections.js?v=656" defer></script>
+<script src="modules/business-apps/ledger.js?v=659" defer></script>
+<script src="modules/business-apps/home.js?v=659" defer></script>
+<script src="modules/business-apps/sections.js?v=659" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -6907,9 +6907,6 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
     const name=document.title;
     words[0]=name;
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,name);
-    const icon=new Image();icon.src='/'+window.WFBusinessApp+'/icon-512.png'+(window.WFBusinessApp==='accounting'?'?v=626':'');icon.alt='';
-    icon.style.cssText='width:100%;height:auto';
-    cover.querySelector('.wf-startup-face').replaceChildren(icon);
   }else if(window.WFMarkChatApp){
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,window.WOWChatBrand?.name(lang)||'WOW CHAT');
     const icon=new Image();icon.src='/chat/icon-192.png?v=624';icon.alt='';
