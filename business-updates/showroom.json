@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.14",
-  "versionCode": 15,
-  "sha256": "75a3b512b1da0529a353f5259fa8f33b22bf4b331a53a4e99dbb7baa472cd050",
-  "size": 48763161,
-  "url": "/business-updates/releases/mark-showroom-15.apk",
+  "versionName": "1.0.15",
+  "versionCode": 16,
+  "sha256": "e8d1a69408e3da66bd08dc82fecb6f2e8529aeef6e6fcacedf77caf0c3952343",
+  "size": 48773165,
+  "url": "/business-updates/releases/mark-showroom-16.apk",
   "channel": "test",
   "notes": {
-    "en": "Android checks for a visible screen after unlocking or returning to the app without reloading your form. Repeated delays show recovery options. The original page returns if it responds. Update checks no longer overlap.",
-    "ar": "يتحقّق التطبيق من ظهور الصفحة بعد فتح قفل الشاشة أو الرجوع من الخلفية، دون إعادة تحميل النموذج تلقائيًا. إذا تكرّر التأخّر تظهر خيارات الاستعادة. تعود الصفحة نفسها عند استجابتها، ولا تتداخل فحوص التحديث.",
-    "tr": "Android uygulaması kilidi açınca veya geri dönünce formu yenilemeden görünümü denetler. Gecikmeler tekrarlanırsa kurtarma seçenekleri görünür. Yanıt geldiğinde aynı sayfa geri döner. Güncelleme kontrolleri çakışmaz.",
-    "fr": "Au déverrouillage et au retour dans l’application Android, un contrôle visuel préserve le formulaire sans le recharger. En cas de délais répétés, les options de récupération apparaissent. La page revient dès qu’elle répond. Les vérifications de mise à jour sont espacées.",
-    "ru": "После разблокировки или возврата приложение Android проверяет видимость страницы без перезагрузки формы. При повторных задержках появятся варианты восстановления. Страница вернётся, когда ответит. Проверки обновлений не пересекаются."
+    "en": "Review pro forma invoice details and choose a loading date with shortcuts based on the registration date. Saved active showroom invoices feed the factory plan in Accounting. You can use the original invoice without re-entering the sale. Existing permissions still apply. In WOW Chat settings, company owners can select recipients for private messages or alerts when pro formas, payments or production tickets are saved. Off by default.",
+    "ar": "راجع بيانات البروفورما بسرعة واختر موعد التحميل من المواعيد المقترحة حسب تاريخ التسجيل. تظهر بنود فواتير المعرض المحفوظة والنشطة في خطة المعمل بالمحاسبة مع مرجع الفاتورة الأصلية، من دون إعادة تسجيل المبيع. تبقى الصلاحيات كما هي. يحدّد مالك الشركة من إعدادات واو شات من تصله رسالة خاصة أو إشعار عند حفظ البروفورما أو تعديلها أو تسجيل دفعة أو فتح بطاقة تصنيع. الإرسال متوقف افتراضيًا.",
+    "tr": "Proforma fatura bilgilerini kontrol edin ve kayıt tarihine göre önerilen yükleme tarihlerinden birini seçin. Kaydedilen aktif mağaza faturaları muhasebedeki üretim planına kaynak olur. Satışı yeniden girmeden ilk faturayı kullanabilirsiniz. Mevcut yetkiler korunur. Şirket sahibi WOW Sohbet ayarlarında proforma, ödeme ve üretim fişi için özel mesaj veya bildirim alacak kişileri seçebilir. Başlangıçta kapalıdır.",
+    "fr": "Vérifiez les données de la facture pro forma et choisissez une date de chargement parmi les suggestions calculées à partir de la date d’enregistrement. Les factures actives enregistrées dans le showroom alimentent le plan de fabrication en comptabilité. Les ventes ne sont pas ressaisies et les droits restent inchangés. Dans WOW Chat, le propriétaire choisit les destinataires des messages privés ou alertes pour les factures pro forma, paiements et fiches de fabrication. Désactivé par défaut.",
+    "ru": "Проверьте данные счёта-проформы и выберите дату погрузки из вариантов, рассчитанных от даты регистрации. Сохранённые действующие счета салона служат основой для плана производства в бухгалтерии. Не нужно повторно вводить продажу. Права доступа не изменились. В настройках чата WOW владелец выбирает получателей личных сообщений или уведомлений о проформах, платежах и производственных заданиях. По умолчанию отключено."
   }
 }

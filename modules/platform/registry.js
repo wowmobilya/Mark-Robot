@@ -236,12 +236,14 @@
       let result;
       const invoiceList=entry.id==='chat'&&action==='finance.list'&&payload.tab==='invoices';
       const chatReport=invoiceList||entry.id==='chat'&&action==='finance.list'&&payload.tab==='reports';
-      if(entry.id==='chat'&&(chatAssistantActions.has(action)||chatReport)){
+      const automation=action==='chat.automation.get'||action==='chat.automation.set';
+      if(entry.id==='chat'&&(chatAssistantActions.has(action)||chatReport||automation)){
         // The feature has a separate grant. Its denial must not revoke Chat's offline binding.
         const assertAuthorized=()=>{
           if(options.signal?.aborted)throw Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
           if(invoiceList&&(!can('payments.view')||!can('invoices.view')))throw Object.assign(failure(),{local:true});
-          if(!active()||!session().authenticated||!can(chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
+          if(automation&&(session().currentAccount?.role||session().role)!=='owner')throw Object.assign(failure(),{local:true});
+          if(!active()||!session().authenticated||!can(automation?'chat.view':chatReport?'finance.view':'assistant.view')||checkingSession())throw Object.assign(failure(),{local:true});
         };
         assertAuthorized();
         if(action==='assistant.botReply'||action==='assistant.botVariant'){
@@ -379,7 +381,35 @@
   root.addEventListener('beforeunload',event=>{if(callUi?.hasActiveCall()||[...entries.values()].some(dirty)){event.preventDefault();event.returnValue='';}});
   function guard(){root.WFAppUpdates?.registerGuard?.('mark-robot-modules',()=>!!callUi?.hasActiveCall()||[...entries.values()].some(dirty));}
   guard();root.addEventListener('load',guard,{once:true});
-  root.WFModules=Object.freeze({register,open,resumeChat,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
+  // Reuse the authenticated gallery cache and grants. A plan can read staff
+  // orders only while the workshop is open in the original workspace.
+  async function factoryOrders(){
+    const identity=moduleIdentity()?.runtime;
+    const active=()=>!!identity&&moduleIdentity()?.runtime===identity&&current()==='manufacturing'&&
+      root.WFAccountAccess?.can?.('manufacturing.view')===true&&can('orders.view');
+    if(!transport||!active())throw failure();
+    const source=transport.view('orders.view',active),items=[];
+    let offset=0,cached=false;
+    try{
+      for(;;){
+        if(!active())throw failure();
+        const page=await source.request('gallery.orders',{scope:'staff',limit:100,offset});
+        if(!active()||!Array.isArray(page?.items)||page.hasMore&&!page.items.length)throw failure();
+        cached ||= !!(page._sync?.source==='device'||page._sync?.stale||page.cached||page.fromCache||page.offline);
+        for(const row of page.items){
+          if(row?.status!=='manufacturing')continue;
+          const {id,number,customer,status,version,note,deliveryDate,loadDate,dueDate,priority}=row;
+          items.push({id,number,customer,status,version,note,deliveryDate,loadDate,dueDate,priority,
+            items:Array.isArray(row.items)?row.items.map(({productId,name,quantity,color,dimensions,type,variant,dimPieces})=>
+              ({productId,name,quantity,color,dimensions,type,variant,dimPieces})):[]});
+        }
+        offset+=page.items.length;
+        if(!page.hasMore)return {items,cached};
+        if(offset>=10000)throw failure();
+      }
+    }finally{source.dispose()}
+  }
+  root.WFModules=Object.freeze({register,open,resumeChat,factoryOrders,refresh:()=>{const entry=entries.get(current());if(entry&&mayLeave(entry))activate(entry,true);},
     canAutoUpdateChatInbox:()=>current()==='chat'&&!revalidating()&&!callUi?.hasActiveCall?.()&&entries.get('chat')?.instance?.canAutoUpdateInbox?.()===true,
     getSession:session,canResumeSavedOwner:()=>ownerGrant?.canResumeAfterReload()===true,can,locale});
 })(typeof window==='object'?window:globalThis);

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.17",
-  "versionCode": 18,
-  "sha256": "8cbc5a33a3912203a2443a6b26ebe788b1a0f5edb9f5da7ff1b7e26b1716a36a",
-  "size": 48767521,
-  "url": "/business-updates/releases/mark-accounting-18.apk",
+  "versionName": "1.0.18",
+  "versionCode": 19,
+  "sha256": "cc6dfd950f2e1c8c57a0abcaa6ea517ea9c9ae4020df75a13573e2e25487cdf2",
+  "size": 48777521,
+  "url": "/business-updates/releases/mark-accounting-19.apk",
   "channel": "test",
   "notes": {
-    "en": "Android checks for a visible screen after unlocking or returning to the app without reloading your form. Repeated delays show recovery options. The original page returns if it responds. Update checks no longer overlap.",
-    "ar": "يتحقّق التطبيق من ظهور الصفحة بعد فتح قفل الشاشة أو الرجوع من الخلفية، دون إعادة تحميل النموذج تلقائيًا. إذا تكرّر التأخّر تظهر خيارات الاستعادة. تعود الصفحة نفسها عند استجابتها، ولا تتداخل فحوص التحديث.",
-    "tr": "Android uygulaması kilidi açınca veya geri dönünce formu yenilemeden görünümü denetler. Gecikmeler tekrarlanırsa kurtarma seçenekleri görünür. Yanıt geldiğinde aynı sayfa geri döner. Güncelleme kontrolleri çakışmaz.",
-    "fr": "Au déverrouillage et au retour dans l’application Android, un contrôle visuel préserve le formulaire sans le recharger. En cas de délais répétés, les options de récupération apparaissent. La page revient dès qu’elle répond. Les vérifications de mise à jour sont espacées.",
-    "ru": "После разблокировки или возврата приложение Android проверяет видимость страницы без перезагрузки формы. При повторных задержках появятся варианты восстановления. Страница вернётся, когда ответит. Проверки обновлений не пересекаются."
+    "en": "Accounting groups matching items from active saved invoices, with quantities and references to the original orders. Add a factory request manually, track progress and print the plan without recording another sale. Review pro forma invoice details and choose a loading date with shortcuts based on the registration date. Sharper QR codes on documents. Local glossary for the production plan. In WOW Chat settings, company owners can select recipients for private messages or alerts when pro formas, payments or production tickets are saved. Off by default.",
+    "ar": "يجمع قسم التصنيع في المحاسبة البنود المتطابقة من الفواتير النشطة المحفوظة، ويعرض الكميات ومراجع الطلبيات الأصلية. أضف طلب معمل يدويًا وتابع التنفيذ واطبع الخطة من دون تسجيل مبيع إضافي. راجع بيانات البروفورما بسرعة واختر موعد التحميل من المواعيد المقترحة حسب تاريخ التسجيل. رموز QR أوضح للمستندات وقاموس محلي لخطة التصنيع. يحدّد مالك الشركة من إعدادات واو شات من تصله رسالة خاصة أو إشعار عند حفظ البروفورما أو تعديلها أو تسجيل دفعة أو فتح بطاقة تصنيع. الإرسال متوقف افتراضيًا.",
+    "tr": "Muhasebedeki üretim bölümü, kayıtlı aktif faturaların aynı özellikteki ürünlerini miktarları ve sipariş referanslarıyla gruplar. Yeni bir satış kaydetmeden elle üretim talebi ekleyin, ilerlemeyi izleyin ve planı yazdırın. Proforma fatura bilgilerini kontrol edin ve kayıt tarihine göre önerilen yükleme tarihlerinden birini seçin. Belgelerde daha net QR kodları ve üretim planında yerel sözlük. Şirket sahibi WOW Sohbet ayarlarında proforma, ödeme ve üretim fişi için özel mesaj veya bildirim alacak kişileri seçebilir. Başlangıçta kapalıdır.",
+    "fr": "Dans la comptabilité, la fabrication regroupe les articles identiques des factures actives enregistrées, avec les quantités et les références des commandes. Ajoutez une demande de fabrication manuelle, suivez son avancement et imprimez le plan sans enregistrer une autre vente. Vérifiez les données de la facture pro forma et choisissez une date de chargement parmi les suggestions calculées à partir de la date d’enregistrement. Codes QR plus nets et glossaire local pour le plan de fabrication. Dans WOW Chat, le propriétaire choisit les destinataires des messages privés ou alertes pour les factures pro forma, paiements et fiches de fabrication. Désactivé par défaut.",
+    "ru": "В бухгалтерии раздел производства группирует одинаковые позиции сохранённых действующих счетов с указанием количества и исходных заказов. Добавляйте заявки на производство вручную, отслеживайте выполнение и печатайте план без оформления новой продажи. Проверьте данные счёта-проформы и выберите дату погрузки из вариантов, рассчитанных от даты регистрации. Чёткие QR-коды и локальный словарь для плана производства. В настройках чата WOW владелец выбирает получателей личных сообщений или уведомлений о проформах, платежах и производственных заданиях. По умолчанию отключено."
   }
 }
