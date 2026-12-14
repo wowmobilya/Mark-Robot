@@ -191,9 +191,10 @@
     if(/^[a-z0-9]{20}$/.test(config.projectRef)&&endpoint.hostname===config.projectRef+'.supabase.co'){
       info.append(link(service[5],'https://supabase.com/dashboard/project/'+config.projectRef));
     }
-    const month=make('div');
+    const month=make('div'),stream=make('div');
     const subscription=window.WFSubscriptionUsage?.mount({host:month,lang});
-    host.append(hero,...(subscription?[month]:[]),body,info);
+    const tilawa=window.WFSubscriptionUsage?.mountTilawa?.({host:stream,lang});
+    host.append(hero,...(subscription?[month]:[]),...(tilawa?[stream]:[]),body,info);
     window.WFNavigationMotion?.reveal?.(hero);
     let disposed=false,serviceRequest=null,reportedProvider=null,state=null,lastCalls=null,signature=null;
     let timer,pending=false,lastRead=0,control=null,connectionVersion=0;
@@ -337,7 +338,9 @@
       let report=null;
       try{report=(await request('plans.list',{includeSubscriptionUsage:true}))?.subscriptionUsage;}
       catch{/* Do not turn a failed request into a zero-minute report. */}
-      if(!disposed&&host.isConnected&&version===connectionVersion)subscription.update(report);
+      if(!disposed&&host.isConnected&&version===connectionVersion){
+        subscription.update(report);tilawa?.update(report?.tilawa);
+      }
     }
     async function perform(action,params={}){
       if(!visible()||pending)return;
@@ -378,14 +381,14 @@
     }
     function disconnected(){
       // Keep previous counters labelled and preserve the form until we can recheck its terms.
-      connectionVersion++;pause();subscription?.update(null);lastRead=0;body.hidden=true;refresh.disabled=check.disabled=true;
+      connectionVersion++;pause();subscription?.update(null);tilawa?.update(null);lastRead=0;body.hidden=true;refresh.disabled=check.disabled=true;
       details.replaceChildren();checked.textContent='';
       hero.dataset.service='offline';health.textContent=g.offline;
       showCalls(null);feedback.textContent='';
     }
     function close(){
       if(disposed)return;
-      disposed=true;pause();subscription?.dispose();observer.disconnect();
+      disposed=true;pause();subscription?.dispose();stream.remove();observer.disconnect();
       document.removeEventListener('visibilitychange',resume);
       window.removeEventListener('offline',disconnected);
       window.removeEventListener('online',resume);window.removeEventListener('pageshow',resume);

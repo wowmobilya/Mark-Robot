@@ -124,6 +124,19 @@ revoke all on function wow_limits.company_calls_base(uuid,uuid,text,jsonb) from 
 
 -- Read on explicit founder request only. Use the same UTC clock, lease cutoff
 -- and audio-to-video split as admission. No participant or room identifiers.
+-- Optional independent media telemetry. Never merge these counts into WOW calls or company quotas.
+create or replace function wow_limits.tilawa_summary()
+returns jsonb language plpgsql stable security invoker set search_path='' as $usage$
+declare result jsonb;
+begin
+ if to_regprocedure('tilawa.stream_summary()') is not null then
+   execute 'select tilawa.stream_summary()' into result;
+ end if;
+ return result;
+exception when invalid_schema_name or undefined_table or undefined_function or insufficient_privilege then return null;
+end $usage$;
+revoke all on function wow_limits.tilawa_summary() from public,anon,authenticated,service_role;
+
 create or replace function wow_limits.call_subscription_usage()
 returns jsonb language sql stable set search_path='' as $report$
  with bounds as (
@@ -156,6 +169,7 @@ returns jsonb language sql stable set search_path='' as $report$
  select jsonb_build_object(
    'capturedAt',b.sampled,'periodStart',b.first_at,
    'periodEnd',((b.first_at at time zone 'UTC')+interval '1 month') at time zone 'UTC',
+   'tilawa',wow_limits.tilawa_summary(),
    'companyCount',u.n,'nearCount',u.near_count,'reachedCount',u.reached_count,'truncated',u.n>100,'voiceSeconds',u.voice,'videoSeconds',u.video,
    'connectedCount',u.connected,'unconnectedCount',u.unanswered,
    'rows',coalesce((select jsonb_agg(jsonb_build_object(

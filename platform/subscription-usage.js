@@ -2,6 +2,26 @@
 (()=>{
   'use strict';
   const labels={
+    live:['تلاوة لايف · البث المباشر','Tilawa Live · Streaming','Tilawa Live · Canlı yayın','Tilawa Live · Diffusion en direct','Tilawa Live · Трансляции'],
+    portal:['تنزيل تلاوة لايف','Get Tilawa Live','Tilawa Live indir','Télécharger Tilawa Live','Скачать Tilawa Live'],
+    channels:['قنوات منشورة','Listed channels','Yayımlanan kanallar','Chaînes publiées','Опубликованные каналы'],
+    recent:['جلسات أبلغت خلال آخر ٩٠ ثانية','Sessions reporting in the last 90 s','Son 90 sn içinde bildiren oturumlar','Sessions signalées ces 90 dernières s','Сеансы с отчётом за 90 с'],
+    sessions:['جلسات أرسلت تقارير هذا الشهر','Sessions reporting this month','Bu ay bildiren oturumlar','Sessions signalées ce mois','Сеансы с отчётом за месяц'],
+    elapsed:['مدة البث المرصودة','Observed duration','İzlenen süre','Durée observée','Наблюдаемое время'],
+    videoTime:['مدة الفيديو المرصودة','Observed video time','İzlenen video süresi','Durée vidéo observée','Время видео'],
+    audioSent:['صوت مُرسَل','Audio sent','Gönderilen ses','Audio envoyé','Отправлено аудио'],
+    audioReceived:['صوت مُستقبَل','Audio received','Alınan ses','Audio reçu','Принято аудио'],
+    videoSent:['فيديو مُرسَل','Video sent','Gönderilen video','Vidéo envoyée','Отправлено видео'],
+    videoReceived:['فيديو مُستقبَل','Video received','Alınan video','Vidéo reçue','Принято видео'],
+    last:['آخر تقرير','Last report','Son rapor','Dernier rapport','Последний отчёт'],
+    noLive:['استهلاك البث غير متاح. لا توجد تقارير صالحة لهذا الشهر.','Streaming usage unavailable. No valid reports for this month.','Yayın kullanımı alınamadı. Bu ay için geçerli rapor yok.','Consommation indisponible. Aucun rapport valide ce mois-ci.','Расход недоступен. За этот месяц нет достоверных отчётов.'],
+    liveScope:[
+      'تقارير اختيارية مجهولة من أجهزة المضيفين منذ تفعيل القياس. الأرقام غير موثّقة وقد لا تشمل كل الجلسات. حجم الصوت والفيديو منفصل عن فاتورة المزوّد.',
+      'Anonymous, opt-in host reports since metering began. These unverified media counts may omit sessions. Provider billing is separate.',
+      'Ölçüm başladığından beri yayıncıların isteğe bağlı anonim raporları. Doğrulanmamış medya verileri tüm oturumları kapsamayabilir. Sağlayıcı faturası ayrıdır.',
+      'Rapports anonymes et volontaires des hôtes depuis le début du suivi. Les volumes média non vérifiés peuvent omettre des sessions. Facturation du fournisseur distincte.',
+      'Добровольные анонимные отчёты ведущих с начала учёта. Данные об аудио и видео не проверены и могут охватывать не все сеансы. Счёт провайдера учитывается отдельно.'
+    ],
     title:['دقائق المكالمات الشهرية','Monthly call minutes','Aylık arama dakikaları','Minutes d’appel du mois','Минуты звонков за месяц'],
     voice:['صوت','Voice','Ses','Audio','Аудио'],
     video:['فيديو','Video','Görüntü','Vidéo','Видео'],
@@ -71,6 +91,56 @@
     if(text!=null)node.textContent=text;
     if(icon)window.WFAdminEmoji?.mark(node,icon);
     return node;
+  }
+  // Public channel listings and voluntary host observations are independent.
+  // Never infer traffic or session counts from the number of published channels.
+  function tilawaSummary(s,language){
+    const lang=languages.includes(language)?language:'en',t=k=>labels[k][languages.indexOf(lang)];
+    const num=new Intl.NumberFormat(lang).format,decimal=new Intl.NumberFormat(lang,{maximumFractionDigits:2}).format;
+    const bytes=n=>{
+      const power=n>=1e9?3:n>=1e6?2:n>=1e3?1:0;
+      return decimal(n/1000**power)+' '+['B','KB','MB','GB'][power];
+    };
+    const duration=n=>num(Math.floor(n/60))+' '+t('min')+(n%60?' '+num(n%60)+' '+t('sec'):'');
+    const result={title:t('live'),portal:t('portal'),note:t('liveScope'),missing:t('noLive'),fields:[],meta:''};
+    if(!s||![s.capturedAt,s.periodStart,s.periodEnd].every(timestamp))return result;
+    const at=Date.parse(s.capturedAt),start=Date.parse(s.periodStart),end=Date.parse(s.periodEnd),age=Date.now()-at;
+    if(age< -60000||age>120000||start>at||at>=end||Date.now()>=end)return result;
+    const clock=new Intl.DateTimeFormat(lang,{timeZone:'UTC',dateStyle:'short',timeStyle:'medium'}).format;
+    const month=new Intl.DateTimeFormat(lang,{timeZone:'UTC',month:'long',year:'numeric'}).format;
+    result.meta=month(start)+' · '+t('reading')+' '+clock(at)+' UTC';
+    if(count(s.listedChannels))result.meta+=' · '+t('channels')+' '+num(s.listedChannels);
+    const payload=['audioSent','audioReceived','videoSent','videoReceived'];
+    if(!timestamp(s.lastReportAt)||Date.parse(s.lastReportAt)<start||Date.parse(s.lastReportAt)>at||
+       ![s.sessions,s.liveSessions,s.seconds,s.videoSeconds,...payload.map(k=>s[k])].every(count)||
+       !s.sessions||s.liveSessions>s.sessions)return result;
+    result.meta+=' · '+t('last')+' '+clock(Date.parse(s.lastReportAt))+' UTC';
+    result.fields=[
+      [t('sessions'),num(s.sessions)],[t('recent'),num(s.liveSessions)],
+      [t('elapsed'),duration(s.seconds)],[t('videoTime'),duration(s.videoSeconds)],
+      ...payload.map(key=>[t(key),bytes(s[key])])
+    ];
+    return result;
+  }
+  function mountTilawa({host,lang}){
+    const intro=tilawaSummary(null,lang),heading=el('div','su-head'),meta=el('small'),totals=el('div','su-totals');
+    const unavailable=el('p','',intro.missing),portal=el('a','su-adjust',intro.portal,'download');
+    portal.href='https://tilawa.wowfurniture.com.tr/';portal.rel='noopener noreferrer';
+    portal.target='_blank';portal.referrerPolicy='no-referrer';
+    heading.append(el('h3','',intro.title,'screen'),portal);
+    unavailable.setAttribute('role','status');
+    host.classList.add('su-tilawa');host.dataset.markMotion='card';host.hidden=true;
+    host.append(heading,meta,unavailable,totals,el('small','',intro.note));
+    return {update(sample){
+      const report=tilawaSummary(sample,lang);
+      host.hidden=false;meta.textContent=report.meta;meta.hidden=!report.meta;
+      host.dataset.sample=report.fields.length?'reported':'missing';
+      unavailable.hidden=!!report.fields.length;totals.hidden=!report.fields.length;
+      totals.replaceChildren(...report.fields.map(([label,value])=>{
+        const cell=el('div'),reading=el('strong','',value);reading.dir='auto';
+        cell.append(el('span','',label),reading);return cell;
+      }));
+    }};
   }
   function mount({host,lang}){
     const locale=languages.includes(lang)?lang:'en',index=languages.indexOf(locale);
@@ -171,5 +241,5 @@
       disposed=true;sample=null;signature='';search.oninput=details.ontoggle=null;host.replaceChildren();
     }});
   }
-  window.WFSubscriptionUsage=Object.freeze({mount,summary});
+  window.WFSubscriptionUsage=Object.freeze({mount,summary,tilawaSummary,mountTilawa});
 })();

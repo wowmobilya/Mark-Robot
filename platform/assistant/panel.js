@@ -81,6 +81,7 @@
       reset();update();box.querySelector('input').focus({preventScroll:true});
     }
     function reload(){
+      if(mode==='tilawa')return tilawaReport();
       if(mode==='month')return monthlyReport();
       if(mode==='directory')return directory(pageOffset);
       if(mode==='usage')return usage();
@@ -333,7 +334,9 @@
       if(target)body.append(scope());
       else {
         const reports=node('div','mk-actions');
-        reports.append(make('mk-primary',w('charges'),monthlyReport,'chart'));body.append(reports);
+        reports.append(make('mk-primary',w('charges'),monthlyReport,'chart'),
+          make('',w('tilawa')+' · '+w('streams'),tilawaReport,'screen'));
+        body.append(reports);
       }
       for(const group of cmds.groups()){
         if(target&&cmds.scope(group[0])!=='company')continue;
@@ -480,6 +483,34 @@
     }
     // Reports never pass through the mutation runner. A partial source cannot
     // silently turn into a zero-dollar estimate or a scope change.
+    function tilawaReport(){
+      company=null;focusedApp='';enter('tilawa',w('tilawa'));
+      const key=serial,reading=node('div','mk-tilawa'),links=node('div','mk-actions');
+      links.append(make('mk-primary',w('streams'),()=>{dismiss();location.hash='calls';},'screen'));
+      body.append(reading,links);
+      async function check(){
+        if(!valid(key))return;
+        if(document.hidden){timer=setTimeout(check,30000);return;}
+        refresh.disabled=true;state(w('checking'),'busy');
+        let result=null;
+        try{
+          const data=await request('plans.list',{includeSubscriptionUsage:true,includeServerUsage:true});
+          result=data?.subscriptionUsage?.tilawa;
+        }catch{/* A missing host report cannot be converted into a zero. */}
+        if(!valid(key))return;
+        const report=window.WFSubscriptionUsage?.tilawaSummary?.(result,language);
+        const stats=node('div','mk-stats'),scroll=body.scrollTop;
+        if(report)for(const [label,value] of report.fields)stat(stats,label,value);
+        reading.replaceChildren(h(w('streams')));
+        if(report?.meta)reading.append(note(report.meta));
+        reading.append(report?.fields.length?stats:note(report?.missing||w('noData')));
+        if(report)reading.append(note(report.note));
+        body.scrollTop=scroll;refresh.disabled=false;
+        state(w('auto'),report?.fields.length?'ok':'warn');
+        timer=setTimeout(check,30000);
+      }
+      void check();
+    }
     function monthlyReport(){
       company=null;focusedApp='';enter('month',w('charges'));
       const key=serial;
@@ -543,13 +574,16 @@
       const parsed=window.WFMarkUnderstand.parse(text,context),suggestion=cmds.suggest(text,parsed,context);
       if(suggestion?.kind==='sensitive')return [{key:'privacy',id:'settings',icon:'shield',label:ct('sensitive'),detail:'',command:suggestion}];
       const command=suggestion||parsed;
+      const q=normal(text),stream=/تلاوه|تلاوا|tilawa|tilava|тилава|بث\s*(?:ال)?م[بي]اشر|live[ -]?stream|canlı yayın|canli yayin|diffusion en direct|прям\p{L}* (?:эфир|трансляц)/u;
+      if(stream.test(q)&&!parsed.companyIds.length&&!parsed.appIds.length&&
+         !/شركه|company|sirket|societe|компани/.test(q))
+        return [{key:'tilawa',id:'calls',icon:'screen',label:w('tilawa'),detail:w('streams'),command:{kind:'tilawa'}}];
       if(command.operation){
         const firm=companies.find(c=>c.id===command.companyIds[0]);
         const target=firm?clean(firm.name):cmds.scope(command.kind)==='company'?w('choose'):groupLabel(command.kind);
         const detail=[command.learned?ct('local'):'',ct('check')].filter(Boolean).join(' · ');
         return [{key:'execute-'+command.kind,id:'companies',icon:commandIcon(command.kind),label:ct(command.kind)+' · '+target,detail,command}];
       }
-      const q=normal(text);
       if(!command.requested&&!writes.has(command.kind)&&!command.search&&command.companyIds?.length===0){
         if(command.appIds?.length===1&&/الجديد|تحديث|اصدار|شو نزل|what.s new|update|release|version|yenilik|guncelleme|nouveaut|обновлен|нового/.test(q)){
           const app=command.appIds[0];
@@ -574,6 +608,7 @@
     async function select(command,question){
       if(!active()||isBusy())return;
       if(command.kind==='sensitive'){box.querySelector('input').value='';update();return;}
+      if(command.kind==='tilawa')return tilawaReport();
       if(command.kind==='month')return monthlyReport();
       if(command.kind==='edition')return webUpdate(command.app);
       if(command.operation)return resolveOperation(command,question);

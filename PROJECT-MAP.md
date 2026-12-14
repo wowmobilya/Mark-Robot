@@ -12,6 +12,7 @@
 | واجهة التطبيق الرئيسية | [صفحة البداية](index.html) |
 | إدارة التطبيقات لكل شركة | [الشاشة](platform/app-center.js) · [التصميم](platform/app-center.css) · [اكتشاف التطبيقات](scripts/build-app-registry.mjs) · [العزل والصلاحيات](supabase/modules/platform-apps.sql) · [التشغيل والاختبار](docs/company-apps-ar.md) |
 | أوامر «اسأل مارك» | `platform/assistant/brain.js` و`commands.js` و`editor.js` و`executor.js` و`companies.js` و`services.js` و`tests/admin-mark-*` | تصنيف محلي لأوامر الإدارة، اختيار الشركة وإكمال التفاصيل ثم موافقة واحدة وإعادة تحقق قبل التنفيذ. لا تُرسل الأسئلة إلى مزوّد خارجي. |
+| تقارير تلاوة لايف | `platform/subscription-usage.js` و`platform/assistant/panel.js` | `wow_limits.tilawa_summary()` يقرأ مجاميع اختيارية مستقلة من خدمة تلاوة عند توافرها، دون وسائط أو هوية. |
 | استهلاك المكالمات وفاتورة الاستضافة | `platform/subscription-usage.js` و`platform/hosting-billing.js` و`platform/analytics.js` | `supabase/modules/company-call-controls.sql` و`supabase/modules/hosting-billing.sql` و`docs/admin-billing-monitor-ar.md` |
 | موافقات مارك وبيانات الشركات | `platform/assistant/` و`tests/admin-assistant-*.cjs` | مطابقة محلية واختيار شركة واحدة، وقراءات محددة بالشركة، وموافقة لمرة واحدة على تعديل التطبيق أو الدور مع مراجعة إصدار الصلاحيات. |
 | اسأل مارك وقراءات الأقسام | `platform/section-center.js` و`platform/section-assistant.js` و`tests/admin-section-center.browser.cjs` | اقتراحات محلية وفتح صلاحيات الشركة المختارة. تستهلك البطاقات القراءات المتاحة للجلسة مع توقيت المصدر، ولا يُرسل السؤال إلى خادم. |

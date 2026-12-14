@@ -1,17 +1,19 @@
 /* Use the Calls panel's container, reduced-motion policy and light/dark controls. */
-#content #platform-page-calls>.platform-relay>.sub-usage{
+#content .mk-panel .mk-tilawa{display:grid;grid-template-columns:minmax(0,1fr);min-inline-size:0;gap:var(--mk-gap)}
+#content #platform-page-calls>.platform-relay>:is(.sub-usage,.su-tilawa){
   display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1;grid-row:auto;
   min-inline-size:0;gap:var(--op-gap);font-variant-numeric:tabular-nums;
   font-size:.88rem;line-height:1.5;overflow-wrap:anywhere;
 }
-#content #platform-page-calls .sub-usage[hidden],#content #platform-page-calls .sub-usage [hidden]{display:none!important}
-.sub-usage .su-head{
+#content #platform-page-calls :is(.sub-usage,.su-tilawa)[hidden],
+#content #platform-page-calls :is(.sub-usage,.su-tilawa) [hidden]{display:none!important}
+:is(.sub-usage,.su-tilawa) .su-head{
   display:flex;justify-content:space-between;align-items:center;gap:.25rem .75rem;flex-wrap:wrap;
 }
 #platform-page-calls .su-head h3{margin:0;font-size:1.06rem;line-height:1.5}
-.sub-usage small,.sub-usage .su-meter span{color:var(--op-muted);font-size:.8rem}
+:is(.sub-usage,.su-tilawa) small,.sub-usage .su-meter span{color:var(--op-muted);font-size:.8rem}
 .sub-usage[data-sample=previous] .su-head small,.su-meter[data-alert] small{color:var(--mc-stop);font-weight:650}
-.sub-usage .su-totals{
+:is(.sub-usage,.su-tilawa) .su-totals{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;
 }
 .su-totals>div{
@@ -60,7 +62,7 @@
 }
 #platform-page-calls a.su-adjust:is(:hover,:focus-visible){border-color:var(--mc-meter)}
 @container(min-width:36rem){
-  .sub-usage .su-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
+  :is(.sub-usage,.su-tilawa) .su-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
   #platform-page-calls .su-list li{
     grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)) minmax(7.5rem,.9fr);gap:.8rem;
   }

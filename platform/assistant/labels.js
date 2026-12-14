@@ -2,6 +2,8 @@
 (()=>{
   'use strict';
   const labels={
+    tilawa:['تلاوة لايف','Tilawa Live','Tilawa Live','Tilawa Live','Tilawa Live'],
+    streams:['استهلاك البث المباشر','Live streaming usage','Canlı yayın kullanımı','Consommation des diffusions en direct','Расход прямых трансляций'],
     browse:['الشركات والتطبيقات','Companies and apps','Şirketler ve uygulamalar','Sociétés et applications','Компании и приложения'],
     explain:['أقرأ بيانات الشركة من الخادم. أي تعديل للصلاحيات يحتاج موافقتك.','Company data comes from the server. Access changes require your approval.','Şirket verilerini sunucudan okurum. Yetki değişiklikleri onayınızı gerektirir.','Données lues sur le serveur. Chaque modification des droits exige votre accord.','Данные поступают с сервера. Изменения прав требуют подтверждения.'],
     back:['رجوع','Back','Geri','Retour','Назад'],
