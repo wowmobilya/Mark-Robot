@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=631');
 importScripts('./modules/platform/push/wow-push-sw.js?v=283');
-const CACHE_NAME = 'wow-furniture-v660-cloud';
+const CACHE_NAME = 'wow-furniture-v661-cloud';
 const urlsToCache = [
-  './app-updates.js?v=660', './release-notes-browser.js?v=660', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=659', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=659', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=659',
+  './app-updates.js?v=661', './release-notes-browser.js?v=661', './context-nav.js?v=656', './ui-navigation.js?v=656', './modules/business-apps/home.js?v=661', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=659', './modules/business-apps/home-workspace.css?v=658', './modules/business-apps/sections.js?v=661',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=654', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -16,7 +16,7 @@ const urlsToCache = [
   './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=632', './accounts-access.js?v=632', './company-join.js?v=631', './install-guide.js?v=631', './install-identity.js?v=631', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=649', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
   './app-updates.js?v=630', './release-notes-browser.js?v=630', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
-  './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=659', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
+  './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=661', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
   './modules/business-apps/launch.js', './company-install.js?v=619', './app-identity.js?v=626', './install-identity.js?v=624',
   './showroom/index.html', './showroom/manifest.webmanifest', './showroom/icon-180.png', './showroom/icon-192.png', './showroom/icon-512.png',
   './accounting/index.html', './accounting/manifest.webmanifest', './accounting/icon-180.png?v=626', './accounting/icon-192.png', './accounting/icon-192.png?v=626', './accounting/icon-512.png?v=626',
@@ -1262,6 +1262,28 @@ self.addEventListener('fetch', event => {
       return response;
     })());
     return;
+  }
+  // Public install pages must never open the signed-in workspace offline.
+  // Keep just the canonical public HTML. Never cache queries, feeds or packages.
+  if (sameOrigin && /^\/business-updates\/(accounting|showroom)\.json$/.test(url.pathname)) {
+    event.respondWith(fetch(request,{cache:'no-store'}));return;
+  }
+  if (sameOrigin && request.mode==='navigate' && /^\/(wow|business-updates)(?:\/index\.html|\/)?$/.test(url.pathname)) {
+    const key=new URL('/'+url.pathname.split('/')[1]+'/',url.origin).href;
+    event.respondWith((async()=>{
+      let response;
+      try { response=await fetch(request,{cache:'no-cache'}); } catch {}
+      if (response?.ok) {
+        if (url.href===key && !response.redirected && response.status===200 &&
+            /^text\/html\b/i.test(response.headers.get('content-type')||'') &&
+            !/(?:no-store|private)/i.test(response.headers.get('cache-control')||'')) {
+          try { await (await caches.open(CACHE_NAME)).put(key,response.clone()); } catch {}
+        }
+        return response;
+      }
+      if (response && response.status<500) return response;
+      return (await caches.match(key,{cacheName:CACHE_NAME}))||response||Response.error();
+    })());return;
   }
   // Never cache APKs or substitute the app shell for an offline download.
   if (sameOrigin && url.pathname.startsWith('/business-updates/releases/')) { event.respondWith(fetch(request)); return; }

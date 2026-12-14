@@ -6799,9 +6799,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=660" defer data-release="660"></script>
+<script src="app-updates.js?v=661" defer data-release="661"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=660" defer data-surface="main" data-release="660"></script>
+<script src="release-notes-browser.js?v=661" defer data-surface="main" data-release="661"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6863,9 +6863,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=658">
-<script src="modules/business-apps/ledger.js?v=659" defer></script>
-<script src="modules/business-apps/home.js?v=659" defer></script>
-<script src="modules/business-apps/sections.js?v=659" defer></script>
+<script src="modules/business-apps/ledger.js?v=661" defer></script>
+<script src="modules/business-apps/home.js?v=661" defer></script>
+<script src="modules/business-apps/sections.js?v=661" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -23443,7 +23443,19 @@ function qblCartSave() {
       tier:      i.tier,
       qty:       i.qty,
     }));
-    localStorage.setItem(window.WFAccountAccess?.cartKey()||'wf_qbl_cart', JSON.stringify(toSave));
+    const key = window.WFAccountAccess?.cartKey()||'wf_qbl_cart';
+    const pending = QBL_CART.pending;
+    if (pending && pending.items === QBL_CART.items) {
+      if (pending.key !== key || localStorage.getItem(key) !== pending.raw) {
+        qblCartLoad();
+        window.WFCartPage?.notifyChanged?.();
+        return;
+      }
+      for (const entry of pending.unresolved) toSave.push(entry);
+    }
+    const encoded = JSON.stringify(toSave);
+    localStorage.setItem(key, encoded);
+    if (pending && pending.items === QBL_CART.items) pending.raw = encoded;
     try{if(typeof wfDriveMarkDirty==='function')wfDriveMarkDirty('cart');}catch(_){}
   } catch(e) {}
 }
@@ -23451,7 +23463,8 @@ function qblCartSave() {
 function qblCartLoad() {
   try {
     if(window.WFAccountAccess&&!window.WFAccountAccess.can('invoices.edit'))return false;
-    const raw = localStorage.getItem(window.WFAccountAccess?.cartKey()||'wf_qbl_cart');
+    const key = window.WFAccountAccess?.cartKey()||'wf_qbl_cart';
+    const raw = localStorage.getItem(key);
     const saved = raw ? JSON.parse(raw) : [];
     if (!wfValidateCartEntries(saved)) return false;
     if (!Array.isArray(S.products)) return false;
@@ -23462,16 +23475,22 @@ function qblCartLoad() {
     for (const product of S.products) {
       if (product && !products.has(String(product.id))) products.set(String(product.id), product);
     }
-    const next = [];
+    const next = [], unresolved = [];
     for (const entry of saved) {
       const product = products.get(String(entry.productId));
-      if (!product) continue;
+      if (!product) {
+        unresolved.push({productId:entry.productId,tier:entry.tier||'A',qty:Math.max(1,parseInt(entry.qty)||1)});
+        continue;
+      }
       next.push({
         product,
         tier: entry.tier || 'A',
         qty: Math.max(1, parseInt(entry.qty) || 1),
       });
     }
+    // Offline products can arrive after the cart. Keep unresolved references
+    // scoped to this cart only, never as priced or transferable products.
+    QBL_CART.pending = unresolved.length ? {key,items:next,unresolved,raw} : null;
     QBL_CART.items = next;
     qblUpdateCartUI();
     qblRenderCartList();
@@ -23820,6 +23839,7 @@ function qblCartRemoveItem(idx) {
 
 /* ── مسح السلة ── */
 function qblClearCart() {
+  QBL_CART.pending = null;
   QBL_CART.items = [];
   qblUpdateCartUI();
   qblRenderCartList();
@@ -23838,7 +23858,9 @@ async function qblClearCartConfirm() {
   fr: "Vider le panier ?",
   ru: "Очистить корзину?"
 };
+  const items=QBL_CART.items,key=window.WFAccountAccess?.cartKey?.();
   if (await WFDialog.confirm(msgs[lang] || msgs.en)) {
+    if (items!==QBL_CART.items || key!==window.WFAccountAccess?.cartKey?.()) return;
     qblClearCart();
   }
 }
@@ -23877,6 +23899,17 @@ function qblCloseCart() {
 
 /* ── إرسال السلة للفاتورة ── */
 function qblSendToInvoice() {
+  if (QBL_CART.pending?.items === QBL_CART.items) {
+    const messages = {
+      ar:'بعض منتجات السلة غير متاحة. حدّث المنتجات أو امسح السلة قبل إنشاء الفاتورة.',
+      en:'Some cart products are unavailable. Refresh products or clear the cart before invoicing.',
+      tr:'Bazı ürünler mevcut değil. Faturadan önce ürünleri yenileyin veya sepeti temizleyin.',
+      fr:'Produits indisponibles. Actualisez les produits ou videz le panier avant de facturer.',
+      ru:'Некоторые товары недоступны. Обновите товары или очистите корзину перед созданием счёта.'
+    };
+    showToast(messages[S.lang]||messages.en,'in');
+    return;
+  }
   if (!QBL_CART.items.length) return;
 
   const lang = S.lang || 'ar';

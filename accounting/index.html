@@ -36,4 +36,21 @@ i{width:8px;height:8px;border:3px solid currentColor;box-shadow:0 1px 0 1px colo
 i:nth-child(2){color:#e85d55;--d:155ms}i:nth-child(3){color:#e6ac20;--d:310ms}i:nth-child(4){color:#20a565;--d:465ms}
 @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) i{animation:pulse 1.5s var(--d,0ms) ease-in-out infinite}}
 @keyframes pulse{0%,55%,100%{transform:scale(1)}26%{transform:scale(1.72)}}
-</style></head><body><main aria-busy="true"><img src="/accounting/icon-512.png?v=626" width="276" height="276" fetchpriority="high" alt="" onerror="this.hidden=true"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمحاسبة</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main></body></html>
+</style></head><body><main aria-busy="true"><img src="/accounting/icon-512.png?v=626" width="276" height="276" fetchpriority="high" alt="" onerror="this.hidden=true"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>واو للمحاسبة</h1><p role="status"></p><button id="retry" hidden>إعادة المحاولة</button></main><script>
+(()=>{
+  const retry=document.getElementById('retry');
+  function recover(){
+    if(!window.wowBusinessEntryRequest||!retry.isConnected||!retry.hidden)return;
+    let lang='ar';
+    try{lang=localStorage.getItem('wf_lang')||lang}catch{}
+    const labels={ar:['تعذّر بدء التطبيق. تحقّق من الاتصال وحاول مجددًا.','إعادة المحاولة'],en:['Unable to start. Check your connection.','Retry'],tr:['Uygulama açılamadı. Bağlantınızı kontrol edin.','Tekrar dene'],fr:['Démarrage impossible. Vérifiez votre connexion.','Réessayer'],ru:['Не удалось запустить приложение. Проверьте подключение.','Повторить']};
+    if(!Object.prototype.hasOwnProperty.call(labels,lang))lang='ar';
+    document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+    document.querySelector('main').removeAttribute('aria-busy');
+    document.querySelector('[role=status]').textContent=labels[lang][0];
+    retry.textContent=labels[lang][1];retry.onclick=()=>location.reload();retry.hidden=false;
+  }
+  const timer=setTimeout(recover,11000);
+  addEventListener('DOMContentLoaded',()=>{clearTimeout(timer);recover()},{once:true});
+})();
+</script></body></html>

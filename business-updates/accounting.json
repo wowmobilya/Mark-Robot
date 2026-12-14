@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.15",
-  "versionCode": 16,
-  "sha256": "c985a6c345502aaa7e3467529de0a7081ce7286998bd9caa2c684adb53185332",
-  "size": 48750541,
-  "url": "/business-updates/releases/mark-accounting-16.apk",
+  "versionName": "1.0.16",
+  "versionCode": 17,
+  "sha256": "ca9287b684b6870cd446878fb2c800af602d01a1ecb70da911b040df21f5f414",
+  "size": 48767545,
+  "url": "/business-updates/releases/mark-accounting-17.apk",
   "channel": "test",
   "notes": {
-    "en": "The app logo is back above the loading indicator. Android now starts on a light surface even in night mode. Your chosen theme returns after loading.",
-    "ar": "رجع شعار كل تطبيق فوق مؤشرات التحميل. يبدأ أندرويد بخلفية فاتحة حتى في الوضع الليلي، وبعد التحميل تظهر ألوانك المختارة.",
-    "tr": "Yükleme göstergesinin üzerinde uygulama logosu geri döndü. Android gece modunda da açık renkle başlar. Ardından seçtiğiniz tema uygulanır.",
-    "fr": "Le logo revient au-dessus de l’indicateur. Android démarre sur fond clair même en mode nuit, puis retrouve votre thème.",
-    "ru": "Логотип вернулся над индикатором загрузки. Android запускается на светлом фоне даже в ночном режиме, затем включается выбранная тема."
+    "en": "Find codes with Arabic digits or without dashes. Retry opening the app after a temporary loading problem. Keep items while the catalog loads. Review the statement when customer credit offsets an open bill.",
+    "ar": "ابحث بالأرقام العربية أو اكتب الرمز دون شرطات. يمكنك إعادة فتح التطبيق عند تعثّر التحميل مؤقتًا. تبقى أصناف السلة محفوظة أثناء تحميل المنتجات. عند وجود رصيد يخفّض المستحق، يظهر كشف العميل للمراجعة قبل التحصيل.",
+    "tr": "Kodları Arapça rakamlarla veya tire olmadan arayın. Geçici yükleme sorunlarında uygulamayı yeniden açmayı deneyin. Katalog yüklenirken sepet korunur. Müşteri alacağı varsa tahsilattan önce ekstreyi inceleyin.",
+    "fr": "Recherchez un code sans tirets ou avec des chiffres arabes. Relancez le chargement en cas d’erreur temporaire. Le panier est conservé pendant le chargement. En cas d’avoir, vérifiez le relevé avant encaissement.",
+    "ru": "Ищите коды без дефисов или с арабскими цифрами. Повторите запуск после временного сбоя загрузки. Состав корзины сохраняется во время загрузки. Если есть переплата, проверьте выписку до приёма денег."
   }
 }
