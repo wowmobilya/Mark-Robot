@@ -73,3 +73,28 @@ test('independent opt-in delivery proceeds with zero available email capacity',a
  assert.equal((await h(tick())).status,204);
  assert.deepEqual(operations,['claim','observe','prepare']);
 });
+
+test('domain gate reads only after a valid claim and fails closed without blocking push',async()=>{
+ const sender={name:'wowfurniture.com.tr',status:'verified',capabilities:{sending:'enabled'}};
+ for(const [data,ok] of [[[sender],true],[[{...sender,status:'pending'}],false],
+    [[{...sender,name:'other.example'}],false],[[{...sender,capabilities:{sending:'disabled'}}],false],
+    [[sender,sender],false],[null,false],[403,false]]){
+  const events=[];
+  const fetchImpl=async(path,options)=>{
+   if(path==='https://api.resend.com/domains?limit=20'){
+    assert.equal(options.method,'GET');assert.equal(options.redirect,'error');events.push('probe');
+    return data===403?new Response(null,{status:403}):Response.json({object:'list',data});
+   }
+   assert.ok(path.startsWith(url+'/rest/v1/rpc/mark_cost_'));
+   const body=JSON.parse(options.body);events.push(body.op);
+   if(body.op==='claim')return Response.json({accepted:true,checkDomain:true});
+   if(body.op==='observe'){
+    assert.equal(body.data.domainVerified,ok);assert.equal(body.data.canMail,ok);
+   }
+   return Response.json({accepted:true,devices:[]});
+  };
+  const h=createHandler({url,env,z,serviceKey:'test',fetchImpl,reader:async()=>stats});
+  assert.equal((await h(tick())).status,204);
+  assert.deepEqual(events,['claim','probe','observe','prepare']);
+ }
+});

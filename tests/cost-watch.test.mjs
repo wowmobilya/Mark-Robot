@@ -87,6 +87,7 @@ test('private invoice scope, monotonic evidence, fixed worker, one-time delivery
  const once=await wake();
  assert.equal((await work('observe',once,report)).batch,undefined);
  await sign(uid,sid);const r=await watch();assert.equal(r.mail,'sent');assert.equal(r.turn.bytes,0);
+ assert.equal(r.providers.find(p=>p.provider==='cloudflare').observedAt,null,'TURN must not timestamp an unverified bill');
  assert.equal(r.invoices[0].amount,20);assert.equal(r.invoices[0].status,'paid');
  assert.doesNotMatch(JSON.stringify(r),/private-id|nonce|ticket|reference|@/);
  await assert.rejects(sql('select * from mark_cost.personal'),/permission denied/);
@@ -134,4 +135,77 @@ test('private invoice scope, monotonic evidence, fixed worker, one-time delivery
  await assert.rejects(sql("select * from mark_cost.statements"),/permission denied/);
  await sign(member,sid2);assert.equal((await watch()).statements,undefined);
  await db.exec('reset role;delete from auth.sessions;');await sign(uid,sid);await assert.rejects(watch(),/ACCESS_DENIED/);
+});
+
+test('only confirmed active risks are re-armed on sender recovery, without another push or destination change',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ const q=async(text,args)=>(await db.query(text,args)).rows[0];
+ await db.exec("set timezone='Europe/Istanbul';create schema if not exists wow_ops;create schema if not exists wow_limits;");
+ const load=async m=>db.exec(await readFile(new URL('../supabase/modules/'+m+'.sql',import.meta.url),'utf8'));
+ for(const m of ['platform-companies','provider-usage','hosting-billing','cost-watch','cost-watch-schedule'])await load(m);
+ const uid=randomUUID();
+ await q('insert into auth.users(id,email_confirmed_at) values($1,now())',[uid]);
+ await q('insert into public.wow_platform_owners(user_id) values($1)',[uid]);
+ await q("update mark_cost.worker set mailbox='only@example.org',recipient=sha256(convert_to($1,'UTF8'))",[uid]);
+ await db.exec(`insert into wow_ops.hosting_billing_provider(singleton,period_start,period_end,due_date,verified_at,plan,subtotal,estimated_tax,currency,spend_cap_enabled)
+  values(true,current_date-22,current_date+6,current_date+6,now(),'Pro',25,5,'USD',true);
+  update public.wow_push_control set project_origin='https://sldthbnigivpsqixccah.supabase.co' where singleton`);
+ const rpc=async(op,ticket,data={})=>(await q("select public.mark_cost_worker($1,$2,$3) r",[op,ticket,JSON.stringify(data)])).r;
+ const cycle=async(check,verified,cfBilling='current')=>{
+  await db.exec("update mark_cost.worker set wake_at=now()-interval '1 hour';select mark_cost.wake()");
+  const {ticket}=await q("select headers->>'x-watch-ticket' ticket from net.local_test_calls order by id desc limit 1");
+  assert.equal((await rpc('claim',ticket)).checkDomain,check);
+  const report={turnBytes:0,cfBilling,invoices:[],resend:{},resendState:'current',canMail:true,domainVerified:verified};
+  return {ticket,...await rpc('observe',ticket,report)};
+ };
+ const first=await cycle(false,false,'denied');
+ assert.ok(first.warnings.some(w=>w.provider==='cloudflare'&&w.kind==='missing'));
+ assert.ok(first.warnings.some(w=>w.provider==='supabase'&&w.kind==='due'));
+ await rpc('finish',first.ticket,{batch:first.batch,state:'failed',outcome:'domain'});
+ // Simulate an older worker that discarded its rejected reservation ID.
+ await q("update mark_cost.warnings set batch=$1,mail_for=null,created_at=now()-interval '9 hours'",[first.batch]);
+ await q("update mark_cost.worker set reserved_at=now()-interval '8 hours'");
+ await load('cost-watch');await load('cost-watch');
+ assert.equal((await q('select count(*)::int n from mark_cost.warnings where batch is not null')).n,0);
+ assert.equal((await cycle(true,'true')).batch,undefined);
+ assert.equal((await cycle(true,false)).batch,undefined);
+ await q("update mark_cost.worker set mailbox='other@example.org'");
+ assert.equal((await cycle(true,true)).batch,undefined);
+ await q("update mark_cost.worker set mailbox='only@example.org',mail_result='domain'");
+ const recovered=await cycle(true,true);
+ assert.ok(recovered.batch);assert.notEqual(recovered.batch,first.batch);
+ assert.deepEqual(recovered.warnings,[{provider:'supabase',kind:'due'}]);
+ assert.equal((await q("select count(*)::int n from mark_cost.warnings where created_at>now()-interval '6 hours'")).n,0);
+ await rpc('finish',recovered.ticket,{batch:recovered.batch,state:'failed',outcome:'domain',verified:true});
+ assert.equal((await cycle(false,true)).batch,undefined,'cooldown even for a contradictory verified state');
+ await q("update mark_cost.worker set domain_retry_at=now()-interval '1 minute'");
+ const retried=await cycle(true,true);
+ assert.deepEqual(retried.warnings,recovered.warnings);
+ await rpc('finish',retried.ticket,{batch:retried.batch,state:'sent'});
+ assert.equal((await cycle(false,false)).batch,undefined);
+ assert.equal((await q('select count(*)::int n from mark_cost.warnings where delivered_at is not null')).n,1);
+});
+
+test('monthly relay projection uses UTC elapsed time and never counts the previous month or first day',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ await db.exec('create schema if not exists wow_ops;create schema if not exists wow_limits;');
+ for(const m of ['platform-companies','provider-usage','hosting-billing','cost-watch']){
+  await db.exec(await readFile(new URL('../supabase/modules/'+m+'.sql',import.meta.url),'utf8'));
+ }
+ // Bind the clock only in the in-memory test database.
+ const src=(await db.query("select pg_get_functiondef('mark_cost.detect()'::regprocedure) def")).rows[0].def;
+ await db.exec(src.replaceAll('now()', "current_setting('test.clock')::timestamptz"));
+ for(const [instant,reading,gb,expected] of [
+  ['2026-12-01 00:12','2026-11-30 23:59',999,0],
+  ['2026-12-01 23:59','2026-12-01 23:59',400,0],
+  ['2026-12-10 00:00','2026-12-09 20:00',500,0],
+  ['2026-12-10 00:00','2026-12-10 00:00',200,0],
+  ['2026-12-10 00:00','2026-12-10 00:00',310,1],
+  ['2026-12-10 00:00','2026-12-10 00:00',490,1]
+ ]){
+  await db.query("select set_config('test.clock',$1,false)",[instant+'+00']);
+  await db.query('update mark_cost.worker set turn_at=$1,turn_bytes=$2',[reading+'+00',gb*1e9]);
+  await db.exec('select mark_cost.detect()');
+  assert.equal((await db.query("select count(*)::int n from mark_cost.warnings where provider='cloudflare' and kind='forecast'")).rows[0].n,expected);
+ }
 });

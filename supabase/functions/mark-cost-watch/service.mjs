@@ -1,4 +1,4 @@
-import {collect,readBounded} from './readers.mjs';
+import {collect,readBounded,senderVerified} from './readers.mjs';
 import {sendCostPush} from './push.mjs';
 const labels={
  review:'اقترب موعد مراجعة اشتراك خاص. افتح الإعدادات للتحقق من حالته.',
@@ -65,10 +65,15 @@ export function createHandler({env,z,url,serviceKey,fetchImpl=fetch,reader=colle
   const ticket=request.headers.get('x-watch-ticket');
   if(!z.uuid().safeParse(ticket).success)return answer(403);
   try{
-   if((await rpc('claim',ticket))?.accepted!==true)return answer(403);
-   const stats=await reader({env,z,fetchImpl});
-   const canMail=Boolean(env.RESEND_API_KEY&&hasRoom(stats.resend,Date.now()));
-   const result=await rpc('observe',ticket,{...stats,canMail});
+   const claim=await rpc('claim',ticket);
+   if(claim?.accepted!==true)return answer(403);
+   const [stats,domainVerified]=await Promise.all([
+    reader({env,z,fetchImpl}),
+    claim.checkDomain===true?senderVerified({env,fetchImpl}).catch(()=>false):false
+   ]);
+   const canMail=Boolean(env.RESEND_API_KEY&&hasRoom(stats.resend,Date.now())&&
+     (claim.checkDomain!==true||domainVerified));
+   const result=await rpc('observe',ticket,{...stats,canMail,domainVerified});
    if(result?.accepted!==true)return answer(409);
    // Browser opt-in is separate from mail and never blocks the mail handoff.
    const push=sendCostPush({ticket,z,rpc:(op,t,data)=>rpc(op,t,data,true),fetchImpl}).catch(()=>{});
@@ -79,7 +84,8 @@ export function createHandler({env,z,url,serviceKey,fetchImpl=fetch,reader=colle
     let outcome='uncertain';
     try{outcome=await notify(event.data.batch,event.data.warnings,event.data.to);}catch{/* uncertain, reconcile with same provider key */}
     const sent=outcome==='sent';
-    const ack=await rpc('finish',ticket,{batch:event.data.batch,state:sent?'sent':'failed',outcome});
+    const ack=await rpc('finish',ticket,{batch:event.data.batch,state:sent?'sent':'failed',outcome,
+     ...(domainVerified&&outcome==='domain'?{verified:true}:{})});
     return answer(ack?.accepted===true&&sent?204:503);
    }finally{await push;}
   }catch{return answer(503);}

@@ -72,6 +72,25 @@ revoke all on mark_cost.personal from public,anon,authenticated,service_role;
 create index if not exists mark_cost_private_time on mark_cost.personal(owner_key,service_key,event_at desc);
 alter table mark_cost.warnings add column if not exists owner_key bytea;
 alter table mark_cost.worker add column if not exists mail_result text;
+-- Keep the original event time (push deduplication) separate from the most
+-- recent successful evaluation. Never forward a retry to a changed mailbox.
+alter table mark_cost.warnings add column if not exists confirmed_at timestamptz;
+alter table mark_cost.warnings add column if not exists mail_for bytea;
+alter table mark_cost.worker add column if not exists domain_retry_at timestamptz;
+-- Older workers cleared the batch pointer after a permanent 403. Only the
+-- sole, provably rejected reservation can be recovered without guessing.
+do $reconcile$
+declare w mark_cost.worker;
+begin
+ select * into w from mark_cost.worker where singleton for update;
+ if w.mail_result='domain' and w.attempts=3 and w.last_sent is null and w.batch is null
+    and w.recipient is not null and w.mailbox is not null and w.reserved_at>now()-interval '24 hours'
+    and (select count(distinct batch) from mark_cost.warnings)=1 then
+  update mark_cost.warnings set batch=null,mail_for=sha256(w.recipient||convert_to(lower(w.mailbox),'UTF8'))
+   where batch is not null and mail_for is null and delivered_at is null and (owner_key is null or owner_key=w.recipient)
+    and created_at between w.reserved_at-interval '6 hours' and w.reserved_at;
+ end if;
+end $reconcile$;
 create or replace function mark_cost.record_personal(p_owner text,p_service text,p_reference text,p_label text,
  p_event date,p_when timestamptz,p_state text,p_amount numeric,p_currency text,p_next date)
 returns boolean language plpgsql set search_path='' as $$
@@ -156,7 +175,7 @@ create or replace function mark_cost.statement_notice(target bytea,p_provider te
 returns void language sql set search_path='' as $$
  insert into mark_cost.warnings(provider,kind,fingerprint,owner_key)
  values(p_provider,kind,sha256(target||convert_to(p_provider||':dashboard:'||kind||':'||k,'UTF8')),target)
- on conflict do nothing;
+ on conflict(fingerprint) do update set confirmed_at=now();
 $$;
 revoke all on function mark_cost.record_statement(text,text,text,timestamptz,boolean,date,date,numeric,numeric,numeric,numeric,numeric,boolean) from public,anon,authenticated,service_role;
 revoke all on function mark_cost.statement_notice(bytea,text,text,text) from public,anon,authenticated,service_role;
@@ -165,7 +184,7 @@ create or replace function mark_cost.warn(p_provider text,p_kind text,p_key text
 returns void language sql set search_path='' as $$
  insert into mark_cost.warnings(provider,kind,fingerprint)
  values(p_provider,p_kind,sha256(convert_to(p_provider||':'||p_kind||':'||p_key,'UTF8')))
- on conflict do nothing;
+ on conflict(fingerprint) do update set confirmed_at=now();
 $$;
 create or replace function mark_cost.threshold(p_provider text,p_key text,p_value numeric,p_max numeric)
 returns void language plpgsql set search_path='' as $$
@@ -178,6 +197,7 @@ end $$;
 create or replace function mark_cost.detect() returns void language plpgsql set search_path='' as $$
 declare b wow_ops.hosting_billing_provider; u wow_limits.provider_usage; w mark_cost.worker;
  today date:=(now() at time zone 'Europe/Istanbul')::date;
+ month_utc timestamp:=date_trunc('month',now() at time zone 'UTC');
  period text; last_paid numeric; entry record; item jsonb; due int; duration numeric; k text; vol numeric; cap numeric;
 begin
  select * into b from wow_ops.hosting_billing_provider where singleton;
@@ -244,7 +264,10 @@ begin
     values('personal',case when entry.state='renewal' then 'due' else 'review' end,
       sha256(entry.owner_key||entry.service_key||convert_to(coalesce(entry.next_on,entry.event_on)::text||
        case when due<=1 then ':1' else ':7' end,'UTF8')),entry.owner_key)
-    on conflict do nothing;
+    on conflict(fingerprint) do update set confirmed_at=now();
+  elsif entry.state in ('paid','renewal','review') and due between -7 and -1 then
+    -- An old coverage date is not evidence of either renewal or a debit.
+    perform mark_cost.statement_notice(entry.owner_key,'personal','missing',encode(entry.service_key,'hex')||':'||entry.next_on);
   end if;
  end loop;
  if w.resend_at>=now()-interval '1 hour' then
@@ -254,9 +277,16 @@ begin
    end if;
   end loop;
  end if;
- if w.turn_at>=now()-interval '1 hour' then
+ if w.turn_at>=now()-interval '1 hour' and w.turn_at at time zone 'UTC'>=month_utc then
   -- Partial TURN only. This is an early signal, never a balance calculation.
-  perform mark_cost.threshold('cloudflare','turn:'||to_char(w.turn_at at time zone 'UTC','YYYY-MM'),w.turn_bytes,1000000000000);
+  period:='turn:'||to_char(month_utc,'YYYY-MM');
+  cap:=1000000000000;
+  perform mark_cost.threshold('cloudflare',period,w.turn_bytes,cap);
+  duration:=extract(epoch from ((w.turn_at at time zone 'UTC')-month_utc))/86400;
+  if duration>=1 and w.turn_bytes<cap and
+     w.turn_bytes::numeric*((month_utc+interval '1 month')::date-month_utc::date)>=cap*duration then
+   perform mark_cost.warn('cloudflare','forecast',period);
+  end if;
  end if;
  if w.turn_at is null or w.turn_at<now()-interval '2 hours' then
   perform mark_cost.warn('cloudflare','missing',coalesce(w.turn_at::text,'never'));
@@ -270,22 +300,32 @@ end $$;
 -- The worker never accepts a caller-supplied destination or provider URL.
 create or replace function public.mark_cost_worker(op text,ticket uuid,data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare w mark_cost.worker; i jsonb; n uuid; pins jsonb; deliver boolean;
+declare w mark_cost.worker; i jsonb; n uuid; pins jsonb; deliver boolean; dest bytea; blocked boolean;
 begin
  select * into strict w from mark_cost.worker where singleton for update;
+ dest:=sha256(w.recipient||convert_to(lower(w.mailbox),'UTF8'));
+ blocked:=w.mail_result is not distinct from 'domain';
  if op='claim' and ticket is not null and w.wake_at>now()-interval '2 minutes'
     and w.nonce_hash=sha256(convert_to(ticket::text,'UTF8')) and w.claimed_at is null then
   update mark_cost.worker set claimed_at=now() where singleton;
-  return '{"accepted":true}';
+  return jsonb_build_object('accepted',true,'checkDomain',blocked and coalesce(w.domain_retry_at<=now(),true));
  end if;
  if ticket is null or w.claimed_at is null or w.claimed_at<now()-interval '2 minutes'
     or w.nonce_hash is distinct from sha256(convert_to(ticket::text,'UTF8')) then return '{"accepted":false}';end if;
  if op='finish' and w.batch is not null and w.batch::text=data->>'batch' and w.run_at>=w.claimed_at then
   if data->>'state'='sent' then
    update mark_cost.warnings set delivered_at=now() where batch=w.batch;
-   update mark_cost.worker set mail='sent',mail_result='accepted',last_sent=now(),batch=null,nonce_hash=null where singleton;
+   update mark_cost.worker set mail='sent',mail_result='accepted',last_sent=now(),batch=null,domain_retry_at=null,nonce_hash=null where singleton;
   else
+   -- This 403 is definitive. Only this failure can release an unsent
+   -- reservation. Timeouts/unknown writes keep their original key and body.
+   if data->>'outcome'='domain' then
+    update mark_cost.warnings set batch=null,mail_for=coalesce(mail_for,dest)
+     where batch=w.batch and delivered_at is null;
+   end if;
    update mark_cost.worker set mail='failed',nonce_hash=null,
+    domain_retry_at=case when data->>'outcome'='domain' and data->'verified'='true'::jsonb then now()+interval '6 hours' end,
+    batch=case when data->>'outcome'='domain' then null else batch end,
     mail_result=case when data->>'outcome' in ('domain','access','rate','rejected','temporary','conflict') then data->>'outcome' else 'uncertain' end,
     attempts=case when data->>'outcome' in ('domain','access','rejected','conflict') then 3 else attempts end where singleton;
   end if;
@@ -297,7 +337,9 @@ begin
   perform mark_cost.record_invoice('cloudflare',i->>'ref',(i->>'issuedOn')::date,(i->>'dueDate')::date,
    (i->>'amount')::numeric,i->>'currency',i->>'status',now(),'api');
  end loop;
- deliver:=coalesce((data->>'canMail')::boolean,false) and w.mailbox is not null and exists(select 1 from public.wow_platform_owners f
+ blocked:=blocked and (coalesce(w.domain_retry_at>now(),false) or data->'domainVerified' is distinct from 'true'::jsonb
+   or data->'canMail' is distinct from 'true'::jsonb);
+ deliver:=not blocked and data->'canMail'='true'::jsonb and dest is not null and exists(select 1 from public.wow_platform_owners f
    join auth.users a on a.id=f.user_id where f.active and a.deleted_at is null and (a.banned_until is null or a.banned_until<now())
     and a.email_confirmed_at is not null and not coalesce(a.is_anonymous,false) and
     sha256(convert_to(a.id::text,'UTF8'))=w.recipient);
@@ -305,17 +347,29 @@ begin
   turn_at=case when data->>'turnBytes' is not null then now() else turn_at end,turn_bytes=coalesce((data->>'turnBytes')::bigint,turn_bytes),
   resend_state=data->>'resendState',resend_at=case when data->>'resendState'='current' then now() else resend_at end,
   quota=coalesce(nullif(data->'resend','null'),quota),run_at=now(),
-  mail=case when not deliver then 'unavailable' when mail in ('sent','failed') then mail else 'ready' end where singleton;
+  mail=case when blocked then 'failed' when deliver is not true then 'unavailable' when mail_result='domain' then 'ready'
+    when mail in ('sent','failed') then mail else 'ready' end,
+  mail_result=case when deliver and mail_result='domain' then null else mail_result end where singleton;
  perform mark_cost.detect();
  delete from mark_cost.warnings where created_at<now()-interval '120 days';
- if w.batch is not null and (exists(select from mark_cost.warnings where batch=w.batch and owner_key is not null and owner_key is distinct from w.recipient) or w.attempts>=3 or w.reserved_at<now()-interval '20 hours') then
+ if w.batch is not null and (exists(select from mark_cost.warnings where batch=w.batch and
+   (owner_key is not null and owner_key is distinct from w.recipient or mail_for is not null and mail_for is distinct from dest))
+   or w.attempts>=3 or w.reserved_at<now()-interval '20 hours') then
   update mark_cost.worker set batch=null,mail='failed' where singleton;
   w.batch:=null;
  end if;
- if deliver and (select count(distinct batch) from mark_cost.warnings where created_at>now()-interval '24 hours')<6
-   and (w.batch is not null or exists(select from mark_cost.warnings where batch is null and (owner_key is null or owner_key=w.recipient) and created_at>now()-interval '6 hours')) then
+ if deliver and (select count(distinct batch) from mark_cost.warnings where created_at>now()-interval '24 hours')<6 then
   n:=coalesce(w.batch,gen_random_uuid());
-  if w.batch is null then update mark_cost.warnings set batch=n where batch is null and (owner_key is null or owner_key=w.recipient) and created_at>now()-interval '6 hours';end if;
+  if w.batch is null then
+   update mark_cost.warnings set batch=n,mail_for=dest where batch is null and delivered_at is null
+    and (owner_key is null or owner_key=w.recipient) and (mail_for is null or mail_for=dest)
+    and (coalesce(confirmed_at,created_at)=now() and created_at>now()-interval '7 days'
+     or kind='increase' and owner_key=w.recipient and created_at>now()-interval '6 hours' and mail_for is null);
+   if not found then
+    update mark_cost.worker set nonce_hash=null where singleton;
+    return '{"accepted":true}';
+   end if;
+  end if;
   update mark_cost.worker set batch=n,reserved_at=case when w.batch is null then now() else w.reserved_at end,
    attempts=case when w.batch is null then 1 else attempts+1 end where singleton;
   select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind) order by provider,kind) into pins
@@ -347,7 +401,7 @@ begin
      else 'partial' end,'observedAt',x.at,'source',case when x.at is not null then x.via end) order by ord)
      from unnest(array['supabase','cloudflare','resend','openai','github','gemini']) with ordinality as p(name,ord)
      left join lateral (select observed_at,source from mark_cost.invoices where provider=name order by observed_at desc limit 1) r on true
-     cross join lateral (select case name when 'supabase' then b.verified_at when 'cloudflare' then greatest(w.cf_at,w.turn_at) when 'resend' then w.resend_at end as ts,
+     cross join lateral (select case name when 'supabase' then b.verified_at when 'cloudflare' then w.cf_at when 'resend' then w.resend_at end as ts,
       case name when 'cloudflare' then w.cf_state when 'resend' then w.resend_state end as st) z
      cross join lateral (select coalesce(z.ts,r.observed_at) as at,z.st as status,case when z.ts is null then r.source when name='supabase' then 'dashboard' else 'api' end as via) x),
    'invoices',coalesce((select jsonb_agg(jsonb_build_object('provider',provider,'issuedOn',issued_on,'dueDate',due_on,
@@ -355,6 +409,7 @@ begin
      from (select * from mark_cost.invoices order by issued_on desc,amount desc limit 50) a),'[]'::jsonb),
    'alerts',coalesce((select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind,'createdAt',created_at) order by created_at desc)
      from (select provider,kind,max(created_at) as created_at from mark_cost.warnings where created_at>now()-interval '7 days'
+      and (kind not in ('missing','forecast','stale','due','review','open','failed') or coalesce(confirmed_at,created_at)>=w.run_at)
       and (owner_key is null or (owner_key=w.recipient and owner_key=sha256(convert_to(auth.uid()::text,'UTF8'))))
       group by provider,kind order by created_at desc limit 12) a),'[]'::jsonb)
  ) into result;

@@ -97,6 +97,17 @@ function history(z,reply,now){
   return {cfBilling:partial?'partial':'current',invoices:[...unique.values()].filter(Boolean)};
 }
 
+// Only probe after an explicit domain rejection. A different verified domain
+// on the same team cannot authorize this sender. No DNS or account mutations.
+export async function senderVerified({env,fetchImpl=fetch}){
+  const result=await read(fetchImpl,performance.now()+2200,'https://api.resend.com/domains?limit=20',
+    env.RESEND_API_KEY,32768);
+  const list=result.data;
+  if(result.state!=='current'||list?.object!=='list'||!Array.isArray(list.data)||list.data.length>20)return false;
+  const found=list.data.filter(d=>d?.name==='wowfurniture.com.tr');
+  return found.length===1&&found[0].status==='verified'&&found[0].capabilities?.sending==='enabled';
+}
+
 export async function collect({env,fetchImpl=fetch,now=new Date(),z}){
   const deadline=performance.now()+5500;
   const account=env.WOW_CF_ACCOUNT_ID,token=env.WOW_CF_ANALYTICS_TOKEN;

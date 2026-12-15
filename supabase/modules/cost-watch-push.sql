@@ -104,6 +104,8 @@ begin
   and d.device_id ~ '^admin-approval-[a-f0-9-]{36}$' and (op='prepare' or d.binding_id=any(r.chosen))
   and exists(select from public.wow_push_control where singleton and enabled)
   and exists(select from mark_cost.warnings w where w.created_at>now()-interval '6 hours'
+   and (w.kind not in ('missing','forecast','stale','due','review','open','failed')
+    or coalesce(w.confirmed_at,w.created_at)>=(select run_at from mark_cost.worker where singleton))
    and (w.owner_key is null or w.owner_key=r.owner_hash)
    and w.created_at>coalesce(c.attempted_at,c.consented_at-interval '6 hours') and w.created_at<=now())
   order by c.attempted_at nulls first,d.id limit 4
