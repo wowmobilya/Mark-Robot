@@ -111,6 +111,8 @@ async function fixture(t, { lang = 'ar', width = 390, height = 844 } = {}) {
         requests: window.captureLog?.requests?.length,
         pending: !!window.captureLog?.release,
         hidden: document.hidden,
+        viewport: [innerWidth, innerHeight, visualViewport?.width, visualViewport?.height],
+        surface: document.querySelector('.wf-chat-camera')?.getBoundingClientRect().toJSON(),
         tracks: window.captureLog?.tracks?.map((track) => track.readyState),
       }))));
     await page.close();
@@ -135,6 +137,23 @@ async function fixture(t, { lang = 'ar', width = 390, height = 844 } = {}) {
     );
   const unsent = async () => assert.equal(await page.evaluate(() => captureLog.sends.length), 0);
   return { page, camera, action, stage, trigger, stopped, unsent };
+}
+
+// setViewportSize resolves before WebKit has necessarily emitted its visual-viewport
+// resize. Observe the requested dimensions and the completed layout before hit testing.
+async function rotate(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await page.waitForFunction(
+    ([w, h]) => {
+      const viewport = window.visualViewport;
+      if (innerWidth !== w || innerHeight !== h) return false;
+      if (viewport && (Math.abs(viewport.width - w) > 1 || Math.abs(viewport.height - h) > 1)) return false;
+      const lens = document.querySelector('.wc-live');
+      return lens && Math.abs(lens.clientWidth - w) <= 1 && Math.abs(lens.clientHeight - h) <= 1;
+    },
+    [width, height],
+  );
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 }
 
 async function checkFrame(camera, keys) {
@@ -184,7 +203,7 @@ test('WOW CHAT camera fills the viewport, retains the caption, retakes and sends
     [568, 320],
     [1024, 768],
   ]) {
-    await page.setViewportSize({ width, height });
+    await rotate(page, width, height);
     await checkFrame(camera, ['close', 'shutter', 'flip', 'gallery']);
     assert.deepEqual(
       await camera.locator('.wc-live').evaluate((live) => [
@@ -196,7 +215,7 @@ test('WOW CHAT camera fills the viewport, retains the caption, retakes and sends
     );
     await screenshot(page, 'camera-live-' + width);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
+  await rotate(page, 390, 844);
   await action('grid').tap();
   assert.equal(await action('grid').getAttribute('aria-pressed'), 'true');
   await action('flip').tap();
