@@ -101,6 +101,66 @@ begin
 end $$;
 revoke all on function mark_cost.record_personal(text,text,text,text,date,timestamptz,text,numeric,text,date) from public,anon,authenticated,service_role;
 
+-- The dashboard reading is scoped to the verified founder and pinned account.
+-- Its current usage cost cannot produce a paid or issued invoice.
+create table if not exists mark_cost.statements(
+ owner_key bytea not null, provider text not null check(provider in ('cloudflare','resend')),
+ account_key bytea not null, observed_at timestamptz not null, empty boolean not null,
+ renewal date, period date, amount numeric(18,6), used_gb numeric(21,9), billable_gb numeric(21,9),
+ included_gb numeric(21,9), budget numeric(18,6), free boolean,
+ primary key(owner_key,provider),
+ check(isfinite(observed_at) and (renewal is null or isfinite(renewal))),
+ check(period is null or isfinite(period) and extract(day from period)=1),
+ check(used_gb between 0 and 999999999 and billable_gb between 0 and used_gb and included_gb between 0 and 999999999),
+ check(amount between 0 and 999999999 and budget between 0 and 999999999),
+ check(provider='resend' and free is not null and num_nonnulls(used_gb,billable_gb,included_gb,budget,amount,period)=0
+    or provider='cloudflare' and free is null and period is not null and amount is not null and renewal is not null
+       and num_nonnulls(used_gb,billable_gb,included_gb)=3)
+);
+alter table mark_cost.statements enable row level security;
+revoke all on mark_cost.statements from public,anon,authenticated,service_role;
+create or replace function mark_cost.record_statement(p_owner text,p_account text,p_provider text,p_at timestamptz,
+ p_empty boolean,p_renewal date,p_period date,p_amount numeric,p_used numeric,p_billed numeric,p_included numeric,p_budget numeric,p_free boolean)
+returns boolean language plpgsql set search_path='' as $$
+declare target bytea; previous mark_cost.statements; today date:=(p_at at time zone 'Europe/Istanbul')::date;
+begin
+ if p_owner is null or p_owner !~ '^[a-f0-9]{64}$' or p_account is null or p_account !~ '^[a-f0-9]{64}$'
+   or p_at is null or not isfinite(p_at) or p_at>clock_timestamp()+interval '2 minutes' or p_at<now()-interval '24 hours'
+   or p_renewal is not null and (p_renewal<today or p_renewal>today+732)
+   or p_period is not null and p_period<>date_trunc('month',p_at at time zone 'UTC')::date
+   or p_amount<>round(p_amount,6) or p_budget<>round(p_budget,6)
+   or p_used<>round(p_used,9) or p_billed<>round(p_billed,9) or p_included<>round(p_included,9)
+   then raise exception 'INVALID_STATEMENT';end if;
+ select w.recipient into target from mark_cost.worker w join public.wow_platform_owners f
+  on sha256(convert_to(f.user_id::text,'UTF8'))=w.recipient and f.active
+  join auth.users a on a.id=f.user_id and a.email_confirmed_at is not null and a.deleted_at is null
+   and (a.banned_until is null or a.banned_until<now()) and not coalesce(a.is_anonymous,false)
+  where w.singleton and sha256(convert_to(lower(w.mailbox),'UTF8'))=decode(p_owner,'hex') for update of w;
+ if target is null then raise exception 'OWNER_UNAVAILABLE';end if;
+ select * into previous from mark_cost.statements where owner_key=target and provider=p_provider;
+ if previous.account_key<>decode(p_account,'hex') then raise exception 'PROVIDER_MISMATCH';end if;
+ if previous.observed_at>=p_at then return false; end if;
+ insert into mark_cost.statements(owner_key,provider,account_key,observed_at,empty,renewal,period,amount,used_gb,billable_gb,included_gb,budget,free)
+ values(target,p_provider,decode(p_account,'hex'),p_at,p_empty,p_renewal,p_period,p_amount,p_used,p_billed,p_included,p_budget,p_free)
+ on conflict(owner_key,provider) do update set observed_at=excluded.observed_at,empty=excluded.empty,renewal=excluded.renewal,
+  period=excluded.period,amount=excluded.amount,used_gb=excluded.used_gb,billable_gb=excluded.billable_gb,
+  included_gb=excluded.included_gb,budget=excluded.budget,free=excluded.free;
+ if (p_amount>coalesce(case when previous.period=p_period then previous.amount end,0)
+     or previous.free is true and p_free is false) then
+  perform mark_cost.statement_notice(target,p_provider,'increase',coalesce(p_period::text,today::text)||':'||coalesce(round(p_amount,6)::text,'plan'));
+ end if;
+ return true;
+end $$;
+
+create or replace function mark_cost.statement_notice(target bytea,p_provider text,kind text,k text)
+returns void language sql set search_path='' as $$
+ insert into mark_cost.warnings(provider,kind,fingerprint,owner_key)
+ values(p_provider,kind,sha256(target||convert_to(p_provider||':dashboard:'||kind||':'||k,'UTF8')),target)
+ on conflict do nothing;
+$$;
+revoke all on function mark_cost.record_statement(text,text,text,timestamptz,boolean,date,date,numeric,numeric,numeric,numeric,numeric,boolean) from public,anon,authenticated,service_role;
+revoke all on function mark_cost.statement_notice(bytea,text,text,text) from public,anon,authenticated,service_role;
+
 create or replace function mark_cost.warn(p_provider text,p_kind text,p_key text)
 returns void language sql set search_path='' as $$
  insert into mark_cost.warnings(provider,kind,fingerprint)
@@ -156,6 +216,23 @@ begin
   if entry.state in ('failed','open') then perform mark_cost.warn(entry.provider,entry.state,encode(entry.reference,'hex'));end if;
   due:=entry.due_on-today;
   if due between 0 and 7 then perform mark_cost.warn(entry.provider,'due',encode(entry.reference,'hex')||case when due<=1 then ':1' else ':7' end);end if;
+ end loop;
+ for entry in select * from mark_cost.statements where owner_key=w.recipient loop
+  due:=entry.renewal-today;
+  if due between 0 and 7 then
+   perform mark_cost.statement_notice(entry.owner_key,entry.provider,'due',entry.renewal::text||case when due<=1 then ':1' else ':7' end);
+  end if;
+  if entry.observed_at<now()-interval '24 hours' or
+     (entry.period is not null and entry.period<>date_trunc('month',now() at time zone 'UTC')::date) then
+   perform mark_cost.statement_notice(entry.owner_key,entry.provider,'stale',entry.observed_at::text);
+  else
+   for vol,cap,k in select * from (values(entry.amount,entry.budget,'budget'),(entry.used_gb,entry.included_gb,'included')) q loop
+    if cap>0 and vol>=cap*.8 then
+     perform mark_cost.statement_notice(entry.owner_key,entry.provider,'quota',
+       entry.period::text||':'||k||case when vol>=cap then ':100' when vol>=cap*.95 then ':95' else ':80' end);
+    end if;
+   end loop;
+  end if;
  end loop;
  -- One current event per service; a confirmed cancellation ends reminders.
  for entry in select distinct on (service_key) * from mark_cost.personal where owner_key=w.recipient
@@ -282,6 +359,12 @@ begin
       group by provider,kind order by created_at desc limit 12) a),'[]'::jsonb)
  ) into result;
  if w.recipient=sha256(convert_to(auth.uid()::text,'UTF8')) then
+  result:=result||jsonb_build_object('statements',coalesce((select jsonb_agg(jsonb_build_object(
+   'provider',provider,'observedAt',observed_at,'renewal',renewal,'empty',empty,
+   'product',case provider when 'cloudflare' then 'realtime' else 'mail' end,'period',period,
+   'amount',amount,'usedGB',used_gb,'billableGB',billable_gb,'includedGB',included_gb,'budget',budget,'free',free)
+    order by provider) from mark_cost.statements where owner_key=w.recipient),'[]'::jsonb),
+   'mailReason',case when w.mail='failed' and w.mail_result='domain' then 'domain' end);
   result:=result||jsonb_build_object('personal',coalesce((select jsonb_agg(jsonb_build_object(
     'label',p.label,'status',p.state,'eventOn',p.event_on,'observedAt',p.observed_at,
     'amount',p.amount,'currency',p.currency,'nextOn',case when p.seq=1 then p.next_on end)

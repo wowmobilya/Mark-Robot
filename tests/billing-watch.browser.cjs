@@ -21,6 +21,11 @@ for(const [engine,width,lang] of [[chromium,390,'ar'],[webkit,320,'tr'],[firefox
       invoices:[{...bill,amount:15.25,issuedOn:'2026-10-22',status:'open',dueDate:'2026-11-28'},bill],
       alerts:[{provider:'supabase',kind:'due',createdAt:at}],turn:{bytes:130445602,observedAt:old}};
     data.resend={observedAt:at,daily,monthly};
+    const cf={provider:'cloudflare',product:'realtime',empty:true,observedAt:old,period:'2026-09-01',amount:0,
+      usedGB:1.125,billableGB:0,includedGB:400,free:null,renewal:null,budget:20};
+    const mailPlan={provider:'resend',product:'mail',empty:true,observedAt:at,period:null,amount:null,
+      usedGB:null,billableGB:null,includedGB:null,free:true,renewal:'2026-11-20',budget:null};
+    data.statements=[cf,mailPlan];
     let model=data;
     await start(p,lang);
     await p.route(origin+'/rest/v1/rpc/wow_billing_watch',async r=>{
@@ -52,14 +57,37 @@ for(const [engine,width,lang] of [[chromium,390,'ar'],[webkit,320,'tr'],[firefox
     assert.match(await section.locator('details[open]').last().innerText(),/TURN/);
     assert.equal(await section.locator('.bw-quota').count(),2);
     assert.equal(await section.locator('.bw-quota progress').getAttribute('value'),'50');
+    const observations=section.locator('.bw-statement');
+    assert.equal(await observations.count(),2);
+    assert.equal(await observations.first().locator('.bw-warn').count(),1);
+    assert.equal(await observations.last().locator('.bw-warn').count(),0);
+    const cfRow=section.locator('.bw-row').filter({hasText:'Cloudflare'});
+    const emailRow=section.locator('.bw-row').filter({hasText:'Resend'});
+    assert.match(await cfRow.innerText(),/API/);
+    assert.equal(await cfRow.locator('bdi').filter({hasText:'GB'}).count(),3);
+    const costs=cfRow.locator('bdi').filter({hasText:'USD'});
+    assert.equal(await costs.count(),2);
+    assert.match(await costs.first().innerText(),/0[.,]00|٠٫٠٠/);
+    assert.doesNotMatch(await emailRow.innerText(),/USD|GB/);
+    assert.equal(await emailRow.locator('time[datetime="2026-11-20"]').count(),1);
+    if(lang==='en'){
+      assert.match(await emailRow.innerText(),/Free plan/);
+      assert.match(await cfRow.innerText(),/September 2026/);
+      assert.match(await cfRow.innerText(),/No invoices issued/);
+      assert.doesNotMatch(await cfRow.innerText(),/Free plan/);
+      assert.match(await cfRow.innerText(),/Alert threshold/);
+    }
     await layout(p);
     if(process.env.MARK_BILLING_PREVIEW)await p.screenshot({path:process.env.MARK_BILLING_PREVIEW+'/watch-'+width+'.png'});
     await p.locator('[data-mc-group=billing] .mc-disclosure').tap();
     await value.waitFor({state:'detached'});await link.tap();await value.waitFor();
-    model={...data,invoices:[],providers:[],alerts:[],mail:'failed',lastRun:old,turn:null,resend:null};
+    model={...data,invoices:[],providers:[],alerts:[],mail:'failed',mailReason:'domain',lastRun:old,turn:null,resend:null,
+      statements:[{...cf,amount:'0'},{...mailPlan,product:'realtime'}]};
     await button.tap();await section.locator('.bw-first p').waitFor();
     assert.equal(await section.locator('.bw-invoice').count(),0);
-    assert.equal(await section.locator('.bw-mail .bw-warn').count(),2);
+    assert.equal(await section.locator('.bw-mail .bw-warn').count(),3);
+    assert.match(await section.locator('.bw-mail').innerText(),/Resend/);
+    assert.equal(await observations.count(),0);
     assert.equal(await section.locator('details:visible').count(),1);
     await layout(p);
     model={...data,invoices:[{...bill,amount:null}]};

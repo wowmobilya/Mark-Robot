@@ -4,6 +4,17 @@
   'use strict';
   const names={supabase:'Supabase',cloudflare:'Cloudflare',github:'GitHub',openai:'OpenAI',resend:'Resend',gemini:'Gemini'};
   const labels={
+    domain:['وثّق نطاق الإرسال في Resend لاستقبال التنبيهات بالبريد.','Verify the sending domain in Resend to receive email alerts.','E-posta uyarılarını almak için Resend’de gönderen alan adını doğrulayın.','Vérifiez le domaine d’envoi dans Resend pour recevoir les alertes.','Подтвердите домен отправителя в Resend для получения уведомлений.'],
+    realtime:['البث والاتصال الفوري','Realtime','Gerçek zamanlı iletişim','Temps réel','Связь в реальном времени'],
+    emailPlan:['خدمة البريد','Email service','E-posta hizmeti','Service e-mail','Почтовый сервис'],
+    freePlan:['خطة مجانية','Free plan','Ücretsiz plan','Offre gratuite','Бесплатный тариф'],
+    noIssued:['لا فواتير صادرة عند الفحص','No invoices issued at check time','Kontrolde düzenlenmiş fatura yoktu','Aucune facture émise au dernier contrôle','На момент проверки счета не выставлены'],
+    outdated:['مرّ أكثر من يوم على القراءة','Reading over 24 hours old','Veri 24 saatten eski','Relevé de plus de 24 h','Данные старше суток'],
+    usageCost:['تكلفة الاستخدام منفصلة عن الفواتير','Usage cost, separate from invoices','Faturadan ayrı kullanım tutarı','Coût d’utilisation hors factures','Стоимость использования отдельно от счетов'],
+    usedGB:['المستخدم','Used','Kullanılan','Utilisé','Использовано'],
+    includedGB:['المشمول بالخطة','Included','Dahil','Inclus','Включено'],
+    billableGB:['الخاضع للفوترة','Billable','Faturalandırılabilir','Facturable','К оплате'],
+    alertBudget:['عتبة تنبيه دون إيقاف الإنفاق','Alert threshold only, no spending cap','Uyarı eşiği, harcamayı sınırlamaz','Seuil d’alerte sans blocage des dépenses','Порог уведомлений без ограничения расходов'],
     personal:['اشتراكاتي الشخصية','My personal subscriptions','Kişisel aboneliklerim','Mes abonnements personnels','Мои личные подписки'],
     personalReview:['راجع اشتراكاتك الشخصية','Review your personal subscriptions','Kişisel aboneliklerinizi kontrol edin','Vérifiez vos abonnements personnels','Проверьте личные подписки'],
     privateNote:['سجلّ خاص منفصل عن فواتير الخدمات. قد تظهر عدة أحداث للاشتراك نفسه.','Private history, separate from service invoices. One subscription may have several entries.','Hizmet faturalarından ayrı kişisel geçmiş. Aynı abonelik için birden fazla kayıt olabilir.','Historique privé distinct des factures de service. Un abonnement peut avoir plusieurs entrées.','Личная история отдельно от счетов сервисов. У одной подписки может быть несколько записей.'],
@@ -201,6 +212,41 @@
       }
       showPersonal();
     }
+    function statement(item,s,now){
+      const sizes=['usedGB','includedGB','billableGB'];
+      const value=n=>n===null||(Number.isFinite(n)&&n>=0);
+      if(!s||!instant(s.observedAt)||typeof s.empty!=='boolean'||
+        !(s.provider==='cloudflare'&&s.product==='realtime'||s.provider==='resend'&&s.product==='mail')||
+        !(s.free===null||typeof s.free==='boolean')||!(s.renewal===null||date(s.renewal))||
+        !(s.period===null||date(s.period)&&s.period.endsWith('-01'))||
+        ![...sizes,'amount','budget'].every(key=>value(s[key])))return;
+      const header=line(t('dashboard')+' · '+t(s.product==='mail'?'emailPlan':'realtime'),s.observedAt);
+      header.classList.add('bw-statement');
+      if(Date.parse(now)-Date.parse(s.observedAt)>86400000)header.prepend(el('strong','bw-warn',t('outdated')+' · '));
+      item.append(header);
+      const tags=[];
+      if(s.period)tags.push(new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',timeZone:'UTC'}).format(Date.parse(s.period)));
+      if(s.free===true)tags.push(t('freePlan'));
+      if(s.empty)tags.push(t('noIssued'));
+      if(tags.length)item.append(line(tags.join(' · ')));
+      const amount=new Intl.NumberFormat(lang,{style:'currency',currency:'USD',currencyDisplay:'code',maximumFractionDigits:20});
+      const size=new Intl.NumberFormat(lang,{maximumFractionDigits:20});
+      const volumes=sizes.filter(key=>s[key]!==null);
+      if(volumes.length){
+        const n=line('');
+        for(const k of volumes){
+          if(n.childNodes.length)n.append(' · ');
+          n.append(t(k)+' ',el('bdi','',size.format(s[k])+' GB'));
+        }
+        item.append(n);
+      }
+      for(const [key,label] of [['amount','usageCost'],['budget','alertBudget']]){
+        if(s[key]===null)continue;
+        const n=line(t(label));
+        n.append(' ',el('bdi','',amount.format(s[key])));item.append(n);
+      }
+      if(s.renewal)item.append(line(t('renewDate'),s.renewal,true));
+    }
     function render(m){
       const invoices=[...m.invoices].sort((a,b)=>b.issuedOn.localeCompare(a.issuedOn));
       first.replaceChildren(invoices.length?invoice(invoices[0]):el('p','',t('none')));
@@ -211,6 +257,7 @@
       const state=el('span','bw-badge',t(m.mail==='failed'?'mailError':m.mail));
       if(m.mail==='unavailable'||m.mail==='failed')state.classList.add('bw-warn');
       mail.replaceChildren(title,state);
+      if(m.mail==='failed'&&m.mailReason==='domain')mail.append(el('span','bw-warn',t('domain')));
       if(m.lastSent)mail.append(line(t('lastSent'),m.lastSent));
       if(m.lastRun)mail.append(line(t('lastRun'),m.lastRun));
       if(late)mail.append(el('span','bw-warn',t('paused')));
@@ -226,7 +273,9 @@
       sources.caption.textContent=t('sources')+(incomplete?' · '+t('incomplete'):'');
       for(const id of Object.keys(names)){
         const p=m.providers.find(x=>x.provider===id);
-        const item=row(id,t(p?.state||'unavailable'),p?.observedAt,p?.source);
+        const readings=Array.isArray(m.statements)&&m.statements.length<=2?m.statements.filter(s=>s?.provider===id):[];
+        const apiState=p?.state==='denied'&&readings.length?'API · ':'';
+        const item=row(id,apiState+t(p?.state||'unavailable'),p?.observedAt,p?.source);
         if(p?.state==='denied'||p?.state==='stale')item.classList.add('bw-warn');
         if(id==='cloudflare'&&m.turn){
           const stamp=m.turn.observedAt;
@@ -251,6 +300,7 @@
             info.append(line(t(Date.parse(q.resets_at)<=Date.parse(m.checkedAt)?'stale':'reset'),q.resets_at));item.append(info);
           }
         }
+        if(readings.length===1)statement(item,readings[0],m.checkedAt);
         sources.rows.append(item);
       }
       body.hidden=false;

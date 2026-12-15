@@ -90,5 +90,22 @@ test('private invoice scope, monotonic evidence, fixed worker, one-time delivery
  await sql('insert into public.wow_platform_owners(user_id) values($1)',[member]);
  await sign(member,sid2);const separate=await watch();
  assert.equal(separate.personal,undefined);assert(!separate.alerts.some(w=>w.provider==='personal'));
+ await db.exec('reset role');
+ const statement=(acct,amount,used,seconds)=>sql(`select mark_cost.record_statement(
+   encode(sha256(convert_to('only@example.org','UTF8')),'hex'),encode(sha256(convert_to($1,'UTF8')),'hex'),'cloudflare',
+   now()+$4*interval '1 second',true,current_date+5,date_trunc('month',now() at time zone 'UTC')::date,
+   $2,$3,0,1000,10,null) saved`,[acct,amount,used,seconds]);
+ assert.equal((await statement('tenant_a',0,0,-9)).saved,true);
+ await assert.rejects(statement('tenant_b',10,888,-7),/PROVIDER_MISMATCH/);
+ assert.equal((await statement('tenant_a',10,300,-18)).saved,false);
+ await assert.rejects(statement('tenant_a',-1,300,-7),/check constraint/);
+ assert.equal((await statement('tenant_a',8,810,-3)).saved,true);
+ await db.exec("select mark_cost.detect(); select mark_cost.detect()");
+ assert.equal((await sql("select count(*)::int n from mark_cost.warnings where owner_key is not null and provider='cloudflare'")).n,4);
+ await sign(uid,sid);const visible=await watch();
+ assert.equal(visible.statements[0].amount,8);assert.equal(visible.statements[0].usedGB,810);
+ assert.equal(visible.invoices.length,1);assert.doesNotMatch(JSON.stringify(visible),/tenant_a|account_key/);
+ await assert.rejects(sql("select * from mark_cost.statements"),/permission denied/);
+ await sign(member,sid2);assert.equal((await watch()).statements,undefined);
  await db.exec('reset role;delete from auth.sessions;');await sign(uid,sid);await assert.rejects(watch(),/ACCESS_DENIED/);
 });

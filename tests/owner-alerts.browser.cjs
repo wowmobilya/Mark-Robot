@@ -100,3 +100,46 @@ test('admin service worker displays only approval notices and scopes their desti
     await page.waitForURL(base+'#company/'+id+'/activation',{timeout:5000});
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('mobile device settings require explicit billing opt-in and reconcile a lost response without resubmitting',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ await page.route('https://admin.test/platform/',r=>r.fulfill({contentType:'text/html',body:'<html lang="ar" dir="rtl"><meta name="viewport" content="width=device-width"><section class="platform-notification-settings"></section></html>'}));
+ await page.goto('https://admin.test/platform/');
+ await page.addStyleTag({path:path.join(__dirname,'../platform/owner-alerts.css')});
+ await page.addScriptTag({path:path.join(__dirname,'../platform/owner-alert-device.js')});
+ await page.evaluate(()=>{
+  let sub,on=false;
+  window.costLog=[];
+  Object.defineProperty(window,'Notification',{value:{permission:'granted'}});
+  Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({active:true,scope:location.href,pushManager:{
+   getSubscription:async()=>sub,subscribe:async()=>sub={toJSON:()=>({}),unsubscribe:async()=>{sub=null;return true;}}
+  }})});
+  const request=async(action,data)=>{
+   if(action==='push.config')return {publicKey:'A'.repeat(87)};
+   if(action==='push.subscribe')return {subscribed:true};
+   if(action==='push.unsubscribe')return {};
+   if(action==='billingPush'){
+    costLog.push(data.enabled);
+    if(data.enabled!==null)on=data.enabled;
+    if(data.enabled===true)throw Error('ambiguous');
+    return {ok:true,available:true,enabled:on};
+   }
+   throw Error('Unexpected action');
+  };
+  window.handle=WFPlatformOwnerAlertDevice.mount({box:document.querySelector('section'),request,language:'ar',userId:'mock-id'});
+ });
+ const tap=name=>page.getByRole('button',{name}).tap({timeout:4000});
+ await tap('تفعيل إشعارات هذا الجهاز');
+ await page.getByRole('button',{name:'تفعيل تنبيهات الفواتير'}).waitFor({timeout:4000});
+ assert.deepEqual(await page.evaluate(()=>costLog),[null]);
+ await tap('تفعيل تنبيهات الفواتير');
+ await tap('التحقق من تنبيهات الفواتير');
+ await tap('إيقاف تنبيهات الفواتير');
+ assert.deepEqual(await page.evaluate(()=>costLog),[null,true,null,false]);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await tap('إيقاف إشعارات هذا الجهاز');
+ assert.equal(await page.getByRole('button',{name:/تنبيهات الفواتير/}).count(),0);
+ await page.evaluate(()=>handle.dispose());
+});
