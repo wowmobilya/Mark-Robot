@@ -1,0 +1,364 @@
+/* Shared signed-in subscription and company controls for WOW business apps. */
+(function(root){
+  'use strict';
+  const doc=root.document,html=doc.documentElement;
+  const surface=root.WFMarkChatApp?'chat':root.WFBusinessApp||root.WFWorkspaceUI;
+  const applications=['showroom','chat','accounting'];
+  if(surface==='mark')applications.unshift('mark');
+  if(!applications.includes(surface)||root.WFSubscriptionWorkspace)return;
+  const languages=['ar','en','tr','fr','ru'];
+  const lang=()=>languages.includes(html.lang)?html.lang:'ar';
+  const words={
+    title:['اشتراك الشركة','Company subscription','Şirket aboneliği','Abonnement de l’entreprise','Подписка компании'],
+    details:['الباقة وطلبات الوصول','Plan and access requests','Plan ve erişim istekleri','Forfait et demandes d’accès','Тариф и заявки на доступ'],
+    shared:['حساب واحد لتطبيقات الشركة حسب صلاحياتك.','One account for company apps, based on your permissions.','Şirket uygulamalarında izinlerinize göre tek hesap.','Un seul compte pour les applications selon vos droits.','Один аккаунт для приложений компании с учётом ваших прав.'],
+    users:['الموظفون والصلاحيات','Employees and permissions','Çalışanlar ve izinler','Employés et autorisations','Сотрудники и права'],
+    add:['إضافة موظف','Add employee','Çalışan ekle','Ajouter un employé','Добавить сотрудника'],
+    pair:['ربط جهاز بحساب موجود','Link a device to an existing account','Mevcut hesaba cihaz bağla','Associer un appareil à un compte existant','Привязать устройство к аккаунту'],
+    account:['اختر حسابك أو حساب موظف','Choose your account or an employee','Kendinizi veya bir çalışanı seçin','Choisissez votre compte ou un employé','Выберите себя или сотрудника'],
+    guide:['حدّد الحساب ثم أنشئ الرمز وامسحه من التطبيق على الجهاز الجديد. لا تشاركه مع شخص آخر. يتحقّق الخادم من حدّ أجهزة الباقة عند الربط.','Choose the account, create a code and scan it in the app on the new device. Keep it private. The server checks the device limit when linking.','Hesabı seçin, kodu oluşturun ve yeni cihazdaki uygulamadan tarayın. Kodu gizli tutun. Sunucu bağlarken cihaz sınırını kontrol eder.','Sélectionnez le compte et créez un code à scanner dans l’application du nouvel appareil. Gardez-le privé. Le serveur vérifie la limite d’appareils à la connexion.','Выберите аккаунт, создайте код и отсканируйте его в приложении на новом устройстве. Не передавайте код другим. Сервер проверит лимит устройств при привязке.'],
+    quota:['تم بلوغ حد الأجهزة في الباقة.','Your plan’s device limit has been reached.','Plandaki cihaz sınırına ulaşıldı.','Limite d’appareils atteinte.','Достигнут лимит устройств.'],
+    app:['التطبيق','Application','Uygulama','Application','Приложение'],
+    active:['الاشتراك فعّال','Active subscription','Abonelik etkin','Abonnement actif','Подписка активна'],
+    inactive:['الاشتراك غير فعّال','Inactive subscription','Abonelik etkin değil','Abonnement inactif','Подписка неактивна'],
+    expires:['تاريخ الانتهاء','Expiration date','Bitiş tarihi','Date d’expiration','Дата окончания'],
+    granted:['لديك صلاحية الوصول','You have access','Erişim izniniz var','Vous avez accès','Доступ разрешён'],
+    missing:['ليس لديك وصول لهذا التطبيق','No access to this app','Bu uygulamaya erişiminiz yok','Aucun accès à cette application','Нет доступа к приложению'],
+    access:['طلب الوصول','Request access','Erişim iste','Demander l’accès','Запросить доступ'],
+    renew:['طلب تجديد الاشتراك','Request renewal','Yenileme iste','Demander le renouvellement','Запросить продление'],
+    history:['طلباتي','My requests','İsteklerim','Mes demandes','Мои заявки'],
+    pending:['قيد المراجعة','Under review','İnceleniyor','En attente','На рассмотрении'],
+    approved:['تمت الموافقة','Approved','Onaylandı','Approuvée','Одобрено'],
+    rejected:['مرفوض','Rejected','Reddedildi','Refusée','Отклонено'],
+    confirm:['إرسال الطلب','Send request','İstek gönder','Envoyer la demande','Отправить заявку'],
+    cancel:['إلغاء','Cancel','İptal','Annuler','Отмена'],
+    close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    back:['رجوع','Back','Geri','Retour','Назад'],
+    note:['يُرسل الطلب للمراجعة فقط. لن يُخصم أي مبلغ عند الإرسال.','Sending a request for review does not charge you.','İstek onaya gönderilir. Gönderim için ücret alınmaz.','L’envoi de cette demande pour examen est sans frais.','Заявка отправляется на рассмотрение без списания средств.'],
+    loading:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
+    sending:['جارٍ الإرسال…','Sending…','Gönderiliyor…','Envoi…','Отправка…'],
+    refresh:['تحديث الحالة','Refresh status','Durumu yenile','Actualiser','Обновить статус'],
+    unavailable:['تعذّر التحقق من الاشتراك. أعد المحاولة عند الاتصال.','Could not verify the subscription. Retry when connected.','Abonelik doğrulanamadı. Bağlandığınızda yeniden deneyin.','Abonnement non vérifié. Réessayez une fois connecté.','Не удалось проверить подписку. Повторите при подключении.'],
+    unknown:['تعذّر تأكيد الإرسال. حدّث الحالة للتحقق من طلبك.','Delivery is uncertain. Refresh to check your request.','Gönderim doğrulanamadı. İsteğinizi kontrol etmek için yenileyin.','Envoi incertain. Actualisez pour vérifier votre demande.','Отправка не подтверждена. Обновите статус заявки.'],
+    slow:['طلبات كثيرة. أعد المحاولة لاحقًا.','Too many requests. Please try again later.','Çok fazla istek. Daha sonra tekrar deneyin.','Trop de demandes. Réessayez plus tard.','Слишком много заявок. Повторите позже.'],
+    discard:['هل تريد تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?','Kaydedilmemiş değişiklikler silinsin mi?','Abandonner les modifications ?','Отменить несохранённые изменения?']
+  };
+  const t=key=>words[key][languages.indexOf(lang())];
+  const name=app=>app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
+    root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
+  const paths={
+    device:'M9 3h6q3 0 3 3v12q0 3-3 3H9q-3 0-3-3V6q0-3 3-3ZM11 17h2',
+    card:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18M7 15h3',
+    refresh:'M20 9a8 8 0 0 0-14-2L3 10m0-6v6h6m-5 5a8 8 0 0 0 14 2l3-3m0 6v-6h-6',
+    users:'M3 20v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M18 5a3 3 0 0 1 0 6m0 3q4 0 4 6',
+    close:'M6 6l12 12M6 18 18 6',add:'M12 5v14M5 12h14',yes:'m4 12 5 5L20 6',back:'M20 12H4m7-7-7 7 7 7'
+  };
+  function node(tag,cls,text){
+    const el=doc.createElement(tag);
+    if(cls)el.className=cls;
+    if(text!=null)el.textContent=text;
+    return el;
+  }
+  function icon(id){
+    const mark=node('span','wf-sub-icon');
+    mark.setAttribute('aria-hidden','true');
+    mark.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg>';
+    return mark;
+  }
+  function button(key,path,onClick,compact=false){
+    const el=node('button','wf-sub-button');el.type='button';el.dataset.command=key;
+    el.append(icon(path));el.onclick=onClick;
+    if(compact){el.title=t(key);el.setAttribute('aria-label',t(key));}
+    else el.append(node('span','',t(key)));
+    return el;
+  }
+  function session(){
+    const access=root.WFAccountAccess,client=access?.service;
+    if(!access?.isRemote?.()||html.dataset.wfAccountState!=='ready'||!client?.request)return null;
+    const state=client.getSnapshot(),actor=state.currentAccount;
+    if(!state.authenticated||state.mode!=='remote'||!state.workspaceId||!actor?.id||state.userId!==actor.id||
+      actor.status!=='active'||!actor.role||actor.role==='customer')return null;
+    return {client,actor,workspaceId:state.workspaceId,
+      key:JSON.stringify([state.workspaceId,actor.id,actor.role,actor.sessionVersion,state.authGeneration])};
+  }
+  function canManage(){
+    const access=root.WFAccountAccess;
+    return !!root.WFAccounts?.mountCompany&&access.can('accounts.edit')&&access.can('settings.view')&&access.appAllowed(surface);
+  }
+  const date=value=>value&&Number.isFinite(Date.parse(value))?
+    new Intl.DateTimeFormat(lang(),{dateStyle:'medium'}).format(new Date(value)):'';
+  let live=null;
+  function open(app=surface){
+    const context=session();
+    if(!context||!applications.includes(app)||live||root.WFAccountAccess.isRevalidating())return;
+    const {client,workspaceId,actor,key}=context;
+    const dialog=node('dialog','wf-sub-dialog');
+    dialog.id='wfSubscriptionDialog';dialog.setAttribute('aria-labelledby','wfSubHeading');
+    const header=node('header','wf-sub-head'),heading=node('h2','',t('title'));
+    heading.id='wfSubHeading';heading.tabIndex=-1;
+    const body=node('div','wf-sub-body'),slot=node('div','wf-sub-slot'),summary=node('section','wf-sub-summary');
+    const feedback=node('p','wf-sub-feedback'),controls=node('div','wf-sub-actions'),log=node('div','wf-sub-history');
+    feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+    let accountDispose,ownerJoin,timer,request,writing=false,review='',snapshot=null;
+    const stop=new AbortController();
+    const current=()=>dialog.open&&session()?.key===key;
+    const valid=()=>current()&&!root.WFAccountAccess.isRevalidating();
+    function dispose(){
+      if(stop.signal.aborted)return;
+      stop.abort();clearTimeout(timer);request?.abort();accountDispose?.();ownerJoin?.dispose();memberApps?.dispose();
+      dialog.close();dialog.remove();live=null;
+    }
+    async function leave(close){
+      if(accountDispose&&root.WFAccounts.hasUnsavedChanges()){
+        if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
+      }
+      if(close||!accountDispose){dispose();return;}
+      accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
+      heading.textContent=t('title');back.hidden=true;heading.focus();load();
+    }
+    function pairing(){
+      if(actor.role!=='owner'||!root.WFCompanyJoin?.mountPairing)return null;
+      const person=node('select'),label=node('label','wf-sub-picker'),card=node('div','wf-sub-pair');
+      const warning=node('p','wf-sub-feedback');warning.setAttribute('role','status');
+      const accounts=()=>[actor,...(client.getSnapshot().accounts||[]).filter(a=>a.id!==actor.id)]
+        .filter(a=>a.status==='active'&&a.role!=='customer'&&(a.role!=='owner'||a.id===actor.id)&&
+          (!a.expiresAt||Date.parse(a.expiresAt)>Date.now()));
+      for(const a of accounts())person.add(new Option(a.name+' · @'+a.username,a.id));
+      label.append(node('span','',t('account')),person);
+      slot.append(label,node('p','wf-sub-guide',t('guide')),card,warning);
+      const lifetime=new AbortController();
+      function choose(){
+        card.replaceChildren();warning.textContent='';
+        const account=accounts().find(a=>a.id===person.value);
+        if(!account)return;
+        const mount=node('div');card.append(mount);
+        const stillSelected=()=>mount.isConnected&&!doc.hidden&&person.value===account.id&&
+          accounts().some(a=>a.id===account.id&&a.sessionVersion===account.sessionVersion&&a.role===account.role);
+        const pairingClient={async request(){
+          try{
+            const result=await client.request('device.issuePairing',{accountId:account.id},{
+              signal:lifetime.signal,assertAuthorized:()=>assertAuthorizedForOwner(stillSelected)});
+            assertAuthorizedForOwner(stillSelected);
+            const url=root.WFCompanyJoin.readPairing(result.url,new URL('/',root.location.origin));
+            if(!url||url!==result.url||new URL(url).origin!==root.location.origin)throw Error('INVALID_RESPONSE');
+            const encoded=new URL(url).hash.slice('#wf-device-pair='.length);
+            const proof=JSON.parse(root.atob(encoded.replace(/-/g,'+').replace(/_/g,'/')));
+            if(proof.workspaceId!==workspaceId||proof.userId!==account.id)throw Error('INVALID_RESPONSE');
+            warning.textContent='';return {url};
+          }catch(error){
+            if(stillSelected()&&error.code==='DEVICE_LIMIT_REACHED')warning.textContent=t('quota');
+            throw error;
+          }
+        }};
+        root.WFCompanyJoin.mountPairing({container:mount,client:pairingClient,account,lang:lang()});
+      }
+      person.onchange=choose;choose();
+      doc.addEventListener('visibilitychange',()=>{if(doc.hidden)choose();},{signal:lifetime.signal});
+      const revision=client.getSnapshot().revision;
+      root.addEventListener('wf-cloud-session-change',()=>{if(current()&&client.getSnapshot().revision!==revision)dispose();},{signal:lifetime.signal});
+      return ()=>{lifetime.abort();slot.replaceChildren();};
+    }
+    function team(mode){
+      if(!valid()||!canManage()||accountDispose||writing)return;
+      accountDispose=mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
+      if(!accountDispose){feedback.textContent=t('unavailable');return;}
+      const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
+      clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
+      dialog.dataset.team=mode;heading.textContent=t(mode==='pair'?'pair':'users');back.hidden=false;
+      slot.scrollTop=0;heading.focus();
+      if(mode==='add')slot.querySelector('#wfAccountsAdd')?.click();
+    }
+    const back=button('back','back',()=>leave(false),true);back.hidden=true;
+    const close=button('close','close',()=>leave(true),true);
+    header.append(back,heading,close);dialog.append(header,body,slot);slot.hidden=true;
+    const picker=node('label','wf-sub-picker'),select=node('select');
+    for(const id of applications)select.add(new Option(name(id),id,false,id===app));
+    picker.append(node('span','',t('app')),select);
+    const refresh=button('refresh','refresh',()=>load(),true);
+    const line=node('div','wf-sub-selection');line.append(picker,refresh);
+    const identity=node('div','wf-sub-identity');identity.append(icon('card'),node('bdi','',actor.name||actor.username),node('small','',t('shared')));
+    body.append(identity,line,summary,feedback,controls,log);
+    doc.body.append(dialog);
+    const managerAvailable=canManage();
+    if(managerAvailable){
+      const manage=node('div','wf-sub-team');
+      manage.append(button('add','add',()=>team('add')),button('users','users',()=>team('users')));
+      if(actor.role==='owner'&&root.WFCompanyJoin?.mountPairing)
+        manage.append(button('pair','device',()=>team('pair')));
+      body.append(manage);
+      if(actor.role==='owner')ownerJoin=root.WFCompanyJoin?.mountOwner({container:body,client,base:new URL('/',root.location.href),lang:lang()});
+    }
+    function check(){
+      if(!current()||(!root.WFAccountAccess.isRevalidating()&&managerAvailable!==canManage()))dispose();
+    }
+    function assertAuthorized(){
+      if(!valid())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+    }
+    let memberApps;
+    if(managerAvailable&&actor.role==='owner'&&root.WFMemberApps){
+      const host=node('div','wf-sub-member-apps');
+      body.querySelector('.wf-sub-team').before(host);
+      memberApps=root.WFMemberApps.mount({host,workspaceId,language:lang(),owner:true,current,
+        request:(action,params,guard)=>client.request(action,{...params,workspaceId},{signal:stop.signal,
+          assertAuthorized:()=>assertAuthorizedForOwner(guard)})});
+    }
+    function assertAuthorizedForOwner(guard){
+      assertAuthorized();
+      if(actor.role!=='owner'||!canManage()||guard&&!guard())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+    }
+    function schedule(){
+      clearTimeout(timer);
+      if(!doc.hidden&&!accountDispose&&!review&&!writing&&current())
+        timer=setTimeout(()=>load(true),60000);
+    }
+    function actions(){
+      controls.replaceChildren();
+      if(!snapshot)return;
+      if(review){
+        const title=node('strong','',t(review)+' · '+name(app));
+        const confirm=button('confirm','yes',send);
+        controls.append(title,node('p','',t('note')),button('cancel','close',()=>{
+          const key=review;review='';actions();schedule();
+          controls.querySelector('[data-command="'+key+'"]')?.focus();
+        }),confirm);confirm.focus();return;
+      }
+      const waiting=kind=>snapshot.requests.some(row=>row.kind===kind&&row.state==='pending');
+      for(const kind of snapshot.subscription.hasAccess?['renew']:['access','renew']){
+        if(waiting(kind))continue;
+        controls.append(button(kind,kind==='access'?'add':'refresh',()=>{
+          if(!valid()||writing||request||!snapshot)return;
+          clearTimeout(timer);review=kind;actions();
+        }));
+      }
+    }
+    function draw(data){
+      const sub=data?.subscription;
+      if(!sub||typeof sub.active!=='boolean'||typeof sub.hasAccess!=='boolean'||!Array.isArray(data.requests))
+        throw Error('INVALID_RESPONSE');
+      const rows=data.requests.filter(row=>row?.app===app&&['renew','access'].includes(row.kind)&&
+        ['pending','approved','rejected'].includes(row.state));
+      snapshot={subscription:sub,requests:rows};
+      const title=node('strong','',t(sub.active?'active':'inactive'));
+      summary.replaceChildren(title);
+      if(typeof sub.plan==='string'&&sub.plan.trim())summary.append(node('bdi','wf-sub-plan',sub.plan));
+      summary.append(node('span','',t(sub.hasAccess?'granted':'missing')));
+      const expires=date(sub.expiresAt);if(expires)summary.append(node('span','',t('expires')+' · '+expires));
+      log.replaceChildren();if(rows.length)log.append(node('h3','',t('history')));
+      for(const row of rows){
+        const item=node('div','wf-sub-row');
+        item.append(node('span','',t(row.kind)),node('strong','',t(row.state)),
+          node('time','',date(row.reviewedAt||row.createdAt)));
+        log.append(item);
+      }
+      feedback.textContent='';actions();
+    }
+    function reset(message){
+      snapshot=null;review='';feedback.textContent=message;controls.replaceChildren();summary.replaceChildren();log.replaceChildren();
+    }
+    async function load(background=false){
+      if(!valid()||writing||accountDispose)return;
+      clearTimeout(timer);request?.abort();
+      const flight=request=new AbortController(),target=app;
+      const focused=controls.contains(doc.activeElement)?doc.activeElement.dataset.command:null;
+      refresh.disabled=true;
+      if(!background)reset(t('loading'));
+      else controls.inert=true;
+      try{
+        const result=await client.request('subscription.status',{workspaceId,app:target},{signal:flight.signal,assertAuthorized});
+        if(!valid()||request!==flight)return;
+        draw(result);
+      }catch(error){
+        if(current()&&request===flight)reset(t(error.code==='RATE_LIMITED'?'slow':'unavailable'));
+      }finally{
+        if(request===flight){
+          request=null;refresh.disabled=false;controls.inert=false;
+          if(focused)controls.querySelector('[data-command="'+focused+'"]')?.focus({preventScroll:true});
+          if(snapshot)schedule();
+        }
+      }
+    }
+    async function send(){
+      if(!valid()||writing||request||!snapshot||!review)return;
+      const kind=review,target=app;
+      writing=true;select.disabled=refresh.disabled=true;reset(t('sending'));
+      try{
+        const result=await client.request('subscription.request',{app:target,kind,workspaceId,requestId:root.crypto.randomUUID()},
+          {signal:stop.signal,assertAuthorized});
+        if(!valid())return;
+        if(!result?.id||!['pending','approved','rejected'].includes(result.state))throw Error('INVALID_RESPONSE');
+        feedback.textContent=t(kind)+' · '+t(result.state);
+        writing=false;await load(true);
+      }catch(error){
+        if(!current())return;
+        if(error.code==='RATE_LIMITED')feedback.textContent=t('slow');
+        else{
+          // A connection loss can occur after commit. Read the user's requests;
+          // never send a second write automatically or assume it failed.
+          writing=false;await load(true);
+          if(current()&&app===target&&!snapshot?.requests.some(row=>row.kind===kind&&row.state==='pending')&&
+            error.code!=='ACCESS_ALREADY_GRANTED')feedback.textContent=t('unknown');
+        }
+      }finally{
+        writing=false;select.disabled=refresh.disabled=false;
+        if(current()&&!accountDispose)select.focus({preventScroll:true});
+      }
+    }
+    select.onchange=()=>{if(!writing&&applications.includes(select.value)){app=select.value;load();}};
+    live={dispose,check};
+    dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
+    dialog.onclose=dispose;
+    dialog.showModal();heading.focus();
+    root.WFTurn?.enter?.(dialog);
+    const signal=stop.signal;
+    const resume=async()=>{
+      if(doc.hidden){clearTimeout(timer);return;}
+      await root.WFAccountAccess.whenRevalidated?.();
+      if(valid()&&!writing&&!request&&!review&&!accountDispose)load();
+    };
+    doc.addEventListener('visibilitychange',resume,{signal});
+    root.addEventListener('online',resume,{signal});
+    root.addEventListener('pagehide',dispose,{signal});
+    load();
+  }
+  function chatItem(){
+    if(!session())return null;
+    return {id:'subscription',title:t('title'),description:t('details'),icon:'order',onSelect:()=>open()};
+  }
+  function addRestrictedAction(gate,app){
+    if(session()&&applications.includes(app))gate.append(button('title','card',()=>open(app)));
+  }
+  root.WFSubscriptionWorkspace=Object.freeze({open,chatItem,addRestrictedAction});
+  const nav=doc.querySelector('#sidebar .wf-nav-settings'),tabs=doc.querySelector('#page-settings .wf-settings-workspace .tabs');
+  const shortcut=node('button','nav-item'),tab=node('button','tab-btn');
+  shortcut.id='wfSidebarSubscription';tab.id='wf-settings-tab-subscription';
+  for(const el of [shortcut,tab]){
+    el.type='button';el.setAttribute('aria-haspopup','dialog');
+    const symbol=icon('card');symbol.classList.add(el===tab?'wf-account-icon':'nav-icon');
+    el.append(symbol,node('span','wf-sub-caption'));
+    el.onclick=()=>{if(el===shortcut)root.closeSidebar?.();open();};
+  }
+  tab.append(node('small','wf-settings-card-description'));
+  function translate(){
+    live?.dispose();
+    shortcut.lastChild.textContent=tab.querySelector('.wf-sub-caption').textContent=t('title');
+    tab.lastChild.textContent=t('details');
+  }
+  function reflect(){
+    live?.check();
+    if(surface==='chat')return;
+    const visible=!!session();
+    if(shortcut.dataset.wfNavUnavailable!==String(!visible))shortcut.dataset.wfNavUnavailable=String(!visible);
+    if(!visible)shortcut.hidden=true;
+    tab.hidden=!visible||!root.WFAccountAccess.can('settings.view');
+  }
+  translate();reflect();
+  if(surface!=='chat'){
+    nav?.append(shortcut);
+    doc.getElementById('wf-settings-tab-accounts')?.before(tab);
+    if(!tab.isConnected)tabs?.append(tab);
+  }
+  root.addEventListener('wf-account-access-change',reflect);
+  root.addEventListener('wf-cloud-session-change',reflect);
+  new MutationObserver(reflect).observe(html,{attributes:true,attributeFilter:['data-wf-account-state']});
+  new MutationObserver(translate).observe(html,{attributes:true,attributeFilter:['lang']});
+})(window);

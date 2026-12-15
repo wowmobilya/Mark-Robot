@@ -59,6 +59,11 @@ returns boolean language sql stable set search_path='' as $$
       and coalesce(a.enabled,c.initially_enabled and wow_apps.bundled(c.app_id))
       and not (account_role=any(coalesce(a.blocked_roles,'{}'::text[]))))
 $$;
+-- Replaying this earlier migration must not replace the stricter per-member
+-- implementation installed by member-apps.sql.
+do $install_policy$
+begin
+if to_regclass('wow_apps.member_limits') is null then
 create or replace function wow_apps.permitted(uid uuid,app text)
 returns boolean language sql stable set search_path='' as $$
   select exists(select 1 from public.wow_accounts a where a.id=uid and a.deleted_at is null and
@@ -73,6 +78,10 @@ returns boolean language sql stable set search_path='' as $$
         or wow_apps.allowed(a.workspace_id,a.role,'accounting')
     else wow_apps.allowed(a.workspace_id,a.role,app) end)
 $$;
+elsif position('wow_apps.member_limits' in pg_get_functiondef('wow_apps.permitted(uuid,text)'::regprocedure))=0 then
+  raise exception 'Missing member access policy';
+end if;
+end $install_policy$;
 -- Acquired before module locks. Policy changes serialize with ongoing writes in this tenant.
 create or replace function wow_apps.require_access(uid uuid,app text)
 returns void language plpgsql set search_path='' as $$
@@ -231,17 +240,17 @@ begin
     $b$if wow_apps.permitted(sub.account_id,'@business') then verified=event.details;end if;$b$),
    ('wow_collab.eligible(public.wow_accounts)',
     $a$select a.status='active'$a$,
-    $b$select wow_apps.allowed(a.workspace_id,a.role,'chat') and a.status='active'$b$),
+    $b$select wow_apps.permitted(a.id,'chat') and a.status='active'$b$),
    ('wow_collab.production_staff(public.wow_accounts,uuid)',
     $a$and wow_collab.eligible(a)$a$,
-    $b$and wow_collab.eligible(a) and wow_apps.allowed(wid,a.role,'accounting')$b$),
+    $b$and wow_collab.eligible(a) and wow_apps.permitted(a.id,'accounting')$b$),
    ('public.wow_assistant_service(text,jsonb)',
     $a$'finance',wow_fin.can(ctx,'finance.view'),'chat',wow_fin.can(ctx,'chat.view')$a$,
     $b$'finance',wow_apps.permitted(uid,'accounting') and wow_fin.can(ctx,'finance.view'),
       'chat',wow_apps.permitted(uid,'chat') and wow_fin.can(ctx,'chat.view')$b$),
    ('wow_mail.can(jsonb,text)',
     $a$select coalesce(ctx->'account'->>'role'<>'customer'$a$,
-    $b$select (cap<>'orders.view' or wow_apps.allowed((ctx->>'workspaceId')::uuid,ctx#>>'{account,role}','showroom'))
+    $b$select (cap<>'orders.view' or wow_apps.permitted((ctx#>>'{account,id}')::uuid,'showroom'))
       and coalesce(ctx->'account'->>'role'<>'customer'$b$),
    ('wow_mail.authorized(wow_mail.messages)',
     $a$if a.id is null or not exists$a$,
@@ -257,17 +266,29 @@ begin
    if to_regprocedure(shape.signature) is null then continue;end if;
    original:=replace(pg_get_functiondef(shape.signature::regprocedure),E'\r\n',E'\n');
    if position(shape.replacement in original)>0 then continue;end if;
-   updated:=replace(original,shape.token,shape.replacement);
+   -- Upgrade older role-only projections in place. Leave public-link
+   -- projections role-based as they have no authenticated account.
+   updated:=case shape.signature
+     when 'wow_collab.eligible(public.wow_accounts)' then
+       replace(original,$a$wow_apps.allowed(a.workspace_id,a.role,'chat')$a$,$b$wow_apps.permitted(a.id,'chat')$b$)
+     when 'wow_collab.production_staff(public.wow_accounts,uuid)' then
+       replace(original,$a$wow_apps.allowed(wid,a.role,'accounting')$a$,$b$wow_apps.permitted(a.id,'accounting')$b$)
+     when 'wow_mail.can(jsonb,text)' then
+       replace(original,$a$wow_apps.allowed((ctx->>'workspaceId')::uuid,ctx#>>'{account,role}','showroom')$a$,
+         $b$wow_apps.permitted((ctx#>>'{account,id}')::uuid,'showroom')$b$)
+     else original end;
+   if updated=original then updated:=replace(original,shape.token,shape.replacement);end if;
    if updated=original then raise exception 'Unrecognized app projection: %',shape.signature;end if;
    -- Mail helpers that used to be pure expressions now consult tenant state.
    if shape.signature like 'wow_mail.%' then updated:=replace(updated,' IMMUTABLE',' STABLE');end if;
    execute updated;
  end loop;
  original:=pg_get_functiondef('public.wow_identity(uuid,jsonb)'::regprocedure);
+ original:=replace(original,$a$wow_apps.allowed(wid,p_context#>>'{account,role}',c.app_id)$a$,'wow_apps.permitted(p_user,c.app_id)');
  if position('''restrictedApps''' in original)=0 then
    updated:=replace(original,$old$'currentAccount',p_context->'account'$old$,
      $new$'restrictedApps',(select coalesce(jsonb_agg(c.app_id order by c.app_id),'[]'::jsonb) from wow_apps.catalog c
-       where c.listed and not wow_apps.allowed(wid,p_context#>>'{account,role}',c.app_id)),
+       where c.listed and not wow_apps.permitted(p_user,c.app_id)),
        'currentAccount',p_context->'account'$new$);
    if updated=original then raise exception 'Unrecognized identity function';end if;
    original:=updated;
@@ -277,7 +298,7 @@ begin
  if position('''allowedApps''' in original)=0 then
    updated:=replace(original,$old$'currentAccount',p_context->'account'$old$,
      $new$'allowedApps',(select coalesce(jsonb_agg(c.app_id order by c.app_id),'[]'::jsonb) from wow_apps.catalog c
-       where c.listed and wow_apps.allowed(wid,p_context#>>'{account,role}',c.app_id)),
+       where c.listed and wow_apps.permitted(p_user,c.app_id)),
        'currentAccount',p_context->'account'$new$);
    if updated=original then raise exception 'Unrecognized identity function';end if;
    original:=updated;

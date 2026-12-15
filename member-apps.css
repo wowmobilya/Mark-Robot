@@ -1,0 +1,53 @@
+.wf-member-apps{
+  --wma-bg:var(--card,Canvas);--wma-fg:var(--text,CanvasText);
+  --wma-line:var(--admin-edge,var(--border,color-mix(in srgb,var(--wma-fg) 17%,transparent)));
+  --wma-soft:color-mix(in srgb,var(--wma-fg) 5%,var(--wma-bg));
+  min-inline-size:0;max-inline-size:100%;margin:0;border:1px solid var(--wma-line);
+  background:var(--wma-bg);color:var(--wma-fg);border-radius:18px;overflow-wrap:anywhere;container-type:inline-size
+}
+.wf-member-apps summary{cursor:pointer;font-weight:750;padding:.8rem 1rem;min-height:48px;line-height:1.6}
+.wf-member-apps :is(.wma-panel,.wma-body,.wma-editor,label){display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:.65rem}
+.wf-member-apps .wma-panel{padding:0 clamp(.6rem,3cqi,1rem) 1rem;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.wf-member-apps .wma-panel>p{font-size:.875rem;line-height:1.6;margin:0}
+.wf-member-apps :is(.wma-body,.wma-message){grid-column:1/-1}
+.wf-member-apps .wma-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps :is(button,select){
+  display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;min-height:44px;height:auto;
+  padding:.5rem .75rem;background:var(--wma-soft);color:var(--wma-fg);border:1px solid transparent;
+  border-radius:13px;font:inherit;font-weight:650;line-height:1.4;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  margin:0;box-shadow:none;touch-action:manipulation;transition:background-color .16s,color .16s,transform .13s
+}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps select{display:block;width:100%;white-space:nowrap;text-overflow:ellipsis;padding-inline-end:1.6rem}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps .wma-tile{
+  display:flex;flex-direction:column;gap:.4rem;padding:.75rem .2rem;font-size:.88rem;text-align:center;justify-content:flex-start;
+  border:1px solid var(--wma-line);background:var(--wma-bg)
+}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps .wma-tile[aria-pressed=true]{background:var(--wma-soft)}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps :is(.wma-tile[data-effective=true],.wma-primary){
+  background:var(--wma-fg);color:var(--wma-bg);border-color:transparent
+}
+.wf-member-apps .wma-tile img{border-radius:10px;object-fit:contain;inline-size:32px;height:32px;box-shadow:none}
+:is(#content,.wf-sub-member-apps,body) .wf-member-apps .wma-tile :is(strong,small){color:inherit;max-width:100%;line-height:1.4}
+.wf-member-apps .wma-tile small{font-size:.78rem;font-weight:550}
+.wf-member-apps :is(.wma-review,.wma-message):empty,.wf-member-apps [hidden]{display:none!important}
+.wf-member-apps .wma-actions{display:flex;gap:.45rem;flex-wrap:wrap}
+.wf-member-apps .wma-actions button{flex:1 1 auto}
+.wf-member-apps .wma-review{padding:.8rem;border-radius:14px;background:var(--wma-soft)}
+.wf-member-apps .wma-review bdi{font-weight:750}
+.wf-member-apps button:not(:disabled):active{transform:scale(.98)}
+.wf-member-apps button:disabled{opacity:.72;cursor:default}
+.wf-member-apps :is(button,select,summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@container(max-width:275px){
+  .wf-member-apps .wma-panel,.wf-member-apps .wma-tiles{grid-template-columns:minmax(0,1fr)}
+  :is(#content,.wf-sub-member-apps,body) .wf-member-apps .wma-tile{flex-direction:row;flex-wrap:wrap;padding:.45rem;align-items:center}
+  .wf-member-apps .wma-tile small{margin-inline-start:auto}
+}
+@media(prefers-reduced-motion:reduce){.wf-member-apps *{transition:none!important;transform:none!important}}
+html body :is(#content,#wfSubscriptionDialog) .wf-member-apps button.wma-tile{
+  display:flex!important;flex-direction:column;gap:.4rem!important;white-space:normal!important;min-width:0!important;
+  padding:.75rem .2rem!important;box-shadow:none!important;max-height:none!important;height:auto!important
+}
+html body :is(#content,#wfSubscriptionDialog) .wf-member-apps :is(button.wma-tile[data-effective=true],button.wma-primary){
+  color:var(--wma-bg)!important;background:var(--wma-fg)!important
+}
+html body :is(#content,#wfSubscriptionDialog) .wf-member-apps .wma-tile :is(strong,small){color:inherit!important}

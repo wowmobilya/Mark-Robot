@@ -1,0 +1,69 @@
+/* Match the installed app's palette, native dialog, account and touch controls. */
+.wf-sub-icon,.wf-sub-icon svg {display:inline-flex;flex:none;inline-size:22px;block-size:22px;align-items:center}
+#wfSidebarSubscription[data-wf-nav-unavailable=true],#wf-settings-tab-subscription[hidden],
+#wfSubscriptionDialog [hidden],#wfSubscriptionDialog :is(.wf-sub-history,.wf-sub-feedback,.wf-sub-summary,.wf-sub-actions,.wf-sub-member-apps):empty {display:none!important}
+#wfSubscriptionDialog {
+  --sub-accent:var(--mk-fill,var(--wow-primary,#37647b));
+  --sub-ink:var(--wow-brand-ink,var(--mk-ink,var(--text)));
+  --sub-line:var(--mk-line,var(--border,#d6dfe3));
+  background:var(--card,#fff);color:var(--text,#15282f);font:inherit;overflow:hidden;
+  inline-size:min(38rem,calc(100vw - 24px));max-inline-size:100%;
+  max-block-size:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)));
+  padding:0;margin:auto;box-sizing:border-box;border:1px solid var(--sub-line);border-radius:22px;
+  box-shadow:0 14px 62px rgb(0 0 0/.18);text-align:start;overflow-wrap:anywhere
+}
+#wfSubscriptionDialog[open] {display:flex;flex-direction:column}
+#wfSubscriptionDialog[data-team] {inline-size:min(60rem,calc(100vw - 24px))}
+#wfSubscriptionDialog[data-team=pair] {inline-size:min(32rem,calc(100vw - 24px))}
+#wfSubscriptionDialog .wf-sub-pair .wf-account-device-card {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:0}
+#wfSubscriptionDialog .wf-sub-pair button {min-block-size:46px;white-space:normal;color:var(--text);font:inherit}
+#wfSubscriptionDialog .wf-sub-pair .wf-join-qr :is(label,input) {min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+#wfSubscriptionDialog .wf-sub-guide {font-size:.9rem;line-height:1.7;margin:14px 0}
+#wfSubscriptionDialog [data-command=pair] {flex-basis:100%}
+#wfSubscriptionDialog::backdrop {background:rgb(8 15 20/.52)}
+#wfSubscriptionDialog :is(.wf-sub-head,.wf-sub-selection,.wf-sub-actions,.wf-sub-team) {display:flex;align-items:center;gap:10px}
+#wfSubscriptionDialog .wf-sub-head {padding:12px 18px;border-bottom:1px solid var(--sub-line);flex:none}
+#wfSubscriptionDialog .wf-sub-head h2 {flex:1;margin:0;font-size:1.06rem;line-height:1.55;outline:none}
+#wfSubscriptionDialog :is(.wf-sub-body,.wf-sub-slot) {padding:clamp(12px,3vw,22px);min-block-size:0;overflow:auto;overscroll-behavior:contain}
+#wfSubscriptionDialog .wf-sub-body {display:flex;flex-direction:column;gap:16px}
+#wfSubscriptionDialog .wf-sub-body>* {flex:none;min-inline-size:0}
+#wfSubscriptionDialog .wf-sub-identity {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 10px;font-weight:700}
+#wfSubscriptionDialog .wf-sub-identity .wf-sub-icon {grid-row:span 2;align-self:start;padding:10px;box-sizing:content-box;background:color-mix(in srgb,var(--sub-accent) 11%,transparent);border-radius:14px;color:var(--sub-ink)}
+#wfSubscriptionDialog .wf-sub-identity small {font-weight:500;line-height:1.6}
+#wfSubscriptionDialog .wf-sub-selection {align-items:flex-end}
+#wfSubscriptionDialog .wf-sub-picker {display:grid;gap:6px;flex:1;min-inline-size:0;margin:0;font-weight:600;font-size:.84rem}
+#wfSubscriptionDialog :is(.wf-sub-picker select,.wf-sub-button) {
+  font:inherit;box-sizing:border-box;border:1px solid var(--sub-line);border-radius:var(--mk-button-radius,13px);
+  background:var(--input,var(--card));color:inherit;padding:10px 14px;min-block-size:46px;
+  cursor:pointer;touch-action:manipulation;max-inline-size:100%
+}
+#wfSubscriptionDialog .wf-sub-picker select {inline-size:100%;min-inline-size:0;font-size:1rem}
+#wfSubscriptionDialog .wf-sub-button {display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.9rem;font-weight:650;white-space:normal;line-height:1.55}
+#wfSubscriptionDialog .wf-sub-button[aria-label] {flex:0 0 46px;padding:0;min-inline-size:46px}
+[dir=rtl] #wfSubscriptionDialog [data-command=back] svg {transform:scaleX(-1)}
+#wfSubscriptionDialog :is(.wf-sub-button,select):disabled {cursor:wait;opacity:.68}
+#wfSubscriptionDialog :is(.wf-sub-button,select):focus-visible {outline:2px solid var(--sub-ink);outline-offset:2px}
+#wfSubscriptionDialog .wf-sub-summary {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px;background:color-mix(in srgb,var(--sub-accent) 10%,transparent);border-radius:16px;font-size:.87rem}
+#wfSubscriptionDialog .wf-sub-summary strong {font-size:1rem;flex:auto;color:var(--sub-ink)}
+#wfSubscriptionDialog .wf-sub-summary > span {flex-basis:100%}
+#wfSubscriptionDialog .wf-sub-plan {font-weight:700}
+#wfSubscriptionDialog :is(.wf-sub-actions,.wf-sub-team) {flex-wrap:wrap;align-items:stretch}
+#wfSubscriptionDialog .wf-sub-team {border-top:1px solid var(--sub-line);padding-top:14px}
+#wfSubscriptionDialog :is(.wf-sub-actions,.wf-sub-team)>.wf-sub-button {flex:1 1 11rem}
+#wfSubscriptionDialog .wf-sub-actions>:not(button) {flex-basis:100%;margin:0}
+#wfSubscriptionDialog :is(.wf-sub-actions p,.wf-sub-feedback) {margin:0;font-size:.9rem;line-height:1.65}
+#wfSubscriptionDialog .wf-sub-actions>.wf-sub-button:last-child {background:var(--sub-accent);border-color:transparent;color:var(--wow-on-primary,#fff)}
+#wfSubscriptionDialog .wf-sub-history h3 {margin:0;font-size:.95rem}
+#wfSubscriptionDialog .wf-sub-row {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-block:10px;font-size:.85rem}
+#wfSubscriptionDialog .wf-sub-row+.wf-sub-row {border-top:1px solid var(--sub-line)}
+#wfSubscriptionDialog .wf-sub-row span {flex:1 1 8rem}
+#wfSubscriptionDialog .wf-sub-row time {font-size:.79rem}
+@media (max-width:520px) {
+  #wfSubscriptionDialog .wf-sub-head {padding:8px 12px}
+  #wfSubscriptionDialog[data-team] {inline-size:100%;border-radius:14px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-button {transition:transform 120ms ease,background-color 160ms ease}
+  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-button:active {transform:scale(.975)}
+}
+@media print {#wfSubscriptionDialog {display:none!important}}

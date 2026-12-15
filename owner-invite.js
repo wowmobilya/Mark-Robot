@@ -273,6 +273,13 @@
     function enter(result){
       if(disposed||!details.isConnected||!details.open||!allowed(result))return;
       reset();
+      if(single&&result.type==='owner'){
+        // Same-tab navigation hint only. The setup page independently verifies the invitation.
+        const app=root.WFMarkChatApp===true?'chat':root.WFBusinessApp||root.WFWorkspaceUI;
+        if(['mark','chat','accounting','showroom'].includes(app)){
+          try{root.sessionStorage.setItem('wf.ownerActivation.return.v1',JSON.stringify({app,workspaceId:result.workspace,createdAt:Date.now()}));}catch{}
+        }
+      }
       if(root.WFMarkChatApp&&single&&result.type==='owner'&&root.WowChatOwnerEntry?.postMessage){
         const port=root.WowChatOwnerEntry,ticket=generation;
         port.onmessage=event=>{

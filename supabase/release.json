@@ -86,7 +86,9 @@
     "modules/platform-apps.sql",
     "modules/platform-app-catalog.sql",
     "modules/chat-proforma.sql",
-    "modules/chat-proforma-v2.sql"
+    "modules/chat-proforma-v2.sql",
+    "modules/member-apps.sql",
+    "modules/subscription-requests.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

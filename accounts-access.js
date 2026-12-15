@@ -12,12 +12,16 @@
   const sharedEntry=workspaceEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
+    subscriptionOwnerHelp:['لمالك الشركة، اختر «اشتراك شركة». بعد الموافقة في إدارة مارك، افتح رابط دعوة المالك أو امسح رمزها لإكمال التفعيل.','Company owners can choose Subscribe. After approval in Mark Admin, open the owner invitation link or scan its QR code to finish setup.','Şirket sahibiyseniz Abonelik’i seçin. Mark Yönetimi onayından sonra sahip davetini açın veya QR kodunu tarayın.','Propriétaire, choisissez Abonnement. Après validation par Mark Admin, ouvrez le lien ou scannez le QR de votre invitation.','Владельцу компании нужно выбрать «Подписка». После одобрения в Mark Admin откройте ссылку приглашения или отсканируйте QR-код.'],
+    subscriptionStaffHelp:['طلب الانضمام للعملاء فقط. للموظفين، ينشئ المالك الحساب من «اشتراك الشركة» ثم «إضافة موظف» ويحدّد صلاحيات كل تطبيق.','Join requests are for customers only. For employees, the owner opens Company subscription, chooses Add employee and sets access for each app.','Katılma isteği yalnızca müşteriler içindir. Şirket sahibi, Şirket aboneliği bölümünde Çalışan ekle ile hesap açıp uygulama izinlerini belirler.','La demande d’adhésion est réservée aux clients. Dans Abonnement de l’entreprise, le propriétaire choisit Ajouter un employé et définit les droits par application.','Заявка на вступление предназначена для клиентов. Владелец открывает «Подписка компании», выбирает «Добавить сотрудника» и назначает доступ к приложениям.'],
+    subscriptionDeviceHelp:['سجّل بحسابك نفسه في مارك روبوت والمعرض والمحاسبة وWOW CHAT حسب صلاحياتك. لجهاز جديد، يختار المالك «ربط جهاز بحساب موجود» من «اشتراك الشركة». امسح الرمز أو الصق الرابط خلال دقيقتين.','Sign in to Mark Robot, Sales, Accounting and WOW CHAT with the same account where authorized. For a new device, the owner chooses Link a device to an existing account in Company subscription. Scan the QR or paste the link within two minutes.','Mark Robot, Satış, Muhasebe ve WOW CHAT için izinlerinize göre aynı hesabı kullanın. Yeni cihaz için şirket sahibi Şirket aboneliği bölümünden Mevcut hesaba cihaz bağla’yı seçer. İki dakika içinde QR kodunu tarayın veya bağlantıyı yapıştırın.','Utilisez le même compte pour Mark Robot, Ventes, Comptabilité et WOW CHAT selon vos droits. Le propriétaire choisit Associer un appareil à un compte existant dans Abonnement de l’entreprise. Scannez le QR ou collez le lien dans les deux minutes.','Один аккаунт для Mark Robot, продаж, бухгалтерии и WOW CHAT с учётом ваших прав. Владелец выбирает «Привязать устройство к аккаунту» в «Подписка компании». Отсканируйте QR-код или вставьте ссылку в течение двух минут.'],
     appPaused:['الوصول إلى هذا التطبيق متوقف لحسابك. راجع مسؤول الشركة أو اختر تطبيقًا متاحًا.','Access to this app is disabled for your account. Contact your company administrator or choose an available app.','Bu uygulamaya erişiminiz kapalı. Şirket yöneticinize başvurun veya açık bir uygulama seçin.','Votre accès à cette application est désactivé. Contactez votre administrateur ou choisissez une application disponible.','Доступ к этому приложению отключён. Обратитесь к администратору или выберите доступное приложение.'],
     approvalWaiting:['طلب تفعيل حسابك قيد المراجعة. سيفتح البرنامج تلقائيًا بعد الموافقة.','Your activation request is under review. The app will open automatically after approval.','Etkinleştirme isteğiniz inceleniyor. Onaydan sonra uygulama otomatik olarak açılacak.','Votre demande est en cours d’examen. L’application s’ouvrira automatiquement après validation.','Заявка на активацию рассматривается. После одобрения приложение откроется автоматически.'],
     cancelWait:['إلغاء الانتظار','Cancel waiting','Beklemeyi iptal et','Arrêter l’attente','Отменить ожидание'],
     approved:['مبروك! تم تفعيل حسابك.','Congratulations! Your account is active.','Tebrikler! Hesabınız etkinleştirildi.','Félicitations ! Votre compte est activé.','Поздравляем! Ваш аккаунт активирован.'],
     rememberMember:['البقاء مسجّل الدخول على هذا الجهاز','Stay signed in on this device','Bu cihazda oturumumu açık tut','Rester connecté sur cet appareil','Оставаться в системе на этом устройстве'],
-    deviceBound:['هذا الحساب مرتبط بجهاز آخر. اطلب من مالك الشركة إضافة حساب لهذا الجهاز أو فك ربط الجهاز السابق.','This account is linked to another device. Ask the company owner for an account for this device or to release the previous device.','Bu hesap başka bir cihaza bağlı. Şirket sahibinden bu cihaz için bir hesap açmasını veya önceki cihazın bağlantısını kaldırmasını isteyin.','Ce compte est associé à un autre appareil. Demandez au propriétaire un compte pour cet appareil ou la dissociation de l’ancien appareil.','Аккаунт привязан к другому устройству. Попросите владельца компании создать аккаунт для этого устройства или отвязать прежнее устройство.'],
+    deviceBound:['الحساب مرتبط بجهاز آخر. اطلب من المالك رمز ربط لحسابك نفسه. امسح الرمز أو الصق الرابط خلال دقيقتين.','Account linked to another device. Ask the owner for a pairing code for this account. Scan it or paste the link within two minutes.','Hesap başka bir cihaza bağlı. Şirket sahibinden aynı hesap için eşleştirme kodu isteyin. İki dakika içinde tarayın veya bağlantıyı yapıştırın.','Compte lié à un autre appareil. Demandez au propriétaire un code pour ce compte. Scannez-le ou collez le lien dans les deux minutes.','Аккаунт связан с другим устройством. Запросите у владельца код для этого аккаунта. Отсканируйте его или вставьте ссылку в течение двух минут.'],
+    pairDevice:['ربط هذا الجهاز','Link this device','Cihazı bağla','Associer l’appareil','Привязать устройство'],
     deviceBlocked:['هذا الجهاز محظور. اطلب من مسؤول الشركة إلغاء الحظر.','This device is blocked. Ask your company administrator to unblock it.','Bu cihaz engellendi. Şirket yöneticinizden engeli kaldırmasını isteyin.','Cet appareil est bloqué. Demandez à votre administrateur de le débloquer.','Устройство заблокировано. Попросите администратора компании разблокировать его.'],
     deviceLimit:['وصلت الشركة إلى الحد المسموح للأجهزة. اطلب من المالك إدارة الأجهزة المرتبطة أو زيادة سعة الباقة.','The company has reached its device limit. Ask the owner to manage linked devices or increase the plan limit.','Şirket cihaz sınırına ulaştı. Şirket sahibinden bağlı cihazları yönetmesini veya paket sınırını artırmasını isteyin.','La société a atteint sa limite d’appareils. Demandez au propriétaire de gérer les appareils associés ou d’augmenter la limite du forfait.','Компания достигла лимита устройств. Попросите владельца проверить связанные устройства или увеличить лимит тарифа.'],
     subscriptionExpired:['انتهى اشتراك الشركة. اطلب من مسؤول الشركة تجديده لتفعيل هذا الجهاز.','The company subscription has expired. Ask your company administrator to renew it to activate this device.','Şirket aboneliği sona erdi. Bu cihazı etkinleştirmek için yöneticinizden aboneliği yenilemesini isteyin.','L’abonnement de la société a expiré. Demandez à votre administrateur de le renouveler pour activer cet appareil.','Подписка компании истекла. Попросите администратора продлить её, чтобы активировать устройство.'],
@@ -158,7 +162,9 @@
   let face,productLine,setupTitle,sessionInfo,userCaption,passwordCaption,submitCaption,cancelCaption,retryButton,retryCaption;
   let statusKey='',translatedLanguage='',deviceCode;
   function feedback(key='',tone=''){
+    const wasBound=statusKey==='deviceBound';
     statusKey=key;status.dataset.tone=tone;status.textContent=key?text(key):'';
+    if(wasBound!==(key==='deviceBound'))entryLayout?.updateAccess?.();
   }
   function pose(next,rejected=false){
     if(!face)return;
@@ -236,11 +242,30 @@
   // previous cloud account's choices after disconnecting or changing owners.
   let linked=null;
   const bundledApps=['mark','chat','showroom','accounting'];
+  // Match the standalone landing routes and wow_apps.role_usable even on older
+  // snapshots where allowedApps only reflects the company's subscription.
+  const entryRoutes=new Map([
+    ['chat',['chat']],
+    ['showroom',['companies','products','invoices','gallery','cart','select-client-type']],
+    ['accounting',['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','cad','mark-designer','server-admin']]
+  ]);
+  function hasEntryRoute(app,account){
+    const routes=entryRoutes.get(app);
+    return !routes||routes.some(route=>policy.canRoute(account,route));
+  }
+  function canStartSession(state){
+    const account=state.currentAccount;
+    // An employee without any module grants can still reach the restricted
+    // dialog. beforeInit waits at that dialog until the server allows entry.
+    return !!policy.safeHome(account)||!!(remoteMode&&state.authenticated&&entryRoutes.has(surface)&&
+      account?.status==='active'&&account.role!=='customer'&&!appAllowed(surface,state));
+  }
   function appAllowed(app,state){
     if(typeof app!=='string'||app==='platform'||!/^[a-z][a-z0-9-]{0,39}$/.test(app))return false;
     const scope=remoteMode?state:state.currentAccount?.role==='owner'&&linked?.linkedOwner&&linked.authenticated?linked:null;
     if(!scope)return bundledApps.includes(app);
     if(!scope.currentAccount||scope.currentAccount.status!=='active'||!(scope.authenticated||scope.offlineVerified))return false;
+    if(remoteMode&&app===surface&&!hasEntryRoute(app,scope.currentAccount))return false;
     // An offline grant only covers the built-in projections. Legacy snapshots
     // cannot implicitly authorize a newly discovered app.
     if(scope.offlineVerified&&!bundledApps.includes(app))return false;
@@ -282,9 +307,7 @@
     for(const [key,name] of Object.entries(names)){
       // A paused submodule can still offer a return to this app's own authorized home.
       if(businessEntry&&key!==surface)continue;
-      if(!appAllowed(key,state)||key==='chat'&&!policy.canRoute(state.currentAccount,'chat'))continue;
-      if(key==='showroom'&&!['companies','products','invoices','gallery','cart'].some(route=>policy.canRoute(state.currentAccount,route)))continue;
-      if(key==='accounting'&&!['finance','payroll','metals','manufacturing','reports','workflows','cashboxes'].some(route=>policy.canRoute(state.currentAccount,route)))continue;
+      if(!appAllowed(key,state)||!hasEntryRoute(key,state.currentAccount))continue;
       const a=make('a','',name),url=new URL(key==='mark'?'/':'/'+key+'/',root.location.origin);
       const mode=new URLSearchParams(root.location.search).get('wf-cloud');
       if(['employee','owner'].includes(mode))url.searchParams.set('wf-cloud',mode);
@@ -293,6 +316,7 @@
     }
     const retry=make('button','',text('retry')),lock=make('button','',text('lock'));
     retry.onclick=async()=>{retry.disabled=true;try{await (remoteMode?fresh():root.WFCloud.refresh());}catch{root.showToast?.(text('denied'),'er');}finally{retry.disabled=false;}};
+    root.WFSubscriptionWorkspace?.addRestrictedAction?.(appGate,paused);
     lock.onclick=()=>requestLock(true);appGate.append(retry,lock);
     if(!appGate.open)appGate.showModal();
     return pendingGate;
@@ -311,7 +335,7 @@
   function assert(key){if(!can(key)){const error=new Error('ACCESS_DENIED');error.code='ACCESS_DENIED';throw error;}return snapshot().currentAccount;}
   function allow(key){return can(key)||denied();}
   function setLocked(locked){
-    if(!locked){ownerInvite?.stop();companyJoin?.stop();companyJoin?.signedIn?.();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
+    if(!locked){ownerInvite?.stop();companyJoin?.stop();companyJoin?.signedIn?.();entryLayout?.clearSubscription?.();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
     if(!locked){entryLayout?.closePanel(false);entryLayout?.resetAccess?.();}
     if(lockSurface)lockSurface.hidden=!locked;
@@ -452,20 +476,33 @@
         }
       }
       const application=panel.querySelector('.wf-join-form')?.parentElement;
-      if(application){
-        application.classList.add('wf-entry-application');
+      const subscription=kind==='companyQr'&&sharedEntry
+        ?root.WFSubscriptionEntry?.mount({client:root.WFCloudClient?.getClient?.(),app:surface,locale})
+        :null;
+      if(application||subscription){
+        application?.classList.add('wf-entry-application');
         const modes=make('div','wf-entry-modes');heading.after(modes);
-        const scan=make('button'),apply=make('button');scan.type=apply.type='button';modes.append(scan,apply);
+        const scan=make('button'),apply=make('button');scan.type=apply.type='button';modes.append(scan);
+        if(subscription){
+          row.subscription=subscription;
+          modes.append(subscription.trigger);panel.append(subscription.surface);
+          subscription.trigger.onclick=()=>choose('subscribe');
+        }
+        if(application)modes.append(apply);
         function choose(mode){
           const field=root.WFTouchKeyboard?.activeField;
           if(field&&panel.contains(field))root.WFTouchKeyboard.close('dismiss',false);
-          if(mode==='apply'&&panel.dataset.mode==='scan')stop?.();
-          if(sharedEntry&&mode==='scan'&&panel.dataset.mode==='apply')companyJoin?.clearPassword?.();
-          if(sharedEntry&&panel.dataset.mode&&mode!==panel.dataset.mode)
-            root.WFNavigationMotion?.reveal?.(mode==='apply'?application:panel.querySelector('.wf-entry-camera'),mode==='apply'?1:-1);
+          if(mode!=='scan'&&panel.dataset.mode==='scan')stop?.();
+          if(sharedEntry&&mode!=='apply'&&panel.dataset.mode==='apply')companyJoin?.clearPassword?.();
+          const animate=sharedEntry&&panel.dataset.mode&&mode!==panel.dataset.mode;
           panel.dataset.mode=mode;schedule();scan.setAttribute('aria-pressed',String(mode==='scan'));apply.setAttribute('aria-pressed',String(mode==='apply'));
+          subscription?.select(mode==='subscribe');
+          if(animate){
+            const next=mode==='apply'?application:mode==='subscribe'?subscription.surface:panel.querySelector('.wf-entry-camera');
+            root.WFNavigationMotion?.reveal?.(next,mode==='scan'?-1:1);
+          }
         }
-        scan.onclick=()=>choose('scan');apply.onclick=()=>choose('apply');choose(details.open?'apply':'scan');
+        scan.onclick=()=>choose('scan');apply.onclick=()=>choose('apply');choose(details.open&&application?'apply':'scan');
         row.scan=scan;row.apply=apply;row.choose=choose;
       }
       // Keep an open native keyboard from moving the sheet between press and release.
@@ -502,9 +539,11 @@
         row.caption.textContent=row.trigger.querySelector('strong')?.textContent||text('sessionInfo');
         row.hint.textContent=row.trigger.querySelector('small')?.textContent||'';
         if(row.scan){row.scan.textContent=text('entryScan');row.apply.textContent=text('entryApply');}
+        row.subscription?.translate(row);
         if(row.device){
           row.trigger.dataset.entryLabel=row.caption.textContent=text('entryHelp');
-          row.intro.textContent=text('entryOwnerHelp');row.product.textContent=text('entryStaffHelp');row.device.textContent=text('entryDeviceHelp');
+          const help=reader?.subscription?'subscription':'entry';
+          row.intro.textContent=text(help+'OwnerHelp');row.product.textContent=text(help+'StaffHelp');row.device.textContent=text(help+'DeviceHelp');
         }else if(row.intro){row.intro.textContent=loginIntro.textContent;row.product.textContent=productLine.textContent;}
         row.close.setAttribute('aria-label',text('close'));row.close.title=text('close');
       }
@@ -525,7 +564,7 @@
     const hasSetup=!setup.hidden,reader=panels.find(row=>row.kind==='companyQr');
     let expanded=false;
     function updateAccess(){
-      caption.textContent=text(expanded?'toLogin':'accessOptions');
+      caption.textContent=expanded?text('toLogin'):reader&&statusKey==='deviceBound'?text('pairDevice'):reader?.subscription?.label()||text('accessOptions');
       options.setAttribute('aria-expanded',String(expanded));
       options.setAttribute('aria-controls','wowEntrySetup wowEntryUtilities');
       shell.dataset.options=String(expanded);
@@ -560,7 +599,7 @@
     });
     if(shell.querySelector("details[open]"))expanded=true;
     updateAccess();
-    return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false)};
+    return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false),clearSubscription:()=>reader?.subscription?.reset()};
   }
   function businessMascot(){
     const holder=make('span','wow-mascot'),image=make('img','wf-login-chat-icon');
@@ -710,7 +749,7 @@
           result=await service.signIn(credentials);
         }
         if(rememberMember)rememberMember.checked=true;
-        if(!policy.safeHome(snapshot().currentAccount)){feedback('noAccess','error');pose('error');await service.signOut();}
+        if(!canStartSession(snapshot())){feedback('noAccess','error');pose('error');await service.signOut();}
         else{
           pose('success');translateLock();
           // A quick response may arrive before the signed workspace finishes
@@ -719,7 +758,7 @@
             await new Promise(resolve=>doc.addEventListener('DOMContentLoaded',resolve,{once:true}));
           if(!sharedEntry&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
             await new Promise(resolve=>root.setTimeout(resolve,220));
-          if(!policy.safeHome(snapshot().currentAccount)){feedback('failed','error');pose('error');return;}
+          if(!canStartSession(snapshot())){feedback('failed','error');pose('error');return;}
           setLocked(false);loginResolve?.();loginResolve=null;if(pending)celebrateActivation();
         }
       }
@@ -735,6 +774,11 @@
           if(root.matchMedia?.('(pointer: coarse)').matches){
             username.blur();password.blur();
           }else retryField=username;
+        }else if(sharedEntry&&reason==='deviceBound'){
+          username.blur();password.blur();
+          retryField=shell.querySelector('#wowEntryOptions');
+        }else if(sharedEntry&&['deviceLimit','subscriptionExpired','deviceBlocked'].includes(reason)){
+          username.blur();password.blur();
         }else retryField=password;
         if(root.WFMarkChatApp===true&&reason==='failed'){
           username.value=password.value='';
@@ -839,7 +883,7 @@
       deniedCheck=Date.now()+15000;fresh().catch(refreshFailed);
     }
     const resumed=remoteMode&&state.resumedDevice===true&&(state.authenticated||state.offlineVerified)&&account?.status==='active';
-    if(loginResolve&&!loginBusy&&(remoteOwner(state)||resumed)&&policy.safeHome(account)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
+    if(loginResolve&&!loginBusy&&(remoteOwner(state)||resumed)&&canStartSession(state)&&!explicitLockPending&&!reloading){const resolve=loginResolve;loginResolve=null;resolve();}
     if(key!==lastUIKey){lastUIKey=key;updateSession();scheduleControls();root.dispatchEvent?.(new root.Event('wf-account-access-change'));}
   }
   // The business login can be used while the rest of the deferred tools load.

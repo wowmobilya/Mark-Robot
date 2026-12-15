@@ -1,7 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=666');
-const CACHE_NAME = 'wow-furniture-v684-cloud';
+const CACHE_NAME = 'wow-furniture-v685-cloud';
 const urlsToCache = [
+  './accounts-access.css?v=685', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=685', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=685', './subscription-entry.js?v=685', './accounts-access.js?v=685', './accounts-settings.js?v=685', './member-apps.js?v=685', './subscription-workspace.js?v=685', './modules/platform/cloud/wow-cloud-settings.js?v=685', './modules/chat/settings.js?v=685', './app-updates.js?v=685', './release-notes-browser.js?v=685',
   './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=682', './modules/business-apps/home.js?v=682', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=682', './modules/business-apps/sections.js?v=682',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=682', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
@@ -566,6 +567,8 @@ const urlsToCache = [
   './wow-dialog.js?v=623',
   './wow-dialog.css?v=1',
   './platform/index.html',
+  './platform/subscription-requests.css?v=685',
+  './platform/subscription-requests.js?v=685',
   './release-notes-browser.js?v=675',
   './platform/subscription-usage.css?v=675',
   './platform/subscription-usage.js?v=675',
@@ -596,7 +599,7 @@ const urlsToCache = [
   './platform/admin-emoji.js?v=630',
   './platform/admin-controls.js?v=651',
   './platform/app-catalog.js?v=2000527908441381',
-  './platform/app-center.js?v=673',
+  './platform/app-center.js?v=685',
   './home-layout.js?v=624',
   './platform/smart-home.js?v=648',
   './platform/market.js?v=642',
@@ -659,7 +662,7 @@ const urlsToCache = [
   './platform/manifest.webmanifest?v=282',
   './platform/account-password.css?v=267',
   './platform/account-password.js?v=638',
-  './platform/dashboard.js?v=673',
+  './platform/dashboard.js?v=685',
   './platform/home-command-center.css?v=625',
   './platform/dashboard.css?v=625',
   './touch-keyboard.js?v=484',

@@ -25,7 +25,7 @@ create or replace function wow_pf.eligible(a public.wow_accounts)
 returns boolean language sql stable set search_path='' as $$
  select coalesce(a.role<>'customer' and a.deleted_at is null and wow_collab.eligible(a)
    and (a.role='owner' or a.permissions && array['manufacturing.view','invoices.view'])
-   and wow_apps.allowed(a.workspace_id,a.role,'chat') and wow_apps.allowed(a.workspace_id,a.role,'accounting'),false)
+   and wow_apps.permitted(a.id,'chat') and wow_apps.permitted(a.id,'accounting'),false)
 $$;
 
 create or replace function wow_pf.quantity(it jsonb)

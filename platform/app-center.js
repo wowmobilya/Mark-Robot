@@ -545,7 +545,9 @@
     });
     head.append(el('h3','',t('center'),'apps'),select,refresh);
     feedback.setAttribute('role','status');
-    screen.append(head,feedback,tools.root,tiles,editor,info);host.replaceChildren(screen);
+    const members=el('div','ac-members');
+    screen.append(head,feedback,members,tools.root,tiles,editor,info);host.replaceChildren(screen);
+    const people=window.WFMemberApps?.mount({host:members,workspaceId:id,request,language:lang,current});
     function notice(message,tone=''){
       feedback.dataset.tone=tone;feedback.textContent=message;
       window.WFAdminEmoji?.mark(feedback,tone==='warn'?'warning':tone==='ok'?'check':'clock');
@@ -805,6 +807,7 @@
         }
         if(!current())return;
         data=result;
+        if(change)people?.invalidate();
         for(const item of data.apps)register(item.appId);
         for(const app of managed){
           const key=draftKey(app.id);
@@ -826,7 +829,7 @@
       }finally{if(current()){lock(false);if(change)editor.querySelector('.ac-toggle')?.focus({preventScroll:true});}}
     }
     refresh.onclick=()=>read();void read();motion(screen);
-    return {refresh:()=>read(),close(){alive=false;review?.close();screen.remove();}};
+    return {refresh:()=>read(),close(){alive=false;people?.dispose();review?.close();screen.remove();}};
   }
   window.WFPlatformApps=Object.freeze({mountHome,mount,validated,lexicon,roles:Object.freeze([...roles]),caption:lang=>lexicon(lang).t('apps'),entry});
 })();

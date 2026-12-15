@@ -11,6 +11,8 @@
   if (!workspace || root.WFAccounts) return root.WFAccounts || null;
   const locales = ['ar', 'en', 'tr', 'fr', 'ru'];
   const copy = {
+    viewApps:['إضافة أذونات العرض للتطبيقات الثلاثة','Add view rights for all three apps','Üç uygulamaya görüntüleme izni ekle','Ajouter les droits de lecture pour les trois applications','Добавить просмотр во всех трёх приложениях'],
+    viewAppsHint:['يضيف عرض الدردشة والمنتجات والمهام فقط بعد الحفظ. تبقى الأذونات الأخرى وقيود التطبيقات كما هي.','Adds chat, product and task viewing only after saving. Other rights and app restrictions remain unchanged.','Kaydedince yalnızca sohbet, ürün ve görev görüntülemeyi ekler. Diğer izin ve kısıtlamalar değişmez.','Ajoute la consultation des discussions, produits et tâches après enregistrement. Les autres droits et restrictions sont conservés.','После сохранения добавится просмотр чатов, товаров и задач. Остальные права и ограничения сохранятся.'],
     title:['الحسابات والصلاحيات','Accounts and permissions','Hesaplar ve izinler','Comptes et autorisations','Учётные записи и права'],
     local:['هذه حسابات هذا الجهاز. حسابات العمال المتصلين تُدار من قسم السحابة.','These accounts belong to this device. Manage remote employees in the Cloud section.','Bunlar bu cihazın hesaplarıdır. Uzaktan çalışan hesaplarını Bulut bölümünden yönetin.','Ces comptes appartiennent à cet appareil. Gérez les employés à distance dans la rubrique Cloud.','Эти учётные записи относятся к этому устройству. Удалёнными сотрудниками управляйте в разделе «Облако».'],
     loading:['جارٍ تحميل الحسابات…','Loading accounts…','Hesaplar yükleniyor…','Chargement des comptes…','Загрузка учётных записей…'],
@@ -228,7 +230,8 @@
     id:account.id,name:account.name,username:account.username,role:account.role,permissions:account.permissions,
     department:account.department,note:account.note,expiresAt:account.expiresAt,status:account.status,updatedAt:account.updatedAt,sessionVersion:account.sessionVersion
   } : null);
-  const isOpen = () => page.classList.contains('active') && panel.style.display !== 'none' && (document.getElementById('wfSettingsDialog')?.open ?? true);
+  let companyHost=null;
+  const isOpen = () => !!companyHost?.isConnected || page.classList.contains('active') && panel.style.display !== 'none' && (document.getElementById('wfSettingsDialog')?.open ?? true);
   const dirty = () => !!draft && (JSON.stringify(draft) !== baseline || secrets.some(input => !!input.value));
   const normalize = (role, permissions) => policy()?.normalizePermissions?.(role, permissions) || permissions || [];
   const presets = role => policy()?.presets?.(role) || [];
@@ -435,6 +438,22 @@
       grid.append(field('expiresAt','expiry',{type:'date',value:draft.expiresAt,hint:'expiryHint'}),field('note','note',{tag:'textarea',max:1000,value:draft.note}));
       fields.expiresAt.disabled=draft.role==='owner';
       const permissions=make('section','wf-account-permissions'); permissions.append(label('h3','permissions'),label('p','permissionsHint','wf-account-muted'));
+      if(companyHost&&current()?.role==='owner'&&find(selectedId)?.role!=='customer'){
+        const choice=make('div','wf-account-device-card');
+        const keys=['chat.view','products.view','tasks.view'];
+        const eligible=()=>!!companyHost&&current()?.role==='owner'&&draft&&draft.role!=='owner'&&draft.role!=='customer'&&
+          keys.every(key=>policy().permittedForRole(draft.role,key));
+        const apply=button('viewApps',()=>{
+          if(!eligible()||busy||!root.WFAccountAccess?.can('accounts.edit'))return;
+          draft.permissions=normalize(draft.role,[...new Set([...draft.permissions,...keys])]);
+          drawPermissions();updatePreview();sync();changed();
+        },false,'wfAccountViewApps');
+        choice.append(label('p','viewAppsHint','wf-account-muted'),apply);permissions.append(choice);
+        const sync=()=>{choice.hidden=!eligible();apply.disabled=keys.every(key=>draft.permissions.includes(key));};
+        permissions.addEventListener('change',sync);
+        fields.role.addEventListener('change',()=>{queueMicrotask(()=>{if(choice.isConnected&&draft)sync();});});
+        sync();
+      }
       customLabel=label('p','customized','wf-account-customized'); permissions.append(customLabel);
       permissionGrid=make('div','wf-account-permission-grid'); permissions.append(permissionGrid);
       preview=make('section','wf-account-preview'); form.append(permissions,preview);
@@ -742,8 +761,8 @@
     else if(view==='detail')renderDetails();
     else {
       renderList();
-      if(root.WFCompanyJoin&&service?.getSnapshot()?.authenticated&&current()?.role==='owner')
-        joinAdmin=root.WFCompanyJoin.mountOwner({container:panel,client:service,base:new URL('./',root.location.href),lang:lang()});
+      if(!companyHost&&root.WFCompanyJoin&&service?.getSnapshot()?.authenticated&&current()?.role==='owner')
+        joinAdmin=root.WFCompanyJoin.mountOwner({container:panel,client:service,base:new URL('/',root.location.href),lang:lang()});
     }
     announce();
   }
@@ -799,6 +818,24 @@
       return {key:'accounts:'+view+':'+(selectedId||'new'),scope:panel,save:formSave,cancel:formCancel,dirty:dirty(),busy,error,canSave:!busy&&!stale&&dirty()};
     },
     hasUnsavedChanges:()=>busy||dirty(),
+    // Standalone chat cannot navigate to the settings page. Lend the live
+    // editor to the company dialog without creating a second account store.
+    mountCompany(host){
+      const access=root.WFAccountAccess, state=service?.getSnapshot();
+      if(!host?.isConnected||companyHost||isOpen()||busy||dirty()||!loaded||
+        !state?.authenticated||state.mode!=='remote'||state.currentAccount?.role==='customer'||
+        !access?.can('settings.view')||!access.can('accounts.edit')||!canManage())return null;
+      const anchor=document.createComment('company accounts');
+      panel.before(anchor);companyHost=host;host.append(panel);panel.style.display='block';
+      snapshot=state;query='';statusFilter='current';view='list';render();
+      return ()=>{
+        if(companyHost!==host)return;
+        companyHost=null;joinAdmin?.dispose();joinAdmin=null;
+        clearEditor();confirmation=null;message='';error=false;deviceInfo=null;deviceHandoffId=null;
+        view='list';selectedId=null;query='';panel.replaceChildren();panel.style.display='none';
+        anchor.replaceWith(panel);announce();
+      };
+    },
     refresh,
     open(){
       if(root.WFCloudClient?.isRemoteMode()&&new URLSearchParams(root.location?.search).get('wf-device')==='add'){

@@ -593,7 +593,9 @@
       const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
       let response,body;
       try{
-        response=await fetcher(config.endpoint,{method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        const subscriptions=['subscription.apply','subscription.request','subscription.status','subscription.members.list','subscription.members.set'].includes(action);
+        const endpoint=subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        response=await fetcher(endpoint,{...(subscriptions?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;

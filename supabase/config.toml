@@ -4,6 +4,12 @@
 verify_jwt = false
 entrypoint = "./functions/wow-cloud/index.ts"
 
+[functions.mark-subscriptions]
+# Public intake only. The handler validates Auth bearers for protected actions,
+# then the RPC verifies the exact current staff or platform session.
+verify_jwt = false
+entrypoint = "./functions/mark-subscriptions/index.ts"
+
 [functions.mark-designer-advisor]
 verify_jwt = true
 entrypoint = "./functions/mark-designer-advisor/index.ts"

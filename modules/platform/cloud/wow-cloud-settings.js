@@ -296,9 +296,11 @@
     actions.replaceChildren();
     const published=!!root.WOW_CLOUD_CONFIG?.productionOrigin&&root.location?.origin===root.WOW_CLOUD_CONFIG.productionOrigin;
     if(published&&!state.authenticated&&client.isConfigured()){
-      const entry=new URL(client.entryUrl()),join=new URL(entry.href);
-      join.searchParams.set('join','1');join.hash='';
-      actions.append(linkButton('companySignIn',entry.href),linkButton('join',join.href));
+      if(state.workspaceId){
+        const entry=new URL(client.entryUrl()),join=new URL(entry.href);
+        join.searchParams.set('join','1');join.hash='';
+        actions.append(linkButton('companySignIn',entry.href),linkButton('join',join.href));
+      }
       if(!client.isRemote())form.hidden=true;
     }
     if(state.authenticated){

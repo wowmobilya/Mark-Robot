@@ -208,8 +208,8 @@
   let sectionCenter=null,brandList=null,subscriptionClocks=null,remoteClock=null,companyProfilePanel=null;
   let companyTranslation=null;
   let manufacturingControl=null;
-  let manufacturingLanguage=null;
-  function clear(){sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  let manufacturingLanguage=null,requestQueue=null;
+  function clear(){requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -226,7 +226,7 @@
   }
   async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=['plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal,canSend);}
@@ -239,7 +239,9 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const active=token,sent=bearerContinuation,reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
+    const endpoint=['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
+      ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+    const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if([401,403].includes(reply.status)&&supersededDenial(active,sent))throw failure(-1);
     if(reply.status===429)throw failure(1);
@@ -466,6 +468,7 @@
     form.append(el('small',addon(4)),el('small',addon(5)),el('small',addon(6)),pricing);
     const originalDate=state.expiresAt?localDate(new Date(state.expiresAt)):'';
     expiry.value=originalDate;
+    window.WFSubscriptionRequests?.renewal({expiry,plans,select,state,language:lang.value,localDate});
     select.onchange=()=>{
       if(select.value===(state.planId||'')){expiry.value=originalDate;return;}
       const days=plans.find(p=>p.id===select.value)?.durationDays;
@@ -1073,6 +1076,7 @@
     // Only a current successful read may replace the rendered authority scope.
     // A workspace opened or edited while waiting keeps its view and draft.
     const ticket=++generation;
+    requestQueue?.dispose();requestQueue=null;
     sectionCenter?.dispose();sectionCenter=null;
     market?.dispose();market=null;
     manufacturingControl?.dispose();manufacturingControl=null;
@@ -1514,6 +1518,9 @@
       }).catch(()=>{}); // The selectable setup URL and code are already available.
     }
     renderSetupInvitation();
+    requestQueue=window.WFSubscriptionRequests?.mount({plansBox,companies:state.companies,home:panels.home,request,language:lang.value,
+      current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused,
+      inviteCode,openSubscription:subscription,showInvite:async invitation=>{setup=invitation;offset=0;renderSetupInvitation();location.hash='companies';await list();}});
     brandList?.dispose();brandList=window.WFPlatformBrand?.create({request,config,language:lang.value});
     const cardWords=companyCardWords[lang.value];
     // Verify only visible cards, at a bounded concurrency. This existing endpoint
@@ -1932,7 +1939,13 @@
       configured:['يوجد حساب لهذه الشركة أو أن الشركة موقوفة. راجع أدمن برنامج التحكم.','An account exists or the company is suspended. Contact the administrator.','Hesap mevcut veya şirket askıda. Yöneticiye başvurun.','Un compte existe ou la société est suspendue. Contactez l’administrateur.','Аккаунт уже есть или компания приостановлена. Обратитесь к администратору.'],
       pending:['وصل طلبك إلى لوحة تحكم الأدمن. بعد الموافقة، سجّل الدخول باسم المستخدم وكلمة المرور اللذين اخترتهما.','Your request is in the admin panel. After approval, sign in with your chosen credentials.','Talebiniz yönetim panelinde. Onaydan sonra seçtiğiniz bilgilerle giriş yapın.','Votre demande figure dans le panneau admin. Après approbation, connectez-vous avec vos identifiants.','Заявка поступила в панель администратора. После одобрения войдите со своими данными.']
     };
-    const entry=new URL('../',location.href);entry.searchParams.set('wf-cloud','employee');entry.searchParams.set('workspace',workspace);
+    let destination='../';
+    try{
+      const hint=JSON.parse(sessionStorage.getItem('wf.ownerActivation.return.v1'));
+      if(hint?.workspaceId===workspace&&['chat','showroom','accounting'].includes(hint.app)&&Number.isFinite(hint.createdAt)&&
+         Date.now()>=hint.createdAt&&Date.now()-hint.createdAt<3600000)destination='../'+hint.app+'/';
+    }catch{}
+    const entry=new URL(destination,location.href);entry.searchParams.set('wf-cloud','employee');entry.searchParams.set('workspace',workspace);
     const receiptCopy={
       ar:['أُرسل طلب التفعيل','افتح صفحة الدخول','بانتظار موافقة الأدمن. ستفتح شركتك تلقائيًا هنا بعد التفعيل.','تم التفعيل. افتح صفحة الدخول للمتابعة.'],
       en:['Activation requested','Open company sign-in','Waiting for approval. Your company will open automatically here once activated.','Activation complete. Open company sign-in to continue.'],
