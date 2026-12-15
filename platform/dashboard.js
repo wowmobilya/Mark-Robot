@@ -674,6 +674,13 @@
     fr:['Configuration du propriétaire','Propriétaire actif','Invitation en attente','Invitation expirée','Aucune invitation','Émettre une invitation','Envoyer le courriel de récupération','Confirmer l’envoi du lien de récupération à l’adresse vérifiée du propriétaire','Courriel de récupération demandé.','La nouvelle invitation remplace celle en attente pour cette société.'],
     ru:['Настройка владельца','Владелец активен','Ожидается активация','Приглашение истекло','Приглашение не выдавалось','Создать приглашение','Отправить письмо для восстановления','Подтвердите отправку ссылки на проверенную почту владельца','Письмо для восстановления запрошено.','Новое приглашение заменит ожидающее приглашение этой компании.']
   };
+  const ownerGuide={
+    ar:['فتح دعوة المالك','إذا لم يصل الرد داخل التطبيق، يختار المالك على هاتفه «اشتراك أو انضمام» ثم «رمز أو رابط» ويمسح الرمز أو يلصق الرابط.','شارك الدعوة مع المالك فقط.','تحقّق من هوية صاحب الطلب قبل منحه صلاحيات مالك الشركة.'],
+    en:['Open owner invitation','If no reply appears in the app, the owner can choose “Subscribe or join” then “QR or link” on their phone to scan the code or paste the link.','Share the invitation only with the owner.','Verify the applicant’s identity before granting owner access.'],
+    tr:['Sahip davetini aç','Uygulamada yanıt yoksa şirket sahibi telefonunda “Abonelik veya katılım” ardından “QR veya bağlantı” seçeneğini açıp kodu tarayabilir veya bağlantıyı yapıştırabilir.','Daveti yalnızca şirket sahibiyle paylaşın.','Sahip yetkisi vermeden önce başvuranın kimliğini doğrulayın.'],
+    fr:['Ouvrir l’invitation du propriétaire','Sans réponse dans l’application, le propriétaire choisit « Abonnement ou accès » puis « QR ou lien » sur son téléphone pour scanner le code ou coller le lien.','Partagez l’invitation uniquement avec le propriétaire.','Vérifiez l’identité du demandeur avant de lui accorder les droits de propriétaire.'],
+    ru:['Открыть приглашение владельца','Если в приложении нет ответа, владелец может на телефоне выбрать «Подписка или вход», затем «QR или ссылка» и отсканировать код или вставить ссылку.','Передавайте приглашение только владельцу.','Проверьте личность заявителя, прежде чем предоставлять права владельца.']
+  };
   const inactiveOwnerWords={
     ar:['حساب المالك موقوف','انتهت صلاحية حساب المالك','حساب المالك غير متاح'],
     en:['Owner account suspended','Owner account expired','Owner account unavailable'],
@@ -686,10 +693,10 @@
     return {owner_suspended,owner_expired,owner_unavailable};
   };
   const inviteCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-  async function ownerSetup(container,company,onVerified){
-    const w=activationWords[lang.value],activation=await request('company.activation',{workspaceId:company.id});
+  async function ownerSetup(container,company,onVerified,onIssued){
+    const w=activationWords[lang.value],checkedSetup=setup,activation=await request('company.activation',{workspaceId:company.id});
     if(!container.isConnected)return;
-    onVerified?.(activation);
+    onVerified?.(activation,checkedSetup);
     if(activation.state==='awaiting_approval'){
       const copy={
         ar:['طلب تفعيل المالك','تفعيل حساب المالك','أعد تشغيل الشركة أولًا لتتمكن من تفعيل الحساب.'],
@@ -726,12 +733,12 @@
           const reply=await request('company.approveOwner',{workspaceId:company.id,ownerId:activation.ownerId});
           if(reply.state!=='active')throw Error('INVALID_RESPONSE');
           window.dispatchEvent(new Event('wow-owner-approval-changed'));
-          if(container.isConnected)await ownerSetup(container,company,onVerified);
+          if(container.isConnected)await ownerSetup(container,company,onVerified,onIssued);
         }catch(error){
           if(container.isConnected){
             const message=el('p',t(15));message.setAttribute('role','status');
             container.replaceChildren(message);
-            const retry=btn(container,19,()=>ownerSetup(container,company,onVerified));
+            const retry=btn(container,19,()=>ownerSetup(container,company,onVerified,onIssued));
             retry.textContent=review[6];retry.focus();
           }
           throw error;
@@ -755,7 +762,7 @@
     const button=el('button',w[recovering?6:5]);button.type='button';container.append(button);
     button.onclick=()=>{
       button.hidden=true;
-      const form=el('form'),message=el('p',w[recovering?7:9]),cancel=el('button',word(5));
+      const form=el('form'),message=el('p',recovering?w[7]:w[9]+' '+ownerGuide[lang.value][2]),cancel=el('button',word(5));
       form.setAttribute('aria-label',w[0]);form.append(message,cancel);container.append(form);
       cancel.type='button';cancel.onclick=()=>{form.remove();button.hidden=false;button.focus();};
       form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();cancel.click();}};
@@ -763,8 +770,14 @@
       submit(form,19,async()=>{
         if(recovering){await request('company.recover',{workspaceId:company.id,confirmed:true});if(!container.isConnected)return;
           container.replaceChildren(el('p',w[8]));}
-        else{staged||=inviteCode();await request('company.reissue',{workspaceId:company.id,setupToken:staged});
-          if(!container.isConnected)return;setup={code:staged,workspace:company.id};await list();}
+        else{
+          staged||=inviteCode();cancel.disabled=true;
+          try{await request('company.reissue',{workspaceId:company.id,setupToken:staged});}
+          finally{cancel.disabled=false;}
+          if(!container.isConnected)return;
+          form.remove();button.hidden=false;
+          onIssued(staged);
+        }
       });form.querySelector('button[type=submit]').textContent=w[recovering?6:5];cancel.focus();
     };
   }
@@ -1545,23 +1558,36 @@
       renderSetupInvitation();
       await list();
     });
-    function renderSetupInvitation(){
-      if(!setup||companies.querySelector('.platform-invite-card')?.dataset.workspace===setup.workspace)return;
+    function renderSetupInvitation(reissued=false){
+      if(!setup||!reissued&&companies.querySelector('.platform-invite-card')?.dataset.workspace===setup.workspace)return;
+      const issued=setup;
       companies.querySelector('.platform-invite-card')?.remove();
+      if(reissued)profileBody.querySelector('.platform-invite-card')?.remove();
       const link=el('a',setupLabels[lang.value][5]),url=new URL('./',location.href);
       url.searchParams.set('setup',setup.workspace);url.hash='invite='+setup.code;link.href=url.href;
       link.className='platform-invite-primary-link';
       const invitation=el('section');invitation.className='platform-invite-card';invitation.dataset.workspace=setup.workspace;
       invitation.append(link,el('p',t(14)),el('output',setup.code));createPanel.after(invitation);
+      if(issued.activationOnly)invitation.classList.add('platform-activation-invite');
+      if(reissued&&shownCompany?.id===issued.workspace)profileBody.append(invitation);
+      function reveal(){
+        if(!reissued||issued!==setup||!invitation.isConnected||generation!==ticket||sessionPaused||
+          shownCompany?.id!==issued.workspace||shownCompany.section!=='activation'||profile.hidden)return;
+        const target=invitation.querySelector('.platform-qr-frame,.platform-setup-qr')||invitation;
+        invitation.tabIndex=-1;invitation.setAttribute('aria-label',setupLabels[lang.value][5]);
+        invitation.focus({preventScroll:true});
+        target.scrollIntoView({block:'center',behavior:'instant'});
+      }
       if(setup.subscription&&window.WFCompanyCreatePlan)invitation.append(window.WFCompanyCreatePlan.receipt(setup.subscription,lang.value));
-      window.WFOwnerInvite?.loadQrTools().then(({BrowserQRCodeSvgWriter})=>{
-        if(!invitation.isConnected||generation!==ticket)return;
+      if(!window.WFOwnerInvite?.loadQrTools){reveal();return;}
+      window.WFOwnerInvite.loadQrTools().then(({BrowserQRCodeSvgWriter})=>{
+        if(!invitation.isConnected||generation!==ticket||issued!==setup)return;
         const qr=new BrowserQRCodeSvgWriter().write(url.href,660,660,new Map([[0,'M']]));
         qr.classList.add('platform-setup-qr');qr.setAttribute('shape-rendering','crispEdges');
         qr.style.background='white';qr.setAttribute('role','img');qr.setAttribute('aria-label',setupLabels[lang.value][1]);
         invitation.append(qr);
-        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,link,name:state.companies.find(item=>item.id===setup.workspace)?.name||'Mark Robot'});
-      }).catch(()=>{}); // The selectable setup URL and code are already available.
+        window.WFPlatformInviteShare?.attach(invitation,{svg:qr,url:url.href,link,name:state.companies.find(item=>item.id===issued.workspace)?.name||'Mark Robot'});
+      }).catch(()=>{}).finally(reveal); // The selectable setup URL and code are already available.
     }
     renderSetupInvitation();
     requestQueue=window.WFSubscriptionRequests?.mount({plansBox,inbox,companies:state.companies,home:panels.home,request,language:lang.value,
@@ -1632,11 +1658,26 @@
       const approvalLabel={ar:'بانتظار موافقة الإدارة',en:'Awaiting admin approval',tr:'Yönetici onayı bekleniyor',fr:'En attente de l’approbation administrateur',ru:'Ожидает одобрения администратора'}[lang.value];
       const reviewLabel={ar:'مراجعة طلب التفعيل',en:'Review activation request',tr:'Etkinleştirme isteğini incele',fr:'Examiner la demande d’activation',ru:'Рассмотреть запрос на активацию'}[lang.value];
       const states={...inactiveOwnerLabels(),awaiting_approval:approvalLabel,active:cardWords[2],pending:cardWords[3],expired:cardWords[4],unissued:cardWords[5]};
-      const paintActivation=result=>{
+      const guide=el('div'),nextStep=el('a'),hint=el('p'),privacy=el('small'),steps=ownerGuide[lang.value];
+      guide.className='platform-owner-guide';guide.hidden=true;
+      nextStep.href='#company/'+company.id+'/activation';nextStep.className='platform-interactive';
+      window.WFAdminEmoji?.mark(nextStep,'key');
+      privacy.textContent=activationWords[lang.value][9]+' '+steps[2];
+      guide.append(nextStep,hint,privacy);
+      const paintActivation=(result,checkedSetup)=>{
         const nextState=result&&Object.hasOwn(states,result.state)?result.state:'unknown';
+        // A read that started before reissue cannot invalidate the new invitation.
+        if(checkedSetup===setup&&setup?.activationOnly&&setup.workspace===company.id&&
+          nextState!=='pending'&&nextState!=='unknown'){
+          setup=null;
+          for(const area of [profileBody,companies])area.querySelector('.platform-activation-invite')?.remove();
+        }
         linkState.dataset.linkState=nextState;
         linkState.textContent=states[nextState]||cardWords[6];
         const awaiting=nextState==='awaiting_approval';
+        guide.hidden=!awaiting&&!['pending','expired','unissued'].includes(nextState);
+        nextStep.textContent=awaiting?reviewLabel:steps[0];
+        hint.textContent=awaiting?steps[3]:steps[1];privacy.hidden=awaiting;
         openPage.href='#company/'+company.id+(awaiting?'/activation':'');
         openPage.dataset.action=awaiting?'review':'open';
         openPage.textContent=awaiting?reviewLabel:profileWords[0];
@@ -1644,11 +1685,12 @@
       };
       refresh.onclick=()=>{
         if(refresh.disabled||!row.isConnected)return;
+        guide.hidden=true;
         refresh.disabled=true;linkState.dataset.linkState='checking';linkState.textContent=cardWords[1];
         queueVerification(row,async()=>{
           try{
-            const activation=await request('company.activation',{workspaceId:company.id});
-            if(ticket===generation&&row.isConnected)paintActivation(activation);
+            const checkedSetup=setup,activation=await request('company.activation',{workspaceId:company.id});
+            if(ticket===generation&&row.isConnected)paintActivation(activation,checkedSetup);
           }catch(error){
             if(ticket===generation&&row.isConnected){
               paintActivation(null);
@@ -1659,7 +1701,7 @@
       };
       hero.append(name);pills.append(stateLabel,accountLabel);
       health.append(healthTitle,linkState,refresh);
-      summaryLine.append(health,live);
+      summaryLine.append(health,live,guide);
       actions.append(link);
       const subscriptionHost=el('div');subscriptionHost.className='platform-company-subscription';
       const clock={id:company.id,host:subscriptionHost};if(inDirectory)clockCards.push(clock);
@@ -1730,7 +1772,13 @@
       statusBtn.disabled=status==='unknown';
       statusBtn.dataset.action=active?'suspend':'activate';
       const rename=btn(tools,5,()=>editCompany(rename,true));rename.textContent=word(6);rename.className='platform-tool platform-tool-rename';
-      const activationBox=el('section'),activation=btn(tools,6,()=>ownerSetup(activationBox,company,paintActivation));
+      const activationBox=el('section'),activation=btn(tools,6,()=>ownerSetup(activationBox,company,paintActivation,code=>{
+        if(ticket!==generation||epoch!==authEpoch||activeAccount!==adminUserId||!token||sessionPaused)return;
+        // A confirmed invitation must stay usable even if the next directory read fails.
+        setup={code,workspace:company.id,activationOnly:true};
+        renderSetupInvitation(true);
+        if(shownCompany?.id===company.id&&shownCompany.section==='activation')activation.click();
+      }));
       activation.textContent=activationWords[lang.value][0];activation.className='platform-tool platform-tool-activation';
       const devicesBox=el('section'),devicesToggle=btn(tools,21,()=>companyDevices(devicesBox,company.id));
       devicesToggle.textContent=deviceWords[lang.value][0];devicesToggle.className='platform-tool platform-tool-devices';devicesBox.className='platform-company-devices';
@@ -1938,6 +1986,17 @@
       fr:['Compte propriétaire','Renseignez vos informations pour demander l’activation à l’administrateur.','Confirmer le mot de passe','Saisissez à nouveau le mot de passe.','Les mots de passe ne correspondent pas.','Demander l’activation','Identifiants de connexion','Ce champ est obligatoire.'],
       ru:['Данные владельца','Введите данные для отправки заявки администратору.','Подтверждение пароля','Повторите пароль.','Пароли не совпадают. Введите подтверждение снова.','Запросить активацию','Данные для входа','Заполните это поле.']
     }[lang.value];
+    const application=hostSetup?.application;
+    if(application){
+      const approved={
+        ar:['تم قبول طلبك','اختر كلمة مرور لفتح شركتك الآن. يمكنك تعديل اسم المستخدم المقترح.','حفظ ودخول الشركة'],
+        en:['Request approved','Set a password to open your company now. You can edit the suggested username.','Save and enter company'],
+        tr:['Başvurunuz onaylandı','Şirketinizi açmak için şifre belirleyin. Önerilen kullanıcı adını değiştirebilirsiniz.','Kaydet ve giriş yap'],
+        fr:['Demande acceptée','Créez votre mot de passe pour ouvrir votre société. Vous pouvez modifier l’identifiant proposé.','Enregistrer et accéder'],
+        ru:['Заявка одобрена','Задайте пароль, чтобы открыть компанию. Предложенное имя пользователя можно изменить.','Сохранить и войти']
+      }[lang.value];
+      copy[0]=approved[0];copy[1]=approved[1];copy[5]=approved[2];
+    }
     const form=el('form'),intro=el('div'),grid=el('div');
     form.className='platform-enrollment';form.noValidate=true;intro.className='owner-intro';
     const logo=el('img');logo.src='../app-icon-192.png';logo.alt='';logo.width=logo.height=48;
@@ -2022,12 +2081,15 @@
       if(result?.ok!==true||result.workspaceId!==workspace||account?.role!=='owner'||account.status!=='active'||
          !account.id||!session?.refresh_token||!session.access_token||!Number.isFinite(session.expires_at)||
          session.expires_at*1000<=Date.now())return false;
+      const key='wf.ownerActivation.handoff.v1',entryData=JSON.stringify({
+        workspaceId:workspace,userId:account.id,refreshToken:session.refresh_token,createdAt:Date.now()
+      });
       try{
-        sessionStorage.setItem('wf.ownerActivation.handoff.v1',JSON.stringify({
-          workspaceId:workspace,userId:account.id,refreshToken:session.refresh_token,createdAt:Date.now()
-        }));
-        openCompany();return true;
-      }catch{return false;}
+        sessionStorage.setItem(key,entryData);
+        if(openCompany()!==false)return true;
+      }catch{}
+      try{if(sessionStorage.getItem(key)===entryData)sessionStorage.removeItem(key);}catch{}
+      return false;
     }
     function showReceipt(){
       const heading=el('h2',receiptCopy[0]),message=el('p',messages.pending[language]),link=el('a',receiptCopy[1]);
@@ -2080,6 +2142,22 @@
     }
     if(submittedWorkspace===workspace){showReceipt();return;}
     hints[2].textContent=messages.username[language];hints[3].textContent=messages.password[language];hints[4].textContent=copy[3];
+    if(application){
+      form.classList.add('owner-approved');
+      const holder=el('bdi',application.ownerName);holder.className='owner-approved-name';
+      intro.querySelector('h2').after(holder);
+      inputs[1].value=application.ownerName;inputs[1].readOnly=true;
+      inputs[1].closest('.owner-field').hidden=true;
+      const proposed=application.ownerName.trim().normalize('NFC').toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu,'.').replace(/^\.+|\.+$/g,'');
+      inputs[2].value=(Array.from(proposed).slice(0,28).join('')||'owner')+'.'+application.applicationId.slice(0,5);
+      inputs[2].dir='auto';inputs[2].enterKeyHint='next';hints[2].textContent='';
+      inputs[3].enterKeyHint='next';inputs[4].enterKeyHint='go';
+      for(const i of [2,3])inputs[i].onkeydown=e=>{
+        if(e.key==='Enter'&&!e.isComposing){e.preventDefault();inputs[i+1].focus();}
+      };
+      window.WFNavigationMotion?.reveal?.(intro);
+    }
     const note=el('p');note.id='owner-invite-feedback';note.setAttribute('role','alert');form.append(note);
     const issues={INVALID_USERNAME:['username',2],INVALID_PASSWORD:['password',3],INVALID_NAME:['name',1],
       USERNAME_TAKEN:['taken',2],SETUP_PROOF_INVALID:['invalid',0],SETUP_PROOF_REQUIRED:['invalid',0],
@@ -2089,20 +2167,23 @@
       const detail=messages[key]?.[language]||(http===429?word(1):http===0?word(2):t(15));
       const safeCode=typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'';
       note.textContent=detail+(safeCode?' ('+safeCode+')':http?' (HTTP '+http+')':'');
-      if(field!==undefined){inputs[field].closest('.owner-field').hidden=false;inputs[field].setAttribute('aria-invalid','true');inputs[field].focus();}
+      if(field!==undefined&&!(application&&field<2)){inputs[field].closest('.owner-field').hidden=false;inputs[field].setAttribute('aria-invalid','true');inputs[field].focus();}
     }
     for(const input of inputs){input.setAttribute('aria-describedby',input.id+'-hint '+note.id);input.oninput=()=>{input.removeAttribute('aria-invalid');note.textContent='';};}
     for(const input of [inputs[0],inputs[2]]){
       input.autocapitalize='none';
       input.spellcheck=false;
     }
-    if(/^[a-f0-9]{64}$/i.test(invite)){inputs[0].value=invite.toLowerCase();inputs[0].closest('.owner-field').hidden=true;}
+    if(/^[a-f0-9]{64}$/i.test(invite)){
+      if(!application)inputs[0].value=invite.toLowerCase();
+      inputs[0].closest('.owner-field').hidden=true;
+    }
     const button=submit(form,6,async()=>{
       const [code,name,user,pass,confirm]=inputs;note.textContent='';
       for(const input of inputs)input.removeAttribute('aria-invalid');
       const bad=(input,reason)=>{input.setAttribute('aria-invalid','true');note.textContent=reason;input.focus();};
-      for(const input of inputs)if(!input.value)return bad(input,copy[7]);
-      const setupToken=code.value.trim().replace(/\s+/g,'').toLowerCase();
+      for(const input of inputs)if(!input.value&&!(application&&input===code))return bad(input,copy[7]);
+      const setupToken=application?invite:code.value.trim().replace(/\s+/g,'').toLowerCase();
       if(!/^[a-f0-9]{64}$/.test(setupToken))return explain('SETUP_PROOF_INVALID');
       if(confirm.value!==pass.value)return bad(confirm,copy[4]);
       const normalized=user.value.trim().normalize('NFC').toLowerCase().normalize('NFC');
@@ -2113,7 +2194,7 @@
       if(!proof)return explain('DEVICE_PROOF_REQUIRED');
       const approvalToken=inviteCode();
       let reply;
-      try{reply=await fetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000),headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({action:'auth.enrollOwner',installationProof:proof,workspaceId:workspace,setupToken,approvalToken,name:name.value.trim(),username:normalized,password:pass.value})});}
+      try{reply=await fetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000),headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({action:'auth.enrollOwner',installationProof:proof,workspaceId:workspace,setupToken,approvalToken,...(application?{applicationId:application.applicationId,applicationApp:application.applicationApp}:{}),name:name.value.trim(),username:normalized,password:pass.value})});}
       catch{return explain(null,0);}
       const result=await reply.json().catch(()=>null);
       if(!form.isConnected)return;
@@ -2124,7 +2205,9 @@
         showReceipt();return;
       }
       if(!handoff(result))return explain(null,reply.status);
+      invite=null;code.value=pass.value=confirm.value='';
     });button.textContent=copy[5];
+    if(application)window.WFAdminEmoji?.mark(button,'login');
   }
   function render(){
     window.WFPlatformAccountPassword?.close();

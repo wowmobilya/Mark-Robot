@@ -1,7 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v715-cloud';
+const CACHE_NAME = 'wow-furniture-v716-cloud';
 const urlsToCache = [
+  './app-updates.js?v=716', './release-notes-browser.js?v=716', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=716', './subscription-entry.js?v=716', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
   './management/dashboard.js?v=701', './management/dashboard.css?v=701',
@@ -590,8 +591,8 @@ const urlsToCache = [
   './platform/tilawa/usage.css?v=694',
   './platform/tilawa/console.css?v=689',
   './platform/tilawa/hub.css?v=689',
-  './platform/subscription-requests.css?v=713',
-  './platform/subscription-requests.js?v=713',
+  './platform/subscription-requests.css?v=716',
+  './platform/subscription-requests.js?v=716',
   './release-notes-browser.js?v=675',
   './platform/subscription-usage.css?v=675',
   './platform/subscription-usage.js?v=694',
@@ -644,7 +645,7 @@ const urlsToCache = [
   './platform/company-create-plan.js?v=638',
   './platform/company-create-plan.css?v=244',
   './platform/login-experience.css?v=700',
-  './platform/enrollment.css?v=714',
+  './platform/enrollment.css?v=716',
   './platform/invite-links.css?v=625',
   './platform/qr-invite.js?v=438',
   './platform/analytics.js?v=673',
@@ -685,9 +686,9 @@ const urlsToCache = [
   './platform/manifest.webmanifest?v=282',
   './platform/account-password.css?v=267',
   './platform/account-password.js?v=638',
-  './platform/dashboard.js?v=714',
+  './platform/dashboard.js?v=716',
   './platform/home-command-center.css?v=689',
-  './platform/dashboard.css?v=625',
+  './platform/dashboard.css?v=716',
   './touch-keyboard.js?v=484',
   './touch-keyboard.css?v=273',
   './settings-actions.css?v=1',

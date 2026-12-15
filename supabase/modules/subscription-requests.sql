@@ -18,6 +18,13 @@ create table if not exists wow_limits.subscription_requests (
          or kind<>'new' and requester_id is not null and workspace_id is not null
            and company_name is null and applicant_name is null and contact is null and source_hash is null)
 );
+-- The anonymous requester retains the only copy of the random capability.
+-- No contact lookup, claim secret or password is needed to read a reply.
+alter table wow_limits.subscription_requests add column if not exists receipt_hash text;
+alter table wow_limits.subscription_requests add column if not exists device_claim_hash text;
+alter table wow_limits.subscription_requests add column if not exists owner_authorized boolean not null default false;
+create unique index if not exists wow_requests_receipt on wow_limits.subscription_requests(receipt_hash)
+  where receipt_hash is not null;
 alter table wow_limits.subscription_requests enable row level security;
 revoke all on wow_limits.subscription_requests from public,anon,authenticated,service_role;
 create index if not exists wow_requests_review on wow_limits.subscription_requests(state,created_at desc,id desc);
@@ -40,6 +47,48 @@ returns boolean language sql stable set search_path='' as $$
 $$;
 revoke all on function wow_limits.member_app_access(public.wow_accounts,text) from public,anon,authenticated,service_role;
 
+-- A founder may explicitly approve the named owner when approving an in-app
+-- subscription. Consume that decision only with the exact original one-use
+-- claim, inside the existing locked enrollment transaction. Ordinary QR links,
+-- reissues and earlier approvals retain the separate founder review.
+create or replace function wow_limits.apply_owner_decision()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare req wow_limits.subscription_requests;
+begin
+  select r.* into req from wow_limits.subscription_requests r
+    join public.wow_setup_claims c on c.workspace_id=r.workspace_id and c.token_hash=r.device_claim_hash
+    where r.workspace_id=new.workspace_id and r.kind='new' and r.state='approved'
+      and r.owner_authorized and r.receipt_hash is not null
+      and c.used_by=new.owner_id and c.used_at=now() and c.expires_at>now();
+  if not found then return new; end if;
+  if current_setting('wow.owner_app_receipt',true) is distinct from req.receipt_hash
+    or not exists(select from public.wow_platform_owners p join auth.users u on u.id=p.user_id
+       where p.user_id=req.reviewer_id and p.active and u.deleted_at is null
+         and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<=now()) for share of p)
+    or not exists(select from public.wow_platform_company_audit audit where audit.actor_id=req.reviewer_id
+        and audit.workspace_id=req.workspace_id and audit.action='created' and audit.at=req.reviewed_at)
+    or not exists(select from public.wow_workspaces w join wow_limits.subscriptions s on s.workspace_id=w.id
+       where w.id=req.workspace_id and w.status='active' and s.plan_id is not null
+         and (s.expires_at is null or s.expires_at>now()) for share of s)
+    or wow_apps.allowed(req.workspace_id,'owner',req.app) is not true then
+    raise exception 'ACCESS_DENIED';
+  end if;
+  update public.wow_accounts a set status='active',session_version=session_version+1,updated_at=now()
+    where a.id=new.owner_id and a.workspace_id=new.workspace_id and a.role='owner'
+      and normalize(a.name)=normalize(req.applicant_name) and a.status='suspended' and a.deleted_at is null
+      and (a.expires_at is null or a.expires_at>now()) and exists(select from auth.users u where u.id=a.id
+        and u.deleted_at is null and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<=now()));
+  if not found then raise exception 'ACCESS_DENIED'; end if;
+  new.approved_at:=now();new.approved_by:=req.reviewer_id;
+  insert into public.wow_platform_company_audit(actor_id,workspace_id,action)
+    values(req.reviewer_id,new.workspace_id,'owner_approved');
+  return new;
+end $$;
+revoke all on function wow_limits.apply_owner_decision() from public,anon,authenticated,service_role;
+drop trigger if exists wow_apply_owner_decision on public.wow_owner_approval_requests;
+create trigger wow_apply_owner_decision before insert on public.wow_owner_approval_requests
+  for each row execute function wow_limits.apply_owner_decision();
+
 create or replace function public.wow_subscription_requests(p_action text,p_data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -52,9 +101,48 @@ declare
   sub wow_limits.subscriptions; access_ok boolean; plan_name text; result jsonb; ctx jsonb;
   filter_state text:=coalesce(p_data->>'state','pending'); start_at int:=coalesce((p_data->>'offset')::int,0);
   target text; claim text:=p_data->>'claimHash'; terms jsonb;
+  receipt text:=p_data->>'receiptHash'; device_claim text:=p_data->>'deviceClaimHash';
+  deliver boolean:=p_data->'deliverToDevice' is not distinct from 'true'::jsonb;
+  authorize boolean:=p_data->'authorizeOwner' is not distinct from 'true'::jsonb;
+  invitation public.wow_setup_claims;
 begin
+  if p_action='subscription.reply' then
+    if uid is not null or sid is not null or wid is not null or nonce is null
+      or coalesce(receipt,'') !~ '^[a-f0-9]{64}$' then raise exception 'INVALID_INPUT'; end if;
+    result:=jsonb_build_object('id',nonce,'state','pending');
+    select * into r from wow_limits.subscription_requests q where q.receipt_hash=receipt
+      and q.request_id=nonce and q.kind='new' and q.app=app_key and q.created_at>now()-interval '14 days';
+    if not found or r.state='pending' then return result; end if;
+    if r.state='rejected' then return jsonb_build_object('id',nonce,'state','rejected'); end if;
+    select * into invitation from public.wow_setup_claims c
+      where c.token_hash=r.device_claim_hash and c.workspace_id=r.workspace_id;
+    if not found then return jsonb_build_object('id',nonce,'state','invitation'); end if;
+    if invitation.used_at is not null then
+      if exists(select from public.wow_accounts a join public.wow_owner_approval_requests o
+          on o.owner_id=a.id and o.workspace_id=a.workspace_id where a.id=invitation.used_by
+          and a.workspace_id=r.workspace_id and a.role='owner' and o.approved_at is not null
+          and wow_limits.member_app_access(a,app_key)) then
+        return jsonb_build_object('id',nonce,'state','active','workspaceId',r.workspace_id);
+      end if;
+      return jsonb_build_object('id',nonce,'state','submitted');
+    end if;
+    if invitation.expires_at<=now() or not exists(select from public.wow_workspaces c
+        join wow_limits.subscriptions s on s.workspace_id=c.id where c.id=r.workspace_id and c.status='active'
+        and s.plan_id is not null and (s.expires_at is null or s.expires_at>now()))
+      or exists(select from public.wow_accounts a where a.workspace_id=r.workspace_id)
+      or wow_apps.allowed(r.workspace_id,'owner',app_key) is not true then
+      return jsonb_build_object('id',nonce,'state','expired');
+    end if;
+    result:=jsonb_build_object('id',nonce,'state','approved','workspaceId',r.workspace_id,'expiresAt',invitation.expires_at);
+    if r.owner_authorized then
+      result:=result||jsonb_build_object('ownerAuthorized',true,'ownerName',r.applicant_name);
+    end if;
+    return result;
+  end if;
   if p_action='subscription.apply' then
     if uid is not null or sid is not null or wid is not null or nonce is null
+       or (receipt is null)<>(device_claim is null)
+       or (receipt is not null and (receipt !~ '^[a-f0-9]{64}$' or device_claim !~ '^[a-f0-9]{64}$'))
        or coalesce(length(company),0) not between 2 and 100 or coalesce(length(applicant),0) not between 2 and 80
        or coalesce(length(address),0) not between 5 and 160 or coalesce(source_key,'') !~ '^[a-f0-9]{64}$'
        or not exists(select from wow_apps.catalog c where c.app_id=app_key and c.listed)
@@ -63,8 +151,8 @@ begin
     -- request. No lookup result, company existence, or review status escapes.
     result:=jsonb_build_object('id',nonce,'state','pending');
     perform pg_advisory_xact_lock(hashtextextended('wow-subscription-intake',0));
-    if exists(select from wow_limits.subscription_requests q where q.kind='new' and q.contact=address
-      and (q.request_id=nonce or (q.state='pending' and q.app=app_key and lower(q.company_name)=lower(company)))) then
+    if exists(select from wow_limits.subscription_requests q where q.kind='new' and ((receipt is not null and q.receipt_hash=receipt) or (q.contact=address
+      and (q.request_id=nonce or (q.state='pending' and q.app=app_key and lower(q.company_name)=lower(company)))))) then
       return result;
     end if;
     if (select count(*) from wow_limits.subscription_requests q where q.kind='new'
@@ -73,8 +161,8 @@ begin
           and q.created_at>now()-interval '1 hour')>=120 then raise exception 'RATE_LIMITED'; end if;
     if (select count(*) from wow_limits.subscription_requests q where q.kind='new'
           and q.created_at>now()-interval '1 day' and q.contact=address)>=4 then raise exception 'RATE_LIMITED'; end if;
-    insert into wow_limits.subscription_requests(request_id,kind,app,company_name,applicant_name,contact,source_hash)
-      values(nonce,'new',app_key,company,applicant,address,source_key);
+    insert into wow_limits.subscription_requests(request_id,kind,app,company_name,applicant_name,contact,source_hash,receipt_hash,device_claim_hash)
+      values(nonce,'new',app_key,company,applicant,address,source_key,receipt,device_claim);
     return result;
   end if;
 
@@ -122,6 +210,7 @@ begin
     return jsonb_build_object('total',(select count(*) from wow_limits.subscription_requests where state=filter_state),
       'requests',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'workspaceId',q.workspace_id,
         'kind',q.kind,'app',q.app,'companyName',coalesce(q.company_name,c.name),'name',coalesce(q.applicant_name,a.name),
+        'inApp',q.kind='new' and q.receipt_hash is not null and q.created_at>now()-interval '13 days 23 hours',
         'requesterId',q.requester_id,'username',a.username,'role',a.role,'contact',q.contact,'state',q.state,
         'createdAt',q.created_at,'reviewedAt',q.reviewed_at) order by q.created_at desc,q.id desc),'[]')
         from (select * from wow_limits.subscription_requests where state=filter_state order by created_at desc,id desc
@@ -135,6 +224,12 @@ begin
     select * into r from wow_limits.subscription_requests where id=(p_data->>'id')::uuid for update;
     if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
     if r.kind<>'new' then raise exception 'INVALID_INPUT'; end if;
+    if authorize and not deliver then raise exception 'INVALID_INPUT'; end if;
+    if deliver then
+      if r.receipt_hash is null or r.device_claim_hash is null or r.created_at<=now()-interval '13 days 23 hours'
+        then raise exception 'CONFLICT'; end if;
+      claim:=r.device_claim_hash;
+    end if;
     perform pg_advisory_xact_lock(hashtextextended(claim,0));
     if r.state='pending' then
       if exists(select from public.wow_setup_claims where token_hash=claim) then raise exception 'CONFLICT'; end if;
@@ -149,11 +244,11 @@ begin
       end if;
       if wid is null or terms is null or not wow_apps.allowed(wid,'owner',r.app) then raise exception 'SUBSCRIPTION_NOT_ACTIVE'; end if;
       update wow_limits.subscription_requests set state='approved',reviewer_id=uid,reviewed_at=now(),
-        workspace_id=wid where id=r.id;
+        workspace_id=wid,owner_authorized=authorize where id=r.id;
     else
       -- Never invoke the creation path for a replay. The original activation
       -- must still be unused and belong to this exact transaction and founder.
-      if r.state<>'approved' or r.reviewer_id is distinct from uid then raise exception 'REQUEST_ALREADY_REVIEWED'; end if;
+      if r.state<>'approved' or r.reviewer_id is distinct from uid or r.owner_authorized<>authorize then raise exception 'REQUEST_ALREADY_REVIEWED'; end if;
       wid:=r.workspace_id;
       select s.creation_terms into terms from public.wow_setup_claims c
         join public.wow_platform_company_audit audit on audit.workspace_id=c.workspace_id
@@ -163,7 +258,13 @@ begin
         for share of c;
       if terms is null or not (terms @> (p_data->'subscription')) then raise exception 'REQUEST_ALREADY_REVIEWED'; end if;
     end if;
-    return jsonb_build_object('id',r.id,'state','approved','workspaceId',wid,'subscription',terms);
+    result:=jsonb_build_object('id',r.id,'state','approved','workspaceId',wid,'subscription',terms);
+    if deliver then
+      select * into strict invitation from public.wow_setup_claims where token_hash=claim and workspace_id=wid;
+      result:=result||jsonb_build_object('deliveredToDevice',true,'expiresAt',invitation.expires_at);
+      if authorize then result:=result||jsonb_build_object('ownerAuthorized',true); end if;
+    end if;
+    return result;
   end if;
   if p_action is distinct from 'platform.subscriptionRequests.review' then raise exception 'INVALID_INPUT'; end if;
   target:=case p_data->>'decision' when 'approve' then 'approved' when 'reject' then 'rejected' end;

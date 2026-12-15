@@ -86,6 +86,7 @@ begin
     and a.username=p_data->>'username' and a.role='owner' and a.deleted_at is null;
   if found then return jsonb_build_object('workspaceId',prior.workspace_id,'enrolledUser',prior.id,'email',prior.login_email,'pendingApproval',prior.pending);end if;
  elsif p_action='setup.claim' then
+  perform set_config('wow.owner_app_receipt',coalesce(p_data->>'applicationReceiptHash',''),true);
   if exists(select 1 from public.wow_platform_company_audit where workspace_id=(p_data->>'workspaceId')::uuid and action in ('created','invite_reissued')) then
    perform set_config('wow.pending_owner_id',p_data->>'userId',true);
   end if;

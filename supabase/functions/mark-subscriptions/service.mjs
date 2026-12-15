@@ -33,9 +33,16 @@ function contracts(z){
     stats:z.object({queued:natural,accepted:natural,delivered:natural,failed:natural,skipped:natural})
   })]);
   const receipt=z.object({id:uuid,state});
+  const proof=z.string().regex(/^[a-f0-9]{64}$/);
+  const reply=z.discriminatedUnion('state',[
+    z.strictObject({id:uuid,state:z.enum(['pending','rejected','invitation','expired','submitted'])}),
+    z.strictObject({id:uuid,state:z.literal('active'),workspaceId:uuid}),
+    z.strictObject({id:uuid,state:z.literal('approved'),workspaceId:uuid,expiresAt:z.string(),ownerAuthorized:z.literal(true).optional(),ownerName:name(80).optional()})
+  ]);
   const choice=z.strictObject({mode:z.enum(['trial','paid']),planId:uuid,planVersion:z.number().int().positive().max(2147483647),
     durationDays:z.number().int().positive().max(36500)});
   const provision=receipt.extend({workspaceId:uuid,state:z.literal('approved'),
+    deliveredToDevice:z.literal(true).optional(),ownerAuthorized:z.literal(true).optional(),expiresAt:z.string().optional(),
     subscription:choice.extend({name:z.string(),startsAt:z.string(),expiresAt:z.string(),price:z.number().nullable(),currency:z.string().nullable()})});
   const status=z.object({subscription:z.object({plan:z.string().nullable(),expiresAt:z.string().nullable(),
     active:z.boolean(),hasAccess:z.boolean()}),requests:z.array(receipt.extend({app,kind:z.enum(['access','renew']),
@@ -45,17 +52,18 @@ function contracts(z){
   return {uuid,input:z.discriminatedUnion('action',[
     z.strictObject({action:z.literal('subscription.orderMail.get'),workspaceId:uuid,offset,search:z.string().trim().max(60).default('')}),
     z.strictObject({action:z.literal('subscription.orderMail.set'),workspaceId:uuid,mode,language,version:natural,customerIds:audience,stages:stages.optional(),includeItems:z.boolean().optional()}),
-    z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact}),
+    z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact,replyToken:proof.optional()}),
+    z.strictObject({action:z.literal('subscription.reply'),app,requestId:uuid,replyToken:proof}),
     z.strictObject({action:z.literal('subscription.status'),app,workspaceId:uuid}),
     z.strictObject({action:z.literal('subscription.request'),app,workspaceId:uuid,requestId:uuid,kind:z.enum(['renew','access'])}),
     z.strictObject({action:z.literal('platform.subscriptionRequests.list'),state:state.default('pending'),offset}),
     z.strictObject({action:z.literal('platform.subscriptionRequests.review'),id:uuid,decision:z.enum(['approve','reject']),workspaceId:uuid.optional()}),
-    z.strictObject({action:z.literal('platform.subscriptionRequests.provision'),id:uuid,setupToken:z.string().regex(/^[a-f0-9]{64}$/),subscription:choice}),
+    z.strictObject({action:z.literal('platform.subscriptionRequests.provision'),id:uuid,setupToken:proof,subscription:choice,deliverToDevice:z.boolean().optional(),authorizeOwner:z.boolean().optional()}),
     z.strictObject({action:z.literal('platform.memberApps.list'),...list}),
     z.strictObject({action:z.literal('platform.memberApps.set'),...change}),
     z.strictObject({action:z.literal('subscription.members.list'),...list}),
     z.strictObject({action:z.literal('subscription.members.set'),...change})
-  ]),receipt,status,inbox,members,provision,mail};
+  ]),receipt,reply,status,inbox,members,provision,mail};
 }
 async function readBody(request){
   // 100 UUIDs plus stage choices and version metadata exceed 4 KiB.
@@ -81,6 +89,10 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
   const schema=contracts(z),base=url.replace(/\/$/,''),allowed=new Set(origins);
   const encoder=new TextEncoder();
   const sourceKey=crypto.subtle.importKey('raw',encoder.encode(serviceKey),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  async function sha256(value){
+    const hash=await crypto.subtle.digest('SHA-256',encoder.encode(value));
+    return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
   async function sourceHash(request){
     // This additional throttle is only a hint. Database-wide and contact
     // limits still apply if proxy headers are absent, shared or untrustworthy.
@@ -118,7 +130,7 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
     if(!input.success)fail('INVALID_INPUT');
     const {action,...params}=input.data;
     if(action==='platform.subscriptionRequests.review'&&params.decision==='approve'&&!params.workspaceId)fail('INVALID_INPUT');
-    const identity=action==='subscription.apply'?{sourceHash:await sourceHash(request)}:await actor(request);
+    const identity=action==='subscription.reply'?{}:action==='subscription.apply'?{sourceHash:await sourceHash(request)}:await actor(request);
     if(action.startsWith('subscription.orderMail.')){
       const {workspaceId,...p_input}=params;
       if(action.endsWith('.set')&&(!p_input.stages||p_input.includeItems===undefined))fail('CONFLICT');
@@ -138,13 +150,28 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
       if(!checked.success||checked.data.workspaceId!==params.workspaceId.toLowerCase())fail('SERVICE_UNAVAILABLE');
       return checked.data;
     }
-    let args=params;
+    let args=params,deviceSetup;
+    if(params.replyToken){
+      // Distinct capabilities. Neither the raw receipt nor setup code goes to PostgREST.
+      const {replyToken,...data}=params;
+      const binding=data.app+'/'+data.requestId.toLowerCase()+'/'+replyToken;
+      deviceSetup=await sha256('wow/setup/v1/'+binding);
+      args={...data,receiptHash:await sha256('wow/receipt/v1/'+binding)};
+      if(action==='subscription.apply')args.deviceClaimHash=await sha256(deviceSetup);
+    }
     if(action==='platform.subscriptionRequests.provision'){
-      const digest=await crypto.subtle.digest('SHA-256',encoder.encode(params.setupToken));
-      args={id:params.id,subscription:params.subscription,expiresAt:new Date(Date.now()+3600000).toISOString(),
-        claimHash:[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+      if(params.authorizeOwner&&!params.deliverToDevice)fail('INVALID_INPUT');
+      args={id:params.id,subscription:params.subscription,...(params.authorizeOwner?{authorizeOwner:true}:{}),expiresAt:new Date(Date.now()+3600000).toISOString(),
+        ...(params.deliverToDevice?{deliverToDevice:true}:{}),claimHash:await sha256(params.setupToken)};
     }
     const data=await call('/rest/v1/rpc/wow_subscription_requests',{p_action:action,p_data:{...args,...identity}});
+    if(action==='subscription.reply'){
+      const checked=schema.reply.safeParse(data);
+      if(!checked.success||checked.data.id!==params.requestId.toLowerCase())fail('SERVICE_UNAVAILABLE');
+      if(checked.data.state!=='approved')return checked.data;
+      if(!(Date.parse(checked.data.expiresAt)>Date.now()))return {id:checked.data.id,state:'expired'};
+      return {...checked.data,setupToken:deviceSetup};
+    }
     const output=action==='subscription.status'?schema.status:action==='platform.subscriptionRequests.list'?schema.inbox:
       action==='platform.subscriptionRequests.provision'?schema.provision:schema.receipt;
     const checked=output.safeParse(data);

@@ -603,7 +603,7 @@
       const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
       let response,body;
       try{
-        const subscriptions=['subscription.apply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
+        const subscriptions=['subscription.apply','subscription.reply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
         const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
         const endpoint=recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
         response=await fetcher(endpoint,{...(subscriptions||recovery?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
@@ -755,7 +755,7 @@
       expire();const expected=generation;
       if(options.authenticated===false){
         if(action.startsWith('app.'))throw Object.assign(failure('AUTH_REQUIRED',401),{local:true});
-        return transport(action,payload);
+        return transport(action,payload,null,{quiet:action==='subscription.reply',signal:options.signal});
       }
       await ensureAccess();checkGeneration(expected);
       const apps=actionApps(action,payload),platform=action.startsWith('platform.');

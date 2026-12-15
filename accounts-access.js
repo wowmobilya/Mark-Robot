@@ -392,6 +392,7 @@
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
     if(!locked){entryLayout?.closePanel(false);entryLayout?.resetAccess?.();}
     if(lockSurface)lockSurface.hidden=!locked;
+    if(locked)entryLayout?.resumeReply?.();
     for(const node of doc.body.children){
       if(node===lockSurface||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
       if(locked&&!node.hasAttribute('inert')){node.inert=true;node.dataset.wfAccountInert='';}
@@ -620,6 +621,9 @@
       utilities=shell.querySelector('.wf-login-utilities');
     const hasSetup=!setup.hidden,reader=panels.find(row=>row.kind==='companyQr');
     let expanded=false;
+    if(reader?.subscription){
+      reader.subscription.attach(card,()=>{if(!loginBusy)toggleAccess(true);});
+    }
     function updateAccess(){
       caption.textContent=expanded?text('toLogin'):reader&&statusKey==='deviceBound'?text('pairDevice'):reader?.subscription?.label()||text('accessOptions');
       options.setAttribute('aria-expanded',String(expanded));
@@ -634,7 +638,7 @@
       if(activePanel)closePanel(false);
       expanded=open;updateAccess();layout();
       if(open&&reader){
-        reader.choose?.('scan');reader.details.open=true;openPanel(reader);
+        reader.choose?.(reader.subscription?.tracking()?'subscribe':'scan');reader.details.open=true;openPanel(reader);
         return;
       }
       // Keep the fixed QR panel outside transformed ancestors, even on rapid taps.
@@ -656,7 +660,7 @@
     });
     if(shell.querySelector("details[open]"))expanded=true;
     updateAccess();
-    return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false),clearSubscription:()=>reader?.subscription?.reset()};
+    return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false),clearSubscription:()=>reader?.subscription?.reset(),resumeReply:()=>reader?.subscription?.resume()};
   }
   function businessMascot(){
     const holder=make('span','wow-mascot'),image=make('img','wf-login-chat-icon');

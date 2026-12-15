@@ -355,7 +355,19 @@ export function createHandler(deps) {
       requireValue(created?.id,'SERVICE_UNAVAILABLE',503);
       let claim;
       try {
-        claim=await enroll('setup.claim',{claimHash,userId:created.id,email,profile,workspaceId:setup.workspaceId});
+        // Re-derive the original request proof on the trusted enrollment path.
+        // An invitation alone cannot activate a preauthorized owner on another installation.
+        let binding={};
+        if(/^[a-f0-9]{64}$/.test(body.installationProof||'')&&typeof body.applicationId==='string'&&
+            /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(body.applicationId)&&
+            typeof body.applicationApp==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(body.applicationApp)){
+          const scope=body.applicationApp+'/'+body.applicationId;
+          const key=await crypto.subtle.importKey('raw',encoder.encode(body.installationProof),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+          const mac=await crypto.subtle.sign('HMAC',key,encoder.encode('wow/company-reply/v1/'+scope));
+          const receipt=[...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,'0')).join('');
+          binding={applicationReceiptHash:await sha256('wow/receipt/v1/'+scope+'/'+receipt)};
+        }
+        claim=await enroll('setup.claim',{claimHash,userId:created.id,email,profile,workspaceId:setup.workspaceId,...binding});
       } catch(error) {
         if(error?.status>=400&&error.status<500){
           try{await auth.deleteUser(created.id);}catch(_){}

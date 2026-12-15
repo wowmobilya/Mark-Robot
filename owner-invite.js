@@ -157,7 +157,7 @@
       navigation:'Не удалось открыть ссылку. Откройте приложение заново и повторите сканирование.',timeout:'Время сканирования истекло. Повторите сканирование или вставьте ссылку.',session:'Чтобы воспользоваться кодом, выйдите из текущего аккаунта.'
     }
   };
-  const doc=root.document,scriptUrl=doc.currentScript?.src;
+  const doc=root.document,scriptUrl=doc.currentScript?.src,setupReaders=new WeakMap();
   let decoderLoad,activeStop;
   function decoder(){
     if(root.ZXingBrowser)return Promise.resolve(root.ZXingBrowser);
@@ -271,7 +271,7 @@
       here.assign(result.url);
     }
     let closeSetup;
-    function openManagementSetup(result){
+    function openManagementSetup(result,application=null,onEntered){
       if(closeSetup||root.navigator.onLine===false)return error('navigation');
       const url=new URL(result.url),workspace=result.workspace;
       if(url.origin!==root.location.origin||url.search!=='?setup='+workspace||
@@ -282,7 +282,7 @@
       back.type='button';back.textContent=({ar:'رجوع',en:'Back',fr:'Retour',tr:'Geri',ru:'Назад'})[lang]||'Back';
       frame.title=words().owner[0];dialog.setAttribute('aria-label',frame.title);
       const toCompany=()=>{
-        const target=new URL('/',root.location.origin);
+        const target=new URL('./',root.location.href);
         target.searchParams.set('wf-cloud','employee');target.searchParams.set('workspace',workspace);
         root.location.replace(target.href);
       };
@@ -291,19 +291,21 @@
         proof='';closeSetup=null;clearTimeout(timeout);delete frame.wfOwnerSetup;
         root.removeEventListener('pagehide',finish);
         if(dialog.open)dialog.close();dialog.remove();
+        root.dispatchEvent(new Event('wf-owner-setup-closed'));
         if(open.isConnected)open.focus({preventScroll:true});
       };
       const timeout=setTimeout(()=>{finish();error('navigation');},30000);
       closeSetup=finish;
       frame.wfOwnerSetup=Object.freeze({
+        application:application?Object.freeze({...application}):null,
         take(id){
           if(id!==workspace||!frame.isConnected||frame.contentWindow.location.href!==url.href)return null;
           clearTimeout(timeout);const value=proof;proof='';return value;
         },
         open(id){
           if(id!==workspace||!frame.isConnected||frame.contentWindow.location.href!==url.href||
-            root.WFCloudClient?.getClient?.()?.getSnapshot?.()?.authenticated)return;
-          toCompany();
+            root.WFCloudClient?.getClient?.()?.getSnapshot?.()?.authenticated)return false;
+          toCompany();onEntered?.();return true;
         }
       });
       frame.referrerPolicy='no-referrer';frame.src=url.href;
@@ -315,6 +317,15 @@
       gate.append(dialog);dialog.showModal();
       root.WFNavigationMotion?.reveal?.(dialog);
     }
+    // A device-bound approval can reuse the existing setup dialog without
+    // writing a secret to the URL, clipboard, login fields or back stack.
+    if(single)setupReaders.set(details,(workspace,token,application,onEntered)=>{
+      if(disposed||closeSetup||!details.isConnected||root.navigator.onLine===false||
+          !uuid.test(workspace)||!/^[a-f0-9]{64}$/.test(token))return false;
+      const result=classify(new URL('/platform/?setup='+workspace+'#invite='+token,base).href,base);
+      if(result?.type!=='owner'||!allowed(result))return false;
+      reset();openManagementSetup(result,application,onEntered);return !!closeSetup;
+    });
     function enter(result){
       if(disposed||!details.isConnected||!details.open||!allowed(result))return;
       reset();
@@ -459,5 +470,5 @@
     actions.append(open,stay);panel.append(heading,hint,actions);container.prepend(panel);
     return {dispose};
   }
-  root.WFOwnerInvite={mount,parse,classify,companyLink,invitationLinks,androidIntent,mountAppChoice,loadQrTools:decoder};
+  root.WFOwnerInvite={mount,parse,openSetup:(details,id,token,application,onEntered)=>setupReaders.get(details)?.(id,token,application,onEntered)===true,classify,companyLink,invitationLinks,androidIntent,mountAppChoice,loadQrTools:decoder};
 })(globalThis);

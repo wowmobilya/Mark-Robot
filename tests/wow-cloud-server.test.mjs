@@ -70,6 +70,40 @@ test('cross-origin browser requests are denied before auth and preflight remains
   assert.equal(allowed.status,204);assert.equal(allowed.headers.get('access-control-allow-origin'),'https://galeri.wowfurniture.com.tr');
 });
 
+test('one-step owner enrollment binds the device receipt before opening the verified account',async()=>{
+  const {createHash,createHmac,randomUUID,randomBytes}=await import('node:crypto');
+  const workspaceId=randomUUID(),userId=randomUUID(),sessionId=randomUUID();
+  const applicationId=randomUUID(),applicationApp='management',installationProof=randomBytes(32).toString('hex');
+  const requestScope=applicationApp+'/'+applicationId;
+  const receipt=createHmac('sha256',installationProof).update('wow/company-reply/v1/'+requestScope).digest('hex');
+  const expected=createHash('sha256').update('wow/receipt/v1/'+requestScope+'/'+receipt).digest('hex');
+  const access='fixture.'+Buffer.from(JSON.stringify({session_id:sessionId})).toString('base64url')+'.fixture';
+  let login=false,checked;
+  const handler=createHandler({...dependencies,
+    ownerEnrollment:async(action,data)=>{
+      if(action==='setup.inspect')return {workspaceId};
+      assert.equal(action,'setup.claim');checked=data;
+      assert.equal(data.applicationReceiptHash,expected);
+      return {workspaceId};
+    },
+    loginVersion:async()=>2,
+    deviceSession:async(action,data)=>{
+      assert.equal(action,'session.open');assert.equal(data.userId,userId);
+      assert.equal(data.expectedSessionVersion,2);assert.equal(data.sessionId,sessionId);
+      return {workspaceId,identity:{currentAccount:actor('owner')}};
+    },
+    auth:{createUser:async()=>({id:userId}),signIn:async()=>{login=true;return {access_token:access,refresh_token:'test'};},
+      getUser:async()=>({id:userId})}
+  });
+  const request={action:'auth.enrollOwner',name:'Example',username:'example',password:'fixture-password',
+    workspaceId,applicationId,applicationApp,installationProof,applicationReceiptHash:'d'.repeat(64),setupToken:'e'.repeat(64)};
+  const response=await handler(new Request('https://edge.test',{method:'POST',body:JSON.stringify(request)}));
+  const data=await response.json();
+  assert.equal(data.ok,true);assert.equal(login,true);assert.equal(data.workspaceId,workspaceId);
+  assert.equal(data.session.access_token,access);assert.equal(data.pendingApproval,undefined);
+  for(const secret of [receipt,installationProof,request.password,request.setupToken])assert.ok(!JSON.stringify(checked).includes(secret));
+});
+
 test('owner enrollment recovers a committed approval request after the claim response is lost',async()=>{
   let email,claimed=false,deleted=false;
   const ownerEnrollment=async(action,data)=>{

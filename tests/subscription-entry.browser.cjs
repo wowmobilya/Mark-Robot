@@ -100,13 +100,14 @@ for(const [engine,app,lang,width,height,dark,caption] of plans){
       }
     }
     await box.locator('form').evaluate(form=>{form.requestSubmit();form.requestSubmit();});
-    const activate=box.locator('button[type=button]');await activate.waitFor();
+    const activate=box.locator('.wf-request-invite');await activate.waitFor();
     assert.equal(calls.length,lang==='ar'?5:1);
     for(const call of calls){
       assert.equal(call.url,'/functions/v1/mark-subscriptions');
       assert.equal(call.headers.authorization,undefined);
       assert.equal(call.headers.apikey,'test');
-      assert.deepEqual(call.body,{action:'subscription.apply',app,requestId:calls[0].body.requestId,
+      assert.match(call.body.replyToken,/^[0-9a-f]{64}$/);
+      assert.deepEqual(call.body,{action:'subscription.apply',app,requestId:calls[0].body.requestId,replyToken:calls[0].body.replyToken,
         name:'Owner',companyName:'Test Company',contact:lang==='ar'?'+90 123 456 7890':'test@example.org'});
     }
     assert.equal(await contact.inputValue(),'');

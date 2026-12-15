@@ -82,6 +82,7 @@ test('subscription requests verify live identities, company boundaries, effectiv
     await db.exec('set role '+role);
     try{return await fn();}finally{await db.exec('reset role');}
   };
+  const rpcInputs=[];
   const {post}=endpoint((name,args)=>{
     if(['wow_owner_member_apps','wow_platform_member_apps'].includes(name)){
       return asRole('service_role',()=>value('select public.'+name+'($1,$2,$3,$4,$5::text[],$6,$7) as value',
@@ -89,6 +90,8 @@ test('subscription requests verify live identities, company boundaries, effectiv
     }
     assert.equal(name,'wow_subscription_requests');
     assert.equal(Object.hasOwn(args.p_data,'setupToken'),false);
+    assert.equal(Object.hasOwn(args.p_data,'replyToken'),false);
+    rpcInputs.push(JSON.stringify(args.p_data));
     return asRole('service_role',()=>value('select public.wow_subscription_requests($1,$2::jsonb) as value',args.p_action,args.p_data));
   });
   const a=uuid(),b=uuid(),plan=uuid();
@@ -133,6 +136,7 @@ test('subscription requests verify live identities, company boundaries, effectiv
     const page=await post({action:list},founder);
     assert.equal(page.total,1);
     const [row]=page.requests;
+    assert.notEqual(row.inApp,true);
     assert.equal(row.contact,'+905551254567');
     assert.equal(row.workspaceId,null);assert.equal(row.sourceHash,undefined);
     assert.equal((await post(approve(row.id),founder,409)).error.code,'SUBSCRIPTION_NOT_ACTIVE');
@@ -197,12 +201,16 @@ test('subscription requests verify live identities, company boundaries, effectiv
   await t.test('provisioning atomically creates one company, plan, unredeemed invitation and bound approval',async()=>{
     const subject={...apply(),app:'management',companyName:'Atomic Shop',contact:'atomic@fixture.invalid'};
     await post(subject,null,200,{'cf-connecting-ip':'192.0.2.77'});
+    await post({...subject,replyToken:randomBytes(32).toString('hex')},null,200,{'cf-connecting-ip':'192.0.2.77'});
     const row=(await post({action:list},founder)).requests.find(x=>x.companyName===subject.companyName);
+    assert.notEqual(row.inApp,true); // A replay cannot bind an older request to a new device.
     const setupToken=randomBytes(32).toString('hex');
     const claim=createHash('sha256').update(setupToken).digest('hex');
     const provision={action:'platform.subscriptionRequests.provision',id:row.id,setupToken,
       subscription:{mode:'trial',planId:plan,planVersion:1,durationDays:7}};
     const count=()=>value("select count(*)::int as value from public.wow_workspaces where name='Atomic Shop'");
+    await post({...provision,deliverToDevice:true},founder,409);
+    await post({...provision,deliverToDevice:true,authorizeOwner:true},founder,409);
     await post(provision,staff,403);
     await post({...provision,name:'Cannot override the company'},founder,422);
     await post({...provision,subscription:{...provision.subscription,planVersion:2}},founder,409);
@@ -230,6 +238,203 @@ test('subscription requests verify live identities, company boundaries, effectiv
     await run("update public.wow_setup_claims set expires_at=now()-interval '1 minute' where token_hash=$1",claim);
     await post(provision,founder,409);
     assert.equal(await count(),1);
+  });
+  function applications(){
+    const token=()=>randomBytes(32).toString('hex');
+    const digest=secret=>createHash('sha256').update(secret).digest('hex');
+    const headers={'cf-connecting-ip':'192.0.2.85'};
+    const application=label=>({...apply(),app:'management',companyName:label+' Store',
+      contact:label+'@fixture.invalid',replyToken:token()});
+    const reply=({requestId,app,replyToken})=>({action:'subscription.reply',requestId,app,replyToken});
+    const opaque=({requestId})=>({id:requestId,state:'pending',ok:true});
+    const submit=async body=>assert.deepEqual(await post(body,null,200,headers),opaque(body));
+    async function locate(body){
+      const matches=(await post({action:list},founder)).requests.filter(r=>r.companyName===body.companyName);
+      assert.equal(matches.length,1);
+      assert.equal(matches[0].inApp,true);
+      assert.doesNotMatch(JSON.stringify(matches),/hash|token|[0-9a-f]{64}/i);
+      return matches[0].id;
+    }
+    const create=id=>({action:'platform.subscriptionRequests.provision',id,setupToken:token(),deliverToDevice:true,
+      subscription:{mode:'trial',planId:plan,planVersion:1,durationDays:7}});
+    return {token,digest,application,reply,opaque,submit,locate,create};
+  }
+  await t.test('direct delivery alone preserves separate approval by the founder',async()=>{
+    const {token,digest,application,reply,opaque,submit,locate,create}=applications();
+    const body=application('direct'),check=reply(body),wrong=token();
+    await submit(body);
+    await submit(body);
+    await submit({...body,replyToken:wrong});
+    const duplicate={...body,requestId:uuid(),replyToken:token()};
+    await submit(duplicate);
+    assert.deepEqual(await post(check),opaque(body));
+    const direct=create(await locate(body));
+    await post(direct,owner,403);
+    const approved=await post(direct,founder);
+    assert.equal(approved.deliveredToDevice,true);
+    assert.equal(approved.state,'approved');
+    assert.ok(Date.parse(approved.expiresAt)>Date.now());
+    assert.doesNotMatch(JSON.stringify(approved),/hash|token|[0-9a-f]{64}/i);
+    await submit(body);
+    assert.deepEqual(await post({...direct,setupToken:token()},founder),approved);
+    await post({...direct,authorizeOwner:true},founder,409);
+    const manualRetry={...direct};delete manualRetry.deliverToDevice;
+    await post(manualRetry,founder,409);
+    await post(direct,await person(),409);
+    await post({...direct,subscription:{...direct.subscription,durationDays:9}},founder,409);
+    await post({...check,replyToken:undefined},null,422);
+    for(const candidate of [reply(duplicate),{...check,replyToken:wrong},
+      {...check,app:'showroom'},{...check,requestId:uuid()},{...check,requestId:direct.id}]){
+      assert.deepEqual(await post(candidate),opaque(candidate));
+    }
+    const delivered=await post(check);
+    assert.match(delivered.setupToken,/^[a-f0-9]{64}$/);
+    assert.notEqual(delivered.setupToken,direct.setupToken);
+    assert.notEqual(delivered.setupToken,body.replyToken);
+    assert.deepEqual(delivered,{ok:true,id:body.requestId,state:'approved',setupToken:delivered.setupToken,
+      workspaceId:approved.workspaceId,expiresAt:approved.expiresAt});
+    assert.deepEqual(await post(check),delivered);
+    const claimHash=digest(delivered.setupToken),workspaceId=approved.workspaceId;
+    assert.deepEqual((await run('select token_hash from public.wow_setup_claims where workspace_id=$1',workspaceId)).rows,
+      [{token_hash:claimHash}]);
+    const record=await value('select to_jsonb(r) as value from wow_limits.subscription_requests r where id=$1',direct.id);
+    for(const raw of [body.replyToken,direct.setupToken,delivered.setupToken]){
+      assert.equal(rpcInputs.some(input=>input.includes(raw)),false);
+      assert.equal(JSON.stringify(record).includes(raw),false);
+    }
+    await run("update public.wow_workspaces set status='suspended' where id=$1",workspaceId);
+    assert.deepEqual(await post(check),{ok:true,id:body.requestId,state:'expired'});
+    await run("update public.wow_workspaces set status='active' where id=$1",workspaceId);
+    assert.deepEqual(await post(check),delivered);
+    const userId=uuid(),email=userId+'@fixture.invalid';
+    await run('insert into auth.users(id,email) values($1,$2)',userId,email);
+    const claim={workspaceId,claimHash,userId,email,profile:{name:'First owner',username:'firstowner',role:'owner',permissions:[]}};
+    assert.deepEqual(await value("select public.wow_owner_enrollment('setup.claim',$1::jsonb) as value",claim),
+      {workspaceId,pendingApproval:true});
+    assert.equal(await value('select status as value from public.wow_accounts where id=$1',userId),'suspended');
+    const alerts=await value('select public.wow_platform_owner_alerts($1,$2,0) as value',founder.userId,founder.sessionId);
+    assert.equal(alerts.requests.filter(r=>r.workspaceId===workspaceId&&r.username==='firstowner').length,1);
+    assert.deepEqual(await post(check),{ok:true,id:body.requestId,state:'submitted'});
+    await post(direct,founder,409);
+    await post({...direct,authorizeOwner:true},founder,409);
+    await value("select public.wow_founder_activation($1,$2,'company.approveOwner',$3::jsonb) as value",
+      founder.userId,founder.sessionId,{workspaceId,ownerId:userId});
+    assert.deepEqual(await post(check),{ok:true,id:body.requestId,state:'active',workspaceId});
+    assert.deepEqual(await post({...check,replyToken:wrong}),opaque(body));
+    await run("update wow_limits.subscription_requests set created_at=now()-interval '15 days' where id=$1",direct.id);
+    assert.deepEqual(await post(check),opaque(body));
+
+    for(const state of ['rejected','invitation','expired']){
+      const subject=application(state);
+      await submit(subject);
+      const id=await locate(subject);
+      if(state==='rejected')await post({action:review,id,decision:'reject'},founder);
+      else {
+        const provision=create(id);
+        if(state==='invitation')delete provision.deliverToDevice;
+        const result=await post(provision,founder);
+        if(state==='expired'){
+          await run("update public.wow_setup_claims set expires_at=now()-interval '1 minute' where workspace_id=$1",result.workspaceId);
+          await post(provision,founder,409);
+        }
+      }
+      assert.deepEqual(await post(reply(subject)),{ok:true,id:subject.requestId,state});
+      assert.deepEqual(await post({...reply(subject),replyToken:body.replyToken}),opaque(subject));
+    }
+    const stale=application('stale');
+    await submit(stale);
+    const id=await locate(stale);
+    await run("update wow_limits.subscription_requests set created_at=now()-interval '14 days' where id=$1",id);
+    assert.equal((await post({action:list},founder)).requests.find(row=>row.id===id).inApp,false);
+    await post(create(id),founder,409);
+    await post({...create(id),authorizeOwner:true},founder,409);
+    await post({action:review,id,decision:'reject'},founder);
+    assert.deepEqual(await post(reply(stale)),opaque(stale));
+  });
+  await t.test('one explicit founder authorization applies only to the named owner and original live device invitation',async()=>{
+    const {token,digest,application,reply,opaque,submit,locate,create}=applications();
+    const body={...application('single'),name:'Mónica Öztürk'},check=reply(body);
+    await post({...body,authorizeOwner:true},null,422);
+    await submit(body);
+    const provision={...create(await locate(body)),authorizeOwner:true};
+    await post({...provision,deliverToDevice:false},founder,422);
+    await post({...provision,deliverToDevice:undefined},founder,422);
+    await post(provision,owner,403);
+    const issued=await post(provision,founder);
+    assert.equal(issued.deliveredToDevice,true);
+    assert.equal(issued.ownerAuthorized,true);
+    assert.deepEqual(await post({...provision,setupToken:token()},founder),issued);
+    assert.deepEqual(await post({...check,replyToken:token()}),opaque(body));
+    const delivered=await post(check),workspaceId=issued.workspaceId;
+    assert.match(delivered.setupToken,/^[a-f0-9]{64}$/);
+    assert.deepEqual(delivered,{ok:true,id:body.requestId,state:'approved',workspaceId,expiresAt:issued.expiresAt,
+      ownerAuthorized:true,ownerName:body.name,setupToken:delivered.setupToken});
+    const userId=uuid(),email=userId+'@fixture.invalid';
+    await run('insert into auth.users(id,email) values($1,$2)',userId,email);
+    const claimHash=digest(delivered.setupToken);
+    const receiptHash=({app,requestId,replyToken})=>digest('wow/receipt/v1/'+app+'/'+requestId.toLowerCase()+'/'+replyToken);
+    const proof={applicationReceiptHash:receiptHash(body)};
+    const claim=(name=body.name.normalize('NFD'),binding=proof)=>value("select public.wow_owner_enrollment('setup.claim',$1::jsonb) as value",
+      {workspaceId,claimHash,userId,email,...binding,profile:{name,username:'singleowner',role:'owner',permissions:[]}});
+    const audit=()=>value("select count(*)::int as value from public.wow_platform_company_audit where workspace_id=$1 and actor_id=$2 and action='owner_approved'",workspaceId,founder.userId);
+    const denied=async (name,binding)=>{
+      await assert.rejects(claim(name,binding),/ACCESS_DENIED/);
+      assert.equal(await value('select count(*)::int as value from public.wow_accounts where workspace_id=$1',workspaceId),0);
+      assert.equal(await value('select used_at is null as value from public.wow_setup_claims where token_hash=$1',claimHash),true);
+      assert.equal(await audit(),0);
+    };
+    await denied(body.name,{});
+    for(const change of [{app:'chat'},{requestId:uuid()},{replyToken:token()}]){
+      await denied(body.name,{applicationReceiptHash:receiptHash({...body,...change})});
+    }
+    await denied('Other Person');
+    await run('update public.wow_platform_owners set active=false where user_id=$1',founder.userId);
+    await denied();
+    await run('update public.wow_platform_owners set active=true where user_id=$1',founder.userId);
+    const access=enabled=>run("update wow_apps.access set enabled=$2 where workspace_id=$1 and app_id='management'",workspaceId,enabled);
+    await access(false);
+    await denied();
+    await access(true);
+    await run("update wow_limits.subscriptions set expires_at=now()-interval '1 day' where workspace_id=$1",workspaceId);
+    await denied();
+    await run("update wow_limits.subscriptions set expires_at=now()+interval '1 day' where workspace_id=$1",workspaceId);
+    const result=await claim();
+    assert.equal(result.workspaceId,workspaceId);
+    assert.notEqual(result.pendingApproval,true);
+    assert.equal(await value('select status as value from public.wow_accounts where id=$1 and workspace_id=$2',userId,workspaceId),'active');
+    assert.equal(await value('select approved_at is not null and approved_by=$3 as value from public.wow_owner_approval_requests where workspace_id=$1 and owner_id=$2',workspaceId,userId,founder.userId),true);
+    const inbox=await value('select public.wow_platform_owner_alerts($1,$2,0) as value',founder.userId,founder.sessionId);
+    assert.equal(inbox.total,0);
+    assert.deepEqual(await post(check),{ok:true,id:body.requestId,state:'active',workspaceId});
+    await assert.rejects(claim(),/SETUP_PROOF_INVALID/);
+    await post(provision,founder,409);
+    assert.equal(await audit(),1);
+    await access(false);
+    const blocked=await post(check);
+    assert.notEqual(blocked.state,'active');
+    assert.equal(blocked.setupToken,undefined);
+  });
+  await t.test('replacing a preauthorized invitation invalidates the old proof and restores separate owner review',async()=>{
+    const {application,reply,submit,locate,create,digest,token}=applications();
+    const body=application('reissued');
+    await submit(body);
+    const provision={...create(await locate(body)),authorizeOwner:true};
+    const {workspaceId}=await post(provision,founder);
+    const original=await post(reply(body));
+    assert.equal(original.ownerAuthorized,true);
+    const replacement=digest(token());
+    await value("select public.wow_founder_activation($1,$2,'company.reissue',$3::jsonb) as value",
+      founder.userId,founder.sessionId,{workspaceId,claimHash:replacement,expiresAt:new Date(Date.now()+3600000).toISOString()});
+    assert.deepEqual(await post(reply(body)),{ok:true,id:body.requestId,state:'expired'});
+    await post(provision,founder,409);
+    const userId=uuid(),email=userId+'@fixture.invalid';
+    await run('insert into auth.users(id,email) values($1,$2)',userId,email);
+    const claim=claimHash=>value("select public.wow_owner_enrollment('setup.claim',$1::jsonb) as value",
+      {workspaceId,claimHash,userId,email,profile:{name:body.name,username:'replacement',role:'owner',permissions:[]}});
+    await assert.rejects(claim(digest(original.setupToken)),/SETUP_PROOF_INVALID/);
+    assert.deepEqual(await claim(replacement),{workspaceId,pendingApproval:true});
+    assert.equal(await value('select status as value from public.wow_accounts where id=$1',userId),'suspended');
+    assert.equal(await value("select count(*)::int as value from public.wow_platform_company_audit where workspace_id=$1 and action='owner_approved'",workspaceId),0);
   });
   await t.test('verified member, strict company and app scoping, member-specific grants and review',async()=>{
     await post(status,other,403);
@@ -291,8 +496,10 @@ test('subscription requests verify live identities, company boundaries, effectiv
     await post({action:list},founder,403);
   });
   await t.test('public intake is bounded across changing request IDs',async()=>{
+    const count=()=>value("select count(*)::int as value from wow_limits.subscription_requests where kind='new'");
+    const before=await count();
     for(let i=0;i<7;i++)await post({...apply(),contact:'person'+i+'@fixture.invalid'});
     await post({...apply(),contact:'another@fixture.invalid'},null,429);
-    assert.equal(await value("select count(*)::int as value from wow_limits.subscription_requests where kind='new'"),9);
+    assert.equal(await count(),before+7);
   });
 });

@@ -1493,6 +1493,43 @@ main>header .platform-header-link[href="#support"]:not([aria-label*="0"]):focus-
 }
 .platform-company-page:not([data-company-view=overview]) .platform-company-detail{align-items:start}
 .platform-company-page .platform-company-connectivity{grid-column:1/-1}
+.platform-owner-guide,
+#platform-page-companies .platform-activation-invite,
+.platform-company-page:not([data-company-view=activation]) .platform-activation-invite{display:none!important}
+.platform-company-page[data-company-view=overview] .platform-owner-guide:not([hidden]){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  align-items:center;
+  gap:.45rem .9rem;
+  border-block-start:1px solid var(--company-line);
+  padding-block-start:.65rem;
+  margin-block-start:.25rem;
+  overflow-wrap:anywhere;
+}
+.platform-owner-guide>a{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.45rem;
+  min-block-size:46px;
+  padding:.55rem .75rem;
+  border-radius:var(--ui-radius);
+  background:var(--text);
+  color:var(--card);
+  text-decoration:none;
+  font-weight:750;
+  line-height:1.4;
+  text-align:center;
+}
+.platform-owner-guide>a:focus-visible{outline:3px solid var(--ui-accent);outline-offset:3px}
+.platform-owner-guide>p,.platform-owner-guide>small{margin:0;line-height:1.55;font-size:.86rem}
+.platform-owner-guide>small{font-size:.79rem;color:var(--muted)}
+@media(min-width:52rem){
+  .platform-company-page[data-company-view=overview] .platform-owner-guide:not([hidden]){
+    grid-template-columns:minmax(11rem,30%) minmax(0,1fr)
+  }
+  .platform-owner-guide>a{grid-row:1/3}
+}
 .platform-company-page[data-company-view=overview] .platform-company-primary-actions{grid-column:1/-1}
 .platform-company-page .platform-company-tools [data-company-tool]:is(section):not(:empty){
   margin-block:.55rem 0;

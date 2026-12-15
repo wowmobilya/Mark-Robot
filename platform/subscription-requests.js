@@ -35,6 +35,17 @@
     verify:['تحقق من التنفيذ واقبل','Verify and approve','Doğrula ve onayla','Vérifier et approuver','Проверить и одобрить'],
     reject:['رفض الطلب','Reject request','Reddet','Refuser','Отклонить'],
     create:['إنشاء الشركة وتجهيز دعوة المالك','Create company and owner invitation','Şirket ve sahip daveti oluştur','Créer l’entreprise et l’invitation','Создать компанию и приглашение'],
+    createDevice:['مراجعة تفويض المالك','Review owner access','Sahip yetkisini incele','Vérifier les droits du propriétaire','Проверить права владельца'],
+    device:['إرسال إعداد الحساب إلى جهاز الطلب','Send account setup to the requesting device','Hesap kurulumunu talebin geldiği cihaza gönder','Envoyer la configuration sur l’appareil demandeur','Отправить настройку аккаунта на устройство заявителя'],
+    deviceHint:['يُكمل المالك الإعداد من التطبيق نفسه على هذا الجهاز. ألغِ التحديد لتسليم دعوة برمز QR.','The owner completes setup in the same app on that device. Uncheck to share a QR invitation instead.','Şirket sahibi kurulumu aynı cihazdaki uygulamada tamamlar. QR kodlu davet için işareti kaldırın.','Le propriétaire termine la configuration dans la même application sur cet appareil. Décochez pour partager un code QR.','Владелец завершит настройку в том же приложении на своём устройстве. Снимите отметку для приглашения по QR-коду.'],
+    identity:['تحقّق من هوية مقدّم الطلب وملكيته للشركة عبر وسيلة موثوقة.','Verify the applicant’s identity and company ownership through a trusted channel.','Güvenilir bir kanaldan başvuranın kimliğini ve şirket sahibi olduğunu doğrulayın.','Vérifiez par un moyen fiable l’identité du demandeur et son statut de propriétaire.','Проверьте личность заявителя и право собственности на компанию по надёжному каналу.'],
+    authority:['بموافقتك تُنشأ الشركة ويحصل صاحب الطلب على صلاحيات المالك فور إنشاء بيانات الدخول، دون موافقة ثانية.','Approval creates the company and grants the applicant owner access as soon as they set up sign-in, without a second approval.','Onayınızla şirket oluşturulur. Başvuran, giriş bilgilerini oluşturduğu anda ikinci onay olmadan sahip yetkilerini alır.','Votre accord crée l’entreprise. Dès qu’il crée ses identifiants, le demandeur obtient les droits de propriétaire sans autre approbation.','Одобрение создаёт компанию. Заявитель получит права владельца сразу после создания данных для входа, без повторного одобрения.'],
+    authorize:['تحقّقت وأفوّض المالك','Verified · Authorize owner','Doğruladım, yetki ver','Identité vérifiée · Autoriser','Проверено · Дать права владельца'],
+    qr:['مشاركة دعوة المالك برمز QR','Share a QR invitation with the owner','Sahiple QR kodlu davet paylaş','Partager une invitation par code QR avec le propriétaire','Передать владельцу приглашение по QR-коду'],
+    delivered:['تمّ تفويض المالك. الإعداد متاح على جهاز الطلب.','Owner access authorized. Setup is available on the requesting device.','Sahip yetkisi onaylandı. Kurulum, talebin geldiği cihazda hazır.','Droits du propriétaire accordés. Configuration disponible sur l’appareil demandeur.','Доступ владельца одобрен. Настройка доступна на устройстве заявителя.'],
+    unconfirmed:['أُنشئت الشركة. تعذّر تأكيد التفويض أو تسليم الإعداد. تحقّق من حالة المالك.','Company created. Authorization or delivery could not be confirmed. Check owner setup.','Şirket oluşturuldu. Yetki veya teslimat doğrulanamadı. Sahip kurulumunu kontrol edin.','Entreprise créée. Autorisation ou envoi non confirmé. Vérifiez la configuration du propriétaire.','Компания создана. Не удалось подтвердить доступ или доставку. Проверьте настройки владельца.'],
+    validUntil:['مهلة إكمال الإعداد حتى','Complete setup by','Son kurulum tarihi','Configuration à terminer avant le','Завершить настройку до'],
+    dismiss:['إغلاق','Dismiss','Kapat','Fermer','Закрыть'],
     caution:['تحقق من هوية مقدم الطلب قبل مشاركة دعوة المالك معه. يظل دخول المالك بانتظار موافقتك.','Verify the applicant before sharing the owner invitation. Owner sign-in needs your approval.','Davetten önce başvuranı doğrulayın. Sahip girişi onayınızı gerektirir.','Vérifiez le demandeur avant de partager l’invitation. La connexion nécessite votre approbation.','Проверьте заявителя до передачи приглашения. Вход владельца требует вашего одобрения.'],
     renewNote:['احفظ مدة الاشتراك أولًا، ثم تحقّق واقبل الطلب.','Save the new term first, then verify and approve.','Önce yeni süreyi kaydedin, ardından onaylayın.','Enregistrez la période avant de vérifier et approuver.','Сохраните новый срок, затем проверьте и одобрите.'],
     extend:['أضف مدة الباقة إلى الرصيد المتبقي','Extend from the later of today or expiry','Kalan süreye paket süresini ekle','Ajouter une période au temps restant','Добавить период к оставшемуся сроку'],
@@ -143,7 +154,9 @@
     shortcut.href='#requests';shortcut.hidden=true;shortcut.append(copy,count);home.prepend(shortcut);
     count.setAttribute('aria-live','polite');box.tabIndex=-1;
     status.setAttribute('role','status');box.dataset.markMotion='card';
-    head.append(node('h3',t('title'),null,'plan'),reload);box.append(head,tabs,status,items,pages);plansBox.before(box);
+    const receipt=node('section',null,'sr-receipt');
+    receipt.hidden=true;receipt.tabIndex=-1;receipt.setAttribute('role','status');
+    head.append(node('h3',t('title'),null,'plan'),reload);box.append(head,tabs,receipt,status,items,pages);plansBox.before(box);
     let state='pending',offset=0,busy=false,alive=true,stamp=0,timer,reading=false,queued=false,lastPending,route,signature='';
     const stop=new AbortController(),signal=stop.signal;
     const reviewCodes=new Map(),mounted=new Set();
@@ -167,6 +180,27 @@
       items.inert=pages.inert=value;
       for(const tab of tabs.children){tab.disabled=value;tab.setAttribute('aria-pressed',String(tab.dataset.filter===state));}
     }
+    function deliveryReceipt(row,result,title,requested){
+      const expires=typeof result.expiresAt==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(result.expiresAt)?Date.parse(result.expiresAt):NaN;
+      const delivered=requested&&result.deliveredToDevice===true&&result.ownerAuthorized===true&&Number.isFinite(expires)&&expires>Date.now();
+      const heading=node('strong',t(delivered?'delivered':'unconfirmed'),null,delivered?'check':'warning');
+      const company=node('div'),actions=node('div',null,'sr-actions');
+      company.append(node('bdi',row.companyName),' · ',node('bdi',title));
+      receipt.replaceChildren(heading,company);
+      if(delivered){
+        const date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(expires);
+        const line=node('small',t('validUntil')+' '),time=node('time',date);
+        time.dateTime=result.expiresAt;line.append(time);receipt.append(line);
+      }
+      const link=node('a',t('setup'),'sr-link','key'),dismiss=node('button',t('dismiss'));
+      link.href='#company/'+result.workspaceId+'/activation';
+      dismiss.onclick=()=>{receipt.hidden=true;receipt.replaceChildren();reload.focus();};
+      actions.append(link,dismiss);receipt.append(actions);receipt.hidden=false;
+      if(!plansBox.parentElement.hidden){
+        receipt.focus({preventScroll:true});receipt.scrollIntoView({block:'center',behavior:'instant'});
+        window.WFNavigationMotion?.reveal?.(receipt);
+      }
+    }
     function entry(row){
       const card=node('details',null,'sr-card'),label=node('summary'),info=node('span',null,'sr-info'),content=node('div',null,'sr-detail');
       card.dataset.request=row.id;
@@ -182,7 +216,8 @@
       content.append(persona);card.append(label,content);items.append(card);
       let built=false;
       card.ontoggle=()=>{
-        if(!card.open||built||!live())return;
+        if(!card.open){content.querySelector('.sr-review')?.replaceChildren();return;}
+        if(built||!live())return;
         built=true;window.WFNavigationMotion?.reveal?.(content);
         if(state!=='pending'){
           if(row.kind==='new'&&state==='approved'&&uuid(row.workspaceId)){
@@ -196,13 +231,27 @@
         out.setAttribute('role','status');content.append(panel,actions,review,out);
         const action=node('button',t(row.kind==='new'?'create':'verify'),'sr-primary','check');
         const reject=node('button',t('reject'),'sr-reject','stop');
-        let selection,form;
+        let selection,form,device;
         if(row.kind==='new'){
           form=node('form');form.onsubmit=e=>{e.preventDefault();action.click();};
           selection=window.WFCompanyCreatePlan.mount({form,request,language});
           const mode=form.querySelector('select');mode.required=true;
           form.addEventListener('input',()=>review.replaceChildren());
-          panel.append(node('p',t('caution')),form);
+          const notice=node('p',t('caution'));panel.append(notice,form);
+          if(row.inApp===true&&[row.name,row.contact,row.companyName].every(value=>typeof value==='string'&&value.trim())){
+            const option=node('label',null,'sr-device-option'),copy=node('span');
+            device=node('input');device.type='checkbox';device.checked=true;
+            const hint=node('small',t('deviceHint'));hint.id='sr-hint-'+row.id;
+            device.setAttribute('aria-describedby',hint.id);
+            const caption=node('strong',t('device'));caption.id='sr-option-'+row.id;
+            device.setAttribute('aria-labelledby',caption.id);
+            copy.append(caption,hint);option.append(device,copy);form.append(option);
+            const update=()=>{
+              notice.textContent=t(device.checked?'identity':'caution');
+              action.textContent=t(device.checked?'createDevice':'create');review.replaceChildren();
+            };
+            device.onchange=update;update();
+          }
         }else{
           const url='#company/'+row.workspaceId;
           const link=node('a',t('company'),'sr-link','apps');link.href=url+'/apps/'+row.app;
@@ -227,25 +276,50 @@
             if(!subscription)return;
           }
           out.textContent='';
-          const confirm=node('button',t('confirm'),'sr-primary','check'),cancel=node('button',t('cancel'));
+          const deliverToDevice=!!subscription&&device?.checked===true;
+          const confirm=node('button',t(deliverToDevice?'authorize':'confirm'),'sr-primary','check'),cancel=node('button',t('cancel'));
           const pair=node('div',null,'sr-actions');pair.append(cancel,confirm);
-          review.replaceChildren(node('strong',button.textContent+' · '+row.companyName),pair);
+          const heading=node('strong',button.textContent+' · ');heading.append(node('bdi',row.companyName));
+          review.replaceChildren(heading);
+          if(subscription)review.append(node('div',t(deliverToDevice?'device':'qr'),'sr-route',deliverToDevice?'phone':'key'));
+          if(deliverToDevice){
+            const recipient=node('div',null,'sr-owner-recipient'),contact=node('bdi',row.contact);
+            contact.dir='ltr';recipient.id='sr-recipient-'+row.id;
+            recipient.append(node('bdi',row.name),contact,node('small',title));
+            const warning=node('div',null,'sr-owner-warning');warning.id='sr-warning-'+row.id;
+            warning.append(node('strong',t('identity'),null,'warning'),node('p',t('authority')));
+            confirm.setAttribute('aria-describedby',recipient.id+' '+warning.id);
+            review.append(recipient,warning);
+          }
+          review.append(pair);
           cancel.onclick=()=>{review.replaceChildren();button.focus();};
-          confirm.focus();const deadline=Date.now()+60000;
+          if(deliverToDevice){
+            heading.tabIndex=-1;heading.focus({preventScroll:true});
+            review.scrollIntoView({block:'center',behavior:'instant'});
+          }else confirm.focus();
+          const deadline=Date.now()+60000;
           confirm.onclick=async()=>{
-            const guard=()=>live()&&card.isConnected&&card.open&&!plansBox.parentElement.hidden&&Date.now()<deadline;
+            const guard=()=>live()&&confirm.isConnected&&card.open&&!plansBox.parentElement.hidden&&Date.now()<deadline&&
+              (!subscription||deliverToDevice===(device?.checked===true));
             if(busy||!guard()){cancel.click();return;}
             lock(true);out.textContent=t('loading');
             try{
               if(subscription){
-                if(!reviewCodes.has(row.id))reviewCodes.set(row.id,inviteCode());
-                const code=reviewCodes.get(row.id);
-                const result=await request('subscriptionRequests.provision',{id:row.id,setupToken:code,subscription},guard);
+                // A device-bound credential must never be reused for a QR invitation.
+                if(reviewCodes.get(row.id)?.device!==deliverToDevice)reviewCodes.set(row.id,{token:inviteCode(),device:deliverToDevice});
+                const setupToken=reviewCodes.get(row.id).token;
+                const result=await request('subscriptionRequests.provision',{id:row.id,setupToken,subscription,...(deliverToDevice?{deliverToDevice:true,authorizeOwner:true}:{})},guard);
                 if(result?.id!==row.id||result.state!=='approved'||!uuid(result.workspaceId)||
                    result.subscription?.planId!==subscription.planId||result.subscription.mode!==subscription.mode)throw Error();
                 if(!live())return;
                 reviewCodes.delete(row.id);
-                await showInvite({code,workspace:result.workspaceId,subscription:result.subscription});
+                if(deliverToDevice||result.deliveredToDevice===true||result.ownerAuthorized===true){
+                  deliveryReceipt(row,result,title,deliverToDevice);
+                  if(items.children.length===1)offset=Math.max(0,offset-30);
+                  lock(false);await load(true);
+                  return;
+                }
+                await showInvite({code:setupToken,workspace:result.workspaceId,subscription:result.subscription});
                 return;
               }
               const result=await request('subscriptionRequests.review',{decision,id:row.id,...(decision==='approve'?{workspaceId:row.workspaceId}:{})},guard);
