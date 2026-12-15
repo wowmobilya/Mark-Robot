@@ -65,6 +65,9 @@ test('billing requires current founder session, separate opt-in, scoped warning 
  await sendCostPush({ticket,z,rpc,generateRequestDetails:webPush.generateRequestDetails,fetchImpl:async(url,options)=>{
   calls++;assert.equal(url,endpoint);assert.equal(options.redirect,'error');
   assert.equal(options.headers['Content-Encoding'],'aes128gcm');
+  assert.equal(options.headers.Urgency,'high');
+  assert.equal(options.headers.Topic,'mark-billing');
+  assert.ok(Number(options.headers.TTL)>0&&Number(options.headers.TTL)<=3600);
   assert.ok(!Buffer.from(options.body).toString().includes('billing'));return new Response(null,{status:201});
  }});
  assert.equal(calls,1);

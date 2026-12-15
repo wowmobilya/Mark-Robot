@@ -19,8 +19,10 @@ export async function sendCostPush({ticket,z,rpc,fetchImpl=fetch,generateRequest
    const deadline=Math.min(d.until?Date.parse(d.until):Infinity,Date.now()+3600000);
    if(!(deadline>Date.now()+1000))return null;
    const body=JSON.stringify({kind:'billing.alert',route:'settings',language:d.language,validUntil:new Date(deadline).toISOString()});
+   // Only a new, visible cost warning gets a push. Normal urgency may wait for
+   // Android to leave Doze, past the warning window. Never use this for polling.
    const request=sign(subscription,body,{vapidDetails:info.vapid,contentEncoding:'aes128gcm',TTL:3600,
-    urgency:'normal',topic:'mark-billing'});
+    urgency:'high',topic:'mark-billing'});
    if(request.method!=='POST'||request.endpoint!==subscription.endpoint||!request.body||request.body.byteLength>4096)return null;
    return {request,deadline};
   }catch{return null;}

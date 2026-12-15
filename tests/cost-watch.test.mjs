@@ -3,6 +3,32 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
+
+test('cost watch warns before renewal and before quota exhaustion without repeating a band',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ const q=async(text,args)=>(await db.query(text,args)).rows[0];
+ await db.exec('create schema if not exists wow_ops;create schema if not exists wow_limits;');
+ for(const module of ['platform-companies','provider-usage','hosting-billing','cost-watch']){
+  await db.exec(await readFile(new URL('../supabase/modules/'+module+'.sql',import.meta.url),'utf8'));
+ }
+ // Anchor all dates to the billing clock, even when the test runner uses UTC.
+ await db.exec(`set timezone='Europe/Istanbul';
+  insert into wow_ops.hosting_billing_provider(singleton,period_start,period_end,due_date,verified_at,plan,subtotal,estimated_tax,currency,spend_cap_enabled)
+  values(true,current_date-20,current_date+8,current_date+8,now(),'Pro',25,5,'USD',true);
+  insert into mark_cost.invoices(provider,reference,issued_on,amount,currency,state,observed_at,source)
+  values('supabase',sha256('previous'),current_date-20,30,'USD','paid',now(),'dashboard');
+  update mark_cost.worker set turn_at=now(), cf_state='current', mail='failed', mail_result='domain';`);
+ for(const [days,pct,reminders,bands] of [[8,79.99,0,0],[7,80,1,1],[6,94.99,1,1],[2,95,1,2],[1,99.99,2,2],[0,100,2,3]]){
+  await q('update wow_ops.hosting_billing_provider set due_date=current_date+$1::int,estimated_tax=$2',[days,days<=2?5.01:5]);
+  await q('update mark_cost.worker set turn_bytes=($1::numeric*10000000000)::bigint',[pct]);
+  await db.exec('select mark_cost.detect();select mark_cost.detect();');
+  const seen=await q(`select count(*) filter(where provider='supabase' and kind='due')::int as due,
+     count(*) filter(where provider='supabase' and kind='increase')::int as increase,
+     count(*) filter(where provider='cloudflare' and kind='quota')::int as quota from mark_cost.warnings`);
+  assert.deepEqual(seen,{due:reminders,increase:days<=2?1:0,quota:bands},'day '+days+' at '+pct+'%');
+ }
+});
+
 test('private invoice scope, monotonic evidence, fixed worker, one-time delivery and early warnings',async t=>{
  const db=await createProviderTestDatabase();t.after(()=>db.close());
  const sql=async(q,args)=>(await db.query(q,args)).rows[0];
