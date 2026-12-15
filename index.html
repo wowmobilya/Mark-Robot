@@ -6842,9 +6842,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=703" defer data-release="703"></script>
+<script src="app-updates.js?v=704" defer data-release="704"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=703" defer data-surface="main" data-release="703"></script>
+<script src="release-notes-browser.js?v=704" defer data-surface="main" data-release="704"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6986,7 +6986,20 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
   const observer=new MutationObserver(()=>{
     const state=root.dataset.wfAccountState;
     const locked=state==='locked'&&document.querySelector('#wfAccountLock:not([hidden])');
-    if(!locked&&(state!=='ready'||root.classList.contains('wf-booting')))return;
+    const booting=root.classList.contains('wf-booting');
+    // A business login can complete before the private database and the first
+    // page are ready. Keep watching until that page actually takes over.
+    if(locked){
+      if(root.dataset.wfStartup==='failed')return;
+      clearTimeout(timer);delete root.dataset.wfStartup;
+      if(!window.WFBusinessApp||!booting)observer.disconnect();
+      return;
+    }
+    if(state!=='ready')return;
+    if(booting){
+      if(window.WFBusinessApp&&!root.dataset.wfStartup)show('opening');
+      return;
+    }
     observer.disconnect();clearTimeout(timer);delete root.dataset.wfStartup;
   });
   observer.observe(root,{attributes:true,attributeFilter:['class','data-wf-account-state']});

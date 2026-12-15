@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.26",
-  "versionCode": 27,
-  "sha256": "249bf89f88d5ace377572a47d5778ab71035584bc9d8373ce8cc727112a71b37",
-  "size": 51999577,
-  "url": "/business-updates/releases/mark-showroom-27.apk",
+  "versionName": "1.0.27",
+  "versionCode": 28,
+  "sha256": "d33f5bf45239d06112e56edd51f5d2845ad1e09e018c9efea992378b3737e1da",
+  "size": 52023165,
+  "url": "/business-updates/releases/mark-showroom-28.apk",
   "channel": "test",
   "notes": {
-    "ar": "إعداد الهاتف قبل الدخول عند الحاجة للكاميرا والموقع التقريبي وتنبيهات اكتمال تنزيل التحديث. من الرئيسية أو القائمة اختر بقاء أو خروج أو العمل في الخلفية. ينبهك التطبيق إذا قيّد الهاتف عمله في الخلفية. لطلبات دخول العامل بعد إغلاق التطبيق فعّل إشعارات واو شات.",
-    "en": "Review camera, approximate location and update-ready notifications at startup. From Home or the menu choose Stay, Exit or Run in background. Review system restrictions when prompted. Enable WOW CHAT notifications for device requests when the app is closed.",
-    "tr": "Başlangıçta kamera, yaklaşık konum ve güncelleme bildirimlerini seçin. Ana ekrandan veya menüden kalın, çıkın veya arka planda çalışın. Pil kısıtlamalarını gözden geçirin. Uygulama kapalıyken cihaz istekleri için WOW Sohbet bildirimlerini açın.",
-    "fr": "Au démarrage, vérifiez la caméra, la position approximative et les alertes de mise à jour prête. Restez, quittez ou réduisez l’application. Un message signale les restrictions de batterie. Activez les notifications WOW Tchat pour recevoir les demandes de connexion après fermeture.",
-    "ru": "При запуске проверьте камеру, примерное местоположение и уведомления о загрузке обновления. Можно остаться, выйти или свернуть приложение. При ограничениях фоновой работы появится подсказка. Для заявок на вход после закрытия включите уведомления ВАУ ЧАТ."
+    "ar": "تبقى شاشة التحميل ظاهرة حتى تجهز مساحة العمل. إذا تأخر الفتح، يمكنك إعادة المحاولة من الشاشة نفسها. عند طلب الموافقة لجهاز جديد، طابق الرمز في واو شات ثم سجّل الدخول مجددًا بعد الموافقة.",
+    "en": "The loading screen stays visible until your workspace is ready. If opening takes longer, you can retry from the same screen. When a new device requires approval, compare the code in WOW Chat and sign in again after approval.",
+    "tr": "Çalışma alanınız hazır olana kadar yükleme ekranı görünür. Açılış uzarsa aynı ekrandan yeniden deneyebilirsiniz. Yeni cihaz için onay istenirse kodu WOW Chat’te karşılaştırın. Onaydan sonra yeniden giriş yapın.",
+    "fr": "L’écran de chargement reste visible jusqu’à ce que votre espace soit prêt. Si l’ouverture prend du temps, vous pouvez réessayer depuis ce même écran. Si un nouvel appareil nécessite une autorisation, comparez le code dans WOW Chat et reconnectez-vous après validation.",
+    "ru": "Индикатор загрузки виден, пока рабочее пространство не будет готово. Если запуск затянется, повторите попытку на этом же экране. Если для нового устройства требуется разрешение, сверьте код в WOW Chat и войдите снова после подтверждения."
   }
 }

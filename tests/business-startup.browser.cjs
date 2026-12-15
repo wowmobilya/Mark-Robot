@@ -36,6 +36,16 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert.doesNotMatch(gate,/#wfStartupCover\{background:#212930/);
     assert.ok(gate.includes(config)&&gate.length<900000);
     assert.doesNotMatch(gate,/<link rel="stylesheet"/,'no render-blocking section styles on the sign-in path');
+    // Pause the private database after sign-in. Opening it can take several
+    // frames on a phone, while the dashboard is still deliberately hidden.
+    await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
+      const open=window.initDB;
+      const gate=new Promise(resolve=>{window.resumeWorkspace=resolve;});
+      window.initDB=async function(...args){
+        if(document.documentElement.dataset.wfAccountState==='ready')await gate;
+        return open.apply(this,args);
+      };
+    },{once:true,capture:true}));
     let release;
     const pending=new Promise(resolve=>{release=resolve;});
     t.after(release);
@@ -86,7 +96,13 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert.equal(await user.inputValue(),'fixture_ok');
     assert.equal(await p.locator('#wfAccountLock').count(),1);
     if(app!=='accounting'){await pass.fill('fixture-only');await submit.tap();}
+    await p.locator('html[data-wf-account-state=ready].wf-booting').waitFor({state:'attached'});
+    assert.equal(await p.locator('#wfAccountLock').isVisible(),false);
+    assert.equal(await p.locator('#wfStartupCover').isVisible(),true,'cover the transition to the dashboard');
+    assert.equal(await p.locator('#wfStartupRetry').isVisible(),false);
+    await p.evaluate(()=>window.resumeWorkspace());
     await p.locator('html[data-wf-account-state=ready]:not(.wf-booting) .page.active').first().waitFor();
+    await p.locator('#wfStartupCover').waitFor({state:'hidden'});
     assert.deepEqual(attempts,['fixture_wrong','fixture_ok']);
     assert.deepEqual(errors,[]);
   });

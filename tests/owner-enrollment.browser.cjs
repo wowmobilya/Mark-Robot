@@ -106,10 +106,17 @@ test('administrator approval automatically opens the enrolled owner workspace an
   await page.locator('.platform-enrollment button[type=submit]').click();
   await page.waitForResponse(res=>res.request().postDataJSON()?.action==='auth.ownerApprovalStatus');
   assert(new URL(page.url()).pathname.startsWith('/platform/'));approved=true;
-  // Read the transient toast while it is visible, before querying the page
-  // and account state. The toast may expire between those round trips.
-  const notice=page.locator('#toastBox .toast.ok:visible').filter({hasText:/تم تفعيل حسابك|Your account is active/});
-  assert.equal(await notice.evaluate(el=>getComputedStyle(el).animationName,undefined,{timeout:20000}),'none');
+  // Read the animation while the visible notice is still attached. A second
+  // round trip can outlive this four-second toast on a busy runner.
+  const notice=await page.waitForFunction(()=>{
+    for(const node of document.querySelectorAll('#toastBox .toast.ok')){
+      if(!/تم تفعيل حسابك|Your account is active/.test(node.textContent))continue;
+      const style=getComputedStyle(node);
+      if(node.getClientRects().length&&style.visibility==='visible')return {animation:style.animationName};
+    }
+    return null;
+  },undefined,{timeout:20000});
+  assert.equal((await notice.jsonValue()).animation,'none');
   assert.equal(new URL(page.url()).searchParams.get('workspace'),workspaceId);
   assert.equal(await page.locator('html').getAttribute('data-wf-account-state'),'ready');
   assert.equal(await page.locator('#toastBox').getAttribute('role'),'status');

@@ -143,6 +143,14 @@ test('iPhone touch sign-in keeps personal settings and release notes reachable i
   try{
     const {defaultBrowserType,...phone}=devices['iPhone 13'];
     const page=await browser.newPage({...phone,serviceWorkers:'block'});
+    // Permission detection can finish before typing starts on a fresh phone.
+    // Use the same optional deferral a user would tap, without granting permissions.
+    const welcome=page.locator('#wfPermissionWelcome[open]');
+    await page.addLocatorHandler(welcome,async panel=>{
+      await panel.locator('[data-welcome-action=later]').tap();
+      await panel.waitFor({state:'hidden'});
+      assert.equal(await page.evaluate(()=>localStorage.getItem('wf-device-welcome-v1.mark')),'1');
+    },{times:1});
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
       if(url.origin!==new URL(origin).origin)return route.abort();

@@ -33,6 +33,7 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
       if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/fixture',workspaceId,publishableKey:'test'})});
       if(u.pathname==='/fixture'){
         const {action,username,requestId}=req.postDataJSON();
+        if(action==='sync.pull')return route.fulfill({json:{ok:true,workspaceId,changes:[],cursor:0,hasMore:false}});
         if(action==='auth.signIn'&&username==='fixture_ok'){
           const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'Fixture Employee',username,status:'active',sessionVersion:1,permissions:['reports.view','invoices.view','products.view','finance.view']};
           return route.fulfill({json:{ok:true,workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
@@ -165,6 +166,7 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
       await page.locator('html[data-wf-account-state=ready]').waitFor();
       await page.waitForFunction(()=>window.nativeMessages.some(row=>row[0]==='businessUpdate'&&row[1]==='ready'));
       const safety=require('node:fs').readFileSync(path.join(root,'flutter/mark_business/lib/src/workspace.dart'),'utf8').split("r'''")[3].split("'''")[0];
+      await page.locator('html:not(.wf-booting) .page.active').first().waitFor();
       await page.waitForFunction(safety,undefined,{timeout:10000});
       await page.evaluate(()=>document.getElementById('wfSidebarReleaseNotes').click());
       const update=page.locator('dialog.wf-release-notes[open]');
