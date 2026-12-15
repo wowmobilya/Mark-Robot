@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.30",
-  "versionCode": 31,
-  "sha256": "5a5cd0acd22424fbc4fbf9987330e06677704a05dbb17abcecaaa232161ac1a6",
-  "size": 52036849,
-  "url": "/business-updates/releases/mark-showroom-31.apk",
+  "versionName": "1.0.31",
+  "versionCode": 32,
+  "sha256": "77ba21ad30bb5d22afbccc8e59b13a81c9c669bad55c0ad1779a4327e7ea339b",
+  "size": 51695425,
+  "url": "/business-updates/releases/mark-showroom-32.apk",
   "channel": "test",
   "notes": {
-    "ar": "صارت البطاقة تتحرّك مع الصفحة. حدّد موعد التسليم والسداد في الفاتورة، واضغط على الطرد أو المحفظة لمراجعة الطلبات المتأخرة والمبالغ المستحقة حتى بدون إنترنت. بقي الإنتاج والتكاليف معًا، وأزلنا اختصارات التصميم.",
-    "en": "The home card now scrolls with the page. Add delivery and payment dates to invoices. Tap the parcel or wallet to check late orders and payments due offline. Production and costs stay together, without design shortcuts.",
-    "tr": "Ana ekran kartı sayfayla kayar. Faturaya teslim ve ödeme tarihlerini ekleyin. Geciken siparişleri ve vadesi gelen ödemeleri çevrimdışıyken bile paket veya cüzdana dokunarak görün. Tasarım kısayolları kaldırıldı, üretim ve maliyetler bir arada kaldı.",
-    "fr": "La carte défile avec la page. Indiquez sur la facture les dates de livraison et de paiement. Touchez le colis ou le portefeuille pour voir les retards et sommes dues, même hors ligne. Production et coûts restent ensemble, sans raccourcis de conception.",
-    "ru": "Карточка прокручивается вместе со страницей. Укажите даты доставки и оплаты в счёте. Нажмите на посылку или кошелёк для проверки задержек и сумм к оплате даже без интернета. Производство и затраты остаются вместе, без ярлыков проектирования."
+    "en": "Open WOW Accounting, WOW Showroom or WOW Chat while online to receive eligible alerts missed in the last 24 hours. Reopening the same app on this phone won’t repeat alerts it has already shown.",
+    "ar": "افتح واو المحاسبة أو واو المعرض أو واو شات مع اتصال بالإنترنت لتسترجع إشعارات آخر 24 ساعة التي ما زالت صالحة لحسابك. عندما تعيد فتح التطبيق على الهاتف نفسه، لن تتكرّر الإشعارات التي سبق عرضها.",
+    "tr": "Son 24 saatte kaçırdığınız ve hâlâ geçerli olan bildirimleri almak için internete bağlıyken WOW Muhasebe, WOW Galeri veya WOW Chat’i açın. Aynı telefonda uygulamayı yeniden açtığınızda daha önce gösterilen bildirimler tekrarlanmaz.",
+    "fr": "Ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour recevoir les alertes manquées au cours des dernières 24 heures et encore valides. Les alertes déjà affichées ne réapparaissent pas à la réouverture de la même application sur ce téléphone.",
+    "ru": "Откройте WOW Бухгалтерия, WOW Галерея или WOW Chat с подключением к интернету, чтобы получить ещё актуальные уведомления за последние 24 часа. При повторном открытии приложения на этом телефоне уже показанные уведомления не дублируются."
   }
 }

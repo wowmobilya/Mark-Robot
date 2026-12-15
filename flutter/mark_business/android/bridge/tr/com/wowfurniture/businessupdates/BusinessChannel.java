@@ -31,6 +31,23 @@ public final class BusinessChannel {
                 shown -> { if (!closed) channel.invokeMethod("updateVisible", shown); });
         channel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
+                case "businessAlerts":
+                    if (android.os.Build.VERSION.SDK_INT >= 33
+                            && call.arguments instanceof Map
+                            && "scope".equals(((Map<?,?>)call.arguments).get("action"))
+                            && ((Map<?,?>)call.arguments).get("scope") instanceof String
+                            && ((String)((Map<?,?>)call.arguments).get("scope")).matches("[0-9a-f]{64}")
+                            && activity.hasWindowFocus()
+                            && activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                                != PackageManager.PERMISSION_GRANTED) {
+                        android.content.SharedPreferences permission = activity.getSharedPreferences("business.permission", 0);
+                        if (!permission.getBoolean("alertsAsked", false)) {
+                            permission.edit().putBoolean("alertsAsked", true).apply();
+                            activity.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 429);
+                        }
+                    }
+                    BusinessAlerts.handle(activity, call.arguments, result);
+                    break;
                 case "checkUpdate":
                     result.success(call.arguments instanceof Boolean && updates.check((Boolean) call.arguments));
                     break;

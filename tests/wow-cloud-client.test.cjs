@@ -362,3 +362,34 @@ test('Android launcher opens cloud sign-in and generic QR reuses the remembered 
    assert.equal(state.workspaceId,company,url);assert.equal(state.authenticated,false,url);
  }
 });
+
+test('business recovery uses the signed-in cloud session with an isolated endpoint and preserves login on denial',async()=>{
+  const h=harness({mode:'remote'});
+  await login(h.client);
+  const generation=h.client.getSnapshot().authGeneration;
+  const answer={ok:true,items:[],next:'',more:false};
+  h.handle((body,options)=>{
+    assert.equal(options.redirect,'error');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.cache,'no-store');
+    return response(answer);
+  });
+  for(const app of ['accounting','showroom']){
+    const action='app.'+app+'.catchup';
+    const result=await h.client.request(action,{after:'',language:'ar'});
+    assert.deepEqual(result,answer);
+    const request=h.calls.at(-1);
+    assert.equal(request.url,'https://test.supabase.co/functions/v1/wow-business-catchup');
+    assert.equal(request.headers.Authorization,'Bearer access-owner');
+    assert.deepEqual(request.body,{action,after:'',language:'ar'});
+  }
+  h.handle(()=>response({ok:false,error:{code:'RECOVERY_DENIED'}},403));
+  await assert.rejects(h.client.request('app.showroom.catchup',{after:'',language:'ar'}),{code:'RECOVERY_DENIED'});
+  assert.equal(h.client.getSnapshot().authGeneration,generation);
+  assert.equal(h.client.getSnapshot().authenticated,true);
+  const before=h.calls.length;
+  await assert.rejects(h.client.request('app.accounting.catchup',{},{
+    assertAuthorized(){throw Error('page left');}
+  }),/page left/);
+  assert.equal(h.calls.length,before);
+});

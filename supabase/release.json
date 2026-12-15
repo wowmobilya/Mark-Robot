@@ -95,6 +95,8 @@
     "modules/worker-rewards.sql",
     "modules/management-push.sql",
     "modules/management-catchup.sql",
+    "modules/business-catchup.sql",
+    "modules/chat-catchup.sql",
     "modules/subscription-alerts.sql"
   ],
   "liveAcceptanceRequired": [

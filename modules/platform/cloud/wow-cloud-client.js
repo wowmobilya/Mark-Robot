@@ -604,8 +604,9 @@
       let response,body;
       try{
         const subscriptions=['subscription.apply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
-        const endpoint=subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-        response=await fetcher(endpoint,{...(subscriptions?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
+        const endpoint=recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        response=await fetcher(endpoint,{...(subscriptions||recovery?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
@@ -776,7 +777,7 @@
       await authorize();
       const firstToken=session.access_token;
       const send=async token=>{
-        const result=await transport(action,payload,token,{signal:options.signal});checkGeneration(expected);await authorize();
+        const result=await transport(action,payload,token,{signal:options.signal,quiet:action==='app.accounting.catchup'||action==='app.showroom.catchup'});checkGeneration(expected);await authorize();
         if(!platform&&result.workspaceId!=null&&result.workspaceId!==workspaceId)throw failure('SESSION_REVOKED',401);
         return result;
       };

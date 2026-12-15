@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 19,
-  "versionName": "1.0.18",
-  "size": 1670941,
-  "sha256": "5b427a98a1fbf30811e303355ce83c9f0a81c1ecbf3cd83110886c27653989d9",
+  "versionCode": 20,
+  "versionName": "1.0.19",
+  "size": 1741281,
+  "sha256": "9e2604a46aed19a27bc43fb67c83a2364562daf6d8c03c1362503c865a357451",
   "notes": {
-    "ar": "أثناء مكالمة فيديو، اضغط سهم التصغير لتتابع المحادثات. اسحب الفيديو لتغيير مكانه واضغط عليه للتكبير. عند العودة للشاشة الرئيسية يبقى الفيديو ظاهرًا على الأجهزة التي تسمح بوضع «صورة داخل صورة».",
-    "en": "Minimize a video call to chat while watching. Drag the video to move it or tap to expand. On Android devices that allow picture-in-picture, video stays visible when you go Home.",
-    "tr": "Video görüşmesini küçültüp sohbet edin. Videoyu taşımak için sürükleyin, büyütmek için dokunun. Resim içinde resme izin veren Android cihazlarda ana ekrana geçince video görünür kalır.",
-    "fr": "Réduisez votre appel vidéo pour discuter. Faites glisser la vidéo pour la déplacer ou touchez-la pour l’agrandir. Elle reste visible sur l’écran d’accueil si Android autorise le mode image dans l’image.",
-    "ru": "Сверните видеозвонок, чтобы открыть чаты. Перетащите видео или нажмите на него, чтобы развернуть. Если на Android разрешён режим «Картинка в картинке», видео останется на главном экране."
+    "en": "Open WOW Accounting, WOW Showroom or WOW Chat while online to receive eligible alerts missed in the last 24 hours. Reopening the same app on this phone won’t repeat alerts it has already shown.",
+    "ar": "افتح واو المحاسبة أو واو المعرض أو واو شات مع اتصال بالإنترنت لتسترجع إشعارات آخر 24 ساعة التي ما زالت صالحة لحسابك. عندما تعيد فتح التطبيق على الهاتف نفسه، لن تتكرّر الإشعارات التي سبق عرضها.",
+    "tr": "Son 24 saatte kaçırdığınız ve hâlâ geçerli olan bildirimleri almak için internete bağlıyken WOW Muhasebe, WOW Galeri veya WOW Chat’i açın. Aynı telefonda uygulamayı yeniden açtığınızda daha önce gösterilen bildirimler tekrarlanmaz.",
+    "fr": "Ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour recevoir les alertes manquées au cours des dernières 24 heures et encore valides. Les alertes déjà affichées ne réapparaissent pas à la réouverture de la même application sur ce téléphone.",
+    "ru": "Откройте WOW Бухгалтерия, WOW Галерея или WOW Chat с подключением к интернету, чтобы получить ещё актуальные уведомления за последние 24 часа. При повторном открытии приложения на этом телефоне уже показанные уведомления не дублируются."
   }
 }

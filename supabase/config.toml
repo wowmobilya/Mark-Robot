@@ -10,6 +10,16 @@ entrypoint = "./functions/wow-cloud/index.ts"
 verify_jwt = false
 entrypoint = "./functions/wow-management-catchup/index.ts"
 
+[functions.wow-business-catchup]
+# Forward the session JWT to the authenticated-only RPC for verification.
+verify_jwt = false
+entrypoint = "./functions/wow-business-catchup/index.ts"
+
+[functions.wow-chat-catchup]
+# Signed, time-bound proof checked against the registered device by the RPC.
+verify_jwt = false
+entrypoint = "./functions/wow-chat-catchup/index.ts"
+
 [functions.mark-subscriptions]
 # Public intake only. The handler validates Auth bearers for protected actions,
 # then the RPC verifies the exact current staff or platform session.

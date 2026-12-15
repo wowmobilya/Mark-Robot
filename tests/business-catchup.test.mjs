@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import {createHash,randomUUID as uuid} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
+import {formatPushPayload} from '../supabase/functions/wow-cloud/push-events.mjs';
+
+const load=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
+const empty={next:'',more:false,items:[]};
+
+test('Accounting and Showroom missed notices on the provider schema',async t=>{
+  const db=await createProviderTestDatabase();
+  t.after(()=>db.close());
+  const rows=async(sql,args=[])=>(await db.query(sql,args)).rows;
+  const value=async(sql,args)=>Object.values((await rows(sql,args))[0])[0];
+  for(const file of JSON.parse(await load('release.json')).migrations.slice(1))await db.exec(await load(file));
+  await db.exec(await load('modules/business-catchup.sql'));
+  await db.exec(await load('modules/business-catchup.sql'));
+  const workspace=uuid(),foreign=uuid();
+  await rows("insert into wow_workspaces(id,name) values($1,'Company'),($2,'Other')",[workspace,foreign]);
+  async function account(role,permissions=[],wid=workspace){
+    const userId=uuid(),sessionId=uuid(),email=userId+'@example.invalid';
+    await rows('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[userId,email]);
+    await rows('insert into auth.sessions(id,user_id,created_at) values($1,$2,now())',[sessionId,userId]);
+    await rows('insert into wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values($1,$2,$3,$4,$4,$5,$6)',
+      [userId,wid,email,userId.slice(0,8),role,permissions]);
+    await value("select wow_device_session('session.open',$1::jsonb)",[JSON.stringify({userId,sessionId,installationHash:'1'.repeat(64)})]);
+    return {userId,sessionId};
+  }
+  const owner=await account('owner'),worker=await account('custom',['gallery.view','tasks.view','tasks.edit','payments.view']);
+  const other=await account('owner',[],foreign);
+  await value('select wow_push_configure($1::jsonb)',[JSON.stringify({projectUrl:'https://abcdefghijklmnopqrst.supabase.co',
+    publicKey:'A'.repeat(87),privateKey:'B'.repeat(43),workerToken:'C'.repeat(32)})]);
+  const exp=Math.floor(Date.now()/1000)+3600;
+  async function fetch(actor=owner,app='accounting',after='',claims={},language='ar'){
+    const jwt={role:'authenticated',sub:actor.userId,session_id:actor.sessionId,exp,...claims};
+    await rows("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(jwt)]);
+    await db.exec('set local role authenticated');
+    const result=await value('select public.wow_business_catchup($1,$2,$3)',[app,after,language]);
+    await db.exec('reset role');
+    return result;
+  }
+  async function isolate(label,run){
+    await t.test(label,async()=>{
+      await db.exec('begin');
+      try{await run();}finally{await db.exec('rollback');}
+    });
+  }
+  await isolate('only an authenticated, matching session and an allowlisted app are accepted',async()=>{
+    for(const role of ['anon','authenticated','service_role']){
+      assert.equal(await value("select has_function_privilege($1,'public.wow_business_catchup(text,text,text)','execute')",[role]),role==='authenticated');
+    }
+    assert.equal(await value("select has_table_privilege('authenticated','public.wow_push_events','select')"),false);
+    assert.deepEqual(await fetch(),empty);
+    for(const claims of [{role:'anon'},{session_id:null},{session_id:'bad'},{session_id:worker.sessionId},{sub:other.userId},
+      {sub:null},{exp:exp-7200},{exp:null},{is_anonymous:true}])assert.equal(await fetch(owner,'accounting','',claims),null);
+    for(const app of ['chat','management','mark','@business',''])assert.equal(await fetch(owner,app),null);
+    assert.equal(await fetch(owner,'showroom','1:'+uuid()),null);
+    assert.equal(await fetch(owner,'accounting','',{},'bad'),null);
+  });
+  await isolate('both owner apps get invoice and payment, cashbox is accounting only, no job or subscription required',async()=>{
+    const events=[['invoices',1,'proforma'],['payments',2,'payment'],['settings','cashbox-entry/3','expense'],['settings','cashbox-entry/4','receipt']]
+      .map(([store,id,kind],i)=>({store,id,kind,revision:i+1,action:'created',details:{currency:'USD',amount:50}}));
+    for(const e of events){
+      await rows("insert into wow_records(workspace_id,store,record_id,revision,updated_by,payload) values($1,$2,$3,$4,$5,'{}')",
+        [workspace,e.store,JSON.stringify(e.id),e.revision,owner.userId]);
+    }
+    for(const count of [4,0])assert.equal(await value("select wow_push_enqueue($1,$2,$3::jsonb,'live')",[workspace,owner.userId,JSON.stringify(events)]),count);
+    assert.equal(await value('select count(*)::int from wow_push_jobs'),0);
+    const first=await fetch();
+    assert.deepEqual(first.items.map(i=>i.event.kind).sort(),['expense','payment','proforma','receipt']);
+    assert.deepEqual((await fetch(owner,'showroom')).items.map(i=>i.event.kind).sort(),['payment','proforma']);
+    assert.deepEqual(await fetch(worker),empty);
+    assert.deepEqual(await fetch(worker,'showroom'),empty);
+    assert.deepEqual(await fetch(other),empty);
+    for(const {event,recipient} of first.items){
+      const payload=formatPushPayload(event,recipient);
+      assert.equal(payload.userId,owner.userId);
+      assert.equal(payload.workspaceId,workspace);
+      assert.equal(payload.eventId,event.id);
+      assert.equal(payload.bindingId,undefined);
+      assert.equal(Date.parse(payload.validUntil),exp*1000);
+    }
+  });
+  await isolate('keyset is exact across equal timestamps, excluding old, future and pre-login events',async()=>{
+    await rows(`insert into wow_push_events(workspace_id,actor_id,record_store,record_id,record_revision,kind,action,details,created_at)
+      select $1,$2,'invoices',to_jsonb(n),1,'proforma','created','{}',case n
+        when 1 then now()-interval '25 hours'
+        when 2 then (select started_at from wow_sessions where session_id=$3)-interval '1 microsecond'
+        when 3 then now()+interval '10 seconds' else now() end from generate_series(1,70) n`,[workspace,owner.userId,owner.sessionId]);
+    const ids=(await rows('select id from wow_push_events where record_id::int>3 order by id')).map(x=>x.id);
+    const first=await fetch();
+    assert.deepEqual(await fetch(),first);
+    assert.match(first.next,/^[0-9]{16}:[0-9a-f-]{36}$/);
+    const second=await fetch(owner,'accounting',first.next);
+    const third=await fetch(owner,'accounting',second.next);
+    assert.deepEqual([first.more,second.more,third.more],[true,true,false]);
+    assert.deepEqual([first,second,third].flatMap(p=>p.items.map(i=>i.event.id)),ids);
+    assert.deepEqual(await fetch(owner,'accounting',third.next),{...empty,next:third.next});
+  });
+  await isolate('gallery source is read once, scoped and revalidated even after handoff',async()=>{
+    await rows("insert into wow_records(workspace_id,store,record_id,revision,updated_by,payload) values($1,'products','9',1,$2,'{}')",[workspace,owner.userId]);
+    await rows("insert into wow_gallery_listings(workspace_id,product_id,published) values($1,'9',true)",[workspace]);
+    await rows("select wow_gallery_enqueue_notice($1,$2,'stock.updated','9',1,null,'9',null,null)",[workspace,owner.userId]);
+    await rows('select wow_notify.handoff(20)');
+    const page=await fetch(worker,'showroom');
+    assert.equal(page.items.length,1);
+    const {event,recipient}=page.items[0];
+    assert.equal(formatPushPayload(event,recipient).kind,'stock.updated');
+    assert.deepEqual(await fetch(worker),empty);
+    assert.deepEqual(await fetch(owner,'showroom'),empty);
+    await db.exec('savepoint permissions');
+    await rows("update wow_accounts set permissions=array['products.view','tasks.view'] where id=$1",[worker.userId]);
+    assert.equal(await fetch(worker,'showroom'),null); // Permission changes revoke the session.
+    await db.exec('rollback to permissions');
+    await rows('update wow_gallery_listings set published=false');
+    assert.deepEqual(await fetch(worker,'showroom'),{...empty,next:page.next});
+  });
+  await isolate('workflow authorization is checked again on read, including company opt-out',async()=>{
+    const endpoint='https://fcm.googleapis.com/mark-robot/native/private-fixture-token-'+uuid();
+    await value("select wow_service('push.subscribe',$1::jsonb)",[JSON.stringify({...worker,expectedSessionVersion:1,deviceId:uuid(),language:'en',
+      endpointHash:createHash('sha256').update(endpoint).digest('hex'),subscription:{endpoint,keys:{auth:Buffer.alloc(16,3).toString('base64url')}}})]);
+    const def=uuid(),run=uuid(),graph={nodes:[{id:'task',type:'task',recipients:[{kind:'account',id:worker.userId}]}]};
+    await rows("insert into wow_workflow.automation(wid,revision,push_enabled) values($1,1,true)",[workspace]);
+    await rows("insert into wow_workflow.definitions(wid,id,title,revision,draft) values($1,$2,'private',1,'{}')",[workspace,def]);
+    await rows("insert into wow_workflow.versions values($1,$2,1,'private',$3)",[workspace,def,JSON.stringify(graph)]);
+    await rows(`insert into wow_workflow.runs(wid,id,definition,version,source_kind,source_id,source_revision,input,state,current_index,path)
+      values($1,$2,$3,1,'manual','1',1,'{}','active',0,$4)`,[workspace,run,def,JSON.stringify(graph.nodes)]);
+    await rows(`insert into wow_workflow.inbox(wid,run_id,node,recipient,kind,label,state)
+      values($1,$2,'task',$3,'task','private','open')`,[workspace,run,worker.userId]);
+    const page=await fetch(worker);
+    assert.deepEqual(page.items.map(i=>i.event.kind),['workflow.task']);
+    assert.deepEqual(page.items[0].event.details,{route:'workflows',tab:'inbox'});
+    assert.deepEqual(await fetch(owner),empty);
+    assert.deepEqual(await fetch(worker,'showroom'),empty);
+    await rows("update wow_workflow.runs set input='{\"changed\":true}'");
+    assert.deepEqual((await fetch(worker)).items,[]);
+    await rows("update wow_workflow.runs set input='{}'");
+    assert.deepEqual(await fetch(worker),page);
+    await rows('update wow_workflow.automation set push_enabled=false');
+    await rows('update wow_workflow.automation set push_enabled=true');
+    assert.deepEqual((await fetch(worker)).items,[]);
+  });
+  await isolate('suspended owner',async()=>{
+    await account('owner');
+    await rows("update wow_accounts set status='suspended' where id=$1",[owner.userId]);
+    assert.equal(await fetch(),null);
+  });
+  for(const [label,sql,actor=owner] of [
+    ['disabled push','update wow_push_control set enabled=false'],
+    ['suspended workspace',"update wow_workspaces set status='suspended'"],
+    ['expired employee',"update wow_accounts set expires_at=now()-interval '1 minute' where role='custom'",worker],
+    ['blocked device','update wow_account_installations set blocked=true'],
+    ['revoked worker device','delete from wow_worker_access.devices',worker],
+    ['revoked session','update wow_sessions set closed_at=now()'],
+    ['expired provider session','update auth.sessions set not_after=now()'],
+    ['new session epoch','update wow_accounts set session_version=session_version+1'],
+    ['idle employee',"update wow_sessions set last_active_at=now()-interval '31 minutes'",worker],
+    ['revoked app',"insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) select id,'accounting',false,'{}',1,now() from wow_workspaces"],
+    ['revoked member app',"insert into wow_apps.member_limits(workspace_id,account_id,owner_denied,changed_by) select workspace_id,id,array['accounting'],id from wow_accounts",worker]
+  ])await isolate(label,async()=>{
+    await rows(sql);
+    assert.equal(await fetch(actor),null);
+  });
+});

@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 part 'src/experience.dart';
 part 'src/startup_pack.dart';
 part 'src/workspace.dart';
+part 'src/alerts.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
 
@@ -161,6 +162,7 @@ class BusinessPage extends StatefulWidget {
 class _BusinessPageState extends State<BusinessPage>
     with WidgetsBindingObserver {
   static const _native = MethodChannel('mark/business');
+  late final _alerts = _BusinessAlerts(this);
   InAppWebViewController? web;
   late final _pack = BusinessStartupPack(widget.app);
   bool failed = false,
@@ -200,6 +202,7 @@ class _BusinessPageState extends State<BusinessPage>
 
   @override
   void dispose() {
+    _alerts.stop();
     WidgetsBinding.instance.removeObserver(this);
     if (_report != null) unawaited(_releaseReport(_report!));
     if (Platform.isAndroid) _native.setMethodCallHandler(null);
@@ -235,8 +238,10 @@ class _BusinessPageState extends State<BusinessPage>
     setState(() => background = hidden);
     if (hidden) {
       stopTimers();
+      _alerts.stop();
       return;
     }
+    _alerts.request();
     if (failed) return;
     if (loading) {
       watch();
@@ -325,6 +330,19 @@ class _BusinessPageState extends State<BusinessPage>
   void attach(InAppWebViewController c) {
     web = c;
     if (!Platform.isAndroid) return;
+    c.addJavaScriptHandler(
+      handlerName: 'businessCheckNotices',
+      callback: (JavaScriptHandlerFunctionData data) {
+        if (c == web &&
+            data.isMainFrame &&
+            data.args.isEmpty &&
+            trusted(data.origin) &&
+            widget.app.contains(data.requestUrl)) {
+          _alerts.request();
+        }
+        return null;
+      },
+    );
     if (widget.app == MarkApp.accounting) {
       c.addJavaScriptHandler(
         handlerName: 'businessPrint',
@@ -484,6 +502,7 @@ class _BusinessPageState extends State<BusinessPage>
   }
 
   void started(int run) {
+    _alerts.stop();
     if (!current(run)) return;
     document++;
     stopTimers();
@@ -528,6 +547,10 @@ class _BusinessPageState extends State<BusinessPage>
             slow = false;
           });
           scheduleChecks();
+          if (Platform.isAndroid) {
+            unawaited(evaluate(_installNoticeSignal));
+            _alerts.request();
+          }
           // launch.js replaces the initial document; its listeners do not
           // survive document.open(). Bind only to the verified, ready shell.
           if (Platform.isAndroid) unawaited(evaluate(_locationGuard));
