@@ -1,6 +1,7 @@
 /* Same-origin Flutter guest. The Mark host supplies only a live access token. */
 (() => {
   'use strict';
+  if(window.WFBusinessApp||window.WFMarkChatApp||window.WFAndroidEdition?.management)return;
   const root=window, config=root.WOW_CLOUD_CONFIG;
   if(config?.smartStudioEnabled!==true||!root.WFOperations) return;
   const title={ar:'استوديو مارك',en:'Mark Studio',tr:'Mark Stüdyo',fr:'Studio Mark',ru:'Студия Mark'};

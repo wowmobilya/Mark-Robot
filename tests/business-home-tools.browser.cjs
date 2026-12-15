@@ -28,7 +28,7 @@ async function open(t,engine,app,width){
   });
   await seen(p);
   await p.clock.install();
-  await p.goto(origin+'/'+app+'/');
+  await p.goto(origin+(app?'/'+app+'/':'/'));
   return {p,errors};
 }
 
@@ -372,6 +372,52 @@ for(const [engine,app,width,routes] of apps){
     await p.evaluate(()=>selectInvTypeAndContinue('external'));
     assert.equal(await delivery.inputValue(),'');
     assert.equal(await payment.inputValue(),'');
+    assert.deepEqual(errors,[]);
+  });
+}
+
+// The design workspaces are exclusive to the main application. Check the
+// registration and the routing boundary as well as the buttons on screen.
+for(const [engine,app,width] of [...apps,[chromium,'chat',390],[webkit,'',820]]){
+  test((app||'Mark')+' isolates design tools while preserving the production workflow',async t=>{
+    const {p,errors}=await open(t,engine,app,width);
+    await p.locator('#wfStartupCover').waitFor({state:'hidden'});
+    await p.waitForFunction(()=>window.WFAccountAccess&&window.WFBusinessRoutes);
+    await p.context().setOffline(true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const routes=['cad','mark-designer'];
+    const flags=await p.evaluate(routes=>routes.map(id=>[
+      WFBusinessRoutes.directory(id),WFAccountAccess.canRoute(id),WFAccountAccess.canRoute('#'+id),
+      !!document.getElementById('page-'+id)
+    ]),routes);
+    assert.deepEqual(flags,routes.map(()=>[!app,!app,!app,!app]));
+    if(app){
+      const denied=await p.evaluate(()=>{
+        const result=[];
+        for(const id of ['cad','mark-designer','mark-designer-collection','smart-studio']){
+          if(WFAccountAccess.can('@route:'+id))result.push('permitted:'+id);
+          if(window.WFBusinessApp&&WFBusinessRoutes.initial(id)===id)result.push('initial:'+id);
+          showPage(id);
+          if(getCurrentPage()===id)result.push('opened:'+id);
+        }
+        return result;
+      });
+      assert.deepEqual(denied,[]);
+      await p.evaluate(()=>{location.hash='mark-designer-collection';});
+      await p.waitForTimeout(120);
+      assert.equal(await p.locator('#page-mark-designer,#page-cad,iframe[src*="mark-designer/web/index"]').count(),0);
+      if(app!=='chat'){
+        await p.evaluate(()=>showPage('dashboard'));
+        await p.locator('#mkWork').waitFor();
+        if(app==='accounting'){
+          await p.locator('#mkWork [data-tab=factory]').tap();
+          await p.locator('#mkWork .mk-production').waitFor();
+          assert.deepEqual(await p.evaluate(()=>['manufacturing','product-costs','workflows'].map(id=>WFAccountAccess.canRoute(id))),[true,true,true]);
+        }
+        assert.equal(await p.locator('#mkWork [data-mk-route=cad],#mkWork [data-mk-route=mark-designer]').count(),0);
+        assert.doesNotMatch(await p.locator('body').innerText(),/Mark CAD|Mark Designer|مارك كاد|مارك ديزاينر|التصميم والإنتاج|أزرق كاد/i);
+      }
+    }
     assert.deepEqual(errors,[]);
   });
 }

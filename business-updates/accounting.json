@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.32",
-  "versionCode": 33,
-  "sha256": "4ff6893491d86326ee0d3e75ee2b5646c48542c1c5db9b452ef16da9920bd755",
-  "size": 52040653,
-  "url": "/business-updates/releases/mark-accounting-33.apk",
+  "versionName": "1.0.33",
+  "versionCode": 34,
+  "sha256": "532f6f86cd3c0592797fc8bc5d91e16bc407eac3377a335820425d50aae00db5",
+  "size": 52041205,
+  "url": "/business-updates/releases/mark-accounting-34.apk",
   "channel": "test",
   "notes": {
-    "ar": "صارت البطاقة تتحرّك مع الصفحة لتترك لك مساحة أكبر. حدّد موعد التسليم أو السداد في الفاتورة، واضغط على رمز الطرد أو المحفظة لمراجعة الطلبيات المتأخرة والمبالغ المستحقة حتى بدون إنترنت.",
-    "en": "The home card scrolls away for more space. Set optional delivery and payment dates on invoices. Tap the parcel or wallet to review late orders and balances due, even offline.",
-    "tr": "Ana ekran kartı sayfayla kayarak yer açar. Faturada teslim ve ödeme tarihlerini belirleyin. Geciken siparişleri ve vadesi gelen tutarları çevrimdışıyken de görmek için paket veya cüzdana dokunun.",
-    "fr": "La carte défile avec la page pour libérer de la place. Vous pouvez fixer la livraison et l’échéance sur la facture. Touchez le colis ou le portefeuille pour voir les retards et les sommes dues, même hors ligne.",
-    "ru": "Карточка прокручивается вместе со страницей, освобождая место. В счёте можно указать даты доставки и оплаты. Нажмите на посылку или кошелёк, чтобы увидеть задержки и суммы к оплате даже без интернета."
+    "ar": "صارت البطاقة تتحرّك مع الصفحة. حدّد موعد التسليم والسداد في الفاتورة، واضغط على الطرد أو المحفظة لمراجعة الطلبات المتأخرة والمبالغ المستحقة حتى بدون إنترنت. بقي الإنتاج والتكاليف معًا، وأزلنا اختصارات التصميم.",
+    "en": "The home card now scrolls with the page. Add delivery and payment dates to invoices. Tap the parcel or wallet to check late orders and payments due offline. Production and costs stay together, without design shortcuts.",
+    "tr": "Ana ekran kartı sayfayla kayar. Faturaya teslim ve ödeme tarihlerini ekleyin. Geciken siparişleri ve vadesi gelen ödemeleri çevrimdışıyken bile paket veya cüzdana dokunarak görün. Tasarım kısayolları kaldırıldı, üretim ve maliyetler bir arada kaldı.",
+    "fr": "La carte défile avec la page. Indiquez sur la facture les dates de livraison et de paiement. Touchez le colis ou le portefeuille pour voir les retards et sommes dues, même hors ligne. Production et coûts restent ensemble, sans raccourcis de conception.",
+    "ru": "Карточка прокручивается вместе со страницей. Укажите даты доставки и оплаты в счёте. Нажмите на посылку или кошелёк для проверки задержек и сумм к оплате даже без интернета. Производство и затраты остаются вместе, без ярлыков проектирования."
   }
 }

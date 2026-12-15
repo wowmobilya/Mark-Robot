@@ -1,6 +1,7 @@
 /* Dedicated company sidebar destination. Destroy drafts on account transitions. */
 (function (root) {
   'use strict';
+  if(root.WFBusinessApp||root.WFMarkChatApp||root.WFAndroidEdition?.management)return;
   if (!root.WFOperations) return;
   const title = {ar:'مارك ديزاينر',en:'Mark Designer',tr:'Mark Designer',fr:'Mark Designer',ru:'Mark Designer'};
   const unavailable = {

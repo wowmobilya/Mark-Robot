@@ -1,6 +1,7 @@
 /* Mark CAD in the ordinary company router, fenced to the verified actor. */
 (function(root){
  'use strict';
+  if(root.WFBusinessApp||root.WFMarkChatApp||root.WFAndroidEdition?.management)return;
  const doc=root.document;if(!doc||!root.WFOperations)return;
  const assetBase=doc.currentScript?.src||doc.baseURI;
  const title={ar:'مارك كاد',en:'Mark CAD',tr:'Mark CAD',fr:'Mark CAD',ru:'Mark CAD'};

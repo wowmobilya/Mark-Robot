@@ -7,8 +7,8 @@
   const showroom=new Set([...common,'add-company','select-client-type','select-invoice-type','create-invoice','cart','quick-barcode',
     'gallery','gallery-orders','my-orders','gallery-studio','package-labels','print-history']);
   const accounting=new Set([...common,'finance','cashboxes','reports','payroll','metals','manufacturing','workflows','add-product',
-    'product-costs','cost-analysis','material-library','purchase-planner','purchase-followup','review-center','cad','mark-designer',
-    'smart-studio','assistant','server-admin','package-labels','print-history','gallery-orders','quick-barcode']);
+    'product-costs','cost-analysis','material-library','purchase-planner','purchase-followup','review-center',
+    'assistant','server-admin','package-labels','print-history','gallery-orders','quick-barcode']);
   const names={
     showroom:['واو للمبيعات','WOW Sales','WOW Satış','WOW Ventes','WOW Продажи'],
     accounting:['واو للمحاسبة','WOW Accounting','WOW Muhasebe','WOW Comptabilité','WOW Бухгалтерия']
@@ -26,6 +26,7 @@
   const name=key=>names[key]?.[locale()]||names[key]?.[1]||'Mark Robot';
   const summaryName=()=>['موجز اليوم','Today at a glance','Gün özeti','Résumé du jour','Обзор дня'][locale()]||'Today at a glance';
   const directory=(route,id)=>{
+    if((app||management||root.WFMarkChatApp)&&['cad','mark-designer','mark-designer-collection','smart-studio'].includes(String(route||id).replace(/^#/,'')))return false;
     if(management)return !route&&!id||company.has(route||id);
     if(!app)return true;
     const routes=directories.get(app);
@@ -34,7 +35,7 @@
     return routes.has(route||id);
   };
   const keys=key=>key==='showroom'?['companies','products','invoices','gallery','cart','select-client-type']:
-    key==='accounting'?['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','cad','mark-designer','server-admin']:[];
+    key==='accounting'?['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','server-admin']:[];
   const available=key=>directories.has(key)&&root.WFAccountAccess?.appAllowed?.(key)===true&&keys(key).some(id=>root.WFAccountAccess.canRoute(id));
   function initial(request){
     if(!app)return request;

@@ -241,7 +241,15 @@
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
   const management=root.WFAndroidEdition?.management===true;
   const surface=management?'management':root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
-  const inEdition=route=>!management||root.WFBusinessRoutes?.directory(String(route).replace(/^#/,''))===true;
+  // Standalone apps must not open a design workspace, even for the owner
+  // or while restoring a route saved by an older offline installation.
+  const mainDesign=surface==='mark';
+  const designRoutes=new Set(['cad','mark-designer','mark-designer-collection','smart-studio']);
+  const inEdition=route=>{
+    const page=String(route).replace(/^#/,'');
+    if(!mainDesign&&designRoutes.has(page))return false;
+    return !management||root.WFBusinessRoutes?.directory(page)===true;
+  };
   let needsVerification=management&&root.navigator?.onLine===false;
   const sectionsByApp=new Map([
     ['chat','chat'],['finance','accounting'],['payroll','accounting'],['metals','accounting'],
@@ -257,7 +265,7 @@
   const entryRoutes=new Map([
     ['chat',['chat']],
     ['showroom',['companies','products','invoices','gallery','cart','select-client-type']],
-    ['accounting',['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','cad','mark-designer','server-admin']]
+    ['accounting',['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','server-admin']]
   ]);
   function hasEntryRoute(app,account){
     const routes=entryRoutes.get(app);
@@ -296,8 +304,8 @@
   ].flatMap(([app,routes])=>routes.split(' ').map(route=>[route,app])));
   function hasBusiness(state){return appAllowed('accounting',state)||appAllowed('showroom',state);}
   function routeAllowed(state,route){
-    if(!management)return true;
     if(!inEdition(route))return false;
+    if(!management)return true;
     const app=managementRoutes.get(route);
     return app==='business'?hasBusiness(state):!app||appAllowed(app,state);
   }
