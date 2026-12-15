@@ -24,10 +24,26 @@ for(const [engine,width,lang,question] of [
     const live={...times,lastReportAt:iso,sessions:17,liveSessions:2,listedChannels:19,
       audioSent:1234,audioReceived:0,videoSent:12000000,videoReceived:500,seconds:181,videoSeconds:128};
     let tilawa=live;
+    const lookups=[];
     const shot=await start(p,lang,async(b,r)=>{
       requests.push(b);
+      if(b.action==='platform.tilawaAdmin'){
+        const op=b.payload?.op;
+        if(op==='usage'){
+          lookups.push({body:b,path:new URL(r.request().url()).pathname,
+            authenticated:/^Bearer .+/.test(r.request().headers().authorization||'')});
+          if(tilawa==='network'){await r.abort();return true;}
+          await r.fulfill({json:{ok:true,tilawa}});return true;
+        }
+        if(op==='overview'){
+          await r.fulfill({json:{ok:true,at:iso,accounts:31,students:21,pending:7,approved:3,blocked:0,rooms:19}});
+          return true;
+        }
+        if(op==='alerts'){await r.fulfill({json:{ok:true,pending:7,new:0,through:'0'}});return true;}
+      }
       if(b.action!=='platform.plans.list'||!b.includeSubscriptionUsage)return false;
-      await r.fulfill({json:{ok:true,subscriptionUsage:{...calls,tilawa}}});return true;
+      // Legacy mixed responses must never supply a Tilawa result.
+      await r.fulfill({json:{ok:true,subscriptionUsage:{...calls,tilawa:{...live,sessions:999}}}});return true;
     });
     const number=n=>n.toLocaleString(lang);
     const panel=p.locator('.mk-panel'),query=p.locator('.ms-query'),intent=p.locator('[data-intent=tilawa]');
@@ -51,36 +67,53 @@ for(const [engine,width,lang,question] of [
     assert.doesNotMatch(await panel.innerText(),/USD|Supabase/);
     assert.equal(await panel.locator('.mk-decide').count(),0);
     if(process.env.MARK_CALLS_SHOTS)await shot('ask-tilawa-'+width);
-    tilawa={...live,sessions:0,liveSessions:0,lastReportAt:null};
+    assert.equal(lookups.length,1);
+    tilawa={...live,sessions:0,liveSessions:0,lastReportAt:null,
+      audioSent:0,audioReceived:0,videoSent:0,videoReceived:0,seconds:0,videoSeconds:0};
     await panel.locator('.mk-refresh').tap();await panel.locator('.mk-live[data-state=warn]').waitFor();
     assert.equal(await panel.locator('.mk-stat').count(),0);
     assert.ok((await panel.innerText()).includes(number(19)));
+    tilawa='network';
+    await panel.locator('.mk-refresh').tap();await panel.locator('.mk-refresh:enabled').waitFor();
+    assert.equal(await panel.locator('.mk-stat').count(),0);
+    assert.equal(await panel.locator('.mk-live').getAttribute('data-state'),'warn');
     tilawa=live;
     await panel.locator('.mk-actions button').tap();
-    const card=p.locator('#platform-page-calls .su-tilawa'),totals=card.locator('.su-totals strong');
+    const card=p.locator('#platform-page-tilawa .tl-usage'),totals=card.locator('.su-totals strong');
     await card.locator('.su-totals').waitFor();await layout(p);
+    assert.equal(new URL(p.url()).hash,'#tilawa/resources');
     assert.deepEqual(await totals.allTextContents(),metrics);
-    const portal=card.locator('a');
-    assert.equal(await portal.getAttribute('href'),'https://tilawa.wowfurniture.com.tr/');
-    assert.equal(await portal.getAttribute('rel'),'noopener noreferrer');
-    assert.equal(await portal.getAttribute('referrerpolicy'),'no-referrer');
+    assert.equal(await p.locator('#platform-page-tilawa .sub-usage').count(),0);
     if(process.env.MARK_CALLS_SHOTS){
       await card.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
       await p.waitForTimeout(400);
-      await shot('calls-tilawa-'+width);
+      await shot('resources-tilawa-'+width);
     }
-    const refresh=p.locator('.call-overview .mc-read-refresh');
-    for(const invalid of [null,{...live,audioSent:-1},{...live,capturedAt:new Date(+now-240000).toISOString()}]){
+    const refresh=card.locator('button');
+    for(const invalid of [null,{...live,audioSent:-1},{...live,capturedAt:new Date(+now-240000).toISOString()},'network']){
       tilawa=invalid;
-      await refresh.tap();await card.locator('[role=status]').waitFor();
-      await p.locator('.call-overview .mc-read-refresh:enabled').waitFor();
+      const reads=lookups.length;
+      await refresh.tap();await card.locator('button:enabled').waitFor();
+      assert.equal(lookups.length,reads+1);
+      await card.locator('[role=status]').waitFor();
       assert.equal(await totals.count(),0);
-      assert.equal(await p.locator('.sub-usage [data-total=connected]').innerText(),number(57));
+      assert.equal(await card.getAttribute('data-sample'),invalid?.capturedAt&&invalid.capturedAt!==iso?'stale':'failure');
     }
     tilawa={...live,listedChannels:null};
     await refresh.tap();await card.locator('.su-totals').waitFor();
     assert.deepEqual(await totals.allTextContents(),metrics);
-    assert.ok(requests.slice(before).every(b=>['platform.plans.list','platform.relay.get'].includes(b.action)));
+    for(const lookup of lookups){
+      assert.deepEqual(lookup.body,{action:'platform.tilawaAdmin',payload:{op:'usage'}});
+      assert.equal(lookup.path,'/rest/v1/rpc/tilawa_admin');
+      assert.equal(lookup.authenticated,true);
+    }
+    assert.ok(requests.slice(before).every(b=>!b.includeSubscriptionUsage&&b.action!=='platform.relay.get'));
+    const count=lookups.length;
+    await p.evaluate(()=>location.hash='calls');
+    await p.locator('#platform-page-calls .sub-usage [data-total=connected]').waitFor();
+    assert.equal(await p.locator('.sub-usage [data-total=connected]').innerText(),number(57));
+    assert.equal(await p.locator('#platform-page-calls .su-tilawa').count(),0);
+    assert.equal(lookups.length,count);
     assert.ok(requests.every(b=>!JSON.stringify(b).includes(question)));
     assert.deepEqual(errors,[]);
   });

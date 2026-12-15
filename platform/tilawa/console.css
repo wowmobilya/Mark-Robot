@@ -1,0 +1,139 @@
+/* The console inherits Admin's motion, type, pearl buttons and focus treatment.
+   Layout follows the free width beside the navigation rail. */
+#content #platform-page-tilawa{background:none;border:0;padding-inline:0;box-shadow:none}
+#content .tl-console{
+  container:tilawa / inline-size;grid-column:1/-1;
+  color:var(--mc-ink);font-variant-numeric:tabular-nums;line-height:1.55;overflow-wrap:anywhere;
+  --tl-gap:clamp(.55rem,1.2vw,.85rem);
+}
+#content :is(.tl-console,.tl-summary,.tl-stage,.tl-results,.tl-identity,.tl-review,.tl-list,.tl-resources,.tl-row,.tl-private){
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-inline-size:0;gap:var(--tl-gap)
+}
+#content .tl-console :is(.tl-filters,.tl-resources,.tl-results)[hidden],
+#content .tl-console :is(.tl-hint,.tl-feedback,.tl-pager):empty{display:none!important}
+#content .tl-console :is(.tl-top h3,.tl-hint,.tl-empty,.tl-feedback,.tl-review p,.tl-private dl,.tl-private dd){
+  font-size:inherit;margin:0;color:inherit;line-height:inherit
+}
+#content .tl-console :is(.tl-top,.tl-actions,.tl-tags,.tl-pager){
+  display:flex;flex-wrap:wrap;align-items:center;gap:.44rem;min-inline-size:0
+}
+#content .tl-console :is(.tl-summary,.tl-row){
+  padding:clamp(.7rem,2.35cqi,1rem);margin:0;
+  border:1px solid var(--mc-line);border-radius:18px;background:var(--mc-panel);box-shadow:none
+}
+#content .tl-console .tl-summary{background:var(--mc-surface)}
+#content .tl-console .tl-top h3{display:flex;flex-wrap:wrap;gap:.22rem .8rem;align-items:center;flex:1 1 8rem;min-inline-size:0}
+#content .tl-console .tl-top h3 small{font-weight:500;font-size:.77rem}
+html body #content .tl-console .tl-top button.platform-interactive[data-tl-action=overview]{
+  display:inline-flex;align-items:center;gap:.6rem;background:transparent!important;box-shadow:none!important;
+  padding:.12rem .4rem;border:0;color:var(--mc-ink)!important;min-inline-size:44px;font-size:1rem;font-weight:750;
+  -webkit-tap-highlight-color:transparent
+}
+#content .tl-console .tl-top button[data-tl-action=overview]::after{
+  content:"";inline-size:.52em;block-size:.52em;border-inline-end:2px solid;border-block-end:2px solid;
+  flex-shrink:0;transform:rotate(45deg)
+}
+#content .tl-console .tl-top button[data-tl-action=overview][aria-expanded=true]::after{transform:rotate(225deg)}
+html[dir=rtl] #content .tl-console .tl-top button[data-tl-action=overview]::after{transform:rotate(-45deg)}
+html[dir=rtl] #content .tl-console .tl-top button[data-tl-action=overview][aria-expanded=true]::after{transform:rotate(135deg)}
+#content .tl-console .tl-summary .tl-meters[hidden]{display:none!important}
+#content .tl-console :is(.tl-top,.tl-row) small{font-size:.8rem;color:var(--mc-sub)}
+#content .tl-console .tl-meters{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem
+}
+#content .tl-meters>div{
+  display:grid;grid-template-rows:1fr auto;gap:.22rem;text-align:center;align-items:center;
+  background:var(--mc-soft);border-radius:12px;padding:.47rem .25rem;color:var(--mc-sub);font-size:.8rem
+}
+#content .tl-meters span{--ma-size:1.35em;font-weight:600}
+#content .tl-meters bdi{font-size:clamp(1.12rem,4.5cqi,1.55rem);line-height:1.25;color:var(--mc-ink);font-weight:800}
+#content .tl-tabs{
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:.28rem;
+  background:var(--mc-panel);padding:.32rem;border:1px solid var(--mc-line);border-radius:18px
+}
+html body #content .tl-console button.platform-interactive[data-tl-tab],
+html body #content .tl-console button.platform-interactive[data-tl-action]{
+  gap:.1rem;margin:0;min-width:0;max-width:100%;width:auto;min-height:46px;height:auto;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.45;padding:.54rem .68rem;font-size:.875rem;--ma-size:1.38em
+}
+html body #content .tl-console button.platform-interactive[data-tl-tab]{
+  flex:1 0 calc(33.333% - .25rem);flex-direction:column;padding:.45rem .22rem;
+  border:1px solid transparent;box-shadow:none;background:transparent;--ma-size:1.55em;font-size:.82rem
+}
+#content .tl-console [data-tl-tab]::before{margin:0}
+html body #content .tl-console button.platform-interactive:is([data-tl-tab][aria-pressed=true],[data-tl-action=approve],[data-tl-action=unblock]){
+  background:var(--mc-strong)!important;color:var(--mc-on)!important;border-color:transparent!important;font-weight:750
+}
+@media (hover:hover){
+  html body #content .tl-console button.platform-interactive[data-tl-tab][aria-pressed=false]:hover{background:var(--mc-soft)}
+}
+#content .tl-console .tl-filters{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:.45rem;
+  padding:0;margin:0;border:0;background:none;box-shadow:none
+}
+#content .tl-console .tl-filters :is(input,select){
+  min-width:0;max-width:100%;width:100%;margin:0;padding-block:.6rem;padding-inline:.7rem;
+  box-sizing:border-box;text-align:start
+}
+#content .tl-console .tl-filter{grid-column:1/-1}
+#content .tl-console .tl-results .tl-hint{color:var(--mc-sub);font-size:.875rem}
+#content .tl-console :is(.tl-feedback,.tl-empty){
+  padding:.75rem;border-radius:14px;background:var(--mc-soft);font-size:.9rem
+}
+#content .tl-console .tl-empty{text-align:center;color:var(--mc-sub);padding-block:1.5rem}
+#content .tl-console .tl-feedback{scroll-margin-block:12rem 6rem}
+#content .tl-console .tl-feedback:focus-visible{outline:2px solid var(--mc-focus)}
+#content .tl-console .tl-identity{gap:.32rem;align-items:start}
+#content .tl-console .tl-name{font-size:1.06rem;font-weight:760}
+#content .tl-console .tl-id{
+  font:500 .813rem/1.4 ui-monospace,Consolas,monospace;color:var(--mc-sub);user-select:text;
+  text-align:match-parent;display:block;overflow-wrap:anywhere;max-width:100%
+}
+#content .tl-console .tl-tag{
+  color:var(--mc-meter);background:color-mix(in srgb,currentColor 9%,var(--mc-panel));
+  padding:.17rem .56rem;border-radius:9px;font-size:.8rem;font-weight:650
+}
+#content .tl-console [data-tl-state]:is([data-tl-state=blocked],[data-tl-state=denied]){color:var(--mc-stop)}
+#content .tl-console .tl-actions button{flex:1 1 auto}
+#content .tl-console :is(.tl-review,.tl-private){
+  grid-column:1/-1;background:var(--mc-soft);padding:.8rem;border-radius:14px;
+  gap:.55rem;font-size:.9rem;border:1px solid var(--mc-line)
+}
+#content .tl-console .tl-private dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:.35rem .6rem}
+#content .tl-console .tl-private dt{color:var(--mc-sub)}
+#content .tl-console .tl-private dd{user-select:text;font-weight:650}
+#content .tl-console .tl-pager{justify-content:center;gap:.85rem}
+#content .tl-console .tl-resources{grid-column:1/-1}
+@container tilawa (min-width:31rem){
+  html body #content .tl-console button.platform-interactive[data-tl-tab]{flex-basis:0}
+  #content .tl-console .tl-filters{grid-template-columns:minmax(0,.7fr) minmax(0,1fr) auto}
+  #content .tl-console .tl-filter{grid-column:auto}
+  #content .tl-console:is([data-tl-view=requests],[data-tl-view=rooms],[data-tl-view=events]) .tl-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center
+  }
+}
+@container tilawa (min-width:38rem){
+  #content .tl-console .tl-meters{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #content .tl-console[data-tl-view=accounts] .tl-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+}
+@container tilawa (min-width:49rem){
+  html body #content .tl-console button.platform-interactive[data-tl-tab]{flex-direction:row;gap:.42rem;font-size:.9rem}
+  #content .tl-console .tl-meters>div{padding:.8rem .42rem;font-size:.85rem}
+  #content .tl-console .tl-row>.tl-actions{justify-content:end}
+  #content .tl-console .tl-row>.tl-actions button{flex:0 1 auto}
+}
+@container tilawa (min-width:64rem){
+  #content .tl-console[data-tl-view=requests] .tl-list,
+  #content .tl-console[data-tl-view=rooms] .tl-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:start
+  }
+  #content .tl-console .tl-empty{grid-column:1/-1}
+}
+
+#content .tl-console :is(.tl-identity,.tl-review) :is(.tl-id,.tl-name){justify-self:start}
+html body #content .tl-console button.platform-interactive[aria-expanded=true][data-tl-action=device]{
+  background:var(--mc-strong)!important;color:var(--mc-on)!important;box-shadow:none!important
+}
+@container tilawa (min-width:21rem) and (max-width:30.99rem){
+  html[lang=ar] body #content .tl-console button.platform-interactive[data-tl-tab]{flex-basis:max-content;padding-inline:.15rem}
+}

@@ -125,7 +125,7 @@
 #platform-page-home .platform-analytics-donut-center{max-inline-size:78px}
 #platform-page-home .platform-analytics-donut-center strong{font-size:1.35rem}
 #platform-page-home .platform-analytics-donut-center small{font-size:.66rem}
-#platform-page-home>:is(.platform-home-actions,.platform-home-directory){
+#platform-page-home>:is(.platform-home-actions,.platform-home-directory,.platform-quran-program){
   margin:0;
   padding:clamp(.75rem,1.45vw,1.1rem);
   display:grid;
@@ -136,7 +136,19 @@
   background:var(--card);
   box-shadow:var(--home-shadow);
 }
-#platform-page-home :is(.platform-home-actions,.platform-home-directory) h3{
+#platform-page-home .platform-quran-program{grid-column:1/-1}
+#platform-page-home .platform-quran-program p{margin:0;color:var(--text2);font-size:.85rem}
+#platform-page-home .platform-quran-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.55rem}
+#platform-page-home .platform-quran-actions .platform-home-shortcut:first-child{grid-column:auto}
+#platform-page-home .platform-quran-actions .platform-home-shortcut small{font-size:.8rem}
+.platform-quran-actions [data-shortcut=lesson]{
+  --quick-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M9%206a3%203%200%201%201%206%200v6a3%203%200%201%201-6%200zM5%2011v1a7%207%200%200%200%2014%200v-1M12%2019v3M9%2022h6%22%2F%3E%3C%2Fsvg%3E");
+}
+.platform-quran-actions [data-shortcut=mushaf]{
+  --home-icon-tint:#2c9b74;
+  --quick-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205v14q6-2%2010%201%204-3%2010-1V5q-6-2-10%201v14%22%2F%3E%3C%2Fsvg%3E");
+}
+#platform-page-home :is(.platform-home-actions,.platform-home-directory,.platform-quran-program) h3{
   margin:0;font-size:clamp(.96rem,1.4vw,1.12rem);font-weight:820;
 }
 #platform-page-home .platform-home-shortcut[data-shortcut=create]{--home-icon-tint:#2c9b74}

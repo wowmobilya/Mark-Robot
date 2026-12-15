@@ -1,0 +1,43 @@
+/* The same counters and admin controls as the founder Calls panel. */
+#content .tl-usage{
+  --op-ink:var(--mc-ink);--op-muted:var(--mc-sub);--op-inset:var(--mc-soft);
+  container-type:inline-size;min-inline-size:0;padding:var(--mc-pad);font-variant-numeric:tabular-nums;
+  background:var(--mc-surface);color:var(--mc-ink);border:1px solid var(--mc-line);
+  border-radius:17px;font-size:.9rem;line-height:1.6;overflow-wrap:anywhere;
+}
+#content :is(.tl-usage,.tl-readings,.tl-capacity){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--mc-gap);
+}
+#content .tl-usage :is(.tl-check,.tl-readings):empty{display:none}
+#content .tl-usage :is(h3,h4,p){margin:0;font-weight:650;line-height:1.5}
+#content .tl-usage h3{font-size:1.04rem}
+#content .tl-usage button{min-width:0;max-width:100%;width:auto}
+#content .tl-usage .tl-stamp{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.18rem 1rem;font-size:.85rem;
+}
+#content .tl-stamp span{unicode-bidi:isolate}
+#content .tl-stamp span:first-child{font-weight:650;color:var(--mc-ink)}
+#content .tl-usage .su-totals strong{color:var(--mc-ink);font-size:clamp(1rem,3.4cqi,1.24rem)}
+#content .tl-usage .su-totals>div:nth-child(-n+2){
+  background:color-mix(in srgb,var(--mc-meter) 11%,var(--mc-panel));
+}
+#content .tl-usage .tl-capacity{
+  min-inline-size:0;margin:0;border:0;border-block-start:1px solid var(--mc-line);
+  padding:var(--mc-gap) 0 0;border-radius:0;background:none;box-shadow:none;
+}
+#content .tl-usage .tl-limit{
+  display:flex;flex-wrap:wrap;gap:.25rem .8rem;justify-content:space-between;
+}
+#content .tl-usage .tl-limit bdi{font-weight:650}
+#content .tl-usage progress{inline-size:100%;block-size:.6rem;accent-color:var(--mc-meter)}
+#content .tl-usage :is(.tl-guide,.tl-check){color:var(--mc-sub);font-weight:500}
+#content .tl-usage .tl-warning{font-size:.9rem}
+#content .tl-usage:is([data-sample=failure],[data-sample=offline],[data-sample=stale]) .tl-check,
+#content .tl-usage .tl-warning{color:var(--mc-stop);font-weight:650}
+@container(min-width:36rem){
+  #content .tl-usage .tl-capacity{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #content .tl-usage .tl-capacity>:not(.tl-limit){grid-column:1/-1}
+}
+@container(max-width:23rem){
+  #content .tl-usage .su-head>*{flex:1 1 100%}
+}

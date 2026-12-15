@@ -486,7 +486,7 @@
     function tilawaReport(){
       company=null;focusedApp='';enter('tilawa',w('tilawa'));
       const key=serial,reading=node('div','mk-tilawa'),links=node('div','mk-actions');
-      links.append(make('mk-primary',w('streams'),()=>{dismiss();location.hash='calls';},'screen'));
+      links.append(make('mk-primary',w('streams'),()=>{dismiss();location.hash='tilawa/resources';},'screen'));
       body.append(reading,links);
       async function check(){
         if(!valid(key))return;
@@ -494,8 +494,8 @@
         refresh.disabled=true;state(w('checking'),'busy');
         let result=null;
         try{
-          const data=await request('plans.list',{includeSubscriptionUsage:true,includeServerUsage:true});
-          result=data?.subscriptionUsage?.tilawa;
+          const data=await request('tilawaAdmin',{payload:{op:'usage'}},()=>valid(key)&&!document.hidden);
+          result=data?.ok===true?data.tilawa:null;
         }catch{/* A missing host report cannot be converted into a zero. */}
         if(!valid(key))return;
         const report=window.WFSubscriptionUsage?.tilawaSummary?.(result,language);
@@ -503,7 +503,8 @@
         if(report)for(const [label,value] of report.fields)stat(stats,label,value);
         reading.replaceChildren(h(w('streams')));
         if(report?.meta)reading.append(note(report.meta));
-        reading.append(report?.fields.length?stats:note(report?.missing||w('noData')));
+        const empty=report?.meta&&result?.sessions===0&&result.lastReportAt===null&&result.liveSessions===0;
+        reading.append(report?.fields.length?stats:note(empty?report.missing:w('noData')));
         if(report)reading.append(note(report.note));
         body.scrollTop=scroll;refresh.disabled=false;
         state(w('auto'),report?.fields.length?'ok':'warn');
@@ -577,7 +578,7 @@
       const q=normal(text),stream=/تلاوه|تلاوا|tilawa|tilava|тилава|بث\s*(?:ال)?م[بي]اشر|live[ -]?stream|canlı yayın|canli yayin|diffusion en direct|прям\p{L}* (?:эфир|трансляц)/u;
       if(stream.test(q)&&!parsed.companyIds.length&&!parsed.appIds.length&&
          !/شركه|company|sirket|societe|компани/.test(q))
-        return [{key:'tilawa',id:'calls',icon:'screen',label:w('tilawa'),detail:w('streams'),command:{kind:'tilawa'}}];
+        return [{key:'tilawa',id:'tilawa',icon:'screen',label:w('tilawa'),detail:w('streams'),command:{kind:'tilawa'}}];
       if(command.operation){
         const firm=companies.find(c=>c.id===command.companyIds[0]);
         const target=firm?clean(firm.name):cmds.scope(command.kind)==='company'?w('choose'):groupLabel(command.kind);

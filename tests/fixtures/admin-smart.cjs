@@ -7,7 +7,7 @@ async function start(page,lang='ar',handle,adminId=randomUUID()){
     const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();
     if(u.pathname.endsWith('/wow-cloud-config.js'))return r.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({workspaceId:companies[0].id,publishableKey:'fixture',endpoint:origin+'/api'})});
     if(u.pathname==='/api/health')return r.fulfill({json:{ok:true,service:'mark-robot'}});
-    if(u.pathname==='/api'){
+    if(u.pathname==='/api'||u.pathname==='/rest/v1/rpc/tilawa_admin'){
       const b=r.request().postDataJSON();const index=companies.findIndex(c=>c.id===b.workspaceId);
       if(handle&&await handle(b,r))return;
       const data=({'auth.signIn':{workspaceId:companies[0].id,identity:{currentAccount:{id:adminId,name:'مدير',status:'active',sessionVersion:1}},session:{access_token:'local',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600}},

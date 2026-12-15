@@ -137,6 +137,13 @@
       link.append(mark,create('span','',source.textContent));
       link.addEventListener('click',close);navLinks.append(link);
     }
+    if(window.WFTilawaHub){
+      const link=create('a','platform-drawer-link'),mark=create('span','platform-drawer-icon');
+      link.href='#tilawa';link.dataset.section='tilawa';mark.setAttribute('aria-hidden','true');
+      window.WFAdminEmoji?.art(mark,'moon');
+      link.append(mark,create('span','',WFTilawaHub.title(doc.documentElement.lang)));
+      link.addEventListener('click',close);navLinks.append(link);
+    }
     drawer.append(label,navLinks,create('h2','',w.quick));
     const quick=create('div','platform-drawer-quick');
     const theme=create('button','platform-drawer-theme');theme.type='button';
@@ -175,7 +182,7 @@
     updateAppearance();syncDrawerActive();
   }
   function syncDrawerActive(){
-    const current=location.hash.startsWith('#company/')?'companies':location.hash.slice(1)||'home';
+    const current=location.hash.startsWith('#tilawa/')?'tilawa':location.hash.startsWith('#company/')?'companies':location.hash.slice(1)||'home';
     for(const item of drawer.querySelectorAll('.platform-drawer-link')){
       if(item.dataset.section===current)item.setAttribute('aria-current','page');
       else item.removeAttribute('aria-current');

@@ -19,7 +19,7 @@
   const config=window.WOW_CLOUD_CONFIG,t=i=>dict[lang.value][i];
   const el=(tag,text)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;return node;};
   let token='',adminUserId='',verifiedName='',offset=0,generation=0,listSequence=0,expiryTimer,setup=null,draft=null;
-  let ownerAlerts=null;
+  let ownerAlerts=null,tilawaHub=null;
   let serverRobot=null,smartHome=null,companyMonitor=null,market=null;
   const marketHistory=new Map();
   let hostingBilling=null;
@@ -96,7 +96,7 @@
     }finally{clearTimeout(deadline);if(sessionRequest===controller)sessionRequest=null;}
   }
   function pauseSession(){
-    if(!token)return;sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
+    if(!token)return;tilawaHub?.close();sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
     content.querySelectorAll('dialog.ac-dialog[open]').forEach(dialog=>dialog.close());
     window.WFPlatformAccountPassword?.close();window.WFPlatformCompanyInspector?.close();window.WFLocationShare?.close();companyProfilePanel?.close();companyProfilePanel=null;
     // #content is a grid in the shared stylesheet; its author display rule can
@@ -109,6 +109,7 @@
     sessionPaused=false;content.hidden=false;content.inert=false;headerActions.hidden=false;
     content.style.removeProperty('display');headerActions.style.removeProperty('display');
     delete content.dataset.sessionState;
+    tilawaHub?.show();tilawaHub?.refresh();
     failureIndex=null;status.textContent='';
     if(content.querySelector('.platform-company-page[data-company-view=apps]:not([hidden])')&&!companyProfilePanel)showDestination?.();
   }
@@ -209,7 +210,7 @@
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null,requestQueue=null;
-  function clear(){requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){tilawaHub?.dispose();tilawaHub=null;requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -226,7 +227,7 @@
   }
   async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal,canSend);}
@@ -239,7 +240,8 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const endpoint=['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
+    const endpoint=action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
+      :['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
       ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
     const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
@@ -254,6 +256,10 @@
     }
     const result=await reply.json().catch(()=>null);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
+    if(action==='tilawaAdmin'&&!reply.ok&&['P0001','42501'].includes(result?.code)&&result?.message==='ACCESS_DENIED'){
+      if(!await retireDenied(active,sent,epoch,actor))throw failure(-1);
+      throw failure(3);
+    }
     if(!reply.ok||result?.ok!==true){
       const code=result?.error?.code;
       throw Object.assign(new Error(),{code:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'SERVICE_UNAVAILABLE',publicCode:typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,60}$/.test(code)?code:'HTTP '+reply.status,sessionsRevoked:result?.error?.sessionsRevoked===true});
@@ -1057,8 +1063,34 @@
     ru:['Страница компании','К списку компаний','Настройки компании','Повторить','Обзор','Устройства и сеансы','Расход ресурсов','Обновить расход','Чтение данных сервера…','Не удалось загрузить расход ресурсов.']
   };
   const manufacturingRoute=()=>/^#manufacturing(?:\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(cad))?)?$/i.exec(location.hash);
-  const pageFromUrl=()=>manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  const pageFromUrl=()=>/^#tilawa(?:\/(?:accounts|events|rooms|resources|requests))?$/.test(location.hash)?'tilawa':manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
   window.addEventListener('hashchange',()=>showDestination?.());
+  // External lesson controls are independent of the founder session.
+  function quranProgram(locale){
+    const labels={
+      ar:['برنامج القرآن','يفتح «طريق الدين» في علامة تبويب جديدة.','إدارة الحلقة','أنشئ حلقة وشارك رابطها مع الطلاب','فتح المصحف','اقرأ واستمع دون حساب'],
+      en:['Quran program','Tariq Al-Din opens in a new tab.','Manage a lesson','Start a session and share its link with students','Open the Quran','Read and listen without an account'],
+      tr:['Kur’an programı','Tariküddin yeni sekmede açılır.','Dersi yönet','Ders başlat ve bağlantısını öğrencilerle paylaş','Kur’an’ı aç','Hesap açmadan oku ve dinle'],
+      fr:['Programme du Coran','Tariq Al-Din s’ouvre dans un nouvel onglet.','Gérer un cours','Créez une séance et partagez son lien avec les élèves','Ouvrir le Coran','Lisez et écoutez sans compte'],
+      ru:['Программа Корана','«Тарик ад-Дин» откроется в новой вкладке.','Управление уроком','Создайте урок и отправьте ссылку ученикам','Открыть Коран','Читайте и слушайте без регистрации']
+    };
+    const [title,hint,host,hostNote,read,readNote]=labels[locale]||labels.en;
+    const card=el('section'),heading=el('h3',title),actions=el('div');
+    card.className='platform-quran-program';card.dataset.markMotion='card';
+    heading.id='platform-quran-heading';card.setAttribute('aria-labelledby',heading.id);
+    actions.className='platform-quran-actions';
+    const base='https://wowmobilya.github.io/al-quran-al-karim/';
+    for(const [key,url,label,note] of [['lesson',base+'live/quran.html',host,hostNote],['mushaf',base,read,readNote]]){
+      const link=el('a'),icon=el('span'),copy=el('span');
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      link.className='platform-home-shortcut';link.dataset.shortcut=key;
+      icon.className='platform-home-shortcut-icon';icon.setAttribute('aria-hidden','true');
+      copy.className='platform-home-shortcut-copy';copy.append(el('strong',label),el('small',note));
+      link.append(icon,copy);actions.append(link);
+    }
+    card.append(heading);if(window.WFTilawaHub)card.append(WFTilawaHub.entry(locale));
+    card.append(el('p',hint),actions);return card;
+  }
   const directoryPageSize=12;
   async function list(preloaded){
     const sequence=++listSequence,epoch=authEpoch,activeAccount=adminUserId,activeView=manufacturingControl;
@@ -1076,6 +1108,7 @@
     // Only a current successful read may replace the rendered authority scope.
     // A workspace opened or edited while waiting keeps its view and draft.
     const ticket=++generation;
+    tilawaHub?.dispose();tilawaHub=null;
     requestQueue?.dispose();requestQueue=null;
     sectionCenter?.dispose();sectionCenter=null;
     market?.dispose();market=null;
@@ -1131,6 +1164,12 @@
     const guideLink=el('a'),guideGlyph=el('span');guideGlyph.className='platform-guide-entry-icon';guideGlyph.append(callIcon('server'));
     guideLink.append(guideGlyph,el('strong',guideTitle.textContent));guideLink.href='#server-guide';guideLink.className='platform-guide-entry';panels.settings.append(guideLink);
     let guideView=null;
+    const tilawaPanel=el('section'),tilawaTitle=el('h2',window.WFTilawaHub?.title(lang.value)||'Tilawa Live');
+    tilawaPanel.className='platform-page';tilawaPanel.id='platform-page-tilawa';tilawaPanel.hidden=true;
+    tilawaTitle.id='platform-title-tilawa';tilawaTitle.tabIndex=-1;
+    window.WFAdminEmoji?.mark(tilawaTitle,'moon');
+    tilawaPanel.setAttribute('aria-labelledby',tilawaTitle.id);tilawaPanel.append(tilawaTitle);
+    panels.tilawa=tilawaPanel;content.append(tilawaPanel);
     const companies=panels.companies,plansBox=el('div');panels.plans.append(plansBox);
     const hero=el('section');
     hero.className='platform-home-hero';
@@ -1182,6 +1221,7 @@
     }
     previewHead.after(readings);panels.home.append(hero,preview);
     if(window.WFPlatformManufacturing)panels.home.append(manufacturingLink());
+    panels.home.append(quranProgram(lang.value));
     const createPanel=el('details'),createSummary=el('summary',homepage.openForm),createHint=el('p',homepage.formHelp);
     createPanel.className='platform-create-panel';createHint.className='platform-create-hint';
     form.className='platform-create-form';form.append(createHint);
@@ -1351,10 +1391,11 @@
       if(changed&&id==='settings')panels.settings.removeAttribute('data-wf-settings-exit');
       panels.settings.inert=id!=='settings';
       home.hidden=id==='home';inbox.hidden=false;
-      for(const key of [...ids,'manufacturing','server-guide']){
+      for(const key of [...ids,'manufacturing','server-guide','tilawa']){
         panels[key].hidden=key!==id;
         if(key===id)links[key]?.setAttribute('aria-current','page');else links[key]?.removeAttribute('aria-current');
       }
+      tilawaHub?.show();
       if(changed)window.WFNavigationMotion?.enterPage?.(panels[id]);
       if(changed&&lastPage==='server-guide'){guideView?.close();guideView=null;}
       if(id==='server-guide'&&!guideView)guideView=window.WFPlatformServerGuide?.mount(guidePanel,lang.value,request,hostingBilling);
@@ -1864,6 +1905,7 @@
       current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused});
     market=window.WFAdminMarket?.mount({home:panels.home,state,offset,history:marketHistory,server:serverRobot,refreshSources,
       language:lang.value,clocks:subscriptionClocks,userId:adminUserId,support:links.support});
+    tilawaHub=window.WFTilawaHub?.mount({panel:tilawaPanel,home:panels.home,userId:adminUserId,request,language:lang.value});
     showDestination();
   }
   let submittedWorkspace='',ownerApproval=null,approvalTimer=null;

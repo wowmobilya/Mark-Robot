@@ -56,13 +56,14 @@ self.addEventListener('notificationclick',event=>{
       await self.clients.openWindow(target.href);
     })());return;
   }
-  if(event.notification.tag!=='wow-platform-support')return;
+  const tilawa=event.notification.tag==='wow-platform-tilawa';
+  if(!tilawa&&event.notification.tag!=='wow-platform-support')return;
   event.notification.close();
   event.waitUntil((async()=>{
-    const target=new URL('./#support',self.location.href);
+    const target=new URL(tilawa?'./#tilawa/events':'./#support',self.location.href);
     const clients=await self.clients.matchAll({type:'window'});
     const platform=clients.find(client=>{const url=new URL(client.url);return url.origin===target.origin&&!url.search&&[target.pathname,target.pathname+'index.html'].includes(url.pathname);});
-    if(platform){const focused=await platform.focus();focused.postMessage({type:'wow-platform-open-support'});return;}
+    if(platform){const focused=await platform.focus();focused.postMessage({type:tilawa?'wow-platform-open-tilawa':'wow-platform-open-support'});return;}
     await self.clients.openWindow(target.href);
   })());
 });

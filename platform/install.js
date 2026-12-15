@@ -17,6 +17,7 @@
   navigator.serviceWorker?.addEventListener('message',event=>{
     if(event.data?.type==='wow-platform-open-owner-request'&&event.source?.scriptURL===new URL('./sw.js',location.href).href&&
       /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(event.data.workspaceId))location.hash='company/'+event.data.workspaceId+'/activation';
+    if(event.data?.type==='wow-platform-open-tilawa'&&event.source?.scriptURL===new URL('./sw.js',location.href).href)location.hash='tilawa/events';
     if(event.data?.type==='wow-platform-open-support'&&event.source?.scriptURL===new URL('./sw.js',location.href).href)location.hash='support';
   });
   if('serviceWorker' in navigator&&window.isSecureContext&&(!invitation||company)){

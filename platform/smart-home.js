@@ -482,6 +482,7 @@
       const label=links[route]?.querySelector('.platform-nav-label')?.textContent;
       if(label)grid.append(menuLink(label,'#'+route,route,routeArt[route]));
     }
+    if(window.WFTilawaHub)grid.append(menuLink(WFTilawaHub.title(language),'#tilawa','tilawa','moon'));
     const manufacturing=by('.pm-entry');
     if(manufacturing){manufacturing.prepend(icon('manufacturing','gear'));grid.append(manufacturing);}
     grid.append(menuLink(t('server'),'#server-guide','settings','server'));

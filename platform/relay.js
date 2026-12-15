@@ -193,7 +193,9 @@
     }
     const month=make('div'),stream=make('div');
     const subscription=window.WFSubscriptionUsage?.mount({host:month,lang});
-    const tilawa=window.WFSubscriptionUsage?.mountTilawa?.({host:stream,lang});
+    // Keep the legacy card only on a shell without the standalone Tilawa console.
+    const dedicated=window.WFTilawaConsole?.mount&&window.WFTilawaUsage?.mount;
+    const tilawa=dedicated?null:window.WFSubscriptionUsage?.mountTilawa?.({host:stream,lang});
     host.append(hero,...(subscription?[month]:[]),...(tilawa?[stream]:[]),body,info);
     window.WFNavigationMotion?.reveal?.(hero);
     let disposed=false,serviceRequest=null,reportedProvider=null,state=null,lastCalls=null,signature=null;
