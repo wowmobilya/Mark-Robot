@@ -14,6 +14,7 @@
     shared:['حساب واحد لتطبيقات الشركة حسب صلاحياتك.','One account for company apps, based on your permissions.','Şirket uygulamalarında izinlerinize göre tek hesap.','Un seul compte pour les applications selon vos droits.','Один аккаунт для приложений компании с учётом ваших прав.'],
     users:['الموظفون والصلاحيات','Employees and permissions','Çalışanlar ve izinler','Employés et autorisations','Сотрудники и права'],
     add:['إضافة موظف','Add employee','Çalışan ekle','Ajouter un employé','Добавить сотрудника'],
+    devices:['أجهزة العاملين','Employee devices','Çalışan cihazları','Appareils des employés','Устройства сотрудников'],
     pair:['ربط جهاز بحساب موجود','Link a device to an existing account','Mevcut hesaba cihaz bağla','Associer un appareil à un compte existant','Привязать устройство к аккаунту'],
     account:['اختر حسابك أو حساب موظف','Choose your account or an employee','Kendinizi veya bir çalışanı seçin','Choisissez votre compte ou un employé','Выберите себя или сотрудника'],
     guide:['حدّد الحساب ثم أنشئ الرمز وامسحه من التطبيق على الجهاز الجديد. لا تشاركه مع شخص آخر. يتحقّق الخادم من حدّ أجهزة الباقة عند الربط.','Choose the account, create a code and scan it in the app on the new device. Keep it private. The server checks the device limit when linking.','Hesabı seçin, kodu oluşturun ve yeni cihazdaki uygulamadan tarayın. Kodu gizli tutun. Sunucu bağlarken cihaz sınırını kontrol eder.','Sélectionnez le compte et créez un code à scanner dans l’application du nouvel appareil. Gardez-le privé. Le serveur vérifie la limite d’appareils à la connexion.','Выберите аккаунт, создайте код и отсканируйте его в приложении на новом устройстве. Не передавайте код другим. Сервер проверит лимит устройств при привязке.'],
@@ -88,7 +89,7 @@
   const date=value=>value&&Number.isFinite(Date.parse(value))?
     new Intl.DateTimeFormat(lang(),{dateStyle:'medium'}).format(new Date(value)):'';
   let live=null;
-  function open(app=surface){
+  function open(app=surface,showDevices=false){
     const context=session();
     if(!context||!applications.includes(app)||live||root.WFAccountAccess.isRevalidating())return;
     const {client,workspaceId,actor,key}=context;
@@ -109,7 +110,7 @@
       dialog.close();dialog.remove();live=null;
     }
     async function leave(close){
-      if(accountDispose&&root.WFAccounts.hasUnsavedChanges()){
+      if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
         if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
       }
       if(close||!accountDispose){dispose();return;}
@@ -147,6 +148,7 @@
             warning.textContent='';return {url};
           }catch(error){
             if(stillSelected()&&error.code==='DEVICE_LIMIT_REACHED')warning.textContent=t('quota');
+            if(stillSelected()&&error.code==='DEVICE_SINGLE_ONLY')warning.textContent=root.WFWorkerDevices?.singleMessage()||t('devices');
             throw error;
           }
         }};
@@ -160,11 +162,14 @@
     }
     function team(mode){
       if(!valid()||!canManage()||accountDispose||writing)return;
-      accountDispose=mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
+      if(mode==='devices'){
+        if(actor.role!=='owner')return;
+        accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t});
+      }else accountDispose=mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
       if(!accountDispose){feedback.textContent=t('unavailable');return;}
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
-      dialog.dataset.team=mode;heading.textContent=t(mode==='pair'?'pair':'users');back.hidden=false;
+      dialog.dataset.team=mode;heading.textContent=t(mode==='pair'||mode==='devices'?mode:'users');back.hidden=false;
       slot.scrollTop=0;heading.focus();
       if(mode==='add')slot.querySelector('#wfAccountsAdd')?.click();
     }
@@ -178,6 +183,8 @@
     const line=node('div','wf-sub-selection');line.append(picker,refresh);
     const identity=node('div','wf-sub-identity');identity.append(icon('card'),node('bdi','',actor.name||actor.username),node('small','',t('shared')));
     body.append(identity,line,summary,feedback,controls,log);
+    const rewards=root.WFWorkerRewardEntry?.launchButton();
+    if(rewards)body.append(rewards);
     doc.body.append(dialog);
     const managerAvailable=canManage();
     if(managerAvailable){
@@ -185,6 +192,8 @@
       manage.append(button('add','add',()=>team('add')),button('users','users',()=>team('users')));
       if(actor.role==='owner'&&root.WFCompanyJoin?.mountPairing)
         manage.append(button('pair','device',()=>team('pair')));
+      if(actor.role==='owner'&&root.WFWorkerDevices)
+        manage.append(button('devices','device',()=>team('devices')));
       body.append(manage);
       if(actor.role==='owner')ownerJoin=root.WFCompanyJoin?.mountOwner({container:body,client,base:new URL('/',root.location.href),lang:lang()});
     }
@@ -318,7 +327,8 @@
     doc.addEventListener('visibilitychange',resume,{signal});
     root.addEventListener('online',resume,{signal});
     root.addEventListener('pagehide',dispose,{signal});
-    load();
+    if(showDevices===true&&actor.role==='owner'&&managerAvailable)team('devices');
+    else load();
   }
   function chatItem(){
     if(!session())return null;
@@ -338,7 +348,10 @@
     el.onclick=()=>{if(el===shortcut)root.closeSidebar?.();open();};
   }
   tab.append(node('small','wf-settings-card-description'));
+  let currentLocale;
   function translate(){
+    if(currentLocale===lang())return;
+    currentLocale=lang();
     live?.dispose();
     shortcut.lastChild.textContent=tab.querySelector('.wf-sub-caption').textContent=t('title');
     tab.lastChild.textContent=t('details');
@@ -351,6 +364,14 @@
     if(!visible)shortcut.hidden=true;
     tab.hidden=!visible||!root.WFAccountAccess.can('settings.view');
   }
+  root.WFWorkerRewardEntry?.connect({session,surface,lang});
+  root.WFWorkerDevices?.watch({
+    owner:()=>{
+      const context=session();
+      return context?.actor.role==='owner'&&canManage()&&!root.WFAccountAccess.isRevalidating()?context:null;
+    },
+    open:()=>open(surface,true),icon,t
+  });
   translate();reflect();
   if(surface!=='chat'){
     nav?.append(shortcut);

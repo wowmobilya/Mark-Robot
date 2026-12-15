@@ -1,0 +1,17 @@
+html:not([data-worker-rewards="true"]) :is([data-worker-rewards-open],[data-setting="rewards"]){display:none!important}
+button[data-worker-rewards-open]{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 15px;width:100%;border-radius:16px;border:1px solid var(--border,#acd2dd);font:inherit;color:var(--text,#143344);background:var(--card,#fff);cursor:pointer}
+[data-worker-rewards-open] span{font-size:1.45rem;color:#c08728}
+[data-reward-notice]{position:fixed;z-index:10120;inset-inline:0;top:calc(12px + env(safe-area-inset-top,0px));margin-inline:auto;width:min(390px,calc(100vw - 24px));max-height:80dvh;overflow:auto;box-sizing:border-box;display:grid;grid-template-columns:44px 1fr 44px;gap:12px;align-items:start;color:#fff;padding:14px;border-radius:24px;background:linear-gradient(115deg,#174258,#0b6265);box-shadow:0 12px 38px #102b3b38;animation:wfRewardAppear .25s ease-out}
+[data-reward-notice][data-tone=adjust]{background:linear-gradient(120deg,#374656,#304d66)}
+[data-reward-notice] strong,[data-reward-notice] bdi{display:block;line-height:1.45}
+[data-reward-notice] bdi{font-size:1.2em;font-weight:800;color:#ffe6ac}
+[data-reward-notice] p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:.9rem;line-height:1.6;margin:4px 0}
+[data-reward-notice] button{min-height:44px;min-width:44px;background:#ffffff18;border:0;font:inherit;font-weight:700;color:inherit;border-radius:15px;padding:4px 12px;cursor:pointer}
+[data-reward-notice] button:focus-visible,[data-worker-rewards-open]:focus-visible{outline:3px solid #ffce77;outline-offset:2px}
+[data-reward-notice] [data-reward-dismiss]{font-size:1.45rem;border-radius:50%}
+.wf-reward-emblem{display:grid;place-items:center;background:#ffdf98;color:#724000;border-radius:50%;width:44px;height:44px;font-size:25px;box-shadow:inset 0 2px 0 #fff3cc}
+[data-tone=gain] .wf-reward-emblem{animation:wfRewardStar .68s ease-out}
+@keyframes wfRewardAppear{from{opacity:0;transform:translateY(-12px)}}
+@keyframes wfRewardStar{0%{transform:scale(.8) rotate(-25deg)}55%{transform:scale(1.1) rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){[data-reward-notice],[data-reward-notice] *{animation:none!important}}
+html[data-wf-motion=reduced] [data-reward-notice],html[data-wf-motion=reduced] [data-reward-notice] *{animation:none!important}

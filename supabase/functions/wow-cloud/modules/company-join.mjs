@@ -29,6 +29,49 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
   if(body.id!=null&&!uuid(body.id)||body.offset!=null&&(!Number.isSafeInteger(body.offset)||body.offset<0)||action==='companyJoin.decide'&&(!uuid(body.id)||!['approved','rejected'].includes(body.decision)))throw failure('INVALID_REQUEST',422);
   return service(action,{id:body.id,offset:body.offset,decision:body.decision,userId:actor.userId,sessionId:actor.sessionId});
  };
+ // Only the verified actor determines the company. No browser-supplied
+ // user/session fields, installation hashes or workspace claims cross this boundary.
+ const modes=['manual','single','approval'];
+ for(const op of ['list','policy','approve','reject']){
+  actions['workerDevices.'+op]=async({body,actor})=>{
+   const data={userId:actor.userId,sessionId:actor.sessionId};
+   const allowed=op==='list'?['accountId','pendingOnly']:op==='policy'?['accountId','mode','expectedMode','confirmed']:['requestId','confirmed'];
+   if(Object.keys(body).some(k=>k!=='action'&&!allowed.includes(k))||op!=='list'&&body.confirmed!==true)
+    throw failure('INVALID_REQUEST',422);
+   if(op==='list'){
+    if(body.pendingOnly!==undefined&&typeof body.pendingOnly!=='boolean'||body.accountId!==undefined&&!uuid(body.accountId))throw failure('INVALID_REQUEST',422);
+    data.pendingOnly=body.pendingOnly===true;
+    if(body.accountId)data.accountId=body.accountId;
+   }else if(op==='policy'){
+    if(!uuid(body.accountId)||!modes.includes(body.mode)||!modes.includes(body.expectedMode))throw failure('INVALID_REQUEST',422);
+    Object.assign(data,{accountId:body.accountId,mode:body.mode,expectedMode:body.expectedMode});
+   }else{
+    if(!uuid(body.requestId))throw failure('INVALID_REQUEST',422);
+    data.requestId=body.requestId;
+   }
+   return moduleRpc('wow_worker_devices',op,data);
+  };
+ }
+ const fields={board:[],notice:[],detail:['accountId'],enable:['enabled'],delegate:['accountId','expectedDelegateId'],
+  award:['accountId','delta','note'],paid:['accountId','amountUsd']};
+ for(const [op,keys] of Object.entries(fields)){
+  actions['workerRewards.'+op]=async({body,actor})=>{
+   const write=!['board','notice','detail'].includes(op);
+   const allowed=['action',...keys,...(write?['requestId','confirmed']:[])];
+   if(Object.keys(body).some(k=>!allowed.includes(k))||!allowed.every(k=>Object.hasOwn(body,k))||
+     write&&(!uuid(body.requestId)||body.confirmed!==true))throw failure('INVALID_REQUEST',422);
+   if(op==='delegate'){
+    if([body.accountId,body.expectedDelegateId].some(v=>v!==null&&!uuid(v)))throw failure('INVALID_REQUEST',422);
+   }else if(keys.includes('accountId')&&!uuid(body.accountId))throw failure('INVALID_REQUEST',422);
+   if(op==='award'&&(!Number.isInteger(body.delta)||!body.delta||Math.abs(body.delta)>1000||
+      typeof body.note!=='string'||!body.note.trim()||Array.from(body.note.trim()).length>240)||
+      op==='paid'&&(!Number.isSafeInteger(body.amountUsd)||body.amountUsd<=0||body.amountUsd%100!==0)||
+      op==='enable'&&typeof body.enabled!=='boolean')throw failure('INVALID_REQUEST',422);
+   const data={userId:actor.userId,sessionId:actor.sessionId};
+   for(const key of allowed)if(key!=='action')data[key]=key==='note'?body.note.trim():body[key];
+   return moduleRpc('wow_worker_rewards',op,data);
+  };
+ }
  const pair=(operation,data)=>moduleRpc('wow_device_pairing',operation,data);
  const originFor=request=>{
   const origin=request.headers.get('origin');

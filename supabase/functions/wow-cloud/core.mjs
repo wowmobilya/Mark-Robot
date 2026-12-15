@@ -177,12 +177,21 @@ function sessionResult(session) {
   requireValue(session && typeof session.access_token==='string' && typeof session.refresh_token==='string','AUTH_REQUIRED',401);
   return {access_token:session.access_token,refresh_token:session.refresh_token,expires_at:session.expires_at || Math.floor(Date.now()/1000)+(session.expires_in || 3600)};
 }
+// Coarse, untrusted display hint only. Neither the raw header nor a user-supplied
+// device id is an approval credential. SQL binds decisions to the installation proof.
+function deviceHint(request){
+  const ua=(request.headers.get('user-agent')||'').slice(0,512);
+  const os=/Android/i.test(ua)?'Android':/iPhone|iPad|iPod/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'';
+  const browser=/Firefox|FxiOS/i.test(ua)?'Firefox':/Edg\//i.test(ua)?'Edge':/; wv\)/i.test(ua)?'WebView':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'';
+  return [os,browser].filter(Boolean).join(' · ');
+}
 function safeError(error) {
   const known = typeof error?.code==='string' && /^[A-Z][A-Z0-9_]{2,60}$/.test(error.code);
   const code=known?error.code:'SERVICE_UNAVAILABLE';
   let status=Number.isInteger(error?.status)?error.status:0;
   if(!status) status=code==='ACCESS_DENIED'||code==='PERMISSION_DENIED'?403:code.startsWith('INVALID_')?422:503;
   return {status:Math.min(599,Math.max(400,status)),body:{ok:false,error:{code,message:code,
+    ...(code==='DEVICE_APPROVAL_PENDING'&&/^[A-F0-9]{6}$/.test(error.matchCode||'')?{matchCode:error.matchCode}:{}),
     ...(Array.isArray(error?.conflicts)?{conflicts:error.conflicts}:{}),...(error?.retryAfter?{retryAfter:error.retryAfter}:{}),
     ...(error?.sessionsRevoked===true&&['INVALID_PASSWORD','PASSWORD_RESET_UNCONFIRMED'].includes(code)?{sessionsRevoked:true}:{})}}};
 }
@@ -217,14 +226,22 @@ export function createHandler(deps) {
     const version=await deps.loginVersion(userId);
     requireValue(Number.isSafeInteger(version)&&version>0,'AUTH_REQUIRED',401);return version;
   }
-  async function authenticatedResult(session,open,input={},pairingDigest,expectedSessionVersion,renew=false) {
+  async function authenticatedResult(session,open,input={},pairingDigest,expectedSessionVersion,renew=false,passwordRequest=null) {
     const clean=sessionResult(session),actor=await verifyToken(clean.access_token);
     const action=open?'session.open':'session.snapshot';
     let state;
     if(deps.deviceSession){
       const installationHash=/^[0-9a-f]{64}$/.test(input.installationProof||'')?await sha256(actor.userId+':'+input.installationProof):null;
       const data={...actor,installationHash,founderOnly:input.founderOnly===true,...(input.activationWorkspace?{activationWorkspace:input.activationWorkspace}:{}),...(expectedSessionVersion===undefined?{}:{expectedSessionVersion}),...(pairingDigest?{pairingDigest}:{})};
-      try{state=renew&&typeof deps.renewSession==='function'?await deps.renewSession(data):await deps.deviceSession(action,data);}
+      // Only the password flow supplies this argument, after provider verification.
+      if(passwordRequest){data.workerPasswordLogin=true;data.deviceLabel=deviceHint(passwordRequest);}
+      try{
+        state=renew&&typeof deps.renewSession==='function'?await deps.renewSession(data):await deps.deviceSession(action,data);
+        if(state?.deviceApprovalPending===true){
+          const matchCode=String(state.requestId||'').slice(0,6).toUpperCase();
+          throw failure('DEVICE_APPROVAL_PENDING',403,{matchCode});
+        }
+      }
       catch(error){if(open&&!input.activationWorkspace)await auth.signOut(clean.access_token).catch(()=>{});throw error;}
     }else state=await rpc(action,{...actor,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion})});
     return {ok:true,session:clean,workspaceId:state.workspaceId,identity:state.identity};
@@ -377,7 +394,15 @@ export function createHandler(deps) {
         return pendingApproval(body.workspaceId,login.userId);
       }
       if(!login.email || session.user?.id && session.user.id!==login.userId) throw failure('AUTH_REQUIRED',401);
-      const result=await authenticatedResult(session,true,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,expectedLoginVersion);
+      let result;
+      try{
+        result=await authenticatedResult(session,true,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,expectedLoginVersion,false,request);
+      }catch(error){
+        // A pending or denied device is not a failed password attempt.
+        if(['DEVICE_APPROVAL_PENDING','DEVICE_SINGLE_ONLY','DEVICE_REQUEST_REJECTED'].includes(error?.code))
+          await rpc('auth.succeeded',{attemptId:login.attemptId,userId:login.userId});
+        throw error;
+      }
       await rpc('auth.succeeded',{attemptId:login.attemptId,userId:login.userId});
       return result;
     }

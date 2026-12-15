@@ -36,7 +36,9 @@
     if(/^(sync|media|offline|communications|statement|invoice)\./.test(action))return ['@business'];
     return [];
   }
-  function failure(code,status=0,details){const error=new Error(code);error.code=code;error.status=status;if(Array.isArray(details?.conflicts))error.conflicts=copy(details.conflicts);return error;}
+  function failure(code,status=0,details){const error=new Error(code);error.code=code;error.status=status;if(Array.isArray(details?.conflicts))error.conflicts=copy(details.conflicts);
+    if(code==='DEVICE_APPROVAL_PENDING'&&/^[A-F0-9]{6}$/.test(details?.matchCode||''))error.matchCode=details.matchCode;
+    return error;}
   function ownerRequest(search){try{return new URLSearchParams(search||'').get('wf-cloud')==='owner';}catch(_){return false;}}
   function remoteRequest(search){try{return ['employee','owner'].includes(new URLSearchParams(search||'').get('wf-cloud'));}catch(_){return false;}}
   const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);

@@ -36,6 +36,8 @@
         if(root.WFMarkChatApp&&items.some(item=>item.id==='chats')){
           const subscription=root.WFSubscriptionWorkspace?.chatItem();
           if(subscription)items.unshift(subscription);
+          const rewards=root.WFWorkerRewardEntry?.chatItem();
+          if(rewards)items.unshift(rewards);
         }
         for(const item of items){
           const row=el('button',null,'wf-chat-settings-row');row.type='button';row.dataset.setting=item.id;

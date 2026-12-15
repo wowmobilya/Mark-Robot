@@ -1,5 +1,5 @@
 {
-  "version": 232,
+  "version": 233,
   "name": "مارك ربوت",
   "projectRef": "sldthbnigivpsqixccah",
   "productionOrigin": "https://markrobot.wowfurniture.com.tr",
@@ -88,7 +88,9 @@
     "modules/chat-proforma.sql",
     "modules/chat-proforma-v2.sql",
     "modules/member-apps.sql",
-    "modules/subscription-requests.sql"
+    "modules/subscription-requests.sql",
+    "modules/worker-device-approval.sql",
+    "modules/worker-rewards.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

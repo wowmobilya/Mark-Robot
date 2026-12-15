@@ -22,6 +22,9 @@
     rememberMember:['البقاء مسجّل الدخول على هذا الجهاز','Stay signed in on this device','Bu cihazda oturumumu açık tut','Rester connecté sur cet appareil','Оставаться в системе на этом устройстве'],
     deviceBound:['الحساب مرتبط بجهاز آخر. اطلب من المالك رمز ربط لحسابك نفسه. امسح الرمز أو الصق الرابط خلال دقيقتين.','Account linked to another device. Ask the owner for a pairing code for this account. Scan it or paste the link within two minutes.','Hesap başka bir cihaza bağlı. Şirket sahibinden aynı hesap için eşleştirme kodu isteyin. İki dakika içinde tarayın veya bağlantıyı yapıştırın.','Compte lié à un autre appareil. Demandez au propriétaire un code pour ce compte. Scannez-le ou collez le lien dans les deux minutes.','Аккаунт связан с другим устройством. Запросите у владельца код для этого аккаунта. Отсканируйте его или вставьте ссылку в течение двух минут.'],
     pairDevice:['ربط هذا الجهاز','Link this device','Cihazı bağla','Associer l’appareil','Привязать устройство'],
+    devicePending:['الطلب صالح 10 دقائق. طابق الرمز مع المالك ثم ادخل مجددًا بعد موافقته.','Compare the code with the owner. Sign in again after approval. Requests expire in 10 min.','Kodu şirket sahibiyle karşılaştırın. İstek 10 dakika geçerli. Onaydan sonra yeniden giriş yapın.','Comparez le code avec le propriétaire. Demande valable 10 min. Reconnectez-vous après accord.','Сверьте код с владельцем. Заявка действует 10 минут. После одобрения войдите снова.'],
+    deviceSingle:['يسمح صاحب الشركة بالدخول من الجهاز الأساسي فقط.','The owner allows sign-in only on the primary device.','Şirket sahibi yalnızca ana cihazdan girişe izin veriyor.','Le propriétaire autorise uniquement l’appareil principal.','Владелец разрешает вход только с основного устройства.'],
+    deviceRejected:['رفض صاحب الشركة هذا الطلب. راجعه قبل المحاولة مجددًا.','The owner declined this request. Contact them before retrying.','Şirket sahibi isteği reddetti. Tekrar denemeden önce kendisiyle görüşün.','Le propriétaire a refusé cette demande. Contactez-le avant de réessayer.','Владелец отклонил запрос. Свяжитесь с ним перед новой попыткой.'],
     deviceBlocked:['هذا الجهاز محظور. اطلب من مسؤول الشركة إلغاء الحظر.','This device is blocked. Ask your company administrator to unblock it.','Bu cihaz engellendi. Şirket yöneticinizden engeli kaldırmasını isteyin.','Cet appareil est bloqué. Demandez à votre administrateur de le débloquer.','Устройство заблокировано. Попросите администратора компании разблокировать его.'],
     deviceLimit:['وصلت الشركة إلى الحد المسموح للأجهزة. اطلب من المالك إدارة الأجهزة المرتبطة أو زيادة سعة الباقة.','The company has reached its device limit. Ask the owner to manage linked devices or increase the plan limit.','Şirket cihaz sınırına ulaştı. Şirket sahibinden bağlı cihazları yönetmesini veya paket sınırını artırmasını isteyin.','La société a atteint sa limite d’appareils. Demandez au propriétaire de gérer les appareils associés ou d’augmenter la limite du forfait.','Компания достигла лимита устройств. Попросите владельца проверить связанные устройства или увеличить лимит тарифа.'],
     subscriptionExpired:['انتهى اشتراك الشركة. اطلب من مسؤول الشركة تجديده لتفعيل هذا الجهاز.','The company subscription has expired. Ask your company administrator to renew it to activate this device.','Şirket aboneliği sona erdi. Bu cihazı etkinleştirmek için yöneticinizden aboneliği yenilemesini isteyin.','L’abonnement de la société a expiré. Demandez à votre administrateur de le renouveler pour activer cet appareil.','Подписка компании истекла. Попросите администратора продлить её, чтобы активировать устройство.'],
@@ -87,6 +90,7 @@
   };
   const locale=()=>locales.includes(doc.documentElement.lang)?doc.documentElement.lang:'ar';
   const signInErrors=new Map(Object.entries({
+    DEVICE_APPROVAL_PENDING:'devicePending',DEVICE_REQUEST_REJECTED:'deviceRejected',DEVICE_SINGLE_ONLY:'deviceSingle',
     DEVICE_ALREADY_BOUND:'deviceBound',DEVICE_BLOCKED:'deviceBlocked',DEVICE_PROOF_REQUIRED:'deviceStorage',
     DEVICE_LIMIT_REACHED:'deviceLimit',SUBSCRIPTION_EXPIRED:'subscriptionExpired',NETWORK:'network',
     CLOUD_UNCONFIGURED:'cloudUnavailable',IDENTITY_STORAGE:'storage',STORAGE_ERROR:'storage',
@@ -161,9 +165,12 @@
   let lockSurface,loginForm,username,password,submit,status,showPassword,loginTitle,loginIntro,localNote,sessionNote,picker,sessionButton;
   let face,productLine,setupTitle,sessionInfo,userCaption,passwordCaption,submitCaption,cancelCaption,retryButton,retryCaption;
   let statusKey='',translatedLanguage='',deviceCode;
-  function feedback(key='',tone=''){
+  let approvalMatch='';
+  const statusMessage=()=>statusKey?(approvalMatch?'\u2066'+approvalMatch+'\u2069 · ':'')+text(statusKey):'';
+  function feedback(key='',tone='',matchCode=''){
     const wasBound=statusKey==='deviceBound';
-    statusKey=key;status.dataset.tone=tone;status.textContent=key?text(key):'';
+    approvalMatch=key==='devicePending'&&/^[A-F0-9]{6}$/.test(matchCode)?matchCode:'';
+    statusKey=key;status.dataset.tone=tone;status.textContent=statusMessage();
     if(wasBound!==(key==='deviceBound'))entryLayout?.updateAccess?.();
   }
   function pose(next,rejected=false){
@@ -391,7 +398,7 @@
     localNote.textContent=text(remoteMode?'cloud':'local');
     sessionNote.textContent=remoteMode?'':text('session');
     cancelCaption.textContent=text('cancelWait');retryCaption.textContent=text('retry');picker.translate();
-    if(statusKey)status.textContent=text(statusKey);
+    if(statusKey)status.textContent=statusMessage();
     if(translatedLanguage!==locale()){
       translatedLanguage=locale();customerAuthSurface?.updateLanguage?.(locale());
       ownerInvite?.updateLanguage(locale());companyJoin?.updateLanguage(locale());deviceCode?.updateLanguage(locale());
@@ -777,6 +784,11 @@
           ['AUTH_REQUIRED','INVALID_CREDENTIALS','LOGIN_FAILED','INVALID_USERNAME','INVALID_PASSWORD'].includes(error?.code)||
           (error?.status===401&&error?.code==='CLOUD_ERROR'));
         const reason=signInErrors.get(error?.code)||'failed';
+        if(['devicePending','deviceSingle','deviceRejected'].includes(reason)){
+          password.value='';username.blur();password.blur();
+          feedback(reason,reason==='devicePending'?'':'error',error.matchCode);
+          pose(reason==='devicePending'?'idle':'error');return;
+        }
         feedback(reason,'error');pose('error',rejected);
         if(rejected){
           username.value='';password.value='';
