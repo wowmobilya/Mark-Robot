@@ -98,6 +98,7 @@ for (const [engine, app, width, lang, role] of [
     locale:lang, reducedMotion:rtl ? 'reduce' : 'no-preference', serviceWorkers:'block'});
   page.setDefaultTimeout(7500);
   const {id,calls,writes,errors} = await fixture(page, app, role, lang);
+  const numbers=await rewardNumbers(page,lang);
   const panel = page.locator('#wfWorkerRewards');
   const roster = panel.locator('.wr-rows');
   const preview = async name => {
@@ -205,16 +206,16 @@ for (const [engine, app, width, lang, role] of [
       await row(workerId).tap();
       await panel.getByText(eventMemo, {exact:true}).waitFor();
       if (rtl) {
-        await panel.getByText('27 من 30 نقطة', {exact:true}).waitFor();
-        await panel.getByText('100 دولار', {exact:true}).waitFor();
+        await panel.getByText(numbers[27]+' من '+numbers[30]+' نقطة', {exact:true}).waitFor();
+        await panel.getByText(numbers[100]+' دولار', {exact:true}).waitFor();
       }
       await preview('detail');
       assert.equal(await panel.locator('img[src=x]').count(),0);
       assert.equal(await panel.locator('[role=progressbar]').first().getAttribute('aria-valuenow'),'7');
       await panel.locator('[data-value="5"][data-reward-action=preset]').tap();
       const estimate=panel.locator('.wr-projection .wr-estimate bdi');
-      assert.match(await estimate.first().innerText(),/^32 /);
-      assert.match(await estimate.last().innerText(),/100/);
+      assert.ok((await estimate.first().innerText()).startsWith(numbers[32]+' '));
+      assert.ok((await estimate.last().innerText()).includes(numbers[100]));
       await action('quality').tap();
       const reason=panel.locator('[name=note]'),memo=await reason.inputValue();
       assert.ok(memo.trim());
@@ -306,6 +307,14 @@ for (const [engine, app, width, lang, role] of [
   }
 });
 
+// The browser's ICU data determines whether Arabic uses 2 or ٢. Keep numeric assertions exact.
+async function rewardNumbers(page,lang){
+  return page.evaluate(locale=>{
+    const formatter=new Intl.NumberFormat(locale);
+    return Object.fromEntries([1,2,10,27,30,32,100].map(value=>[value,formatter.format(value)]));
+  },lang);
+}
+
 // Exercise the private profile without booting the product five more times per engine.
 // The entry point still checks the account, scope and abort signal for every read.
 async function rewardProfile(page, lang, loaded=[]) {
@@ -368,6 +377,7 @@ for (const engine of [chromium,webkit]) test('interactive reward profile and led
     page.on('pageerror',error=>errors.push(error.message));
     page.setDefaultTimeout(4500);
     await rewardProfile(page,lang);
+    const numbers=await rewardNumbers(page,lang);
     const panel=page.locator('#wfWorkerRewards'),notice=page.locator('[data-reward-notice]');
     const action=id=>panel.locator('[data-reward-action="'+id+'"]');
     const fit=async locator=>assert.ok(await locator.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' fits '+width);
@@ -382,7 +392,7 @@ for (const engine of [chromium,webkit]) test('interactive reward profile and led
     await panel.locator('.wr-trail').waitFor();
     assert.equal(await notice.count(),0);
     assert.equal(await page.locator('img[src=x]').count(),0);
-    assert.equal(await panel.locator('.wr-rankLine').innerText(),tie+' #2');
+    assert.equal(await panel.locator('.wr-rankLine').innerText(),tie+' #'+numbers[2]);
     assert.equal(await panel.locator('[data-obtained=true]').count(),3);
     await action('thousand').tap();
     assert.equal(await panel.locator('.wr-badgeText').isVisible(),true);
@@ -449,13 +459,13 @@ for (const engine of [chromium,webkit]) test('interactive reward profile and led
     assert.equal(await panel.locator('[data-obtained=true]').count(),3);
     await planner.locator('summary').tap();
     assert.equal(await slider.inputValue(),'23');
-    assert.match(await forecast.last().innerText(),/100/);
+    assert.ok((await forecast.last().innerText()).includes(numbers[100]));
     await slider.fill('13');
     assert.equal(await forecast.count(),3);
-    assert.equal(await forecast.nth(1).innerText(),'#2');
-    assert.match(await forecast.last().innerText(),/^10 /);
+    assert.equal(await forecast.nth(1).innerText(),'#'+numbers[2]);
+    assert.ok((await forecast.last().innerText()).startsWith(numbers[10]+' '));
     await slider.fill('14');
-    assert.equal(await forecast.nth(1).innerText(),'#1');
+    assert.equal(await forecast.nth(1).innerText(),'#'+numbers[1]);
     await action('back').tap();
     await action('podium').tap();
     assert.equal(await panel.locator('.wr-row').count(),4);
@@ -475,7 +485,7 @@ for (const engine of [chromium,webkit]) test('interactive reward profile and led
     await planner.locator('summary').tap();
     await action('promotion').tap();
     assert.equal(await slider.inputValue(),'1000');
-    assert.equal(await forecast.last().innerText(),'+1');
+    assert.equal(await forecast.last().innerText(),'+'+numbers[1]);
     await page.evaluate(()=>{
       const {rows,detail}=profileFixture;
       detail.points=rows[2].points=-12;rows[2].rank=5;rows[5].rank=4;
