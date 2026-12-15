@@ -65,10 +65,16 @@
   if(savedLanguage===launcherLanguage&&launcherLanguage)save('wf_lang',launcherLanguage);
   const deviceLanguage=([...(navigator.languages||[]),navigator.language||''].filter(Boolean)
     .map(value=>String(value).toLowerCase().split('-')[0]).find(value=>Object.hasOwn(options,value)))||'en';
-  let locale=Object.hasOwn(options,savedLanguage)?savedLanguage:deviceLanguage;
+  // Only the same-origin owner setup dialog inherits its host. An ordinary
+  // browser invitation still uses that visitor's own language preference.
+  const parentShell=launchURL.searchParams.has('setup')&&window.frameElement?.wfOwnerSetup
+    ?window.frameElement.ownerDocument.documentElement:null;
+  let locale=Object.hasOwn(options,parentShell?.lang)?parentShell.lang:
+    Object.hasOwn(options,savedLanguage)?savedLanguage:deviceLanguage;
   if(themes.includes(launcherTheme))save(key,launcherTheme);
   const primaryTheme=read('wf_theme'),savedTheme=themes.includes(launcherTheme)?launcherTheme:read(key);
   let theme=themes.includes(savedTheme)?savedTheme:['light','dark'].includes(primaryTheme)?primaryTheme:'system';
+  if(['dark','light'].includes(parentShell?.dataset.theme))theme=parentShell.dataset.theme;
   function sync(scope=doc){
     html.lang=locale;html.dir=locale==='ar'?'rtl':'ltr';language.value=locale;
     const strings=labels[locale];

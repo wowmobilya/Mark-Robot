@@ -2034,11 +2034,12 @@
       const live=el('p');
       heading.tabIndex=-1;message.setAttribute('role','status');live.setAttribute('role','status');link.href=entry.href;
       form.classList.add('owner-receipt');form.replaceChildren(heading,message,live,link);heading.focus();
-      window.dispatchEvent(new Event('wow-company-install-ready'));
+      if(!hostSetup)window.dispatchEvent(new Event('wow-company-install-ready'));
       const receipt=ownerApproval;
       if(hostSetup)link.onclick=e=>{e.preventDefault();openCompany();};
       if(!receipt)return;
       live.textContent=receiptCopy[2];
+      live.className='owner-waiting';
       clearTimeout(approvalTimer);
       const current=()=>form.isConnected&&ownerApproval===receipt;
       const stop=()=>{ownerApproval=null;wakeApproval=null;clearTimeout(approvalTimer);};

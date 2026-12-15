@@ -22,3 +22,17 @@
 .owner-receipt h2,.owner-receipt p {margin:0}
 .owner-receipt a {justify-self:start;text-underline-offset:.2em}
 .owner-receipt p:empty {display:none}
+#content > form.platform-enrollment.owner-receipt:only-child{
+  gap:.95rem;padding:clamp(1rem,5vw,2rem);border-radius:1.4rem;
+  background:var(--ui-soft);border:1px solid var(--border);line-height:1.65;
+}
+.owner-receipt h2{font-size:clamp(1.18rem,4.5vw,1.58rem);line-height:1.4}
+.owner-receipt .owner-waiting{display:flex;align-items:center;gap:.8rem;font-weight:600}
+.owner-waiting::before{
+  content:"";flex:none;inline-size:.95rem;block-size:.95rem;border:2px dotted currentColor;border-radius:50%;
+}
+.owner-receipt a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:inherit}
+@media(prefers-reduced-motion:no-preference){
+  .owner-waiting::before{animation:owner-waiting-spin 5s linear infinite}
+}
+@keyframes owner-waiting-spin{to{transform:rotate(1turn)}}

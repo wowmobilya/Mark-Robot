@@ -114,6 +114,10 @@ for(const management of [false,true])test('approval opens the verified company a
     await frame.waitFor({state:'visible',timeout:5000});
     assert.equal((await frame.getAttribute('src')).includes('#invite'),false);
     view=page.frameLocator('.wf-activation-dialog iframe');
+    await view.locator('.platform-enrollment').waitFor();
+    assert.equal(await view.locator('html').getAttribute('lang'),await page.locator('html').getAttribute('lang'));
+    assert.equal(await view.locator('html').getAttribute('dir'),await page.locator('html').getAttribute('dir'));
+    assert.equal(await view.locator('.platform-app-actions').isVisible(),false);
     assert.equal(new URL(page.url()).pathname,'/');
   }else await page.goto(invitation);
   for(const [i,value] of ['Test Owner',account.username,'Fixture-password-75','Fixture-password-75'].entries())await view.locator('#owner-field-'+(i+1)).fill(value);

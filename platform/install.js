@@ -2,6 +2,12 @@
   'use strict';
   const button=document.getElementById('installPlatform'),hint=document.getElementById('installHint');
   const invitation=new URL(location.href).searchParams.has('setup'),company=window.WFCompanyInstall;
+  if(invitation&&window.frameElement?.wfOwnerSetup){
+    const nav=button?.closest('.platform-app-actions');
+    if(nav)nav.hidden=true;
+    if(hint)hint.hidden=true;
+    return;
+  }
   if(company){
     const release=document.querySelector('.platform-release'),brand=document.querySelector('.platform-brand img');
     const companyActions=button?.closest('.platform-app-actions');
