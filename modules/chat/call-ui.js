@@ -269,7 +269,7 @@
         ?[[0,440,.33],[.46,440,.33]]
         :[[0,659.25,.20],[.28,783.99,.26],[.68,659.25,.20],[.96,987.77,.34]];
       const harmonics=active==='outgoing'?[[1,.22],[2,.04]]:[[1,.36],[2,.14],[3,.06]];
-      if(root.WFMarkChatApp&&root.WFDeviceFeedback?.chime){
+      if(root.WFDeviceFeedback?.chime){
         root.WFDeviceFeedback.chime(context,active,feedback.volume,playing);return;
       }
       for(const [offset,hz,length] of notes){
@@ -460,7 +460,7 @@
     skin.onchange=()=>{editor.adjusting=false;apply({skin:Number(skin.value)});};
     const assets=['galeri-tr/tv-slide.webp','galeri-tr/orta-slide.webp','galeri-tr/inventory-3.webp','galeri-tr/dresuar-slide.webp','call-backgrounds/living.jpg','call-backgrounds/designer.jpg','call-backgrounds/historic.jpg'];
     const choices=[['normalVideo','off'],['softBackground','blur'],['studioBackground','studio']];
-    if(doc.documentElement.hasAttribute('data-wf-chat-app'))choices.splice(1,0,['wowBackdrop','wow']);
+    if(root.WFWorkspaceUI||doc.documentElement.hasAttribute('data-wf-chat-app'))choices.splice(1,0,['wowBackdrop','wow']);
     assets.forEach((asset,i)=>choices.push(['scene'+(i+1),'room'+(i+1),asset]));
     for(const [key,value,asset] of choices){
      const option=doc.createElement('button'),tile=doc.createElement('i'),name=doc.createElement('span');

@@ -19,17 +19,17 @@ html[data-wf-chat-app] :is(#page-chat,#wfAccountLock,body) :is(button,input,text
 }
 html[data-wf-chat-app] .wow-wordmark>span{color:var(--wow-brand-ink)}
 html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wow-wordmark,
-html[data-wf-chat-app] #page-chat .wf-chat-brand.wow-wordmark,
+html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-brand.wow-wordmark,
 html[data-wf-chat-app] main h1.wow-wordmark{
   font-family:var(--wow-font);font-weight:800;letter-spacing:-.035em;line-height:1.2;word-spacing:.025em;
 }
 html[data-wf-chat-app] #wfAccountLock[data-entry-layout] .wow-wordmark:lang(ar),
-html[data-wf-chat-app] #page-chat .wow-wordmark:lang(ar),
+html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-wordmark:lang(ar),
 html[data-wf-chat-app] main .wow-wordmark:lang(ar){letter-spacing:normal;line-height:1.35;word-spacing:0}
 html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-chat-height=tall][data-entry-keyboard=false] .wow-wordmark{
   font-size:clamp(30px,8.7vw,40px);
 }
-html[data-wf-chat-app] #page-chat .wf-chat-brand.wow-wordmark{font-size:.79rem;color:var(--text)}
+html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-brand.wow-wordmark{font-size:.79rem;color:var(--text)}
 
 /* The printed eye is the resting frame. Only the small eyelid area animates. */
 html:is([data-wf-chat-app],[data-wf-mark-admin],[data-mark-app]) .wow-mascot{position:relative;display:block;aspect-ratio:1;pointer-events:none;flex-shrink:0}

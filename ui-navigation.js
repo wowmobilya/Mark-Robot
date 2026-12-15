@@ -115,7 +115,8 @@
  let queued=false,controlsQueued=false,lastControlsRoot='';
  let outsideClicks=0,lastOutsideClick=0,hintTimer;
  function dismissToHome(){
-  if(window.WFBusinessApp){
+  if(window.WFWorkspaceUI){
+   sidebar.dispatchEvent(new Event('wf-sidebar-dismiss'));
    // The business drawer has its own Home shortcut. Closing it must not
    // navigate away from an unfinished invoice or reset the current section.
    if(compact.matches)window.closeSidebar();
@@ -195,11 +196,11 @@
   const closeHome={ar:'إغلاق القائمة والعودة للرئيسية',en:'Close menu and return home',tr:'Menüyü kapat ve ana sayfaya dön',fr:'Fermer et revenir à l’accueil',ru:'Закрыть меню и вернуться на главную'};
   // A mobile toggle changes only the visible page. Full sync still runs
   // when a section, direction or language changes.
-  const buttons=toggling&&window.WFBusinessApp&&compact.matches
+  const buttons=toggling&&window.WFWorkspaceUI&&compact.matches
    ? '#desktopSidebarToggle,#wfSidebarClose,.page.active .wf-section-menu'
    : '#desktopSidebarToggle,#wfSidebarClose,.wf-section-menu';
   for(const button of document.querySelectorAll(buttons)){
-   const label=button===handle&&open&&!globalThis.WFBusinessApp?(closeHome[lang]||closeHome.en):copy[open?1:0];
+   const label=button===handle&&open&&!globalThis.WFWorkspaceUI?(closeHome[lang]||closeHome.en):copy[open?1:0];
    const shape=button===handle&&open?'close':open?'fold':'menu';
    if(button.dataset.drawable!==shape){
     let path=button.querySelector('svg[data-wf-menu-icon] path');

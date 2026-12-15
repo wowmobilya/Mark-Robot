@@ -7,7 +7,7 @@
  const compactDock=matchMedia('(max-width:1024px)');
  const dock=document.createElement('nav');dock.id='wfContextNav';dock.hidden=true;
  const home=document.createElement('button');home.type='button';home.className='wf-context-home';home.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg>';home.onclick=()=>{const page=homeRoute();if(page)window.showPage(page);};dock.append(home);document.body.append(dock);
- const quickLinks=window.WFBusinessApp&&createQuickLinks();
+ const quickLinks=window.WFWorkspaceUI&&createQuickLinks();
  function createQuickLinks(){
    const directory=document.getElementById('wf-nav-main');
    if(!directory)return;
@@ -81,7 +81,7 @@
  }
  function homeRoute(){
    const access=window.WFAccountAccess;
-   if(window.WFBusinessApp)return access?.canRoute('dashboard')?'dashboard':null;
+   if(window.WFWorkspaceUI)return access?.canRoute('dashboard')?'dashboard':null;
    const page=access?.initialRoute?access.initialRoute('dashboard'):'dashboard';
    return page&&(!access||access.canRoute(page))?page:null;
  }
@@ -91,7 +91,7 @@
   const active=entries.find(item=>item.section.classList.contains('active'));
   // The focused business shells retain the actual filters, including their
   // keyboard selection and counts, beside the search field at every width.
-  const next=window.WFBusinessApp||compactDock.matches?null:active||null;
+  const next=window.WFWorkspaceUI||compactDock.matches?null:active||null;
   const focusedFilter=active?.bar.contains(document.activeElement)?document.activeElement:null;
   if(current!==next){if(current)current.anchor.after(current.bar);current=next;if(current)dock.append(current.bar);}
   if(dock.hidden===!!current)dock.hidden=!current;
@@ -135,7 +135,7 @@
 (() => {
   'use strict';
   const app=window.WFBusinessApp;
-  if(app!=='showroom'&&app!=='accounting')return;
+  if(!window.WFWorkspaceUI)return;
   const root=document.documentElement, dashboard=document.getElementById('page-dashboard');
   if(!dashboard||document.getElementById('wowHomeDock'))return;
   const dock=document.createElement('nav');
@@ -155,14 +155,18 @@
     addInvoice:['فاتورة جديدة','New invoice','Yeni fatura','Nouvelle facture','Новый счёт'],
     addProduct:['إضافة منتج','Add product','Ürün ekle','Ajouter un produit','Добавить товар']
   };
-  const sales=app==='showroom';
-  const add=sales?'select-invoice-type':'add-product';
-  const routes=sales?['companies','products',add,'cart','global-search']:['cashboxes','reports',add,'invoices','global-search'];
   const can=route=>window.WFBusinessRoutes?.directory(route)&&window.WFAccountAccess?.canRoute(route)===true;
   const available=()=>dashboard.classList.contains('active')&&root.dataset.wfAccountState==='ready'&&
     !window.WFAccountAccess?.isRevalidating?.()&&can('dashboard');
-  const tools=sales?['select-invoice-type','select-client-type','quick-barcode','calculator','daily-tasks','cart']:
-    ['purchase','operating','piece','advance','custody','boxes','add-product','calculator','finance','payroll'];
+  function dockFor(sales){
+    const add=sales?'select-invoice-type':'add-product';
+    const routes=sales?['companies','products',add,'cart','global-search']:['cashboxes','reports',add,'invoices','global-search'];
+    const tools=sales?['select-invoice-type','select-client-type','quick-barcode','calculator','daily-tasks','cart']:
+      ['purchase','operating','piece','advance','custody','boxes','add-product','calculator','finance','payroll'];
+    return {add,routes,tools};
+  }
+  let profile=app||'accounting';
+  let {add,routes,tools}=dockFor(profile==='showroom');
   const tasks={
     custody:['finance','ledger'],purchase:['finance','ledger'],operating:['finance','ledger'],
     piece:['payroll','attendance'],advance:['payroll','attendance']
@@ -260,7 +264,7 @@
     sheet.showModal();
     window.WFNavigationMotion?.reveal(sheet);
   }
-  const buttons=routes.map(route=>{
+  const makeButton=route=>{
     const button=document.createElement('button'),symbol=document.createElement('span');
     button.type='button';
     button.dataset.wowRoute=route;
@@ -279,9 +283,10 @@
       window.showPage(route);
       if(route==='global-search')document.querySelector('#page-global-search.active #wfGlobalSearchInput')?.focus({preventScroll:true});
     });
-    dock.append(button);
     return button;
-  });
+  };
+  let buttons=routes.map(makeButton);
+  dock.append(...buttons);
   const jump=document.createElement('button'),arrow=document.createElement('span'),caption=document.createElement('span');
   jump.id='wowJump';jump.type='button';jump.hidden=true;
   jump.append(arrow,caption);dock.append(jump);
@@ -321,7 +326,15 @@
   }
   document.body.append(dock);
   function sync(){
-    const ready=available();
+    const workspace=app||root.dataset.markWorkspace;
+    if(workspace&&profile!==workspace){
+      if(sheet.open)dismiss();
+      profile=workspace;
+      ({add,routes,tools}=dockFor(profile==='showroom'));
+      buttons=routes.map(makeButton);
+      dock.replaceChildren(...buttons,jump);
+    }
+    const ready=available()&&!!workspace;
     if(sheet.open&&(!ready||[...grid.children].some(b=>!allowedTool(b.dataset.quickRoute))))dismiss();
     dock.setAttribute('aria-label',label('dock'));
     let count=0;
@@ -349,7 +362,7 @@
   // independently without rebuilding the bar or losing keyboard focus.
   const changes=new MutationObserver(sync);
   changes.observe(dashboard,{attributes:true,attributeFilter:['class']});
-  changes.observe(root,{attributes:true,attributeFilter:['lang','data-wf-account-state']});
+  changes.observe(root,{attributes:true,attributeFilter:['lang','data-wf-account-state','data-mark-workspace']});
   // A long translation or larger system text can add a second line. Preserve
   // the last measured gap under temporary overlays to avoid jumping the page.
   if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
@@ -357,7 +370,7 @@
     if(height)root.style.setProperty('--wow-dock-height',Math.ceil(height)+'px');
   }).observe(dock);
   for(const event of ['wf-account-access-change','wf-cloud-session-change','pageshow'])window.addEventListener(event,sync);
-  if(sales)window.addEventListener('wf-cart-state',sync);
+  if(app!=='accounting')window.addEventListener('wf-cart-state',sync);
   sync();
 })();
 
@@ -367,7 +380,7 @@
   'use strict';
   const nav=document.getElementById('bottomNav');
   if(!nav || nav.dataset.wfContextReady)return;
-  if(window.WFBusinessApp){
+  if(window.WFWorkspaceUI){
     // Keep the legacy nodes for shell compatibility. Do not dock page-owned
     // commands. Editors normally delegate their only Save and Cancel controls
     // to this dock, so surface the same action controller beside their title.

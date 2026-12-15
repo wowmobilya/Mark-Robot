@@ -636,3 +636,28 @@ dialog.wf-app-restricted::backdrop{background:#102935}
 dialog.wf-app-restricted :is(h2,p){margin:0;line-height:1.6}
 dialog.wf-app-restricted :is(a,button){display:grid;place-items:center;padding:.55rem;border:1px solid currentColor;border-radius:12px;font:inherit;min-height:44px;cursor:pointer;text-decoration:none;background:transparent;color:inherit}
 dialog.wf-app-restricted a{color:#fff;background:#1c6175}
+
+/* Use the native Mark expression inside the shared sign-in emblem. */
+html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-entry-logo] {
+  aspect-ratio:1;display:grid;place-items:center;isolation:isolate;
+  border-radius:50%;background:var(--login-card,#fff);
+}
+html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-entry-logo] svg {width:76%;height:auto}
+html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-rejected] .wf-login-smile {
+  transform-box:fill-box;transform-origin:center;transform:scaleY(-1);
+}
+
+/* Approval leaves only cancellation and language available. Keep them reachable
+   above the fold even in landscape with translated labels and a large font. */
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-account-login:has(.wf-login-secondary:not([hidden])) :is(.wf-login-visitor:has([inert]),.wow-entry-nav:has(#wowEntryOptions:disabled)) {display:none!important}
+@media (max-height:420px) and (orientation:landscape) {
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] details[open]>.wf-entry-sheet:has(>.wf-qr-viewport:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] details[open]>.wf-entry-sheet>.wf-qr-viewport:not([hidden]) {
+    grid-area:3/1/5/2;block-size:clamp(96px,calc(var(--entry-vh) - 156px),198px);min-block-size:0;min-inline-size:0;
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] details[open]>.wf-entry-sheet:has(>.wf-qr-viewport:not([hidden]))>:is(.wf-entry-stop,[role=status]) {
+    grid-column:2;min-inline-size:0;overflow-wrap:anywhere;font-size:12px;line-height:1.35;padding-inline:6px;
+  }
+}

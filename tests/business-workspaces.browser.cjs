@@ -193,8 +193,10 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
 test('the main installation retains its navigation',async t=>{
   const {p,errors}=await open(t,chromium,'',390,true);
   await p.evaluate(()=>showPage('companies'));
-  await p.locator('#bottomNav').waitFor();
-  assert.equal(await p.locator('.wow-desk,.mk-quick-links').count(),0);
+  await p.locator('#page-companies.active .wow-desk.wow-welcome').waitFor();
+  assert.equal(await p.locator('#bottomNav:visible,#wowHomeDock:visible').count(),0);
+  await p.locator('#page-companies .wf-section-menu').tap();
+  await p.locator('#sidebar .mk-quick-links').waitFor();
   assert.deepEqual(errors,[]);
 });
 for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){

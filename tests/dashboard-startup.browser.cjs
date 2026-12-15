@@ -52,7 +52,9 @@ test('fresh dashboard keeps robot identity in the card and loads Google only for
  });
  await page.goto('https://dashboard.test/',{waitUntil:'load'});
  await page.waitForFunction(()=>document.querySelector('#wfGreetingLogoTitle')?.textContent===(document.documentElement.lang==='ar'?'مارك ربوت':'Mark Robot')&&document.querySelector('#wfGreetingLogoImage img')?.complete);
- assert.equal(await page.locator('.navbar #navLogo,.navbar #navTitle,.navbar .wf-nav-wordmark>bdi').count(),0);
+ assert.equal(await page.locator('.navbar #navLogo,.navbar #navTitle').count(),0);
+ await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ assert.equal(await page.locator('.navbar .wf-nav-wordmark>bdi').count(),1);
  assert.equal(await page.locator('#wfCartHeaderButton').count(),1);
  assert.equal(await page.locator('script[src*="statement"]:not([defer])').count(),0);
  const entry=page.locator('#page-dashboard .wf-sales-six-actions button.stat-card').first();
@@ -98,7 +100,7 @@ test('the startup cover carries update status across reload and yields to the da
  await title.waitFor({state:'visible'});
  assert.equal(await title.textContent(),'جارٍ تطبيق التحديث');
  assert.equal(await cover.locator('svg').isVisible(),true);
- assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 40, 49)');
+ assert.equal(await cover.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(245, 246, 248)');
  assert.equal(await cover.locator('.wf-startup-dots span').count(),4);
  const ring=cover.locator('.wf-startup-dots span').first();
  const shape=await ring.evaluate(el=>{const style=getComputedStyle(el);return [style.width,style.borderTopWidth,style.backgroundColor,style.boxShadow];});

@@ -32,8 +32,9 @@ async function snap(page,id){
 test('Factory product → showroom sale → collection in the accounting app → Mark',async t=>{
   const {open,errors}=await setup(t,chromium,1280);
   const mark=await open(''),sales=await open('showroom'),finance=await open('accounting');
-  assert.equal(await mark.locator('.mk-palette,.mk-today').count(),0);
-  assert.equal(await mark.locator('html').getAttribute('data-mk-tone'),null);
+  await mark.locator('.mk-today').waitFor({state:'attached'});
+  assert.equal(await mark.locator('#mkWork [data-workspace=accounting]').getAttribute('aria-pressed'),'true');
+  assert.equal(await mark.locator('html').getAttribute('data-mk-tone'),'cad');
   assert.equal(await mark.evaluate(()=>new URL(WFMarkSectionIcons.artwork('cad'),location.href).pathname),'/assets/mark-section/cad.webp');
   await finance.evaluate(async()=>{
     await dbPut('products',{id:'p',name:'Test 606',priceA:160,priceB:140,barcode:'606',costing:{unitCostUSD:65}});

@@ -37,7 +37,7 @@
   ru:['Введите имя.','От 3 до 64 букв, цифр или знаков . _ @ -','Отправка заявки…','Показать пароль','Скрыть пароль','Нет сети. Повторите после подключения.']
  };
  function mountApplicant({container,client,base,workspace,lang,eyeIcon}){
-  const business=['accounting','showroom'].includes(root.WFBusinessApp);
+  const business=!!root.WFWorkspaceUI||['accounting','showroom'].includes(root.WFBusinessApp);
   const reading=entry.mount(container,base,lang,{type:'company',unified:business});
   const {details}=reading,panel=node('div');details.classList.add('wf-company-join','wf-company-join-applicant');
   if(!client||!uuid.test(workspace))return reading;

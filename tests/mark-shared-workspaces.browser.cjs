@@ -1,0 +1,98 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+const path=require('node:path');
+const seen=require('./fixtures/seen-shell-prompts.cjs');
+const base=path.resolve(__dirname,'..');
+async function open(t,engine,app,width,reduce) {
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width,height:844},hasTouch:width<1024,serviceWorkers:'block',
+    reducedMotion:reduce?'reduce':'no-preference',locale:'ar'});
+  p.setDefaultTimeout(15000);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!=='https://workspace.test')return route.abort();
+    const file=path.resolve(base,'.'+decodeURIComponent(url.pathname)+(url.pathname.endsWith('/')?'index.html':''));
+    if(!file.startsWith(base+path.sep))return route.abort();
+    try {await route.fulfill({path:file});} catch {await route.fulfill({status:404,body:''});}
+  });
+  await p.route('**/wow-cloud-config.js*',route=>route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG={enabled:false};'}));
+  // Use the system keyboard consistently to exercise the same search sequence at each width.
+  await p.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','device'));
+  await seen(p);
+  await p.goto('https://workspace.test/'+(app?app+'/':''));
+  await p.locator('#mkWork').waitFor();
+  await p.locator('#wfStartupCover').waitFor({state:'hidden'});
+  await p.evaluate(()=>document.fonts.ready);
+  return {p,errors};
+}
+
+
+
+async function surface(page){
+  await page.locator('#mkWork .mk-tool-search input').waitFor();
+  return page.evaluate(()=>{
+    const list=(selector,fn)=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(fn);
+    return {
+      tabs:list('#mkWork .mk-tabs button',b=>b.dataset.tab),
+      labels:list('#mkWork .mk-categories button',b=>b.textContent.trim()),
+      actions:list('#mkWork .mk-shortcuts button',b=>b.dataset.mkRoute||b.textContent.trim()),
+      header:list('#mkWork .mk-banner button',b=>b.dataset.mkRoute||b.textContent.trim()),
+      dock:list('#wowHomeDock [data-wow-route]',b=>b.dataset.wowRoute),
+      tone:getComputedStyle(document.documentElement).getPropertyValue('--mk-fill').trim()
+    };
+  });
+}
+
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
+  test('Mark shares both workspaces at '+width+'px and respects changed access',async t=>{
+    const {p,errors}=await open(t,engine,'',width,width!==320);
+    const select=key=>p.locator('#mkWork [data-workspace='+key+']');
+    const activate=key=>width<1024?select(key).tap():select(key).click();
+    const setLocale=async page=>page.evaluate(lang=>{
+      setLang(lang);document.documentElement.dataset.theme=lang==='ar'?'dark':'light';
+    },lang);
+    await setLocale(p);
+    await select('accounting').waitFor();
+    for(const key of ['accounting','showroom']){
+      const {p:ref,errors:refErrors}=await open(t,engine,key,width,true);
+      await setLocale(ref);
+      await activate(key);
+      assert.equal(await select(key).getAttribute('aria-pressed'),'true');
+      const actual=await surface(p);
+      assert(actual.actions.length&&actual.labels.length&&actual.dock.length);
+      assert.deepEqual(actual,await surface(ref));
+      assert.deepEqual(refErrors,[]);
+      await ref.close();
+      const bounds=await p.locator('#mkWork .mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>{
+        const r=n.getBoundingClientRect();return r.x>=0&&r.right<=innerWidth+1&&r.height>=44&&n.scrollWidth<=n.clientWidth+1;
+      }));
+      assert.deepEqual(bounds,[true,true,true]);
+    }
+    await p.context().setOffline(true);
+    const search=p.locator('#mkWork .mk-tool-search input');
+    const query='fixture-query';
+    await search.fill(query);
+    assert.equal(await search.inputValue(),query);
+    for(const key of ['accounting','showroom','accounting','showroom'])await activate(key);
+    assert.equal(await search.inputValue(),query);
+    assert.equal(new URL(p.url()).pathname,'/');
+    assert.deepEqual(await p.evaluate(()=>[WFWorkspaceUI,!!window.WFMarkChatApp,!!window.WFBusinessApp]),['mark',false,false]);
+    await p.evaluate(()=>{
+      const access=window.WFAccountAccess;
+      window.WFAccountAccess={...access,appAllowed:key=>key!=='showroom'&&key!=='chat'&&access.appAllowed(key)};
+      window.dispatchEvent(new Event('wf-account-access-change'));
+    });
+    await p.waitForFunction(()=>document.documentElement.dataset.markWorkspace==='accounting');
+    assert.equal(await select('showroom').count(),0);
+    assert.equal(await select('chat').count(),0);
+    assert.equal(await search.inputValue(),'');
+    assert.equal(await p.locator('#wowHomeDock [data-wow-route=cart]').count(),0);
+    assert.deepEqual(errors,[]);
+  });
+}

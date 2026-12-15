@@ -119,11 +119,15 @@ if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFBusinessApp=location.pathname.split('/')[1];
   document.documentElement.dataset.markApp=window.WFBusinessApp;
 }else{
+  // Presentation only. Installation, grants, updates and routing still use the real host.
+  document.documentElement.dataset.markApp='mark';
   // The preload scanner needs a literal base before it sees the first stylesheet.
   // Normal Mark links must still inherit the document query and fragment.
   document.getElementById('wf-entry-base').remove();
 
 }
+// One workspace UI on all company surfaces. Keep standalone flags out of authorization decisions here.
+window.WFWorkspaceUI=document.documentElement.dataset.markApp;
 </script>
 <style>html[data-wf-chat-app] :is(.navbar,#sidebar,#bottomNav,.page:not(#page-chat),.wf-chat-exit,.sct-back-btn){display:none!important}
 html[data-wf-chat-app] #mainContent{margin:0!important;padding:0!important}
@@ -6564,9 +6568,9 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
      <link rel="stylesheet" href="ui-identity.css?v=460">
-     <link rel="stylesheet" href="accounts-access.css?v=632">
-     <link rel="stylesheet" href="chat/brand.css?v=637">
-     <link rel="stylesheet" href="chat/access.css?v=668">
+     <link rel="stylesheet" href="accounts-access.css?v=682">
+     <link rel="stylesheet" href="chat/brand.css?v=682">
+     <link rel="stylesheet" href="chat/access.css?v=682">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
@@ -6580,8 +6584,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=631" defer></script>
-<script src="company-join.js?v=631" defer></script>
-<script src="accounts-access.js?v=654" defer></script>
+<script src="company-join.js?v=682" defer></script>
+<script src="accounts-access.js?v=682" defer></script>
 <script src="cart-page.js?v=627" defer></script>
 <script src="mark-section-icons.js?v=460" defer></script>
 <script src="operations-workspace.js?v=591" defer></script>
@@ -6598,11 +6602,11 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=591" defer></script><script src="mark-designer-entry.js?v=498" defer></script><script src="modules/cad/smart-studio-entry.js?v=444" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=659" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=682" defer></script>
 <script src="modules/business-apps/routes.js?v=640" defer></script>
-<script src="ui-navigation.js?v=656" defer></script>
+<script src="ui-navigation.js?v=682" defer></script>
 <script src="bottomnav-fit.js?v=656" defer></script>
-<script src="context-nav.js?v=656" defer></script>
+<script src="context-nav.js?v=682" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=656">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
@@ -6627,7 +6631,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="reference-voice-assets.js?v=1" defer></script>
 <script src="reference-voice.js?v=268" defer></script>
 <script src="robot-settings.js?v=276" defer></script>
-<script src="smart-card-settings.js?v=626" defer></script>
+<script src="smart-card-settings.js?v=682" defer></script>
 <script src="accounts-settings.js?v=276" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=282" defer></script>
 <script src="support-settings.js?v=390" defer></script>
@@ -6673,7 +6677,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="procurement-followup.js?v=2" defer></script>
 <script src="review-center.js?v=2" defer></script>
 <script src="global-search.js?v=496" defer></script>
-<script src="business-workspace.js?v=656" defer></script>
+<script src="business-workspace.js?v=682" defer></script>
 <script src="topbar-dock.js?v=576" defer></script>
 <script src="arabic-report-speech.js?v=270" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
@@ -6686,7 +6690,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="mark-help.js?v=405" defer></script>
 <script src="mark-help-entry.js?v=276" defer></script>
 <script src="voice-profile-settings.js?v=270" defer></script>
-<script src="robot-face.js?v=626" defer></script>
+<script src="robot-face.js?v=682" defer></script>
 <script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=674" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=666" defer></script>
@@ -6719,7 +6723,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=624" defer></script>
  <script src="modules/chat/call-manager.js?v=673" defer></script>
- <script src="modules/chat/call-ui.js?v=672" defer></script>
+ <script src="modules/chat/call-ui.js?v=682" defer></script>
  <script src="modules/chat/call-directory.js?v=346" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
@@ -6751,9 +6755,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/proforma.js?v=672" defer></script>
 <script src="modules/chat/phone-files.js?v=672" defer></script>
 <script src="modules/chat/camera.js?v=681" defer></script>
-<script src="modules/chat/workspace.js?v=681" defer></script>
+<script src="modules/chat/workspace.js?v=682" defer></script>
 <script src="modules/chat/entry.js?v=518" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=681">
+<link rel="stylesheet" href="modules/chat/styles.css?v=682">
 <link rel="stylesheet" href="modules/chat/camera.css?v=681">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=646">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=649">
@@ -6769,7 +6773,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=487">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=630">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=682">
  <link rel="stylesheet" href="modules/chat/call-directory.css?v=345">
 <script src="modules/communications/core.js?v=676" defer></script>
 <script src="modules/communications/workspace.js?v=678" defer></script>
@@ -6788,7 +6792,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="vendor/adhan/adhan.umd.min.js?v=1" defer></script>
 <script src="vendor/tz-lookup/tz.js?v=1" defer></script>
 <link rel="stylesheet" href="country-picker.css?v=659">
-<script src="country-picker.js?v=659" defer></script>
+<script src="country-picker.js?v=682" defer></script>
 <link rel="stylesheet" href="prayer-card.css?v=490">
 <link rel="stylesheet" href="friday-sermon.css?v=445">
 <script src="friday-sermon-sources.js?v=451" defer></script>
@@ -6797,13 +6801,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="turkey-calendar.css?v=446">
 <script src="turkey-calendar.js?v=446" defer></script>
 <link rel="stylesheet" href="shell-fullscreen.css?v=512"><script src="shell-fullscreen.js?v=512" defer></script>
-<script src="greeting-carousel.js?v=636" defer></script>
+<script src="greeting-carousel.js?v=682" defer></script>
 <script src="home-layout.js?v=2" defer></script>
 <script src="mark-section-transition.js?v=487" defer></script>
 <script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
 <link rel="stylesheet" href="mark-section-motion.css?v=487">
-<script src="home-dock.js?v=669" defer></script>
+<script src="home-dock.js?v=682" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
 <script src="invoice-preview.js?v=495" defer></script>
@@ -6811,9 +6815,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=681" defer data-release="681"></script>
+<script src="app-updates.js?v=682" defer data-release="682"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=681" defer data-surface="main" data-release="681"></script>
+<script src="release-notes-browser.js?v=682" defer data-surface="main" data-release="682"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6873,13 +6877,13 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=671">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=682">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=678">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=682">
 <script src="modules/business-apps/ledger.js?v=661" defer></script>
-<script src="modules/business-apps/home.js?v=680" defer></script>
-<script src="modules/business-apps/sections.js?v=674" defer></script>
+<script src="modules/business-apps/home.js?v=682" defer></script>
+<script src="modules/business-apps/sections.js?v=682" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -14117,7 +14121,7 @@ function wfDebouncedRenderInv(){wfDebouncedRender('inv',renderInvList);}
 function wfDebouncedRenderPrSelector(){wfDebouncedRender('invoice-products',renderPrSelector);}
 function wfToggleSearch(inputId,button){
   const input=document.getElementById(inputId);if(!input)return;
-  if(window.WFBusinessApp&&input.closest('.wow-search')){input.focus();return;}
+  if(window.WFWorkspaceUI&&input.closest('.wow-search')){input.focus();return;}
   const open=!input.classList.contains('open');input.classList.toggle('open',open);button.classList.toggle('active',open);button.setAttribute('aria-expanded',String(open));
   if(open){requestAnimationFrame(()=>input.focus());}
   else{if(input.value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}input.blur();button.focus();}
@@ -14138,7 +14142,7 @@ function wfIsTouchTablet(){
 ============================================================ */
 let _isPopState=false;
 function showPage(id,pushHistory=true){
-  if(window.WFBusinessApp&&window.WFBusinessHome?.deferRoute?.(id,pushHistory))return false;
+  if(window.WFWorkspaceUI&&window.WFBusinessHome?.deferRoute?.(id,pushHistory))return false;
   if(window.WFMarkChatApp&&id!=='chat')return false;
   if(window.WFAccountAccess&&!window.WFAccountAccess.canRoute(id)){window.WFAccountAccess.allow('unknown.route');return false;}
   wfCancelPendingRenders();
@@ -15626,7 +15630,7 @@ function renderCo(){
   const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-tab-all',counts.all);animBadge('badge-tab-ext',counts.external);
   animBadge('badge-tab-ret',counts.internal_retail);animBadge('badge-tab-whl',counts.internal_wholesale);
-  document.querySelectorAll(window.WFBusinessApp?'#coStatsBar .co-stat-pill':'.co-stat-pill').forEach(pill=>{
+  document.querySelectorAll(window.WFWorkspaceUI?'#coStatsBar .co-stat-pill':'.co-stat-pill').forEach(pill=>{
     const pf=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
     pill.classList.toggle('active',pf===S.coTabFilter);
   });
@@ -17606,7 +17610,7 @@ function renderInvList(){
 
   // ── عدادات التبويبات
   const counts={all:0,external:0,internal_retail:0,internal_wholesale:0,archived:0};
-  const scopedClient=window.WFBusinessApp&&S.invClientFilter;
+  const scopedClient=window.WFWorkspaceUI&&S.invClientFilter;
   S.invoices.forEach(inv=>{
     if(inv.archived)counts.archived++;
     if(scopedClient ? inv.companyId!==scopedClient : inv.archived)return;

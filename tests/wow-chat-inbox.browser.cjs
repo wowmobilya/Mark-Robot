@@ -10,7 +10,7 @@ const row = '.wf-chat-room[data-room-id]';
 const avatar = '.wf-chat-avatar img';
 const badge = '.wf-chat-company-badge';
 
-async function fixture(t, scenario, language='ar') {
+async function fixture(t, scenario, language='ar', host='chat') {
   const browser = await launch();
   const page = await browser.newPage({
     viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, reducedMotion: 'reduce'
@@ -26,7 +26,7 @@ async function fixture(t, scenario, language='ar') {
     const url = route.request().url();
     if (url === 'https://inbox.test/') return route.fulfill({
       contentType: 'text/html',
-      body: '<!doctype html><html lang="ar" dir="rtl" data-wf-chat-app><meta name="viewport" content="width=device-width,initial-scale=1"><main><section id="page-chat" class="page active"><div class="wf-ops-body" id="mount"></div></section></main></html>'
+      body: '<!doctype html><html lang="ar" dir="rtl" '+(host==='chat'?'data-wf-chat-app':'data-mark-app="'+host+'"')+'><meta name="viewport" content="width=device-width,initial-scale=1"><main><section id="page-chat" class="page active"><div class="wf-ops-body" id="mount"></div></section></main></html>'
     });
     if (url === 'https://inbox.test/storage/v1/object/sign/mark-robot-private/face.png') return route.fulfill({
       contentType: 'image/png',
@@ -43,7 +43,8 @@ async function fixture(t, scenario, language='ar') {
     document.documentElement.lang=language;
     document.documentElement.dir=language==='ar'?'rtl':'ltr';
     document.documentElement.dataset.theme=language==='ar'?'dark':'light';
-    window.WFMarkChatApp = true;
+    window.WFMarkChatApp = document.documentElement.hasAttribute('data-wf-chat-app');
+    window.WFWorkspaceUI = document.documentElement.dataset.markApp;
     window.WOW_CLOUD_CONFIG = {projectUrl: location.origin};
     const me = {id: crypto.randomUUID(), name: 'Worker', role: 'owner'};
     const session = {authenticated: true, userId: me.id, currentAccount: me, workspaceId: 'workshop', sessionVersion: 1, authGeneration: 1};
@@ -283,4 +284,18 @@ for(const language of ['en','fr','tr','ru'])test('large inbox counts fit phone, 
       return b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1;
     })));
   }
+});
+
+for(const host of ['mark','accounting','showroom'])test(host+' uses the shared chat inbox without standalone routing',async t=>{
+  const page=await fixture(t,'search','ar',host);
+  await page.locator(row).first().waitFor();
+  assert.equal(await page.evaluate(()=>window.WFMarkChatApp),false);
+  const key=page.locator('[data-inbox-filter=replyQueue]');
+  await key.tap();
+  assert.equal(await page.locator(row).count(),2);
+  await page.locator('.wf-chat-room-search input').fill('احْمَد 125');
+  assert.equal(await page.locator('.wow-match-count').innerText(),'1');
+  assert.equal(await key.locator('.wow-filter-count').innerText(),'1');
+  assert.equal(await page.locator(row).count(),1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 });

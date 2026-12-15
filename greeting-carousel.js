@@ -136,7 +136,7 @@
     schedule();
     // A manual page change pauses this visit, without editing the company's
     // settings. Staff without settings access may still control playback.
-    if (!save || (window.WFBusinessApp && !window.WFAccountAccess?.can?.('settings.edit'))) return;
+    if (!save || (window.WFWorkspaceUI && !window.WFAccountAccess?.can?.('settings.edit'))) return;
     if (window.WFSmartCardSettings) window.WFSmartCardSettings.setAutoplay(enabled);
     else try { localStorage.setItem(autoplayKey, String(enabled)); } catch (_) {}
   }
@@ -152,7 +152,7 @@
 
   // The business dashboard reuses the existing slide order, visibility,
   // report launcher and prayer/weather panels. It never writes a second set of preferences.
-  const summary = window.WFBusinessApp && window.WFBusinessRoutes && robot
+  const summary = window.WFWorkspaceUI && window.WFBusinessRoutes && robot
     ? document.createElement('div') : null;
   if (summary) {
     summary.className='mk-today';
@@ -427,7 +427,7 @@
   function syncLogo() {
     const image = identityLogo;
     const logo = image ? image.cloneNode(false) : document.createTextNode('∞');
-    if (image && window.WFBusinessApp) logo.removeAttribute('id');
+    if (image && window.WFWorkspaceUI) logo.removeAttribute('id');
     logoTarget.replaceChildren(logo);
     const identity = window.WFAppIdentity?.current?.();
     if (identity?.name) logoTitle.textContent = identity.name;
@@ -484,7 +484,7 @@
     const leaving = activePanel;
     const entering = faces[next];
     const animate = leaving?.animate && entering.animate && !document.hidden && !reduced.matches
-      && !(window.WFBusinessApp && animation)
+      && !(window.WFWorkspaceUI && animation)
       && document.documentElement.dataset.wfMotion !== 'reduced';
     const travel = direction * (isRtl() ? -1 : 1) * (phoneWidth.matches ? 16 : 24);
     const rest = {x:0, opacity:1};
@@ -518,7 +518,7 @@
   function slideFace(panel, start, end) {
     const translate = [start.x+'px', end.x+'px'];
     const opacity = [start.opacity, end.opacity];
-    const duration=window.WFBusinessApp ? 120 : 165;
+    const duration=window.WFWorkspaceUI ? 120 : 165;
     const shared=window.WFNavigationMotion?.play;
     if (shared) return shared(panel,{translate,opacity},duration,[.2,.75,.25,1]);
     // The standalone card can run without the navigation bundle.
@@ -531,7 +531,7 @@
   function chooseFace(index, focusPager = false) {
     if (faces.length < 2) return;
     const next = (index + faces.length) % faces.length;
-    setAutoplay(false, !window.WFBusinessApp);
+    setAutoplay(false, !window.WFWorkspaceUI);
     if (focusPager) pageButtons[next].focus({preventScroll:true});
     flip(next, Math.sign(index - face) || 1);
   }

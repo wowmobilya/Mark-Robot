@@ -144,7 +144,7 @@
     if (!actions.id) actions.id = 'wfBusinessActions-' + (++nextCard);
     toggle.setAttribute('aria-controls', actions.id);
     actions.before(toggle);
-    if (window.WFBusinessApp && card.classList.contains('co-card')) customerPreview(card,actions,toggle);
+    if (window.WFWorkspaceUI && card.classList.contains('co-card')) customerPreview(card,actions,toggle);
     card.classList.add('wf-business-card');
     cards.set(card, { actions, toggle, caption });
     toggle.addEventListener('click', event => {
@@ -175,7 +175,7 @@
   }
   for (const id of ['coGrid', 'invListContainer']) {
     const grid = document.getElementById(id); if (!grid) continue;
-    if (window.WFBusinessApp && id === 'coGrid') {
+    if (window.WFWorkspaceUI && id === 'coGrid') {
       const refreshAccess = () => {
         grid.toggleAttribute('data-no-edit',window.WFAccountAccess?.canRoute('add-company') !== true);
         grid.toggleAttribute('data-no-payments',window.WFAccountAccess?.can('payments.view') !== true);

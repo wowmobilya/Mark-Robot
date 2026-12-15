@@ -24,9 +24,9 @@ async function openApp(t,options={}) {
   return page;
 }
 
-test('the original mobile dock isolates independent windows and drawers before any stale click',async t=>{
+test('the shared mobile dock isolates independent windows and drawers before any stale click',async t=>{
   const page=await openApp(t);
-  const dock=page.locator('#bottomNav'),hero=dock.locator('#bnavCircle');
+  const dock=page.locator('#wowHomeDock'),hero=dock.locator('.wow-create');
   await dock.waitFor();
   await page.evaluate(()=>setLang('ar'));
   for(const [width,dir,dark] of [[320,'rtl',true],[820,'ltr',false]]){
@@ -37,13 +37,13 @@ test('the original mobile dock isolates independent windows and drawers before a
     },{dir,dark});
     const bar=await dock.boundingBox(),circle=await hero.boundingBox();
     assert(bar&&circle&&circle.x>=bar.x&&circle.x+circle.width<=bar.x+bar.width+1);
-    for(const box of await dock.locator('.bnav-btn:visible').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))assert(box>=44);
-    assert.equal(await hero.evaluate(node=>getComputedStyle(node).pointerEvents),'none');
+    for(const box of await dock.locator('[data-wow-route]:visible').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))assert(box>=44);
+    assert.equal(await hero.evaluate(node=>{const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true);
   }
   const before=await page.evaluate(()=>getCurrentPage());
   await page.evaluate(()=>toggleSidebar());
   await dock.waitFor({state:'hidden'});
-  await page.evaluate(()=>document.querySelector('#bottomNav > .bnav-btn:not(.bnav-active):not([hidden])')?.click());
+  await page.evaluate(()=>document.querySelector('#wowHomeDock > [data-wow-route]:not(.bnav-active):not([hidden])')?.click());
   assert.equal(await page.evaluate(()=>getCurrentPage()),before);
   await page.evaluate(()=>closeSidebar());
   await dock.waitFor();
@@ -56,23 +56,26 @@ test('the original mobile dock isolates independent windows and drawers before a
     document.getElementById('headerSettingsBtn').click();
     document.querySelector('#page-settings .tab-btn[onclick*="company"]').click();
   });
-  const settings=page.locator('#wfSettingsDialog[open] #bottomNav');
+  const settings=page.locator('#wfSettingsDialog[open]');
   await settings.waitFor();
-  assert.equal(await settings.evaluate(node=>node.parentElement.id),'wfSettingsDialog');
+  await dock.waitFor({state:'hidden'});
   await page.evaluate(()=>{
     const dialog=document.createElement('dialog');dialog.id='dockNestedFixture';
     document.body.append(dialog);dialog.showModal();
   });
-  await settings.waitFor({state:'hidden'});
+  await dock.waitFor({state:'hidden'});
   await page.evaluate(()=>document.getElementById('dockNestedFixture').close());
-  await settings.waitFor();
-  assert.equal(await hero.evaluate(node=>getComputedStyle(node).backgroundColor),
-    await hero.evaluate(node=>{const source=document.createElement('i');source.style.color='var(--brand-primary)';node.append(source);const color=getComputedStyle(source).color;source.remove();return color;}));
+  await dock.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');
+  await settings.waitFor({state:'hidden'});
+  await page.evaluate(()=>showPage('dashboard'));
+  await dock.waitFor();
+  assert.equal(await dock.locator('[data-wow-route]:visible').count(),5);
 });
 
 test('native keyboard fit ignores pinch zoom and restores the dock without disturbing the draft',async t=>{
   const page=await openApp(t,{reducedMotion:'reduce'});
-  const dock=page.locator('#bottomNav');
+  const dock=page.locator('#wowHomeDock');
   await dock.waitFor();
   await page.evaluate(()=>{
     const field=document.createElement('textarea');field.id='dockKeyboardFixture';field.value='مسودة محفوظة';
@@ -102,5 +105,5 @@ test('native keyboard fit ignores pinch zoom and restores the dock without distu
   });
   await dock.waitFor();
   assert.equal(await draft.inputValue(),'مسودة محفوظة');
-  assert.equal(await dock.locator('#bnavCircleIcon').evaluate(node=>getComputedStyle(node).transitionProperty.includes('scale')),false);
+  assert.equal(await dock.locator('.wow-create svg').evaluate(node=>getComputedStyle(node).transitionProperty.includes('scale')),false);
 });

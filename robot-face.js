@@ -300,8 +300,8 @@
 
     function render() {
       const copy = messages[locale];
-      const business=window.WFBusinessApp && window.WFBusinessRoutes;
-      title.textContent = business ? business.name(window.WFBusinessApp) : copy.title;
+      const business=window.WFWorkspaceUI && window.WFBusinessRoutes;
+      title.textContent = business && window.WFBusinessApp ? business.name(window.WFBusinessApp) : copy.title;
       const statusKey=state==='ready'&&!recordingAvailable()&&!offlineReady()?'unavailable':state;
       status.textContent = reportViewRequest ? copy.reportLoading :
         business && state==='ready' ? business.summaryName() : speechMessage(statusKey);

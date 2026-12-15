@@ -412,12 +412,14 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       assert.equal(await rows.first().locator('.wf-chat-avatar').evaluate(node=>getComputedStyle(node).borderRadius),'50%');
       const teamIcon=rows.filter({hasText:'Workshop'}).locator('.wf-chat-room-glyph path');
       const groupIcon=rows.filter({hasText:'Support'}).locator('.wf-chat-room-glyph path');
-      assert.notEqual(await teamIcon.getAttribute('d'),await groupIcon.getAttribute('d'),'team and group use distinct fallback icons');
+      const glyph=paths=>paths.evaluateAll(list=>list.map(p=>p.getAttribute('d')).join(' '));
+      assert.ok(await teamIcon.count()&&await groupIcon.count());
+      assert.notEqual(await glyph(teamIcon),await glyph(groupIcon),'team and group use distinct fallback icons');
       assert.equal(await rows.first().locator('.wf-chat-room-label strong').innerText(),'Workshop');
       assert.equal(await rows.first().locator('.wf-chat-room-label strong').evaluate(node=>getComputedStyle(node).textAlign),dir==='rtl'?'right':'left','mixed-language names keep the conversation list alignment');
       const search=page.locator('.wf-chat-sidebar-tools input[type=search]');
-      await filters.nth(1).click();assert.equal(await rows.count(),2);assert.match(await rows.last().innerText(),/Support/);
-      await filters.nth(2).click();assert.equal(await rows.count(),2);
+      await page.locator('[data-inbox-filter=unread]').click();assert.equal(await rows.count(),2);assert.match(await rows.last().innerText(),/Support/);
+      await page.locator('[data-inbox-filter=groups]').click();assert.equal(await rows.count(),2);
       await search.fill('sup');assert.equal(await rows.count(),1);
       await search.fill('nothing');assert.equal(await rows.count(),0);assert(await page.locator('.wf-chat-empty').isVisible());
       await search.fill('');await filters.first().click();assert.equal(await rows.count(),3);

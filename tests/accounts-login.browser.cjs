@@ -76,10 +76,10 @@ test('mobile startup paints the verified route and its permitted dock together o
       window.releaseDockFrames=()=>{window.requestAnimationFrame=frame;pending.splice(0).forEach(fn=>frame(fn));};
       window.dockStartup={emptyFrames:0,first:null};
       function check(){
-        const nav=document.getElementById('bottomNav'),root=document.documentElement;
+        const nav=document.getElementById('wowHomeDock'),root=document.documentElement;
         if(nav&&root.dataset.wfAccountState==='ready'&&!root.classList.contains('wf-booting')){
           const shown=el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible';
-          const routes=Array.from(nav.querySelectorAll('.bnav-btn')).filter(shown).map(button=>button.dataset.page);
+          const routes=Array.from(nav.querySelectorAll('[data-wow-route]')).filter(shown).map(button=>button.dataset.wowRoute);
           if(shown(nav)&&!routes.length)window.dockStartup.emptyFrames++;
           const page=document.querySelector('.page.active');
           if(!window.dockStartup.first)window.dockStartup.first={visible:shown(nav),routes,theme:root.dataset.theme,page:page&&shown(page)&&page.id};
@@ -96,12 +96,12 @@ test('mobile startup paints the verified route and its permitted dock together o
       assert.equal(startup.emptyFrames,0,hint);assert.equal(startup.first.visible,true,hint);
       assert.equal(startup.first.page,'page-dashboard',hint);
       assert.equal(startup.first.theme,theme,hint);
-      assert.deepEqual(startup.first.routes,['companies','products','dashboard','invoices','quick-barcode'],hint);
+      assert.deepEqual(startup.first.routes,['cashboxes','reports','add-product','invoices','global-search'],hint);
       await page.evaluate(()=>window.releaseDockFrames());
     }
     await page.evaluate(()=>window.wfBackupCloseRestoreModal?.());
-    await page.locator('#bottomNav [data-page="companies"]').click();
-    await page.locator('#page-companies.active').waitFor();
+    await page.locator('#wowHomeDock [data-wow-route="reports"]').click();
+    await page.locator('#page-reports.active').waitFor();
     await context.close();
   }
 });
@@ -112,13 +112,14 @@ test('actual main shell presents Mark, five translated flag choices and accessib
   assert.equal(await page.locator(face+' svg rect').count(),0);
   assert.equal(await page.locator(face+' ellipse[rx="34"][ry="50"]').count(),2);
   assert.equal(await page.locator(face+' .wf-login-smile').getAttribute('d'),'M 274 252.72 Q 300 273.72 326 252.72');
-  assert.equal(await page.locator('.wf-login-onboarding > details > summary svg').count(),3);
+  assert.equal(await page.locator('.wf-login-onboarding > details[data-qr-type=company]').count(),1);
+  assert.equal(await page.locator('#wowEntryOptions').getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator(user).getAttribute('autocomplete'),'username');
   assert.equal(await page.locator(pass).getAttribute('autocomplete'),'current-password');
   await page.locator(user).fill('entry_sales');await page.locator(pass).fill('Sales-Entry-Test-268');
   assert.equal(await page.locator(face).getAttribute('data-pose'),'password');
-  await page.locator('.wf-login-visibility').click();assert.equal(await page.locator(pass).getAttribute('type'),'text');
-  await page.locator('.wf-login-visibility').click();assert.equal(await page.locator(pass).getAttribute('type'),'password');
+  await page.locator('#wfAccountLoginForm .wf-login-visibility').click();assert.equal(await page.locator(pass).getAttribute('type'),'text');
+  await page.locator('#wfAccountLoginForm .wf-login-visibility').click();assert.equal(await page.locator(pass).getAttribute('type'),'password');
   for(const [lang,width,height] of [['en',1440,900],['ar',320,568],['fr',390,844],['tr',667,320],['ru',768,1024]]){
     await page.setViewportSize({width,height});await choose(page,lang);
     assert.equal(await page.locator('#wfAccountLock').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
@@ -131,7 +132,7 @@ test('actual main shell presents Mark, five translated flag choices and accessib
     await page.keyboard.press('Escape');await page.locator(dialog).waitFor({state:'hidden'});
     const layout=await page.locator('#wfAccountLock').evaluate(lock=>({
       width:lock.clientWidth,scroll:lock.scrollWidth,
-      controls:[...lock.querySelectorAll('#wfAccountLoginForm input,.wf-account-login-submit,.wf-login-language,.wf-login-visibility,.wf-login-onboarding>details>summary')].map(n=>n.getBoundingClientRect().toJSON())
+      controls:[...lock.querySelectorAll('#wfAccountLoginForm input,.wf-account-login-submit,.wf-login-language,#wfAccountLoginForm .wf-login-visibility,#wowEntryOptions')].map(n=>n.getBoundingClientRect().toJSON())
     }));
     assert(layout.scroll<=layout.width+1,JSON.stringify({lang,layout}));
     for(const rect of layout.controls)assert(rect.x>=0&&rect.right<=width+1&&rect.height>=44,JSON.stringify({lang,rect,layout}));
@@ -184,8 +185,8 @@ for(const behavior of ['unsupported','empty','stalled','formats-stalled'])test('
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   const {page}=await app(context,true);await choose(page,'en');
   await page.addScriptTag({path:path.join(root,'vendor/zxing-browser.min.js')});
-  const owner=page.locator('#wfAccountLock details[data-qr-type=owner]');
-  await owner.locator('summary').click();
+  const reader=page.locator('#wfEntrySheet-companyQr');
+  await page.locator('#wowEntryOptions').click();
   await page.evaluate(({workspace,behavior})=>{
     const code=location.origin+'/?wf-cloud=employee&workspace='+workspace+'&join=1';
     const canvas=document.createElement('canvas');canvas.width=canvas.height=640;
@@ -213,14 +214,15 @@ for(const behavior of ['unsupported','empty','stalled','formats-stalled'])test('
     if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
       await img.decode();context.fillStyle='white';context.fillRect(0,0,640,640);context.drawImage(img,0,0,640,640);
-      return {getTracks:()=>[{stop(){window.releasedTracks++;}}]};
+      return {getTracks:()=>[{stop(){window.releasedTracks++;sessionStorage.setItem('scanResult',JSON.stringify([nativeCalls,releasedTracks]));}}]};
     }});
   },{workspace,behavior});
-  await owner.getByRole('button',{name:'Scan the QR code with camera',exact:true}).click();
-  await owner.locator('.wf-qr-continue').waitFor({timeout:9000});
-  assert.match(await owner.locator('[role=status]').innerText(),/company invitation QR/);
-  assert.equal(await page.evaluate(()=>nativeCalls),behavior==='formats-stalled'?0:behavior==='empty'?4:1);
-  assert.equal(await page.evaluate(()=>releasedTracks),1);
+  await reader.locator('.wf-entry-camera').click();
+  await page.waitForURL(url=>url.searchParams.get('join')==='1',{timeout:9000});
+  await reader.locator('.wf-join-form').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('workspace'),workspace);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('scanResult'))),
+    [behavior==='formats-stalled'?0:behavior==='empty'?4:1,1]);
   assert.equal(await page.locator('#wfAccountLock').isVisible(),true);
 });
 
@@ -295,17 +297,14 @@ test('native sign-in keeps the original fields and submit above the device keybo
   assert.equal(await page.locator('#wfAccountLock').evaluate(n=>getComputedStyle(n).overflowY),'auto','large text keeps a real scrolling escape');
 });
 
-test('opening a QR panel points upward, closing releases the camera and restores the trigger and sign-in draft',async t=>{
+test('the shared QR reader fits a phone, closing releases the camera and restores the trigger and sign-in draft',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,serviceWorkers:'block'});
   const {page}=await app(context,true);await choose(page,'en');
   await page.locator(user).fill('existing-draft');await page.locator(pass).fill('fixture-draft');
-  const owner=page.locator('.wf-login-onboarding details[data-qr-type=owner]'),company=page.locator('.wf-login-onboarding details[data-qr-type=company]');
-  await owner.locator('summary').tap();await owner.locator('.wf-entry-sheet-close').waitFor();
-  // The details content is visible before its queued toggle listener positions it.
-  await page.waitForFunction(()=>document.querySelector('.wf-login-onboarding details[data-qr-type=owner] .wf-entry-sheet')?.style.getPropertyValue('--entry-sheet-bottom'));
-  const bounds=await owner.evaluate(el=>({top:el.querySelector('summary').getBoundingClientRect().top,bottom:el.querySelector('.wf-entry-sheet').getBoundingClientRect().bottom}));
-  assert.ok(bounds.bottom<=bounds.top+1,JSON.stringify(bounds));
+  const trigger=page.locator('#wowEntryOptions'),reader=page.locator('#wfEntrySheet-companyQr');
+  await trigger.tap();await reader.locator('.wf-entry-sheet-close').waitFor();
+  await assertPanelFits(reader);
   await page.evaluate(()=>{
     window.closedTracks=0;window.scanCalls=0;
     if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
@@ -313,13 +312,13 @@ test('opening a QR panel points upward, closing releases the camera and restores
     Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,set(stream){this.fakeStream=stream;},get(){return this.fakeStream;}});
     HTMLMediaElement.prototype.play=async()=>{};window.BarcodeDetector=class{async detect(){scanCalls++;return [];}};
   });
-  await owner.getByRole('button',{name:'Scan the QR code with camera'}).tap();
-  await owner.getByRole('button',{name:'Stop camera'}).waitFor();
+  await reader.locator('.wf-entry-camera').tap();
+  await reader.locator('.wf-entry-stop').waitFor();
   await page.keyboard.press('Escape');await page.waitForFunction(()=>window.closedTracks===1);
-  assert.equal(await owner.locator('summary').evaluate(n=>document.activeElement===n),true);
-  await owner.locator('summary').tap();await company.locator('summary').tap();
-  assert.equal(await owner.evaluate(n=>n.open),false);assert.equal(await company.evaluate(n=>n.open),true);
-  await company.locator('.wf-entry-sheet-close').tap();
+  assert.equal(await trigger.evaluate(n=>document.activeElement===n),true);
+  await trigger.tap();assert.equal(await reader.locator('video').isVisible(),false);
+  await reader.locator('.wf-entry-sheet-close').tap();
+  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
   await assertEntryFits(page);
   assert.equal(await page.locator(user).inputValue(),'existing-draft');assert.equal(await page.locator(pass).inputValue(),'fixture-draft');
 });
@@ -344,7 +343,7 @@ test('employee entry uses its original native fields and a scrollable panel when
   await context.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','wow'));
   const {page}=await app(context,true);await choose(page,'fr');
   const join=page.locator('.wf-login-onboarding details[data-qr-type=company]');
-  await join.locator('summary').tap();await join.getByRole('button',{name:'Demande d’accès'}).tap();
+  await page.locator('#wowEntryOptions').tap();await join.locator('.wf-entry-modes button').last().tap();
   const input=join.locator('input[autocomplete=name]');await input.tap();await page.keyboard.insertText('Native applicant');
   assert.equal(await page.locator('#wfTouchKeyboard[open],#wfTouchKeyboardEditor').count(),0);
   await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,value:350});visualViewport.dispatchEvent(new Event('resize'));});
@@ -357,7 +356,7 @@ test('employee entry uses its original native fields and a scrollable panel when
   assert.equal(await input.inputValue(),'Native applicant');await join.locator('.wf-entry-sheet-close').click();
   assert.equal(await join.evaluate(el=>el.open),false);assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
   await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,value:568});visualViewport.dispatchEvent(new Event('resize'));});
-  await join.locator('summary').tap();assert.equal(await input.inputValue(),'Native applicant');
+  await page.locator('#wowEntryOptions').tap();await join.locator('.wf-entry-modes button').last().tap();assert.equal(await input.inputValue(),'Native applicant');
 });
 
 test('the recovery form and a pending approval with cancellation stay reachable in the shortest landscape',async t=>{
@@ -387,14 +386,13 @@ test('active QR controls fit short landscape including live camera and its manua
     Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{configurable:true,set(stream){this.fakeStream=stream;},get(){return this.fakeStream;}});
     HTMLMediaElement.prototype.play=async()=>{};window.BarcodeDetector=class{async detect(){return [];}};
   });
-  for(const kind of ['owner','company','device']){
-    const details=page.locator('.wf-login-onboarding details[data-qr-type='+kind+']');
-    await details.locator('summary').tap();
-    const panel=details.locator('.wf-entry-sheet');
+  for(let visit=0;visit<3;visit++){
+    await page.locator('#wowEntryOptions').tap();
+    const panel=page.locator('#wfEntrySheet-companyQr');
     const stopCamera=panel.locator('.wf-entry-stop');
     assert.equal(await stopCamera.count(),1);
     await stopCamera.waitFor({state:'hidden'});
-    await panel.getByRole('button',{name:'Scanner le code QR avec la caméra'}).tap();
+    await panel.locator('.wf-entry-camera').tap();
     await panel.locator('video').waitFor();await assertPanelFits(panel);
     await panel.locator('.wf-entry-sheet-close').tap();
   }
@@ -787,7 +785,7 @@ test('Arabic employee enters both drawing workspaces without a standalone privac
   await page.evaluate(()=>showPage('invoices'));
   await page.locator('#page-invoices .wf-heading-actions #wfPersonalDeviceSettings').waitFor();
 });
-test('dismissing the company drawer clears transient navigation and returns to the authorized home',async t=>{
+test('dismissing the company drawer clears transient navigation and preserves the current workspace',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:800},serviceWorkers:'block',reducedMotion:'reduce'});
   const {page}=await app(context,false,{keepOwner:true});
@@ -805,7 +803,7 @@ test('dismissing the company drawer clears transient navigation and returns to t
     await drawer.locator('#wfSidebarSearchToggle').click();
     await drawer.locator('#wfSidebarSearch').fill('Mark');
     await drawer.locator('#wfSidebarClose').click();
-    await page.waitForFunction(()=>document.querySelector('#page-dashboard.active')&&document.querySelector('#wfSearchDialog').hidden);
+    await page.waitForFunction(()=>document.querySelector('#page-products.active')&&document.querySelector('#wfSearchDialog').hidden);
     assert.equal(await drawer.locator('#wfSidebarSearch').inputValue(),'');
     assert.equal(await drawer.locator('.wf-group-toggle[aria-expanded=true]').count(),0);
   }
@@ -850,7 +848,7 @@ test('returning to the app keeps permitted navigation visible while session acce
   const {page}=await app(context,false,{keepOwner:true,holdResume:true});
   await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&WFAccountAccess.canRoute('invoices'));
   await page.evaluate(()=>{window.wfBackupCloseRestoreModal?.();showPage('invoices');});
-  const nav=page.locator('#bottomNav [data-page="invoices"]');
+  const nav=page.locator('#page-invoices .sct-back-btn').first();
   await nav.waitFor({state:'visible'});
   await page.evaluate(async()=>{
     await WFAccountAccess.whenRevalidated();
