@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 18,
-  "versionName": "1.0.17",
-  "sha256": "f70075db8b188c00f9705b59ac00a9084ba12338dbbbc70d016f1fc0b5fc2873",
-  "size": 959098,
+  "versionCode": 19,
+  "versionName": "1.0.18",
+  "sha256": "2cb36a174adf1d024c905594cbfa4e6b6c760a1f4489f9738e5c3adf829a18ad",
+  "size": 967346,
   "releaseNotes": {
-    "ar": "افتح إعدادات الفواتير والتنبيهات من شاشة البداية، ثم اختر «فواتير الاشتراكات» بحساب المؤسس. راجع استهلاك المكالمات وموارد بث تلاوة من زرّين منفصلين.",
-    "en": "Open billing and alert settings from Home, then choose “Subscription invoices” with the founder account. Call usage and Tilawa Live resources now have separate shortcuts.",
-    "tr": "Ana ekrandan fatura ve uyarı ayarlarını açın, ardından kurucu hesabıyla “Abonelik faturaları”nı seçin. Arama kullanımı ve Tilawa Live kaynakları artık ayrı kısayollarda.",
-    "fr": "Depuis l’accueil, accédez aux réglages puis ouvrez « Factures des abonnements » avec le compte du fondateur. Deux raccourcis distincts donnent accès à la consommation des appels et aux ressources de Tilawa Live.",
-    "ru": "С главного экрана откройте настройки и выберите «Счета за подписки» в аккаунте основателя. Для статистики звонков и ресурсов Tilawa Live появились отдельные кнопки."
+    "ar": "اختر التصغير إلى الخلفية أو الخروج من زر الرجوع في الرئيسية. راجع قيود البطارية وتنبيهات الحساب من «العمل في الخلفية». اختر أذونات الهاتف قبل الدخول أو أجّلها.",
+    "en": "Use Back on Home to minimize or exit. Review battery limits and account alerts in Background activity. Choose phone permissions before signing in or skip them.",
+    "tr": "Ana ekranda geri tuşuyla uygulamayı küçültün veya kapatın. Arka planda çalışma bölümünde pil kısıtlamalarını ve hesap uyarılarını inceleyin. Girişten önce izinleri seçin veya erteleyin.",
+    "fr": "Utilisez Retour à l’accueil pour réduire ou fermer. Consultez les restrictions de batterie et les alertes du compte dans Activité en arrière-plan. Choisissez les autorisations avant la connexion ou plus tard.",
+    "ru": "На главном экране нажмите «Назад», чтобы свернуть или закрыть приложение. В разделе «Работа в фоне» проверьте ограничения батареи и оповещения. Выберите разрешения перед входом или отложите выбор."
   }
 }
