@@ -427,12 +427,20 @@
     if(!nativePort || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(eventId))return false;
     const identity=accountIdentity(),binding=device.binding,run=generation;
     if(!identity||!binding?.native||!binding.active||!same(binding,identity))return false;
+    if(identity.owner && (doc.hidden || access?.isRevalidating?.()))return false;
     const response=await nativeCall('notice',{eventId,bindingId:binding.bindingId});
     guard(run,identity);
     const notice=response.notice;
     if(!notice||notice.eventId!==eventId||notice.bindingId!==binding.bindingId||
        !Number.isSafeInteger(notice.expiresAtMs)||notice.expiresAtMs<=Date.now())return false;
     if(notice.kind==='notice') {
+      if(notice.activity==='device.request'){
+        // A signed-in owner must review the current queue. Never act on a notification.
+        if(!identity.owner || !accountIdentity()?.owner || binding.financial!==true ||
+           !device.binding?.active || device.binding.bindingId!==binding.bindingId ||
+           !root.WFWorkerDevices?.available())return false;
+        return root.WFWorkerDevices.open()!==false;
+      }
       const chat=notice.activity==='chat'||notice.activity==='mention',missed=notice.activity==='missed';
       if((chat||missed) && root.WFModules?.open && access?.can?.('chat.view')){
         const params=chat?{roomId:notice.roomId,messageId:notice.messageId}:{roomId:notice.roomId};
@@ -459,11 +467,23 @@
     // current session when opening. A notification never starts capture.
     return root.WFModules.open(destination.route,destination.params)!==false;
   }
+  let openingNotice=null;
   async function openFromAddress() {
+    const address=root.location?.href;
+    if(!address || !address.includes('wf-notice='))return;
+    if(openingNotice?.address===address && openingNotice.run===generation)return openingNotice.promise;
+    const pending={address,run:generation};
+    openingNotice=pending;
+    try{
+      pending.promise=consumeAddress();
+      return await pending.promise;
+    }finally{if(openingNotice===pending)openingNotice=null;}
+  }
+  async function consumeAddress() {
     if(!root.location?.href || !root.WFModules?.open || doc.readyState==='loading')return;
     const url=new URL(root.location.href), eventId=url.searchParams.get('wf-notice');
     if(!eventId || !device.binding?.active)return;
-    if(await openNativeEvent(eventId)||await openSelected(eventId,device.binding.deviceId)){
+    if(await openNativeEvent(eventId)||await openSelected(eventId,device.binding?.deviceId)){
       const current=new URL(root.location.href);
       if(current.searchParams.get('wf-notice')!==eventId)return;
       current.searchParams.delete('wf-notice');
@@ -508,6 +528,9 @@
   root.addEventListener?.('online', () => { verified = ''; refresh(); });
   root.addEventListener?.('offline', refresh);
   doc.addEventListener?.('visibilitychange', () => { if (doc.visibilityState === 'visible') refresh(); });
+  if(nativePort)root.addEventListener?.('wf-account-access-change',()=>{
+    if(accountIdentity()?.owner && root.WFWorkerDevices?.available())openFromAddress().catch(()=>{});
+  });
   root.addEventListener?.('load',()=>{openFromAddress().catch(()=>{});},{once:true});
   if (root.MutationObserver) new root.MutationObserver(refresh).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   const ready = Promise.allSettled([cloud?.ready, access?.ready]).then(() => { started = true; sessionChanged(); return flight; });

@@ -47,6 +47,36 @@ begin
  end if;
 end $patch$;
 
+-- The owner and @business checks apply to every destination. A Chat-only
+-- endpoint additionally requires an active Chat grant. Never infer that grant
+-- from general ownership or a web subscription on the same account.
+create or replace function wow_apps.worker_alert_channel(uid uuid,device text,endpoint text)
+returns boolean language sql stable strict set search_path='' as $$
+ select not starts_with(device,'admin-approval-') and
+   (not starts_with(endpoint,'https://fcm.googleapis.com/mark-robot/native/wowchat:')
+    or wow_apps.permitted(uid,'chat'))
+$$;
+revoke all on function wow_apps.worker_alert_channel(uuid,text,text) from public,anon,authenticated,service_role;
+
+-- wow_notify.payload receives the recipient but not the actual subscription.
+-- Repeat the endpoint check on the shared prepare/recheck path to catch a
+-- permission change after enqueue or even after the worker leased the job.
+do $dispatch$
+declare
+ body text:=pg_get_functiondef('public.wow_push_worker(text,jsonb)'::regprocedure);
+ marker text:=$m$verified=wow_notify.payload(event.kind,event.record_id->>'id',event.workspace_id,sub.account_id);$m$;
+ guarded text:=$g$if event.kind<>'device.request' or (sub.bound_at<=event.created_at
+          and wow_apps.worker_alert_channel(sub.account_id,sub.device_id,sub.endpoint)) then
+          verified=wow_notify.payload(event.kind,event.record_id->>'id',event.workspace_id,sub.account_id);
+        end if;$g$;
+begin
+ if strpos(replace(body,E'\r\n',E'\n'),replace(guarded,E'\r\n',E'\n'))>0 then return;end if;
+ if (length(body)-length(replace(body,marker,'')))/length(marker)<>1 then
+   raise exception 'UNEXPECTED_PUSH_WORKER_DISPATCH';
+ end if;
+ execute replace(body,marker,guarded);
+end $dispatch$;
+
 create or replace function wow_apps.worker_request_alert() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
@@ -60,8 +90,7 @@ begin
  with devices as materialized (
   select d.id,d.account_id from public.wow_push_active_devices d where d.workspace_id=new.workspace_id
    and d.account_role='owner' and d.bound_at<=new.created_at and wow_apps.permitted(d.account_id,'@business')
-   and not starts_with(d.device_id,'admin-approval-')
-   and not starts_with(d.endpoint,'https://fcm.googleapis.com/mark-robot/native/wowchat:')
+   and wow_apps.worker_alert_channel(d.account_id,d.device_id,d.endpoint)
  ), events as (
   insert into public.wow_push_events(workspace_id,recipient_id,record_store,record_id,record_revision,kind,action,details,created_at)
    select new.workspace_id,o.account_id,'worker-device',jsonb_build_object('id',new.id,'recipient',o.account_id),

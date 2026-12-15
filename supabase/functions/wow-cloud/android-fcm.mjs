@@ -47,8 +47,11 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     if(chatOnly){
       token=token.slice(8);
       if(!/^[A-Za-z0-9_:-]{32,2040}$/.test(token)||token.startsWith('wowchat:'))return outcome('failed','INVALID_SUBSCRIPTION');
-      if(!['chat','call','call.cancel','call.missed','test'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
+      if(!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
     }
+    // Only a live worker-device queue event can target this generic encrypted shortcut.
+    if(payload.kind==='device.request' && (payload.route!=='worker-devices'||!previewKey))
+      return outcome('cancelled','DEVICE_PREVIEW_UNAVAILABLE');
     const packageName=chatOnly?'tr.com.wowfurniture.wowchat':'tr.com.wowfurniture.markrobot';
     const expiry=Date.parse(payload.validUntil);
     if(!Number.isFinite(expiry)||expiry<=now())return outcome('cancelled','NOTICE_EXPIRED');
@@ -71,6 +74,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const additionalData=text.encode(data.bindingId+'\n'+data.eventId);
       const contents=[title,body];
+      if(payload.kind==='device.request')contents.push({activity:'device.request'});
       if(payload.kind==='chat' && details.roomId && details.messageId)
         contents.push({roomId:details.roomId,messageId:details.messageId});
       if(payload.kind==='call.missed' && details.originalCaller && details.roomId)

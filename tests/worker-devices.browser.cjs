@@ -82,6 +82,8 @@ for(const [engine,app,width,lang,role] of [
     const decision=lang==='en'?'reject':'approve';
     await activate(action(decision));
     await page.evaluate(()=>WFWorkerDevices.refresh());
+    assert.equal(await page.evaluate(()=>WFWorkerDevices.open()),true);
+    assert.equal(await dialog.count(),1);
     assert.equal(await action('confirm').isVisible(),true);
     if(lang==='ar'){
       await page.context().setOffline(true);

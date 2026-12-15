@@ -124,11 +124,15 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       }
       assert.equal(await page.locator('.mk-workspace-choice').count(),3);
       if(width===390){
+        // A focus event during initial boot is intentionally ignored by verifyResume.
+        // Wait for a settled session before simulating revocation on the next focus.
+        await page.waitForFunction(()=>!document.documentElement.classList.contains('wf-booting')&&!WFAccountAccess.isRevalidating());
         await page.evaluate(()=>showPage('finance'));
         await page.locator('#page-finance.active').waitFor();
         identity.allowedApps=identity.allowedApps.filter(id=>id!=='accounting');identity.revision++;
         await page.evaluate(async()=>{window.dispatchEvent(new Event('focus'));await WFAccountAccess.whenRevalidated();});
         await page.locator('#page-dashboard.active').waitFor();
+        assert.equal(await page.evaluate(()=>WFAccountAccess.appAllowed('accounting')),false);
         assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('finance')),false);
         identity.allowedApps.push('accounting');identity.revision++;
         await page.evaluate(()=>WFCloud.refresh());

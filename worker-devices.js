@@ -244,6 +244,6 @@
     };
   }
   root.WFWorkerDevices=Object.freeze({watch,mount,available,singleMessage:()=>label('blocked'),
-    open:()=>{if(available())reviewDevices();},
+    open:()=>available()&&reviewDevices(),
     refresh:()=>alertArrived?.()});
 })(window);

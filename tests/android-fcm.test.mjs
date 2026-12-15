@@ -82,9 +82,19 @@ test('authorized chat preview is encrypted for the installation and bound to thi
   const decrypt=aad=>crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:Buffer.from(aad)},key,cipher);
   assert.deepEqual(JSON.parse(Buffer.from(await decrypt('b\na'))),['Fixture sender','Fixture chat']);
   await assert.rejects(decrypt('other\na'));
+  const packet={token:'wowchat:'+token,payload:{...payload,kind:'device.request',route:'worker-devices',title:'New device',body:'Review'},
+    previewKey,details:{previewSender:'Fixture sender',previewText:'Fixture chat',roomId:'PRIVATE'},beforeSend:async()=>true};
+  assert.equal((await sender.send({...packet,previewKey:null})).status,'cancelled');
+  assert.equal((await sender.send({...packet,payload:{...packet.payload,route:'chat'}})).status,'cancelled');
+  assert.equal((await sender.send({...packet,beforeSend:async()=>false})).status,'cancelled');
+  assert.equal((await sender.send(packet)).status,'sent');
+  assert.deepEqual(Object.keys(data).sort(),['bindingId','eventId','expiresAtMs','kind','preview']);
+  const [nonce,encrypted]=data.preview.split('.').map(v=>Buffer.from(v,'base64url'));
+  const read=await crypto.subtle.decrypt({name:'AES-GCM',iv:nonce,additionalData:Buffer.from('b\na')},key,encrypted);
+  assert.deepEqual(JSON.parse(Buffer.from(read)),['New device','Review',{activity:'device.request'}]);
 });
 
-test('WOW CHAT uses its own restricted package and excludes non-chat notification data',async()=>{
+test('WOW CHAT uses its own restricted package and excludes finance data',async()=>{
   const requests=[];
   const sender=createAndroidFcm({serviceAccount:JSON.stringify(credential),now:()=>clock,fetch:async(url,request)=>{
     if(url.includes('oauth2'))return Response.json({access_token:'short-lived-fixture',token_type:'Bearer',expires_in:3600});

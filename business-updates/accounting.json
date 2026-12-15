@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.27",
-  "versionCode": 28,
-  "sha256": "ec7e0c5fab989abbe02015fafc7459f20471107688b276659a8ba4250b9ecee1",
-  "size": 49483717,
-  "url": "/business-updates/releases/mark-accounting-28.apk",
+  "versionName": "1.0.28",
+  "versionCode": 29,
+  "sha256": "9615fd44acf0b84f27a6a79eb990e55da3a1fdcaa7f5b8b4765909eba859f864",
+  "size": 51644489,
+  "url": "/business-updates/releases/mark-accounting-29.apk",
   "channel": "test",
   "notes": {
-    "en": "Use your company account in approved apps. Request a subscription from sign-in. Owners can manage employee access and link devices. Reopening offline respects saved access. Other permitted apps stay responsive when access to one app changes.",
-    "ar": "استخدم حساب شركتك في التطبيقات المسموحة واطلب اشتراكًا من شاشة الدخول. يستطيع المالك تحديد تطبيقات كل موظف وربط أجهزته. يراعي فتح التطبيق دون اتصال الصلاحيات المحفوظة. عند تعديل صلاحيات تطبيق، تستمر التطبيقات الأخرى المسموحة بالعمل دون انقطاع.",
-    "tr": "İzin verilen uygulamalarda şirket hesabınızı kullanın. Giriş ekranından abonelik isteyin. Şirket sahibi çalışanların erişimini yönetebilir ve cihazları bağlayabilir. Çevrimdışı açılışta kayıtlı izinler geçerlidir. Bir uygulamanın izinleri değiştiğinde diğer izinli uygulamalar çalışmaya devam eder.",
-    "fr": "Utilisez votre compte dans les applications autorisées. Demandez un abonnement dès la connexion. Le propriétaire peut gérer les accès des employés et associer leurs appareils. À la réouverture hors ligne, les droits enregistrés s’appliquent. Si les droits d’une application changent, les autres applications autorisées restent disponibles.",
-    "ru": "Используйте учётную запись компании в разрешённых приложениях. Отправьте заявку на подписку с экрана входа. Владелец может управлять доступом сотрудников и привязывать устройства. При повторном входе без сети учитываются сохранённые права. Изменение доступа к одному приложению не мешает работе остальных разрешённых приложений."
+    "en": "Company owners can limit each worker to one device, issue pairing codes, or approve and reject requests for extra devices. Alerts appear while the app is open. For alerts when it is closed, link WOW CHAT and enable notifications. Offline access may continue until the device reconnects or its permit expires.",
+    "ar": "يمكن لمالك الشركة تحديد جهاز واحد لكل عامل، أو إصدار رموز ربط، أو قبول طلبات الأجهزة الإضافية ورفضها. تظهر التنبيهات أثناء فتح التطبيق. لتلقّيها بعد إغلاقه، اربط واو شات وفعّل إشعاراته. قد يستمر العمل بلا إنترنت حتى عودة الاتصال أو انتهاء الإذن.",
+    "tr": "Şirket sahibi her çalışanı tek cihazla sınırlandırabilir, eşleme kodu verebilir veya ek cihaz isteklerini onaylayıp reddedebilir. Uyarılar uygulama açıkken görünür. Uygulama kapalıyken uyarı almak için WOW CHAT’i bağlayıp bildirimlerini açın. Çevrimdışı erişim yeniden bağlanana veya izin süresi dolana kadar sürebilir.",
+    "fr": "Le propriétaire peut limiter chaque salarié à un appareil, fournir un code ou accepter et refuser les demandes d’appareils supplémentaires. Les alertes apparaissent dans l’application ouverte. Pour les recevoir après sa fermeture, associez WOW CHAT et activez ses notifications. L’accès hors ligne peut durer jusqu’à la reconnexion ou l’expiration de l’autorisation.",
+    "ru": "Владелец может ограничить вход сотрудника одним устройством, выдать код привязки либо одобрить или отклонить заявку на другое устройство. Оповещения видны в открытом приложении. Чтобы получать их после закрытия, подключите WOW CHAT и включите уведомления. Офлайн-доступ может сохраняться до подключения к сети или истечения разрешения."
   }
 }

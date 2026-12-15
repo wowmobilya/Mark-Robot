@@ -76,7 +76,7 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   const callId=webcrypto.randomUUID(),roomId=webcrypto.randomUUID(),eventId=webcrypto.randomUUID();
   const token='fcm-test-:012345678901234567890123456789';
   const native={transport:'fcm',token,endpoint:'https://fcm.googleapis.com/mark-robot/native/'+token};
-  let subscription=null,bindingId='';
+  let subscription=null,bindingId='',deviceReady=false,deviceOpens=0;
   let notice={kind:'call',eventId,bindingId:issuedBinding,roomId,callId,expiresAtMs:Date.now()+30000};
   const port={postMessage(raw){
     const req=JSON.parse(raw);requests.push(req);
@@ -86,6 +86,7 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
     queueMicrotask(()=>port.onmessage({data:JSON.stringify({id:req.id,value:{permission:'granted',subscription,bindingId,notice}})}));
   }};
   const f=fixture({root:{MarkRobotPushPort:port,Notification:undefined,PushManager:undefined,
+    WFWorkerDevices:{available:()=>deviceReady,open:()=>deviceOpens++},
     WFModules:{open:(...args)=>opened.push(args)}}});
   await f.api.ready;
   assert.equal(f.api.getSnapshot().status,'ready');
@@ -120,6 +121,13 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   assert.deepEqual(opened.pop(),['chat',{roomId,nativeCallback:eventId}]);
   assert.equal(f.api.takeNativeCallback(webcrypto.randomUUID()),null);
   assert.equal(f.api.takeNativeCallback(eventId),peerId);assert.equal(f.api.takeNativeCallback(eventId),null);
+  notice={...notice,activity:'device.request'};
+  assert.equal(await f.api.openNativeEvent(eventId),false);
+  assert.equal(deviceOpens,0);
+  deviceReady=true;
+  assert.equal(await f.api.openNativeEvent(eventId),true);
+  assert.equal(deviceOpens,1);
+  assert.equal(f.calls.some(c=>c.action==='workerDevices.approve'),false);
   notice={...notice,bindingId:webcrypto.randomUUID()};
   assert.equal(await f.api.openNativeEvent(eventId),false);
   notice={...notice,bindingId:issuedBinding,expiresAtMs:Date.now()-1};

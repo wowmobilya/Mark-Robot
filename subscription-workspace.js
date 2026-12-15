@@ -103,7 +103,8 @@
       const current=doc.querySelector('.mk-workspace-choice[aria-pressed=true]')?.dataset.workspace;
       app=choices.includes(current)?current:'accounting';
     }
-    if(!context||!choices.includes(app)||live||root.WFAccountAccess.isRevalidating())return;
+    if(!context||!choices.includes(app)||root.WFAccountAccess.isRevalidating())return false;
+    if(live)return showDevices===true&&context.actor.role==='owner'&&live.reviewDevices();
     const title=management&&activated?'company':'title';
     const {client,workspaceId,actor,key}=context;
     const dialog=node('dialog','wf-sub-dialog');
@@ -326,7 +327,21 @@
       }
     }
     select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;load();}};
-    live={dispose,check};
+    function reviewDevices(){
+      if(!valid()||actor.role!=='owner'||!managerAvailable||!canManage())return false;
+      if(dialog.dataset.team==='devices'){
+        root.WFWorkerDevices?.refresh();
+        return true;
+      }
+      // Don't discard a pairing, a pending save or an account draft when a push arrives.
+      if(accountDispose||writing||review){
+        root.WFWorkerDevices?.refresh();
+        return false;
+      }
+      team('devices');
+      return dialog.dataset.team==='devices';
+    }
+    live={dispose,check,reviewDevices};
     dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
     dialog.onclose=dispose;
     dialog.showModal();heading.focus();
@@ -342,8 +357,8 @@
     root.addEventListener('pagehide',dispose,{signal});
     // An approval belongs to this live owner session. Require a fresh review after a disconnect.
     root.addEventListener('offline',()=>{if(dialog.dataset.team==='devices')dispose();},{signal});
-    if(showDevices===true&&actor.role==='owner'&&managerAvailable)team('devices');
-    else load();
+    if(showDevices===true&&actor.role==='owner'&&managerAvailable)return reviewDevices();
+    load();
   }
   function chatItem(){
     if(!session())return null;

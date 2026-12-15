@@ -1,12 +1,13 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v695-cloud';
+const CACHE_NAME = 'wow-furniture-v697-cloud';
 const urlsToCache = [
+  './app-updates.js?v=697', './release-notes-browser.js?v=697',
   './management/icon-192.png', './android-updates/icon-192.png',
-  './worker-devices.css?v=690', './worker-rewards.css?v=690', './worker-reward-entry.css?v=690', './worker-devices.js?v=691', './worker-rewards.js?v=690', './worker-reward-entry.js?v=690',
+  './worker-devices.css?v=690', './worker-rewards.css?v=690', './worker-reward-entry.css?v=690', './worker-devices.js?v=697', './worker-rewards.js?v=690', './worker-reward-entry.js?v=690',
   './modules/platform/offline/grant.js?v=687', './modules/platform/offline/transport.js?v=687', './app-updates.js?v=695', './release-notes-browser.js?v=695',
   './modules/platform/offline/grant.js?v=686', './modules/platform/cloud/wow-cloud-client.js?v=690', './accounts-access.js?v=693', './app-updates.js?v=686', './release-notes-browser.js?v=686',
-  './accounts-access.css?v=688', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=693', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=685', './subscription-entry.js?v=693', './accounts-access.js?v=685', './accounts-settings.js?v=685', './member-apps.js?v=685', './subscription-workspace.js?v=693', './modules/platform/cloud/wow-cloud-settings.js?v=685', './modules/chat/settings.js?v=693', './app-updates.js?v=685', './release-notes-browser.js?v=685',
+  './accounts-access.css?v=688', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=693', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=685', './subscription-entry.js?v=693', './accounts-access.js?v=685', './accounts-settings.js?v=685', './member-apps.js?v=685', './subscription-workspace.js?v=697', './modules/platform/cloud/wow-cloud-settings.js?v=685', './modules/chat/settings.js?v=693', './app-updates.js?v=685', './release-notes-browser.js?v=685',
   './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=682', './modules/business-apps/home.js?v=682', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=682', './modules/business-apps/sections.js?v=682',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=682', './modules/business-apps/routes.js?v=693',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
@@ -698,7 +699,7 @@ const urlsToCache = [
   './modules/platform/cloud/wow-cloud-settings.js?v=282',
   './modules/platform/cloud/wow-cloud-settings.css?v=1',
   './modules/platform/push/wow-push-device.js?v=691',
-  './modules/platform/push/wow-push-client.js?v=691',
+  './modules/platform/push/wow-push-client.js?v=697',
   './modules/platform/push/wow-device-feedback.js?v=601',
   './modules/platform/push/wow-push-chat.js?v=275',
   './modules/platform/push/wow-push-settings.js?v=650',
