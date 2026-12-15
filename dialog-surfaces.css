@@ -449,7 +449,9 @@
   html body #printOptionsModal > .modal {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(max-content, 1fr) auto;
+    /* A rounded, overflow-clipped language card needs its full intrinsic
+       height. Only the outer dialog scrolls, including in landscape. */
+    grid-template-rows: auto max-content auto minmax(max-content, 1fr) auto;
     gap: 16px;
     padding: 0;
     scroll-padding-block: 88px 132px;
@@ -464,6 +466,10 @@
   html body #printOptionsModal > .modal > :is(.wf14-print-language-card, .print-options-panel) {
     min-inline-size: 0;
     margin: 0 var(--wf-dialog-gutter) !important;
+  }
+  @media (max-width: 520px) {
+    html body #printOptionsModal .print-lang-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html body #printOptionsModal .print-lang-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
   html body #printOptionsModal > .modal > .wf14-print-language-card {
     grid-column: 1 / -1;
@@ -587,7 +593,7 @@
   @media (min-width: 960px) {
     html body #printOptionsModal > .modal {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto auto minmax(max-content, 1fr) auto;
+      grid-template-rows: auto max-content minmax(max-content, 1fr) auto;
       column-gap: 0;
     }
     html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {

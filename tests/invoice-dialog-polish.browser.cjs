@@ -154,6 +154,15 @@ test('invoice print and share windows keep accessible controls inside short and 
   const panel = print.locator(':scope > .modal');
   for (const view of [viewport, {width: 740, height: 380}, {width: 1440, height: 900}]) {
     await page.setViewportSize(view);
+    await panel.evaluate(node => { node.scrollTop = 0; });
+    const languages = panel.locator('.wf14-print-language-card');
+    assert.equal(await languages.locator('button[data-pl]').count(), 5);
+    assert.ok(await languages.locator('.wf14-pl-name').evaluateAll(labels =>
+      labels.length === 5 && labels.every(label => label.clientWidth > 0 && label.scrollWidth <= label.clientWidth + 1)),
+    'language names should be legible without ellipsis');
+    assert.ok(await languages.evaluate(card => card.scrollHeight <= card.clientHeight + 1 &&
+      card.scrollWidth <= card.clientWidth + 1), 'every invoice language fits inside its card');
+    await withinViewport(print.locator('.modal-close'), view);
     await withinViewport(tools, view);
     assert.equal(await tools.locator('button:visible').count(), 4);
     assert((await tools.locator('button').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().height))).every(height => height >= 44));
