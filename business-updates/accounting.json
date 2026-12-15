@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.30",
-  "versionCode": 31,
-  "sha256": "715072771cc6dce88f0a53c67a2a02b05c25a7239ed125cc9fb756baae43fecf",
-  "size": 52027521,
-  "url": "/business-updates/releases/mark-accounting-31.apk",
+  "versionName": "1.0.31",
+  "versionCode": 32,
+  "sha256": "5501aafb43df77a4e8cc7d823d23fb369d68886507e57327b0a9ca456ce06205",
+  "size": 52033697,
+  "url": "/business-updates/releases/mark-accounting-32.apk",
   "channel": "test",
   "notes": {
-    "ar": "تبقى شاشة التحميل ظاهرة حتى تجهز مساحة العمل. إذا تأخر الفتح، يمكنك إعادة المحاولة من الشاشة نفسها. عند طلب الموافقة لجهاز جديد، طابق الرمز في واو شات ثم سجّل الدخول مجددًا بعد الموافقة.",
-    "en": "The loading screen stays visible until your workspace is ready. If opening takes longer, you can retry from the same screen. When a new device requires approval, compare the code in WOW Chat and sign in again after approval.",
-    "tr": "Çalışma alanınız hazır olana kadar yükleme ekranı görünür. Açılış uzarsa aynı ekrandan yeniden deneyebilirsiniz. Yeni cihaz için onay istenirse kodu WOW Chat’te karşılaştırın. Onaydan sonra yeniden giriş yapın.",
-    "fr": "L’écran de chargement reste visible jusqu’à ce que votre espace soit prêt. Si l’ouverture prend du temps, vous pouvez réessayer depuis ce même écran. Si un nouvel appareil nécessite une autorisation, comparez le code dans WOW Chat et reconnectez-vous après validation.",
-    "ru": "Индикатор загрузки виден, пока рабочее пространство не будет готово. Если запуск затянется, повторите попытку на этом же экране. Если для нового устройства требуется разрешение, сверьте код в WOW Chat и войдите снова после подтверждения."
+    "ar": "تتحرّك البطاقة الذكية مع الصفحة، وتشغل الاختصارات مساحة أقل. يتوقّف تبديل الشرائح عند اختفاء البطاقة ويُستأنف عند عودتها، إلا إذا أوقفته يدويًا.",
+    "en": "The smart card scrolls with the page. Smaller shortcuts leave more room for your work. Automatic rotation pauses when the card is out of view and respects your pause setting.",
+    "tr": "Akıllı kart sayfayla birlikte kayar. Kısayollar daha az yer kaplar. Kart görünümden çıktığında geçişler durur. Kendiniz durdurmadıysanız geri dönünce devam eder.",
+    "fr": "La carte défile avec la page. Les raccourcis prennent moins de place. Le défilement automatique s’interrompt hors écran et reprend au retour, sauf si vous l’avez mis en pause.",
+    "ru": "Карточка прокручивается вместе со страницей. Ярлыки занимают меньше места. Смена слайдов приостанавливается за пределами экрана и возобновляется при возврате, если вы не остановили её вручную."
   }
 }

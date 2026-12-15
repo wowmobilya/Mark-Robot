@@ -4,6 +4,7 @@
   const dashboard = card.closest('.page');
   const track = card.querySelector('.wf-greeting-faces');
   if (!dashboard || !track) return;
+  let briefVisible = true;
   const allFaces = [...track.children];
   let faces = allFaces.slice();
   if (!faces.length) return;
@@ -434,7 +435,7 @@
   }
 
   function refreshActiveWeather() {
-    if (activePanel?.id === 'wfGreetingWeather' && !document.hidden && dashboard.classList.contains('active')) {
+    if (briefVisible && activePanel?.id === 'wfGreetingWeather' && !document.hidden && dashboard.classList.contains('active')) {
       refreshWeather();
     }
   }
@@ -547,9 +548,22 @@
     entry.cancel();
   }
 
+  // Avoid rotation, weather work and motion while the business brief is off
+  // screen. Leave the user's saved playback choice and the active face intact.
+  if (['accounting','showroom'].includes(window.WFBusinessApp) && window.IntersectionObserver) {
+    new IntersectionObserver(entries => {
+      const visible = entries[entries.length - 1].isIntersecting;
+      if (visible === briefVisible) return;
+      briefVisible = visible;
+      if (visible) refreshActiveWeather();
+      else if (animation?.automatic) cancelFlip();
+      schedule();
+    }).observe(track);
+  }
+
   function schedule() {
     clearTimeout(timer);
-    if (faces.length < 2 || !autoplayEnabled() || interacting || document.hidden || document.documentElement.dataset.wfStartup || document.documentElement.dataset.wfAccountState==='locked' || !dashboard.classList.contains('active') || animation || robotSpeaking || reportOpen || robot?.dataset.speaking === 'true' || robot?.dataset.tracking === 'true' ||
+    if (!briefVisible || faces.length < 2 || !autoplayEnabled() || interacting || document.hidden || document.documentElement.dataset.wfStartup || document.documentElement.dataset.wfAccountState==='locked' || !dashboard.classList.contains('active') || animation || robotSpeaking || reportOpen || robot?.dataset.speaking === 'true' || robot?.dataset.tracking === 'true' ||
         (card.matches(':focus-within') && document.activeElement !== playback) ||
         (card.matches(':hover') && !playback.matches(':hover'))) return;
     timer = setTimeout(() => flip(face + 1, 1, true), intervalSeconds * 1000);
