@@ -61,7 +61,11 @@ for(const [engine,app,width,lang,role] of [
   const capture=async id=>{if(process.env.WORKER_PREVIEW)await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'worker-'+lang+'-'+id+'.png')});};
   try{
     await page.goto(origin+(app==='mark'?'':'/'+app)+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
-    await page.locator('#wfAccountLoginUsername').fill('fixture_login');await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
+    // The app entry loads the shared shell after DOMContentLoaded. Keep boot
+    // separate from the tighter interaction timeout for the actual form.
+    const username = page.locator('#wfAccountLoginUsername');
+    await username.waitFor({state:'visible', timeout:30000});
+    await username.fill('fixture_login');await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
     await activate(page.locator('#wfAccountLoginForm [type=submit]'));
     await page.locator('html[data-wf-account-state=ready]').waitFor();
     if(role!=='owner'){

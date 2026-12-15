@@ -131,7 +131,11 @@ for (const [engine, app, width, lang, role] of [
   };
   try {
     await page.goto(origin+'/'+app+'/?wf-cloud=employee&workspace='+workspaceId, {waitUntil:'domcontentloaded'});
-    await page.locator('#wfAccountLoginUsername').fill('fixture_login');
+    // The app entry loads the shared shell after DOMContentLoaded. Keep boot
+    // separate from the tighter interaction timeout for the actual form.
+    const username = page.locator('#wfAccountLoginUsername');
+    await username.waitFor({state:'visible', timeout:30000});
+    await username.fill('fixture_login');
     await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
     await page.locator('#wfAccountLoginForm [type=submit]').tap();
     await page.locator('html[data-wf-account-state=ready]').waitFor();

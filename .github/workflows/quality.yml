@@ -114,6 +114,9 @@ jobs:
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
         run: node --test --test-concurrency=2 tests/mark-shared-workspaces.browser.cjs tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs tests/chat-phone-files.browser.cjs tests/chat-camera.browser.cjs tests/chat-direct-send.browser.cjs tests/wow-call-surface.browser.cjs
+      - name: Check worker device approvals and company rewards in Chromium
+        timeout-minutes: 3
+        run: node --test --test-concurrency=1 --test-name-pattern=chromium tests/worker-devices.browser.cjs tests/worker-rewards.browser.cjs
       - name: Verify synthetic gallery controls, RTL layout and PDF download
         if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
         timeout-minutes: 2
@@ -239,6 +242,9 @@ jobs:
           BROWSER_ENGINE: webkit
         timeout-minutes: 5
         run: node --test --test-concurrency=2 tests/mark-shared-workspaces.browser.cjs tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs tests/chat-phone-files.browser.cjs tests/chat-camera.browser.cjs tests/chat-direct-send.browser.cjs tests/wow-chat-iphone-alerts.browser.cjs
+      - name: Check worker device approvals and company rewards in WebKit
+        timeout-minutes: 3
+        run: node --test --test-concurrency=1 --test-name-pattern=webkit tests/worker-devices.browser.cjs tests/worker-rewards.browser.cjs
       - name: Verify chat, password controls and release notes in WebKit
         timeout-minutes: 6
         env:

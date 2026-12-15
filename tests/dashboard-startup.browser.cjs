@@ -2,6 +2,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
+
+const prepareReturningUser=require('./fixtures/seen-shell-prompts.cjs');
+
 test('Mark Robot on Android starts on Home and preserves explicit chat launches',async t=>{
  const root=path.resolve(__dirname,'..'),engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
@@ -96,6 +99,9 @@ test('the startup cover carries update status across reload and yields to the da
  delayIdentity=new Promise(resolve=>{unblock=resolve;});
  t.after(()=>unblock());
  await page.reload({waitUntil:'commit'});
+ // The initial HTML contains the ordinary launch text until the cover script
+ // binds the localized status and retry action. A visible node can predate it.
+ await page.waitForFunction(()=>typeof window.WFStartupCover?.fail==='function');
  const title=cover.locator('[role=status]');
  await title.waitFor({state:'visible'});
  assert.equal(await title.textContent(),'جارٍ تطبيق التحديث');
@@ -113,6 +119,9 @@ test('the startup cover carries update status across reload and yields to the da
  assert.equal(await title.textContent(),'تعذّر فتح مارك روبوت');
  assert.equal(await cover.locator('button').isVisible(),true);
  unblock();delayIdentity=null;
+ // The held script blocks parsing. Start the same visibility deadline used
+ // on first load after the rest of the page has reached the same milestone.
+ await page.waitForLoadState('load',{timeout:30000});
  await cover.waitFor({state:'hidden'});
  await page.locator('#page-dashboard.active:visible,#wfAccountLock:not([hidden]):visible').first().waitFor();
 });
@@ -149,6 +158,7 @@ test('Home keeps invoice shortcuts and catalog options usable while business dat
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ await prepareReturningUser(page);
  await page.addInitScript(()=>localStorage.setItem('wf_lang','en'));
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
@@ -161,11 +171,16 @@ test('Home keeps invoice shortcuts and catalog options usable while business dat
  page.setDefaultTimeout(8000);
  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
  await page.evaluate(()=>{
-  wfBackupCloseRestoreModal(true);
   S.lang='en';
   document.documentElement.lang='en';
   S.invoices=[{id:'example',invNo:'MR-1001',companyName:'Sample company',grandTotal:75,currency:'USD',items:[]}];
   S.products=[{id:'fixture-a',type:'coffee_table'},{id:'fixture-b',type:'dresser'}];
+  // Keep the synthetic rows consistent across storage refreshes. Otherwise
+  // a pending fixture-store read can replace the catalog mid-keypress.
+  const rows=new Map([['products',S.products],['invoices',S.invoices]]);
+  const readRaw=window.wfReadRaw;
+  window.wfReadRaw=(store,method,...args)=>method==='getAll'&&rows.has(store)
+    ? Promise.resolve(structuredClone(rows.get(store))) : readRaw(store,method,...args);
   window.previewSaved=id=>{window.openedInvoice=id;};
   const initial=WFBusinessOverview.build({companies:[],products:[],invoices:[],payments:[]},{date:'2026-12-05'});
   window.fixtureSnapshot=()=>({...initial,locale:document.documentElement.lang});
@@ -235,19 +250,15 @@ test('the daily tasks smart-card face opens tasks and synchronizes times without
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:320,height:800},timezoneId:'Europe/Istanbul',hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
- const html=require('node:fs').readFileSync(path.join(root,'index.html'),'utf8');
- const release=html.match(/data-surface="main" data-release="(\d+)"/)?.[1];
- assert.ok(release);
- await page.addInitScript(release=>{
-  localStorage.setItem('wf_drive_setup_seen_v21','1');
-  localStorage.setItem('wf_release_notes_seen_v1.main.'+release,'1');
+ await prepareReturningUser(page);
+ await page.addInitScript(()=>{
   window.dailyTaskRequests=[];
   window.MarkDailyTasksPort={postMessage(value){
    const message=JSON.parse(value);
    window.dailyTaskRequests.push(message);
    queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({id:message.id,status:'ready',scheduled:message.entries?.length})}));
   }};
- },release);
+ });
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!=='https://daily-task-home.test')return route.abort();
@@ -343,13 +354,10 @@ test('task bulk actions and filtered clipboard work from the real mobile daily-t
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
  t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:320,height:820},hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
- const release=require('node:fs').readFileSync(path.join(root,'index.html'),'utf8').match(/data-surface="main" data-release="(\d+)"/)?.[1];
- assert.ok(release);
- await page.addInitScript(release=>{
-  localStorage.setItem('wf_drive_setup_seen_v21','1');
-  localStorage.setItem('wf_release_notes_seen_v1.main.'+release,'1');
+ await prepareReturningUser(page);
+ await page.addInitScript(()=>{
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copiedTaskPlan=value;}},configurable:true});
- },release);
+ });
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!=='https://daily-task-tools.test')return route.abort();
