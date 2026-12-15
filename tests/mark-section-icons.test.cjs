@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
+const { runInNewContext } = require('node:vm');
 const test = require('node:test');
 const icons = require('../mark-section-icons.js');
 
@@ -12,8 +13,17 @@ test('covers the main route policy, the directory shortcuts, and native Admin de
   const policy = read('accounts-policy.js').match(/const routePermissions = Object\.freeze\(\{([\s\S]*?)\}\);/)[1];
   const policyKeys = [...policy.matchAll(/^\s*'?([\w-]+)'?:/gm)].map(match => match[1]);
   const directory = read('ui-navigation.js').match(/const directorySections=\{([\s\S]*?)\n  \};/)[1];
-  const directoryKeys = [...directory.matchAll(/routes:\[([^\]]+)\]/g)]
-    .flatMap(match => [...match[1].matchAll(/'([^']+)'/g)].map(entry => entry[1]));
+  // The production section spreads a conditional array. Exercise both
+  // directory variants instead of stopping at the first nested bracket.
+  const routesFor = window => Object.values(runInNewContext('({' + directory + '})', { window }, { timeout: 1000 }))
+    .flatMap(section => section.routes);
+  const directoryKeys = routesFor({});
+  const standalone = directoryKeys.filter(key => !['cad', 'mark-designer'].includes(key));
+  assert.equal(standalone.length, 48);
+  for (const edition of [{ WFMarkChatApp: true }, { WFBusinessApp: 'showroom' },
+    { WFBusinessApp: 'accounting' }, { WFAndroidEdition: { management: true } }]) {
+    assert.deepEqual(routesFor(edition), standalone);
+  }
   const adminKeys = ['home', 'companies', 'plans', 'calls', 'support', 'settings', 'server-guide', 'manufacturing'];
   const designerKeys = ['tool-photo', 'tool-plan', 'tool-zoom-in', 'tool-zoom-out', 'tool-reset-view', 'tool-image-export', 'tool-save-view'];
   assert.equal(policyKeys.length, 49);

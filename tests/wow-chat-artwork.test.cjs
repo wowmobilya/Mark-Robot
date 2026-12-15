@@ -46,4 +46,14 @@ test('WOW CHAT direct Android download matches the published package metadata', 
   const guide = source('install-guide.js');
   assert.ok(guide.includes('/' + file));
   assert.ok(guide.includes('WOW-CHAT-' + meta.versionName + '.apk'));
+  for (const page of ['wow/index.html', 'business-updates/index.html']) {
+    const html = source(page);
+    const chat = html.match(/<section data-app="chat"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(chat?.includes('data-version="' + meta.versionCode + '"'), page);
+    assert.ok(chat.includes('data-sha256="' + meta.sha256 + '"'), page);
+    assert.ok(chat.includes('/' + file), page);
+    for (const [language, body] of Object.entries(meta.notes)) {
+      assert.ok(html.includes(JSON.stringify(body)), page + ' offline call notes in ' + language);
+    }
+  }
 });
