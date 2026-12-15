@@ -57,6 +57,14 @@ test('application access is founder only, revisioned, isolated, audited, and che
   for(const delta of [{confirmed:false},{appId:'platform'},{appId:'unknown'},{blockedRoles:['root']},{blockedRoles:['sales','sales']},{enabled:0},{workspaceId:f.foreignWorkspace}])
     await assert.rejects(apply(delta),/INVALID_REQUEST/);
   await assert.rejects(platformApps(f.owner,f.workspace,{...patch,blockedRoles:[null]}),/INVALID_REQUEST/);
+  const ownerAccess=()=>rpc("wow_apps.allowed($1,'owner','management')",[f.workspace]);
+  assert.equal(await ownerAccess(),false);
+  await assert.rejects(apply({appId:'management',blockedRoles:[]}),/INVALID_REQUEST/);
+  await apply({appId:'management',blockedRoles:['manager','sales','carpentry','assembly','warehouse','customer','custom']});
+  assert.equal(await ownerAccess(),true);
+  assert.equal(await rpc("wow_apps.allowed($1,'manager','management')",[f.workspace]),false);
+  await apply({appId:'management',enabled:false,revision:1,blockedRoles:[]});
+  assert.equal(await ownerAccess(),false);
   const value=await get();assert.deepEqual(value.apps.map(x=>x.appId),(await discoverApps()).map(a=>a.id).filter(k=>k!=='platform').sort());assert.equal(value.roles.custom,2);
   assert.equal(value.apps.find(x=>x.appId==='showroom').count,1);
   assert.equal((await get(f.foreignWorkspace)).roles.custom,undefined);
@@ -78,7 +86,7 @@ test('application access is founder only, revisioned, isolated, audited, and che
   await apply({appId:'mark',enabled:false});await assert.rejects(module('service','sync.pull',f.owner),/APP_ACCESS_DENIED/);
   await apply({revision:2,blockedRoles:[]});await room(f.owner);
   const chat=(await get()).apps.find(x=>x.appId==='chat');assert.equal(chat.revision,3);assert.equal(chat.history.length,3);
-  assert.equal(await rpc("(select count(*)::int from public.wow_platform_company_audit where workspace_id=$1 and action like 'app.%')",[f.workspace]),6);
+  assert.equal(await rpc("(select count(*)::int from public.wow_platform_company_audit where workspace_id=$1 and action like 'app.%')",[f.workspace]),8);
   await db.exec("insert into wow_apps.catalog(app_id,listed) values('fixture-warehouse',true)");
   assert.equal((await get()).apps.find(x=>x.appId==='fixture-warehouse').enabled,false);
   assert.ok((await readAll(f.owner)).includes('fixture-warehouse'));

@@ -1,0 +1,21 @@
+{
+  "id": "/management/",
+  "scope": "/management/",
+  "start_url": "/management/",
+  "display": "browser",
+  "name": "WOW Management",
+  "name_localized": {
+    "ar": "واو للإدارة",
+    "en": "WOW Management",
+    "tr": "WOW Yönetim",
+    "fr": "WOW Gestion",
+    "ru": "WOW Управление"
+  },
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    }
+  ]
+}

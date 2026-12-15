@@ -2,13 +2,17 @@
 (function(root){
   'use strict';
   const doc=root.document,html=doc.documentElement;
-  const surface=root.WFMarkChatApp?'chat':root.WFBusinessApp||root.WFWorkspaceUI;
+  const management=root.WFAndroidEdition?.management===true;
+  const surface=management?'management':root.WFMarkChatApp?'chat':root.WFBusinessApp||root.WFWorkspaceUI;
   const applications=['showroom','chat','accounting'];
   if(surface==='mark')applications.unshift('mark');
-  if(!applications.includes(surface)||root.WFSubscriptionWorkspace)return;
+  if(!management&&!applications.includes(surface)||root.WFSubscriptionWorkspace)return;
   const languages=['ar','en','tr','fr','ru'];
   const lang=()=>languages.includes(html.lang)?html.lang:'ar';
   const words={
+    company:['إدارة التطبيقات','Manage apps','Uygulamaları yönet','Gérer les applications','Управление приложениями'],
+    adminBadge:['مدير الشركة','Company admin','Şirket yöneticisi','Admin de l’entreprise','Администратор компании'],
+    adminHint:['مالك الشركة الموثّق','Verified company owner','Doğrulanmış şirket sahibi','Propriétaire vérifié','Подтверждённый владелец компании'],
     title:['اشتراك الشركة','Company subscription','Şirket aboneliği','Abonnement de l’entreprise','Подписка компании'],
     details:['الباقة وطلبات الوصول','Plan and access requests','Plan ve erişim istekleri','Forfait et demandes d’accès','Тариф и заявки на доступ'],
     shared:['حساب واحد لتطبيقات الشركة حسب صلاحياتك.','One account for company apps, based on your permissions.','Şirket uygulamalarında izinlerinize göre tek hesap.','Un seul compte pour les applications selon vos droits.','Один аккаунт для приложений компании с учётом ваших прав.'],
@@ -45,7 +49,7 @@
     discard:['هل تريد تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?','Kaydedilmemiş değişiklikler silinsin mi?','Abandonner les modifications ?','Отменить несохранённые изменения?']
   };
   const t=key=>words[key][languages.indexOf(lang())];
-  const name=app=>app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
+  const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
     device:'M9 3h6q3 0 3 3v12q0 3-3 3H9q-3 0-3-3V6q0-3 3-3ZM11 17h2',
@@ -79,30 +83,39 @@
     const state=client.getSnapshot(),actor=state.currentAccount;
     if(!state.authenticated||state.mode!=='remote'||!state.workspaceId||!actor?.id||state.userId!==actor.id||
       actor.status!=='active'||!actor.role||actor.role==='customer')return null;
+    if(management&&(actor.role!=='owner'||state.offlineVerified||root.navigator.onLine===false))return null;
     return {client,actor,workspaceId:state.workspaceId,
       key:JSON.stringify([state.workspaceId,actor.id,actor.role,actor.sessionVersion,state.authGeneration])};
   }
   function canManage(){
     const access=root.WFAccountAccess;
-    return !!root.WFAccounts?.mountCompany&&access.can('accounts.edit')&&access.can('settings.view')&&access.appAllowed(surface);
+    return (!management||session()?.actor.role==='owner')&&!!root.WFAccounts?.mountCompany&&access.can('accounts.edit')&&access.can('settings.view')&&access.appAllowed(surface);
   }
   const date=value=>value&&Number.isFinite(Date.parse(value))?
     new Intl.DateTimeFormat(lang(),{dateStyle:'medium'}).format(new Date(value)):'';
   let live=null;
   function open(app=surface,showDevices=false){
     const context=session();
-    if(!context||!applications.includes(app)||live||root.WFAccountAccess.isRevalidating())return;
+    const activated=!management||root.WFAccountAccess.appAllowed(surface);
+    // Before activation the owner can only review or request this package.
+    const choices=activated?applications:[surface];
+    if(management&&activated&&app===surface){
+      const current=doc.querySelector('.mk-workspace-choice[aria-pressed=true]')?.dataset.workspace;
+      app=choices.includes(current)?current:'accounting';
+    }
+    if(!context||!choices.includes(app)||live||root.WFAccountAccess.isRevalidating())return;
+    const title=management&&activated?'company':'title';
     const {client,workspaceId,actor,key}=context;
     const dialog=node('dialog','wf-sub-dialog');
     dialog.id='wfSubscriptionDialog';dialog.setAttribute('aria-labelledby','wfSubHeading');
-    const header=node('header','wf-sub-head'),heading=node('h2','',t('title'));
+    const header=node('header','wf-sub-head'),heading=node('h2','',t(title));
     heading.id='wfSubHeading';heading.tabIndex=-1;
     const body=node('div','wf-sub-body'),slot=node('div','wf-sub-slot'),summary=node('section','wf-sub-summary');
     const feedback=node('p','wf-sub-feedback'),controls=node('div','wf-sub-actions'),log=node('div','wf-sub-history');
     feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
     let accountDispose,ownerJoin,timer,request,writing=false,review='',snapshot=null;
     const stop=new AbortController();
-    const current=()=>dialog.open&&session()?.key===key;
+    const current=()=>dialog.open&&session()?.key===key&&(!management||root.WFAccountAccess.appAllowed(surface)===activated);
     const valid=()=>current()&&!root.WFAccountAccess.isRevalidating();
     function dispose(){
       if(stop.signal.aborted)return;
@@ -115,7 +128,7 @@
       }
       if(close||!accountDispose){dispose();return;}
       accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
-      heading.textContent=t('title');back.hidden=true;heading.focus();load();
+      heading.textContent=t(title);back.hidden=true;heading.focus();load();
     }
     function pairing(){
       if(actor.role!=='owner'||!root.WFCompanyJoin?.mountPairing)return null;
@@ -177,14 +190,14 @@
     const close=button('close','close',()=>leave(true),true);
     header.append(back,heading,close);dialog.append(header,body,slot);slot.hidden=true;
     const picker=node('label','wf-sub-picker'),select=node('select');
-    for(const id of applications)select.add(new Option(name(id),id,false,id===app));
+    for(const id of choices)select.add(new Option(name(id),id,false,id===app));
     picker.append(node('span','',t('app')),select);
     const refresh=button('refresh','refresh',()=>load(),true);
     const line=node('div','wf-sub-selection');line.append(picker,refresh);
     const identity=node('div','wf-sub-identity');identity.append(icon('card'),node('bdi','',actor.name||actor.username),node('small','',t('shared')));
     body.append(identity,line,summary,feedback,controls,log);
     const rewards=root.WFWorkerRewardEntry?.launchButton();
-    if(rewards)body.append(rewards);
+    if(activated&&rewards)body.append(rewards);
     doc.body.append(dialog);
     const managerAvailable=canManage();
     if(managerAvailable){
@@ -312,7 +325,7 @@
         if(current()&&!accountDispose)select.focus({preventScroll:true});
       }
     }
-    select.onchange=()=>{if(!writing&&applications.includes(select.value)){app=select.value;load();}};
+    select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;load();}};
     live={dispose,check};
     dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
     dialog.onclose=dispose;
@@ -337,9 +350,32 @@
     return {id:'subscription',title:t('title'),description:t('details'),icon:'order',onSelect:()=>open()};
   }
   function addRestrictedAction(gate,app){
-    if(session()&&applications.includes(app))gate.append(button('title','card',()=>open(app)));
+    if(session()&&(applications.includes(app)||management&&app===surface))gate.append(button('title','card',()=>open(app)));
   }
-  root.WFSubscriptionWorkspace=Object.freeze({open,chatItem,addRestrictedAction});
+  const badge=node('span','wf-company-badge'),caption=node('span');
+  badge.append(icon('yes'),caption);badge.hidden=true;
+  function attachOwnerBadge(host){
+    if(host&&!host.contains(badge))host.append(badge);
+  }
+  const companyButton=management?button('company','users',()=>{
+    if(session()?.actor.role==='owner'&&canManage())open();
+  }):null;
+  if(companyButton){
+    companyButton.id='wfCompanyApps';companyButton.hidden=true;
+    companyButton.dataset.markMotion='card';companyButton.setAttribute('aria-haspopup','dialog');
+    const mount=()=>{
+      const brief=doc.querySelector('#mkWork .mk-brief');
+      if(!brief)return false;
+      if(!brief.contains(companyButton))brief.insertBefore(companyButton,brief.querySelector('.mk-identity'));
+      return true;
+    };
+    if(!mount()){
+      const dashboard=doc.getElementById('page-dashboard');
+      const observer=new MutationObserver(()=>{if(mount())observer.disconnect();});
+      if(dashboard)observer.observe(dashboard,{childList:true,subtree:true});
+    }
+  }
+  root.WFSubscriptionWorkspace=Object.freeze({open,chatItem,addRestrictedAction,attachOwnerBadge});
   const nav=doc.querySelector('#sidebar .wf-nav-settings'),tabs=doc.querySelector('#page-settings .wf-settings-workspace .tabs');
   const shortcut=node('button','nav-item'),tab=node('button','tab-btn');
   shortcut.id='wfSidebarSubscription';tab.id='wf-settings-tab-subscription';
@@ -354,14 +390,21 @@
   function translate(){
     if(currentLocale===lang())return;
     currentLocale=lang();
+    badge.title=t('adminHint');caption.textContent=t('adminBadge');
+    if(companyButton)companyButton.lastChild.textContent=t('company');
     live?.dispose();
     shortcut.lastChild.textContent=tab.querySelector('.wf-sub-caption').textContent=t('title');
     tab.lastChild.textContent=t('details');
   }
   function reflect(){
     live?.check();
+    const context=session(),visible=!!context;
+    const verified=context?.actor.role==='owner'&&root.WFAccountAccess.appAllowed(surface)&&
+      !context.client.getSnapshot().offlineVerified;
+    if(surface!=='chat')attachOwnerBadge(doc.querySelector('#wfAccountSession strong')?.parentElement);
+    badge.hidden=!verified;
+    if(companyButton)companyButton.hidden=!verified||!canManage();
     if(surface==='chat')return;
-    const visible=!!session();
     if(shortcut.dataset.wfNavUnavailable!==String(!visible))shortcut.dataset.wfNavUnavailable=String(!visible);
     if(!visible)shortcut.hidden=true;
     tab.hidden=!visible||!root.WFAccountAccess.can('settings.view');

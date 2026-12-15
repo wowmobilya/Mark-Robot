@@ -56,6 +56,7 @@ returns boolean language sql stable set search_path='' as $$
   select exists(select 1 from wow_apps.catalog c
     left join wow_apps.access a on a.workspace_id=wid and a.app_id=c.app_id
     where wid is not null and account_role is not null and c.listed and c.app_id=app
+      and (app<>'management' or account_role='owner')
       and coalesce(a.enabled,c.initially_enabled and wow_apps.bundled(c.app_id))
       and not (account_role=any(coalesce(a.blocked_roles,'{}'::text[]))))
 $$;
@@ -126,7 +127,8 @@ begin
     app:=p_change->>'appId'; version_in:=(p_change->>'revision')::integer; enabled_in:=(p_change->>'enabled')::boolean;
     if jsonb_array_length(p_change->'blockedRoles')>cardinality(roles) then raise exception 'INVALID_REQUEST';end if;
     denied:=array(select r from unnest(roles) r where (p_change->'blockedRoles') ? r);
-    if cardinality(denied)<>jsonb_array_length(p_change->'blockedRoles') or
+    if (app='management' and enabled_in and denied<>array_remove(roles,'owner')) or
+       cardinality(denied)<>jsonb_array_length(p_change->'blockedRoles') or
        (enabled_in and cardinality(denied)=cardinality(roles)) then raise exception 'INVALID_REQUEST';end if;
     perform pg_advisory_xact_lock(hashtextextended('wow-apps/'||p_workspace::text,0));
     perform 1 from wow_apps.catalog where app_id=app and listed for share;

@@ -239,7 +239,10 @@
   const auditActions=new WeakMap();
   const hiddenDisplays=new WeakMap();
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
-  const surface=root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
+  const management=root.WFAndroidEdition?.management===true;
+  const surface=management?'management':root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
+  const inEdition=route=>!management||root.WFBusinessRoutes?.directory(String(route).replace(/^#/,''))===true;
+  let needsVerification=management&&root.navigator?.onLine===false;
   const sectionsByApp=new Map([
     ['chat','chat'],['finance','accounting'],['payroll','accounting'],['metals','accounting'],
     ['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
@@ -270,6 +273,9 @@
   function appAllowed(app,state){
     if(typeof app!=='string'||app==='platform'||!/^[a-z][a-z0-9-]{0,39}$/.test(app))return false;
     const scope=remoteMode?state:state.currentAccount?.role==='owner'&&linked?.linkedOwner&&linked.authenticated?linked:null;
+    if(app==='management'&&(!remoteMode||!scope?.authenticated||scope.offlineVerified||!scope.workspaceId||
+        scope.mode!=='remote'||scope.currentAccount?.role!=='owner'||!scope.userId||scope.userId!==scope.currentAccount.id||
+        needsVerification||root.navigator?.onLine===false||!scope.allowedApps?.includes?.('management')))return false;
     if(!scope)return bundledApps.includes(app);
     if(!scope.currentAccount||scope.currentAccount.status!=='active'||!(scope.authenticated||scope.offlineVerified))return false;
     if(remoteMode&&app===surface&&!hasEntryRoute(app,scope.currentAccount))return false;
@@ -281,11 +287,26 @@
       (scope.restrictedApps===undefined||Array.isArray(scope.restrictedApps)&&!scope.restrictedApps.includes(app));
   }
   const scopeKey=state=>JSON.stringify([state?.workspaceId,state?.userId,state?.authenticated,state?.offlineVerified,
-    state?.linkedOwner,state?.allowedApps,state?.restrictedApps]);
+    state?.linkedOwner,state?.allowedApps,state?.restrictedApps,management&&needsVerification]);
+  const managementRoutes=new Map([
+    ['accounting','finance cashboxes reports payroll metals manufacturing workflows product-costs cost-analysis material-library purchase-planner purchase-followup review-center add-product'],
+    ['showroom','cart select-client-type select-invoice-type create-invoice gallery gallery-orders my-orders gallery-studio add-company'],
+    ['chat','chat'],
+    ['business','companies invoices payment-management invoice-archive products exchange quick-barcode package-labels print-history wfAccountStatementNav wfShowroomCardsNav']
+  ].flatMap(([app,routes])=>routes.split(' ').map(route=>[route,app])));
+  function hasBusiness(state){return appAllowed('accounting',state)||appAllowed('showroom',state);}
+  function routeAllowed(state,route){
+    if(!management)return true;
+    if(!inEdition(route))return false;
+    const app=managementRoutes.get(route);
+    return app==='business'?hasBusiness(state):!app||appAllowed(app,state);
+  }
   function inScope(state,key){
     if(!appAllowed(surface,state))return false;
+    if(management&&(key==='@edition:blocked'||/^(?:assistant|server|cad|designer)\./.test(key)))return false;
     if(typeof key!=='string')return true;
     if(key.startsWith('@route:')){
+      if(!routeAllowed(state,key.slice(7)))return false;
       if(key==='@route:workflows')return appAllowed('accounting',state);
       key=policy.permissionForRoute(key.slice(7));
     }
@@ -296,6 +317,12 @@
   function checkApp(state){
     const route=doc.querySelector('.page.active')?.id?.replace(/^page-/,'');
     const section=route==='workflows'?'accounting':route&&sectionsByApp.get(policy.permissionForRoute(route)?.split('.')[0]);
+    if(management&&route&&appAllowed(surface,state)&&!routeAllowed(state,route)){
+      if(resumeChecking)return;
+      root.showPage?.('dashboard',false);
+      if(appGate){appGate.close();appGate.remove();appGate=null;resolveGate?.();resolveGate=pendingGate=null;}
+      return;
+    }
     const paused=!appAllowed(surface,state)?surface:section&&!appAllowed(section,state)?section:null;
     if(!paused){
       appGate?.close();appGate?.remove();appGate=null;resolveGate?.();resolveGate=pendingGate=null;return;
@@ -317,13 +344,13 @@
       pendingGate=new Promise(resolve=>{resolveGate=resolve;});
       doc.body.append(appGate);
     }
-    const names={mark:locale()==='ar'?'مارك روبوت':'Mark Robot',chat:'WOW CHAT',
+    const names={...(management?{management:root.WFAndroidEdition.name()}:{}),mark:locale()==='ar'?'مارك روبوت':'Mark Robot',chat:'WOW CHAT',
       showroom:root.WFBusinessRoutes?.name('showroom')||'WOW Sales',accounting:root.WFBusinessRoutes?.name('accounting')||'WOW Accounting'};
     const title=make('h2','',names[paused]||paused);title.id='wf-app-restricted-title';
     appGate.replaceChildren(title,make('p','',text('appPaused')));
     for(const [key,name] of Object.entries(names)){
       // A paused submodule can still offer a return to this app's own authorized home.
-      if(businessEntry&&key!==surface)continue;
+      if(management||businessEntry&&key!==surface)continue;
       if(!appAllowed(key,state)||!hasEntryRoute(key,state.currentAccount))continue;
       const a=make('a','',name),url=new URL(key==='mark'?'/':'/'+key+'/',root.location.origin);
       const mode=new URLSearchParams(root.location.search).get('wf-cloud');
@@ -345,6 +372,7 @@
     return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));
   }
   function canRoute(route){
+    if(!inEdition(route)||management&&!appAllowed(surface,snapshot()))return false;
     if(checking||resumeChecking||explicitLockPending)return false;
     const state=snapshot();return !state.configured||inScope(state,'@route:'+String(route).replace(/^#/,''))&&policy.canRoute(state.currentAccount,route);
   }
@@ -385,12 +413,16 @@
         brand.replaceChildren(make('span','',first),' '+rest.join(' '));
       }
     }else if(brand&&root.WFMarkChatApp&&root.WOWChatBrand)root.WOWChatBrand.paint(brand,locale());
+    else if(brand&&root.WFAndroidEdition)brand.textContent=root.WFAndroidEdition.name();
     else if(brand)brand.textContent=root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     entryLayout?.updateAccess?.();
     if(rememberCaption)rememberCaption.textContent=text('rememberMember');
     loginTitle.textContent=text('title');loginIntro.textContent=text(remoteMode?'introCloud':'introLocal');
     userCaption.textContent=text('username');passwordCaption.textContent=text('password');
-    productLine.textContent=text(businessEntry?root.WFBusinessApp+'Product':root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(sharedEntry?'entryHelp':'sessionInfo');
+    productLine.textContent=management?({
+      ar:'المحاسبة · المعرض · الشات',en:'Accounting · Showroom · Chat',tr:'Muhasebe · Mağaza · Sohbet',
+      fr:'Comptabilité · Ventes · Chat',ru:'Бухгалтерия · Магазин · Чат'
+    })[locale()]||'WOW Management':text(businessEntry?root.WFBusinessApp+'Product':root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(sharedEntry?'entryHelp':'sessionInfo');
     submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
     showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
     showPassword.title=text(password.type==='password'?'show':'hide');
@@ -646,12 +678,15 @@
     lockSurface.dataset.wfNativeKeyboard='';
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
-    const name=root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
+    const name=root.WFAndroidEdition?root.WFAndroidEdition.name():root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
     const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
     if(root.WFMarkChatApp)root.WOWChatBrand?.paint(brandName,locale());
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();
-    if(businessEntry){
+    if(root.WFAndroidEdition){
+      const image=make('img','wf-edition-face');image.src=root.WFAndroidEdition.icon;image.alt='';
+      image.width=192;image.height=192;face.replaceChildren(image);
+    }else if(businessEntry){
       face.dataset.entryLogo='';face.replaceChildren(businessMascot());
     }else if(root.WFMarkChatApp){
       face.dataset.chat='true';face.dataset.entryLogo='';
@@ -882,6 +917,7 @@
     resumeVerification=fresh().catch(refreshFailed).finally(()=>{
       resumeVerification=null;
       resumeChecking=false;scheduleControls();
+      if(management&&booted&&!explicitLockPending&&!reloading&&snapshot().currentAccount)checkApp(snapshot());
       root.dispatchEvent?.(new root.Event('wf-account-access-change'));
     });
     return resumeVerification;
@@ -895,11 +931,15 @@
   }
   function onSnapshot(state){
     if(!remoteMode)root.WFCloud?.localIdentityChanged?.();
+    if(management&&['offline','error'].includes(state.connection))needsVerification=true;
+    if(management&&state.connection==='online'&&state.authenticated&&root.navigator?.onLine!==false&&state.lastVerifiedAt>lastSnapshot?.lastVerifiedAt)needsVerification=false;
     const previous=lastSnapshot;lastSnapshot=state;refreshFounder(state);
     if(booted&&state.configured&&!state.currentAccount){if(!explicitLockPending)invalidate();return;}
     if(previous?.currentAccount&&state.currentAccount&&booted&&
       (previous.currentAccount.id!==state.currentAccount.id||remoteMode&&previous.workspaceId!==state.workspaceId)){invalidate();return;}
     const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|'),scopeKey(state)].join(':');
+    if(booted&&management&&previous?.authenticated&&state.authenticated&&
+      appAllowed(surface,state)&&hasBusiness(previous)!==hasBusiness(state)&&!explicitLockPending){invalidate();return;}
     if(booted&&key!==lastUIKey&&!explicitLockPending)checkApp(state);
     if(booted&&state.lastError==='APP_ACCESS_DENIED'&&Date.now()>deniedCheck){
       deniedCheck=Date.now()+15000;fresh().catch(refreshFailed);
@@ -988,6 +1028,11 @@
     '#wfCartNav,#qblCartFab':'invoices.edit'
   };
   function requiredForElement(element){
+    if(management){
+      const route=element.dataset?.page||element.dataset?.wfModuleRoute||element.dataset?.quickRoute||
+        element.getAttribute?.('onclick')?.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
+      if(route&&!routeAllowed(snapshot(),route.replace(/^#/,'')))return '@edition:blocked';
+    }
     const explicit=element.dataset?.wfPermission;if(explicit)return explicit;
     if(element.id==='headerSettingsBtn'&&!can('settings.view')&&can('@personal:device'))return '@personal:device';
     for(const [selector,key]of Object.entries(selectorPermissions))if(element.matches?.(selector))return key;
@@ -1036,7 +1081,7 @@
   }
   function syncControls(){
     controlsQueued=false;if(checking||resumeChecking)return;
-    const selectors=['[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
+    const selectors=[...(management?['[data-wf-module-route]','[data-quick-route]']:[]),'[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
     doc.querySelectorAll(selectors).forEach(applyControl);
     for(const group of doc.querySelectorAll('.wf-destination,.wf-destination-row')){
       const trigger=group.querySelector('[data-page]');setPermissionHidden(group,!!trigger?.hasAttribute('data-wf-access-hidden'));
@@ -1274,6 +1319,11 @@
   new MutationObserver(()=>{translateLock();updateSession();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')verifyResume();});
   root.addEventListener('pageshow',event=>{if(event.persisted)verifyResume();});
+  if(management)root.addEventListener('offline',()=>{
+    needsVerification=true;lastUIKey='';
+    if(booted&&snapshot().currentAccount&&!explicitLockPending)checkApp(snapshot());
+    root.dispatchEvent(new root.Event('wf-account-access-change'));
+  });
   for(const event of ['online','focus'])root.addEventListener(event,()=>{if(booted&&remoteMode&&snapshot().currentAccount)verifyResume();});
   root.setInterval(()=>{if(booted&&snapshot().configured&&doc.visibilityState==='visible')fresh().catch(refreshFailed);},30000);
 })(typeof window==='object'?window:globalThis);

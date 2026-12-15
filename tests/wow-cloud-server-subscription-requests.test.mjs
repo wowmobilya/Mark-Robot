@@ -195,7 +195,7 @@ test('subscription requests verify live identities, company boundaries, effectiv
     await post({...request,workspaceId:b},peer,403);
   });
   await t.test('provisioning atomically creates one company, plan, unredeemed invitation and bound approval',async()=>{
-    const subject={...apply(),companyName:'Atomic Shop',contact:'atomic@fixture.invalid'};
+    const subject={...apply(),app:'management',companyName:'Atomic Shop',contact:'atomic@fixture.invalid'};
     await post(subject,null,200,{'cf-connecting-ip':'192.0.2.77'});
     const row=(await post({action:list},founder)).requests.find(x=>x.companyName===subject.companyName);
     const setupToken=randomBytes(32).toString('hex');
@@ -220,6 +220,10 @@ test('subscription requests verify live identities, company boundaries, effectiv
     assert.equal(await value("select count(*)::int as value from public.wow_accounts where workspace_id=$1",receipt.workspaceId),0);
     assert.equal(await value("select count(*)::int as value from public.wow_setup_claims where workspace_id=$1 and token_hash=$2 and used_at is null and expires_at between now()+interval '59 minutes' and now()+interval '61 minutes'",receipt.workspaceId,claim),1);
     assert.deepEqual(await post(provision,founder),receipt);
+    assert.equal(await value("select revision as value from wow_apps.access where app_id='management' and workspace_id=$1",receipt.workspaceId),1);
+    assert.equal(await value("select wow_apps.allowed($1,'owner','management') as value",receipt.workspaceId),true);
+    assert.equal(await value("select wow_apps.allowed($1,'manager','management') as value",receipt.workspaceId),false);
+    assert.equal(await value("select wow_apps.allowed($1,'owner','management') as value",b),false);
     await post(provision,await person(),409);
     await post({...provision,subscription:{...provision.subscription,durationDays:10}},founder,409);
     await post({...provision,setupToken:randomBytes(32).toString('hex')},founder,409);

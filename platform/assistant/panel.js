@@ -192,9 +192,10 @@
       body.append(actions,h(w('roleScope')),note(w('roleNote')));
       const grid=node('div','mk-roles');
       for(const role of apps.roles){
+        if(focusedApp==='management'&&role!=='owner')continue;
         const allowed=company.status==='active'&&row.enabled&&!row.blockedRoles.includes(role),cmd=allowed?'block':'allow';
         const b=make('mk-role','',()=>propose(cmd,role));
-        b.dataset.role=role;b.disabled=!editable||!row.enabled&&!firstUse;b.setAttribute('aria-pressed',String(allowed));
+        b.dataset.role=role;b.disabled=!editable||!row.enabled&&!firstUse||focusedApp==='management'&&allowed;b.setAttribute('aria-pressed',String(allowed));
         b.append(node('strong','',w(role)+' · '+number(view.apps.roles[role]??0)),node('small','',w(allowed?'allowed':'denied')+(b.disabled?'':' · '+w(cmd))));
         grid.append(b);
       }

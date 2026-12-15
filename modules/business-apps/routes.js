@@ -14,11 +14,19 @@
     accounting:['واو للمحاسبة','WOW Accounting','WOW Muhasebe','WOW Comptabilité','WOW Бухгалтерия']
   };
   const app=root.WFBusinessApp;
+  const management=root.WFAndroidEdition?.management===true;
+  // Keep this edition opt-in for new routes, including future Mark modules.
+  const company=new Set(['dashboard','companies','invoices','payment-management','invoice-archive','products','exchange','settings',
+    'global-search','notifications','chat','communications','files','daily-tasks','wfAccountStatementNav','wfShowroomCardsNav',
+    'add-company','select-client-type','select-invoice-type','create-invoice','cart','quick-barcode','gallery','gallery-orders',
+    'my-orders','gallery-studio','package-labels','print-history','finance','cashboxes','reports','payroll','metals','manufacturing',
+    'workflows','add-product','product-costs','cost-analysis','material-library','purchase-planner','purchase-followup','review-center']);
   const directories=new Map([['showroom',showroom],['accounting',accounting]]);
   const locale=()=>['ar','en','tr','fr','ru'].indexOf(root.document.documentElement.lang);
   const name=key=>names[key]?.[locale()]||names[key]?.[1]||'Mark Robot';
   const summaryName=()=>['موجز اليوم','Today at a glance','Gün özeti','Résumé du jour','Обзор дня'][locale()]||'Today at a glance';
   const directory=(route,id)=>{
+    if(management)return !route&&!id||company.has(route||id);
     if(!app)return true;
     const routes=directories.get(app);
     if(!routes)return false;
@@ -47,6 +55,6 @@
     }
     return url.href;
   }
-  root.WFBusinessRoutes=Object.freeze({name,summaryName,directory,initial,available,href});
+  root.WFBusinessRoutes=Object.freeze({management,name,summaryName,directory,initial,available,href});
   if(app)root.WFAccountAccess?.prepareBusinessEntry?.();
 })(window);

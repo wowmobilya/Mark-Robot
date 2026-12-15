@@ -58,7 +58,7 @@
     return value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
   }
   function mount({client,app,locale}){
-    if(!client?.request||!['mark','accounting','showroom','chat'].includes(app))return null;
+    if(!client?.request||!['mark','accounting','showroom','chat','management'].includes(app))return null;
     const words=()=>copy[locale()]||copy.en;
     const trigger=node('button'),surface=node('section','wf-subscription-entry');
     trigger.type='button';trigger.id='wfSubscriptionTab';surface.id='wfSubscriptionEntry';
@@ -89,7 +89,7 @@
     surface.append(header,form,activate);
     let busy=false,attempt=null,received=false;
     function render(){
-      const w=words(),product=app==='chat'?'WOW CHAT':app==='mark'?(locale()==='ar'?'مارك روبوت':'Mark Robot'):root.WFBusinessRoutes?.name(app)||app;
+      const w=words(),product=root.WFAndroidEdition?root.WFAndroidEdition.name():app==='chat'?'WOW CHAT':app==='mark'?(locale()==='ar'?'مارك روبوت':'Mark Robot'):root.WFBusinessRoutes?.name(app)||app;
       trigger.textContent=w.subscribe;
       title.textContent=received?w.received:w.owner+' · '+product;
       description.textContent=received?w.next:w.intro;

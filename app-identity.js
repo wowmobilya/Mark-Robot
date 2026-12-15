@@ -70,7 +70,7 @@
   // Old preference records can still be read in backups. An installed platform
   // surface always uses its own published brand; a company logo belongs on its documents.
   const locale=()=>document.documentElement.lang||'ar';
-  function current(){return {...normalize({},locale()),...(window.WFBusinessApp?{name:window.WFBusinessRoutes.name(window.WFBusinessApp)}:window.WFMarkChatApp?{name:window.WOWChatBrand?.name(locale())||'WOW CHAT'}:{})};}
+  function current(){return {...normalize({},locale()),...(window.WFAndroidEdition?{name:window.WFAndroidEdition.name()}:window.WFBusinessApp?{name:window.WFBusinessRoutes.name(window.WFBusinessApp)}:window.WFMarkChatApp?{name:window.WOWChatBrand?.name(locale())||'WOW CHAT'}:{})};}
   const ui={
     ar:['هوية التطبيق والتثبيت','ثبّت مارك ربوت','يُضبط اسم الشركة وشعار مستنداتها من إعدادات الشركة.'],
     en:['App identity and installation','Install Mark Robot','Set your company name and document logo in company settings.'],
@@ -95,7 +95,7 @@
     if(window.WFMarkChatApp)return;
     document.documentElement.classList.add('wf-app-identity-active');
     if(document.title!==identity.name)document.title=identity.name;
-    for(const id of ['wfSidebarLogo','about-app-logo']){const image=document.getElementById(id);const icon=window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-192.png':DEFAULT_LOGO;if(image&&image.getAttribute('src')!==icon)image.setAttribute('src',icon);}
+    for(const id of ['wfSidebarLogo','about-app-logo']){const image=document.getElementById(id);const icon=window.WFAndroidEdition?.icon|| (window.WFBusinessApp?'/'+window.WFBusinessApp+'/icon-192.png':DEFAULT_LOGO);if(image&&image.getAttribute('src')!==icon)image.setAttribute('src',icon);}
     for(const selector of ['#wfSidebarBrand > strong','.navbar .wf-nav-wordmark > bdi','#stab-about .wf-about-identity h2']){
       const host=document.querySelector(selector);if(!host)continue;
       if(host.textContent!==identity.name)host.textContent=identity.name;host.dir='auto';host.title=identity.name;

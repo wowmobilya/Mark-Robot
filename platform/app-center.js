@@ -28,6 +28,7 @@
     missing:['بلا اشتراك','No subscription','Abonelik yok','Sans abonnement','Без подписки'],
     unknown:['تعذّر التحقق','Unverified','Doğrulanamadı','Non vérifié','Не проверено'],
     checking:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
+    companyOwner:['واو للإدارة مخصّص لمالك الشركة الموثّق. تفعيل التطبيق يحافظ على صلاحيات المحاسبة والمعرض والشات.','WOW Management is for the verified owner. Activation keeps the existing accounting, showroom and chat permissions.','WOW Yönetim doğrulanmış şirket sahibine özeldir. Etkinleştirme uygulama izinlerini değiştirmez.','WOW Gestion est réservé au propriétaire vérifié. Les droits des trois applications restent inchangés.','WOW Управление доступно только подтверждённому владельцу. Права трёх приложений сохраняются.'],
     open:['فتح','Open','Aç','Ouvrir','Открыть'],
     search:['بحث سريع','Quick search','Hızlı arama','Recherche rapide','Быстрый поиск'],
     find:['قسم أو شركة في هذه الصفحة','Section or company on this page','Bu sayfada bölüm veya şirket','Rubrique ou société sur cette page','Раздел или компания на странице'],
@@ -598,6 +599,7 @@
         return;
       }
       const stored=drafts.get(key),stale=!!stored&&stored.revision!==source.revision;
+      const ownerOnly=app.id==='management';
       const firstUse=!source.enabled&&source.revision===0&&!source.blockedRoles.length;
       const draft=stored||{enabled:source.enabled,blockedRoles:[...source.blockedRoles],revision:source.revision};
       const top=el('div','ac-head'),title=el('h3','',name(app)),toggle=el('button','ac-toggle');
@@ -612,6 +614,7 @@
       if(firstUse)editor.append(activation);
       if(t(app.id+'Note'))editor.append(el('p','ac-note',t(app.id+'Note')));
       const field=el('fieldset','ac-roles'),picks=el('div','ac-options'),note=el('p','ac-note',t('roleNote'));
+      if(ownerOnly)note.textContent=t('companyOwner');
       field.append(el('legend','',t('access'),'key'),picks,note);
       const indicator=el('p','ac-pending'),buttons=el('div','ac-buttons'),reviewBtn=el('button','ac-primary',t('save'),'eye'),reset=el('button','ac-secondary',t('reset'),'reset');
       // Keep bounded edit history private to this company view and this app revision.
@@ -630,12 +633,14 @@
       }
       const label=el('label','ac-copy-source',t('source'));
       label.append(from,el('small','ac-note',t('copyHint')));
-      controls.append(undo,redo,adminOnly,label,copy);
+      controls.append(undo,redo);
+      if(!ownerOnly)controls.append(adminOnly,label,copy);
       extras.append(el('summary','',t('draftTools'),'edit'),el('p','ac-note',t('draftOnly')),controls);
       extras.ontoggle=()=>{if(extras.open)motion(controls);};
       const matches=()=>current()&&toggle.isConnected&&select.value===id&&selected===app&&row(app.id)===source;
       const editable=()=>matches()&&!busy&&!stale&&!review?.open;
       function change(next){
+        if(ownerOnly&&next)next={enabled:next.enabled,blockedRoles:next.enabled?roles.filter(role=>role!=='owner'):[]};
         if(!editable()||!next||same(draft,next))return;
         if(stack.undo.length>=32)stack.undo.shift();
         stack.undo.push(snapshot(draft));stack.redo.length=0;
@@ -662,13 +667,13 @@
         const dirty=!same(source,draft),invalid=draft.enabled&&draft.blockedRoles.length===roles.length;
         const paused=data.status==='suspended';
         const covered=paused?0:sum(roles.filter(r=>permitted(draft,r)));
-        activation.hidden=draft.enabled;
+        activation.hidden=ownerOnly||draft.enabled;
         summaryTitle.textContent=(dirty?t('draft')+' · ':'')+t('covered');
         eligible.dir='ltr';eligible.textContent=num(covered)+' / '+num(total);
         summary.dataset.tone=paused?'off':stateOf(draft);
         bar.style.transform='scaleX('+(total?covered/total:0)+')';
         if(dirty)drafts.set(key,draft);else drafts.delete(key);
-        field.disabled=stale||!draft.enabled;toggle.disabled=stale;toggle.textContent=t(draft.enabled?'on':'off');toggle.setAttribute('aria-checked',String(draft.enabled));
+        field.disabled=ownerOnly||stale||!draft.enabled;toggle.disabled=stale;toggle.textContent=t(draft.enabled?'on':'off');toggle.setAttribute('aria-checked',String(draft.enabled));
         for(const input of picks.querySelectorAll('input')){
           const allowed=!draft.blockedRoles.includes(input.dataset.role);
           input.checked=allowed&&(!firstUse||draft.enabled);
@@ -690,6 +695,7 @@
         tools.sync(data);
       }
       for(const role of roles){
+        if(ownerOnly&&role!=='owner')continue;
         const box=el('label'),input=el('input');input.type='checkbox';input.checked=!draft.blockedRoles.includes(role);input.dataset.role=role;
         input.onchange=()=>{
           change({...draft,blockedRoles:roles.filter(r=>r===role?!input.checked:draft.blockedRoles.includes(r))});

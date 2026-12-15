@@ -67,7 +67,9 @@
       backButton=el('button',null,'wf-chat-settings-back');backButton.type='button';
       if(icon)backButton.append(icon('back'));backButton.onclick=()=>detail?home():close();
       heading=el('h1',title());heading.tabIndex=-1;
-      header.append(backButton,heading);content=el('div',null,'wf-chat-settings-content');page.append(header,content);host.append(page);
+      header.append(backButton,heading);
+      if(root.WFMarkChatApp)root.WFSubscriptionWorkspace?.attachOwnerBadge?.(header);
+      content=el('div',null,'wf-chat-settings-content');page.append(header,content);host.append(page);
       page.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();detail?home():close();}});
       home();backButton.focus({preventScroll:true});
     }

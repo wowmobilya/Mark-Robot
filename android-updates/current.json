@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 50,
-  "versionName": "0.6.44",
-  "sha256": "015f512a6b0d55e9bb3a44db95ef97595f20a4047aaea74f1fcd1a6c790d5466",
-  "size": 3399489,
+  "versionCode": 51,
+  "versionName": "0.6.45",
+  "sha256": "0906f18ca10cd2971bc3e08abebda74bd87bdf8a3078a01b08e22a4ec61eeb7f",
+  "size": 3575673,
   "notes": {
-    "en": "Sign in online so Mark can save the accounting and showroom data you can access. Only saved data is available offline. If the home screen cannot open offline, the app tries again automatically when the connection returns.",
-    "ar": "سجّل الدخول بوجود الإنترنت ليحفظ مارك بيانات المحاسبة والمعرض حسب صلاحياتك. عند انقطاع الاتصال تظهر البيانات المحفوظة فقط. إذا تعذّر فتح الصفحة الرئيسية بسبب انقطاع الإنترنت، يعيد التطبيق المحاولة تلقائيًا عند عودة الاتصال.",
-    "tr": "Mark’ın yetkiniz olan muhasebe ve mağaza verilerini kaydetmesi için internete bağlıyken giriş yapın. Çevrimdışıyken yalnızca kayıtlı veriler görünür. İnternet yokken ana ekran açılamazsa bağlantı geri geldiğinde uygulama otomatik olarak yeniden dener.",
-    "fr": "Connectez-vous en ligne pour que Mark enregistre les données de comptabilité et du magasin auxquelles vous avez accès. Hors ligne, seules les données enregistrées sont disponibles. Si l’accueil ne peut pas s’ouvrir hors ligne, l’application réessaie automatiquement dès le retour de la connexion.",
-    "ru": "Войдите в сеть, чтобы Mark сохранил доступные вам данные бухгалтерии и магазина. Без интернета видны только сохранённые данные. Если главная страница не открылась без интернета, приложение автоматически повторит попытку при восстановлении связи."
+    "ar": "واو الكامل يجمع كل أدوات مارك في تطبيقك الحالي. تظهر شارة مدير الشركة بعد التحقق من حساب المالك.",
+    "en": "WOW Full keeps all Mark tools in your existing app. The company admin badge appears after owner verification.",
+    "tr": "WOW Tam, tüm Mark araçlarını mevcut uygulamada tutar. Şirket yöneticisi rozeti, sahip doğrulandıktan sonra görünür.",
+    "fr": "WOW Complet conserve tous les outils Mark dans votre application. Le badge administrateur apparaît après vérification du propriétaire.",
+    "ru": "WOW Полный сохраняет все инструменты Mark. Значок администратора появляется после проверки владельца."
   }
 }

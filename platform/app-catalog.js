@@ -45,6 +45,17 @@ window.WFPlatformCatalog=Object.freeze([
     "icon": "/accounting/icon-192.png"
   },
   {
+    "id": "management",
+    "names": [
+      "واو للإدارة",
+      "WOW Management",
+      "WOW Yönetim",
+      "WOW Gestion",
+      "WOW Управление"
+    ],
+    "icon": "/management/icon-192.png"
+  },
+  {
     "id": "platform",
     "names": [
       "إدارة مارك",

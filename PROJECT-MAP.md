@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| واو الكامل وواو للإدارة | [تطبيق أندرويد](android/app/build.gradle) · [الهوية والتفعيل](management/manifest.webmanifest) · [لوحة المالك](subscription-workspace.js) · [تحديث الإدارة](wow-management-updates/current.json) |
 | تلاوة لايف في إدارة مارك | [الحسابات والحلقات](platform/tilawa/console.js) · [التنبيهات](platform/tilawa/hub.js) · [الموارد](platform/tilawa/usage.js) · [صلاحيات المؤسس](supabase/modules/tilawa-admin.sql) · [الاختبارات](tests/tilawa-admin-sql.test.cjs) |
 | أجهزة العاملين | [مراجعة المالك](worker-devices.js) · [قواعد الدخول](supabase/modules/worker-device-approval.sql) · [تنبيهات الطلبات](supabase/modules/worker-device-alerts.sql) · [اختبار الجهازين](tests/worker-device-login.test.mjs) · [اختبار التنبيهات](tests/worker-device-alerts.test.mjs) |
 | واجهة مارك الأساسية والمحاسبة والمعرض والشات | [الدخول](accounts-access.js) · [الصفحة الرئيسية](modules/business-apps/home.js) · [الأقسام](modules/business-apps/sections.js) · [التنقل](context-nav.js) · [الشات](modules/chat/workspace.js) · [اختبار التطابق](tests/mark-shared-workspaces.browser.cjs). تُطبّق إصلاحات الواجهة المشتركة في هذه المصادر. يحدد `WFWorkspaceUI` واجهة العمل، وتبقى هوية التثبيت والصلاحيات وقناة التحديث مستقلة. |

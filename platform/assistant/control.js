@@ -17,6 +17,7 @@
         !['enable','disable','allow','block'].includes(command))return {problem:'unavailable'};
       if(hasDraft(id,appId))return {problem:'pending'};
       if(snapshot.company.status!=='active')return {problem:'paused'};
+      if(appId==='management'&&(command==='allow'||command==='block')&&role!=='owner')return {problem:'unavailable'};
       const firstUse=!row.enabled&&row.revision===0&&!row.blockedRoles.length;
       if(firstUse&&(command!=='allow'||!roles.includes(role)))return {problem:'firstUse'};
       const before={enabled:row.enabled,blockedRoles:[...row.blockedRoles]};
@@ -33,6 +34,10 @@
           if(!row.enabled)return {problem:'off'};
           after.blockedRoles=roles.filter(r=>r===role?command==='block':row.blockedRoles.includes(r));
         }
+      }
+      if(appId==='management'){
+        if(command==='block')return {problem:'pick'};
+        after.blockedRoles=after.enabled?roles.filter(r=>r!=='owner'):[];
       }
       if(equal(after,before))return {problem:'unchanged'};
       if(after.enabled&&after.blockedRoles.length===roles.length)return {problem:'pick'};

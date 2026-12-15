@@ -1,0 +1,15 @@
+{
+  "packageName": "tr.com.wowfurniture.wowmanagement",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "sha256": "5eebbf5af5534791900b4168070e64724edde3e40a433f9114d1d9111f430da5",
+  "size": 3583865,
+  "notes": {
+    "ar": "تطبيق مستقل لمالك الشركة لإدارة المحاسبة والمعرض والشات. يتطلب اتصالًا وتفعيلًا للشركة من إدارة مارك.",
+    "en": "A separate owner app for accounting, showroom and chat. Requires an online connection and activation for your company in Mark Admin.",
+    "tr": "Şirket sahibi için muhasebe, mağaza ve sohbet yönetimi. İnternet ve Mark Yönetimi üzerinden şirket etkinleştirmesi gerekir.",
+    "fr": "Application du propriétaire pour la comptabilité, les ventes et le chat. Connexion et activation dans Administration Mark requises.",
+    "ru": "Отдельное приложение владельца для бухгалтерии, магазина и чата. Нужны интернет и активация компании в панели Mark."
+  },
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-1.apk"
+}

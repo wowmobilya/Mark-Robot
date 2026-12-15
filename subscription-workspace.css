@@ -67,3 +67,34 @@
   html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-button:active {transform:scale(.975)}
 }
 @media print {#wfSubscriptionDialog {display:none!important}}
+/* The owner keeps the same daily layout. Account verification never grants a role. */
+#wfAccountSession .wf-company-badge,.wf-chat-settings-header .wf-company-badge {
+  display:inline-flex;align-items:center;gap:5px;color:var(--mk-ink,var(--text));
+  font-size:11px;font-weight:650;line-height:1.35;max-inline-size:100%;overflow-wrap:anywhere;
+}
+.wf-chat-settings-header .wf-company-badge {margin-inline-start:auto;max-inline-size:46%}
+.wf-chat-settings-page:not([data-settings-view=home]) .wf-company-badge,
+#wfAccountSession .wf-company-badge[hidden],.wf-company-badge[hidden],#wfCompanyApps[hidden]{display:none!important}
+#wfAccountSession .wf-company-badge .wf-sub-icon,.wf-company-badge .wf-sub-icon {
+  display:inline-grid;place-items:center;flex:none;inline-size:16px;block-size:16px;background:#087a72;color:white;border-radius:50%;
+}
+#wfAccountSession .wf-company-badge svg,.wf-company-badge svg {inline-size:13px;block-size:13px;color:inherit;stroke-width:3}
+html[data-wow-edition] #wfAccountLock .wf-edition-face {display:block;inline-size:100%;block-size:100%;object-fit:contain}
+html[data-wow-edition] #wfAccountLock .wf-login-face[data-entry-logo] {background:transparent;overflow:visible}
+#mkWork #wfCompanyApps {
+  display:flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;inline-size:100%;
+  min-block-size:48px;padding:10px 14px;border-radius:var(--mk-button-radius,14px);font:inherit;font-weight:700;
+  background:var(--mk-fill,#116760);color:#fff;border:1px solid transparent;touch-action:manipulation;cursor:pointer;
+}
+#mkWork #wfCompanyApps:focus-visible {outline:3px solid var(--mk-ink,var(--text));outline-offset:3px}
+@media (prefers-reduced-motion:no-preference) {
+  #mkWork #wfCompanyApps,.mk-workspace-choice {transition:transform .16s ease-out,background-color .18s ease-out,color .18s ease-out}
+  #mkWork #wfCompanyApps:active,.mk-workspace-choice:active{transform:scale(.975)}
+  html[data-wow-edition] #wfAccountLock .wf-edition-face {animation:wf-face-arrive .34s cubic-bezier(.2,.7,.2,1)}
+  @keyframes wf-face-arrive {from{opacity:.3;transform:translateY(4px) scale(.93)}to{opacity:1;transform:none}}
+}
+
+html[data-wow-edition=management] #mkWork .mk-brief > :has(.wf-greeting-flip),
+html[data-wow-edition=management] #mkWork .mk-brief > .wf-greeting-flip,
+html[data-wow-owner-only] #page-dashboard :is(.wf-dash-overview,#wfHomeMetrics),
+html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}

@@ -142,6 +142,11 @@ begin
         'claimHash',claim,'expiresAt',p_data->>'expiresAt','subscription',p_data->'subscription'));
       wid:=(result->>'workspaceId')::uuid;
       terms:=result->'subscription';
+      -- Only a founder-approved request for this owner application can activate it on creation.
+      if r.app='management' and wid is not null and terms is not null then
+        perform public.wow_platform_apps(uid,sid,wid,jsonb_build_object('appId','management','revision',0,
+          'confirmed',true,'enabled',true,'blockedRoles',jsonb_build_array('manager','sales','carpentry','assembly','warehouse','customer','custom')));
+      end if;
       if wid is null or terms is null or not wow_apps.allowed(wid,'owner',r.app) then raise exception 'SUBSCRIPTION_NOT_ACTIVE'; end if;
       update wow_limits.subscription_requests set state='approved',reviewer_id=uid,reviewed_at=now(),
         workspace_id=wid where id=r.id;
