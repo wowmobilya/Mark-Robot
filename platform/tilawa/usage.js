@@ -20,13 +20,10 @@
       'Ces limites concernent la collecte seule. Quotas et tarifs de diffusion du fournisseur indisponibles ici.',
       'Лимиты относятся только к сбору отчётов. Данные о квоте и стоимости трансляций у провайдера недоступны.'
     ],
-    guide:[
-      'لإرسال قراءة، يفتح المضيف «استهلاك البث على جهازي» داخل الحلقة ويفعّل مشاركة الأرقام أثناء الاتصال.',
-      'To send a reading, the host opens device streaming usage in the room and enables sharing during a connection.',
-      'Ölçüm iletmek için yayıncı odada cihazın yayın kullanımını açıp bağlantı sırasında paylaşımı etkinleştirir.',
-      'Pour envoyer des mesures, l’hôte ouvre la consommation de son appareil dans le salon et active le partage pendant la connexion.',
-      'Чтобы передать данные, ведущий открывает статистику трансляции в комнате и включает отправку во время соединения.'
-    ]
+    hostGrants:["حلقات بإذن استضافة سارٍ","Rooms with hosting permission","Geçerli yayın izinli odalar","Salons autorisés à diffuser","Комнаты с правом на эфир"],
+    dayRooms:["تسجيلات الحلقات خلال ٢٤ ساعة","Room registrations in 24 h","24 saatte oda kayıtları","Salons inscrits en 24 h","Регистрации комнат за 24 ч"],
+    serverInfo:["من الخادم مباشرة. إذن الاستضافة لا يعني أن البث مستمر.","Server activity. Permission does not imply live media.","Sunucu etkinliği. İzin, yayının sürdüğünü göstermez.","Activité du serveur. Une autorisation ne confirme pas la diffusion.","Данные сервера. Разрешение ещё не означает активную трансляцию."],
+    guide:["ينتقل الصوت والفيديو بين الأجهزة مباشرة. تظهر الأرقام بعد وصول أول قياس مجهول من اتصال نشط. غياب التقارير لا يعني أن الاستهلاك صفر.","Media flows directly between devices. Usage appears after an active connection sends anonymous counts. No reports does not mean zero usage.","Medya doğrudan cihazlar arasında aktarılır. İlk anonim rapor geldiğinde kullanım görünür. Rapor yoksa tüketim sıfır kabul edilmez.","Le média passe entre appareils. Les mesures apparaissent dès le premier rapport anonyme. Sans rapport, le volume reste inconnu.","Передача идёт между устройствами. Объёмы появятся после первого анонимного отчёта. Отсутствие отчёта не означает нулевой расход."]
   };
   function el(tag,cls,text,icon){
     const node=document.createElement(tag);
@@ -92,6 +89,16 @@
         stamp.append(el('span','',entry,i===0?'calendar':null));
       }
       body.replaceChildren(stamp);
+      const usage=reply.serverActivity;
+      if(count(usage?.authorizedRooms)&&count(usage?.registered24h)){
+        const activity=el('section','tl-activity');
+        for(const [key,value] of [['hostGrants',usage.authorizedRooms],['dayRooms',usage.registered24h]]){
+          const line=el('div','tl-limit');
+          line.append(el('span','',t(key)),el('bdi','',format(value)));
+          activity.append(line);
+        }
+        activity.append(el('small','',t('serverInfo')));body.append(activity);
+      }
       if(empty)body.append(el('p','tl-guide',t('guide')));
       else{
         const totals=el('div','su-totals');

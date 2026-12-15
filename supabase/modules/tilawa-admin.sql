@@ -112,7 +112,10 @@ begin
   elsif op='usage' then
     select jsonb_build_object('ok',true,'tilawa',wow_limits.tilawa_summary() ||
       jsonb_build_object('listedChannels',(select count(*) from tilawa.console_rooms where listed)),
-      'meterLimits',jsonb_build_object('sessions',count(*),'reports',coalesce(sum(reports),0),
+      'serverActivity',jsonb_build_object(
+         'authorizedRooms',(select count(*) from tilawa.console_rooms where live),
+         'registered24h',(select count(*) from tilawa.console_events where event='register' and created_at>statement_timestamp()-interval '24 hours')),
+       'meterLimits',jsonb_build_object('sessions',count(*),'reports',coalesce(sum(reports),0),
       'maxReports',100000,'maxSessions',10000)) into result
       from tilawa.stream_samples where month_at=date_trunc('month',statement_timestamp() at time zone 'UTC')::date;
     return result;

@@ -1,0 +1,66 @@
+import {collect} from './readers.mjs';
+const labels={
+ increase:'التقدير أعلى من آخر فاتورة مدفوعة أو من قراءة سابقة. راجع التفاصيل قبل الاستحقاق.',
+ due:'موعد الفوترة خلال أسبوع أو أقل.',cap:'سقف الإنفاق متوقف.',
+ quota:'بلغ أحد المؤشرات عتبة التحذير. راجع الحصة المشتركة.',
+ forecast:'قد تتجاوز الحصة بحسب معدل الاستخدام. هذا توقع فقط.',
+ stale:'القراءة قديمة. تحقّق من لوحة المزوّد.',
+ missing:'التغطية غير مكتملة. لا يمكن استبعاد رسوم أخرى.',
+ open:'هناك فاتورة مستحقة.',failed:'تعذّر دفع فاتورة.'
+};
+const providers={supabase:'Supabase',cloudflare:'Cloudflare',resend:'Resend',openai:'OpenAI',github:'GitHub',gemini:'Gemini'};
+export function hasRoom(quota,now){
+ // No paid path. Leave headroom for ordinary application mail.
+ return ['daily','monthly'].every(k=>{
+  const q=quota?.[k];
+  return Number.isSafeInteger(q?.used)&&q.used>=0&&Number.isSafeInteger(q.limit)&&q.limit>0&&
+    q.used+5<q.limit&&Date.parse(q.resets_at)>now+30000;
+ });
+}
+export function createHandler({env,z,url,serviceKey,fetchImpl=fetch,reader=collect}){
+ if(!serviceKey||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url))throw new Error('SERVER_CONFIGURATION');
+ const headers={apikey:serviceKey,'Content-Type':'application/json'};
+ if(!serviceKey.startsWith('sb_secret_'))headers.Authorization='Bearer '+serviceKey;
+
+ const messageShape=z.object({accepted:z.literal(true),to:z.email().max(254),batch:z.uuid(),warnings:z.array(z.object({
+   provider:z.enum(Object.keys(providers)),kind:z.enum(Object.keys(labels))
+ })).min(1).max(64)});
+ async function rpc(op,ticket,data={}){
+  const response=await fetchImpl(url+'/rest/v1/rpc/mark_cost_worker',{method:'POST',redirect:'error',
+   credentials:'omit',cache:'no-store',headers,signal:AbortSignal.timeout(3200),body:JSON.stringify({op,ticket,data})});
+  if(!response.ok)throw Error('STORE');
+  return await response.json();
+ }
+ async function notify(batch,warnings,to){
+  // No personal, company or payment details in messages. Do not replay an
+  // ambiguous write. Cron retries the same durable idempotency key and text.
+  const text=['تنبيه من إدارة مارك',...warnings.map(w=>providers[w.provider]+' — '+labels[w.kind]),
+   'راجع الفواتير والحصص في الإعدادات. التقدير قابل للتغير، والتنبيه لا يوقف الخصم.',
+   'https://markrobot.wowfurniture.com.tr/platform/#settings'].join('\n\n');
+  const response=await fetchImpl('https://api.resend.com/emails',{method:'POST',redirect:'error',
+   credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(4200),
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.RESEND_API_KEY,'Idempotency-Key':'mark-cost/'+batch},
+   body:JSON.stringify({from:'Mark Robot <info@wowfurniture.com.tr>',to:[to],subject:'إدارة مارك · راجع تكلفة الاشتراكات',text})});
+  return response.ok&&z.uuid().safeParse((await response.json()).id).success;
+ }
+ const answer=status=>new Response(null,{status,headers:{'cache-control':'no-store'}});
+ return async request=>{
+  if(request.method!=='POST'||request.headers.has('origin')||new URL(request.url).search)return answer(403);
+  const ticket=request.headers.get('x-watch-ticket');
+  if(!z.uuid().safeParse(ticket).success)return answer(403);
+  try{
+   if((await rpc('claim',ticket))?.accepted!==true)return answer(403);
+   const stats=await reader({env,z,fetchImpl});
+   const canMail=Boolean(env.RESEND_API_KEY&&hasRoom(stats.resend,Date.now()));
+   const result=await rpc('observe',ticket,{...stats,canMail});
+   if(result?.accepted!==true)return answer(409);
+   if(!result.batch)return answer(204);
+   const event=messageShape.safeParse(result);
+   if(!canMail||!event.success)return answer(503);
+   let sent=false;
+   try{sent=await notify(event.data.batch,event.data.warnings,event.data.to);}catch{/* uncertain, reconcile with same provider key */}
+   const ack=await rpc('finish',ticket,{batch:event.data.batch,state:sent?'sent':'failed'});
+   return answer(ack?.accepted===true&&sent?204:503);
+  }catch{return answer(503);}
+ };
+}

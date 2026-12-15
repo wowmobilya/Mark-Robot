@@ -227,7 +227,7 @@
   }
   async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=action==='billingWatch'||action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal,canSend);}
@@ -240,10 +240,10 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const endpoint=action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
+    const endpoint=action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
       :['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
       ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-    const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify({...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
+    const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify(action==='billingWatch'?{}:{...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if([401,403].includes(reply.status)&&supersededDenial(active,sent))throw failure(-1);
     if(reply.status===429)throw failure(1);
@@ -256,7 +256,7 @@
     }
     const result=await reply.json().catch(()=>null);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
-    if(action==='tilawaAdmin'&&!reply.ok&&['P0001','42501'].includes(result?.code)&&result?.message==='ACCESS_DENIED'){
+    if((action==='billingWatch'||action==='tilawaAdmin')&&!reply.ok&&['P0001','42501'].includes(result?.code)&&result?.message==='ACCESS_DENIED'){
       if(!await retireDenied(active,sent,epoch,actor))throw failure(-1);
       throw failure(3);
     }
@@ -1499,6 +1499,7 @@
     const signOut=btn(account,4,()=>window.WFPlatformLogout?.());signOut.className='platform-signout platform-signout-settings';
     panels.settings.append(preferences,account);
     hostingBilling=window.WFHostingBilling?.mount({settings:panels.settings,home:panels.home,request,language:lang.value});
+    window.WFBillingWatch?.mount({host:panels.settings,request,language:lang.value});
     ownerAlerts?.dispose();
     const notificationSettings=el('section');notificationSettings.className='platform-notification-settings';
     notificationSettings.append(el('h3',({ar:'إشعارات هذا الجهاز',en:'Device notifications',tr:'Cihaz bildirimleri',fr:'Notifications de cet appareil',ru:'Уведомления устройства'})[lang.value]));

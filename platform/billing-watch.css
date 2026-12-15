@@ -1,0 +1,45 @@
+/* Inside the existing hosting disclosure. Keep its light/dark surfaces and local icons. */
+#platform-page-settings .billing-watch{
+  display:grid;gap:.65rem;grid-template-columns:minmax(0,1fr);min-inline-size:0;
+  padding-block-start:.9rem;border-block-start:1px solid var(--mc-line);color:var(--mc-ink);
+  font-variant-numeric:tabular-nums;text-align:start;overflow-wrap:anywhere;
+}
+.billing-watch [hidden],.billing-watch .bw-status:empty{display:none!important}
+.billing-watch .bw-bar,.billing-watch .bw-mail,.billing-watch .bw-row{
+  display:flex;align-items:center;justify-content:space-between;gap:.32rem .6rem;flex-wrap:wrap
+}
+#platform-page-settings .billing-watch .bw-bar h4{
+  margin:0;min-inline-size:0;font-size:1rem;scroll-margin-block:95px;flex:1 1 10rem;line-height:1.65
+}
+#platform-page-settings .billing-watch .bw-bar button{min-block-size:44px;padding:.4rem .8rem;--ma-size:20px}
+.billing-watch :is(.bw-body,.bw-list){display:grid;gap:.55rem;grid-template-columns:minmax(0,1fr)}
+.billing-watch :is(.bw-group,.bw-invoice,.bw-mail){
+  margin:0;padding:.65rem .8rem;border-radius:15px;background:var(--mc-soft);min-inline-size:0;border:0
+}
+.billing-watch .bw-invoice{
+  display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:.55rem;
+  background:color-mix(in srgb,var(--mc-meter) 11%,var(--mc-panel));
+}
+.billing-watch .bw-invoice>div{display:grid;gap:.2rem;min-width:0}
+.billing-watch .bw-invoice>div:last-child{justify-items:end;margin-inline-start:auto}
+.billing-watch :is(.bw-value,.bw-invoice bdi,.bw-row bdi){font-weight:700;line-height:1.5}
+.billing-watch .bw-value{font-size:1.16rem}
+.billing-watch .bw-mail>:is(small,.bw-warn:not(.bw-badge)),.billing-watch .bw-row small{flex-basis:100%}
+.billing-watch .bw-badge{
+  padding:.13rem .55rem;line-height:1.65;font-weight:600;font-size:.79rem;border-radius:1rem;
+  background:var(--mc-panel);color:var(--mc-ink)
+}
+.billing-watch :is(.bw-badge,.bw-row,.bw-mail).bw-warn,.billing-watch .bw-warn{color:var(--mc-stop)}
+.billing-watch .bw-group{padding-block:0}
+.billing-watch .bw-group summary{cursor:pointer;font-weight:650;line-height:1.5;padding-block:.65rem;min-block-size:46px;box-sizing:border-box}
+.billing-watch .bw-group summary span{margin-inline-start:.36rem}
+.billing-watch .bw-group .bw-list{padding-block:.3rem .7rem}
+.billing-watch .bw-row{font-size:.87rem;gap:.16rem .55rem}
+.billing-watch .bw-row+.bw-row{padding-block-start:.5rem;border-block-start:1px solid var(--mc-line)}
+.billing-watch :is(time,.bw-line){unicode-bidi:isolate}
+.billing-watch .bw-badge,.billing-watch :is(span,h4,strong,button)[data-ma-icon]{--ma-size:21px}
+@media(min-height:720px){
+  #platform-page-settings:has(>.ms-brief) .billing-watch .bw-bar h4{scroll-margin-block-start:calc(var(--ms-top,78px) + 146px)}
+}
+.billing-watch .bw-quota{flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem;justify-content:space-between;margin-block-start:.4rem;color:var(--mc-ink)}
+.billing-watch .bw-quota progress{inline-size:100%;block-size:8px;accent-color:var(--mc-meter)}

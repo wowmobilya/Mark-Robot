@@ -23,3 +23,8 @@ entrypoint = "./functions/smart-task-worker/index.ts"
 # Only the database wake-up can authenticate with x-scanner-secret.
 verify_jwt = false
 entrypoint = "./functions/universal-3d-scanner/index.ts"
+
+[functions.mark-cost-watch]
+# Cron-only worker. A random, expiring, single-use ticket is checked in the database.
+verify_jwt = false
+entrypoint = "./functions/mark-cost-watch/index.ts"

@@ -30,7 +30,7 @@ async function load(t,engine,width,lang){
       capturedAt:'2026-12-10T16:43:20Z',lastReportAt:'2026-12-10T16:43:03Z',listedChannels:34,
       sessions:17,liveSessions:2,seconds:117,videoSeconds:80,audioSent:3300000,audioReceived:1203,
       videoSent:42345678,videoReceived:0};
-    window.results={ok:true,tilawa:sample,meterLimits:{sessions:17,maxSessions:10000,reports:80000,maxReports:100000},
+    window.results={ok:true,tilawa:sample,serverActivity:{authorizedRooms:3,registered24h:15},meterLimits:{sessions:17,maxSessions:10000,reports:80000,maxReports:100000},
       company:{name:'Excluded private row',account:'do not show'},invoice:{cost:'USD 130'}};
     window.calls=0;
     window.panel=WFTilawaUsage.mount({host,language:lang,request:async canSend=>{
@@ -57,6 +57,7 @@ for(const [engine,width,lang] of [[webkit,320,'ar'],[chromium,1280,'en'],[chromi
     const p=await load(t,engine,width,lang),panel=p.locator('.tl-usage');
     const values=await panel.locator('.su-totals strong').allTextContents();
     assert.equal(values.length,8);
+    assert.deepEqual(await panel.locator('.tl-activity bdi').allTextContents(),[3,15].map(n=>n.toLocaleString(lang)));
     assert.deepEqual(values.slice(0,2),[17,2].map(n=>n.toLocaleString(lang)));
     assert.equal(values[7],(0).toLocaleString(lang)+' B');
     assert.doesNotMatch(await panel.innerText(),/USD|private row|do not show/);
@@ -83,6 +84,7 @@ for(const [engine,width,lang] of [[webkit,320,'ar'],[chromium,1280,'en'],[chromi
     await p.evaluate(()=>{results.tilawa.capturedAt=new Date(Date.now()-180000).toISOString();});
     await button.tap();await p.locator('[data-sample=stale]').waitFor();
     assert.equal(await panel.locator('progress').count(),0);
+    assert.equal(await panel.locator('.tl-activity').count(),0);
     await p.evaluate(()=>window.results=null);await button.tap();
     await p.locator('[data-sample=failure]').waitFor();
     assert.doesNotMatch(await panel.innerText(),/internal data/);

@@ -41,3 +41,9 @@
 @container(max-width:23rem){
   #content .tl-usage .su-head>*{flex:1 1 100%}
 }
+#content .tl-usage .tl-activity{
+  display:grid;gap:.4rem;min-inline-size:0;margin:0;border:0;padding:.8rem;
+  background:var(--mc-soft);border-radius:13px;box-shadow:none;
+}
+#content .tl-usage .tl-activity small{color:var(--mc-sub)}
+#content .tl-usage .tl-activity .tl-limit{flex-wrap:nowrap}

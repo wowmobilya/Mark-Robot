@@ -231,6 +231,9 @@ test('Tilawa administration uses the active founder session and no business work
     const usage = await rpc({op:'usage'});
     assert.equal(usage.ok,true);
     assert.equal(usage.tilawa.seconds,55);
+    assert.ok(Number.isSafeInteger(usage.serverActivity.authorizedRooms));
+    assert.ok(Number.isSafeInteger(usage.serverActivity.registered24h));
+    assert.deepEqual(Object.keys(usage.serverActivity).sort(),['authorizedRooms','registered24h']);
     assert.equal(usage.meterLimits.sessions,1);
     assert.equal(usage.meterLimits.reports,4);
     assert.doesNotMatch(JSON.stringify(usage),/b{64}|2001:db8|Android test model/);

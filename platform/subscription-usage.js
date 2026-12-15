@@ -15,13 +15,7 @@
     videoReceived:['فيديو مُستقبَل','Video received','Alınan video','Vidéo reçue','Принято видео'],
     last:['آخر تقرير','Last report','Son rapor','Dernier rapport','Последний отчёт'],
     noLive:['استهلاك البث غير متاح. لا توجد تقارير صالحة لهذا الشهر.','Streaming usage unavailable. No valid reports for this month.','Yayın kullanımı alınamadı. Bu ay için geçerli rapor yok.','Consommation indisponible. Aucun rapport valide ce mois-ci.','Расход недоступен. За этот месяц нет достоверных отчётов.'],
-    liveScope:[
-      'تقارير اختيارية مجهولة من أجهزة المضيفين منذ تفعيل القياس. الأرقام غير موثّقة وقد لا تشمل كل الجلسات. حجم الصوت والفيديو منفصل عن فاتورة المزوّد.',
-      'Anonymous, opt-in host reports since metering began. These unverified media counts may omit sessions. Provider billing is separate.',
-      'Ölçüm başladığından beri yayıncıların isteğe bağlı anonim raporları. Doğrulanmamış medya verileri tüm oturumları kapsamayabilir. Sağlayıcı faturası ayrıdır.',
-      'Rapports anonymes et volontaires des hôtes depuis le début du suivi. Les volumes média non vérifiés peuvent omettre des sessions. Facturation du fournisseur distincte.',
-      'Добровольные анонимные отчёты ведущих с начала учёта. Данные об аудио и видео не проверены и могут охватывать не все сеансы. Счёт провайдера учитывается отдельно.'
-    ],
+    liveScope:["قياس مجهول من أجهزة المضيفين. يعمل تلقائيًا في الإصدارات الداعمة ما لم يُوقَف. قد تنقص بعض الجلسات. الأرقام تخص حركة الصوت والفيديو ولا تحدد قيمة الفاتورة.","Anonymous device measurements run automatically on supported versions unless turned off. Some sessions may be missing. Media traffic does not determine the invoice.","Desteklenen sürümlerde anonim ölçüm kapatılmadıkça otomatik çalışır. Bazı oturumlar eksik olabilir. Medya kullanımı faturayı belirlemez.","Sur les versions compatibles, les mesures anonymes sont automatiques sauf désactivation. Certaines sessions peuvent manquer. Les volumes média ne déterminent pas la facture.","В поддерживаемых версиях анонимные измерения выполняются автоматически, если их не отключили. Данные могут быть неполными. Объём медиа не определяет счёт."],
     title:['دقائق المكالمات الشهرية','Monthly call minutes','Aylık arama dakikaları','Minutes d’appel du mois','Минуты звонков за месяц'],
     voice:['صوت','Voice','Ses','Audio','Аудио'],
     video:['فيديو','Video','Görüntü','Vidéo','Видео'],
@@ -92,7 +86,7 @@
     if(icon)window.WFAdminEmoji?.mark(node,icon);
     return node;
   }
-  // Public channel listings and voluntary host observations are independent.
+  // Public channel listings and anonymous host measurements are independent.
   // Never infer traffic or session counts from the number of published channels.
   function tilawaSummary(s,language){
     const lang=languages.includes(language)?language:'en',t=k=>labels[k][languages.indexOf(lang)];

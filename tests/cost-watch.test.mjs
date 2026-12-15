@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
+test('private invoice scope, monotonic evidence, fixed worker, one-time delivery and early warnings',async t=>{
+ const db=await createProviderTestDatabase();t.after(()=>db.close());
+ const sql=async(q,args)=>(await db.query(q,args)).rows[0];
+ const load=async m=>db.exec(await readFile(new URL('../supabase/modules/'+m+'.sql',import.meta.url),'utf8'));
+ await db.exec('create schema if not exists wow_ops;create schema if not exists wow_limits;');
+ for(const m of ['platform-companies','provider-usage','hosting-billing','cost-watch','cost-watch','cost-watch-schedule'])await load(m);
+ const uid=randomUUID(),sid=randomUUID(),member=randomUUID(),sid2=randomUUID();
+ await sql('insert into auth.users(id,email_confirmed_at) values($1,now()),($2,now())',[uid,member]);
+ await sql('insert into auth.sessions(id,user_id) values($1,$2),($3,$4)',[sid,uid,sid2,member]);
+ await sql('insert into public.wow_platform_owners(user_id) values($1)',[uid]);
+ await sql("update mark_cost.worker set mailbox='only@example.org',recipient=sha256(convert_to($1,'UTF8'))",[uid]);
+ const sign=async(id,session)=>{
+  await db.exec('reset role');await sql("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id,session_id:session})]);
+  await db.exec('set role authenticated');
+ };
+ const watch=async()=>(await sql('select public.wow_billing_watch() as data')).data;
+ await db.exec('set role anon');await assert.rejects(watch(),/permission denied/);
+ await sign(member,sid2);await assert.rejects(watch(),/ACCESS_DENIED/);
+ await sign(uid,sid2);await assert.rejects(watch(),/ACCESS_DENIED/);
+ await sign(uid,sid);assert.equal((await watch()).providers.length,6);
+ await assert.rejects(sql('select * from mark_cost.worker'),/permission denied/);
+ await assert.rejects(sql("select public.mark_cost_worker('claim',gen_random_uuid(),'{}')"),/permission denied/);
+ await db.exec('reset role');
+ const invoice=(a,s="paid",sec=0)=>sql("select mark_cost.record_invoice('supabase','private-id',current_date-20,null,$1,'USD',$2,now()+$3*interval '1 second','dashboard') as saved",[a,s,sec]);
+ assert.equal((await invoice(20)).saved,true);
+ assert.equal((await invoice(26,'paid',2)).saved,false);
+ assert.equal((await invoice(20,'open',2)).saved,false);
+ assert.equal((await invoice(20,'paid',-10)).saved,false);
+ await db.exec(`insert into wow_ops.hosting_billing_provider(singleton,period_start,period_end,due_date,verified_at,plan,subtotal,estimated_tax,currency,spend_cap_enabled)
+ values(true,current_date-20,current_date+5,current_date+5,now(),'Pro',21,2,'USD',false);
+ insert into wow_limits.provider_usage values(true,current_date-20,current_date+5,now(),'[{"key":"egress_gb","used":96,"limit":100}]');
+ update public.wow_push_control set project_origin='https://sldthbnigivpsqixccah.supabase.co' where singleton;`);
+ const work=async(op,ticket,data={})=>(await sql("select public.mark_cost_worker($1,$2,$3) as data",[op,ticket,JSON.stringify(data)])).data;
+ async function wake(){
+  const r=await sql('select mark_cost.wake() id');assert.ok(r.id);
+  assert.equal((await sql('select mark_cost.wake() id')).id,null);
+  const {token,url}=await sql("select headers->>'x-watch-ticket' token,url from net.local_test_calls order by id desc limit 1");
+  assert.equal(url,'https://sldthbnigivpsqixccah.supabase.co/functions/v1/mark-cost-watch');
+  assert.equal((await work('claim',randomUUID())).accepted,false);
+  assert.equal((await work('claim',token)).accepted,true);
+  assert.equal((await work('claim',token)).accepted,false);return token;
+ }
+ const token=await wake();
+ const report={turnBytes:0,cfBilling:'denied',invoices:[],resend:null,resendState:'unavailable',canMail:true};
+ const first=await work('observe',token,report);
+ assert.ok(first.batch);assert.equal(first.to,'only@example.org');
+ for(const k of ['increase','due','cap','quota','forecast','missing'])assert.ok(first.warnings.some(r=>r.kind===k),k);
+ assert.equal((await work('observe',token,report)).accepted,false);
+ assert.equal((await work('finish',token,{batch:first.batch,state:'failed'})).accepted,true);
+ await sql("update mark_cost.worker set wake_at=now()-interval '1 hour'");
+ const next=await wake();
+ assert.equal((await work('observe',next,report)).batch,first.batch);
+ assert.equal((await work('finish',next,{batch:first.batch,state:'sent'})).accepted,true);
+ assert.equal((await work('finish',next,{batch:first.batch,state:'sent'})).accepted,false);
+ await sql("update mark_cost.worker set wake_at=now()-interval '1 hour'");
+ const once=await wake();
+ assert.equal((await work('observe',once,report)).batch,undefined);
+ await sign(uid,sid);const r=await watch();assert.equal(r.mail,'sent');assert.equal(r.turn.bytes,0);
+ assert.equal(r.invoices[0].amount,20);assert.equal(r.invoices[0].status,'paid');
+ assert.doesNotMatch(JSON.stringify(r),/private-id|nonce|ticket|reference|@/);
+ await db.exec('reset role;delete from auth.sessions;');await sign(uid,sid);await assert.rejects(watch(),/ACCESS_DENIED/);
+});

@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| فواتير المؤسس وتنبيهات الكلفة | [واجهة الإدارة](platform/billing-watch.js) · [الفحص المجدول](supabase/functions/mark-cost-watch/service.mjs) · [عزل الفوترة](supabase/modules/cost-watch.sql) · [الدليل](docs/admin-billing-monitor-ar.md) |
 | واو الكامل وواو للإدارة | [تطبيق أندرويد](android/app/build.gradle) · [الهوية والتفعيل](management/manifest.webmanifest) · [لوحة المالك](subscription-workspace.js) · [تحديث الإدارة](wow-management-updates/current.json) |
 | تلاوة لايف في إدارة مارك | [الحسابات والحلقات](platform/tilawa/console.js) · [التنبيهات](platform/tilawa/hub.js) · [الموارد](platform/tilawa/usage.js) · [صلاحيات المؤسس](supabase/modules/tilawa-admin.sql) · [الاختبارات](tests/tilawa-admin-sql.test.cjs) |
 | أجهزة العاملين | [مراجعة المالك](worker-devices.js) · [قواعد الدخول](supabase/modules/worker-device-approval.sql) · [تنبيهات الطلبات](supabase/modules/worker-device-alerts.sql) · [اختبار الجهازين](tests/worker-device-login.test.mjs) · [اختبار التنبيهات](tests/worker-device-alerts.test.mjs) |

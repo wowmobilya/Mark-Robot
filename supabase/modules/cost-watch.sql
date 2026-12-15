@@ -1,0 +1,236 @@
+-- Admin only. No workspace/member grants or payment instruments. This file is
+-- applied after hosting-billing, provider-usage, platform-companies and Tilawa.
+create schema if not exists mark_cost;
+revoke all on schema mark_cost from public,anon,authenticated,service_role;
+create table if not exists mark_cost.invoices(
+ provider text not null check(provider in ('supabase','cloudflare','resend','openai','github','gemini')),
+ reference bytea not null, issued_on date not null, due_on date, amount numeric(18,6) not null check(amount>=0),
+ currency text not null check(currency ~ '^[A-Z]{3}$'), state text not null check(state in ('paid','issued','open','void','failed')),
+ observed_at timestamptz not null, source text not null check(source in ('api','dashboard','invoice')),
+ primary key(provider,reference)
+);
+create table if not exists mark_cost.worker(
+ singleton boolean primary key default true check(singleton),
+ mailbox text, recipient bytea, nonce_hash bytea, wake_at timestamptz, claimed_at timestamptz, run_at timestamptz,
+ cf_state text, cf_at timestamptz, turn_at timestamptz, turn_bytes bigint,
+ resend_state text, resend_at timestamptz, quota jsonb,
+ mail text not null default 'unavailable', last_sent timestamptz,
+ batch uuid, reserved_at timestamptz, attempts int not null default 0
+);
+alter table mark_cost.worker add column if not exists mailbox text;
+insert into mark_cost.worker(singleton) values(true) on conflict do nothing;
+create table if not exists mark_cost.warnings(
+ provider text not null, kind text not null, fingerprint bytea primary key, created_at timestamptz not null default now(),
+ batch uuid, delivered_at timestamptz
+);
+create index if not exists mark_cost_recent on mark_cost.warnings(created_at desc);
+alter table mark_cost.worker enable row level security;
+alter table mark_cost.warnings enable row level security;
+alter table mark_cost.invoices enable row level security;
+revoke all on all tables in schema mark_cost from public,anon,authenticated,service_role;
+
+-- PostgreSQL-only operator import. References are hashed, never returned. Do
+-- not rewrite an invoice identity with a different amount or currency.
+create or replace function mark_cost.record_invoice(p_provider text,p_ref text,p_issued date,p_due date,
+ p_amount numeric,p_currency text,p_state text,p_at timestamptz,p_source text)
+returns boolean language plpgsql set search_path='' as $$
+begin
+ if p_ref is null or p_ref !~ '^[A-Za-z0-9._:-]{1,96}$' or not isfinite(p_at)
+    or p_at>clock_timestamp()+interval '2 minutes' or not isfinite(p_issued)
+    or p_issued>(p_at at time zone 'UTC')::date+1 or p_issued<date '2000-01-01'
+    or p_due is not null and (not isfinite(p_due) or p_due<p_issued)
+    or p_amount not between 0 and 999999999 or p_amount<>round(p_amount,6) then
+   raise exception 'INVALID_INVOICE'; end if;
+ insert into mark_cost.invoices as d values(p_provider,sha256(convert_to(p_ref,'UTF8')),p_issued,p_due,p_amount,p_currency,p_state,p_at,p_source)
+ on conflict(provider,reference) do update set state=excluded.state,observed_at=excluded.observed_at,
+ due_on=coalesce(excluded.due_on,d.due_on),source=excluded.source
+ where excluded.observed_at>d.observed_at and excluded.amount=d.amount and excluded.currency=d.currency
+  and excluded.issued_on=d.issued_on and (d.state not in ('paid','void') or excluded.state=d.state)
+  and not (d.source in ('api','dashboard') and excluded.source='invoice');
+ return found;
+end $$;
+
+create or replace function mark_cost.warn(p_provider text,p_kind text,p_key text)
+returns void language sql set search_path='' as $$
+ insert into mark_cost.warnings(provider,kind,fingerprint)
+ values(p_provider,p_kind,sha256(convert_to(p_provider||':'||p_kind||':'||p_key,'UTF8')))
+ on conflict do nothing;
+$$;
+create or replace function mark_cost.threshold(p_provider text,p_key text,p_value numeric,p_max numeric)
+returns void language plpgsql set search_path='' as $$
+declare band int;
+begin
+ if p_value is null or p_max is null or p_max<=0 then return;end if;
+ band:=case when p_value>=p_max then 100 when p_value>=.95*p_max then 95 when p_value>=.8*p_max then 80 end;
+ if band is not null then perform mark_cost.warn(p_provider,'quota',p_key||':'||band); end if;
+end $$;
+create or replace function mark_cost.detect() returns void language plpgsql set search_path='' as $$
+declare b wow_ops.hosting_billing_provider; u wow_limits.provider_usage; w mark_cost.worker;
+ today date:=(now() at time zone 'Europe/Istanbul')::date;
+ period text; last_paid numeric; entry record; item jsonb; due int; duration numeric; k text; vol numeric; cap numeric;
+begin
+ select * into b from wow_ops.hosting_billing_provider where singleton;
+ select * into u from wow_limits.provider_usage where singleton;
+ select * into w from mark_cost.worker where singleton;
+ if b.verified_at is null then perform mark_cost.warn('supabase','missing',to_char(today,'YYYY-MM'));
+ else
+  period:=b.period_start::text; due:=b.due_date-today;
+  if due between 0 and 7 then
+   perform mark_cost.warn('supabase','due',period||case when due<=1 then ':1' else ':7' end);
+  end if;
+  if b.verified_at<now()-interval '24 hours' or today>=b.period_end then
+   perform mark_cost.warn('supabase','stale',b.verified_at::text);
+  else
+   select amount into last_paid from mark_cost.invoices where provider='supabase' and state='paid' and amount>0
+    and currency=b.currency and issued_on<=b.period_start order by issued_on desc,amount desc limit 1;
+   if b.spend_cap_enabled is false then perform mark_cost.warn('supabase','cap',period);end if;
+   if b.subtotal+b.estimated_tax>least(last_paid,b.previous_amount) then
+    perform mark_cost.warn('supabase','increase',period||':'||b.currency||':'||round(b.subtotal+b.estimated_tax,3));
+   end if;
+   if u.verified_at=b.verified_at and u.period_start=b.period_start and u.period_end=b.period_end then
+    duration:=extract(epoch from (u.verified_at-(u.period_start::timestamp at time zone 'UTC')))/86400;
+    for item in select value from jsonb_array_elements(u.metrics) loop
+     k:=item->>'key';vol:=(item->>'used')::numeric;cap:=(item->>'limit')::numeric;
+     perform mark_cost.threshold('supabase',period||':'||k,vol,cap);
+     if duration>=1 and cap>0 and vol<cap and vol*(u.period_end-u.period_start)/duration>=cap
+        and k in ('log_query_gb','log_ingestion_gb','egress_gb','cached_egress_gb','edge_invocations','realtime_messages') then
+       perform mark_cost.warn('supabase','forecast',period||':'||k);
+     end if;
+    end loop;
+   end if;
+  end if;
+ end if;
+ for entry in select * from mark_cost.invoices where state in ('failed','open','issued') and amount>0
+     and issued_on>=today-60 loop
+  if entry.state in ('failed','open') then perform mark_cost.warn(entry.provider,entry.state,encode(entry.reference,'hex'));end if;
+  due:=entry.due_on-today;
+  if due between 0 and 7 then perform mark_cost.warn(entry.provider,'due',encode(entry.reference,'hex')||case when due<=1 then ':1' else ':7' end);end if;
+ end loop;
+ if w.resend_at>=now()-interval '1 hour' then
+  for item in select value from jsonb_each(w.quota) loop
+   if (item->>'resets_at')::timestamptz>now() then
+    perform mark_cost.threshold('resend',(item->>'resets_at')||':'||(item->>'limit'),(item->>'used')::numeric,(item->>'limit')::numeric);
+   end if;
+  end loop;
+ end if;
+ if w.turn_at>=now()-interval '1 hour' then
+  -- Partial TURN only. This is an early signal, never a balance calculation.
+  perform mark_cost.threshold('cloudflare','turn:'||to_char(w.turn_at at time zone 'UTC','YYYY-MM'),w.turn_bytes,1000000000000);
+ end if;
+ if w.turn_at is null or w.turn_at<now()-interval '2 hours' then
+  perform mark_cost.warn('cloudflare','missing',coalesce(w.turn_at::text,'never'));
+ end if;
+ if w.cf_state is distinct from 'current' then perform mark_cost.warn('cloudflare','missing','billing:'||to_char(today,'YYYY-MM'));end if;
+ if w.resend_at is null or w.resend_at<now()-interval '2 hours' then
+  perform mark_cost.warn('resend','missing',coalesce(w.resend_at::text,'never'));
+ end if;
+end $$;
+-- A wake creates a short-lived capability which can only be consumed once.
+-- The worker never accepts a caller-supplied destination or provider URL.
+create or replace function public.mark_cost_worker(op text,ticket uuid,data jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare w mark_cost.worker; i jsonb; n uuid; pins jsonb; deliver boolean;
+begin
+ select * into strict w from mark_cost.worker where singleton for update;
+ if op='claim' and ticket is not null and w.wake_at>now()-interval '2 minutes'
+    and w.nonce_hash=sha256(convert_to(ticket::text,'UTF8')) and w.claimed_at is null then
+  update mark_cost.worker set claimed_at=now() where singleton;
+  return '{"accepted":true}';
+ end if;
+ if ticket is null or w.claimed_at is null or w.claimed_at<now()-interval '2 minutes'
+    or w.nonce_hash is distinct from sha256(convert_to(ticket::text,'UTF8')) then return '{"accepted":false}';end if;
+ if op='finish' and w.batch is not null and w.batch::text=data->>'batch' and w.run_at>=w.claimed_at then
+  if data->>'state'='sent' then
+   update mark_cost.warnings set delivered_at=now() where batch=w.batch;
+   update mark_cost.worker set mail='sent',last_sent=now(),batch=null,nonce_hash=null where singleton;
+  else
+   update mark_cost.worker set mail='failed',nonce_hash=null where singleton;
+  end if;
+  return '{"accepted":true}';
+ end if;
+ if op is distinct from 'observe' or w.run_at>=w.claimed_at or data is null or length(data::text)>65536
+     or jsonb_array_length(data->'invoices')>50 then return '{"accepted":false}'; end if;
+ for i in select value from jsonb_array_elements(data->'invoices') loop
+  perform mark_cost.record_invoice('cloudflare',i->>'ref',(i->>'issuedOn')::date,(i->>'dueDate')::date,
+   (i->>'amount')::numeric,i->>'currency',i->>'status',now(),'api');
+ end loop;
+ deliver:=coalesce((data->>'canMail')::boolean,false) and w.mailbox is not null and exists(select 1 from public.wow_platform_owners f
+   join auth.users a on a.id=f.user_id where f.active and a.deleted_at is null and (a.banned_until is null or a.banned_until<now())
+    and a.email_confirmed_at is not null and not coalesce(a.is_anonymous,false) and
+    sha256(convert_to(a.id::text,'UTF8'))=w.recipient);
+ update mark_cost.worker set cf_state=data->>'cfBilling',cf_at=case when data->>'cfBilling' in ('current','partial') then now() else cf_at end,
+  turn_at=case when data->>'turnBytes' is not null then now() else turn_at end,turn_bytes=coalesce((data->>'turnBytes')::bigint,turn_bytes),
+  resend_state=data->>'resendState',resend_at=case when data->>'resendState'='current' then now() else resend_at end,
+  quota=coalesce(nullif(data->'resend','null'),quota),run_at=now(),
+  mail=case when not deliver then 'unavailable' when mail in ('sent','failed') then mail else 'ready' end where singleton;
+ perform mark_cost.detect();
+ delete from mark_cost.warnings where created_at<now()-interval '120 days';
+ if w.batch is not null and (w.attempts>=3 or w.reserved_at<now()-interval '20 hours') then
+  update mark_cost.worker set batch=null,mail='failed' where singleton;
+  w.batch:=null;
+ end if;
+ if deliver and (select count(distinct batch) from mark_cost.warnings where created_at>now()-interval '24 hours')<6
+   and (w.batch is not null or exists(select from mark_cost.warnings where batch is null and created_at>now()-interval '6 hours')) then
+  n:=coalesce(w.batch,gen_random_uuid());
+  if w.batch is null then update mark_cost.warnings set batch=n where batch is null and created_at>now()-interval '6 hours';end if;
+  update mark_cost.worker set batch=n,reserved_at=case when w.batch is null then now() else w.reserved_at end,
+   attempts=case when w.batch is null then 1 else attempts+1 end where singleton;
+  select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind) order by provider,kind) into pins
+   from (select distinct provider,kind from mark_cost.warnings where batch=n) r;
+  return jsonb_build_object('accepted',true,'batch',n,'warnings',pins,'to',w.mailbox);
+ end if;
+ update mark_cost.worker set nonce_hash=null where singleton;
+ return '{"accepted":true}';
+end $$;
+revoke all on function public.mark_cost_worker(text,uuid,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.mark_cost_worker(text,uuid,jsonb) to service_role;
+
+create or replace function public.wow_billing_watch() returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare w mark_cost.worker; b wow_ops.hosting_billing_provider; result jsonb;
+begin
+ perform public.wow_platform_require(auth.uid(),(auth.jwt()->>'session_id')::uuid);
+ select * into strict w from mark_cost.worker where singleton;
+ select * into b from wow_ops.hosting_billing_provider where singleton;
+ select jsonb_build_object('ok',true,'checkedAt',now(),'lastRun',w.run_at,'mail',
+    case when w.run_at is null or w.run_at<now()-interval '70 minutes' then 'unavailable' else w.mail end,
+   'lastSent',w.last_sent,
+   'resend',case when w.resend_at is not null then w.quota||jsonb_build_object('observedAt',w.resend_at) end,
+   'turn',case when w.turn_at is not null then jsonb_build_object('bytes',w.turn_bytes,'observedAt',w.turn_at) end,
+   'providers',(select jsonb_agg(jsonb_build_object('provider',name,'state',case
+     when x.at is null then case when x.status='denied' then 'denied' else 'unavailable' end
+     when x.at<now()-(case when x.via='api' then interval '70 minutes' else interval '24 hours' end)
+      or name='supabase' and b.period_end<=(now() at time zone 'Europe/Istanbul')::date then 'stale'
+     when x.status='denied' then 'denied' when x.status='current' and x.via='api' and name='cloudflare' then 'current'
+     else 'partial' end,'observedAt',x.at,'source',case when x.at is not null then x.via end) order by ord)
+     from unnest(array['supabase','cloudflare','resend','openai','github','gemini']) with ordinality as p(name,ord)
+     left join lateral (select observed_at,source from mark_cost.invoices where provider=name order by observed_at desc limit 1) r on true
+     cross join lateral (select case name when 'supabase' then b.verified_at when 'cloudflare' then greatest(w.cf_at,w.turn_at) when 'resend' then w.resend_at end as ts,
+      case name when 'cloudflare' then w.cf_state when 'resend' then w.resend_state end as st) z
+     cross join lateral (select coalesce(z.ts,r.observed_at) as at,z.st as status,case when z.ts is null then r.source when name='supabase' then 'dashboard' else 'api' end as via) x),
+   'invoices',coalesce((select jsonb_agg(jsonb_build_object('provider',provider,'issuedOn',issued_on,'dueDate',due_on,
+    'amount',amount,'currency',currency,'status',state) order by issued_on desc,amount desc)
+     from (select * from mark_cost.invoices order by issued_on desc,amount desc limit 50) a),'[]'::jsonb),
+   'alerts',coalesce((select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind,'createdAt',created_at) order by created_at desc)
+     from (select provider,kind,max(created_at) as created_at from mark_cost.warnings where created_at>now()-interval '7 days'
+      group by provider,kind order by created_at desc limit 12) a),'[]'::jsonb)
+ ) into result;
+ return result;
+end $$;
+revoke all on function public.wow_billing_watch() from public,anon,authenticated,service_role;
+grant execute on function public.wow_billing_watch() to authenticated;
+revoke all on all functions in schema mark_cost from public,anon,authenticated,service_role;
+-- Only an operator can enable the fixed project origin. The short-lived
+-- random ticket is issued server-side; it grants no database access.
+create or replace function mark_cost.wake() returns bigint language plpgsql security invoker set search_path='' as $$
+declare t uuid:=gen_random_uuid(); rid bigint; origin text;
+begin
+ select project_origin into origin from public.wow_push_control where singleton;
+ if origin is distinct from 'https://sldthbnigivpsqixccah.supabase.co' then raise exception 'UNEXPECTED_PROJECT';end if;
+ update mark_cost.worker set nonce_hash=sha256(convert_to(t::text,'UTF8')),wake_at=now(),claimed_at=null
+ where singleton and (wake_at is null or wake_at<now()-interval '10 minutes');
+ if not found then return null;end if;
+ select net.http_post(url:=origin||'/functions/v1/mark-cost-watch',headers:=jsonb_build_object('Content-Type','application/json','x-watch-ticket',t),
+    body:='{}'::jsonb,timeout_milliseconds:=22000) into rid;
+ return rid;
+end $$;
+revoke all on function mark_cost.wake() from public,anon,authenticated,service_role;
