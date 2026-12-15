@@ -1,3 +1,4 @@
+import {sendOwnerReply} from './owner-notification.mjs';
 import {handleOrder} from './order-worker.mjs';
 // Standalone so this service can be released without deploying any other
 // application modules. Follow wow-cloud's Auth, CORS and PostgREST conventions.
@@ -33,6 +34,7 @@ function contracts(z){
     stats:z.object({queued:natural,accepted:natural,delivered:natural,failed:natural,skipped:natural})
   })]);
   const receipt=z.object({id:uuid,state});
+  const pushToken=z.string().regex(/^[A-Za-z0-9_:-]{32,2048}$/).optional();
   const proof=z.string().regex(/^[a-f0-9]{64}$/);
   const reply=z.discriminatedUnion('state',[
     z.strictObject({id:uuid,state:z.enum(['pending','rejected','invitation','expired','submitted'])}),
@@ -52,8 +54,8 @@ function contracts(z){
   return {uuid,input:z.discriminatedUnion('action',[
     z.strictObject({action:z.literal('subscription.orderMail.get'),workspaceId:uuid,offset,search:z.string().trim().max(60).default('')}),
     z.strictObject({action:z.literal('subscription.orderMail.set'),workspaceId:uuid,mode,language,version:natural,customerIds:audience,stages:stages.optional(),includeItems:z.boolean().optional()}),
-    z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact,replyToken:proof.optional()}),
-    z.strictObject({action:z.literal('subscription.reply'),app,requestId:uuid,replyToken:proof}),
+    z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact,replyToken:proof.optional(),pushToken}),
+    z.strictObject({action:z.literal('subscription.reply'),app,requestId:uuid,replyToken:proof,pushToken}),
     z.strictObject({action:z.literal('subscription.status'),app,workspaceId:uuid}),
     z.strictObject({action:z.literal('subscription.request'),app,workspaceId:uuid,requestId:uuid,kind:z.enum(['renew','access'])}),
     z.strictObject({action:z.literal('platform.subscriptionRequests.list'),state:state.default('pending'),offset}),
@@ -84,7 +86,7 @@ async function readBody(request){
   if(offset>4096&&input?.action!=='subscription.orderMail.set')fail('REQUEST_TOO_LARGE');
   return input;
 }
-export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey,fetch:send=globalThis.fetch}){
+export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey,env=()=>undefined,schedule,fetch:send=globalThis.fetch}){
   if(!url?.startsWith('https://')||!serviceKey)throw new Error('SERVER_CONFIGURATION');
   const schema=contracts(z),base=url.replace(/\/$/,''),allowed=new Set(origins);
   const encoder=new TextEncoder();
@@ -92,6 +94,32 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
   async function sha256(value){
     const hash=await crypto.subtle.digest('SHA-256',encoder.encode(value));
     return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  // Separate key and IV per envelope. The request's receipt hash authenticates
+  // the association; neither it nor the destination is sent to the founder.
+  async function notificationKey(){
+    const material=await crypto.subtle.sign('HMAC',await sourceKey,encoder.encode('wow/notice/management/key/v1'));
+    return crypto.subtle.importKey('raw',material,'AES-GCM',false,['encrypt','decrypt']);
+  }
+  async function sealNotice(params,binding){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const body=encoder.encode(JSON.stringify({requestId:params.requestId.toLowerCase(),token:params.pushToken,
+      tag:await sha256('wow/notice/v1/'+params.replyToken)}));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(binding)},await notificationKey(),body);
+    return btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)));
+  }
+  async function sendDecision(data){
+    try{
+      if(!/^[a-f0-9]{64}$/.test(data.noticeBinding)||typeof data.replyNotice!=='string'||data.replyNotice.length>3600)return;
+      const bytes=Uint8Array.from(atob(data.replyNotice),ch=>ch.charCodeAt(0));
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:encoder.encode(data.noticeBinding)},await notificationKey(),bytes.slice(12));
+      const {requestId,token,tag}=JSON.parse(new TextDecoder().decode(plain));
+      const state=data.state==='rejected'?'rejected':data.deliveredToDevice===true?'approved':'invitation';
+      const expiresAtMs=state==='approved'?Math.min(Date.parse(data.expiresAt),Date.now()+3600000):Date.now()+3600000;
+      if(!(expiresAtMs>Date.now()))return;
+      const outcome=await sendOwnerReply({env,fetch:send,requestId,token,tag,state,expiresAtMs});
+      if(outcome.status!=='sent')console.warn('Owner notification unavailable');
+    }catch{console.warn('Owner notification unavailable');}
   }
   async function sourceHash(request){
     // This additional throttle is only a hint. Database-wide and contact
@@ -151,13 +179,15 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
       return checked.data;
     }
     let args=params,deviceSetup;
+    if(params.pushToken&&(!params.replyToken||params.app!=='management'))fail('INVALID_INPUT');
     if(params.replyToken){
       // Distinct capabilities. Neither the raw receipt nor setup code goes to PostgREST.
-      const {replyToken,...data}=params;
+      const {replyToken,pushToken,...data}=params;
       const binding=data.app+'/'+data.requestId.toLowerCase()+'/'+replyToken;
       deviceSetup=await sha256('wow/setup/v1/'+binding);
       args={...data,receiptHash:await sha256('wow/receipt/v1/'+binding)};
       if(action==='subscription.apply')args.deviceClaimHash=await sha256(deviceSetup);
+      if(pushToken)try{args.replyNotice=await sealNotice(params,args.receiptHash);}catch{ /* polling remains available */ }
     }
     if(action==='platform.subscriptionRequests.provision'){
       if(params.authorizeOwner&&!params.deliverToDevice)fail('INVALID_INPUT');
@@ -176,6 +206,11 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
       action==='platform.subscriptionRequests.provision'?schema.provision:schema.receipt;
     const checked=output.safeParse(data);
     if(!checked.success)fail('SERVICE_UNAVAILABLE');
+    if((action==='platform.subscriptionRequests.provision'||action==='platform.subscriptionRequests.review')&&
+       data.id===params.id.toLowerCase()&&['approved','rejected'].includes(data.state)&&data.replyNotice){
+      const task=sendDecision(data);
+      if(schedule){try{schedule(task);}catch{await task;}}else await task;
+    }
     return action==='subscription.apply'?{id:params.requestId,state:'pending'}:checked.data;
   }
   return async request=>{

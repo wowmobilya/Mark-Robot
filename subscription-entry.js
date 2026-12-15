@@ -176,6 +176,57 @@
       const bytes=await root.crypto.subtle.sign('HMAC',mac,encode('wow/company-reply/v1/'+app+'/'+requestId));
       return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
     }
+    // The management bridge does not sign the applicant in. Its notification
+    // tag is independent from the capability that opens the owner invitation.
+    let noticeTag='',noticeId='',nextTrack=0,registration,tapUntil=0;
+    const tapHint={
+      ar:'اسمح بإشعارات واو للإدارة واضغط على إشعار الردّ لفتحه. يمكنك متابعته هنا أيضًا.',
+      en:'Allow WOW Management notifications and tap the alert to open the reply. You can also check here.',
+      tr:'WOW Yönetim bildirimlerine izin verin. Yanıtı bildirime dokunarak veya buradan açabilirsiniz.',
+      fr:'Autorisez les notifications de WOW Gestion. Ouvrez la réponse depuis la notification ou consultez-la ici.',
+      ru:'Разрешите уведомления WOW Управление. Откройте ответ из уведомления или проверьте его здесь.'
+    };
+    async function noticeDigest(replyToken){
+      const bytes=await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode('wow/notice/v1/'+replyToken));
+      return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    function track(requestId,replyToken){
+      const port=app==='management'&&root.WowOwnerReplyPort;
+      if(!port||typeof port.postMessage!=='function')return Promise.resolve('');
+      if(noticeId===requestId&&registration)return registration;
+      if(noticeId===requestId&&Date.now()<nextTrack)return Promise.resolve('');
+      noticeId=requestId;noticeTag='';nextTrack=Date.now()+15000;
+      registration=(async()=>{
+        const tag=await noticeDigest(replyToken);
+        if(noticeId!==requestId)return '';
+        noticeTag=tag;
+        return new Promise(resolve=>{
+          const finish=value=>{
+            clearTimeout(timer);
+            if(port.onmessage===respond)port.onmessage=null;
+            resolve(value);
+          };
+          const respond=event=>{
+            let data;try{data=JSON.parse(event.data);}catch{return;}
+            if(data?.action!=='track'||data.requestId!==requestId||data.tag!==tag||noticeId!==requestId)return;
+            finish(typeof data.token==='string'&&/^[A-Za-z0-9_:-]{32,2048}$/.test(data.token)?data.token:'');
+          };
+          const timer=setTimeout(()=>finish(''),1100);
+          try{port.onmessage=respond;port.postMessage(JSON.stringify({action:'track',requestId,tag,language:locale()}));}
+          catch{finish('');}
+        });
+      })().catch(()=>'').finally(()=>{if(noticeId===requestId)registration=null;});
+      return registration;
+    }
+    function stopTracking(){
+      const requestId=noticeId||receipt?.requestId;
+      if(app==='management'&&requestId&&root.WowOwnerReplyPort){
+        const clear=tag=>{try{root.WowOwnerReplyPort.postMessage(JSON.stringify({action:'clear',requestId,tag}));}catch{}};
+        if(noticeTag)clear(noticeTag);
+        else void proof(requestId).then(noticeDigest).then(clear).catch(()=>{});
+      }
+      noticeId='';noticeTag='';nextTrack=0;registration=null;tapUntil=0;
+    }
     function render(){
       const w=words(),r=strings(),product=root.WFAndroidEdition?root.WFAndroidEdition.name():app==='chat'?'WOW CHAT':app==='mark'?(locale()==='ar'?'مارك روبوت':'Mark Robot'):root.WFBusinessRoutes?.name(app)||app;
       const has=received(),action=state==='approved'?r.create:state==='active'?r.login:'';
@@ -183,7 +234,8 @@
         state==='submitted'?r.review:state==='active'?r.ready:state==='rejected'?r.retry:state==='pending'?r.wait:r.manual;
       const set=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
       set(trigger,w.subscribe);set(title,has?r[state]:w.owner+' · '+product);
-      set(description,has?detail:r.start);
+      const pendingNotice=has&&state==='pending'&&app==='management'&&root.WowOwnerReplyPort;
+      set(description,pendingNotice?(tapHint[locale()]||tapHint.en):has?detail:r.start);
       notice.hidden=!receipt;notice.dataset.state=state;
       set(noteTitle,has?r[state]:w.unknown);set(noteAction,action||(!has?w.subscribe:state==='submitted'?r.review:state==='pending'?r.check:w.activate));
       for(const {key,caption} of fields)set(caption,w[key]);
@@ -201,6 +253,7 @@
       clearTimeout(timer);controller?.abort();controller=null;opening=false;
     }
     function forget(){
+      stopTracking();
       try{if(restore()?.requestId===receipt?.requestId)root.localStorage.removeItem(key);}catch{}
       receipt=null;state='pending';warning='';confirmClear=false;checks=0;expiry=0;openedFor='';
     }
@@ -229,7 +282,9 @@
       try{
         const replyToken=await proof(requestId);
         if(feedback.signal.aborted)return;
-        const data=await client.request('subscription.reply',{app,requestId,replyToken},{authenticated:false,signal:feedback.signal});
+        const pushToken=state==='pending'?await track(requestId,replyToken):'';
+        if(feedback.signal.aborted||current!==receipt)return;
+        const data=await client.request('subscription.reply',{app,requestId,replyToken,...(pushToken?{pushToken}:{})},{authenticated:false,signal:feedback.signal});
         if(receipt!==current||feedback.signal.aborted||!visible())return;
         if(data?.id!==requestId||!['pending','approved','rejected','expired','invitation','submitted','active'].includes(data.state))throw Error();
         if(['approved','active'].includes(data.state)&&!uuid.test(data.workspaceId))throw Error();
@@ -237,6 +292,7 @@
         if(data.state!=='pending'&&current.uncertain){
           current.uncertain=false;save(current);attempt=null;form.reset();
         }
+        if(pushToken)nextTrack=Date.now()+6*3600000;
         if(state!==data.state){checks=0;confirmClear=false;root.WFNavigationMotion?.reveal?.(surface.hidden?notice:header);}
         expiry=Date.parse(data.expiresAt)||0;state=data.state;warning='';checks++;
         const direct=state==='approved'&&data.ownerAuthorized===true&&typeof data.ownerName==='string'&&!!data.ownerName.trim();
@@ -273,6 +329,7 @@
     function resume(){
       if(!receipt||busy||controller)return;
       if(!visible()||root.navigator.onLine===false){if(root.navigator.onLine===false)warning='offline';render();return;}
+      if(tapUntil>Date.now()&&tryTap())return;
       schedule(60);
     }
     function suspend(){pause();if(receipt){if(root.navigator.onLine===false)warning='offline';render();}}
@@ -280,6 +337,7 @@
       if(busy)return;
       const fresh=restore();
       if(fresh?.requestId!==receipt?.requestId||fresh?.uncertain!==receipt?.uncertain){
+        if(fresh?.requestId!==receipt?.requestId)stopTracking();
         pause();receipt=fresh;state='pending';checks=0;warning='';confirmClear=false;render();
       }
       resume();
@@ -289,6 +347,17 @@
     root.addEventListener('pagehide',suspend);root.addEventListener('pageshow',changed);
     root.document.addEventListener('visibilitychange',()=>root.document.hidden?suspend():changed());
     root.addEventListener('wf-owner-setup-closed',resume);
+    function tryTap(){
+      if(!receipt||!visible()||busy||opening||root.navigator.onLine===false)return false;
+      tapUntil=0;
+      if(root.document.querySelector('dialog[open],#wfAccountLoginForm[aria-busy=true],#wfAccountLock input:focus'))return false;
+      void check(true);return true;
+    }
+    root.addEventListener('wf-open-owner-reply',()=>{
+      if(!receipt)return;
+      tapUntil=Date.now()+15000;
+      tryTap();
+    });
     notice.onclick=()=>{if(['approved','active'].includes(state))void check(true);else {showPanel();resume();}};
     proceed.onclick=()=>check(true);
     refresh.onclick=()=>{if(confirmClear){confirmClear=false;render();}else void check(false);};
@@ -323,7 +392,10 @@
         if(attempt!==current)return;
         try{save({requestId:current.requestId,createdAt:receipt?.createdAt||Date.now(),uncertain:true});}
         catch{throw Error('storage');}
-        const result=await client.request('subscription.apply',{...payload,requestId:current.requestId,replyToken},{authenticated:false});
+        const pushToken=await track(current.requestId,replyToken);
+        if(attempt!==current)return;
+        const result=await client.request('subscription.apply',{...payload,requestId:current.requestId,replyToken,...(pushToken?{pushToken}:{})},{authenticated:false});
+        if(pushToken)nextTrack=Date.now()+6*3600000;
         if(attempt!==current)return;
         if(result?.state!=='pending'||result.id!==current.requestId)throw Error();
         save({...receipt,uncertain:false});form.reset();

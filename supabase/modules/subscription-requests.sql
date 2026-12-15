@@ -23,6 +23,8 @@ create table if not exists wow_limits.subscription_requests (
 alter table wow_limits.subscription_requests add column if not exists receipt_hash text;
 alter table wow_limits.subscription_requests add column if not exists device_claim_hash text;
 alter table wow_limits.subscription_requests add column if not exists owner_authorized boolean not null default false;
+-- Short-lived, sealed FCM destination. Never selected for an inbox or a reply.
+alter table wow_limits.subscription_requests add column if not exists reply_notice text;
 create unique index if not exists wow_requests_receipt on wow_limits.subscription_requests(receipt_hash)
   where receipt_hash is not null;
 alter table wow_limits.subscription_requests enable row level security;
@@ -105,14 +107,25 @@ declare
   deliver boolean:=p_data->'deliverToDevice' is not distinct from 'true'::jsonb;
   authorize boolean:=p_data->'authorizeOwner' is not distinct from 'true'::jsonb;
   invitation public.wow_setup_claims;
+  packet text:=p_data->>'replyNotice';
 begin
+  if packet is not null and (app_key is distinct from 'management' or receipt is null
+      or length(packet) not between 100 and 3600 or packet !~ '^[A-Za-z0-9+/=]+$'
+      or p_action not in ('subscription.reply','subscription.apply')) then raise exception 'INVALID_INPUT'; end if;
   if p_action='subscription.reply' then
     if uid is not null or sid is not null or wid is not null or nonce is null
       or coalesce(receipt,'') !~ '^[a-f0-9]{64}$' then raise exception 'INVALID_INPUT'; end if;
     result:=jsonb_build_object('id',nonce,'state','pending');
     select * into r from wow_limits.subscription_requests q where q.receipt_hash=receipt
       and q.request_id=nonce and q.kind='new' and q.app=app_key and q.created_at>now()-interval '14 days';
-    if not found or r.state='pending' then return result; end if;
+    if not found then return result; end if;
+    if r.state='pending' then
+      if packet is not null then
+        update wow_limits.subscription_requests set reply_notice=packet
+          where id=r.id and state='pending' and receipt_hash=receipt;
+      end if;
+      return result;
+    end if;
     if r.state='rejected' then return jsonb_build_object('id',nonce,'state','rejected'); end if;
     select * into invitation from public.wow_setup_claims c
       where c.token_hash=r.device_claim_hash and c.workspace_id=r.workspace_id;
@@ -161,8 +174,10 @@ begin
           and q.created_at>now()-interval '1 hour')>=120 then raise exception 'RATE_LIMITED'; end if;
     if (select count(*) from wow_limits.subscription_requests q where q.kind='new'
           and q.created_at>now()-interval '1 day' and q.contact=address)>=4 then raise exception 'RATE_LIMITED'; end if;
-    insert into wow_limits.subscription_requests(request_id,kind,app,company_name,applicant_name,contact,source_hash,receipt_hash,device_claim_hash)
-      values(nonce,'new',app_key,company,applicant,address,source_key,receipt,device_claim);
+    update wow_limits.subscription_requests set reply_notice=null
+      where reply_notice is not null and created_at<=now()-interval '14 days';
+    insert into wow_limits.subscription_requests(request_id,kind,app,company_name,applicant_name,contact,source_hash,receipt_hash,device_claim_hash,reply_notice)
+      values(nonce,'new',app_key,company,applicant,address,source_key,receipt,device_claim,packet);
     return result;
   end if;
 
@@ -244,7 +259,7 @@ begin
       end if;
       if wid is null or terms is null or not wow_apps.allowed(wid,'owner',r.app) then raise exception 'SUBSCRIPTION_NOT_ACTIVE'; end if;
       update wow_limits.subscription_requests set state='approved',reviewer_id=uid,reviewed_at=now(),
-        workspace_id=wid,owner_authorized=authorize where id=r.id;
+        workspace_id=wid,owner_authorized=authorize,reply_notice=null where id=r.id;
     else
       -- Never invoke the creation path for a replay. The original activation
       -- must still be unused and belong to this exact transaction and founder.
@@ -263,6 +278,10 @@ begin
       select * into strict invitation from public.wow_setup_claims where token_hash=claim and workspace_id=wid;
       result:=result||jsonb_build_object('deliveredToDevice',true,'expiresAt',invitation.expires_at);
       if authorize then result:=result||jsonb_build_object('ownerAuthorized',true); end if;
+    end if;
+    -- Only the transaction changing pending -> decided can take the encrypted envelope.
+    if r.state='pending' and r.reply_notice is not null and r.created_at>now()-interval '14 days' then
+      result:=result||jsonb_build_object('replyNotice',r.reply_notice,'noticeBinding',r.receipt_hash);
     end if;
     return result;
   end if;
@@ -295,8 +314,12 @@ begin
     end if;
   end if;
   update wow_limits.subscription_requests set state=target,reviewer_id=uid,reviewed_at=now(),
-    workspace_id=case when target='approved' then wid else workspace_id end where id=r.id;
-  return jsonb_build_object('id',r.id,'state',target);
+    workspace_id=case when target='approved' then wid else workspace_id end,reply_notice=null where id=r.id;
+  result:=jsonb_build_object('id',r.id,'state',target);
+  if r.kind='new' and r.reply_notice is not null and r.created_at>now()-interval '14 days' then
+    result:=result||jsonb_build_object('replyNotice',r.reply_notice,'noticeBinding',r.receipt_hash);
+  end if;
+  return result;
 end $$;
 revoke all on function public.wow_subscription_requests(text,jsonb) from public,anon,authenticated;
 grant execute on function public.wow_subscription_requests(text,jsonb) to service_role;

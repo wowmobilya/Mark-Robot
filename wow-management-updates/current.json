@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "sha256": "d9dbb128eee71f52cec2bf145ea9698c3738614c08000720b3f0eed4a61a4bbe",
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "sha256": "f5b04425f72165760d2a85ccec18fc4a736143166a3d4880d9530229e0ba1fc9",
   "size": 3649850,
   "notes": {
-    "en": "Open WOW Management 1.0.3 on Android to receive missed alerts that are still valid from the last 24 hours. If offline, keep the app open until you reconnect. A notification already shown on this phone stays dismissed, even if the same alert arrives again later.",
-    "ar": "افتح واو للإدارة 1.0.3 على أندرويد لتصلك التنبيهات الفائتة التي لا تزال صالحة من آخر 24 ساعة. إذا كنت بلا إنترنت، أبقِ التطبيق مفتوحًا حتى يعود الاتصال. الإشعار الذي ظهر على هذا الهاتف لا يتكرر عند فتح التطبيق مجددًا أو وصول نسخة متأخرة منه.",
-    "tr": "Son 24 saatte kaçırdığınız ve hâlâ geçerli olan bildirimleri almak için Android’de WOW Yönetim 1.0.3’ü açın. Çevrimdışıysanız bağlantı gelene kadar uygulamayı açık tutun. Bu telefonda görünen bir bildirim, uygulamayı tekrar açtığınızda veya aynı bildirim gecikmeli geldiğinde tekrarlanmaz.",
-    "fr": "Ouvrez WOW Gestion 1.0.3 sur Android pour recevoir les alertes manquées des dernières 24 heures encore valides. Hors ligne, laissez l’application ouverte jusqu’au retour de la connexion. Une alerte déjà affichée sur ce téléphone ne réapparaît pas à la réouverture de l’application ou en cas de réception tardive du même envoi.",
-    "ru": "Откройте WOW Управление 1.0.3 на Android, чтобы получить актуальные уведомления, пропущенные за последние 24 часа. Если нет связи, оставьте приложение открытым до восстановления соединения. Если уведомление уже появилось на этом телефоне, оно не повторится при новом открытии приложения или при запоздалой доставке."
+    "en": "WOW Management 1.0.4 · Allow notifications on the phone you applied from. Tap the alert to check the decision. If authorized, confirm your password to open the company. You can also check at sign-in.",
+    "ar": "واو للإدارة 1.0.4 · اسمح بالإشعارات على الهاتف الذي قدّمت منه طلب الشركة. اضغط على الإشعار لعرض الرد. بعد تفويضك، اختر كلمة المرور وأكّدها لدخول الشركة. يمكنك متابعة الرد من شاشة الدخول أيضًا.",
+    "tr": "WOW Yönetim 1.0.4 · Başvurduğunuz telefonda bildirimlere izin verin. Yanıtı görmek için bildirime dokunun. Yetki verilince şifrenizi belirleyip onaylayın. Yanıtı giriş ekranında da görebilirsiniz.",
+    "fr": "WOW Gestion 1.0.4 · Autorisez les notifications sur le téléphone utilisé pour la demande. Touchez la notification pour consulter la réponse. Après autorisation, choisissez et confirmez votre mot de passe. La réponse reste accessible à la connexion.",
+    "ru": "WOW Управление 1.0.4 · Разрешите уведомления на телефоне, с которого отправили заявку. Нажмите на уведомление, чтобы узнать решение. После одобрения задайте и подтвердите пароль. Ответ также доступен на экране входа."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-4.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-5.apk"
 }
