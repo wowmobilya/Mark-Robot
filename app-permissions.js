@@ -2,6 +2,9 @@
   'use strict';
   const ui = window.WFDeviceUI, languages = ['ar','en','tr','fr','ru'];
   const copy = {
+    later:['لاحقًا','Not now','Daha sonra','Plus tard','Позже'],
+    welcome:['فعّل ما تحتاجه على هذا الهاتف. يمكنك تعديل الأذونات لاحقًا من الإعدادات.','Choose what to enable on this phone. You can change permissions later in settings.','Bu telefonda ihtiyacınız olanları seçin. İzinleri daha sonra ayarlardan değiştirebilirsiniz.','Choisissez les fonctions à activer sur ce téléphone. Vous pourrez modifier les autorisations dans les réglages.','Выберите нужные функции на этом устройстве. Разрешения можно изменить позже в настройках.'],
+    scan:['لمسح رموز QR. ينتهي الاختبار فورًا دون تسجيل.','For scanning QR codes. The check stops immediately without recording.','QR kodları taramak için. Test kaydetmeden hemen biter.','Pour scanner les QR codes. Le test s’arrête aussitôt, sans enregistrement.','Для сканирования QR-кодов. Проверка завершается сразу, без записи.'],
     fileTools:["فتح ملف أو تنزيله أو مشاركته", "Open, download or share a file", "Dosya aç, indir veya paylaş", "Ouvrir, télécharger ou partager un fichier", "Открыть, скачать или отправить файл"],
     myLocation:["الموقع الحالي", "Current location", "Geçerli konum", "Position actuelle", "Текущее местоположение"],
     findMe:["تحديد موقعي", "Find my location", "Konumumu bul", "Me localiser", "Определить местоположение"],
@@ -40,7 +43,17 @@
     shareLocation:['مشاركة موقعي مع الإدارة','Share my location with management','Konumumu yönetimle paylaş','Partager ma position avec la direction','Передать моё местоположение руководству']
   };
   const mounted = new WeakMap(), pending = new Map();
-  let active = null;
+  let active = null, bridgeBusy = false, chatOffer = false;
+  const business = () => ['accounting','showroom'].includes(window.WFBusinessApp);
+  const businessBridge = () => business() && window.top === window && navigator.userAgent.includes('BusinessPermissions/1') &&
+    typeof window.flutter_inappwebview?.callHandler === 'function';
+  async function openBusiness(event,trigger) {
+    if (bridgeBusy || !(event instanceof Event) || !event.isTrusted || event.type !== 'click' || event.currentTarget !== trigger) return false;
+    bridgeBusy = true;
+    try { return await window.flutter_inappwebview.callHandler('businessPermissions') === true; }
+    catch { return false; }
+    finally { bridgeBusy = false; }
+  }
   function word(key,lang) { return copy[key][languages.indexOf(lang)]; }
   function mount(button, options = {}) {
     if (!button || mounted.has(button)) return;
@@ -48,7 +61,7 @@
     button.classList.add('wf-permissions-trigger'); button.setAttribute('aria-controls','wfAppPermissions'); button.setAttribute('aria-haspopup','dialog');
     const label = ui.element('span','',word('title',ui.language(options.language?.())));
     mounted.set(button,{label,language:options.language}); button.replaceChildren(ui.icon('settings'),label);
-    button.addEventListener('click',() => open(button));
+    button.addEventListener('click',event => open(button,event));
   }
   function refreshButtons() {
     for (const button of document.querySelectorAll('[data-wf-app-permissions]')) {
@@ -80,6 +93,7 @@
     const {t,rows,states} = view;
     for (const kind of ['camera','microphone']) {
       const item = rows[kind];
+      if (!item) continue;
       setState(view,kind,mediaAvailable() ? states[kind] || 'unknown' : 'unsupported');
       item.action.hidden = !mediaAvailable(); item.action.disabled = pending.has(kind);
       item.feedback.textContent = pending.has(kind) ? t('waiting') : view.feedback[kind] ? t(view.feedback[kind]) : states[kind] === 'denied' ? t('settings') : '';
@@ -133,8 +147,12 @@
       clearTimeout(deadline);
     }
   }
-  function open(trigger) {
-    if (active) return;
+  function open(trigger,event) {
+    if (active || bridgeBusy) return false;
+    if (businessBridge()) return openBusiness(event,trigger);
+    return show(trigger);
+  }
+  function show(trigger,initial = false) {
     const lang = ui.language(mounted.get(trigger)?.language?.()), t = key => word(key,lang);
     const view = {t,states:{},rows:{},feedback:{},cleanups:[]};
     active = view;
@@ -143,11 +161,12 @@
       for (const cleanup of view.cleanups) cleanup();
     });
     view.dialog = dialog; dialog.title.textContent = t('title');
-    const intro = ui.element('p','wf-device-description',t('intro'));
+    const intro = ui.element('p','wf-device-description',t(initial || business() ? 'welcome' : 'intro'));
     view.list = ui.element('div','wf-permission-list');
     dialog.panel.append(intro,view.list);
-    for (const kind of ['camera','microphone']) {
-      const item = row(view,kind,kind,kind,kind+'Use'); view.rows[kind] = item;
+    const kinds = business() ? ['camera'] : ['camera','microphone'];
+    for (const kind of kinds) {
+      const item = row(view,kind,kind,kind,business() ? 'scan' : kind+'Use'); view.rows[kind] = item;
       item.action.textContent = t(kind === 'camera' ? 'checkCamera' : 'checkMic');
       item.action.addEventListener('click',() => testMedia(view,kind));
     }
@@ -157,38 +176,112 @@
       if (!signedIn() || !window.WFAccountAccess?.can?.('@route:notifications') || window.WFPush?.getSnapshot?.()?.status === 'account') return paint(view);
       dialog.dismiss(); window.showPage?.('notifications');
     });
-    const files = row(view,'files','files','files','filesUse'); files.state.hidden = true;
-    function openTool(item,mode,label){
-      item.action.textContent=t(label);
-      item.action.hidden=false;
-      item.action.addEventListener('click',()=>{
-        if(!window.MarkDeviceTools){item.feedback.textContent=t('unsupported');return;}
-        dialog.dismiss();
-        window.MarkDeviceTools.open(mode,trigger);
-      });
-    }
-    openTool(files,'files','fileTools');
-    const location=row(view,'personal-location','location','myLocation','locPersonal');
-    location.state.hidden=true;
-    openTool(location,'location','findMe');
-    if(window.MarkDeviceFiles?.postMessage){
-      const settings=ui.element('button','wf-permission-action',t('deviceSettings'));settings.type='button';
-      settings.addEventListener('click',()=>window.MarkDeviceFiles.postMessage(JSON.stringify({action:'appSettings'})));
-      dialog.panel.append(settings);
+    if (initial) {
+      dialog.node.dataset.initial = '';
+      const later = ui.element('button','wf-device-secondary',t('later'));
+      later.type = 'button'; later.addEventListener('click',dialog.dismiss);
+      dialog.panel.append(later);
+    } else {
+      const files = row(view,'files','files','files','filesUse'); files.state.hidden = true;
+      function openTool(item,mode,label){
+        item.action.textContent=t(label);
+        item.action.hidden=false;
+        item.action.addEventListener('click',()=>{
+          if(!window.MarkDeviceTools){item.feedback.textContent=t('unsupported');return;}
+          dialog.dismiss();
+          window.MarkDeviceTools.open(mode,trigger);
+        });
+      }
+      openTool(files,'files','fileTools');
+      const location=row(view,'personal-location','location','myLocation','locPersonal');
+      location.state.hidden=true;
+      openTool(location,'location','findMe');
+      if(window.MarkDeviceFiles?.postMessage){
+        const settings=ui.element('button','wf-permission-action',t('deviceSettings'));settings.type='button';
+        settings.addEventListener('click',()=>window.MarkDeviceFiles.postMessage(JSON.stringify({action:'appSettings'})));
+        dialog.panel.append(settings);
+      }
     }
     const refresh = () => paint(view);
     window.addEventListener('focus',refresh); view.cleanups.push(() => window.removeEventListener('focus',refresh));
     const observer = new MutationObserver(() => {
-      if (trigger && !trigger.getClientRects().length) dialog.dismiss(); else refresh();
+      if (initial ? (locked() !== !!trigger) : trigger && !trigger.getClientRects().length) dialog.dismiss(); else refresh();
     });
     observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
     view.cleanups.push(() => observer.disconnect());
     const unsubscribe = window.WFPush?.subscribe?.(refresh);
     if (typeof unsubscribe === 'function') view.cleanups.push(unsubscribe);
     paint(view);
-    for (const [key,name] of [['camera','camera'],['microphone','microphone']]) void watchPermission(view,key,name);
+    for (const kind of kinds) void watchPermission(view,kind,kind);
+    return true;
   }
-  window.WFAppPermissions = Object.freeze({mount,open});
+  // The installed web app may explain the controls at startup. Device permission
+  // prompts remain on their individual buttons, never in this startup path.
+  function offerInstalled() {
+    const chat = window.WFMarkChatApp === true, app = chat ? 'chat' : window.WFBusinessApp;
+    const home = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
+    const wrapper = () => window.WowChatAccess || window.flutter_inappwebview || window.MarkDeviceFiles ||
+      /\b(?:wv|WowPermissions|WowChatIOS|AndroidBusiness|BusinessPermissions|MarkBusiness|WowChatAndroid)\b/i.test(navigator.userAgent);
+    const linked = () => !!location.search || !!location.hash ||
+      !['/'+app,'/'+app+'/','/'+app+'/index.html'].includes(location.pathname);
+    if ((!chat && !business()) || !home || window !== window.top || ui.device(navigator) === 'desktop' ||
+        wrapper() || linked() || /[?#]/.test(performance.getEntriesByType?.('navigation')?.[0]?.name || '')) return;
+    const key = 'wow.permissions.intro.v1.' + app;
+    try { if (localStorage.getItem(key)) return; } catch {}
+    const html = document.documentElement;
+    const inCall = () => !!document.querySelector('.wf-calling-active,.wf-calling-panel[open]:not([hidden])');
+    const interaction = new AbortController();
+    const interrupted = () => interaction.signal.aborted || active || linked() || wrapper() || document.hidden || inCall() ||
+      document.querySelector('dialog[open]:not([hidden])');
+    async function needed() {
+      if (window.Notification?.permission === 'default' || signedIn() && window.WFPush?.getSnapshot?.()?.canEnable) return true;
+      if (!mediaAvailable()) return false;
+      for (const name of chat ? ['camera','microphone'] : ['camera']) {
+        try { if ((await navigator.permissions?.query({name}))?.state !== 'granted') return true; }
+        catch { return true; }
+      }
+      return false;
+    }
+    const gate = new MutationObserver(ready);
+    const deadline = setTimeout(stop,15000);
+    for (const type of ['keydown','pointerdown','pagehide']) {
+      window.addEventListener(type,stop,{capture:true,signal:interaction.signal});
+    }
+    function stop() {
+      clearTimeout(deadline);interaction.abort();gate.disconnect();
+      document.removeEventListener('visibilitychange',ready);
+    }
+    function ready() {
+      const state = html.dataset.wfAccountState;
+      // The shared shell intentionally keeps wf-booting while its login lock is visible.
+      if (document.hidden || html.hasAttribute('data-wf-startup') || (state === 'ready' && html.classList.contains('wf-booting')) ||
+          !['locked','ready'].includes(state)) return;
+      gate.disconnect();
+      document.removeEventListener('visibilitychange',ready);
+      requestAnimationFrame(async () => {
+        try {
+          if (interrupted() || !await needed() || interrupted() || state !== html.dataset.wfAccountState) return;
+          if (chat && state === 'ready') {
+            if (!signedIn() || !window.WOWChatSetup?.open) return;
+            window.WOWChatSetup.open();
+            if (!document.querySelector('#wfChatAccess[open]')) return;
+            chatOffer = true;
+          } else {
+            const lock = state === 'locked' ? document.getElementById('wfAccountLock') : null;
+            if (state === 'locked' && !lock || state === 'ready' && !signedIn()) return;
+            show(lock,true);
+          }
+          try { localStorage.setItem(key,'1'); } catch {}
+        } finally { stop(); }
+      });
+    }
+    gate.observe(html,{attributes:true,attributeFilter:['class','data-wf-account-state','data-wf-startup']});
+    document.addEventListener('visibilitychange',ready);
+    ready();
+  }
+  window.WFAppPermissions = Object.freeze({mount,open,initialChatOffer:()=>chatOffer && !!document.querySelector('#wfChatAccess[open]')});
   new MutationObserver(refreshButtons).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   refreshButtons();
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded',offerInstalled,{once:true});
+  else offerInstalled();
 })();

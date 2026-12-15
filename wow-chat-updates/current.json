@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 16,
-  "versionName": "1.0.15",
-  "sha256": "2bca1183e40280ecbcf8da94afd1dbdf97ca1f814442c6fd8af01b8a1a9bf07b",
-  "size": 1700041,
+  "versionCode": 17,
+  "versionName": "1.0.16",
+  "sha256": "f2a6e3541aff306b66de4fe041877f2fd4c1a199164715664b8a47fd1c0dc648",
+  "size": 1741281,
   "notes": {
-    "ar": "تنبيهات دخول العاملين للمالك حتى عند إغلاق واو شات بالطريقة العادية. سجّل دخولك بحساب المالك واسمح بالإشعارات، ثم اختر «بموافقتي» للعامل في الاشتراك ضمن أجهزة العاملين. اضغط التنبيه وطابق الرمز قبل الموافقة أو الرفض خلال 10 دقائق. لا يظهر اسم العامل أو الرمز على شاشة القفل.",
-    "en": "Owners can receive new device requests even with WOW CHAT closed normally. Sign in as owner, allow notifications and choose My approval under Subscription → Employee devices. Open the alert and compare the code before approving or declining within 10 minutes. The lock screen hides names and codes.",
-    "tr": "WOW CHAT normal şekilde kapalıyken de yeni cihaz isteklerini alın. Şirket sahibi olarak oturum açın, bildirimlere izin verin ve Abonelik → Çalışan cihazları bölümünde Onayımla seçeneğini açın. Kodu doğrulayıp 10 dakika içinde yanıtlayın. Kilit ekranında ad veya kod gösterilmez.",
-    "fr": "Recevez les demandes de nouvel appareil même après fermeture normale de WOW CHAT. Connectez-vous comme propriétaire, activez les notifications et choisissez Avec mon accord dans Abonnement → Appareils des employés. Vérifiez le code avant de répondre sous 10 minutes. Aucun nom ni code sur l’écran verrouillé.",
-    "ru": "Получайте запросы на вход с новых устройств даже при обычном закрытии WOW CHAT. Войдите как владелец, разрешите уведомления и выберите «С моего согласия» в разделе устройств сотрудников. Сверьте код и ответьте в течение 10 минут. Имя и код скрыты на экране блокировки."
+    "ar": "تظهر تهيئة الهاتف عند الحاجة قبل الدخول. فعّل الإشعارات والكاميرا والميكروفون والموقع التقريبي كلًّا على حدة وراجع قيود البطارية. اختر بقاء أو خروج أو العمل في الخلفية من الرئيسية. للمالك عدّاد لطلبات الأجهزة وزر لاختبار إشعاراته بعد ربط الحساب.",
+    "en": "Review notifications, camera, microphone, approximate location and background settings on this phone. From Home choose Stay, Exit or Run in background. Owners can see how long device requests remain valid and test alerts after linking their account.",
+    "tr": "Bu telefonda bildirim, kamera, mikrofon, yaklaşık konum ve pil ayarlarını gözden geçirin. Ana ekranda kalın, çıkın veya arka planda çalışın. Şirket sahibi, cihaz isteklerinin kalan süresini görebilir ve hesabı bağladıktan sonra bildirimleri sınayabilir.",
+    "fr": "Vérifiez les notifications, la caméra, le micro, la position approximative et la batterie. Depuis l’accueil, restez, quittez ou passez en arrière-plan. Le propriétaire peut voir le délai des demandes de connexion et tester les alertes après avoir associé son compte.",
+    "ru": "Проверьте уведомления, доступ к камере, микрофону, примерному местоположению и ограничения батареи. Приложение можно свернуть или закрыть. Владелец видит срок действия заявки и может проверить уведомления после привязки аккаунта."
   }
 }

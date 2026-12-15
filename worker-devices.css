@@ -1,6 +1,6 @@
 /* Shared palette, controls, keyboard focus and press feedback come from subscription-workspace.css. */
 #wfSubscriptionDialog[data-team=devices]{inline-size:min(48rem,calc(100vw - 20px))}
-.wf-worker-devices,.wf-worker-list,.wf-worker-settings,.wf-worker-policy,.wf-worker-review,.wf-worker-details,.wf-worker-card{
+.wf-worker-devices,.wf-worker-queue,.wf-worker-list,.wf-worker-settings,.wf-worker-policy,.wf-worker-review,.wf-worker-details,.wf-worker-card{
   display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;min-inline-size:0;line-height:1.55
 }
 .wf-worker-devices :is(p,h3){margin:0}
@@ -13,6 +13,9 @@
 }
 .wf-worker-card,.wf-worker-empty{background:color-mix(in srgb,var(--sub-accent) 7%,transparent);font-size:.91rem}
 .wf-worker-details{gap:5px}
+.wf-worker-alerts{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;font-size:.86rem;line-height:1.6;padding:10px 12px;border:1px solid var(--sub-line);border-radius:16px}
+.wf-worker-deadline{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.wf-worker-time{font-variant-numeric:tabular-nums;font-weight:700}
 .wf-worker-name{font-weight:700}
 .wf-worker-code{border-radius:10px;padding:.3rem .68rem;font:700 1rem/1.4 ui-monospace,monospace;letter-spacing:.12em;justify-self:start;background:color-mix(in srgb,var(--sub-accent) 14%,transparent)}
 .wf-worker-review{max-inline-size:31rem;justify-self:center}

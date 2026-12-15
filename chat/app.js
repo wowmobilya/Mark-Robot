@@ -15,7 +15,18 @@
     !!root.WowChatAccess||root.navigator?.standalone===true||root.matchMedia?.('(display-mode: standalone)').matches;
   function button(language){
     const words=copy(language),b=doc.createElement('button');b.type='button';b.textContent=words[1];b.dataset.markChatInstall='';
-    if(standalone){
+    if(standalone&&root===root.top&&root.WowChatAccess?.postMessage&&root.navigator?.userAgent?.includes('WowLeave/1')){
+      // An installed phone already owns its launcher. Keep sign-out a separate action.
+      delete b.dataset.markChatInstall;
+      b.dataset.wowLeave='chat';
+      b.setAttribute('aria-haspopup','dialog');
+      b.textContent=({ar:'مغادرة التطبيق',tr:'Uygulamadan çık',fr:'Quitter l’application',ru:'Закрыть приложение'})[(language||doc.documentElement.lang||'').split('-')[0]]||'Leave app';
+      b.onclick=()=>{
+        const group=b.closest('details');
+        if(group)group.open=false;
+        root.WowChatAccess.postMessage('leave');
+      };
+    }else if(standalone){
       b.hidden=installed();
       b.onclick=()=>{if(!installed())root.WFInstallGuide?.open?.(b);};
     }else b.onclick=()=>{
@@ -386,6 +397,7 @@
   // Leave the inbox interactive on first sign-in. No permission request,
   // welcome dialog or enrollment action before the user selects one.
   function offer(list){
+    if((port&&root.navigator?.userAgent?.includes('WowPermissions/1'))||root.WFAppPermissions?.initialChatOffer?.())return;
     if(inCall()||!ready()||doc.hidden||!list?.isConnected||!list.closest('#page-chat.active'))return;
     const owner=identity(false),scope=identity(),existing=doc.getElementById('wowSetupCard');
     if(existing?.belongsTo?.(scope))return;

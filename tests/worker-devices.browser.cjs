@@ -15,6 +15,18 @@ for(const [engine,app,width,lang,role] of [
     reducedMotion:lang==='ar'?'reduce':'no-preference',locale:lang});
   page.setDefaultTimeout(9000);await require('./fixtures/seen-shell-prompts.cjs')(page);
   const errors=[],writes=[],reads=[];
+  let holdNext;
+  async function stallRead(){
+    let requestSeen,unblock;
+    const sent=page.waitForRequest(req=>req.url()===origin+'/wow-cloud'&&req.method()==='POST'&&req.postDataJSON().action==='workerDevices.list');
+    const ready=new Promise(resolve=>{requestSeen=resolve;});
+    const held=new Promise(resolve=>{unblock=resolve;});
+    holdNext=()=>{requestSeen();return held;};
+    await page.evaluate(()=>WFWorkerDevices.refresh());
+    await sent;
+    await ready;
+    return unblock;
+  }
   page.on('pageerror',error=>errors.push(error.message));
   const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role,name:'Fixture Employee',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
@@ -37,7 +49,13 @@ for(const [engine,app,width,lang,role] of [
         reads.push(data);
         assert.equal(req.headers().authorization,'Bearer fixture');
         assert.equal('workspaceId' in data,false);
-        return route.fulfill({json:{ok:true,workers:data.pendingOnly?[]:[employee],requests:pending}});
+        const json=structuredClone({ok:true,workers:data.pendingOnly?[]:[employee],requests:pending});
+        if(!data.pendingOnly&&holdNext){
+          const wait=holdNext;holdNext=null;
+          await wait();
+          return route.fulfill({json}).catch(()=>{}); // An aborted background read may already be gone.
+        }
+        return route.fulfill({json});
       }
       if(action.startsWith('workerDevices.')){
         writes.push(data);
@@ -77,18 +95,84 @@ for(const [engine,app,width,lang,role] of [
     await action('review').waitFor();await capture('notice');
     assert.equal(reads[0].pendingOnly,true);
     assert.doesNotMatch(await page.locator('.wf-worker-notice').textContent(),/fixture_staff|Phone/);
+    if(lang==='fr'){
+      // The close button must dismiss the request currently shown even if its replacement had the same count.
+      const original=pending[0].id;
+      pending[0].id='124ffddd-3345-4621-92bd-123456789abc';
+      await page.evaluate(()=>{window.firstNotice=document.querySelector('.wf-worker-notice');WFWorkerDevices.refresh();});
+      await page.waitForFunction(()=>!window.firstNotice.isConnected&&document.querySelector('.wf-worker-notice'));
+      await activate(page.locator('.wf-worker-notice [data-device-action=close]'));
+      pending[0].id=original;
+      await page.evaluate(()=>WFWorkerDevices.refresh());
+      await action('review').waitFor();
+    }
+    if(app==='chat'&&lang==='ar')await page.evaluate(()=>{
+      const calls=[],listeners=new Set(),state={status:'ready',owner:true,bound:false,canEnable:true};
+      const set=change=>{Object.assign(state,change);for(const listener of listeners)listener(state);};
+      window.testDevice={calls,listeners,set};
+      window.WFPush={...window.WFPush,getSnapshot:()=>({...state}),subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn);},
+        async enable(){calls.push('enable');set({status:'enabled',bound:true,canEnable:false,canTest:true});},
+        async test(){
+          calls.push('test');set({busy:true,canTest:false});
+          await new Promise(resolve=>{window.testDevice.release=resolve;});
+          set({busy:false,canTest:true,feedback:'testQueued'});
+        }};
+    });
     if(app==='accounting')await page.evaluate(()=>WFWorkerDevices.open());
     else await activate(action('review'));
     await dialog.locator('.wf-worker-card').waitFor();await capture('panel');
     assert.equal(await dialog.locator('.wf-worker-code').textContent(),'12A3BC');
     assert.equal(await dialog.locator('.wf-worker-details img').count(),0);
     assert.equal(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    assert.match(await dialog.locator('.wf-worker-time').textContent(),/^\d+:\d{2}$/);
+    if(['accounting','showroom'].includes(app)){
+      assert.match(await dialog.locator('.wf-worker-alerts').textContent(),/WOW CHAT/);
+      assert.equal(await action('push').count(),0);
+    }
+    if(lang==='ar'){
+      const notify=action('push');
+      assert.deepEqual(await page.evaluate(()=>testDevice.calls),[]);
+      await activate(notify);
+      assert.equal(await notify.getAttribute('data-push-action'),'test');
+      await notify.evaluate(el=>el.click());
+      assert.deepEqual(await page.evaluate(()=>testDevice.calls),['enable']);
+      await activate(notify);
+      assert.equal(await notify.isDisabled(),true);
+      await page.evaluate(()=>testDevice.release());
+      await page.waitForFunction(()=>document.querySelector('.wf-worker-alerts').textContent.includes(WFCallPushStatus.text('testQueued')));
+      assert.deepEqual(await page.evaluate(()=>testDevice.calls),['enable','test']);
+      await page.evaluate(()=>testDevice.set({status:'denied',bound:false,canTest:false}));
+      assert.equal(await notify.getAttribute('data-push-action'),'refresh');
+      await page.evaluate(()=>testDevice.set({owner:false,status:'enabled',bound:true,canTest:true}));
+      assert.equal(await notify.isVisible(),false);
+      await page.evaluate(()=>testDevice.set({owner:true}));
+      assert.deepEqual(await page.evaluate(()=>testDevice.calls),['enable','test']);
+    }
     const decision=lang==='en'?'reject':'approve';
+    const unblock=lang==='en'||lang==='ar'?await stallRead():null;
     await activate(action(decision));
+    unblock?.();
+    assert.equal(await dialog.locator('.wf-worker-alerts').isVisible(),false);
     await page.evaluate(()=>WFWorkerDevices.refresh());
     assert.equal(await page.evaluate(()=>WFWorkerDevices.open()),true);
     assert.equal(await dialog.count(),1);
     assert.equal(await action('confirm').isVisible(),true);
+    if(lang==='tr'){
+      // Lock and resume while a decision is open. A stale confirm must never be actionable.
+      await page.evaluate(()=>{
+        const button=document.querySelector('[data-device-action=confirm]');
+        Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        button.click();
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+        button.click();
+      });
+      await action('confirm').waitFor({state:'detached'});
+      await dialog.locator('.wf-worker-card').waitFor();
+      assert.equal(writes.length,0);
+      await activate(action(decision));
+    }
     if(lang==='ar'){
       await page.context().setOffline(true);
       await dialog.waitFor({state:'detached'});
@@ -111,7 +195,24 @@ for(const [engine,app,width,lang,role] of [
     assert.equal(writes[0].confirmed,true);assert.match(writes[0].requestId,/^12a3bc/);
     const radio=dialog.locator('input[value=single]');
     await activate(radio);
-    await activate(action('save'));
+    if(lang==='en'){
+      pending=[{...employee,id:'3857cddd-3345-4621-92bd-123456789abc',deviceLabel:'Old phone',
+        createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString()}];
+      employee.pairedCount++;
+      await page.evaluate(()=>WFWorkerDevices.refresh());
+      await dialog.locator('.wf-worker-card').waitFor();
+      assert.ok(await radio.isChecked());
+      assert.ok(await action('save').isEnabled());
+      await activate(action('reject'));
+      await page.clock.setFixedTime(Date.now()+61000);
+      await dialog.locator('.wf-worker-empty').waitFor();
+      assert.equal(await action('confirm').count(),0);
+      assert.ok(await radio.isChecked());
+      assert.ok(await action('save').isEnabled());
+      pending=[];
+    }
+    const release=lang==='ar'?await stallRead():null;
+    await activate(action('save'));release?.();
     assert.equal(writes.length,1);
     await action('confirm').press('Enter');
     await radio.waitFor();
@@ -125,6 +226,7 @@ for(const [engine,app,width,lang,role] of [
     await page.evaluate(()=>document.documentElement.dataset.wfAccountState='signed-out');
     await dialog.waitFor({state:'detached'});
     assert.equal(await page.locator('.wf-worker-notice').count(),0);
+    if(lang==='ar')assert.equal(await page.evaluate(()=>testDevice.listeners.size),0);
     assert.deepEqual(errors,[]);
   }catch(error){await capture('error');console.error(errors,reads.length,writes.length);throw error;}
 });

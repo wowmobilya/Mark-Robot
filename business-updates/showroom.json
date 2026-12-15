@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.25",
-  "versionCode": 26,
-  "sha256": "5b451a19f212ac281bbf4af16fb889d188e8b13ee27f25368fa5695a8141b3ae",
-  "size": 51640133,
-  "url": "/business-updates/releases/mark-showroom-26.apk",
+  "versionName": "1.0.26",
+  "versionCode": 27,
+  "sha256": "249bf89f88d5ace377572a47d5778ab71035584bc9d8373ce8cc727112a71b37",
+  "size": 51999577,
+  "url": "/business-updates/releases/mark-showroom-27.apk",
   "channel": "test",
   "notes": {
-    "en": "Company owners can limit each worker to one device, issue pairing codes, or approve and reject requests for extra devices. Alerts appear while the app is open. For alerts when it is closed, link WOW CHAT and enable notifications. Offline access may continue until the device reconnects or its permit expires.",
-    "ar": "يمكن لمالك الشركة تحديد جهاز واحد لكل عامل، أو إصدار رموز ربط، أو قبول طلبات الأجهزة الإضافية ورفضها. تظهر التنبيهات أثناء فتح التطبيق. لتلقّيها بعد إغلاقه، اربط واو شات وفعّل إشعاراته. قد يستمر العمل بلا إنترنت حتى عودة الاتصال أو انتهاء الإذن.",
-    "tr": "Şirket sahibi her çalışanı tek cihazla sınırlandırabilir, eşleme kodu verebilir veya ek cihaz isteklerini onaylayıp reddedebilir. Uyarılar uygulama açıkken görünür. Uygulama kapalıyken uyarı almak için WOW CHAT’i bağlayıp bildirimlerini açın. Çevrimdışı erişim yeniden bağlanana veya izin süresi dolana kadar sürebilir.",
-    "fr": "Le propriétaire peut limiter chaque salarié à un appareil, fournir un code ou accepter et refuser les demandes d’appareils supplémentaires. Les alertes apparaissent dans l’application ouverte. Pour les recevoir après sa fermeture, associez WOW CHAT et activez ses notifications. L’accès hors ligne peut durer jusqu’à la reconnexion ou l’expiration de l’autorisation.",
-    "ru": "Владелец может ограничить вход сотрудника одним устройством, выдать код привязки либо одобрить или отклонить заявку на другое устройство. Оповещения видны в открытом приложении. Чтобы получать их после закрытия, подключите WOW CHAT и включите уведомления. Офлайн-доступ может сохраняться до подключения к сети или истечения разрешения."
+    "ar": "إعداد الهاتف قبل الدخول عند الحاجة للكاميرا والموقع التقريبي وتنبيهات اكتمال تنزيل التحديث. من الرئيسية أو القائمة اختر بقاء أو خروج أو العمل في الخلفية. ينبهك التطبيق إذا قيّد الهاتف عمله في الخلفية. لطلبات دخول العامل بعد إغلاق التطبيق فعّل إشعارات واو شات.",
+    "en": "Review camera, approximate location and update-ready notifications at startup. From Home or the menu choose Stay, Exit or Run in background. Review system restrictions when prompted. Enable WOW CHAT notifications for device requests when the app is closed.",
+    "tr": "Başlangıçta kamera, yaklaşık konum ve güncelleme bildirimlerini seçin. Ana ekrandan veya menüden kalın, çıkın veya arka planda çalışın. Pil kısıtlamalarını gözden geçirin. Uygulama kapalıyken cihaz istekleri için WOW Sohbet bildirimlerini açın.",
+    "fr": "Au démarrage, vérifiez la caméra, la position approximative et les alertes de mise à jour prête. Restez, quittez ou réduisez l’application. Un message signale les restrictions de batterie. Activez les notifications WOW Tchat pour recevoir les demandes de connexion après fermeture.",
+    "ru": "При запуске проверьте камеру, примерное местоположение и уведомления о загрузке обновления. Можно остаться, выйти или свернуть приложение. При ограничениях фоновой работы появится подсказка. Для заявок на вход после закрытия включите уведомления ВАУ ЧАТ."
   }
 }

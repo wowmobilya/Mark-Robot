@@ -69,3 +69,33 @@
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang']});
   sync();
 })();
+
+/* Only native builds that can present the three-way exit dialog expose this entry. */
+(()=>{
+  'use strict';
+  if(window!==window.top||!['accounting','showroom'].includes(window.WFBusinessApp)||
+      !navigator.userAgent.includes('BusinessLeave/1'))return;
+  const anchor=document.getElementById('wfSidebarReleaseNotes');
+  if(!anchor||document.getElementById('wfPhoneLeave'))return;
+  const button=document.createElement('button'),icon=document.createElement('span'),caption=document.createElement('span');
+  button.id='wfPhoneLeave';button.type='button';button.className='nav-item';
+  button.setAttribute('aria-haspopup','dialog');
+  icon.className='nav-icon';icon.setAttribute('aria-hidden','true');
+  icon.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5Z M2 12l10 5 10-5 M2 16l10 5 10-5"/></svg>';
+  function label(){
+    caption.textContent=({ar:'مغادرة التطبيق',tr:'Uygulamadan çık',fr:'Quitter l’application',ru:'Закрыть приложение'})[(document.documentElement.lang||'ar').split('-')[0]]||'Leave app';
+  }
+  let opening=false;
+  button.addEventListener('click',async()=>{
+    const api=window.flutter_inappwebview;
+    if(opening||document.hidden||!api?.callHandler)return;
+    opening=true;
+    try{
+      window.closeSidebar?.();
+      await api.callHandler('businessLeave');
+    }catch{window.toggleSidebar?.();}
+    finally{opening=false;}
+  });
+  label();button.append(icon,caption);anchor.parentNode.append(button);
+  new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+})();

@@ -136,3 +136,89 @@ test('company and admin permission actions open the file chooser, preserve save 
     await page.close();
   }
 });
+
+test('new business phone bridge requires a real click and serializes attempts without opening a second web dialog',async t=>{
+  const engine=await browser(t);
+  for (const app of ['accounting','showroom']) {
+    const page=await fixture(engine,{ua:'Android MarkBusiness/1.1 AndroidBusiness/1 BusinessPermissions/1',standalone:true,setup:()=>{
+      window.WFBusinessApp='accounting';history.replaceState(null,'','/accounting/');
+      window.calls=[];
+      window.flutter_inappwebview={callHandler(...args){
+        calls.push(args);return new Promise(resolve=>{window.done=resolve;});
+      }};
+    }});
+    await page.evaluate(app=>{window.WFBusinessApp=app;document.querySelector('[data-wf-app-permissions]').click();},app);
+    assert.deepEqual(await page.evaluate(()=>calls),[]);
+    await page.locator(trigger).click({clickCount:2});
+    assert.deepEqual(await page.evaluate(()=>calls),[['businessPermissions']]);
+    assert.equal(await page.locator(dialog).count(),0);
+    await page.evaluate(()=>done(false));
+    await page.locator(trigger).click();
+    assert.equal(await page.evaluate(()=>calls.length),2);
+    await page.evaluate(()=>done(true));
+    await page.close();
+  }
+});
+
+function installedSetup() {
+  const app=document.location.pathname==='/'?(navigator.userAgent.includes('chat')?'chat':
+    navigator.userAgent.includes('showroom')?'showroom':'accounting'):document.location.pathname.split('/')[1];
+  if(app==='chat')window.WFMarkChatApp=true;
+  else window.WFBusinessApp=app;
+  history.replaceState(null,'','/'+app+'/'+(navigator.userAgent.includes('linked')?'?call=1':''));
+  if (navigator.userAgent.includes('signed')) {
+    window.WFCloud={getSnapshot:()=>({authenticated:true})};
+    window.WOWChatSetup={open(...args){
+      window.setupArguments=args;
+      const d=document.createElement('dialog');d.id='wfChatAccess';document.body.append(d);d.showModal();
+    }};
+    document.addEventListener('DOMContentLoaded',()=>{
+      document.documentElement.dataset.wfAccountState='ready';
+      if (navigator.userAgent.includes('oncall'))document.body.classList.add('wf-calling-active');
+    });
+  }
+  if (!navigator.userAgent.includes('signed')) document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.add('wf-booting'));
+  window.requested=0;window.granted=navigator.userAgent.includes('granted');
+  Object.defineProperty(window,'Notification',{configurable:true,value:{permission:granted?'granted':'default',requestPermission(){requested++;}}});
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia(){requested++;throw Error('test');}}});
+  Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async()=>({state:granted?'granted':'prompt'})}});
+}
+test('mobile PWAs offer only relevant permissions in five languages and defer per app without asking the OS',async t=>{
+  const engine=await browser(t);
+  for(const [device,app,lang] of [['iPhone','chat','ar'],['Android','accounting','en'],['iPad','showroom','fr'],['Android','chat','ru'],['Android','showroom','tr']]){
+    const page=await fixture(engine,{setup:installedSetup,standalone:true,ua:device+' '+app,lang});
+    const d=page.locator(dialog);
+    await d.waitFor({timeout:4000});
+    await page.setViewportSize({width:320,height:510});
+    assert.equal(await d.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    assert.equal(await d.locator('[data-permission=microphone]').count(),Number(app==='chat'));
+    assert.equal(await d.locator('[data-permission=camera]').count(),1);
+    assert.equal(await d.locator('[data-permission=notifications] button').isVisible(),false);
+    assert.equal(await d.evaluate(n=>n.scrollWidth<=n.clientWidth && !!n.closest('#wfAccountLock')),true);
+    assert.equal(await page.evaluate(()=>requested),0);
+    await d.locator('.wf-device-secondary').click();
+    await page.goto('https://device-tools.test/');
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.equal(await d.count(),0);
+    assert.equal(await page.evaluate(()=>requested),0);
+    await page.close();
+  }
+});
+test('signed-in installed Chat uses its own review without auto-enable or a second permission sheet',async t=>{
+  const page=await fixture(await browser(t),{setup:installedSetup,standalone:true,ua:'iPhone chat signed'});
+  await page.locator('#wfChatAccess[open]').waitFor({timeout:4000});
+  assert.deepEqual(await page.evaluate(()=>[setupArguments,requested,WFAppPermissions.initialChatOffer()]),[[],0,true]);
+  assert.equal(await page.locator(dialog).count(),0);
+  await page.evaluate(()=>document.querySelector('#wfChatAccess').close());
+  assert.equal(await page.evaluate(()=>WFAppPermissions.initialChatOffer()),false);
+});
+test('ordinary tabs, native hosts, deep links and fully granted installations receive no startup prompt',async t=>{
+  const engine=await browser(t);
+  for(const ua of ['Android tab','Android linked','Android wv','Android MarkBusiness/1.1','Android WowPermissions/1 chat','Android signed chat oncall','iPhone granted','desktop']){
+    const page=await fixture(engine,{setup:installedSetup,standalone:!ua.includes('tab'),ua});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.equal(await page.locator(dialog+',#wfChatAccess').count(),0,ua);
+    assert.equal(await page.evaluate(()=>requested),0);
+    await page.close();
+  }
+});

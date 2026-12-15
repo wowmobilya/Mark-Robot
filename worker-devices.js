@@ -17,6 +17,12 @@
     singleHelp:['يلغي ربط الأجهزة الإضافية ويمنع الدخول منها. يبقى الجهاز الأساسي مرتبطًا.','Unlinks extra devices and blocks sign-in from them. The primary device stays linked.','Ek cihazları kaldırır ve girişlerini engeller. Ana cihaz bağlı kalır.','Dissocie les autres appareils et bloque leur connexion. L’appareil principal reste associé.','Отключает дополнительные устройства и блокирует вход с них. Основное устройство остаётся подключённым.'],
     approvalHelp:['يصلك طلب هنا عند إدخال كلمة المرور الصحيحة على جهاز جديد. يمكنك أيضًا ربطه برمز.','Review new devices here after a correct password. You can still issue a pairing code.','Doğru parola girilince istek buraya gelir. Kodla da eşleştirebilirsiniz.','Un mot de passe correct envoie une demande ici. Vous pouvez aussi fournir un code.','После ввода верного пароля здесь появится запрос. Можно также выдать код.'],
     blocked:['هذا الحساب مقيّد بالجهاز الأساسي. راجع أجهزة العاملين.','This account is limited to the primary device. Check Employee devices.','Bu hesap yalnızca ana cihazda kullanılabilir. Çalışan cihazlarını kontrol edin.','Compte limité à l’appareil principal. Vérifiez les appareils des employés.','Разрешено только основное устройство. Проверьте устройства сотрудников.'],
+    resumeReview:['راجع الطلب مجددًا بعد العودة.','Review the request again after returning.','Geri döndüğünüzde isteği yeniden inceleyin.','Vérifiez à nouveau la demande à votre retour.','Проверьте запрос ещё раз после возвращения.'],
+    remaining:['الوقت المتبقي','Time left','Kalan süre','Temps restant','Осталось'],
+    alertPhone:['لتلقّي طلبات الدخول بعد إغلاق التطبيق، فعّل الإشعارات بحساب المالك في واو شات.','For sign-in requests while this app is closed, enable notifications in WOW CHAT as the owner.','Uygulama kapalıyken giriş isteklerini almak için WOW CHAT’te şirket sahibi hesabınızla bildirimleri açın.','Pour recevoir les demandes de connexion une fois l’application fermée, activez les notifications du compte propriétaire dans WOW CHAT.','Чтобы получать запросы на вход при закрытом приложении, включите уведомления в WOW CHAT под аккаунтом владельца.'],
+    alertReady:['فعّل التنبيهات هنا لتلقّي طلبات الدخول عند إغلاق واو شات.','Turn on alerts to receive sign-in requests when WOW CHAT is closed.','WOW CHAT kapalıyken giriş isteklerini almak için bildirimleri açın.','Activez les notifications pour recevoir les demandes de connexion quand WOW CHAT est fermé.','Включите уведомления о запросах на вход, когда WOW CHAT закрыт.'],
+    alertDenied:['اسمح بإشعارات واو شات في إعدادات الجهاز، ثم أعد التحقق.','Allow WOW CHAT notifications in device settings, then check again.','Cihaz ayarlarında WOW CHAT bildirimlerine izin verip tekrar kontrol edin.','Autorisez les notifications de WOW CHAT dans les réglages, puis vérifiez à nouveau.','Разрешите уведомления WOW CHAT в настройках устройства и проверьте снова.'],
+    alertInstall:['أضف واو شات إلى الشاشة الرئيسية وافتحه من أيقونته لتفعيل الإشعارات.','Add WOW CHAT to your home screen and open it there to enable notifications.','Bildirimler için WOW CHAT’i ana ekrana ekleyin ve oradan açın.','Ajoutez WOW CHAT à l’écran d’accueil et ouvrez-le depuis son icône pour activer les notifications.','Добавьте WOW CHAT на главный экран и откройте его оттуда для включения уведомлений.'],
     expires:['ينتهي الطلب','Expires','Son geçerlilik','Expiration','Срок действия'],
     approve:['سماح','Allow','İzin ver','Autoriser','Разрешить'],
     reject:['رفض','Deny','Reddet','Refuser','Отклонить'],
@@ -47,13 +53,14 @@
     if(owner)return;
     owner=options.owner;
     reviewDevices=options.open;
-    let timer,flight,last=0,alert,key,hidden='',suspended=false;
+    let timer,flight,last=0,alert,key,shown='',hidden='',suspended=false,queued=false;
     function clear(){alert?.remove();alert=null;}
     renderAlert=(rows,forKey)=>{
       if(owner()?.key!==forKey)return;
       const pending=rows.filter(valid),stamp=JSON.stringify(pending.map(r=>r.id).sort());
       if(!pending.length||stamp===hidden||doc.hidden||active){clear();return;}
-      if(alert?.dataset.count===String(pending.length))return;
+      if(alert&&shown===stamp)return;
+      shown=stamp;
       clear();
       alert=node('aside','wf-worker-notice');alert.dataset.count=String(pending.length);
       const review=action('review',()=>{if(owner()?.key===forKey)options.open();});
@@ -70,7 +77,7 @@
       const context=owner();
       if(key!==context?.key||doc.hidden||suspended||root.navigator.onLine===false){
         if(key!==context?.key){hidden='';key=context?.key;}
-        flight?.abort();flight=null;clear();last=0;
+        flight?.abort();flight=null;queued=false;clear();last=0;
       }
       if(!context||doc.hidden||suspended||root.navigator.onLine===false||flight)return;
       if(active){clear();last=0;return;}
@@ -83,14 +90,21 @@
         const data=await context.client.request('workerDevices.list',{pendingOnly:true},{authenticated:true,signal:read.signal,assertAuthorized:guard});
         guard();renderAlert(data.requests,context.key);
       }catch{if(flight===read)clear();}
-      finally{if(flight===read){flight=null;timer=setTimeout(check,45000);}}
+      finally{
+        if(flight===read){
+          flight=null;
+          if(queued){queued=false;last=0;check();}
+          else timer=setTimeout(check,45000);
+        }
+      }
     }
     refresh=()=>{if(Date.now()-last>5000)last=0;check();};
     // A push is a hint only. Read the signed-in owner's live queue, never a decision from the payload.
     alertArrived=()=>{
       if(!available())return;
       if(active){refreshPanel?.();return;}
-      if(!flight){last=0;check();}
+      if(flight)queued=true;
+      else {last=0;check();}
     };
     for(const event of ['wf-cloud-session-change','wf-account-access-change','offline'])root.addEventListener(event,check);
     for(const event of ['online','focus'])root.addEventListener(event,refresh);
@@ -104,48 +118,135 @@
     }).observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state','lang']});
     check();
   }
+  // Permission to display system notifications and a bound company account are separate.
+  function notifications(host,current,signal){
+    const text=node('p','wf-worker-alerts');
+    if(!root.WFMarkChatApp){
+      if(['showroom','accounting'].includes(root.WFBusinessApp)){
+        text.textContent=label('alertPhone');host.append(text);
+      }
+      return;
+    }
+    const push=root.WFPush,words=root.WFCallPushStatus;
+    if(!push?.getSnapshot||!push.subscribe||!words?.text)return;
+    const status=node('span'),control=action('push',send,'');
+    status.setAttribute('role','status');
+    text.append(status,control);host.append(text);
+    let running=false,queued=false,failed=false;
+    function command(s){
+      if(!s?.owner||s.busy||running)return '';
+      if(s.status==='enabled'&&s.bound&&s.canTest&&!queued)return 'test';
+      if(s.status==='ready'&&s.canEnable)return 'enable';
+      return ['denied','updating','error','unavailable','offline'].includes(s.status)?'refresh':'';
+    }
+    function paint(){
+      const s=push.getSnapshot();
+      text.hidden=!current()||!s?.owner;
+      if(text.hidden)return;
+      if(!s.bound)queued=false;
+      const op=command(s);
+      const hint={ready:'alertReady',denied:'alertDenied',install:'alertInstall',offline:'offline'};
+      const line=hint[s.status]?label(hint[s.status]):
+        words.text(s.status==='updating'||s.status==='enabled'&&!s.bound?'error':s.status);
+      status.textContent=[line,queued?words.text('testQueued'):failed?words.text('failed'):''].filter(Boolean).join(' ');
+      if(op){control.textContent=words.text(op==='refresh'?'retry':op);control.dataset.pushAction=op;}
+      control.hidden=(!op&&!s.busy&&!running)||!control.textContent;
+      control.disabled=!op;
+    }
+    async function send(event){
+      if(!event.isTrusted||!current()||doc.hidden||!control.isConnected||control.closest('[hidden]'))return;
+      const op=command(push.getSnapshot());
+      if(!op||control.dataset.pushAction!==op||!push[op])return;
+      running=true;failed=false;paint();
+      try{
+        await push[op]();
+        if(!current())return;
+        const state=push.getSnapshot();
+        queued=op==='test'&&state.canTest&&state.feedback==='testQueued';
+        failed=op==='test'?!queued:state.feedback==='failed';
+      }catch{failed=true;}
+      finally{running=false;if(current())paint();}
+    }
+    const unsubscribe=push.subscribe(paint);
+    signal.addEventListener('abort',unsubscribe,{once:true});paint();
+    return paint;
+  }
   function mount({slot,client,key,icon,button,t}){
     if(!available()||owner()?.key!==key)return null;
     const stop=new AbortController();
     const current=()=>!stop.signal.aborted&&root.navigator.onLine!==false&&owner()?.key===key&&slot.isConnected;
     const guard=()=>{if(!current())throw Error('ACCESS_DENIED');};
-    const request=(op,params)=>client.request('workerDevices.'+op,params,{authenticated:true,signal:stop.signal,assertAuthorized:guard});
+    const request=(op,params,signal=stop.signal)=>client.request('workerDevices.'+op,params,{authenticated:true,signal,assertAuthorized:guard});
     const panel=node('section','wf-worker-devices'),tools=node('div','wf-worker-header');
     const main=node('div','wf-worker-grid'),requests=node('section','wf-worker-list'),settings=node('section','wf-worker-settings');
     const feedback=node('p','wf-sub-feedback'),review=node('div','wf-worker-review');
     feedback.setAttribute('role','status');feedback.tabIndex=-1;
-    const reload=button('refresh','refresh',()=>load(),true);
+    const reload=button('refresh','refresh',()=>load('',true),true);
     const title=node('h3','',label('pending'));
-    tools.append(icon('device'),title,reload);main.append(requests,settings);
+    const queue=node('div','wf-worker-queue');
+    queue.append(requests);tools.append(icon('device'),title,reload);main.append(queue,settings);
     review.hidden=true;panel.append(tools,feedback,main,review);slot.append(panel);
     active=panel;refresh();
-    let flight=false,draft=false,timer,selected;
+    const updateNotifications=notifications(queue,current,stop.signal);
+    let reading,writing=false,timer,selected,draft,queued=false,nextPoll=0,resuming=false;
+    let requestSignature='',workerSignature='';
+    function cancelRead(){
+      reading?.abort();reading=null;reload.disabled=false;
+    }
     const time=iso=>new Intl.DateTimeFormat(language(),{dateStyle:'short',timeStyle:'short'}).format(new Date(iso));
     const person=row=>node('bdi','wf-worker-name',[row.name,row.username&&'@'+row.username].filter(Boolean).join(' · '));
     function details(row){
       const info=node('div','wf-worker-details');
       const code=node('bdi','wf-worker-code',row.id.slice(0,6).toUpperCase());code.dir='ltr';
-      info.append(person(row),node('bdi','',row.deviceLabel),node('small','',label('expires')+' · '+time(row.expiresAt)),code);
+      const remaining=node('bdi','wf-worker-time');remaining.dir='ltr';remaining.setAttribute('role','timer');
+      remaining.dataset.until=Date.parse(row.expiresAt);remaining.title=label('expires')+' · '+time(row.expiresAt);
+      const timing=node('small','wf-worker-deadline',label('remaining')+' ');
+      timing.append(remaining);
+      info.append(person(row),node('bdi','',row.deviceLabel),timing,code);
       return info;
     }
+    // One foreground clock for every visible request and the slower queue refresh.
     function schedule(){
       clearTimeout(timer);
-      if(!doc.hidden&&current()&&!flight&&!draft&&review.hidden)timer=setTimeout(()=>load('',true),45000);
+      if(doc.hidden||!current()||writing||resuming)return;
+      const now=Date.now();
+      let delay=Infinity,expired=false;
+      for(const clock of (review.hidden?requests:review).querySelectorAll('.wf-worker-time')){
+        const left=Number(clock.dataset.until)-now;
+        if(left<=0){
+          if(!review.hidden){load(label('stale'));return;}
+          clock.closest('article').remove();expired=true;continue;
+        }
+        delay=Math.min(delay,left,1000);
+        const seconds=Math.ceil(left/1000);
+        clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      }
+      if(expired){
+        requestSignature='';
+        title.textContent=label('pending')+' · '+requests.childElementCount;
+        if(!requests.childElementCount)requests.append(node('p','wf-worker-empty',label('none')));
+      }
+      if(review.hidden&&!reading){
+        if(queued||now>=nextPoll){load('',true);return;}
+        delay=Math.min(delay,nextPoll-now);
+      }
+      if(Number.isFinite(delay))timer=setTimeout(schedule,delay);
     }
     function ask(op,row,mode,trigger){
-      if(!current()||flight||!review.hidden||doc.hidden)return;
+      if(!current()||writing||resuming||!review.hidden||doc.hidden||!main.contains(trigger)||main.hidden)return;
+      if(reading){queued=true;cancelRead();}
       if(op!=='policy'&&!valid(row)){load(label('stale'));return;}
       clearTimeout(timer);feedback.textContent='';main.hidden=true;tools.hidden=true;
       review.hidden=false;
       const back=button('cancel','close',()=>{
-        if(flight)return;
+        if(writing||!review.contains(back))return;
         review.replaceChildren();review.hidden=true;tools.hidden=false;main.hidden=false;
         trigger.focus();schedule();
       });
       const confirm=action('confirm',async()=>{
-        if(flight||!current()||review.hidden||doc.hidden)return;
+        if(writing||resuming||!current()||review.hidden||!review.contains(confirm)||doc.hidden)return;
         if(op!=='policy'&&!valid(row)){load(label('stale'));return;}
-        flight=true;confirm.disabled=back.disabled=true;feedback.textContent=t('sending');
+        writing=true;clearTimeout(timer);confirm.disabled=back.disabled=true;feedback.textContent=t('sending');
         const params=op==='policy'?{accountId:row.accountId,mode,expectedMode:row.mode}:{requestId:row.id};
         let message;
         try{
@@ -157,18 +258,19 @@
             ['CONFLICT','ACCESS_DENIED','APP_ACCESS_DENIED','DEVICE_SINGLE_ONLY'].includes(e.code)?label('stale'):label('unknown');
         }
         // Always reconcile with a fresh read. Never automatically replay an approval.
-        flight=false;
         if(!stop.signal.aborted)await root.WFAccountAccess.whenRevalidated?.();
+        writing=false;
+        if(op==='policy'){draft=null;workerSignature='';}
         if(current()){await load(message);if(current())feedback.focus();}
       });
       const actions=node('div','wf-sub-actions');actions.append(back,confirm);
       review.append(node('h3','',label(op==='policy'?mode:op)),op==='policy'?person(row):details(row));
       if(op==='approve')review.append(node('strong','',label('compare')));
       review.append(node('p','',label(op==='policy'?mode+'Help':op==='approve'?'allowHelp':'denyHelp')),actions);
-      slot.scrollTop=0;back.focus();root.WFNavigationMotion?.reveal(review);
+      slot.scrollTop=0;back.focus();root.WFNavigationMotion?.reveal(review);schedule();
     }
-    function draw(rows,workers){
-      requests.replaceChildren();settings.replaceChildren();
+    function drawRequests(rows){
+      requests.replaceChildren();
       title.textContent=label('pending')+' · '+rows.length;
       for(const row of rows){
         const card=node('article','wf-worker-card'),actions=node('div','wf-sub-actions');
@@ -179,69 +281,92 @@
         card.append(details(row),actions);requests.append(card);
       }
       if(!rows.length)requests.append(node('p','wf-worker-empty',label('none')));
+    }
+    function drawWorkers(workers){
+      settings.replaceChildren();
       if(!workers.length){settings.append(node('p','',label('empty')));return;}
       const labelEl=node('label','wf-sub-picker'),picker=node('select');
       labelEl.append(node('span','',label('account')),picker);picker.dataset.deviceWorker='';
       for(const row of workers)picker.add(new Option(row.name+' · @'+row.username,row.accountId,false,row.accountId===selected));
       const form=node('div','wf-worker-policy');
       function choose(){
-        draft=false;selected=picker.value;
+        selected=picker.value;
         const row=workers.find(item=>item.accountId===selected);
         form.replaceChildren();
         if(!row)return;
         const group=node('fieldset'),desc=node('p','wf-worker-desc');
         const controls=node('div','wf-sub-actions');
         const save=action('save',()=>ask('policy',row,mode,save));
-        let mode=row.mode;
+        let mode=draft?.id===row.accountId&&draft.initial===row.mode?draft.mode:row.mode;
         group.append(node('legend','',label('policy')));
         for(const value of ['manual','approval','single']){
           const radio=node('input'),choice=node('label');
-          radio.type='radio';radio.name='wf-device-policy';radio.value=value;radio.checked=value===row.mode;
-          radio.onchange=()=>{mode=value;draft=value!==row.mode;save.disabled=!draft;desc.textContent=label(value+'Help');schedule();};
+          radio.type='radio';radio.name='wf-device-policy';radio.value=value;radio.checked=value===mode;
+          radio.onchange=()=>{
+            mode=value;draft=mode===row.mode?null:{id:row.accountId,initial:row.mode,mode};
+            save.disabled=!draft;desc.textContent=label(value+'Help');
+          };
           choice.append(radio,node('span','',label(value)));group.append(choice);
         }
-        save.disabled=true;controls.append(save);desc.textContent=label(row.mode+'Help');
+        save.disabled=mode===row.mode;controls.append(save);desc.textContent=label(mode+'Help');
         form.append(node('small','',label('count')+' · '+row.pairedCount),group,desc,controls);
-        schedule();
       }
-      picker.onchange=choose;settings.append(labelEl,form);choose();
+      picker.onchange=()=>{draft=null;choose();};settings.append(labelEl,form);choose();
     }
-    let signature='';
-    async function load(message='',automatic=false){
-      if(!current()||flight||automatic&&doc.hidden)return;
-      clearTimeout(timer);flight=true;reload.disabled=true;
-      if(!automatic){
-        draft=false;feedback.textContent=message||t('loading');review.hidden=true;review.replaceChildren();
-        tools.hidden=false;main.hidden=true;signature='';slot.scrollTop=0;
+    async function load(message='',background=false){
+      if(!current()||reading||writing||background&&(doc.hidden||!review.hidden))return;
+      const read=reading=new AbortController();
+      queued=false;reload.disabled=true;
+      if(!background){
+        feedback.textContent=message||t('loading');review.hidden=true;review.replaceChildren();
+        tools.hidden=false;main.hidden=true;slot.scrollTop=0;
       }
+      schedule();
       try{
-        const data=await request('list',{});
-        if(!current()||automatic&&(draft||!review.hidden))return;
+        const data=await request('list',{},read.signal);
+        if(reading!==read||!current()||!review.hidden)return;
         if(!Array.isArray(data?.workers)||!Array.isArray(data.requests))throw Error('INVALID_RESPONSE');
         const rows=data.requests.filter(valid);
-        const next=JSON.stringify([rows,data.workers]);
-        if(signature!==next){
-          signature=next;
-          draw(rows,data.workers);
+        const nextRequests=JSON.stringify(rows),nextWorkers=JSON.stringify(data.workers);
+        if(requestSignature!==nextRequests){
+          drawRequests(rows);requestSignature=nextRequests;
         }
-        main.hidden=false;feedback.textContent=message;
+        if(workerSignature!==nextWorkers){
+          // Carry an unsaved choice only while its original employee and policy still match.
+          if(draft&&!data.workers.some(row=>row.accountId===draft.id&&row.mode===draft.initial)){
+            draft=null;message=message||label('stale');
+          }
+          drawWorkers(data.workers);workerSignature=nextWorkers;
+        }
+        main.hidden=false;feedback.textContent=message;updateNotifications?.();
       }catch{
-        if(current()){feedback.textContent=[message,label('offline')].filter(Boolean).join(' ');main.hidden=true;signature='';}
+        if(reading===read&&current()){
+          feedback.textContent=[message,label('offline')].filter(Boolean).join(' ');main.hidden=true;
+        }
       }finally{
-        flight=false;reload.disabled=false;schedule();
+        if(reading===read){
+          reading=null;reload.disabled=false;nextPoll=Date.now()+45000;schedule();
+        }
       }
     }
-    refreshPanel=()=>{if(!draft&&review.hidden&&!flight)load('',true);};
+    refreshPanel=()=>{queued=true;schedule();};
     const resume=async()=>{
-      if(doc.hidden){clearTimeout(timer);return;}
+      if(doc.hidden){
+        resuming=true;clearTimeout(timer);cancelRead();return;
+      }
       await root.WFAccountAccess.whenRevalidated?.();
-      if(!draft&&review.hidden)load('',true);
+      if(!current()||doc.hidden)return;
+      const recheck=resuming&&!review.hidden&&!writing;
+      resuming=false;
+      // Another owner may have answered during a device lock. Never restore a live confirm button.
+      if(recheck)load(label('resumeReview'));
+      else refreshPanel();
     };
     doc.addEventListener('visibilitychange',resume,{signal:stop.signal});
     root.addEventListener('online',resume,{signal:stop.signal});
     load();
     return ()=>{
-      stop.abort();clearTimeout(timer);slot.replaceChildren();active=null;refreshPanel=null;refresh();
+      stop.abort();cancelRead();clearTimeout(timer);slot.replaceChildren();active=null;refreshPanel=null;refresh();
     };
   }
   root.WFWorkerDevices=Object.freeze({watch,mount,available,singleMessage:()=>label('blocked'),
