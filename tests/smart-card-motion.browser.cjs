@@ -58,13 +58,13 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       return {states, expected, motion, rtl, leftovers:track.querySelectorAll('[data-smart-leaving]').length,
         finalFace:selected(), resized:card.getBoundingClientRect().height !== initialBounds};
     });
-    assert.deepEqual(result.states, result.expected.map(id => [id, 1, 1]));
+    assert.deepEqual(result.states, result.expected.map((id, i) => [id, 1, i===1?0:1]));
     assert.equal(result.finalFace, result.expected.at(-1));
     assert.equal(result.leftovers, 0);
     assert.equal(result.resized, false);
     assert.deepEqual(result.motion, [
-      {duration:165,property:'translate',values:[(result.rtl?-1:1)*(width<=600?16:24),0]},
-      {duration:165,property:'opacity',values:[.6,1]}
+      {duration:120,property:'translate',values:[(result.rtl?-1:1)*(width<=600?16:24),0]},
+      {duration:120,property:'opacity',values:[.6,1]}
     ]);
 
     const reversing=await page.evaluate(async()=>{
@@ -77,12 +77,18 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       const pose=[parseFloat(before.translate),Number(before.opacity)];
       pick(previous.id);
       const animations=previous.getAnimations();
-      const first=Object.assign({},...animations.map(a=>a.effect.getKeyframes()[0]));
-      await Promise.allSettled(animations.map(a=>a.finished));
-      return {pose,reentry:[parseFloat(first.translate),Number(first.opacity)]};
+      const after=getComputedStyle(previous);
+      return {pose,selected:card.dataset.smartFace,animations:animations.length,
+        entering:card.querySelectorAll('.wf-greeting-faces [aria-hidden="false"]:not([inert])').length,
+        leaving:card.querySelectorAll('[data-smart-leaving]').length,
+        reentry:[parseFloat(after.translate)||0,Number(after.opacity)]};
     });
-    assert.ok(Math.abs(reversing.pose[0]-reversing.reentry[0])<.5);
-    assert.ok(Math.abs(reversing.pose[1]-reversing.reentry[1])<.03);
+    assert.ok(Math.abs(reversing.pose[0])>0 && reversing.pose[1]<1);
+    assert.equal(reversing.selected,'wfGreetingLogo');
+    assert.equal(reversing.animations,0);
+    assert.equal(reversing.entering,1);
+    assert.equal(reversing.leaving,0);
+    assert.deepEqual(reversing.reentry,[0,1]);
     await page.evaluate(() => {
       document.documentElement.dir = 'rtl';
       const card = document.querySelector('.wf-greeting-flip');
@@ -155,6 +161,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
     // The upcoming lifecycle check needs a fresh transition to the logo.
     await page.locator('.wf-smart-page[aria-controls="wfGreetingWeather"]').click();
 
+    await page.locator('[data-smart-leaving]').waitFor({state:'detached'});
     const beforeLeave = await page.evaluate(async () => {
       document.querySelector('.wf-smart-page[aria-controls="wfGreetingLogo"]').click();
       const wasTurning = !!document.querySelector('[data-smart-leaving]');
@@ -192,7 +199,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       return {route, inner, menuOpened, menuClosed, menuAnimations, opened};
     });
     assert.equal(surfaces.opened, true);
-    assert.deepEqual(surfaces.route, {duration:110, frames:[['none', .94], ['none', 1]]});
+    assert.deepEqual(surfaces.route, {duration:145, frames:[['none', .78], ['none', 1]]});
     assert.deepEqual(surfaces.inner, {duration:110, frames:[['translateY(4px)', .86], ['none', 1]]});
     assert.equal(surfaces.menuOpened, true);
     assert.equal(surfaces.menuClosed, true);
@@ -222,7 +229,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
   }
 });
 
-test('compact drawer and its shade move together, reverse in place and close access immediately', async t => {
+test('compact drawer opens at its touch position and releases access while sliding closed', async t => {
   const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
@@ -250,29 +257,33 @@ test('compact drawer and its shade move together, reverse in place and close acc
       };
       toggleSidebar();
       await Promise.resolve();
-      const opening=point(drawer,'transform',.25);
-      const fadingIn=point(shade,'opacity',.25);
-      const midOpen=offset(), midShade=opacity();
+      // Opening fades in at the final hit position, closing slides out.
+      point(drawer,'opacity',.5);
+      point(shade,'opacity',.5);
+      const midOpen=offset(), midShade=opacity(), midPanel=Number(getComputedStyle(drawer).opacity);
+      const close=document.getElementById('wfSidebarClose');
+      const rect=close.getBoundingClientRect();
+      const canClose=close.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
       closeSidebar();
       await Promise.resolve();
       const reversedAt=offset();
-      const afterClose={inert:drawer.inert,shadePointer:getComputedStyle(shade).pointerEvents};
+      const afterClose={inert:drawer.inert,pointer:getComputedStyle(drawer).pointerEvents,shadePointer:getComputedStyle(shade).pointerEvents};
       point(drawer,'transform',.5);
       point(shade,'opacity',.5);
       const halfwayBack=offset(), fadingBack=opacity();
       await Promise.allSettled([...drawer.getAnimations(),...shade.getAnimations()].map(a=>a.finished));
-      return {closed,width,midOpen,midShade,reversedAt,halfwayBack,fadingBack,afterClose,
-        finalShade:opacity(),finalOffset:offset(),visibility:getComputedStyle(drawer).visibility,
-        duration:opening.effect.getTiming().duration,shadeDuration:fadingIn.effect.getTiming().duration};
+      return {closed,width,midOpen,midPanel,midShade,canClose,reversedAt,halfwayBack,fadingBack,afterClose,
+        finalShade:opacity(),finalOffset:offset(),visibility:getComputedStyle(drawer).visibility};
     },dir);
     assert.equal(Math.round(result.closed),(dir==='rtl'?1:-1)*result.width);
-    assert.ok(Math.abs(result.midOpen)>0&&Math.abs(result.midOpen)<result.width);
+    assert.equal(result.midOpen,0);
+    assert.equal(result.canClose,true);
+    assert.ok(result.midPanel>0&&result.midPanel<1);
     assert.ok(result.midShade>0&&result.midShade<1);
-    assert.equal(result.duration,result.shadeDuration);
     assert.ok(Math.abs(result.reversedAt-result.midOpen)<6,'reversal stays at the current frame');
-    assert.ok(Math.abs(result.halfwayBack)>Math.abs(result.midOpen));
+    assert.ok(result.halfwayBack/result.closed>0&&result.halfwayBack/result.closed<1);
     assert.ok(result.fadingBack<result.midShade);
-    assert.deepEqual(result.afterClose,{inert:true,shadePointer:'none'});
+    assert.deepEqual(result.afterClose,{inert:true,pointer:'none',shadePointer:'none'});
     assert.equal(result.finalShade,0);
     assert.equal(Math.round(result.finalOffset),Math.round(result.closed));
     assert.equal(result.visibility,'hidden');
