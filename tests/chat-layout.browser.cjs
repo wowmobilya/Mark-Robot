@@ -161,7 +161,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
       await page.setContent('<html class="wf-section-mode wf-context-nav-open" dir="'+dir+'" data-theme="'+theme+'"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><nav class="navbar">WOW</nav><main id="mainContent" class="main"><section id="page-dashboard" class="page">Dashboard</section><section id="page-chat" class="page active wf-ops-page wf-module-page"><header class="sct-sticky-header wf-heading-row"><button class="sct-back-btn">←</button><div class="sct-sticky-title wf-centered-heading"><h1>Chat</h1></div></header><div class="wf-module-statusbar"><button class="wf-module-sync-trigger" data-sync-state="saved">●</button></div><div class="wf-ops-body"></div></section></main>'+dock+'<nav id="wfContextNav">Section actions</nav></body></html>');
       await page.addStyleTag({content:styles});
       await page.addScriptTag({path:path.join(repo,'context-nav.js')});
-      for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/call-directory.js','modules/chat/polls.js','modules/chat/settings.js','modules/chat/workspace.js'])
+      for(const file of ['modules/files/core.js','modules/chat/core.js','modules/chat/call-ui.js','modules/chat/call-directory.js','modules/chat/polls.js','modules/chat/settings.js','modules/chat/camera.js','modules/chat/workspace.js'])
         await page.addScriptTag({path:path.join(repo,file)});
       await page.evaluate((lang)=>{
         window.chatExits=0;document.querySelector('.sct-back-btn').onclick=()=>{chatExits++;document.querySelector('#page-chat').classList.remove('active');document.querySelector('#page-dashboard').classList.add('active');document.documentElement.classList.remove('wf-section-mode','wf-context-nav-open');};
@@ -169,7 +169,7 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         const room={id:'00000000-0000-4000-8000-000000000002',kind:'team',name:'Workshop',unread:28,last:{id:'50',text:lang==='ar'?'تمام، نراجع القياسات ونرسل التحديث.':'Thanks, we will review the measurements.',at:new Date().toISOString()}};
         const group={...room,id:'00000000-0000-4000-8000-000000000003',kind:'group',name:'Support',unread:2,last:{id:'19',text:lang==='ar'?'هل يناسبك التسليم يوم الخميس؟':'Does delivery on Thursday work for you?',at:new Date(Date.now()-1200000).toISOString()}};
         const privateRoom={...room,id:'00000000-0000-4000-8000-000000000004',kind:'direct',name:'Service',unread:0,last:{id:'12',text:lang==='ar'?'شكراً، تم استلام الملف.':'Thanks, we received the file.',at:new Date(Date.now()-86400000).toISOString()}};
-        window.readIds=[];window.messageCount=50;
+        window.readIds=[];window.messageCount=50;window.sentFiles=[];window.sentTexts=[];
         const api={can:()=>true,getSession:()=>({currentAccount:me}),async request(action,data){
           switch(action){
             case 'chat.init':return {me};
@@ -182,6 +182,8 @@ test('chat shell keeps the composer within the viewport and gives the room list 
               text:'Item '+i,createdAt:new Date(i*60000).toISOString()
             })).slice(-50),prefs:{wallpaper:'plain',readId:'22'},readByPeer:'20'};
             case 'chat.read':readIds.push(data.messageId);return {};
+            case 'chat.sendFile':sentFiles.push(data);return {id:'51'};
+            case 'chat.send':sentTexts.push(data);return {id:'52'};
             default:return {};
           }
         }};
@@ -332,18 +334,26 @@ test('chat shell keeps the composer within the viewport and gives the room list 
         });
         await page.locator('.wf-chat-camera-trigger').click();
         const photo=page.locator('dialog[open]');
-        await photo.locator('button').filter({hasText:'الكاميرا'}).last().click();
-        await photo.waitFor({state:'hidden'});
+        await photo.locator('[data-camera=shutter]').click();
+        await photo.locator('.wc-photo').waitFor({state:'visible'});
         await page.waitForFunction(()=>window.photoTrack?.readyState==='ended');
-        assert.deepEqual(await page.evaluate(()=>window.photoRequest),{audio:false,video:{facingMode:{ideal:'environment'}}});
-        assert.match(await page.locator('.wf-chat-draft-info').innerText(),/photo.jpg/);
-        await page.waitForFunction(()=>document.querySelector('.wf-chat-draft-image')?.naturalWidth===200);
-        const background=await page.locator('.wf-chat-draft-image').evaluate(image=>{
-          if(image.naturalHeight!==100||!image.src.startsWith('data:image/jpeg;'))return null;
+        assert.deepEqual(await page.evaluate(()=>window.photoRequest),{audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1080},height:{ideal:1920}}});
+        await page.waitForFunction(()=>document.querySelector('.wc-photo')?.naturalHeight===100);
+        const background=await photo.locator('.wc-photo').evaluate(image=>{
+          if(image.naturalWidth!==Math.round(100*innerWidth/innerHeight)||!image.src.startsWith('blob:'))return null;
           const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(image,0,0);
-          return Array.from(ctx.getImageData(100,50,1,1).data);
+          return Array.from(ctx.getImageData(Math.floor(image.naturalWidth/2),50,1,1).data);
         });
         assert(background&&Math.abs(background[0]-42)<12&&Math.abs(background[1]-102)<12&&Math.abs(background[2]-128)<12,'captured JPEG contains the camera frame');
+        await photo.locator('[data-camera=use]').click();
+        await photo.waitFor({state:'hidden'});
+        await page.waitForFunction(()=>sentFiles.length&&document.querySelector('.wf-chat-composer textarea:enabled')&&!document.querySelector('.wf-chat-draft-info .wf-chat-draft-image'));
+        assert.deepEqual(await page.evaluate(()=>sentFiles.map(f=>[f.name,f.mime])),[['photo.jpg','image/jpeg']]);
+        const direct=page.locator('.wf-chat-composer textarea');
+        await direct.fill('تجربة إرسال واحدة');
+        await page.locator('.wf-chat-primary-action[data-action=send]').evaluate(b=>{b.click();b.click();});
+        await page.waitForFunction(()=>sentTexts.length&&!document.querySelector('.wf-chat-composer textarea').value);
+        assert.deepEqual(await page.evaluate(()=>sentTexts.map(f=>f.text)),['تجربة إرسال واحدة']);
         await page.locator('.wf-chat-attachments > summary').click();await page.keyboard.press('Escape');
         assert.equal(await page.locator('.wf-chat-attachments').getAttribute('open'),null,'Escape dismisses the attachment sheet');
         await page.locator('.wf-chat-attachments > summary').click();await page.mouse.click(8,120);

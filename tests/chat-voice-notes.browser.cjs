@@ -340,6 +340,7 @@ async function workspace(t,lang) {
     const messages=rows.map((m,i)=>({...m,roomId:room.id,authorId:i===1?me.id:'peer',author:i===1?(language==='ar'?'أنا':'Me'):(language==='ar'?'ورشة التجميع':'Assembly team'),text:i===1?(language==='ar'?'تأكيد قياس الرف قبل القص.':'Confirm the shelf measurement before cutting.'):'',createdAt:new Date(Date.UTC(2026,10,29,8,20+i)).toISOString()}));
     const api={getSession:()=>({currentAccount:me,workspaceId:'synthetic',sessionVersion}),can:p=>allowed&&['chat.view','chat.edit'].includes(p),async request(action,body){
       requests.push(action);
+      if(action==='chat.sendFile'){window.sentAudio=body;return {id:'509'};}
       if(action==='chat.init')return {me};
       if(action==='chat.rooms')return {rooms:[room]};
       if(action==='chat.members')return {members:[]};
@@ -398,6 +399,8 @@ test('reviewing and discarding real workspace capture keeps the synthetic record
   if(process.env.VOICE_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.VOICE_SCREENSHOT_DIR,engine+'-workspace-ar-paused-recording.png')});
   await tools.getByRole('button',{name:'متابعة التسجيل'}).click();
   await tools.getByRole('button',{name:'مراجعة التسجيل'}).click();
+  await draft.locator('.wf-voice-wave').waitFor();
+  await page.waitForFunction(()=>/0:00 \/ 0:0[1-9]/.test(document.querySelector('.wf-chat-draft-info .wf-voice-time')?.innerText));
   await draft.getByRole('button',{name:'تشغيل الرسالة الصوتية'}).click();
   await page.waitForFunction(()=>document.querySelector('audio')?.currentTime>.1);
   await draft.getByRole('button',{name:'إيقاف الرسالة مؤقتاً'}).click();
@@ -431,21 +434,22 @@ async function pressMic(page){
   const point={x:x+width/2,y:y+height/2};
   await page.mouse.move(point.x,point.y);await page.mouse.down();return point;
 }
-test('holding the bottom mic stages real audio on release, previews its measured waveform, and sends only on explicit request',async t=>{
+test('holding the bottom mic sends the recorded file exactly once on release and consumes the following click',async t=>{
   const h=await recordingWorkspace(t);if(!h)return;
-  const {page}=h,info=page.locator('.wf-chat-draft-info');
+  const {page}=h;
   assert.equal(await page.locator('[data-attachment=voice]').count(),0);
   const original=await page.locator('.wf-chat-primary-action').elementHandle();
   await pressMic(page);await page.getByText('اسحب للإلغاء',{exact:true}).waitFor();
   assert.equal(await original.evaluate(n=>n===document.querySelector('.wf-chat-held-mic')),true);
+  await page.getByText('ارفع إصبعك للإرسال · اسحب للأعلى للتثبيت',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.wf-chat-record-time')?.textContent.includes('0:01'));
-  await page.mouse.up();await info.locator('.wf-voice-note').waitFor();
+  assert.equal(await page.evaluate(()=>requests.includes('chat.sendFile')),false);
+  await page.mouse.up();
+  await page.waitForFunction(()=>window.sentAudio&&document.querySelector('.wf-chat-primary-action[data-action=voice]:enabled'));
+  await page.locator('.wf-chat-primary-action').evaluate(n=>n.click());
   assert.equal(await page.locator('.wf-chat-slide-hint').count(),0);
-  await info.locator('.wf-voice-wave').waitFor();
-  assert.match(await info.locator('.wf-voice-time').innerText(),/0:00 \/ 0:0[1-9]/);
-  assert.deepEqual(await page.evaluate(()=>[micRequests,requests.includes('chat.sendFile'),captureTest.streams[0].active]),[1,false,false]);
-  await page.locator('.wf-chat-primary-action[data-action=send]').click();
-  await page.waitForFunction(()=>requests.filter(a=>a==='chat.sendFile').length===1);
+  assert.deepEqual(await page.evaluate(()=>[micRequests,requests.filter(a=>a==='chat.sendFile').length,captureTest.streams[0].active,
+    sentAudio.mime.startsWith('audio/'),!!sentAudio.data,!!sentAudio.requestId]),[1,1,false,true,true,true]);
   await page.evaluate(()=>captureTest.context.close());
 });
 

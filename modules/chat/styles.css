@@ -29,7 +29,6 @@ dialog.wf-chat-model-dialog{width:min(72rem,96vw);max-width:96vw;max-height:94dv
 .wf-chat-library { display:grid;gap:.4rem;max-height:48dvh;overflow:auto; }
 .wf-chat-library button { min-height:44px;text-align:start;overflow-wrap:anywhere; }
 
-.wf-chat-camera-preview {display:block;inline-size:min(100%,17rem);max-block-size:min(25dvh,10rem);object-fit:contain;border-radius:var(--r,12px);background:var(--text);}
 /* Let the existing WOW heading and sync row size themselves. The conversation
    uses the remaining screen, with independent scrolling for rooms and history. */
 #page-chat.wf-module-page {
