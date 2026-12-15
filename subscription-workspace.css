@@ -182,7 +182,7 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
   html[data-wow-edition=management] #mkWork #wfCompanyApps:active {background:var(--mk-active)}
 }
 
-/* Owner-only order confirmations share the current showroom / management palette. */
+/* Owner-only order updates share the current showroom / management palette. */
 #wfSubscriptionDialog .wf-order-mail {
   --mail-soft:color-mix(in srgb,var(--sub-accent) 9%,var(--card));
   border:1px solid var(--sub-line);border-radius:18px;min-inline-size:0;
@@ -209,12 +209,22 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
   inline-size:100%;min-inline-size:0;min-block-size:46px;box-sizing:border-box;padding:8px 12px;
   background:var(--input,var(--card));border:1px solid var(--sub-line);border-radius:13px;font:inherit;font-size:1rem;color:inherit
 }
-#wfSubscriptionDialog .wf-order-mail :is(input,summary):focus-visible {outline:2px solid var(--sub-ink);outline-offset:1px}
+#wfSubscriptionDialog .wf-order-mail :is(input,summary,select,button):focus-visible {outline:2px solid var(--sub-ink);outline-offset:2px}
+#wfSubscriptionDialog .wf-order-mail .wom-emoji {
+  display:inline-block;margin-inline-end:.45em;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  font-size:1rem;vertical-align:middle;pointer-events:none
+}
 #wfSubscriptionDialog .wf-order-mail .wom-line {display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 #wfSubscriptionDialog .wf-order-mail .wom-line input {flex:1 1 7rem}
 #wfSubscriptionDialog .wf-order-mail .wom-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #wfSubscriptionDialog .wf-order-mail .wf-sub-button {min-width:0;height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 #wfSubscriptionDialog .wf-order-mail .wom-options button {font-size:.86rem;padding:7px}
+#wfSubscriptionDialog .wf-order-mail :is(.wom-stages,.wom-details) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#wfSubscriptionDialog .wf-order-mail .wom-stages button {justify-content:flex-start;text-align:start;padding:8px;gap:6px}
+#wfSubscriptionDialog .wf-order-mail .wom-stages .wom-emoji {margin:0;flex:none}
+#wfSubscriptionDialog .wf-order-mail .wom-stages .wf-sub-icon {border-radius:50%;border:1px solid currentColor;box-sizing:border-box}
+#wfSubscriptionDialog .wf-order-mail .wom-stages .wf-sub-icon svg {width:16px;height:16px;margin:auto}
+#wfSubscriptionDialog .wf-order-mail .wom-stages [aria-pressed=false] svg {visibility:hidden}
 #wfSubscriptionDialog .wf-order-mail button:is([aria-pressed=true],.wom-primary) {
   background:var(--sub-accent);color:var(--wow-on-primary,#fff);border-color:transparent
 }
@@ -230,8 +240,32 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
 #wfSubscriptionDialog .wf-order-mail .wom-rows .wf-sub-icon {grid-area:1/2/3/3}
 #wfSubscriptionDialog .wf-order-mail .wom-rows button[aria-pressed=false] .wf-sub-icon {visibility:hidden}
 #wfSubscriptionDialog .wf-order-mail .wom-preview summary {padding-block:11px;font-weight:650;color:var(--sub-ink)}
-#wfSubscriptionDialog .wf-order-mail .wom-sample {padding:14px;gap:6px;background:var(--mail-soft);border-radius:14px;text-align:start}
-#wfSubscriptionDialog .wf-order-mail .wom-brand {font-weight:750;padding-block:6px;border-block:1px solid var(--sub-line);color:var(--sub-ink)}
+#wfSubscriptionDialog .wf-order-mail .wom-preview label {margin-block-end:10px}
+#wfSubscriptionDialog .wf-order-mail .wom-preview>small {display:block;margin-block-end:10px}
+#wfSubscriptionDialog .wf-order-mail .wom-sample {gap:6px;text-align:start;overflow-wrap:anywhere}
+#wfSubscriptionDialog .wf-order-mail .wom-letter {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-inline:14px;margin-block-start:6px;
+  background:#fff;color:#142e38;border-radius:14px;overflow:hidden;border:1px solid var(--sub-line)
+}
+#wfSubscriptionDialog .wf-order-mail .wom-brand {margin:0 -14px 8px}
+#wfSubscriptionDialog .wf-order-mail .wom-brand img {display:block;width:100%;height:auto}
+#wfSubscriptionDialog .wf-order-mail .wom-letter :is(.wom-greeting,strong) {color:#155e56;font-weight:700}
+#wfSubscriptionDialog .wf-order-mail .wom-letter b {font-size:1.24rem;line-height:1.35}
+#wfSubscriptionDialog .wf-order-mail .wom-letter small {color:#435c65;font-size:.81rem}
+#wfSubscriptionDialog .wf-order-mail .wom-letter strong {margin-block:4px;padding-block-end:10px;border-block-end:1px solid #ebe5da}
+#wfSubscriptionDialog .wf-order-mail .wom-item {display:flex;justify-content:space-between;gap:8px;padding-block:4px;font-weight:650}
+#wfSubscriptionDialog .wf-order-mail .wom-item bdi {white-space:nowrap;color:#155e56}
+#wfSubscriptionDialog .wf-order-mail .wom-item+.wom-item {padding-block-start:9px;border-block-start:1px solid #ebe5da}
+#wfSubscriptionDialog .wf-order-mail .wom-help {background:#fbf9f5;margin:6px -14px 0;padding:12px 14px}
+#wfSubscriptionDialog .wf-order-mail .wom-progress {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+#wfSubscriptionDialog .wf-order-mail .wom-progress li {
+  display:grid;justify-items:center;align-content:start;text-align:center;gap:5px;font-size:.78rem;line-height:1.4;color:#405f5d;min-width:0;
+  padding-block:6px;overflow-wrap:anywhere
+}
+#wfSubscriptionDialog .wf-order-mail .wom-progress .wom-emoji {display:grid;place-items:center;width:36px;height:36px;margin:0;border-radius:12px;background:#f6f3ed;font-size:1.12rem}
+#wfSubscriptionDialog .wf-order-mail .wom-progress li[aria-current] {color:#155e56;font-weight:700}
+#wfSubscriptionDialog .wf-order-mail .wom-progress li[aria-current] .wom-emoji {background:#155e56}
+#wfSubscriptionDialog .wf-order-mail .wom-reviewed-stages {font-weight:650;margin-block:5px}
 #wfSubscriptionDialog .wf-order-mail .wom-review {padding:12px;border-radius:14px;background:var(--mail-soft)}
 #wfSubscriptionDialog .wf-order-mail .wom-reviewed {max-block-size:9rem;overflow:auto;font-size:.85rem;padding-top:6px}
 #wfSubscriptionDialog .wf-order-mail .wom-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(83px,100%),1fr));gap:5px}
@@ -239,6 +273,7 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
 #wfSubscriptionDialog .wf-order-mail .wom-stats strong {display:block;font:inherit;font-size:1.05rem;font-weight:750;font-variant-numeric:tabular-nums}
 #wfSubscriptionDialog .wf-order-mail :is(.wom-editor,.wom-stats,.wom-status,summary small):empty {display:none}
 @container (max-width:470px) {
+  #wfSubscriptionDialog .wf-order-mail .wom-progress li {font-size:.73rem}
   #wfSubscriptionDialog .wf-order-mail .wom-stats {grid-template-columns:repeat(6,minmax(0,1fr))}
   #wfSubscriptionDialog .wf-order-mail .wom-stats>div {grid-column:span 2}
   #wfSubscriptionDialog .wf-order-mail .wom-stats>div:nth-child(n+4) {grid-column:span 3}

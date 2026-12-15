@@ -1,12 +1,30 @@
-/* Company owner controls for new showroom order confirmations. No addresses are supplied by the browser. */
+/* Company owner controls for showroom order updates. No addresses are supplied by the browser. */
 (function(root){
   'use strict';
   const locales=['ar','en','tr','fr','ru'],languages=['العربية','English','Türkçe','Français','Русский'];
   const modes=['off','selected','all'],metrics=['queued','accepted','delivered','failed','skipped'];
+  const steps=['pending','manufacturing','ready','delivered'];
+  const symbols={pending:'📥',manufacturing:'🛠️',ready:'✨',delivered:'📦',
+    audience:'👥',stages:'🔔',content:'📝',language:'🌐',preview:'✉️',history:'📊'};
+  const timeline={
+    ar:['استلام الطلب','التصنيع','جاهز','تم التسليم'],
+    en:['Received','In production','Ready','Delivered'],
+    tr:['Alındı','Üretimde','Hazır','Teslim edildi'],
+    fr:['Reçue','En fabrication','Prête','Livrée'],
+    ru:['Получен','В производстве','Готов','Доставлен']
+  };
   const labels={
-    title:['تأكيد الطلبات بالبريد','Order confirmations by email','E-posta ile sipariş onayı','Confirmation par e-mail','Подтверждения по почте'],
-    note:['عند التفعيل نرسل تأكيدًا لكل طلب جديد من المعرض إلى البريد الموثّق في حساب الزبون النشط. لا يشمل الفواتير أو الطلبات السابقة.','When enabled, each new showroom order gets a confirmation at the verified email of the active customer account. Excludes invoices and past orders.','Etkinleştirildiğinde mağazadaki her yeni sipariş için aktif müşteri hesabının doğrulanmış e-posta adresine onay gönderilir. Faturalar ve eski siparişler hariçtir.','Une fois activée, la confirmation des nouvelles commandes du magasin est envoyée à l’adresse vérifiée du compte client actif. Hors factures et anciennes commandes.','После включения подтверждения новых заказов из магазина будут отправляться на подтверждённый адрес активного клиента. Счета и старые заказы исключены.'],
-    audience:['من يستلم التأكيد؟','Who gets a confirmation?','Kimler onay alır?','Qui reçoit la confirmation ?','Кому отправлять письмо?'],
+    title:['تحديثات الطلب بالبريد','Order updates by email','Sipariş bildirimleri','Suivi par e-mail','Письма о заказе'],
+    note:['عند وصول طلب المعرض إلى مرحلة تختارها، نرسل تحديثًا إلى البريد الموثّق في حساب الزبون النشط.','When a showroom order reaches a selected stage, we email the verified address on the active customer account.','Mağaza siparişi seçilen aşamaya ulaştığında aktif müşteri hesabının doğrulanmış adresine e-posta gönderilir.','À chaque étape choisie, le suivi de la commande du magasin est envoyé à l’adresse vérifiée du compte client actif.','При переходе заказа магазина на выбранный этап письмо уйдёт на подтверждённый адрес активного клиента.'],
+    audience:['من يستلم التحديث؟','Who gets updates?','Kimlere gönderilsin?','Qui reçoit le suivi ?','Кому отправлять письма?'],
+    stages:['متى نرسل؟','When to send','Ne zaman gönderilsin?','Quand envoyer ?','Когда отправлять?'],
+    required:['اختر مرحلة واحدة على الأقل لتفعيل الإرسال.','Select at least one stage to enable updates.','Bildirimler için en az bir aşama seçin.','Choisissez au moins une étape pour activer le suivi.','Для отправки выберите хотя бы один этап.'],
+    items:['إظهار المنتجات والكميات','Show products and quantities','Ürün ve miktarları göster','Afficher les articles et les quantités','Показывать товары и количество'],
+    basic:['بدون المنتجات والكميات','Without products and quantities','Ürünleri ve miktarları gizle','Sans articles ni quantités','Без товаров и количества'],
+    superseded:['إذا تغيّرت الحالة قبل الإرسال، نتخطّى رسالة المرحلة السابقة حتى لو لم تختر المرحلة الجديدة.','If the status changes before sending, we skip the previous update even if the new stage is not selected.','Gönderimden önce durum değişirse yeni aşama seçili olmasa bile önceki bildirim atlanır.','Si le statut change avant l’envoi, le message précédent est ignoré même si la nouvelle étape n’est pas sélectionnée.','Если статус изменится до отправки, предыдущее письмо будет пропущено, даже если новый этап не выбран.'],
+    content:['محتوى الرسالة','Email details','Mesaj içeriği','Contenu du message','Содержание письма'],
+    sampleStage:['مرحلة المعاينة','Preview stage','Ön izleme aşaması','Étape à prévisualiser','Этап для просмотра'],
+    previewOnly:['للمعاينة فقط. لم تختر الإرسال في هذه المرحلة.','Preview only. This stage is not selected for sending.','Yalnızca ön izleme. Bu aşama gönderim için seçilmedi.','Aperçu uniquement. Cette étape n’est pas sélectionnée pour l’envoi.','Только пример. Этот этап не выбран для отправки.'],
     off:['متوقف','Off','Kapalı','Désactivé','Отключено'],
     selected:['زبائن محددون','Selected customers','Seçilen müşteriler','Clients sélectionnés','Выбранные клиенты'],
     draft:['لم يُحفظ','Unsaved','Kaydedilmedi','Non enregistré','Не сохранено'],
@@ -31,8 +49,8 @@
     review:['مراجعة التغييرات','Review changes','Değişiklikleri incele','Vérifier les changements','Проверить изменения'],
     confirm:['تأكيد الحفظ','Confirm save','Kaydı onayla','Confirmer','Сохранить'],
     cancel:['تراجع','Discard','Vazgeç','Annuler','Отмена'],
-    start:['عند الحفظ يبدأ الإرسال للطلبات الجديدة فقط. لن نرسل رسالة الآن.','Saving applies to new orders only. No email is sent now.','Yalnızca yeni siparişlere uygulanır. Şimdi e-posta gönderilmez.','Seules les nouvelles commandes sont concernées. Aucun envoi immédiat.','Только для новых заказов. Сейчас письмо не отправится.'],
-    stop:['سيتوقف التأكيد التلقائي للطلبات الجديدة.','This stops confirmations for new orders.','Yeni siparişler için onay gönderimi durur.','Les confirmations des nouvelles commandes seront désactivées.','Подтверждения новых заказов будут отключены.'],
+    start:['تسري الإعدادات على التغييرات القادمة فقط. لا نرسل رسالة عند الحفظ.','Only future updates apply. Saving sends no email.','Yalnızca sonraki değişiklikler için geçerli. Kaydederken e-posta gönderilmez.','Seuls les changements à venir sont concernés. Aucun envoi à l’enregistrement.','Только для будущих изменений. При сохранении письмо не отправится.'],
+    stop:['لن نرسل تحديثات تلقائية للزبائن.','Automatic customer updates will be off.','Müşterilere otomatik bildirim gönderilmeyecek.','Les envois automatiques aux clients seront désactivés.','Автоматическая отправка клиентам будет отключена.'],
     check:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверка…'],
     saved:['تم حفظ الإعدادات','Settings saved','Ayarlar kaydedildi','Réglages enregistrés','Настройки сохранены'],
     error:['تعذّر التحقق. حدّث الحالة قبل المتابعة.','Could not verify. Refresh before continuing.','Doğrulanamadı. Devam etmeden önce yenileyin.','Vérification impossible. Actualisez avant de continuer.','Не удалось проверить. Обновите статус.'],
@@ -40,15 +58,23 @@
     invalid:['راجع الاختيارات. ربما تغيّر بريد أحد الزبائن أو توقف حسابه. يمكنك إلغاء التحديد واختيار الزبائن مجددًا.','Review your selection. An email or account may have changed. Clear the selection to choose again.','Bir adres veya hesap değişmiş olabilir. Seçimi temizleyip müşterileri yeniden seçin.','Une adresse ou un compte a pu changer. Effacez la sélection et choisissez à nouveau.','Возможно, адрес или статус клиента изменился. Снимите выбор и выберите клиентов снова.']
   };
   // Illustrative values only, never customer information or a test send.
+  const titles={
+    ar:['استلمنا طلبك','طلبك قيد التصنيع','طلبك جاهز','تم تسليم طلبك'],
+    en:['We received your order','Your order is in production','Your order is ready','Your order has been delivered'],
+    tr:['Siparişinizi aldık','Siparişiniz üretimde','Siparişiniz hazır','Siparişiniz teslim edildi'],
+    fr:['Nous avons reçu votre commande','Votre commande est en fabrication','Votre commande est prête','Votre commande a été livrée'],
+    ru:['Мы получили ваш заказ','Ваш заказ в производстве','Ваш заказ готов','Ваш заказ доставлен']
+  };
   const examples={
-    ar:['تأكيد استلام طلبك','مرحبًا نور!','استلمنا طلبك','شكرًا لاختيارك لنا.','رقم الطلب','كرسي','لأي سؤال أو تصحيح، يمكنك الرد على هذه الرسالة.'],
-    en:['Order confirmation','Hello Noor!','We received your order','Thank you for choosing us.','Order number','Chair','Reply to this email if you have a question or need to correct a detail.'],
-    tr:['Sipariş onayı','Merhaba Nur!','Siparişinizi aldık','Bizi tercih ettiğiniz için teşekkür ederiz.','Sipariş numarası','Sandalye','Sorularınız veya düzeltme talepleriniz için bu e-postayı yanıtlayabilirsiniz.'],
-    fr:['Confirmation de commande','Bonjour Nour !','Nous avons reçu votre commande','Merci pour votre confiance.','Numéro de commande','Chaise','Pour toute question ou correction, vous pouvez répondre à cet e-mail.'],
-    ru:['Подтверждение заказа','Здравствуйте, Анна!','Мы получили ваш заказ','Спасибо, что выбрали нас.','Номер заказа','Стул','Если у вас есть вопросы или нужно исправить данные, ответьте на это письмо.']
+    ar:['تأكيد استلام طلبك','مرحبًا نور!','المرحلة الحالية','شكرًا لاختيارك لنا.','رقم الطلب',['خزانة عاجية بواجهات جوزية','طاولة جانبية'],'لأي سؤال أو تصحيح، يمكنك الرد على هذه الرسالة.'],
+    en:['Order confirmation','Hello Noor!','Current stage','Thank you for choosing us.','Order number',['Wooden cabinet','Side table'],'Reply to this email if you have a question or need to correct a detail.'],
+    tr:['Sipariş onayı','Merhaba Nur!','Güncel aşama','Bizi tercih ettiğiniz için teşekkür ederiz.','Sipariş numarası',['Ahşap dolap','Yan sehpa'],'Sorularınız veya düzeltme talepleriniz için bu e-postayı yanıtlayabilirsiniz.'],
+    fr:['Confirmation de commande','Bonjour Nour!','Étape actuelle','Merci pour votre confiance.','Numéro de commande',['Armoire en bois','Table d’appoint'],'Pour toute question ou correction, vous pouvez répondre à cet e-mail.'],
+    ru:['Подтверждение заказа','Здравствуйте, Анна!','Текущий этап','Спасибо, что выбрали нас.','Номер заказа',['Деревянный шкаф','Приставной столик'],'Если у вас есть вопросы или нужно исправить данные, ответьте на это письмо.']
   };
   const uuid=id=>typeof id==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
   const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const sameStages=(a,b)=>a.length===b.length&&a.every((stage,i)=>stage===b[i]);
   function node(tag,cls,text){
     const el=document.createElement(tag);
     if(cls)el.className=cls;
@@ -57,9 +83,16 @@
   }
   function mount({host,workspaceId,language,request,current,icon,signal}){
     const t=k=>labels[k][locales.indexOf(language)]||labels[k][1];
+    const emoji=key=>{
+      const mark=node('span','wom-emoji',symbols[key]);
+      mark.setAttribute('aria-hidden','true');return mark;
+    };
+    const heading=(key,tag='b')=>{
+      const title=node(tag);title.append(emoji(key),t(key));return title;
+    };
     const panel=node('details','wf-order-mail'),summary=node('summary'),badge=node('small');
     const content=node('div','wom-content'),status=node('div','wom-status'),stats=node('div','wom-stats');
-    const history=node('strong','',t('history'));history.hidden=true;
+    const history=heading('history','strong');history.hidden=true;
     const editor=node('div','wom-editor'),live=()=>!signal.aborted&&panel.isConnected&&current();
     const btn=(key,fn,symbol)=>{
       const b=node('button','wf-sub-button');b.type='button';b.dataset.mail=key;
@@ -76,6 +109,8 @@
       if(data?.workspaceId!==workspaceId||typeof data.available!=='boolean')throw Error();
       if(!data.available)return false;
       if(!count(data.version)||!modes.includes(data.mode)||!locales.includes(data.language)||
+        !Array.isArray(data.stages)||!data.stages.length||!sameStages(data.stages,steps.filter(key=>data.stages.includes(key)))||
+        typeof data.includeItems!=='boolean'||
         !Array.isArray(data.customerIds)||data.customerIds.length>100||!data.customerIds.every(uuid)||
         new Set(data.customerIds).size!==data.customerIds.length||!count(data.total)||
         !Array.isArray(data.customers)||data.customers.length>25||data.customers.some(c=>
@@ -91,23 +126,69 @@
     }
     function render(){
       const origin=snapshot;
-      let mode=origin.mode,offset=0,term='';
+      let mode=origin.mode,offset=0,term='',includeItems=origin.includeItems;
       const selected=new Set(origin.customerIds),known=new Map();
       const modesRow=node('div','wom-options'),recipients=node('div','wom-recipients');
-      const lang=node('select'),label=node('label','',t('language'));
+      const enabled=new Set(origin.stages),chosen=()=>steps.filter(key=>enabled.has(key));
+      // Disabling needs no new choice. Retain the last saved stages if all were cleared.
+      const savedStages=()=>mode==='off'&&!enabled.size?origin.stages:chosen();
+      const stageRow=node('div','wom-stages'),detailsRow=node('div','wom-options wom-details');
+      const required=node('small','',t('required'));required.setAttribute('role','status');
+      const lang=node('select','wom-language'),label=node('label');
       locales.forEach((key,i)=>lang.add(new Option(languages[i],key,false,key===origin.language)));
-      label.append(lang);
+      label.append(heading('language'),lang);
       const preview=node('details','wom-preview'),sample=node('div','wom-sample');
-      preview.append(node('summary','',t('preview')),sample);
+      const banner=node('div','wom-brand'),logo=node('img');
+      logo.src='/assets/wow-order-ivory.jpg';logo.alt='WOW Furniture';
+      logo.width=600;logo.height=174;banner.append(logo);
+      const sampleLabel=node('label','',t('sampleStage')),sampleStage=node('select','wom-sample-stage');
+      const sampleNote=node('small','',t('previewOnly'));sample.setAttribute('aria-live','polite');
+      for(const [i,key] of steps.entries()){
+        const title=timeline[language][i],toggle=node('button','wf-sub-button');
+        toggle.type='button';toggle.dataset.stage=key;
+        toggle.append(icon('yes'),emoji(key),node('span','',title));
+        toggle.onclick=()=>{
+          if(enabled.has(key))enabled.delete(key);
+          else{enabled.add(key);sampleStage.value=key;}
+          paint();showSample();
+        };
+        stageRow.append(toggle);sampleStage.add(new Option(title,key,false,key===origin.stages[0]));
+      }
+      for(const key of ['basic','items']){
+        detailsRow.append(btn(key,()=>{includeItems=key==='items';paint();showSample();}));
+      }
+      for(const [group,key] of [[modesRow,'audience'],[stageRow,'stages'],[detailsRow,'content']]){
+        group.setAttribute('role','group');group.setAttribute('aria-label',t(key));
+      }
+      sampleStage.onchange=showSample;sampleLabel.append(sampleStage);
+      preview.append(heading('preview','summary'),sampleLabel,sampleNote,sample);
       function showSample(){
-        const [subject,hello,title,thanks,number,item,help]=examples[lang.value];
+        const [base,hello,currentStage,thanks,number,items,help]=examples[lang.value];
+        const index=steps.indexOf(sampleStage.value),title=titles[lang.value][index];
+        sampleNote.hidden=enabled.has(sampleStage.value);
         const from=node('small','',t('sender')+' · ');from.append(node('bdi','','info@wowfurniture.com.tr'));
         from.dir=language==='ar'?'rtl':'ltr';
         sample.lang=lang.value;sample.dir=lang.value==='ar'?'rtl':'ltr';
-        const ref=node('bdi','','00052-X'),order=node('strong','',number+' · ');
-        order.append(ref);
-        sample.replaceChildren(from,node('strong','',subject+' · 00052-X'),node('bdi','wom-brand','WOW · WOW Furniture'),
-          node('div','',hello),node('b','',title),node('div','',thanks),order,node('div','',item+' × 2'),node('small','',help));
+        const withRef=text=>{
+          const line=node('strong','',text+' · '),ref=node('bdi','','WOW-0052');
+          ref.dir='ltr';line.append(ref);return line;
+        };
+        const progress=node('ol','wom-progress'),caption=node('small');
+        caption.append(currentStage+' · '+timeline[lang.value][index]+' · ');
+        const position=node('bdi','',(index+1)+' / '+steps.length);position.dir='ltr';caption.append(position);
+        timeline[lang.value].forEach((name,i)=>{
+          const entry=node('li');entry.append(emoji(steps[i]),node('span','',name));
+          if(i===index)entry.setAttribute('aria-current','step');
+          progress.append(entry);
+        });
+        const letter=node('div','wom-letter');
+        letter.append(banner,node('div','wom-greeting',hello),node('b','',title),node('div','',thanks),withRef(number),caption,progress);
+        if(includeItems)items.forEach((item,i)=>{
+          const row=node('div','wom-item'),quantity=node('bdi','','× '+(i+1));
+          quantity.dir='ltr';row.append(node('span','',item),quantity);letter.append(row);
+        });
+        letter.append(node('small','wom-help',help));
+        sample.replaceChildren(from,withRef(index?title:base),letter);
       }
       const search=node('input'),rows=node('div','wom-rows'),counter=node('span');
       search.type='search';search.maxLength=60;search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
@@ -121,11 +202,13 @@
       const actions=node('div','wom-line'),cancel=btn('cancel',()=>{render();modesRow.firstChild.focus();});
       const reviewBox=node('div','wom-review');
       const save=btn('review',async()=>{
-        if(!live()||!panel.open||busy||!dirty||mode==='selected'&&!selected.size)return;
+        if(!live()||!panel.open||busy||!dirty||mode==='selected'&&!selected.size||mode!=='off'&&!enabled.size)return;
         if(Date.now()>=review){
           review=Date.now()+60000;
           reviewBox.replaceChildren(node('strong','',t(mode)+(mode==='selected'?' · '+selected.size:'')+
             (mode==='off'?'':' · '+languages[locales.indexOf(lang.value)])),node('p','',t(mode==='off'?'stop':'start')));
+          reviewBox.append(node('div','wom-reviewed-stages',savedStages().map(k=>timeline[language][steps.indexOf(k)]).join(' · ')),
+            node('div','',t(includeItems?'items':'basic')));
           if(origin.mode!=='off')reviewBox.append(node('small','',t('queueNote')));
           if(mode==='selected'){
             const list=node('div','wom-reviewed');let previous=0;
@@ -140,7 +223,8 @@
           reviewBox.hidden=false;save.lastChild.textContent=t('confirm');save.dataset.mail='confirm';
           root.WFNavigationMotion?.reveal?.(reviewBox);return;
         }
-        const values={mode,language:lang.value,customerIds:mode==='selected'?[...selected]:[],version:origin.version};
+        const values={mode,language:lang.value,stages:savedStages(),includeItems,
+          customerIds:mode==='selected'?[...selected]:[],version:origin.version};
         await load(values);
       },'yes');
       save.classList.add('wom-primary');actions.append(cancel,save);
@@ -151,16 +235,20 @@
       function paint(){
         resetReview();status.textContent='';
         for(const b of modesRow.children)b.setAttribute('aria-pressed',String(b.dataset.mail===mode));
+        for(const b of stageRow.children)b.setAttribute('aria-pressed',String(enabled.has(b.dataset.stage)));
+        for(const b of detailsRow.children)b.setAttribute('aria-pressed',String(b.dataset.mail===(includeItems?'items':'basic')));
+        required.hidden=mode==='off'||enabled.size>0;
         for(const b of rows.querySelectorAll('button')){
           const on=selected.has(b.dataset.customer);
           b.setAttribute('aria-pressed',String(on));b.disabled=!on&&selected.size>=100;
         }
         counter.replaceChildren(t('selected')+' · ',node('bdi','',selected.size+' / 100'));clear.disabled=!selected.size;
         recipients.hidden=mode!=='selected';
-        dirty=mode!==origin.mode||lang.value!==origin.language||mode==='selected'&&
+        dirty=mode!==origin.mode||lang.value!==origin.language||includeItems!==origin.includeItems||
+          !sameStages(savedStages(),origin.stages)||mode==='selected'&&
           (origin.customerIds.length!==selected.size||origin.customerIds.some(id=>!selected.has(id)));
         badge.textContent=t(dirty?'draft':origin.mode);
-        refresh.disabled=dirty;actions.hidden=!dirty;save.disabled=mode==='selected'&&!selected.size;
+        refresh.disabled=dirty;actions.hidden=!dirty;save.disabled=mode==='selected'&&!selected.size||!required.hidden;
       }
       function draw(data){
         rows.replaceChildren();
@@ -200,10 +288,11 @@
         }
       }
       find.onsubmit=e=>{e.preventDefault();pageAt(0,search.value.trim());};
-      modesRow.setAttribute('role','group');modesRow.setAttribute('aria-label',t('audience'));
       for(const key of modes)modesRow.append(btn(key,()=>{mode=key;paint();}));
       lang.onchange=()=>{paint();showSample();};
-      editor.replaceChildren(node('b','',t('audience')),modesRow,recipients,label,preview,reviewBox,actions);
+      editor.replaceChildren(heading('audience'),modesRow,recipients,
+        heading('stages'),stageRow,required,node('small','wom-superseded',t('superseded')),
+        heading('content'),detailsRow,label,preview,reviewBox,actions);
       draw(origin);showSample();badge.textContent=t(origin.mode);
     }
     function hide(){
@@ -224,6 +313,7 @@
         if(!live())return;
         if(!validate(data)){hide();return;}
         if(values&&(data.version<=values.version||values.mode!==data.mode||values.language!==data.language||
+          !sameStages(data.stages,values.stages)||data.includeItems!==values.includeItems||
           values.customerIds.length!==data.customerIds.length||values.customerIds.some(id=>!data.customerIds.includes(id))))throw Error();
         paintStats(data.stats);
         panel.hidden=false;

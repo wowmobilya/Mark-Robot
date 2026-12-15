@@ -25,8 +25,10 @@ function contracts(z){
     version:z.string().regex(/^[0-9a-f]{32}$/)};
   const natural=z.int().nonnegative(),mode=z.enum(['off','all','selected']),language=z.enum(['ar','en','tr','fr','ru']);
   const audience=z.array(uuid).max(100).refine(ids=>new Set(ids.map(id=>id.toLowerCase())).size===ids.length);
+  const stages=z.array(z.enum(['pending','manufacturing','ready','delivered'])).min(1).max(4)
+    .refine(values=>new Set(values).size===values.length);
   const mail=z.union([z.strictObject({workspaceId:uuid,available:z.literal(false)}),z.object({
-    available:z.literal(true),workspaceId:uuid,version:natural,mode,language,customerIds:audience,total:natural,
+    available:z.literal(true),workspaceId:uuid,version:natural,mode,language,stages,includeItems:z.boolean(),customerIds:audience,total:natural,
     customers:z.array(z.object({id:uuid,name:z.string().max(200),email:z.string().max(260).includes('•••@')})).max(25),
     stats:z.object({queued:natural,accepted:natural,delivered:natural,failed:natural,skipped:natural})
   })]);
@@ -42,7 +44,7 @@ function contracts(z){
   const members=z.object({workspaceId:uuid,members:z.array(z.object({}).passthrough()).max(100),total:z.number().int().nonnegative()}).passthrough();
   return {uuid,input:z.discriminatedUnion('action',[
     z.strictObject({action:z.literal('subscription.orderMail.get'),workspaceId:uuid,offset,search:z.string().trim().max(60).default('')}),
-    z.strictObject({action:z.literal('subscription.orderMail.set'),workspaceId:uuid,mode,language,version:natural,customerIds:audience}),
+    z.strictObject({action:z.literal('subscription.orderMail.set'),workspaceId:uuid,mode,language,version:natural,customerIds:audience,stages:stages.optional(),includeItems:z.boolean().optional()}),
     z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact}),
     z.strictObject({action:z.literal('subscription.status'),app,workspaceId:uuid}),
     z.strictObject({action:z.literal('subscription.request'),app,workspaceId:uuid,requestId:uuid,kind:z.enum(['renew','access'])}),
@@ -56,7 +58,8 @@ function contracts(z){
   ]),receipt,status,inbox,members,provision,mail};
 }
 async function readBody(request){
-  const limit=4096;
+  // 100 UUIDs plus stage choices and version metadata exceed 4 KiB.
+  const limit=4300;
   if(Number(request.headers.get('content-length'))>limit)fail('REQUEST_TOO_LARGE');
   if(!request.body||!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')||''))fail('INVALID_INPUT');
   const reader=request.body.getReader(),bytes=new Uint8Array(limit);
@@ -67,8 +70,11 @@ async function readBody(request){
     if(offset+value.length>limit){await reader.cancel();fail('REQUEST_TOO_LARGE');}
     bytes.set(value,offset);offset+=value.length;
   }
-  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,offset)));}
-  catch{fail('INVALID_JSON');}
+  let input;
+  try{input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,offset)));}
+  catch{fail(offset>4096?'REQUEST_TOO_LARGE':'INVALID_JSON');}
+  if(offset>4096&&input?.action!=='subscription.orderMail.set')fail('REQUEST_TOO_LARGE');
+  return input;
 }
 export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey,fetch:send=globalThis.fetch}){
   if(!url?.startsWith('https://')||!serviceKey)throw new Error('SERVER_CONFIGURATION');
@@ -115,6 +121,7 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey
     const identity=action==='subscription.apply'?{sourceHash:await sourceHash(request)}:await actor(request);
     if(action.startsWith('subscription.orderMail.')){
       const {workspaceId,...p_input}=params;
+      if(action.endsWith('.set')&&(!p_input.stages||p_input.includeItems===undefined))fail('CONFLICT');
       if(action.endsWith('.set')&&(p_input.mode==='selected')!==(p_input.customerIds.length>0))fail('INVALID_INPUT');
       const data=await call('/rest/v1/rpc/wow_order_mail_settings',{p_user:identity.userId,p_session:identity.sessionId,
         p_workspace:workspaceId,p_input});

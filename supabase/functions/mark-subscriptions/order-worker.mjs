@@ -1,6 +1,7 @@
+import {banner} from './order-brand.mjs';
 import {orderMessage} from './order-template.mjs';
 
-// One immutable order, one verified recipient. A ticket grants only one operation
+// One order event, one verified recipient. A ticket grants only one operation
 // on the corresponding queued job, never access to the settings or other tenants.
 const origin='https://api.resend.com';
 const uuid=/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -46,20 +47,32 @@ export async function handleOrder(request,{apiKey,call,send=fetch}){
    }catch{/* Leave accepted unless delivery is confirmed by the provider. */}
    return answer((await rpc('poll',{state}))?.ok?204:409);
   }
-  if(claim?.action!=='send')return answer(403);
+  const preview=claim?.action==='preview';
+  if(!preview&&claim?.action!=='send')return answer(403);
   let allowed=false;
   try{allowed=!!apiKey&&withinBudget(await json(await provider('/usage'),32768));}catch{/* No paid fallback. */}
   if(!allowed){await rpc('defer');return answer(503);}
   const job=await rpc('prepare');
   if(!job?.id)return answer(204);
-  if(!uuid.test(job.id)||typeof job.to!=='string'||job.to.length>254||!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(job.to)){
+  const valid=preview?job.preview===true:
+   job.preview===undefined&&['pending','manufacturing','ready','delivered'].includes(job.stage)&&
+   typeof job.includeItems==='boolean'&&Array.isArray(job.items)&&['ar','tr','en','fr','ru'].includes(job.language);
+  if(!valid||!uuid.test(job.id)||typeof job.to!=='string'||job.to.length>254||!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(job.to)){
    await rpc('finish',{state:'failed'});return answer(422);
   }
-  const message=orderMessage(job);
+  // Only a private founder ticket can select this fixed, fictitious sample.
+  const message=orderMessage(preview?{
+   preview:true,company:'WOW Furniture',customer:'معتز',number:'WOW-0052',stage:'ready',language:'ar',
+   items:[{name:'خزانة عاجية بواجهات جوزية',quantity:1},{name:'طاولة جانبية',quantity:2}]
+  }:{
+   company:job.company,customer:job.customer,number:job.number,language:job.language,
+   stage:job.stage,includeItems:job.includeItems,items:job.includeItems?job.items:[]
+  });
   let outcome={state:'uncertain'};
   try{
-   const result=await provider('/emails',{headers:{'Content-Type':'application/json','Idempotency-Key':'wow-order/'+job.id},
-    body:JSON.stringify({from:'WOW Furniture <info@wowfurniture.com.tr>',to:[job.to],...message})});
+   const result=await provider('/emails',{headers:{'Content-Type':'application/json','Idempotency-Key':(preview?'wow-order-preview/':'wow-order/')+job.id},
+    body:JSON.stringify({from:'WOW Furniture <info@wowfurniture.com.tr>',to:[job.to],...message,
+     attachments:[{filename:'wow-furniture.jpg',content:banner,content_type:'image/jpeg',content_id:'wow-furniture'}]})});
    if([400,401,403,404,422,429].includes(result.status))outcome={state:'failed'};
    else{
     const data=await json(result,4096);
