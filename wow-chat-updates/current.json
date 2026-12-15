@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "sha256": "f2a6e3541aff306b66de4fe041877f2fd4c1a199164715664b8a47fd1c0dc648",
+  "versionCode": 18,
+  "versionName": "1.0.17",
+  "sha256": "7142d6cfd8572e600db72778a184fc1f9a8402442095bd24dcf07d1542cf32ed",
   "size": 1741281,
   "notes": {
-    "ar": "تظهر تهيئة الهاتف عند الحاجة قبل الدخول. فعّل الإشعارات والكاميرا والميكروفون والموقع التقريبي كلًّا على حدة وراجع قيود البطارية. اختر بقاء أو خروج أو العمل في الخلفية من الرئيسية. للمالك عدّاد لطلبات الأجهزة وزر لاختبار إشعاراته بعد ربط الحساب.",
-    "en": "Review notifications, camera, microphone, approximate location and background settings on this phone. From Home choose Stay, Exit or Run in background. Owners can see how long device requests remain valid and test alerts after linking their account.",
-    "tr": "Bu telefonda bildirim, kamera, mikrofon, yaklaşık konum ve pil ayarlarını gözden geçirin. Ana ekranda kalın, çıkın veya arka planda çalışın. Şirket sahibi, cihaz isteklerinin kalan süresini görebilir ve hesabı bağladıktan sonra bildirimleri sınayabilir.",
-    "fr": "Vérifiez les notifications, la caméra, le micro, la position approximative et la batterie. Depuis l’accueil, restez, quittez ou passez en arrière-plan. Le propriétaire peut voir le délai des demandes de connexion et tester les alertes après avoir associé son compte.",
-    "ru": "Проверьте уведомления, доступ к камере, микрофону, примерному местоположению и ограничения батареи. Приложение можно свернуть или закрыть. Владелец видит срок действия заявки и может проверить уведомления после привязки аккаунта."
+    "ar": "صار طلب الدخول من جهاز جديد يظهر بجرس وعبارة واضحة في واو شات، حتى لو وصلك والهاتف مقفل. يبقى اسم العامل ورمز المطابقة داخل التطبيق، وتُحترم إعدادات خصوصية شاشة القفل.",
+    "en": "A bell and a clear label now identify new device sign-in requests, even if they arrive while your phone is locked. Staff names and matching codes stay in the app. Your lock screen privacy settings still apply.",
+    "tr": "Yeni cihazdan giriş istekleri, telefon kilitliyken de bir zil simgesi ve açık bir açıklamayla gösterilir. Çalışanın adı ve doğrulama kodu uygulamada kalır. Kilit ekranı gizlilik ayarları korunur.",
+    "fr": "Une cloche et un libellé clair signalent les demandes de connexion depuis un nouvel appareil, même lorsque le téléphone est verrouillé. Le nom et le code restent dans l’application. Vos réglages de confidentialité sont respectés.",
+    "ru": "Запросы на вход с нового устройства теперь отмечены значком колокольчика и понятным текстом, даже если телефон заблокирован. Имя сотрудника и код сверки видны только в приложении. Настройки экрана блокировки сохраняются."
   }
 }
