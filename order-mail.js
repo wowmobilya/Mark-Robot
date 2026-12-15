@@ -27,6 +27,13 @@
     previewOnly:['للمعاينة فقط. لم تختر الإرسال في هذه المرحلة.','Preview only. This stage is not selected for sending.','Yalnızca ön izleme. Bu aşama gönderim için seçilmedi.','Aperçu uniquement. Cette étape n’est pas sélectionnée pour l’envoi.','Только пример. Этот этап не выбран для отправки.'],
     off:['متوقف','Off','Kapalı','Désactivé','Отключено'],
     selected:['زبائن محددون','Selected customers','Seçilen müşteriler','Clients sélectionnés','Выбранные клиенты'],
+    active:['الإرسال التلقائي','Automatic email','Otomatik e-posta','Envoi automatique','Автоотправка'],
+    configured:['المراحل المحفوظة','Saved stages','Kayıtlı aşamalar','Étapes enregistrées','Этапы'],
+    verified:['زبائن مؤهّلون','Eligible customers','Uygun müşteriler','Clients éligibles','Доступные клиенты'],
+    allStages:['كل المراحل','All stages','Tüm aşamalar','Toutes les étapes','Все этапы'],
+    expired:['انتهت مهلة التأكيد. راجع خياراتك من جديد.','Confirmation expired. Review your choices again.','Onay süresi doldu. Seçimlerinizi yeniden inceleyin.','Délai expiré. Vérifiez vos choix à nouveau.','Время истекло. Заново проверьте настройки.'],
+    uncertain:['لم نتأكد من الحفظ. حدّث الحالة للتحقق قبل إعادة المحاولة.','Save not confirmed. Refresh to check before retrying.','Kayıt doğrulanamadı. Yeniden denemeden önce durumu yenileyin.','Sauvegarde incertaine. Actualisez avant de réessayer.','Сохранение не подтверждено. Обновите статус перед повторной попыткой.'],
+    unchanged:['لم تُحفظ التعديلات. بقيت خياراتك للمراجعة.','Changes were not saved. Your choices are ready for review.','Kaydedilmedi. Seçimleriniz inceleme için korundu.','Modifications non enregistrées. Vos choix sont conservés.','Изменения не сохранены. Выбранные настройки сохранены в форме.'],
     draft:['لم يُحفظ','Unsaved','Kaydedilmedi','Non enregistré','Не сохранено'],
     kept:['اختيارات سابقة من صفحات أخرى','Prior selections on other pages','Diğer sayfalardaki önceki seçimler','Sélections précédentes sur les autres pages','Ранее отмечено на других страницах'],
     all:['كل الزبائن','All customers','Tüm müşteriler','Tous les clients','Все клиенты'],
@@ -101,10 +108,24 @@
     };
     const refresh=btn('refresh',()=>load(), 'refresh');
     status.setAttribute('role','status');
-    summary.append(icon('mail'),node('strong','',t('title')),badge,icon('back'));
-    content.append(node('p','',t('note')),editor,status,history,stats,refresh);
+    function avatar(){
+      const image=node('img','wom-avatar');image.src='/assets/wow-mail-avatar.jpg';image.alt='WOW Furniture';
+      image.width=44;image.height=44;return image;
+    }
+    const indicator=node('div','wom-live');
+    indicator.hidden=true;
+    summary.append(avatar(),node('strong','',t('title')),badge,icon('back'));
+    content.append(indicator,node('p','',t('note')),editor,status,history,stats,refresh);
     panel.hidden=true;panel.append(summary,content);host.before(panel);
-    let snapshot,busy=false,dirty=false,review=0,resetReview;
+    let snapshot,busy=false,dirty=false,review=0,resetReview,expiry,saving=false,recover=false,unconfirmed=null;
+    function report(data){
+      const caption=node('div'),detail=node('div'),stages=node('bdi','',data.stages.length+' / 4');
+      stages.dir='ltr';
+      const value=node('strong','',t(data.mode));caption.append(node('small','',t('active')),value);
+      detail.append(node('small','',t('verified')),node('strong','',data.total));
+      const count=node('div');count.append(node('small','',t('configured')),stages);
+      indicator.dataset.mode=data.mode;indicator.replaceChildren(caption,detail,count);indicator.hidden=false;
+    }
     function validate(data){
       if(data?.workspaceId!==workspaceId||typeof data.available!=='boolean')throw Error();
       if(!data.available)return false;
@@ -112,7 +133,7 @@
         !Array.isArray(data.stages)||!data.stages.length||!sameStages(data.stages,steps.filter(key=>data.stages.includes(key)))||
         typeof data.includeItems!=='boolean'||
         !Array.isArray(data.customerIds)||data.customerIds.length>100||!data.customerIds.every(uuid)||
-        new Set(data.customerIds).size!==data.customerIds.length||!count(data.total)||
+        new Set(data.customerIds).size!==data.customerIds.length||(data.mode==='selected')!==(data.customerIds.length>0)||!count(data.total)||
         !Array.isArray(data.customers)||data.customers.length>25||data.customers.some(c=>
           !uuid(c?.id)||typeof c.name!=='string'||typeof c.email!=='string'||!c.email.includes('•••@'))||
         !metrics.every(k=>count(data.stats?.[k])))throw Error();
@@ -125,6 +146,7 @@
       }));
     }
     function render(){
+      clearTimeout(expiry);review=0;
       const origin=snapshot;
       let mode=origin.mode,offset=0,term='',includeItems=origin.includeItems;
       const selected=new Set(origin.customerIds),known=new Map();
@@ -154,6 +176,11 @@
         };
         stageRow.append(toggle);sampleStage.add(new Option(title,key,false,key===origin.stages[0]));
       }
+      const stageTools=node('div','wom-line'),allStages=btn('allStages',()=>{
+        for(const key of steps)enabled.add(key);
+        paint();showSample();
+      });
+      stageTools.append(heading('stages'),allStages);
       for(const key of ['basic','items']){
         detailsRow.append(btn(key,()=>{includeItems=key==='items';paint();showSample();}));
       }
@@ -166,7 +193,8 @@
         const [base,hello,currentStage,thanks,number,items,help]=examples[lang.value];
         const index=steps.indexOf(sampleStage.value),title=titles[lang.value][index];
         sampleNote.hidden=enabled.has(sampleStage.value);
-        const from=node('small','',t('sender')+' · ');from.append(node('bdi','','info@wowfurniture.com.tr'));
+        const from=node('div','wom-sender'),sender=node('div');
+        sender.append(node('small','',t('sender')+' · WOW Furniture'),node('bdi','','info@wowfurniture.com.tr'));from.append(avatar(),sender);
         from.dir=language==='ar'?'rtl':'ltr';
         sample.lang=lang.value;sample.dir=lang.value==='ar'?'rtl':'ltr';
         const withRef=text=>{
@@ -177,7 +205,14 @@
         caption.append(currentStage+' · '+timeline[lang.value][index]+' · ');
         const position=node('bdi','',(index+1)+' / '+steps.length);position.dir='ltr';caption.append(position);
         timeline[lang.value].forEach((name,i)=>{
-          const entry=node('li');entry.append(emoji(steps[i]),node('span','',name));
+          const entry=node('li'),jump=node('button');
+          jump.type='button';jump.setAttribute('aria-pressed',String(i===index));
+          jump.setAttribute('aria-label',name);
+          jump.append(emoji(steps[i]),node('span','',lang.value==='ru'&&i===1?'В работе':name));entry.append(jump);
+          jump.onclick=()=>{
+            sampleStage.value=steps[i];showSample();
+            sample.querySelector('li[aria-current] button').focus({preventScroll:true});
+          };
           if(i===index)entry.setAttribute('aria-current','step');
           progress.append(entry);
         });
@@ -199,12 +234,16 @@
       const picked=node('div','wom-line'),clear=btn('clear',()=>{selected.clear();known.clear();paint();});
       picked.append(counter,clear);
       recipients.append(find,picked,rows,nav);
-      const actions=node('div','wom-line'),cancel=btn('cancel',()=>{render();modesRow.firstChild.focus();});
+      const actions=node('div','wom-line'),cancel=btn('cancel',()=>{render();editor.querySelector('[aria-pressed=true]')?.focus();});
       const reviewBox=node('div','wom-review');
       const save=btn('review',async()=>{
-        if(!live()||!panel.open||busy||!dirty||mode==='selected'&&!selected.size||mode!=='off'&&!enabled.size)return;
+        if(!live()||!panel.open||busy||!dirty||unconfirmed||mode==='selected'&&!selected.size||mode!=='off'&&!enabled.size)return;
         if(Date.now()>=review){
-          review=Date.now()+60000;
+          clearTimeout(expiry);review=Date.now()+60000;
+          expiry=setTimeout(()=>{
+            if(!review||saving||!live())return;
+            resetReview();status.textContent=t('expired');
+          },60000);
           reviewBox.replaceChildren(node('strong','',t(mode)+(mode==='selected'?' · '+selected.size:'')+
             (mode==='off'?'':' · '+languages[locales.indexOf(lang.value)])),node('p','',t(mode==='off'?'stop':'start')));
           reviewBox.append(node('div','wom-reviewed-stages',savedStages().map(k=>timeline[language][steps.indexOf(k)]).join(' · ')),
@@ -229,7 +268,7 @@
       },'yes');
       save.classList.add('wom-primary');actions.append(cancel,save);
       resetReview=()=>{
-        review=0;reviewBox.hidden=true;
+        clearTimeout(expiry);review=0;reviewBox.hidden=true;
         save.lastChild.textContent=t('review');save.dataset.mail='review';
       };
       function paint(){
@@ -237,7 +276,7 @@
         for(const b of modesRow.children)b.setAttribute('aria-pressed',String(b.dataset.mail===mode));
         for(const b of stageRow.children)b.setAttribute('aria-pressed',String(enabled.has(b.dataset.stage)));
         for(const b of detailsRow.children)b.setAttribute('aria-pressed',String(b.dataset.mail===(includeItems?'items':'basic')));
-        required.hidden=mode==='off'||enabled.size>0;
+        allStages.disabled=enabled.size===steps.length;required.hidden=mode==='off'||enabled.size>0;
         for(const b of rows.querySelectorAll('button')){
           const on=selected.has(b.dataset.customer);
           b.setAttribute('aria-pressed',String(on));b.disabled=!on&&selected.size>=100;
@@ -266,7 +305,7 @@
         }
         if(!data.customers.length)rows.append(node('p','',t('empty')));
         nav.hidden=data.total<=25&&!offset;prev.disabled=offset===0;next.disabled=offset+25>=data.total;
-        pages.dir='ltr';pages.textContent=(Math.floor(offset/25)+1)+' / '+Math.ceil(data.total/25);
+        pages.dir='ltr';pages.textContent=data.total?(Math.floor(offset/25)+1)+' / '+Math.ceil(data.total/25):'0 / 0';
         paint();
       }
       async function pageAt(start,query=term){
@@ -276,7 +315,7 @@
           const result=await request('subscription.orderMail.get',{offset:start,search:query});
           if(!live())return;
           if(!validate(result)){hide();return;}
-          if(result.version!==origin.version){failure('conflict');return;}
+          if(result.version!==origin.version||result.mode!==origin.mode){failure('conflict');return;}
           term=query;offset=start;draw(result);paintStats(result.stats);
         }catch(err){
           if(!live())return;
@@ -291,46 +330,97 @@
       for(const key of modes)modesRow.append(btn(key,()=>{mode=key;paint();}));
       lang.onchange=()=>{paint();showSample();};
       editor.replaceChildren(heading('audience'),modesRow,recipients,
-        heading('stages'),stageRow,required,node('small','wom-superseded',t('superseded')),
+        stageTools,stageRow,required,node('small','wom-superseded',t('superseded')),
         heading('content'),detailsRow,label,preview,reviewBox,actions);
       draw(origin);showSample();badge.textContent=t(origin.mode);
     }
+    function clearState(){
+      clearTimeout(expiry);review=0;indicator.hidden=true;indicator.replaceChildren();unconfirmed=null;
+    }
     function hide(){
+      clearState();recover=false;
       panel.hidden=true;history.hidden=true;panel.open=false;snapshot=null;dirty=false;resetReview=null;
       editor.replaceChildren();stats.replaceChildren();status.textContent=badge.textContent='';
     }
     function failure(key){
+      clearState();
       snapshot=null;dirty=false;review=0;resetReview=null;history.hidden=true;editor.replaceChildren();stats.replaceChildren();badge.textContent='';
       status.textContent=t(key);panel.hidden=false;
     }
-    async function load(values,background=false){
-      if(!live()||busy||!values&&dirty||background&&(!panel.open||!snapshot||editor.contains(document.activeElement)))return;
-      busy=true;refresh.disabled=true;editor.inert=true;
-      if(!background)status.textContent=t('check');
+    const denied=err=>['ACCESS_DENIED','APP_ACCESS_DENIED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE','AUTH_REQUIRED'].includes(err?.code);
+    const matches=(data,values)=>data.version===values.version+1&&values.mode===data.mode&&values.language===data.language&&
+      sameStages(data.stages,values.stages)&&data.includeItems===values.includeItems&&
+      values.customerIds.length===data.customerIds.length&&values.customerIds.every(id=>data.customerIds.includes(id));
+    function apply(data,saved){
+      snapshot=data;unconfirmed=null;recover=false;panel.hidden=false;
+      report(data);paintStats(data.stats);render();status.textContent=saved?t('saved'):'';
+    }
+    // Resolve a lost response against the committed version. Never repeat the write.
+    async function reconcile(){
+      const pending=unconfirmed;
       try{
-        const guard=()=>live()&&(!values||panel.open&&Date.now()<review);
+        const data=await request('subscription.orderMail.get',{offset:0,search:''});
+        if(!live())return;
+        if(!validate(data)){hide();return;}
+        if(matches(data,pending)){apply(data,true);return;}
+        if(data.version!==pending.version||data.mode!==snapshot.mode){failure('conflict');return;}
+        unconfirmed=null;status.textContent=t('unchanged');
+      }catch(err){
+        if(!live())return;
+        if(denied(err)){hide();return;}
+        status.textContent=t('uncertain');
+      }
+    }
+    async function load(values,background=false){
+      if(!live()||busy||!values&&dirty&&!unconfirmed||background&&!recover&&(!panel.open||!snapshot||editor.contains(document.activeElement)))return;
+      busy=true;saving=!!values;refresh.disabled=true;
+      if(!background){editor.inert=true;status.textContent=t('check');}
+      let approved=false;
+      try{
+        if(unconfirmed){await reconcile();return;}
+        // The transport checks scope both before dispatch and on receipt. A confirmed
+        // write is still valid if the view collapses or the review expires in flight.
+        const guard=()=>{
+          if(!live())return false;
+          if(!values||approved)return true;
+          approved=panel.open&&!document.hidden&&Date.now()<review;
+          return approved;
+        };
         const data=await request('subscription.orderMail.'+(values?'set':'get'),values||{offset:0,search:''},guard);
         if(!live())return;
         if(!validate(data)){hide();return;}
-        if(values&&(data.version<=values.version||values.mode!==data.mode||values.language!==data.language||
-          !sameStages(data.stages,values.stages)||data.includeItems!==values.includeItems||
-          values.customerIds.length!==data.customerIds.length||values.customerIds.some(id=>!data.customerIds.includes(id))))throw Error();
-        paintStats(data.stats);
-        panel.hidden=false;
-        if(!background||data.version!==snapshot?.version){snapshot=data;render();}
-        status.textContent=values?t('saved'):'';
+        if(values&&!matches(data,values))throw Error('UNCONFIRMED');
+        if(background&&snapshot){
+          paintStats(data.stats);report(data);
+          if(dirty||editor.contains(document.activeElement))return;
+          if(data.version===snapshot.version&&snapshot.mode===data.mode){
+            if(status.textContent===t('error'))status.textContent='';
+            return;
+          }
+        }
+        apply(data,!!values);
       }catch(err){
         if(!live())return;
-        if(panel.hidden||['ACCESS_DENIED','APP_ACCESS_DENIED'].includes(err.code)){hide();return;}
-        if(values&&err.code==='INVALID_INPUT'){resetReview?.();status.textContent=t('invalid');return;}
+        if(denied(err)){hide();return;}
+        if(panel.hidden){recover=true;return;}
+        if(values){
+          resetReview?.();
+          if(err.code==='INVALID_INPUT'){status.textContent=t('invalid');return;}
+          if(err.code==='CONFLICT'){failure('conflict');return;}
+          unconfirmed=values;await reconcile();return;
+        }
         if(background){status.textContent=t('error');return;}
-        failure(err.code==='CONFLICT'?'conflict':'error');
-      }finally{busy=false;editor.inert=false;refresh.disabled=dirty;}
+        failure('error');
+      }finally{
+        busy=false;saving=false;editor.inert=!!unconfirmed;refresh.disabled=dirty&&!unconfirmed;
+      }
     }
-    panel.ontoggle=()=>{if(panel.open)root.WFNavigationMotion?.reveal?.(content);else resetReview?.();};
+    const pause=()=>{if(!saving)resetReview?.();};
+    panel.ontoggle=()=>{if(panel.open)root.WFNavigationMotion?.reveal?.(content);else pause();};
     signal.addEventListener('abort',hide,{once:true});
     load();
-    return {refresh:()=>load(null,true),hide};
+    return {refresh:()=>load(null,true),pause,dirty:()=>dirty,saving:()=>saving,
+      resume:()=>{if(recover||unconfirmed||panel.open&&!dirty)load(null,true);},hide};
   }
   root.WFOrderMail=Object.freeze({mount});
 })(window);

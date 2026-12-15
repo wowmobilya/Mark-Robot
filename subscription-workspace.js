@@ -132,12 +132,17 @@
       dialog.close();dialog.remove();live=null;
     }
     async function leave(close){
+      if(orderMail?.saving())return;
+      if((close||!accountDispose)&&orderMail?.dirty()){
+        orderMail.pause();
+        if(!await root.WFDialog?.confirm(t('discard'))||!current()||orderMail.saving())return;
+      }
       if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
         if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
       }
       if(close||!accountDispose||management&&showDevices===true&&dialog.dataset.team==='devices'){dispose();return;}
       accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
-      heading.textContent=t(title);back.hidden=true;heading.focus();load();
+      heading.textContent=t(title);back.hidden=true;heading.focus();orderMail?.resume();load();
     }
     function pairing(){
       if(actor.role!=='owner'||!root.WFCompanyJoin?.mountPairing)return null;
@@ -183,7 +188,8 @@
       return ()=>{lifetime.abort();slot.replaceChildren();};
     }
     function team(mode){
-      if(!valid()||!canManage()||accountDispose||writing)return;
+      if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
+      orderMail?.pause();
       if(mode==='devices'){
         if(actor.role!=='owner')return;
         accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t});
@@ -201,7 +207,7 @@
     const picker=node('label','wf-sub-picker'),select=node('select');
     for(const id of choices)select.add(new Option(name(id),id,false,id===app));
     picker.append(node('span','',t('app')),select);
-    const refresh=button('refresh','refresh',()=>load(),true);
+    const refresh=button('refresh','refresh',()=>{orderMail?.resume();load();},true);
     const line=node('div','wf-sub-selection');line.append(picker,refresh);
     const identity=node('div','wf-sub-identity');identity.append(icon('card'),node('bdi','',actor.name||actor.username),node('small','',t('shared')));
     const logos=management&&root.WFManagementDashboard?.artwork;
@@ -350,7 +356,7 @@
         return true;
       }
       // Don't discard a pairing, a pending save or an account draft when a push arrives.
-      if(accountDispose||writing||review){
+      if(accountDispose||writing||review||orderMail?.dirty()||orderMail?.saving()){
         root.WFWorkerDevices?.refresh();
         return false;
       }
@@ -370,15 +376,16 @@
     root.WFTurn?.enter?.(dialog);
     const signal=stop.signal;
     const resume=async()=>{
-      if(doc.hidden){clearTimeout(timer);return;}
+      if(doc.hidden){orderMail?.pause();clearTimeout(timer);return;}
       await root.WFAccountAccess.whenRevalidated?.();
+      if(valid()&&!accountDispose)orderMail?.resume();
       if(valid()&&!writing&&!request&&!review&&!accountDispose)load();
     };
     doc.addEventListener('visibilitychange',resume,{signal});
     root.addEventListener('online',resume,{signal});
     root.addEventListener('pagehide',dispose,{signal});
     // An approval belongs to this live owner session. Require a fresh review after a disconnect.
-    root.addEventListener('offline',()=>{if(dialog.dataset.team==='devices')dispose();},{signal});
+    root.addEventListener('offline',()=>{orderMail?.pause();if(dialog.dataset.team==='devices')dispose();},{signal});
     if(showDevices===true&&actor.role==='owner'&&managerAvailable)return reviewDevices();
     load();
   }

@@ -1,4 +1,4 @@
-import {banner} from './order-brand.mjs';
+import {banner,avatar} from './order-brand.mjs';
 import {orderMessage} from './order-template.mjs';
 
 // One order event, one verified recipient. A ticket grants only one operation
@@ -72,7 +72,8 @@ export async function handleOrder(request,{apiKey,call,send=fetch}){
   try{
    const result=await provider('/emails',{headers:{'Content-Type':'application/json','Idempotency-Key':(preview?'wow-order-preview/':'wow-order/')+job.id},
     body:JSON.stringify({from:'WOW Furniture <info@wowfurniture.com.tr>',to:[job.to],...message,
-     attachments:[{filename:'wow-furniture.jpg',content:banner,content_type:'image/jpeg',content_id:'wow-furniture'}]})});
+     attachments:[{filename:'wow-furniture.jpg',content:banner,content_type:'image/jpeg',content_id:'wow-furniture'},
+      {filename:'wow-mail-avatar.jpg',content:avatar,content_type:'image/jpeg',content_id:'wow-signature'}]})});
    if([400,401,403,404,422,429].includes(result.status))outcome={state:'failed'};
    else{
     const data=await json(result,4096);

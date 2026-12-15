@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {orderMessage} from '../supabase/functions/mark-subscriptions/order-template.mjs';
 
 function withoutBanner(html) {
-  assert.equal(html.match(/<img\b/g)?.length,1);
+  assert.equal(html.match(/<img\b/g)?.length,2);
+  assert.match(html,/<img src="cid:wow-signature" alt="" width="46" height="46" style="[^"]*">/);
+  html=html.replace(/<img src="cid:wow-signature" alt="" width="46" height="46" style="[^"]*">/,'');
   assert.match(html,/<img src="cid:wow-furniture" width="600" alt="[^"]*" style="[^"]*">/);
   return html.replace(/<img src="cid:wow-furniture" width="600" alt="[^"]*" style="[^"]*">/,'');
 }

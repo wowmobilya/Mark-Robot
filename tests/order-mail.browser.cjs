@@ -88,10 +88,19 @@ for(const [engine,width,lang,role,available=true,app='showroom',legacy=false] of
   assert.deepEqual(await panel.locator('[data-stage] .wom-emoji[aria-hidden=true]').allTextContents(),symbols);
   if(!touch){
     await by('all').press('Tab');
+    assert.ok(await by('allStages').evaluate(el=>el===document.activeElement));
+    await by('allStages').press('Tab');
     assert.ok(await stage('pending').evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle==='solid'));
   }
   const sample=panel.locator('.wom-sample'),sampleStage=panel.locator('.wom-sample-stage');
   const titles=[];
+  assert.equal(await panel.locator('.wom-live').getAttribute('data-mode'),'off');
+  assert.match(await panel.locator('.wom-live').innerText(),/26/);
+  const stamp=panel.locator('summary .wom-avatar');
+  await stamp.evaluate(img=>img.decode());
+  assert.equal(await stamp.getAttribute('src'),'/assets/wow-mail-avatar.jpg');
+  await hit(by('allStages'));assert.equal(await panel.locator('[data-stage][aria-pressed=true]').count(),4);
+  await hit(by('cancel'));assert.equal(await panel.locator('[data-stage][aria-pressed=true]').count(),1);
   await hit(panel.locator('.wom-preview summary'));
   assert.ok(await panel.locator('.wom-superseded').isVisible());
   const logo=sample.locator('.wom-brand img');
@@ -104,6 +113,10 @@ for(const [engine,width,lang,role,available=true,app='showroom',legacy=false] of
     assert.equal(await by('basic').innerText(),'بدون المنتجات والكميات');
     assert.match(await panel.locator('.wom-superseded').innerText(),/حتى لو لم تختر المرحلة الجديدة/);
   }
+  await hit(sample.locator('li button').nth(2));
+  assert.equal(await sample.locator('li button').nth(2).evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await sampleStage.inputValue(),'ready');assert.equal(await stage('ready').getAttribute('aria-pressed'),'false');
+  assert.ok(await sample.locator('li button').nth(2).evaluate(el=>el===document.activeElement));
   for(const [i,key] of stages.entries()){
     await sampleStage.selectOption(key);
     titles.push(await sample.locator('b').innerText());
@@ -162,6 +175,7 @@ for(const [engine,width,lang,role,available=true,app='showroom',legacy=false] of
   assert.equal(await by('basic').getAttribute('aria-pressed'),'true');
   assert.equal(await stage('pending').getAttribute('aria-pressed'),'false');
   await hit(by('all'));await hit(by('review'));await hit(by('confirm'));await by('review').waitFor({state:'hidden'});
+  assert.equal(await panel.locator('.wom-live').getAttribute('data-mode'),'all');
   assert.equal(writes.length,2);assert.equal(saved.mode,'all');assert.deepEqual(saved.customerIds,[]);
   conflict=true;await hit(by('off'));await hit(by('review'));await hit(by('confirm'));
   await panel.locator('.wom-editor:empty').waitFor({state:'attached'});

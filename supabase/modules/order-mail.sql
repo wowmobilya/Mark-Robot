@@ -58,6 +58,7 @@ language sql stable set search_path='' as $$
  and (a.expires_at is null or a.expires_at>now()) and lower(u.email)=lower(a.login_email)
  and u.email_confirmed_at is not null and u.deleted_at is null and not coalesce(u.is_anonymous,false)
  and (u.banned_until is null or u.banned_until<=now()) and wow_apps.permitted(a.id,'showroom')
+ and public.wow_gallery_can(jsonb_build_object('account',public.wow_profile(a)),'myorders.view')
 $$;
 create or replace function public.wow_order_mail_settings(p_user uuid,p_session uuid,p_workspace uuid,p_input jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$

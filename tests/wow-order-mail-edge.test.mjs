@@ -51,7 +51,11 @@ test('order worker never accepts a browser ticket or a client recipient',async()
  assert.equal(sent.length,1);assert.equal(sent[0].key,'wow-order/'+id);
  const {body}=sent[0];
  assert.deepEqual(body.to,[to]);assert.equal(body.from,'WOW Furniture <info@wowfurniture.com.tr>');
- assert.equal(body.attachments.length,1);
+ assert.equal(body.attachments.length,2);
+ const signature=body.attachments[1];
+ assert.equal(signature.content_id,'wow-signature');assert.ok(body.html.includes('src="cid:wow-signature"'));
+ assert.equal(signature.content_type,'image/jpeg');assert.ok(!signature.path);
+ assert.ok(Buffer.from(signature.content,'base64').equals(readFileSync(new URL('../assets/wow-mail-avatar.jpg',import.meta.url))));
  const [banner]=body.attachments;
  assert.equal(banner.content_id,'wow-furniture');assert.equal(banner.content_type,'image/jpeg');
  assert.ok(body.html.includes('src="cid:'+banner.content_id+'"'));assert.ok(!banner.path);

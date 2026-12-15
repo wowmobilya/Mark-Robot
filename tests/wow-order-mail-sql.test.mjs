@@ -197,6 +197,14 @@ test('order mail uses the company owner and committed showroom orders only',asyn
     await suppress(()=>run("insert into wow_apps.member_limits(workspace_id,account_id,founder_denied,changed_by) values($1,$2,'{showroom}',gen_random_uuid())",
       [shop,owner.userId]));
     await run('delete from wow_apps.member_limits where workspace_id=$1',[shop]);
+    const limited=await member(shop,'Limited');
+    const restrictedOrder=await place(limited),leaseId=await lease(restrictedOrder);
+    assert.equal((await worker(leaseId,'claim')).action,'send');
+    await run("update public.wow_accounts set permissions=array['gallery.view'] where id=$1",[limited.userId]);
+    assert.deepEqual(await worker(leaseId,'prepare'),{});
+    assert.deepEqual(await states(restrictedOrder),['skipped']);
+    assert.ok(!(await settings()).customers.some(c=>c.id===limited.userId));
+    await assert.rejects(settings(owner,change(3,'selected',[limited.userId])),/INVALID_INPUT/);
     await suppress(()=>run("update auth.users set banned_until=now()+interval '1 day' where id=$1",[owner.userId]));
     await run('update auth.users set banned_until=null where id=$1',[owner.userId]);
     await suppress(()=>settings(owner,change(3,'off')));

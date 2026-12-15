@@ -136,7 +136,10 @@ ${ref ? `<p style="margin:15px 0 0;padding-bottom:15px;border-bottom:1px solid #
 ${timeline(copy, index, dir)}
 ${products}
 </td></tr>
-<tr><td class="inset" align="${align}" dir="${dir}" bgcolor="#fbf9f5" style="padding:18px 30px;border-radius:0 0 16px 16px;color:#516969;font-size:14px;line-height:22px"><span aria-hidden="true">✉️</span> &nbsp;${copy.help}<div dir="ltr" style="margin-top:8px;color:#155e56;letter-spacing:2px;font-size:11px;font-weight:bold">WOW FURNITURE</div></td></tr>
+<tr><td class="inset" align="${align}" dir="${dir}" bgcolor="#fbf9f5" style="padding:18px 30px;border-radius:0 0 16px 16px;color:#516969;font-size:14px;line-height:22px"><table width="100%" role="presentation" dir="${dir}" cellspacing="0" cellpadding="0"><tr>
+<td width="58" valign="middle" align="${align}"><img src="cid:wow-signature" alt="" width="46" height="46" style="display:block;border:0;border-radius:50%"></td>
+<td valign="middle" align="${align}" style="font-size:14px;line-height:21px;color:#405957"><strong dir="ltr" style="font:700 12px/20px Arial,sans-serif;color:#155e56;letter-spacing:1.6px">WOW FURNITURE</strong><br>${copy.help}</td>
+</tr></table></td></tr>
 </table><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
   return {subject, html, text};
 }
