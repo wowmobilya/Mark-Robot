@@ -327,6 +327,8 @@
     doc.addEventListener('visibilitychange',resume,{signal});
     root.addEventListener('online',resume,{signal});
     root.addEventListener('pagehide',dispose,{signal});
+    // An approval belongs to this live owner session. Require a fresh review after a disconnect.
+    root.addEventListener('offline',()=>{if(dialog.dataset.team==='devices')dispose();},{signal});
     if(showDevices===true&&actor.role==='owner'&&managerAvailable)team('devices');
     else load();
   }

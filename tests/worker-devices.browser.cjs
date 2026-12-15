@@ -73,13 +73,28 @@ for(const [engine,app,width,lang,role] of [
     await action('review').waitFor();await capture('notice');
     assert.equal(reads[0].pendingOnly,true);
     assert.doesNotMatch(await page.locator('.wf-worker-notice').textContent(),/fixture_staff|Phone/);
-    await activate(action('review'));
+    if(app==='accounting')await page.evaluate(()=>WFWorkerDevices.open());
+    else await activate(action('review'));
     await dialog.locator('.wf-worker-card').waitFor();await capture('panel');
     assert.equal(await dialog.locator('.wf-worker-code').textContent(),'12A3BC');
     assert.equal(await dialog.locator('.wf-worker-details img').count(),0);
     assert.equal(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
     const decision=lang==='en'?'reject':'approve';
     await activate(action(decision));
+    await page.evaluate(()=>WFWorkerDevices.refresh());
+    assert.equal(await action('confirm').isVisible(),true);
+    if(lang==='ar'){
+      await page.context().setOffline(true);
+      await dialog.waitFor({state:'detached'});
+      assert.equal(await page.evaluate(()=>WFWorkerDevices.available()),false);
+      assert.equal(writes.length,0);
+      await page.context().setOffline(false);
+      await page.waitForFunction(()=>WFWorkerDevices.available());
+      await page.evaluate(()=>WFWorkerDevices.open());
+      await dialog.locator('.wf-worker-card').waitFor();
+      assert.equal(await action('confirm').count(),0);
+      await activate(action(decision));
+    }
     await activate(dialog.locator('.wf-worker-review [data-command=cancel]'));
     assert.equal(writes.length,0);
     await activate(action(decision));

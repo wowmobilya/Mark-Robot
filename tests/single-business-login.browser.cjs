@@ -23,7 +23,7 @@ for(const [role,id] of [['owner','48f01541-da3f-475b-a28b-0b9c932eb321'],['custo
         locale:'ar',reducedMotion:'reduce',serviceWorkers:'block'});
       const page=await context.newPage();await seen(page);page.setDefaultTimeout(15000);
       page.on('pageerror',e=>errors.push([app,e.message]));
-      let signIns=0;
+      let signIns=0;const proofs=[];
       const token='fixture-session-'+app;
       await page.route('**/*',async route=>{
         const req=route.request(),url=new URL(req.url());
@@ -36,6 +36,9 @@ for(const [role,id] of [['owner','48f01541-da3f-475b-a28b-0b9c932eb321'],['custo
           if(action==='auth.signIn'){
             if(data.username!==username||data.password!==password||data.workspaceId!==workspaceId)
               return route.fulfill({status:401,json:{ok:false,error:{code:'INVALID_CREDENTIALS'}}});
+            proofs.push(data.installationProof);
+            if(role==='custom'&&proofs.length===1)return route.fulfill({status:403,json:{ok:false,error:{code:'DEVICE_SINGLE_ONLY'}}});
+            if(role==='custom'&&proofs.length===2)return route.fulfill({status:403,json:{ok:false,error:{code:'DEVICE_APPROVAL_PENDING',matchCode:'09ABCD'}}});
             signIns++;
             return route.fulfill({json:{ok:true,workspaceId,identity,
               session:{access_token:token,refresh_token:'refresh-'+app,expires_at:Date.now()/1000+3600}}});
@@ -57,7 +60,19 @@ for(const [role,id] of [['owner','48f01541-da3f-475b-a28b-0b9c932eb321'],['custo
       await page.locator('#wfAccountLoginUsername').fill(username);
       await page.locator('#wfAccountLoginPassword').fill(password);
       await page.locator('#wfAccountLoginForm [type=submit]').tap();
+      if(role==='custom')for(const step of ['blocked','pending']){
+        const status=page.locator('#wfAccountLoginStatus');
+        if(step==='pending')await status.filter({hasText:'09ABCD'}).waitFor();
+        else await page.locator('#wfAccountLoginStatus[data-tone=error]').waitFor();
+        assert.equal(await page.locator('#wfAccountLoginUsername').inputValue(),username);
+        assert.equal(await page.locator('#wfAccountLoginPassword').inputValue(),'');
+        assert.equal(await page.evaluate(()=>WFCloud.getSnapshot().authenticated),false);
+        assert.equal(await page.locator('.wf-worker-notice').count(),0);
+        await page.locator('#wfAccountLoginPassword').fill(password);
+        await page.locator('#wfAccountLoginForm [type=submit]').tap();
+      }
       await page.locator('html[data-wf-account-state=ready]').waitFor();
+      assert.equal(new Set(proofs).size,1);assert.match(proofs[0],/^[a-f0-9]{64}$/);
       await page.locator(app==='chat'?'[data-tab=more]':'#desktopSidebarToggle').waitFor();
       assert.equal(signIns,1,app);
       return {app,page};

@@ -67,6 +67,17 @@ const callCopy={
 };
 function invalidNotice(){throw Object.assign(Error('INVALID_NOTICE'),{code:'INVALID_NOTICE'});}
 function sharedNotice(kind,d,language){
+  if(kind==='device.request'){
+    if(d.route!=='notifications'||!Number.isFinite(Date.parse(d.expiresAt))||Date.parse(d.expiresAt)<=Date.now())invalidNotice();
+    const [title,body]={
+      ar:['طلب دخول من جهاز جديد','افتح أجهزة العاملين لمراجعة الطلب والموافقة عليه أو رفضه.'],
+      en:['New device request','Open Staff devices to review, approve or decline the request.'],
+      tr:['Yeni cihaz isteği','İsteği incelemek, onaylamak veya reddetmek için Çalışan cihazları bölümünü açın.'],
+      fr:['Nouvel appareil','Ouvrez Appareils du personnel pour accepter ou refuser la demande.'],
+      ru:['Запрос с нового устройства','Откройте «Устройства сотрудников», чтобы принять или отклонить запрос.']
+    }[language];
+    return {title,body,route:'worker-devices',params:{}};
+  }
   if(kind==='workflow.task'||kind==='workflow.notice'){
     if(d.route!=='workflows'||d.tab!=='inbox')invalidNotice();
     const labels={
@@ -149,6 +160,11 @@ export function formatPushPayload(event,recipient){
   const notice=sharedNotice(kind,d,language);
   const company=cleanPushText(recipient.companyName,60).replace(/\s+/g,' ').trim();
   const brandedTitle=title=>cleanPushText(company?company+' · '+title:title,120);
+  if(kind==='device.request'){
+    if(!Number.isFinite(Date.parse(envelope.validUntil)))invalidNotice();
+    envelope.validUntil=new Date(Math.min(Date.parse(envelope.validUntil),Date.parse(d.expiresAt))).toISOString();
+    return {...envelope,...notice};
+  }
   if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind.startsWith('workflow.')||kind==='owner.approval'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
   if(!['test','proforma','payment','expense','receipt'].includes(kind))invalidNotice();
   const number=new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{minimumFractionDigits:2,maximumFractionDigits:2});

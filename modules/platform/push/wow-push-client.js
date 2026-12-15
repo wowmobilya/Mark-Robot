@@ -388,6 +388,11 @@
     const current=accountIdentity();
     if(!dest || !same(identity,current)||identity.mode!==current.mode)return false;
     if(dest.route==='member-support' && root.WFPlatformSupport?.open){await root.WFPlatformSupport.open();return true;}
+    if(dest.route==='worker-devices'){
+      if(root.WFWorkerDevices?.available())root.WFWorkerDevices.open();
+      else root.WFNotifications?.open();
+      return true;
+    }
     if(dest.route==='owner-approval'){
       root.location.assign(adminDestination('company/'+dest.params.workspaceId+'/activation'));return true;
     }
@@ -492,6 +497,8 @@
     }
     if (!['wf-push-changed', 'wf-push-open'].includes(data?.type) || !accountIdentity()) return;
     await loadDevice(); emit();
+    if(data.type==='wf-push-changed'&&device.entries?.[0]?.kind==='device.request'&&root.WFWorkerDevices?.available())
+      root.WFWorkerDevices.refresh();
     if(data.type==='wf-push-changed'&&data.audible&&doc.visibilityState==='visible')root.WFDeviceFeedback?.alert();
     if (data.type === 'wf-push-open') await openSelected(data.eventId,data.deviceId);
   }

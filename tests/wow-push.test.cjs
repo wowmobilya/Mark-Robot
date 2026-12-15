@@ -386,7 +386,7 @@ test('verified worker devices receive generic chat and typed gallery targets and
   const b=(await f.store.read()).binding;assert.equal(b.financial,false);
   const w=worker(f.store),base={...event,...b},room='3b267e77-85f6-48c1-91e0-fcf96cbb5d2d';
   const deliver=p=>w.run('push',{data:{json:()=>({...base,...p})}});
-  for(const p of [{kind:'expense'},{kind:'operations',route:'server-admin',params:{}},
+  for(const p of [{kind:'expense'},{kind:'device.request',route:'worker-devices',params:{}},{kind:'operations',route:'server-admin',params:{}},
     {kind:'chat',route:'https://other.invalid',params:{roomId:room,messageId:'3'}},{kind:'chat',route:'chat',params:{roomId:room,messageId:'99999999999999999999'}}])await deliver(p);
   assert.equal((await f.store.read()).entries.length,0);assert(w.shown.every(n=>n.title==='Mark Robot'));
   const params={roomId:room,messageId:'9223372036854775807'},notice={kind:'chat',title:'Yeni mesaj',body:'Sohbeti açın.',route:'chat',params:{...params,url:'https://other.invalid'},eventId:'chat-1'};
@@ -399,6 +399,23 @@ test('verified worker devices receive generic chat and typed gallery targets and
     assert(await f.api.openEntry(eventId));assert.deepEqual(opened.pop(),{route:'gallery',params:{productId:id}});
   }
   await f.api.test();assert.equal(f.api.getSnapshot().feedback,'testQueued');
+});
+
+test('device request selects live owner review, never an approval action from a notification',async()=>{
+  let opened=0;
+  const f=fixture({root:{WFModules:{open:()=>assert.fail('unexpected module')},
+    WFWorkerDevices:{available:()=>true,open:(...args)=>{assert.deepEqual(args,[]);opened++;}}}});
+  await f.api.ready;await f.api.enable();
+  const binding=(await f.store.read()).binding,w=worker(f.store);
+  const base={...event,...binding,kind:'device.request',title:'Device request',body:'Review',route:'worker-devices',
+    params:{action:'approve',userId:'ignored'},eventId:'worker-device-1'};
+  await w.run('push',{data:{json:()=>base}});
+  await w.run('push',{data:{json:()=>base}});
+  assert.equal((await f.store.read()).entries.length,1);
+  assert.equal(opened,0);
+  await w.run('notificationclick',{notification:{...w.shown.at(-1),close(){}}});
+  assert.equal(new URL(w.opened.at(-1)).searchParams.get('wf-notice'),base.eventId);
+  assert(await f.api.openEntry(base.eventId));assert.equal(opened,1);
 });
 
 test('task-only worker push opens the authenticated workflow inbox and rejects another tenant or design target',async()=>{

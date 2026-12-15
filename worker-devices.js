@@ -41,10 +41,12 @@
     const b=node('button','wf-sub-button',text);b.type='button';b.dataset.deviceAction=id;b.onclick=fn;return b;
   }
   const valid=row=>row?.id&&row.accountId&&Date.parse(row.expiresAt)>Date.now();
-  let owner,renderAlert,refresh,active;
+  let owner,renderAlert,refresh,active,reviewDevices,refreshPanel,alertArrived;
+  const available=()=>!!owner?.()&&!doc.hidden&&root.navigator.onLine!==false;
   function watch(options){
     if(owner)return;
     owner=options.owner;
+    reviewDevices=options.open;
     let timer,flight,last=0,alert,key,hidden='',suspended=false;
     function clear(){alert?.remove();alert=null;}
     renderAlert=(rows,forKey)=>{
@@ -83,6 +85,12 @@
       finally{if(flight===read){flight=null;timer=setTimeout(check,45000);}}
     }
     refresh=()=>{if(Date.now()-last>5000)last=0;check();};
+    // A push is a hint only. Read the signed-in owner's live queue, never a decision from the payload.
+    alertArrived=()=>{
+      if(!available())return;
+      if(active){refreshPanel?.();return;}
+      if(!flight){last=0;check();}
+    };
     for(const event of ['wf-cloud-session-change','wf-account-access-change','offline'])root.addEventListener(event,check);
     for(const event of ['online','focus'])root.addEventListener(event,refresh);
     root.addEventListener('pagehide',()=>{suspended=true;check();});
@@ -96,9 +104,9 @@
     check();
   }
   function mount({slot,client,key,icon,button,t}){
-    if(owner()?.key!==key)return null;
+    if(!available()||owner()?.key!==key)return null;
     const stop=new AbortController();
-    const current=()=>!stop.signal.aborted&&owner()?.key===key&&slot.isConnected;
+    const current=()=>!stop.signal.aborted&&root.navigator.onLine!==false&&owner()?.key===key&&slot.isConnected;
     const guard=()=>{if(!current())throw Error('ACCESS_DENIED');};
     const request=(op,params)=>client.request('workerDevices.'+op,params,{authenticated:true,signal:stop.signal,assertAuthorized:guard});
     const panel=node('section','wf-worker-devices'),tools=node('div','wf-worker-header');
@@ -124,7 +132,7 @@
       if(!doc.hidden&&current()&&!flight&&!draft&&review.hidden)timer=setTimeout(()=>load('',true),45000);
     }
     function ask(op,row,mode,trigger){
-      if(!current()||flight||!review.hidden)return;
+      if(!current()||flight||!review.hidden||doc.hidden)return;
       if(op!=='policy'&&!valid(row)){load(label('stale'));return;}
       clearTimeout(timer);feedback.textContent='';main.hidden=true;tools.hidden=true;
       review.hidden=false;
@@ -134,7 +142,7 @@
         trigger.focus();schedule();
       });
       const confirm=action('confirm',async()=>{
-        if(flight||!current()||review.hidden)return;
+        if(flight||!current()||review.hidden||doc.hidden)return;
         if(op!=='policy'&&!valid(row)){load(label('stale'));return;}
         flight=true;confirm.disabled=back.disabled=true;feedback.textContent=t('sending');
         const params=op==='policy'?{accountId:row.accountId,mode,expectedMode:row.mode}:{requestId:row.id};
@@ -222,6 +230,7 @@
         flight=false;reload.disabled=false;schedule();
       }
     }
+    refreshPanel=()=>{if(!draft&&review.hidden&&!flight)load('',true);};
     const resume=async()=>{
       if(doc.hidden){clearTimeout(timer);return;}
       await root.WFAccountAccess.whenRevalidated?.();
@@ -231,8 +240,10 @@
     root.addEventListener('online',resume,{signal:stop.signal});
     load();
     return ()=>{
-      stop.abort();clearTimeout(timer);slot.replaceChildren();active=null;refresh();
+      stop.abort();clearTimeout(timer);slot.replaceChildren();active=null;refreshPanel=null;refresh();
     };
   }
-  root.WFWorkerDevices=Object.freeze({watch,mount,singleMessage:()=>label('blocked')});
+  root.WFWorkerDevices=Object.freeze({watch,mount,available,singleMessage:()=>label('blocked'),
+    open:()=>{if(available())reviewDevices();},
+    refresh:()=>alertArrived?.()});
 })(window);

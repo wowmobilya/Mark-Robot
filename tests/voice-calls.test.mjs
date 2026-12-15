@@ -148,7 +148,7 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
  const schema=JSON.parse(manifest);
- assert.equal(schema.version,233);
+ assert.equal(schema.version,234);
  assert.ok(schema.migrations.includes('modules/platform-call-metrics.sql'));
  assert.ok(schema.migrations.includes('modules/chat-proforma-v2.sql'));
  const devices=schema.migrations.indexOf('modules/worker-device-approval.sql');
@@ -157,6 +157,7 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
    assert.ok(index>=0&&index<devices,prerequisite+' must precede worker device approvals');
  }
  assert.ok(schema.migrations.indexOf('modules/worker-rewards.sql')>devices);
+ assert.ok(schema.migrations.indexOf('modules/worker-device-alerts.sql')>devices);
 });
 
 test('founder can independently limit or pause one company and call leases honor its UTC budget',async t=>{
