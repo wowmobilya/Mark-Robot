@@ -17,7 +17,7 @@ export function businessRemote({url,apikey,serviceKey,origins=defaults,fetcher=f
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password)throw Error('Invalid project URL');
   return {
     origins,
-    async businessCatchup({app,after,language,authorization}){
+    async businessCatchup({app,after,language,authorization,history}){
       if(!apikey||apikey.startsWith('sb_secret_')||!serviceKey||serviceKey===apikey)throw Error('Missing configuration');
       const token=authorization.slice(7);
       if(!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(token))return null;
@@ -42,7 +42,7 @@ export function businessRemote({url,apikey,serviceKey,origins=defaults,fetcher=f
         headers:{apikey:serviceKey,'Content-Type':'application/json',
           ...(serviceKey.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+serviceKey})},
         body:JSON.stringify({p_app:app,p_after:after,p_language:language,
-          p_session:{role:'authenticated',sub:user.id,session_id:claims.session_id,exp:claims.exp}})
+          p_session:{role:'authenticated',sub:user.id,session_id:claims.session_id,exp:claims.exp,...(history===true?{history:true}:{})}})
       });
       if(!response.ok){
         await response.body?.cancel();
@@ -87,11 +87,12 @@ export async function businessCatchup(request,remote){
   const body=await readBody(request).catch(()=>null);
   const app=apps.get(body?.action);
   if(!app||!cursor(body.after)||!['ar','tr','en','fr','ru'].includes(body.language)||
-      Object.keys(body).some(key=>!['action','after','language'].includes(key)))return fail(400,'INVALID_REQUEST');
+      (body.history!==undefined&&body.history!==true)||
+      Object.keys(body).some(key=>!['action','after','language','history'].includes(key)))return fail(400,'INVALID_REQUEST');
 
   try{
-    const {after,language}=body;
-    const page=await remote.businessCatchup({app,after,language,authorization});
+    const {after,language,history}=body;
+    const page=await remote.businessCatchup({app,after,language,authorization,history});
     if(page===null)return fail(403,'RECOVERY_DENIED');
     if(!cursor(page.next)||typeof page.more!=='boolean'||!Array.isArray(page.items)||page.items.length>32||
        page.next<after||(page.next===after&&(page.more||page.items.length)))return fail(503,'RECOVERY_UNAVAILABLE');

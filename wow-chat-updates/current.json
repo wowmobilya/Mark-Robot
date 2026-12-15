@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 20,
-  "versionName": "1.0.19",
+  "versionCode": 21,
+  "versionName": "1.0.20",
   "size": 1741281,
-  "sha256": "9e2604a46aed19a27bc43fb67c83a2364562daf6d8c03c1362503c865a357451",
+  "sha256": "4b22f1c65e45ce639fcabdd188fd7cbc6f013d3dc0401352962f39be665e277e",
   "notes": {
-    "en": "Open WOW Accounting, WOW Showroom or WOW Chat while online to receive eligible alerts missed in the last 24 hours. Reopening the same app on this phone won’t repeat alerts it has already shown.",
-    "ar": "افتح واو المحاسبة أو واو المعرض أو واو شات مع اتصال بالإنترنت لتسترجع إشعارات آخر 24 ساعة التي ما زالت صالحة لحسابك. عندما تعيد فتح التطبيق على الهاتف نفسه، لن تتكرّر الإشعارات التي سبق عرضها.",
-    "tr": "Son 24 saatte kaçırdığınız ve hâlâ geçerli olan bildirimleri almak için internete bağlıyken WOW Muhasebe, WOW Galeri veya WOW Chat’i açın. Aynı telefonda uygulamayı yeniden açtığınızda daha önce gösterilen bildirimler tekrarlanmaz.",
-    "fr": "Ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour recevoir les alertes manquées au cours des dernières 24 heures et encore valides. Les alertes déjà affichées ne réapparaissent pas à la réouverture de la même application sur ce téléphone.",
-    "ru": "Откройте WOW Бухгалтерия, WOW Галерея или WOW Chat с подключением к интернету, чтобы получить ещё актуальные уведомления за последние 24 часа. При повторном открытии приложения на этом телефоне уже показанные уведомления не дублируются."
+    "en": "Open WOW Accounting, WOW Showroom or WOW Chat on Android while online to see missed notifications still available to your account, even after 24 hours. Large batches appear in a scrollable list with one summary. No repeats and no need to clear the notification panel or reopen the app.",
+    "ar": "عند أول فتح لواو المحاسبة أو واو المعرض أو واو شات على أندرويد مع اتصال بالإنترنت، تظهر الإشعارات الفائتة التي لا تزال متاحة لحسابك، حتى لو مرّ عليها أكثر من 24 ساعة. إذا كانت كثيرة، تجدها في قائمة قابلة للتمرير مع إشعار ملخّص واحد، من دون تكرار أو حاجة لتفريغ لوحة الإشعارات وإعادة فتح التطبيق.",
+    "tr": "Android’de WOW Muhasebe, WOW Galeri veya WOW Chat’i internete bağlıyken ilk açtığınızda hesabınızda hâlâ mevcut olan bildirimleri 24 saat geçse bile görebilirsiniz. Çok sayıda bildirim tek bir özetle kaydırılabilir listede görünür. Bildirimler tekrarlanmaz. Paneli temizlemenize veya uygulamayı tekrar açmanıza gerek kalmaz.",
+    "fr": "Sur Android, ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour retrouver les notifications encore disponibles pour votre compte, même après 24 heures. Les notifications nombreuses s’affichent dans une liste déroulante avec un seul résumé, sans doublons. Inutile de vider le volet des notifications ou de rouvrir l’application.",
+    "ru": "При первом открытии WOW Бухгалтерия, WOW Галерея или WOW Chat на Android с интернетом вы увидите пропущенные уведомления, доступные вашему аккаунту, даже спустя 24 часа. Если уведомлений много, они появятся в прокручиваемом списке с одной сводкой, без повторов. Очищать панель и заново открывать приложение не нужно."
   }
 }

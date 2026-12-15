@@ -50,7 +50,7 @@ test('CORS mirrors the two WOW production origins and refuses other origins befo
 test('invalid action, identity override, malformed cursor, oversized stream or missing credentials never invoke RPC',async()=>{
   let calls=0;
   const remote={businessCatchup:()=>{calls++;return null;}};
-  for(const body of ['{',' '.repeat(2049)+JSON.stringify(input),{language:'de'},{after:null},{after:next.toUpperCase()},
+  for(const body of ['{',' '.repeat(2049)+JSON.stringify(input),{language:'de'},{history:1},{history:'true'},{history:null},{after:null},{after:next.toUpperCase()},
       {after:after.slice(1)},{action:'app.chat.catchup'},{userId:uuid()},{workspaceId:uuid()},{after:[after]}]){
     await failure(await businessCatchup(post(body),remote),400,'INVALID_REQUEST');
   }
@@ -89,6 +89,10 @@ test('only Auth gets the original bearer, only the fixed project RPC gets the se
   assert.ok(rpc.signal instanceof AbortSignal);
   assert.deepEqual(rpc.headers,{apikey:'sb_secret_fixture','Content-Type':'application/json'});
   assert.deepEqual(JSON.parse(rpc.body),{p_app:'showroom',p_after:after,p_language:'tr',p_session:session});
+  sent.length=0;
+  const history=await businessCatchup(post({history:true},{authorization}),remote);
+  assert.equal(history.status,200);
+  assert.deepEqual(JSON.parse(sent[1].body).p_session,{...session,history:true});
 });
 
 test('unverified, expired, mismatched and anonymous sessions cannot trigger a privileged request',async()=>{

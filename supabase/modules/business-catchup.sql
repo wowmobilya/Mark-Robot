@@ -7,11 +7,41 @@ create index if not exists wow_business_workflow_page on public.wow_push_events(
  where record_store='workflow';
 create index if not exists wow_business_gallery_page on public.wow_gallery_notification_outbox(workspace_id,recipient_id,created_at,id);
 
+-- The push transport has independent delivery TTLs. Build private, read-only
+-- history checks from the installed source guards so their permission, state,
+-- version and fingerprint predicates stay intact. Fail closed on schema drift.
+do $install$
+declare
+ source text;
+ guard text;
+begin
+ select prosrc into strict source from pg_catalog.pg_proc
+ where oid='public.wow_gallery_notice_payload(uuid,uuid)'::regprocedure;
+ guard:=$filter$n.created_at>now()-interval '72 hours'$filter$;
+ if strpos(source,guard)=0 then raise exception 'GALLERY_HISTORY_GUARD_CHANGED';end if;
+ execute format($fn$create or replace function wow_notify.business_gallery_history(
+   notice_id uuid,recipient uuid,session_start timestamptz)
+   returns jsonb language sql stable strict security invoker set search_path='' as %L$fn$,
+   replace(source,guard,'n.created_at between session_start and now()'));
+
+ select prosrc into strict source from pg_catalog.pg_proc
+ where oid='wow_workflow.push_payload(uuid,uuid,uuid)'::regprocedure;
+ guard:=$filter$n.created_at>now()-interval '24 hours'$filter$;
+ if strpos(source,guard)=0 then raise exception 'WORKFLOW_HISTORY_GUARD_CHANGED';end if;
+ execute format($fn$create or replace function wow_notify.business_workflow_history(
+   p_id uuid,p_workspace uuid,p_recipient uuid,session_start timestamptz)
+   returns jsonb language sql stable strict security invoker set search_path='' as %L$fn$,
+   replace(source,guard,'n.created_at between session_start and now()'));
+end $install$;
+revoke all on function wow_notify.business_gallery_history(uuid,uuid,timestamptz),
+ wow_notify.business_workflow_history(uuid,uuid,uuid,timestamptz) from public,anon,authenticated,service_role;
+
 drop function if exists public.wow_business_catchup(text,text,text);
 create or replace function public.wow_business_catchup(p_app text,p_after text,p_language text,p_session jsonb)
 returns jsonb language plpgsql stable strict security definer set search_path='' as $$
 declare
  claims jsonb:=p_session;
+ history boolean:=coalesce(p_session->'history'='true'::jsonb,false);
  uid uuid;
  sid uuid;
  account record;
@@ -43,7 +73,11 @@ begin
  end if;
 
  select a.workspace_id,a.role,a.session_version,w.name,
-   greatest(now()-interval '24 hours',s.started_at,x.created_at,b.bound_at) as since,
+   -- Employees renew their short interactive lease on the same verified
+   -- provider session. Enforce the new lease below without losing its history.
+   greatest(x.created_at,b.bound_at,
+     case when not history then now()-interval '24 hours' end,
+     case when not history or a.role='owner' or x.created_at is null then s.started_at end) as since,
    least(to_timestamp((claims->>'exp')::bigint),x.not_after,a.expires_at,plan.expires_at,
      case when a.role<>'owner' then least(s.started_at+interval '8 hours',s.last_active_at+interval '30 minutes') end) as until_at
  into account
@@ -97,9 +131,22 @@ begin
    if scanned=32 then has_more:=true;exit;end if;
    scanned:=scanned+1;
    next_cursor:=(extract(epoch from evt.created_at)*1000000)::bigint::text||':'||evt.id::text;
-   verified:=coalesce(evt.details,wow_notify.payload(evt.kind,evt.source,account.workspace_id,uid));
+   if evt.details is not null then
+     verified:=evt.details;
+   elsif not history then
+     verified:=wow_notify.payload(evt.kind,evt.source,account.workspace_id,uid);
+   elsif p_app='showroom' and evt.kind in ('order.created','order.updated','stock.updated') then
+     verified:=wow_notify.business_gallery_history(evt.id,uid,account.since);
+     if verified->>'workspaceId' is distinct from account.workspace_id::text
+       or verified->>'kind' is distinct from evt.kind then continue;end if;
+   elsif p_app='accounting' and evt.kind in ('workflow.task','workflow.notice')
+     and evt.source ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then
+     verified:=wow_notify.business_workflow_history(evt.source::uuid,account.workspace_id,uid,account.since);
+     if verified->>'kind' is distinct from evt.kind then continue;end if;
+     verified:=verified-'kind';
+   else continue;end if;
    if verified is null then continue;end if;
-   delivery_until:=least(evt.created_at+interval '24 hours',account.until_at);
+   delivery_until:=least(account.until_at,case when not history then evt.created_at+interval '24 hours' end);
    if delivery_until<=now() then continue;end if;
    items:=items||jsonb_build_array(jsonb_build_object(
      'event',jsonb_build_object('id',evt.id,'kind',evt.kind,'action',evt.action,'details',verified,'createdAt',evt.created_at),

@@ -45,14 +45,43 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
       try{await run();}finally{await db.exec('rollback');}
     });
   }
+  async function ageSession(actor){
+    await rows("update auth.sessions set created_at=now()-interval '10 days' where id=$1",[actor.sessionId]);
+    await rows("update wow_account_installations set bound_at=now()-interval '9 days' where account_id=$1",[actor.userId]);
+    // The employee has renewed the interactive lease on this same session.
+    if(actor===owner)await rows("update wow_sessions set started_at=now()-interval '8 days' where session_id=$1",[actor.sessionId]);
+  }
+  async function historyPages(actor,app){
+    let after='';
+    const pages=[];
+    for(let i=0;i<10;i++){
+      const page=await fetch(actor,app,after,{history:true});
+      assert.deepEqual(await fetch(actor,app,after,{history:true}),page,'retries keep the same logical event IDs');
+      assert.ok(page.items.length<=32);
+      assert.ok(page.next>after);
+      pages.push(page);
+      after=page.next;
+      if(!page.more){
+        assert.deepEqual(await fetch(actor,app,after,{history:true}),{...empty,next:after});
+        return pages;
+      }
+    }
+    assert.fail('history failed to terminate');
+  }
   await isolate('only an authenticated, matching session and an allowlisted app are accepted',async()=>{
     for(const role of ['anon','authenticated','service_role']){
       assert.equal(await value("select has_function_privilege($1,'public.wow_business_catchup(text,text,text,jsonb)','execute')",[role]),role==='service_role');
+      for(const fn of ['business_gallery_history(uuid,uuid,timestamptz)','business_workflow_history(uuid,uuid,uuid,timestamptz)']){
+        assert.equal(await value("select has_function_privilege($1,$2,'execute')",[role,'wow_notify.'+fn]),false);
+      }
     }
     assert.equal(await value("select has_table_privilege('authenticated','public.wow_push_events','select')"),false);
     assert.deepEqual(await fetch(),empty);
     for(const claims of [{role:'anon'},{session_id:null},{session_id:'bad'},{session_id:worker.sessionId},{sub:other.userId},
-      {sub:null},{exp:exp-7200},{exp:null},{is_anonymous:true}])assert.equal(await fetch(owner,'accounting','',claims),null);
+      {sub:null},{exp:exp-7200},{exp:null},{is_anonymous:true}]){
+      assert.equal(await fetch(owner,'accounting','',claims),null);
+      assert.equal(await fetch(owner,'accounting','',{...claims,history:true}),null);
+    }
     for(const app of ['chat','management','mark','@business',''])assert.equal(await fetch(owner,app),null);
     assert.equal(await fetch(owner,'showroom','1:'+uuid()),null);
     assert.equal(await fetch(owner,'accounting','',{},'bad'),null);
@@ -125,6 +154,50 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
     assert.deepEqual([first,second,third].flatMap(p=>p.items.map(i=>i.event.id)),ids);
     assert.deepEqual(await fetch(owner,'accounting',third.next),{...empty,next:third.next});
   });
+  await isolate('opt-in history pages 81 older financial events across both apps within the original authorized session',async()=>{
+    await ageSession(owner);
+    await ageSession(worker);
+    await rows(`insert into wow_push_events(workspace_id,actor_id,record_store,record_id,record_revision,kind,action,details,created_at)
+      select $1,$2,'invoices',to_jsonb(n),1,'proforma','created','{}',case n
+        when 1 then now()-interval '8 days 1 second'
+        when 2 then now()+interval '1 hour' else now()-interval '6 days' end from generate_series(1,83) n`,[workspace,owner.userId]);
+    await rows(`insert into wow_push_events(workspace_id,actor_id,record_store,record_id,record_revision,kind,action,details,created_at)
+      values($1,$2,'payments','3',1,'payment','created','{}',now()-interval '4 days')`,[foreign,other.userId]);
+    const expected=(await rows('select id from wow_push_events where workspace_id=$1 and record_id::int>2 order by id',[workspace])).map(row=>row.id);
+    for(const app of ['accounting','showroom']){
+      for(const claims of [{},{history:false},{history:'true'},{history:1}]){
+        assert.deepEqual(await fetch(owner,app,'',claims),empty,'legacy mode remains capped at 24 hours');
+      }
+      assert.deepEqual(await fetch(worker,app,'',{history:true}),empty,'finance is owner-only');
+      const pages=await historyPages(owner,app);
+      assert.deepEqual(pages.map(p=>p.items.length),[32,32,17]);
+      const items=pages.flatMap(p=>p.items);
+      assert.deepEqual(items.map(i=>i.event.id),expected);
+      assert.ok(items.every(i=>Date.parse(i.recipient.validUntil)===exp*1000));
+    }
+  });
+  await isolate('history advances past filtered gallery pages, keeps current listings, and honors lease and binding loss',async()=>{
+    await ageSession(worker);
+    await rows(`insert into wow_records(workspace_id,store,record_id,revision,updated_by,payload)
+      select $1,'products',to_jsonb(n),n,$2,'{}' from generate_series(1,110) n`,[workspace,owner.userId]);
+    await rows(`insert into wow_gallery_listings(workspace_id,product_id,published)
+      select $1,to_jsonb(n),n>32 from generate_series(1,110) n`,[workspace]);
+    await rows(`insert into wow_gallery_notification_outbox(event_id,workspace_id,recipient_id,kind,source_id,event_version,product_id,created_at,handed_off_at)
+      select gen_random_uuid(),$1,$2,'stock.updated',to_jsonb(n),1,to_jsonb(n),now()-case
+        when n<=32 then interval '7 days' when n=110 then interval '9 days 1 hour' else interval '5 days' end,now()
+      from generate_series(1,110) n`,[workspace,worker.userId]);
+    const expected=(await rows('select id from wow_gallery_notification_outbox where product_id::int between 33 and 109 order by id')).map(r=>r.id);
+    assert.equal(await value('select wow_gallery_notice_payload($1,$2)',[expected[0],worker.userId]),null,'standard gallery TTL stays intact');
+    assert.deepEqual(await fetch(worker,'showroom'),empty);
+    const pages=await historyPages(worker,'showroom');
+    assert.deepEqual(pages.map(p=>p.items.length),[0,32,32,13]);
+    assert.deepEqual(pages.flatMap(p=>p.items.map(i=>i.event.id)),expected);
+    assert.deepEqual(await fetch(worker,'accounting','',{history:true}),empty);
+    await rows('update wow_gallery_listings set version=2');
+    assert.deepEqual((await fetch(worker,'showroom',pages[0].next,{history:true})).items,[]);
+    await rows('update wow_account_installations set blocked=true');
+    assert.equal(await fetch(worker,'showroom',pages[0].next,{history:true}),null);
+  });
   await isolate('gallery source is read once, scoped and revalidated even after handoff',async()=>{
     await rows("insert into wow_records(workspace_id,store,record_id,revision,updated_by,payload) values($1,'products','9',1,$2,'{}')",[workspace,owner.userId]);
     await rows("insert into wow_gallery_listings(workspace_id,product_id,published) values($1,'9',true)",[workspace]);
@@ -164,9 +237,28 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
     assert.deepEqual((await fetch(worker)).items,[]);
     await rows("update wow_workflow.runs set input='{}'");
     assert.deepEqual(await fetch(worker),page);
+    await ageSession(worker);
+    await rows("update wow_push_events set created_at=now()-interval '6 days' where record_store='workflow'");
+    await rows("update wow_workflow.push_notices set created_at=now()-interval '6 days'");
+    await rows("update wow_workflow.inbox set created_at=now()-interval '6 days'");
+    assert.deepEqual(await fetch(worker),empty);
+    assert.equal(await value('select wow_workflow.push_payload(id,wid,recipient) from wow_workflow.push_notices'),null);
+    const history=()=>fetch(worker,'accounting','',{history:true});
+    assert.deepEqual((await history()).items.map(i=>i.event.id),[page.items[0].event.id]);
+    await db.exec('savepoint stale');
+    await rows("update wow_workflow.runs set input='{\"changed\":true}'");
+    assert.deepEqual((await history()).items,[]);
+    await db.exec('rollback to stale');
+    await rows("update wow_workflow.inbox set state='done'");
+    assert.deepEqual((await history()).items,[]);
+    await db.exec('rollback to stale');
+    await rows("update wow_push_jobs set status='dead'");
+    assert.deepEqual((await history()).items,[]);
+    await db.exec('rollback to stale');
     await rows('update wow_workflow.automation set push_enabled=false');
     await rows('update wow_workflow.automation set push_enabled=true');
     assert.deepEqual((await fetch(worker)).items,[]);
+    assert.deepEqual((await history()).items,[]);
   });
   await isolate('suspended owner',async()=>{
     await account('owner');
@@ -188,5 +280,6 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
   ])await isolate(label,async()=>{
     await rows(sql);
     assert.equal(await fetch(actor),null);
+    assert.equal(await fetch(actor,'accounting','',{history:true}),null);
   });
 });

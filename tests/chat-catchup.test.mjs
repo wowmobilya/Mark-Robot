@@ -8,13 +8,15 @@ import {chatCatchup} from '../supabase/functions/wow-cloud/chat-catchup.mjs';
 const load=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
 const key=Buffer.alloc(16,71).toString('base64url');
 const now=()=>Math.floor(Date.now()/1000);
-function sign(binding,after,time){
+function sign(binding,after,time,history=false){
   const secret=createHash('sha256').update('mark.robot.native.catchup.v1\n'+key).digest();
-  return createHmac('sha256',secret).update([binding,after,time].join('\n')).digest('hex');
+  const message=[binding,after,time].join('\n')+(history?'\nhistory-v1':'');
+  return createHmac('sha256',secret).update(message).digest('hex');
 }
-function request(binding,after='0',time=now()){
+function request(binding,after='0',time=now(),history=false){
   return new Request('https://example.invalid/functions/v1/wow-chat-catchup',{method:'POST',headers:{
-    'X-Mark-Binding':binding,'X-Mark-After':after,'X-Mark-Time':String(time),'X-Mark-Proof':sign(binding,after,time)
+    'X-Mark-Binding':binding,'X-Mark-After':after,'X-Mark-Time':String(time),'X-Mark-Proof':sign(binding,after,time,history),
+    ...(history?{'X-Mark-History':'1'}:{})
   }});
 }
 async function decrypt({eventId,bindingId,preview}){
@@ -59,9 +61,19 @@ test('Native Chat recovery on the deployed push schema',async t=>{
   const {bindingId,subscriptionId}=await register(owner,ownerSid);
   const staff=await register(worker,workerSid),full=await register(owner,ownerSid,''),management=await register(owner,ownerSid,'wowmanagement:');
   const roomId=await value('select wow_collab.direct_room($1,$2,$3)',[workspace,owner,worker]);
-  const read=(binding=bindingId,after='0',time=now(),proof=sign(binding,after,time))=>
-    value('select public.wow_chat_catchup($1,$2,$3,$4)',[binding,after,time,proof]);
+  const read=(binding=bindingId,after='0',time=now(),proof,history=false)=>
+    value(history?'select public.wow_chat_catchup_history($1,$2,$3,$4)':'select public.wow_chat_catchup($1,$2,$3,$4)',
+      [binding,after,time,proof??sign(binding,after,time,history)]);
   const edge=(id=bindingId)=>chatCatchup(request(id),{chatCatchup:read});
+  const history=(after='0',id=bindingId)=>chatCatchup(request(id,after,now(),true),{chatCatchup:read});
+  async function backdate(){
+    await db.exec("update wow_push_subscriptions set bound_at=now()-interval '5 days';"+
+      "update wow_push_jobs set created_at=now()-interval '3 days',status='sent';"+
+      "update wow_push_events set created_at=now()-interval '3 days';"+
+      "update wow_collab.messages set created_at=now()-interval '3 days';"+
+      "update wow_collab.chat_notifications set created_at=now()-interval '3 days';"+
+      "delete from wow_collab.chat_notifications where created_at<now()-interval '1 day'");
+  }
   const send=async(userId=worker)=>{
     const sent=await rpc('wow_chat_service','send',{roomId,userId,sessionId:userId===owner?ownerSid:workerSid,requestId:uuid(),text:'private preview'});
     await rows('select wow_notify.handoff(20)');
@@ -86,6 +98,28 @@ test('Native Chat recovery on the deployed push schema',async t=>{
       [bindingId,'0',clock+310],[bindingId,'1',clock,signature],[staff.bindingId,'0',clock,signature],
       [bindingId,'0',clock+3,signature],[bindingId,'0',clock,'0'.repeat(64)]])assert.equal(await read(...args),null);
     assert.equal((await edge(management.bindingId)).status,403);
+  });
+  await isolate('history is service-only and cannot be enabled or disabled on a captured signature',async()=>{
+    for(const role of ['anon','authenticated','service_role']){
+      const canRun=fn=>value('select has_function_privilege($1,$2,\'EXECUTE\')',[role,fn]);
+      assert.equal(await canRun('public.wow_chat_catchup_history(uuid,bigint,bigint,text)'),role==='service_role');
+      assert.equal(await canRun('wow_notify.chat_catchup_page(uuid,bigint,bigint,text,boolean)'),false);
+      assert.equal(await canRun('wow_notify.chat_missed_history(uuid,uuid,uuid)'),false);
+    }
+    await db.exec('set local role service_role');
+    assert.equal((await history()).status,200);
+    for(const id of [full.bindingId,management.bindingId,uuid()])assert.equal((await history('0',id)).status,403);
+    for(const mode of [true,false]){
+      const altered=request(bindingId,'0',now(),mode);
+      if(mode)altered.headers.delete('X-Mark-History');
+      else altered.headers.set('X-Mark-History','1');
+      assert.equal((await chatCatchup(altered,{chatCatchup:read})).status,403);
+    }
+    for(const [header,data] of [['X-Mark-History','2'],['X-Mark-After','1'],['X-Mark-Binding',staff.bindingId]]){
+      const altered=request(bindingId,'0',now(),true);
+      altered.headers.set(header,data);
+      assert.equal((await chatCatchup(altered,{chatCatchup:read})).status,header==='X-Mark-History'?400:403);
+    }
   });
   await isolate('staff and owner only get their own encrypted messages and the live job ID, with no lease mutation',async()=>{
     const m1=await send(worker),m2=await send(owner);
@@ -147,6 +181,76 @@ test('Native Chat recovery on the deployed push schema',async t=>{
     assert.deepEqual(b.items.map(i=>i.event.kind),['chat']);
     assert.deepEqual((await read(bindingId,b.next)).items,[]);
   });
+  await isolate('83 retained three-day-old messages paginate with stable original IDs and no duplicate on resume',async()=>{
+    await rows("with sent as (insert into wow_collab.messages(room_id,author_id,text_body) "+
+      "select $1,$2,'private preview' from generate_series(1,83) returning id) "+
+      'insert into wow_collab.chat_notifications(workspace_id,room_id,message_id,recipient_id) select $3,$1,id,$4 from sent',
+      [roomId,worker,workspace,owner]);
+    for(const count of [32,32,19])assert.equal(await value('select wow_notify.handoff(32)'),count);
+    await backdate();
+    assert.deepEqual((await read()).items,[]);
+    const original=await rows('select event_id,id::text as cursor_id from wow_push_jobs where subscription_id=$1 order by id',[subscriptionId]);
+    assert.equal(original.length,83);
+    const seen=[];
+    let after='0';
+    for(const count of [32,32,19]){
+      const response=await history(after);
+      assert.equal(response.status,200);
+      const text=await response.text();
+      for(const secret of [key,'private preview',roomId,workspace,owner,worker])assert.ok(!text.includes(secret));
+      const page=JSON.parse(text);
+      assert.equal(page.items.length,count);
+      for(const notice of page.items){
+        assert.equal(notice.activity,'chat');
+        assert.equal((await decrypt(notice))[1],'private preview');
+        assert.ok(Number(notice.expiresAtMs)>Date.now());
+        seen.push(notice.eventId);
+      }
+      assert.equal(page.next,original[seen.length-1].cursor_id);
+      assert.equal(page.more,seen.length<83);
+      after=page.next;
+    }
+    assert.deepEqual(seen,original.map(o=>o.event_id));
+    assert.equal(new Set(seen).size,83);
+    assert.deepEqual(await (await history(after)).json(),{next:after,more:false,items:[]});
+    assert.deepEqual((await (await history()).json()).items.map(i=>i.eventId),seen.slice(0,32));
+  });
+  await isolate('history rechecks read, mute, binding, message lifetime, subscription deadline and cancellation',async()=>{
+    const first=await send();
+    const second=await send();
+    await backdate();
+    const alerts=async()=>(await (await history()).json()).items;
+    assert.equal((await alerts()).length,2);
+    await rows('update wow_collab.members set muted=true where account_id=$1',[owner]);
+    assert.deepEqual(await alerts(),[]);
+    await rows('update wow_collab.members set muted=false,read_id=$2 where account_id=$1',[owner,first]);
+    assert.equal((await alerts()).length,1);
+    await rows("update wow_collab.messages set expires_at=now()-interval '1 hour' where id=$1",[second]);
+    assert.deepEqual(await alerts(),[]);
+    await rows("update wow_collab.messages set expires_at=now()+interval '5 minutes' where id=$1",[second]);
+    const deadline=minutes=>value("select floor(extract(epoch from now()+$1*interval '1 minute')*1000)::text",[minutes]);
+    assert.equal((await alerts())[0].expiresAtMs,await deadline(5));
+    await rows("update wow_push_subscriptions set expires_at=now()+interval '3 minutes',bound_at=now()-interval '4 days'");
+    assert.equal((await alerts())[0].expiresAtMs,await deadline(3));
+    await rows("update wow_push_subscriptions set bound_at=now()-interval '2 days'");
+    assert.deepEqual(await alerts(),[]);
+    await rows("update wow_push_subscriptions set bound_at=now()-interval '4 days'");
+    await rows("update wow_collab.messages set deleted=true where id=$1",[second]);
+    assert.deepEqual(await alerts(),[]);
+    await rows("update wow_collab.messages set deleted=false where id=$1",[second]);
+    assert.equal((await alerts()).length,1);
+    await rows("update wow_push_jobs set status='cancelled'");
+    assert.deepEqual(await alerts(),[]);
+  });
+  await isolate('an old test job remains restricted to its issuing account and installation',async()=>{
+    await rows("with e as (insert into wow_push_events(workspace_id,actor_id,record_store,record_id,record_revision,kind,action,details) "+
+      "select $1,a,'test',to_jsonb(a),0,'test','test','{}' from unnest($2::uuid[]) a returning id) "+
+      'insert into wow_push_jobs(event_id,subscription_id) select id,$3 from e',[workspace,[owner,worker],subscriptionId]);
+    await backdate();
+    assert.deepEqual((await read()).items,[]);
+    assert.equal((await (await history()).json()).items.length,1);
+    assert.deepEqual((await (await history('0',staff.bindingId)).json()).items,[]);
+  });
   await isolate('only pending owner device approvals use the current channel',async()=>{
     await rpc('wow_worker_devices','policy',{userId:owner,sessionId:ownerSid,accountId:worker,expectedMode:'manual',mode:'approval'});
     await rows("insert into wow_worker_access.requests(account_id,workspace_id,version,digest,device_label,created_at) values($1,$2,1,repeat('3',64),'Private device',now())",[worker,workspace]);
@@ -166,11 +270,34 @@ test('Native Chat recovery on the deployed push schema',async t=>{
     assert.deepEqual(items.map(i=>[i.kind,i.activity]),[['notice','missed']]);
     assert.deepEqual((await decrypt(items[0]))[2],{roomId,peerId:worker});
   });
+  await isolate('three-day missed calls are notices only, filtered again after answer or access changes',async()=>{
+    const call=await rpc('wow_voice_service','start',{userId:worker,sessionId:workerSid,roomId,kind:'audio'});
+    const alerts=async()=>(await (await history()).json()).items;
+    assert.deepEqual(await alerts(),[]);
+    await backdate();
+    await rows("update wow_voice.calls set created_at=now()-interval '3 days',ring_until=now()-interval '70 hours',status='missed' where id=$1",[call.id]);
+    assert.deepEqual((await read()).items,[]);
+    const missed=await alerts();
+    assert.deepEqual(missed.map(i=>[i.kind,i.activity]),[['notice','missed']]);
+    assert.deepEqual((await decrypt(missed[0]))[2],{roomId,peerId:worker});
+    await rows('update wow_collab.members set muted=true where account_id=$1',[owner]);
+    assert.deepEqual(await alerts(),[]);
+    await rows('update wow_collab.members set muted=false where account_id=$1',[owner]);
+    await rows("update wow_voice.participants set invite_until=now()-interval '70 hours' where account_id=$1",[owner]);
+    const guest=await alerts();
+    assert.equal(guest.length,1);
+    assert.equal((await decrypt(guest[0])).length,2);
+    await rows("update wow_voice.participants set joined_at=now()-interval '71 hours' where account_id=$1",[owner]);
+    assert.deepEqual(await alerts(),[]);
+    await rows("update wow_voice.participants set invite_until=null,joined_at=null,status='declined' where account_id=$1",[owner]);
+    assert.deepEqual(await alerts(),[]);
+  });
   await isolate('staff access is rechecked after an individual Chat grant is revoked',async()=>{
     await send(owner);
     assert.equal((await read(staff.bindingId)).items.length,1);
     await rows("insert into wow_apps.member_limits(workspace_id,account_id,owner_denied,changed_by) values($1,$2,'{chat}',$3)",[workspace,worker,owner]);
     assert.equal(await read(staff.bindingId),null);
+    assert.equal((await history('0',staff.bindingId)).status,403);
   });
   for(const [label,statement] of [
     ['push disabled','update wow_push_control set enabled=false'],
@@ -179,5 +306,9 @@ test('Native Chat recovery on the deployed push schema',async t=>{
     ['expired provider session',"update auth.sessions set not_after=now()-interval '1 minute'"],
     ['rotated credential',"update wow_push_subscriptions set auth_key=repeat('X',22)"],
     ['suspended workspace',"update wow_workspaces set status='suspended'"]
-  ])await isolate(label,async()=>{await rows(statement);assert.equal(await read(),null);});
+  ])await isolate(label,async()=>{
+    await rows(statement);
+    assert.equal(await read(),null);
+    assert.equal((await history()).status,403);
+  });
 });

@@ -48,6 +48,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("wow.business.history", false)) setIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         business?.resume()

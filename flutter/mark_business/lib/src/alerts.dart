@@ -47,7 +47,7 @@ window.__wowNoticeCurrent=()=>current()?scope:'';
 if(probe)return {scope};
 if(scope!==expected)return {retry:true};
 try {
-  const p=await api.request('app.'+app+'.catchup',{language,after},
+  const p=await api.request('app.'+app+'.catchup',{language,after,history:true},
     {assertAuthorized:()=>{if(!current())throw Error('inactive')}});
   if(!current())return {retry:true};
   return {scope,items:p.items,next:p.next,more:p.more};
@@ -71,7 +71,88 @@ class _BusinessAlerts {
       !host.loading &&
       host.web != null;
 
+  RawDialogRoute<void>? _sheet;
+  String? _visibleScope;
+  Timer? _expiry;
+  Timer? _guard;
+
+  void _close() {
+    _expiry?.cancel();
+    _guard?.cancel();
+    final route = _sheet;
+    _sheet = null;
+    _visibleScope = null;
+    if (route != null && route.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
+      });
+      WidgetsBinding.instance.scheduleFrame();
+    }
+  }
+
+  Future<bool> _show(
+    String scope,
+    List<Map<String, dynamic>> rows,
+    int until,
+    bool Function() valid,
+  ) async {
+    if (!_ready || !valid() || !host.mounted) return false;
+    _close();
+    final l = host.look;
+    final still = l.reduced || MediaQuery.disableAnimationsOf(host.context);
+    final route = RawDialogRoute<void>(
+      barrierDismissible: true,
+      barrierLabel: l._pick(const [
+        'إغلاق',
+        'Close',
+        'Kapat',
+        'Fermer',
+        'Закрыть',
+      ]),
+      barrierColor: const Color(0x99000000),
+      transitionDuration: Duration(milliseconds: still ? 0 : 180),
+      pageBuilder: (_, _, _) => SafeArea(
+        child: BusinessHistorySheet(look: l, rows: rows),
+      ),
+      transitionBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: .96, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+    );
+    _sheet = route;
+    _visibleScope = scope;
+    unawaited(
+      Navigator.of(host.context).push(route).whenComplete(() {
+        if (_sheet == route) {
+          _expiry?.cancel();
+          _guard?.cancel();
+          _sheet = null;
+          _visibleScope = null;
+        }
+      }),
+    );
+    _expiry = Timer(
+      Duration(
+        milliseconds: math.max(
+          0,
+          until - DateTime.now().millisecondsSinceEpoch,
+        ),
+      ),
+      _close,
+    );
+    _guard = Timer.periodic(const Duration(seconds: 1), (_) async {
+      final current = await host.evaluate('window.__wowNoticeCurrent?.()');
+      if (_sheet == route && (!valid() || current != scope)) _close();
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    return valid() && route.isCurrent && _sheet == route;
+  }
+
   void stop() {
+    _close();
     _timer?.cancel();
     _generation++;
     _again = false;
@@ -114,6 +195,7 @@ class _BusinessAlerts {
         .invokeMethod<Object>('businessAlerts', values);
     var scope = '', after = '';
     var quiet = false;
+    final all = <String, Map<String, dynamic>>{};
     try {
       while (valid()) {
         final url = await c.getUrl().timeout(const Duration(seconds: 2));
@@ -143,6 +225,7 @@ class _BusinessAlerts {
           return;
         }
         if (scope.isEmpty || key.isEmpty) {
+          if (_visibleScope != null && key != _visibleScope) _close();
           final allowed = await native({'action': 'scope', 'scope': key});
           if (key.isEmpty || allowed != true) return;
           scope = key;
@@ -157,41 +240,90 @@ class _BusinessAlerts {
           return;
         }
         for (final item in items) {
-          if (!valid() || item is! Map) return;
-          if (await host.evaluate('window.__wowNoticeCurrent?.()') != scope ||
+          if (item is! Map) return;
+          final id = item['eventId'];
+          final expiry = item['expiresAtMs'];
+          if (id is! String ||
+              item['title'] is! String ||
+              item['body'] is! String ||
+              expiry is! int) {
+            return;
+          }
+          if (expiry > DateTime.now().millisecondsSinceEpoch) {
+            all[id] = Map<String, dynamic>.from(item);
+          }
+        }
+        if (row['more'] != true) {
+          if (!valid() ||
+              await host.evaluate('window.__wowNoticeCurrent?.()') != scope ||
               !valid()) {
             return;
           }
-          final id = item['eventId'],
-              title = item['title'],
-              body = item['body'],
-              expiry = item['expiresAtMs'];
-          if (id is! String ||
-              title is! String ||
-              body is! String ||
-              expiry is! int) {
-            continue;
-          }
-          final result = await native({
-            'action': 'post',
+          final plan = await native({
+            'action': 'plan',
             'scope': scope,
-            'eventId': id,
-            'title': title,
-            'body': body,
-            'expiresAtMs': expiry,
-            'quiet': quiet,
+            'ids': all.keys.toList(),
           });
-          if (result == 'full' || result == 'disabled') return;
-          if (result == 'posted') {
-            quiet = true;
-            await Future<void>.delayed(const Duration(milliseconds: 320));
+          if (!valid() || plan is! Map || plan['ids'] is! List) return;
+          final unseen = [
+            for (final id in plan['ids'] as List)
+              if (all.containsKey(id)) all[id]!,
+          ];
+          if (unseen.isEmpty) return;
+          if (plan['individual'] == true) {
+            while (unseen.isNotEmpty) {
+              if (!valid() ||
+                  await host.evaluate('window.__wowNoticeCurrent?.()') !=
+                      scope ||
+                  !valid()) {
+                return;
+              }
+              final item = unseen.first;
+              final status = await native({
+                ...item.cast<String, Object>(),
+                'action': 'post',
+                'scope': scope,
+                'quiet': quiet,
+              });
+              if (status == 'full' || status == 'disabled') break;
+              unseen.removeAt(0);
+              if (status == 'posted') {
+                quiet = true;
+                if (unseen.isNotEmpty) {
+                  await Future<void>.delayed(const Duration(milliseconds: 320));
+                }
+              }
+            }
           }
-        }
-        if (row['more'] != true ||
-            next.compareTo(after) <= 0 ||
-            next.length != 53) {
+          if (unseen.isEmpty ||
+              !valid() ||
+              await host.evaluate('window.__wowNoticeCurrent?.()') != scope ||
+              !valid()) {
+            return;
+          }
+          final now = DateTime.now().millisecondsSinceEpoch;
+          unseen.removeWhere((r) => (r['expiresAtMs'] as int) <= now);
+          if (unseen.isEmpty) return;
+          final until = unseen
+              .map((r) => r['expiresAtMs'] as int)
+              .reduce(math.min);
+          if (!await _show(scope, unseen, until, valid)) return;
+          if (!valid() ||
+              await host.evaluate('window.__wowNoticeCurrent?.()') != scope ||
+              !valid()) {
+            _close();
+            return;
+          }
+          await native({
+            'action': 'presented',
+            'scope': scope,
+            'ids': unseen.map((r) => r['eventId'] as String).toList(),
+            'expiresAtMs': until,
+            'review': plan['review'] == true,
+          });
           return;
         }
+        if (next.compareTo(after) <= 0 || next.length != 53) return;
         after = next;
       }
     } catch (_) {

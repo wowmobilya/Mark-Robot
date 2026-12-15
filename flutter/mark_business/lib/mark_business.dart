@@ -13,6 +13,7 @@ part 'src/experience.dart';
 part 'src/startup_pack.dart';
 part 'src/workspace.dart';
 part 'src/alerts.dart';
+part 'src/history_sheet.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
 
