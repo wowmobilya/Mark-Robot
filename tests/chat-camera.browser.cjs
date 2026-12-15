@@ -14,8 +14,9 @@ test.after(() => browser?.close());
 // Feed the real capture and encoding path with a local image and, on Chromium,
 // a synthetic audio track. The browser never gets access to the host's hardware.
 function installMedia() {
-  const devices = navigator.mediaDevices || {};
-  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: devices });
+  // Pin a local provider even on WebKit builds that expose a native MediaDevices accessor.
+  const devices = {};
+  Object.defineProperty(navigator, 'mediaDevices', { value: devices, configurable: true });
   window.captureLog = { requests: [], tracks: [], sends: [] };
   const mock = captureLog;
   const frame = document.createElement('canvas');
@@ -30,9 +31,10 @@ function installMedia() {
     ctx.fillRect(n++ % 300, 20, 20, 20);
   }
   paint();
-  if (frame.captureStream) setInterval(paint, 60);
+  const useStream = !!frame.captureStream && !window.fixtureCanvasSource;
+  if (useStream) setInterval(paint, 60);
   else {
-    // No capture backend in Windows WebKit. Keep the original JPEG encoder.
+    // The headless WebKit media backend differs by OS. Keep real JPEG encoding on both.
     const create = document.createElement.bind(document);
     document.createElement = (tag, ...args) => {
       if (tag !== 'video') return create(tag, ...args);
@@ -68,7 +70,7 @@ function installMedia() {
       oscillator.start();
       await mock.context.resume();
       stream = destination.stream;
-    } else if (frame.captureStream) stream = frame.captureStream(15);
+    } else if (useStream) stream = frame.captureStream(15);
     else {
       const track = {
         kind: 'video',
@@ -103,14 +105,23 @@ async function fixture(t, { lang = 'ar', width = 390, height = 844 } = {}) {
   page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => errors.push(e.message));
   t.after(async () => {
+    if (t.passed === false)
+      t.diagnostic(JSON.stringify(await page.evaluate(() => ({
+        stage: document.querySelector('.wf-chat-camera')?.dataset.stage,
+        requests: window.captureLog?.requests?.length,
+        pending: !!window.captureLog?.release,
+        hidden: document.hidden,
+        tracks: window.captureLog?.tracks?.map((track) => track.readyState),
+      }))));
     await page.close();
     assert.deepEqual(errors, []);
   });
   await page.route(/^https?:/, (route) => route.abort());
-  await page.addInitScript(() => {
+  await page.addInitScript((useCanvas) => {
+    window.fixtureCanvasSource = useCanvas;
     window.WFMarkChatApp = true;
     document.addEventListener('DOMContentLoaded', () => (document.documentElement.dataset.wfChatApp = ''));
-  });
+  }, engine === webkit);
   await page.addInitScript({ path: path.resolve(__dirname, '../modules/chat/camera.js') });
   await prepare(page, { lang, employee: true, beforeOpen: installMedia });
   const trigger = page.locator('.wf-chat-camera-trigger');
@@ -248,6 +259,7 @@ test('A late camera grant after cancel cannot replace a reopened lens, hidden ca
     captureLog.hold = true;
   });
   await trigger.tap();
+  await stage('loading');
   await page.waitForFunction(() => !!captureLog.release);
   await action('close').tap();
   await camera.waitFor({ state: 'hidden' });
