@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "sha256": "6df6ba36ca0bb631bd09e781e44170c27ce3dd926174bfccda9ff7b8f545dd1f",
-  "size": 3645754,
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "sha256": "d9dbb128eee71f52cec2bf145ea9698c3738614c08000720b3f0eed4a61a4bbe",
+  "size": 3649850,
   "notes": {
-    "ar": "افتح المحاسبة والمعرض والشات من لوحة واحدة، وأدر كل تطبيق من بطاقته. تظهر الرسائل والإشعارات في الأعلى. عند التشغيل الأول يمكنك اختيار إذني الكاميرا والإشعارات أو تأجيلهما. من القائمة راجع العمل في الخلفية أو اختر بين البقاء والتصغير والخروج.",
-    "en": "Open Accounting, Showroom and Chat from the new WOW Management home. Manage each app from its own card and check unread messages and notifications at the top. Choose camera and notification permissions at first launch or skip them. Review background activity in the menu or choose Stay, Minimize or Exit.",
-    "tr": "WOW Yönetim ana ekranından Muhasebe, Mağaza ve Sohbet’e erişin. Her uygulamayı kendi kartından yönetin. Okunmamış mesaj ve bildirim sayılarını üstte görün. İlk açılışta kamera ve bildirim izinlerini seçebilir veya atlayabilirsiniz. Menüden arka plan ayarlarını inceleyin veya kalın, uygulamayı küçültün ya da çıkın.",
-    "fr": "Accédez à la comptabilité, aux ventes et aux discussions depuis WOW Gestion. Gérez chaque application depuis sa fiche et consultez les messages et notifications non lus en haut de l’écran. Au premier lancement, choisissez ou reportez les autorisations de caméra et de notifications. Le menu permet de vérifier l’activité en arrière-plan, de rester, de réduire l’application ou de la quitter.",
-    "ru": "Открывайте бухгалтерию, магазин и чат на главном экране WOW Управление. Настройки находятся в карточке каждого приложения, а счётчики непрочитанных сообщений и уведомлений — вверху. При первом запуске можно разрешить камеру и уведомления или отложить выбор. В меню можно проверить фоновую работу, свернуть или закрыть приложение."
+    "en": "Open WOW Management 1.0.3 on Android to receive missed alerts that are still valid from the last 24 hours. If offline, keep the app open until you reconnect. A notification already shown on this phone stays dismissed, even if the same alert arrives again later.",
+    "ar": "افتح واو للإدارة 1.0.3 على أندرويد لتصلك التنبيهات الفائتة التي لا تزال صالحة من آخر 24 ساعة. إذا كنت بلا إنترنت، أبقِ التطبيق مفتوحًا حتى يعود الاتصال. الإشعار الذي ظهر على هذا الهاتف لا يتكرر عند فتح التطبيق مجددًا أو وصول نسخة متأخرة منه.",
+    "tr": "Son 24 saatte kaçırdığınız ve hâlâ geçerli olan bildirimleri almak için Android’de WOW Yönetim 1.0.3’ü açın. Çevrimdışıysanız bağlantı gelene kadar uygulamayı açık tutun. Bu telefonda görünen bir bildirim, uygulamayı tekrar açtığınızda veya aynı bildirim gecikmeli geldiğinde tekrarlanmaz.",
+    "fr": "Ouvrez WOW Gestion 1.0.3 sur Android pour recevoir les alertes manquées des dernières 24 heures encore valides. Hors ligne, laissez l’application ouverte jusqu’au retour de la connexion. Une alerte déjà affichée sur ce téléphone ne réapparaît pas à la réouverture de l’application ou en cas de réception tardive du même envoi.",
+    "ru": "Откройте WOW Управление 1.0.3 на Android, чтобы получить актуальные уведомления, пропущенные за последние 24 часа. Если нет связи, оставьте приложение открытым до восстановления соединения. Если уведомление уже появилось на этом телефоне, оно не повторится при новом открытии приложения или при запоздалой доставке."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-3.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-4.apk"
 }

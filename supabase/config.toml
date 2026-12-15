@@ -4,6 +4,12 @@
 verify_jwt = false
 entrypoint = "./functions/wow-cloud/index.ts"
 
+[functions.wow-management-catchup]
+# Native Android uses a time-bound signature from its verified management
+# registration. The RPC checks the proof and the current permissions per page.
+verify_jwt = false
+entrypoint = "./functions/wow-management-catchup/index.ts"
+
 [functions.mark-subscriptions]
 # Public intake only. The handler validates Auth bearers for protected actions,
 # then the RPC verifies the exact current staff or platform session.

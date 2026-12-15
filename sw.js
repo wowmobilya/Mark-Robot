@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v709-cloud';
+const CACHE_NAME = 'wow-furniture-v710-cloud';
 const urlsToCache = [
-  './app-updates.js?v=709', './release-notes-browser.js?v=709',
+  './app-updates.js?v=710', './release-notes-browser.js?v=710',
   './management/dashboard.js?v=701', './management/dashboard.css?v=701',
   './management/icon-192.png', './android-updates/icon-192.png',
   './worker-devices.css?v=702', './worker-rewards.css?v=703', './worker-reward-entry.css?v=703', './worker-devices.js?v=702', './worker-rewards.js?v=703', './worker-reward-entry.js?v=703',

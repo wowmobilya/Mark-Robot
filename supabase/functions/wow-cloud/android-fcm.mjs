@@ -9,6 +9,40 @@ function base64url(bytes){
 const jwtPart=value=>base64url(text.encode(JSON.stringify(value)));
 const outcome=(status,errorCode,httpStatus=null)=>({status,errorCode,httpStatus});
 
+export function isManagementNotice(kind){
+  return ['chat','call.missed','test','proforma','payment','expense','receipt',
+    'device.request','workflow.task','workflow.notice'].includes(kind);
+}
+
+// Live delivery and authenticated recovery must seal the same fields and use
+// the same binding/event as associated data. This helper performs no delivery.
+export async function androidMessageData({payload,previewKey,details={},expiry}){
+  const call=['call','call.cancel'].includes(payload.kind);
+  const data={eventId:payload.eventId,bindingId:payload.bindingId,kind:call?payload.kind:'notice',expiresAtMs:String(expiry)};
+  if(payload.kind==='call' && ['audio','video'].includes(details.mediaKind)) data.activity=details.mediaKind;
+  if(payload.kind==='call.missed') data.activity='missed';
+  if(payload.kind==='chat') data.activity=details.mentioned===true?'mention':'chat';
+  if(previewKey && payload.kind!=='call.cancel'){
+    const clean=(value,limit)=>Array.from(String(value||'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
+    const title=clean(payload.kind==='chat' && details.previewSender || payload.title,78);
+    const body=clean(payload.kind==='chat' && details.previewText || payload.body,180);
+    const raw=Uint8Array.from(atob(previewKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const additionalData=text.encode(data.bindingId+'\n'+data.eventId);
+    const contents=[title,body];
+    if(payload.kind==='device.request')contents.push({activity:'device.request'});
+    if(payload.kind==='chat' && details.roomId && details.messageId)
+      contents.push({roomId:details.roomId,messageId:details.messageId});
+    if(payload.kind==='call.missed' && details.originalCaller && details.roomId)
+      contents.push({roomId:details.roomId,peerId:details.originalCaller});
+    const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,text.encode(JSON.stringify(contents)));
+    data.preview=base64url(iv)+'.'+base64url(new Uint8Array(sealed));
+  }
+  if(call){data.callId=payload.params.callId;data.roomId=payload.params.roomId;}
+  return data;
+}
+
 // A private server credential is only used with Google's fixed OAuth and FCM
 // origins. Do not send label text, account names, chat bodies or money values.
 export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,now=Date.now}={}){
@@ -52,8 +86,8 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
       if(!/^[A-Za-z0-9_:-]{32,2048}$/.test(token)||/^(?:wowchat|wowmanagement):/.test(token))
         return outcome('failed','INVALID_SUBSCRIPTION');
       if(chatOnly&&!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
-      if(management&&!['chat','call','call.cancel','call.missed','test','proforma','payment','expense','receipt',
-        'device.request','workflow.task','workflow.notice'].includes(payload.kind))return outcome('cancelled','OUTSIDE_MANAGEMENT');
+      if(management&&!isManagementNotice(payload.kind)&&!['call','call.cancel'].includes(payload.kind))
+        return outcome('cancelled','OUTSIDE_MANAGEMENT');
     }
     // Only a live worker-device queue event can target this generic encrypted shortcut.
     if(payload.kind==='device.request' && (payload.route!=='worker-devices'||!previewKey))
@@ -67,29 +101,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     if(!await beforeSend())return outcome('cancelled','SUBSCRIPTION_REVOKED');
     const ttl=Math.min(86400,Math.floor((expiry-now())/1000));
     if(ttl<=0)return outcome('cancelled','NOTICE_EXPIRED');
-    const call=['call','call.cancel'].includes(payload.kind);
-    const data={eventId:payload.eventId,bindingId:payload.bindingId,kind:call?payload.kind:'notice',expiresAtMs:String(expiry)};
-    if(payload.kind==='call' && ['audio','video'].includes(details.mediaKind)) data.activity=details.mediaKind;
-    if(payload.kind==='call.missed') data.activity='missed';
-    if(payload.kind==='chat') data.activity=details.mentioned===true?'mention':'chat';
-    if(previewKey && payload.kind!=='call.cancel'){
-      const clean=(value,limit)=>Array.from(String(value||'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
-      const title=clean(payload.kind==='chat' && details.previewSender || payload.title,78);
-      const body=clean(payload.kind==='chat' && details.previewText || payload.body,180);
-      const raw=Uint8Array.from(atob(previewKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-      const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
-      const iv=crypto.getRandomValues(new Uint8Array(12));
-      const additionalData=text.encode(data.bindingId+'\n'+data.eventId);
-      const contents=[title,body];
-      if(payload.kind==='device.request')contents.push({activity:'device.request'});
-      if(payload.kind==='chat' && details.roomId && details.messageId)
-        contents.push({roomId:details.roomId,messageId:details.messageId});
-      if(payload.kind==='call.missed' && details.originalCaller && details.roomId)
-        contents.push({roomId:details.roomId,peerId:details.originalCaller});
-      const sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,text.encode(JSON.stringify(contents)));
-      data.preview=base64url(iv)+'.'+base64url(new Uint8Array(sealed));
-    }
-    if(call){data.callId=payload.params.callId;data.roomId=payload.params.roomId;}
+    const data=await androidMessageData({payload,previewKey,details,expiry});
     try{
       const response=await fetcher(sendUrl,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
         headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
