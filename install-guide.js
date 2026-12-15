@@ -133,7 +133,7 @@
       const release = await response.json();
       if (controller.signal.aborted || view !== active || !link.isConnected ||
           release.packageName !== 'tr.com.wowfurniture.wowchat' ||
-          !Number.isSafeInteger(release.versionCode) || release.versionCode <= 14 || release.versionCode > 2147483647 ||
+          !Number.isSafeInteger(release.versionCode) || release.versionCode < 16 || release.versionCode > 2147483647 ||
           typeof release.versionName !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(release.versionName) ||
           !Number.isSafeInteger(release.size) || release.size <= 0 || release.size > 268435456 ||
           !/^[a-f0-9]{64}$/.test(release.sha256)) return;
@@ -197,7 +197,7 @@
       dialog.panel.append(apk);
     }else if(window.WFMarkChatApp&&device==='android'){
       const apk=ui.element('a','wf-device-secondary',t('apk'));
-      apk.href='/wow-chat-updates/releases/wow-chat-15.apk';apk.download='WOW-CHAT-1.0.14.apk';
+      apk.href='/wow-chat-updates/releases/wow-chat-16.apk';apk.download='WOW-CHAT-1.0.15.apk';
       chatInstaller = apk;
       dialog.panel.append(apk);
     }
