@@ -32,7 +32,26 @@ for(const [engine,width] of [[chromium,360],[webkit,820]])test('future applicati
   }
   await open('stock-v2');
   const gate=page.locator('dialog.wf-app-restricted');
-  await gate.waitFor();await page.keyboard.press('Escape');assert.equal(await gate.isVisible(),true);
+  await gate.waitFor();
+  for(let attempt=0;attempt<4;attempt++){
+    await page.keyboard.press('Escape');
+    assert.equal(await gate.evaluate(node=>node.matches(':modal')),true,'repeated back stays restricted');
+  }
+  // Simulate a host closing the top dialog without a cancelable DOM event.
+  await gate.evaluate(node=>node.close());
+  await page.locator('dialog.wf-app-restricted:modal').waitFor();
+  assert.equal(await gate.locator('button:enabled').count(),2,'retry and sign out stay accessible');
+  // Keep both actions reachable even when the device rotates while paused.
+  for(const viewport of [{width:320,height:568},{width:568,height:320},{width,height:800}]){
+    await page.setViewportSize(viewport);
+    const box=await gate.boundingBox();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);
+    for(const action of await gate.locator('button:enabled').all()){
+      await action.scrollIntoViewIfNeeded();
+      const rect=await action.boundingBox();
+      assert.ok(rect.height>=44&&rect.y>=0&&rect.y+rect.height<=viewport.height);
+    }
+  }
   const rights=()=>page.evaluate(()=>{
     const access=WFAccountAccess;let read=false,write=false;
     try{access.projectRead('products',[]);read=true;}catch{}
@@ -41,7 +60,7 @@ for(const [engine,width] of [[chromium,360],[webkit,820]])test('future applicati
   });
   assert.deepEqual(await rights(),[false,false,false,false,false,false]);
   assert.deepEqual(await gate.locator('a').evaluateAll(links=>links.map(a=>a.pathname).sort()),['/chat/','/showroom/']);
-  revision++;allowedApps=['stock-v2','chat'];await page.evaluate(()=>WFCloud.refresh());
+  revision++;allowedApps=['stock-v2','chat'];await gate.locator('button').first().click();
   await page.waitForFunction(()=>window.started);await gate.waitFor({state:'detached'});
   assert.deepEqual(await rights(),[true,true,false,true,true,true]);
   revision++;allowedApps=['showroom'];await page.evaluate(()=>WFCloud.refresh());

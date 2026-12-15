@@ -172,6 +172,48 @@ test('remote authorization loss locks the remote session and retains pending wor
   await assert.rejects(h.engine.start({seedExisting:true}),{code:'REMOTE_SEED_FORBIDDEN'});
 });
 
+test('chat-only access pauses business work without revoking the account and resumes its original outbox',async()=>{
+  const h=harness({}, {mode:'remote'});
+  let allowed=['chat','accounting'];h.client.appAllowed=id=>allowed.includes(id);
+  await h.engine.start({initialPull:true});await localBatch(h,[record('products','p',{name:'Pending'})]);
+  const before=h.remote.calls.length,outbox=h.rows(sync.STORES[0]);
+  allowed=['chat'];h.setIdentity({allowedApps:allowed});await h.engine.syncNow();
+  assert.equal(h.engine.getSnapshot().connection,'paused');assert.equal(h.engine.getSnapshot().lastError,'APP_ACCESS_DENIED');
+  assert.equal(h.engine.canWriteLocally(),false);assert.equal(h.scheduled.size,0);
+  await assert.rejects(localBatch(h,[record('products','blocked',{name:'Blocked'})]),{code:'APP_ACCESS_DENIED'});
+  assert.equal(h.get('products','blocked'),undefined);assert.deepEqual(h.rows(sync.STORES[0]),outbox);
+  assert.equal(h.remote.calls.length,before);assert.deepEqual(h.invalidations,[]);
+  allowed=['chat','accounting'];h.setIdentity({allowedApps:allowed});await h.engine.syncNow();
+  assert.equal(h.engine.getSnapshot().connection,'idle');assert.equal(h.engine.canWriteLocally(),true);
+  assert.deepEqual(h.rows(sync.STORES[0]),[]);assert.deepEqual(h.invalidations,[]);
+});
+
+test('a pull that completes after the last business grant is removed cannot populate the local cache',async()=>{
+  const h=harness({}, {mode:'remote'});
+  let allowed=['chat','showroom'];h.client.appAllowed=id=>allowed.includes(id);
+  await h.engine.start();
+  h.remote.put('products','p',{id:'p',name:'Private'});
+  const release=h.remote.pause(),running=h.engine.syncNow();
+  while(!h.remote.calls.length)await new Promise(resolve=>setImmediate(resolve));
+  allowed=['chat'];h.setIdentity({allowedApps:allowed});release();await running;
+  assert.equal(h.get('products','p'),undefined);assert.equal(h.engine.getSnapshot().connection,'paused');
+  assert.deepEqual(h.invalidations,[]);assert.equal(h.scheduled.size,0);
+  allowed=['chat','showroom'];h.setIdentity({allowedApps:allowed});await h.engine.syncNow();
+  assert.equal(h.get('products','p').name,'Private');assert.equal(h.engine.getSnapshot().connection,'idle');
+});
+
+test('an app refusal is recoverable while other forbidden responses still revoke the session',async()=>{
+  const h=harness({}, {mode:'remote'});await h.engine.start({initialPull:true});
+  await localBatch(h,[record('products','p',{name:'Pending'})]);
+  const outbox=h.rows(sync.STORES[0]);
+  h.remote.fail(Object.assign(Error('App denied'),{code:'APP_ACCESS_DENIED',status:403}));await h.engine.syncNow();
+  assert.deepEqual(h.invalidations,[]);assert.equal(h.client.getSnapshot().authenticated,true);
+  assert.equal(h.engine.getSnapshot().connection,'paused');assert.deepEqual(h.rows(sync.STORES[0]),outbox);
+  h.remote.fail(Object.assign(Error('Forbidden'),{code:'ACCESS_DENIED',status:403}));await h.engine.syncNow();
+  assert.deepEqual(h.invalidations,['ACCESS_DENIED']);assert.equal(h.engine.getSnapshot().connection,'auth-required');
+  assert.deepEqual(h.rows(sync.STORES[0]),outbox);
+});
+
 test('runner is single flight, pauses offline/hidden, and keeps only one timer',async()=>{
   const h=harness();await h.engine.start({seedExisting:false});h.setOnline(false);await h.engine.syncNow();assert.equal(h.remote.calls.length,0);
   h.setOnline(true);h.setVisible(false);await h.engine.syncNow();assert.equal(h.remote.calls.length,0);

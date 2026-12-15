@@ -84,6 +84,25 @@ for(const [role,id] of [['owner','48f01541-da3f-475b-a28b-0b9c932eb321'],['custo
         await surface.page.locator('[data-setting=subscription]').waitFor();
       }
     }));
+    // An open app must follow its own current grant, even if a different
+    // installation of the same account is still allowed to use its app.
+    for(const denied of [['chat','showroom'],['accounting','showroom'],['chat','accounting'],['chat','accounting','showroom'],[]]){
+      identity.revision++;identity.restrictedApps=denied;
+      identity.allowedApps=apps.filter(app=>!denied.includes(app));
+      await Promise.all(pages.map(async surface=>{
+        const {page,app}=surface;
+        await page.evaluate(async()=>{await WFCloud.refresh();});
+        if(denied.includes(app)){
+          for(let i=0;i<4;i++)await page.keyboard.press('Escape');
+          const gate=page.locator('dialog.wf-app-restricted:modal');
+          assert.ok(await gate.isVisible(),app);
+          const box=await gate.boundingBox(),view=page.viewportSize();
+          assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=view.width&&box.y+box.height<=view.height,app);
+          assert.ok(Math.abs(2*box.x+box.width-view.width)<3&&Math.abs(2*box.y+box.height-view.height)<3,app+' gate is centered');
+        }
+        await verify(surface,denied.includes(app));
+      }));
+    }
     assert.deepEqual(errors,[]);
   });
 }

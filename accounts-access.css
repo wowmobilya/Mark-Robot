@@ -631,7 +631,13 @@ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-field:focus
 }
 
 /* The underlying business screen remains inert while its server grant is disabled. */
-dialog.wf-app-restricted[open]{display:grid;gap:.7rem;width:min(25rem,calc(100vw - 2rem));box-sizing:border-box;max-height:90dvh;overflow:auto;padding:1.3rem;border:1px solid var(--border,#b6cbd4);border-radius:20px;color:var(--text,#143344);background:var(--card,#fff);text-align:start}
+dialog.wf-app-restricted[open]{
+  --wf-gate-x:max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --wf-gate-y:max(.75rem,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px));
+  display:grid;gap:.7rem;inset:0;margin:auto;box-sizing:border-box;
+  width:min(25rem,calc(100vw - 2 * var(--wf-gate-x)));
+  max-height:90vh;max-height:min(90dvh,calc(100dvh - 2 * var(--wf-gate-y)));
+  overflow:auto;padding:1.3rem;border:1px solid var(--border,#b6cbd4);border-radius:20px;color:var(--text,#143344);background:var(--card,#fff);text-align:start}
 dialog.wf-app-restricted::backdrop{background:#102935}
 dialog.wf-app-restricted :is(h2,p){margin:0;line-height:1.6}
 dialog.wf-app-restricted :is(a,button){display:grid;place-items:center;padding:.55rem;border:1px solid currentColor;border-radius:12px;font:inherit;min-height:44px;cursor:pointer;text-decoration:none;background:transparent;color:inherit}

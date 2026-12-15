@@ -294,8 +294,18 @@
       appGate?.close();appGate?.remove();appGate=null;resolveGate?.();resolveGate=pendingGate=null;return;
     }
     if(!appGate){
-      appGate=make('dialog','wf-app-restricted');
-      appGate.oncancel=e=>e.preventDefault();
+      const gate=make('dialog','wf-app-restricted');
+      appGate=gate;
+      // Repeated Back/Escape requests can produce a non-cancelable close.
+      // Keep retry and sign-out available until access is actually restored.
+      gate.setAttribute('closedby','none');
+      gate.onkeydown=event=>{if(event.key==='Escape')event.preventDefault();};
+      gate.oncancel=event=>event.preventDefault();
+      gate.onclose=()=>{
+        if(appGate!==gate||gate.open||!gate.isConnected||explicitLockPending||reloading)return;
+        const current=snapshot();
+        if(current.currentAccount)checkApp(current);
+      };
       appGate.setAttribute('aria-labelledby','wf-app-restricted-title');
       pendingGate=new Promise(resolve=>{resolveGate=resolve;});
       doc.body.append(appGate);
