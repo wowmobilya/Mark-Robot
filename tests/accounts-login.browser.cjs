@@ -650,7 +650,9 @@ test('company directory finds late destinations and keeps local employee module 
   await field.fill('invoices');assert.equal(await results.getByRole('button').count(),1);
   await field.press('Enter');await page.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-invoices'&&document.querySelector('#wfSearchDialog').hidden);
   assert.equal(await page.locator('[data-wf-section="production"]').isVisible(),false);
-  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>{setLang('ar');window.toggleSidebar();});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>setLang('ar'));
+  await page.locator('#page-invoices .wf-section-menu:visible').first().click();
   await toggle.click();
   assert.equal(await scope.getAttribute('aria-label'),'تصفية حسب القسم');
   const dimensions=await scope.boundingBox();

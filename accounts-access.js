@@ -235,7 +235,7 @@
   const surface=root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
   const sectionsByApp=new Map([
     ['chat','chat'],['finance','accounting'],['payroll','accounting'],['metals','accounting'],
-    ['manufacturing','accounting'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
+    ['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
     ['assistant','mark'],['server','mark']
   ]);
   // A linked local owner still has a separate local identity. Never reuse the

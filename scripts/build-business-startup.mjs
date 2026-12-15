@@ -15,11 +15,11 @@ function entryFirst(html, read, files, generated, release) {
     'modules/platform/cloud/installation.js','modules/platform/offline/store.js',
     'modules/platform/offline/grant.js','modules/platform/cloud/wow-cloud-client.js',
     'modules/platform/cloud/wow-cloud-sync.js','wow-dialog.js','owner-invite.js',
-    'company-join.js','accounts-access.js','modules/business-apps/routes.js',
+    'company-join.js','subscription-entry.js','accounts-access.js','modules/business-apps/routes.js',
     'install-identity.js','device-dialog.js','install-guide.js','app-permissions.js'
   ]);
   const first=[];
-  const css=['accounts-access.css','chat/brand.css','chat/access.css','wow-dialog.css',
+  const css=['accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
     'install-guide.css','app-permissions.css','modules/business-apps/apps.css'];
   const critical=css.map(file=>{
     const source=read(file).toString();

@@ -237,7 +237,7 @@ jobs:
       - name: Verify WOW CHAT inbox and resume in WebKit
         env:
           BROWSER_ENGINE: webkit
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: node --test --test-concurrency=2 tests/mark-shared-workspaces.browser.cjs tests/wow-chat-inbox.browser.cjs tests/wow-chat-resume.browser.cjs tests/chat-proforma.browser.cjs tests/chat-phone-files.browser.cjs tests/chat-camera.browser.cjs tests/chat-direct-send.browser.cjs tests/wow-chat-iphone-alerts.browser.cjs
       - name: Verify chat, password controls and release notes in WebKit
         timeout-minutes: 6

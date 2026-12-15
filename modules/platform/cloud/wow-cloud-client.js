@@ -16,7 +16,7 @@
   const validApp=id=>typeof id==='string'&&id!=='platform'&&/^[a-z][a-z0-9-]{0,39}$/.test(id);
   const permits=(policy,id)=>validApp(id)&&(policy.allowedApps??bundledApps).includes(id)&&!policy.restrictedApps?.includes(id);
   const sections=new Map([['chat','chat'],['gallery','showroom'],['orders','showroom'],['myorders','showroom'],
-    ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],
+    ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],
     ['assistant','mark'],['server','mark']]);
   function actionApps(action,payload){
     if(action.startsWith('app.')){
@@ -30,6 +30,7 @@
     if(/^(gallery|orderSms)\./.test(action))return ['showroom'];
     if(/^(cad|finance|payroll|metals|workflow)\./.test(action))return ['accounting'];
     if(/^(operations|assistant)\./.test(action))return ['mark'];
+    if(action==='offline.memberGrant'&&payload?.scopeVersion===2)return ['@files'];
     if(/^offline\.(ownerGrant|memberGrant)$/.test(action))return bundledApps;
     if(action.startsWith('files.'))return ['@files'];
     if(/^(sync|media|offline|communications|statement|invoice)\./.test(action))return ['@business'];
@@ -212,13 +213,15 @@
       // An expired offline authorization locks its data until renewed; it does not retire the same identity’s pending work.
       discardCopies(null);generation++;lastVerifiedAt=0;lastError=reason;connection='offline';emit();
     }
-    const limitedCopy=()=>bundledApps.some(app=>!permits(identity,app));
+    // Only a positive server list can enable a partially scoped cold start.
+    const scopeOf=s=>bundledApps.filter(id=>permits(s,id));
+    const copyBlocked=()=>!scopeOf(identity).length||(!identity.allowedApps&&scopeOf(identity).length!==bundledApps.length);
     function guardCopy(expected,d,live){
       checkGeneration(expected);
       const latest=rememberedScope();
       if(!latest||latest.continuationId!==d.continuationId||latest.user!==d.user||latest.workspace!==d.workspace||
         latest.role!==d.role||latest.serverEpoch!==d.serverEpoch||!!session!==live||
-        live&&(limitedCopy()||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
+        live&&(copyBlocked()||d.scope!==JSON.stringify(scopeOf(identity))||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
         throw Object.assign(failure('SESSION_REVOKED',401),{local:true});
     }
     async function restoreCopies(expected){
@@ -242,9 +245,10 @@
       return emit();
     }
     function enrollCopies(){
-      if(!copies||!session||limitedCopy()||enrolling||now()<nextEnrollment)return enrolling;
+      if(!copies||!session||copyBlocked()||enrolling||now()<nextEnrollment)return enrolling;
       const d=rememberedScope(),a=identity.currentAccount;
       if(!d||!a||a.role==='customer')return;
+      d.scope=JSON.stringify(scopeOf(identity));
       const expected=generation,guard=()=>guardCopy(expected,d,true);
       const task=copies.enroll(d,a,lastVerifiedAt,(payload,guard)=>request('offline.memberGrant',payload,{assertAuthorized:guard}),guard)
         .then(exp=>{guard();enrolledCopy={tag:d.continuationId,exp};nextEnrollment=Math.max(now()+60000,exp-(d.role==='owner'?4*3600000:5*60000));})
@@ -456,7 +460,7 @@
     function snapshot(){
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
-      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:bundledApps}:identity;
+      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:saved.claims.allowedApps||bundledApps}:identity;
       return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
         workspaceId:saved?.claims.workspace||workspaceId||link?.workspaceId||workspaceHint||null,userId:account?.id||link?.userId||null,
         sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineExpiresAt:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
@@ -496,6 +500,9 @@
         if(list===undefined?identity[key]!==undefined:!Array.isArray(list)||!list.every(validApp))throw failure('SESSION_REVOKED',401);
       }
       const result=copy(value);result.configured=true;
+      delete result.currentAccount.offlineApps;
+      const apps=scopeOf(result);
+      if(result.allowedApps&&apps.length&&apps.length<bundledApps.length)result.currentAccount.offlineApps=apps;
       if(account.role!=='owner'){
         result.accounts=result.accounts.filter(row=>row.id===account.id);
         result.audit=result.audit.filter(row=>row.actorId===account.id||(!row.targetType||row.targetType==='account')&&row.targetId===account.id);
@@ -559,12 +566,13 @@
         session={access_token:value.access_token,refresh_token:value.refresh_token,expires_at:value.expires_at};
         signedAt=memberClock?.started??now();lastActiveAt=memberClock?.active??signedAt;pendingActivity=false;
       }
-      if(savedAccess)discardCopies(null);
+      const changedScope=!stale&&JSON.stringify(scopeOf(next))!==JSON.stringify(scopeOf(savedAccess?.claims||identity));
+      if(savedAccess||changedScope)discardCopies(null);
       if(!stale){identity=next;lastVerifiedAt=now();}
       workspaceId=result.workspaceId;connection='online';lastError='';
       if(mode==='local'&&next.currentAccount.role==='owner')link={workspaceId,userId:next.currentAccount.id};
       rememberOwner();
-      if(copies&&limitedCopy())discardCopies(rememberedScope());
+      if(copies&&copyBlocked())discardCopies(rememberedScope());
       return emit();
     }
     function terminalAuth(error){return error?.status===401||['DEVICE_ALREADY_BOUND','DEVICE_BLOCKED','AUTH_REQUIRED','SESSION_REVOKED','SESSION_EXPIRED','ACCOUNT_UNAVAILABLE','ACCOUNT_REVOKED','ACCOUNT_SUSPENDED','ACCOUNT_DELETED'].includes(error?.code);}
@@ -909,7 +917,7 @@
       catch(error){if(expected===generation&&terminalAuth(error))invalidateSession(error.code);throw error;}
     }
     function touch(){expire();if(!session)return false;lastActiveAt=now();pendingActivity=true;return true;}
-    function appAllowed(app){expire();return session&&identity.currentAccount?permits(identity,app):!!savedAccess&&bundledApps.includes(app);}
+    function appAllowed(app){expire();return session&&identity.currentAccount?permits(identity,app):!!savedAccess&&bundledApps.includes(app)&&permits(savedAccess.claims,app);}
     function can(key){
       expire();const account=identity.currentAccount;if(!session||!account||typeof key!=='string')return false;
       const app=sections.get(key.split('.')[0]);if(app&&!permits(identity,app))return false;
@@ -919,9 +927,10 @@
       if(mode==='local')return 'WowFurnitureDB';
       expire();const account=identity.currentAccount||savedAccess?.account,tenant=workspaceId||savedAccess?.claims.workspace;
       if(!account||!tenant||(!session&&!savedAccess))throw failure('AUTH_REQUIRED',401);
-      // Keep one physical database per account. The sync binding atomically removes
-      // its previous permission version's projection before opening a new one.
-      return 'WowFurnitureRemoteDB_v1_'+encodeURIComponent(tenant)+'_'+encodeURIComponent(account.id);
+      // Partial access starts with an isolated projection. Keep pending drafts
+      // in the previous scope and never open it using a narrower grant.
+      const partition=account.offlineApps?'_v2_'+account.offlineApps.join('-'):'';
+      return 'WowFurnitureRemoteDB_v1_'+encodeURIComponent(tenant)+'_'+encodeURIComponent(account.id)+partition;
     }
     function canResumeAfterReload(){
       const state=snapshot(),reachable=root.navigator?.onLine!==false&&state.connection==='online';

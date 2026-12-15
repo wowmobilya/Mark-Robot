@@ -23,6 +23,20 @@ returns boolean language sql stable set search_path='' as $$
   and (a.role='owner' or 'manufacturing.view'=any(a.permissions)),false)
 $$;
 
+-- On a fresh install platform-apps adds this predicate later. On an upgrade
+-- or replay, retain the existing application policy in the same transaction.
+do $production_access$
+declare original text; updated text;
+begin
+ if to_regprocedure('wow_apps.permitted(uuid,text)') is not null then
+   original:=pg_get_functiondef('wow_collab.production_staff(public.wow_accounts,uuid)'::regprocedure);
+   updated:=replace(original,'and wow_collab.eligible(a)',
+     $guard$and wow_collab.eligible(a) and wow_apps.permitted(a.id,'accounting')$guard$);
+   if updated=original then raise exception 'Missing production eligibility check';end if;
+   execute updated;
+ end if;
+end $production_access$;
+
 create or replace function wow_collab.production_room(rid uuid,uid uuid)
 returns boolean language sql stable set search_path='' as $$
  select exists(select from wow_collab.rooms r

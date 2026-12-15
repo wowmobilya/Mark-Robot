@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.22",
-  "versionCode": 23,
-  "sha256": "90f3caa12aefe237904488a876508b4ade02a74d6cce97a1562f4c1d3aea9d61",
-  "size": 49460457,
-  "url": "/business-updates/releases/mark-showroom-23.apk",
+  "versionName": "1.0.23",
+  "versionCode": 24,
+  "sha256": "f6fd6ae30a296a4ae6a3c05bb1674d1f0ec78b44d19d41c4ee6d0bbf8290eb1a",
+  "size": 49478989,
+  "url": "/business-updates/releases/mark-showroom-24.apk",
   "channel": "test",
   "notes": {
-    "en": "Find shortcuts in compact groups with one search. If a tap coincides with a session check, the last navigation choice waits for access confirmation without repeating saves. The cart stays until the order is confirmed.",
-    "ar": "اختصارات بفئات صغيرة وبحث واحد. إذا ضغطت أثناء التحقق من الحساب، يفتح آخر اختيار مسموح بعد التأكد من الصلاحيات دون تكرار الحفظ. تبقى السلة حتى تأكيد حفظ الطلب.",
-    "tr": "Tek aramayla gruplandırılmış kısayollar. Hesap kontrolü sırasında son gezinme seçiminiz izinler doğrulandıktan sonra açılır. Kayıt tekrarlanmaz. Sepet sipariş onayına kadar korunur.",
-    "fr": "Un champ de recherche pour tous les groupes de raccourcis. Pendant la vérification du compte, le dernier choix de navigation attend la confirmation des droits, sans répéter les enregistrements. Le panier reste accessible jusqu’à confirmation.",
-    "ru": "Один поиск по всем группам ярлыков. При проверке аккаунта последний выбор откроется после подтверждения прав без повторного сохранения. Корзина сохраняется до подтверждения заказа."
+    "en": "Use your company account in approved apps. Request a subscription from sign-in. Owners can manage employee access and link devices. Reopening offline respects saved access.",
+    "ar": "استخدم حساب شركتك في التطبيقات المسموحة واطلب اشتراكًا من شاشة الدخول. يستطيع المالك تحديد تطبيقات كل موظف وربط أجهزته. يراعي فتح التطبيق دون اتصال الصلاحيات المحفوظة.",
+    "tr": "İzin verilen uygulamalarda şirket hesabınızı kullanın. Giriş ekranından abonelik isteyin. Şirket sahibi çalışanların erişimini yönetebilir ve cihazları bağlayabilir. Çevrimdışı açılışta kayıtlı izinler geçerlidir.",
+    "fr": "Utilisez votre compte dans les applications autorisées. Demandez un abonnement dès la connexion. Le propriétaire peut gérer les accès des employés et associer leurs appareils. À la réouverture hors ligne, les droits enregistrés s’appliquent.",
+    "ru": "Используйте учётную запись компании в разрешённых приложениях. Отправьте заявку на подписку с экрана входа. Владелец может управлять доступом сотрудников и привязывать устройства. При повторном входе без сети учитываются сохранённые права."
   }
 }

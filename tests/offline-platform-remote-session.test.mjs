@@ -20,9 +20,10 @@ async function company(role='sales'){
     account:{id:randomUUID(),name:'Fixture',username:'fixture',permissions:['chat.view','chat.edit'],role,status:'active',sessionVersion:4,expiresAt:null},
     failure:null,signerCalls:0,posted:[],session:randomUUID()};
   f.started=f.active=f.clock;
-  const snapshot=()=>({workspaceId:f.workspace,identity:{currentAccount:f.account,accounts:[f.account],audit:[],revision:5}});
+  const snapshot=()=>({workspaceId:f.workspace,identity:{...f.appPolicy,currentAccount:f.account,accounts:[f.account],audit:[],revision:5}});
   const issue=createOfflineGrantActions({rpc:async()=>snapshot(),offlineSessionTimes:async()=>({started_at:new Date(f.started),last_active_at:new Date(f.active)}),
     origins:[origin],endpoint,permissionKeys:policy.permissionKeys,signingKey:jwk,now:()=>f.clock})['offline.memberGrant'];
+  f.reissue=body=>issue({actor:{userId:f.account.id,sessionId:f.session},body,request:new Request(endpoint,{headers:{origin}})});
   f.tab=function({online=true,disk=f.disk,storage=f.storage,query,roleHint=role}={}){
     const calls=[],events=new Map(),mounted=[],surfaces=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
     let route='chat';
@@ -51,7 +52,7 @@ async function company(role='sales'){
             expires_at:Math.floor(f.clock/1000)+60};
         }else if(body.action==='offline.memberGrant'){
           f.signerCalls++;
-          payload=await issue({actor:{userId:f.account.id,sessionId:f.session},body,request:new Request(endpoint,{headers:{origin}})});
+          f.requested=body;payload=await issue({actor:{userId:f.account.id,sessionId:f.session},body,request:new Request(endpoint,{headers:{origin}})});
         }else if(body.action==='chat.rooms')payload={rooms:[{id:f.room,name:'Saved room'}]};
         else if(body.action==='chat.send'){f.posted.push(body.requestId);f.lastSent=body;payload={id:randomUUID()};}
         else if(f.readResults?.has(body.action))payload=f.readResults.get(body.action);
@@ -71,6 +72,38 @@ async function company(role='sales'){
   };
   f.room=randomUUID();return f;
 }
+test('partial signed access restores only granted apps and cached content for the same company on a cold start',async()=>{
+ const f=await company('custom');
+ f.appPolicy={allowedApps:['showroom','chat','mark','future'],restrictedApps:['accounting']};
+ const live=f.tab();await live.cloud.ready;await login(live.cloud);await until(()=>live.mounted.length);
+ assert.equal(f.requested.scopeVersion,2);assert.deepEqual(f.requested.apps,['mark','chat','showroom']);
+ await assert.rejects(f.reissue({...f.requested,apps:['mark','chat','showroom','accounting']}),{status:422});
+ await assert.rejects(f.reissue({...f.requested,apps:['chat','accounting']}),{status:403});
+ const {scopeVersion,apps,...oldRequest}=f.requested;
+ await assert.rejects(f.reissue(oldRequest),{status:403});
+ await live.mounted.at(-1).request('chat.rooms',{},{refresh:true});
+ const saved=f.tab({online:false,query:''});await saved.cloud.ready;await until(()=>saved.mounted.length);
+ assert.equal(saved.cloud.getSnapshot().offlineVerified,true);
+ assert.deepEqual([...saved.cloud.getSnapshot().allowedApps],['mark','chat','showroom']);
+ assert.equal(saved.cloud.appAllowed('accounting'),false);assert.equal(saved.cloud.appAllowed('future'),false);
+ assert.equal(saved.cloud.appAllowed('chat'),true);
+ assert.equal((await saved.mounted.at(-1).request('chat.rooms')).rooms[0].id,f.room);
+ assert.equal(saved.cloud.getSnapshot().authenticated,false);
+ f.clock+=1800001;assert.equal(saved.cloud.appAllowed('chat'),false);
+});
+test('downgrading or removing the signed application set never restores an earlier broader grant',async()=>{
+ const f=await company();const c=f.tab();await c.cloud.ready;await login(c.cloud);assert.equal(f.signerCalls,1);
+ const original=c.cloud.cacheName();
+ f.clock+=2000;f.appPolicy={allowedApps:['chat'],restrictedApps:['accounting','showroom','mark']};
+ await c.cloud.refresh();await until(()=>f.signerCalls===2);c.root.navigator.onLine=false;await until(()=>c.cloud.canResumeAfterReload()&&f.requested?.scopeVersion===2);c.root.navigator.onLine=true;
+ assert.notEqual(c.cloud.cacheName(),original);
+ const saved=f.tab({online:false,query:''});await saved.cloud.ready;
+ assert.equal(c.cloud.cacheName(),saved.cloud.cacheName());
+ assert.deepEqual([...saved.cloud.getSnapshot().allowedApps],['chat']);assert.equal(saved.cloud.appAllowed('showroom'),false);
+ f.clock+=2000;f.appPolicy={allowedApps:[],restrictedApps:['chat','accounting','showroom','mark']};
+ await c.cloud.refresh();const denied=f.tab({online:false,query:''});await denied.cloud.ready;
+ assert.ok(!denied.cloud.getSnapshot().offlineVerified);assert.equal(denied.cloud.appAllowed('chat'),false);
+});
 const login=(c,rememberDevice=true)=>c.signIn({username:'fixture',password:'test-password',rememberDevice});
 
 test('ordinary online room-call history persists for a signed employee cold reopen while signaling stays live-only',async()=>{

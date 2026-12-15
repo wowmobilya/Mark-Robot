@@ -398,6 +398,8 @@ export function createHandler(deps) {
       /^(gallery\.share\.|orderSms\.)/.test(action)?'showroom':
       /^(cad\.|chat\.production\.)/.test(action)||action==='chat.send'&&own(body,'productionRef')?'accounting':
       /^(operations\.|assistant\.)/.test(action)?'mark':
+      // v2 requests also prove and re-check the exact set against the server snapshot.
+      action==='offline.memberGrant'&&body.scopeVersion===2?'@files':
       ['offline.ownerGrant','offline.memberGrant'].includes(action)?'@offline':
       /^(offline\.|communications\.|statement\.|invoice\.)/.test(action)?'@business':null);
     if(feature){

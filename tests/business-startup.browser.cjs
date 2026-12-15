@@ -62,6 +62,11 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await p.goto(origin+'/'+app+'/',{waitUntil:'commit'});
     const user=p.locator('#wfAccountLoginUsername'),pass=p.locator('#wfAccountLoginPassword');
     const submit=p.locator('#wfAccountLoginForm [type=submit]');
+    await p.locator('#wowEntryOptions').tap();
+    await p.locator('#wfSubscriptionTab').tap();
+    await p.locator('#wfSubscriptionEntry [name=companyName]').waitFor();
+    assert.equal(await p.evaluate(()=>document.readyState),'loading');
+    await p.keyboard.press('Escape');
     await user.fill('fixture_wrong');await pass.fill('fixture-only');
     assert.equal(await p.evaluate(()=>document.readyState),'loading');
     await submit.tap();
@@ -127,8 +132,9 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
 
 // The fake company signs a real device grant in memory. No production
 // account, key, API or network is used during an offline cold start.
-for(const [app,engine] of [['accounting',chromium],['showroom',webkit],['mark',chromium],['mark',webkit]]){
-  test(app+' '+engine.name()+' reopens a signed employee workspace offline and keeps routes usable',async t=>{
+for(const [app,engine,limited] of [['accounting',chromium],['showroom',webkit],['mark',chromium],['mark',webkit],
+  ['showroom',chromium,true],['accounting',webkit,true]]){
+  test(app+' '+engine.name()+(limited?' with only one permitted app':'')+' reopens a signed employee workspace offline and keeps routes usable',async t=>{
     const {webcrypto,createHash,randomUUID}=require('node:crypto');
     const {createOfflineGrantActions}=await import('../supabase/functions/wow-cloud/modules/offline-grant.mjs');
     const {permissionKeys}=require('../accounts-policy.js');
@@ -142,6 +148,10 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit],['mark',c
     const main=app==='mark',basePath=main?'/':'/'+app+'/';
     if(main)actor.permissions.push('gallery.view','myorders.view','files.view','payroll.view');
     const snapshot={workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[],revision:1}};
+    if(limited){
+      snapshot.identity.allowedApps=[app];
+      snapshot.identity.restrictedApps=['mark','chat',app==='accounting'?'showroom':'accounting'];
+    }
     const issue=createOfflineGrantActions({rpc:async()=>snapshot,offlineSessionTimes:async()=>({started_at:new Date(),last_active_at:new Date()}),
       origins:[origin],endpoint,permissionKeys,signingKey,now:Date.now})['offline.memberGrant'];
     const config=fs.readFileSync(path.join(__dirname,'../modules/platform/cloud/wow-cloud-config.js'),'utf8');
@@ -221,6 +231,12 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit],['mark',c
     await cold.goto(origin+basePath);
     await cold.locator(ready).waitFor({timeout:15000});
     assert.deepEqual(await cold.evaluate(()=>[navigator.onLine,WFAccountAccess.service.getSnapshot().offlineVerified]),[false,true]);
+    if(limited){
+      assert.deepEqual(await cold.evaluate(()=>WFCloud.getSnapshot().allowedApps),[app]);
+      assert.equal(await cold.evaluate(()=>WFAccountAccess.can('finance.view')),app==='accounting');
+      assert.equal(await cold.evaluate(()=>WFCloud.appAllowed('chat')),false);
+      assert.equal(await cold.evaluate(()=>WFCloud.appAllowed('mark')),false);
+    }
     await cold.evaluate(()=>{for(const id of ['communications','companies','dashboard','communications'])showPage(id);});
     await cold.locator('#page-communications.active .wf-mail-card h3').filter({hasText:'Saved example'}).waitFor({timeout:7000});
     assert.equal(await cold.locator('#page-communications .wf-mail-card').count(),1);

@@ -41,6 +41,13 @@ test('release schema rechecks live manufacturing participants, typed tickets and
   const bad=invoice(8,'duplicate-lines','DUPLICATE');bad.manufacturingTicket.lines[1].id='line-1';await save(bad);
   await save({id:9,invNo:'GALLERY-ONLY',status:'completed',items:[{qty:1}]});
   const deny=p=>assert.rejects(p,/ACCESS_DENIED|INVALID_REQUEST|UNAVAILABLE/);
+  // Reinstalling the production module last must not undo per-person accounting restrictions.
+  const productionAccess=async()=> (await q('select wow_collab.production_staff(a,$2) as ok from public.wow_accounts a where a.id=$1',[worker.userId,wid]))[0].ok;
+  assert.equal(await productionAccess(),true);
+  await q("insert into wow_apps.member_limits(workspace_id,account_id,founder_denied,changed_by) values($1,$2,array['accounting'],$3)",[wid,worker.userId,owner.userId]);
+  assert.equal(await productionAccess(),false);
+  await q('delete from wow_apps.member_limits where workspace_id=$1 and account_id=$2',[wid,worker.userId]);
+  assert.equal(await productionAccess(),true);
   const group={name:'Workshop',description:'',emoji:'',members:[worker.userId,reader.userId]};
   const {roomId}=await owner.chat('group',{...group,groupType:'manufacturing'});
   const general=(await owner.chat('group',group)).roomId;

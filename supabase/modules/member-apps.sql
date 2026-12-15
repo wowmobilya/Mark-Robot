@@ -46,7 +46,9 @@ begin
    ('wow_chat_rules.dispatch(uuid,uuid,uuid,text,jsonb,jsonb)','wow_apps.allowed(w,a.role,','wow_apps.permitted(a.id,')
  ) as changes(sig,old_call,new_call)
  loop
-   if to_regprocedure(item.sig) is null and (item.sig like 'wow_chat_rules.%' or item.sig like 'wow_pf.%') then continue;end if;
+   -- Production may be installed later. Its own migration also binds the accounting gate.
+   if to_regprocedure(item.sig) is null and (item.sig like 'wow_chat_rules.%' or item.sig like 'wow_pf.%'
+     or item.sig='wow_collab.production_staff(public.wow_accounts,uuid)') then continue;end if;
    original:=pg_get_functiondef(item.sig::regprocedure);
    updated:=replace(original,item.old_call,item.new_call);
    if updated=original and position(item.new_call in original)=0 then raise exception 'Unexpected permission projection %',item.sig;end if;

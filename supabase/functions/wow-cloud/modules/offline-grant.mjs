@@ -39,9 +39,17 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
     }catch(error){if(loading===pending)loading=undefined;throw error;}
   }
   const staffRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','custom']);
-  async function principal(actor,remote){
+  const bundled=['mark','chat','showroom','accounting'];
+  async function principal(actor,remote,apps){
     const identity=await rpc('session.snapshot',{userId:actor.userId,sessionId:actor.sessionId}),a=identity?.identity?.currentAccount;
-    check(!identity?.identity?.restrictedApps?.some(app=>['mark','chat','showroom','accounting'].includes(app)),'APP_ACCESS_DENIED',403);
+    const snapshot=identity?.identity;
+    const list=snapshot?.allowedApps,denied=snapshot?.restrictedApps;
+    check((list===undefined||Array.isArray(list))&&(denied===undefined||Array.isArray(denied)),'APP_ACCESS_DENIED',403);
+    const granted=bundled.filter(id=>(list===undefined||list.includes(id))&&!denied?.includes(id));
+    if(apps){
+      check(remote&&Array.isArray(list)&&granted.length>0&&granted.length<bundled.length&&
+        JSON.stringify(granted)===JSON.stringify(apps),'APP_ACCESS_DENIED',403);
+    }else check(granted.length===bundled.length,'APP_ACCESS_DENIED',403);
     check((remote?staffRoles.has(a?.role):a?.role==='owner')&&a.status==='active'&&a.id===actor.userId&&uuid.test(a.id)&&uuid.test(identity.workspaceId)&&
       Number.isSafeInteger(a.sessionVersion)&&a.sessionVersion>0&&(!a.expiresAt||Date.parse(a.expiresAt)>now()),'ACCESS_DENIED',403);
     return {identity,a};
@@ -56,9 +64,13 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
     if(remote)check(uuid.test(continuationId||''));
     else check(localId.test(localOwner||'')&&(localFence==='initial'||uuid.test(localFence||''))&&Number.isSafeInteger(localEpoch)&&localEpoch>0);
     check(deviceJwk&&!('d' in deviceJwk)&&typeof deviceProof==='string'&&/^[A-Za-z0-9_-]{86}$/.test(deviceProof));
-    const initial=await principal(actor,remote);
+    const scoped=remote&&body.scopeVersion===2;
+    check(scoped?Array.isArray(body.apps)&&body.apps.length>0&&body.apps.length<bundled.length:
+      body.scopeVersion===undefined&&body.apps===undefined);
+    const apps=scoped?body.apps:null;
+    const initial=await principal(actor,remote,apps);
     const device=publicPart(deviceJwk),deviceId=await sha(JSON.stringify(device));
-    const proof=JSON.stringify(remote?['mark-robot-offline-remote-v1',origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at]:['mark-robot-offline-device-v1',origin,endpoint,localOwner,localEpoch,localFence,deviceId,at]);
+    const proof=JSON.stringify(scoped?['mark-robot-offline-remote-v2',origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at,apps]:remote?['mark-robot-offline-remote-v1',origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at]:['mark-robot-offline-device-v1',origin,endpoint,localOwner,localEpoch,localFence,deviceId,at]);
     let valid=false;try{
       const key=await crypto.subtle.importKey('jwk',device,policy,false,['verify']);
       valid=await crypto.subtle.verify(signature,key,unpack(deviceProof),te.encode(proof));
@@ -72,12 +84,12 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
       sessionDeadline=Math.floor(Math.min(Date.parse(times?.started_at)+8*3600000,Date.parse(times?.last_active_at)+30*60000)/1000);
       check(Number.isFinite(sessionDeadline),'ACCESS_DENIED',403);
     }
-    const {identity,a}=await principal(actor,remote),issuedAt=Math.floor(now()/1000);
+    const {identity,a}=await principal(actor,remote,apps),issuedAt=Math.floor(now()/1000);
     if(remote)check(a.role===initial.a.role&&a.sessionVersion===initial.a.sessionVersion&&identity.workspaceId===initial.identity.workspaceId,'ACCESS_DENIED',403);
     const expires=a.expiresAt?Math.floor(Date.parse(a.expiresAt)/1000):Infinity;
     const exp=Math.min(issuedAt+(remote&&a.role!=='owner'?1800:86400),expires,sessionDeadline);check(exp>issuedAt,'ACCESS_DENIED',403);
     const header=json({alg:'ES256',typ:'mark-robot-offline+jwt',kid});
-    const claims={v:1,iss:endpoint,aud:origin,sub:a.id,workspace:identity.workspaceId,serverEpoch:a.sessionVersion,
+    const claims={v:scoped?2:1,...(scoped?{allowedApps:apps}:{}),iss:endpoint,aud:origin,sub:a.id,workspace:identity.workspaceId,serverEpoch:a.sessionVersion,
       role:a.role,permissionHash:await sha(JSON.stringify([...new Set(permissionKeys)].sort())),cloudExpiresAt:a.expiresAt||null,
       device:deviceId,iat:issuedAt,exp,...(remote?{
         purpose:'remote-saved-copies',continuationId,permissions:(a.permissions||[]).filter(p=>permissionKeys.includes(p)).sort(),
