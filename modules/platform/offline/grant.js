@@ -95,7 +95,7 @@
     const permissions=a.role==='owner'?'*':a.permissions.slice().sort();
     const localPermissions=local.role==='owner'?'*':local.permissions.slice().sort();
     const scope=JSON.stringify([owner,version,a.role,a.expiresAt||'',permissions,local.sessionVersion,local.role,local.expiresAt||'',localPermissions,...(a.offlineApps?[a.offlineApps]:[])]);
-    return {owner,scope,cloudVersion:version,localVersion:local.sessionVersion,verifiedAt};
+    return {remoteBinding:true,owner,scope,cloudVersion:version,localVersion:local.sessionVersion,verifiedAt};
   }
   function remoteCopies({store,config,now=Date.now,crypto=root.crypto}) {
     const slot=d=>'remote:'+JSON.stringify([config.endpoint,config.origin,d.workspace,d.user,d.continuationId]);
