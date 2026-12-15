@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=666');
-const CACHE_NAME = 'wow-furniture-v683-cloud';
+const CACHE_NAME = 'wow-furniture-v684-cloud';
 const urlsToCache = [
-  './app-updates.js?v=683', './release-notes-browser.js?v=683', './context-nav.js?v=682', './ui-navigation.js?v=682', './modules/business-apps/home.js?v=682', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=682', './modules/business-apps/sections.js?v=682',
+  './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=682', './modules/business-apps/home.js?v=682', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=674', './modules/business-apps/home-workspace.css?v=682', './modules/business-apps/sections.js?v=682',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=682', './modules/business-apps/routes.js?v=640',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=645',
@@ -10,7 +10,7 @@ const urlsToCache = [
   './modules/chat/prep-assistant.js?v=672', './modules/chat/prep-assistant.css?v=672',
   './modules/chat/proforma.js?v=672', './modules/chat/proforma.css?v=672',
   './chat-automation.js?v=666', './chat-automation.css?v=666',
-  './modules/chat/phone-files.js?v=672', './modules/chat/camera.js?v=681', './modules/chat/camera.css?v=681', './modules/chat/workspace.js?v=682', './modules/chat/emoji-picker.js?v=641',
+  './modules/chat/phone-files.js?v=672', './modules/chat/camera.js?v=684', './modules/chat/camera.css?v=684', './modules/chat/workspace.js?v=682', './modules/chat/emoji-picker.js?v=641',
   './app-updates.js?v=637', './release-notes-browser.js?v=637', './accounts-access.js?v=637', './chat/brand.css?v=682',
   './accounts-access.js?v=636', './modules/business-apps/apps.css?v=682', './ui-navigation-motion.js?v=682', './ui-motion.css?v=636', './greeting-carousel.js?v=682',
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',

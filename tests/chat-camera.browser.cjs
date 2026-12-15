@@ -396,3 +396,45 @@ if (engine === chromium)
     await stopped();
     await unsent();
   });
+
+if (engine === chromium)
+  test('A slow encoder cannot start the clock early or resume after a stop and retry', async (t) => {
+    const { page, camera, trigger, action, stage, stopped, unsent } = await fixture(t, { lang: 'en' });
+    await page.evaluate(() => {
+      window.MediaRecorder = class {
+        static isTypeSupported() { return true; }
+        start() {
+          this.state = 'recording';
+          captureLog.startEncoder = this.onstart;
+        }
+        stop() {
+          this.state = 'inactive';
+          const done = this.onstop;
+          queueMicrotask(() => done?.());
+        }
+      };
+    });
+    await trigger.tap();
+    await stage('live');
+    await action('video').tap();
+    await action('shutter').tap();
+    await stage('starting');
+    assert.equal(await camera.locator('.wc-label').textContent(), 'Starting…');
+    assert.equal(await action('shutter').isEnabled(), true);
+    await page.evaluate(() => { captureLog.lateStart = captureLog.startEncoder; });
+    await action('shutter').tap();
+    await stage('error');
+    await stopped();
+    assert.match(await camera.locator('.wc-message').textContent(), /wait for the timer/);
+    await action('retry').tap();
+    await stage('live');
+    await action('shutter').tap();
+    await stage('starting');
+    await page.evaluate(() => captureLog.lateStart());
+    assert.equal(await camera.getAttribute('data-stage'), 'starting');
+    await page.evaluate(() => captureLog.startEncoder());
+    await stage('recording');
+    await action('close').tap();
+    await stopped();
+    await unsent();
+  });

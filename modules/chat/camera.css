@@ -89,8 +89,9 @@ dialog.wf-chat-camera[open] {
   color:#fff;background:var(--wc-glass);font-size:13px;font-weight:650;line-height:1.4;
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
 }
-.wf-chat-camera[data-stage=recording] .wc-label { background:#bf213a;direction:ltr;font-size:15px }
-.wf-chat-camera[data-stage=recording] .wc-label::before {
+.wf-chat-camera:is([data-stage=starting],[data-stage=recording]) .wc-label { background:#bf213a }
+.wf-chat-camera[data-stage=recording] .wc-label { direction:ltr;font-size:15px }
+.wf-chat-camera:is([data-stage=starting],[data-stage=recording]) .wc-label::before {
   content:"";inline-size:8px;block-size:8px;background:white;border-radius:50%;
 }
 
@@ -124,7 +125,7 @@ dialog.wf-chat-camera[open] {
   display:block;inline-size:100%;block-size:100%;background:white;border-radius:50%;pointer-events:none;
 }
 .wf-chat-camera:is([data-mode=video],[data-stage=recording]) [data-camera=shutter] span { background:#fb4655 }
-.wf-chat-camera[data-stage=recording] [data-camera=shutter] span { transform:scale(.46);border-radius:22% }
+.wf-chat-camera:is([data-stage=starting],[data-stage=recording]) [data-camera=shutter] span { transform:scale(.46);border-radius:22% }
 
 /* Review never places the caption on top of native video controls. */
 .wf-chat-camera[data-stage=review] .wc-lens { grid-area:2 / 1;background:#05090c }
