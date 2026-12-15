@@ -127,7 +127,7 @@
     const ui=root.WFHomeQuickTools;
     if(!ui)return;
     clearTimeout(expiryTimer);displayed=null;
-    if(homeAuthorized()){
+    if(homeAuthorized()&&!root.WFManagementDashboard){
       const now=Date.now();
       if(incomingCall?.expiresAt>now&&!dismissed.has(incomingCall.key))displayed=incomingCall;
       else{
@@ -171,7 +171,7 @@
     if(next?.key!==incomingCall?.key||next?.expiresAt!==incomingCall?.expiresAt||next?.name!==incomingCall?.name||next?.kind!==incomingCall?.kind){
       incomingCall=next;draw();
     }
-    return !!(next&&homeAuthorized()&&root.WFHomeQuickTools);
+    return !!(next&&!root.WFManagementDashboard&&homeAuthorized()&&root.WFHomeQuickTools);
   }
   function needsForegroundRooms(){
     const push=root.WFPush?.getSnapshot?.();
@@ -198,6 +198,8 @@
             newest={key,roomId:room.id,messageId:last.id};
         }
         foregroundMessage=newest;
+        // Reuse the authorized foreground response. No second inbox poll or message previews.
+        if(root.WFManagementDashboard&&Array.isArray(result.rooms))updateRooms(root.WFCloud.getSnapshot(),result.rooms);
       }catch{
         if(epoch===scopeEpoch&&expected===scope)foregroundMessage=null;
       }finally{
@@ -228,6 +230,7 @@
       if(!room||!room.lastId||after(messageId,room.lastId))newer.add(roomId+':'+messageId);
     }
     count+=newer.size;
+    root.WFManagementDashboard?.messages(count,missed);
     const unread=count>0;
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
     const title=text('title');if(label.textContent!==title)label.textContent=title;

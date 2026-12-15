@@ -86,6 +86,10 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''}).catch(()=>{});}
   });
   await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'dark':'light');},lang);
+  if(management&&width===390)await page.addInitScript(()=>{
+    window.phoneActions=[];
+    window.WowManagementExitPort={postMessage:action=>window.phoneActions.push(action)};
+  });
   const activate=el=>touch?el.tap():el.click();
   const dialog=page.locator('#wfSubscriptionDialog');
   const button=id=>dialog.locator('[data-command="'+id+'"]');
@@ -113,6 +117,51 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         assert.equal(writes[0].app,'management');assert.deepEqual(errors,[]);return;
       }
       await page.locator('#wfCompanyApps').waitFor();
+      const hub=page.locator('html[data-owner-view=apps]');
+      await hub.waitFor();
+      const cards=page.locator('.wf-owner-row');
+      assert.deepEqual(await cards.locator('button[data-manage]').evaluateAll(list=>list.map(x=>x.dataset.manage)),
+        ['accounting','showroom','chat']);
+      assert.equal(await cards.locator('img').evaluateAll(imgs=>imgs.filter(i=>i.complete&&i.naturalWidth>0).length),3);
+      assert.equal(await page.locator('#wowHomeDock:visible,#wfHomeDock:visible').count(),0);
+      for(const key of (chatOnly?['chat']:['accounting','showroom','chat'])){
+        await activate(cards.locator('[data-manage='+key+']'));
+        await dialog.getByText('Fixture plan').waitFor();
+        assert.equal(await dialog.locator('select').inputValue(),key);
+        await activate(button('close'));await dialog.waitFor({state:'detached'});
+      }
+      assert.equal(writes.length,0);
+      const chatCount=page.locator('.wf-owner-inbox .wf-owner-label');
+      await page.evaluate(()=>WFChatEntry.updateRooms(WFCloud.getSnapshot(),[{id:'room',unread:2,last:{id:'7'}}]));
+      await chatCount.waitFor();
+      assert.equal(await chatCount.textContent(),new Intl.NumberFormat(lang).format(2));
+      await page.evaluate(()=>WFChatEntry.acknowledgeRead(WFCloud.getSnapshot(),'room','7'));
+      await chatCount.waitFor({state:'hidden'});
+      await activate(page.locator('.wf-owner-alerts'));
+      await page.locator('#page-notifications.active').waitFor();
+      await page.evaluate(()=>goBack());
+      await page.locator('#page-dashboard.active').waitFor();
+      if(!chatOnly){
+        await activate(page.locator('.mk-workspace-choice[data-workspace=accounting]'));
+        await page.locator('html[data-owner-view=work] #mkWork .mk-launch').waitFor();
+        await page.keyboard.press('Escape');await hub.waitFor();
+        await activate(page.locator('.mk-workspace-choice[data-workspace=showroom]'));
+        await activate(page.locator('.wf-owner-back'));await hub.waitFor();
+      }
+      if(width===390){
+        await activate(page.locator('.mk-workspace-choice[data-workspace=accounting]'));
+        await page.locator('html[data-owner-view=work]').waitFor();
+        await page.evaluate(()=>goBack());await hub.waitFor();
+        for(const key of ['background','leave']){
+          await page.evaluate(()=>toggleSidebar());
+          const group=page.locator('#sidebar .wf-nav-settings'),entry=group.locator('[data-owner-action='+key+']');
+          if(!await entry.isVisible())await activate(group.locator('.wf-group-toggle'));
+          await activate(entry);
+          await page.locator('#sidebar.open').waitFor({state:'detached'});
+        }
+        assert.deepEqual(await page.evaluate(()=>window.phoneActions),['background','open']);
+      }else assert.equal(await page.locator('[data-owner-action]').count(),0);
+
       if(chatOnly){
         assert.deepEqual(await page.locator('.mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),['chat']);
         assert.equal(calls.includes('sync.pull'),false);

@@ -98,3 +98,86 @@ html[data-wow-edition=management] #mkWork .mk-brief > :has(.wf-greeting-flip),
 html[data-wow-edition=management] #mkWork .mk-brief > .wf-greeting-flip,
 html[data-wow-owner-only] #page-dashboard :is(.wf-dash-overview,#wfHomeMetrics),
 html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
+
+/* Management keeps its controls when switching between company workspaces.
+   Workspace palettes load later, including the optional accounting tone. */
+@media screen {
+  html[data-wow-edition=management] {
+    --owner-copper:#a3593d;
+    --owner-ink:#80442f;
+    --owner-tint:#f8ebe4;
+    --owner-line:#e6d4c9;
+    --owner-paper:#faf8f6;
+    --owner-title:#392a26;
+    --owner-copy:#6a5952;
+    --owner-field:#fdfbf9;
+    --mk-fill:var(--owner-copper)!important;
+    --mk-ink:var(--owner-ink)!important;
+    --mk-line:var(--owner-line)!important;
+    --mk-tint:var(--owner-tint)!important;
+    --mk-button-bg:var(--mk-fill);
+    --mk-button-line:var(--mk-fill);
+    --mk-button-text:#fff;
+    --mk-hover:#914b32!important;
+    --mk-active:#7d402b!important;
+    --mk-button-radius:14px;
+    --wow-primary:var(--mk-fill);
+    --wow-brand-ink:var(--mk-ink);
+    --wow-on-primary:#fff;
+    --wow-light:#f2c6af;
+    --wf-mobile-chrome:#7d402b;
+    accent-color:var(--mk-fill);
+  }
+  html[data-wow-edition=management][data-theme=dark] {
+    --owner-ink:#f2bda3;
+    --owner-tint:#40302a;
+    --owner-line:#645048;
+    --owner-paper:#1d1b1c;
+    --owner-field:#221f20;
+    --owner-title:#fff7f1;
+    --owner-copy:#d8c9c0;
+  }
+  html:root[data-wow-edition=management][data-mark-app] {
+    --wow-ink:var(--owner-title);
+    --wow-muted:var(--owner-copy);
+    --wow-edge:var(--mk-line);
+    --wow-soft:color-mix(in srgb,var(--mk-fill) 6%,var(--wow-paper));
+    --wow-deep:var(--mk-active);
+  }
+  html:root[data-wow-edition=management][data-mark-app][data-theme=dark] {--wow-paper:#292627}
+  html[data-wow-edition=management][data-mark-app] body {
+    --brand-primary:var(--mk-fill);
+    --brand-accent:var(--mk-fill);
+    --ui-accent:var(--mk-ink);
+    --ui-soft:var(--mk-tint);
+    --border:var(--mk-line);
+    --text:var(--owner-title);
+    --muted:var(--owner-copy);
+    --input:var(--owner-field);
+    --bg:var(--owner-paper);
+    --wf-logo-tint:var(--mk-fill);
+  }
+  html[data-wow-edition=management][data-mark-app][data-theme=dark] body {--card:#292627}
+  html:root[data-wow-edition=management][data-mark-app] #wfAccountLock {
+    --wow-ink-blue:var(--mk-ink);
+    --wow-ink-sky:var(--mk-ink);
+    --login-fine:var(--owner-copy);
+    --login-paper:var(--owner-paper);
+    --login-ink:var(--owner-title);
+    --login-copy:var(--owner-copy);
+    --login-field:var(--owner-field);
+    --login-line:var(--mk-line);
+    --login-accent:var(--mk-ink);
+    --login-soft:var(--mk-tint);
+    --login-button:var(--mk-fill);
+    --login-luster:rgba(190,116,76,.10)!important;
+    --login-amber:rgba(225,163,130,.09)!important;
+  }
+  html[data-wow-edition=management][data-mark-app][data-theme=dark] #wfAccountLock {--login-card:var(--card)}
+  html[data-wow-edition=management] #wfAccountLock #wowEntryOptions {color:var(--mk-ink)}
+  html[data-wow-edition=management] #wfAccountSession .wf-company-badge .wf-sub-icon,
+  html[data-wow-edition=management] .wf-company-badge .wf-sub-icon {background:var(--mk-fill)}
+  html[data-wow-edition=management] #sidebar .nav-item.active .nav-icon {background:var(--mk-fill)!important}
+  html[data-wow-edition=management] #wfAccountLock .wf-account-login-submit:active,
+  html[data-wow-edition=management] #mkWork #wfCompanyApps:active {background:var(--mk-active)}
+}

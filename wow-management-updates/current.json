@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "sha256": "29a7b5df5c32fbd9cb1c58b266d034392b52c903ba76dc49617058ae10d8b760",
-  "size": 3583865,
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "sha256": "6df6ba36ca0bb631bd09e781e44170c27ce3dd926174bfccda9ff7b8f545dd1f",
+  "size": 3645754,
   "notes": {
-    "ar": "سجّل الدخول كمالك في واو للإدارة واسمح بالإشعارات لتصلك رسائل الشات والمكالمات وتنبيهات الشركة حتى بعد إغلاق التطبيق من قائمة التطبيقات الأخيرة.",
-    "en": "Sign in as owner in WOW Management and allow notifications to receive chats, calls and company alerts even after swiping the app away.",
-    "tr": "WOW Yönetim’de şirket sahibi olarak oturum açın ve bildirimlere izin verin. Uygulamayı son uygulamalardan kaldırsanız da mesajlar, aramalar ve şirket bildirimleri size ulaşabilir.",
-    "fr": "Connectez-vous en tant que propriétaire dans WOW Gestion et autorisez les notifications pour recevoir les messages, appels et alertes de l’entreprise même après avoir fermé l’application.",
-    "ru": "Войдите в WOW Управление как владелец и разрешите уведомления. Сообщения, звонки и оповещения компании могут приходить даже после закрытия приложения."
+    "ar": "افتح المحاسبة والمعرض والشات من لوحة واحدة، وأدر كل تطبيق من بطاقته. تظهر الرسائل والإشعارات في الأعلى. عند التشغيل الأول يمكنك اختيار إذني الكاميرا والإشعارات أو تأجيلهما. من القائمة راجع العمل في الخلفية أو اختر بين البقاء والتصغير والخروج.",
+    "en": "Open Accounting, Showroom and Chat from the new WOW Management home. Manage each app from its own card and check unread messages and notifications at the top. Choose camera and notification permissions at first launch or skip them. Review background activity in the menu or choose Stay, Minimize or Exit.",
+    "tr": "WOW Yönetim ana ekranından Muhasebe, Mağaza ve Sohbet’e erişin. Her uygulamayı kendi kartından yönetin. Okunmamış mesaj ve bildirim sayılarını üstte görün. İlk açılışta kamera ve bildirim izinlerini seçebilir veya atlayabilirsiniz. Menüden arka plan ayarlarını inceleyin veya kalın, uygulamayı küçültün ya da çıkın.",
+    "fr": "Accédez à la comptabilité, aux ventes et aux discussions depuis WOW Gestion. Gérez chaque application depuis sa fiche et consultez les messages et notifications non lus en haut de l’écran. Au premier lancement, choisissez ou reportez les autorisations de caméra et de notifications. Le menu permet de vérifier l’activité en arrière-plan, de rester, de réduire l’application ou de la quitter.",
+    "ru": "Открывайте бухгалтерию, магазин и чат на главном экране WOW Управление. Настройки находятся в карточке каждого приложения, а счётчики непрочитанных сообщений и уведомлений — вверху. При первом запуске можно разрешить камеру и уведомления или отложить выбор. В меню можно проверить фоновую работу, свернуть или закрыть приложение."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-2.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-3.apk"
 }

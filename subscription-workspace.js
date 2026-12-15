@@ -52,6 +52,11 @@
   const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
+    background:'M7 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3M15 6h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M22 10v4M12 5l-4 7h5l-4 7',
+    leave:'M13 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11m-5-5 5 5-5 5',
+    bell:'M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 20a2.4 2.4 0 0 0 4 0',
+    messages:'M4 20v-4a7 7 0 0 1-1-4V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6H8l-4 2Zm4-12h8m-8 5h5',
+    sliders:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4M17 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     device:'M9 3h6q3 0 3 3v12q0 3-3 3H9q-3 0-3-3V6q0-3 3-3ZM11 17h2',
     card:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18M7 15h3',
     refresh:'M20 9a8 8 0 0 0-14-2L3 10m0-6v6h6m-5 5a8 8 0 0 0 14 2l3-3m0 6v-6h-6',
@@ -101,7 +106,8 @@
     const choices=activated?applications:[surface];
     if(management&&activated&&app===surface){
       const current=doc.querySelector('.mk-workspace-choice[aria-pressed=true]')?.dataset.workspace;
-      app=choices.includes(current)?current:'accounting';
+      app=choices.includes(current)&&root.WFAccountAccess.appAllowed(current)?current:
+        ['accounting','showroom','chat'].find(id=>root.WFAccountAccess.appAllowed(id))||'accounting';
     }
     if(!context||!choices.includes(app)||root.WFAccountAccess.isRevalidating())return false;
     if(live)return showDevices===true&&context.actor.role==='owner'&&live.reviewDevices();
@@ -127,7 +133,7 @@
       if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
         if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
       }
-      if(close||!accountDispose){dispose();return;}
+      if(close||!accountDispose||management&&showDevices===true&&dialog.dataset.team==='devices'){dispose();return;}
       accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
       heading.textContent=t(title);back.hidden=true;heading.focus();load();
     }
@@ -196,6 +202,12 @@
     const refresh=button('refresh','refresh',()=>load(),true);
     const line=node('div','wf-sub-selection');line.append(picker,refresh);
     const identity=node('div','wf-sub-identity');identity.append(icon('card'),node('bdi','',actor.name||actor.username),node('small','',t('shared')));
+    const logos=management&&root.WFManagementDashboard?.artwork;
+    const appLogo=logos&&node('img');
+    if(appLogo){
+      appLogo.alt='';appLogo.src=logos[app]||root.WFAndroidEdition.icon;
+      identity.firstChild.replaceWith(appLogo);
+    }
     body.append(identity,line,summary,feedback,controls,log);
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);
@@ -326,7 +338,7 @@
         if(current()&&!accountDispose)select.focus({preventScroll:true});
       }
     }
-    select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;load();}};
+    select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;if(appLogo)appLogo.src=logos[app]||root.WFAndroidEdition.icon;load();}};
     function reviewDevices(){
       if(!valid()||actor.role!=='owner'||!managerAvailable||!canManage())return false;
       if(dialog.dataset.team==='devices'){
@@ -372,6 +384,7 @@
   function attachOwnerBadge(host){
     if(host&&!host.contains(badge))host.append(badge);
   }
+  let updateDashboard;
   const companyButton=management?button('company','users',()=>{
     if(session()?.actor.role==='owner'&&canManage())open();
   }):null;
@@ -381,6 +394,9 @@
     const mount=()=>{
       const brief=doc.querySelector('#mkWork .mk-brief');
       if(!brief)return false;
+      if(!updateDashboard)updateDashboard=root.WFManagementDashboard?.mount({
+        brief,company:companyButton,session,canManage,open,lang,t,icon,node
+      });
       if(!brief.contains(companyButton))brief.insertBefore(companyButton,brief.querySelector('.mk-identity'));
       return true;
     };
@@ -407,6 +423,7 @@
     currentLocale=lang();
     badge.title=t('adminHint');caption.textContent=t('adminBadge');
     if(companyButton)companyButton.lastChild.textContent=t('company');
+    updateDashboard?.();
     live?.dispose();
     shortcut.lastChild.textContent=tab.querySelector('.wf-sub-caption').textContent=t('title');
     tab.lastChild.textContent=t('details');
@@ -419,6 +436,7 @@
     if(surface!=='chat')attachOwnerBadge(doc.querySelector('#wfAccountSession strong')?.parentElement);
     badge.hidden=!verified;
     if(companyButton)companyButton.hidden=!verified||!canManage();
+    updateDashboard?.();
     if(surface==='chat')return;
     if(shortcut.dataset.wfNavUnavailable!==String(!visible))shortcut.dataset.wfNavUnavailable=String(!visible);
     if(!visible)shortcut.hidden=true;

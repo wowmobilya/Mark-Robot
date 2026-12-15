@@ -62,7 +62,8 @@
       const close=action('close',()=>{hidden=stamp;clear();},'');
       close.append(options.icon('close'));close.setAttribute('aria-label',options.t('close'));
       alert.append(options.icon('device'),status,review,close);
-      doc.body.append(alert);root.WFNavigationMotion?.reveal(alert);
+      const host=doc.getElementById('wfOwnerPending');
+      (host?.closest('#page-dashboard.active')?host:doc.body).append(alert);root.WFNavigationMotion?.reveal(alert);
     };
     async function check(){
       clearTimeout(timer);
