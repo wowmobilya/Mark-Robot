@@ -42,7 +42,8 @@
 | دليل اختصارات كاد | [مكوّن React Native](modules/cad/react-native/shortcut-guide.jsx) · [بناء نسخة الويب](modules/cad/react-native/build.mjs) · تُحمّل نسخة الويب عند فتح دليل الاختصارات. |
 | مارك ديزاينر | [واجهة التصميم](mark-designer/web/) · [محرك النمذجة](mark-designer/engine/) |
 | الملفات والتنزيل والمشاركة | [قسم الملفات](modules/files/) |
-| نافذة الملفات والموقع | [واجهة الويب وربط أندرويد](modules/files/device-tools.js) · [تنسيق الواجهة](modules/files/device-tools.css) · [شاشة الأذونات](app-permissions.js) |
+| نافذة الملفات والموقع | [واجهة الويب وربط أندرويد](modules/files/device-tools.js) · [تنسيق الواجهة](modules/files/device-tools.css) · [شاشة الأذونات](app-permissions.js) · [التجهيز الاختياري قبل الدخول](modules/platform/permission-welcome.js) |
+| إنجازات الفريق | [الملف الخاص والأوسمة والمعاينة](worker-rewards.js) · [الرسالة التفاعلية](worker-reward-entry.js) · [سجل الاستحقاق والصلاحيات](supabase/modules/worker-rewards.sql) |
 | ملفات كل موديل ومرفقات بطاقة المنتج | [حفظ المرفقات وفتحها](modules/files/model-attachments.js) · [بطاقة المنتج](index.html) · [اختبار مرفقات الموديل](tests/model-attachments.browser.cjs) |
 | شاشة Flutter للملفات والموقع | [مصدر Dart](flutter/device_tools/lib/) · [تعريف البناء](flutter/device_tools/pubspec.yaml) · [اختبارات الشاشة](flutter/device_tools/test/) |
 | استوديو مارك للأثاث والمهام الذكية | [تطبيق Flutter](flutter/smart_studio/) · [مدخل مارك](modules/cad/smart-studio-entry.js) · [SQL](supabase/modules/smart-tasks.sql) · [عامل التنفيذ](supabase/functions/smart-task-worker/) |

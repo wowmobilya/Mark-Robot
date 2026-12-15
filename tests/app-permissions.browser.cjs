@@ -222,3 +222,98 @@ test('ordinary tabs, native hosts, deep links and fully granted installations re
     await page.close();
   }
 });
+
+const welcomeSelector='#wfPermissionWelcome[open]';
+async function startSetup(page,surface='chat'){
+  await page.evaluate(surface=>{
+    window.WFMarkChatApp=surface==='chat';
+    if(!WFMarkChatApp)window.WFBusinessApp=surface;
+    const form=document.createElement('form');
+    form.id='wfAccountLoginForm';form.innerHTML='<input name="username"><button type="button">Log in</button>';
+    document.querySelector('#wfAccountLock').append(form);
+  },surface);
+  await page.addScriptTag({path:require.resolve('../modules/platform/permission-welcome.js')});
+}
+function setupDevice(){
+  window.calls=[];
+  Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async({name})=>({state:'prompt'})}});
+  Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'default',requestPermission:async()=>{
+    calls.push('notifications');return 'granted';
+  }}});
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async({video})=>{
+    calls.push(video?'camera':'microphone');
+    if(video)throw new DOMException('denied','NotAllowedError');
+    return {getTracks:()=>[{stop(){calls.push('stop');}}]};
+  }}});
+  window.WFPush={enable:()=>calls.push('bind')};
+}
+test('first phone setup requests only the selected device permissions and a refusal keeps login usable',async t=>{
+  const page=await fixture(await browser(t),{ua:'Android 15',lang:'ar',setup:setupDevice});
+  page.setDefaultTimeout(4200);
+  await startSetup(page);
+  const panel=page.locator(welcomeSelector);
+  await panel.waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),[]);
+  await panel.locator('[data-welcome-action=start]').evaluate(b=>b.click());
+  assert.deepEqual(await page.evaluate(()=>calls),[],'scripted clicks never ask');
+  await panel.locator('[data-welcome-action=start]').click();
+  await panel.locator('[data-state=denied]').first().waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['notifications','camera','microphone','stop']);
+  await panel.locator('[data-welcome-action=later]').click();
+  await page.locator('[name=username]').fill('worker');
+  assert.equal(await page.locator('[name=username]').inputValue(),'worker');
+  await page.reload();
+  await startSetup(page);
+  assert.equal(await page.locator(welcomeSelector).count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('wf-device-welcome-v1.chat')),'1');
+  await page.reload();
+  await startSetup(page,'accounting');
+  assert.equal(await panel.locator('[data-welcome-select]').count(),2);
+  await panel.locator('[data-welcome-select=notifications]').uncheck();
+  await panel.locator('[data-welcome-action=start]').click();
+  await panel.locator('[data-state=denied]').first().waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['camera']);
+});
+test('first-run cancellation stops a pending track and does not resume the queue',async t=>{
+  const instance=await browser(t);
+  for(const mode of ['skip','signin']){
+    const page=await fixture(instance,{ua:'iPhone',setup:setupDevice});
+    page.setDefaultTimeout(4500);
+    await page.evaluate(()=>{
+      navigator.mediaDevices.getUserMedia=({video})=>new Promise(resolve=>{
+        calls.push(video?'camera':'microphone');
+        window.finishStream=()=>resolve({getTracks:()=>[{stop(){calls.push('stop');}}]});
+      });
+    });
+    await startSetup(page);
+    const panel=page.locator(welcomeSelector);
+    await panel.locator('[data-welcome-action=start]').click();
+    await page.waitForFunction(()=>!!window.finishStream);
+    if(mode==='skip')await panel.locator('[data-welcome-action=later]').click();
+    else await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='ready';});
+    await panel.waitFor({state:'detached'});
+    await page.evaluate(()=>finishStream());
+    await page.waitForFunction(()=>calls.includes('stop'));
+    assert.deepEqual(await page.evaluate(()=>calls),['camera','stop']);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf-device-welcome-v1.chat')),mode==='skip'?'1':null);
+    await page.close();
+  }
+});
+test('no duplicate onboarding on a native phone, desktop, completed setup, or direct invite',async t=>{
+  const instance=await browser(t);
+  for(const [ua,url,complete] of [['Android 15 WowChatAndroid/1 WowPermissions/1','/'],['Android 14 AndroidBusiness/1','/'],['Desktop','/'],['Android 14','/#invite=abc'],['Android 15','/',true],['iPhone','/','unavailable']]){
+    const page=await fixture(instance,{ua,url,setup:setupDevice});
+    if(complete==='unavailable')await page.evaluate(()=>{
+      Object.defineProperty(navigator,'mediaDevices',{value:undefined});
+      Object.defineProperty(window,'Notification',{value:undefined});
+    });
+    else if(complete)await page.evaluate(()=>{
+      Notification.permission='granted';navigator.permissions.query=async()=>({state:'granted'});
+    });
+    await startSetup(page);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    assert.equal(await page.locator(welcomeSelector).count(),0,ua);
+    assert.deepEqual(await page.evaluate(()=>calls),[]);
+    await page.close();
+  }
+});

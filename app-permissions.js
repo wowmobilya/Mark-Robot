@@ -2,6 +2,16 @@
   'use strict';
   const ui = window.WFDeviceUI, languages = ['ar','en','tr','fr','ru'];
   const copy = {
+    welcomeTitle:['جهّز جهازك','Set up your device','Cihazınızı hazırlayın','Préparez votre appareil','Настройте устройство'],
+    optional:['كل الأذونات اختيارية. حدّد ما تريد وسيطلب جهازك موافقتك لكل إذن على حدة.','All permissions are optional. Choose what to allow. Your device will ask for each permission separately.','Tüm izinler isteğe bağlıdır. Seçtiğiniz her izin için cihazınız ayrı onay ister.','Tout est facultatif. Votre appareil demandera votre accord pour chaque autorisation choisie.','Все разрешения необязательны. Устройство отдельно запросит каждое из выбранных разрешений.'],
+    scanUse:['لمسح رموز QR.','Scan QR codes.','QR kodlarını taramak için.','Pour scanner les codes QR.','Для сканирования QR-кодов.'],
+    alertsUse:['لتلقّي تنبيهات الحساب بعد الدخول.','Get account alerts after signing in.','Giriş yaptıktan sonra hesap bildirimleri için.','Pour recevoir les alertes après connexion.','Для уведомлений после входа.'],
+    alertsLater:['راجع إعدادات الإشعارات بعد الدخول على جهاز متوافق.','Check notification settings after signing in on a supported device.','Uyumlu bir cihazda giriş yaptıktan sonra bildirim ayarlarına bakın.','Consultez les réglages des notifications après connexion sur un appareil compatible.','Проверьте настройки уведомлений после входа на совместимом устройстве.'],
+    askSelected:['طلب المحدّد','Request selected','Seçilenleri iste','Demander la sélection','Запросить выбранные'],
+    allowOne:['سماح','Allow','İzin ver','Autoriser','Разрешить'],
+    again:['إعادة المحاولة','Retry','Tekrar dene','Réessayer','Повторить'],
+    next:['متابعة','Continue','Devam','Continuer','Далее'],
+    permissionsOff:['يمكنك تعديل الأذونات المحظورة من إعدادات جهازك.','Change blocked permissions in device settings.','Engellenen izinleri cihaz ayarlarından değiştirebilirsiniz.','Modifiez les autorisations bloquées dans les réglages de l’appareil.','Изменить заблокированные разрешения можно в настройках устройства.'],
     later:['لاحقًا','Not now','Daha sonra','Plus tard','Позже'],
     welcome:['فعّل ما تحتاجه على هذا الهاتف. يمكنك تعديل الأذونات لاحقًا من الإعدادات.','Choose what to enable on this phone. You can change permissions later in settings.','Bu telefonda ihtiyacınız olanları seçin. İzinleri daha sonra ayarlardan değiştirebilirsiniz.','Choisissez les fonctions à activer sur ce téléphone. Vous pourrez modifier les autorisations dans les réglages.','Выберите нужные функции на этом устройстве. Разрешения можно изменить позже в настройках.'],
     scan:['لمسح رموز QR. ينتهي الاختبار فورًا دون تسجيل.','For scanning QR codes. The check stops immediately without recording.','QR kodları taramak için. Test kaydetmeden hemen biter.','Pour scanner les QR codes. Le test s’arrête aussitôt, sans enregistrement.','Для сканирования QR-кодов. Проверка завершается сразу, без записи.'],
@@ -260,6 +270,8 @@
       document.removeEventListener('visibilitychange',ready);
       requestAnimationFrame(async () => {
         try {
+          // The login sheet owns the signed-out flow when present; never stack two prompts.
+          if (state === 'locked' && window.WFPermissionWelcome?.ownsLogin) return;
           if (interrupted() || !await needed() || interrupted() || state !== html.dataset.wfAccountState) return;
           if (chat && state === 'ready') {
             if (!signedIn() || !window.WOWChatSetup?.open) return;
@@ -279,7 +291,129 @@
     document.addEventListener('visibilitychange',ready);
     ready();
   }
-  window.WFAppPermissions = Object.freeze({mount,open,initialChatOffer:()=>chatOffer && !!document.querySelector('#wfChatAccess[open]')});
+  // The startup coordinator supplies only the permissions supported by this app.
+  // No account registration or native permission check runs on presentation.
+  let welcome;
+  function openWelcome({kinds=[],states={},request,done,settings}={}) {
+    if (welcome) return welcome;
+    const lang=ui.language(), t=key=>word(key,lang);
+    const available=[...new Set(kinds)].filter(key=>['camera','microphone','notifications'].includes(key));
+    const rows=[], lock=document.getElementById('wfAccountLock');
+    let closed=false,running=false,disposed=false;
+    const trigger=lock?.querySelector('[data-wf-app-permissions]')||lock;
+    const dialog=ui.dialog(trigger,'wfPermissionWelcome',lang,t('close'),()=>{
+      closed=true;welcome=null;delete dialog.node.dataset.welcomeActive;
+      if(!disposed)done?.();
+    });
+    welcome={dispose(){disposed=true;dialog.dismiss();}};
+    dialog.title.textContent=t('welcomeTitle');
+    const section=ui.element('div','wf-welcome-options');
+    const intro=ui.element('p','wf-device-description',t('optional'));
+    intro.id='wfPermissionWelcomeIntro';dialog.node.setAttribute('aria-describedby',intro.id);
+    dialog.panel.append(intro);
+    function button(caption,style,action){
+      const control=ui.element('button',style,t(caption));control.type='button';
+      if(action)control.dataset.welcomeAction=action;
+      return control;
+    }
+    const eligible=state=>state==='prompt'||state==='unknown';
+    const normalize=state=>['granted','denied','unsupported','prompt'].includes(state)?state:'unknown';
+    for(const kind of available){
+      const row=ui.element('div','wf-welcome-row'),label=ui.element('label','wf-welcome-label');
+      const glyph=ui.element('span','wf-permission-icon');
+      glyph.append(ui.icon(kind==='notifications'?'bell':kind));
+      const info=ui.element('span','wf-welcome-info');
+      const purpose=kind==='notifications'?'alertsUse':kind==='camera'&&!available.includes('microphone')?'scanUse':kind+'Use';
+      const description=ui.element('span','wf-welcome-use',t(purpose));
+      description.id='wfWelcomeUse-'+kind;
+      const state=normalize(states[kind]),pick=ui.element('input');
+      pick.type='checkbox';pick.checked=eligible(state);pick.dataset.welcomeSelect=kind;
+      pick.setAttribute('aria-label',t(kind));pick.setAttribute('aria-describedby',description.id);
+      pick.onchange=paintWelcome;
+      const one=button('allowOne','wf-welcome-allow');one.dataset.welcomeRequest=kind;
+      one.setAttribute('aria-describedby',description.id);
+      const status=ui.element('span','wf-permission-state');status.setAttribute('role','status');
+      const item={kind,state,row,pick,one,status,description,attempted:false};
+      one.onclick=event=>{if(event.isTrusted)run([item]);};
+      info.append(ui.element('strong','',t(kind)),description,status);
+      label.append(glyph,info,pick);row.append(label,one);section.append(row);rows.push(item);
+    }
+    const blocked=ui.element('p','wf-device-description',t('permissionsOff'));
+    const configure=button('deviceSettings','wf-device-secondary','settings');
+    section.append(blocked,configure);
+    const footer=ui.element('div','wf-welcome-footer'),feedback=ui.element('p','wf-welcome-status');
+    feedback.setAttribute('role','status');
+    const start=button('askSelected','wf-device-primary','start'),later=button('later','wf-device-secondary','later');
+    const selected=()=>rows.filter(r=>eligible(r.state)&&r.pick.checked);
+    start.onclick=event=>{
+      if(!event.isTrusted)return;
+      // Browser notification prompts need the original tap, before any await.
+      run(selected().sort((a,b)=>Number(b.kind==='notifications')-Number(a.kind==='notifications')));
+    };
+    later.onclick=dialog.dismiss;
+    footer.append(feedback,start,later);dialog.panel.append(section,footer);
+    function paintWelcome(){
+      for(const r of rows){
+        const ask=eligible(r.state);
+        r.row.dataset.state=r.state;
+        r.row.dataset.selected=String(ask&&r.pick.checked);
+        r.one.hidden=r.pick.hidden=!ask;
+        r.one.disabled=r.pick.disabled=running||!ask;
+        r.one.textContent=t(r.attempted?'again':'allowOne');
+        r.one.setAttribute('aria-label',r.one.textContent+' · '+t(r.kind));
+        r.status.hidden=ask&&!r.attempted;
+        r.status.dataset.state=r.state;
+        if(r.status.textContent!==t(r.state))r.status.textContent=t(r.state);
+        if(r.kind==='notifications')r.description.textContent=t(r.state==='unsupported'?'alertsLater':'alertsUse');
+      }
+      const denied=rows.some(r=>r.state==='denied');
+      const remaining=rows.some(r=>eligible(r.state));
+      configure.hidden=!denied||typeof settings!=='function';
+      configure.disabled=running;
+      blocked.hidden=!denied||!configure.hidden;
+      start.hidden=!remaining;
+      start.disabled=running||!selected().length;
+      later.textContent=t(remaining||running?'later':'next');
+      later.className=start.hidden?'wf-device-primary':'wf-device-secondary';
+    }
+    function live(){return !closed&&dialog.node.isConnected&&dialog.node.open;}
+    function setRunning(value){
+      running=value;
+      if(value)dialog.node.dataset.welcomeActive='true';
+      else delete dialog.node.dataset.welcomeActive;
+      paintWelcome();
+    }
+    async function run(queue){
+      if(!live()||running||!queue.length)return;
+      setRunning(true);
+      for(const r of queue){
+        if(!live())return;
+        feedback.textContent=t(r.kind)+' · '+t('waiting');
+        try{ r.state=normalize(await request(r.kind)); }catch{ r.state='unknown'; }
+        if(!live())return;
+        r.attempted=true;r.pick.checked=false;
+        paintWelcome();
+      }
+      setRunning(false);
+      feedback.textContent='';
+      if(!dialog.node.contains(document.activeElement))later.focus({preventScroll:true});
+    }
+    configure.onclick=async event=>{
+      if(!event.isTrusted||!live()||running||typeof settings!=='function')return;
+      setRunning(true);
+      try{
+        const updated=await settings();
+        if(!live())return;
+        for(const r of rows)if(updated?.[r.kind])r.state=normalize(updated[r.kind]);
+        feedback.textContent='';
+      }catch{if(live())feedback.textContent=t('permissionsOff');}
+      finally{if(live())setRunning(false);}
+    };
+    paintWelcome();
+    window.WFNavigationMotion?.reveal(dialog.panel);
+    return welcome;
+  }
+  window.WFAppPermissions = Object.freeze({mount,open,openWelcome,initialChatOffer:()=>chatOffer && !!document.querySelector('#wfChatAccess[open]')});
   new MutationObserver(refreshButtons).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   refreshButtons();
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded',offerInstalled,{once:true});

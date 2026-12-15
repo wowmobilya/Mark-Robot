@@ -79,7 +79,7 @@
    const type=networkConnection?.type;
    return type&&type!=='none'&&type!=='unknown'?type:null;
   };
-  let nativeHandoffAt=-Infinity,lastNetworkType=networkType(),wasHidden=!!root.document?.hidden;
+  let suspendedCall=null,nativeHandoffAt=-Infinity,lastNetworkType=networkType(),wasHidden=!!root.document?.hidden;
   // Wall-clock corrections must not stall membership renewals or media samples.
   const statsInterval=7500,voiceStartupLimit=8000;
   const clock=()=>root.performance?.now?.()??Date.now();
@@ -229,6 +229,7 @@
    releaseAudioSession?.();releaseAudioSession=null;
   }
   function cleanup(){
+   suspendedCall=null;
    for(const id of cues.keys())clearCue(id);lastCue=-Infinity;
    cameraParked=false;resumeCameraSettings=null;cameraEpoch++;mediaToken++;upgradeEpoch++;upgradeBusy=false;lastUpgradeHint=-Infinity;releaseEffects();
    stopMicrophoneWatch?.();stopMicrophoneWatch=null;stagedMicrophone?.stop();stagedMicrophone=null;retryingMicrophone=false;
@@ -1380,6 +1381,8 @@
    if(kind==='audio'&&call.kind==='video'&&local)setCameraEnabled(false);
   }
   function stop(){
+   root.document?.removeEventListener('freeze',freeze);
+   root.document?.removeEventListener('resume',thaw);
    alive=false;root.document?.removeEventListener('visibilitychange',wake);root.removeEventListener?.('pageshow',wake);root.removeEventListener?.('online',resume);root.removeEventListener?.('offline',offline);networkConnection?.removeEventListener?.('change',networkChanged);channel?.stop();channel=null;
    const prev=call;cleanup();
    if(prev&&initialScope&&sessionScope()===initialScope&&(prev.callerId===me||accepted(prev).some(p=>p.id===me)))request(prev.callerId===me?'end':'leave',{callId:prev.id}).catch(()=>{});
@@ -1460,6 +1463,25 @@
    const type=networkType();
    resume(!!type&&type!==lastNetworkType,foreground);
   }
+  // A renderer can thaw while the phone is still locked, with no visibility
+  // or route event. Reconcile just the joined call, never start capture here.
+  function freeze(){
+   suspendedCall=call&&joinedLocally(call.id)?{id:call.id,token:mediaToken}:null;
+   if(suspendedCall)wasHidden=true;
+  }
+  function thaw(){
+   const saved=suspendedCall;suspendedCall=null;
+   if(!saved||!currentCall(saved.id,saved.token))return;
+   if(!initialScope||sessionScope()!==initialScope){cleanup();return;}
+   if(!joinedLocally(saved.id))return;
+   if(!root.document?.hidden){wake();return;}
+   if(root.navigator?.onLine===false){offline();return;}
+   const type=networkType();
+   resume(!!type&&type!==lastNetworkType);
+   networkPulse(saved.id);
+  }
+  root.document?.addEventListener('freeze',freeze);
+  root.document?.addEventListener('resume',thaw);
   root.document?.addEventListener('visibilitychange',wake);
   root.addEventListener?.('pageshow',wake);
   networkConnection?.addEventListener?.('change',networkChanged);

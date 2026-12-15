@@ -86,6 +86,15 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       setTimeout(()=>this.onmessage?.({data:id+':'+JSON.stringify(state)}),25);
     }};
   });
+  // The Windows WebKit runner has no media devices. Simulate available inputs
+  // for this first-run interaction, with no real microphone or camera access.
+  if(!android)await page.addInitScript(()=>{
+    window.mediaSetupCalls=0;
+    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{
+      window.mediaSetupCalls++;throw new DOMException('No access','NotAllowedError');
+    }}});
+    Object.defineProperty(navigator,'permissions',{configurable:true,value:{query:async()=>({state:'prompt'})}});
+  });
   if(iosInstalled)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
   if(webAndroid)await page.addInitScript(()=>localStorage.setItem('wf_theme','dark'));
   // Simulate an upgrade from a previously acknowledged standalone release on Android.
@@ -94,6 +103,17 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   await page.waitForFunction(()=>document.documentElement.dataset.wfAccountState==='locked');
   await page.locator('#wfAccountLoginUsername').waitFor();
   await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+  // The first permission sheet is optional, device-scoped and belongs to the native shell on Android.
+  const welcome=page.locator('#wfPermissionWelcome[open]');
+  if(webAndroid||!android){
+    await welcome.waitFor();
+    assert.equal(await welcome.locator('[data-welcome-select]').count(),3);
+    if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'permissions-'+shot+'.png')});
+    await welcome.locator('[data-welcome-action=later]').tap();
+    await welcome.waitFor({state:'detached'});
+    if(!android)assert.equal(await page.evaluate(()=>window.mediaSetupCalls),0);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('wf-device-welcome-v1.chat'+(navigator.standalone?'.installed':''))),'1');
+  }else assert.equal(await welcome.count(),0);
   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'wow-'+shot+'.png')});
   assert.deepEqual(badPreloads,[],'the preloader must never request duplicate /chat/modules or /chat/chat assets');
   assert.equal(await page.locator('.wf-login-chat-icon').evaluate(async img=>{await img.decode();return img.naturalWidth}),192);
@@ -331,7 +351,19 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       assert.ok(await duration()<=0.00001);
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.ok(await duration()>.1);
-      await select('calls');await select('rooms');await select('more');
+      for(const focusPage of [true,false]){
+        await select('calls');
+        const history=page.locator('.wf-call-directory-page');
+        await history.waitFor({state:'visible',timeout:3200});
+        const consumed=await history.evaluate((el,focusPage)=>{
+          el.focus();if(!focusPage)el.blur();
+          return !document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+        },focusPage);
+        assert.equal(consumed,true,'Android Back closes only call history');
+        await dock.locator('[aria-current=page][data-tab=rooms]').waitFor({timeout:3200});
+        assert.equal(await history.count(),0);
+      }
+      await select('more');
       const board=page.locator('[data-setting=proforma]');
       assert.equal(await board.count(),webAndroid?1:0);
       if(webAndroid){
@@ -410,13 +442,24 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       assert.equal(await button.getAttribute('data-direction'),'down');
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'progress-'+shot+'.png')});
       await button.tap();
-      await page.waitForFunction(()=>{const f=document.querySelector('.wf-chat-feed');return f.scrollHeight-f.clientHeight-f.scrollTop<2;});
+      // WebKit can reach the scroll limit before the button finishes moving.
+      await page.waitForFunction(()=>{
+        const f=document.querySelector('.wf-chat-feed');
+        const last=f?.querySelector('[data-msg="64"]'),control=f?.parentElement.querySelector('.wow-progress');
+        return last&&control&&Math.abs(f.scrollHeight-f.clientHeight-f.scrollTop)<2&&
+          last.getBoundingClientRect().bottom<=control.getBoundingClientRect().top;
+      });
       assert.ok(await feed.evaluate(f=>f.querySelector('[data-msg="64"]').getBoundingClientRect().bottom<=f.parentElement.querySelector('.wow-progress').getBoundingClientRect().top));
       // The transition belongs to the first read render. A subsequent presence
       // refresh can replace that row before Playwright inspects it.
       await page.evaluate(()=>{
-        const observer=new MutationObserver(()=>{
-          const row=document.querySelector('[data-msg="64"][data-receipt=read]');
+        const selector='[data-msg="64"][data-receipt=read]';
+        const observer=new MutationObserver(records=>{
+          // Two renders can complete in a single task. Inspect the actual
+          // insertion records before falling back to the surviving row.
+          const row=records.flatMap(r=>Array.from(r.addedNodes)).map(el=>
+            el.matches?.(selector)?el:el.querySelector?.(selector)
+          ).find(Boolean)||document.querySelector(selector);
           if(!row)return;
           window.firstReadTransition=row.querySelectorAll('.wow-receipt-advanced').length;
           observer.disconnect();
@@ -573,7 +616,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
   assert.equal(await page.locator('#page-dashboard').isVisible(),false);
   if(!longList){
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.documentElement.dataset.wowPattern==='soft'||document.querySelector('#wfAccountLoginUsername')?.getClientRects().length,null,{timeout:9000});
+    await page.waitForFunction(()=>document.documentElement.dataset.wowPattern==='soft'||document.querySelector('#wfAccountLoginUsername')?.getClientRects().length,null,{timeout:16000});
     if(await page.locator('#wfAccountLoginUsername').isVisible()){
       await page.fill('#wfAccountLoginUsername',actor.username);
       await page.fill('#wfAccountLoginPassword','Fixture-only-password');

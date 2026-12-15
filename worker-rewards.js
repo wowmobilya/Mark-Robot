@@ -3,6 +3,45 @@
   'use strict';
   const doc=root.document;
   const copy={
+    totalDue:'إجمالي المتبقّي للصرف|Total still due|Toplam kalan ödeme|Total restant à verser|Всего к выплате',
+    settled:'سُجّلت كل دفعات المكافآت|All rewards recorded as paid|Tüm ödüller ödenmiş olarak kaydedildi|Toutes les primes sont marquées comme versées|Все выплаты отмечены как выданные',
+    envelope:'ظرف المكافأة|Reward envelope|Ödül zarfı|Enveloppe de récompense|Конверт с наградой',
+    left:'متبقّي|Remaining|Kalan|Reste|Осталось',
+    vault:'أوسمة الإنجاز|Achievement badges|Başarı rozetleri|Badges de réussite|Знаки отличия',
+    start:'أول مكافأة|First reward|İlk ödül|Première prime|Первая награда',
+    hundred:'نادي المئة|Hundred club|Yüzler kulübü|Club des cent|Клуб ста',
+    thousand:'نخبة الألف|Thousand club|Binler kulübü|Club des mille|Клуб тысячи',
+    unlocked:'مكتسب|Earned|Kazanıldı|Obtenu|Получено',
+    tied:'مركز مشترك|Shared rank|Ortak sıra|Ex æquo|Общее место',
+    rank:'المركز|Rank|Sıra|Rang|Место',
+    hide:'إخفاء التفاصيل الخاصة|Hide private details|Özel bilgileri gizle|Masquer les détails privés|Скрыть личные данные',
+    reveal:'عرض التفاصيل الخاصة|Show private details|Özel bilgileri göster|Afficher les détails privés|Показать личные данные',
+    simulation:'احسب تقدّمي|Explore my progress|İlerlememi hesapla|Simuler ma progression|Рассчитать прогресс',
+    simulate:'جرّب إضافة نقاط دون تغيير رصيدك|Try adding points without changing your balance|Bakiyenizi değiştirmeden puan eklemeyi deneyin|Simulez un gain de points sans modifier votre solde|Примерьте баллы без изменения баланса',
+    forecast:'الرصيد المتوقع|Projected balance|Tahmini bakiye|Solde prévu|Прогноз баланса',
+    nextRank:'المركز المتوقع|Projected rank|Tahmini sıra|Rang prévu|Ожидаемое место',
+    newAward:'مكافأة جديدة|New reward|Yeni ödül|Nouvelle prime|Новая награда',
+    newLevel:'ترقية جديدة|New promotion|Yeni terfi|Nouvelle promotion|Новое повышение',
+    recovery:'الاستحقاق محفوظ. تجاوز آخر عتبة مكافأة للوصول إلى جائزة جديدة.|Earned rewards are kept. Reach the next new milestone to earn again.|Ödüller korunur. Yeni ödül için bir sonraki eşiğe ulaşın.|Vos primes sont conservées. Atteignez le prochain palier pour une nouvelle prime.|Начисленное сохранено. Достигните следующего рубежа для новой награды.',
+    quick:'قيم سريعة|Quick amounts|Hızlı değerler|Valeurs rapides|Быстрый выбор',
+    suggestions:'اقتراحات للسبب|Suggested reasons|Neden önerileri|Motifs suggérés|Варианты причины',
+    quality:'جودة عمل مميزة|Excellent craftsmanship|Üstün işçilik|Travail de qualité|Отличное качество работы',
+    help:'مساندة الفريق|Helping the team|Ekip desteği|Soutien à l’équipe|Помощь команде',
+    delivery:'تسليم مبكر|Early delivery|Erken teslim|Livraison anticipée|Досрочная сдача',
+    correction:'تصحيح نقاط سابقة|Correction of previous points|Önceki puanların düzeltilmesi|Correction de points précédents|Корректировка баллов',
+    earnCard:'بطاقة تقدير|Recognition card|Takdir kartı|Carte de félicitations|Благодарность',
+    payoutCard:'سجل دفعة|Payment record|Ödeme kaydı|Paiement enregistré|Запись о выплате',
+    deductionCard:'تفاصيل الخصم|Deduction details|Kesinti ayrıntıları|Détail du retrait|Сведения о списании',
+    balanceAfter:'الرصيد بعدها|Balance after|Sonraki bakiye|Solde après|Баланс после',
+    replay:'إعادة الاحتفال|Replay celebration|Kutlamayı tekrarla|Revoir la célébration|Повторить анимацию',
+    overview:'العودة إلى الملف|Back to profile|Profile dön|Retour au profil|Вернуться в профиль',
+    viewActivity:'عرض السجل|View history|Geçmişi gör|Voir l’historique|Открыть историю',
+    milestone:'استحقاق مميّز|Reward milestone|Ödül eşiği|Palier atteint|Рубеж награды',
+    group:'تصفية الفريق|Filter team|Ekibi filtrele|Filtrer l’équipe|Фильтр команды',
+    allTeam:'الجميع|Everyone|Tümü|Tous|Все',
+    podium:'أول 3 مراكز|Top 3 ranks|İlk 3 sıra|Trois premiers rangs|Первые три места',
+    recoveryGroup:'أقل من صفر|Below zero|Sıfırın altı|Sous zéro|Ниже нуля',
+    reset:'مسح الفلاتر|Reset filters|Filtreleri temizle|Réinitialiser les filtres|Сбросить фильтры',
     title:'مكافآت الفريق|Team rewards|Ekip ödülleri|Récompenses d’équipe|Награды команды',
     close:'إغلاق|Close|Kapat|Fermer|Закрыть',
     back:'رجوع|Back|Geri|Retour|Назад',
@@ -54,6 +93,12 @@
     conflict:'تغيّرت البيانات أو الصلاحيات. راجع الحالة الحالية.|Data or permissions changed. Review the latest status.|Veriler veya izinler değişti. Son durumu kontrol edin.|Données ou droits modifiés. Vérifiez l’état actuel.|Данные или права изменились. Проверьте текущее состояние.'
   };
   const shapes={
+    crown:'M3 6l5 5 4-8 4 8 5-5-2 12H5L3 6Zm3 15h12',
+    calc:'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM8 7h8M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2',
+    check:'m4 12 5 5L20 6',adjust:'M4 12h16',
+    down:'m6 9 6 6 6-6',
+    eye:'M2 12q10-16 20 0-10 16-20 0Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    hide:'m3 3 18 18M6 6q-3 2-4 6 5 8 13 6m-5-13q8-1 12 7l-3 4m-9-6a3 3 0 0 0 4 4',
     trophy:'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-5 2h10m-7-3h4',
     star:'m12 2 3 6.5 7 .9-5.2 4.9 1.3 7-6.1-3.4-6.1 3.4 1.3-7L2 9.4l7-.9Z',
     up:'m5 18 7-7 7 7M5 11l7-7 7 7',
@@ -70,7 +115,7 @@
     const s=el('span','icon');s.setAttribute('aria-hidden','true');s.dataset.icon=id;
     s.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[id]+'"/></svg>';return s;
   }
-  function open({request,current,language,workspaceId,focusId}){
+  function open({request,current,language,workspaceId,focusId,awardId}){
     if(typeof request!=='function'||typeof current!=='function'||!current()||doc.getElementById('wfWorkerRewards'))return null;
     const raw=typeof language==='function'?language():language;
     const lang=String(raw||doc.documentElement.lang).split('-')[0];
@@ -91,7 +136,7 @@
     const back=button('back',goBack,'back'),close=button('close',dispose,'close');
     const refresh=button('refresh',()=>read(viewId),'refresh');
     header.append(back,heading,refresh,close);dialog.append(header,status,body);
-    let board,viewId,epoch=0,writing=false,review,restore,query='',sort='high',anchor=null;
+    let board,viewId,epoch=0,writing=false,review,restore,query='',sort='high',group='allTeam',anchor=null,concealed=false;
     const observer=new MutationObserver(check);
     function dispose(){
       if(signal.aborted)return;
@@ -128,11 +173,21 @@
     }
     function celebrate(){
       const banner=body.querySelector('.wr-hero');
-      if(!banner||root.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.wfMotion==='reduced')return;
+      if(!banner||isStill())return;
+      for(const old of banner.querySelectorAll('.wr-confetti'))old.remove();
+      const envelope=banner.querySelector('.wr-envelope');
+      // Restart only the local keyframes. Reading or replaying never touches the ledger.
+      if(envelope)for(const node of [envelope,...envelope.querySelectorAll('*')]){
+        for(const track of node.getAnimations?.()||[])if(track.animationName?.startsWith('wrGift')){
+          track.currentTime=0;track.play();
+        }
+      }
+      const jewel=banner.querySelector('.wr-jewelFace');
+      if(jewel)for(const animation of jewel.getAnimations?.()||[])animation.currentTime=0;
       for(let i=0;i<14;i++){
         const piece=el('i','confetti');piece.setAttribute('aria-hidden','true');
-        piece.style.left=(i*7+4)+'%';piece.style.animationDelay=(i%4)*60+'ms';banner.append(piece);
-        piece.onanimationend=()=>piece.remove();
+        piece.style.left=(i*7+4)+'%';piece.style.setProperty('--wr-drift',(i%2?1:-1)*(8+(i*17)%23)+'px');piece.style.animationDelay=(envelope?1240:0)+(i%4)*60+'ms';banner.append(piece);
+        piece.onanimationcancel=piece.onanimationend=()=>piece.remove();
       }
     }
     function ask(op,params,summary,trigger){
@@ -176,12 +231,275 @@
     }
     function progress(label,value,goal,prize,symbol){
       const track=el('section','track'),bar=el('div','bar'),fill=el('div','fill');
-      const ratio=Math.max(0,Math.min(100,value/goal*100));
+      const step=label==='next'?10:1000,remaining=Math.max(0,goal-value);
+      const achieved=Math.min(step,Math.max(0,step-remaining));
+      const ratio=achieved/step*100;
       fill.style.inlineSize=ratio+'%';bar.append(fill);
       bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',t(label));
-      bar.setAttribute('aria-valuenow',String(Math.min(goal,Math.max(0,value))));bar.setAttribute('aria-valuemax',String(goal));
+      bar.setAttribute('aria-valuenow',String(achieved));bar.setAttribute('aria-valuemax',String(step));
+      bar.setAttribute('aria-valuetext',t('left')+' '+score(remaining));
       track.append(icon(symbol),el('strong','',t(label)),el('bdi','',prize),bar,el('small','',number.format(value)+(locale==='ar'?' من ':' / ')+score(goal)));
+      track.lastChild.classList.add('wr-totalLabel');
+      const hint=el('bdi','goalRemaining',t('left')+' '+score(remaining));track.append(hint);
       return track;
+    }
+    function isStill(){
+      return root.matchMedia('(prefers-reduced-motion: reduce)').matches||doc.documentElement.dataset.wfMotion==='reduced';
+    }
+    function ornament(kind='trophy',ratio=1){
+      const art=el('div','jewel');art.setAttribute('aria-hidden','true');
+      art.innerHTML='<svg class="wr-orbit" viewBox="0 0 100 100" fill="none" stroke-width="4"><circle cx="50" cy="50" r="45" stroke="#ffffff32"/><circle cx="50" cy="50" r="45" pathLength="100" stroke="#ffda8c" stroke-linecap="round" transform="rotate(-90 50 50)"/></svg>';
+      const arc=art.querySelector('circle:last-child');
+      arc.setAttribute('stroke-dasharray',Math.max(0,Math.min(1,ratio))*100+' 100');
+      if(ratio<=0)arc.remove();
+      const face=el('div','jewelFace');face.append(icon(kind));art.append(face);
+      return art;
+    }
+    // A projected rank uses the same dense ranking as the board. Never infer another worker's paid or earned totals.
+    function projection(row,detail,change){
+      const next=(detail?.points??row.points)+change;
+      const rank=1+new Set(board.rows.filter(r=>r.accountId!==row.accountId&&r.points>next).map(r=>r.points)).size;
+      const box=el('div','estimate');
+      const line=(label,value)=>{
+        const line=el('div');line.append(el('span','',t(label)),el('bdi','',value));box.append(line);
+      };
+      line('forecast',score(next));line('nextRank','#'+number.format(rank));
+      if(detail){
+        const amount=Math.max(0,Math.floor(next/10)*100-detail.earnedUsd);
+        const levels=Math.max(0,Math.floor(next/1000)-detail.promotions);
+        if(amount)line('newAward',dollars.format(amount));
+        else line('next',score((Math.floor(detail.earnedUsd/100)+1)*10-next)+' · '+t('left'));
+        if(levels)line('newLevel','+'+number.format(levels));
+        if(next<detail.earnedUsd/10)box.append(el('p','muted',t('recovery')));
+      }
+      return box;
+    }
+    function calculator(row,detail){
+      const box=el('details','planner'),label=el('summary'),inside=el('div','plannerBody');
+      label.append(icon('calc'),el('strong','',t('simulation')),icon('down'));
+      const field=el('label','field'),caption=el('span','',t('simulate')),slider=el('input'),out=el('div'),amount=el('bdi');
+      slider.type='range';slider.min='1';slider.max='1000';slider.step='1';slider.dir='ltr';
+      slider.id='wrTrial';caption.id='wrTrialLabel';slider.setAttribute('aria-labelledby',caption.id);
+      const quick=el('div','choices');
+      const update=()=>{
+        const change=slider.valueAsNumber;
+        amount.textContent=signed(change);slider.setAttribute('aria-valuetext',signed(change));
+        out.replaceChildren(projection(row,detail,change));
+      };
+      const next=(Math.floor(detail.earnedUsd/100)+1)*10-detail.points;
+      const level=(detail.promotions+1)*1000-detail.points;
+      for(const [key,value] of [['next',next],['promotion',level]]){
+        if(value>0&&value<=1000)quick.append(button(key,()=>{slider.value=String(value);update();}));
+      }
+      slider.value=String(Math.min(1000,Math.max(1,next)));slider.oninput=update;update();
+      field.append(caption,amount,slider);out.setAttribute('aria-live','polite');
+      inside.append(field,quick,out);box.append(label,inside);return box;
+    }
+    function awards(detail){
+      const shelf=el('section','case'),tiles=el('div','badges'),summary=el('p','badgeText');
+      const milestones=[['start','star',10],['hundred','trophy',100],['thousand','crown',1000]];
+      shelf.append(el('h3','',t('vault')),tiles,summary);summary.setAttribute('aria-live','polite');
+      const high=detail.earnedUsd/10;
+      for(const [label,glyph,threshold] of milestones){
+        const earned=high>=threshold;
+        const tile=button(label,b=>{
+          const show=b.getAttribute('aria-pressed')!=='true';
+          for(const child of tiles.children)child.setAttribute('aria-pressed',String(show&&child===b));
+          summary.hidden=!show;
+          summary.textContent=t(label)+' · '+score(threshold)+' · '+(earned?t('unlocked'):t('left')+' '+score(threshold-detail.points));
+        });
+        tile.dataset.obtained=String(earned);tile.setAttribute('aria-pressed','false');
+        const disk=el('span','badgeDisk');disk.append(icon(glyph));
+        tile.replaceChildren(disk,el('span','',t(label)),el('small','',earned?t('unlocked'):score(threshold)));
+        tiles.append(tile);
+      }
+      summary.hidden=true;return shelf;
+    }
+    function hasAward(record){
+      return record?.delta>0&&!record.paidUsd&&Number.isSafeInteger(record.earnedUsd)&&record.earnedUsd>=100&&record.earnedUsd%100===0;
+    }
+    function envelope(recipient,count){
+      const scene=el('div','envelope'),wallet=el('div','wallet'),paper=el('div','bill');
+      scene.setAttribute('aria-hidden','true');scene.dir='ltr';
+      const note=el('img','note');note.alt='';note.src='/assets/wow-reward-100.jpg';
+      const face=el('div','pocket'),label=el('div','letter'),logo=el('img','imprint');
+      logo.alt='WOW FURNITURE';logo.src='/assets/wow-furniture-logo.svg';
+      const name=el('bdi','addressee',recipient);name.dir='auto';
+      paper.append(el('span','denomination','$100'),note);
+      note.onerror=()=>note.remove();
+      logo.onerror=()=>logo.replaceWith(el('strong','','WOW FURNITURE'));
+      label.append(logo,name);face.append(label);
+      wallet.append(el('div','liner'),paper,face,el('div','flap'));
+      scene.append(wallet);
+      if(count>1)scene.append(el('span','multiplier','× '+number.format(count)));
+      return scene;
+    }
+    function openMoment(record,trigger,detail){
+      if(!check()||review||writing||!viewId)return;
+      const title=heading.textContent,fragment=doc.createDocumentFragment(),scroll=body.scrollTop,oldStatus=status.textContent;
+      const payment=record.paidUsd>0,gain=record.delta>0;
+      const gift=hasAward(record);
+      const caption=t(payment?'payoutCard':gift?'envelope':gain?'earnCard':'deductionCard');
+      const level=record.promotions>0;
+      fragment.append(...body.childNodes);refresh.disabled=true;heading.textContent=caption;status.textContent='';
+      review=el('section','moment');review.dataset.kind=payment?'paid':gain?'positive':'negative';
+      restore=()=>{
+        body.replaceChildren(fragment);heading.textContent=title;status.textContent=oldStatus;
+        body.scrollTop=scroll;refresh.disabled=false;review=restore=null;
+        trigger.focus({preventScroll:true});
+      };
+      const banner=el('div','hero');banner.classList.add('wr-certificate');
+      const reward=payment?dollars.format(record.paidUsd):signed(record.delta);
+      const name=el('bdi','momentName',title),value=el('bdi','momentValue',reward);
+      if(gift){
+        banner.classList.add('wr-award');
+        banner.append(envelope(title,record.earnedUsd/100));
+        value.textContent=dollars.format(record.earnedUsd);value.dir='auto';
+        // The recipient is printed on the envelope. Keep long names readable in full too.
+        if(Array.from(title).length<=20)name.classList.add('wr-spoken');
+        banner.append(name,value,el('bdi','ribbon',t('newAward')+' · '+reward));
+      }else banner.append(ornament(payment?'check':level?'crown':gain?'trophy':'adjust'),name,value);
+      if(!gift&&record.earnedUsd>0)banner.append(el('bdi','ribbon',t('newAward')+' · '+dollars.format(record.earnedUsd)));
+      if(level)banner.append(el('bdi','ribbon',t('newLevel')+' +'+number.format(record.promotions)));
+      const inner=el('div','momentBody'),date=Date.parse(record.createdAt);
+      if(gift&&detail&&Number.isFinite(detail.paidUsd)&&Number.isFinite(detail.earnedUsd)){
+        // The ledger records payments against the account, not against a specific award.
+        const due=Math.max(0,detail.earnedUsd-detail.paidUsd);
+        inner.append(el('p','due',due?t('totalDue')+' · '+dollars.format(due):t('settled')));
+      }
+      if(record.note)inner.append(el('bdi','momentNote',record.note));
+      if(Number.isFinite(record.points))inner.append(el('p','',t('balanceAfter')+' · '+score(record.points)));
+      if(Number.isFinite(date))inner.append(el('time','muted',timestamp.format(date)));
+      const actions=el('div','actions');
+      if(gain&&!isStill())actions.append(button('replay',celebrate));
+      actions.append(button('overview',goBack));
+      inner.append(actions);review.append(banner,inner);body.append(review);body.scrollTop=0;
+      heading.focus({preventScroll:true});root.WFNavigationMotion?.reveal(review);
+      if(gain)celebrate();
+    }
+    function buildProfile(row,detail){
+      const points=detail?.points??row.points,position=number.format(row.rank);
+      const shared=board.rows.some(r=>r.rank===row.rank&&r.accountId!==row.accountId);
+      const banner=el('section','hero');banner.classList.add('wr-profile');
+      const info=el('div','heroText');
+      info.append(el('bdi','person',row.name),el('strong','',score(points)),el('span','rankLine',t(shared?'tied':'rank')+' #'+position));
+      const hits=detail?Math.floor(detail.earnedUsd/100):0;
+      const deck=el('div','bannerCore');
+      deck.append(info,ornament(detail?.promotions?'crown':'trophy',detail?(points-hits*10)/10:1));banner.append(deck);
+      if(detail){
+        const prize=el('div','destination'),needed=(hits+1)*10-points;
+        prize.append(icon('star'),el('span','',t('next')),el('bdi','',t('left')+' '+score(needed)));banner.append(prize);
+      }
+      return banner;
+    }
+    function privateTools(shell,ledger,detail){
+      const actions=el('div','privateTools');
+      const jump=button('viewActivity',()=>{
+        ledger.tabIndex=-1;ledger.focus({preventScroll:true});ledger.scrollIntoView({block:'start',behavior:'instant'});
+      });
+      const toggle=button('hide',()=>{concealed=!concealed;updatePrivacy();});
+      function updatePrivacy(){
+        shell.classList.toggle('wr-concealed',concealed);
+        toggle.setAttribute('aria-pressed',String(concealed));
+        toggle.replaceChildren(icon(concealed?'eye':'hide'),el('span','',t(concealed?'reveal':'hide')));
+        jump.hidden=concealed;
+      }
+      updatePrivacy();
+      if(detail.history.length)actions.append(jump);
+      actions.append(toggle);return actions;
+    }
+    function historyPanel(detail){
+      const labels={
+        all:'كل الحركات|All activity|Tüm işlemler|Toute l’activité|Все операции',
+        gain:'نقاط مضافة|Points added|Eklenen puanlar|Points ajoutés|Начисления',
+        loss:'نقاط مخصومة|Points deducted|Düşülen puanlar|Points retirés|Списания',
+        payment:'دفعات|Payments|Ödemeler|Versements|Выплаты',
+        milestone:'مكافآت وترقيات|Rewards & promotions|Ödüller ve terfiler|Primes et promotions|Премии и повышения',
+        filter:'نوع الحركة|Activity type|İşlem türü|Type d’activité|Тип операции',
+        search:'ابحث في الأسباب|Search reasons|Neden ara|Rechercher un motif|Поиск по причине',
+        loaded:'النتائج من آخر الحركات المعروضة|Matches in recent entries|Son işlemlerdeki sonuçlar|Résultats parmi les entrées récentes|Совпадения среди последних записей',
+        net:'الصافي|Net|Net|Solde|Итог',
+        plus:'المضاف|Added|Eklenen|Ajouts|Добавлено',
+        minus:'المخصوم|Deducted|Düşülen|Retraits|Списано',
+        trend:'آخر تغيّرات النقاط، الأحدث أولًا|Recent point changes, newest first|Son puan değişimleri, en yeni önce|Évolution des points, du plus récent au plus ancien|Изменения баллов, сначала новые',
+        view:'عرض الحركة|View entry|İşlemi göster|Voir le détail|Открыть запись',
+        empty:'لا توجد حركات بعد|No activity yet|Henüz işlem yok|Aucune activité pour le moment|Операций пока нет'
+      };
+      const label=key=>labels[key].split('|')[index];
+      const ledger=el('section','card'),history=detail.history;
+      ledger.classList.add('wr-trail');ledger.append(el('h3','',t('history')));
+      if(!history.length){ledger.append(el('p','muted',label('empty')));return ledger;}
+      const tools=el('div','tools'),input=el('div','search'),search=el('input'),filter=el('select');
+      const count=el('p','muted'),summary=el('div','trailSummary'),entries=el('ol','rows');
+      count.setAttribute('role','status');count.setAttribute('aria-atomic','true');
+      search.type='search';search.autocomplete='off';search.maxLength=240;search.dataset.rewardHistorySearch='';
+      search.placeholder=label('search');search.setAttribute('aria-label',label('search'));
+      filter.dataset.rewardHistoryFilter='';filter.setAttribute('aria-label',label('filter'));
+      const matches={all:()=>true,gain:r=>r.delta>0,loss:r=>r.delta<0,payment:r=>r.paidUsd>0,
+        milestone:r=>r.earnedUsd>0||r.promotions>0};
+      for(const key of Object.keys(matches))filter.add(new Option(label(key),key));
+      input.append(icon('search'),search);tools.append(input,filter);ledger.append(tools,count,summary,entries);
+      const normalize=value=>String(value||'').trim().toLocaleLowerCase(locale).normalize('NFD')
+        .replace(/[\u0640\u064b-\u065f\u0670\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+      const deltaText=new Intl.NumberFormat(locale,{signDisplay:'exceptZero'});
+      function stamp(record){
+        const date=Date.parse(record.createdAt);
+        return Number.isFinite(date)?timestamp.format(date):'';
+      }
+      function bind(target,record){
+        target.type='button';target.onclick=()=>{
+          if(target.isConnected&&check()&&!writing)openMoment(record,target,detail);
+        };
+      }
+      function insights(rows){
+        summary.replaceChildren();
+        const changes=rows.filter(r=>r.delta);
+        summary.hidden=!changes.length;if(summary.hidden)return;
+        let plus=0,minus=0;
+        for(const {delta} of changes){if(delta>0)plus+=delta;else minus+=delta;}
+        const totals=el('div','trailTotals');
+        for(const [key,value] of [['plus',plus],['minus',minus],['net',plus+minus]]){
+          const cell=el('div');cell.dataset.total=key;
+          const amount=el('bdi','',deltaText.format(value));amount.dir='ltr';
+          cell.append(el('small','muted',label(key)),amount);totals.append(cell);
+        }
+        summary.append(totals);
+        // SQL returns the latest 50 ledger rows in descending sequence order.
+        // Show the five newest matching point changes on one signed linear scale.
+        if(changes.length<2)return;
+        const recent=changes.slice(0,5),peak=Math.max(...recent.map(r=>Math.abs(r.delta)));
+        const chart=el('div','trailChart');
+        chart.setAttribute('role','group');chart.setAttribute('aria-label',label('trend'));
+        for(const record of recent){
+          const mark=el('button','trailMark'),bar=el('span','trailBar');
+          const value=el('bdi','',deltaText.format(record.delta));value.dir='ltr';
+          bind(mark,record);mark.dataset.sign=record.delta>0?'gain':'loss';
+          mark.title=[label('view'),signed(record.delta),stamp(record)].join(' · ');
+          mark.setAttribute('aria-label',mark.title);
+          bar.style.blockSize=(32*Math.abs(record.delta)/peak)+'px';
+          mark.append(value,bar);chart.append(mark);
+        }
+        summary.append(el('small','muted',label('trend')),chart);
+      }
+      function draw(){
+        if(!check())return;
+        const query=normalize(search.value);
+        const rows=history.filter(r=>matches[filter.value](r)&&normalize(r.note).includes(query));
+        count.replaceChildren(label('loaded')+' ',el('bdi','',number.format(rows.length)+' / '+number.format(history.length)));
+        insights(rows);entries.replaceChildren();
+        if(!rows.length)entries.append(el('li','muted',t('none')));
+        for(const record of rows){
+          const item=el('li','event'),action=el('button','trailOpen'),text=el('span','trailText');
+          const value=record.paidUsd>0?t('paidTitle')+' · '+dollars.format(record.paidUsd):signed(record.delta);
+          bind(action,record);action.title=label('view');
+          text.append(el('bdi','eventValue',value),el('small','muted',stamp(record)));
+          if(record.note)text.append(el('bdi','eventNote',record.note));
+          if(record.earnedUsd>0)text.append(el('bdi','earned','+ '+dollars.format(record.earnedUsd)));
+          if(record.promotions>0)text.append(el('bdi','earned',t('promotions')+' +'+number.format(record.promotions)));
+          action.append(text,icon('arrow'));item.append(action);entries.append(item);
+        }
+      }
+      search.oninput=filter.onchange=draw;draw();return ledger;
     }
     function admin(){
       const box=el('section','card'),switcher=button('enable',b=>ask('enable',{enabled:!board.enabled},[t('title')],b),null,t(board.enabled?'disable':'enable'));
@@ -222,10 +540,17 @@
       order.setAttribute('aria-label',t('order'));order.dataset.rewardOrder='';
       if(!self&&sort==='near')sort='high';
       for(const key of self?['high','low','near']:['high','low'])order.add(new Option(t(key),key,false,key===sort));
-      tools.append(input,order);main.append(el('h3','',t('board')),tools,list);
+      const groups=el('div','choices'),reset=button('reset',()=>{
+        search.value=query='';order.value=sort='high';group='allTeam';filter();search.focus({preventScroll:true});
+      });
+      groups.setAttribute('role','group');groups.setAttribute('aria-label',t('group'));
+      for(const key of ['allTeam','podium','recoveryGroup'])groups.append(button(key,()=>{group=key;filter();}));
+      tools.append(input,order);main.append(el('h3','',t('board')),tools,groups,list,reset);
       function filter(){
         const name=query.trim().toLocaleLowerCase(locale);
-        const visible=rows.filter(row=>(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
+        for(const b of groups.children)b.setAttribute('aria-pressed',String(b.dataset.rewardAction===group));
+        reset.hidden=!query&&group==='allTeam'&&sort==='high';
+        const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
         if(sort==='low')visible.sort((a,b)=>a.points-b.points);
         list.replaceChildren();
         for(const row of visible){
@@ -245,7 +570,7 @@
       }
       search.oninput=()=>{query=search.value;filter();};order.onchange=()=>{sort=order.value;filter();};filter();
     }
-    function adjustment(row){
+    function adjustment(row,detail){
       const form=el('section','card'),delta=el('input'),note=el('textarea');
       delta.name='delta';delta.type='number';delta.min='-1000';delta.max='1000';delta.step='1';delta.required=true;delta.dir='ltr';
       note.name='note';note.maxLength=240;note.rows=2;note.required=true;note.dir='auto';
@@ -265,13 +590,39 @@
         if(!note.reportValidity()||!why||why.length>240){note.focus();return;}
         ask('award',{accountId:row.accountId,delta:change,note:why},[row.name,signed(change),why],b);
       });
+      const presets=el('div','choices'),reasons=el('div','choices'),estimate=el('div','projection');
+      estimate.setAttribute('aria-live','polite');
+      for(const [box,id] of [[presets,'quick'],[reasons,'suggestions']]){
+        box.setAttribute('role','group');box.setAttribute('aria-label',t(id));
+      }
+      for(const amount of [-5,-1,1,5,10]){
+        const choose=button('preset',()=>{delta.value=String(amount);validate();},null,(amount>0?'+':'')+number.format(amount));
+        choose.dir='ltr';choose.dataset.value=amount;presets.append(choose);
+      }
+      let suggestion=null;
       function validate(){
+        const amount=delta.valueAsNumber;
+        if(suggestion&&amount&&Math.sign(amount)!==suggestion.sign){
+          if(note.value===suggestion.text)note.value='';
+          suggestion=null;
+        }
+        for(const b of presets.children)b.setAttribute('aria-pressed',String(amount===Number(b.dataset.value)));
+        estimate.hidden=!delta.validity.valid||!amount;
+        estimate.replaceChildren();
+        if(!estimate.hidden)estimate.append(projection(row,detail,amount));
+        reasons.hidden=Boolean(note.value.trim())||estimate.hidden;
+        if(!reasons.hidden&&!reasons.matches(':focus-within')){
+          reasons.replaceChildren();
+          for(const key of amount<0?['correction']:['quality','help','delivery']){
+            reasons.append(button(key,()=>{if(!note.value.trim()){note.value=t(key);suggestion={text:note.value,sign:Math.sign(delta.valueAsNumber)};validate();submit.focus({preventScroll:true});}}));
+          }
+        }
         plus.setAttribute('aria-pressed',String(delta.valueAsNumber>0));
         minus.setAttribute('aria-pressed',String(delta.valueAsNumber<0));
         submit.disabled=!delta.validity.valid||!delta.valueAsNumber||!note.value.trim()||note.value.trim().length>240;
       }
-      delta.oninput=note.oninput=validate;validate();
-      form.append(el('h3','',t('award')),points,controls,reason,submit);return form;
+      delta.oninput=validate;note.oninput=()=>{suggestion=null;validate();};validate();
+      form.append(el('h3','',t('award')),points,controls,presets,reason,reasons,estimate,submit);return form;
     }
     function payment(row,pending){
       const form=el('section','card'),field=el('label','field',t('amount')),input=el('input');
@@ -290,8 +641,8 @@
       const shell=el('div','layout'),left=el('div','aside'),right=el('div','aside');
       shell.append(left,right);body.append(shell);
       const points=detail?.points??row.points;
-      left.append(hero(row.name,score(points),'#'+number.format(row.rank),'star'));
-      if(board.canAward&&row.accountId!==board.selfId)right.append(adjustment(row));
+      left.append(buildProfile(row,detail));
+      if(board.canAward&&row.accountId!==board.selfId)right.append(adjustment(row,detail));
       if(!detail)return;
       const pending=Math.max(0,detail.earnedUsd-detail.paidUsd);
       const metrics=el('section','metrics');
@@ -300,21 +651,13 @@
       const goals=el('section','card');
       goals.append(progress('next',points,(Math.floor(detail.earnedUsd/100)+1)*10,dollars.format(100),'trophy'),
         progress('promotion',points,(detail.promotions+1)*1000,'+1','up'),el('p','muted',t('rules')));
-      left.append(metrics,goals);
-      if(board.canManage&&pending>=100)right.append(payment(row,pending));
-      const ledger=el('section','card'),entries=el('ol','rows');
-      ledger.append(el('h3','',t('history')),entries);right.append(ledger);
-      if(!detail.history.length)entries.append(el('li','muted',t('none')));
-      for(const record of detail.history){
-        const item=el('li','event');
-        const date=Date.parse(record.createdAt);
-        const value=record.paidUsd>0?t('paidTitle')+' · '+dollars.format(record.paidUsd):signed(record.delta);
-        item.append(el('bdi','eventValue',value),el('small','muted',Number.isFinite(date)?timestamp.format(date):''));
-        if(record.note)item.append(el('bdi','eventNote',record.note));
-        if(record.earnedUsd>0)item.append(el('bdi','earned','+ '+dollars.format(record.earnedUsd)));
-        if(record.promotions>0)item.append(el('bdi','earned',t('promotions')+' +'+number.format(record.promotions)));
-        entries.append(item);
-      }
+      const ledger=historyPanel(detail);
+      const privateBlock=(...nodes)=>{for(const n of nodes)n.dataset.rewardPrivate='';return nodes;};
+      if(points<detail.earnedUsd/10)goals.append(el('p','muted',t('recovery')));
+      left.append(privateTools(shell,ledger,detail),...privateBlock(goals,metrics,awards(detail)));
+      if(row.accountId===board.selfId)left.append(...privateBlock(calculator(row,detail)));
+      if(board.canManage&&pending>=100)right.append(...privateBlock(payment(row,pending)));
+      right.append(...privateBlock(ledger));
     }
     async function read(id,message='',showCelebration=false){
       if(writing||!check())return;
@@ -332,6 +675,10 @@
           if(!check()||generation!==epoch)return;
           if(detail?.accountId!==id||!Array.isArray(detail.history))throw Error('INVALID_RESPONSE');
           renderDetail(row,detail);
+          if(generation===1&&focusId===board.selfId&&awardId){
+            const earned=detail.history.find(item=>item.id===awardId&&hasAward(item));
+            if(earned){openMoment(earned,body.querySelector('[data-reward-action=viewActivity]')||heading,detail);return;}
+          }
           if(generation===1&&focusId===board.selfId&&detail.history[0]?.delta>0)showCelebration=true;
         }else if(row&&board.canAward)renderDetail(row,null);
         else renderBoard();

@@ -47,6 +47,7 @@ async function setup(t,engine,android,lang){
 const sheet='#wfChatAccess',primary=sheet+'>button';
 test('Android requests only missing grants, handles refusal, settings and explicit push binding',async t=>{
   const page=await setup(t,chromium,true,'ar');
+  await page.getByText(/بطارية واو شات/).waitFor();
   await page.locator(primary).tap();
   await page.waitForSelector('[data-permission=camera][data-state=denied]');
   await page.waitForSelector('[data-permission=location][data-state=allowed]');

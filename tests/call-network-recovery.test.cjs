@@ -494,6 +494,39 @@ test('a failed renewal, reversed clock and stalled statistics cannot suppress me
  }finally{f.manager.stop();}
 });
 
+test('a hidden thaw recovers a missed Wi-Fi handoff once without opening the muted mic',async()=>{
+ const f=await fixture();
+ try{
+  f.manager.micToggle();f.context.document.hidden=true;
+  f.listeners.get('document:visibilitychange')();
+  const freeze=f.listeners.get('document:freeze'),resume=f.listeners.get('document:resume');
+  freeze();resume();await f.tick(500);assert.equal(f.pc.restarts,0);
+  freeze();f.context.navigator.connection.type='cellular';
+  resume();resume();f.listeners.get('connection:change')();await f.tick(500);
+  assert.equal(f.pc.restarts,1);assert.equal(f.track.enabled,false);
+  f.pc.setState('connected');f.context.document.hidden=false;
+  f.listeners.get('document:visibilitychange')();await f.tick(500);
+  assert.equal(f.pc.restarts,1);assert.equal(f.track.enabled,false);
+ }finally{f.manager.stop();}
+ assert.equal(f.listeners.size,0);
+});
+
+test('hidden thaw waits for connectivity and drops an expired session before retrying',async()=>{
+ const f=await fixture();
+ try{
+  f.context.document.hidden=true;
+  const freeze=f.listeners.get('document:freeze'),resume=f.listeners.get('document:resume');
+  freeze();f.context.navigator.onLine=false;resume();await f.tick(1000);
+  assert.equal(f.pc.restarts,0);
+  f.context.navigator.onLine=true;f.listeners.get('online')();await f.tick(500);
+  assert.equal(f.pc.restarts,1);
+  freeze();f.api.getSession=()=>({authenticated:true,userId:f.me,sessionVersion:2});
+  resume();await f.tick(8000);
+  assert.equal(f.track.readyState,'ended');assert.equal(f.pc.restarts,1);
+  assert.equal(f.manager.getState().call,null);
+ }finally{f.manager.stop();}
+});
+
 test('wake under the same user but a changed session closes media before polling or reopening the route',async()=>{
  const f=await fixture(),count=f.requests.length;
  f.pc.setState('failed');f.api.getSession=()=>({authenticated:true,userId:f.me,sessionVersion:2});

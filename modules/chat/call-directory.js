@@ -47,7 +47,13 @@
     let page=null,opener=null,version=0,rooms=[],records=[],cursor=0,limit=60,filter='all',loading=false,stale=false,failed=false,uncached=false,selectionDialog=null;
     const permitted=()=>!!userId()&&allowed();
     const current=seq=>!!page&&seq===version&&permitted();
-    function close(){version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
+    function handleBack(event){
+      if(!page||event.key!=='Escape'||event.defaultPrevented||!page.getClientRects().length)return;
+      if(!page.contains(event.target)&&event.target!==doc.body&&!event.target?.closest?.('.wf-chat-dock'))return;
+      if(doc.querySelector('dialog[open],.modal-ov.open,#sidebar.open'))return;
+      event.preventDefault();event.stopPropagation();close();
+    }
+    function close(){doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
     function render(){
       if(!page)return;if(!permitted()){close();return;}
       const header=el('header',null,'wf-call-directory-head'),back=button(tr('back'),close,'wf-directory-icon wf-directory-back','back');
@@ -147,7 +153,7 @@
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
     }
     function open(){if(!permitted()||page)return;opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
-      page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';page.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};load();page.focus({preventScroll:true});}
+      page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);load();page.focus({preventScroll:true});}
     function reconcile(list){
       if(!page)return;if(!permitted()){close();return;}const usable=new Map(list.map(r=>[r.id,r]));
       if(rooms.some(r=>!usable.has(r.id))){load(true);return;}

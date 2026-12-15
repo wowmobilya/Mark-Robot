@@ -210,6 +210,35 @@ for (const [engine, app, width, lang, role] of [
       }
       await preview('detail');
       assert.equal(await panel.locator('img[src=x]').count(),0);
+      assert.equal(await panel.locator('[role=progressbar]').first().getAttribute('aria-valuenow'),'7');
+      await panel.locator('[data-value="5"][data-reward-action=preset]').tap();
+      const estimate=panel.locator('.wr-projection .wr-estimate bdi');
+      assert.match(await estimate.first().innerText(),/^32 /);
+      assert.match(await estimate.last().innerText(),/100/);
+      await action('quality').tap();
+      const reason=panel.locator('[name=note]'),memo=await reason.inputValue();
+      assert.ok(memo.trim());
+      assert.equal(await page.locator('#wfTouchKeyboard[open]').count(),0);
+      await action('minus').tap();
+      assert.equal(await reason.inputValue(),'','clear only automatic reasons when the sign changes');
+      assert.equal(await action('award').isEnabled(),false);
+      await reason.evaluate(n=>{n.value='Reviewed by manager';n.dispatchEvent(new Event('input',{bubbles:true}));});
+      await action('plus').tap();
+      await action('minus').tap();
+      assert.equal(await reason.inputValue(),'Reviewed by manager');
+      if(width<720) await reason.fill('');
+      else {
+        await reason.tap();
+        const pad=page.locator('#wfTouchKeyboard');
+        await pad.waitFor();
+        await page.keyboard.press('Control+a');
+        await page.keyboard.press('Backspace');
+        await pad.locator('[data-action=done]:visible').first().tap();
+        await pad.waitFor({state:'hidden'});
+      }
+      await action('correction').tap();
+      assert.notEqual(await reason.inputValue(),memo);
+      assert.equal(await action('award').isEnabled(),true);
       await fit();
       await action('back').tap();
       await search.waitFor();
@@ -236,6 +265,8 @@ for (const [engine, app, width, lang, role] of [
         assert.doesNotMatch(await panel.innerText(),/Private memo/);
         const delta = panel.locator('[name=delta]');
         const note = panel.locator('[name=note]');
+        await panel.locator('[data-value="5"][data-reward-action=preset]').tap();
+        assert.equal(await panel.locator('.wr-projection .wr-estimate bdi').count(),2,'only points and rank for delegate');
         await delta.fill('0');
         assert.equal(await action('award').isDisabled(),true);
         await delta.fill('-3');
@@ -272,5 +303,229 @@ for (const [engine, app, width, lang, role] of [
     await preview('error');
     console.error({errors,actions:calls.map(data => data.action),panel:(await panel.innerText({timeout:500}).catch(() => '')).slice(0,500)});
     throw error;
+  }
+});
+
+// Exercise the private profile without booting the product five more times per engine.
+// The entry point still checks the account, scope and abort signal for every read.
+async function rewardProfile(page, lang, loaded=[]) {
+  await page.route('**/*',route=>{
+    const file=new URL(route.request().url()).pathname;
+    if(file==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html></html>'});
+    if(!['/assets/wow-furniture-logo.svg','/assets/wow-reward-100.jpg','/assets/wow-reward-ivory.webp'].includes(file))return route.abort();
+    loaded.push(file);return route.fulfill({path:path.join(root,file)});
+  });
+  await page.goto(origin+'/');
+  await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">');
+  for (const name of ['worker-rewards', 'worker-reward-entry']) {
+    await page.addStyleTag({path:path.join(root, name+'.css')});
+    await page.addScriptTag({path:path.join(root, name+'.js')});
+  }
+  await page.evaluate(({lang,workspaceId,workerId,eventMemo}) => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    if (lang === 'tr') html.dataset.wfMotion = 'reduced';
+    const rows = [
+      {accountId:'leader',name:'A',points:1001,rank:1},
+      {accountId:'co-leader',name:'B',points:1001,rank:1},
+      {accountId:workerId,name:'Farid',points:1000,rank:2},
+      {accountId:'peer',name:'C',points:1000,rank:2},
+      {accountId:'starter',name:'D',points:2,rank:3},
+      {accountId:'debt',name:'E',points:-1,rank:4}
+    ];
+    const history = [
+      {delta:2,points:1000,earnedUsd:100,promotions:1,note:eventMemo+' إنجَــاز '+ 'X'.repeat(195)},
+      {delta:10,points:998,note:'Delivery'},
+      {delta:-7,points:988,note:'Correction'},
+      {delta:0,points:995,paidUsd:100}
+    ].map((r,i)=>({id:'event-'+i,createdAt:new Date(Date.UTC(2026,10,20-i)).toISOString(),...r}));
+    const state = window.profileFixture = {active:true,calls:[],rows,
+      detail:{accountId:workerId,points:1000,earnedUsd:10000,paidUsd:100,promotions:1,history}};
+    const client = {async request(action,data,options) {
+      state.calls.push(action);
+      if (!options.authenticated || options.signal.aborted || !state.active) throw Error('Invalid request');
+      if (action === 'workerRewards.notice') return {enabled:true,latest:history[0]};
+      if (action === 'workerRewards.board') return {enabled:true,workspaceId,rows,selfId:workerId};
+      if (action === 'workerRewards.detail' && data.accountId === workerId) return state.detail;
+      throw Error('Unexpected request '+action);
+    }};
+    window.WFAccountAccess = {appAllowed:surface=>surface==='chat' && state.active};
+    const session = {key:'isolated',workspaceId,actor:{id:workerId,role:'sales'},client};
+    window.WFWorkerRewardEntry.connect({surface:'chat',lang:()=>lang,session:()=>state.active?session:null});
+  }, {lang,workspaceId,workerId,eventMemo});
+}
+
+for (const engine of [chromium,webkit]) test('interactive reward profile and ledger '+engine.name(), {timeout:55000}, async t => {
+  const browser = await engine.launch();
+  t.after(()=>browser.close());
+  for (const [lang,width,height,tie] of [
+    ['ar',320,568,'مركز مشترك'], ['en',390,844,'Shared rank'], ['tr',740,380,'Ortak sıra'],
+    ['fr',810,1080,'Ex æquo'], ['ru',1366,768,'Общее место']
+  ]) {
+    const reduced = lang==='ar' || lang==='tr',errors=[];
+    const page = await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:lang==='ar'?'reduce':'no-preference'});
+    page.on('pageerror',error=>errors.push(error.message));
+    page.setDefaultTimeout(4500);
+    await rewardProfile(page,lang);
+    const panel=page.locator('#wfWorkerRewards'),notice=page.locator('[data-reward-notice]');
+    const action=id=>panel.locator('[data-reward-action="'+id+'"]');
+    const fit=async locator=>assert.ok(await locator.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' fits '+width);
+    const expand=notice.locator('[data-reward-expand]');
+    await expand.tap();
+    assert.equal(await expand.getAttribute('aria-expanded'),'true');
+    assert.equal(await notice.getAttribute('data-reward-kind'),'level');
+    assert.equal(await notice.locator('.wf-reward-values > bdi').count(),2);
+    assert.equal(await notice.locator('.wf-reward-emblem > span').evaluate(el=>getComputedStyle(el).animationName!=='none'),!reduced);
+    await fit(notice);
+    await notice.locator('.wf-reward-actions button').first().tap();
+    await panel.locator('.wr-trail').waitFor();
+    assert.equal(await notice.count(),0);
+    assert.equal(await page.locator('img[src=x]').count(),0);
+    assert.equal(await panel.locator('.wr-rankLine').innerText(),tie+' #2');
+    assert.equal(await panel.locator('[data-obtained=true]').count(),3);
+    await action('thousand').tap();
+    assert.equal(await panel.locator('.wr-badgeText').isVisible(),true);
+    await action('thousand').tap();
+    assert.equal(await panel.locator('.wr-badgeText').isVisible(),false);
+    await fit(panel.locator('.wr-content'));
+    await action('hide').tap();
+    assert.equal(await panel.locator('[data-reward-private]:visible,.wr-destination:visible').count(),0);
+    assert.doesNotMatch(await panel.innerText(),/Private memo/);
+    await action('hide').tap();
+    await action('viewActivity').tap();
+    const trail=panel.locator('.wr-trail'),filter=trail.locator('[data-reward-history-filter]');
+    const search=trail.locator('[data-reward-history-search]');
+    assert.equal(await trail.evaluate(el=>el===document.activeElement),true);
+    await fit(trail);
+    const net=await page.evaluate(lang=>new Intl.NumberFormat(lang,{signDisplay:'exceptZero'}).format(5),lang);
+    assert.equal(await trail.locator('[data-total=net] bdi').innerText(),net);
+    await trail.locator('.wr-trailMark').first().tap();
+    assert.equal(await panel.locator('.wr-moment').getAttribute('data-kind'),'positive');
+    assert.equal(await panel.locator('.wr-ribbon').count(),2);
+    assert.equal(await panel.locator('.wr-addressee').textContent(),'Farid');
+    assert.equal(await panel.locator('.wr-imprint').getAttribute('src'),'/assets/wow-furniture-logo.svg');
+    assert.equal(await panel.locator('.wr-note').getAttribute('src'),'/assets/wow-reward-100.jpg');
+    assert.equal(await panel.locator('.wr-bill').evaluate(el=>getComputedStyle(el).animationName!=='none'),!reduced);
+    assert.equal(await panel.locator('.wr-due').count(),1);
+    assert.equal(await action('replay').isVisible(),!reduced);
+    if (reduced) assert.equal(await panel.locator('.wr-confetti').count(),0);
+    else {
+      const pieces=await action('replay').evaluate(btn=>{
+        btn.click();btn.click();return document.querySelectorAll('.wr-confetti').length;
+      });
+      assert.ok(pieces>0 && pieces<=14);
+    }
+    await fit(panel.locator('.wr-moment'));
+    await action('overview').tap();
+    assert.ok(await trail.locator('.wr-trailMark').first().evaluate(el=>el===document.activeElement));
+    for (const [kind,count] of [['gain',2],['loss',1],['payment',1],['milestone',1],['all',4]]) {
+      await filter.selectOption(kind);
+      assert.equal(await trail.locator('.wr-event').count(),count);
+      if(kind==='payment'||kind==='loss'){
+        await trail.locator('.wr-event button').tap();
+        assert.equal(await panel.locator('.wr-moment').getAttribute('data-kind'),kind==='loss'?'negative':'paid');
+        assert.equal(await action('replay').count(),0);
+        assert.equal(await panel.locator('.wr-envelope').count(),0);
+        await action('back').tap();
+        assert.equal(await filter.inputValue(),kind);
+      }
+    }
+    await search.fill('انجاز');
+    assert.equal(await trail.locator('.wr-event').count(),1);
+    await filter.selectOption('loss');
+    assert.equal(await trail.locator('.wr-event').count(),0);
+    assert.deepEqual(await page.evaluate(()=>profileFixture.calls),['workerRewards.notice','workerRewards.board','workerRewards.detail']);
+
+    // Previously crossed 1,000. At 987, regaining 13 gives no new reward or promotion.
+    await page.evaluate(()=>{
+      const {detail,rows}=profileFixture;
+      detail.points=rows[2].points=987;rows[2].rank=3;rows[4].rank=4;rows[5].rank=5;
+      detail.history.unshift({id:'adjust',delta:-13,points:987,note:'Adjustment'});
+    });
+    await action('refresh').tap();
+    const planner=panel.locator('.wr-planner'),slider=planner.locator('input'),forecast=planner.locator('.wr-estimate bdi');
+    assert.equal(await panel.locator('[role=progressbar]').first().getAttribute('aria-valuenow'),'0');
+    assert.equal(await panel.locator('[data-obtained=true]').count(),3);
+    await planner.locator('summary').tap();
+    assert.equal(await slider.inputValue(),'23');
+    assert.match(await forecast.last().innerText(),/100/);
+    await slider.fill('13');
+    assert.equal(await forecast.count(),3);
+    assert.equal(await forecast.nth(1).innerText(),'#2');
+    assert.match(await forecast.last().innerText(),/^10 /);
+    await slider.fill('14');
+    assert.equal(await forecast.nth(1).innerText(),'#1');
+    await action('back').tap();
+    await action('podium').tap();
+    assert.equal(await panel.locator('.wr-row').count(),4);
+    await action('recoveryGroup').tap();
+    assert.equal(await panel.locator('.wr-row').count(),1);
+    await action('reset').tap();
+    assert.equal(await panel.locator('.wr-row').count(),6);
+    await page.evaluate(()=>{
+      const {rows}=profileFixture;
+      rows[2].points=0;rows[2].rank=4;rows[4].rank=3;
+      Object.assign(profileFixture.detail,{points:0,earnedUsd:0,paidUsd:0,promotions:0,history:[]});
+    });
+    await action('profile').tap();
+    await trail.waitFor();
+    assert.equal(await trail.locator('.wr-event').count(),0);
+    assert.equal(await action('viewActivity').count(),0);
+    await planner.locator('summary').tap();
+    await action('promotion').tap();
+    assert.equal(await slider.inputValue(),'1000');
+    assert.equal(await forecast.last().innerText(),'+1');
+    await page.evaluate(()=>{
+      const {rows,detail}=profileFixture;
+      detail.points=rows[2].points=-12;rows[2].rank=5;rows[5].rank=4;
+      detail.history.push({id:'loss',delta:-12,points:-12,note:'Correction'});
+    });
+    await action('refresh').tap();
+    await planner.locator('summary').tap();
+    assert.equal(await slider.inputValue(),'22');
+    assert.equal(await action('promotion').count(),0,'1,012 points exceeds the projection limit');
+    assert.equal(await panel.locator('[role=progressbar]').first().getAttribute('aria-valuenow'),'0');
+    await action('hide').tap();
+    await action('refresh').tap();
+    await panel.locator('.wr-concealed').waitFor();
+    assert.equal(await action('hide').getAttribute('aria-pressed'),'true');
+    assert.equal(await panel.locator('[data-reward-private]:visible,.wr-destination:visible').count(),0);
+    await page.evaluate(()=>{profileFixture.active=false;window.dispatchEvent(new Event('wf-cloud-session-change'));});
+    await panel.waitFor({state:'detached'});
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
+
+for (const engine of [chromium,webkit]) test('a personalized envelope opens only its own earned event '+engine.name(), async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  for(const stale of [false,true]){
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    const loaded=[];
+    await rewardProfile(page,'ar',loaded);
+    await page.locator('[data-reward-envelope]').waitFor();
+    await page.evaluate(stale=>{
+      const {rows,detail}=profileFixture;
+      rows[2].name='أحمد الشامي';
+      if(stale)detail.history[0]={...detail.history[0],id:'another-event'};
+    },stale);
+    await page.locator('[data-reward-envelope]').tap();
+    if(stale){
+      await page.locator('.wr-trail').waitFor();
+      assert.equal(await page.locator('.wr-envelope').count(),0);
+    }else{
+      await page.locator('.wr-addressee').waitFor();
+      assert.equal(await page.locator('.wr-addressee').innerText(),'أحمد الشامي');
+      await page.evaluate(()=>Promise.all([...document.querySelectorAll('.wr-envelope img')].map(i=>i.decode())));
+      assert.equal(new Set(loaded).size,3);
+      const replay=page.locator('[data-reward-action=replay]');
+      await replay.tap();await replay.tap();
+      await page.locator('[data-reward-action=overview]').tap();
+      await page.locator('.wr-trail').waitFor();
+      assert.equal(await page.locator('.wr-envelope').count(),0);
+    }
+    assert.deepEqual(await page.evaluate(()=>profileFixture.calls),['workerRewards.notice','workerRewards.board','workerRewards.detail']);
+    await page.close();
   }
 });
