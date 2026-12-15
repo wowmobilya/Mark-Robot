@@ -34,9 +34,8 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
   const exp=Math.floor(Date.now()/1000)+3600;
   async function fetch(actor=owner,app='accounting',after='',claims={},language='ar'){
     const jwt={role:'authenticated',sub:actor.userId,session_id:actor.sessionId,exp,...claims};
-    await rows("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(jwt)]);
-    await db.exec('set local role authenticated');
-    const result=await value('select public.wow_business_catchup($1,$2,$3)',[app,after,language]);
+    await db.exec('set local role service_role');
+    const result=await value('select public.wow_business_catchup($1,$2,$3,$4::jsonb)',[app,after,language,JSON.stringify(jwt)]);
     await db.exec('reset role');
     return result;
   }
@@ -48,7 +47,7 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
   }
   await isolate('only an authenticated, matching session and an allowlisted app are accepted',async()=>{
     for(const role of ['anon','authenticated','service_role']){
-      assert.equal(await value("select has_function_privilege($1,'public.wow_business_catchup(text,text,text)','execute')",[role]),role==='authenticated');
+      assert.equal(await value("select has_function_privilege($1,'public.wow_business_catchup(text,text,text,jsonb)','execute')",[role]),role==='service_role');
     }
     assert.equal(await value("select has_table_privilege('authenticated','public.wow_push_events','select')"),false);
     assert.deepEqual(await fetch(),empty);
@@ -73,6 +72,34 @@ test('Accounting and Showroom missed notices on the provider schema',async t=>{
     assert.deepEqual(await fetch(worker),empty);
     assert.deepEqual(await fetch(worker,'showroom'),empty);
     assert.deepEqual(await fetch(other),empty);
+    // Verify the actual Auth -> Edge -> service RPC -> redacted result boundary.
+    const {businessRemote,businessCatchup}=await import('../supabase/functions/wow-cloud/business-catchup.mjs');
+    const base='https://fixture.invalid',session={role:'authenticated',sub:owner.userId,session_id:owner.sessionId,exp};
+    const authorization='Bearer fixture.'+Buffer.from(JSON.stringify(session)).toString('base64url')+'.fixture';
+    const remote=businessRemote({url:base,apikey:'public',serviceKey:'sb_secret_fixture',fetcher:async(url,options)=>{
+      if(url.pathname==='/auth/v1/user'){
+        assert.equal(options.headers.authorization,authorization);
+        return Response.json({id:owner.userId});
+      }
+      assert.equal(url.pathname,'/rest/v1/rpc/wow_business_catchup');
+      assert.equal(options.headers.apikey,'sb_secret_fixture');
+      const args=JSON.parse(options.body);
+      await db.exec('set local role service_role');
+      try{
+        return Response.json(await value('select public.wow_business_catchup($1,$2,$3,$4::jsonb)',
+          [args.p_app,args.p_after,args.p_language,JSON.stringify(args.p_session)]));
+      }finally{await db.exec('reset role');}
+    }});
+    for(const app of ['accounting','showroom']){
+      const response=await businessCatchup(new Request(base,{method:'POST',
+        headers:{authorization,apikey:'public','Content-Type':'application/json'},
+        body:JSON.stringify({action:'app.'+app+'.catchup',after:'',language:'ar'})}),remote);
+      assert.equal(response.status,200);
+      const result=await response.json();
+      const ids=first.items.filter(i=>app==='accounting'||['payment','proforma'].includes(i.event.kind)).map(i=>i.event.id);
+      assert.deepEqual(result.items.map(i=>i.eventId),ids);
+      assert.ok(!JSON.stringify(result).includes(owner.userId));
+    }
     for(const {event,recipient} of first.items){
       const payload=formatPushPayload(event,recipient);
       assert.equal(payload.userId,owner.userId);

@@ -7,10 +7,11 @@ create index if not exists wow_business_workflow_page on public.wow_push_events(
  where record_store='workflow';
 create index if not exists wow_business_gallery_page on public.wow_gallery_notification_outbox(workspace_id,recipient_id,created_at,id);
 
-create or replace function public.wow_business_catchup(p_app text,p_after text,p_language text)
+drop function if exists public.wow_business_catchup(text,text,text);
+create or replace function public.wow_business_catchup(p_app text,p_after text,p_language text,p_session jsonb)
 returns jsonb language plpgsql stable strict security definer set search_path='' as $$
 declare
- claims jsonb:=auth.jwt();
+ claims jsonb:=p_session;
  uid uuid;
  sid uuid;
  account record;
@@ -24,7 +25,7 @@ declare
  delivery_until timestamptz;
  items jsonb:='[]';
 begin
- -- Only PostgREST's verified JWT supplies the user and session. In particular,
+ -- Only the server supplies the verified user and session. In particular,
  -- no identity or workspace can be supplied via the cursor or user metadata.
  if p_app not in ('accounting','showroom') or p_language not in ('ar','en','tr','fr','ru')
     or claims->>'role' is distinct from 'authenticated'
@@ -33,7 +34,7 @@ begin
     or coalesce(claims->>'sub','') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
     or coalesce(claims->>'session_id','') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
  then return null;end if;
- uid:=auth.uid();
+ uid:=(claims->>'sub')::uuid;
  sid:=(claims->>'session_id')::uuid;
  if p_after<>'' then
    if p_after !~ '^[0-9]{16}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return null;end if;
@@ -107,6 +108,6 @@ begin
  end loop;
  return jsonb_build_object('next',next_cursor,'more',has_more,'items',items);
 end $$;
-revoke all on function public.wow_business_catchup(text,text,text) from public,anon,authenticated,service_role;
-grant execute on function public.wow_business_catchup(text,text,text) to authenticated;
+revoke all on function public.wow_business_catchup(text,text,text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.wow_business_catchup(text,text,text,jsonb) to service_role;
 commit;

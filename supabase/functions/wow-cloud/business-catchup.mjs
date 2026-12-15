@@ -9,23 +9,43 @@ const allowed={
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const cursor=value=>value===''||(typeof value==='string'&&/^\d{16}:/.test(value)&&uuid.test(value.slice(17)));
 
-// Only the user bearer goes through. The project URL and public API key
-// come from the function environment, never request headers or JSON.
-export function businessRemote({url,apikey,origins=defaults,fetcher=fetch}){
+// Validate the original bearer with Auth before using any of its claims.
+// The RPC accepts only the service identity and receives no client-provided IDs.
+export function businessRemote({url,apikey,serviceKey,origins=defaults,fetcher=fetch}){
   const endpoint=new URL('/rest/v1/rpc/wow_business_catchup',url);
+  const auth=new URL('/auth/v1/user',endpoint);
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password)throw Error('Invalid project URL');
   return {
     origins,
     async businessCatchup({app,after,language,authorization}){
-      if(!apikey||apikey.startsWith('sb_secret_'))throw Error('Missing public key');
+      if(!apikey||apikey.startsWith('sb_secret_')||!serviceKey||serviceKey===apikey)throw Error('Missing configuration');
+      const token=authorization.slice(7);
+      if(!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/.test(token))return null;
+      const signal=AbortSignal.timeout(9000);
+      const check=await fetcher(auth,{method:'GET',redirect:'error',signal,headers:{apikey,authorization}});
+      if(!check.ok){
+        await check.body?.cancel();
+        if([400,401,403].includes(check.status))return null;
+        throw Error('Unavailable');
+      }
+      const user=await check.json();
+      let claims;
+      try{
+        const part=token.split('.')[1].replaceAll('-','+').replaceAll('_','/');
+        claims=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(part),c=>c.charCodeAt(0))));
+      }catch{return null;}
+      if(!user||user.is_anonymous||!claims||claims.role!=='authenticated'||claims.is_anonymous||
+         user.id!==claims.sub||!uuid.test(user.id)||!uuid.test(claims.session_id)||
+         !Number.isSafeInteger(claims.exp)||claims.exp*1000<=Date.now())return null;
       const response=await fetcher(endpoint,{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
-        headers:{apikey,authorization,'Content-Type':'application/json'},
-        body:JSON.stringify({p_app:app,p_after:after,p_language:language})
+        method:'POST',redirect:'error',signal,
+        headers:{apikey:serviceKey,'Content-Type':'application/json',
+          ...(serviceKey.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+serviceKey})},
+        body:JSON.stringify({p_app:app,p_after:after,p_language:language,
+          p_session:{role:'authenticated',sub:user.id,session_id:claims.session_id,exp:claims.exp}})
       });
       if(!response.ok){
         await response.body?.cancel();
-        if(response.status===401||response.status===403)return null;
         throw Error('Unavailable');
       }
       return response.json();

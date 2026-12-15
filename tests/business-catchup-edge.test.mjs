@@ -63,21 +63,45 @@ test('invalid action, identity override, malformed cursor, oversized stream or m
   assert.equal(calls,0);
 });
 
-test('RPC always uses the project public key and original bearer, never caller URL, cookies, key or redirects',async()=>{
-  let sent;
-  const remote=businessRemote({url:'https://project.invalid',apikey:'sb_publishable_test',fetcher:(url,opts)=>{
-    sent={url:String(url),...opts};
+const session={role:'authenticated',sub:uuid(),session_id:uuid(),exp:Math.floor(Date.now()/1000)+3600};
+const bearer=claims=>'Bearer header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
+
+test('only Auth gets the original bearer, only the fixed project RPC gets the service credential and verified session',async()=>{
+  const sent=[];
+  const authorization=bearer({...session,untrusted:'ignored'});
+  const remote=businessRemote({url:'https://project.invalid',apikey:'sb_publishable_test',serviceKey:'sb_secret_fixture',fetcher:(url,opts)=>{
+    sent.push({url:String(url),...opts});
+    if(sent.length===1)return Response.json({id:session.sub,is_anonymous:false});
     return Response.json({next,more:true,items:[]});
   }});
   const result=await businessCatchup(post({after,action:'app.showroom.catchup',language:'tr'},
-    {cookie:'private','x-forwarded-host':'external.invalid'},'https://external.invalid/unused'),remote);
+    {authorization,cookie:'private','x-forwarded-host':'external.invalid'},'https://external.invalid/unused'),remote);
   assert.deepEqual(await result.json(),{ok:true,next,more:true,items:[]});
-  assert.equal(sent.url,'https://project.invalid/rest/v1/rpc/wow_business_catchup');
-  assert.equal(sent.redirect,'error');
-  assert.equal(sent.method,'POST');
-  assert.ok(sent.signal instanceof AbortSignal);
-  assert.deepEqual(sent.headers,{authorization,apikey:'sb_publishable_test','Content-Type':'application/json'});
-  assert.deepEqual(JSON.parse(sent.body),{p_app:'showroom',p_after:after,p_language:'tr'});
+  assert.equal(sent.length,2);
+  const [check,rpc]=sent;
+  assert.equal(check.url,'https://project.invalid/auth/v1/user');
+  assert.equal(check.method,'GET');
+  assert.deepEqual(check.headers,{authorization,apikey:'sb_publishable_test'});
+  assert.equal(check.redirect,'error');
+  assert.equal(rpc.url,'https://project.invalid/rest/v1/rpc/wow_business_catchup');
+  assert.equal(rpc.redirect,'error');
+  assert.equal(rpc.method,'POST');
+  assert.ok(rpc.signal instanceof AbortSignal);
+  assert.deepEqual(rpc.headers,{apikey:'sb_secret_fixture','Content-Type':'application/json'});
+  assert.deepEqual(JSON.parse(rpc.body),{p_app:'showroom',p_after:after,p_language:'tr',p_session:session});
+});
+
+test('unverified, expired, mismatched and anonymous sessions cannot trigger a privileged request',async()=>{
+  for(const [claims,user,status=200] of [[session,{},401],[session,{id:uuid()}],[session,{id:session.sub,is_anonymous:true}],
+    [{...session,session_id:null},{id:session.sub}],[{...session,exp:1},{id:session.sub}],
+    [{...session,role:'anon'},{id:session.sub}],[{...session,is_anonymous:true},{id:session.sub}]]){
+    let calls=0;
+    const remote=businessRemote({url:'https://project.invalid',apikey:'public',serviceKey:'fixture',fetcher:(url)=>{
+      calls++;assert.equal(url.pathname,'/auth/v1/user');return Response.json(user,{status});
+    }});
+    await failure(await businessCatchup(post({},{authorization:bearer(claims)}),remote),403,'RECOVERY_DENIED');
+    assert.equal(calls,1);
+  }
 });
 
 test('accounting and showroom return only localized display fields for each authorized type',async()=>{
@@ -131,7 +155,7 @@ test('a partial, non-advancing or cross-app page never commits a cursor',async()
 test('denied and transient recovery use isolated error codes and never leak SQL diagnostics',async()=>{
   await failure(await businessCatchup(post(),{businessCatchup:()=>null}),403,'RECOVERY_DENIED');
   for(const status of [401,403,429,500,302]){
-    const remote=businessRemote({url:endpoint,apikey:'public',fetcher:()=>new Response('private',{status})});
+    const remote=businessRemote({url:endpoint,apikey:'public',serviceKey:'fixture',fetcher:()=>new Response('private',{status})});
     const denied=status===401||status===403;
     await failure(await businessCatchup(post(),remote),denied?403:503,denied?'RECOVERY_DENIED':'RECOVERY_UNAVAILABLE');
   }

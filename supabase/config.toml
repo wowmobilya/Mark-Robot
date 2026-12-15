@@ -11,7 +11,7 @@ verify_jwt = false
 entrypoint = "./functions/wow-management-catchup/index.ts"
 
 [functions.wow-business-catchup]
-# Forward the session JWT to the authenticated-only RPC for verification.
+# Check the user with Auth, then call the service-only session RPC.
 verify_jwt = false
 entrypoint = "./functions/wow-business-catchup/index.ts"
 
