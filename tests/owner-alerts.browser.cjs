@@ -73,7 +73,7 @@ test('admin service worker displays only approval notices and scopes their desti
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:process.platform==='win32'?['--disable-features=NativeNotifications']:[]});
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,channel:process.platform==='win32'&&!process.env.CHROMIUM_PATH?'chromium':undefined,args:process.platform==='win32'?['--disable-features=NativeNotifications']:[]});
     const ctx=await browser.newContext({permissions:['notifications']}),page=await ctx.newPage();
     const origin='http://127.0.0.1:'+server.address().port,base=origin+'/platform/';
     await page.goto(base);const cdp=await ctx.newCDPSession(page);
@@ -86,8 +86,17 @@ test('admin service worker displays only approval notices and scopes their desti
     await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify({...message,kind:'support.reply'})});
     await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify({...message,params:{workspaceId:'../bad'}})});
     await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify(message)});
-    await page.waitForFunction(async()=>!!(await (await navigator.serviceWorker.ready).getNotifications()).length);
-    const notices=await page.evaluate(async()=> (await (await navigator.serviceWorker.ready).getNotifications()).map(n=>({tag:n.tag,title:n.title,data:n.data,body:n.body})));
+    // A browser-generated fallback can appear transiently for the two discarded
+    // events. Wait for the actual approval and assert the entire same snapshot.
+    const notices=await page.evaluate(async tag=>{
+      const reg=await navigator.serviceWorker.ready,until=performance.now()+6000;
+      do {
+        const active=await reg.getNotifications();
+        if(active.some(n=>n.tag===tag))return active.map(n=>({tag:n.tag,title:n.title,data:n.data,body:n.body}));
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }while(performance.now()<until);
+      throw new Error('Owner approval notification was not displayed');
+    },'wow-owner-approval/'+id);
     assert.deepEqual(notices,[{title:'إدارة مارك',tag:'wow-owner-approval/'+id,data:{workspaceId:id},body:'طلب تفعيل مالك جديد في إدارة الشركات.'}]);
     await page.addScriptTag({url:base+'install.js'});
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);

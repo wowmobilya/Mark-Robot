@@ -375,3 +375,51 @@ html.platform-auth-screen[data-auth-keyboard=true] main>header .platform-brand i
 
 html.platform-auth-screen .platform-auth-language{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;height:44px;min-width:55px;padding:5px 7px;font-size:12px;border-radius:12px}
 html[data-wf-motion=reduced].platform-auth-screen #content>.platform-login>button[type=submit]:active{transform:none}
+/* The mobile permission sheet uses the login palette, including night mode. */
+html.platform-auth-screen #content>.platform-login>button.ma-device-access{
+ display:block;grid-column:1/-1;min-block-size:44px;inline-size:100%;background:transparent;
+ color:var(--auth-ink);border:none;box-shadow:none;font:inherit;font-weight:600;cursor:pointer
+}
+dialog.ma-device-prompt{
+ inline-size:min(430px,calc(100vw - 26px));max-inline-size:100%;
+ max-block-size:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overflow:auto;overscroll-behavior:contain;margin:auto;padding:clamp(15px,4.5vw,24px);
+ border:1px solid color-mix(in srgb,var(--auth-ink) 14%,transparent);border-radius:26px;
+ background:var(--card,#fff);color:var(--auth-ink);text-align:start;
+ font:inherit;line-height:1.6;box-shadow:0 20px 70px #0003;box-sizing:border-box
+}
+dialog.ma-device-prompt[open]{display:grid;gap:12px}
+dialog.ma-device-prompt::backdrop{background:rgba(3,13,23,.58);backdrop-filter:blur(5px)}
+.ma-device-heading,.ma-device-row{display:flex;gap:10px;align-items:center}
+.ma-device-heading>div{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.ma-device-heading h2:focus{outline:none}
+.ma-device-heading img{object-fit:contain;flex:none}
+.ma-device-heading h2,.ma-device-prompt p{margin:0;color:inherit;line-height:1.55}
+.ma-device-heading h2{font-size:1.32rem;font-weight:750}
+.ma-device-prompt p,.ma-device-heading small{font-size:.89rem;font-weight:450;opacity:.88}
+.ma-device-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;padding:13px;gap:10px;
+ border-radius:18px;background:color-mix(in srgb,var(--auth-glow) 10%,var(--card,#fff))}
+.ma-device-row svg{display:block;width:25px;height:25px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ma-device-row p{font-size:.81rem}
+.ma-device-prompt button{cursor:pointer;min-block-size:46px;min-inline-size:48px;touch-action:manipulation;
+ padding:8px 14px;border:0;box-shadow:none;border-radius:14px;font:inherit;font-weight:650;
+ color:var(--auth-ink);background:var(--card,#fff);line-height:1.5}
+.ma-device-row button{font-size:.86rem;max-width:9rem;overflow-wrap:anywhere}
+.ma-device-prompt button:disabled{opacity:.82;cursor:default;background:transparent;font-weight:500;padding-inline:3px}
+.ma-device-prompt button[data-state=granted]{color:var(--auth-online)}
+.ma-device-prompt .ma-device-continue{color:var(--card,#fff);background:var(--auth-ink)}
+.ma-device-prompt .ma-device-later{background:transparent;padding-inline:4px;font-weight:550;font-size:.85rem}
+.ma-device-prompt .ma-device-note:empty,.ma-device-prompt [hidden]{display:none}
+.ma-device-prompt button:focus-visible,.ma-device-access:focus-visible{outline:2px solid var(--auth-glow);outline-offset:3px}
+@media(max-width:360px){
+ .ma-device-heading{flex-wrap:wrap}
+ .ma-device-heading img{width:38px;height:38px}
+ .ma-device-heading h2{font-size:1.1rem}
+ .ma-device-row{grid-template-columns:26px minmax(0,1fr)}
+ .ma-device-row button{grid-column:1/-1;max-width:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) .ma-device-prompt[open]{animation:ma-device-in .2s ease-out both}
+ html:not([data-wf-motion=reduced]) .ma-device-prompt button:not(:disabled):active{transform:scale(.98)}
+}
+@keyframes ma-device-in{from{opacity:.2;transform:translateY(10px)}to{opacity:1;transform:none}}

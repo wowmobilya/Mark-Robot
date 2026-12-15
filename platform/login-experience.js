@@ -41,6 +41,148 @@
     try{const u=new URL(endpoint,location.href);u.pathname=u.pathname.replace(/\/$/,'')+'/health';u.search='';u.hash='';return u.href;}
     catch{return null;}
   }
+  // Permission choices belong to this phone, never to an account or company.
+  const phoneWords={
+    ar:['أذونات الهاتف','اختر ما تحتاجه','يمكنك تسجيل الدخول الآن وتغيير اختيارك لاحقًا.','الكاميرا','لمسح رمز الدعوة. يمكنك أيضًا لصق الرابط.','الإشعارات','فعّل تنبيهات حسابك من الإعدادات بعد الدخول.','سماح','مسموح','محظور','غير متاح','متابعة للدخول','لاحقًا','لتغيير الإذن المحظور، افتح إعدادات الموقع على هاتفك.','لم يكتمل الطلب. يمكنك المحاولة لاحقًا.','جارٍ الطلب…'],
+    en:['Phone permissions','Choose what you need','You can sign in now and change these choices later.','Camera','Scan an invitation code or paste a link instead.','Notifications','Enable account alerts in Settings after signing in.','Allow','Allowed','Blocked','Unavailable','Continue to sign in','Later','To change a blocked permission, open site settings on your phone.','Request incomplete. You can try again later.','Requesting…'],
+    tr:['Telefon izinleri','İhtiyacınız olanı seçin','Şimdi giriş yapabilir ve seçimlerinizi sonra değiştirebilirsiniz.','Kamera','Davet kodunu tarayın veya bağlantıyı yapıştırın.','Bildirimler','Girişten sonra hesap bildirimlerini ayarlardan açın.','İzin ver','İzinli','Engelli','Kullanılamıyor','Girişe devam et','Daha sonra','Engellenen izni değiştirmek için telefonda site ayarlarını açın.','İstek tamamlanmadı. Daha sonra tekrar deneyebilirsiniz.','İsteniyor…'],
+    fr:['Autorisations du téléphone','Choisissez vos accès','Vous pouvez vous connecter et modifier vos choix plus tard.','Caméra','Scannez le code d’invitation ou collez le lien.','Notifications','Activez les alertes du compte dans les réglages après connexion.','Autoriser','Autorisé','Bloqué','Indisponible','Continuer vers la connexion','Plus tard','Pour modifier une autorisation bloquée, ouvrez les paramètres du site sur votre téléphone.','Demande inachevée. Réessayez plus tard.','En attente…'],
+    ru:['Разрешения телефона','Выберите нужные функции','Можно войти сейчас и изменить выбор позже.','Камера','Сканируйте код приглашения или вставьте ссылку.','Уведомления','После входа включите оповещения аккаунта в настройках.','Разрешить','Разрешено','Запрещено','Недоступно','Перейти ко входу','Позже','Изменить заблокированное разрешение можно в настройках сайта на телефоне.','Запрос не завершён. Повторите позже.','Ожидание…']
+  };
+  const phoneKey='mark.admin.phone-choice.v1';
+  let phoneSeen=false;
+  function phoneSetup(form,language){
+    const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+    const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.userAgentData?.mobile||
+      (navigator.maxTouchPoints>0&&(installed||/Macintosh/.test(navigator.userAgent)));
+    if(!form||!mobile||typeof window.HTMLDialogElement?.prototype?.showModal!=='function')return;
+    const t=phoneWords[language]||phoneWords.en;
+    const trigger=node('button','ma-device-access',t[0]);
+    trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');
+    const modal=node('dialog','ma-device-prompt'),title=node('h2','',t[1]),intro=node('p','',t[2]);
+    modal.lang=language;modal.dir=language==='ar'?'rtl':'ltr';
+    modal.setAttribute('aria-labelledby','ma-device-title');title.id='ma-device-title';
+    modal.setAttribute('aria-describedby','ma-device-intro');intro.id='ma-device-intro';
+    modal.dataset.markMotion='dialog';
+    const header=node('div','ma-device-heading'),brand=node('img');
+    brand.src='admin-icon-192.png?v=624';brand.alt='';brand.width=52;brand.height=52;
+    const caption=node('div');caption.append(node('small','',t[0]),title);
+    header.append(brand,caption);modal.append(header,intro);
+    const safe=window.isSecureContext,cam=safe&&!!navigator.mediaDevices?.getUserMedia;
+    const push=safe&&!!window.Notification?.requestPermission&&'serviceWorker' in navigator&&!!window.PushManager;
+    const hint=node('p','ma-device-note');hint.setAttribute('role','status');
+    const proceed=node('button','ma-device-continue',t[11]),later=node('button','ma-device-later',t[12]);
+    proceed.type=later.type='button';
+    let autoTimer,disposed=false,busy='',generation=0,cameraPermission=null;
+    const seen=()=>{try{return phoneSeen||localStorage.getItem(phoneKey)==='1';}catch{return phoneSeen;}};
+    function remember(){
+      phoneSeen=true;
+      try{localStorage.setItem(phoneKey,'1');}catch{}
+    }
+    const states={camera:cam?'prompt':'missing',notifications:push?Notification.permission:'missing'};
+    const buttons={};
+    const glyphs={
+      camera:'M3 9Q3 7 5 7H8L10 4H14L16 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
+      notifications:'M5 10a7 7 0 1 1 14 0v3l2 4H3l2-4zM10 20q2 3 4 0'
+    };
+    for(const [key,i] of [['camera',3],['notifications',5]]){
+      const row=node('div','ma-device-row'),text=node('div'),button=node('button');
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',glyphs[key]);svg.append(path);
+      text.append(node('strong','',t[i]),node('p','',t[i+1]));
+      button.type='button';button.dataset.permission=key;buttons[key]=button;
+      button.onclick=()=>request(key);
+      row.append(svg,text,button);modal.append(row);
+    }
+    header.append(later);modal.append(hint,proceed);
+    title.tabIndex=-1;
+    function draw(error=false){
+      if(disposed)return;
+      for(const [key,btn] of Object.entries(buttons)){
+        const state=states[key];
+        const label=busy===key?15:state==='granted'?8:state==='denied'?9:state==='missing'?10:7;
+        btn.disabled=!!busy||label!==7;
+        btn.dataset.state=state;btn.textContent=t[label];
+        btn.setAttribute('aria-label',t[key==='camera'?3:5]+' · '+t[label]);
+      }
+      hint.textContent=error?t[14]:Object.values(states).includes('denied')?t[13]:'';
+      later.hidden=!Object.values(states).some(s=>s==='default'||s==='prompt');
+    }
+    function refresh(){
+      if(disposed||busy)return;
+      if(push)states.notifications=Notification.permission;
+      if(cameraPermission)states.camera=cameraPermission.state;
+      draw();
+    }
+    async function request(key){
+      if(disposed||!modal.open||busy||buttons[key].disabled)return;
+      const current=++generation;
+      busy=key;draw();
+      let error=false;
+      try{
+        if(key==='camera'){
+          const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+          // The preflight never displays, stores or uploads a frame, even after dismissal.
+          for(const track of stream.getTracks())track.stop();
+          if(disposed||current!==generation)return;
+          states.camera='granted';
+        }else{
+          const result=await Notification.requestPermission();
+          if(disposed||current!==generation)return;
+          states.notifications=result;
+        }
+      }catch(e){
+        if(disposed||current!==generation)return;
+        if(key==='camera'&&e.name==='NotFoundError')states.camera='missing';
+        else if(key==='camera'&&cameraPermission?.state==='denied')states.camera='denied';
+        else if(key==='notifications'&&Notification.permission==='denied')states.notifications='denied';
+        else error=true;
+      }finally{
+        if(!disposed&&current===generation){busy='';draw(error);}
+      }
+    }
+    function open(){
+      if(disposed||modal.open||!form.isConnected||document.querySelector('dialog[open]'))return;
+      clearTimeout(autoTimer);refresh();
+      try{modal.showModal();title.focus({preventScroll:true});}catch{return;}
+    }
+    function finish(){
+      remember();modal.close();trigger.focus({preventScroll:true});
+    }
+    trigger.onclick=open;proceed.onclick=later.onclick=finish;
+    modal.addEventListener('cancel',e=>{e.preventDefault();finish();});
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    document.body.append(modal);
+    function firstVisit(){
+      clearTimeout(autoTimer);
+      if(!disposed&&!seen()&&!form.contains(document.activeElement)&&
+          Object.values(states).some(s=>s==='prompt'||s==='default'))open();
+    }
+    // The login module appends the submit button in the current task.
+    queueMicrotask(()=>{
+      if(disposed||!form.isConnected)return;
+      form.append(trigger);draw();
+      if(!seen())autoTimer=setTimeout(firstVisit,cam&&navigator.permissions?.query?300:0);
+    });
+    if(cam&&navigator.permissions?.query){
+      try{navigator.permissions.query({name:'camera'}).then(result=>{
+        if(disposed)return;
+        cameraPermission=result;
+        result.addEventListener?.('change',refresh);
+        refresh();firstVisit();
+      }).catch(()=>{});}catch{}
+    }
+    return ()=>{
+      disposed=true;generation++;clearTimeout(autoTimer);
+      window.removeEventListener('focus',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+      cameraPermission?.removeEventListener?.('change',refresh);
+      if(modal.open)modal.close();
+      modal.remove();trigger.remove();
+    };
+  }
   function mount({content,form=null,language='ar',endpoint,feedback}={}){
     if(!content||content.querySelector('.platform-auth-experience'))return null;
     const msg=messages[language]||messages.ar;
@@ -91,6 +233,7 @@
     network.append(terminal,route,rack);
     hero.append(head,stage,copy,network,stateRow);
     content.prepend(hero);
+    const removePhoneSetup=phoneSetup(form,language);
     let disposed=false,pending=false,controller=null,phase='idle';
     const mouth=expression.querySelector('.platform-auth-mouth');
     function change(next){
@@ -138,6 +281,7 @@
     void check();
     return {setPhase:change,dispose(){
       disposed=true;controller?.abort();observer.disconnect();
+      removePhoneSetup?.();
       window.removeEventListener('online',online);window.removeEventListener('offline',offline);
       hero.remove();languageButton?.remove();
       if(layoutFrame)cancelAnimationFrame(layoutFrame);

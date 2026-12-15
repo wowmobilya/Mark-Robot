@@ -116,3 +116,65 @@ test('actual founder entry keeps native credentials visible in full page and key
  assert.equal(await page.locator('#wfTouchKeyboardEditor').count(),0);
  if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'actual-admin-native-keyboard.png'),clip:{x:0,y:0,width:390,height:400}});
 });
+
+test('first phone visit keeps permissions optional and separate from account registration',async t=>{
+ const browser=await launch();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,
+   userAgent:'Mozilla/5.0 (Linux; Android 15) Mobile',reducedMotion:'reduce',serviceWorkers:'block'});
+ page.setDefaultTimeout(4200);
+ const failures=[];
+ page.on('pageerror',e=>failures.push(e.message));
+ await page.addInitScript(()=>{
+   window.counts={camera:0,tracks:0,push:0,accounts:0};
+   const status=new EventTarget();status.state='prompt';
+   Object.defineProperty(navigator,'permissions',{value:{query:async()=>status}});
+   Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async opt=>{
+     if(opt.audio!==false||!opt.video)throw Error('Unexpected media capture');
+     counts.camera++;
+     if(location.search==='?delay')await new Promise(resolve=>window.complete=resolve);
+     return {getTracks:()=>[{stop:()=>counts.tracks++}]};
+   }}});
+   window.PushManager=function(){};
+   Object.defineProperty(window,'Notification',{configurable:true,value:{
+     permission:'default',requestPermission:async()=>{counts.push++;return 'denied';}
+   }});
+   window.WFPush={subscribe:()=>{counts.accounts++;}};
+ });
+ await page.route('https://phone.example/**',r=>{
+   const url=new URL(r.request().url());
+   if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:
+    '<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<main><header></header><section id="content"><form class="platform-login"><input autocomplete="username"><button type="submit">دخول</button></form></section></main>'+
+    '<link rel="stylesheet" href="/login-experience.css"><script src="/login-experience.js"></script>'+
+    '<script>window.entry=WFPlatformLoginExperience.mount({content:document.querySelector("#content"),form:document.querySelector("form")})</script></html>'});
+   if(/^\/(login-experience\.(js|css)|admin-icon-192\.png)$/.test(url.pathname))return r.fulfill({path:path.resolve(__dirname,'../platform/'+url.pathname.slice(1))});
+   return r.abort();
+ });
+ const loc=s=>page.locator(s),dialog=loc('dialog.ma-device-prompt');
+ await page.goto('https://phone.example/');
+ await dialog.waitFor();
+ assert.equal(await dialog.locator('[data-permission]').count(),2);
+ assert.deepEqual(await page.evaluate(()=>counts),{camera:0,tracks:0,push:0,accounts:0});
+ for(const width of [320,390,820]){
+   await page.setViewportSize({width,height:width===320?530:810});
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().bottom<=innerHeight));
+ }
+ await loc('[data-permission=notifications]').tap();
+ await loc('[data-permission=notifications][data-state=denied]').waitFor();
+ await loc('[data-permission=camera]').tap();
+ await loc('[data-permission=camera][data-state=granted]').waitFor();
+ assert.deepEqual(await page.evaluate(()=>counts),{camera:1,tracks:1,push:1,accounts:0});
+ await loc('.ma-device-continue').tap();
+ await loc('input').fill('unchanged');
+ await loc('.ma-device-access').tap();await page.keyboard.press('Escape');
+ assert.equal(await loc('input').inputValue(),'unchanged');
+ await page.reload();await loc('.ma-device-access').waitFor();
+ assert.equal(await dialog.isVisible(),false);
+ await page.evaluate(()=>localStorage.clear());
+ await page.goto('https://phone.example/?delay');
+ await loc('[data-permission=camera]').tap();await loc('.ma-device-later').tap();
+ await page.evaluate(()=>{entry.dispose();window.complete();});
+ await page.waitForFunction(()=>counts.tracks===1);
+ assert.equal(await dialog.count(),0);
+ assert.deepEqual(failures,[]);
+});
