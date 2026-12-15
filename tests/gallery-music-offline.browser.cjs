@@ -134,6 +134,12 @@ async function fixtureFiles(){
   // Public install assets only. Keep application data, arbitrary files and
   // download directories out of the loopback server's allowlist.
   const publicAppFiles=new Set([
+    'platform/billing-watch.css', 'platform/billing-watch.js',
+    'platform/subscription-requests.css', 'platform/subscription-requests.js',
+    'platform/tilawa/console.css', 'platform/tilawa/console.js',
+    'platform/tilawa/hub.css', 'platform/tilawa/hub.js',
+    'platform/tilawa/usage.css', 'platform/tilawa/usage.js',
+    'management/icon-192.png', 'android-updates/icon-192.png',
     ...['accounting','showroom'].flatMap(app=>
       ['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(name=>app+'/'+name)),
     'chat/access.css', 'chat/app.js', 'chat/brand.css',

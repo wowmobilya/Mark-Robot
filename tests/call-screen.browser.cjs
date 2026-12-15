@@ -1088,19 +1088,21 @@ test('a login gesture primes native Web Audio for a later incoming call and its 
    callerId:other,participants:[{id:me,status:'invited'},{id:other,name:'Lina',status:'joined'}]}});
   incoming();
  });
- assert.equal(await page.evaluate(()=>scheduledGains),12,'all four notes schedule immediately on the incoming snapshot');
+ // WFDeviceFeedback plays seven notes with three partials per note.
+ const incomingGains=7*3;
+ assert.equal(await page.evaluate(()=>scheduledGains),incomingGains,'one complete incoming chime schedules on the first snapshot');
  assert.equal(await page.getByRole('button',{name:'Enable call ringtone'}).count(),0);
  await page.waitForFunction(()=>peak()>.01);
  await page.evaluate(()=>view.dispose());
  await page.waitForFunction(()=>peak()<.0001);
  const tail=await page.evaluate(async()=>{
-  let loudest=0;const until=performance.now()+1400;
+  let loudest=0;const until=performance.now()+2350;
   while(performance.now()<until){await new Promise(resolve=>setTimeout(resolve,20));loudest=Math.max(loudest,peak());}
   return {loudest,state:WFDeviceFeedback.getAudioContext().state,gains:scheduledGains};
  });
  assert(tail.loudest<.0001,'later scheduled notes are silent after disposal');
  assert.equal(tail.state,'running','the settings audio context remains available after a call surface is disposed');
- assert.equal(tail.gains,12);
+ assert.equal(tail.gains,incomingGains,'disposal must prevent another chime');
 });
 test('Android ringing is handed to the call channel once per invitation and a trusted primary route gesture opens the scoped picker',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());

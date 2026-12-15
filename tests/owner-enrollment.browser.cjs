@@ -106,13 +106,14 @@ test('administrator approval automatically opens the enrolled owner workspace an
   await page.locator('.platform-enrollment button[type=submit]').click();
   await page.waitForResponse(res=>res.request().postDataJSON()?.action==='auth.ownerApprovalStatus');
   assert(new URL(page.url()).pathname.startsWith('/platform/'));approved=true;
-  const notice=page.locator('#toastBox .toast.ok').filter({hasText:/تم تفعيل حسابك|Your account is active/});
-  await notice.waitFor({timeout:20000});
+  // Read the transient toast while it is visible, before querying the page
+  // and account state. The toast may expire between those round trips.
+  const notice=page.locator('#toastBox .toast.ok:visible').filter({hasText:/تم تفعيل حسابك|Your account is active/});
+  assert.equal(await notice.evaluate(el=>getComputedStyle(el).animationName,undefined,{timeout:20000}),'none');
   assert.equal(new URL(page.url()).searchParams.get('workspace'),workspaceId);
   assert.equal(await page.locator('html').getAttribute('data-wf-account-state'),'ready');
   assert.equal(await page.locator('#toastBox').getAttribute('role'),'status');
   assert.equal(await page.locator('#toastBox').getAttribute('aria-live'),'polite');
-  assert.equal(await notice.evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await page.evaluate(()=>WFCloud.getSnapshot().currentAccount.id),id);
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('wf.ownerActivation.handoff.v1')),null);
   assert.equal(actions.filter(action=>action==='auth.signIn').length,1);
