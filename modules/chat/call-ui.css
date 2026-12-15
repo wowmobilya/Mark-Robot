@@ -35,6 +35,47 @@ html[data-mark-native-pip][data-wf-account-state=ready] .wf-calling-panel[open][
 html[data-mark-native-pip] .wf-calling-panel[open] .wf-calling-videos {
  padding:0;gap:0;
 }
+/* A live call floats above the current thread, beside the compact controls.
+   The visual viewport can be shorter than the layout viewport (IME). */
+.wf-call-floating{
+ --wf-float-top:env(safe-area-inset-top,0px);--wf-float-bottom:env(safe-area-inset-bottom,0px);
+ --wf-float-left:env(safe-area-inset-left,0px);--wf-float-right:env(safe-area-inset-right,0px);
+ position:fixed;z-index:1999;box-sizing:border-box;isolation:isolate;
+ overflow:hidden;background:#102133;color:#fff;border-radius:21px;
+ box-shadow:0 10px 26px #09151f40,0 2px 5px #09151f42,0 0 0 1px #afd8ed6b;
+}
+.wf-call-floating[hidden],.wf-call-floating [hidden]{display:none!important}
+.wf-call-floating button{
+ display:grid;place-items:center;position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;
+ color:inherit;background:transparent;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.wf-call-floating .wf-call-floating-restore{inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:inherit}
+.wf-call-floating[data-dragging] .wf-call-floating-restore{cursor:grabbing}
+.wf-call-floating video{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;
+}
+.wf-call-floating svg{
+ pointer-events:none;position:absolute;width:32px;height:32px;box-sizing:border-box;padding:6px;
+ background:#0c1d2bb8;border-radius:50%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;
+}
+.wf-call-floating-restore svg{inset-block-start:8px;inset-inline-end:8px}
+.wf-call-floating .wf-call-floating-system{inset-block-end:2px;inset-inline-start:2px;width:46px;height:46px;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.wf-call-floating button:focus-visible{outline:3px solid #9bdfff;outline-offset:-3px}
+.wf-call-floating [role=status]{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:#0b1925e8;text-align:center;padding:9px;font:600 12px/1.45 system-ui,sans-serif}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]):not([data-mark-native-pip]) .wf-call-floating:not([hidden]){animation:wf-float-in .18s ease-out}
+ html:not([data-wf-motion=reduced]) .wf-call-floating svg{transition:background .14s,transform .14s}
+ html:not([data-wf-motion=reduced]) .wf-call-floating button:active svg{background:#32647c;transform:scale(.92)}
+}
+@keyframes wf-float-in{from{opacity:0}to{opacity:1}}
+/* The OS owns positioning in system PiP. Only expose the current remote
+   picture, never any chat text, account controls, or a stale frame. */
+html[data-mark-native-pip] .wf-call-floating{
+ inset:0!important;width:100%!important;height:100%!important;border-radius:0;box-shadow:none;
+}
+html[data-mark-native-pip][data-wf-account-state=ready] .wf-call-floating:not([hidden])[data-mark-mini-pip="1"] video{
+ visibility:visible!important;object-fit:contain;background:#0b1419;
+}
 .wf-calling-panel *{box-sizing:border-box}
 .wf-call-stage{position:absolute;inset:0;z-index:0;display:grid;place-items:center;overflow:hidden;
  background:radial-gradient(ellipse at 50% 38%,#394250 0,#20242e 48%,#101216 100%)}

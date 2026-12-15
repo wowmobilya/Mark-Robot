@@ -72,6 +72,9 @@
   swapPreviewHelp:['اضغط للتبديل. اسحب للتحريك، أو استخدم مفاتيح الأسهم.','Tap or press Enter to swap. Drag or use arrow keys to move.','Değiştirmek için dokunun veya Enter’a basın. Taşımak için sürükleyin ya da okları kullanın.','Touchez ou appuyez sur Entrée pour permuter. Déplacez avec les flèches ou par glissement.','Нажмите или используйте Enter для смены вида. Перемещайте мышью или стрелками.'],
   minimize:['تصغير المكالمة','Minimize call','Aramayı küçült','Réduire l’appel','Свернуть звонок'],
   restore:['فتح شاشة المكالمة','Return to call','Aramaya dön','Revenir à l’appel','Вернуться к звонку'],
+  expandVideo:['تكبير فيديو المكالمة','Expand call video','Arama videosunu büyüt','Agrandir la vidéo de l’appel','Развернуть видео звонка'],
+  systemVideo:['عرض الفيديو فوق التطبيقات','Show video over other apps','Videoyu diğer uygulamaların üzerinde göster','Afficher la vidéo au-dessus des autres applications','Показывать видео поверх других приложений'],
+  videoWindowFailed:['تعذّر فتح النافذة الخارجية. الفيديو مستمر هنا.','Could not open a separate window. Video continues here.','Ayrı pencere açılamadı. Video burada devam ediyor.','Fenêtre externe indisponible. La vidéo continue ici.','Не удалось открыть отдельное окно. Видео продолжается здесь.'],
   joined:['انضمّ','Joined','Katıldı','En ligne','В звонке'],
   addPerson:['إضافة شخص','Add person','Kişi ekle','Ajouter une personne','Добавить участника'],
   findPerson:['ابحث بالاسم','Search by name','Ada göre ara','Rechercher par nom','Поиск по имени'],
@@ -653,7 +656,7 @@
    pipPosition={x:g.right>g.left?(x-g.left)/(g.right-g.left):0,y:g.bottom>g.top?(y-g.top)/(g.bottom-g.top):0};
   }
   function fitPip(){
-   pipFrame=null;updateCompactInset();const g=pipGeometry();if(!g)return;
+   pipFrame=null;updateCompactInset();moveFloating();const g=pipGeometry();if(!g)return;
    const position=pipPosition||{x:panel.dir==='rtl'?1:0,y:0};placePip(g.left+(g.right-g.left)*position.x,g.top+(g.bottom-g.top)*position.y,g);
   }
   function schedulePip(){if(!disposed&&pipFrame===null)pipFrame=root.requestAnimationFrame(fitPip);}
@@ -688,6 +691,144 @@
    event.preventDefault();const box=pipTarget.getBoundingClientRect(),base=stage.getBoundingClientRect();placePip(box.left-base.left+delta[0],box.top-base.top+delta[1]);
   };
   stage.addEventListener('pointerdown',pointerDown);stage.addEventListener('pointermove',pointerMove);stage.addEventListener('pointerup',pointerEnd);stage.addEventListener('pointercancel',pointerEnd);stage.addEventListener('lostpointercapture',pointerEnd);stage.addEventListener('click',previewClick);stage.addEventListener('keydown',previewKey);
+  // Keep the call manager and the routed audio element mounted. Only mirror
+  // the remote video track, never the microphone or the local preview.
+  const floating=doc.createElement('section'),expandVideo=doc.createElement('button'),miniVideo=doc.createElement('video');
+  const systemVideo=doc.createElement('button'),windowStatus=doc.createElement('span');
+  floating.className='wf-call-floating';floating.hidden=true;
+  expandVideo.className='wf-call-floating-restore';expandVideo.type=systemVideo.type='button';
+  expandVideo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';
+  miniVideo.autoplay=true;miniVideo.muted=true;miniVideo.playsInline=true;miniVideo.setAttribute('aria-hidden','true');
+  expandVideo.prepend(miniVideo);
+  systemVideo.className='wf-call-floating-system';systemVideo.hidden=true;
+  systemVideo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1"/><path d="m6 8 2 2"/></svg>';
+  windowStatus.setAttribute('role','status');windowStatus.hidden=true;
+  floating.append(expandVideo,systemVideo,windowStatus);doc.body.append(floating);
+  let miniPosition=null,miniDrag=null,skipClick=false,miniTrack=null,systemSource=null,autoPip=false,statusTimer=null;
+  miniVideo.addEventListener('resize',schedulePip);
+  function moveFloating(left,top){
+   if(floating.hidden||doc.documentElement.hasAttribute('data-mark-native-pip'))return;
+   const viewport=root.visualViewport,style=root.getComputedStyle(floating);
+   const inset=side=>parseFloat(style.getPropertyValue('--wf-float-'+side))||0;
+   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,w=viewport?.width||root.innerWidth,h=viewport?.height||root.innerHeight;
+   const x0=x+inset('left')+10,y0=Math.max(y+inset('top'),bar.getBoundingClientRect().bottom)+10;
+   const room=Math.max(0,y+h-y0-inset('bottom')-10);
+   // Reserve the composer where there is room. Follow the visual viewport
+   // when the keyboard opens without moving the chat or stealing focus.
+   const height=room>230?room-82:room;
+   const wide=miniVideo.videoWidth>miniVideo.videoHeight;
+   const width=Math.min(Math.max(0,w-inset('left')-inset('right')-20),
+    wide?Math.max(148,Math.min(w*.48,252)):Math.max(118,Math.min(w*.355,196)),height*(wide?1.65:.95));
+   const size=Math.min(height,width*(wide?.64:1.35));
+   const dx=Math.max(0,x+w-inset('right')-10-width-x0),dy=Math.max(0,y+h-inset('bottom')-10-size-y0);
+   if(left!==undefined&&top!==undefined){
+    const ratio=(offset,range,previous)=>range>0?Math.min(1,Math.max(0,offset/range)):previous;
+    miniPosition={x:ratio(left-x0,dx,miniPosition?.x??1),y:ratio(top-y0,dy,miniPosition?.y??0)};
+   }
+   const px=value=>Math.round(value)+'px';
+   floating.style.width=px(width);floating.style.height=px(size);
+   floating.style.left=px(x0+(miniPosition?.x??(panel.dir==='rtl'?0:1))*dx);
+   floating.style.top=px(y0+(miniPosition?.y??.65)*dy);
+  }
+  function stopMoving(event){
+   if(!miniDrag||event&&event.pointerId!==miniDrag.id)return;
+   const {id,moved}=miniDrag;miniDrag=null;skipClick=moved;
+   floating.removeAttribute('data-dragging');
+   if(expandVideo.hasPointerCapture?.(id))expandVideo.releasePointerCapture(id);
+  }
+  expandVideo.onpointerdown=event=>{
+   if(event.isPrimary===false||event.button!==0||miniDrag)return;
+   const box=floating.getBoundingClientRect();skipClick=false;
+   miniDrag={id:event.pointerId,x:event.clientX,y:event.clientY,left:box.left,top:box.top,moved:false};
+   expandVideo.setPointerCapture?.(event.pointerId);
+  };
+  expandVideo.onpointermove=event=>{
+   if(event.pointerId!==miniDrag?.id)return;
+   const dx=event.clientX-miniDrag.x,dy=event.clientY-miniDrag.y;
+   if(!miniDrag.moved&&Math.hypot(dx,dy)<7)return;
+   miniDrag.moved=true;floating.dataset.dragging='true';
+   moveFloating(miniDrag.left+dx,miniDrag.top+dy);
+  };
+  expandVideo.onpointerup=expandVideo.onpointercancel=expandVideo.onlostpointercapture=stopMoving;
+  expandVideo.onkeydown=event=>{
+   const delta={ArrowDown:[0,24],ArrowUp:[0,-24],ArrowLeft:[-24,0],ArrowRight:[24,0]}[event.key];
+   if(!delta)return;event.preventDefault();event.stopPropagation();
+   const box=floating.getBoundingClientRect();moveFloating(box.left+delta[0],box.top+delta[1]);
+  };
+  expandVideo.onclick=event=>{
+   if(event.detail&&skipClick){skipClick=false;return;}
+   restore.click();
+  };
+  function browserCanFloat(video){
+   if(!video||nativeAudio)return false;
+   try{
+    return !!((doc.pictureInPictureEnabled&&typeof video.requestPictureInPicture==='function')||
+     (typeof video.webkitSetPresentationMode==='function'&&video.webkitSupportsPresentationMode?.('picture-in-picture')));
+   }catch(_){return false;}
+  }
+  function closeSystemVideo(video){
+   if(!video)return;
+   try{
+    if(doc.pictureInPictureElement===video)doc.exitPictureInPicture().catch(()=>{});
+    else if(video.webkitPresentationMode==='picture-in-picture')video.webkitSetPresentationMode('inline');
+   }catch(_){}
+  }
+  function canShowVideo(){
+   const session=api.getSession?.(),call=lastState?.call;
+   const account=doc.documentElement.dataset.wfAccountState;
+   return !disposed&&(!account||account==='ready')&&session?.authenticated===true&&call?.kind==='video'&&
+    call.status==='active'&&lastState.connected&&call.participants?.some(p=>p.id===session.userId&&p.status==='joined');
+  }
+  async function enterSystemVideo(){
+   const video=systemSource;
+   if(!canShowVideo()||!browserCanFloat(video)||doc.pictureInPictureElement===video)return;
+   windowStatus.hidden=true;
+   try{
+    if(doc.pictureInPictureEnabled&&video.requestPictureInPicture)await video.requestPictureInPicture();
+    else video.webkitSetPresentationMode('picture-in-picture');
+    if(video!==systemSource||!canShowVideo())closeSystemVideo(video);
+   }catch(_){
+    if(video===systemSource&&!floating.hidden&&!doc.hidden){
+     windowStatus.textContent=t('videoWindowFailed');windowStatus.hidden=false;
+     root.clearTimeout(statusTimer);statusTimer=root.setTimeout(()=>{windowStatus.hidden=true;},3000);
+    }
+   }
+  }
+  systemVideo.onclick=enterSystemVideo;
+  function setSystemSource(video){
+   if(systemSource!==video){closeSystemVideo(systemSource);systemSource=video;root.clearTimeout(statusTimer);windowStatus.hidden=true;}
+   const supported=!!browserCanFloat(video);
+   systemVideo.hidden=floating.hidden||!supported;
+   if(autoPip===supported||!root.navigator?.mediaSession?.setActionHandler)return;
+   try{
+    root.navigator.mediaSession.setActionHandler('enterpictureinpicture',supported?enterSystemVideo:null);
+    autoPip=supported;
+   }catch(_){/* This browser only offers explicit PiP, if available. */}
+  }
+  function syncFloating(peer){
+   const video=peer?.video,track=minimized&&video?peer.stream?.getVideoTracks().find(t=>t.enabled&&!t.muted&&t.readyState==='live'):null;
+   const active=!!track;
+   panel.dataset.markMiniPip=nativeAudio&&active?'1':'0';
+   floating.dataset.markMiniPip=panel.dataset.markMiniPip;
+   if(!active){
+    if(!floating.hidden){stopMoving();floating.hidden=true;miniVideo.pause();miniVideo.srcObject=null;miniTrack=null;}
+    setSystemSource(video||null);return;
+   }
+   floating.hidden=false;floating.dir=panel.dir;
+   writeAttribute(expandVideo,'aria-label',t('expandVideo')+' · '+peer.label.textContent);
+   writeAttribute(expandVideo,'title',t('expandVideo')+' · '+t('movePreview'));
+   writeAttribute(expandVideo,'aria-description',t('movePreview'));
+   writeAttribute(systemVideo,'aria-label',t('systemVideo'));writeAttribute(systemVideo,'title',t('systemVideo'));
+   if(track!==miniTrack){
+    setSystemSource(null);miniTrack=track;miniVideo.muted=true;
+    miniVideo.srcObject=new root.MediaStream([track]);
+    Promise.resolve(miniVideo.play()).catch(()=>{});
+   }
+   setSystemSource(miniVideo);moveFloating();
+  }
+  miniVideo.addEventListener('loadedmetadata',()=>{if(systemSource===miniVideo)setSystemSource(miniVideo);});
+  const accountObserver=new root.MutationObserver(()=>{if(!disposed&&lastState?.call)render();});
+  accountObserver.observe(doc.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
   function updateCompactInset(){
    const visible=[...doc.querySelectorAll('.wf-call-restore:not([hidden])')],bottom=Math.max(0,...visible.map(node=>node.getBoundingClientRect().bottom));
    doc.documentElement.classList.toggle('wf-call-minimized',bottom>0);
@@ -884,7 +1025,7 @@
   }
   const outputChanged=()=>{if(!nativeAudio&&lastState?.call){holdAudio('outputChanged');outputHelp=false;render();}};
   root.navigator?.mediaDevices?.addEventListener?.('devicechange',outputChanged);
-  root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
+  root.addEventListener('resize',schedulePip);root.addEventListener('orientationchange',schedulePip);root.visualViewport?.addEventListener('scroll',schedulePip);root.visualViewport?.addEventListener('resize',schedulePip);
   if(root.ResizeObserver){layoutObserver=new root.ResizeObserver(schedulePip);for(const node of [panel,head,dock,utilities,bar])layoutObserver.observe(node);}
   let voiceDialog=null,inviteDialog=null,cueDialog=null;
   const cueStatus=doc.createElement('div'),symbols={hand:'✋',repeat:'↻',unclear:'〰',ready:'✓'};
@@ -993,6 +1134,7 @@
     root.clearTimeout(endedTimer);endedTimer=root.setTimeout(()=>{endedTimer=null;render();},3500);
    }else if(endedTimer&&(c||state?.busy)){root.clearTimeout(endedTimer);endedTimer=null;}
    note.textContent=error?t(error.key):!c&&state?.busy?t('connecting'):endedTimer?t('ended'):'';note.hidden=!note.textContent||!!c;panel.hidden=!c;layout.classList.toggle('wf-calling-active',!!c||!note.hidden);
+   if(!c||presentedId!==c.id){syncFloating(null);miniPosition=null;panel.dataset.markSystemPip='0';}
    if(!c){if(panel.open)panel.close();bar.hidden=true;presentedId=null;silencedCallId=null;minimized=false;holdAudio();resetPreview();selfUnit.stopWatch?.();selfUnit.watchedStream=null;selfVideo.srcObject=null;photosRequestedFor=null;callPhotos.clear();renderedFaces.delete(avatar);avatar.replaceChildren();for(const unit of remote.values())detachRemote(unit);remote.clear();callControls.clear();effectsEditor=null;actions.replaceChildren();utilities.replaceChildren();outputChoicesBox.replaceChildren();syncClock();updateCompactInset();return;}
    if(presentedId!==c.id){presentedId=c.id;effectsPanel=false;effectsEditor=null;callControls.clear();moreTools=false;minimized=false;holdAudio();resetPreview();outputHelp=false;previouslyConnected=false;connectionLost=false;photosRequestedFor=null;callPhotos.clear();}
    const invited=c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
@@ -1032,7 +1174,8 @@
     item.card.hidden=groupStage?!member||!['joined','invited'].includes(member.status):c.kind!=='video'||!member;
     if(item.card.parentNode!==videos)videos.append(item.card);}
    const hasRemoteVideo=[...remote.values()].some(item=>!item.card.hidden&&!item.video.hidden);
-   panel.dataset.markSystemPip=nativeAudio&&c.status==='active'&&state.connected&&!invited&&!minimized&&
+   const videoAllowed=canShowVideo();
+   panel.dataset.markSystemPip=nativeAudio&&videoAllowed&&!minimized&&
      (hasRemoteVideo||!!cameraTrack)?'1':'0';
    const mainPeer=[...remote.values()].find(item=>!item.card.hidden),localCanvas=!selfCard.hidden&&!mainPeer&&!groupStage;
    panel.classList.toggle('wf-call-local-canvas',localCanvas);
@@ -1213,6 +1356,9 @@
    }
    if((minimized||inlineInvitation)&&panel.open)panel.close();
    if(!inlineInvitation&&!minimized&&!panel.open&&panel.isConnected){if(panel.showModal)panel.showModal();else panel.setAttribute('open','');}
+   const livePeer=videoAllowed&&[...remote].find(([uid,item])=>!item.card.hidden&&!item.video.hidden&&
+    others.some(p=>p.id===uid&&p.status==='joined'))?.[1];
+   syncFloating(livePeer);
    if(minimized)cancelDrag();syncAudioState();syncClock();updateCompactInset();schedulePip();
    const focusControl=focusedControl==='retryMic'&&!showRetry&&showMute?'mic':focusedControl;
    if(focusControl&&doc.activeElement!==focused)panel.querySelector('[data-call-control="'+focusControl+'"]')?.focus({preventScroll:true});
@@ -1334,6 +1480,7 @@
     return;
    }
    playbackPending=null;
+   if(!floating.hidden&&miniVideo.srcObject&&miniVideo.paused)Promise.resolve(miniVideo.play()).catch(()=>{});
    resumePicture(selfUnit);
    for(const unit of remote.values()){
     resumePicture(unit);
@@ -1404,9 +1551,9 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){cueDialog?.close();inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
+   dispose(){cueDialog?.close();inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;accountObserver.disconnect();syncFloating(null);floating.remove();holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
-    root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
+    root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('scroll',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);
     for(const name of presentationEvents)root.removeEventListener(name,nativePresentation);root.removeEventListener('mark-native-call-expired',nativeExpired);root.removeEventListener('mark-native-call-pulse',nativePulse);root.clearTimeout(endedTimer);audioSession?.removeEventListener?.('statechange',onAudioSession);doc.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('pageshow',onVisibility);root.removeEventListener('online',tick);root.navigator?.serviceWorker?.removeEventListener('message',wake);ringer.dispose();unsubscribeAlerts?.();if(ticking)root.clearInterval(ticking);manager?.stop();bar.remove();updateCompactInset();historyContainer?.querySelector?.('[data-wf-call-history]')?.remove();layout.remove();}});
  }

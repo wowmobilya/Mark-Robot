@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 18,
-  "versionName": "1.0.17",
-  "sha256": "7142d6cfd8572e600db72778a184fc1f9a8402442095bd24dcf07d1542cf32ed",
-  "size": 1741281,
+  "versionCode": 19,
+  "versionName": "1.0.18",
+  "size": 1670941,
+  "sha256": "5b427a98a1fbf30811e303355ce83c9f0a81c1ecbf3cd83110886c27653989d9",
   "notes": {
-    "ar": "صار طلب الدخول من جهاز جديد يظهر بجرس وعبارة واضحة في واو شات، حتى لو وصلك والهاتف مقفل. يبقى اسم العامل ورمز المطابقة داخل التطبيق، وتُحترم إعدادات خصوصية شاشة القفل.",
-    "en": "A bell and a clear label now identify new device sign-in requests, even if they arrive while your phone is locked. Staff names and matching codes stay in the app. Your lock screen privacy settings still apply.",
-    "tr": "Yeni cihazdan giriş istekleri, telefon kilitliyken de bir zil simgesi ve açık bir açıklamayla gösterilir. Çalışanın adı ve doğrulama kodu uygulamada kalır. Kilit ekranı gizlilik ayarları korunur.",
-    "fr": "Une cloche et un libellé clair signalent les demandes de connexion depuis un nouvel appareil, même lorsque le téléphone est verrouillé. Le nom et le code restent dans l’application. Vos réglages de confidentialité sont respectés.",
-    "ru": "Запросы на вход с нового устройства теперь отмечены значком колокольчика и понятным текстом, даже если телефон заблокирован. Имя сотрудника и код сверки видны только в приложении. Настройки экрана блокировки сохраняются."
+    "ar": "أثناء مكالمة فيديو، اضغط سهم التصغير لتتابع المحادثات. اسحب الفيديو لتغيير مكانه واضغط عليه للتكبير. عند العودة للشاشة الرئيسية يبقى الفيديو ظاهرًا على الأجهزة التي تسمح بوضع «صورة داخل صورة».",
+    "en": "Minimize a video call to chat while watching. Drag the video to move it or tap to expand. On Android devices that allow picture-in-picture, video stays visible when you go Home.",
+    "tr": "Video görüşmesini küçültüp sohbet edin. Videoyu taşımak için sürükleyin, büyütmek için dokunun. Resim içinde resme izin veren Android cihazlarda ana ekrana geçince video görünür kalır.",
+    "fr": "Réduisez votre appel vidéo pour discuter. Faites glisser la vidéo pour la déplacer ou touchez-la pour l’agrandir. Elle reste visible sur l’écran d’accueil si Android autorise le mode image dans l’image.",
+    "ru": "Сверните видеозвонок, чтобы открыть чаты. Перетащите видео или нажмите на него, чтобы развернуть. Если на Android разрешён режим «Картинка в картинке», видео останется на главном экране."
   }
 }

@@ -1,8 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v711-cloud';
+const CACHE_NAME = 'wow-furniture-v712-cloud';
 const urlsToCache = [
-  './app-updates.js?v=711', './release-notes-browser.js?v=711',
+  './app-updates.js?v=712', './release-notes-browser.js?v=712',
   './management/dashboard.js?v=701', './management/dashboard.css?v=701',
   './management/icon-192.png', './android-updates/icon-192.png',
   './worker-devices.css?v=702', './worker-rewards.css?v=703', './worker-reward-entry.css?v=703', './worker-devices.js?v=702', './worker-rewards.js?v=703', './worker-reward-entry.js?v=703',
@@ -23,7 +23,7 @@ const urlsToCache = [
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',
-  './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=682', './accounts-access.js?v=632', './company-join.js?v=682', './install-guide.js?v=702', './install-identity.js?v=683', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=682', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
+  './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=682', './accounts-access.js?v=632', './company-join.js?v=682', './install-guide.js?v=712', './install-identity.js?v=683', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=682', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
   './app-updates.js?v=630', './release-notes-browser.js?v=630', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=661', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
@@ -457,7 +457,7 @@ const urlsToCache = [
   './assets/call-backgrounds/designer.jpg',
   './assets/call-backgrounds/historic.jpg',
   './modules/chat/call-manager.js?v=703',
-  './modules/chat/call-ui.js?v=682',
+  './modules/chat/call-ui.js?v=712',
   './modules/chat/call-directory.js?v=703',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=274',
@@ -487,7 +487,7 @@ const urlsToCache = [
   './modules/chat/work-center.js?v=615', './modules/chat/work-center-view.js?v=617', './modules/chat/work-center.css?v=617',
   './modules/chat/company-operations-view.js?v=624', './modules/chat/company-invoices.js?v=601', './modules/chat/company-operations.css?v=457',
   './modules/chat/cloud-bot-audio.js?v=457', './modules/chat/device-assistant.js?v=623', './modules/chat/cloud-bot-view.js?v=667', './modules/chat/cloud-bot.css?v=617',
-  './modules/chat/call-ui.css?v=682',
+  './modules/chat/call-ui.css?v=712',
   './modules/chat/call-directory.css?v=345',
   './modules/communications/core.js?v=676',
   './modules/communications/workspace.js?v=678',

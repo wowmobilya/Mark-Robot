@@ -34,7 +34,7 @@ async function callFixture(t){
    // pulse and real call manager must carry the membership check on their own.
    const interval=window.setInterval;
    window.setInterval=(callback,ms,...args)=>interval(()=>{if(!window.freezeTicks)callback(...args);},ms);
-   window.ui=WFChatCallUI.mount({container:document.body,lang:'en',api:{can:()=>true,getSession,request:async(action,payload)=>{try{return await voiceRpc(action,payload);}catch(e){const code=String(e.message).match(/SESSION_(?:REVOKED|EXPIRED)|AUTH_REQUIRED|ACCESS_DENIED/)?.[0];if(code)throw Object.assign(Error(code),{code,status:code==='ACCESS_DENIED'?403:401});throw e;}},realtimeCredentials:async()=>({userId:id})}});
+   window.ui=WFChatCallUI.mount({container:document.body,lang:'en',api:{can:()=>true,getSession,request:async(action,payload)=>{try{return await voiceRpc(action,payload);}catch(e){const code=String(e.message).match(/SESSION_(?:REVOKED|EXPIRED)|AUTH_REQUIRED|ACCESS_DENIED|VOICE_CALL_UNAVAILABLE/)?.[0];if(code)throw Object.assign(Error(code),{code,status:code==='VOICE_CALL_UNAVAILABLE'?404:code==='ACCESS_DENIED'?403:401});throw e;}},realtimeCredentials:async()=>({userId:id})}});
    window.setInterval=interval;
   },{id:db.people[who].id,organization:db.workspace,peerIds:['owner','worker','third'].map(name=>db.people[name].id)});
   return page;
@@ -198,6 +198,57 @@ test('two people upgrade the same live audio connection to video only after cons
  assert.equal(await caller.evaluate(()=>originalPeer.getSenders().includes(audioSender)&&audioSender.track.readyState==='live'),true);
  assert(!events.some(([,v])=>['leave','end','decline'].includes(v)));
  await caller.evaluate(()=>manager.finish(true));
+});
+
+test('one RTC connection carries live video and audio through compact, Android PiP and full screen',async t=>{
+ const {open,room,events}=await callFixture(t);
+ const [caller,recipient]=await Promise.all([open('worker'),open('owner')]);
+ await recipient.addStyleTag({path:path.join(__dirname,'../modules/chat/call-ui.css')});
+ await recipient.evaluate(()=>document.documentElement.dataset.wfAccountState='ready');
+ await caller.evaluate(room=>manager.start({id:room},'video'),room);
+ await recipient.evaluate(()=>manager.poll());
+ await recipient.getByRole('button',{name:'Answer',exact:true}).click();
+ await recipient.waitForFunction(()=>callState.call?.status==='active');
+ await caller.evaluate(()=>manager.poll());
+ await recipient.waitForFunction(()=>callState.connected&&document.querySelector('.wf-calling-videos video')?.videoWidth>0);
+ await recipient.evaluate(()=>{
+  window.connection=testPeers[0];
+  window.camera=callState.localStream.getVideoTracks()[0];
+  window.picture=document.querySelector('.wf-calling-videos video').srcObject.getVideoTracks()[0];
+  window.inbound=async()=>{
+   const stats=[...(await connection.getStats()).values()].filter(s=>s.type==='inbound-rtp');
+   return [stats.find(s=>s.kind==='video')?.framesDecoded||0,stats.find(s=>s.kind==='audio')?.packetsReceived||0];
+  };
+ });
+ async function advancing(selector){
+  await recipient.locator(selector).waitFor();
+  const before=await recipient.evaluate(()=>inbound());
+  const deadline=Date.now()+10000;
+  let after;
+  do{
+   await new Promise(resolve=>setTimeout(resolve,100));
+   after=await recipient.evaluate(()=>inbound());
+  }while((after[0]<before[0]+4||after[1]<before[1]+4)&&Date.now()<deadline);
+  t.diagnostic(JSON.stringify({selector,before,after}));
+  assert(after[0]>=before[0]+4&&after[1]>=before[1]+4,'decoded frames and audio packets advance');
+  assert(await recipient.evaluate(selector=>{
+   const video=document.querySelector(selector);
+   return video.videoWidth>0&&!video.paused&&video.muted&&video.srcObject?.getVideoTracks()[0]===picture&&
+    testPeers.length===1&&camera===callState.localStream.getVideoTracks()[0];
+  },selector),'the original remote track is playing and the camera was not replaced');
+ }
+ await recipient.locator('.wf-call-collapse').click();
+ await advancing('.wf-call-floating video');
+ assert.equal(await recipient.locator('.wf-calling-panel').getAttribute('data-mark-mini-pip'),'1');
+ await recipient.evaluate(()=>document.documentElement.toggleAttribute('data-mark-native-pip',true));
+ await advancing('.wf-call-floating video');
+ await recipient.evaluate(()=>document.documentElement.removeAttribute('data-mark-native-pip'));
+ await recipient.locator('.wf-call-floating-restore').click();
+ await advancing('.wf-calling-videos video');
+ assert(!events.some(([,verb])=>['leave','end','decline'].includes(verb)));
+ await caller.evaluate(()=>manager.finish(true));
+ await recipient.evaluate(()=>manager.poll());
+ await recipient.waitForFunction(()=>!manager.getState().call&&!document.querySelector('.wf-call-floating video').srcObject);
 });
 
 test('video call stays live beyond the server lease with both pages hidden and a simulated native pulse',async t=>{
