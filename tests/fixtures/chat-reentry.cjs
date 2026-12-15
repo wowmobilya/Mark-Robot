@@ -55,7 +55,14 @@ async function prepare(page,{lang='en',hold=false,initial=true,media=false,folde
           ...(window.testNativeMedia&&i>=62?{text:'',asset:{id:'file-'+i,kind:i===62?'audio':'pdf',name:i===62?'voice-note.ogg':'brief.pdf',bytes:1000}}:{}),
           ...(window.testReceipt&&i%2?{receipt:window.testReceipt}:{}),...(window.testReactions?.[i+1]?{reactions:{[window.testReactions[i+1]]:1},myReaction:window.testReactions[i+1]}:{}),
           ...(media&&i===messageCount-1?{text:'Photo caption',asset:{id:'photo-1',kind:'image',name:'workshop-photo.png',bytes:2000,mime:'image/png'}}:{})})),prefs:{...prefs},readByPeer:'64'};
-        if(action==='chat.draft'){prefs.draft=payload.text;return {saved:true,draftRevision:'1'};}
+        if(action==='chat.draft'){
+          // A successful write advances the revision, even if an older feed is still in flight.
+          if(Object.hasOwn(payload,'draftRevision')&&String(payload.draftRevision)!==prefs.draftRevision)return {saved:false};
+          prefs.draft=payload.text;
+          prefs.draftMentions=structuredClone(payload.mentionTargets||[]);
+          prefs.draftRevision=String(BigInt(prefs.draftRevision)+1n);
+          return {saved:true,draftRevision:prefs.draftRevision};
+        }
         if(action==='chat.prefs'){Object.assign(prefs,payload);return {ok:true};}
         if(action==='chat.profile'){person={...person,name:payload.name,status:payload.status};return {me:person};}
         if(samples&&action==='chat.asset'&&payload.messageId){

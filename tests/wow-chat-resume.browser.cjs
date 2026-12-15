@@ -338,3 +338,37 @@ test('a stalled decorative asset cannot block a validated chat shell',async t=>{
     await page.getByText('Ready now',{exact:true}).waitFor({timeout:3500});
   }finally{release();}
 });
+
+test('a delayed empty feed from before a confirmed write cannot erase a resumed draft',async t=>{
+  const browser=await launch(t);
+  const page=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(12000);
+  await prepare(page,{lang:'ar',employee:true,beforeOpen:()=>{
+    const send=WFCloud.request.bind(WFCloud);
+    let delayed=null;
+    WFCloud.request=async(action,data)=>{
+      const answer=await send(action,data);
+      if(action==='chat.feed'){
+        if(!delayed)delayed=structuredClone(answer);
+        else if(window.useOlderFeed){
+          return {...delayed,messages:[...delayed.messages,{...delayed.messages.at(-1),id:'65',text:'Delayed snapshot'}]};
+        }
+      }
+      return answer;
+    };
+  }});
+  const field=page.locator('.wf-chat-composer textarea');
+  await page.waitForFunction(()=>document.querySelectorAll('.wf-chat-feed [data-timeline-key]').length>=64);
+  const draft='نص محفوظ قبل عودة الشاشة';
+  await field.fill(draft);
+  await page.waitForFunction(text=>prefs.draft===text,draft);
+  await page.evaluate(()=>{
+    window.useOlderFeed=true;
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    dispatchEvent(new Event('online'));
+  });
+  await page.locator('.wf-chat-feed [data-msg="65"]').waitFor();
+  assert.equal(await field.inputValue(),draft);
+  assert.equal(await page.evaluate(()=>prefs.draftRevision),'2');
+});
