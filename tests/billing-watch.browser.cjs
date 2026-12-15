@@ -103,3 +103,76 @@ test('Leaving suspends the read, clears private data and ignores late replies',a
   await p.clock.fastForward(305000);assert.equal(calls,3);
   assert.equal(await p.locator('.bw-invoice').count(),0);
 });
+
+for(const [engine,lang,width] of [[chromium,'ar',320],[webkit,'en',820]]){
+  test('Personal evidence stays separate, folded and cleared on hide · '+engine.name(),async t=>{
+    const browser=await engine.launch();t.after(()=>browser.close());
+    const p=await browser.newPage({hasTouch:true,serviceWorkers:'block',viewport:{width,height:850},reducedMotion:'reduce',
+      colorScheme:lang==='ar'?'dark':'light'});
+    p.setDefaultTimeout(6500);
+    const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await start(p,lang);
+    const at=new Date().toISOString(),name='تجربة A'.padEnd(64,'ب');
+    const sample={label:name,eventOn:'2026-01-11',status:'paid',amount:13.44,currency:'EUR',nextOn:'2026-02-11',observedAt:at};
+    const history=['paid','review','failed','ending','ended','renewal'].map((status,i)=>({
+      ...sample,status,eventOn:'2026-01-'+(21-i),...(i?{label:'Sample '+i}:{}),
+      ...(i===1?{amount:null,currency:null}:{}),...(i===4?{nextOn:null}:{})
+    }));
+    let list=history;
+    await p.route(origin+'/rest/v1/rpc/wow_billing_watch',r=>r.fulfill({json:{
+      ok:true,checkedAt:at,lastRun:at,lastSent:null,mail:'ready',turn:null,personal:list,
+      providers:[],invoices:[],alerts:['review','due'].map(kind=>({provider:'personal',kind,createdAt:at}))
+    }}));
+    const scope=p.locator('.billing-watch'),box=scope.locator('.bw-personal'),rows=scope.locator('.bw-evidence');
+    const visit=async id=>{await p.evaluate(page=>location.hash=page,id);await p.locator('#platform-page-'+id).waitFor();};
+    const checkClosed=async()=>{
+      await box.waitFor();assert.equal(await box.getAttribute('open'),null);
+      assert.equal(await rows.count(),0);assert.equal((await scope.textContent()).includes(name),false);
+    };
+    await visit('settings');await checkClosed();
+    assert.equal(await scope.locator('.bw-group').nth(1).locator('.bw-row').count(),1);
+    assert.equal(await scope.locator('.bw-group').nth(2).locator('.bw-row').count(),6);
+    assert.equal(await scope.locator('.bw-invoice').count(),0);
+    await box.locator('summary').tap();await rows.first().waitFor();
+    assert.equal(await rows.count(),6);
+    assert.equal(await rows.first().locator('bdi').first().textContent(),name);
+    assert.match(await rows.first().innerText(),lang==='ar'?/التجديد غير مؤكد/:/renewal unconfirmed/);
+    assert.match(await rows.nth(1).innerText(),lang==='ar'?/موعد المراجعة/:/Review date/);
+    assert.match(await rows.nth(2).innerText(),lang==='ar'?/دون خصم/:/no charge/);
+    assert.match(await rows.nth(3).innerText(),lang==='ar'?/تاريخ الإلغاء/:/Cancellation date/);
+    assert.match(await rows.nth(5).innerText(),lang==='ar'?/موعد التجديد المُعلن/:/Announced renewal date/);
+    assert.equal(await rows.nth(1).locator('time').nth(1).getAttribute('datetime'),sample.nextOn);
+    assert.ok(!JSON.stringify(await p.context().storageState()).includes(name));await layout(p);
+    await box.locator('summary').press('Enter');await rows.first().waitFor({state:'detached'});await checkClosed();
+    await box.locator('summary').tap();await rows.first().waitFor();
+    const original=await box.elementHandle();
+    const visibility=hidden=>p.evaluate(value=>{
+      Object.defineProperty(document,'hidden',{value,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    },hidden);
+    await visibility(true);
+    assert.equal(await original.evaluate(el=>!el.open&&!el.querySelector('.bw-evidence')),true);
+    await visibility(false);
+    await checkClosed();await box.locator('summary').tap();await rows.first().waitFor();
+    await visit('home');assert.equal(await box.count(),0);await visit('settings');await checkClosed();
+    const refresh=async()=>{
+      await scope.locator('.bw-bar button').press('Enter');
+      await p.waitForFunction(()=>document.querySelector('.billing-watch').getAttribute('aria-busy')==='false');
+    };
+    for(const invalid of [[],undefined,[{...sample,label:'x'.repeat(65)}],[{...sample,label:'fake\u202e123'}],
+      [{...sample,label:'<svg onload=bad()>'}],[{...sample,label:'fake@example.test'}],Array(51).fill(sample)]){
+      list=invalid;await refresh();assert.equal(await box.count(),0);
+      assert.equal(await scope.locator('.bw-body').isVisible(),true);
+    }
+    list=history;await refresh();await checkClosed();
+    await box.locator('summary').tap();await rows.first().waitFor();
+    const last=await box.elementHandle();
+    if(engine===chromium){
+      await p.locator('.platform-signout-settings').tap();
+      await p.locator('.platform-signout-dialog button[value=confirm]').tap();
+    }else await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+    await scope.waitFor({state:'detached'});
+    assert.equal(await last.evaluate(el=>!el.open&&!el.querySelector('.bw-evidence')),true);
+    assert.deepEqual(errors,[]);
+  });
+}

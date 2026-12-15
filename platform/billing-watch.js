@@ -4,6 +4,20 @@
   'use strict';
   const names={supabase:'Supabase',cloudflare:'Cloudflare',github:'GitHub',openai:'OpenAI',resend:'Resend',gemini:'Gemini'};
   const labels={
+    personal:['اشتراكاتي الشخصية','My personal subscriptions','Kişisel aboneliklerim','Mes abonnements personnels','Мои личные подписки'],
+    personalReview:['راجع اشتراكاتك الشخصية','Review your personal subscriptions','Kişisel aboneliklerinizi kontrol edin','Vérifiez vos abonnements personnels','Проверьте личные подписки'],
+    privateNote:['سجلّ خاص منفصل عن فواتير الخدمات. قد تظهر عدة أحداث للاشتراك نفسه.','Private history, separate from service invoices. One subscription may have several entries.','Hizmet faturalarından ayrı kişisel geçmiş. Aynı abonelik için birden fazla kayıt olabilir.','Historique privé distinct des factures de service. Un abonnement peut avoir plusieurs entrées.','Личная история отдельно от счетов сервисов. У одной подписки может быть несколько записей.'],
+    receipt:['إيصال دفع سابق','Past payment receipt','Geçmiş ödeme makbuzu','Reçu de paiement antérieur','Чек прошлой оплаты'],
+    unsuccessful:['محاولة دفع فاشلة دون خصم','Failed payment attempt, no charge','Başarısız ödeme, ücret alınmadı','Échec du paiement, aucun débit','Платёж не прошёл, списания нет'],
+    ended:['انتهى الاشتراك','Subscription ended','Abonelik sona erdi','Abonnement terminé','Подписка завершена'],
+    ending:['إلغاء مجدول','Cancellation scheduled','İptal planlandı','Résiliation prévue','Запланирована отмена'],
+    renewal:['إشعار تجديد','Renewal notice','Yenileme bildirimi','Avis de renouvellement','Уведомление о продлении'],
+    review:['تذكير بالمراجعة','Review reminder','Kontrol hatırlatıcısı','Rappel de vérification','Напоминание о проверке'],
+    reviewDate:['موعد المراجعة','Review date','Kontrol tarihi','Date de vérification','Дата проверки'],
+    periodEnd:['نهاية الفترة المدفوعة للمراجعة فقط، والتجديد غير مؤكد','Paid period ends. Review only, renewal unconfirmed','Ödenen dönem sonu. Yenileme kesinleşmedi','Fin de la période payée à vérifier, renouvellement non confirmé','Конец оплаченного срока. Продление не подтверждено'],
+    cancelDate:['تاريخ الإلغاء','Cancellation date','İptal tarihi','Date de résiliation','Дата отмены'],
+    renewDate:['موعد التجديد المُعلن','Announced renewal date','Bildirilen yenileme tarihi','Date de renouvellement annoncée','Указанная дата продления'],
+    observed:['آخر تحقق','Verified','Doğrulama','Vérification','Проверено'],
     title:['فواتير الاشتراكات','Subscription invoices','Abonelik faturaları','Factures des abonnements','Счета за подписки'],
     refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],
     checking:['جارٍ التحقق…','Checking…','Kontrol ediliyor…','Vérification…','Проверяем…'],
@@ -58,6 +72,16 @@
   const optional=s=>s===null||instant(s);
   const quota=q=>Number.isSafeInteger(q?.used)&&q.used>=0&&(q.limit===null||Number.isSafeInteger(q.limit)&&q.limit>=0)&&instant(q.resets_at);
   const known=row=>row&&Object.hasOwn(names,row.provider);
+  const personalStates={paid:'receipt',failed:'unsuccessful',ending:'ending',ended:'ended',renewal:'renewal',review:'review'};
+  function validPersonal(item){
+    const name=item?.label;
+    return typeof name==='string'&&name.trim()===name&&name.length>0&&[...name].length<=64&&
+      /^[\p{L}\p{N} +()._&-]+$/u.test(name)&&/[\p{L}\p{N}]/u.test(name)&&!/^www\./iu.test(name)&&
+      typeof item.status==='string'&&Object.hasOwn(personalStates,item.status)&&date(item.eventOn)&&
+      (item.nextOn===null||date(item.nextOn))&&instant(item.observedAt)&&
+      (item.amount===null&&item.currency===null||Number.isFinite(item.amount)&&item.amount>=0&&
+        typeof item.currency==='string'&&/^[A-Z]{3}$/.test(item.currency));
+  }
   function valid(m){
     return m?.ok===true&&instant(m.checkedAt)&&optional(m.lastRun)&&optional(m.lastSent)&&
       ['ready','unavailable','failed','sent'].includes(m.mail)&&
@@ -69,8 +93,8 @@
       Array.isArray(m.invoices)&&m.invoices.every(i=>known(i)&&date(i.issuedOn)&&(i.dueDate===null||date(i.dueDate))&&
         typeof i.currency==='string'&&/^[A-Z]{3}$/.test(i.currency)&&Number.isFinite(i.amount)&&i.amount>=0&&
         ['paid','issued','open','failed','void'].includes(i.status))&&
-      Array.isArray(m.alerts)&&m.alerts.every(a=>known(a)&&instant(a.createdAt)&&
-        ['increase','due','stale','quota','cap','missing','open','failed','forecast'].includes(a.kind));
+      Array.isArray(m.alerts)&&m.alerts.every(a=>instant(a?.createdAt)&&(a.provider==='personal'?
+        ['due','review'].includes(a.kind):known(a)&&['increase','due','stale','quota','cap','missing','open','failed','forecast'].includes(a.kind)));
   }
   function el(tag,cls='',text='',icon){
     const n=document.createElement(tag);
@@ -135,6 +159,48 @@
       if(source||stamp)item.append(line(source?t(source):'',stamp));
       return item;
     }
+    // Keep private details out of the DOM until the founder explicitly opens them.
+    let personal=null,records=[];
+    function showPersonal(){
+      if(!personal)return;
+      const {box,rows}=personal;
+      rows.replaceChildren();
+      if(!box.open||!active())return;
+      rows.append(el('p','',t('privateNote')));
+      for(const item of records){
+        const entry=el('div','bw-evidence'),name=el('bdi','',item.label);
+        const event=line(t(personalStates[item.status]),item.eventOn,true);
+        if(item.status==='failed')event.classList.add('bw-warn');
+        entry.append(name);
+        if(item.amount!==null){
+          const fmt=new Intl.NumberFormat(lang,{style:'currency',currency:item.currency,currencyDisplay:'code',maximumFractionDigits:6});
+          entry.append(el('bdi','',fmt.format(item.amount)));
+        }
+        entry.append(event);
+        if(item.nextOn){
+          const next={paid:'periodEnd',ending:'cancelDate',renewal:'renewDate'}[item.status]||'reviewDate';
+          entry.append(line(t(next),item.nextOn,true));
+        }
+        entry.append(line(t('observed'),item.observedAt));rows.append(entry);
+      }
+    }
+    function setPersonal(items){
+      if(!Array.isArray(items)||!items.length||items.length>50||!items.every(validPersonal)){
+        records=[];
+        if(personal){
+          personal.box.ontoggle=null;personal.box.open=false;
+          personal.rows.replaceChildren();personal.box.remove();personal=null;
+        }
+        return;
+      }
+      records=[...items].sort((a,b)=>b.eventOn.localeCompare(a.eventOn));
+      if(!personal){
+        personal=group('personal','key');
+        personal.box.classList.add('bw-personal');
+        personal.box.ontoggle=showPersonal;
+      }
+      showPersonal();
+    }
     function render(m){
       const invoices=[...m.invoices].sort((a,b)=>b.issuedOn.localeCompare(a.issuedOn));
       first.replaceChildren(invoices.length?invoice(invoices[0]):el('p','',t('none')));
@@ -149,9 +215,12 @@
       if(m.lastRun)mail.append(line(t('lastRun'),m.lastRun));
       if(late)mail.append(el('span','bw-warn',t('paused')));
       mail.append(el('small','',t('timing')));
-      alerts.box.hidden=!m.alerts.length;
-      alerts.rows.replaceChildren(...m.alerts.map(a=>row(a.provider,t(a.kind==='due'?'reminder':a.kind),a.createdAt)));
-      alerts.caption.textContent=t('alerts')+' · '+new Intl.NumberFormat(lang).format(m.alerts.length);
+      setPersonal(m.personal);
+      const notices=m.alerts.filter((a,i,all)=>a.provider!=='personal'||personal&&i===all.findIndex(item=>item.provider==='personal'));
+      alerts.box.hidden=!notices.length;
+      alerts.rows.replaceChildren(...notices.map(a=>a.provider==='personal'?
+        el('div','bw-row',t('personalReview')):row(a.provider,t(a.kind==='due'?'reminder':a.kind),a.createdAt)));
+      alerts.caption.textContent=t('alerts')+' · '+new Intl.NumberFormat(lang).format(notices.length);
       sources.rows.replaceChildren();
       const incomplete=Object.keys(names).some(id=>!m.providers.some(p=>p.provider===id&&p.state==='current'&&p.observedAt));
       sources.caption.textContent=t('sources')+(incomplete?' · '+t('incomplete'):'');
@@ -191,6 +260,7 @@
     const active=()=>!disposed&&!paused&&section.isConnected&&!document.hidden&&
       !section.closest('[hidden],[inert],[data-mc-folded]')&&navigator.onLine!==false;
     function reset(){
+      setPersonal(null);
       for(const node of [first,older.rows,alerts.rows,sources.rows,mail])node.replaceChildren();
       body.hidden=true;
     }

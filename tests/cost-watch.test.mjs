@@ -63,5 +63,32 @@ test('private invoice scope, monotonic evidence, fixed worker, one-time delivery
  await sign(uid,sid);const r=await watch();assert.equal(r.mail,'sent');assert.equal(r.turn.bytes,0);
  assert.equal(r.invoices[0].amount,20);assert.equal(r.invoices[0].status,'paid');
  assert.doesNotMatch(JSON.stringify(r),/private-id|nonce|ticket|reference|@/);
+ await assert.rejects(sql('select * from mark_cost.personal'),/permission denied/);
+ await db.exec('reset role');
+ const record=(status,days,amount,ref,service='software',dest='only@example.org',label='Cloud Studio',age=1)=>sql(`
+   select mark_cost.record_personal(encode(sha256(convert_to($1,'UTF8')),'hex'),encode(sha256(convert_to($2,'UTF8')),'hex'),
+    encode(sha256(convert_to($3,'UTF8')),'hex'),$4,(now() at time zone 'Europe/Istanbul')::date-1,
+     date_trunc('day',now())-interval '1 hour' * $5,$6,$7,case when $7::numeric is null then null else 'USD' end,
+     (now() at time zone 'Europe/Istanbul')::date+$8::int) saved`,[dest,service,ref,label,age,status,amount,days]);
+ await assert.rejects(record('paid',5,80,'r1','software','other@example.org'),/OWNER_UNAVAILABLE/);
+ await assert.rejects(record('paid',5,80,'r1','software','only@example.org','https://link'),/check constraint/);
+ await assert.rejects(record('paid',5,null,'r1'),/check constraint/);
+ assert.equal((await record('paid',5,80,'r1')).saved,true);
+ assert.equal((await record('paid',5,80,'r1')).saved,false);
+ await assert.rejects(record('paid',5,75,'r1'),/CONFLICTING_EVIDENCE/);
+ await record('renewal',1,16,'r2','another');
+ await record('ending',1,null,'r3','another','only@example.org','Second app',0);
+ await db.exec('select mark_cost.detect();select mark_cost.detect()');
+ assert.equal((await sql("select count(*)::int n from mark_cost.warnings where provider='personal'")).n,1);
+ await sign(uid,sid);
+ const privateView=await watch();assert.equal(privateView.personal.length,3);
+ assert.equal(privateView.invoices.length,1);
+ assert.equal(privateView.personal.find(i=>i.status==='renewal').nextOn,null);
+ assert.ok(privateView.alerts.some(i=>i.provider==='personal'&&i.kind==='review'));
+ assert.doesNotMatch(JSON.stringify(privateView),/owner_key|service_key|reference|@/);
+ await db.exec('reset role');
+ await sql('insert into public.wow_platform_owners(user_id) values($1)',[member]);
+ await sign(member,sid2);const separate=await watch();
+ assert.equal(separate.personal,undefined);assert(!separate.alerts.some(w=>w.provider==='personal'));
  await db.exec('reset role;delete from auth.sessions;');await sign(uid,sid);await assert.rejects(watch(),/ACCESS_DENIED/);
 });

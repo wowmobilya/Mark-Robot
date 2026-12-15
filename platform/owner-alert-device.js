@@ -29,6 +29,38 @@
     const w=texts[language]||texts.ar,b=document.createElement('button'),status=document.createElement('p');
     b.type='button';status.setAttribute('role','status');b.textContent=w[0];box.append(b,status);
     let alive=true,enabled=false,busy=false,prepared=null;
+    const costText=({
+      ar:['تفعيل تنبيهات الفواتير','إيقاف تنبيهات الفواتير','التنبيه عام ولا يعرض أي مبلغ.','تنبيهات الفواتير مفعّلة على هذا الجهاز.','لم نتمكن من تأكيد حالة التنبيهات.','التحقق من تنبيهات الفواتير'],
+      en:['Enable billing alerts','Turn off billing alerts','Alerts hide amounts.','Billing alerts are on for this device.','Could not confirm alert status.','Check billing alerts'],
+      tr:['Fatura uyarılarını aç','Fatura uyarılarını kapat','Bildirimlerde tutarlar gizlenir.','Bu cihazda fatura uyarıları açık.','Uyarı durumu doğrulanamadı.','Fatura uyarılarını kontrol et'],
+      fr:['Activer les alertes de facturation','Désactiver les alertes de facturation','Les montants restent masqués.','Alertes de facturation activées sur cet appareil.','État des alertes non confirmé.','Vérifier les alertes de facturation'],
+      ru:['Включить уведомления о счетах','Отключить уведомления о счетах','В уведомлениях нет сумм.','Уведомления о счетах включены на этом устройстве.','Не удалось проверить статус уведомлений.','Проверить уведомления о счетах']
+    })[language]||[];
+    const cost=document.createElement('button'),info=document.createElement('p');
+    cost.type='button';cost.hidden=true;info.setAttribute('role','status');box.append(cost,info);
+    let on=null,serial=0;
+    function clearCost(){
+      serial++;on=null;cost.hidden=true;info.textContent='';
+    }
+    async function billing(value=null){
+      const device=prepared?.deviceId,id=++serial;
+      const valid=()=>alive&&enabled&&id===serial&&device===prepared?.deviceId;
+      if(!valid()||!device)return;
+      cost.disabled=true;
+      try{
+        const result=await request('billingPush',{device,enabled:value},valid);
+        if(!valid())return;
+        if(!result?.available){clearCost();return;}
+        if(typeof result.enabled!=='boolean'||(value!==null&&value!==result.enabled))throw Error();
+        on=result.enabled;cost.hidden=false;cost.textContent=costText[on?1:0];
+        cost.setAttribute('aria-pressed',String(on));info.textContent=costText[on?3:2];
+      }catch{
+        if(!valid())return;
+        on=null;cost.hidden=false;cost.removeAttribute('aria-pressed');
+        cost.textContent=costText[5];info.textContent=costText[4];
+      }finally{if(valid())cost.disabled=false;}
+    }
+    cost.onclick=()=>{if(!busy&&enabled&&!cost.disabled)void billing(on===null?null:!on);};
     const ios=/iP(?:ad|hone|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     const needsInstall=ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches;
     const problem=()=>needsInstall?3:!window.isSecureContext||!window.Notification||!navigator.serviceWorker||!window.PushManager?4:Notification.permission==='denied'?2:0;
@@ -45,7 +77,7 @@
       const result=await request('push.subscribe',{deviceId,language,subscription:sub.toJSON()});
       if(!alive)return;
       if(result.subscribed!==true)throw Error();
-      savePreference(userId,false);enabled=true;
+      savePreference(userId,false);enabled=true;void billing();
     }
     function subscribe(){
       return prepared.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:prepared.serverKey});
@@ -83,7 +115,7 @@
           const sub=await prepared.reg.pushManager.getSubscription();if(!alive)return;
           if(sub){await request('push.unsubscribe',{deviceId:prepared.deviceId,endpoint:sub.endpoint});if(!await sub.unsubscribe())throw Error();}
           if(!alive)return;
-          savePreference(userId,true);enabled=false;
+          savePreference(userId,true);enabled=false;clearCost();
         }else{
           // Subscribe on the click stack so the installed iOS app receives a native permission prompt.
           const sub=await subscribe();
@@ -93,7 +125,7 @@
       finally{busy=false;render(reason||(enabled?6:0));}
     };
     render();
-    const foreground=()=>{if(!document.hidden){enabled=false;render();prepare();}};
+    const foreground=()=>{if(!document.hidden&&!busy){enabled=false;clearCost();render();prepare();}};
     navigator.serviceWorker?.addEventListener('controllerchange',foreground);
     document.addEventListener('visibilitychange',foreground);
     window.addEventListener('online',foreground);
@@ -103,7 +135,7 @@
       navigator.serviceWorker?.removeEventListener('controllerchange',foreground);
       document.removeEventListener('visibilitychange',foreground);
       window.removeEventListener('online',foreground);
-      b.remove();status.remove();
+      b.remove();status.remove();clearCost();cost.remove();info.remove();
     },detach(){
       if(read()?.userId===userId){localStorage.removeItem(key);unlink().catch(()=>{});}
     }};

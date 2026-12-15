@@ -7,7 +7,7 @@ const turnQuery='query TurnUsage($account: string!, $from: Date, $through: Date)
 const unavailable={state:'unavailable'};
 const transient=new Set([408,429,500,502,503,504]);
 
-async function readBounded(response,max){
+export async function readBounded(response,max){
   if(!response.body||Number(response.headers.get('content-length'))>max){
     response.body?.cancel().catch(()=>{});return unavailable;
   }

@@ -227,7 +227,7 @@
   }
   async function request(action,params={},canSend){
     // Reporting must release its refresh controls when a connection hangs.
-    const monitoring=action==='billingWatch'||action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
+    const monitoring=action==='billingPush'||action==='billingWatch'||action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
     const deadline=controller?setTimeout(()=>controller.abort(),monitoring?19000:action.startsWith('company.apps.')?15000:30000):null;
     try{return await performRequest(action,params,controller?.signal,canSend);}
@@ -240,10 +240,10 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const endpoint=action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
+    const endpoint=action==='billingPush'?new URL('/rest/v1/rpc/wow_billing_push',config.endpoint).href:action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
       :['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
       ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-    const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify(action==='billingWatch'?{}:{...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
+    const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify(action==='billingPush'?{p_device:params.device,p_enabled:params.enabled}:action==='billingWatch'?{}:{...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if([401,403].includes(reply.status)&&supersededDenial(active,sent))throw failure(-1);
     if(reply.status===429)throw failure(1);
@@ -256,7 +256,7 @@
     }
     const result=await reply.json().catch(()=>null);
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
-    if((action==='billingWatch'||action==='tilawaAdmin')&&!reply.ok&&['P0001','42501'].includes(result?.code)&&result?.message==='ACCESS_DENIED'){
+    if((action==='billingPush'||action==='billingWatch'||action==='tilawaAdmin')&&!reply.ok&&['P0001','42501'].includes(result?.code)&&result?.message==='ACCESS_DENIED'){
       if(!await retireDenied(active,sent,epoch,actor))throw failure(-1);
       throw failure(3);
     }
@@ -1504,11 +1504,11 @@
     const notificationSettings=el('section');notificationSettings.className='platform-notification-settings';
     notificationSettings.append(el('h3',({ar:'إشعارات هذا الجهاز',en:'Device notifications',tr:'Cihaz bildirimleri',fr:'Notifications de cet appareil',ru:'Уведомления устройства'})[lang.value]));
     const deviceLabels={
-      ar:['صلاحيات إدارة مارك على هذا الجهاز','اختر تنبيهات طلبات التفعيل والدعم التي تريد استلامها على هذا الجهاز. يمكنك تعديل إذن الإشعارات من إعدادات المتصفح.','تطبيق إدارة مارك','ثبّت تطبيق الإدارة للوصول إلى لوحة المؤسس من شاشة جهازك.'],
-      en:['Mark Admin device permissions','Choose which approval and support alerts this device receives. Change notification permission in your browser settings.','Mark Admin app','Install the admin app to open your founder dashboard from this device’s home screen.'],
-      tr:['Mark Yönetimi cihaz izinleri','Bu cihazda alacağınız onay ve destek bildirimlerini seçin. Bildirim iznini tarayıcı ayarlarından değiştirebilirsiniz.','Mark Yönetimi uygulaması','Kurucu panelini cihazın ana ekranından açmak için yönetim uygulamasını yükleyin.'],
-      fr:['Autorisations d’Administration Mark','Choisissez les alertes de validation et d’assistance reçues sur cet appareil. Modifiez l’autorisation des notifications dans votre navigateur.','Application Administration Mark','Installez l’application pour accéder au tableau de bord depuis l’écran d’accueil.'],
-      ru:['Разрешения панели Марк на устройстве','Выберите уведомления о запросах и поддержке для этого устройства. Разрешение на уведомления можно изменить в настройках браузера.','Приложение администрирования Марк','Установите приложение, чтобы открывать панель основателя с главного экрана устройства.']
+      ar:['صلاحيات إدارة مارك على هذا الجهاز','فعّل إشعارات الجهاز أولًا، ثم اختر تنبيهات الفواتير إذا أردتها. يمكنك ضبط إذن الإشعارات من المتصفح.','تطبيق إدارة مارك','ثبّت تطبيق الإدارة للوصول إلى لوحة المؤسس من شاشة جهازك.'],
+      en:['Mark Admin device permissions','Enable device notifications first, then opt in to billing alerts if needed. Change notification permission in your browser settings.','Mark Admin app','Install the admin app to open your founder dashboard from this device’s home screen.'],
+      tr:['Mark Yönetimi cihaz izinleri','Önce cihaz bildirimlerini açın. Ardından fatura uyarılarını seçebilirsiniz. Bildirim iznini tarayıcı ayarlarından değiştirebilirsiniz.','Mark Yönetimi uygulaması','Kurucu panelini cihazın ana ekranından açmak için yönetim uygulamasını yükleyin.'],
+      fr:['Autorisations d’Administration Mark','Activez les notifications de cet appareil, puis les alertes de facturation si vous le souhaitez. Modifiez l’autorisation des notifications dans votre navigateur.','Application Administration Mark','Installez l’application pour accéder au tableau de bord depuis l’écran d’accueil.'],
+      ru:['Разрешения панели Марк на устройстве','Включите уведомления на этом устройстве. Затем можно включить уведомления о счетах. Разрешение на уведомления можно изменить в настройках браузера.','Приложение администрирования Марк','Установите приложение, чтобы открывать панель основателя с главного экрана устройства.']
     }[lang.value];
     notificationSettings.querySelector('h3').textContent=deviceLabels[0];
     notificationSettings.append(el('p',deviceLabels[1]));

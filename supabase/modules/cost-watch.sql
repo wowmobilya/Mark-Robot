@@ -50,6 +50,57 @@ begin
  return found;
 end $$;
 
+-- Historical evidence for one founder, always kept out of company costs.
+-- The operator supplies opaque digests for the service and the source record.
+-- A later cancellation supersedes a reminder without deleting the receipt.
+create table if not exists mark_cost.personal(
+ owner_key bytea not null, service_key bytea not null, reference bytea not null,
+ label text not null check(char_length(label) between 1 and 64 and btrim(label)=label
+   and label ~ '^[[:alnum:]][[:alnum:] .+()&_-]*$' and label !~* '(https?:|www[.])'),
+ event_on date not null, event_at timestamptz not null, observed_at timestamptz not null,
+ state text not null check(state in ('paid','ending','ended','failed','renewal','review')),
+ amount numeric(18,6), currency text, next_on date,
+ primary key(owner_key,reference),
+ check((amount is null and currency is null and state<>'paid') or
+   (amount is not null and amount between 0 and 999999999 and currency is not null and currency ~ '^[A-Z]{3}$')),
+ check(next_on is null or next_on>=event_on),
+ check(state not in ('renewal','ending') or next_on is not null),
+ check(state not in ('ended','failed') or next_on is null)
+);
+alter table mark_cost.personal enable row level security;
+revoke all on mark_cost.personal from public,anon,authenticated,service_role;
+create index if not exists mark_cost_private_time on mark_cost.personal(owner_key,service_key,event_at desc);
+alter table mark_cost.warnings add column if not exists owner_key bytea;
+alter table mark_cost.worker add column if not exists mail_result text;
+create or replace function mark_cost.record_personal(p_owner text,p_service text,p_reference text,p_label text,
+ p_event date,p_when timestamptz,p_state text,p_amount numeric,p_currency text,p_next date)
+returns boolean language plpgsql set search_path='' as $$
+declare target bytea; item mark_cost.personal;
+begin
+ if p_owner is null or p_owner !~ '^[0-9a-f]{64}$' or p_service is null or p_service !~ '^[0-9a-f]{64}$'
+    or p_reference is null or p_reference !~ '^[0-9a-f]{64}$' or not isfinite(p_when)
+    or p_when>clock_timestamp()+interval '2 minutes' or not isfinite(p_event)
+    or p_event>(p_when at time zone 'UTC')::date+1 or p_event<date '2000-01-01'
+    or p_next is not null and (not isfinite(p_next) or p_next>p_event+3660)
+    or p_amount<>round(p_amount,6) then raise exception 'INVALID_EVIDENCE'; end if;
+ select w.recipient into target from mark_cost.worker w join public.wow_platform_owners f
+  on sha256(convert_to(f.user_id::text,'UTF8'))=w.recipient and f.active
+  join auth.users u on u.id=f.user_id and u.deleted_at is null and u.email_confirmed_at is not null
+    and (u.banned_until is null or u.banned_until<now()) and not coalesce(u.is_anonymous,false)
+  where w.singleton and sha256(convert_to(lower(w.mailbox),'UTF8'))=decode(p_owner,'hex') for share of w;
+ if target is null then raise exception 'OWNER_UNAVAILABLE';end if;
+ insert into mark_cost.personal(owner_key,service_key,reference,label,event_on,event_at,observed_at,state,amount,currency,next_on)
+ values(target,decode(p_service,'hex'),decode(p_reference,'hex'),p_label,p_event,p_when,now(),p_state,p_amount,p_currency,p_next)
+ on conflict(owner_key,reference) do nothing;
+ if found then return true;end if;
+ select * into strict item from mark_cost.personal where owner_key=target and reference=decode(p_reference,'hex');
+ if (item.service_key,item.label,item.event_on,item.event_at,item.state,item.amount,item.currency,item.next_on)
+     is distinct from (decode(p_service,'hex'),p_label,p_event,p_when,p_state,p_amount,p_currency,p_next)
+ then raise exception 'CONFLICTING_EVIDENCE';end if;
+ return false;
+end $$;
+revoke all on function mark_cost.record_personal(text,text,text,text,date,timestamptz,text,numeric,text,date) from public,anon,authenticated,service_role;
+
 create or replace function mark_cost.warn(p_provider text,p_kind text,p_key text)
 returns void language sql set search_path='' as $$
  insert into mark_cost.warnings(provider,kind,fingerprint)
@@ -106,6 +157,19 @@ begin
   due:=entry.due_on-today;
   if due between 0 and 7 then perform mark_cost.warn(entry.provider,'due',encode(entry.reference,'hex')||case when due<=1 then ':1' else ':7' end);end if;
  end loop;
+ -- One current event per service; a confirmed cancellation ends reminders.
+ for entry in select distinct on (service_key) * from mark_cost.personal where owner_key=w.recipient
+    order by service_key,event_at desc,case when state in ('ended','ending') then 0 else 1 end,observed_at desc loop
+  due:=entry.next_on-today;
+  if (entry.state in ('paid','renewal','review') and due between 0 and 7)
+     or (entry.state='failed' and entry.event_on between today-1 and today) then
+    insert into mark_cost.warnings(provider,kind,fingerprint,owner_key)
+    values('personal',case when entry.state='renewal' then 'due' else 'review' end,
+      sha256(entry.owner_key||entry.service_key||convert_to(coalesce(entry.next_on,entry.event_on)::text||
+       case when due<=1 then ':1' else ':7' end,'UTF8')),entry.owner_key)
+    on conflict do nothing;
+  end if;
+ end loop;
  if w.resend_at>=now()-interval '1 hour' then
   for item in select value from jsonb_each(w.quota) loop
    if (item->>'resets_at')::timestamptz>now() then
@@ -142,9 +206,11 @@ begin
  if op='finish' and w.batch is not null and w.batch::text=data->>'batch' and w.run_at>=w.claimed_at then
   if data->>'state'='sent' then
    update mark_cost.warnings set delivered_at=now() where batch=w.batch;
-   update mark_cost.worker set mail='sent',last_sent=now(),batch=null,nonce_hash=null where singleton;
+   update mark_cost.worker set mail='sent',mail_result='accepted',last_sent=now(),batch=null,nonce_hash=null where singleton;
   else
-   update mark_cost.worker set mail='failed',nonce_hash=null where singleton;
+   update mark_cost.worker set mail='failed',nonce_hash=null,
+    mail_result=case when data->>'outcome' in ('domain','access','rate','rejected','temporary','conflict') then data->>'outcome' else 'uncertain' end,
+    attempts=case when data->>'outcome' in ('domain','access','rejected','conflict') then 3 else attempts end where singleton;
   end if;
   return '{"accepted":true}';
  end if;
@@ -165,14 +231,14 @@ begin
   mail=case when not deliver then 'unavailable' when mail in ('sent','failed') then mail else 'ready' end where singleton;
  perform mark_cost.detect();
  delete from mark_cost.warnings where created_at<now()-interval '120 days';
- if w.batch is not null and (w.attempts>=3 or w.reserved_at<now()-interval '20 hours') then
+ if w.batch is not null and (exists(select from mark_cost.warnings where batch=w.batch and owner_key is not null and owner_key is distinct from w.recipient) or w.attempts>=3 or w.reserved_at<now()-interval '20 hours') then
   update mark_cost.worker set batch=null,mail='failed' where singleton;
   w.batch:=null;
  end if;
  if deliver and (select count(distinct batch) from mark_cost.warnings where created_at>now()-interval '24 hours')<6
-   and (w.batch is not null or exists(select from mark_cost.warnings where batch is null and created_at>now()-interval '6 hours')) then
+   and (w.batch is not null or exists(select from mark_cost.warnings where batch is null and (owner_key is null or owner_key=w.recipient) and created_at>now()-interval '6 hours')) then
   n:=coalesce(w.batch,gen_random_uuid());
-  if w.batch is null then update mark_cost.warnings set batch=n where batch is null and created_at>now()-interval '6 hours';end if;
+  if w.batch is null then update mark_cost.warnings set batch=n where batch is null and (owner_key is null or owner_key=w.recipient) and created_at>now()-interval '6 hours';end if;
   update mark_cost.worker set batch=n,reserved_at=case when w.batch is null then now() else w.reserved_at end,
    attempts=case when w.batch is null then 1 else attempts+1 end where singleton;
   select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind) order by provider,kind) into pins
@@ -212,8 +278,19 @@ begin
      from (select * from mark_cost.invoices order by issued_on desc,amount desc limit 50) a),'[]'::jsonb),
    'alerts',coalesce((select jsonb_agg(jsonb_build_object('provider',provider,'kind',kind,'createdAt',created_at) order by created_at desc)
      from (select provider,kind,max(created_at) as created_at from mark_cost.warnings where created_at>now()-interval '7 days'
+      and (owner_key is null or (owner_key=w.recipient and owner_key=sha256(convert_to(auth.uid()::text,'UTF8'))))
       group by provider,kind order by created_at desc limit 12) a),'[]'::jsonb)
  ) into result;
+ if w.recipient=sha256(convert_to(auth.uid()::text,'UTF8')) then
+  result:=result||jsonb_build_object('personal',coalesce((select jsonb_agg(jsonb_build_object(
+    'label',p.label,'status',p.state,'eventOn',p.event_on,'observedAt',p.observed_at,
+    'amount',p.amount,'currency',p.currency,'nextOn',case when p.seq=1 then p.next_on end)
+    order by p.event_at desc,p.observed_at desc) from (
+     select *,row_number() over(partition by service_key order by event_at desc,
+       case when state in ('ended','ending') then 0 else 1 end,observed_at desc) seq
+     from mark_cost.personal where owner_key=w.recipient order by event_at desc,observed_at desc limit 50
+    ) p),'[]'::jsonb));
+ end if;
  return result;
 end $$;
 revoke all on function public.wow_billing_watch() from public,anon,authenticated,service_role;

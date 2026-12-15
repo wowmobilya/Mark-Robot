@@ -18,6 +18,7 @@ test('ticket rejection before provider calls and fixed destination, stable id an
  let accept=false,failed=false;
  const send=async(path,init)=>{
   const body=JSON.parse(init.body);
+  if(path===url+'/rest/v1/rpc/mark_cost_push')return Response.json({accepted:true,devices:[]});
   if(path.startsWith(url)){
    assert.equal(path,url+'/rest/v1/rpc/mark_cost_worker');events.push(body.op);
    if(body.op==='observe')return Response.json({accepted:true,to:env.MARK_COST_OWNER_EMAIL,batch,warnings:[{provider:'supabase',kind:'due'}]});
@@ -35,4 +36,40 @@ test('ticket rejection before provider calls and fixed destination, stable id an
   events.length=0;assert.equal((await h(tick())).status,failed?503:204);
   assert.deepEqual(events,['claim','read','observe','mail','finish']);
  }
+});
+
+test('classifies rejection without logging provider bodies or generating a different batch',async()=>{
+ const batch=randomUUID(),events=[];
+ const fetchImpl=async(path,init)=>{
+  const body=JSON.parse(init.body);
+  if(path===url+'/rest/v1/rpc/mark_cost_push')return Response.json({accepted:true,devices:[]});
+  if(path.startsWith(url)){
+   if(body.op==='observe')return Response.json({accepted:true,to:env.MARK_COST_OWNER_EMAIL,batch,warnings:[{provider:'personal',kind:'review'}]});
+   if(body.op==='finish')events.push(body.data);
+   return Response.json({accepted:true});
+  }
+  assert.equal(init.headers['Idempotency-Key'],'mark-cost/'+batch);
+  assert.match(body.text,/اشتراك خاص/);
+  return Response.json({message:'The example.org domain is not verified',name:'validation_error'},{status:403});
+ };
+ const h=createHandler({url,env,serviceKey:'test',z,fetchImpl,reader:async()=>stats});
+ assert.equal((await h(tick())).status,503);
+ assert.deepEqual(events,[{batch,state:'failed',outcome:'domain'}]);
+});
+
+test('independent opt-in delivery proceeds with zero available email capacity',async()=>{
+ const operations=[];
+ const fetchImpl=async(path,init)=>{
+  const {op,data}=JSON.parse(init.body);
+  if(path===url+'/rest/v1/rpc/mark_cost_push'){
+   operations.push(op);
+   return Response.json({accepted:true,devices:[]});
+  }
+  assert.equal(path,url+'/rest/v1/rpc/mark_cost_worker');
+  if(op==='observe')assert.equal(data.canMail,false);
+  operations.push(op);return Response.json({accepted:true});
+ };
+ const h=createHandler({url,env,serviceKey:'test',z,fetchImpl,reader:async()=>({resend:null})});
+ assert.equal((await h(tick())).status,204);
+ assert.deepEqual(operations,['claim','observe','prepare']);
 });

@@ -43,3 +43,10 @@
 }
 .billing-watch .bw-quota{flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem;justify-content:space-between;margin-block-start:.4rem;color:var(--mc-ink)}
 .billing-watch .bw-quota progress{inline-size:100%;block-size:8px;accent-color:var(--mc-meter)}
+.billing-watch .bw-evidence{
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .5rem;
+  padding-block-start:.56rem;border-block-start:1px solid var(--mc-line);min-inline-size:0
+}
+.billing-watch .bw-evidence bdi{font-weight:650;max-inline-size:100%;overflow-wrap:anywhere}
+.billing-watch .bw-evidence small{flex-basis:100%}
+#content #platform-page-settings .mc-stack>[data-mc-group] .bw-evidence small.bw-warn{color:var(--mc-stop)}

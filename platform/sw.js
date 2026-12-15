@@ -37,6 +37,17 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let data;try{data=event.data?.json();}catch{return;}
   const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if(data?.kind==='billing.alert'){
+    const until=Date.parse(data.validUntil);
+    if(data.route!=='settings'||!Number.isFinite(until)||until<=Date.now()||until>Date.now()+3660000||
+      typeof data.language!=='string'||!Object.hasOwn(offlineCopy,data.language))return;
+    const body={ar:'راجع تنبيهات الفواتير في الإعدادات.',en:'Review billing alerts in Settings.',
+      tr:'Ayarlarda fatura uyarılarını kontrol edin.',fr:'Consultez les alertes de facturation dans les réglages.',
+      ru:'Проверьте уведомления о счетах в настройках.'}[data.language];
+    event.waitUntil(self.registration.showNotification(offlineCopy[data.language][0],{body,tag:'wow-admin-billing',
+      icon:new URL('admin-icon-192.png',self.location.href).href}));
+    return;
+  }
   if(data?.kind!=='owner.approval'||data.route!=='owner-approval'||!uuid.test(data.params?.workspaceId)||
     !Number.isFinite(Date.parse(data.validUntil))||Date.parse(data.validUntil)<=Date.now())return;
   const body={ar:'طلب تفعيل مالك جديد في إدارة الشركات.',en:'A company owner is waiting for approval.',tr:'Bir şirket sahibi onay bekliyor.',
@@ -45,6 +56,10 @@ self.addEventListener('push',event=>{
     icon:new URL('admin-icon-192.png',self.location.href).href,data:{workspaceId:data.params.workspaceId}}));
 });
 self.addEventListener('notificationclick',event=>{
+  if(event.notification.tag==='wow-admin-billing'){
+    event.notification.close();
+    event.waitUntil(self.clients.openWindow(new URL('./#settings',self.location.href).href));return;
+  }
   const id=event.notification.data?.workspaceId;
   if(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)&&event.notification.tag==='wow-owner-approval/'+id){
     event.notification.close();
