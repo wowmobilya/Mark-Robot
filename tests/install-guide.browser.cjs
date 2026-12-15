@@ -76,3 +76,14 @@ test('standalone, malformed invitations and incorrect company manifests never of
   await page.evaluate(()=>wfInstallIdentity.apply({appIdentity:{version:1,name:'Device-only Name'}}));
   assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'),'Mark Robot');
 });
+
+test('Mark Android hides redundant installation while the browser and unrelated hosts keep the option',async t=>{
+  const b=await browser(t);
+  for(const [suffix,installed] of [[' MarkRobotAndroid/0.6.44',true],['',false],[' MarkRobotAndroid/0.6.44 WowChatAndroid/1',false]]){
+    const p=await fixture(b,{ua:'Mozilla/5.0 (Linux; Android 15) Chrome/133.0 Mobile Safari/537.36'+suffix,
+      setup:()=>{window.WFWorkspaceUI='mark';}});
+    assert.equal(await p.evaluate(()=>wfInstallIdentity.status().installed),installed);
+    assert.equal(await p.locator(trigger).isVisible(),!installed);
+    await p.close();
+  }
+});
