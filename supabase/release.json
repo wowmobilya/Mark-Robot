@@ -89,6 +89,7 @@
     "modules/chat-proforma-v2.sql",
     "modules/member-apps.sql",
     "modules/subscription-requests.sql",
+    "modules/order-mail.sql",
     "modules/worker-device-approval.sql",
     "modules/worker-device-alerts.sql",
     "modules/worker-rewards.sql",

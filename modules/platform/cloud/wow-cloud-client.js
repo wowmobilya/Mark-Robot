@@ -27,7 +27,7 @@
     if(/^chat\.call\.(end|leave|decline)$/.test(action))return [];
     if(/^chat\.production\./.test(action)||action==='chat.send'&&Object.hasOwn(payload||{},'productionRef'))return ['chat','accounting'];
     if(/^(chat\.|assistant\.bot)/.test(action))return ['chat'];
-    if(/^(gallery|orderSms)\./.test(action))return ['showroom'];
+    if(/^(gallery|orderSms|subscription\.orderMail)\./.test(action))return ['showroom'];
     if(/^(cad|finance|payroll|metals|workflow)\./.test(action))return ['accounting'];
     if(/^(operations|assistant)\./.test(action))return ['mark'];
     if(action==='offline.memberGrant'&&payload?.scopeVersion===2)return ['@files'];
@@ -603,7 +603,7 @@
       const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
       let response,body;
       try{
-        const subscriptions=['subscription.apply','subscription.request','subscription.status','subscription.members.list','subscription.members.set'].includes(action);
+        const subscriptions=['subscription.apply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
         const endpoint=subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
         response=await fetcher(endpoint,{...(subscriptions?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){

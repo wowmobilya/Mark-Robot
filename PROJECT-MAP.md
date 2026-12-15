@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| تأكيد طلبات المعرض | [إعدادات المالك](order-mail.js) · [الإرسال](supabase/functions/mark-subscriptions/order-worker.mjs) · [قواعد العزل](supabase/modules/order-mail.sql) · [التشغيل](docs/wow-order-mail-ar.md) |
 | إشعارات الفوترة الاختيارية | [صلاحيات الجهاز](platform/owner-alert-device.js) · [خادم الإشعار](supabase/functions/mark-cost-watch/push.mjs) · [اشتراك المؤسس](supabase/modules/cost-watch-push.sql) |
 | فواتير المؤسس وتنبيهات الكلفة | [واجهة الإدارة](platform/billing-watch.js) · [الفحص المجدول](supabase/functions/mark-cost-watch/service.mjs) · [عزل الفوترة](supabase/modules/cost-watch.sql) · [الدليل](docs/admin-billing-monitor-ar.md) |
 | واو الكامل وواو للإدارة | [تطبيق أندرويد](android/app/build.gradle) · [الهوية والتفعيل](management/manifest.webmanifest) · [لوحة المالك](subscription-workspace.js) · [تحديث الإدارة](wow-management-updates/current.json) |

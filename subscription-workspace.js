@@ -52,6 +52,8 @@
   const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
+    mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 6 9-6',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
     background:'M7 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3M15 6h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M22 10v4M12 5l-4 7h5l-4 7',
     leave:'M13 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11m-5-5 5 5-5 5',
     bell:'M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 20a2.4 2.4 0 0 0 4 0',
@@ -120,7 +122,7 @@
     const body=node('div','wf-sub-body'),slot=node('div','wf-sub-slot'),summary=node('section','wf-sub-summary');
     const feedback=node('p','wf-sub-feedback'),controls=node('div','wf-sub-actions'),log=node('div','wf-sub-history');
     feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
-    let accountDispose,ownerJoin,timer,request,writing=false,review='',snapshot=null;
+    let accountDispose,ownerJoin,timer,request,orderMail,writing=false,review='',snapshot=null;
     const stop=new AbortController();
     const current=()=>dialog.open&&session()?.key===key&&(!management||root.WFAccountAccess.appAllowed(surface)===activated);
     const valid=()=>current()&&!root.WFAccountAccess.isRevalidating();
@@ -225,6 +227,7 @@
     }
     function check(){
       if(!current()||(!root.WFAccountAccess.isRevalidating()&&managerAvailable!==canManage()))dispose();
+      else if(orderMail&&!root.WFAccountAccess.appAllowed('showroom'))dispose();
     }
     function assertAuthorized(){
       if(!valid())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
@@ -292,6 +295,7 @@
     }
     async function load(background=false){
       if(!valid()||writing||accountDispose)return;
+      if(background)orderMail?.refresh();
       clearTimeout(timer);request?.abort();
       const flight=request=new AbortController(),target=app;
       const focused=controls.contains(doc.activeElement)?doc.activeElement.dataset.command:null;
@@ -357,6 +361,12 @@
     dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
     dialog.onclose=dispose;
     dialog.showModal();heading.focus();
+    if(managerAvailable&&actor.role==='owner'&&root.WFAccountAccess.appAllowed('showroom')&&!client.getSnapshot().offlineVerified){
+      const allowed=()=>current()&&!client.getSnapshot().offlineVerified&&root.WFAccountAccess.appAllowed('showroom');
+      orderMail=root.WFOrderMail?.mount({host:body.querySelector('.wf-sub-team'),workspaceId,language:lang(),icon,signal:stop.signal,
+        current:allowed,request:(action,params,guard)=>client.request(action,{...params,workspaceId},{signal:stop.signal,
+          assertAuthorized:()=>assertAuthorizedForOwner(()=>allowed()&&!body.hidden&&(!guard||guard()))})});
+    }
     root.WFTurn?.enter?.(dialog);
     const signal=stop.signal;
     const resume=async()=>{

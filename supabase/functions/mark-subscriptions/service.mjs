@@ -1,3 +1,4 @@
+import {handleOrder} from './order-worker.mjs';
 // Standalone so this service can be released without deploying any other
 // application modules. Follow wow-cloud's Auth, CORS and PostgREST conventions.
 const statuses=new Map(Object.entries({
@@ -22,6 +23,13 @@ function contracts(z){
   const change={workspaceId:uuid,accountId:uuid,confirmed:z.literal(true),
     denied:z.array(z.enum(['showroom','accounting','chat'])).max(3).refine(values=>new Set(values).size===values.length),
     version:z.string().regex(/^[0-9a-f]{32}$/)};
+  const natural=z.int().nonnegative(),mode=z.enum(['off','all','selected']),language=z.enum(['ar','en','tr','fr','ru']);
+  const audience=z.array(uuid).max(100).refine(ids=>new Set(ids.map(id=>id.toLowerCase())).size===ids.length);
+  const mail=z.union([z.strictObject({workspaceId:uuid,available:z.literal(false)}),z.object({
+    available:z.literal(true),workspaceId:uuid,version:natural,mode,language,customerIds:audience,total:natural,
+    customers:z.array(z.object({id:uuid,name:z.string().max(200),email:z.string().max(260).includes('•••@')})).max(25),
+    stats:z.object({queued:natural,accepted:natural,delivered:natural,failed:natural,skipped:natural})
+  })]);
   const receipt=z.object({id:uuid,state});
   const choice=z.strictObject({mode:z.enum(['trial','paid']),planId:uuid,planVersion:z.number().int().positive().max(2147483647),
     durationDays:z.number().int().positive().max(36500)});
@@ -33,6 +41,8 @@ function contracts(z){
   const inbox=z.object({requests:z.array(z.object({id:uuid,state}).passthrough()).max(30),total:z.number().int().nonnegative()});
   const members=z.object({workspaceId:uuid,members:z.array(z.object({}).passthrough()).max(100),total:z.number().int().nonnegative()}).passthrough();
   return {uuid,input:z.discriminatedUnion('action',[
+    z.strictObject({action:z.literal('subscription.orderMail.get'),workspaceId:uuid,offset,search:z.string().trim().max(60).default('')}),
+    z.strictObject({action:z.literal('subscription.orderMail.set'),workspaceId:uuid,mode,language,version:natural,customerIds:audience}),
     z.strictObject({action:z.literal('subscription.apply'),app,requestId:uuid,companyName:name(100),name:name(80),contact}),
     z.strictObject({action:z.literal('subscription.status'),app,workspaceId:uuid}),
     z.strictObject({action:z.literal('subscription.request'),app,workspaceId:uuid,requestId:uuid,kind:z.enum(['renew','access'])}),
@@ -43,7 +53,7 @@ function contracts(z){
     z.strictObject({action:z.literal('platform.memberApps.set'),...change}),
     z.strictObject({action:z.literal('subscription.members.list'),...list}),
     z.strictObject({action:z.literal('subscription.members.set'),...change})
-  ]),receipt,status,inbox,members,provision};
+  ]),receipt,status,inbox,members,provision,mail};
 }
 async function readBody(request){
   const limit=4096;
@@ -60,7 +70,7 @@ async function readBody(request){
   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,offset)));}
   catch{fail('INVALID_JSON');}
 }
-export function createSubscriptionHandler({z,url,serviceKey,origins,fetch:send=globalThis.fetch}){
+export function createSubscriptionHandler({z,url,serviceKey,origins,orderMailKey,fetch:send=globalThis.fetch}){
   if(!url?.startsWith('https://')||!serviceKey)throw new Error('SERVER_CONFIGURATION');
   const schema=contracts(z),base=url.replace(/\/$/,''),allowed=new Set(origins);
   const encoder=new TextEncoder();
@@ -103,6 +113,15 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,fetch:send=g
     const {action,...params}=input.data;
     if(action==='platform.subscriptionRequests.review'&&params.decision==='approve'&&!params.workspaceId)fail('INVALID_INPUT');
     const identity=action==='subscription.apply'?{sourceHash:await sourceHash(request)}:await actor(request);
+    if(action.startsWith('subscription.orderMail.')){
+      const {workspaceId,...p_input}=params;
+      if(action.endsWith('.set')&&(p_input.mode==='selected')!==(p_input.customerIds.length>0))fail('INVALID_INPUT');
+      const data=await call('/rest/v1/rpc/wow_order_mail_settings',{p_user:identity.userId,p_session:identity.sessionId,
+        p_workspace:workspaceId,p_input});
+      const checked=schema.mail.safeParse(data);
+      if(!checked.success||checked.data.workspaceId!==workspaceId.toLowerCase())fail('SERVICE_UNAVAILABLE');
+      return checked.data;
+    }
     if(action.startsWith('platform.memberApps.')||action.startsWith('subscription.members.')){
       const rpc=action.startsWith('platform.')?'wow_platform_member_apps':'wow_owner_member_apps';
       const data=await call('/rest/v1/rpc/'+rpc,{p_user:identity.userId,p_session:identity.sessionId,
@@ -126,6 +145,7 @@ export function createSubscriptionHandler({z,url,serviceKey,origins,fetch:send=g
     return action==='subscription.apply'?{id:params.requestId,state:'pending'}:checked.data;
   }
   return async request=>{
+    if(request.headers.has('x-wow-order-ticket'))return handleOrder(request,{apiKey:orderMailKey,call,send});
     const origin=request.headers.get('origin');
     const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store',vary:'Origin'};
     try{

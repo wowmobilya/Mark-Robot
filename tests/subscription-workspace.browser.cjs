@@ -279,7 +279,11 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         await dialog.locator('#wfAccountEditor').waitFor({state:'detached'});
         assert.ok(calls.includes('accounts.create'));
       }else{
-        if(await page.locator('#wfTouchKeyboard[open]').isVisible())await page.keyboard.press('Escape');
+        // Touch WebKit can present the editor keyboard during the Back tap.
+        // Dismiss it through the real control, then retry the same navigation.
+        await page.addLocatorHandler(page.locator('#wfTouchKeyboard[open]'),async pad=>{
+          await activate(pad.locator('[data-action=done]:visible').first());
+        },{times:1});
       }
       await activate(button('back'));await select.waitFor();
       await activate(button('users'));await dialog.locator('#wfAccountsList').waitFor();await page.keyboard.press('Escape');await select.waitFor();
