@@ -7,8 +7,9 @@ test('phone chat records and reviews media, attaches native files, and reads new
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   await page.route('https://app.test/',r=>r.fulfill({contentType:'text/html',body:'<main id="chat"></main><main id="files"></main>'}));
   await page.goto('https://app.test/');
-  for(const name of ['files/core.js','chat/core.js','files/workspace.js','chat/workspace.js'])
+  for(const name of ['files/core.js','chat/core.js','files/workspace.js','chat/camera.js','chat/workspace.js'])
    await page.addScriptTag({path:path.join(__dirname,'../modules',name)});
+  await page.addStyleTag({path:path.join(__dirname,'../modules/chat/camera.css')});
   await page.evaluate(()=>{
    const roomId=crypto.randomUUID(),room={id:roomId,kind:'group',name:'Staff'},me={id:crypto.randomUUID(),role:'owner'};
    const support={id:crypto.randomUUID(),kind:'direct',name:'Support',peer:{id:crypto.randomUUID(),name:'Actual owner',owner:true}};window.supportId=support.id;
@@ -55,34 +56,67 @@ test('phone chat records and reviews media, attaches native files, and reads new
   assert.equal(await page.getByRole('button',{name:'My files',exact:true}).count(),0);
   await page.locator('.wf-chat-attachments > summary').click();
   const tools=page.locator('.wf-chat-send-tools'),info=page.locator('.wf-chat-draft-info');
+  const camera=page.locator('dialog.wf-chat-camera[open]'),shutter=camera.locator('[data-camera=shutter]');
   for(const [button,tag] of [['Voice note','audio'],['Record video','video']]){
     if(tag==='video')await page.locator('.wf-chat-attachments > summary').click();
     await tools.getByRole('button',{name:button,exact:true}).click();
+    if(tag==='video'){
+      await camera.locator('.wc-live').waitFor();
+      await page.waitForFunction(()=>document.querySelector('.wf-chat-camera')?.dataset.stage==='live');
+      assert.equal(await camera.getAttribute('data-mode'),'video');
+      assert.equal(await page.evaluate(()=>captureStreams.at(-1).getAudioTracks().length),0);
+      await shutter.tap();
+    }
     await page.waitForFunction(()=>captureStreams.at(-1)?.getAudioTracks()[0]?.readyState==='live');
-    if(tag==='video')await info.locator('video').waitFor();
     await page.waitForFunction(kind=>captureRuns.at(-1)?.kind===kind&&captureRuns.at(-1).bytes>0,tag,{timeout:18000});
-    await tools.getByRole('button',{name:tag==='audio'?'Send voice note':'Send',exact:true}).click();
-    assert.equal(await page.evaluate(()=>captureStreams.at(-1).getTracks().every(tr=>tr.readyState==='ended')),true);
+    if(tag==='video'){
+      await shutter.tap();
+      await camera.locator('.wc-movie').waitFor();
+      assert.equal(await page.evaluate(()=>events.some(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/'))),false);
+      await camera.locator('[data-camera=use]').tap();
+    }else await tools.getByRole('button',{name:'Send voice note',exact:true}).click();
+    assert.equal(await page.evaluate(()=>captureStreams.every(stream=>!stream.active)),true);
     if(tag==='audio'){
       await page.waitForFunction(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('audio/')&&p.data.length>20).length===1);
       assert.equal(await tools.locator('.wf-chat-primary-action[data-action=voice]').count(),1,'voice sends once and returns to the idle microphone with no second Send tap');
       assert.equal(await info.getByRole('button',{name:'Preview',exact:true}).count(),0);
     }else{
-      await page.waitForFunction(()=>events.some(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')&&p.data.length>20));
+      await page.waitForFunction(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')&&p.data.length>20).length===1);
     }
   }
+  // Start a separate recording after the just-sent message's double-tap guard.
+  await page.waitForTimeout(360);
   await tools.getByRole('button',{name:'Voice note',exact:true}).click();
   await page.waitForFunction(()=>captureRuns.at(-1)?.kind==='audio'&&captureRuns.at(-1)?.bytes>0);
   await page.evaluate(()=>expireRecording());await info.getByRole('button',{name:'Preview',exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('audio/')).length),1,'the time limit stages a reviewable draft without a second transmission');
   await info.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.locator('.wf-chat-attachments > summary').click();
-  await tools.getByRole('button',{name:'Record video',exact:true}).click();await info.locator('video').waitFor();
-  await tools.getByRole('button',{name:'Cancel',exact:true}).click();
+  await tools.getByRole('button',{name:'Record video',exact:true}).click();
+  await shutter.tap();
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-camera')?.dataset.stage==='recording');
+  await camera.locator('[data-camera=close]').tap();
+  assert.equal(await page.evaluate(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')).length),1);
   assert.equal(await page.evaluate(()=>captureStreams.at(-1).getTracks().every(tr=>tr.readyState==='ended')),true);
+  // Holding the photo shutter starts a clip. Release opens review without sending it.
+  await page.locator('.wf-chat-camera-trigger').tap();
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-camera')?.dataset.stage==='live');
+  assert.equal(await camera.getAttribute('data-mode'),'photo');
+  await shutter.hover();await page.mouse.down();
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-camera')?.dataset.stage==='recording');
+  await page.waitForFunction(()=>captureRuns.at(-1)?.kind==='video'&&captureRuns.at(-1)?.bytes>0);
+  await page.mouse.up();
+  await camera.locator('.wc-movie').waitFor();
+  assert.equal(await page.evaluate(()=>captureStreams.every(stream=>!stream.active)),true);
+  await page.keyboard.press('Escape');
+  await camera.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>events.filter(([a,p])=>a==='chat.sendFile'&&p.mime.startsWith('video/')).length),1);
   await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError');};});
   await page.locator('.wf-chat-attachments > summary').click();
-  await tools.getByRole('button',{name:'Record video',exact:true}).click();await page.getByText('Recording unavailable. You can choose an existing file.').waitFor();
+  await tools.getByRole('button',{name:'Record video',exact:true}).click();await camera.locator('[data-camera=retry]').waitFor();
+  assert.match(await camera.locator('[role=status]').innerText(),/Allow camera access/);
+  assert.equal(await camera.locator('[data-camera=gallery]').isEnabled(),true);
+  await camera.locator('[data-camera=close]').tap();
   assert.equal(await page.locator('.wf-chat-attachments > summary').isVisible(),true);
   await page.addStyleTag({content:'.wf-chat-feed{height:160px;overflow:auto}.wf-chat-line{min-height:42px}'});
   await page.evaluate(()=>{m.dispose();events.length=0;messageCount=22;m=chatMount({ownerSupport:true});});
