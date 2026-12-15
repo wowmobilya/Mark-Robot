@@ -103,6 +103,13 @@ function sharedNotice(kind,d,language){
       return {title,body,route,params};
     } catch {invalidNotice();}
   }
+  if(kind==='subscription.request'){
+    if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(d.requestId))invalidNotice();
+    const bodies={ar:'طلب اشتراك جديد بانتظار مراجعتك.',en:'A new subscription request needs your review.',
+      tr:'Yeni bir abonelik talebi incelemenizi bekliyor.',fr:'Une nouvelle demande d’abonnement attend votre avis.',
+      ru:'Поступила новая заявка на подписку.'};
+    return {title:ADMIN_NAMES[language],body:bodies[language],route:'subscription-requests',params:{requestId:d.requestId}};
+  }
   if(kind==='owner.approval'){
     if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(d.workspaceId))invalidNotice();
     const bodies={ar:'طلب تفعيل مالك جديد في إدارة الشركات.',en:'A company owner is waiting for approval.',
@@ -165,7 +172,7 @@ export function formatPushPayload(event,recipient){
     envelope.validUntil=new Date(Math.min(Date.parse(envelope.validUntil),Date.parse(d.expiresAt))).toISOString();
     return {...envelope,...notice};
   }
-  if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind.startsWith('workflow.')||kind==='owner.approval'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
+  if(notice)return {...envelope,...notice,title:(kind.startsWith('support.')||kind.startsWith('workflow.')||kind==='owner.approval'||kind==='subscription.request'||kind==='platform.announcement')?notice.title:brandedTitle(notice.title)};
   if(!['test','proforma','payment','expense','receipt'].includes(kind))invalidNotice();
   const number=new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{minimumFractionDigits:2,maximumFractionDigits:2});
   const money=(amount,code=d.currency)=>amount!==null&&Number.isFinite(Number(amount))?currency(code)+' '+number.format(Number(amount)):'';

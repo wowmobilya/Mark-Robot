@@ -94,7 +94,8 @@
     "modules/worker-device-alerts.sql",
     "modules/worker-rewards.sql",
     "modules/management-push.sql",
-    "modules/management-catchup.sql"
+    "modules/management-catchup.sql",
+    "modules/subscription-alerts.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

@@ -1063,8 +1063,10 @@
     ru:['Страница компании','К списку компаний','Настройки компании','Повторить','Обзор','Устройства и сеансы','Расход ресурсов','Обновить расход','Чтение данных сервера…','Не удалось загрузить расход ресурсов.']
   };
   const manufacturingRoute=()=>/^#manufacturing(?:\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(cad))?)?$/i.exec(location.hash);
-  const pageFromUrl=()=>/^#tilawa(?:\/(?:accounts|events|rooms|resources|requests))?$/.test(location.hash)?'tilawa':manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  const requestsRoute=()=>/^#requests(?:\/(approved|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}))?$/i.exec(location.hash);
+  const pageFromUrl=()=>requestsRoute()?'plans':/^#tilawa(?:\/(?:accounts|events|rooms|resources|requests))?$/.test(location.hash)?'tilawa':manufacturingRoute()?'manufacturing':companyRoute()?'companies':['home','companies','plans','support','calls','settings','server-guide'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
   window.addEventListener('hashchange',()=>showDestination?.());
+  window.addEventListener('wow-reopen-subscription',()=>{if(requestsRoute())showDestination?.();});
   // External lesson controls are independent of the founder session.
   function quranProgram(locale){
     const labels={
@@ -1434,6 +1436,8 @@
         if(id==='home')window.scrollTo({top:0,behavior:'instant'});
         else heading.scrollIntoView({block:'nearest',behavior:'instant'});
       }
+      const receiptRoute=requestsRoute();
+      if(receiptRoute)requestQueue?.open?.(receiptRoute[1]?.toLowerCase());
       lastPage=id;lastHash=location.hash;
       if(languageDeferred&&id!=='manufacturing'&&navigator.onLine!==false&&!languageRefreshing){
         languageRefreshing=true;
@@ -1560,7 +1564,7 @@
       }).catch(()=>{}); // The selectable setup URL and code are already available.
     }
     renderSetupInvitation();
-    requestQueue=window.WFSubscriptionRequests?.mount({plansBox,companies:state.companies,home:panels.home,request,language:lang.value,
+    requestQueue=window.WFSubscriptionRequests?.mount({plansBox,inbox,companies:state.companies,home:panels.home,request,language:lang.value,
       current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused,
       inviteCode,openSubscription:subscription,showInvite:async invitation=>{setup=invitation;offset=0;renderSetupInvitation();location.hash='companies';await list();}});
     brandList?.dispose();brandList=window.WFPlatformBrand?.create({request,config,language:lang.value});
@@ -1909,9 +1913,14 @@
     tilawaHub=window.WFTilawaHub?.mount({panel:tilawaPanel,home:panels.home,userId:adminUserId,request,language:lang.value});
     showDestination();
   }
-  let submittedWorkspace='',ownerApproval=null,approvalTimer=null;
+  let submittedWorkspace='',ownerApproval=null,approvalTimer=null,wakeApproval=null;
+  const setupWorkspace=new URLSearchParams(location.search).get('setup');
+  // Management keeps its top-level WebView on the company shell. The same-origin
+  // enrollment dialog supplies the one-use invitation in memory only.
+  const hostSetup=setupWorkspace&&window.frameElement?.wfOwnerSetup;
   let invite=new URLSearchParams(location.hash.slice(1)).get('invite');
   if(invite)history.replaceState(null,'',location.pathname+location.search);
+  else if(hostSetup)invite=hostSetup.take(setupWorkspace);
   const setupLabels={
     ar:['إعداد مالك الشركة','رمز الإعداد','اسم المالك','اسم المستخدم','إنشاء حساب المالك','رابط إعداد المالك'],
     en:['Set up company owner','Setup code','Owner name','Username','Create owner account','Owner setup link'],
@@ -1934,7 +1943,7 @@
     const logo=el('img');logo.src='../app-icon-192.png';logo.alt='';logo.width=logo.height=48;
     intro.append(logo,el('h2',copy[0]),el('p',copy[1]));grid.className='owner-field-grid';form.append(intro,grid);content.append(form);
     const invitationAddress=new URL(location.href);invitationAddress.hash='invite='+(invite||'');
-    const appChoice=window.WFOwnerInvite?.mountAppChoice?.(form,invitationAddress.href,new URL('../',location.href).href,lang.value);
+    const appChoice=hostSetup?null:window.WFOwnerInvite?.mountAppChoice?.(form,invitationAddress.href,new URL('../',location.href).href,lang.value);
     const fieldPaths=['M4 8h16v10H4z M8 8V6a4 4 0 0 1 8 0v2','M4 21v-2a7 7 0 0 1 14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M16 8v7a3 3 0 0 0 5 0v-3a9 9 0 1 0-5 8 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3','M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M9 15l2 2 4-4'];
     const hints=[];
     const passwordVisibility={
@@ -1980,12 +1989,12 @@
       storage:['تعذّر التحقق من الجهاز. اسمح بتخزين بيانات الموقع ثم أعد المحاولة.','Allow site storage and try again.','Site depolamasına izin verip tekrar deneyin.','Autorisez le stockage du site et réessayez.','Разрешите хранение данных сайта и повторите попытку.'],
       taken:['اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.','Choose a different username.','Başka bir kullanıcı adı seçin.','Choisissez un autre identifiant.','Выберите другое имя пользователя.'],
       configured:['يوجد حساب لهذه الشركة أو أن الشركة موقوفة. راجع أدمن برنامج التحكم.','An account exists or the company is suspended. Contact the administrator.','Hesap mevcut veya şirket askıda. Yöneticiye başvurun.','Un compte existe ou la société est suspendue. Contactez l’administrateur.','Аккаунт уже есть или компания приостановлена. Обратитесь к администратору.'],
-      pending:['وصل طلبك إلى لوحة تحكم الأدمن. بعد الموافقة، سجّل الدخول باسم المستخدم وكلمة المرور اللذين اخترتهما.','Your request is in the admin panel. After approval, sign in with your chosen credentials.','Talebiniz yönetim panelinde. Onaydan sonra seçtiğiniz bilgilerle giriş yapın.','Votre demande figure dans le panneau admin. Après approbation, connectez-vous avec vos identifiants.','Заявка поступила в панель администратора. После одобрения войдите со своими данными.']
+      pending:['وصل طلبك إلى لوحة تحكم الأدمن. إذا أغلقت الصفحة، سجّل الدخول بعد التفعيل باسمك وكلمة المرور.','Your request is in the admin panel. If you close this page, sign in after approval.','Talebiniz yönetim panelinde. Sayfayı kapatırsanız onaydan sonra giriş yapın.','Votre demande figure dans le panneau admin. Si vous fermez cette page, connectez-vous après approbation.','Заявка поступила в панель администратора. Если вы закроете страницу, войдите после подтверждения.']
     };
     let destination='../';
     try{
       const hint=JSON.parse(sessionStorage.getItem('wf.ownerActivation.return.v1'));
-      if(hint?.workspaceId===workspace&&['chat','showroom','accounting'].includes(hint.app)&&Number.isFinite(hint.createdAt)&&
+      if(!hostSetup&&hint?.workspaceId===workspace&&['chat','showroom','accounting'].includes(hint.app)&&Number.isFinite(hint.createdAt)&&
          Date.now()>=hint.createdAt&&Date.now()-hint.createdAt<3600000)destination='../'+hint.app+'/';
     }catch{}
     const entry=new URL(destination,location.href);entry.searchParams.set('wf-cloud','employee');entry.searchParams.set('workspace',workspace);
@@ -2000,7 +2009,25 @@
       const reply=await fetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
         signal:AbortSignal.timeout(12000),
         headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      return reply.json();
+      const value=await reply.json();
+      if(!reply.ok&&value?.ok===true)throw Error();
+      return value;
+    }
+    function openCompany(){
+      if(hostSetup)return hostSetup.open(workspace);
+      location.replace(entry.href);
+    }
+    function handoff(result){
+      const account=result?.identity?.currentAccount,session=result?.session;
+      if(result?.ok!==true||result.workspaceId!==workspace||account?.role!=='owner'||account.status!=='active'||
+         !account.id||!session?.refresh_token||!session.access_token||!Number.isFinite(session.expires_at)||
+         session.expires_at*1000<=Date.now())return false;
+      try{
+        sessionStorage.setItem('wf.ownerActivation.handoff.v1',JSON.stringify({
+          workspaceId:workspace,userId:account.id,refreshToken:session.refresh_token,createdAt:Date.now()
+        }));
+        openCompany();return true;
+      }catch{return false;}
     }
     function showReceipt(){
       const heading=el('h2',receiptCopy[0]),message=el('p',messages.pending[language]),link=el('a',receiptCopy[1]);
@@ -2009,39 +2036,46 @@
       form.classList.add('owner-receipt');form.replaceChildren(heading,message,live,link);heading.focus();
       window.dispatchEvent(new Event('wow-company-install-ready'));
       const receipt=ownerApproval;
+      if(hostSetup)link.onclick=e=>{e.preventDefault();openCompany();};
       if(!receipt)return;
       live.textContent=receiptCopy[2];
       clearTimeout(approvalTimer);
+      const current=()=>form.isConnected&&ownerApproval===receipt;
+      const stop=()=>{ownerApproval=null;wakeApproval=null;clearTimeout(approvalTimer);};
       async function check(){
-        if(!form.isConnected||ownerApproval!==receipt)return;
-        if(!navigator.onLine||document.hidden){approvalTimer=setTimeout(check,5000);return;}
+        if(!current()||receipt.checking)return;
+        clearTimeout(approvalTimer);
+        if(!navigator.onLine||document.hidden)return;
+        if(Date.now()>=receipt.until){stop();message.textContent=messages.pending[language];return;}
+        receipt.checking=true;
         try{
           const reply=await approvalRequest({action:'auth.ownerApprovalStatus',workspaceId:workspace,approvalToken:receipt.approvalToken});
-          if(!form.isConnected||ownerApproval!==receipt)return;
-          if(reply.state==='approved'&&reply.workspaceId===workspace){
+          if(!current())return;
+          if(reply.ok===true&&reply.state==='approved'&&reply.workspaceId===workspace){
+            if(document.hidden||!navigator.onLine)return;
             const result=await approvalRequest({action:'auth.signIn',workspaceId:workspace,username:receipt.username,
               password:receipt.password,installationProof:receipt.proof});
-            if(!form.isConnected||ownerApproval!==receipt)return;
-            ownerApproval=null;
-            live.textContent=receiptCopy[3];
-            const session=result?.session;
-            const userId=result?.identity?.currentAccount?.id;
-            if(result?.ok!==true||result.workspaceId!==workspace||!session?.refresh_token||!userId)return;
-            sessionStorage.setItem('wf.ownerActivation.handoff.v1',JSON.stringify({
-              workspaceId:workspace,userId,refreshToken:session.refresh_token,createdAt:Date.now()
-            }));
-            location.replace(entry.href);
+            if(!current())return;
+            stop();message.textContent=receiptCopy[3];live.textContent='';
+            handoff(result);
             return;
           }
           if(reply.error?.code==='AUTH_REQUIRED'||reply.error?.code==='UNKNOWN_ACTION'){
-            ownerApproval=null;live.textContent='';return;
+            stop();message.textContent=messages.pending[language];live.textContent='';return;
           }
+          receipt.failures=0;live.textContent=receiptCopy[2];
         }catch{
-          if(!ownerApproval)return;
+          if(!current())return;
+          receipt.failures++;live.textContent=word(2);
+        }finally{
+          receipt.checking=false;
+          if(current()&&!document.hidden&&navigator.onLine){
+            approvalTimer=setTimeout(check,receipt.failures?Math.min(30000,4000*2**Math.min(receipt.failures,3)):3500);
+          }else if(!form.isConnected&&ownerApproval===receipt)wakeApproval?.();
         }
-        if(form.isConnected&&ownerApproval===receipt)approvalTimer=setTimeout(check,5000);
       }
-      approvalTimer=setTimeout(check,3000);
+      wakeApproval=check;
+      approvalTimer=setTimeout(check,1500);
     }
     if(submittedWorkspace===workspace){showReceipt();return;}
     hints[2].textContent=messages.username[language];hints[3].textContent=messages.password[language];hints[4].textContent=copy[3];
@@ -2084,12 +2118,11 @@
       if(!form.isConnected)return;
       if(!reply.ok||result?.ok!==true||result.workspaceId!==workspace)return explain(result?.error?.code,reply.status);
       if(result.pendingApproval===true){
-        ownerApproval={approvalToken,username:normalized,password:pass.value,proof};
+        ownerApproval={approvalToken,username:normalized,password:pass.value,proof,failures:0,until:Date.now()+3600000};
         submittedWorkspace=workspace;invite=null;appChoice?.dispose();code.value=pass.value=confirm.value='';
         showReceipt();return;
       }
-      if(!result.session?.access_token)return explain(null,reply.status);
-      location.replace(entry.href);
+      if(!handoff(result))return explain(null,reply.status);
     });button.textContent=copy[5];
   }
   function render(){
@@ -2113,6 +2146,7 @@
     loginExperience?.dispose();loginExperience=null;
   }
   function lockDisconnected(){
+    if(setupWorkspace){clearTimeout(approvalTimer);status.textContent=word(2);return;}
     if(token&&adminUserId&&manufacturingControl){status.textContent=word(2);return;}
     if(token&&rememberedId){pauseSession();return;}
     clear();if(!new URL(location.href).searchParams.has('setup'))login();status.textContent=word(2);
@@ -2122,13 +2156,15 @@
     fail(error);
   }
   window.addEventListener('offline',lockDisconnected);
-  window.addEventListener('pagehide',()=>{clear();clearTimeout(approvalTimer);ownerApproval=null;});
+  window.addEventListener('pagehide',()=>{clear();clearTimeout(approvalTimer);ownerApproval=null;wakeApproval=null;});
   window.addEventListener('pageshow',event=>{if(event.persisted){render();resume().catch(restoreFailed);}});
   window.addEventListener('storage',event=>{
     const id=rememberedId||pendingContinuationId;
     if((event.key===trustKey||event.key===retiredKey+id||event.key===null)&&id&&saved()?.id!==id){clear();login();}
   });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeApproval?.();});
   window.addEventListener('online',()=>{
+    if(setupWorkspace){status.textContent='';wakeApproval?.();return;}
     if(!token||rememberedId){resume(!!token).catch(restoreFailed);return;}
     if(manufacturingControl){manufacturingControl.revalidate().then(()=>{if(token)status.textContent='';}).catch(fail);return;}
     if(window.WFPlatformAccountPassword?.isOpen())return;

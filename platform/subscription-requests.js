@@ -4,6 +4,17 @@
   const languages=['ar','en','tr','fr','ru'];
   const labels={
     title:['طلبات الاشتراك والوصول','Subscription and access requests','Abonelik ve erişim istekleri','Demandes d’abonnement et d’accès','Заявки на подписку и доступ'],
+    alerts:['التنبيهات','Notifications','Bildirimler','Notifications','Уведомления'],
+    owners:['تفعيل المالك','Owner activation','Sahip etkinleştirme','Activation du propriétaire','Активация владельца'],
+    support:['رسائل الدعم','Support inbox','Destek kutusu','Messages du support','Обращения в поддержку'],
+    history:['الطلبات المقبولة','Approved requests','Onaylanan istekler','Demandes approuvées','Одобренные заявки'],
+    latest:['أحدث طلب','Latest request','Son istek','Dernière demande','Последняя заявка'],
+    attention:['طلبات بانتظار مراجعتك','Requests awaiting your review','İncelemenizi bekleyen istekler','Demandes à examiner','Заявки на рассмотрении'],
+    setup:['فتح إعداد المالك','Open owner setup','Sahip kurulumunu aç','Configurer le propriétaire','Настроить владельца'],
+    inviteHint:['إذا فقدت الدعوة، تحقّق من هوية المالك وحالة الحساب قبل إصدار دعوة جديدة. ستُلغى الدعوة السابقة.','Lost the invitation? Verify the owner and account status first. Issuing a new invitation cancels the old one.','Davet kayıpsa önce sahibi ve hesap durumunu doğrulayın. Yeni davet eskisini iptal eder.','Invitation perdue ? Vérifiez le propriétaire et le compte. Une nouvelle invitation annule la précédente.','Если приглашение утеряно, проверьте владельца и статус счёта. Новое приглашение отменит предыдущее.'],
+    missing:['لم نجد هذا الطلب في الصفحات الأخيرة. راجع القوائم حسب الحالة.','This request was not in recent pages. Check the lists by status.','Bu istek son sayfalarda yok. Durum listelerini kontrol edin.','Demande absente des pages récentes. Consultez les listes par statut.','На последних страницах заявки нет. Проверьте списки по статусу.'],
+    finish:['أكمل المراجعة المفتوحة أو أغلقها أولًا.','Finish or close the open review first.','Önce açık incelemeyi tamamlayın veya kapatın.','Terminez ou fermez d’abord la demande ouverte.','Сначала завершите или закройте открытое рассмотрение.'],
+    stale:['آخر عدد معروف','Last known count','Son bilinen sayı','Dernier nombre connu','Последнее известное число'],
     pending:['بانتظارك','Pending','Bekleyen','En attente','На рассмотрении'],
     approved:['مقبولة','Approved','Onaylanan','Approuvées','Одобрены'],
     rejected:['مرفوضة','Rejected','Reddedilen','Refusées','Отклонены'],
@@ -51,28 +62,105 @@
     };
     select.addEventListener('change',render);expiry.parentElement.after(add);render();
   }
-  function mount({plansBox,home,request,language,current,inviteCode,showInvite,openSubscription}){
+  // The header bell normally opens support. Keep its native destination for
+  // modified clicks and when the founder inbox could not be verified.
+  function notifications({inbox,home,t,language,live,signal,open,refresh}){
+    if(!inbox)return;
+    const original=inbox.title,menu=node('nav',null,'sr-notices'),badge=node('span',null,'sr-badge');
+    menu.id='sr-notices';menu.hidden=badge.hidden=true;
+    menu.setAttribute('aria-label',t('alerts'));badge.setAttribute('aria-hidden','true');
+    inbox.append(badge);inbox.after(menu);
+    const link=(key,hash,icon)=>{
+      const a=node('a',null,'sr-notice',icon);a.href=hash;
+      a.append(node('span',t(key)));menu.append(a);return a;
+    };
+    const pending=link('title','#requests','plan'),latest=link('latest','#requests','eye');
+    const accepted=link('history','#requests/approved','check'),owners=link('owners','#home','key'),support=link('support','#support','support');
+    for(const a of [pending,owners,support])a.append(node('bdi'));
+    const ownerBox=document.querySelector('#content .platform-owner-alerts');
+    const activation=ownerBox?.querySelector('.platform-owner-count'),messages=document.querySelector('#content .platform-support-count');
+    let known=false,total=0,stale=false;
+    function draw(){
+      if(!live()||!known)return;
+      const number=n=>n.toLocaleString(language);
+      const update=(a,n)=>{a.lastChild.textContent=Number.isSafeInteger(n)?number(n):'—';};
+      update(pending,total);
+      update(owners,activation&&!activation.hidden?Number(activation.textContent):null);
+      update(support,Number(messages?.dataset.unread));
+      owners.hidden=!ownerBox;
+      badge.hidden=!total;badge.textContent=total>99?'99+':number(total);
+      const description=[t('alerts'),t('title'),number(total),stale?t('stale'):''].filter(Boolean).join(' · ');
+      inbox.title=description;inbox.setAttribute('aria-label',description);
+      pending.firstElementChild.textContent=t('title')+(stale?' · '+t('stale'):'');
+    }
+    const watcher=new MutationObserver(draw);
+    for(const el of [activation,messages])if(el)watcher.observe(el,{attributes:true,childList:true});
+    function close(){menu.hidden=true;if(known)inbox.setAttribute('aria-expanded','false');}
+    inbox.addEventListener('click',e=>{
+      if(!known||!live()||e.defaultPrevented||e.button||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+      e.preventDefault();
+      if(!menu.hidden){close();return;}
+      menu.hidden=false;inbox.setAttribute('aria-expanded','true');
+      pending.focus({preventScroll:true});window.WFNavigationMotion?.reveal?.(menu);refresh();
+    },{signal});
+    menu.onclick=e=>{
+      const a=e.target.closest('a');
+      if(!a||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+      close();
+      if(a===owners&&ownerBox){
+        ownerBox.open=true;
+        requestAnimationFrame(()=>{if(live()&&!home.hidden)ownerBox.querySelector('summary')?.focus();});
+      }else if(a!==support&&a.hash===location.hash){
+        e.preventDefault();open(a===accepted?'approved':a===latest?a.hash.split('/')[1]:undefined);
+      }
+    };
+    const outside=e=>{if(!menu.hidden&&!menu.contains(e.target)&&!inbox.contains(e.target))close();};
+    document.addEventListener('pointerdown',outside,{signal});
+    document.addEventListener('focusin',outside,{signal});
+    document.addEventListener('keydown',e=>{
+      if(!menu.hidden&&e.key==='Escape'){e.preventDefault();close();inbox.focus({preventScroll:true});}
+    },{signal});
+    window.addEventListener('hashchange',close,{signal});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)close();},{signal});
+    signal.addEventListener('abort',()=>{
+      watcher.disconnect();menu.remove();badge.remove();
+      inbox.removeAttribute('aria-controls');inbox.removeAttribute('aria-expanded');
+      inbox.title=original;inbox.setAttribute('aria-label',original);
+    },{once:true});
+    return (n,id,outdated)=>{
+      known=true;total=n;stale=outdated;
+      inbox.setAttribute('aria-controls',menu.id);inbox.setAttribute('aria-expanded',String(!menu.hidden));
+      latest.hidden=!id;latest.href=id?'#requests/'+id:'#requests';draw();
+    };
+  }
+  function mount({plansBox,home,inbox,request,language,current,inviteCode,showInvite,openSubscription}){
     const t=k=>word(language,k);
     const box=node('div',null,'sr-inbox'),head=node('div',null,'sr-top'),tabs=node('div',null,'sr-tabs');
     const items=node('div',null,'sr-items'),status=node('div',null,'sr-status'),pages=node('div',null,'sr-actions');
     const reload=node('button',t('refresh'),'sr-refresh','refresh'),count=node('bdi');
-    const shortcut=node('a',t('title'),'sr-shortcut','plan');
-    shortcut.href='#plans';shortcut.hidden=true;shortcut.append(count);home.prepend(shortcut);
+    const shortcut=node('a',null,'sr-shortcut','notification'),copy=node('span'),subtitle=node('small',t('attention'));
+    copy.append(node('strong',t('title')),subtitle);
+    shortcut.href='#requests';shortcut.hidden=true;shortcut.append(copy,count);home.prepend(shortcut);
+    count.setAttribute('aria-live','polite');box.tabIndex=-1;
     status.setAttribute('role','status');box.dataset.markMotion='card';
     head.append(node('h3',t('title'),null,'plan'),reload);box.append(head,tabs,status,items,pages);plansBox.before(box);
-    let state='pending',offset=0,busy=false,alive=true,stamp=0,timer;
+    let state='pending',offset=0,busy=false,alive=true,stamp=0,timer,reading=false,queued=false,lastPending,route,signature='';
+    const stop=new AbortController(),signal=stop.signal;
     const reviewCodes=new Map(),mounted=new Set();
     const live=()=>alive&&box.isConnected&&current();
-    const schedule=()=>{
-      clearTimeout(timer);if(!alive)return;
-      timer=setTimeout(()=>{if(live()&&!document.hidden&&navigator.onLine!==false&&!items.querySelector('details[open]')&&
-        (!home.hidden||!plansBox.parentElement.hidden)&&state==='pending'&&!offset)load(true);else schedule();},60000);
-    };
+    const bell=notifications({inbox,home,t,language,live,signal,open,refresh:pulse});
+    function notify(data,stale=false){
+      if(!data)return;
+      const value=data.total.toLocaleString(language);
+      if(count.textContent!==value)count.textContent=value;
+      shortcut.hidden=!data.total;subtitle.textContent=t(stale?'stale':'attention');
+      bell?.(data.total,data.latest,stale);
+    }
     for(const key of ['pending','approved','rejected']){
       const tab=node('button',t(key));tab.dataset.filter=key;
       tab.onclick=()=>{if(busy||!live())return;state=key;offset=0;load();};tabs.append(tab);
     }
-    shortcut.onclick=()=>{if(!busy){state='pending';offset=0;load();}};
+    shortcut.onclick=()=>{if(location.hash==='#requests')open();};
     function clearRows(){for(const m of mounted)m.dispose();mounted.clear();items.replaceChildren();pages.replaceChildren();}
     function lock(value){
       busy=value;reload.disabled=value;box.setAttribute('aria-busy',String(value));
@@ -81,6 +169,7 @@
     }
     function entry(row){
       const card=node('details',null,'sr-card'),label=node('summary'),info=node('span',null,'sr-info'),content=node('div',null,'sr-detail');
+      card.dataset.request=row.id;
       const app=window.WFPlatformCatalog?.find(a=>a.id===row.app);
       const title=app?.names[languages.indexOf(language)]||row.app;
       if(app?.icon){const icon=node('img');icon.src=app.icon;icon.width=38;icon.height=38;icon.alt='';label.append(icon);}
@@ -95,7 +184,14 @@
       card.ontoggle=()=>{
         if(!card.open||built||!live())return;
         built=true;window.WFNavigationMotion?.reveal?.(content);
-        if(state!=='pending')return;
+        if(state!=='pending'){
+          if(row.kind==='new'&&state==='approved'&&uuid(row.workspaceId)){
+            const link=node('a',t('setup'),'sr-link','key');
+            link.href='#company/'+row.workspaceId+'/activation';
+            content.append(link,node('p',t('inviteHint'),'sr-hint'));
+          }
+          return;
+        }
         const panel=node('div',null,'sr-work'),actions=node('div',null,'sr-actions'),out=node('div',null,'sr-feedback'),review=node('div',null,'sr-review');
         out.setAttribute('role','status');content.append(panel,actions,review,out);
         const action=node('button',t(row.kind==='new'?'create':'verify'),'sr-primary','check');
@@ -157,40 +253,122 @@
               if(!live())return;
               reviewCodes.delete(row.id);lock(false);
               if(items.children.length===1)offset=Math.max(0,offset-30);
-              await load(false,true);
+              await load(true);
             }catch(err){
-              if(live())out.textContent=t(err.code==='SUBSCRIPTION_NOT_ACTIVE'?'inactive':err.code==='REQUEST_ALREADY_REVIEWED'?'processed':'error');
-            }finally{review.replaceChildren();if(live())lock(false);}
+              if(live()&&!revoked(err))out.textContent=t(err.code==='SUBSCRIPTION_NOT_ACTIVE'?'inactive':err.code==='REQUEST_ALREADY_REVIEWED'?'processed':'error');
+            }finally{review.replaceChildren();if(live()){lock(false);idle();}}
           };
         };
         action.onclick=()=>ask(row.kind==='new'?'provision':'approve',action);
         reject.onclick=()=>ask('reject',reject);
       };
     }
-    async function load(quiet=false,changed=false){
+    const active=()=>items.querySelector('details[open]');
+    const cardFor=id=>uuid(id)?items.querySelector('[data-request="'+id+'"]'):null;
+    function revoked(err){
+      if(!['ACCESS_DENIED','AUTH_REQUIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE'].includes(err?.code))return false;
+      dispose();return true;
+    }
+    async function read(filter,start,ticket){
+      const result=await request('subscriptionRequests.list',{state:filter,offset:start});
+      if(!live()||ticket!==stamp)throw Error();
+      if(!Number.isSafeInteger(result.total)||result.total<0||!Array.isArray(result.requests)||result.requests.length>30||
+        result.requests.some(r=>!uuid(r?.id)||!['new','access','renew'].includes(r.kind)||r.state!==filter||
+        !Number.isFinite(Date.parse(r.createdAt))||!/^[a-z][a-z0-9-]{0,39}$/.test(r.app)||
+        r.kind!=='new'&&(!uuid(r.workspaceId)||!uuid(r.requesterId))))throw Error();
+      if(filter==='pending'){
+        lastPending={total:result.total,latest:start?lastPending?.latest:result.requests[0]?.id};
+        notify(lastPending);
+      }
+      return result;
+    }
+    function draw(result,changed=false){
+      signature=JSON.stringify(result.requests);
+      clearRows();for(const row of result.requests)entry(row);
+      status.textContent=[changed?t('submitted'):'',result.total?t(state)+' · '+result.total.toLocaleString(language):t('empty')].filter(Boolean).join(' · ');
+      for(const delta of [-30,30]){
+        if(offset+delta<0||offset+delta>=result.total)continue;
+        const btn=node('button',t(delta>0?'next':'prev'));
+        btn.onclick=()=>{if(!busy){offset+=delta;load();}};pages.append(btn);
+      }
+    }
+    function focus(card,expand=false){
+      if(!live()||plansBox.parentElement.hidden)return;
+      if(expand&&card)card.open=true;
+      const target=card?.querySelector('summary')||box;
+      target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});
+    }
+    function schedule(){
+      clearTimeout(timer);
+      if(alive&&!document.hidden)timer=setTimeout(pulse,30000);
+    }
+    function idle(){
+      if(!live()||busy)return;
+      if(route){const {id}=route;route=null;open(id);}
+      else if(queued){queued=false;pulse();}
+    }
+    // The bell always reports pending subscriptions, independent of the inbox's
+    // active filter. A new count cannot destroy an expanded form or its focus.
+    async function pulse(){
+      if(!live()||document.hidden||navigator.onLine===false){schedule();return;}
+      if(busy||reading){queued=true;return;}
+      reading=true;const ticket=stamp;
+      try{
+        const result=await read('pending',0,ticket);
+        if(!live()||ticket!==stamp||busy||state!=='pending'||offset||active()||
+          items.contains(document.activeElement)||pages.contains(document.activeElement))return;
+        if(signature!==JSON.stringify(result.requests))draw(result);
+      }catch(err){
+        if(live()&&ticket===stamp&&!revoked(err))notify(lastPending,true);
+      }finally{reading=false;schedule();idle();}
+    }
+    async function load(changed=false,target){
       if(!live()||busy)return;
       const ticket=++stamp;
-      if(!quiet){lock(true);clearRows();status.textContent=t('loading');}
+      lock(true);clearRows();signature='';status.textContent=t('loading');
       try{
-        const result=await request('subscriptionRequests.list',{state,offset});
-        if(!live()||ticket!==stamp||quiet&&items.querySelector('details[open]'))return;
-        if(!Number.isSafeInteger(result.total)||result.total<0||!Array.isArray(result.requests)||result.requests.length>30||
-          result.requests.some(r=>!uuid(r?.id)||!['new','access','renew'].includes(r.kind)||r.state!==state||
-          !Number.isFinite(Date.parse(r.createdAt))||!/^[a-z][a-z0-9-]{0,39}$/.test(r.app)||
-          r.kind!=='new'&&(!uuid(r.workspaceId)||!uuid(r.requesterId))))throw Error();
-        if(state==='pending'){count.textContent=result.total.toLocaleString(language);shortcut.hidden=result.total===0;}
-        clearRows();for(const row of result.requests)entry(row);
-        status.textContent=[changed?t('submitted'):'',result.total?t(state)+' · '+result.total.toLocaleString(language):t('empty')].filter(Boolean).join(' · ');
-        for(const delta of [-30,30]){
-          if(offset+delta<0||offset+delta>=result.total)continue;
-          const btn=node('button',t(delta>0?'next':'prev'));
-          btn.onclick=()=>{if(!busy){offset+=delta;load();}};pages.append(btn);
+        let result=await read(state,offset,ticket);
+        if(target&&!result.requests.some(r=>r.id===target)){
+          // Resolve older notification links only on explicit navigation. Bounded
+          // lookup also covers a request reviewed on a second device.
+          search:for(const filter of ['pending','approved','rejected']){
+            for(let start=filter==='pending'?30:0;start<(filter==='pending'?90:30);start+=30){
+              if(!live())return;
+              if(route||plansBox.parentElement.hidden)break search;
+              if(filter==='pending'&&start>=lastPending.total)break;
+              const page=await read(filter,start,ticket);
+              if(page.requests.some(r=>r.id===target)){state=filter;offset=start;result=page;break search;}
+            }
+          }
         }
-      }catch{if(live()&&ticket===stamp){status.textContent=t('error');shortcut.hidden=true;}}
-      finally{if(alive&&ticket===stamp&&!quiet)lock(false);schedule();}
+        if(!live()||ticket!==stamp)return;
+        draw(result,changed);
+        if(target&&!cardFor(target))status.textContent=t('missing');
+      }catch(err){if(live()&&ticket===stamp&&!revoked(err)){status.textContent=t('error');if(state==='pending')notify(lastPending,true);}}
+      finally{if(alive&&ticket===stamp){lock(false);schedule();idle();}}
     }
-    reload.onclick=()=>load();load();
-    return {dispose(){alive=false;stamp++;clearTimeout(timer);reviewCodes.clear();clearRows();box.remove();shortcut.remove();}};
+    async function open(id){
+      if(!live()||plansBox.parentElement.hidden||id&&id!=='approved'&&!uuid(id))return;
+      if(busy){route={id};return;}
+      const filter=id==='approved'?'approved':'pending',target=uuid(id)?id.toLowerCase():null;
+      if(target&&cardFor(target)?.open){focus(cardFor(target),true);return;}
+      if(state==='pending'&&active()){
+        if(target||filter!==state)status.textContent=t('finish');
+        focus(active());return;
+      }
+      if(state===filter&&!offset&&!target&&signature){
+        focus();if(state==='pending')pulse();return;
+      }
+      const hash=location.hash;
+      state=filter;offset=0;await load(false,target);
+      if(!busy&&live()&&!route&&location.hash===hash)focus(cardFor(target),true);
+    }
+    reload.onclick=()=>load();
+    for(const event of ['online','focus','wow-subscription-changed'])window.addEventListener(event,pulse,{signal});
+    document.addEventListener('visibilitychange',pulse,{signal});
+    load();
+    function dispose(){alive=false;stop.abort();stamp++;clearTimeout(timer);reviewCodes.clear();clearRows();box.remove();shortcut.remove();}
+    return {open,dispose};
   }
   window.WFSubscriptionRequests=Object.freeze({mount,renewal});
 })();

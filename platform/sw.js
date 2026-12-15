@@ -48,6 +48,22 @@ self.addEventListener('push',event=>{
       icon:new URL('admin-icon-192.png',self.location.href).href}));
     return;
   }
+  if(data?.kind==='subscription.request'){
+    const id=data.params?.requestId,until=Date.parse(data.validUntil);
+    if(data.route!=='subscription-requests'||typeof id!=='string'||!uuid.test(id)||!Number.isFinite(until)||
+      until<=Date.now()||!Object.hasOwn(offlineCopy,data.language))return;
+    const body={ar:'طلب اشتراك جديد بانتظار مراجعتك.',en:'A new subscription request needs your review.',
+      tr:'Yeni bir abonelik talebi incelemenizi bekliyor.',fr:'Une nouvelle demande d’abonnement attend votre avis.',
+      ru:'Поступила новая заявка на подписку.'}[data.language];
+    event.waitUntil(Promise.all([
+      self.registration.showNotification(offlineCopy[data.language][0],{body,tag:'wow-admin-request/'+id,
+        icon:new URL('admin-icon-192.png',self.location.href).href,data:{requestId:id}}),
+      self.clients.matchAll({type:'window'}).then(list=>list.forEach(c=>{
+        const url=new URL(c.url);
+        if(isAdminLaunch(url)&&url.pathname===new URL('./',self.location.href).pathname)c.postMessage({type:'wow-platform-refresh-requests'});
+      }))
+    ]));return;
+  }
   if(data?.kind!=='owner.approval'||data.route!=='owner-approval'||!uuid.test(data.params?.workspaceId)||
     !Number.isFinite(Date.parse(data.validUntil))||Date.parse(data.validUntil)<=Date.now())return;
   const body={ar:'طلب تفعيل مالك جديد في إدارة الشركات.',en:'A company owner is waiting for approval.',tr:'Bir şirket sahibi onay bekliyor.',
@@ -59,6 +75,22 @@ self.addEventListener('notificationclick',event=>{
   if(event.notification.tag==='wow-admin-billing'){
     event.notification.close();
     event.waitUntil(self.clients.openWindow(new URL('./#settings',self.location.href).href));return;
+  }
+  const requestId=event.notification.data?.requestId;
+  if(typeof requestId==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)&&
+    event.notification.tag==='wow-admin-request/'+requestId){
+    event.notification.close();
+    const target=new URL('./#requests/'+requestId,self.location.href);
+    event.waitUntil((async()=>{
+      const list=await self.clients.matchAll({type:'window'});
+      const client=list.find(c=>{const u=new URL(c.url);return u.origin===target.origin&&isAdminLaunch(u)&&
+        [target.pathname,target.pathname+'index.html'].includes(u.pathname);});
+      if(client){
+        client.postMessage({type:'wow-platform-open-subscription',requestId});
+        try{await client.focus();return;}catch(err){if(err.name==='InvalidAccessError')return;}
+      }
+      await self.clients.openWindow(target.href);
+    })());return;
   }
   const id=event.notification.data?.workspaceId;
   if(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)&&event.notification.tag==='wow-owner-approval/'+id){

@@ -1,7 +1,8 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v712-cloud';
+const CACHE_NAME = 'wow-furniture-v713-cloud';
 const urlsToCache = [
+  './app-updates.js?v=713', './release-notes-browser.js?v=713', './accounts-access.css?v=713', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
   './management/dashboard.js?v=701', './management/dashboard.css?v=701',
   './management/icon-192.png', './android-updates/icon-192.png',
@@ -588,8 +589,8 @@ const urlsToCache = [
   './platform/tilawa/usage.css?v=694',
   './platform/tilawa/console.css?v=689',
   './platform/tilawa/hub.css?v=689',
-  './platform/subscription-requests.css?v=685',
-  './platform/subscription-requests.js?v=685',
+  './platform/subscription-requests.css?v=713',
+  './platform/subscription-requests.js?v=713',
   './release-notes-browser.js?v=675',
   './platform/subscription-usage.css?v=675',
   './platform/subscription-usage.js?v=694',
@@ -656,7 +657,7 @@ const urlsToCache = [
   './platform/subscription-clocks.js?v=625',
   './platform/login-experience.js?v=700',
   './platform/developer-entry.js?v=234',
-  './platform/install.js?v=689',
+  './platform/install.js?v=713',
   './company-install.js?v=282',
   './platform/support.js?v=651',
   './platform/owner-alert-device.js?v=696',
@@ -683,7 +684,7 @@ const urlsToCache = [
   './platform/manifest.webmanifest?v=282',
   './platform/account-password.css?v=267',
   './platform/account-password.js?v=638',
-  './platform/dashboard.js?v=696',
+  './platform/dashboard.js?v=713',
   './platform/home-command-center.css?v=689',
   './platform/dashboard.css?v=625',
   './touch-keyboard.js?v=484',

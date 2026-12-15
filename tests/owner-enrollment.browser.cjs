@@ -73,13 +73,13 @@ test('invited owner gets field-specific corrections and a confirmed pending rece
   }finally{await browser.close();}
 });
 
-test('administrator approval automatically opens the enrolled owner workspace and announces activation',async t=>{
+for(const management of [false,true])test('approval opens the verified company after reconnection · '+(management?'WOW Management':'browser'),async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   t.after(()=>browser.close());
-  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},...(management?{userAgent:'MarkRobotAndroid/1 WowManagementAndroid/1'}:{}),serviceWorkers:'block',reducedMotion:'reduce'});
   const page=await ctx.newPage(),root=path.resolve(__dirname,'..'),workspaceId=randomUUID(),id=randomUUID();
   const account={id,username:'test.owner',name:'Test Owner',role:'owner',status:'active',sessionVersion:1,permissions:['accounts.edit'],expiresAt:null};
-  const identity={configured:true,currentAccount:account,accounts:[account],revision:1,audit:[]};
+  const identity={...(management?{allowedApps:['management','accounting','chat','showroom']}:{}),configured:true,currentAccount:account,accounts:[account],revision:1,audit:[]};
   const session={access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600};
   let approvalToken,approved=false;const actions=[];
   await page.route('**/*',async route=>{
@@ -101,11 +101,30 @@ test('administrator approval automatically opens the enrolled owner workspace an
     const file=path.join(root,url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname);
     return fs.existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404,body:''});
   });
-  await page.goto('https://enroll.test/platform/?setup='+workspaceId+'#invite='+randomBytes(32).toString('hex'));
-  for(const [i,value] of ['Test Owner',account.username,'Fixture-password-75','Fixture-password-75'].entries())await page.locator('#owner-field-'+(i+1)).fill(value);
-  await page.locator('.platform-enrollment button[type=submit]').click();
+  const invitation='https://enroll.test/platform/?setup='+workspaceId+'#invite='+randomBytes(32).toString('hex');
+  let view=page;
+  if(management){
+    await page.goto('https://enroll.test/?wf-cloud=employee');
+    const scanner=page.locator('.wf-company-join-applicant').first();
+    await page.locator('#wowEntryOptions').click();
+    await page.locator('#wfEntrySheet-companyQr .wf-entry-modes button').first().click();
+    const input=scanner.locator('input[type=url]');
+    await input.fill(invitation);await input.press('Enter');
+    const frame=page.locator('.wf-activation-dialog iframe');
+    await frame.waitFor({state:'visible',timeout:5000});
+    assert.equal((await frame.getAttribute('src')).includes('#invite'),false);
+    view=page.frameLocator('.wf-activation-dialog iframe');
+    assert.equal(new URL(page.url()).pathname,'/');
+  }else await page.goto(invitation);
+  for(const [i,value] of ['Test Owner',account.username,'Fixture-password-75','Fixture-password-75'].entries())await view.locator('#owner-field-'+(i+1)).fill(value);
+  await view.locator('.platform-enrollment button[type=submit]').click();
   await page.waitForResponse(res=>res.request().postDataJSON()?.action==='auth.ownerApprovalStatus');
-  assert(new URL(page.url()).pathname.startsWith('/platform/'));approved=true;
+  assert.equal(new URL(page.url()).pathname,management?'/':'/platform/');
+  await ctx.setOffline(true);
+  await view.locator('.owner-receipt').waitFor({timeout:3000});
+  assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('Fixture-password-75')),false);
+  approved=true;await ctx.setOffline(false);
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   // Read the animation while the visible notice is still attached. A second
   // round trip can outlive this four-second toast on a busy runner.
   const notice=await page.waitForFunction(()=>{

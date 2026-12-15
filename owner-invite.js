@@ -270,9 +270,55 @@
       }
       here.assign(result.url);
     }
+    let closeSetup;
+    function openManagementSetup(result){
+      if(closeSetup||root.navigator.onLine===false)return error('navigation');
+      const url=new URL(result.url),workspace=result.workspace;
+      if(url.origin!==root.location.origin||url.search!=='?setup='+workspace||
+        !['/platform/','/platform/index.html'].includes(url.pathname)||!/^#invite=[a-f0-9]{64}$/.test(url.hash))return error('invalid');
+      let proof=url.hash.slice(8);url.hash='';
+      const dialog=create('dialog'),frame=create('iframe'),back=create('button');
+      dialog.className='wf-activation-dialog';
+      back.type='button';back.textContent=({ar:'رجوع',en:'Back',fr:'Retour',tr:'Geri',ru:'Назад'})[lang]||'Back';
+      frame.title=words().owner[0];dialog.setAttribute('aria-label',frame.title);
+      const toCompany=()=>{
+        const target=new URL('/',root.location.origin);
+        target.searchParams.set('wf-cloud','employee');target.searchParams.set('workspace',workspace);
+        root.location.replace(target.href);
+      };
+      const finish=()=>{
+        if(closeSetup!==finish)return;
+        proof='';closeSetup=null;clearTimeout(timeout);delete frame.wfOwnerSetup;
+        root.removeEventListener('pagehide',finish);
+        if(dialog.open)dialog.close();dialog.remove();
+        if(open.isConnected)open.focus({preventScroll:true});
+      };
+      const timeout=setTimeout(()=>{finish();error('navigation');},30000);
+      closeSetup=finish;
+      frame.wfOwnerSetup=Object.freeze({
+        take(id){
+          if(id!==workspace||!frame.isConnected||frame.contentWindow.location.href!==url.href)return null;
+          clearTimeout(timeout);const value=proof;proof='';return value;
+        },
+        open(id){
+          if(id!==workspace||!frame.isConnected||frame.contentWindow.location.href!==url.href||
+            root.WFCloudClient?.getClient?.()?.getSnapshot?.()?.authenticated)return;
+          toCompany();
+        }
+      });
+      frame.referrerPolicy='no-referrer';frame.src=url.href;
+      back.onclick=finish;dialog.onclose=finish;
+      root.addEventListener('pagehide',finish,{once:true});
+      dialog.append(back,frame);
+      const gate=details.closest('#wfAccountLock');
+      if(!gate){finish();return error('navigation');}
+      gate.append(dialog);dialog.showModal();
+      root.WFNavigationMotion?.reveal?.(dialog);
+    }
     function enter(result){
       if(disposed||!details.isConnected||!details.open||!allowed(result))return;
       reset();
+      if(single&&result.type==='owner'&&root.WFAndroidEdition?.management)return openManagementSetup(result);
       if(single&&result.type==='owner'){
         // Same-tab navigation hint only. The setup page independently verifies the invitation.
         const app=root.WFMarkChatApp===true?'chat':root.WFBusinessApp||root.WFWorkspaceUI;
@@ -382,7 +428,7 @@
     root.addEventListener('pagehide',reset);doc.addEventListener('visibilitychange',hide);
     container.append(details);translate(lang);
     return {details,panel,updateLanguage:translate,stop:reset,dispose(){
-      disposed=true;reset();root.removeEventListener('pagehide',reset);doc.removeEventListener('visibilitychange',hide);details.remove();
+      disposed=true;closeSetup?.();reset();root.removeEventListener('pagehide',reset);doc.removeEventListener('visibilitychange',hide);details.remove();
     }};
   }
   function mountAppChoice(container,value,base,lang){

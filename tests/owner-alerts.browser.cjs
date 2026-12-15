@@ -63,7 +63,7 @@ test('owner inbox identifies applicant, opens scoped settings, and asks for push
 });
 
 
-test('admin service worker displays only approval notices and scopes their destination',async()=>{
+test('admin service worker routes owner approval and company requests to separate destinations',async()=>{
   const http=require('node:http'),fs=require('node:fs');
   const server=http.createServer((req,res)=>{
     if(req.url==='/platform/sw.js'){res.setHeader('Content-Type','application/javascript');res.end(fs.readFileSync(path.join(__dirname,'../platform/sw.js')));}
@@ -107,6 +107,19 @@ test('admin service worker displays only approval notices and scopes their desti
       let handled;click.waitUntil=promise=>{handled=promise;};self.dispatchEvent(click);await handled.catch(err=>{if(err.name!=='InvalidAccessError')throw err;});
     });
     await page.waitForURL(base+'#company/'+id+'/activation',{timeout:5000});
+    const request={kind:'subscription.request',route:'subscription-requests',language:'ar',params:{requestId:id},validUntil:message.validUntil};
+    for(const value of [{...request,params:{requestId:'bad'}},{...request,validUntil:'2000-01-01T00:00:00Z'},request,request]){
+      await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify(value)});
+    }
+    await page.waitForFunction(async tag=>(await (await navigator.serviceWorker.ready).getNotifications({tag})).length===1,'wow-admin-request/'+id);
+    const reqNotice=await worker.evaluate(async id=>{
+      const [notification]=await self.registration.getNotifications({tag:'wow-admin-request/'+id});
+      const click=new Event('notificationclick');click.notification=notification;
+      let handled;click.waitUntil=promise=>{handled=promise;};self.dispatchEvent(click);await handled;
+      return [notification.data,notification.body];
+    },id);
+    assert.deepEqual(reqNotice,[{requestId:id},'طلب اشتراك جديد بانتظار مراجعتك.']);
+    await page.waitForURL(base+'#requests/'+id,{timeout:5000});
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });
 
