@@ -251,3 +251,31 @@ test('Third attendee gets a fresh scoped push after the original ring window; ac
  assert.equal((await payload('call.cancel')).callId,call.id);
  assert.equal(await payload('call.missed'),null);
 });
+
+test('Management requires a verified owner and rechecks activation when a closed-app job is about to send',async t=>{
+ const {db,workspace,owner,customer,ownerSid,customerSid}=await setup();t.after(()=>db.close());
+ await db.exec(await read('../supabase/modules/management-push.sql'));
+ await db.exec("update public.wow_push_control set enabled=true; insert into vault.secrets(name,secret) values('wow_push_vapid_public',repeat('A',87))");
+ const actor={userId:owner,sessionId:ownerSid,expectedSessionVersion:1,deviceId:'wow-management-test-device'};
+ const endpoint='https://fcm.googleapis.com/mark-robot/native/wowmanagement:onlyTest_0123456789012345678901234567890';
+ const subscribe=async(overrides={})=>(await db.query("select public.wow_service('push.subscribe',$1) result",
+  [{...actor,...overrides,language:'ar',endpointHash:createHash('sha256').update(endpoint).digest('hex'),subscription:{endpoint,expirationTime:null}}])).rows[0].result;
+ await assert.rejects(subscribe(),/ACCESS_DENIED/);
+ await db.query("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) values($1,'management',true,'{}',1,now())",[workspace]);
+ await assert.rejects(subscribe({userId:customer,sessionId:customerSid}),/ACCESS_DENIED/);
+ const enrolled=await subscribe();assert(enrolled.bindingId);
+ const allow=async kind=>(await db.query("select wow_apps.management_alert_allowed($1,$2) ok",[owner,kind])).rows[0].ok;
+ assert(await allow('chat'));assert(await allow('proforma'));assert.equal(await allow('operations'),false);
+ await db.query("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) values($1,'chat',false,'{}',1,now())",[workspace]);
+ assert.equal(await allow('call'),false);
+ assert.equal((await db.query("select public.wow_service('push.test',$1) result",[actor])).rows[0].result.queued,true);
+ const worker=async(action,data)=>(await db.query('select public.wow_push_worker($1,$2) as x',[action,data])).rows[0].x;
+ const [job]=(await worker('claim',{})).jobs;
+ const prepared=await worker('prepare',job);
+ assert.equal(prepared.subscription.endpoint,endpoint);
+ assert.equal(prepared.recipient.bindingId,enrolled.bindingId);
+ assert.equal((await worker('recheck',job)).allowed,true);
+ await db.query("update wow_apps.access set enabled=false where workspace_id=$1 and app_id='management'",[workspace]);
+ assert.equal((await worker('recheck',job)).allowed,false);
+ assert.equal((await db.query("select has_function_privilege('authenticated','wow_apps.management_alert_allowed(uuid,text)','execute') granted")).rows[0].granted,false);
+});

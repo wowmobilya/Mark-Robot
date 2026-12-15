@@ -39,6 +39,8 @@
       !Number.isSafeInteger(state.sessionVersion)||state.sessionVersion<1||account?.expiresAt&&!(Date.parse(account.expiresAt)>Date.now())||
       account.status!=='active' || account.sessionVersion!==state.sessionVersion || account.role!==state.role) return null;
     const remote=state.mode==='remote', financial=account.role==='owner', local=localState();
+    if (root.WFAndroidEdition?.management===true && (!remote || !financial || !state.authenticated ||
+        state.offlineVerified || !Array.isArray(state.allowedApps) || !state.allowedApps.includes('management'))) return null;
     if (!financial && (!remote || !['chat.view','gallery.view','orders.view','myorders.view','tasks.view'].some(p=>account.permissions?.includes(p)))) return null;
     if (local?.configured && (remote ? local.currentAccount?.id!==account.id : local.currentAccount?.role!=='owner')) return null;
     return {workspaceId:state.workspaceId,userId:account.id,sessionVersion:account.sessionVersion,mode:remote?'remote':'local',owner:financial};

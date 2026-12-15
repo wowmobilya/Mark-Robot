@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "sha256": "5eebbf5af5534791900b4168070e64724edde3e40a433f9114d1d9111f430da5",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "sha256": "29a7b5df5c32fbd9cb1c58b266d034392b52c903ba76dc49617058ae10d8b760",
   "size": 3583865,
   "notes": {
-    "ar": "تطبيق مستقل لمالك الشركة لإدارة المحاسبة والمعرض والشات. يتطلب اتصالًا وتفعيلًا للشركة من إدارة مارك.",
-    "en": "A separate owner app for accounting, showroom and chat. Requires an online connection and activation for your company in Mark Admin.",
-    "tr": "Şirket sahibi için muhasebe, mağaza ve sohbet yönetimi. İnternet ve Mark Yönetimi üzerinden şirket etkinleştirmesi gerekir.",
-    "fr": "Application du propriétaire pour la comptabilité, les ventes et le chat. Connexion et activation dans Administration Mark requises.",
-    "ru": "Отдельное приложение владельца для бухгалтерии, магазина и чата. Нужны интернет и активация компании в панели Mark."
+    "ar": "سجّل الدخول كمالك في واو للإدارة واسمح بالإشعارات لتصلك رسائل الشات والمكالمات وتنبيهات الشركة حتى بعد إغلاق التطبيق من قائمة التطبيقات الأخيرة.",
+    "en": "Sign in as owner in WOW Management and allow notifications to receive chats, calls and company alerts even after swiping the app away.",
+    "tr": "WOW Yönetim’de şirket sahibi olarak oturum açın ve bildirimlere izin verin. Uygulamayı son uygulamalardan kaldırsanız da mesajlar, aramalar ve şirket bildirimleri size ulaşabilir.",
+    "fr": "Connectez-vous en tant que propriétaire dans WOW Gestion et autorisez les notifications pour recevoir les messages, appels et alertes de l’entreprise même après avoir fermé l’application.",
+    "ru": "Войдите в WOW Управление как владелец и разрешите уведомления. Сообщения, звонки и оповещения компании могут приходить даже после закрытия приложения."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-1.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-2.apk"
 }

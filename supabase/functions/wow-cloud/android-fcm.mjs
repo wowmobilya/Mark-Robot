@@ -44,15 +44,22 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     if(!configured)return outcome('retry','FCM_NOT_CONFIGURED');
     // The prefix is local routing metadata. Only a raw registration token reaches FCM.
     const chatOnly=token.startsWith('wowchat:');
-    if(chatOnly){
-      token=token.slice(8);
-      if(!/^[A-Za-z0-9_:-]{32,2040}$/.test(token)||token.startsWith('wowchat:'))return outcome('failed','INVALID_SUBSCRIPTION');
-      if(!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
+    const management=token.startsWith('wowmanagement:');
+    const prefix=chatOnly?'wowchat:':management?'wowmanagement:':'';
+    if(prefix){
+      if(token.length>2048)return outcome('failed','INVALID_SUBSCRIPTION');
+      token=token.slice(prefix.length);
+      if(!/^[A-Za-z0-9_:-]{32,2048}$/.test(token)||/^(?:wowchat|wowmanagement):/.test(token))
+        return outcome('failed','INVALID_SUBSCRIPTION');
+      if(chatOnly&&!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
+      if(management&&!['chat','call','call.cancel','call.missed','test','proforma','payment','expense','receipt',
+        'device.request','workflow.task','workflow.notice'].includes(payload.kind))return outcome('cancelled','OUTSIDE_MANAGEMENT');
     }
     // Only a live worker-device queue event can target this generic encrypted shortcut.
     if(payload.kind==='device.request' && (payload.route!=='worker-devices'||!previewKey))
       return outcome('cancelled','DEVICE_PREVIEW_UNAVAILABLE');
-    const packageName=chatOnly?'tr.com.wowfurniture.wowchat':'tr.com.wowfurniture.markrobot';
+    const packageName=management?'tr.com.wowfurniture.wowmanagement':
+      chatOnly?'tr.com.wowfurniture.wowchat':'tr.com.wowfurniture.markrobot';
     const expiry=Date.parse(payload.validUntil);
     if(!Number.isFinite(expiry)||expiry<=now())return outcome('cancelled','NOTICE_EXPIRED');
     let bearer;

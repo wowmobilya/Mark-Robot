@@ -512,3 +512,20 @@ test('new Android host auto-enrolls once after system consent and retains explic
   await f.api.disable();await f.api.refresh();assert.equal(registers,2);
   assert.equal(f.api.getSnapshot().status,'ready');
 });
+
+test('Management enrollment requires the active remote owner and explicit management access', async()=>{
+  for(const state of [{},{allowedApps:[]},{allowedApps:['management'],mode:'local'},
+    {allowedApps:['management'],offlineVerified:true},{allowedApps:['management'],role:'sales',permissions:['chat.view']}]){
+    const f=fixture({state,root:{WFAndroidEdition:{management:true}}});
+    await f.api.ready;
+    assert.equal(f.api.getSnapshot().status,'account');
+    assert.equal(f.calls.some(x=>x.action==='push.subscribe'),false);
+  }
+  const f=fixture({state:{allowedApps:['management']},root:{WFAndroidEdition:{management:true}}});
+  await f.api.ready;
+  assert.equal(f.api.getSnapshot().status,'ready');
+  await f.api.enable();assert((await f.store.read()).binding.active);
+  f.state({allowedApps:[]});await settle();await settle();
+  assert.equal(f.api.getSnapshot().status,'account');
+  assert(!(await f.store.read()).binding?.active);
+});
