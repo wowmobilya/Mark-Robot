@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.28",
-  "versionCode": 29,
-  "sha256": "3ea36b40c321c410bcbdb973da4025d21df15515c6803e8e49408923bce5eddd",
-  "size": 52029341,
-  "url": "/business-updates/releases/mark-showroom-29.apk",
+  "versionName": "1.0.29",
+  "versionCode": 30,
+  "sha256": "05ee061e755893aa63cad1b6cacc776e32d5147ef287947740907d2a262a3410",
+  "size": 52036297,
+  "url": "/business-updates/releases/mark-showroom-30.apk",
   "channel": "test",
   "notes": {
-    "ar": "تتحرّك البطاقة الذكية مع الصفحة، وتشغل الاختصارات مساحة أقل. يتوقّف تبديل الشرائح عند اختفاء البطاقة ويُستأنف عند عودتها، إلا إذا أوقفته يدويًا.",
-    "en": "The smart card scrolls with the page. Smaller shortcuts leave more room for your work. Automatic rotation pauses when the card is out of view and respects your pause setting.",
-    "tr": "Akıllı kart sayfayla birlikte kayar. Kısayollar daha az yer kaplar. Kart görünümden çıktığında geçişler durur. Kendiniz durdurmadıysanız geri dönünce devam eder.",
-    "fr": "La carte défile avec la page. Les raccourcis prennent moins de place. Le défilement automatique s’interrompt hors écran et reprend au retour, sauf si vous l’avez mis en pause.",
-    "ru": "Карточка прокручивается вместе со страницей. Ярлыки занимают меньше места. Смена слайдов приостанавливается за пределами экрана и возобновляется при возврате, если вы не остановили её вручную."
+    "ar": "صارت البطاقة تتحرّك مع الصفحة لتترك لك مساحة أكبر. حدّد موعد التسليم أو السداد في الفاتورة، واضغط على رمز الطرد أو المحفظة لمراجعة الطلبيات المتأخرة والمبالغ المستحقة حتى بدون إنترنت.",
+    "en": "The home card scrolls away for more space. Set optional delivery and payment dates on invoices. Tap the parcel or wallet to review late orders and balances due, even offline.",
+    "tr": "Ana ekran kartı sayfayla kayarak yer açar. Faturada teslim ve ödeme tarihlerini belirleyin. Geciken siparişleri ve vadesi gelen tutarları çevrimdışıyken de görmek için paket veya cüzdana dokunun.",
+    "fr": "La carte défile avec la page pour libérer de la place. Vous pouvez fixer la livraison et l’échéance sur la facture. Touchez le colis ou le portefeuille pour voir les retards et les sommes dues, même hors ligne.",
+    "ru": "Карточка прокручивается вместе со страницей, освобождая место. В счёте можно указать даты доставки и оплаты. Нажмите на посылку или кошелёк, чтобы увидеть задержки и суммы к оплате даже без интернета."
   }
 }

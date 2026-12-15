@@ -6843,9 +6843,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=707" defer data-release="707"></script>
+<script src="app-updates.js?v=708" defer data-release="708"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=707" defer data-surface="main" data-release="707"></script>
+<script src="release-notes-browser.js?v=708" defer data-surface="main" data-release="708"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6908,9 +6908,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=695">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=659">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=706">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=708">
 <script src="modules/business-apps/ledger.js?v=661" defer></script>
-<script src="modules/business-apps/home.js?v=706" defer></script>
+<script src="modules/business-apps/home.js?v=708" defer></script>
 <script src="modules/business-apps/sections.js?v=682" defer></script>
 </head>
 <body>
@@ -10931,7 +10931,7 @@ function wfValidateBackup(b){
   const scalar=value=>value==null||typeof value==='string'||(typeof value==='number'&&Number.isFinite(value));
   const numeric=value=>value==null||(typeof value==='number'&&Number.isFinite(value))||
     (typeof value==='string'&&Number.isFinite(Number(value)));
-  const textFields=['name','buyerName','companyName','companyType','type','country','province','city','address','phone','email','website','invNo','date','loadDate','deliveryDate','deliveredAt','plate','truck','currency','tier','payMethod','note','notes','receiptType','originalCurrency','hsCode','desc','description','dimensions','color','barcode','setpcs','productId','companyId','invoiceId','deliveryNotes','deliveredTo'];
+  const textFields=['name','buyerName','companyName','companyType','type','country','province','city','address','phone','email','website','invNo','date','loadDate','deliveryDate','paymentDueDate','dueDate','deliveredAt','plate','truck','currency','tier','payMethod','note','notes','receiptType','originalCurrency','hsCode','desc','description','dimensions','color','barcode','setpcs','productId','companyId','invoiceId','deliveryNotes','deliveredTo'];
   const numberFields=['priceA','priceB','priceC','priceUSD','totalUSD','qty','packets','weight','cbm','totalCBM','totalPackets','grandTotal','subtotalUSD','depositUSD','discountUSD','kdvRate','kdvAmtUSD','amountUSD','originalAmount','usdTry','usdEur'];
   const record=row=>{
     if(!object(row))return false;
@@ -17056,6 +17056,7 @@ function initCreateInv(){
     const today = WOWStatementCore.today();
     sv('invRegDate', today);
     sv('invLoadDate', today);
+    window.WFBusinessHome?.resetDates?.();
 
     // إعادة تعيين مفتاح KDV
     document.getElementById('kdvToggle').checked = false;
@@ -17568,7 +17569,7 @@ async function saveInvoice(){
       totalCBM:parseFloat(totalCBM.toFixed(4)),totalPackets:totalPkts,
     regDate:document.getElementById('invRegDate').value, // حفظ تاريخ التسجيل
     loadDate:document.getElementById('invLoadDate').value,
-    deliveryDate:document.getElementById('invDeliveryDate')?.value||'',
+    ...window.WFBusinessHome?.invoiceDates?.(existingInv),
     delivered:existingInv?.delivered||false,
     deliveredAt:existingInv?.deliveredAt||null,
     plate:document.getElementById('invPlate')?.value||'',
@@ -18490,12 +18491,13 @@ function editInv(id){
   S.currentInvPayments=wfStatementInvoicePayments(inv).map(p=>({...p}));
   showPage('create-invoice');
   
-  setTimeout(()=>{
+  const populateInvoice=()=>{
     const sv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
+    if(S.editInvId!==id)return;
     sv('invCoSel',inv.companyId);
     sv('invRegDate',inv.regDate); // استرجاع تاريخ التسجيل
     sv('invLoadDate',inv.loadDate);
-    sv('invDeliveryDate',inv.deliveryDate||'');
+    window.WFBusinessHome?.resetDates?.(inv);
 
     sv('invPlate',inv.plate);sv('invTruck',inv.truck);sv('invNotes',inv.notes);
     wfSyncNoteTemplateState();updateShippingUI();renderNoteTemplates();
@@ -18522,7 +18524,10 @@ function editInv(id){
     // ✅ السطر الجديد لتحديث نصوص الصفحة (تعديل الفاتورة)
     updateInvFormLabels(); 
     
-  },150);
+  };
+  if(window.WFBusinessApp){
+    if(document.getElementById('page-create-invoice')?.classList.contains('active'))populateInvoice();
+  }else setTimeout(populateInvoice,150);
 }
 
    

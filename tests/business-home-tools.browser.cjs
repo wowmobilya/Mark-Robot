@@ -259,3 +259,119 @@ async function scroll(p,top){
   await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),top);
   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
 }
+
+function seedAttention(){
+  const day=WOWStatementCore.today();
+  const date=n=>new Date(Date.parse(day+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+  S.companies=[{id:'client',name:'تجربة واو'},{id:'client2',name:'عميل تجريبي'}];
+  const bill=(id,n,extra={})=>({id,companyId:'client',invNo:id,regDate:date(-50),grandTotal:110,currency:'USD',deliveryDate:date(n),...extra});
+  S.invoices=[bill('D1',-12,{paymentDueDate:date(-8)}),bill('D2',-10,{paymentDueDate:date(0)}),bill('D3',-2),bill('D4',-1),bill('D5',-1),
+    bill('Today',0,{dueDate:date(3)}),bill('Finished',-3,{delivered:true,dueDate:date(-1),companyId:'client2'}),
+    bill('Void',-7,{cancelled:true,paymentDueDate:date(-4)}),bill('Later',3),bill('Missing',1,{deliveryDate:'',dueDate:''})];
+  S.payments=[{id:'pay',invoiceId:'D1',companyId:'client',date:day,currency:'USD',amountUSD:20},
+    {id:'settled',invoiceId:'Finished',companyId:'client2',date:day,currency:'USD',amountUSD:110}];
+  window.dispatchEvent(new Event('wf-cloud-session-change'));
+}
+for(const [engine,app,width,routes] of apps){
+  test(app+' shows only verified late orders and due balances, refreshes offline and respects grants',async t=>{
+    const {p,errors}=await open(t,engine,app,width);
+    await home(p,app,routes);
+    await p.context().setOffline(true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await p.locator('.mk-attention').count(),0);
+    await p.evaluate(seedAttention);
+    const late=p.locator('[data-alert=late]'),due=p.locator('[data-alert=dueNow]'),queue=p.locator('#mkFollowUp');
+    await due.waitFor();
+    assert.equal(await late.locator('bdi').textContent(),'5');
+    assert.equal(await p.locator('.mk-alert .mk-signal[aria-hidden=true] svg').count(),2);
+    assert.ok(await late.locator('.mk-accent').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<0.001));
+    assert.match(await due.locator('bdi').textContent(),/\b200\.00\b/);
+    await late.tap();
+    assert.equal(await queue.locator('.mk-entry').count(),5);
+    assert.equal(await queue.locator('.mk-priority').count(),2);
+    assert.equal(await queue.locator('h2').innerText(),'طلبيات متأخرة');
+    await queue.locator('.mk-find').fill('D3');
+    assert.equal(await queue.locator('.mk-entry').count(),1);
+    await due.tap();
+    assert.equal(await queue.locator('.mk-find').inputValue(),'');
+    assert.equal(await queue.locator('h2').innerText(),'مبالغ مستحقة');
+    assert.equal(await queue.locator('.mk-entry').count(),2);
+    assert.match(await queue.locator('.mk-entry').first().textContent(),/90\.00/);
+    assert.match(await queue.locator('.mk-entry').last().textContent(),/مستحق اليوم/);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.evaluate(()=>{
+      S.payments.push({id:'credit',companyId:'client',currency:'USD',amountUSD:15,date:WOWStatementCore.today()});
+      dispatchEvent(new Event('wf-cloud-session-change'));
+    });
+    assert.equal(await due.locator('bdi').textContent(),'راجع الكشف');
+    assert.equal(await queue.locator('.mk-entry .mk-primary').count(),0);
+    await p.evaluate(()=>{
+      S.payments.pop();
+      S.payments.push({id:'d1-rest',companyId:'client',invoiceId:'D1',date:WOWStatementCore.today(),amountUSD:90},
+        {id:'d2-rest',companyId:'client',invoiceId:'D2',date:WOWStatementCore.today(),amountUSD:110});
+      dispatchEvent(new Event('wf-cloud-data-change'));
+    });
+    assert.equal(await due.count(),0);
+    assert.equal(await late.count(),1);
+    await p.evaluate(()=>{
+      S.payments.length-=2;
+      const access=WFAccountAccess,original=access.can;
+      access.can=id=>id!=='payments.view'&&original.call(access,id);
+      dispatchEvent(new Event('wf-account-access-change'));
+    });
+    assert.equal(await due.count(),0);
+    assert.equal(await queue.locator('[data-mk-mode=dueNow]').count(),0);
+    assert.equal(await late.count(),1);
+    await p.evaluate(()=>{
+      for(const inv of S.invoices)inv.delivered=true;
+      dispatchEvent(new Event('wf-cloud-session-change'));
+    });
+    assert.equal(await p.locator('.mk-attention').count(),0);
+    assert.deepEqual(errors,[]);
+  });
+}
+
+for(const [engine,app,width,routes] of apps){
+  test(app+' saves independent delivery and payment dates offline and clears each reminder at the right time',async t=>{
+    const {p,errors}=await open(t,engine,app,width);
+    await home(p,app,routes);
+    await p.context().setOffline(true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    const start=async()=>p.evaluate(async()=>{
+      await dbPut('products',{id:'sku',name:'Table',priceA:160,priceB:140,barcode:'900'});
+      await dbPut('companies',{id:'org',name:'Test Client',type:'external'});
+      S.companies=await dbGetAll('companies'); S.products=await dbGetAll('products');
+      selectInvTypeAndContinue('external');
+      document.getElementById('invCoSel').value='org';onCoSelect();S.invTier='A';S.kdvEnabled=false;
+      addItemToInv(S.products[0]);document.getElementById('sumDeposit').value='20';
+      return WOWStatementCore.today();
+    });
+    const day=await start();
+    const delivery=p.locator('#invDeliveryDate'),payment=p.locator('#invPaymentDueDate');
+    await delivery.waitFor();
+    assert.equal(await delivery.inputValue(),'');
+    assert.equal(await payment.inputValue(),'');
+    const prev=new Date(Date.parse(day+'T00:00:00Z')-864e5).toISOString().slice(0,10);
+    await p.locator('#invRegDate').fill(prev);
+    await delivery.fill(prev);await payment.fill(day);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.evaluate(()=>Promise.all([saveInvoice(),saveInvoice()]));
+    assert.deepEqual(await p.evaluate(async()=>(await dbGetAll('invoices')).map(i=>[i.deliveryDate,i.paymentDueDate,i.loadDate])),[[prev,day,day]]);
+    await p.evaluate(()=>showPage('dashboard'));
+    const due=p.locator('[data-alert=dueNow]'),late=p.locator('[data-alert=late]');
+    await due.waitFor();assert.match(await due.innerText(),/140\.00/);
+    assert.equal(await late.count(),1);
+    await p.evaluate(()=>editInv(S.invoices[0].id));
+    await p.waitForFunction(d=>document.getElementById('invPaymentDueDate').value===d,day);
+    assert.equal(await delivery.inputValue(),prev);
+    await payment.fill('');
+    await p.evaluate(()=>saveInvoice());
+    assert.equal(await p.evaluate(async()=>(await dbGetAll('invoices'))[0].paymentDueDate),'');
+    await p.evaluate(()=>showPage('dashboard'));
+    await late.waitFor();assert.equal(await due.count(),0);
+    await p.evaluate(()=>selectInvTypeAndContinue('external'));
+    assert.equal(await delivery.inputValue(),'');
+    assert.equal(await payment.inputValue(),'');
+    assert.deepEqual(errors,[]);
+  });
+}
