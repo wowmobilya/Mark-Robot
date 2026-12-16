@@ -299,9 +299,6 @@ html[data-wf-chat-app][data-theme=dark] #wfWorkerRewards{
   flex:0 0 46px;inline-size:46px;min-block-size:46px;border:0;border-radius:16px;background:var(--wr-tint);color:var(--wr-ink)
 }
 #wfWorkerRewards .wr-videoBar .wr-button{border-radius:50%}
-#wfWorkerRewards .wr-videoControls .wr-button[aria-pressed=true]{
-  background:var(--wr-color);color:var(--wow-on-primary,#fff)
-}
 #wfWorkerRewards .wr-videoControls .wr-button[data-reward-action=playVideo]{
   background:var(--wr-award-surface);color:white;border-radius:50%;box-shadow:0 2px 6px #49291026
 }
@@ -601,20 +598,82 @@ html[data-wf-motion=reduced] #wfWorkerRewards [data-reward-action=replay]{displa
   background:var(--wr-award-surface);color:#fff;border-color:transparent;opacity:1}
 #wfWorkerRewards .wr-tierChoices .wr-button[aria-pressed=true] .wr-icon{color:#f7d087}
 #wfWorkerRewards .wr-tierHint{font-size:.9rem;text-align:center;font-weight:600}
-#wfWorkerRewards .wr-mineActions{display:flex;gap:8px}
-#wfWorkerRewards .wr-mineActions [data-reward-action=profile]{flex:1}
-#wfWorkerRewards .wr-mineActions [data-reward-action=hide]{background:var(--wr-tint);color:inherit}
-#wfWorkerRewards .wr-personalGoals{display:grid;gap:12px}
 #wfWorkerRewards .wr-rankingLabel{display:block;font-size:.77rem;color:#ffe2a1;font-weight:580;line-height:1.35}
 #wfWorkerRewards .wr-mine .wr-aside{gap:10px}
-#wfWorkerRewards .wr-mine .wr-profile{gap:10px;padding:14px}
-#wfWorkerRewards .wr-mine .wr-jewel{width:clamp(62px,16vw,86px)}
-#wfWorkerRewards .wr-mine .wr-heroText:has(.wr-avatar){
-  grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 10px
+#wfWorkerRewards .wr-layout.wr-walletPage{
+  max-inline-size:31rem;margin-inline:auto;grid-template-columns:minmax(0,1fr);gap:10px
 }
-#wfWorkerRewards .wr-mine .wr-heroText .wr-avatar{grid-row:1/4;width:clamp(40px,12vw,58px);height:auto;aspect-ratio:1}
-#wfWorkerRewards .wr-mine .wr-person{font-size:1.02rem}
-#wfWorkerRewards .wr-mine .wr-bannerCore{grid-template-columns:minmax(0,1fr) auto}
+#wfWorkerRewards .wr-mine .wr-balanceCard{
+  position:relative;overflow:hidden;isolation:isolate;border-radius:21px;color:#fffaf4;gap:8px;
+  padding:clamp(14px,4vw,21px);font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse at 4% 8%,#edb27135,transparent 56%),
+    linear-gradient(126deg,#392322 8%,#864832 52%,#562e25 76%,#331e1c);
+  box-shadow:inset 0 0 0 1px #ffdaa050,0 6px 15px #3b1f191e
+}
+#wfWorkerRewards .wr-balanceCard::before{
+  inset:-70% -15% 0 40%;transform:rotate(-38deg);
+  background:repeating-radial-gradient(ellipse at center,transparent 0 6px,#fbd59a24 6.5px,transparent 7.5px 9px);
+  mask-image:linear-gradient(0deg,transparent,#000 50%,transparent)
+}
+#wfWorkerRewards .wr-cardOwner{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+#wfWorkerRewards .wr-cardOwner .wr-avatar{width:40px;height:40px;border:1px solid #ffe0a7a6;box-shadow:none}
+#wfWorkerRewards .wr-cardOwner .wr-person{font-size:1rem;font-weight:690;line-height:1.4;opacity:1}
+#wfWorkerRewards .wr-cardBrand{width:clamp(60px,19vw,80px);aspect-ratio:1692/660;object-fit:contain;filter:invert(1);mix-blend-mode:screen}
+#wfWorkerRewards .wr-cardTools{display:flex;justify-content:space-between;align-items:center;margin-block:-3px}
+#wfWorkerRewards .wr-cardTools button{
+  color:#fff8ec;background:#28150e36;border:1px solid #fff4;border-radius:50%;block-size:44px;flex-basis:44px
+}
+#wfWorkerRewards .wr-cardTools button:focus-visible{outline-color:#ffe3a5}
+#wfWorkerRewards .wr-cardChip{
+  width:36px;height:27px;border-radius:6px;position:relative;
+  background:linear-gradient(116deg,#d29543,#fff1b8 42%,#d59a4e 80%,#edc780);
+  box-shadow:inset 0 0 0 1px #efc586,0 1px 3px #32140e59
+}
+#wfWorkerRewards .wr-cardChip::before,#wfWorkerRewards .wr-cardChip::after{
+  content:"";position:absolute;border:1px solid #6a401c88
+}
+#wfWorkerRewards .wr-cardChip::before{inset:8px 0;border-inline:0}
+#wfWorkerRewards .wr-cardChip::after{inset:2px 10px;border-radius:5px;background:linear-gradient(125deg,#ebbc6e,#fbe7a8)}
+#wfWorkerRewards .wr-balances{display:flex;align-items:end;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+#wfWorkerRewards .wr-balances>div{display:grid;gap:3px}
+#wfWorkerRewards .wr-balances>div:last-child{text-align:end;margin-inline-start:auto}
+#wfWorkerRewards .wr-balances span,#wfWorkerRewards .wr-nextHint{font-size:.82rem;line-height:1.4;color:#fff2db}
+#wfWorkerRewards .wr-balances bdi{font-size:clamp(1.1rem,5.3vw,1.47rem);font-weight:760;line-height:1.35}
+#wfWorkerRewards .wr-walletAmount{color:#ffe09d}
+#wfWorkerRewards .wr-balanceMeter{block-size:4px;background:#ffffff38;border-radius:6px;overflow:hidden}
+#wfWorkerRewards .wr-balanceMeter span{display:block;block-size:100%;background:linear-gradient(90deg,#eab465,#fff0b2);border-radius:inherit}
+#wfWorkerRewards .wr-balanceHidden{display:none}
+#wfWorkerRewards .wr-concealed .wr-balanceHidden{display:block;padding-block:14px}
+#wfWorkerRewards .wr-walletPage .wr-payPanel{gap:8px;padding:12px}
+#wfWorkerRewards .wr-chooseTitle{font-size:.95rem;line-height:1.4}
+#wfWorkerRewards .wr-walletPage .wr-payPanel p{font-size:.83rem;text-align:center}
+#wfWorkerRewards .wr-walletPage .wr-tierChoices button{padding-block:6px}
+#wfWorkerRewards .wr-walletPage .wr-tierHint{padding:0;background:none;font-size:.86rem;font-weight:580}
+#wfWorkerRewards .wr-walletPage .wr-walletLinks{display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;background:transparent}
+#wfWorkerRewards .wr-walletLinks .wr-button{
+  flex:1 1 8rem;gap:7px;padding:8px;font-size:.87rem;color:inherit;background:var(--wr-card);
+  border:1px solid var(--wr-line);box-shadow:none;border-radius:var(--wr-radius)
+}
+#wfWorkerRewards .wr-walletLinks .wr-button .wr-icon{color:var(--wr-ink)}
+#wfWorkerRewards .wr-walletLinks [data-reward-action=teamIdea]{flex-basis:100%}
+@media(min-width:820px),(min-width:620px) and (max-height:500px){
+  #wfWorkerRewards .wr-layout.wr-walletPage{max-inline-size:50rem;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+  #wfWorkerRewards .wr-walletLinks.wr-card{display:grid;gap:10px}
+  #wfWorkerRewards .wr-walletLinks .wr-button{justify-content:start;padding:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-balanceCard::after{
+    content:"";position:absolute;inset:-40% 0;width:28%;z-index:-1;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#ffdda02b,transparent);
+    animation:wrCardLight .85s ease-out both
+  }
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-balanceMeter span{animation:wrBalanceFill .32s ease-out both;transform-origin:left}
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards[dir=rtl] .wr-balanceMeter span{transform-origin:right}
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-walletPage .wr-button{transition:transform .12s ease-out,border-color .12s ease-out}
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-walletPage .wr-button:enabled:active{transform:scale(.975)}
+}
+@keyframes wrBalanceFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes wrCardLight{from{transform:translateX(-160%) rotate(24deg)}to{transform:translateX(450%) rotate(24deg)}}
 #wfWorkerRewards .wr-payPanel{font-variant-numeric:tabular-nums}
 #wfWorkerRewards .wr-payHead bdi{font-size:1.05rem}
 #wfWorkerRewards .wr-requested{font-size:.88rem;color:var(--wr-quiet)}
@@ -656,90 +715,6 @@ html[data-wf-motion=reduced] #wfWorkerRewards [data-reward-action=replay]{displa
   html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-receipt .wr-envelope{animation:wrGuideLift .22s ease-out both}
   html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-tierChoices button .wr-icon{transition:transform .14s ease-out}
   html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-tierChoices button:active .wr-icon{transform:scale(.88)}
-}
-/* Match the film's object-fit:contain, including landscape and safe-area letterboxing. */
-#wfWorkerRewards .wr-videoStage{container:wrGuideStage / size}
-#wfWorkerRewards .wr-guideFrame{
-  position:absolute;inset:0;margin:auto;inline-size:min(100cqw,56.25cqh);aspect-ratio:9/16;
-  container-type:inline-size;pointer-events:none;line-height:1.28;text-align:center;color:var(--wr-walnut)
-}
-#wfWorkerRewards .wr-guidePatch{
-  position:absolute;inset-inline:-1px;display:grid;place-items:stretch;
-  background:white;padding-inline:6cqw;font-size:4.4cqw;font-weight:650
-}
-#wfWorkerRewards .wr-guidePaper{
-  display:flex;align-items:center;justify-content:center;gap:2cqw;flex-wrap:wrap;
-  align-content:center;padding:1cqw 3cqw;border-radius:3.8cqw;background:#f6ebe2;text-wrap:balance
-}
-#wfWorkerRewards .wr-guidePaper :is(.wr-icon,.wr-icon svg){
-  inline-size:5.6cqw;block-size:5.6cqw
-}
-#wfWorkerRewards .wr-guidePatch[data-style=bronze] .wr-guidePaper{
-  background:var(--wr-award-surface);color:#fff
-}
-#wfWorkerRewards .wr-guidePatch[data-style=bronze] :is(.wr-icon,bdi){color:#ffe4a0}
-#wfWorkerRewards .wr-guidePatch[data-style=summary]{padding:0 4cqw}
-#wfWorkerRewards .wr-guidePatch[data-style=summary] .wr-guidePaper{
-  display:grid;grid-template-columns:100%;align-content:center;gap:1.4cqw;padding:0;
-  font-size:3.95cqw;line-height:1.25;background:white;font-weight:550
-}
-#wfWorkerRewards .wr-guidePaper>span:not(.wr-icon){flex-basis:100%}
-#wfWorkerRewards .wr-guidePaper>strong:first-child{font-size:5.2cqw;color:var(--wr-bronze)}
-#wfWorkerRewards .wr-guideTiers{
-  --bill-size:53cqw;display:grid;gap:1cqw;position:relative;isolation:isolate;
-  padding-block-start:calc(var(--bill-size) * .93)
-}
-#wfWorkerRewards .wr-guideTier .wr-envelope{
-  position:absolute;top:0;left:50%;translate:-50% 0;width:var(--bill-size);
-}
-#wfWorkerRewards .wr-guideTier:not([data-show-bill]) .wr-envelope{display:none}
-#wfWorkerRewards .wr-guideTier[data-show-bill]{box-shadow:inset 0 0 0 2px #edbd73;background:#573427}
-#wfWorkerRewards .wr-guideTier[data-show-bill] :is(.wr-wallet,.wr-liner,.wr-flap,.wr-bill){animation:none}
-#wfWorkerRewards .wr-guideTier{
-  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-  padding:.8cqw 2.5cqw;gap:1cqw;border-radius:3cqw;background:var(--wr-award-surface);
-  font-size:4.55cqw;font-weight:650;color:white;white-space:nowrap;font-variant-numeric:tabular-nums
-}
-#wfWorkerRewards .wr-guideTier bdi:last-child{color:#ffe4a0;font-weight:800;font-size:5cqw}
-#wfWorkerRewards .wr-guideTier .wr-addressee{display:none}
-#wfWorkerRewards .wr-guideTier .wr-imprint{inline-size:64%}
-#wfWorkerRewards .wr-guideTier .wr-denomination{border:0;font-size:12cqw}
-#wfWorkerRewards .wr-guidePaper :is(.wr-guidePay,.wr-guideLevel){
-  padding:1.4cqw 2cqw;border-radius:3cqw;background:#faf4ee;color:var(--wr-bronze)
-}
-#wfWorkerRewards .wr-guidePaper[data-step=pay] .wr-guidePay,
-#wfWorkerRewards .wr-guidePaper[data-step=level] .wr-guideLevel{
-  background:linear-gradient(115deg,#f6d492,#fff3c8);color:var(--wr-walnut)
-}
-@keyframes wrGuideLift{from{opacity:.82;transform:translateY(1.2cqw)}}
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-guideTier .wr-envelope{animation:wrGuideLift .24s ease-out both}
-}
-@container wrGuideStage (aspect-ratio < 5/4){
-  #wfWorkerRewards .wr-guideFrame:is([lang=fr],[lang=ru]) .wr-guideTiers{--bill-size:47cqw}
-  #wfWorkerRewards .wr-guideFrame[lang=ar] [data-style=summary] .wr-guidePaper{font-size:4.45cqw;line-height:1.34;gap:1.55cqw}
-}
-@container wrGuideStage (min-aspect-ratio: 5/4){
-  #wfWorkerRewards .wr-guideFrame:has([data-style=summary]:not([hidden])){
-    inline-size:100%;block-size:100%;container-type:size
-  }
-  #wfWorkerRewards .wr-guidePatch[data-style=summary]{
-    inset:0!important;padding:0 2cqw
-  }
-  #wfWorkerRewards .wr-guidePatch[data-style=summary] .wr-guidePaper{
-    grid-template-columns:44% 1fr;gap:1.5cqh 2cqw;font-size:min(2.3cqw,5.1cqh)
-  }
-  #wfWorkerRewards .wr-guidePaper>strong:first-child{
-    grid-column:1;grid-row:1;font-size:min(2.6cqw,5.8cqh)
-  }
-  #wfWorkerRewards .wr-guideTiers{--bill-size:min(29cqw,42cqh);grid-column:1;grid-row:2/5;gap:1.4cqh}
-  #wfWorkerRewards .wr-guideTier{
-    padding:.7cqh 1cqw;gap:.5cqw;
-    font-size:min(2.1cqw,5cqh);border-radius:1.5cqw
-  }
-  #wfWorkerRewards .wr-guideTier bdi:last-child{font-size:min(2.3cqw,5.4cqh)}
-  #wfWorkerRewards .wr-guideTier :is(.wr-icon,.wr-icon svg){inline-size:2.4cqw;block-size:2.4cqw}
-  #wfWorkerRewards .wr-guidePaper :is(.wr-guidePay,.wr-guideLevel){padding:1cqh 1cqw;border-radius:1.5cqw}
 }
 #wfWorkerRewards .wr-denomination{
   position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;

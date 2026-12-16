@@ -42,16 +42,18 @@ function fixture(network, storage = true) {
 test('guide media never enters the shell, direct navigation and plaintext routes are refused',async()=>{
   const f=fixture(()=>new Response('opaque'));
   assert(!f.shell.some(file=>file.includes('rewards-guide')));
-  const path=guide+'728/owner-ar.bin';
-  for(const url of [guide+'ar.mp4',guide+'ar.vtt',path+'?url=1',guide+'728/guest-ar.bin']){
+  const path=guide+'732/owner-ar.bin';
+  for(const url of [guide+'ar.mp4',guide+'ar.vtt',path+'?url=1',guide+'732/guest-ar.bin']){
     assert.equal((await f.get(url)).status,404);
   }
   assert.equal((await f.get(path,{},{mode:'navigate'})).status,404);
   assert.equal(f.calls.length,0);
   for(const role of ['employee','owner'])for(const lang of ['ar','tr','ru','fr','en']){
-    const response=await f.get(guide+'728/'+role+'-'+lang+'.bin');
+    const response=await f.get(guide+'732/'+role+'-'+lang+'.bin');
     assert.equal(await response.text(),'opaque');
   }
   assert.equal(f.saved.size,0);
   assert.equal(f.calls.length,10);
+  assert.equal((await f.get(guide+'728/employee-ar.bin')).status,200);
+  assert.equal((await f.get(guide+'731/employee-ar.bin')).status,404);
 });

@@ -1,15 +1,15 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v733-cloud';
+const CACHE_NAME = 'wow-furniture-v734-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
   './management/status-settings.js?v=719',
   './chat/team-card.css?v=727', './subscription-workspace.js?v=726', './subscription-workspace.css?v=726',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=728', './modules/chat/status.css?v=728',
-  './worker-rewards.js?v=730', './worker-rewards.css?v=730', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=733', './release-notes-browser.js?v=733', './accounts-access.js?v=728', './modules/chat/workspace.js?v=728',
-  './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=730', './install-guide.js?v=728', './ui-motion.css?v=721',
+  './worker-rewards.js?v=734', './worker-rewards.css?v=734', './modules/chat/settings.js?v=722',
+  './app-updates.js?v=734', './release-notes-browser.js?v=734', './accounts-access.js?v=728', './modules/chat/workspace.js?v=734',
+  './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=734', './install-guide.js?v=728', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
@@ -35,7 +35,7 @@ const urlsToCache = [
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',
-  './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=682', './accounts-access.js?v=632', './company-join.js?v=682', './install-guide.js?v=718', './install-identity.js?v=683', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=728', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
+  './modules/platform/cloud/wow-cloud-client.js?v=632', './modules/business-apps/apps.css?v=631', './modules/business-apps/routes.js?v=631', './accounts-access.css?v=682', './accounts-access.js?v=632', './company-join.js?v=682', './install-guide.js?v=718', './install-identity.js?v=683', './owner-invite.js?v=631', './wow-dialog.js?v=631', './chat/access.css?v=734', './chat/brand.css?v=631', './app-updates.css?v=631', './app-updates.js?v=632', './release-notes-browser.js?v=632', './modules/business-apps/launch.js?v=631', './accounting/icon-512.png', './showroom/icon-192.png?v=626', './showroom/icon-180.png?v=626',
   './app-updates.js?v=630', './release-notes-browser.js?v=630', './context-nav.js?v=619', './home-quick-tools.js?v=619',
   './modules/platform/cloud/wow-cloud-client.js?v=619',
   './modules/business-apps/routes.js?v=626', './modules/business-apps/ledger.js?v=732', './modules/business-apps/home.js?v=627', './modules/business-apps/apps.css?v=626',
@@ -1267,7 +1267,7 @@ self.addEventListener('fetch', event => {
   const sameOrigin = url.origin === self.location.origin;
   // The protected player caches authenticated ciphertext only after a deliberate tap.
   if (sameOrigin && url.pathname.startsWith('/chat/rewards-guide/')) {
-    event.respondWith(request.mode === 'navigate' || !url.pathname.match(/^\/chat\/rewards-guide\/728\/(?:owner|employee)-(?:ar|en|tr|fr|ru)\.bin$/) || url.search
+    event.respondWith(request.mode === 'navigate' || !url.pathname.match(/^\/chat\/rewards-guide\/(?:728|732)\/(?:owner|employee)-(?:ar|en|tr|fr|ru)\.bin$/) || url.search
       ? Promise.resolve(new Response(null,{status:404})) : fetch(request));
     return;
   }

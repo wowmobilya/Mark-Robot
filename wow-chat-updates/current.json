@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 31,
-  "versionName": "1.0.30",
-  "size": 15487584,
-  "sha256": "7d2d9d74be8bf7ef66e054ac3b68ed9c97523cc690e81d41acce4d3b60716ceb",
+  "versionCode": 32,
+  "versionName": "1.0.31",
+  "size": 15557216,
+  "sha256": "62c93565588f83e0de088547486d8d2a181b7f520579e6f40671136de3d33ebe",
   "notes": {
-    "ar": "قبل إرسال طلب المكافأة، راجع المبلغ الدقيق وعدد النقاط التي ستبقى في رصيدك. يمكنك معرفة تاريخ تقديم الطلب المعلّق. عند العودة إلى «ملفي» تبقى تفاصيل المكافأة مخفية.",
-    "en": "Before sending a reward request, check the exact amount and how many points you’ll have left. You can see when you submitted a pending request. Reward details stay hidden when you return to My profile.",
-    "tr": "Ödül talebini göndermeden önce tam tutarı ve kaç puanınız kalacağını görün. Bekleyen talebinizin gönderim tarihini kontrol edebilirsiniz. Profilim bölümüne döndüğünüzde ödül ayrıntıları gizli kalır.",
-    "fr": "Avant d’envoyer une demande de prime, vérifiez le montant exact et le nombre de points qu’il vous restera. Consultez la date d’envoi de votre demande en attente. Les détails de la prime restent masqués à votre retour dans Mon profil.",
-    "ru": "Перед отправкой заявки на премию проверьте точную сумму и сколько баллов у вас останется. Для заявки в ожидании выплаты видна дата подачи. При возврате в раздел «Мой профиль» сведения о премии остаются скрытыми."
+    "ar": "في «ملفي»، تعرض بطاقة واو الجديدة رصيد نقاطك المتاحة. اختر مكافأة واحدة وراجع طلب الصرف قبل إرساله للمحاسبة. يشرح الدليل الصوتي كيف تستبدل نقاطك. يبقى شريط التنقّل السفلي على سطر واحد عند تبديل التبويبات، حتى على الشاشات الصغيرة.",
+    "en": "In My profile, the new WOW balance card shows your available points. Choose one reward and review your payout request before sending it to Accounting. A narrated guide walks you through redeeming points. The bottom bar stays on one line as you switch tabs, even on small screens.",
+    "tr": "Profilim bölümündeki yeni WOW bakiye kartında kullanılabilir puanlarını gör. Tek bir ödül seç ve ödeme talebini muhasebeye göndermeden önce kontrol et. Sesli rehber, puanlarını nasıl kullanacağını adım adım anlatıyor. Küçük ekranlarda bile sekme değiştirirken alt menü tek satırda kalıyor.",
+    "fr": "Dans Mon profil, la nouvelle carte WOW affiche ton solde de points disponibles. Choisis une prime et vérifie ta demande avant de l’envoyer à la comptabilité. Le guide audio explique comment utiliser tes points. La barre du bas reste sur une ligne quand tu changes d’onglet, même sur petit écran.",
+    "ru": "В разделе «Мой профиль» новая карточка WOW показывает баланс доступных баллов. Выбери одну премию и проверь заявку перед отправкой в бухгалтерию. Голосовое сопровождение объясняет, как обменять баллы на премию. При смене вкладок нижняя панель остаётся в одну строку даже на небольшом экране."
   }
 }

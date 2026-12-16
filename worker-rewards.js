@@ -13,6 +13,14 @@
   const copy={
     standings:'الترتيب|Standings|Sıralama|Classement|Рейтинг',
     mine:'ملفي|My profile|Profilim|Mon profil|Мой профиль',
+    myDetails:'التفاصيل والسجل|Details & history|Ayrıntılar ve geçmiş|Détails et historique|Детали и история',
+    availablePoints:'نقاطي المتاحة|Available points|Kullanılabilir puan|Points disponibles|Свободные баллы',
+    bestReward:'أعلى مكافأة متاحة|Top reward available|En yüksek ödül|Prime disponible|Доступная награда',
+    requestedReward:'طلبك مع الراتب|Requested for payday|Maaşla talep edilen|Demandé avec la paie|Заявка к зарплате',
+    untilReward:'باقي {n} لتحصل على {amount}|{n} more for {amount}|{amount} için {n} daha|Encore {n} pour {amount}|Ещё {n} до {amount}',
+    payrollNote:'التسليم مع الراتب بعد تأكيد المحاسبة|Paid with your salary once Accounting confirms|Muhasebe onayından sonra maaşla ödenir|Versée avec la paie après validation comptable|С зарплатой после подтверждения бухгалтерии',
+    amountsHidden:'الرصيد مخفي|Balance hidden|Bakiye gizli|Solde masqué|Баланс скрыт',
+    ideaLink:'شارك فكرتك مع الفريق|Share an idea with the team|Ekiple fikir paylaş|Proposer une idée à l’équipe|Предложить идею команде',
     scoring:'يمنحك صاحب الشركة أو من يفوّضه نقاطًا مقابل عملك. راجع أسباب الإضافات والخصومات في سجلّك.|The owner or their delegate awards points for your work. Your history explains additions and deductions.|Şirket sahibi veya yetkilendirdiği kişi çalışman için puan verir. Eklenen ve düşülen puanların nedenlerini geçmişinde görebilirsin.|Le propriétaire ou son délégué vous attribue des points pour votre travail. L’historique indique les motifs des ajouts et des retraits.|Владелец компании или его представитель начисляет баллы за работу. Причины начислений и списаний указаны в истории.',
     ownerGuide:'حساب صاحب الشركة خارج ترتيب الفريق. اختر موظفًا من الترتيب لمنحه نقاطًا أو مراجعة سجلّه.|Owners are outside the team standings. Select an employee in Standings to award points or review their history.|Şirket sahibi sıralamaya dahil değildir. Puan vermek veya geçmişini incelemek için sıralamadan bir çalışan seçin.|Le propriétaire est hors classement. Sélectionnez un employé dans le classement pour attribuer des points ou consulter son historique.|Владелец не входит в рейтинг команды. Выберите сотрудника в рейтинге, чтобы начислить баллы или посмотреть историю.',
     totalDue:'قيمة المكافأة الحالية|Current reward value|Güncel ödül|Valeur actuelle|Текущая награда',
@@ -71,7 +79,6 @@
     ideaPrompt:'عندك فكرة؟ اكتب ملاحظتك والحل المقترح والنتيجة المتوقعة في مجموعة الفريق.|Got an idea? Tell the team what you noticed, your solution and its expected impact.|Bir fikrin mi var? Gözlemini, önerini ve beklediğin sonucu ekibinle paylaş.|Une idée ? Indiquez à l’équipe le problème, la solution et le résultat attendu.|Есть идея? Опишите команде проблему, решение и ожидаемый результат.',
     videoGuide:'شاهد شرح المكافآت|Watch the rewards guide|Ödül rehberini izle|Voir le guide des récompenses|Посмотреть видео о наградах',
     videoLanguage:'العربية|English|Türkçe|Français|Русский',
-    captions:'النص المصاحب|Captions|Altyazılar|Sous-titres|Субтитры',
     noCaptions:'تعذّر تحميل النص المصاحب.|Captions could not load.|Altyazılar yüklenemedi.|Sous-titres indisponibles.|Не удалось загрузить субтитры.',
     videoError:'تعذّر تشغيل الفيديو. تحقّق من اتصالك وحاول مجددًا.|Couldn’t play the video. Check your connection and try again.|Video oynatılamadı. Bağlantınızı kontrol edip tekrar deneyin.|Lecture impossible. Vérifiez votre connexion et réessayez.|Не удалось воспроизвести видео. Проверьте соединение и повторите попытку.',
     retryVideo:'إعادة المحاولة|Try again|Tekrar dene|Réessayer|Повторить',
@@ -185,9 +192,10 @@
   }
   // A fresh grant is mandatory even when the ciphertext was downloaded previously.
   // Keep the key and all clear bytes out of persistent storage and request URLs.
-  const guideEdition='728';
+  // The 732 edit uses the existing guide grants, with separate authenticated media and bookmarks.
+  const guideEdition='732',grantEdition='728';
   async function guideAsset(grant,role,locale,signal){
-    if(grant?.edition!==guideEdition||grant.role!==role||typeof grant.key!=='string'||
+    if(grant?.edition!==grantEdition||grant.role!==role||typeof grant.key!=='string'||
        !/^[A-Za-z0-9+/]{43}=$/.test(grant.key))throw Error('ACCESS_DENIED');
     const raw=Uint8Array.from(atob(grant.key),c=>c.charCodeAt(0));
     const key=await root.crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
@@ -867,134 +875,6 @@
       updateGuideButton(trigger);
       return trigger;
     }
-    // The 728 films share the same 30 fps edit, with different narration lengths.
-    // Keep the in-app examples and correct only their obsolete balances and end card.
-    function insertRewardGuide(stage,video,role,locale){
-      const owner=role==='owner';
-      // Owner: enable, delegation, award, reason, review, confirm, totals, credits.
-      // Employee: history, envelope, tier selection, totals, credits.
-      const [activation,delegation,award,reason,review,confirm,history,reveal,request,totals,credits]=
-        (owner?{
-          ar:[118,218,894,1017,1139,1204,0,0,1312,1312,1569],
-          en:[118,192,728,825,914,979,0,0,1062,1062,1283],
-          tr:[118,192,736,843,932,997,0,0,1080,1080,1274],
-          fr:[118,193,764,879,968,1033,0,0,1124,1124,1323],
-          ru:[118,192,746,849,938,1003,0,0,1091,1091,1304]
-        }:{
-          ar:[0,0,0,0,0,0,2177,2284,2401,2488,2745],
-          en:[0,0,0,0,0,0,1940,2017,2097,2184,2405],
-          tr:[0,0,0,0,0,0,1904,1981,2061,2148,2342],
-          fr:[0,0,0,0,0,0,1944,2027,2107,2194,2393],
-          ru:[0,0,0,0,0,0,2044,2121,2201,2288,2501]
-        })[locale].map(frame=>frame/30);
-      // Midpoints of the recorded pauses before the original promotion sentence.
-      const promotion=totals+.3+({ar:3.81,en:3.305,tr:2.52,fr:2.825,ru:3.265})[locale];
-      const [link,first,employeeChoice,hold,pay,carry,rank,level]={
-        ar:['اربط حساب الموظف بملف راتبه مرة واحدة.','أول مكافأة عند 100 نقطة','من «ملفي»، اطلب فئة واحدة متاحة. المبالغ لا تُجمع.','تبقى نقاط الفئة محجوزة والطلب قيد المراجعة.','تراجع المحاسبة الطلب وتؤكد الدفع مع الراتب يوم صرفه فقط.','تُخصم نقاط الفئة عند الدفع فقط، ويُرحّل الباقي.','يبقى ترتيبك كما هو.','ترقية لكل 1000 نقطة تراكمية.'],
-        en:['Link the employee’s account to their payroll record once.','First reward at 100 points','In My profile, request one eligible tier. Amounts do not add up.','The points are reserved while the request is pending.','Accounting reviews the request and confirms payment with the salary only on payday.','Only that tier’s points are spent at payment. The rest carry over.','Your rank stays the same.','A promotion for every 1,000 lifetime points.'],
-        tr:['Çalışan hesabını bordro kaydına bir kez bağlayın.','İlk ödül 100 puanda','Profilim’den uygun tek bir ödül talep edin. Tutarlar toplanmaz.','Talep beklerken seçilen puanlar ayrılır.','Muhasebe talebi inceler ve ödemeyi yalnızca maaş günü, maaşla birlikte onaylar.','Ödemede sadece seçilen puanlar düşer. Kalan puanlar devreder.','Sıralamanız değişmez.','Toplamda her 1.000 puanda bir terfi.'],
-        fr:['Liez une seule fois le compte du salarié à son dossier de paie.','Première prime à 100 points','Dans Mon profil, demandez un seul palier accessible. Les primes ne se cumulent pas.','Les points restent réservés.','La comptabilité verse la prime avec le salaire, le jour de paie uniquement.','Au paiement, seuls les points du palier sont déduits. Le reste est conservé.','Votre rang reste le même.','Une promotion par tranche de 1 000 points cumulés.'],
-        ru:['Один раз свяжите аккаунт сотрудника с его зарплатной карточкой.','Первая награда за 100 баллов','В «Моём профиле» запросите одну доступную награду. Суммы не складываются.','До выплаты баллы остаются в резерве.','Бухгалтерия выдаёт премию только вместе с зарплатой в день выплаты.','При выплате спишутся баллы за награду. Остаток сохранится.','Рейтинг не меняется.','Повышение за каждую тысячу накопленных баллов.']
-      }[locale];
-      const choose=owner?{
-        ar:'يطلب الموظف من «ملفي» فئة واحدة متاحة. المبالغ لا تُجمع.',
-        en:'Employees request one eligible tier in My profile. Tiers do not stack.',
-        tr:'Çalışan, Profilim’den uygun tek bir ödül talep eder. Tutarlar toplanmaz.',
-        fr:'Dans Mon profil, le salarié choisit un seul palier disponible. Les primes ne se cumulent pas.',
-        ru:'В «Моём профиле» сотрудник запрашивает одну доступную награду. Суммы не складываются.'
-      }[locale]:employeeChoice;
-      const frame=el('div','guideFrame');
-      frame.lang=locale;frame.dir=locale==='ar'?'rtl':'ltr';
-      video.after(frame);
-      // The source uses a 184–278 ms moving wipe. Cover both sides of each cut.
-      const windows=[];
-      function patch(start,end,top,bottom,mode,...items){
-        const mask=el('div','guidePatch');
-        mask.style.top=top+'%';mask.style.bottom=(100-bottom)+'%';
-        mask.dataset.style=mode;mask.hidden=true;
-        const content=el('div','guidePaper');
-        content.append(...items);mask.append(content);frame.append(mask);
-        windows.push({mask,start:start-.32,end:end+.32});
-        return content;
-      }
-      if(owner){
-        patch(activation,delegation,24,44,'bronze',icon('person'),el('span','',link));
-        patch(award,reason,41,64.5,'bronze',icon('gift'),el('bdi','','27 + 5'),el('span','',first));
-        patch(reason,review,24,33,'bronze',first);
-        patch(reason,review,76,88,'paper',el('bdi','','27 + 5 = 32'));
-        patch(review,confirm,69,78,'bronze',icon('trophy'),el('bdi','','32 / 100'));
-      }else{
-        patch(history,reveal,43,52.5,'bronze',first);
-        patch(history,reveal,61,88,'paper',icon('gift'),el('span','',choose));
-        patch(reveal,request,75,88,'bronze',icon('trophy'),el('bdi','','32 / 100'));
-      }
-      const list=el('div','guideTiers');
-      for(const [points,usd] of [[100,50],[150,100],[250,200]]){
-        const row=el('div','guideTier');
-        row.append(envelope('',usd),el('bdi','',score(points)),icon('arrow'),el('bdi','',dollars.format(usd)));
-        list.append(row);
-      }
-      const card=patch(request,credits,9,91.5,'summary',el('strong','',choose),list,
-        el('div','guideHold',hold),el('div','guidePay',pay),el('div','guideCarry',carry),
-        el('strong','guideLevel',rank+' '+level));
-      card.setAttribute('role','group');
-      const third=(credits-request)/3;
-      const boundaries=windows.flatMap(w=>[w.start,w.end]).concat(totals-.04,promotion-2,promotion,request+third,request+2*third).sort((a,b)=>a-b);
-      let muted=video.muted,quiet=false,timer;
-      function sync(){
-        const time=video.currentTime;
-        quiet=time>=totals-.04&&time<promotion;
-        if(video.muted!==(muted||quiet))video.muted=muted||quiet;
-        for(const {mask,start,end} of windows){
-          const visible=time>=start&&time<end;
-          if(mask.hidden===visible)mask.hidden=!visible;
-        }
-        const step=time<promotion-2?'choose':time<promotion?'pay':'level';
-        if(card.dataset.step!==step)card.dataset.step=step;
-        const selected=time<request+third?0:time<request+2*third?1:2;
-        if(!list.children[selected].hasAttribute('data-show-bill')){
-          for(let i=0;i<list.children.length;i++)list.children[i].toggleAttribute('data-show-bill',i===selected);
-        }
-      }
-      // Schedule cuts against media time. Buffering and seeks also resync from
-      // the video element so paused and restored films show the right frame.
-      function refresh(){
-        clearTimeout(timer);sync();
-        if(video.paused||video.ended||video.seeking)return;
-        const time=video.currentTime,next=boundaries.find(t=>t>time);
-        if(next!=null)timer=setTimeout(refresh,Math.max(16,(next-time)*1000));
-      }
-      const events=['play','playing','pause','seeking','seeked','loadedmetadata','ended','emptied','timeupdate'];
-      events.forEach(name=>video.addEventListener(name,refresh));
-      sync();
-      return {
-        get muted(){return muted;},
-        toggleMute(){
-          muted=!muted;sync();
-          if(quiet)video.onvolumechange?.();
-        },
-        async captions(blob){
-          // The final two sentences share a single cue. Retain only the promotion
-          // caption, now aligned to the second sentence instead of the silent card.
-          const stamp=new Date(Math.round(promotion*1000)).toISOString().slice(11,23);
-          const blocks=(await blob.text()).split(/\r?\n\r?\n/);
-          const text=blocks.map(block=>{
-            const match=block.match(/^(\d\d):(\d\d):(\d\d\.\d+) --> (\S+)/);
-            if(!match)return block;
-            const time=Number(match[1])*3600+Number(match[2])*60+Number(match[3]);
-            if(time>=totals&&time<credits)return stamp+' --> '+match[4]+' line:0%\n'+level;
-            return windows.some(w=>w.start<=time&&time<w.end&&w.mask.dataset.style!=='summary')
-              ?block.replace(match[0],match[0]+' line:0%'):block;
-          }).join('\n\n');
-          return new Blob([text],{type:'text/vtt'});
-        },
-        dispose(){
-          clearTimeout(timer);
-          events.forEach(name=>video.removeEventListener(name,refresh));
-          frame.remove();video.muted=muted;
-        }
-      };
-    }
     function openVideo(trigger){
       const role=guideRole(),key=guideKey(role);
       const permitted=()=>chat&&!preview&&!!board&&(board.enabled||board.canManage===true)&&
@@ -1014,23 +894,16 @@
       const controls=el('div','videoControls'),clock=el('span','videoTime','–:––');
       clock.dir='ltr';clock.setAttribute('role','timer');
       const play=button('playVideo',togglePlay,'play');
-      const mute=button('muteVideo',()=>revised.toggleMute(),'sound');
-      const captions=button('captions',()=>{
-        track.track.mode=track.track.mode==='showing'?'disabled':'showing';
-      },null,'CC');
-      captions.setAttribute('aria-label',t('captions'));captions.title=t('captions');
-      const syncCaptions=()=>captions.setAttribute('aria-pressed',String(track.track.mode==='showing'));
-      video.textTracks.addEventListener('change',syncCaptions);syncCaptions();
+      const mute=button('muteVideo',()=>{video.muted=!video.muted;},'sound');
       function changeIcon(control,key,symbol){
         control.title=t(key);control.setAttribute('aria-label',t(key));control.replaceChildren(icon(symbol));
       }
-      controls.append(play,clock,mute,captions);
+      controls.append(play,clock,mute);
       const failure=el('div','videoNotice'),message=el('p'),retry=button('retryVideo',start);
       const emblem=el('span','videoLoading');
       emblem.setAttribute('aria-hidden','true');emblem.append(icon('trophy'),icon('play'));
       message.setAttribute('role','status');failure.append(emblem,message,retry);
       stage.append(video,failure);viewer.append(bar,stage,controls);dialog.append(viewer);
-      const revised=insertRewardGuide(stage,video,role,locale);
       let timer,transfer,movieURL,captionURL;
       let ready=false,position=0,completed=false,lastSave=0,refreshAfterVideo=false;
       function savePosition(){
@@ -1073,7 +946,7 @@
         if(position-lastSave>=2)savePosition();
       }
       video.ontimeupdate=progress;
-      video.onvolumechange=()=>changeIcon(mute,revised.muted?'soundVideo':'muteVideo',revised.muted?'silent':'sound');
+      video.onvolumechange=()=>changeIcon(mute,video.muted?'soundVideo':'muteVideo',video.muted?'silent':'sound');
       function syncPlay(){
         changeIcon(play,completed?'replayVideo':video.paused?'playVideo':'pauseVideo',
           completed?'refresh':video.paused?'play':'pause');
@@ -1105,7 +978,7 @@
         if(movieURL)URL.revokeObjectURL(movieURL);
         if(captionURL)URL.revokeObjectURL(captionURL);
         movieURL=captionURL=null;
-        for(const item of [play,mute,captions])item.disabled=true;
+        for(const item of [play,mute])item.disabled=true;
       }
       function failed(error){
         if(!viewer.open||transfer?.signal.aborted)return;
@@ -1127,9 +1000,7 @@
           if(active.aborted||!check()||!permitted())return;
           const asset=await guideAsset(grant,role,locale,active);
           if(active.aborted||!check()||!permitted())return;
-          const corrected=await revised.captions(asset.captions);
-          if(active.aborted||!check()||!permitted())return;
-          captionURL=URL.createObjectURL(corrected);track.src=captionURL;
+          captionURL=URL.createObjectURL(asset.captions);track.src=captionURL;
           movieURL=URL.createObjectURL(asset.movie);video.src=movieURL;
           video.onloadedmetadata=()=>{
             if(active.aborted||!check()||!permitted())return;
@@ -1137,7 +1008,7 @@
             position=lastSave=saved&&Math.abs(saved.duration-video.duration)<.01?saved.position:0;
             ready=true;completed=false;
             if(position)video.currentTime=position;
-            for(const item of [play,mute,captions])item.disabled=false;
+            for(const item of [play,mute])item.disabled=false;
             showTime();togglePlay();
           };
           video.onloadeddata=video.onplaying=()=>{
@@ -1150,7 +1021,6 @@
       video.onerror=()=>{if(video.error)failed(video.error);};
       track.onerror=()=>{
         if(!captionURL||!viewer.open)return;
-        captions.disabled=true;
         if(!label.querySelector('[role=status]')){
           const note=el('small','muted',t('noCaptions'));note.setAttribute('role','status');label.append(note);
         }
@@ -1161,7 +1031,7 @@
       });
       function end(){
         if(closeVideo!==end)return;
-        closeVideo=null;life.abort();mounted.disconnect();releaseMedia();revised.dispose();track.remove();
+        closeVideo=null;life.abort();mounted.disconnect();releaseMedia();track.remove();
         viewer.close();viewer.remove();
         if(trigger.isConnected)updateGuideButton(trigger);
         if(dialog.open&&dialog.isConnected&&current()&&!doc.hidden){
@@ -1186,11 +1056,53 @@
       }
       dismiss.focus({preventScroll:true});start();
     }
+    // Keep the same photo, privacy control and focus while the private read
+    // resolves. A public ranking is never a substitute for spendable points.
+    function mountBalanceCard(shell,summary,self){
+      const card=el('section','balanceCard'),top=el('div','cardOwner');
+      card.classList.add('wr-profile');
+      const brand=el('img','cardBrand');
+      brand.alt='WOW Furniture';brand.src='/assets/wow-furniture-logo.svg';
+      top.append(avatar(self),el('bdi','person',self.name),brand);
+      const tools=el('div','cardTools'),chip=el('span','cardChip');
+      chip.setAttribute('aria-hidden','true');
+      tools.append(chip,privacyToggle(shell));
+      const fields=el('div','balances'),hidden=el('span','balanceHidden',t('amountsHidden'));
+      fields.dataset.rewardPrivate='';
+      const field=(label,cls)=>{
+        const group=el('div'),value=el('bdi',cls,'—');
+        group.append(el('span','',t(label)),value);fields.append(group);
+        return value;
+      };
+      const points=field('availablePoints','walletPoints'),amount=field('bestReward','walletAmount');
+      const meter=el('div','balanceMeter'),fill=el('span');
+      meter.hidden=true;meter.dataset.rewardPrivate='';meter.append(fill);
+      card.append(top,tools,fields,hidden,meter);summary.append(card);
+      return detail=>{
+        const {available,option,goal}=tierState(detail);
+        const pending=detail.claim;
+        points.textContent=score(available);
+        if(pending)amount.previousSibling.textContent=t('requestedReward');
+        amount.textContent=dollars.format(pending?.amountUsd??option?.usd??0);
+        const target=goal?.points??option.points;
+        const now=Math.min(target,Math.max(0,available));
+        meter.hidden=false;meter.setAttribute('role','progressbar');
+        meter.setAttribute('aria-label',t(goal?'next':'bestReward'));
+        meter.setAttribute('aria-valuenow',String(now));
+        meter.setAttribute('aria-valuemax',String(target));
+        const hint=goal?t('untilReward').replace('{n}',score(target-available)).replace('{amount}',dollars.format(goal.usd)):t('earned');
+        meter.setAttribute('aria-valuetext',hint);
+        fill.style.inlineSize=100*now/target+'%';
+        if(goal&&!pending){
+          const next=el('span','nextHint',hint);next.dataset.rewardPrivate='';card.append(next);
+        }
+      };
+    }
     function renderMine(self){
       const shell=el('section','layout'),summary=el('div','aside'),guide=el('div','card');
       shell.classList.add('wr-mine');shell.append(summary,guide);body.append(shell);
-      guide.append(el('h3','',t('guide')),videoButton(),el('p','',t('rules')));
       if(!self){
+        guide.append(el('h3','',t('guide')),videoButton(),el('p','',t('rules')));
         const person=root.WFAccountAccess?.actor?.();
         const name=person?.id===actorId?person.name:null;
         const block=hero(t('mine'),name||t('team'),t(board.canManage?'ownerGuide':'scoring'),'team');
@@ -1199,21 +1111,21 @@
         if(board.canManage)summary.append(admin());
         return;
       }
-      const profile=buildProfile(self);
-      summary.append(profile);guide.append(el('p','muted',t('scoring')));
+      shell.classList.add('wr-walletPage');guide.classList.add('wr-walletLinks');
+      const updateBalance=mountBalanceCard(shell,summary,self);
+      if(!preview&&online()){
+        const details=button('profile',()=>read(self.accountId),null,t('myDetails'));
+        details.prepend(icon('calc'));guide.append(details);
+      }
+      guide.append(videoButton());
       if(chat&&!preview&&board.enabled&&self.accountId===actorId&&typeof openTeam==='function'){
         const idea=button('teamIdea',b=>{
           if(!atHome()||closeVideo||preview||!board?.enabled)return;
           if(!openTeam(dispose)){b.disabled=true;b.textContent=t('inactive');}
-        });
-        idea.prepend(icon('team'));guide.append(el('p','muted',t('ideaPrompt')),idea);
+        },null,t('ideaLink'));
+        idea.prepend(icon('team'));guide.append(idea);
       }
-      const higher=board.rows.find(r=>r.rank===self.rank-1);
-      if(higher||self.rank===1)summary.append(el('p','muted',higher?score(higher.points-self.points)+' '+t('gap'):t('first')));
       if(preview||!online())return;
-      const actions=el('div','mineActions');
-      actions.append(button('profile',()=>read(self.accountId)),privacyToggle(shell));
-      summary.append(actions);
       const valid=()=>summary.isConnected&&check()&&homeSection==='mine'&&atHome()&&!preview&&board?.selfId===self.accountId;
       // Keep the live private balance scoped to this mounted page, never the
       // reusable standings cache. A late response cannot replace another view.
@@ -1228,10 +1140,10 @@
       personalRead.result.then(detail=>{
         if(!valid())return;
         if(detail?.accountId!==self.accountId||![detail.points,detail.earnedUsd,detail.promotions].every(Number.isFinite))throw Error('INVALID_RESPONSE');
-        profile.replaceWith(buildProfile(self,detail));
-        const panel=payout(detail,true),goals=el('div','personalGoals');
-        panel.dataset.rewardPrivate=goals.dataset.rewardPrivate='';
-        summary.append(panel);addGoals(goals,detail);guide.append(goals);
+        if(!Number.isSafeInteger(detail.cyclePoints))throw Error('INVALID_RESPONSE');
+        updateBalance(detail);
+        const panel=payout(detail,true,true);
+        panel.dataset.rewardPrivate='';summary.append(panel);
       }).catch(error=>{
         if(!valid())return;
         if([401,403].includes(error?.status)||error?.code==='ACCESS_DENIED'){dispose();return;}
@@ -1444,25 +1356,26 @@
       else bar.append(icon('gift'));
       return bar;
     }
-    function payout(detail,self){
+    function payout(detail,self,compact=false){
       const {available,option,tiers}=tierState(detail);
       const ticket=detail.claim,panel=el('section','card'),label=el('div','payHead');
       panel.classList.add('wr-payPanel');
       const own=self&&detail.accountId===actorId&&detail.lastEventId&&Number.isSafeInteger(detail.cyclePoints);
       const mayRequest=own&&detail.canRequest===true;
       label.append(el('strong','',t('cycle')),el('bdi','',score(detail.cyclePoints??detail.points)));
-      panel.append(label);
-      const desc=el('p','muted',t('payday'));
+      if(!compact)panel.append(label);
+      const desc=el('p','muted',t(compact?'payrollNote':'payday'));
       if(ticket){
         if(self)draftTier=null;
-        panel.append(rewardReceipt(ticket.amountUsd,t('inQueue')));
+        if(!compact)panel.append(rewardReceipt(ticket.amountUsd,t('inQueue')));
         const stamp=Date.parse(ticket.requestedAt);
         if(Number.isFinite(stamp)){
           const time=el('time','requested',t('requestedOn')+' · '+timestamp.format(stamp));
           time.dateTime=new Date(stamp).toISOString();panel.append(time);
         }
-        panel.append(el('bdi','',ticket.points?t('reserved')+' · '+score(ticket.points):t('legacyDue')),
-          el('bdi','',t('carry')+' · '+score(available)),desc);
+        panel.append(el('bdi','',ticket.points?t('reserved')+' · '+score(ticket.points):t('legacyDue')));
+        if(!compact)panel.append(el('bdi','',t('carry')+' · '+score(available)));
+        panel.append(desc);
         if(own)panel.append(button('withdraw',b=>ask('withdraw',{claimId:ticket.claimId},
           [['afterCancel',score(detail.cyclePoints)]],b,ticket.amountUsd)));
         return panel;
@@ -1500,6 +1413,7 @@
         tile.append(icon(tier.points<=available?'check':'star'),el('bdi','',dollars.format(tier.usd)),el('small','',score(tier.points)));
         choices.append(tile);
       }
+      if(compact&&option&&mayRequest)panel.append(el('strong','chooseTitle',t('chooseTier')));
       panel.append(choices);
       if(option&&mayRequest){
         panel.append(hint,submit);
@@ -1512,7 +1426,7 @@
         panel.append(mayRequest?button('claim',b=>ask('claim',{points:0,expectedEventId:detail.lastEventId},
           [['cycle',score(available)],t('payday')],b,detail.legacyDueUsd),null,t('claim')+' · '+amount):el('bdi','',amount));
       }
-      panel.append(desc);
+      if(!compact||mayRequest&&(option||detail.legacyDueUsd>0))panel.append(desc);
       return panel;
     }
     function renderDetail(row,detail){

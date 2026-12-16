@@ -522,6 +522,95 @@ async function rewardProfile(page, lang, loaded=[]) {
   }, {lang,workspaceId,workerId,eventMemo});
 }
 
+// The board's 1,000 lifetime points and the ledger's historic earnings are not spendable balances.
+async function checkWallet(page,available,usd){
+  const card=page.locator('.wr-mine .wr-balanceCard');
+  const points=card.locator('.wr-walletPoints'),amount=card.locator('.wr-walletAmount');
+  await points.waitFor();
+  const expected=await page.evaluate(([points,usd])=>{
+    const fmt=new Intl.NumberFormat(document.documentElement.lang);
+    return [fmt.format(points),fmt.format(usd)];
+  },[available,usd]);
+  const number=text=>text.replace(/[\u061c\u200e\u200f\u2066-\u2069]/gu,'').match(/[-−]?[\p{N}]+/u)?.[0];
+  assert.equal(number(await points.innerText()),number(expected[0]));
+  if(usd>0){
+    await amount.waitFor();
+    assert.equal(number(await amount.innerText()),number(expected[1]));
+  }else if(await amount.isVisible()){
+    assert.equal(number(await amount.innerText())??expected[1],expected[1]);
+  }
+  assert.equal(await card.locator('[data-reward-action=hide]:visible').count(),1);
+  assert.ok(await card.evaluate(el=>{
+    const content=el.closest('.wr-content');
+    return el.offsetWidth<=content.clientWidth+1&&content.scrollWidth<=content.clientWidth+1&&
+      [...el.querySelectorAll('.wr-walletPoints,.wr-walletAmount')].every(node=>node.scrollWidth<=node.clientWidth+1);
+  }),'The balance card and monetary values must fit without horizontal scrolling');
+}
+
+for(const engine of [chromium,webkit])test('personal balance card protects late details and supports an existing request without new claim access '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true,locale:'en',reducedMotion:'reduce'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(5500);
+  await rewardProfile(page,'en');
+  await page.locator('[data-reward-notice]').waitFor();
+  await page.evaluate(()=>{
+    const s=profileFixture;
+    s.holdDetail=true;
+    Object.assign(s.detail,{lastEventId:'open',cyclePoints:285,canRequest:false,
+      claim:{claimId:'existing',points:100,amountUsd:50,requestedAt:'2026-12-16T09:45:00.000Z'}});
+    document.documentElement.setAttribute('data-wf-chat-app','');
+    window.WFMarkChatApp=true;WFWorkerRewardEntry.chatItem().onSelect();
+  });
+  const panel=page.locator('#wfWorkerRewards'),card=panel.locator('.wr-mine .wr-balanceCard');
+  const act=id=>panel.locator('[data-reward-action="'+id+'"]');
+  await act('mine').tap();
+  await page.waitForFunction(()=>!!profileFixture.resumeDetail);
+  assert.equal(await card.locator('.wr-person').innerText(),'Farid');
+  assert.equal(await act('claim').count(),0);
+  assert.doesNotMatch((await card.locator('.wr-walletPoints,.wr-walletAmount').allInnerTexts()).join(''),/[0-9]/);
+  await act('hide').tap();
+  await page.evaluate(()=>{profileFixture.holdDetail=false;profileFixture.resumeDetail();});
+  await act('withdraw').waitFor({state:'attached'});
+  assert.equal(await panel.locator('.wr-mine :is([data-reward-private],.wr-walletPoints,.wr-walletAmount,.wr-receipt,[role=progressbar]):visible').count(),0);
+  assert.doesNotMatch(await card.innerText(),/185|285|\$50/);
+  await act('hide').tap();await act('withdraw').waitFor();
+  await checkWallet(page,185,50);
+  assert.equal(await act('claim').count(),0);
+  assert.equal(await card.evaluate(el=>el.getAnimations().length),0);
+  await page.context().setOffline(true);
+  await page.locator('#wfWorkerRewards[data-offline]').waitFor();
+  assert.equal(await act('withdraw').isVisible(),false);
+  assert.doesNotMatch(await panel.innerText(),/185|285|Private memo/);
+  assert.equal(await panel.locator('.wr-receipt:visible').count(),0);
+  await page.context().setOffline(false);await act('withdraw').waitFor();
+  await checkWallet(page,185,50);
+  await act('withdraw').tap();await act('confirm').tap();
+  await panel.locator('.wr-mine .wr-payPanel').waitFor();
+  await checkWallet(page,285,200);
+  assert.equal(await act('withdraw').count(),0);
+  assert.equal(await act('claim').count(),0);
+  assert.equal(await panel.locator('[data-reward-action=selectTier]:enabled').count(),0);
+  for(const balance of [99,0,-12]){
+    await page.evaluate(value=>Object.assign(profileFixture.detail,{cyclePoints:value,canRequest:true,lastEventId:'balance'+value}),balance);
+    await act('refresh').tap();await panel.locator('.wr-mine .wr-payPanel').waitFor();
+    await checkWallet(page,balance,0);
+    assert.equal(await act('claim').count(),0);
+    assert.equal(await panel.locator('[data-reward-action=selectTier]:enabled').count(),0);
+    assert.equal(await card.locator('[role=progressbar]').count(),1);
+  }
+  const reads=await page.evaluate(()=>{
+    profileFixture.detail.cyclePoints=null;
+    return profileFixture.calls.filter(k=>k==='workerRewards.detail').length;
+  });
+  await act('refresh').tap();
+  await page.waitForFunction(n=>profileFixture.calls.filter(k=>k==='workerRewards.detail').length>n,reads);
+  assert.equal(await act('claim').count(),0);
+  assert.doesNotMatch((await card.locator('.wr-walletPoints,.wr-walletAmount').allInnerTexts()).join(''),/1,?000|\$200|NaN/);
+  assert.deepEqual(await page.evaluate(()=>profileFixture.calls.filter(k=>/\.(claim|withdraw)$/.test(k))),['workerRewards.withdraw']);
+  assert.deepEqual(errors,[]);
+});
+
 for(const engine of [chromium,webkit])test('personal payday request can reserve a smaller tier and be withdrawn '+engine.name(),async t=>{
   const browser=await engine.launch();t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:360,height:760},hasTouch:true,isMobile:true,locale:'ar'});
@@ -534,6 +623,7 @@ for(const engine of [chromium,webkit])test('personal payday request can reserve 
     window.WFMarkChatApp=true;WFWorkerRewardEntry.chatItem().onSelect();
   });
   await act('mine').tap();await act('claim').waitFor();
+  await checkWallet(page,170,100);
   assert.equal(await act('selectTier').nth(2).isDisabled(),true);
   assert.equal(await act('selectTier').nth(1).getAttribute('aria-pressed'),'true');
   await act('selectTier').first().tap();
@@ -542,9 +632,11 @@ for(const engine of [chromium,webkit])test('personal payday request can reserve 
   if(process.env.WORKER_PREVIEW)await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'request-'+engine.name()+'.png')});
   await act('claim').tap();await act('confirm').tap();await act('withdraw').waitFor();
   const sent=await page.evaluate(()=>profileFixture.sent);
+  await checkWallet(page,70,50);
   assert.equal(sent.points,100);assert.equal(sent.amountUsd,undefined);assert.equal(sent.accountId,undefined);
   assert.equal(await act('claim').count(),0);assert.equal(await act('paid').count(),0);
   await act('withdraw').tap();await act('confirm').tap();await act('claim').waitFor();
+  await checkWallet(page,170,100);
   assert.equal(await page.evaluate(()=>profileFixture.detail.cyclePoints),170);
   for(const amount of [50,200]){
     await page.evaluate(amount=>{profileFixture.detail.history[0].earnedUsd=amount;},amount);
@@ -594,6 +686,11 @@ for(const engine of [chromium,webkit])test('personal choice, privacy and payout 
     await page.evaluate(()=>{profileFixture.holdDetail=false;profileFixture.resumeDetail();});
     await act('claim').waitFor();
     assert.equal(await page.evaluate(()=>profileFixture.calls.filter(k=>k==='workerRewards.detail').length),1);
+    const card=panel.locator('.wr-mine .wr-balanceCard');
+    assert.equal(await card.locator('.wr-person').innerText(),lang==='ar'?'أحمد الشامي':'Farid');
+    await checkWallet(page,285,200);
+    assert.equal(await panel.locator('.wr-mine [role=progressbar]:visible').count(),1);
+    assert.equal(await panel.locator('.wr-mine :is(.wr-metrics,.wr-trail,.wr-planner):visible').count(),0);
     await checkFit();await shot('choices');
     await pick(100).tap();
     await page.context().setOffline(true);
@@ -618,6 +715,7 @@ for(const engine of [chromium,webkit])test('personal choice, privacy and payout 
     await checkFit();await shot('confirm');
     await act('confirm').evaluate(el=>{el.click();el.click();});await act('withdraw').waitFor();
     assert.equal(await page.evaluate(()=>profileFixture.calls.filter(k=>k==='workerRewards.claim').length),1);
+    await checkWallet(page,37,200);
     assert.equal(await panel.locator('.wr-requested').getAttribute('datetime'),'2026-12-16T09:45:00.000Z');
     await checkFit();await shot('pending');
     await act('profile').tap();await act('hide').tap();await act('back').tap();

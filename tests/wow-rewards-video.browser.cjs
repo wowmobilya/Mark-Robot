@@ -16,7 +16,7 @@ const movie=fs.readFileSync(sample);
 function seal(name,fault){
   const caption=Buffer.from('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\n'+name+'\n');
   const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
-  cipher.setAAD(Buffer.from('WOW-728/'+(fault==='role'?'invalid':name)));
+  cipher.setAAD(Buffer.from('WOW-732/'+(fault==='role'?'invalid':name)));
   const size=Buffer.alloc(4);size.writeUInt32BE(fault==='length'?0xffffffff:caption.length);
   const opaque=Buffer.concat([iv,cipher.update(size),cipher.update(caption),cipher.update(movie),cipher.final(),cipher.getAuthTag()]);
   if(fault==='tamper')opaque[20]^=1;
@@ -34,7 +34,7 @@ async function fixture(t){
       <link rel="stylesheet" href="/worker-rewards.css"><script src="/worker-rewards.js"></script>
       <main id="page-chat" class="active"><div class="wf-chat"><nav class="wf-chat-dock"></nav></div></main>`);
     if(files.includes(file))return send(file.endsWith('.css')?'text/css':'text/javascript',fs.readFileSync(path.join(root,file)));
-    const match=/^chat\/rewards-guide\/728\/((owner|employee)-(ar|en|tr|fr|ru))\.bin$/.exec(file);
+    const match=/^chat\/rewards-guide\/732\/((owner|employee)-(ar|en|tr|fr|ru))\.bin$/.exec(file);
     if(!match)return send('text/plain','',404);
     state.requests.push(file);state.headers=req.headers;
     if(state.failure==='html')return send('text/html','<!doctype html>');
@@ -174,11 +174,12 @@ for(const engine of [chromium,webkit])test('WOW Chat protected reward guide · '
     await page.keyboard.press('End');await page.keyboard.press('ArrowRight');
     assert.ok(await video.evaluate((v,at)=>v.paused&&Math.abs(v.currentTime-at)<.06,paused));
     await action(page,'muteVideo').tap();assert.ok(await video.evaluate(v=>v.muted));
-    await action(page,'captions').tap();
+    assert.equal(await action(page,'captions').count(),0);
+    await video.evaluate(v=>{v.textTracks[0].mode='hidden';});
     await page.waitForFunction(()=>document.querySelector('.wr-viewer video').textTracks[0].cues?.length>0);
-    assert.equal(await action(page,'captions').getAttribute('aria-pressed'),'true');
+    assert.equal(await video.evaluate(v=>v.textTracks[0].mode),'hidden');
     assert.equal(await video.evaluate(v=>v.textTracks[0].cues[0].text),role+'-'+lang);
-    assert.deepEqual(state.requests,['chat/rewards-guide/728/'+role+'-'+lang+'.bin']);
+    assert.deepEqual(state.requests,['chat/rewards-guide/732/'+role+'-'+lang+'.bin']);
     assert.equal(await viewer.getAttribute('data-expanded'),null);
     assert.ok(await viewer.evaluate(el=>!!el.closest('#wfWorkerRewards')&&!document.fullscreenElement));
     await page.setViewportSize({width:height,height:width});await fit();
@@ -268,8 +269,8 @@ test('Corrupt sealed guide is replaced once and reused, including after denied a
   const page=await browser.newPage({hasTouch:true});page.setDefaultTimeout(6000);
   await open(page,state.url,'en');
   await page.evaluate(async()=>{
-    const cache=await caches.open('wow-chat-rewards-sealed-728');
-    await cache.put('/chat/rewards-guide/728/employee-en.bin',new Response(new Uint8Array(128),{headers:{'Content-Type':'application/octet-stream'}}));
+    const cache=await caches.open('wow-chat-rewards-sealed-732');
+    await cache.put('/chat/rewards-guide/732/employee-en.bin',new Response(new Uint8Array(128),{headers:{'Content-Type':'application/octet-stream'}}));
   });
   const trigger=action(page,'videoGuide'),retry=action(page,'retryVideo');
   await trigger.tap();await watch(page);await action(page,'closeVideo').tap();
@@ -320,7 +321,7 @@ test('Android Chat authenticates every open, fails closed, retries and caches on
   assert.equal(await emblem.isVisible(),false);
   assert.equal(state.headers.cookie,undefined);assert.equal(state.headers.referer,undefined);
   assert.ok(await page.evaluate(async()=>{
-    const cache=await caches.open('wow-chat-rewards-sealed-728'),keys=await cache.keys();
+    const cache=await caches.open('wow-chat-rewards-sealed-732'),keys=await cache.keys();
     if(keys.length!==1||!keys[0].url.endsWith('/owner-en.bin'))return false;
     const response=await cache.match(keys[0]);
     return response.headers.get('content-type')==='application/octet-stream'&&!(await response.text()).includes('WEBVTT');

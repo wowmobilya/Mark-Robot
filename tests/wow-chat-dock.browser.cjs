@@ -65,7 +65,7 @@ async function launch(t,locale){
           name:'Other Worker',rank:2,points:0,avatar:'https://untrusted.invalid/private.jpg'}],selfId:actor.id});
       if(action==='workerRewards.detail'){
         requests.push(req.postDataJSON());
-        return ok({accountId:actor.id,name:'Test',points:12,earnedUsd:100,paidUsd:0,promotions:0,history:[]});
+        return ok({accountId:actor.id,name:'Test',points:12,cyclePoints:12,earnedUsd:100,paidUsd:0,promotions:0,history:[]});
       }
       if(action==='chat.status.list'&&url.pathname==='/wow-chat-status'&&req.headers().authorization==='Bearer fixture')
         return ok({items:[],enabled:true,canPost:true,hours:24});
@@ -104,7 +104,15 @@ async function inspect(p,id){
       if(!r.width||!r.height)continue;
       const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
       if(!b.contains(hit))continue;
+      const label=b.querySelector('span'),icon=b.querySelector('svg').getBoundingClientRect();
+      const box=label.getBoundingClientRect(),line=parseFloat(getComputedStyle(label).lineHeight);
+      const range=document.createRange();
+      range.selectNodeContents(label);
+      const text=range.getBoundingClientRect();
       result.push({tab:b.dataset.tab,current:b.getAttribute('aria-current'),x:r.x,
+        iconY:icon.top+icon.height/2,labelY:box.top+box.height/2,
+        singleLine:box.height<=line+1&&label.scrollWidth<=label.clientWidth+1&&
+          text.left>=r.left-1&&text.right<=r.right+1&&box.bottom<=r.bottom+1,
         fit:r.width>=44&&r.height>=44&&r.left>=-1&&r.right<=innerWidth+1&&r.top>0&&r.bottom<=innerHeight+1,
         named:!!(b.textContent.trim()||b.getAttribute('aria-label')),disabled:b.disabled});
     }
@@ -113,6 +121,11 @@ async function inspect(p,id){
   assert.deepEqual(stats.map(row=>row.tab),tabs,id+' must leave five tappable destinations');
   assert.deepEqual(stats.filter(row=>row.current==='page').map(row=>row.tab),[id]);
   assert.ok(stats.every(row=>row.fit&&row.named&&!row.disabled),id+' touch target size and accessible names');
+  for(const row of stats){
+    assert.ok(row.singleLine,id+' clips or wraps '+row.tab+' at '+p.viewportSize().width);
+    assert.ok(Math.abs(row.iconY-stats[0].iconY)<1.5&&Math.abs(row.labelY-stats[0].labelY)<1.5,
+      id+' shifts '+row.tab+' off the common baseline');
+  }
   return stats;
 }
 async function touch(p,id){
@@ -170,7 +183,7 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   await screenshot(p,locale+'-standings');
   await mine.tap();await inspect(p,'rewards');
   await rewards.locator('.wr-mine [role=progressbar]').first().waitFor();
-  assert.equal(await rewards.locator('.wr-mine [role=progressbar]').count(),2);
+  assert.equal(await rewards.locator('.wr-mine [role=progressbar]').count(),1);
   await rewards.locator('.wr-profile .wr-avatar img:not([hidden])').waitFor();
   assert.equal(await mine.getAttribute('aria-pressed'),'true');
   assert.ok(await rewards.locator('.wr-content').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -195,7 +208,9 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   if(engine===chromium){
     const cdp=await p.context().newCDPSession(p),next=rtl?1:-1;
     await swipe(cdp,next,true);await inspect(p,'rooms');
+    await swipe(cdp,-next);await inspect(p,'rooms');
     for(const tab of tabs.slice(1)){await swipe(cdp,next);await inspect(p,tab);}
+    await swipe(cdp,next);await inspect(p,'more');
     for(const tab of [...tabs].reverse().slice(1)){await swipe(cdp,-next);await inspect(p,tab);}
   }
   assert.ok(await p.evaluate(()=>originalChat.isConnected),'warm return retains the authorized view');
@@ -214,6 +229,25 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
     assert.equal(await rewards.count(),0);
     assert.equal(await p.evaluate(()=>document.activeElement.matches('input,textarea')),false);
   }
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(writes,[]);
+});
+
+test(engine.name()+' Arabic Calls stays on one line across phone widths and rotation',async t=>{
+  const {p,errors,writes}=await launch(t,'ar');
+  await p.evaluate(()=>document.fonts.ready);
+  for(const width of [320,346,360,390,412,430,568]){
+    await p.setViewportSize({width,height:width===568?320:810});
+    await touch(p,'calls');
+    await inspect(p,'calls');
+    const calls=p.locator('.wf-chat-dock:visible [data-tab=calls] span');
+    assert.equal(await calls.innerText(),'المكالمات');
+    await touch(p,'rooms');
+    await inspect(p,'rooms');
+  }
+  await p.setViewportSize({width:360,height:740});
+  await p.evaluate(()=>document.documentElement.style.setProperty('font-size','125%','important'));
+  for(const id of tabs.slice(1)){await touch(p,id);await inspect(p,id);}
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);
 });
