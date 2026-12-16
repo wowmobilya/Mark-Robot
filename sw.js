@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v732-cloud';
+const CACHE_NAME = 'wow-furniture-v733-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
@@ -8,7 +8,7 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './subscription-workspace.js?v=726', './subscription-workspace.css?v=726',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=728', './modules/chat/status.css?v=728',
   './worker-rewards.js?v=730', './worker-rewards.css?v=730', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=732', './release-notes-browser.js?v=732', './accounts-access.js?v=728', './modules/chat/workspace.js?v=728',
+  './app-updates.js?v=733', './release-notes-browser.js?v=733', './accounts-access.js?v=728', './modules/chat/workspace.js?v=728',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=730', './install-guide.js?v=728', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -564,8 +564,8 @@ const urlsToCache = [
   './product-workspace.js?v=397',
   './vendor/JsBarcode.code128.min.js?v=3.11.5',
   './product-label-core.js?v=2',
-  './product-labels.js?v=732',
-  './product-labels.css?v=732',
+  './product-labels.js?v=733',
+  './product-labels.css?v=733',
   './business-workspace.js?v=682',
   './internal-workspace.css?v=2',
   './notifications-workspace.js?v=674',
@@ -998,7 +998,7 @@ const urlsToCache = [
   './app-icon-192.png',
   './app-icon-512.png',
   './account-statement-core.js?v=732',
-  './account-statement.js?v=732',
+  './account-statement.js?v=733',
   './statement-delivery.js?v=1',
   './mark-invoice.js?v=267',
   './assets/prayer/makkah-sai-excerpt.mp3',

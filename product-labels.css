@@ -1142,18 +1142,25 @@
   }
 }
 
-.wf-label-paper[data-design=reference] .wf-label-card-header{background:#edf5fb;color:#173651;border-block-start:.7mm solid #2660a3;padding:1mm 2mm}
-.wf-label-paper[data-design=reference] .wf-label-product-caption{color:#245c95;letter-spacing:normal}
-.wf-label-paper[data-design=reference] .wf-label-product-name{color:#122f4a}
-.wf-label-paper[data-design=reference] .wf-label-sizes th{background:#21445d;color:white}
-.wf-label-paper[data-design=reference] .wf-label-sizes tbody tr:nth-child(odd) td{background:#f2f7fc}
-.wf-label-paper[data-design=reference] .wf-label-facts>div{background:#eff7f6;border-color:#c8dfe2;color:#173c48}
-.wf-label-paper[data-design=reference] .wf-label-facts span{color:#126458}
-.wf-label-paper[data-design=reference] .wf-label-divider{background:#276db6}
-.wf-label-paper[data-design=reference] .wf-label-photo{border-color:#c9daea;background:white}
-.wf-label-paper[data-design=compact] .wf-label-divider{background:#222;height:.3mm;min-height:.3mm}
-.wf-label-paper[data-design=compact] :is(.wf-label-card-header,.wf-label-sizes th,.wf-label-facts>div,.wf-label-facts span,.wf-label-sizes tbody td,.wf-label-product-caption,.wf-label-product-name){background:white!important;color:#142b43;border-radius:0}
-.wf-label-paper[data-design=compact] .wf-label-card-header{border:solid .2mm #5d7184;min-height:16mm;padding:1mm}
-.wf-label-paper[data-design=compact] .wf-label-face{--wf-label-face-gap:1mm}
-.wf-label-paper:is([data-design=reference],[data-design=compact]) .wf-label-card-header:has(>div:only-child){grid-template-columns:1fr;text-align:center}
-.wf-label-paper:is([data-design=reference],[data-design=compact]) .wf-label-website{letter-spacing:.08mm;color:#245d8f}
+/* Optional showroom face. Keep the original geometry, fold, barcode and print margins. */
+.wf-label-paper[data-design=enhanced] .wf-label-card-header{background:linear-gradient(120deg,#172b40,#294862);padding:1.4mm 2.5mm;border-radius:2.4mm}
+.wf-label-paper[data-design=enhanced] .wf-label-card-header:has(>div:only-child){grid-template-columns:1fr;text-align:center}
+.wf-label-paper[data-design=enhanced] .wf-label-product-caption{font-size:2.65mm;letter-spacing:normal;color:#d9ebfc}
+.wf-label-paper[data-design=enhanced] .wf-label-product-name{font-size:6.3mm;line-height:1.12;letter-spacing:normal}
+.wf-label-paper[data-design=enhanced] .wf-label-sizes{border-color:#bccfe1;font-variant-numeric:tabular-nums}
+.wf-label-paper[data-design=enhanced] .wf-label-sizes th{background:#233d57;color:#fff;font-size:3.05mm;padding-block:.9mm}
+.wf-label-paper[data-design=enhanced] .wf-label-sizes td{font-size:4mm;color:#163b58;padding-block:.85mm}
+.wf-label-paper[data-design=enhanced] .wf-label-sizes tbody tr:nth-child(odd) td{background:#eef5fc}
+.wf-label-paper[data-design=enhanced] .wf-label-facts>div{background:#f3f7fb;border-color:#c8dbe7}
+.wf-label-paper[data-design=enhanced] .wf-label-facts span{color:#375975;font-size:2.7mm;letter-spacing:normal}
+.wf-label-paper[data-design=enhanced] .wf-label-facts bdi{color:#112d46;font-size:3.65mm}
+.wf-label-paper[data-design=enhanced] .wf-label-photo{border-color:#ccdaea;background:#fff}
+.wf-label-paper[data-design=enhanced] .wf-label-divider{background:linear-gradient(90deg,#29538d,#3080b1 48%,#169987 79%,#e3ab50)}
+.wf-label-paper[data-design=enhanced] .wf-label-website{letter-spacing:.06mm;color:#1b4567;font-size:2.8mm}
+.wf-label-paper[data-design=enhanced] .wf-label-barcode-value{font-size:2.9mm;letter-spacing:.22mm}
+.wf-label-paper[data-design=enhanced] .wf-label-specs{display:flex;align-items:center;justify-content:center;gap:2mm;font-size:3.15mm;line-height:1.2;font-weight:700;color:#1e4259;flex:none}
+.wf-label-paper[data-design=enhanced] .wf-label-specs>div{padding:1.2mm 2.5mm;border-radius:1.65mm;text-align:center;background:#eaf5f3;flex:1;min-width:0;overflow-wrap:anywhere}
+.wf-label-paper[data-design=enhanced] .wf-label-specs bdi{font-size:3.6mm;color:#086253}
+#wfProductLabels .wf-label-version{display:flex;align-items:center;gap:10px;flex-wrap:wrap;grid-column:1/-1;font-size:13px;font-weight:650}
+#wfProductLabels .wf-label-version select{flex:1 1 154px;max-width:260px;min-width:0;min-height:44px;padding:6px 12px;border:1px solid #95b0c888;border-radius:12px;font:inherit;background:var(--card,#fff);color:var(--text,#193b57)}
+#wfProductLabels .wf-label-version select:focus-visible{outline:2px solid #3380ba;outline-offset:2px}

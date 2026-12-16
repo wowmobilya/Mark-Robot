@@ -237,15 +237,17 @@ for(const [engine,width,lang,app] of [[chromium,320,'ar','accounting'],[webkit,8
   }
   await visit(p,'products');await p.evaluate(()=>WFProductLabels.open('p0'));
   const pick=p.locator('[data-layout=product-label]');
-  await pick.selectOption('compact');await p.locator('[data-default-layout=product-label]').click();
-  await p.locator('.wf-label-paper[data-design=compact]').first().waitFor({state:'attached'});
-  await p.evaluate(()=>{WFProductLabels.close();WFProductLabels.open('p0')});
-  assert.equal(await pick.inputValue(),'compact');
-  await pick.selectOption('reference');
-  const face=p.locator('.wf-label-paper[data-design=reference] .wf-label-face').first();
+  assert.equal(await pick.inputValue(),'original');
+  const original=p.locator('.wf-label-paper:not([data-design]) .wf-label-face').first();
+  await original.waitFor({state:'attached'});assert.equal(await original.locator('tbody tr').count(),3);
+  await pick.selectOption('enhanced');
+  const face=p.locator('.wf-label-paper[data-design=enhanced] .wf-label-face').first();
   await face.waitFor({state:'attached'});
   assert.match(await face.textContent(),/12 kg/);
   assert.equal(await face.evaluate(n=>[n.offsetWidth,n.offsetHeight].join('x')),'378x567');
+  await p.evaluate(()=>{WFProductLabels.close();WFProductLabels.open('p0')});
+  assert.equal(await pick.inputValue(),'original');await original.waitFor({state:'attached'});
+  assert.equal(await original.locator('.wf-label-specs').count(),0);
   await p.evaluate(()=>{WFProductLabels.close();wfOpenStatement('c0')});
   assert(await p.locator('#wfsa .wsa-shell').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await p.evaluate(()=>openPrintOptionsModal());

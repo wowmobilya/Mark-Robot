@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| المحاسب والصالة 733 | [قالب المعرض الأصلي والنسخة الاختيارية](product-labels.js) · [قياس صفوف الكشف](account-statement.js) |
 | المحاسب والصالة 732 | [كشف الحساب والقوالب](account-statement.js) · [ترقيم الطرود](package-label-core.js) · [بطاقات العرض](product-labels.js) · [لوحة اليوم](modules/business-apps/home.js) · [اختبار التصدير](tests/business-focus.browser.cjs) |
 | المحاسب والصالة 731 | [التصفية والتصفّح ونافذة السلة](modules/business-apps/sections.js) · [تسوية الدفعات](modules/business-apps/ledger.js) · [معاينة الصناديق](cashboxes.mjs) · [اختبارات التفاعل](tests/business-focus.browser.cjs) |
 | مكافآت واو 729 | [ملفي ودليل المكافآت](worker-rewards.js) · [طلبات العامل وحجز النقاط](supabase/modules/worker-rewards.sql) · [الربط بالراتب](modules/finance/workspace.js) · [التسوية مع الراتب](supabase/modules/finance.sql) · [اختبار الصرف](tests/finance-rewards.test.mjs) |

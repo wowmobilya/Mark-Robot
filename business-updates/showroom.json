@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.39",
-  "versionCode": 40,
-  "sha256": "5e149f67b7ee29b46532c86482eb3bc1fb6293e464ad6e83af0e004c661b8ed8",
-  "size": 53232957,
-  "url": "/business-updates/releases/mark-showroom-40.apk",
+  "versionName": "1.0.40",
+  "versionCode": 41,
+  "sha256": "e0952b27b051222e2662779015ba7e042df2f9d6fef174aeb2084b247e7f7d54",
+  "size": 53233117,
+  "url": "/business-updates/releases/mark-showroom-41.apk",
   "channel": "test",
   "notes": {
-    "en": "Choose layouts for display cards, parcel labels and proformas. See the unit and packet number beside the product. Home shortcuts lead to today’s deliveries or missing product information when available. Proforma previews and saved totals now use the same rounding for discounts and VAT, including a zero rate.",
-    "ar": "اختر قوالب بطاقات العرض وملصقات الطرود والبروفرمة. يظهر رقم القطعة والطرد بجانب المنتج. تفتح اختصارات الرئيسية تسليمات اليوم أو المنتجات ناقصة المعلومات عند توفرها. تستخدم معاينة البروفرمة والحفظ طريقة التقريب نفسها للخصم والضريبة، بما فيها نسبة الصفر.",
-    "tr": "Mağaza kartları, paket etiketleri ve proformalar için şablon seçin. Ürünün yanında adet ve paket numarasını görün. Ana ekrandan bugünkü teslimatlara veya eksik ürün bilgilerine ulaşın. Proforma önizleme ve kayıt işlemleri indirim ve KDV için aynı yuvarlamayı kullanır. Sıfır oran da korunur.",
-    "fr": "Choisissez les modèles des fiches, des étiquettes de colis et des factures pro forma. Retrouvez le numéro de pièce et de colis à côté du produit. Accédez aux livraisons du jour et aux produits incomplets depuis l’accueil. L’aperçu et l’enregistrement appliquent le même arrondi à la remise et à la TVA, y compris au taux zéro.",
-    "ru": "Выберите шаблоны карточек, этикеток и проформ. Рядом с товаром указаны номера единицы и места. С главного экрана доступны сегодняшние доставки и товары с незаполненными данными. В просмотре и при сохранении проформы скидка и НДС округляются одинаково, включая нулевую ставку."
+    "en": "The original showroom card remains the default. Select Enhanced for larger type, photo sizing, package counts and weight when recorded. Statement totals and page references now fit more reliably.",
+    "ar": "تبقى بطاقة المعرض الأصلية هي الأساسية. اختر النسخة المطوّرة لخط أوضح وصورة تتكيّف مع المساحة وعدد الطرود والوزن عند تسجيلهما. تحسّن توزيع إجماليات الكشف ومراجع الصفحات.",
+    "tr": "Özgün mağaza etiketi varsayılandır. Daha okunaklı metin, alana uyan fotoğraf ve kayıtlı paket ve ağırlık bilgileri için Geliştirilmiş’i seçin. Ekstre sayfa numaraları ve toplamlar için yer ayrıldı.",
+    "fr": "La fiche d’origine reste le choix par défaut. La version enrichie adapte la photo et le texte et affiche les colis et le poids renseignés. Les totaux et renvois du relevé disposent de l’espace nécessaire.",
+    "ru": "Исходная этикетка остаётся основной. В расширенной версии крупнее текст, фото подстраивается под свободное место, показаны указанные вес и число мест. Для итогов и номеров страниц выписки выделено место."
   }
 }

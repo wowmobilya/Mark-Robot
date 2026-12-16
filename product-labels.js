@@ -75,7 +75,7 @@
   const byId = id => doc.getElementById(id), state = () => typeof S === 'object' ? S : {};
   const language = () => core.normalizeLocale(root.lang || state().lang);
   const script = doc.currentScript || doc.querySelector('script[src*="product-labels.js"]');
-  const stylesheet = new URL('product-labels.css?v=732', script?.src || doc.baseURI).href;
+  const stylesheet = new URL('product-labels.css?v=733', script?.src || doc.baseURI).href;
   const words = {
     ar:{
       title:'بطاقات المعرض', card:'بطاقة المعرض', back:'العودة إلى المنتجات', print:'طباعة البطاقات',
@@ -220,7 +220,7 @@
   let savedNoteKey = 'preference', updateGuard = false;
   let catalogPanel, previewPanel, queue, emptyPreview, includeButton, editButton, resultsCount, selectAllButton, clearButton, moreButton, printRecovery;
   let pane = 'preview', viewMode = 'face', selectionFilter = 'all', visibleCount = 40, hasSelectionSession = false, localeInitialized = false, pendingSaves = 0, previewState = null;
-  let layoutChoice='reference',layoutPanel;
+  let design='original', versionPicker;
   let needsPreviewCheck=false,lastPreviewWidth=0,printFailure=null;
   let catalogSource=null,catalogLength=0,catalogRevision=0,productIndex=new Map(),searchIndex=new Map(),reviewIndex=new Map();
   let filteredCache=null,selectionRevision=0,queueSignature='',queueWindowSignature='';
@@ -273,6 +273,7 @@
     errorBox.hidden = false;
   }
   function updateControls(source) {
+    versionPicker?.refresh();
     if (!workspace) return;
     const busy = preparing || !!activePrint;
     const blocking = selected.has(currentId) && previewState?.id === currentId && previewState.state === 'error';
@@ -405,7 +406,27 @@
       choice.addEventListener('click',()=>chooseLanguage(locale)); languageChoices.append(choice);
     }
     preferenceNote = make('small','wf-label-preference-note'); preferenceNote.setAttribute('role','status');
-    layoutPanel=make('div');languageGroup.append(languageToggle,languageChoices,preferenceNote,layoutPanel);
+    const version=make('label','wf-label-version'),copy=make('span');
+    versionPicker=make('select');versionPicker.dataset.layout='product-label';
+    const terms={
+     ar:['قالب الإتيكيت','الأصلي · الأساسي','نسخة مطوّرة'],
+     en:['Card layout','Original · Default','Enhanced'],
+     tr:['Etiket şablonu','Orijinal · Varsayılan','Geliştirilmiş'],
+     fr:['Modèle de fiche','Original · Par défaut','Version enrichie'],
+     ru:['Шаблон этикетки','Исходный · Основной','Расширенный']
+    };
+    version.append(copy,versionPicker);
+    for(const key of ['original','enhanced']){const option=make('option');option.value=key;versionPicker.append(option);}
+    versionPicker.refresh=()=>{
+     const [label,basic,enhanced]=terms[language()]||terms.en;
+     copy.textContent=label;versionPicker.options[0].textContent=basic;versionPicker.options[1].textContent=enhanced;
+     versionPicker.value=design;versionPicker.disabled=!!(preparing||activePrint);
+    };
+    versionPicker.onchange=()=>{
+     if(!opened||preparing||activePrint){versionPicker.value=design;return;}
+     design=versionPicker.value==='enhanced'?'enhanced':'original';printFailure=null;renderPreview(true);
+    };
+    languageGroup.append(languageToggle,languageChoices,preferenceNote,version);
     selection = make('details','wf-label-selection'); summary=make('summary'); selection.append(summary);
     const selectionActions=make('div','wf-label-selection-actions');
     selectAllButton=button('all','btn btn-s','check',()=>{
@@ -556,8 +577,7 @@
     const header=make('header','wf-label-card-header',undefined,owner);
     if(model.logo){const logo=make('img','wf-label-logo',undefined,owner);logo.src=model.logo;logo.alt=model.company||'';header.append(logo);}
     const names=make('div','',undefined,owner);names.dir=model.dir;
-    const detail=layoutChoice==='reference'?[Number.isSafeInteger(+model.packets)&&+model.packets>0?window.WFDocumentLayouts?.word('packets',model.locale)+' '+model.packets:'',Number(model.weight)>0&&Number.isFinite(+model.weight)?+model.weight+' kg':''].filter(Boolean).join(' · '):'';
-    names.append(make('span','wf-label-product-caption',detail||core.text(model.locale,'productName'),owner));
+    names.append(make('span','wf-label-product-caption',core.text(model.locale,'productName'),owner));
     const name=make('strong','wf-label-product-name',model.name||'—',owner);name.dir='auto';names.append(name);header.append(names);
     const photo=make('div','wf-label-photo',undefined,owner);
     if(model.image){const image=make('img','',undefined,owner);image.src=model.image;image.alt=model.name;image.decoding='async';photo.append(image);}
@@ -568,7 +588,7 @@
     }
     thead.append(tr);table.append(thead);const tbody=make('tbody','',undefined,owner);
     const format=new Intl.NumberFormat(model.locale,{numberingSystem:'latn',maximumFractionDigits:3});
-    const rows=model.rows.slice();while(rows.length<3)rows.push({h:0,w:0,l:0});
+    const rows=model.rows.slice();while(rows.length<(design==='enhanced'?1:3))rows.push({h:0,w:0,l:0});
     for(const row of rows){const line=make('tr','',undefined,owner);for(const key of ['h','w','l']){const td=make('td','',row[key]>0?format.format(row[key]):'—',owner);td.dir='ltr';line.append(td);}tbody.append(line);}
     table.append(tbody);
     const facts=make('div','wf-label-facts',undefined,owner);
@@ -577,14 +597,25 @@
       fact.append(make('span','',core.text(model.locale,key),owner));const data=make('bdi','',value,owner);data.dir='auto';fact.append(data);facts.append(fact);
     }
     const barcode=make('div','wf-label-barcode',undefined,owner);addCode(barcode,model,owner);face.dataset.code=barcode.dataset.code;
-    const line=layoutChoice==='reference'?[model.company,model.website].filter(Boolean).join('  ·  '):'';
-    const website=make('footer','wf-label-website',line.length<=55&&line||model.website||model.company||'',owner);website.dir='auto';
+    const website=make('footer','wf-label-website',model.website||model.company||'',owner);website.dir='auto';
     face.append(header,photo,make('div','wf-label-divider',undefined,owner),table,facts,barcode,website);
+    if(design==='enhanced'){
+      const validWeight=Number.isFinite(Number(model.weight))&&+model.weight>0;
+      const validCount=Number.isSafeInteger(Number(model.packets))&&+model.packets>0;
+      if(validWeight||validCount){
+        const specs=make('div','wf-label-specs',undefined,owner);specs.dir=model.dir;
+        const labels={ar:['الطرود','الوزن'],en:['Packages','Weight'],tr:['Paket','Ağırlık'],fr:['Colis','Poids'],ru:['Мест','Вес']}[model.locale]||['Packages','Weight'];
+        const add=(label,value)=>{const box=make('div','',label+'  ',owner),n=make('bdi','',value,owner);n.dir='ltr';box.append(n);specs.append(box);};
+        if(validCount)add(labels[0],format.format(+model.packets));
+        if(validWeight)add(labels[1],format.format(+model.weight)+' kg');
+        barcode.before(specs);
+      }
+    }
     if(model.assetError)face.dataset.printError='IMAGE_FORMAT|'+model.name;
     return face;
   }
   function buildPaper(model, owner = doc) {
-    const paper=make('div','wf-label-paper',undefined,owner);paper.dataset.design=layoutChoice;paper.lang=model.locale;paper.dataset.productId=model.id;paper.setAttribute('aria-label',model.name);
+    const paper=make('div','wf-label-paper',undefined,owner);if(design==='enhanced')paper.dataset.design=design;paper.lang=model.locale;paper.dataset.productId=model.id;paper.setAttribute('aria-label',model.name);
     const guide=make('p','wf-label-sheet-guide',core.text(model.locale,'cut')+' · '+core.text(model.locale,'foldHint'),owner);guide.dir=model.dir;
     const pair=make('div','wf-label-pair',undefined,owner);pair.setAttribute('aria-label',core.text(model.locale,'front')+' / '+core.text(model.locale,'back'));
     pair.append(buildFace(model,owner),buildFace(model,owner));paper.append(guide,pair);return paper;
@@ -616,6 +647,14 @@
         let size=parseFloat(view.getComputedStyle(element).fontSize);
         const tooLarge=()=>element.scrollWidth>element.clientWidth+1 || element.scrollHeight>maxHeight*96/25.4;
         while(size>minimum && tooLarge()){size=Math.max(minimum,size-.5);element.style.fontSize=size+'px';}
+      }
+      if(paper.dataset.design==='enhanced'){
+        const barcode=face.querySelector('.wf-label-barcode');
+        const free=parseFloat(view.getComputedStyle(barcode).marginTop)||0;
+        if(free>2){
+          const size=parseFloat(view.getComputedStyle(photo).height);
+          photo.style.height=photo.style.flexBasis=(size+free-1)+'px';
+        }
       }
       const overflow=face.scrollHeight-face.clientHeight;
       if(overflow>1){
@@ -673,7 +712,7 @@
     renderQueue();updateControls();
     if(!currentId){previewRevision++;previewState=null;needsPreviewCheck=false;stage.replaceChildren();stage.style.height='auto';currentName.textContent='';status.hidden=true;errorBox.hidden=true;return;}
     const productId=currentId,sourceRevision=catalogRevision,locale=printLocale;
-    const key=sourceRevision+'|'+productId+'|'+locale+'|'+layoutChoice;
+    const key=sourceRevision+'|'+productId+'|'+locale+'|'+design;
     const existing=!retry&&previewState?.key===key?stage.querySelector('.wf-label-paper'):null;
     if(existing&&previewState.state!=='hidden'){syncPreviewStatus();return;}
     errorBox.hidden=true;status.hidden=false;const revision=++previewRevision;
@@ -712,11 +751,7 @@
   }
   function open(productId, source) {
     if(typeof window.getCurrentPage==='function' && window.getCurrentPage()!=='products')window.showPage('products');
-    mount();opener=source||doc.activeElement;
-    layoutChoice=window.WFDocumentLayouts?.pref('product-label')||'reference';
-    window.WFDocumentLayouts?.mountPicker(layoutPanel,'product-label',language(),layoutChoice,v=>{
-      layoutChoice=v;renderPreview(true);
-    },()=>preparing||!!activePrint);
+    mount();design='original';versionPicker?.refresh();opener=source||doc.activeElement;
     printFailure=null;
     indexCatalog(true);
     const filter=state().prTabFilter||'all',query=(byId('prSearch')?.value||'').trim().toLowerCase();
