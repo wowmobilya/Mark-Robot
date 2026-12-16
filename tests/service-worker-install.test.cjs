@@ -116,7 +116,9 @@ test('updates reuse exactly versioned prior assets and fetch fresh unversioned c
   assert.equal(f.calls.some(value=>/[?&]v=/.test(value)),false,'unchanged versioned assets do not download twice');
   assert(f.calls.includes(url('./index.html')));assert(f.calls.includes(url('./google-drive-config.js')));
   const stored=f.stores.get(f.context.qa.CACHE_NAME);
-  assert.match(stored.get(url('./package-labels.js?v=8')).tag,/^previous:/);
+  const labels=f.context.qa.urlsToCache.find(asset=>asset.startsWith('./package-labels.js?v='));
+  assert.ok(labels);
+  assert.match(stored.get(url(labels)).tag,/^previous:/);
 });
 test('a release 266 installation downloads the current encrypted store, chat and admin assets',async()=>{
   const before=['./modules/chat/call-manager.js?v=6','./modules/chat/realtime-channel.js?v=1',

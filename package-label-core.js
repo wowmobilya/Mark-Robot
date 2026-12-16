@@ -302,6 +302,45 @@
     return /^data:image\//i.test(safe) ? safe : '';
   }
 
+
+  // All artwork uses the original stock box. Rotation, margins and the encoded
+  // unit identity remain independent of the selected print design.
+  const printedWords={
+    ar:['طلب','الطرد','القطعة','اللون','صنع في تركيا'],
+    en:['Order','Packet','Unit','Colour','Made in Türkiye'],
+    tr:['Sipariş','Paket','Adet','Renk','Türkiye’de üretildi'],
+    fr:['Commande','Colis','Unité','Couleur','Fabriqué en Turquie'],
+    ru:['Заказ','Место','Ед.','Цвет','Сделано в Турции']
+  };
+  const cardCSS=`
+   .label-card.ship {font-family:Arial,Tahoma,sans-serif;direction:ltr;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:12mm minmax(0,1fr) 13mm;gap:1.7mm;padding:2.5mm 3mm;border:.35mm solid #acc4d7;border-radius:3mm;color:#193950;background:white;text-align:start;print-color-adjust:exact}
+   .ship *{box-sizing:border-box;min-width:0;min-height:0;line-height:1.16;overflow-wrap:anywhere}
+   .ship header,.ship footer,.ship section,.ship aside{display:flex;justify-content:space-between;align-items:center;gap:2.5mm}
+   .ship header{border-bottom:.4mm solid #2865a2;padding-bottom:1mm}
+   .ship img{width:22mm;height:10mm;object-fit:contain;margin:0;border:0;border-radius:0}
+   .ship header b{font-size:11pt;text-align:center;flex:1}
+   .ship article{flex:1;display:grid;gap:1mm;font-size:9pt}
+   .ship article strong{font-size:13pt;color:#165f9c}
+   .ship article aside{border-radius:1.4mm;background:#edf4fc;color:#174775;font-size:9pt;font-weight:bold;padding:1.4mm}
+   .ship article aside b{font-size:12pt;color:#006256}
+   .ship img.picture{height:29mm;width:32mm;object-fit:contain;border:.2mm solid #d5e2ea;border-radius:2mm}
+   .ship footer{border-top:.25mm solid #b6cbdb;padding-top:.8mm;font-size:8pt;color:#375876}
+   .ship .barcode{background:white;display:block;padding-inline:2mm}
+   .ship .barcode img{width:40mm;height:10.5mm;object-fit:fill}
+   .ship.mono,.ship.mono *{color:black!important;border-color:#1a2831!important;background:white!important;border-radius:0!important}
+   .ship.mono article aside{border:.3mm solid black}
+   .ship.mono img.picture{width:24mm;height:23mm;border:none}
+  `;
+  function card(item,design,locale,order,company,customer,image,barcode){
+   const [ref,packet,unit,color,origin]=printedWords[locale]||printedWords.en;
+   const direction=locale==='ar'?'rtl':'ltr';
+   const pic=(src,cls='')=>src?'<'+'img alt="" class="'+cls+'" src="'+escapeHTML(src)+'">':'';
+   const val=v=>'<bdi dir="auto">'+escapeHTML(string(v))+'</bdi>';
+   return `<div class="label-card ship ${design==='compact'?'mono':''}"><header>${pic(company)}<b dir="${direction}">${ref} · ${val(order)}</b>${pic(customer)}</header>
+    <section dir="${direction}"><article><strong>${val(item.name)}</strong><div>${val(item.type)}${item.color?' · '+color+' '+val(item.color):''}</div>
+    <aside><b>${packet} <bdi dir="ltr">${val(item.currentPacket)}/${val(item.totalPackets)}</bdi></b><span>${unit} <bdi dir="ltr">${val(item.unitIndex)}/${val(item.qty)}</bdi></span></aside></article>${pic(image,'picture')}</section>
+    <footer><div dir="${direction}"><strong>#${val(item.sequenceNumber)}</strong><br>${origin}</div><div class="barcode">${pic(barcode)}</div></footer></div>`;
+  }
   function renderDocument(batch, options = {}) {
     const source = record(batch), paper = profileFor(source.profileId), config = record(options);
     const rotatedSheet = Boolean(paper.sourceProfileId);
@@ -480,7 +519,7 @@
         object-fit: contain;
         border: none;
         display: block;
-      }${fittedArtworkCSS}${rotatedSheetCSS}
+      }${fittedArtworkCSS}${rotatedSheetCSS}${['reference','compact'].includes(config.design)?cardCSS:''}
     </style>
   </head>
   <body>
@@ -493,6 +532,10 @@
         const color = string(item.color);
         const packetInfo = `${item.currentPacket} | PACKET : ${item.totalPackets}`;
         const barcode = barcodeImage(config.barcodeImages, string(item.barcodeText));
+        if(['reference','compact'].includes(config.design)){
+          html+=card(item,config.design,config.locale,printedNumber,companyLogo,customerLogo,image,barcode);
+          return;
+        }
         html += `
         <div class="label-card">
           ${customerLogo ? `<img src="${escapeHTML(customerLogo)}" alt="لوجو الشركة" style="position: absolute; top: -21mm; left: 30mm; width:35mm; height:60mm; object-fit:contain; border:none;">` : ''}

@@ -12,7 +12,7 @@ function fixture(company,selectedId){
   const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',style:{},innerHTML:''});return nodes.get(id);};
   get('invCoSel').value=selectedId;
   const S={lang:'en',companies:company?[company]:[],products:[],invoices:[],payments:[],settings:{nextNoExt:5000},invItems:[{productId:'p',name:'Table',qty:2,priceUSD:10,totalUSD:20,cbm:1,packets:2}],currentInvPayments:[],invType:'external',invCurrency:'USD',invTier:'A',invPayMethod:'cash',usdTry:40,usdEur:.92,printLang:'en',printOpts:{}};
-  const context=vm.createContext({S,document:{getElementById:get},COUNTRY_NAMES:{TR:'Türkiye'},t:key=>key,showToast:message=>notices.push(message),getAutoInvNo:()=> 'W-5000',wfNewRecordId:()=> 'invoice-1',wfStatementPaymentUSD:p=>Number(p.amountUSD||0),
+  const context=vm.createContext({S,WFBusinessLedger:require('../modules/business-apps/ledger.js'),WOWStatementCore:require('../account-statement-core.js'),document:{getElementById:get},COUNTRY_NAMES:{TR:'Türkiye'},t:key=>key,showToast:message=>notices.push(message),getAutoInvNo:()=> 'W-5000',wfNewRecordId:()=> 'invoice-1',wfStatementPaymentUSD:p=>Number(p.amountUSD||0),
     async wfWriteBatch(operations){writes.push(structuredClone(operations));return operations.map(op=>structuredClone(op.value));},
     async wfPublishCommittedSettings(row){S.settings=row;},async wfPublishCommittedInvoice(row){S.invoices.push(row);},qblUpdateCartUI(){},updateDash(){},showPage(){},buildInvoiceHTML:()=>'',openModal(){},scheduleInvoicePdfPreparation(){}});
   context.window=context;

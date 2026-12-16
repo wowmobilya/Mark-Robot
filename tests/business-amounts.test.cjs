@@ -42,3 +42,12 @@ test('cash transfer accepts Arabic and Persian decimal input, preserving two exa
   assert.equal(cashRows([entry],[],'USD')[0].units,-1025);
   assert.equal(cashRows([entry],[],'TRY')[0].units,40050);
 });
+
+test('proforma totals include zero tax, string prices and discounts only once',()=>{
+  const items=[{totalUSD:'10.005'},{totalUSD:5}];
+  assert.deepEqual(core.invoiceTotals(items,1,true,0),{subtotalUSD:15.01,afterDiscountUSD:14.01,kdvAmtUSD:0,grandUSD:14.01});
+  assert.equal(core.invoiceTotals(items,1,true,20).grandUSD,16.81);
+  assert.equal(core.invoiceTotals([{totalUSD:0.004},{totalUSD:0.004}],0,false,20).grandUSD,.01);
+  assert.equal(core.scaledCents(1.005,1),101);
+  assert.throws(()=>core.invoiceTotals([{totalUSD:'invalid'}],0,true,0));
+});

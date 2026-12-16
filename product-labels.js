@@ -75,7 +75,7 @@
   const byId = id => doc.getElementById(id), state = () => typeof S === 'object' ? S : {};
   const language = () => core.normalizeLocale(root.lang || state().lang);
   const script = doc.currentScript || doc.querySelector('script[src*="product-labels.js"]');
-  const stylesheet = new URL('product-labels.css?v=3', script?.src || doc.baseURI).href;
+  const stylesheet = new URL('product-labels.css?v=732', script?.src || doc.baseURI).href;
   const words = {
     ar:{
       title:'بطاقات المعرض', card:'بطاقة المعرض', back:'العودة إلى المنتجات', print:'طباعة البطاقات',
@@ -220,6 +220,7 @@
   let savedNoteKey = 'preference', updateGuard = false;
   let catalogPanel, previewPanel, queue, emptyPreview, includeButton, editButton, resultsCount, selectAllButton, clearButton, moreButton, printRecovery;
   let pane = 'preview', viewMode = 'face', selectionFilter = 'all', visibleCount = 40, hasSelectionSession = false, localeInitialized = false, pendingSaves = 0, previewState = null;
+  let layoutChoice='reference',layoutPanel;
   let needsPreviewCheck=false,lastPreviewWidth=0,printFailure=null;
   let catalogSource=null,catalogLength=0,catalogRevision=0,productIndex=new Map(),searchIndex=new Map(),reviewIndex=new Map();
   let filteredCache=null,selectionRevision=0,queueSignature='',queueWindowSignature='';
@@ -404,7 +405,7 @@
       choice.addEventListener('click',()=>chooseLanguage(locale)); languageChoices.append(choice);
     }
     preferenceNote = make('small','wf-label-preference-note'); preferenceNote.setAttribute('role','status');
-    languageGroup.append(languageToggle,languageChoices,preferenceNote);
+    layoutPanel=make('div');languageGroup.append(languageToggle,languageChoices,preferenceNote,layoutPanel);
     selection = make('details','wf-label-selection'); summary=make('summary'); selection.append(summary);
     const selectionActions=make('div','wf-label-selection-actions');
     selectAllButton=button('all','btn btn-s','check',()=>{
@@ -517,7 +518,7 @@
     if(typeof window.wfCompanyLogo==='function')logo=window.wfCompanyLogo(logo);
     const model=core.createLabelModel(product,{locale:printLocale,logo,company:settings.companyName,website:settings.website});
     const image=safeImageSource(product.image,doc.baseURI),logoSource=safeImageSource(model.logo,doc.baseURI);
-    return {...model,image,logo:logoSource,assetError:!!product.image&&!image || !!model.logo&&!logoSource};
+    return {...model,packets:product.packets,weight:product.weight,image,logo:logoSource,assetError:!!product.image&&!image || !!model.logo&&!logoSource};
   }
   function svgElement(tag, attributes, owner) {
     const element=owner.createElementNS(svgNS,tag);
@@ -555,7 +556,8 @@
     const header=make('header','wf-label-card-header',undefined,owner);
     if(model.logo){const logo=make('img','wf-label-logo',undefined,owner);logo.src=model.logo;logo.alt=model.company||'';header.append(logo);}
     const names=make('div','',undefined,owner);names.dir=model.dir;
-    names.append(make('span','wf-label-product-caption',core.text(model.locale,'productName'),owner));
+    const detail=layoutChoice==='reference'?[Number.isSafeInteger(+model.packets)&&+model.packets>0?window.WFDocumentLayouts?.word('packets',model.locale)+' '+model.packets:'',Number(model.weight)>0&&Number.isFinite(+model.weight)?+model.weight+' kg':''].filter(Boolean).join(' · '):'';
+    names.append(make('span','wf-label-product-caption',detail||core.text(model.locale,'productName'),owner));
     const name=make('strong','wf-label-product-name',model.name||'—',owner);name.dir='auto';names.append(name);header.append(names);
     const photo=make('div','wf-label-photo',undefined,owner);
     if(model.image){const image=make('img','',undefined,owner);image.src=model.image;image.alt=model.name;image.decoding='async';photo.append(image);}
@@ -575,13 +577,14 @@
       fact.append(make('span','',core.text(model.locale,key),owner));const data=make('bdi','',value,owner);data.dir='auto';fact.append(data);facts.append(fact);
     }
     const barcode=make('div','wf-label-barcode',undefined,owner);addCode(barcode,model,owner);face.dataset.code=barcode.dataset.code;
-    const website=make('footer','wf-label-website',model.website||model.company||'',owner);website.dir='auto';
+    const line=layoutChoice==='reference'?[model.company,model.website].filter(Boolean).join('  ·  '):'';
+    const website=make('footer','wf-label-website',line.length<=55&&line||model.website||model.company||'',owner);website.dir='auto';
     face.append(header,photo,make('div','wf-label-divider',undefined,owner),table,facts,barcode,website);
     if(model.assetError)face.dataset.printError='IMAGE_FORMAT|'+model.name;
     return face;
   }
   function buildPaper(model, owner = doc) {
-    const paper=make('div','wf-label-paper',undefined,owner);paper.lang=model.locale;paper.dataset.productId=model.id;paper.setAttribute('aria-label',model.name);
+    const paper=make('div','wf-label-paper',undefined,owner);paper.dataset.design=layoutChoice;paper.lang=model.locale;paper.dataset.productId=model.id;paper.setAttribute('aria-label',model.name);
     const guide=make('p','wf-label-sheet-guide',core.text(model.locale,'cut')+' · '+core.text(model.locale,'foldHint'),owner);guide.dir=model.dir;
     const pair=make('div','wf-label-pair',undefined,owner);pair.setAttribute('aria-label',core.text(model.locale,'front')+' / '+core.text(model.locale,'back'));
     pair.append(buildFace(model,owner),buildFace(model,owner));paper.append(guide,pair);return paper;
@@ -670,7 +673,7 @@
     renderQueue();updateControls();
     if(!currentId){previewRevision++;previewState=null;needsPreviewCheck=false;stage.replaceChildren();stage.style.height='auto';currentName.textContent='';status.hidden=true;errorBox.hidden=true;return;}
     const productId=currentId,sourceRevision=catalogRevision,locale=printLocale;
-    const key=sourceRevision+'|'+productId+'|'+locale;
+    const key=sourceRevision+'|'+productId+'|'+locale+'|'+layoutChoice;
     const existing=!retry&&previewState?.key===key?stage.querySelector('.wf-label-paper'):null;
     if(existing&&previewState.state!=='hidden'){syncPreviewStatus();return;}
     errorBox.hidden=true;status.hidden=false;const revision=++previewRevision;
@@ -710,6 +713,10 @@
   function open(productId, source) {
     if(typeof window.getCurrentPage==='function' && window.getCurrentPage()!=='products')window.showPage('products');
     mount();opener=source||doc.activeElement;
+    layoutChoice=window.WFDocumentLayouts?.pref('product-label')||'reference';
+    window.WFDocumentLayouts?.mountPicker(layoutPanel,'product-label',language(),layoutChoice,v=>{
+      layoutChoice=v;renderPreview(true);
+    },()=>preparing||!!activePrint);
     printFailure=null;
     indexCatalog(true);
     const filter=state().prTabFilter||'all',query=(byId('prSearch')?.value||'').trim().toLowerCase();

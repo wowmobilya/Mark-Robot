@@ -166,7 +166,10 @@
     paging.append(previous,counter,next); previewHeading.append(paging);
     const stage = make('div','wf-package-stage'); stage.id = 'wfPackagePreview';
     const geometryNote = make('p','wf-ops-muted'),stockSizeNote=make('p','wf-ops-muted'),scaleNote=make('p','wf-package-scale-note');
-    preview.append(previewHeading,stage,geometryNote,stockSizeNote,scaleNote,printerHint);
+    const designControl=make('div');
+    let design=window.WFDocumentLayouts?.pref('package-label')||'reference';
+    window.WFDocumentLayouts?.mountPicker(designControl,'package-label',ops.locale(),design,v=>{design=v;changeSheet(0);},()=>busy||!!activePrint);
+    preview.append(previewHeading,designControl,stage,geometryNote,stockSizeNote,scaleNote,printerHint);
     content.append(empty,detail,selectionPanel,preview,historyHost); layout.append(chooser,content); page.body.append(profile,layout);
 
     function renderList() {
@@ -455,6 +458,14 @@
     async function readyDocument(doc) {
       await helpers.withTimeout(Promise.all([...doc.images].map(image=>helpers.waitForImage(image))),15000,'IMAGE_TIMEOUT');
       if(doc.fonts?.ready)await helpers.withTimeout(doc.fonts.ready,5000,'FONT_TIMEOUT');
+      for(const section of doc.querySelectorAll('.ship section')){
+        const content=section.querySelector('article');
+        for(let size=12;size>=8&&content.scrollHeight>section.clientHeight+1;size--){
+          content.querySelector('strong').style.fontSize=size+'pt';
+          content.style.fontSize=Math.max(7,size-3)+'pt';
+        }
+        if(content.scrollHeight>section.clientHeight+1)throw Error('LABEL_TOO_LONG');
+      }
     }
     async function showSheet(token=revision) {
       if(token!==revision||!batch?.pages.length)return;
@@ -464,7 +475,7 @@
       frame.setAttribute('sandbox','allow-same-origin');
       const single={...batch,pages:[batch.pages[sheetIndex]]};
       stage.replaceChildren(frame);previewFrame=frame;
-      const doc=frameDocument(frame,core.renderDocument(single,{barcodeImages}));
+      const doc=frameDocument(frame,core.renderDocument(single,{barcodeImages,design,locale:ops.locale()}));
       scalePreview();await readyDocument(doc);
       if(token!==revision||previewFrame!==frame)return;
       renderMeta();scalePreview();
@@ -542,7 +553,7 @@
       try {
         if(capturedBatch.pageCount>2)await new Promise(resolve=>window.requestAnimationFrame(resolve));
         if(activePrint!==job)return;
-        const doc=frameDocument(frame,core.renderDocument(capturedBatch,{barcodeImages:capturedBarcodes}));
+        const doc=frameDocument(frame,core.renderDocument(capturedBatch,{barcodeImages:capturedBarcodes,design,locale:ops.locale()}));
         await readyDocument(doc);
         if(activePrint!==job)return;
         if(token!==revision||!sourceIsCurrent(signature))throw new Error('STALE');

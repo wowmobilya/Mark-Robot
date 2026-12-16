@@ -11,7 +11,7 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=731']);
-  for(const file of ['modules/finance/workspace.js?v=729',
+  for(const file of ['modules/finance/workspace.js?v=732',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(!index['/sw.js']&&!index['/business-updates/accounting.json']);

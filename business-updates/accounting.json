@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.42",
-  "versionCode": 43,
-  "sha256": "5249395a953bcb74eed6daeb67c9df229eccd03430358329587c5fde73a840df",
-  "size": 53234953,
-  "url": "/business-updates/releases/mark-accounting-43.apk",
+  "versionName": "1.0.43",
+  "versionCode": 44,
+  "sha256": "02496e8b3959f5228237b90630efdc63af50bb5a39b3ccd6843b4fc2daaceec4",
+  "size": 53250621,
+  "url": "/business-updates/releases/mark-accounting-44.apk",
   "channel": "test",
   "notes": {
-    "en": "Filter clients by balance and invoices by delivery or collection date. Preview a receipt or both sides of a cash transfer before saving. More accurate rounding for payments and deposits. Browse long client and invoice lists in smaller pages. Jump to the top and return to your place. Updated icons and controls fit narrow screens.",
-    "ar": "صفِّ العملاء حسب الرصيد والفواتير حسب التسليم والتحصيل. عاين أثر الدفعة أو التحويل بين صندوقين قبل الحفظ. حسّنّا تقريب الدفعات والعربون. تصفّح القوائم الطويلة للعملاء والفواتير على صفحات أخف، وانتقل إلى الأعلى ثم عُد إلى موضع القراءة. حدّثنا الرموز ورتّبنا الأزرار للشاشات الضيقة.",
-    "tr": "Müşterileri bakiyeye, faturaları teslimat ve tahsilata göre süzün. Kaydetmeden önce ödemenin veya kasa transferinin iki tarafını kontrol edin. Ödemeler ve kaporalar daha hassas yuvarlanır. Uzun müşteri ve fatura listelerini küçük sayfalarda gezin. Başa dönüp kaldığınız yere geri gidin. Simgeler ve düğmeler dar ekranlara uyar.",
-    "fr": "Filtrez les clients par solde et les factures par livraison ou encaissement. Vérifiez le solde après paiement ou virement entre caisses avant d’enregistrer. Les arrondis des paiements et des acomptes sont plus précis. Parcourez les longues listes de clients et de factures par pages. Remontez puis revenez à votre position. Les icônes et commandes s’adaptent aux petits écrans.",
-    "ru": "Отбирайте клиентов по балансу, счета по доставке и сроку оплаты. Проверяйте остатки после платежа или перевода между кассами до сохранения. Уточнено округление платежей и авансов. Длинные списки клиентов и счетов разбиты на страницы. Переходите к началу и обратно. Значки и кнопки адаптированы к узким экранам."
+    "en": "Open a customer’s illustrated statement with numbered invoices and receipts. Export PDF or Excel in the selected language, or combine Arabic and English pages in Excel. Save a default layout on this device. Proforma previews and saved totals now use the same rounding for discounts and VAT, including a zero rate.",
+    "ar": "افتح كشف العميل بالصور ومراجع صفحات الفواتير والدفعات. صدّر PDF أو Excel باللغة المختارة أو اجمع صفحات العربية والإنجليزية في Excel. يمكنك حفظ القالب الأساسي على هذا الجهاز. تستخدم معاينة البروفرمة والحفظ طريقة التقريب نفسها للخصم والضريبة، بما فيها نسبة الصفر.",
+    "tr": "Müşterinin görselli ekstresinde fatura ve ödeme sayfalarını bulun. Seçilen dilde PDF veya Excel oluşturun ya da Arapça ve İngilizce sayfaları Excel’de birleştirin. Varsayılan şablonu cihazda saklayın. Proforma önizleme ve kayıt işlemleri indirim ve KDV için aynı yuvarlamayı kullanır. Sıfır oran da korunur.",
+    "fr": "Consultez le relevé illustré du client et les renvois aux factures et règlements. Exportez en PDF ou Excel dans la langue choisie ou réunissez les pages arabes et anglaises dans Excel. Le modèle par défaut reste sur cet appareil. L’aperçu et l’enregistrement appliquent le même arrondi à la remise et à la TVA, y compris au taux zéro.",
+    "ru": "В выписке клиента с фото указаны страницы счетов и платежей. Экспортируйте PDF или Excel на выбранном языке либо объедините арабские и английские страницы в Excel. Сохраните основной шаблон на устройстве. В просмотре и при сохранении проформы скидка и НДС округляются одинаково, включая нулевую ставку."
   }
 }

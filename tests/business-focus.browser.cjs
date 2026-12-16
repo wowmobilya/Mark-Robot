@@ -170,3 +170,87 @@ for(const [engine,width,height] of [[chromium,320,640],[webkit,740,360],[chromiu
     assert.deepEqual(errors,[]);
   });
 }
+
+test('illustrated statements link every entry, use local preferences and export a bilingual workbook', {timeout:110000},async t=>{
+ const {p,errors}=await open(t,chromium,'accounting',390,820,'ar');
+ p.on('console',m=>{if(m.type()==='error'&&m.text().includes('statement'))console.log(m.text())});
+ await p.evaluate(()=>{
+  Object.assign(S.settings,{companyName:'WOW FURNITURE',email:'office@example.org',phone:'+90 000 000 00 00',website:'example.org',authPerson:'مدير تجريبي',logo:''});
+  S.companies[0].name='العميل التجريبي · DEMO';
+  S.invoices=Array.from({length:4},(_,j)=>({id:'i'+j,companyId:'c0',invNo:'A-10'+j,currency:'USD',grandTotal:980,discountUSD:20,subtotalUSD:1000,plate:'TR 100',truck:'08',regDate:'2026-01-0'+(1+j),loadDate:'2026-01-18',
+   items:Array.from({length:j===3?20:5},(_,i)=>({name:'W-'+(200+i)+' · Console',qty:j===3?1:4,priceUSD:50,totalUSD:j===3?50:200,packets:2,cbm:.16,weight:12,dimensions:'90 × 60 × 44',color:'Walnut'}))}));
+  S.payments=Array.from({length:10},(_,j)=>({id:'pay'+j,invoiceId:'i'+j%4,amountUSD:150,currency:'USD',date:'2026-01-'+(10+j),receiptNo:'R-'+j,method:'cash'}));
+  wfOpenStatement('c0');
+ });
+ await p.locator('#wfsaClient').waitFor();
+ await p.locator('.wsa-print-options summary').click();
+ const pick=p.locator('[data-layout="statement"]');
+ await pick.selectOption('compact');await p.locator('[data-default-layout="statement"]').click();
+ await p.locator('#wfsa [data-action=close]').click();
+ await p.evaluate(()=>wfOpenStatement('c0'));await p.locator('.wsa-print-options summary').click();assert.equal(await pick.inputValue(),'compact');
+ await pick.selectOption('reference');
+ const metrics=await p.evaluate(async()=>{
+  const m=WOWStatementCore.build(S,'c0',{to:'2026-12-01'}),out=[];
+  for(const L of ['ar','en','tr','fr','ru']){
+   const result=await WOWStatementUI.buildPrintPages(m,L,true,'reference','مكتب الحسابات');
+   const photos=result.pages;
+   out.push({lang:L,refs:photos.flatMap(el=>[...el.querySelectorAll('.ref')].map(x=>x.textContent)),items:photos.reduce((n,x)=>n+x.querySelectorAll('[data-wsa-row^="item:"]').length,0),total:m.totals.due,count:photos.length,overflow:photos.some(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2)});
+   result.dispose();
+  }return out;
+ });
+ for(const item of metrics){
+  assert.equal(item.total,2420);assert.equal(item.refs.length,14);assert(item.refs.every(r=>/\d/.test(r)));assert.equal(item.items,35);assert(!item.overflow);assert(item.count>=8);
+ }
+ if(process.env.WOW_PAPER_OUTPUT){
+  const out=process.env.WOW_PAPER_OUTPUT;
+  await p.locator('#wfsaBoth').check();
+  for(const [lang,kind] of [['ar','pdf'],['en','pdf'],['en','excel']]){
+   await p.locator('#wfsaLang').selectOption(lang);
+   await p.locator('#wfsaContact').fill('WOW · Demo');
+   await p.locator('#wfsaContact').blur();
+   const dl=p.waitForEvent('download',{timeout:35000});
+   await p.locator('#wfsa [data-action='+kind+']').click();
+   const f=await dl;await f.saveAs(out+'/Example-'+lang+(kind==='pdf'?'.pdf':'.xlsx'));
+  }
+ }
+ assert.deepEqual(errors,[]);
+});
+
+for(const [engine,width,lang,app] of [[chromium,320,'ar','accounting'],[webkit,820,'fr','showroom']]){
+ test('home shortcuts, product cards and print layout defaults '+app,async t=>{
+  const {p,errors}=await open(t,engine,app,width,730,lang);
+  await p.evaluate(()=>{
+   S.products[0].priceA=0;S.products[0].weight=12;S.products[0].packets=4;
+   for(const [j,inv] of S.invoices.entries())Object.assign(inv,{regDate:'2025-01-01',deliveryDate:j===0?WOWStatementCore.today():'',currency:'USD'});
+   window.dispatchEvent(new Event('wf-account-access-change'));
+  });
+  await visit(p,'dashboard');
+  const view=p.locator('.mk-view').first();await view.tap();await view.tap();
+  assert.equal(await view.getAttribute('aria-expanded'),'false');
+  const next=p.locator('[data-mk-next=noPrice]').first();await next.tap();
+  await p.locator('#page-products.active').waitFor();
+  assert.equal(await p.evaluate(()=>WFBusinessFocus.active('products')),'noPrice');
+  if(app==='accounting'){
+   await visit(p,'dashboard');await p.locator('[data-mk-next=today]').first().tap();
+   await p.locator('#page-invoices.active').waitFor();
+   assert.equal(await p.evaluate(()=>WFBusinessFocus.active('invoices')),'today');
+  }
+  await visit(p,'products');await p.evaluate(()=>WFProductLabels.open('p0'));
+  const pick=p.locator('[data-layout=product-label]');
+  await pick.selectOption('compact');await p.locator('[data-default-layout=product-label]').click();
+  await p.locator('.wf-label-paper[data-design=compact]').first().waitFor({state:'attached'});
+  await p.evaluate(()=>{WFProductLabels.close();WFProductLabels.open('p0')});
+  assert.equal(await pick.inputValue(),'compact');
+  await pick.selectOption('reference');
+  const face=p.locator('.wf-label-paper[data-design=reference] .wf-label-face').first();
+  await face.waitFor({state:'attached'});
+  assert.match(await face.textContent(),/12 kg/);
+  assert.equal(await face.evaluate(n=>[n.offsetWidth,n.offsetHeight].join('x')),'378x567');
+  await p.evaluate(()=>{WFProductLabels.close();wfOpenStatement('c0')});
+  assert(await p.locator('#wfsa .wsa-shell').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await p.evaluate(()=>openPrintOptionsModal());
+  const invoice=p.locator('[data-layout=proforma]');
+  await invoice.selectOption('compact');assert.equal(await p.evaluate(()=>S.printOpts.design),'compact');
+  assert.deepEqual(errors,[]);
+ });
+}

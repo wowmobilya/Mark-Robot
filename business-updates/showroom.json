@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.38",
-  "versionCode": 39,
-  "sha256": "e7dfd947415504f07183017004f5cc6d48f8d01b6f4f65bb905c739934caebb1",
-  "size": 53217289,
-  "url": "/business-updates/releases/mark-showroom-39.apk",
+  "versionName": "1.0.39",
+  "versionCode": 40,
+  "sha256": "5e149f67b7ee29b46532c86482eb3bc1fb6293e464ad6e83af0e004c661b8ed8",
+  "size": 53232957,
+  "url": "/business-updates/releases/mark-showroom-40.apk",
   "channel": "test",
   "notes": {
-    "en": "Add one item to the cart with a tap, or choose a price tier and quantity and review the total. Use Filter to find products missing a price or barcode. Browse long client and invoice lists in smaller pages. Jump to the top and return to your place. Updated icons and controls fit narrow screens.",
-    "ar": "أضف قطعة للسلة بلمسة، أو افتح «السعر والكمية» لمراجعة الإجمالي قبل الإضافة. استخدم «تصفية» للوصول إلى المنتجات التي ينقصها سعر أو باركود. تصفّح القوائم الطويلة للعملاء والفواتير على صفحات أخف، وانتقل إلى الأعلى ثم عُد إلى موضع القراءة. حدّثنا الرموز ورتّبنا الأزرار للشاشات الضيقة.",
-    "tr": "Tek dokunuşla sepete bir ürün ekleyin veya fiyat grubunu ve adedi seçip toplamı kontrol edin. Fiyatı veya barkodu olmayan ürünleri filtreleyin. Uzun müşteri ve fatura listelerini küçük sayfalarda gezin. Başa dönüp kaldığınız yere geri gidin. Simgeler ve düğmeler dar ekranlara uyar.",
-    "fr": "Ajoutez un article au panier en un geste, ou choisissez le tarif et la quantité pour vérifier le total. Filtrez les produits sans prix ou sans code-barres. Parcourez les longues listes de clients et de factures par pages. Remontez puis revenez à votre position. Les icônes et commandes s’adaptent aux petits écrans.",
-    "ru": "Добавляйте товар одним нажатием или выбирайте цену и количество с проверкой суммы. Найдите товары без цены или штрихкода с помощью фильтра. Длинные списки клиентов и счетов разбиты на страницы. Переходите к началу и обратно. Значки и кнопки адаптированы к узким экранам."
+    "en": "Choose layouts for display cards, parcel labels and proformas. See the unit and packet number beside the product. Home shortcuts lead to today’s deliveries or missing product information when available. Proforma previews and saved totals now use the same rounding for discounts and VAT, including a zero rate.",
+    "ar": "اختر قوالب بطاقات العرض وملصقات الطرود والبروفرمة. يظهر رقم القطعة والطرد بجانب المنتج. تفتح اختصارات الرئيسية تسليمات اليوم أو المنتجات ناقصة المعلومات عند توفرها. تستخدم معاينة البروفرمة والحفظ طريقة التقريب نفسها للخصم والضريبة، بما فيها نسبة الصفر.",
+    "tr": "Mağaza kartları, paket etiketleri ve proformalar için şablon seçin. Ürünün yanında adet ve paket numarasını görün. Ana ekrandan bugünkü teslimatlara veya eksik ürün bilgilerine ulaşın. Proforma önizleme ve kayıt işlemleri indirim ve KDV için aynı yuvarlamayı kullanır. Sıfır oran da korunur.",
+    "fr": "Choisissez les modèles des fiches, des étiquettes de colis et des factures pro forma. Retrouvez le numéro de pièce et de colis à côté du produit. Accédez aux livraisons du jour et aux produits incomplets depuis l’accueil. L’aperçu et l’enregistrement appliquent le même arrondi à la remise et à la TVA, y compris au taux zéro.",
+    "ru": "Выберите шаблоны карточек, этикеток и проформ. Рядом с товаром указаны номера единицы и места. С главного экрана доступны сегодняшние доставки и товары с незаполненными данными. В просмотре и при сохранении проформы скидка и НДС округляются одинаково, включая нулевую ставку."
   }
 }
