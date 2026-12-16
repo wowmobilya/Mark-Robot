@@ -92,6 +92,9 @@ test('company and founder open the local React Native shortcut guide and invoke 
    await palette.waitFor();
    await page.keyboard.press('Escape');
    await palette.waitFor({state:'hidden'});
+   // Radix restores focus after the dialog has unmounted. Observe the actual
+   // return to the same trigger instead of sampling the gap after Escape.
+   await trigger.and(page.locator(':focus')).waitFor({state:'visible',timeout:1000});
    assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
   }
   await page.context().setOffline(true);

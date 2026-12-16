@@ -147,7 +147,7 @@ async function fixtureFiles(){
     'chat/brand.js', 'chat/fonts/alexandria.woff2', 'chat/fonts/manrope.woff2',
     'chat/icon-180.png', 'chat/icon-192.png', 'chat/icon-512.png',
     'chat/index.html', 'chat/login-sad.svg', 'chat/manifest.webmanifest', 'chat/scroll-progress.js',
-    'chat/wow-faces.svg', 'platform/account-password.css', 'platform/account-password.js',
+    'chat/team-card.css', 'chat/wow-faces.svg', 'platform/account-password.css', 'platform/account-password.js',
     'platform/subscription-usage.css', 'platform/subscription-usage.js',
     'platform/assistant/brain.js', 'platform/assistant/commands.js', 'platform/assistant/companies.js',
     'platform/assistant/editor.js', 'platform/assistant/editor.css', 'platform/assistant/executor.js', 'platform/assistant/services.js',
