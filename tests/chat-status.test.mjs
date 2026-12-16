@@ -33,6 +33,25 @@ test('work statuses use private storage, company grants and genuine open receipt
  const defaults={hours:24,enabled:true,staffPost:true};
  await run('insert into public.wow_platform_owners(user_id) values($1)',platform.userId);
  await run("insert into wow_apps.member_limits(workspace_id,account_id,changed_by,owner_denied) values($1,$2,$3,'{chat}')",wid,blocked.userId,owner.userId);
+ await t.test('guide edition follows the bound Chat member, manager, session and current rewards setting',async()=>{
+   const guide=async actor=>(await run('select public.wow_rewards_guide($1,$2) result',actor.userId,actor.sessionId)).result;
+   for(const role of ['anon','authenticated','service_role']){
+     const row=await run(`select has_function_privilege($1,'public.wow_rewards_guide(uuid,uuid)','execute') rpc,
+        has_table_privilege($1,'wow_rewards.guide_keys','select,insert,update,delete') raw`,role);
+     assert.deepEqual(row,{rpc:role==='service_role',raw:false});
+   }
+   const first=await guide(owner);
+   assert.equal(first.role,'owner');assert.equal(first.edition,'728');assert.equal(Buffer.from(first.key,'base64').length,32);
+   await db.exec(await read('modules/rewards-guide.sql'));assert.deepEqual(await guide(owner),first);
+   await assert.rejects(guide(staff),/ACCESS_DENIED/);
+   const set=enabled=>run("select public.wow_worker_rewards('enable',$1::jsonb)",JSON.stringify({...owner,enabled,confirmed:true,requestId:uuid()}));
+   await set(true);
+   const employee=await guide(staff);
+   assert.equal(employee.role,'employee');assert.notEqual(employee.key,first.key);
+   for(const u of [noView,customer,platform,blocked])await assert.rejects(guide(u),/ACCESS_DENIED/);
+   await assert.rejects(guide({...staff,sessionId:owner.sessionId}),/AUTH_REQUIRED/);
+   await set(false);await assert.rejects(guide(staff),/ACCESS_DENIED/);
+ });
  const upload=(data={})=>({requestId:uuid(),mime:'image/jpeg',size:72,category:'issue',caption:'عطل',sha256:'a'.repeat(64),...data});
  const store=async(path,data)=>run("insert into storage.objects(bucket_id,name,metadata) values('wow-chat-status',$1,$2)",
    path,JSON.stringify({size:data.size,mimetype:data.mime}));
@@ -64,6 +83,7 @@ test('work statuses use private storage, company grants and genuine open receipt
  });
 
  const data=upload(),{id,path}=await call('prepare',author,data),key={id};
+ const feedback=(actor,fields={})=>call('feedback',actor,{id,reaction:'like',comment:'ممتاز',...fields});
  await t.test('upload scoped to author, immutable retries, server paths and exact file metadata',async()=>{
    assert.equal(path,'status/'+id+'.jpg');assert.notEqual(id,data.requestId);
    assert.deepEqual(await call('prepare',author,data),{id,path,committed:false});
@@ -71,6 +91,7 @@ test('work statuses use private storage, company grants and genuine open receipt
      await assert.rejects(call('prepare',author,{...data,...change}),/CONFLICT/);
    assert.deepEqual((await call('list',staff)).items,[]);
    await assert.rejects(call('media',staff,key),/NOT_FOUND/);
+   await assert.rejects(feedback(staff),/NOT_FOUND/);
    await assert.rejects(call('commit',staff,key),/ACCESS_DENIED/);
    await assert.rejects(call('commit',author,key),/UPLOAD_REQUIRED/);
    await store(path,{...data,size:data.size+1});
@@ -93,6 +114,7 @@ test('work statuses use private storage, company grants and genuine open receipt
    assert.deepEqual(await call('media',reader,key),{path,mime:data.mime,expiresAt:first.expiresAt});
    assert.deepEqual(await call('viewers',owner,key),{seen:[],unseen:[{name:'Owner'},{name:'Reader'},{name:'Staff'}]});
    assert.deepEqual(await call('view',reader,key),{ok:true});
+   await assert.rejects(feedback(reader),/ACCESS_DENIED/);
    const roster=await call('viewers',author,key);
    assert.equal(roster.seen[0].name,'Reader');assert.ok(Date.parse(roster.seen[0].viewedAt));
    assert.equal((await call('list',reader)).items[0].seen,true);
@@ -100,6 +122,45 @@ test('work statuses use private storage, company grants and genuine open receipt
    assert.deepEqual(await call('viewers',owner,key),roster);
    await run('update wow_sessions set closed_at=now() where session_id=$1',reader.sessionId);
    await assert.rejects(call('media',reader,key),/SESSION_REVOKED/);
+ });
+ await t.test('feedback is private to a genuine viewer and the authorized viewer roster',async()=>{
+   await assert.rejects(feedback(reader),/SESSION_REVOKED/);
+   await assert.rejects(feedback(foreign),/NOT_FOUND/);
+   for(const actor of [author,customer,platform,noView,blocked])await assert.rejects(feedback(actor),/ACCESS_DENIED/);
+   await assert.rejects(feedback(staff),/MEDIA_REQUIRED/);
+   await call('media',staff,key);
+   await assert.rejects(feedback(staff),/MEDIA_REQUIRED/);
+   await assert.rejects(run("update wow_status.receipts set reaction='like' where item_id=$1 and account_id=$2",id,staff.userId),/status_reaction/);
+   await call('view',staff,key);
+   for(const change of [{reaction:'heart'},{reaction:false},{reaction:undefined},{comment:undefined},{comment:null},
+     {comment:{}},{comment:'👍'.repeat(501)},{accountId:owner.userId},{workspaceId:other}])
+     await assert.rejects(feedback(staff,change),/INVALID_REQUEST/);
+   const visible=async actor=>(await call('list',actor)).items.find(row=>row.id===id);
+   const seenBy=async actor=>(await call('viewers',actor,key)).seen.find(row=>row.name==='Staff');
+   const original=await seenBy(author);
+   assert.equal(original.reaction,null);assert.equal(original.comment,'');
+   const state={reaction:'like',comment:'👍'.repeat(500)};
+   await db.exec('set role service_role');
+   try{assert.deepEqual(await feedback(staff,state),{ok:true,...state});}finally{await db.exec('reset role');}
+   await db.exec(await read('modules/chat-status.sql')); // replay over populated receipts
+   const receipt=()=>run('select xmin::text as version,viewed_at from wow_status.receipts where item_id=$1 and account_id=$2',id,staff.userId);
+   const saved=await receipt();
+   assert.deepEqual(await feedback(staff,state),{ok:true,...state});
+   assert.deepEqual(await receipt(),saved);
+   assert.equal((await visible(staff)).comment,state.comment);
+   assert.equal((await visible(staff)).reaction,state.reaction);
+   for(const actor of [owner,author]){
+     const own=await visible(actor);
+     assert.equal(own.reaction,null);assert.equal(own.comment,'');
+     assert.deepEqual(await seenBy(actor),{...original,...state});
+   }
+   await assert.rejects(call('viewers',staff,key),/ACCESS_DENIED/);
+   for(const change of [{reaction:'dislike',comment:'إعادة الفحص'},{reaction:null,comment:'تعليق فقط'},
+     {reaction:'like',comment:''},{reaction:null,comment:''}]){
+     assert.deepEqual(await feedback(staff,change),{ok:true,...change});
+     assert.deepEqual(await seenBy(author),{...original,...change});
+   }
+   await feedback(staff);
  });
  await t.test('management entitlement, owner settings, isolated workspaces and prospective lifetimes',async()=>{
    await assert.rejects(call('settings',owner),/APP_ACCESS_DENIED/);
@@ -116,6 +177,7 @@ test('work statuses use private storage, company grants and genuine open receipt
    const pending=await call('prepare',author,upload());
    const limited={hours:168,enabled:true,staffPost:false};
    assert.deepEqual(await call('configure',owner,limited),limited);
+   await assert.rejects(feedback(staff),/ACCESS_DENIED/);
    assert.deepEqual(await call('settings',foreign),{...defaults,members:[]});
    await assert.rejects(call('prepare',author,upload()),/ACCESS_DENIED/);
    await assert.rejects(call('commit',author,{id:pending.id}),/ACCESS_DENIED/);
@@ -125,6 +187,7 @@ test('work statuses use private storage, company grants and genuine open receipt
    assert.equal(published.kind,'video');assert.equal(Date.parse(published.expiresAt)-Date.parse(published.createdAt),168*3600000);
    const off={hours:1,enabled:false,staffPost:true};
    assert.deepEqual(await call('configure',owner,off),off);
+   await assert.rejects(feedback(staff),/ACCESS_DENIED/);
    assert.deepEqual(await call('list',author),{...off,items:[],canView:false,canPost:false});
    for(const action of ['media','view','viewers','commit'])await assert.rejects(call(action,owner,key),/ACCESS_DENIED/);
    await assert.rejects(call('prepare',owner,upload()),/ACCESS_DENIED/);
@@ -146,17 +209,21 @@ test('work statuses use private storage, company grants and genuine open receipt
    await assert.rejects(restrict(owner,staff,'true',true),/INVALID_REQUEST/);
    assert.deepEqual(await restrict(owner,reader,true,true),{id:reader.userId,canView:true,canPost:false});
    assert.deepEqual(await restrict(owner,staff,false,true),{id:staff.userId,canView:false,canPost:false});
+   await assert.rejects(feedback(staff),/ACCESS_DENIED/);
+   assert.equal((await call('viewers',owner,key)).seen.some(row=>row.name==='Staff'),false);
    assert.deepEqual(await call('list',staff),{...defaults,items:[],canView:false,canPost:false});
    for(const action of ['media','view','viewers'])await assert.rejects(call(action,staff,key),/ACCESS_DENIED/);
    assert.deepEqual((await call('viewers',author,key)).unseen,[{name:'Owner'}]);
    await assert.rejects(call('commit',staff,{id:pending.id}),/ACCESS_DENIED/);
    await restrict(owner,staff,true,false);
+   await assert.rejects(feedback(staff,{reaction:null,comment:''}),/ACCESS_DENIED/);
    assert.equal((await call('list',staff)).canPost,false);
    assert.equal((await call('media',staff,key)).path,path);
    await assert.rejects(call('prepare',staff,upload()),/ACCESS_DENIED/);
    await assert.rejects(call('commit',staff,{id:pending.id}),/ACCESS_DENIED/);
    assert.equal((await call('list',author)).canPost,true);
    await restrict(owner,author,false,false);
+   await assert.rejects(feedback(staff),/ACCESS_DENIED/);
    await assert.rejects(call('media',staff,key),/NOT_FOUND/);
    assert.equal((await call('settings',owner)).members.find(m=>m.id===staff.userId).canPost,false);
    await restrict(owner,author,true,true);await restrict(owner,staff,true,true);
@@ -171,10 +238,12 @@ test('work statuses use private storage, company grants and genuine open receipt
    assert.deepEqual(await call('delete',owner,key),{path});
    for(const action of ['media','view','viewers','commit'])await assert.rejects(call(action,author,key),/NOT_FOUND/);
    await assert.rejects(call('prepare',author,data),/NOT_FOUND/);
+   await assert.rejects(feedback(staff),/NOT_FOUND/);
    const expired=await publish(staff),abandoned=await call('prepare',staff,upload());
    await store(abandoned.path,upload());
    await run("update wow_status.items set expires_at=now()-interval '1 second' where id in ($1,$2)",expired.id,abandoned.id);
    await assert.rejects(call('media',staff,{id:expired.id}),/NOT_FOUND/);
+   await assert.rejects(feedback(author,{id:expired.id}),/NOT_FOUND/);
    await assert.rejects(call('commit',staff,{id:abandoned.id}),/NOT_FOUND/);
    const cascade=await publish(author);
    await run('delete from wow_status.items where id=$1',cascade.id); // same trigger as account/workspace cascade

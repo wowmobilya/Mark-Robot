@@ -58,6 +58,15 @@ create table if not exists wow_status.receipts (
  primary key(item_id,account_id,session_id)
 );
 create unique index if not exists status_first_view on wow_status.receipts(item_id,account_id) where viewed_at is not null;
+-- The unique first display receipt owns the viewer's editable response across
+-- sessions. Existing receipts remain valid and cleanup cascades with the item.
+-- Rollback: restore the previous RPC first. The nullable columns can stay in
+-- place so rolling back the application never destroys existing feedback.
+alter table wow_status.receipts
+ add column if not exists reaction text constraint status_reaction
+   check(reaction is null or (viewed_at is not null and reaction in ('like','dislike'))),
+ add column if not exists comment_text text constraint status_comment
+   check(comment_text is null or (viewed_at is not null and length(comment_text) between 1 and 500));
 alter table wow_status.items enable row level security;
 alter table wow_status.receipts enable row level security;
 
@@ -107,7 +116,7 @@ declare
  config jsonb; management boolean:=p_action in ('settings','configure','restrict');
  target public.wow_accounts; can_view boolean; can_post boolean;
 begin
- if p_action is null or p_action not in ('list','prepare','commit','media','view','viewers','delete','settings','configure','restrict') then
+ if p_action is null or p_action not in ('list','prepare','commit','media','view','feedback','viewers','delete','settings','configure','restrict') then
    raise exception 'INVALID_ACTION';
  end if;
  if p_data ?| array['workspaceId','authorId','accountId','path','viewedAt'] then raise exception 'INVALID_REQUEST';end if;
@@ -161,7 +170,7 @@ begin
    if p_action='list' then return config||'{"items":[]}'::jsonb;end if;
    raise exception 'ACCESS_DENIED';
  end if;
- if (p_action in ('prepare','commit') and not can_post)
+ if (p_action in ('prepare','commit','feedback') and can_post is not true)
     or (p_action='delete' and me.role<>'owner' and (not wow_status.eligible(me) or not coalesce('chat.edit'=any(me.permissions),false))) then
    raise exception 'ACCESS_DENIED';
  end if;
@@ -194,7 +203,8 @@ begin
    select jsonb_build_object('items',coalesce(jsonb_agg(jsonb_build_object(
      'id',i.id,'name',a.name,'createdAt',i.published_at,'expiresAt',i.expires_at,
      'kind',case when i.mime like 'image/%' then 'image' else 'video' end,'category',i.category,'caption',i.caption,
-     'seen',v.viewed_at is not null,'mine',i.author_id=uid,'canManage',i.author_id=uid or me.role='owner')
+     'seen',v.viewed_at is not null,'mine',i.author_id=uid,'canManage',i.author_id=uid or me.role='owner',
+     'reaction',v.reaction,'comment',coalesce(v.comment_text,''))
      order by i.published_at desc,i.id),'[]'::jsonb)) into result
    from wow_status.items i join public.wow_accounts a on a.id=i.author_id and a.workspace_id=wid
    left join wow_status.receipts v on v.item_id=i.id and v.account_id=uid and v.viewed_at is not null
@@ -235,11 +245,25 @@ begin
      if not found then raise exception 'MEDIA_REQUIRED';end if;
    end if;
    return jsonb_build_object('ok',true);
+ elsif p_action='feedback' then
+   if item.author_id=uid then raise exception 'ACCESS_DENIED';end if;
+   if not (p_data ? 'reaction') or (p_data->>'reaction') not in ('like','dislike')
+      or jsonb_typeof(p_data->'comment') is distinct from 'string' or length(p_data->>'comment')>500
+      then raise exception 'INVALID_REQUEST';end if;
+   -- The item lock above serializes view, feedback and deletion. Do not create
+   -- a receipt, bump its timestamp, or rewrite an identical retry.
+   update wow_status.receipts set reaction=p_data->>'reaction',comment_text=nullif(p_data->>'comment','')
+     where item_id=item.id and account_id=uid and viewed_at is not null
+       and (reaction,comment_text) is distinct from (p_data->>'reaction',nullif(p_data->>'comment',''));
+   if not found and not exists(select from wow_status.receipts where item_id=item.id and account_id=uid and viewed_at is not null)
+      then raise exception 'MEDIA_REQUIRED';end if;
+   return jsonb_build_object('ok',true,'reaction',p_data->>'reaction','comment',p_data->>'comment');
  end if;
 
  if item.author_id<>uid and me.role<>'owner' then raise exception 'ACCESS_DENIED';end if;
  select jsonb_build_object(
-   'seen',coalesce(jsonb_agg(jsonb_build_object('name',a.name,'viewedAt',v.viewed_at) order by v.viewed_at desc,a.id)
+   'seen',coalesce(jsonb_agg(jsonb_build_object('name',a.name,'viewedAt',v.viewed_at,
+     'reaction',v.reaction,'comment',coalesce(v.comment_text,'')) order by v.viewed_at desc,a.id)
      filter(where v.viewed_at is not null),'[]'::jsonb),
    'unseen',coalesce(jsonb_agg(jsonb_build_object('name',a.name) order by a.name,a.id)
      filter(where v.viewed_at is null),'[]'::jsonb)) into result

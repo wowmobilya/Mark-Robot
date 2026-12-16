@@ -96,9 +96,27 @@ export function createChatStatus({base,key,fetcher=fetch,background=p=>p.catch((
         return reply({ok:true,id:saved.id});
       }
       if(!/^application\/json\b/i.test(contentType))fail('INVALID_REQUEST');
-      let body;try{body=JSON.parse(new TextDecoder().decode(await read(request,2048)));}catch{fail('INVALID_REQUEST');}
-      const action=body?.action?.match?.(/^chat\.status\.(list|view|viewers|media|delete|settings|configure|restrict)$/)?.[1];
-      if(!action)fail('INVALID_REQUEST');
+      // A 500-code-point comment may encode as 500 escaped surrogate pairs.
+      let body,bytes;
+      try{bytes=await read(request,6400);body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{fail('INVALID_REQUEST');}
+      // Keep protected guide playback on the same authenticated Chat media service.
+      if(body?.action==='workerRewards.guide'){
+        if(Object.keys(body).length!==1||bytes.length>256)fail('INVALID_REQUEST');
+        const result=await invoke('/rest/v1/rpc/wow_rewards_guide',{p_user_id:user.id,p_session_id:claim.session_id});
+        if(result?.edition!=='728'||!['owner','employee'].includes(result.role)||
+           typeof result.key!=='string'||!/^[A-Za-z0-9+/]{43}=$/.test(result.key))fail('INVALID_RESPONSE',502);
+        return reply({ok:true,edition:result.edition,role:result.role,key:result.key});
+      }
+      const action=body?.action?.match?.(/^chat\.status\.(list|view|feedback|viewers|media|delete|settings|configure|restrict)$/)?.[1];
+      if(!action||(action!=='feedback'&&bytes.length>2048))fail('INVALID_REQUEST');
+      if(action==='feedback'){
+        const {id,reaction,comment}=body;
+        if(typeof id!=='string'||!uuid.test(id)||![null,'like','dislike'].includes(reaction)||
+           typeof comment!=='string'||/[\u0000\uD800-\uDFFF]/u.test(comment)||Array.from(comment).length>500)fail('INVALID_REQUEST');
+        const saved=await rpc(action,{id,reaction,comment});
+        if(saved?.ok!==true||saved.reaction!==reaction||saved.comment!==comment)fail('INVALID_RESPONSE',502);
+        return reply({ok:true,reaction:saved.reaction,comment:saved.comment});
+      }
       if(action==='restrict'){
         const {id,canView,canPost}=body;
         if(!uuid.test(id)||typeof canView!=='boolean'||typeof canPost!=='boolean'||(!canView&&canPost))fail('INVALID_REQUEST');

@@ -1109,7 +1109,7 @@
    heading.textContent=t('addPerson');sheet.setAttribute('aria-label',heading.textContent);
    close.type='button';close.textContent='×';close.setAttribute('aria-label',({ar:'إغلاق',en:'Close',tr:'Kapat',fr:'Fermer',ru:'Закрыть'})[locale()]);close.onclick=()=>sheet.close();
    head.append(heading,close);search.type='search';search.maxLength=80;search.placeholder=t('findPerson');search.setAttribute('aria-label',search.placeholder);
-   status.setAttribute('role','status');sheet.append(head,search,status,list);doc.body.append(sheet);sheet.showModal();root.WFNavigationMotion?.reveal(sheet);search.focus();
+   status.setAttribute('role','status');sheet.append(head,search,status,list);doc.body.append(sheet);sheet.showModal();root.WFNavigationMotion?.reveal(sheet);if(!root.WFChat?.needsFieldTap?.())search.focus();
    let revision=0,delay,sending=false;
    const live=()=>!disposed&&sheet.open&&lastState?.call?.id===c.id&&lastState.call.roomId===c.roomId&&canInvite(lastState.call);
    async function load(seq){

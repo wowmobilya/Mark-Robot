@@ -136,7 +136,8 @@ function render(host,{allowed,view,read,open,lang}){
       }else target.append(node('p',t(!rows?'unavailable':query?'noMatch':'empty')));
       if(focus){
         const restored=Array.from(target.querySelectorAll('[data-delivery-action]')).find(item=>item.dataset.deliveryAction===focus);
-        (restored||(rows?search:host.closest('.wf-chat-settings-page')?.querySelector('.wf-chat-settings-back')))?.focus({preventScroll:true});
+        const fallback=root.WFChat?.needsFieldTap?.()?controls[filter]:search;
+        (restored||(rows?fallback:host.closest('.wf-chat-settings-page')?.querySelector('.wf-chat-settings-back')))?.focus({preventScroll:true});
       }
     }
     function refreshDate(){

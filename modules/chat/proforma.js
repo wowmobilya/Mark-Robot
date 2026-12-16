@@ -115,7 +115,7 @@
       const media=new Map();
       const focusVisible=target=>{
         if(!target?.isConnected)return;
-        target.focus({preventScroll:true});
+        if(!root.WFChat?.needsFieldTap?.()||!target.matches('input,textarea'))target.focus({preventScroll:true});
         target.scrollIntoView({block:'nearest',inline:'nearest'});
       };
       const transient=error=>{
@@ -574,7 +574,7 @@
             if(line.ready>0)box.append(zero);
             buttons.replaceWith(box);sync();
             if(restored)explain('checkValue');
-            focusVisible(input);input.select();
+            focusVisible(input);if(!root.WFChat?.needsFieldTap?.())input.select();
           }
         }
         const normalize=value=>value.toLocaleLowerCase(language()).normalize('NFKD')
@@ -709,7 +709,10 @@
           });
         }
         search.oninput=filter;filter();
-        if(status.dataset.state==='saved'){if(scroll)scroll.scrollTop=0;search.focus({preventScroll:true});}
+        if(status.dataset.state==='saved'){
+          if(scroll)scroll.scrollTop=0;
+          (root.WFChat?.needsFieldTap?.()?toolbar.firstElementChild:search)?.focus({preventScroll:true});
+        }
       }
       context.signal?.addEventListener('abort',close,events);
       function leave(){

@@ -235,6 +235,7 @@ test('WOW CHAT • invalid login correction and native owner handoff use one req
   await password.fill('Fixture-only-password-517');
   await activate(submit);
   assert.equal(await user.getAttribute('aria-invalid'),'true');
+  assert.equal(await user.evaluate(el=>document.activeElement===el),false);
   assert.equal(attempts.length,0);
   await user.fill('fixture_corrected');
   const request=page.waitForRequest(req=>req.url()===origin+'/fixture'&&req.postDataJSON().action==='auth.signIn');
@@ -253,7 +254,7 @@ test('WOW CHAT • invalid login correction and native owner handoff use one req
   assert.notEqual(await user.getAttribute('aria-invalid'),'true');
   assert.equal(await user.inputValue(),'');
   assert.equal(await password.inputValue(),'');
-  assert(await user.evaluate(el=>document.activeElement===el));
+  assert.equal(await user.evaluate(el=>document.activeElement===el),false);
 
   // Only a fixture port is available. Nothing is passed to an external app.
   await page.evaluate(()=>{
@@ -338,7 +339,9 @@ for(const engine of [chromium,webkit])test('WOW CHAT • sad login face follows 
   await password.fill('login-fixture-only');await activate(submit);await check(true);
   assert.equal(attempts,1);
   await mascot.evaluate(m=>Promise.all(m.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  assert.equal(await user.evaluate(el=>document.activeElement===el),false);
   await screenshot('sad');
+  await user.tap();
   const original=await mascot.elementHandle();
   for(const [width,height] of [[844,390],[360,420],[320,310],[390,844]]){
     await page.setViewportSize({width,height});
@@ -398,6 +401,6 @@ test('WOW CHAT • connection failure keeps the username and clears the password
   await page.locator('#wfAccountLock .wf-login-face[data-pose=error]').waitFor();
   assert.equal(await user.inputValue(),'fixture_user');
   assert.equal(await password.inputValue(),'');
-  assert(await password.evaluate(el=>document.activeElement===el));
+  assert.equal(await password.evaluate(el=>document.activeElement===el),false);
   assert.deepEqual(errors,[]);
 });

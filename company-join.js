@@ -49,6 +49,8 @@
   let locale=lang,receipt=null,busy=false,error='',inputName='',inputUser='',attempt=null;
   const hint=i=>(hints[locale]||hints.en)[i];
   const standalone=root.WFMarkChatApp===true||business;
+  const touchChat=()=>root.WFMarkChatApp===true&&(root.WFTouchKeyboard?.isTouchDevice?.()||
+   root.navigator?.maxTouchPoints>0||root.matchMedia?.('(any-pointer: coarse)')?.matches===true);
   let syncPassword;
   function clearPassword(){
    const field=panel.querySelector('input[autocomplete=new-password]');
@@ -98,11 +100,20 @@
     note.id='wowJoinHelp';password.setAttribute('aria-describedby',note.id);
    }
    form.append(note,send,message);panel.append(form);
+   // Keep native constraint checks, but announce the first invalid field in place.
+   if(root.WFMarkChatApp===true)form.addEventListener('invalid',event=>{
+    if(!touchChat())return;
+    event.preventDefault();
+    if(event.target!==inputs.find(input=>!input.validity.valid))return;
+    event.target.setAttribute('aria-invalid','true');message.textContent=event.target.validationMessage;
+    event.target.scrollIntoView({block:'nearest'});
+   },true);
    form.onsubmit=async event=>{
     event.preventDefault();if(busy||!form.reportValidity())return;
     inputName=inputs[0].value.trim();inputUser=inputs[1].value.trim();
     function invalid(index,copy){
-      inputs[index].setAttribute('aria-invalid','true');inputs[index].focus();message.textContent=copy;
+      inputs[index].setAttribute('aria-invalid','true');message.textContent=copy;
+      if(touchChat())inputs[index].scrollIntoView({block:'nearest'});else inputs[index].focus();
     }
     if(!inputName)return invalid(0,hint(0));
     if(!/^[\p{L}\p{N}._@-]{3,64}$/u.test(inputUser.normalize('NFC').toLowerCase().normalize('NFC')))return invalid(1,hint(1));

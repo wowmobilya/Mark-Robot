@@ -310,7 +310,7 @@
         check.addEventListener('change',()=>{if(current())task.done=check.checked;});
         const remove=button('×',()=>{
           if(!current())return;
-          tasks.splice(tasks.indexOf(task),1);drawTasks();ui.taskInput.focus();
+          tasks.splice(tasks.indexOf(task),1);drawTasks();if(!root.WFChat?.needsFieldTap?.())ui.taskInput.focus();
         });
         remove.setAttribute('aria-label',t('taskRemove')+' · '+task.text);
         label.append(check,caption);row.append(label,remove);ui.tasksList.append(row);
@@ -400,7 +400,7 @@
     function useTranscript(text){
       const combined=[draft.trim(),text].filter(Boolean).join('\n');
       if(combined.length>maxPrompt){notice(t('tooLong'));return false;}
-      draft=combined;ui.question.value=draft;notice(t('transcribed'));ui.question.focus();return true;
+      draft=combined;ui.question.value=draft;notice(t('transcribed'));if(!root.WFChat?.needsFieldTap?.())ui.question.focus();return true;
     }
     function startDictation(){
       if(!current()||doc.hidden||!dictationLanguage||busy()||clip)return;
@@ -722,12 +722,12 @@
       const task=request||voiceRequest;request=null;voiceRequest=null;
       const restoreFocus=doc.activeElement===ui?.stop;
       task?.abort();notice(t('canceled'));drawControls();
-      if(restoreFocus&&current())(clip?ui.transcript:ui.submit).focus({preventScroll:true});
+      if(restoreFocus&&current()&&(!clip||!root.WFChat?.needsFieldTap?.()))(clip?ui.transcript:ui.submit).focus({preventScroll:true});
     }
     function reset(){
       if(!current()||busy())return;
       draft='';attempt=null;useWeb=false;useVoice=false;turns.length=0;clearClip();clearImage();
-      ui.question.value='';notice('');drawHistory();drawControls();ui.question.focus();
+      ui.question.value='';notice('');drawHistory();drawControls();if(!root.WFChat?.needsFieldTap?.())ui.question.focus();
     }
     function copyConversation(){
       if(!current()||!turns.length||!root.navigator.clipboard?.writeText)return;
@@ -818,7 +818,7 @@
             notice(doc.hidden?t('clipPaused'):'');
           }
           drawControls();
-          if(clip&&!doc.hidden)ui.transcript.focus({preventScroll:true});
+          if(clip&&!doc.hidden&&!root.WFChat?.needsFieldTap?.())ui.transcript.focus({preventScroll:true});
         };
         device.onerror=()=>{if(recorder===item){finishRecording(false);notice(t('recordFailed'));}};
         device.start(250);item.timer=setTimeout(()=>{if(recorder===item)finishRecording(true);},maxRecordingMs);
@@ -843,7 +843,7 @@
       }catch(error){if(current()&&voiceRequest===task)notice(error?.message||t('voiceFailed'));}
       finally{if(voiceRequest===task){voiceRequest=null;drawControls();}}
     }
-    function discardClip(){if(current()&&!voiceRequest){clearClip();notice('');drawControls();ui.question.focus();}}
+    function discardClip(){if(current()&&!voiceRequest){clearClip();notice('');drawControls();if(!root.WFChat?.needsFieldTap?.())ui.question.focus();}}
     function visibilityChanged(){
       if(!ui)return;
       if(!current()){unmount();return;}
@@ -985,7 +985,7 @@
           const suggestion=button(t(key),()=>{
             if(!current()||busy()||draft.trim())return;
             draft=t(key+'Draft')+(['deviceSummary','deviceTasks'].includes(key)?'\n':'');
-            question.value=draft;question.focus({preventScroll:true});drawControls();
+            question.value=draft;if(!root.WFChat?.needsFieldTap?.())question.focus({preventScroll:true});drawControls();
           });
           if(icon)suggestion.prepend(icon(shape));
           suggestions.append(suggestion);
@@ -1010,7 +1010,7 @@
         event.preventDefault();
         const value=taskInput.value.trim();
         if(!current()||!value||tasks.length>=40)return;
-        tasks.push({text:value,done:false});taskInput.value='';drawTasks();taskInput.focus();
+        tasks.push({text:value,done:false});taskInput.value='';drawTasks();if(!root.WFChat?.needsFieldTap?.())taskInput.focus();
       });
       const tasksContent=el('div');tasksContent.append(taskForm,tasksList);
       tasksPanel.append(el('summary',t('todayTasks')),tasksContent);
@@ -1109,7 +1109,7 @@
       makeVariant.hidden=true;
       const imageReview=el('div',null,'wf-chat-cloud-attachment');
       const imageThumb=el('img');imageThumb.alt=t('imageAlt');imageThumb.decoding='async';
-      const imageRemove=button(t('imageRemove'),()=>{clearImage();drawControls();question.focus();});
+      const imageRemove=button(t('imageRemove'),()=>{clearImage();drawControls();if(!root.WFChat?.needsFieldTap?.())question.focus();});
       const imageNote=el('div'),imageCaption=el('strong'),imageCloudNote=el('p');
       imageNote.append(imageCaption,imageCloudNote);
       const enhance=button(t('photoLocal'),enhancePhoto);enhance.hidden=true;

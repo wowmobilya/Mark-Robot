@@ -31,7 +31,11 @@
       }catch(_){if(d.open)status.textContent=t[9];}
       finally{pending=false;input.disabled=send.disabled=false;}
     };
-    input.focus();
+    if(!root.WFChat?.needsFieldTap?.())input.focus();
+    else form.addEventListener('invalid',event=>{
+      event.preventDefault();input.setAttribute('aria-invalid','true');status.textContent=input.validationMessage;
+      input.oninput=()=>{input.removeAttribute('aria-invalid');status.textContent='';input.oninput=null;};
+    },true);
   }
   function percentage(result,choice){
     const total=result.yes+result.no,yes=total?Math.round(100*result.yes/total):0;

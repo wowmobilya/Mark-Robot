@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 28,
-  "versionName": "1.0.27",
-  "size": 14848608,
-  "sha256": "54a72709bd7be1cace9ac01191e6b00a9622024f1ec447d80e32d4fad0f19c85",
+  "versionCode": 29,
+  "versionName": "1.0.28",
+  "size": 14901856,
+  "sha256": "9210fc43d28caba07f79074bc00b26b7a8a06d3076f5d5d78c1e5a0b5a906880",
   "notes": {
-    "en": "Track sending in the message bubble, call back with one tap and slide between rankings and your profile. Answer supported calls from the lock screen with the required permissions.",
-    "ar": "تابع الإرسال داخل الرسالة، وعاود الاتصال بلمسة، وبدّل بين الترتيب وملفك بالسحب. يمكنك الرد من شاشة القفل على الأجهزة المدعومة بعد منح الأذونات.",
-    "tr": "Mesaj durumunu balonda görün, tek dokunuşla geri arayın ve sıralama ile profil arasında kaydırın. Gerekli izinlerle desteklenen cihazlarda kilit ekranından yanıtlayın.",
-    "fr": "Suivez l’envoi dans la bulle, rappelez en un geste et balayez entre classement et profil. Répondez depuis l’écran verrouillé sur les appareils compatibles avec les autorisations requises.",
-    "ru": "Статус отправки виден в сообщении. Перезванивайте одним касанием и переключайтесь между рейтингом и профилем. С нужными разрешениями отвечайте с экрана блокировки на совместимых устройствах."
+    "ar": "دليلان داخل الجوائز بلغة التطبيق، أحدهما لصاحب الشركة والآخر للعامل. شاهد كيف يتحوّل الإنجاز إلى نقاط. تفاعل وعلّق على الحالات، وكبّر الصور بإصبعين. تنقّل بسلاسة، وافتح لوحة المفاتيح بلمس حقل الكتابة.",
+    "en": "Watch the owner or employee rewards guide in your app language. See how good work earns points. React and comment on statuses, pinch to zoom photos and swipe between tabs. The keyboard opens when you tap a text field.",
+    "tr": "Ödüllerde uygulama dilinde şirket sahibi ve çalışan için ayrı videolar var. Emeğin nasıl puana dönüştüğünü görün. Durumlara tepki verin veya yorum yapın, fotoğrafları iki parmakla büyütün. Klavye yazı alanına dokununca açılır.",
+    "fr": "Dans les récompenses, un guide dans votre langue est adapté à votre rôle. Découvrez comment le travail est valorisé en points. Réagissez aux statuts, commentez et zoomez avec deux doigts. Le clavier apparaît au toucher du champ de saisie.",
+    "ru": "В наградах доступно отдельное видео для владельца и сотрудника на языке приложения. Узнайте, за что дают баллы. Реагируйте на статусы, оставляйте комментарии и увеличивайте фото двумя пальцами. Клавиатура открывается при касании поля ввода."
   }
 }

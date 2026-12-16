@@ -1031,6 +1031,12 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inl
 
 /* A mounted tab keeps the bottom navigation and the inbox's scroll position. */
 #page-chat .wf-chat:has(> dialog[data-chat-pane][open]) > :is(.wf-chat-side,.wf-chat-main) {visibility:hidden;pointer-events:none}
+/* Even the shell's .01ms reduced-motion transition delays inherited visibility
+   until the next frame. Restore keyboard and touch targets in the closing turn. */
+@media(prefers-reduced-motion:reduce){
+  html[data-wf-chat-app] #page-chat .wf-chat > :is(.wf-chat-side,.wf-chat-main),
+  html[data-wf-chat-app] #page-chat .wf-chat > :is(.wf-chat-side,.wf-chat-main) * {transition-duration:0s!important}
+}
 #page-chat .wf-chat > dialog[data-chat-pane][open] {
   position:fixed;inset:0;z-index:120;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;
   margin:0;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;animation:none;transform:none;
@@ -1043,3 +1049,17 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inl
 #page-chat .wf-chat > dialog[data-chat-pane][open]:not([data-mode=list],[data-tab-home=true]) ~ .wf-chat-dock {display:none}
 #page-chat .wf-chat > .wf-chat-dock button {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #page-chat .wf-chat > dialog[data-chat-pane] :is(.ws-body,.wr-content) {overscroll-behavior-y:contain}
+#page-chat .wf-chat > dialog[data-chat-pane][data-mode=list] .ws-body {animation:none}
+#page-chat :is(.wf-chat-avatar-preview,.wf-chat-contact-profile>div)[role=button] {
+  cursor:zoom-in;touch-action:manipulation;border-radius:50%;
+}
+#page-chat :is(.wf-chat-avatar-preview,.wf-chat-contact-profile>div)[role=button]:focus-visible {
+  outline:2px solid var(--brand-primary,#176880);outline-offset:3px;
+}
+#page-chat .wf-chat-photo-progress {
+  display:block;inline-size:min(9rem,90%);block-size:4px;margin-inline:auto;
+  accent-color:var(--brand-primary,#176880);pointer-events:none;
+}
+#page-chat .wf-chat-photo-progress[hidden] {display:none}
+#page-chat .wf-chat-photo-stage .wf-chat-photo-progress {position:absolute;inset-block-start:0;inset-inline:0;inline-size:100%}
+#page-chat .wf-chat-contact-profile>div[role=button] {justify-self:center;inline-size:fit-content}

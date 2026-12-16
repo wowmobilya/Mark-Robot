@@ -240,19 +240,19 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-emoji-tools svg{
 html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wf-chat-room-search>svg[data-wow-glyph]{color:var(--wow-ink-blue)}
 @media(prefers-reduced-motion:no-preference){
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-dock[data-active]::before{
-    transition:transform .32s var(--wow-move),background-color .21s ease-out;
+    transition:transform .14s var(--wow-move),background-color .12s ease-out;
   }
-  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-dock button[aria-current=page] svg,
+  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wf-chat-dock button[aria-current=page] svg{
+    animation:wow-symbol-select .16s var(--wow-settle)
+  }
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wf-login-field:focus-within .wf-login-symbol svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfChatAccess button[data-state=allowed] i{
     animation:wow-symbol-select .32s var(--wow-settle)
   }
-  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button,summary) svg,,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary) svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image::before{
     transition:scale .17s var(--wow-settle),rotate .18s var(--wow-move),color .16s;transform-origin:center
   }
-  html[data-mark-app]:not([data-wf-motion=reduced]) #wfAccountLock :is(button,summary):active svg,,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) :is(#wfAccountLock,#page-chat,#wfChatAccess) :is(button,summary):active svg,
   html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #wfAccountLock .wow-qr-image:active::before{
     scale:.9;rotate:-5deg;transition-duration:65ms

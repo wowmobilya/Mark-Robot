@@ -9,12 +9,19 @@
         !root.WFAccountAccess?.can('chat.view')||root.WFAccountAccess.isRevalidating?.())deny();
     return JSON.stringify([active.workspaceId,active.userId,active.sessionVersion,active.authGeneration]);
   };
-  async function request(action,data={}){
-    if(!['list','media','view','post','viewers','delete'].includes(action))deny();
-    const actor=identity(), check=()=>{if(identity()!==actor)deny();};
+  async function request(action,data={},options={}){
+    if(!['list','media','view','post','viewers','delete','feedback'].includes(action))deny();
+    const actor=identity(), check=()=>{
+      if(identity()!==actor||action==='feedback'&&!root.WFAccountAccess.can('chat.edit'))deny();
+    };
+    check();
+    if(action==='feedback'&&(![null,'like','dislike'].includes(data.reaction)||
+       typeof data.comment!=='string'||Array.from(data.comment).length>500))deny();
     if(action==='post'&&(!root.WFAccountAccess.can('chat.edit')||!data.file?.size||data.file.size>20*1024*1024))deny();
-    const payload=action==='list'?{}:action==='post'?data:{id:data.id};
-    const result=await root.WFCloud.request('chat.status.'+action,payload,{assertAuthorized:check});
+    const payload=action==='list'?{}:action==='post'?data:
+      action==='feedback'?{id:data.id,reaction:data.reaction,comment:data.comment}:{id:data.id};
+    const result=await root.WFCloud.request('chat.status.'+action,payload,{assertAuthorized:check,
+      ...(action==='media'&&options?.signal?{signal:options.signal}:{})});
     check();
     if(action==='media'){
       const url=new URL(result.url);

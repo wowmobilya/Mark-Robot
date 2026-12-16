@@ -19,6 +19,7 @@
     ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],
     ['assistant','mark'],['server','mark']]);
   function actionApps(action,payload){
+    if(action==='workerRewards.guide')return ['chat'];
     if(['chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
     if(action.startsWith('app.')){
       const id=action.length<=80&&/^app\.([a-z][a-z0-9-]{0,39})\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.exec(action)?.[1];
@@ -640,7 +641,7 @@
       const abort=()=>controller?.abort(signal.reason);
       signal?.addEventListener('abort',abort,{once:true});
 
-      const status=/^chat\.status\.(list|media|post|view|viewers|delete|settings|configure|restrict)$/.test(action);
+      const status=action==='workerRewards.guide'||/^chat\.status\.(list|media|post|view|viewers|delete|feedback|settings|configure|restrict)$/.test(action);
       const publishing=action==='chat.status.post';
       const timeout=controller?setTimeout(()=>controller.abort(),publishing?90000:15000):null;
       let response,body;
@@ -649,7 +650,7 @@
         const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
         const team=action==='team.issue'||action==='team.redeem';
         const endpoint=team?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-team-entry'):status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-        if(team&&endpoint===config.endpoint)throw failure('CLOUD_UNCONFIGURED');
+        if((team||action==='workerRewards.guide')&&endpoint===config.endpoint)throw failure('CLOUD_UNCONFIGURED');
         let content;
         if(publishing){
           delete headers['Content-Type'];

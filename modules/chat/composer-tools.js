@@ -199,7 +199,7 @@
         if(panel!==d)return;
         const restoreFocus=focus&&valid();
         d.close();
-        if(restoreFocus&&scope()===room&&active())draft.focus({preventScroll:true});
+        if(restoreFocus&&scope()===room&&active()&&!root.WFChat?.needsFieldTap?.())draft.focus({preventScroll:true});
       }
       d.addEventListener('close',()=>{
         // No draft history survives a closed dialog or a room switch.

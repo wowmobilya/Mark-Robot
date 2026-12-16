@@ -32,7 +32,7 @@ async function launch(t,locale){
   const workspaceId='60000000-0000-4000-8000-000000000068';
   const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'Test',username:'chat_employee',
     status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
-  const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'Test group',unread:0};
+  const room={id:'00000000-0000-4000-8000-000000000002',kind:locale==='ar'?'team':'group',role:'owner',name:'Test group',unread:0};
   const config=fs.readFileSync(path.join(root,'modules/platform/cloud/wow-cloud-config.js'),'utf8');
   const local='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,projectUrl:origin,
     endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})+';';
@@ -174,6 +174,7 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   await rewards.locator('.wr-profile .wr-avatar img:not([hidden])').waitFor();
   assert.equal(await mine.getAttribute('aria-pressed'),'true');
   assert.ok(await rewards.locator('.wr-content').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.equal(await rewards.locator('[data-reward-action=teamIdea]').count(),locale==='ar'?1:0);
   await screenshot(p,locale+'-mine');
   await standings.tap();
   await rewards.locator('[data-reward-account]').first().tap();
@@ -206,6 +207,13 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   await p.waitForFunction(()=>Object.keys(localStorage).some(k=>/^wow_paper_[0-9a-f]{64}$/.test(k)&&localStorage.getItem(k)==='Bold'));
   await wake(p);
   assert.equal(await p.locator('html').getAttribute('data-wow-pattern'),'bold');
+  if(locale==='ar'){
+    await touch(p,'rewards');await inspect(p,'rewards');await mine.tap();
+    await rewards.locator('[data-reward-action=teamIdea]').tap();
+    await p.locator('.wf-chat-back:visible').first().waitFor();
+    assert.equal(await rewards.count(),0);
+    assert.equal(await p.evaluate(()=>document.activeElement.matches('input,textarea')),false);
+  }
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);
 });

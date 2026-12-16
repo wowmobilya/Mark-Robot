@@ -135,12 +135,12 @@ test('a verified remote session opens only its scoped cache and creates cloud me
   for(const name of ['wf_cloud_outbox','wf_cloud_meta','wf_cloud_conflicts'])assert(created.some(row=>row.name===name&&row.keyPath==='id'));
 });
 test('cloud startup requires initial authorized pull only for remote workspaces',async()=>{
-  for(const remote of [false,true]){
+  for(const remote of [false,true])for(const standalone of [undefined,"accounting","showroom"]){
     const calls=[];const engine={async start(options){calls.push(copy(options));if(remote)throw Error('REMOTE_INITIAL_SYNC_REQUIRED');}};
-    const context=vm.createContext({initDB:async()=>({}),WFCloudClient:{isRemoteMode:()=>remote},WFCloud:{},
+    const context=vm.createContext({WFBusinessApp:standalone,initDB:async()=>({}),WFCloudClient:{isRemoteMode:()=>remote},WFCloud:{},
       WFCloudSync:{create:()=>engine},dispatchEvent(){},CustomEvent:class{},wfApplyCloudChanges(){}});context.window=context;
     vm.runInContext('let WF_CLOUD_INITIALIZING=null;\n'+extract('wfInitializeCloudSync'),context);
     if(remote)await assert.rejects(context.wfInitializeCloudSync(),/REMOTE_INITIAL_SYNC_REQUIRED/);else await context.wfInitializeCloudSync();
-    assert.deepEqual(calls,[{seedExisting:!remote,initialPull:remote}]);
+    assert.deepEqual(calls,[{seedExisting:!remote,initialPull:remote,resumeComplete:!!standalone}]);
   }
 });

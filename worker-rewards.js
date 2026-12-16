@@ -66,6 +66,27 @@
     refresh:'تحديث|Refresh|Yenile|Actualiser|Обновить',
     saving:'جارٍ تأكيد العملية…|Confirming changes…|İşlem doğrulanıyor…|Confirmation en cours…|Подтверждение изменений…',
     guide:'كيف تُحتسب المكافآت؟|How rewards work|Ödüller nasıl hesaplanır?|Comment fonctionnent les récompenses ?|Как начисляются награды',
+    video:'فيديو|Video|Video|Vidéo|Видео',
+    teamIdea:'افتح مجموعة الفريق|Open the team group|Ekip grubunu aç|Ouvrir le groupe de l’équipe|Открыть группу команды',
+    ideaPrompt:'عندك فكرة؟ اكتب ملاحظتك والحل المقترح والنتيجة المتوقعة في مجموعة الفريق.|Got an idea? Tell the team what you noticed, your solution and its expected impact.|Bir fikrin mi var? Gözlemini, önerini ve beklediğin sonucu ekibinle paylaş.|Une idée ? Indiquez à l’équipe le problème, la solution et le résultat attendu.|Есть идея? Опишите команде проблему, решение и ожидаемый результат.',
+    videoGuide:'شاهد شرح المكافآت|Watch the rewards guide|Ödül rehberini izle|Voir le guide des récompenses|Посмотреть видео о наградах',
+    videoLanguage:'العربية|English|Türkçe|Français|Русский',
+    captions:'النص المصاحب|Captions|Altyazılar|Sous-titres|Субтитры',
+    noCaptions:'تعذّر تحميل النص المصاحب.|Captions could not load.|Altyazılar yüklenemedi.|Sous-titres indisponibles.|Не удалось загрузить субтитры.',
+    videoError:'تعذّر تشغيل الفيديو. تحقّق من اتصالك وحاول مجددًا.|Couldn’t play the video. Check your connection and try again.|Video oynatılamadı. Bağlantınızı kontrol edip tekrar deneyin.|Lecture impossible. Vérifiez votre connexion et réessayez.|Не удалось воспроизвести видео. Проверьте соединение и повторите попытку.',
+    retryVideo:'إعادة المحاولة|Try again|Tekrar dene|Réessayer|Повторить',
+    playVideo:'تشغيل الفيديو|Play video|Videoyu oynat|Lire la vidéo|Воспроизвести видео',
+    loadingVideo:'جارٍ تحميل الفيديو…|Loading video…|Video yükleniyor…|Chargement de la vidéo…|Загрузка видео…',
+    ownerVideo:'المكافآت لصاحب الشركة|Rewards for owners|İşveren için ödül rehberi|Primes · Propriétaire|Награды для владельца',
+    employeeVideo:'المكافآت للموظف|Rewards for employees|Çalışan için ödül rehberi|Primes · Employé|Награды для сотрудника',
+    videoDenied:'لا يملك حسابك صلاحية مشاهدة هذا الفيديو.|Your account cannot view this video.|Hesabınız bu videoyu izleyemez.|Votre compte ne permet pas de voir cette vidéo.|Вашему аккаунту недоступно это видео.',
+    pauseVideo:'إيقاف مؤقت|Pause|Duraklat|Mettre en pause|Пауза',
+    replayVideo:'إعادة تشغيل الفيديو|Replay video|Tekrar oynat|Revoir la vidéo|Посмотреть снова',
+    seekVideo:'موضع التشغيل|Playback position|Oynatma konumu|Position de lecture|Позиция воспроизведения',
+    expandVideo:'ملء الشاشة|Fill screen|Tam ekran|Plein écran|На весь экран',
+    shrinkVideo:'العرض في إطار|Show in frame|Çerçevede göster|Afficher dans un cadre|В окне',
+    muteVideo:'كتم الصوت|Mute|Sesi kapat|Couper le son|Выключить звук',
+    soundVideo:'تشغيل الصوت|Unmute|Sesi aç|Activer le son|Включить звук',
     standingsAt:'آخر ترتيب مؤكّد|Last verified standings|Son doğrulanmış sıralama|Dernier classement vérifié|Последний подтверждённый рейтинг',
     offline:'بدون اتصال. تتحدّث النتائج عند عودة الشبكة.|Offline. Results refresh when you reconnect.|Çevrimdışısınız. Bağlanınca sonuçlar yenilenir.|Hors ligne. Les résultats seront actualisés à la reconnexion.|Нет сети. Результаты обновятся после подключения.',
     offlineEdit:'اتصل بالإنترنت لتأكيد التغييرات.|Connect to confirm changes.|Değişiklikleri doğrulamak için bağlanın.|Connectez-vous pour confirmer les modifications.|Подключитесь к сети для подтверждения изменений.',
@@ -81,8 +102,9 @@
     nobody:'بدون مساعد|No assistant|Asistan yok|Aucun assistant|Без помощника',
     scope:'يمكن لمساعد واحد تعديل نقاط الآخرين فقط. تبقى المدفوعات للإدارة.|One assistant can adjust others’ points. Only the owner can record payments.|Bir asistan başkalarının puanlarını düzenleyebilir. Ödemeleri yalnızca iş sahibi kaydeder.|Un assistant peut modifier les points des autres. Seul le propriétaire enregistre les paiements.|Один помощник может менять баллы других сотрудников. Только владелец отмечает выплаты.',
     board:'ترتيب الفريق|Team standings|Ekip sıralaması|Classement de l’équipe|Рейтинг команды',
-    points:'نقطة|points|puan|points|баллы',
+    points:'نقطة|points|puan|points|баллов',
     search:'ابحث بالاسم|Search by name|Ada göre ara|Chercher par nom|Поиск по имени',
+    quickSearch:'بحث|Search|Ara|Chercher|Поиск',
     order:'عرض الترتيب|Sort standings|Sıralama|Trier le classement|Порядок',
     high:'الأعلى نقاطًا|Highest points|En yüksek puan|Points décroissants|По убыванию',
     low:'الأقل نقاطًا|Lowest points|En düşük puan|Points croissants|По возрастанию',
@@ -121,6 +143,12 @@
     calc:'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM8 7h8M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2',
     check:'m4 12 5 5L20 6',adjust:'M4 12h16',
     down:'m6 9 6 6 6-6',
+    play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z',
+    pause:'M8 5v14m8-14v14',
+    expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
+    shrink:'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
+    sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+    silent:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
     eye:'M2 12q10-16 20 0-10 16-20 0Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     hide:'m3 3 18 18M6 6q-3 2-4 6 5 8 13 6m-5-13q8-1 12 7l-3 4m-9-6a3 3 0 0 0 4 4',
     gift:'M3 8h18v4H3zM5 12v9h14v-9m-7-4v13M12 8C4 8 4 3 7.5 3Q11 3 12 8C20 8 20 3 16.5 3Q13 3 12 8',
@@ -140,17 +168,71 @@
     const s=el('span','icon');s.setAttribute('aria-hidden','true');s.dataset.icon=id;
     s.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[id]+'"/></svg>';return s;
   }
-  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present}){
+  // A fresh grant is mandatory even when the ciphertext was downloaded previously.
+  // Keep the key and all clear bytes out of persistent storage and request URLs.
+  async function guideAsset(grant,role,locale,signal,reload){
+    if(grant?.edition!=='728'||grant.role!==role||typeof grant.key!=='string'||
+       !/^[A-Za-z0-9+/]{43}=$/.test(grant.key))throw Error('ACCESS_DENIED');
+    const raw=Uint8Array.from(atob(grant.key),c=>c.charCodeAt(0));
+    const key=await root.crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    raw.fill(0);signal.throwIfAborted();
+    const name=role+'-'+locale,url=new URL('/chat/rewards-guide/728/'+name+'.bin',root.location.origin).href;
+    const limit=32*1024*1024,mime='application/octet-stream';
+    let cache,response;
+    try{
+      cache=await root.caches.open('wow-chat-rewards-sealed-728');
+      if(!reload)response=await cache.match(url);
+    }catch{/* A disabled cache does not prevent authorized playback. */}
+    signal.throwIfAborted();
+    const cached=!!response;
+    if(!cached)response=await root.fetch(url,{signal,mode:'same-origin',credentials:'omit',
+      redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
+    const size=Number(response.headers.get('content-length'));
+    if(response.status!==200||response.redirected||((!cached||response.url)&&response.url!==url)||
+       response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==mime||
+       size>limit||!response.body){
+      await response.body?.cancel();throw Error('INVALID_GUIDE');
+    }
+    const reader=response.body.getReader(),parts=[];
+    let total=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(signal.aborted||total>limit){await reader.cancel();throw Error('INVALID_GUIDE');}
+      parts.push(value);
+    }
+    if(total<56||(!response.headers.has('content-encoding')&&size&&size!==total))throw Error('INVALID_GUIDE');
+    const sealed=new Blob(parts,{type:mime}),bytes=new Uint8Array(await sealed.arrayBuffer());
+    signal.throwIfAborted();
+    const additionalData=new TextEncoder().encode('WOW-728/'+name);
+    const clear=new Uint8Array(await root.crypto.subtle.decrypt({
+      name:'AES-GCM',iv:bytes.subarray(0,12),tagLength:128,additionalData
+    },key,bytes.subarray(12)));
+    try{
+      signal.throwIfAborted();
+      const length=new DataView(clear.buffer).getUint32(0,false),offset=4+length;
+      if(length<8||length>128*1024||clear.length-offset<16||
+         new DataView(clear.buffer).getUint32(offset+4,false)!==0x66747970)throw Error('INVALID_GUIDE');
+      const text=new TextDecoder('utf-8',{fatal:true}).decode(clear.subarray(4,offset));
+      if(!/^WEBVTT(?:\s|$)/.test(text)||!text.includes('-->'))throw Error('INVALID_GUIDE');
+      if(cache&&!cached)cache.put(url,new Response(sealed)).catch(()=>{});
+      return {movie:new Blob([clear.subarray(offset)],{type:'video/mp4'}),captions:new Blob([text],{type:'text/vtt'})};
+    }finally{clear.fill(0);}
+  }
+  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present,openTeam}){
     if(typeof request!=='function'||typeof current!=='function'||!current()||doc.getElementById('wfWorkerRewards'))return null;
     const raw=typeof language==='function'?language():language;
-    const lang=String(raw||doc.documentElement.lang).split('-')[0];
+    const lang=String(raw||doc.documentElement.lang).toLowerCase().split(/[-_]/)[0];
     const locale=['ar','en','tr','fr','ru'].includes(lang)?lang:'ar';
     const index=['ar','en','tr','fr','ru'].indexOf(locale);
     const t=id=>copy[id].split('|')[index];
     const number=new Intl.NumberFormat(locale);
     const dollars=locale==='ar'?{format:n=>number.format(n)+' دولار'}:new Intl.NumberFormat(locale,{style:'currency',currency:'USD',maximumFractionDigits:0});
     const timestamp=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'});
-    const score=n=>number.format(n)+' '+t('points');
+    const plurals=locale==='ru'?new Intl.PluralRules(locale):null;
+    const pointUnit=n=>plurals?({one:'балл',few:'балла'}[plurals.select(n)]||t('points')):t('points');
+    const score=n=>number.format(n)+' '+pointUnit(n);
     const signed=n=>(n>0?'+':'')+score(n);
     const prior=doc.activeElement,stop=new AbortController(),{signal}=stop;
     const dialog=el('dialog');dialog.id='wfWorkerRewards';dialog.lang=locale;dialog.dir=locale==='ar'?'rtl':'ltr';
@@ -164,9 +246,10 @@
     let board,viewId,epoch=0,writing=false,review,restore,query='',sort='high',group='allTeam',anchor=null,concealed=false;
     const observer=new MutationObserver(check);
     const chat=root.WFMarkChatApp===true;
+    if(chat)heading.autofocus=true;
     const source=chat?avatarSource:null;
     const segments=chat?el('div','segments'):null;
-    let homeSection='standings',rosterOffset=0,filtersOpen=false;
+    let homeSection='standings',rosterOffset=0,filtersOpen=false,closeVideo;
     if(segments){
       segments.hidden=true;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
       function select(id){
@@ -198,24 +281,38 @@
       segments.addEventListener('pointerdown',event=>{
         release();swiped=false;
         if(event.button!==0||!event.isPrimary||!atHome())return;
-        drag={id:event.pointerId,x:event.clientX,y:event.clientY,from:homeSection,width:(segments.clientWidth-8)/2};
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,
+          from:homeSection,width:(segments.clientWidth-8)/2,still:isStill()};
       });
       segments.addEventListener('pointermove',event=>{
         if(!drag||event.pointerId!==drag.id)return;
         const dx=event.clientX-drag.x,dy=Math.abs(event.clientY-drag.y);
-        if(Math.max(Math.abs(dx),dy)<8)return;
-        swiped=true;
-        if(Math.abs(dx)<1.5*dy)return release();
-        if(!segments.hasPointerCapture(drag.id))segments.setPointerCapture(drag.id);
-        if(isStill())return;
+        if(!swiped){
+          if(Math.max(Math.abs(dx),dy)<6)return;
+          swiped=true;
+          if(Math.abs(dx)<1.5*dy)return release();
+          segments.setPointerCapture(drag.id);
+          if(!drag.still)segments.dataset.dragging='';
+        }
+        if(drag.still)return;
         const shift=Math.max(0,Math.min(drag.width,(drag.from==='mine'?drag.width:0)+dx*forward));
-        segments.dataset.dragging='';segments.style.setProperty('--wr-slide',shift*forward+'px');
+        segments.style.setProperty('--wr-slide',shift*forward+'px');
       });
       segments.addEventListener('pointerup',event=>{
         if(!drag||event.pointerId!==drag.id)return;
         const dx=(event.clientX-drag.x)*forward,dy=Math.abs(event.clientY-drag.y),from=drag.from;
+        // A fast touch may have only down/up samples. A small slow drift is still a tap.
+        const distance=Math.abs(dx),elapsed=event.timeStamp-drag.time;
+        const flick=event.pointerType!=='mouse'&&distance>=14&&elapsed<=120&&distance>=elapsed*.16;
+        const horizontal=distance>=dy*1.5&&(distance>=25||flick);
+        swiped=swiped||horizontal||dy>=8;
         release();
-        if(swiped&&from===homeSection&&Math.abs(dx)>=Math.max(25,dy*1.5))select(dx>0?'mine':'standings');
+        if(horizontal&&from===homeSection)select(dx>0?'mine':'standings');
+        // Some touch browsers suppress the compatibility click after a rapid drag.
+        if(!swiped&&event.pointerType==='touch'){
+          const tab=event.target.closest('[data-reward-section]:enabled');
+          if(tab){swiped=true;select(tab.dataset.rewardSection);}
+        }
       });
       segments.addEventListener('pointercancel',release);
       segments.addEventListener('lostpointercapture',event=>{if(event.target===segments)release();});
@@ -231,6 +328,7 @@
       }
     },{root:body,rootMargin:'100px'}):null;
     if(source)source.stop.signal.addEventListener('abort',()=>{
+      closeVideo?.();
       photos?.disconnect();
       for(const image of dialog.querySelectorAll('.wr-avatar img'))image.remove();
     },{once:true,signal});
@@ -271,6 +369,7 @@
     }
     function dispose(){
       if(signal.aborted)return;
+      closeVideo?.();
       stop.abort();observer.disconnect();photos?.disconnect();epoch++;dialog.close();dialog.remove();
       board=review=restore=null;
       if(prior?.isConnected&&!prior.closest('[hidden],[inert]'))prior.focus({preventScroll:true});
@@ -289,6 +388,7 @@
     }
     function goBack(){
       if(writing||!check())return;
+      if(closeVideo){closeVideo();return;}
       if(review){restore();return;}
       if(!viewId){dispose();return;}
       if(!board||preview||!online()){read();return;}
@@ -297,6 +397,7 @@
       body.scrollTop=anchor?.scroll||0;target?.focus({preventScroll:true});anchor=null;
     }
     function page(id,title){
+      closeVideo?.();
       photos?.disconnect();
       review=restore=null;viewId=id;delegateChanged=false;markHome();heading.textContent=title;
       refresh.disabled=back.disabled=close.disabled=false;back.hidden=!id;
@@ -663,10 +764,167 @@
       };
       field.append(t('assistant'),list);box.append(field,el('p','muted',t('scope')),save);return box;
     }
+    function videoButton(compact=false){
+      const trigger=button('videoGuide',openVideo,null,t(compact?'video':'videoGuide'));
+      trigger.disabled=preview;
+      trigger.prepend(icon('play'));trigger.setAttribute('aria-haspopup','dialog');
+      if(compact){
+        trigger.setAttribute('aria-label',t('video')+' · '+t('guide'));
+        trigger.title=t('videoGuide');
+      }
+      return trigger;
+    }
+    function openVideo(trigger){
+      const role=board?.canManage===true?'owner':'employee';
+      const permitted=()=>chat&&!preview&&!!board&&(board.enabled||board.canManage===true)&&
+        role===(board.canManage===true?'owner':'employee')&&!doc.hidden&&!source?.stop.signal.aborted;
+      if(!permitted()||!atHome()||closeVideo)return;
+      const viewer=el('dialog','viewer'),bar=el('div','videoBar'),title=el('h3','',t(role+'Video'));
+      title.id='wrVideoTitle';viewer.setAttribute('aria-labelledby',title.id);viewer.dataset.role=role;
+      const label=el('div'),stage=el('div','videoStage'),video=el('video'),track=el('track');
+      label.append(title,el('small','muted',t('videoLanguage')));
+      video.playsInline=true;video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+      video.setAttribute('controlslist','nodownload noremoteplayback nofullscreen');
+      video.setAttribute('x-webkit-airplay','deny');video.setAttribute('aria-labelledby',title.id);
+      video.draggable=false;viewer.oncontextmenu=viewer.ondragstart=event=>event.preventDefault();
+      track.kind='captions';track.srclang=locale;track.label=t('videoLanguage');video.append(track);
+      const dismiss=button('closeVideo',end,'close',t('close'));
+      bar.append(label,dismiss);
+      const controls=el('div','videoControls'),clock=el('span','videoTime','0:00'),seek=el('input','videoSeek');
+      clock.dir=seek.dir='ltr';seek.type='range';seek.min=0;seek.max=1;seek.step='0.1';seek.value=0;
+      seek.setAttribute('aria-label',t('seekVideo'));
+      const play=button('playVideo',togglePlay,'play');
+      const mute=button('muteVideo',()=>{video.muted=!video.muted;},'sound');
+      const captions=button('captions',()=>{
+        track.track.mode=track.track.mode==='showing'?'disabled':'showing';
+      },null,'CC');
+      captions.setAttribute('aria-label',t('captions'));captions.title=t('captions');
+      const syncCaptions=()=>captions.setAttribute('aria-pressed',String(track.track.mode==='showing'));
+      video.textTracks.addEventListener('change',syncCaptions);syncCaptions();
+      function changeIcon(control,key,symbol){
+        control.title=t(key);control.setAttribute('aria-label',t(key));control.replaceChildren(icon(symbol));
+      }
+      function expand(full){
+        viewer.dataset.expanded=String(full);
+        changeIcon(size,full?'shrinkVideo':'expandVideo',full?'shrink':'expand');
+      }
+      const size=button('expandVideo',()=>expand(viewer.dataset.expanded!=='true'),'expand');
+      expand(root.matchMedia('(max-width: 600px), (max-height: 500px)').matches);
+      controls.append(seek,play,clock,mute,captions,size);
+      const failure=el('div','videoNotice'),message=el('p'),retry=button('retryVideo',start);
+      const emblem=el('span','videoLoading');
+      emblem.setAttribute('aria-hidden','true');emblem.append(icon('trophy'),icon('play'));
+      message.setAttribute('role','status');failure.append(emblem,message,retry);
+      stage.append(video,failure);viewer.append(bar,stage,controls);dialog.append(viewer);
+      let timer,transfer,movieURL,captionURL;
+      const format=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+      function progress(){
+        if(!Number.isFinite(video.duration)||!video.duration)return;
+        seek.max=video.duration;seek.value=video.currentTime;
+        const text=format(video.currentTime)+' / '+format(video.duration);
+        if(clock.textContent!==text){clock.textContent=text;seek.setAttribute('aria-valuetext',text);}
+      }
+      seek.oninput=()=>{if(Number.isFinite(video.duration))video.currentTime=Number(seek.value);};
+      video.ontimeupdate=video.ondurationchange=progress;
+      video.onvolumechange=()=>changeIcon(mute,video.muted?'soundVideo':'muteVideo',video.muted?'silent':'sound');
+      function syncPlay(){
+        changeIcon(play,video.ended?'replayVideo':video.paused?'playVideo':'pauseVideo',
+          video.ended?'refresh':video.paused?'play':'pause');
+      }
+      video.onplay=video.onpause=video.onended=syncPlay;
+      function togglePlay(){
+        if(play.disabled||!viewer.open||!check()||!permitted())return;
+        if(!video.paused&&!video.ended){video.pause();return;}
+        if(video.ended)video.currentTime=0;
+        video.play().catch(error=>{
+          if(!viewer.open||error.name==='AbortError')return;
+          if(error.name==='NotAllowedError'){syncPlay();play.focus({preventScroll:true});}
+          else failed(error);
+        });
+      }
+      stage.onclick=event=>{if(failure.hidden&&event.target===video)togglePlay();};
+      function releaseMedia(){
+        transfer?.abort();clearTimeout(timer);video.pause();
+        video.removeAttribute('src');track.removeAttribute('src');video.load();
+        if(movieURL)URL.revokeObjectURL(movieURL);
+        if(captionURL)URL.revokeObjectURL(captionURL);
+        movieURL=captionURL=null;
+        for(const item of [seek,play,mute,captions])item.disabled=true;
+      }
+      function failed(error){
+        if(!viewer.open||transfer?.signal.aborted)return;
+        releaseMedia();
+        const denied=[401,403].includes(error?.status)||[error?.code,error?.message].includes('ACCESS_DENIED');
+        emblem.hidden=true;message.classList.remove('wr-spoken');
+        message.textContent=t(denied?'videoDenied':'videoError');failure.hidden=false;retry.hidden=false;
+      }
+      async function start(){
+        if(!viewer.open||!permitted()||!check())return;
+        const reload=!!transfer;
+        releaseMedia();transfer=new AbortController();
+        const active=transfer.signal;
+        emblem.hidden=false;message.classList.add('wr-spoken');
+        message.textContent=t('loadingVideo');retry.hidden=true;failure.hidden=false;
+        label.querySelector('[role=status]')?.remove();
+        timer=setTimeout(failed,30000);
+        try{
+          const grant=await request('guide',{});
+          if(active.aborted||!check()||!permitted())return;
+          const asset=await guideAsset(grant,role,locale,active,reload);
+          if(active.aborted||!check()||!permitted())return;
+          captionURL=URL.createObjectURL(asset.captions);track.src=captionURL;
+          movieURL=URL.createObjectURL(asset.movie);video.src=movieURL;
+          video.onloadedmetadata=()=>{
+            if(active.aborted||!check()||!permitted())return;
+            for(const item of [seek,play,mute,captions])item.disabled=false;
+            progress();togglePlay();
+          };
+          video.onloadeddata=video.onplaying=()=>{
+            if(active.aborted||video.readyState<2)return;
+            clearTimeout(timer);failure.hidden=true;
+          };
+          video.preload='auto';video.load();
+        }catch(error){if(!active.aborted)failed(error);}
+      }
+      video.onerror=()=>{if(video.error)failed(video.error);};
+      track.onerror=()=>{
+        if(!captionURL||!viewer.open)return;
+        captions.disabled=true;
+        if(!label.querySelector('[role=status]')){
+          const note=el('small','muted',t('noCaptions'));note.setAttribute('role','status');label.append(note);
+        }
+      };
+      const life=new AbortController();
+      const mounted=new MutationObserver(()=>{
+        if(!viewer.isConnected||!dialog.open||!viewer.open||!permitted()||viewer.closest('[hidden]'))end();
+      });
+      function end(){
+        if(closeVideo!==end)return;
+        closeVideo=null;life.abort();mounted.disconnect();releaseMedia();track.remove();
+        viewer.close();viewer.remove();
+        if(dialog.open&&dialog.isConnected&&current()&&!doc.hidden){
+          const target=trigger.isConnected?trigger:body.querySelector('[data-reward-action=videoGuide]');
+          target?.focus({preventScroll:true});
+        }
+      }
+      closeVideo=end;viewer.onclose=end;
+      viewer.oncancel=event=>{event.preventDefault();end();};
+      viewer.onkeydown=event=>{
+        if(event.key==='Escape')event.stopPropagation();
+        if(event.key===' '&&!event.target.closest('button,input')){event.preventDefault();togglePlay();}
+      };
+      doc.addEventListener('visibilitychange',()=>{if(doc.hidden)end();},{signal:life.signal});
+      viewer.showModal();
+      mounted.observe(viewer,{attributes:true,attributeFilter:['open']});
+      for(let node=dialog;node;node=node.parentElement){
+        mounted.observe(node,{childList:true,attributes:true,attributeFilter:['open','hidden']});
+      }
+      dismiss.focus({preventScroll:true});start();
+    }
     function renderMine(self){
       const shell=el('section','layout'),summary=el('div','aside'),guide=el('div','card');
       shell.classList.add('wr-mine');shell.append(summary,guide);body.append(shell);
-      guide.append(el('h3','',t('guide')),el('p','',t('rules')));
+      guide.append(el('h3','',t('guide')),videoButton(),el('p','',t('rules')));
       if(!self){
         const person=root.WFAccountAccess?.actor?.();
         const name=person?.id===actorId?person.name:null;
@@ -678,6 +936,13 @@
       }
       const profile=buildProfile(self);
       summary.append(profile);guide.append(el('p','muted',t('scoring')));
+      if(chat&&!preview&&board.enabled&&self.accountId===actorId&&typeof openTeam==='function'){
+        const idea=button('teamIdea',b=>{
+          if(!atHome()||closeVideo||preview||!board?.enabled)return;
+          if(!openTeam(dispose)){b.disabled=true;b.textContent=t('inactive');}
+        });
+        idea.prepend(icon('team'));guide.append(el('p','muted',t('ideaPrompt')),idea);
+      }
       const higher=board.rows.find(r=>r.rank===self.rank-1);
       if(higher||self.rank===1)summary.append(el('p','muted',higher?score(higher.points-self.points)+' '+t('gap'):t('first')));
       if(preview||!online())return;
@@ -705,6 +970,7 @@
       if(!board.enabled){
         shell.classList.add('wr-paused');main.remove();
         aside.append(hero(t('title'),t('off'),t('rules')));
+        if(chat&&board.canManage)aside.append(videoButton());
         if(board.canManage)aside.append(admin());return;
       }
       const rows=board.rows.slice().sort((a,b)=>a.rank-b.rank);
@@ -729,7 +995,8 @@
       if(!self&&sort==='near')sort='high';
       for(const key of self?['high','low','near']:['high','low'])order.add(new Option(t(key),key,false,key===sort));
       const groups=el('div','choices'),reset=button('reset',()=>{
-        search.value=query='';order.value=sort='high';group='allTeam';filter();search.focus({preventScroll:true});
+        search.value=query='';order.value=sort='high';group='allTeam';filter();
+        (chat?tools.querySelector('[data-reward-action=group]'):search).focus({preventScroll:true});
       });
       groups.setAttribute('role','group');groups.setAttribute('aria-label',t('group'));
       for(const key of ['allTeam','podium','recoveryGroup'])groups.append(button(key,()=>{group=key;filter();}));
@@ -740,7 +1007,8 @@
         },'sliders');
         options.id='wrRosterOptions';options.hidden=!filtersOpen;options.append(order,groups,reset);
         toggle.setAttribute('aria-expanded',String(filtersOpen));toggle.setAttribute('aria-controls',options.id);
-        input.hidden=rows.length<5&&!query;tools.append(input,toggle);
+        search.placeholder=t('quickSearch');
+        input.hidden=rows.length<5&&!query;tools.append(input,toggle,videoButton(true));
         if(input.hidden)tools.prepend(el('h3','',t('board')));
         list.setAttribute('aria-label',t('board'));main.append(tools,options,list);
       }else{
@@ -775,7 +1043,7 @@
             const identity=el('span','identity');identity.append(rank,avatar(row));entry.append(identity);
           }else entry.append(rank);
           const value=el('bdi','score',chat?number.format(row.points):score(row.points));
-          if(chat)value.append(el('small','',t('points')));
+          if(chat)value.append(el('small','',pointUnit(row.points)));
           entry.append(person,value);
           if(link){
             entry.type='button';entry.dataset.rewardAccount=row.accountId;

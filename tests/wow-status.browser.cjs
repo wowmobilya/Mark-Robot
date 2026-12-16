@@ -45,6 +45,152 @@ async function setup(t){
 async function shot(page,name){
  if(process.env.STATUS_SCREENSHOTS_DIR)await page.screenshot({path:path.join(process.env.STATUS_SCREENSHOTS_DIR,'status-'+name+'.png')});
 }
+async function feedbackPage(t){
+ const page=await setup(t);
+ await page.evaluate(()=>{
+  const base=request;
+  rows[0].reaction=null;rows[0].comment='';rows[2].reaction=null;rows[2].comment='';
+  rows.splice(1,1); // adjacent colleague and own photos in server order
+  window.request=async(action,data,options)=>{
+   if(action==='media')window.mediaSignal=options?.signal;
+   if(action==='feedback'){
+    requests.push({action,...data});
+    if(window.fail)throw Error('failed');
+    if(window.hold)await new Promise(resolve=>window.finishSave=resolve);
+    const row=rows.find(row=>row.id===data.id);
+    row.reaction=data.reaction;row.comment=data.comment;
+    return {ok:true,reaction:row.reaction,comment:row.comment};
+   }
+   if(action==='viewers')return {seen:[{name:'Sara',viewedAt:rows[0].createdAt,reaction:'dislike',comment:'<img src=x> تجربة'}],unseen:[{name:'Alex',comment:'hidden'}]};
+   if(action==='view'&&window.holdView)await new Promise(resolve=>window.finishView=resolve);
+   return base(action,data);
+  };
+  show('en');
+ });
+ return page;
+}
+test('only confirmed views enable feedback, reactions preserve unsent text and comments preserve reactions',async t=>{
+ const page=await feedbackPage(t);
+ const action=key=>page.locator('[data-action='+key+']');
+ await page.evaluate(()=>window.holdView=true);
+ await page.locator('[data-group=fresh]').first().tap();
+ await page.waitForFunction(()=>window.finishView);
+ assert(await action('like').isDisabled());
+ await page.evaluate(()=>finishView());
+ const field=page.locator('textarea');
+ await field.fill('  draft text  ');
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await page.locator('h2').innerText(),'ليلى أحمد');
+ await action('like').tap();
+ assert.deepEqual(await page.evaluate(()=>requests.at(-1)),{action:'feedback',id:await page.evaluate(()=>rows[0].id),reaction:'like',comment:''});
+ assert.equal(await field.inputValue(),'  draft text  ');
+ assert.equal(await action('like').getAttribute('aria-pressed'),'true');
+ await field.press('Enter');
+ assert.equal(await field.inputValue(),'draft text');
+ await action('dislike').tap();
+ assert.equal(await action('like').getAttribute('aria-pressed'),'false');
+ assert.equal(await action('dislike').getAttribute('aria-pressed'),'true');
+ await action('dislike').tap();
+ assert.equal(await action('dislike').getAttribute('aria-pressed'),'false');
+ assert.deepEqual(await page.evaluate(()=>requests.filter(r=>r.action==='feedback').map(r=>[r.reaction,r.comment])),
+  [['like',''],['like','draft text'],['dislike','draft text'],[null,'draft text']]);
+ await field.fill('👍'.repeat(501));
+ assert(await action('submit').isDisabled());
+ await field.fill('👍'.repeat(500));await action('submit').tap();
+ assert.equal(await page.evaluate(()=>rows[0].comment),'👍'.repeat(500));
+ await field.fill('');await page.getByRole('button',{name:'Delete comment'}).tap();
+ assert.equal(await page.evaluate(()=>rows[0].comment),'');
+ assert.equal(await page.evaluate(()=>sessionStorage.length+localStorage.length),0);
+});
+test('feedback errors retain the draft, prevent duplicate sends, and never change the next status',async t=>{
+ const page=await feedbackPage(t);
+ await page.evaluate(()=>window.fail=true);
+ await page.locator('[data-group=fresh]').first().tap();
+ const field=page.locator('textarea'),send=page.locator('[data-action=submit]');
+ await field.fill('check');await send.tap();
+ await page.getByText(/Request failed/).waitFor();
+ assert.equal(await field.inputValue(),'check');
+ await page.evaluate(()=>{window.fail=false;window.hold=true;});
+ await send.tap();assert(await send.isDisabled());
+ await send.evaluate(button=>button.click());
+ await page.locator('[data-action=next]').tap();
+ await page.evaluate(()=>finishSave());
+ assert.equal(await page.locator('textarea').count(),0);
+ assert.equal(await page.locator('.ws-message').textContent(),'');
+ assert.equal(await page.evaluate(()=>requests.filter(r=>r.action==='feedback').length),2);
+ await page.locator('[data-action=viewers]').tap();
+ assert.equal(await page.locator('.ws-vote').innerText(),'Dislike');
+ assert.equal(await page.locator('.ws-comment').innerText(),'<img src=x> تجربة');
+ assert.equal(await page.locator('li img').count(),0);
+ assert.equal(await page.getByText('hidden').count(),0);
+});
+test('feedback obeys management, chat and legacy restrictions without automatic writes',async t=>{
+ const page=await feedbackPage(t);
+ for(const mode of ['read-only','management','legacy','allowed']){
+  await page.evaluate(mode=>{
+   window.canPost=mode!=='read-only';window.permissions={canPost:mode!=='management'};
+   if(mode==='legacy'){delete rows[0].comment;delete rows[0].reaction;}else rows[0].reaction=null;
+   show('en');
+  },mode);
+  await page.locator('.ws-row').filter({hasText:'ليلى أحمد'}).tap();
+  await page.waitForFunction(()=>document.querySelector('.ws-stage img')?.naturalWidth);
+  assert.equal(await page.locator('.ws-feedback').isVisible(),mode==='allowed');
+ }
+ await page.evaluate(()=>{window.canPost=false;WOWChatStatus.sync();});
+ assert.equal(await page.locator('.ws-feedback').isVisible(),false);
+ await page.locator('[data-action=like]').evaluate(b=>b.click());
+ assert.equal(await page.evaluate(()=>requests.some(r=>r.action==='feedback')),false);
+});
+test('media navigation cancels obsolete requests and releases browser sources with no loading message',async t=>{
+ const page=await feedbackPage(t);
+ await page.evaluate(()=>window.defer=true);
+ await page.locator('[data-group=fresh]').first().tap();
+ assert.equal(await page.getByText(/Loading/).count(),0);
+ await page.evaluate(()=>{window.first=mediaSignal;window.defer=false;});
+ await page.locator('.ws-stage').tap({position:{x:340,y:90}});
+ await page.waitForFunction(()=>document.querySelector('.ws-stage img')?.naturalWidth);
+ await page.evaluate(()=>{
+  window.original=document.querySelector('.ws-stage img');
+  finish({url:'https://media.test/storage/v1/object/sign/wow-chat-status/status/old.png?token=fixture',mime:'image/png'});
+ });
+ assert(await page.evaluate(()=>first.aborted&&original.isConnected&&!mediaSignal.aborted));
+ await page.keyboard.press('Escape');
+ assert(await page.evaluate(()=>mediaSignal.aborted&&!original.hasAttribute('src')&&!requests.some(r=>r.action==='view')));
+});
+test('image playback pauses while a comment is being edited and motion can be switched off',async t=>{
+ const page=await feedbackPage(t);
+ await page.clock.install();
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('[data-group=fresh]').first().tap();
+ await page.locator('[data-action=like]:enabled').tap();
+ const animation=()=>page.locator('[data-action=like] svg').evaluate(node=>getComputedStyle(node).animationName);
+ assert.equal(await animation(),'ws-vote');
+ await page.locator('textarea').fill('test');
+ await page.clock.runFor(7400);
+ assert.equal(await page.locator('textarea').inputValue(),'test');
+ await page.evaluate(()=>document.documentElement.dataset.wfMotion='reduced');
+ assert.equal(await animation(),'none');
+});
+test('feedback controls fit touch, landscape, keyboard and RTL and honor reduced motion',async t=>{
+ const page=await feedbackPage(t);
+ for(const [width,height,lang] of [[320,568,'fr'],[667,320,'ru'],[390,844,'ar'],[820,1180,'tr'],[1366,768,'en']]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(l=>{document.documentElement.dataset.theme=l==='ru'?'dark':'light';show(l);},lang);
+  await page.locator('.ws-row').filter({hasText:'ليلى أحمد'}).tap();
+  await page.locator('[data-action=like]:enabled').waitFor();
+  await page.locator('textarea').fill('test');
+  await page.locator('[data-action=like]').tap();
+  assert(await page.evaluate(()=>{
+   const controls=[...document.querySelectorAll('.ws-feedback button,.ws-feedback textarea')];
+   return controls.length===4&&controls.every(node=>{
+    const rect=node.getBoundingClientRect();
+    return rect.width>=44&&rect.height>=44&&rect.left>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight;
+   })&&document.querySelector('.ws-body').scrollWidth<=document.querySelector('.ws-body').clientWidth&&
+    getComputedStyle(document.querySelector('[data-action=like] svg')).animationName==='none';
+  }),lang);
+  await shot(page,'feedback-'+lang);
+ }
+});
 test('status metadata is ready on the first tap and a pending warm-up is shared',async t=>{
  const page=await setup(t);
  const first=await page.evaluate(async()=>{

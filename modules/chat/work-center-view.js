@@ -280,7 +280,8 @@
         returnButton?.focus();return;
       }
       const selected=buttons.get(action?.id);
-      (selected&&!selected.hidden?selected:search).focus();
+      const fallback=root.WFChat?.needsFieldTap?.()?group:search;
+      (selected&&!selected.hidden?selected:fallback).focus();
     }
     section.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&(compact()||brief)&&section.dataset.workCenterView==='detail'){

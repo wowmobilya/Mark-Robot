@@ -111,6 +111,8 @@
   }
   function mount({client,app,locale}){
     if(!client?.request||!['mark','accounting','showroom','chat','management'].includes(app))return null;
+    const touchChat=()=>app==='chat'&&(root.WFTouchKeyboard?.isTouchDevice?.()||
+      root.navigator?.maxTouchPoints>0||root.matchMedia?.('(any-pointer: coarse)')?.matches===true);
     const words=()=>copy[locale()]||copy.en;
     const trigger=node('button'),surface=node('section','wf-subscription-entry');
     trigger.type='button';trigger.id='wfSubscriptionTab';surface.id='wfSubscriptionEntry';
@@ -363,7 +365,7 @@
     refresh.onclick=()=>{if(confirmClear){confirmClear=false;render();}else void check(false);};
     clear.onclick=()=>{
       if(!confirmClear){confirmClear=true;render();return;}
-      reset();fields[0].input.focus();
+      reset();if(!touchChat())fields[0].input.focus();
     };
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -378,7 +380,9 @@
           Array.from(value).length>=2&&!/[\p{Cc}\u202a-\u202e\u2066-\u2069<>]/u.test(value);
         if(!valid){
           status.textContent=key==='contact'?w.badContact:w.invalid;
-          input.setAttribute('aria-invalid','true');input.focus();return;
+          input.setAttribute('aria-invalid','true');
+          if(touchChat())input.scrollIntoView({block:'nearest'});else input.focus();
+          return;
         }
       }
       if(root.navigator.onLine===false){status.textContent=w.offline;return;}

@@ -680,6 +680,10 @@
       '<path stroke="#27262a" stroke-width="4.1" d="M76 143 Q83 133 92 145"/></g></svg>';
     holder.append(image,make('span','wow-lid'),expression);return holder;
   }
+  function touchChat(){
+    return root.WFMarkChatApp===true&&(root.WFTouchKeyboard?.isTouchDevice?.()||
+      root.navigator?.maxTouchPoints>0||root.matchMedia?.('(any-pointer: coarse)')?.matches===true);
+  }
   function buildLock(){
     if(lockSurface)return;
     try{
@@ -783,7 +787,7 @@
     entryLayout=mountEntryLayout(shell,session);
     root.WFTouchKeyboard?.mountPreference?.(tools);
     if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:visitor,client:service,loginForm,lang:locale(),
-      onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;password.focus();}});
+      onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;if(!touchChat())password.focus();}});
     function lockCredentials(busy){
       if(!sharedEntry)return;
       username.readOnly=password.readOnly=showPassword.disabled=busy;
@@ -795,7 +799,7 @@
       event.preventDefault();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
       for(const [field,key] of [[username,'missingUser'],[password,'missingPassword']]){
         if(field.validity&&!field.validity.valid||sharedEntry&&field===username&&!field.value.trim()){
-          feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');field.focus();return;
+          feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');if(!touchChat())field.focus();return;
         }
         field.removeAttribute('aria-invalid');
       }
@@ -856,7 +860,7 @@
       }
       finally{
         loginBusy=false;lockCredentials(false);submit.disabled=false;loginForm.removeAttribute('aria-busy');translateLock();
-        if(!lockSurface.hidden)retryField?.focus();
+        if(!lockSurface.hidden&&!touchChat())retryField?.focus();
       }
     });
     translateLock();
@@ -900,7 +904,7 @@
         root.matchMedia?.('(any-pointer: coarse)')?.matches));
       let focusField=!touch;
       try{if(root.localStorage.getItem('wf_touch_keyboard_mode')==='wow')focusField=true;}catch(_){}
-      if(focusField&&!loginForm.hidden)username.focus({preventScroll:true});
+      if(focusField&&!touchChat()&&!loginForm.hidden)username.focus({preventScroll:true});
     }
   }
   function fresh(){
@@ -1330,7 +1334,10 @@
   },{once:true});
   else observeControls();
   new MutationObserver(()=>{translateLock();updateSession();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
-  doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState==='visible')verifyResume();});
+  doc.addEventListener('visibilitychange',()=>{
+    if(doc.visibilityState==='visible')verifyResume();
+    else if(touchChat()&&lockSurface?.contains(doc.activeElement)&&doc.activeElement.matches('input,textarea'))doc.activeElement.blur();
+  });
   root.addEventListener('pageshow',event=>{if(event.persisted)verifyResume();});
   if(management)root.addEventListener('offline',()=>{
     needsVerification=true;lastUIKey='';
