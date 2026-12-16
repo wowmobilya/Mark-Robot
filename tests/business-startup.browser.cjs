@@ -146,6 +146,86 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
   });
 }
 
+// Exercise the web entry directly. Unlike the APK's inlined lock, its
+// deferred account script can stall during the reload following an update.
+for(const engine of [chromium,webkit]){
+  test('accounting update reload offers retry at 6500 ms and recovers when the held script arrives '+engine.name(),async t=>{
+    const root=path.resolve(__dirname,'..'),workspaceId='60000000-0000-4000-8000-000000000068';
+    const browser=await engine.launch();t.after(()=>browser.close());
+    const page=await browser.newPage({serviceWorkers:'block',isMobile:true,hasTouch:true,
+      viewport:{width:360,height:740},locale:'en',reducedMotion:'reduce'});
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    // Playwright's virtual clock masks the navigation timing entry used by
+    // the reload guard. Observe the requested delay and let the real timer fire.
+    await page.addInitScript(()=>{
+      const schedule=window.setTimeout;
+      window.setTimeout=function(callback,delay,...args){
+        if(document.currentScript?.id==='wf-startup-cover')window.coverDelay=delay;
+        return schedule.call(window,callback,delay,...args);
+      };
+    });
+    let hold=false,release;
+    const pending=new Promise(resolve=>{release=resolve;});
+    t.after(release);
+    await page.route('**/*',async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(url.origin!==origin)return route.abort();
+      if(url.pathname==='/modules/platform/cloud/wow-cloud-config.js'){
+        const config={enabled:true,productionOrigin:origin,endpoint:origin+'/fixture',workspaceId,publishableKey:'test'};
+        return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG='+JSON.stringify(config)+';'});
+      }
+      if(url.pathname==='/fixture'){
+        const action=request.postDataJSON().action;
+        if(action==='auth.signIn'){
+          const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'Fixture',username:'fixture_ok',
+            status:'active',sessionVersion:1,permissions:['reports.view','invoices.view','products.view','finance.view']};
+          return route.fulfill({json:{ok:true,workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
+            session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600}}});
+        }
+        return route.fulfill({json:{ok:true,registrationEnabled:false,recoveryEnabled:false,changes:[],cursor:0,hasMore:false}});
+      }
+      if(hold&&url.pathname==='/accounts-access.js')await pending;
+      const file=path.resolve(root,'.'+(url.pathname==='/accounting/'?'/index.html':url.pathname));
+      if(request.method()!=='GET'||!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return route.abort();
+      return route.fulfill({path:file});
+    });
+    const user=page.locator('#wfAccountLoginUsername'),cover=page.locator('#wfStartupCover');
+    const title=cover.locator('#wfStartupTitle'),retry=cover.locator('#wfStartupRetry');
+    await page.goto(origin+'/accounting/');
+    await user.waitFor();
+    await page.evaluate(()=>{
+      localStorage.setItem('wf_lang','en');
+      sessionStorage.setItem('wf_app_update_reload_v1',JSON.stringify({key:'from-release:720',at:Date.now()}));
+    });
+    hold=true;
+    const blocked=page.waitForRequest(req=>new URL(req.url()).pathname==='/accounts-access.js');
+    await page.reload({waitUntil:'commit'});
+    await blocked;
+    await title.filter({hasText:'Applying the update'}).waitFor({timeout:5000});
+    assert.equal(await page.evaluate(()=>window.coverDelay),6500);
+    assert.equal(await page.locator('html').getAttribute('data-wf-startup'),'update');
+    assert.equal(await retry.isVisible(),false);
+    await retry.waitFor({timeout:9000});
+    assert.equal(await page.locator('html').getAttribute('data-wf-startup'),'failed');
+    assert.equal(await title.textContent(),'WOW Accounting could not open');
+    assert.equal(await retry.isVisible(),true);
+    assert.equal(await retry.textContent(),'Try again');
+    assert.equal(await retry.isEnabled(),true);
+    assert.equal(await page.locator('#page-dashboard.active').isVisible(),false);
+    release();
+    await user.waitFor();
+    await cover.waitFor({state:'hidden'});
+    assert.equal(await page.locator('html').getAttribute('data-wf-account-state'),'locked');
+    await user.fill('fixture_ok');
+    await page.locator('#wfAccountLoginPassword').fill('fixture-only');
+    await page.locator('#wfAccountLoginForm [type=submit]').tap();
+    await page.locator('html[data-wf-account-state=ready]:not(.wf-booting) #page-dashboard.active').waitFor();
+    assert.equal(await cover.isVisible(),false);
+    assert.deepEqual(errors,[]);
+  });
+}
+
 // The fake company signs a real device grant in memory. No production
 // account, key, API or network is used during an offline cold start.
 for(const [app,engine,limited] of [['accounting',chromium],['showroom',webkit],['mark',chromium],['mark',webkit],

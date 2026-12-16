@@ -273,10 +273,37 @@ for (const [engine, app, width, lang, role] of [
       await fit();
       await action('back').tap();
       await search.waitFor();
+      if(app==='chat'){
+        const give=row(workerId).locator('.wr-grant');
+        assert.equal(await give.isVisible(),true);
+        await give.tap();
+        await panel.locator('[data-value="5"][data-reward-action=preset]').tap();
+        await action('quality').tap();
+        await action('award').tap();
+        await panel.locator('.wr-review[data-direction=gain]').waitFor();
+        assert.equal(await panel.getAttribute('data-tab-home'),null);
+        assert.equal(await page.evaluate(()=>WFWorkerRewardEntry.closeHome()),false);
+        await preview('grant-confirm');
+        await page.context().setOffline(true);
+        await page.locator('#wfWorkerRewards[data-offline]').waitFor();
+        assert.equal(await action('confirm').isVisible(),false);
+        await action('confirm').evaluate(button=>button.click());
+        assert.equal(writes.length,2);
+        await page.context().setOffline(false);
+        await action('confirm').waitFor();
+        assert.equal(writes.length,2,'reconnection cannot replay a grant');
+        const grant=await confirm('award');
+        assert.equal(grant.accountId,workerId);
+        assert.equal(grant.delta,5);
+        assert.equal(grant.note,memo);
+        await panel.locator('.wr-adjustment').waitFor();
+        await action('back').tap();
+        await search.waitFor();
+      }
       await action('enable').tap();
       assert.equal((await confirm('enable')).enabled,false);
       await search.waitFor({state:'hidden'});
-      assert.equal(writes.length,3);
+      assert.equal(writes.length,app==='chat'?4:3);
     } else {
       assert.equal(await action('enable').count(),0);
       assert.equal(await action('delegate').count(),0);
@@ -285,7 +312,9 @@ for (const [engine, app, width, lang, role] of [
       assert.equal(await panel.getByText('Musa',{exact:true}).isVisible(),false);
       await order.selectOption('high');
       await panel.getByText('Musa',{exact:true}).waitFor();
+      assert.equal(await row(id).locator('.wr-grant').count(),0);
       if (role === 'employee') {
+        assert.equal(await panel.locator('.wr-grant').count(),0);
         assert.equal(await row(peerId).count(),0);
         await panel.getByText('Samir',{exact:true}).tap();
         assert.equal(await action('award').count(),0);
@@ -374,7 +403,8 @@ test('Chat dock keeps calls, status and rewards reachable across locales and syn
     await page.keyboard.press('Escape');
     await dock.locator('[data-tab=rooms][aria-current=page]').waitFor();
     await page.context().setOffline(true);
-    await dock.locator('[data-tab=status]:disabled').waitFor();
+    await page.waitForFunction(()=>navigator.onLine===false);
+    await dock.locator('[data-tab=status]:enabled').waitFor();
     await page.context().setOffline(false);
     await dock.locator('[data-tab=status]:enabled').waitFor();
     await page.setViewportSize({width:1280,height:800});
@@ -434,15 +464,76 @@ async function rewardProfile(page, lang, loaded=[]) {
       state.calls.push(action);
       if (!options.authenticated || options.signal.aborted || !state.active) throw Error('Invalid request');
       if (action === 'workerRewards.notice') return {enabled:true,latest:history[0]};
-      if (action === 'workerRewards.board') return {enabled:true,workspaceId,rows,selfId:workerId};
+      if (action === 'workerRewards.board') {
+        if(state.defer)await new Promise(resolve=>{state.release=resolve;});
+        return {enabled:true,workspaceId,rows,selfId:workerId};
+      }
       if (action === 'workerRewards.detail' && data.accountId === workerId) return state.detail;
       throw Error('Unexpected request '+action);
     }};
     window.WFAccountAccess = {appAllowed:surface=>surface==='chat' && state.active};
-    const session = {key:'isolated',workspaceId,actor:{id:workerId,role:'sales'},client};
-    window.WFWorkerRewardEntry.connect({surface:'chat',lang:()=>lang,session:()=>state.active?session:null});
+    state.session = {key:'isolated',workspaceId,actor:{id:workerId,role:'sales'},client};
+    window.WFWorkerRewardEntry.connect({surface:'chat',lang:()=>lang,session:()=>state.active?state.session:null});
   }, {lang,workspaceId,workerId,eventMemo});
 }
+
+for (const engine of [chromium,webkit]) test('instant chat standings are read-only and scoped to the verified session '+engine.name(), async t=>{
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(5000);
+  await rewardProfile(page,'ar');
+  await page.locator('[data-reward-notice]').waitFor();
+  const panel=page.locator('#wfWorkerRewards'),home=page.locator('#wfWorkerRewards[data-tab-home=true]'),
+    rows=panel.locator('.wr-row'),profile=panel.locator('[data-reward-action=profile]');
+  const open=()=>page.evaluate(()=>WFWorkerRewardEntry.chatItem().onSelect());
+  const close=()=>page.evaluate(()=>WFWorkerRewardEntry.closeHome());
+  await page.evaluate(()=>{profileFixture.defer=true;});
+  await open();
+  assert.equal(await home.isVisible(),true);
+  assert.equal(await panel.locator('.wr-rules').isVisible(),true);
+  assert.doesNotMatch(await panel.innerText(),/تحميل|Farid|Private memo/);
+  await page.evaluate(()=>profileFixture.release());
+  await profile.waitFor();
+  assert.equal(await close(),true);
+  await page.context().setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  await open();
+  assert.equal(await rows.count(),6);
+  assert.equal(await profile.count(),0);
+  assert.equal(await panel.locator('button.wr-row,[data-reward-action=award],[data-reward-action=enable]').count(),0);
+  assert.match(await panel.innerText(),/بدون اتصال/);
+  assert.doesNotMatch(await panel.innerText(),/Private memo/);
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await panel.locator('[data-reward-search]').fill('Farid');
+  assert.equal(await rows.count(),1);
+  assert.deepEqual(await page.evaluate(()=>profileFixture.calls),['workerRewards.notice','workerRewards.board']);
+  await page.context().setOffline(false);
+  await page.waitForFunction(()=>profileFixture.calls.length===3);
+  assert.equal(await rows.count(),1);
+  assert.equal(await profile.count(),0);
+  await page.evaluate(()=>{profileFixture.defer=false;profileFixture.release();});
+  await profile.waitFor();
+  assert.equal(await rows.count(),1);
+  await profile.tap();
+  await panel.locator('.wr-trail').waitFor();
+  assert.equal(await home.count(),0);
+  assert.equal(await close(),false);
+  await panel.locator('[data-reward-action=back]').tap();
+  assert.equal(await close(),true);
+  await page.context().setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  await page.evaluate(()=>{
+    profileFixture.session={...profileFixture.session,key:'new-generation'};
+    dispatchEvent(new Event('wf-cloud-session-change'));
+  });
+  await open();
+  assert.equal(await home.isVisible(),true);
+  assert.equal(await rows.count(),0);
+  assert.doesNotMatch(await panel.innerText(),/Farid|Private memo/);
+  assert.equal(await close(),true);
+  assert.equal(await page.evaluate(()=>Object.values(localStorage).join('').includes('Farid')),false);
+});
 
 for (const engine of [chromium,webkit]) test('interactive reward profile and ledger '+engine.name(), {timeout:55000}, async t => {
   const browser = await engine.launch();

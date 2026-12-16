@@ -573,3 +573,25 @@ test('invoice delivery requires the displayed buyer and invoice to match acknowl
   h.remote.put('companies','7',{id:'7',email:'buyer-changed@example.test'});await h.engine.syncNow();
   await assert.rejects(h.engine.confirmedRevisions(refs),/SYNC_REQUIRED/);
 });
+
+test('business update resumes only a completed copy of the same authorized revision and refreshes in the background',async()=>{
+  const h=harness({}, {mode:'remote'}),options={initialPull:true,resumeComplete:true};
+  h.remote.put('products','p',{id:'p',name:'First'});
+  await h.engine.start(options);h.engine.stop();
+  const count=h.remote.calls.length;
+  assert.equal(h.get('products','p').name,'First');
+  h.remote.put('products','p',{id:'p',name:'Next'});
+  const timers=new Map();
+  const fresh=sync.create({getDB:async()=>h.db,client:h.client,crypto:webcrypto,isOnline:()=>true,isVisible:()=>true,
+    setTimeout:(fn,ms)=>{timers.set(ms,fn);return ms;},clearTimeout:ms=>timers.delete(ms)});
+  await fresh.start(options);
+  assert.equal(h.remote.calls.length,count);
+  assert.equal(h.get('products','p').name,'First');
+  assert.equal(fresh.canWriteLocally(),true);
+  timers.get(0)();await fresh.syncNow();
+  assert.equal(h.get('products','p').name,'Next');fresh.stop();
+  h.setIdentity({sessionVersion:2});
+  h.remote.fail(Object.assign(Error('NETWORK'),{code:'NETWORK'}));
+  await assert.rejects(fresh.start(options),{code:'NETWORK'});
+  assert.equal(fresh.canWriteLocally(),false);fresh.stop();
+});

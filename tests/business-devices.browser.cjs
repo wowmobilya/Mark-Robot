@@ -33,6 +33,11 @@ async function check(engine,app){
  await page.locator('#wfAccountLoginForm [type=submit]').click();
  await page.waitForFunction(()=>WFAccountAccess.actor()?.username==='test_sales'&&document.documentElement.dataset.wfAccountState==='ready');
  assert(!await page.evaluate(()=>WFAccountAccess.can('accounts.edit')));
+ await page.evaluate(()=>showPage('invoices',false));
+ await page.locator('#page-invoices.active').waitFor();
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ assert.equal(await page.locator('#wfPersonalDeviceSettings').count(),0,'no repeated device settings row on invoices');
+ assert.equal(await page.locator('#wfSidebarDeviceSettings').count(),1,'personal settings remain in menu');
  await page.context().setOffline(true);
  const launch=page.locator('#mark-device-tools'),panel=page.locator('#mark-device-panel');
  const location=panel.locator('[data-device-action=location]');

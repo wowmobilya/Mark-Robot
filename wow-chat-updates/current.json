@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 23,
-  "versionName": "1.0.22",
-  "size": 14725728,
-  "sha256": "f814c68b4ba2917834d2490039eaae990d17f9e0a8d1162f44fffb0c70a20917",
+  "versionCode": 24,
+  "versionName": "1.0.23",
+  "size": 14733920,
+  "sha256": "4fa184109cba1b3a8e9e98296d48f6879be825367af4dd8c306e1d5b549024e6",
   "notes": {
-    "en": "Tap or swipe up to answer. Prepare a reply from a direct call and switch speaker during the call. Filter missed and unanswered calls. Share a photo or video from the gallery or camera in team status.",
-    "ar": "اضغط أو اسحب للأعلى للرد. جهّز رسالة للمتصل وبدّل مكبّر الصوت أثناء المكالمة. فرّق بين المكالمات الفائتة والصادرة دون إجابة، وأضف حالات من المعرض أو الكاميرا.",
-    "tr": "Yanıtlamak için dokunun veya yukarı kaydırın. Mesaj hazırlayın ve görüşmede hoparlörü değiştirin. Cevapsız ve yanıtsız giden aramaları ayırın. Duruma galeriden veya kameradan fotoğraf ya da video ekleyin.",
-    "fr": "Touchez ou balayez vers le haut pour répondre. Préparez un message, activez le haut-parleur et filtrez les appels manqués ou sans réponse. Ajoutez une photo ou une vidéo depuis la galerie ou la caméra.",
-    "ru": "Коснитесь или проведите вверх для ответа. Подготовьте сообщение, включите динамик и отфильтруйте пропущенные звонки и вызовы без ответа. Добавьте фото или видео в статус из галереи или с камеры."
+    "en": "Swipe through Chat, Status, Calls, Rewards and Settings. Swiping stops at each end. Revisit recent lists from the current session and grant points from the team list.",
+    "ar": "اسحب بين الدردشات والحالات والمكالمات والجوائز والإعدادات. يتوقف السحب عند الطرفين. ارجع للقوائم الأخيرة في جلستك وامنح النقاط مباشرة من قائمة الفريق.",
+    "tr": "Sohbet, Durum, Aramalar, Ödüller ve Ayarlar arasında kaydırın. İlk ve son sekmede durur. Son listelere aynı oturumda dönün ve ekip listesinden puan verin.",
+    "fr": "Balayez entre les discussions, les statuts, les appels, les récompenses et les réglages. Le défilement s’arrête aux extrémités. Retrouvez les listes récentes de la session et attribuez des points depuis l’équipe.",
+    "ru": "Листайте чаты, статусы, звонки, награды и настройки с остановкой по краям. Возвращайтесь к спискам текущего сеанса и начисляйте баллы из списка команды."
   }
 }

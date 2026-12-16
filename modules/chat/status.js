@@ -4,6 +4,9 @@
  const languages=['ar','en','tr','fr','ru'];
  const words={
   title:['حالات الشركة','Company status','Şirket durumları','Statuts de l’entreprise','Статусы компании'],
+  team:['صور وفيديوهات من فريقك','Photos and videos from your team','Ekibinden fotoğraf ve videolar','Photos et vidéos de votre équipe','Фото и видео вашей команды'],
+  reconnect:['اتصل بالإنترنت لعرض حالات فريقك ونشر حالة جديدة','Connect to view team updates and share a status','Ekip durumlarını görmek ve paylaşmak için internete bağlanın','Connectez-vous pour voir et publier des statuts','Подключитесь к сети для просмотра и публикации статусов'],
+  offline:['آخر الحالات المتاحة. اتصل بالإنترنت لفتح الصور والفيديوهات.','Recent updates. Connect to open photos and videos.','Son durumlar. Fotoğraf ve videolar için internete bağlanın.','Derniers statuts. Connectez-vous pour ouvrir les photos et vidéos.','Недавние статусы. Для фото и видео нужна сеть.'],
   paused:['أوقفت الإدارة حالات الشركة مؤقتًا','Management has paused company updates','Yönetim şirket durumlarını duraklattı','La direction a suspendu les statuts','Руководство приостановило публикации'],
   restricted:['مشاهدة الحالات غير متاحة لحسابك حاليًا','Updates are currently unavailable for your account','Hesabınız şu anda durumları göremiyor','Les statuts ne sont pas disponibles pour ce compte','Статусы сейчас недоступны вашему аккаунту'],
   pause:['إيقاف مؤقت','Pause','Duraklat','Pause','Пауза'],
@@ -99,10 +102,26 @@
   return svg;
  }
  const value=x=>typeof x==='function'?x():x;
- let active;
- function open({language,canPost,request,current}){
-  if(typeof current!=='function'||!current()||typeof request!=='function')return;
+ // One short-lived snapshot of list text per authenticated session. Never store
+ // transport responses, signed URLs, audience lists, selected files or callbacks.
+ const lifetimeMs=60000;
+ let active,memory,forgetTimer;
+ function forget(){clearTimeout(forgetTimer);memory=null;}
+ function expireMemory(){forget();active?.expire();}
+ function reset(){forget();active?.close();}
+ function rowData(item){
+  const {id,name,caption,kind,category,createdAt,expiresAt,mine,seen,canManage}=item;
+  return {id,name:String(name||''),caption:String(caption||''),kind,category,createdAt:String(createdAt||''),expiresAt:String(expiresAt),
+   mine:mine===true,seen:seen===true,canManage:canManage===true};
+ }
+ function open({language,canPost,request:transport,current,scope,online=true}){
+  if(typeof current!=='function'||!current()||typeof transport!=='function'){reset();return;}
   active?.close();
+  const actor=value(scope);
+  const scoped=typeof actor==='string'&&actor.length>0;
+  const connected=()=>root.navigator.onLine!==false&&value(online)===true;
+  let onlineNow=connected(),sequence=0,verifiedUntil=0,policy='';
+  if(!scoped||memory?.actor!==actor||memory.until<=Date.now())forget();
   const lang=String(value(language)||'ar').split('-')[0],index=languages.indexOf(lang);
   const t=key=>words[key][index<0?1:index];
   const clock=new Intl.DateTimeFormat(index<0?'en':lang,{hour:'2-digit',minute:'2-digit'});
@@ -111,12 +130,23 @@
   dialog.id='wow-chat-status';dialog.className='wow-status';dialog.dir=lang==='ar'?'rtl':'ltr';dialog.lang=lang;
   dialog.setAttribute('aria-labelledby','wow-status-title');
   let items=[],filter='all',revision=0,closed=false,backAction=close,cleanup,expiry,notice,hours=24;
-  let selected=null,returnId=null,scrollTop=0,checkSeen,enabled=true,staffPost=true,mayPost=true;
+  let selected=null,returnId=null,scrollTop=0,checkSeen,enabled=false,staffPost=false,mayPost=false;
   const live=item=>Date.parse(item.expiresAt)>Date.now();
-  const postAllowed=()=>enabled&&mayPost&&value(canPost)===true&&(staffPost||root.WFCloud?.getSnapshot?.()?.currentAccount?.role==='owner');
+  const postAllowed=()=>enabled&&connected()&&mayPost&&value(canPost)===true&&(staffPost||root.WFCloud?.getSnapshot?.()?.currentAccount?.role==='owner');
+  if(memory){
+   ({hours,staffPost,mayPost,until:verifiedUntil}=memory);
+   items=memory.items.filter(live).map(rowData);enabled=true;
+  }
+  function remember(){
+   if(!scoped||!enabled||verifiedUntil<=Date.now()||!valid())return;
+   forget();
+   memory={actor,hours,staffPost,mayPost,until:verifiedUntil,items:items.filter(live).map(rowData)};
+   forgetTimer=setTimeout(expireMemory,verifiedUntil-Date.now());
+  }
   function valid(version=revision){
    if(closed||version!==revision)return false;
-   if(!dialog.open||!dialog.isConnected||!current()){close();return false;}
+   if(!current()||value(scope)!==actor){forget();close();return false;}
+   if(!dialog.open||!dialog.isConnected){close();return false;}
    return true;
   }
   function clear(){
@@ -130,9 +160,11 @@
   }
   function close(){
    if(closed)return;
-   closed=true;clear();observer.disconnect();
+   closed=true;clear();observer.disconnect();items=[];selected=null;
    document.removeEventListener('visibilitychange',visibility);
-   root.removeEventListener('pagehide',close);
+   root.removeEventListener('online',sync);root.removeEventListener('offline',sync);
+   root.removeEventListener('wf-account-access-change',sync);
+   root.removeEventListener('wf-cloud-session-change',sync);
    dialog.close();dialog.remove();
    if(active===controller)active=null;
    if(opener?.isConnected)opener.focus({preventScroll:true});
@@ -140,15 +172,19 @@
   function visibility(){
    if(!valid())return;
    if(document.hidden){dialog.querySelector('video')?.pause();return;}
+   sync();
    if(selected&&!live(selected))return list(t('expired'));
    checkSeen?.();
   }
   const observer=new MutationObserver(()=>valid());
-  const controller={close,back(){if(!valid())return false;backAction();return true;}};
+  const controller={close,sync,expire,revoke(key,reason){if(key===actor&&valid())restrict(reason);},
+   back(){if(!valid())return false;backAction();return true;}};
   active=controller;
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
   document.addEventListener('visibilitychange',visibility);
-  root.addEventListener('pagehide',close);
+  root.addEventListener('online',sync);root.addEventListener('offline',sync);
+  root.addEventListener('wf-account-access-change',sync);
+  root.addEventListener('wf-cloud-session-change',sync);
   dialog.oncancel=event=>{event.preventDefault();controller.back();};
   dialog.onclose=close;
   dialog.addEventListener('focusin',()=>checkSeen?.());
@@ -189,24 +225,99 @@
    const hint=el('small','ttl',t('ttl')+' '+duration);hint.prepend(icon('time'));return hint;
   }
   function visibleItems(){return items.filter(item=>live(item)&&(filter==='all'||item.category===filter));}
+  function restrict(key){
+   sequence++;forget();items=[];enabled=mayPost=false;verifiedUntil=0;returnId=null;
+   policy=key;list();
+  }
+  function revoke(reason){
+   // A denial delivered after closing must still invalidate this session's
+   // earlier snapshot, without disturbing another account's active dialog.
+   if(scoped&&memory?.actor===actor)forget();
+   if(scoped||active===controller)active?.revoke(actor,reason);
+  }
+  async function request(action,payload){
+   if(!valid()||!connected()||(action!=='list'&&!enabled))throw Error('OFFLINE');
+   try{return await transport(action,payload);}
+   catch(error){
+    if(error?.status===401||action==='list'&&error?.status===403||
+     /^(ACCESS_DENIED|APP_ACCESS_DENIED|FORBIDDEN|UNAUTHORIZED|AUTH_REQUIRED|SESSION_REVOKED|SESSION_EXPIRED)$/.test(error?.code||error?.message))revoke('restricted');
+    throw error;
+   }
+  }
+  function expire(){
+   if(!valid()||verifiedUntil>Date.now()||connected())return;
+   items=[];enabled=mayPost=false;verifiedUntil=0;
+   if(dialog.dataset.mode!=='compose')list();
+  }
+  function sync(){
+   if(!valid())return;
+   const next=connected();
+   if(next===onlineNow){
+    if(!next&&enabled&&verifiedUntil<=Date.now())expire();
+    return;
+   }
+   onlineNow=next;sequence++;
+   if(!next&&verifiedUntil<=Date.now()){items=[];enabled=mayPost=false;}
+   if(dialog.dataset.mode==='compose')notice.textContent=next?'':t('reconnect');
+   else list();
+   if(next)refresh();
+  }
   async function refresh(message){
-   const {version}=panel('list',t('title'));progress(notice);
+   if(!valid())return;
+   if(!connected()){sync();return;}
+   const attempt=++sequence;
    try{
     const result=await request('list',{});
-    if(!valid(version))return;
-    enabled=result.enabled!==false&&result.canView!==false;
-    mayPost=result.canPost!==false;staffPost=result.staffPost!==false;
-    if(!enabled){items=[];list(t(result.enabled===false?'paused':'restricted'));return;}
-    hours=Number.isInteger(result.hours)&&result.hours>=1&&result.hours<=168?result.hours:24;
-    items=result.items.filter(item=>item.id&&live(item)&&['image','video'].includes(item.kind)&&categories.includes(item.category));
-    list(message);
-   }catch{if(valid(version))failure(notice,()=>refresh(message));}
+    if(result.enabled===false||result.canView===false)return revoke(result.enabled===false?'paused':'restricted');
+    if(!valid()||attempt!==sequence)return;
+    const next=result.items.filter(item=>typeof item?.id==='string'&&item.id&&live(item)&&['image','video'].includes(item.kind)&&categories.includes(item.category)).map(rowData);
+    const duration=Number.isInteger(result.hours)&&result.hours>=1&&result.hours<=168?result.hours:24;
+    const changed=!enabled||hours!==duration||mayPost!==(result.canPost!==false)||staffPost!==(result.staffPost!==false)||
+     JSON.stringify(items.map(rowData))!==JSON.stringify(next);
+    enabled=true;policy='';hours=duration;mayPost=result.canPost!==false;staffPost=result.staffPost!==false;
+    verifiedUntil=Date.now()+lifetimeMs;
+    if(selected){
+     const fresh=next.find(row=>row.id===selected.id);
+     if(!fresh||selected.canManage&&!fresh.canManage){
+      items=next;remember();return list(t('unavailable'));
+     }
+    }
+    if(dialog.dataset.mode==='compose'&&!postAllowed()){items=next;remember();return list();}
+    // Preserve the active viewer's gesture and queue. A removed row can no
+    // longer be opened from an earlier queue, even if an old handler survives.
+    const previous=new Map(items.map(item=>[item.id,item]));
+    items=next.map(row=>{
+     const prior=previous.get(row.id);
+     if(!prior)return row;
+     row.seen||=prior.seen;
+     return Object.assign(prior,row);
+    });
+    remember();
+    if(dialog.dataset.mode!=='list'||!changed&&!message&&!notice.textContent)return;
+    scrollTop=dialog.querySelector('.ws-body')?.scrollTop||0;
+    list(message,document.activeElement?.closest('.ws-filters'));
+   }catch{
+    if(!valid()||attempt!==sequence)return;
+    if(!connected())return sync();
+    if(!enabled||verifiedUntil<=Date.now())return restrict('failed');
+    if(dialog.dataset.mode==='list')failure(notice,()=>refresh(message));
+   }
   }
   function list(message='',focusFilter=false){
    const {head,body,version}=panel('list',t('title'));
    head.append(button('refresh',()=>refresh(),'refresh',true));
-   notice.textContent=message;
-   if(!enabled)return;
+   const offline=!connected();
+   if(!enabled){
+    const key=policy||(offline?'reconnect':'team');
+    const intro=el('div','intro');
+    const options=el('div','topics');
+    for(const category of categories)options.append(badge(category));
+    intro.append(icon('empty'),el('strong',null,t(key)));
+    if(!policy)intro.append(options);
+    if(key==='failed')intro.append(button('retry',()=>refresh(),'refresh'));
+    body.append(intro);return;
+   }
+   notice.textContent=offline?t('offline'):message;
    if(postAllowed()){
     const add=button('add',compose,'add');
     const copy=el('span','copy');copy.append(el('strong',null,t('add')),lifetime());
@@ -230,7 +341,7 @@
    for(const [group,subset] of [['own',rows.filter(r=>r.mine)],['fresh',rows.filter(r=>!r.mine&&!r.seen)],['viewed',rows.filter(r=>!r.mine&&r.seen)]]){
     if(!subset.length)continue;
     const label=el('h3',null,t(group));label.append(el('span',null,subset.length));body.append(label);
-    if(group==='fresh'){
+    if(group==='fresh'&&!offline){
      const bar=el('div','group');
      const play=button('catchUp',()=>{
       scrollTop=body.scrollTop;
@@ -241,6 +352,7 @@
     }
     for(const item of subset){
      const row=button(item.kind,()=>{scrollTop=body.scrollTop;viewer(item);});
+     row.disabled=offline;
      row.className='ws-row';row.dataset.group=group;
      const ring=el('span','ring'),line=el('span','line'),copy=el('span','copy');
      const initial=Array.from(String(item.name||'').trim())[0]||'';
@@ -264,7 +376,8 @@
    }
   }
   function viewer(item,queue=null){
-   if(!live(item))return list(t('expired'));
+   if(!enabled||!connected())return sync();
+   if(!live(item)||!items.includes(item))return list(t('expired'));
    returnId=item.id;
    const {head,body,version}=panel('viewer',item.name,()=>list(),item);
    const rows=queue?queue.filter(live):visibleItems(),position=rows.indexOf(item);
@@ -326,12 +439,12 @@
      if(!e.isPrimary||e.button!==0||!media.isConnected)return;
      const box=stage.getBoundingClientRect();
      if(video&&e.clientY>box.bottom-72)return;
-     held={x:e.clientX,y:e.clientY,time:performance.now(),resume:video&&!media.paused};
+     held={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),resume:video&&!media.paused};
      if(held.resume)media.pause();
      stage.setPointerCapture(e.pointerId);
     };
     function release(e){
-     if(!held||!valid(version))return;
+     if(!held||held.id!==e.pointerId||!valid(version))return;
      const {x,y,time,resume}=held;held=null;
      const dx=e.clientX-x,dy=e.clientY-y,box=stage.getBoundingClientRect();
      if(e.type==='pointerup'&&Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)return move(forward(dx<0));
@@ -358,7 +471,7 @@
      const video=item.kind==='video',media=el(video?'video':'img');
      let ready=false;
      function seen(){
-      if(!currentItem()||!ready||document.hidden||!media.isConnected||item.seen||item.mine||item.recording)return;
+      if(!currentItem()||!connected()||!ready||document.hidden||!media.isConnected||item.seen||item.mine||item.recording)return;
       if(!dialog.contains(document.activeElement)||!media.getClientRects().length)return;
       item.recording=true;
       (async()=>{
@@ -366,7 +479,7 @@
         const result=await request('view',{id:item.id});
         if(!valid()||!live(item))return;
         if(result?.ok!==true)throw Error();
-        item.seen=true;
+        item.seen=true;remember();
         if(dialog.dataset.mode==='list'&&items.includes(item))list();
        }catch{if(currentItem())notice.textContent=t('viewFailed');}
        finally{item.recording=false;}
@@ -402,7 +515,7 @@
       const result=await request('delete',{id:item.id});
       if(!stillHere())return;
       if(!result?.ok)throw Error();
-      items=items.filter(row=>row.id!==item.id);returnId=null;list(t('deleted'));
+      sequence++;items=items.filter(row=>row.id!==item.id);remember();returnId=null;list(t('deleted'));
      }catch{if(stillHere()){notice.textContent=t('failed');remove.disabled=cancel.disabled=false;}}
     },'remove');
     body.append(el('p',null,t('confirm')),el('bdi','snippet',item.caption||item.name),cancel,remove);cancel.focus();return;
@@ -525,7 +638,7 @@
      const result=await request('post',{file,caption:caption.value.trim(),category,requestId});
      if(!valid(version))return;
      if(!result?.id)throw Error();
-     filter='all';scrollTop=0;returnId=null;refresh(t('posted'));
+     filter='all';scrollTop=0;returnId=null;list(t('posted'));refresh(t('posted'));
     }catch(error){
      if(!valid(version))return;
      notice.textContent=t(error?.code==='QUOTA_EXCEEDED'?'quota':'failed');busy=false;
@@ -535,7 +648,8 @@
    send.prepend(icon('send'));send.disabled=true;
    body.append(preview,tools,sources,hint,el('h3',null,t('category')),choices,caption,lifetime(),send);
   }
-  refresh();return controller;
+  list();if(onlineNow)refresh();return controller;
  }
- root.WOWChatStatus=Object.freeze({open,close:()=>active?.close(),back:()=>active?.back()??false});
+ root.addEventListener('pagehide',reset);
+ root.WOWChatStatus=Object.freeze({open,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
 })(window);

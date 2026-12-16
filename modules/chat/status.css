@@ -142,6 +142,13 @@ html[data-theme=dark] .wow-status [data-category=idea]{--tone:#fbd780}
 .wow-status .ws-snippet{display:block;color:var(--ws-muted);font-size:14px;font-weight:450}
 .wow-status .ws-empty{display:grid;gap:12px;justify-items:center;color:var(--ws-muted);padding:10% 4px}
 .wow-status .ws-empty svg{width:56px;height:56px;stroke-width:1.1;color:var(--ws-accent)}
+.wow-status .ws-intro{display:grid;justify-items:center;gap:16px;padding:clamp(14px,9dvh,68px) 8px;text-align:center}
+.wow-status .ws-intro>svg{width:56px;height:56px;stroke-width:1.2;color:var(--ws-accent)}
+.wow-status .ws-intro strong{font-size:1em;line-height:1.6;max-width:30ch;text-wrap:balance}
+.wow-status .ws-topics{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;max-width:380px}
+.wow-status .ws-topics .ws-category{padding:8px 12px;border:1px solid var(--ws-line);border-radius:16px}
+.wow-status .ws-row:disabled{opacity:1;cursor:default}
+.wow-status .ws-row:disabled .ws-ring{filter:grayscale(.7)}
 .wow-status ul{list-style:none}
 .wow-status li{padding:14px 2px;border-bottom:1px solid var(--ws-line)}
 .wow-status[data-mode=delete] .ws-snippet{margin:12px 0 24px}
@@ -217,3 +224,7 @@ html:not([data-theme=dark]) .wow-status .ws-position :is(i,[data-complete=true])
 }
 @keyframes ws-open{from{opacity:.7;transform:translateY(5px)}}
 @keyframes ws-pop{50%{transform:translateY(-2px) rotate(-8deg) scale(1.08)}}
+
+/* Keep horizontal inbox gestures out of browser history, including an unsent caption. */
+html[data-wf-chat-app],html[data-wf-chat-app] body{overscroll-behavior-x:none}
+html[data-wf-chat-app] :is(.wf-chat-rooms,.wf-directory-list,.wf-chat-settings-content,#wow-chat-status .ws-body,#wow-chat-status textarea,#wfWorkerRewards .wr-rows,#wfWorkerRewards textarea){touch-action:pan-y pinch-zoom}

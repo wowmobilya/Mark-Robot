@@ -4,14 +4,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),origin='https://markrobot.wowfurniture.com.tr';
-test('WOW Chat Android pack opens a locked form without network, keeps typing and opens company status after authenticated sign-in',async t=>{
+for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens offline, keeps typing, swipes to each tab and stops at the ends',async t=>{
   const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
   const pack=buildBusinessStartup(root,true),base=4+pack.readUInt32BE();
   const files=JSON.parse(pack.subarray(4,base));
   assert(!files['/sw.js']&&!files['/wow-chat-updates/current.json']&&!Object.keys(files).some(k=>k.includes('functions/v1/')));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   t.after(()=>browser.close());
-  const p=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,isMobile:true,
+  const p=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,isMobile:true,locale,
     userAgent:'Mozilla/5.0 (Linux; Android 15; wv) MarkRobotAndroid/1.0.21 WowChatAndroid/1 WowLocalChat/1',reducedMotion:'reduce'});
   p.setDefaultTimeout(9000);
   const errors=[],events=[],missed=[];
@@ -32,6 +32,9 @@ test('WOW Chat Android pack opens a locked form without network, keeps typing an
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return ok({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},session:{access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Date.now()/1000+3600}});
       if(action==='chat.init')return ok({me:actor});
+      if(action==='chat.call.history')return ok({history:[{id:'call-preview',roomId:room.id,kind:'audio',status:'missed',callerId:actor.id,createdAt:new Date().toISOString()}]});
+      if(action==='workerRewards.notice')return ok({enabled:true,canManage:false,latest:null});
+      if(action==='workerRewards.board')return ok({workspaceId,enabled:true,canManage:false,canAward:false,rows:[{accountId:actor.id,name:'Name',points:12,rank:1}],selfId:actor.id});
       if(action==='chat.rooms')return ok({rooms:[room]});
       if(action==='chat.members')return ok({members:[actor]});
       if(action==='chat.status.list'&&req.headers().authorization==='Bearer fixture')return ok({items:[],enabled:true,canPost:true,hours:24});
@@ -47,8 +50,11 @@ test('WOW Chat Android pack opens a locked form without network, keeps typing an
     if(key.startsWith('/__wow_business__/workspace-'))await hold;
     await route.fulfill({contentType,body});
   });
-  await p.addInitScript(()=>{window.WowChatUpdatesPort={postMessage(){}};});
+  await p.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);window.WowChatUpdatesPort={postMessage(){}};},locale);
   await p.goto(origin+'/chat/',{waitUntil:'commit'});
+  await p.waitForFunction(()=>typeof window.WFStartupCover?.fail==='function');
+  assert.equal(await p.locator('#wfStartupCover .wf-startup-dots').count(),0);
+  assert.equal(await p.locator('#wfStartupCover .wf-startup-face:visible').count(),0);
   const username=p.locator('#wfAccountLoginUsername');
   try{await username.fill(actor.username);}finally{release();}
   await p.waitForLoadState('domcontentloaded');
@@ -64,6 +70,47 @@ test('WOW Chat Android pack opens a locked form without network, keeps typing an
   await p.locator('.wf-chat-dock [data-tab=status]').tap();
   await p.locator('#wow-chat-status [data-action=add]').waitFor();
   assert(events.some(([endpoint,action])=>endpoint==='/wow-chat-status'&&action==='chat.status.list'));
+  const dock=p.locator('.wf-chat-dock');
+  const cdp=await p.context().newCDPSession(p);
+  async function swipe(dx,dy=0,abort=false){
+    const start=dx<0?270:90,y=(await dock.getAttribute('data-active'))==='rewards'?145:405;
+    const input=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{x,y}]});
+    await input('touchStart',start,y);
+    for(let i=1;i<=6;i++)await input('touchMove',start+dx*i/6,y+dy*i/6);
+    await input(abort?'touchCancel':'touchEnd');
+  }
+  const expect=async id=>assert.equal(await dock.getAttribute('data-active'),id);
+  const next=await dock.evaluate(e=>getComputedStyle(e).direction==='rtl'?165:-165);
+  assert.equal(next,locale==='ar'?165:-165);
+  await expect('status');
+  await swipe(1,-95);await expect('status');
+  await swipe(next,0,true);await expect('status');
+  await swipe(17);await expect('status');
+  await swipe(-next);await expect('rooms');
+  await swipe(-next);await expect('rooms');
+  await swipe(next);await expect('status');
+  await swipe(next);await expect('calls');
+  await p.locator('.wf-directory-row').first().waitFor();
+  const rewards=await dock.locator('[data-tab=rewards]').count();
+  assert.equal(rewards,1);
+  if(rewards){
+    await swipe(next);await expect('rewards');
+    await p.locator('#wfWorkerRewards[data-tab-home=true] .wr-content').waitFor();
+  }
+  await swipe(next);await expect('more');
+  await swipe(next);await expect('more');
+  if(rewards){
+    await swipe(-next);await expect('rewards');
+    await p.locator('#wfWorkerRewards[data-tab-home=true] .wr-content').waitFor();
+  }
+  await swipe(-next);await expect('calls');
+  await swipe(-next);await expect('status');
+  await p.locator('#wow-chat-status [data-action=add]').tap();
+  const caption=p.locator('#wow-chat-status textarea');
+  await caption.fill('private draft');
+  await swipe(next);await expect('status');
+  assert.equal(await caption.inputValue(),'private draft');
+  assert.equal(await p.locator('#wow-chat-status').getAttribute('data-mode'),'compose');
   assert.deepEqual(errors,[]);
   assert.deepEqual(missed,[]);
 });

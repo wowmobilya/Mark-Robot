@@ -15,6 +15,7 @@
 }
 #wfWorkerRewards[open]{display:flex;flex-direction:column}
 #wfWorkerRewards::backdrop{background:rgb(8 15 20/.52)}
+#wfWorkerRewards[data-offline] :is([data-reward-action=confirm],[data-reward-action=award],[data-reward-action=paid],[data-reward-action=delegate],[data-reward-action=enable]),
 #wfWorkerRewards :is([hidden],.wr-status:empty){display:none!important}
 #wfWorkerRewards,#wfWorkerRewards *{box-sizing:border-box;min-inline-size:0}
 #wfWorkerRewards :is(h2,h3,p,ol){padding:0;margin:0}
@@ -144,6 +145,65 @@
 #wfWorkerRewards .wr-signs input{text-align:center}
 #wfWorkerRewards .wr-signs button{font-size:1.35rem;padding:0}
 #wfWorkerRewards .wr-signs button[aria-pressed=true]{background:var(--wr-tint);border-color:var(--wr-color)}
+
+
+/* The roster is the first stop for awarding points. One row is one touch
+   target, and selecting someone never changes their balance. */
+#wfWorkerRewards :is(.wr-rosterTitle,.wr-adjustTitle,.wr-grant){display:flex;align-items:center;gap:9px}
+#wfWorkerRewards .wr-rosterTitle>div{flex:1}
+#wfWorkerRewards :is(.wr-rosterTitle,.wr-adjustTitle)>.wr-icon{
+  display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:14px;
+  background:linear-gradient(135deg,#fff5cd,#ffda8c);color:#75460c
+}
+#wfWorkerRewards .wr-rosterTitle button{font-size:.87rem;padding:6px 10px;color:inherit;background:var(--wr-tint)}
+#wfWorkerRewards .wr-recipient{grid-template-columns:auto minmax(0,1fr) minmax(0,42%);gap:1px 10px}
+#wfWorkerRewards .wr-recipient .wr-rank{grid-row:1/3}
+#wfWorkerRewards :is(.wr-recipient .wr-name,.wr-recipient .wr-score,.wr-profile .wr-person){justify-self:start;text-align:inherit}
+#wfWorkerRewards .wr-recipient .wr-score{grid-column:2;grid-row:2;color:var(--wr-quiet);font-size:.81rem;font-weight:550}
+#wfWorkerRewards .wr-grant{
+  grid-row:1/3;grid-column:3;justify-self:end;justify-content:center;gap:6px;padding:7px 10px;
+  border-radius:13px;background:color-mix(in srgb,var(--wr-color) 15%,var(--wr-card));border:1px solid color-mix(in srgb,var(--wr-color) 34%,var(--wr-card));font-size:.86rem;font-weight:700;min-block-size:40px
+}
+#wfWorkerRewards .wr-grant :is(.wr-icon,svg){inline-size:18px;block-size:18px}
+#wfWorkerRewards .wr-rosterFirst li+li{padding-block-start:5px;border-block-start:1px solid var(--wr-line)}
+#wfWorkerRewards .wr-adjustment{gap:9px}
+#wfWorkerRewards .wr-adjustment .wr-signs{margin-top:-3px}
+#wfWorkerRewards .wr-adjustment .wr-signs input{font-weight:700;font-variant-numeric:tabular-nums}
+#wfWorkerRewards .wr-adjustment .wr-choices button{flex:1 1 auto}
+#wfWorkerRewards .wr-adjustment [data-reward-action=preset]{flex:1 1 44px;padding-inline:4px}
+#wfWorkerRewards .wr-adjustment [data-reward-action=preset][aria-pressed=true]{
+  color:var(--wow-on-primary,#fff);background:var(--wr-color)
+}
+#wfWorkerRewards .wr-review[data-direction]{justify-items:center;text-align:center;gap:10px}
+#wfWorkerRewards .wr-review[data-direction]>.wr-icon{
+  display:grid;place-items:center;inline-size:60px;block-size:60px;border-radius:50%;margin-block:4px;
+  background:linear-gradient(145deg,#fff6d4,#ffd373);color:#704600;box-shadow:0 0 0 5px var(--wr-tint)
+}
+#wfWorkerRewards .wr-review[data-direction]>.wr-icon svg{inline-size:30px;block-size:30px}
+#wfWorkerRewards .wr-review[data-direction] .wr-summary:first-of-type{font-weight:680;font-size:1.1rem}
+#wfWorkerRewards .wr-review[data-direction] .wr-summary:nth-of-type(2){
+  font-weight:760;font-size:1.32rem;padding:5px 18px;border-radius:14px;background:var(--wr-tint)
+}
+#wfWorkerRewards .wr-review[data-direction] .wr-actions{margin-block-start:6px;inline-size:100%}
+#wfWorkerRewards [data-direction=loss] [data-icon=gift]{background:#f7ddcd;color:#783718}
+#wfWorkerRewards [data-direction=loss] :is([data-reward-action=confirm],[data-reward-action=award]){background:#943d2d;color:white}
+#wfWorkerRewards .wr-grantPage .wr-profile{gap:8px;padding-block:12px}
+#wfWorkerRewards .wr-grantPage .wr-jewel{inline-size:68px}
+@media(min-width:800px){
+  #wfWorkerRewards .wr-layout.wr-rosterFirst{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  #wfWorkerRewards .wr-layout.wr-grantPage:not(.wr-paused){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:479px){
+  #wfWorkerRewards .wr-rosterFirst>.wr-card{gap:10px;padding:12px}
+  #wfWorkerRewards .wr-rosterTitle{gap:7px}
+  #wfWorkerRewards .wr-rosterTitle .wr-muted{font-size:.8rem}
+  #wfWorkerRewards .wr-rosterFirst .wr-choices button{font-size:.8rem;padding-inline:6px}
+  #wfWorkerRewards .wr-grant{gap:4px;padding-inline:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-grant{transition:transform .14s ease}
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-recipient:active .wr-grant{transform:scale(.95)}
+}
 
 /* Reward profiles, private milestone previews and individual recognition cards */
 #wfWorkerRewards .wr-choices{display:flex;flex-wrap:wrap;gap:6px}

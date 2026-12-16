@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.32",
-  "versionCode": 33,
-  "sha256": "35b068266eea7b0b8afae1871b9c1bd8b9394c406887824ba27ed3aa5e43176a",
-  "size": 52359281,
-  "url": "/business-updates/releases/mark-showroom-33.apk",
+  "versionName": "1.0.33",
+  "versionCode": 34,
+  "sha256": "c6d8bd10e8e42c5a0da60a569fff191181f8459a13aebaecf26441d4f930d86c",
+  "size": 52397557,
+  "url": "/business-updates/releases/mark-showroom-34.apk",
   "channel": "test",
   "notes": {
-    "en": "Open WOW Accounting, WOW Showroom or WOW Chat on Android while online to see missed notifications still available to your account, even after 24 hours. Large batches appear in a scrollable list with one summary. No repeats and no need to clear the notification panel or reopen the app.",
-    "ar": "عند أول فتح لواو المحاسبة أو واو المعرض أو واو شات على أندرويد مع اتصال بالإنترنت، تظهر الإشعارات الفائتة التي لا تزال متاحة لحسابك، حتى لو مرّ عليها أكثر من 24 ساعة. إذا كانت كثيرة، تجدها في قائمة قابلة للتمرير مع إشعار ملخّص واحد، من دون تكرار أو حاجة لتفريغ لوحة الإشعارات وإعادة فتح التطبيق.",
-    "tr": "Android’de WOW Muhasebe, WOW Galeri veya WOW Chat’i internete bağlıyken ilk açtığınızda hesabınızda hâlâ mevcut olan bildirimleri 24 saat geçse bile görebilirsiniz. Çok sayıda bildirim tek bir özetle kaydırılabilir listede görünür. Bildirimler tekrarlanmaz. Paneli temizlemenize veya uygulamayı tekrar açmanıza gerek kalmaz.",
-    "fr": "Sur Android, ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour retrouver les notifications encore disponibles pour votre compte, même après 24 heures. Les notifications nombreuses s’affichent dans une liste déroulante avec un seul résumé, sans doublons. Inutile de vider le volet des notifications ou de rouvrir l’application.",
-    "ru": "При первом открытии WOW Бухгалтерия, WOW Галерея или WOW Chat на Android с интернетом вы увидите пропущенные уведомления, доступные вашему аккаунту, даже спустя 24 часа. Если уведомлений много, они появятся в прокручиваемом списке с одной сводкой, без повторов. Очищать панель и заново открывать приложение не нужно."
+    "en": "When preparing a proforma, see overpayments as customer credit instead of zero, including in the preview and printout. Showroom menus are easier to navigate on phones and tablets.",
+    "ar": "عند تجهيز البروفرمة، يظهر المبلغ الزائد رصيدًا لصالح العميل بدلًا من صفر. تظهر القيمة أيضًا في المعاينة والطباعة. أصبح التنقّل بين قوائم المعرض أسهل على الهاتف واللوحي.",
+    "tr": "Proforma hazırlarken fazla ödeme sıfır yerine müşteri alacağı olarak gösterilir. Bu tutarı önizlemede ve çıktıda da görebilirsiniz. Telefon ve tablette mağaza menüleri arasında daha kolay geçiş yapın.",
+    "fr": "Lors de la préparation d’une pro forma, le trop-perçu apparaît comme crédit client au lieu de zéro, y compris à l’aperçu et à l’impression. La navigation dans les menus du showroom est plus simple sur téléphone et tablette.",
+    "ru": "При подготовке проформы переплата отображается как сумма в пользу клиента вместо нуля, в том числе в предпросмотре и при печати. Меню выставочного зала стало удобнее на телефоне и планшете."
   }
 }

@@ -122,7 +122,7 @@ for(const [engine,app,width,routes] of apps){
     assert.deepEqual(errors,[]);
   });
 
-  test(app+' scrolls the brief and header away offline and restores them on return',async t=>{
+  test(app+' keeps the toolbar pinned and interactive while scrolling the brief offline',async t=>{
     const {p,errors}=await open(t,engine,app,width);
     await home(p,app,routes);
     await p.context().setOffline(true);
@@ -147,9 +147,15 @@ for(const [engine,app,width,routes] of apps){
       await scroll(p,150);
       const top=await brief.boundingBox(),nav=await header.boundingBox();
       assert.ok(Math.abs(top.y+await p.evaluate(()=>scrollY)-initial.y)<2,'card travels with content');
-      assert.ok(nav.y+nav.height<=0&&Math.abs(initial.height-top.height)<2);
+      assert.ok(Math.abs(nav.y)<2&&nav.height>40&&Math.abs(initial.height-top.height)<2,JSON.stringify(nav));
+      assert.ok(initial.y>=nav.y+nav.height-1,'first card starts beneath toolbar');
       await scroll(p,100000);
       const end=await brief.boundingBox();
+      assert.ok(Math.abs((await header.boundingBox()).y-nav.y)<1);
+      assert.equal(await header.evaluate(nav=>{
+        const menu=nav.querySelector('#desktopSidebarToggle'),b=menu.getBoundingClientRect();
+        return menu.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+      }),true,'the pinned menu receives the touch');
       assert.ok(end.y+end.height<=1||await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight<420));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await scroll(p,0);

@@ -20,15 +20,15 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  --wf-panel-start:translateY(2px);
  --wf-window-start:translateY(6px);
  --wf-settings-shift:translateY(6px);
- --wf-settings-open:155ms;
- --wf-settings-close:110ms;
+ --wf-settings-open:125ms;
+ --wf-settings-close:90ms;
  --wf-turn-time:90ms;
- --wf-appearance-time:120ms;
- --wf-appearance-step:10ms;
- --wf-window-time:145ms;
+ --wf-appearance-time:100ms;
+ --wf-appearance-step:0ms;
+ --wf-window-time:125ms;
  --wf-window-close:100ms;
- --wf-drawer-open:155ms;
- --wf-drawer-close:115ms;
+ --wf-drawer-open:135ms;
+ --wf-drawer-close:100ms;
 }
 @keyframes wf-turn-in {
  from {opacity:var(--wf-turn-opacity);transform:var(--wf-panel-start);}
@@ -369,4 +369,21 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
    scale:.91;
    transition-duration:55ms;
  }
+}
+
+@media screen {
+  /* Native tap feedback also works with motion disabled. Avoid gesture
+     surfaces such as the photo viewer, recording button and call slider. */
+  html:is([data-wf-chat-app],[data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom])
+    :where(.wf-chat-dock button,.wf-chat-settings-row,.wf-directory-filter,.wf-heading-row button,.wf-section-menu,.mk-tabs button,.mk-category,.mk-action,.wf-header-controls button,.nav-item,#wow-chat-status[data-mode=list] button,#wfWorkerRewards button,button.btn,.tab-btn) {
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  html:is([data-wf-chat-app],[data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom])
+    :where(.wf-chat-dock button,.wf-chat-settings-row,.wf-directory-filter,.wf-heading-row button,.wf-section-menu,.mk-tabs button,.mk-category,.mk-action,.wf-header-controls button,.nav-item,#wow-chat-status[data-mode=list] button,#wfWorkerRewards button,button.btn,.tab-btn):not(:disabled,[aria-disabled=true]):active {
+    background-image:linear-gradient(rgb(97 144 163 / 16%),rgb(97 144 163 / 16%));
+    transition-delay:0s;
+  }
+  html:is([data-wf-chat-app],[data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom])
+    body .page[data-wf-rapid-entry] {--wf-appearance-time:0ms;--wf-appearance-step:0ms}
 }

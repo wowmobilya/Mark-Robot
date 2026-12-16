@@ -51,6 +51,13 @@
     const button=(label,fn,cls,key)=>{const n=el('button',null,cls);n.type='button';n.setAttribute('aria-label',label);n.title=label;
       if(key)n.append(icon(key));else n.textContent=label;n.onclick=fn;return n;};
     let page=null,opener=null,version=0,rooms=[],records=[],cursor=0,limit=60,filter='all',loading=false,stale=false,failed=false,uncached=false,selectionDialog=null;
+    // Only keep a short, in-memory preview for this mounted account.
+    let preview=null;
+    function remember(){
+      if(!permitted()||failed){preview=null;return;}
+      preview={owner:userId(),until:Date.now()+60000,rows:records.slice(0,60).map(({item,room})=>
+        ({item,kind:room.kind,peer:room.peer?.id}))};
+    }
     const permitted=()=>!!userId()&&allowed();
     const current=seq=>!!page&&seq===version&&permitted();
     function handleBack(event){
@@ -115,8 +122,8 @@
       if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr({all:'empty',missed:'noMissed',answered:'noAnswered',unanswered:'noUnanswered',declined:'noDeclined'}[filter]),'wf-directory-empty'));
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
-      const previous=page.querySelector('.wf-directory-scroll')?.scrollTop||0,scroll=el('div',null,'wf-directory-scroll');
-      scroll.append(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);page.replaceChildren(header,scroll);scroll.scrollTop=previous;
+      const scroll=page.querySelector('.wf-directory-scroll')||el('div',null,'wf-directory-scroll'),previous=scroll.scrollTop;
+      scroll.replaceChildren(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);if(scroll.parentNode===page)page.firstElementChild.replaceWith(header);else page.replaceChildren(header,scroll);scroll.scrollTop=previous;
     }
     async function batch(seq,force){
       if(!current(seq)||loading)return;loading=true;
@@ -126,7 +133,7 @@
         for(const item of history)if(item.roomId===room.id&&item.id&&item.callerId&&['audio','video'].includes(item.kind)&&
           ['completed','declined','missed'].includes(item.status)&&Number.isFinite(Date.parse(item.createdAt)))records.push({item,room});
       }
-      const saved=new Set(),staleRooms=new Set();
+      const saved=new Set(records.map(row=>row.room.id)),staleRooms=new Set();
       if(readHistory){
         await Promise.all(chunk.map(async room=>{
           try{
@@ -155,17 +162,26 @@
           }catch(e){if(!current(seq))return;
             if(e.code==='OFFLINE_NOT_CACHED'||e.code==='NETWORK'){
               if(saved.has(room.id))staleRooms.add(room.id);else uncached=true;
-            }else{replaceHistory(room,[]);failed=true;}
+            }else{preview=null;replaceHistory(room,[]);failed=true;}
           }
         }
       }
       await Promise.all([read(),read(),read()]);if(!current(seq))return;
       stale||=staleRooms.size>0;
-      records.sort((a,b)=>Date.parse(b.item.createdAt)-Date.parse(a.item.createdAt));loading=false;render();
+      records.sort((a,b)=>Date.parse(b.item.createdAt)-Date.parse(a.item.createdAt));loading=false;remember();render();
     }
     async function load(force=false){
-      const seq=++version;records=[];rooms=[];cursor=0;limit=60;loading=true;stale=false;failed=false;uncached=false;render();
+      const seq=++version;records=[];rooms=[];cursor=0;limit=60;loading=true;stale=false;failed=false;uncached=false;
       try{const cached=force?null:currentRooms?.();
+        if(!Array.isArray(cached)||preview?.owner!==userId()||preview.until<=Date.now())preview=null;
+        if(preview){
+          const allowedRooms=new Map(cached.filter(r=>['group','direct'].includes(r.kind)).slice(0,12).map(r=>[r.id,r]));
+          for(const {item,peer,kind} of preview.rows){
+            const room=allowedRooms.get(item.roomId);
+            if(room&&room.kind===kind&&room.peer?.id===peer)records.push({item,room});
+          }
+        }
+        if(!Array.isArray(cached))render();
         const result=Array.isArray(cached)?{rooms:cached}:await request('rooms',{},force);if(!current(seq))return;
         rooms=(result.rooms||[]).filter(r=>['group','direct'].includes(r.kind));stale=result._sync?.stale===true;loading=false;await batch(seq,force);
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
@@ -173,8 +189,10 @@
     function open(){if(!permitted()||page)return;opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
       page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);load();page.focus({preventScroll:true});}
     function reconcile(list){
-      if(!page)return;if(!permitted()){close();return;}const usable=new Map(list.map(r=>[r.id,r]));
-      if(rooms.some(r=>!usable.has(r.id))){load(true);return;}
+      if(!permitted()){preview=null;close();return;}const usable=new Map(list.map(r=>[r.id,r]));
+      if(preview)preview.rows=preview.rows.filter(({item,kind,peer})=>{const r=usable.get(item.roomId);return r?.kind===kind&&r.peer?.id===peer;});
+      if(!page)return;
+      if(rooms.some(r=>!usable.has(r.id)||usable.get(r.id).kind!==r.kind||usable.get(r.id).peer?.id!==r.peer?.id)){load(true);return;}
       let changed=false;for(const row of records){const r=usable.get(row.room.id);if(r&&(roomName(r)!==roomName(row.room)||r.avatar!==row.room.avatar||r.peer?.avatar!==row.room.peer?.avatar)){row.room=r;changed=true;}}
       if(changed)render();
     }
@@ -228,7 +246,7 @@
       paint();find();if(!root.matchMedia?.('(pointer: coarse)').matches)query.focus();
     }
     root.addEventListener('online',render);root.addEventListener('offline',render);
-    return Object.freeze({open,entry,pick,reconcile,render,close,checkAccess(){if(!permitted()){selectionDialog?.close();close();}},dispose(){root.removeEventListener('online',render);root.removeEventListener('offline',render);selectionDialog?.close();close();}});
+    return Object.freeze({open,entry,pick,reconcile,render,close,checkAccess(){if(!permitted()){preview=null;selectionDialog?.close();close();}},dispose(){preview=null;root.removeEventListener('online',render);root.removeEventListener('offline',render);selectionDialog?.close();close();}});
   }
   root.WFChatCallDirectory=Object.freeze({create});
 })(globalThis);

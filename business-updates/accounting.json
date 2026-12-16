@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.35",
-  "versionCode": 36,
-  "sha256": "a10c3e489bc57d8ec170c5e87da12126379903835f023c2f8e5ecb15b9b4cb51",
-  "size": 52363641,
-  "url": "/business-updates/releases/mark-accounting-36.apk",
+  "versionName": "1.0.36",
+  "versionCode": 37,
+  "sha256": "cf8049c52683d8f1cfe40367088ccdd7e71d279bf74b0fb10cc1f2e42124964a",
+  "size": 52401917,
+  "url": "/business-updates/releases/mark-accounting-37.apk",
   "channel": "test",
   "notes": {
-    "en": "Open WOW Accounting, WOW Showroom or WOW Chat on Android while online to see missed notifications still available to your account, even after 24 hours. Large batches appear in a scrollable list with one summary. No repeats and no need to clear the notification panel or reopen the app.",
-    "ar": "عند أول فتح لواو المحاسبة أو واو المعرض أو واو شات على أندرويد مع اتصال بالإنترنت، تظهر الإشعارات الفائتة التي لا تزال متاحة لحسابك، حتى لو مرّ عليها أكثر من 24 ساعة. إذا كانت كثيرة، تجدها في قائمة قابلة للتمرير مع إشعار ملخّص واحد، من دون تكرار أو حاجة لتفريغ لوحة الإشعارات وإعادة فتح التطبيق.",
-    "tr": "Android’de WOW Muhasebe, WOW Galeri veya WOW Chat’i internete bağlıyken ilk açtığınızda hesabınızda hâlâ mevcut olan bildirimleri 24 saat geçse bile görebilirsiniz. Çok sayıda bildirim tek bir özetle kaydırılabilir listede görünür. Bildirimler tekrarlanmaz. Paneli temizlemenize veya uygulamayı tekrar açmanıza gerek kalmaz.",
-    "fr": "Sur Android, ouvrez WOW Comptabilité, WOW Galerie ou WOW Chat avec une connexion Internet pour retrouver les notifications encore disponibles pour votre compte, même après 24 heures. Les notifications nombreuses s’affichent dans une liste déroulante avec un seul résumé, sans doublons. Inutile de vider le volet des notifications ou de rouvrir l’application.",
-    "ru": "При первом открытии WOW Бухгалтерия, WOW Галерея или WOW Chat на Android с интернетом вы увидите пропущенные уведомления, доступные вашему аккаунту, даже спустя 24 часа. Если уведомлений много, они появятся в прокручиваемом списке с одной сводкой, без повторов. Очищать панель и заново открывать приложение не нужно."
+    "en": "When payments exceed the proforma total after discounts and tax, the difference appears as customer credit. Review payments and balances on the invoice and account statement, with easier menu navigation on phones and tablets.",
+    "ar": "إذا تجاوز المدفوع قيمة البروفرمة بعد الخصم والضريبة، يظهر الفرق رصيدًا لصالح العميل. راجع الدفعات والرصيد في الفاتورة وكشف الحساب، وتنقّل بين القوائم بسهولة على الهاتف واللوحي.",
+    "tr": "Ödeme, indirim ve vergi sonrası proforma toplamını aşarsa fark müşteri alacağı olarak görünür. Ödemeleri ve bakiyeyi faturada ve hesap ekstresinde kontrol edin. Telefon ve tablette menüler arasında daha kolay geçiş yapın.",
+    "fr": "Si les versements dépassent le total de la pro forma après remise et taxes, la différence apparaît comme crédit client. Consultez les paiements et le solde sur la facture et le relevé. Les menus sont plus faciles à parcourir sur téléphone et tablette.",
+    "ru": "Если оплата превышает итог проформы после скидки и налога, разница отображается как сумма в пользу клиента. Сверяйте платежи и остаток в счёте и выписке. Переходить между меню на телефоне и планшете стало удобнее."
   }
 }

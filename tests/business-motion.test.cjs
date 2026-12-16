@@ -5,7 +5,7 @@ const source=fs.readFileSync(require.resolve('../ui-navigation-motion.js'),'utf8
 function fixture(app,animate){
   const timers=new Set(),media={matches:false,addEventListener(type,cb){this.changed=cb;}};
   const document={documentElement:{dir:'rtl',dataset:{}},addEventListener(type,cb){this[type]=cb;}};
-  const window={WFBusinessApp:app,Motion:animate&&{animate}};
+  const window={WFBusinessApp:app,WFMarkChatApp:app==='chat',WFAndroidEdition:{management:app==='management'},Motion:animate&&{animate}};
   vm.runInNewContext(source,{window,document,matchMedia:()=>media,performance:{now:()=>0},
     setTimeout:cb=>{timers.add(cb);return cb;},clearTimeout:cb=>timers.delete(cb),
     MutationObserver:class{observe(){}}});
@@ -15,7 +15,17 @@ function fixture(app,animate){
     animate(frames,opts){native.push({frames,opts});return {finished:Promise.resolve(),cancel(){}};}};
   return {api:window.WFNavigationMotion,timers,flags,element,native,media,document};
 }
-for(const app of ['accounting','showroom']){
+for(const app of ['accounting','showroom','chat','management']){
+  test(app+' cancels route motion on a second tap without moving the target',()=>{
+    const f=fixture(app);
+    f.api.enterPage(f.element);
+    assert.equal(f.native[0].opts.duration,90);
+    assert.equal(f.native[0].frames.opacity[0],.94);
+    for(let i=0;i<10;i++)f.api.enterPage(f.element);
+    assert.equal(f.timers.size,0);assert.equal(f.native.length,1);
+    assert(f.flags.has('data-wf-rapid-entry'));
+    assert.equal(f.element.style.transform,'scale(1)');
+  });
   test(app+' tolerates missing, throwing and rejected animation providers',async()=>{
     for(const provider of [undefined,el=>{el.style.opacity='0';throw Error('offline');},
       el=>{el.style.opacity='0';return {cancel(){throw Error('detached');},finished:Promise.reject(Error('cancelled'))};}]){

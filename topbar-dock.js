@@ -5,6 +5,7 @@
  const settings={ar:'الإعدادات',en:'Settings',tr:'Ayarlar',fr:'Paramètres',ru:'Настройки'};
  const home=document.getElementById('headerSettingsBtn'),main=document.getElementById('mainContent');
  if(!home||!main)return;
+ const standalone=!!(window.WFBusinessApp||window.WFMarkChatApp||window.WFAndroidEdition?.management);
  const shortcut=document.getElementById('wfSidebarDeviceSettings');
  const trigger=document.createElement('button'),caption=document.createElement('span');
  trigger.type='button';trigger.id='wfPersonalDeviceSettings';trigger.className='btn btn-s btn-sm wf-employee-settings';
@@ -62,8 +63,10 @@
       motion?.handoffGlyph(nav.querySelector('#desktopSidebarToggle > svg'),settingsMenuBox);
       motion?.handoffGlyph(home.querySelector('.wf-ui-icon,svg'),settingsBackBox);
     }
-    current=page;pageLayout.disconnect();if(page)pageLayout.observe(page,{childList:true});
+    current=page;pageLayout.disconnect();if(page&&!standalone)pageLayout.observe(page,{childList:true});
   }
+  // Standalone apps keep device preferences in their settings menu.
+  if(standalone)return;
   const row=page&&!page.matches('#page-dashboard,#page-settings,#page-cad,#page-mark-designer')&&
     page.querySelector('.wf-heading-row,.co-toolbar-row,.page-toolbar-row,.sct-sticky-header');
   if(!row||!action||account?.role==='owner'||account?.status!=='active'||root.dataset.wfAccountState!=='ready'||root.hasAttribute('data-wf-chat-app')){trigger.remove();return;}

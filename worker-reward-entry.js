@@ -18,6 +18,8 @@
   };
   let options,activeKey='',timer,flight,notice,panel,lastCheck=-Infinity,scheduled=false,asleep=false;
   let noteSize,seenId,animatedId;
+  // Replace the entire in-memory standings scope on account, role, session or permission changes.
+  let standings={};
   const text=key=>words[key][['ar','en','tr','fr','ru'].indexOf(options.lang())]||words[key][1];
   const element=(tag,value)=>{const n=doc.createElement(tag);if(value!=null)n.textContent=value;return n;};
   function context(){
@@ -41,12 +43,17 @@
     };
   }
   function disposePanel(){panel?.stop.abort();panel?.view?.dispose?.();panel=null;}
+  function closeHome(){
+    if(!panel?.view?.atHome?.())return false;
+    disposePanel();return true;
+  }
   function open(focusId,awardId){
     const session=context();
     if(!session||!valid(session.key)||!root.WFWorkerRewards)return;
     disposePanel();removeNotice();
     const stop=new AbortController();
     const view=root.WFWorkerRewards.open({language:options.lang(),workspaceId:session.workspaceId,focusId,awardId,request:clientFor(session,stop.signal),
+      actorId:session.actor.id,standings:options.surface==='chat'&&session.key===activeKey?standings:null,
       current:()=>!stop.signal.aborted&&context()?.key===session.key});
     panel={stop,view};
   }
@@ -156,7 +163,7 @@
     clearTimeout(timer);
     const s=context(),key=s?.key||'';
     if(key!==activeKey){
-      activeKey=key;lastCheck=-Infinity;flight?.abort();flight=null;removeNotice();disposePanel();
+      standings={};activeKey=key;lastCheck=-Infinity;flight?.abort();flight=null;removeNotice();disposePanel();
       seenId=animatedId=null;delete html.dataset.workerRewards;
     }
     if(!s||asleep||doc.hidden){removeNotice();return;}
@@ -171,9 +178,14 @@
     clientFor(s,stop.signal)('notice').then(result=>{
       if(flight!==stop||!valid(key))return;
       html.dataset.workerRewards=String(result.enabled===true);
-      if(!result.enabled){disposePanel();removeNotice();return;}
+      if(result.enabled!==true){standings={};disposePanel();removeNotice();return;}
       render(s,result.latest);
-    }).catch(()=>{}).finally(()=>{if(flight===stop){flight=null;queue();}});
+    }).catch(error=>{
+      if(flight!==stop||!valid(key))return;
+      if([401,403].includes(error?.status)||['ACCESS_DENIED','AUTH_REQUIRED','ACCOUNT_UNAVAILABLE','SESSION_REVOKED'].includes(error?.code)){
+        standings={};delete html.dataset.workerRewards;disposePanel();removeNotice();
+      }
+    }).finally(()=>{if(flight===stop){flight=null;queue();}});
   }
   function connect(config){
     if(options)return;options=config;
@@ -183,10 +195,10 @@
       const s=notice&&context();
       if(s&&e.key===seenKey(s)&&e.newValue===notice.dataset.event){seenId=e.newValue;removeNotice();}
     });
-    root.addEventListener('pagehide',()=>{asleep=true;flight?.abort();flight=null;disposePanel();removeNotice();clearTimeout(timer);});
+    root.addEventListener('pagehide',()=>{asleep=true;standings={};flight?.abort();flight=null;disposePanel();removeNotice();clearTimeout(timer);});
     root.addEventListener('pageshow',()=>{asleep=false;queue();});
     new MutationObserver(queue).observe(html,{attributes:true,attributeFilter:['data-wf-account-state','lang']});
     queue();
   }
-  root.WFWorkerRewardEntry=Object.freeze({connect,chatItem,launchButton});
+  root.WFWorkerRewardEntry=Object.freeze({connect,chatItem,launchButton,closeHome});
 })(window);

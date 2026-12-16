@@ -82,6 +82,20 @@ html[data-mark-app][data-wf-startup=failed] .wf-startup-face{max-width:144px}
 html[data-mark-app] #wfStartupTitle{order:2;margin-block-start:10px;font-size:16px;font-weight:600}
 html[data-mark-app] :is(#wfStartupDetail,#wfStartupRetry){order:3;margin-block-start:12px}
 html[data-mark-app][data-wf-startup=opening] #wfStartupDetail{display:none}
+/* No loading rings or full-screen app artwork on chat entry. The signed
+   Android build has a matching public heading before WebView takes over. */
+html[data-wf-chat-app] #wfStartupCover .wf-startup-dots{display:none}
+html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover {
+  background:#fff;color:#09746e;place-items:start;pointer-events:auto;
+  padding-block-start:calc(20px + env(safe-area-inset-top,0px));
+}
+html[data-wf-chat-app][data-theme=dark] #wfStartupCover{background:#15191e;color:#72ddd2}
+html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover .wf-startup-card {
+  inline-size:auto;margin:0;text-align:start;gap:0;
+}
+html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover :is(.wf-startup-face,#wfStartupDetail) {display:none}
+html[data-wf-chat-app] #wfStartupCover strong{font:700 22px/1.4 "WOW Alexandria",system-ui,sans-serif}
+
 html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#3e7c95)}
 @media print{#wfStartupCover{display:none!important}}
 </style>
@@ -108,6 +122,7 @@ html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#3e7c95)}
 try {
   const theme = localStorage.getItem("wf_theme");
   if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  else if(/^\/chat(?:\/|$)/.test(location.pathname)&&window.matchMedia?.("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark";
 } catch (_) {}
 </script>
 <script>
@@ -6588,7 +6603,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="member-apps.css?v=685">
 <link rel="stylesheet" href="subscription-workspace.css?v=719">
 <link rel="stylesheet" href="worker-devices.css?v=702">
-<link rel="stylesheet" href="worker-rewards.css?v=719">
+<link rel="stylesheet" href="worker-rewards.css?v=721">
 <link rel="stylesheet" href="worker-reward-entry.css?v=703">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
@@ -6598,7 +6613,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=687" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=719" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=688" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=721" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=716" defer></script>
@@ -6621,7 +6636,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=709" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=682" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=721" defer></script>
 <script src="modules/business-apps/routes.js?v=709" defer></script>
 <script src="ui-navigation.js?v=709" defer></script>
 <script src="bottomnav-fit.js?v=656" defer></script>
@@ -6640,7 +6655,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=703">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=720" defer></script>
+<script src="install-guide.js?v=721" defer></script>
 <script src="app-permissions.js?v=703" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <script src="location-share.js?v=391" defer></script>
@@ -6655,8 +6670,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="accounts-settings.js?v=685" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=702" defer></script>
-<script src="worker-rewards.js?v=719" defer></script>
-<script src="worker-reward-entry.js?v=703" defer></script>
+<script src="worker-rewards.js?v=721" defer></script>
+<script src="worker-reward-entry.js?v=721" defer></script>
 <link rel="stylesheet" href="management/dashboard.css?v=701">
 <script src="management/dashboard.js?v=701" defer></script>
 <script src="order-mail.js?v=711" defer></script>
@@ -6707,7 +6722,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="review-center.js?v=2" defer></script>
 <script src="global-search.js?v=496" defer></script>
 <script src="business-workspace.js?v=682" defer></script>
-<script src="topbar-dock.js?v=576" defer></script>
+<script src="topbar-dock.js?v=721" defer></script>
 <script src="arabic-report-speech.js?v=270" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
 <script src="robot-report.js?v=446" defer></script>
@@ -6753,7 +6768,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
  <script src="modules/chat/video-effects.js?v=624" defer></script>
  <script src="modules/chat/call-manager.js?v=703" defer></script>
  <script src="modules/chat/call-ui.js?v=720" defer></script>
- <script src="modules/chat/call-directory.js?v=720" defer></script>
+ <script src="modules/chat/call-directory.js?v=721" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
 <script src="modules/chat/private-pdf.js?v=300" defer></script>
@@ -6784,10 +6799,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/proforma.js?v=672" defer></script>
 <script src="modules/chat/phone-files.js?v=672" defer></script>
 <script src="modules/chat/camera.js?v=684" defer></script>
-<link rel="stylesheet" href="modules/chat/status.css?v=720">
+<link rel="stylesheet" href="modules/chat/status.css?v=721">
 <script src="modules/chat/status-transport.js?v=719" defer></script>
-<script src="modules/chat/status.js?v=720" defer></script>
-<script src="modules/chat/workspace.js?v=720" defer></script>
+<script src="modules/chat/status.js?v=721" defer></script>
+<script src="modules/chat/workspace.js?v=721" defer></script>
 <script src="modules/chat/entry.js?v=701" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=719">
 <link rel="stylesheet" href="modules/chat/camera.css?v=684">
@@ -6847,9 +6862,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=720" defer data-release="720"></script>
+<script src="app-updates.js?v=721" defer data-release="721"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=720" defer data-surface="main" data-release="720"></script>
+<script src="release-notes-browser.js?v=721" defer data-surface="main" data-release="721"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6871,7 +6886,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
 <link rel="stylesheet" href="vendor/animista/slide-bottom.css?v=487">
-<link rel="stylesheet" href="ui-motion.css?v=719">
+<link rel="stylesheet" href="ui-motion.css?v=721">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -6912,7 +6927,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=695">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=719">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=708">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=721">
 <script src="modules/business-apps/ledger.js?v=720" defer></script>
 <script src="modules/business-apps/home.js?v=709" defer></script>
 <script src="modules/business-apps/sections.js?v=682" defer></script>
@@ -6971,10 +6986,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,name);
   }else if(window.WFMarkChatApp){
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,window.WOWChatBrand?.name(lang)||'WOW CHAT');
+    words[0]=words[1]=window.WOWChatBrand?.name(lang)||'WOW CHAT';
     const icon=new Image();icon.src='/chat/icon-192.png?v=624';icon.alt='';
     icon.style.cssText='width:78%;height:auto';
     cover.querySelector('.wf-startup-face').replaceChildren(icon);
   }
+  if(window.WFMarkChatApp)cover.querySelector('.wf-startup-dots')?.remove();
   cover.lang=copy[lang]?lang:'ar';cover.dir=cover.lang==='ar'?'rtl':'ltr';
   retry.textContent=words[5];retry.onclick=()=>location.reload();
   let timer;
@@ -6985,29 +7002,30 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
   function show(next){
     root.dataset.wfStartup=next;title.textContent=words[next==='update'?1:0];detail.textContent=words[2];retry.hidden=true;
     clearTimeout(timer);
-    timer=setTimeout(()=>{if(root.dataset.wfStartup===next)retry.hidden=false;},12000);
+    timer=setTimeout(()=>{
+      if(root.dataset.wfStartup!==next)return;
+      // Recheck the actual UI even when the lock or the page arrived after
+      // the account attribute, or a WebView cancelled an attempted reload.
+      if(revealReady())return;
+      fail();
+    },next==='update'?6500:12000);
   }
   show(mode);
-  const observer=new MutationObserver(()=>{
+  function revealReady(){
     const state=root.dataset.wfAccountState;
     const locked=state==='locked'&&document.querySelector('#wfAccountLock:not([hidden])');
     const booting=root.classList.contains('wf-booting');
-    // A business login can complete before the private database and the first
-    // page are ready. Keep watching until that page actually takes over.
-    if(locked){
-      if(root.dataset.wfStartup==='failed')return;
-      clearTimeout(timer);delete root.dataset.wfStartup;
-      if(!window.WFBusinessApp||!booting)observer.disconnect();
-      return;
+    if(!locked&&(state!=='ready'||booting)){
+      if(state==='ready'&&booting&&window.WFBusinessApp&&!root.dataset.wfStartup)show('opening');
+      return false;
     }
-    if(state!=='ready')return;
-    if(booting){
-      if(window.WFBusinessApp&&!root.dataset.wfStartup)show('opening');
-      return;
-    }
-    observer.disconnect();clearTimeout(timer);delete root.dataset.wfStartup;
-  });
+    clearTimeout(timer);delete root.dataset.wfStartup;
+    if(!locked||!window.WFBusinessApp||!booting)observer.disconnect();
+    return true;
+  }
+  const observer=new MutationObserver(revealReady);
   observer.observe(root,{attributes:true,attributeFilter:['class','data-wf-account-state']});
+  revealReady();
   function cancelUpdate(){
     if(root.dataset.wfStartup!=='update')return;
     clearTimeout(timer);delete root.dataset.wfStartup;
@@ -21564,7 +21582,7 @@ async function wfInitializeCloudSync(){
       window.WFCloudSyncEngine=window.WFCloudSync.create({getDB:()=>initDB(),client:window.WFCloud,onRemoteCommit:wfApplyCloudChanges});
       window.dispatchEvent(new CustomEvent('wf-cloud-engine-ready'));
     }
-    await window.WFCloudSyncEngine.start({seedExisting:!remote,initialPull:remote});
+    await window.WFCloudSyncEngine.start({seedExisting:!remote,initialPull:remote,resumeComplete:!!window.WFBusinessApp});
     return window.WFCloudSyncEngine;
   })().finally(()=>{WF_CLOUD_INITIALIZING=null;});
   return WF_CLOUD_INITIALIZING;

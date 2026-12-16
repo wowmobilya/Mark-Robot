@@ -35,7 +35,8 @@ async function setup(t){
    if(action==='post'){if(window.fail)throw Error();return {id:own};}
    return {ok:true};
   };
-  window.show=(language='ar')=>WOWChatStatus.open({language,request,canPost:()=>canPost,current:()=>authorized});
+  window.scope='company-1/account-1/session-1';window.online=true;
+  window.show=(language='ar')=>WOWChatStatus.open({language,request,canPost:()=>canPost,current:()=>authorized,scope:()=>scope,online:()=>online});
   launch.focus();show();
  });
  await page.route('https://media.test/**',route=>route.fulfill({contentType:'image/png',path:path.resolve(__dirname,'../chat/icon-192.png')}));
@@ -44,6 +45,100 @@ async function setup(t){
 async function shot(page,name){
  if(process.env.STATUS_SCREENSHOTS_DIR)await page.screenshot({path:path.join(process.env.STATUS_SCREENSHOTS_DIR,'status-'+name+'.png')});
 }
+test('opening is synchronous, refresh is silent and offline rows never issue media requests',async t=>{
+ const page=await setup(t);
+ const cached=await page.evaluate(()=>{
+  const before=requests.length;
+  window.request=(action,data)=>{requests.push({action,...data});return new Promise(resolve=>window.resolveList=resolve);};
+  show('en');
+  const dialog=document.querySelector('dialog');
+  return {visible:dialog.open,rows:dialog.querySelectorAll('.ws-row').length,waiting:!!dialog.querySelector('progress'),
+   loading:dialog.textContent.includes('Loading'),refresh:requests.slice(before).map(r=>r.action)};
+ });
+ assert.deepEqual(cached,{visible:true,rows:3,waiting:false,loading:false,refresh:['list']});
+ await page.evaluate(()=>{rows[0].caption='New caption';resolveList({items:rows});});
+ await page.getByText('New caption').waitFor();
+ const offline=await page.evaluate(()=>{
+  WOWChatStatus.close();online=false;requests.length=0;show('en');
+  const dialog=document.querySelector('dialog');
+  for(const row of dialog.querySelectorAll('.ws-row'))row.click();
+  return {rows:dialog.querySelectorAll('.ws-row:disabled').length,post:!!dialog.querySelector('[data-action=add]'),
+   caption:dialog.textContent.includes('New caption'),actions:requests.length,media:!!dialog.querySelector('img,video,progress')};
+ });
+ assert.deepEqual(offline,{rows:3,post:false,caption:true,actions:0,media:false});
+ await page.locator('[data-action=work]').tap();
+ assert.equal(await page.locator('.ws-row').count(),1);
+ await page.evaluate(()=>{online=true;WOWChatStatus.sync();resolveList({canView:false,items:rows});});
+ await page.getByText('Updates are currently unavailable for your account').waitFor();
+ assert.equal(await page.locator('.ws-row').count(),0);
+ await page.evaluate(()=>{online=false;show('en');});
+ await page.getByText('Connect to view team updates and share a status').waitFor();
+ assert.equal(await page.locator('.ws-row').count(),0);
+ assert.equal(await page.evaluate(()=>requests.some(r=>r.action!=='list')),false);
+});
+test('cold entry, session changes, reset and cache TTL never expose earlier content',async t=>{
+ const page=await setup(t);
+ await page.evaluate(()=>{
+  scope='company-2/account-2/session-2';
+  window.request=()=>new Promise(resolve=>window.resolveList=resolve);show('en');
+ });
+ await page.getByText('Photos and videos from your team').waitFor();
+ assert.equal(await page.locator('progress,.ws-row,[data-action=add]').count(),0);
+ await page.evaluate(()=>{resolveList({items:rows});});
+ await page.locator('.ws-row').first().waitFor();
+ await page.evaluate(()=>{online=false;scope='company-2/account-2/session-3';WOWChatStatus.sync();});
+ assert.equal(await page.locator('dialog').count(),0);
+ await page.evaluate(()=>show('en'));
+ assert.equal(await page.locator('.ws-row').count(),0);
+ await page.evaluate(()=>{online=true;show('en');resolveList({items:rows});});
+ await page.locator('.ws-row').first().waitFor();
+ await page.evaluate(()=>{WOWChatStatus.reset();online=false;show('en');});
+ assert.equal(await page.locator('.ws-row').count(),0);
+ await page.evaluate(()=>{
+  online=true;show('en');
+  resolveList({items:rows.map(r=>({...r,expiresAt:new Date(Date.now()+3600000).toISOString()}))});
+ });
+ await page.locator('.ws-row').first().waitFor();
+ await page.evaluate(()=>{const now=Date.now();Date.now=()=>now+61000;online=false;show('en');});
+ assert.equal(await page.locator('.ws-row').count(),0);
+ assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+});
+test('a denial returned after closing invalidates the same session even while offline',async t=>{
+ const page=await setup(t);
+ await page.evaluate(()=>{
+  window.request=()=>new Promise((_,reject)=>window.deny=reject);
+  show('en');WOWChatStatus.close();online=false;show('en');
+ });
+ assert.equal(await page.locator('.ws-row').count(),3);
+ await page.evaluate(()=>deny(Object.assign(Error(),{code:'SESSION_REVOKED'})));
+ await page.getByText('Updates are currently unavailable for your account').waitFor();
+ assert.equal(await page.locator('.ws-row').count(),0);
+ await page.evaluate(()=>show('en'));
+ assert.equal(await page.locator('.ws-row').count(),0);
+});
+test('revoked list cancels an in-flight viewer and LTR swipe honors pointer cancellation',async t=>{
+ const page=await setup(t);
+ await page.evaluate(()=>{
+  const original=request;
+  window.request=(action,data)=>action==='list'?new Promise(resolve=>window.resolveList=resolve):original(action,data);
+  window.defer=true;show('en');
+ });
+ await page.locator('[data-group=fresh]').first().tap();
+ await page.evaluate(()=>{resolveList({enabled:false,items:rows});});
+ await page.getByText('Management has paused company updates').waitFor();
+ await page.evaluate(()=>finish({url:'https://media.test/storage/v1/object/sign/wow-chat-status/status/old.png?token=fixture',mime:'image/png'}));
+ assert.equal(await page.locator('img,video,.ws-row').count(),0);
+ assert.equal(await page.evaluate(()=>requests.some(r=>r.action==='view')),false);
+ await page.evaluate(()=>{window.defer=false;show('en');resolveList({items:rows});});
+ await page.locator('[data-group=fresh]').first().tap();
+ await page.waitForFunction(()=>document.querySelector('.ws-stage img')?.naturalWidth);
+ await page.mouse.move(300,200);await page.mouse.down();await page.mouse.move(100,200);
+ await page.locator('.ws-stage').dispatchEvent('pointercancel',{pointerId:1,clientX:100,clientY:200,isPrimary:true});
+ await page.mouse.up();
+ assert.equal(await page.locator('h2').textContent(),'ليلى أحمد');
+ await page.mouse.move(300,220);await page.mouse.down();await page.mouse.move(110,220);await page.mouse.up();
+ assert.equal(await page.locator('h2').textContent(),'أحمد محمود');
+});
 test('company statuses are lazy, scoped, accessible and responsive in all five languages',async t=>{
  const page=await setup(t);
  const actions=()=>page.evaluate(()=>requests.map(r=>r.action));

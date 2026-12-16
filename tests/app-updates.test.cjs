@@ -470,3 +470,16 @@ test('activity during an automatic update cover keeps the dashboard open without
   f.document.emit('pointerdown',{target:f.page});
   f.paint();assert.equal(f.reloadCount,0);assert.equal(f.visible,false);assert.deepEqual(f.writes,[]);
 });
+
+test('a cancelled WebView reload returns to the current page and can be retried manually',async()=>{
+  const f=await pendingCoverFixture(),api=f.context.WFAppUpdates;
+  f.page.id='page-cad';f.ids.set(f.page.id,f.page);
+  assert.equal(api.refresh(),true);f.paint();
+  assert.equal(f.reloadCount,1);assert.equal(f.visible,true);
+  const timer=[...f.timers.values()].find(t=>t.delay===2500);
+  timer.fn();
+  assert.equal(f.visible,false);assert.equal(api.status().canReload,true);
+  assert.equal(api.status().canAutoReload,false);assert.equal(f.context.history.state.wfManualUpdateView,undefined);
+  api.reveal();assert.equal(api.refresh(),true);f.paint();
+  assert.equal(f.reloadCount,2);
+});
