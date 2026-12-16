@@ -124,14 +124,18 @@ test('WOW Management restricts FCM to its own package and company events after a
   }});
   const prefix='wowmanagement:',encoded=fcmToken(normalizeFcmSubscription({transport:'fcm',token:prefix+token}).endpoint);
   const send=(kind,raw=encoded,allowed=true)=>sender.send({token:raw,payload:{...payload,kind,route:'worker-devices'},previewKey:Buffer.alloc(16,5).toString('base64url'),beforeSend:async()=>allowed});
-  for(const other of ['operations','support.ticket','owner.approval','unknown'])assert.equal((await send(other)).status,'cancelled');
+  for(const other of ['operations','support.ticket','owner.approval','unknown','call','call.cancel','call.missed']){
+    const blocked=await send(other);
+    assert.equal(blocked.status,'cancelled');
+    assert.equal(blocked.errorCode,'OUTSIDE_MANAGEMENT');
+  }
   for(const bad of [prefix+'short',prefix+encoded,'wowchat:'+encoded,prefix+'wowchat:'+token,prefix+'a'.repeat(2035)])
     assert.equal((await send('test',bad)).status,'failed');
   assert.equal((await send('payment',encoded,false)).status,'cancelled');
   assert.equal(requests.length,0);
-  for(const kind of ['test','call','call.cancel','call.missed','chat','payment','proforma','expense','receipt','device.request','workflow.task','workflow.notice'])
+  for(const kind of ['test','chat','payment','proforma','expense','receipt','device.request','workflow.task','workflow.notice'])
     assert.equal((await send(kind)).status,'sent');
-  assert.equal(requests.length,12);
+  assert.equal(requests.length,9);
   for(const msg of requests){
     assert.equal(msg.token,token);
     assert.equal(msg.android.restricted_package_name,'tr.com.wowfurniture.wowmanagement');

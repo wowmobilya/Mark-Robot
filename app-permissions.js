@@ -28,6 +28,7 @@
     notifications:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'], files:['الصور والملفات','Photos and files','Fotoğraflar ve dosyalar','Photos et fichiers','Фото и файлы'],
     location:['مشاركة الموقع','Location sharing','Konum paylaşımı','Partage de position','Передача местоположения'],
     cameraUse:['لمسح رمز QR ومكالمات الفيديو.','For scanning QR codes and video calls.','QR kod tarama ve görüntülü aramalar için.','Pour scanner les QR codes et passer des appels vidéo.','Для сканирования QR-кодов и видеозвонков.'],
+    voiceMessageUse:['لتسجيل الرسائل الصوتية.','For recording voice messages.','Sesli mesaj kaydetmek için.','Pour enregistrer des messages vocaux.','Для записи голосовых сообщений.'],
     microphoneUse:['للمكالمات والرسائل الصوتية.','For calls and voice messages.','Aramalar ve sesli mesajlar için.','Pour les appels et les messages vocaux.','Для звонков и голосовых сообщений.'],
     filesUse:['تختار الصور أو الملفات عند إرفاقها. لا تحتاج إلى إذن دائم.','Choose photos or files when attaching them. No ongoing permission is needed.','Fotoğrafları veya dosyaları eklerken seçersiniz. Kalıcı izin gerekmez.','Choisissez les photos ou fichiers au moment de les joindre. Aucune autorisation permanente n’est nécessaire.','Вы выбираете фото или файлы при добавлении вложения. Постоянное разрешение не требуется.'],
     granted:['مسموح على الجهاز','Allowed on device','Cihazda izin verildi','Autorisé sur l’appareil','Разрешено на устройстве'],
@@ -55,6 +56,10 @@
   const mounted = new WeakMap(), pending = new Map();
   let active = null, bridgeBusy = false, chatOffer = false;
   const business = () => ['accounting','showroom'].includes(window.WFBusinessApp);
+  function mediaPurpose(kind, cameraOnly = false) {
+    if (window.WFAndroidEdition?.management || business()) return kind === 'camera' ? 'scanUse' : 'voiceMessageUse';
+    return kind === 'camera' && cameraOnly ? 'scanUse' : kind + 'Use';
+  }
   const businessBridge = () => business() && window.top === window && navigator.userAgent.includes('BusinessPermissions/1') &&
     typeof window.flutter_inappwebview?.callHandler === 'function';
   async function openBusiness(event,trigger) {
@@ -176,7 +181,7 @@
     dialog.panel.append(intro,view.list);
     const kinds = business() ? ['camera'] : ['camera','microphone'];
     for (const kind of kinds) {
-      const item = row(view,kind,kind,kind,business() ? 'scan' : kind+'Use'); view.rows[kind] = item;
+      const item = row(view,kind,kind,kind,business() ? 'scan' : mediaPurpose(kind)); view.rows[kind] = item;
       item.action.textContent = t(kind === 'camera' ? 'checkCamera' : 'checkMic');
       item.action.addEventListener('click',() => testMedia(view,kind));
     }
@@ -323,7 +328,7 @@
       const glyph=ui.element('span','wf-permission-icon');
       glyph.append(ui.icon(kind==='notifications'?'bell':kind));
       const info=ui.element('span','wf-welcome-info');
-      const purpose=kind==='notifications'?'alertsUse':kind==='camera'&&!available.includes('microphone')?'scanUse':kind+'Use';
+      const purpose=kind==='notifications'?'alertsUse':mediaPurpose(kind,!available.includes('microphone'));
       const description=ui.element('span','wf-welcome-use',t(purpose));
       description.id='wfWelcomeUse-'+kind;
       const state=normalize(states[kind]),pick=ui.element('input');

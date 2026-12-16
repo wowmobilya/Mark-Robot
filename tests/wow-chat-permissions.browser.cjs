@@ -22,10 +22,10 @@ async function setup(t,engine,android,lang){
     window.pushState={bound:false,status:'ready',canEnable:true};
     window.WFPush={getSnapshot:()=>pushState,enable:async()=>{calls.push('bind');pushState={bound:true,status:'enabled'};}};
     if(android){
-      window.state={notifications:false,microphone:true,camera:false,location:false,fullScreen:false,restricted:true};
+      window.state={notifications:false,microphone:true,camera:false,location:false,fullScreen:false,callChannel:false,restricted:true};
       window.WowChatAccess={postMessage(value){
         const [id,action]=value.split(':');calls.push(action);
-        if(['notifications','location','fullScreen'].includes(action))state[action]=true;
+        if(['notifications','location','fullScreen','callChannel'].includes(action))state[action]=true;
         if(action==='settings')state.camera=true;
         const respond=()=>this.onmessage?.({data:id+':'+JSON.stringify(state)});
         if(window.hold===action)window.resume=respond;else setTimeout(respond,10);
@@ -154,4 +154,32 @@ for(const engine of [chromium,webkit])test(engine.name()+' signed-out device per
   }
   await page.locator('#wfAppPermissions .wf-device-close').click();
   assert.equal(await page.locator('#wfAppPermissions').count(),0);
+});
+
+test('Ringing without display: user fixes full screen and channel independently, without requesting media',async t=>{
+  const page=await setup(t,chromium,true,'ar');
+  const area=page.locator('.wow-call-display');
+  await area.getByText(/يرن الهاتف/).waitFor();
+  await area.locator('[data-call-setting=fullScreen]').tap();
+  await area.locator('[data-call-setting=fullScreen]').waitFor({state:'hidden'});
+  await area.getByText(/أهميتها/).waitFor();
+  await area.locator('[data-call-setting=callChannel]').tap();
+  await area.getByText(/بملء الشاشة مفعّل/).waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['status','fullScreen','callChannel']);
+});
+test('Native display check is quiet, scoped and never opens settings itself',async t=>{
+  const page=await setup(t,chromium,true,'tr');
+  await page.evaluate(()=>{
+    document.querySelector('#wfChatAccess').close();
+    Object.defineProperty(navigator,'userAgent',{value:'Android WowPermissions/1'});
+    const home=document.createElement('main');home.id='page-chat';home.className='active';home.append(document.createElement('ul'));document.body.append(home);
+    state.notifications=true;user='recipient';calls.length=0;
+  });
+  await page.waitForSelector('#wfChatAccess',{state:'detached'});
+  await page.evaluate(()=>WOWChatSetup.offer(document.querySelector('ul')));
+  await page.locator('#wowCallDisplay').waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['status']);
+  await page.locator('#wowCallDisplay button').first().tap();
+  await page.locator('#wfChatAccess [data-call-setting=fullScreen]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>calls),['status','status']);
 });

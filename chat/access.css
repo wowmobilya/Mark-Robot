@@ -501,3 +501,18 @@ html:is([data-wf-chat-app],[data-mark-app]) #page-chat .wow-draft-ideas button:a
  html:is([data-wf-chat-app],[data-mark-app]):not([data-wf-motion=reduced]) #page-chat .wow-draft-ideas:not(:empty){animation:wowReplyIn .16s ease-out}
 }
 @keyframes wowReplyIn{from{opacity:.3;transform:translateY(3px)}}
+
+/* Android call display is separate from media capture and push enrollment. */
+#wfChatAccess .wow-call-display:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-radius:16px;background:var(--access-tint)}
+#wfChatAccess .wow-call-display p{flex-basis:100%;color:inherit}
+#wfChatAccess .wow-call-display[data-ready=true] p{font-size:13px;color:var(--access-accent)}
+#wfChatAccess .wow-call-display button{min-inline-size:0;flex:1 1 136px;overflow-wrap:anywhere;background:var(--wow-primary,#09746e);color:var(--wow-on-primary,#fff)}
+#wfChatAccess .wow-call-display [hidden]{display:none}
+#page-chat #wowCallDisplay{display:flex;flex:none;align-items:center;gap:4px;margin:2px 12px 5px;border-radius:16px;background:color-mix(in srgb,#09746e 11%,var(--card,#fff))}
+#page-chat #wowCallDisplay button{border:0;min-height:44px;min-width:44px;padding:6px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:20px;border-radius:14px}
+#page-chat #wowCallDisplay button:first-child{flex:1;overflow-wrap:anywhere;font-size:14px;text-align:start;font-weight:650}
+#page-chat #wowCallDisplay button:active{background:#09746e22}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) #page-chat #wowCallDisplay button{transition:transform .14s ease-out}
+ html:not([data-wf-motion=reduced]) #page-chat #wowCallDisplay button:active{transform:scale(.975)}
+}

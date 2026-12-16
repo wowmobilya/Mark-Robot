@@ -48,21 +48,18 @@ test('preserves exact bigint cursor and proof, returns an encrypted notice once 
   await assert.rejects(decrypt({...notice,bindingId:crypto.randomUUID()}));
 });
 
-test('missed call, finance, staff and workflow notices use the live encrypted format and the earlier expiry',async()=>{
-  const expiresAt=new Date(Date.now()+30000).toISOString(),originalCaller=crypto.randomUUID();
-  const input=[item('call.missed',{roomId,callId:crypto.randomUUID(),originalCaller}),
-    item('payment',{customer:'Private customer',currency:'TRY',amount:109}),
+test('finance, staff and workflow notices use the live encrypted format and the earlier expiry',async()=>{
+  const expiresAt=new Date(Date.now()+30000).toISOString();
+  const input=[item('payment',{customer:'Private customer',currency:'TRY',amount:109}),
     item('device.request',{route:'notifications',expiresAt}),item('workflow.task',{route:'workflows',tab:'inbox'})];
   const response=await run(page(input));
   const {items}=await response.json();
   assert.deepEqual(items.map(row=>row.eventId),input.map(row=>row.event.id));
   assert.ok(items.every(row=>row.kind==='notice'&&!row.roomId&&!row.callId));
-  assert.equal(items[0].activity,'missed');
-  assert.deepEqual((await decrypt(items[0]))[2],{roomId,peerId:originalCaller});
-  assert.match((await decrypt(items[1]))[1],/Private customer/);
-  assert.equal(items[2].expiresAtMs,String(Date.parse(expiresAt)));
-  assert.deepEqual((await decrypt(items[2]))[2],{activity:'device.request'});
-  assert.match((await decrypt(items[3]))[0],/New task/);
+  assert.match((await decrypt(items[0]))[1],/Private customer/);
+  assert.equal(items[1].expiresAtMs,String(Date.parse(expiresAt)));
+  assert.deepEqual((await decrypt(items[1]))[2],{activity:'device.request'});
+  assert.match((await decrypt(items[2]))[0],/New task/);
 });
 
 test('expired events never replay and filtered pages can advance to the next batch',async()=>{
@@ -105,6 +102,7 @@ test('revocation, malformed RPC data, cross-binding and unauthorized kinds never
   const malformed=item();malformed.event.id='untrusted';
   const badExpiry=item();badExpiry.recipient.validUntil='bad-date';
   for(const result of [undefined,page([item(),wrong]),page([malformed]),page([badExpiry]),page([item('chat',{})]),
+    page([item(),item('call.missed',{roomId,callId:crypto.randomUUID(),originalCaller:crypto.randomUUID()})]),
     ...['call','call.cancel','operations','support.reply','platform.announcement'].map(kind=>page([item(),item(kind)])),
     page(Array(33).fill(item())),page([],{more:1}),page([],{next:'0',more:true}),page([item()],{next:'0'}),
     ...[null,'','abc','B'.repeat(22)].map(key=>page([item()],{previewKey:key})),

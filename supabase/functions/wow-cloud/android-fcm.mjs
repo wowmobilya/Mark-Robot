@@ -10,7 +10,7 @@ const jwtPart=value=>base64url(text.encode(JSON.stringify(value)));
 const outcome=(status,errorCode,httpStatus=null)=>({status,errorCode,httpStatus});
 
 export function isManagementNotice(kind){
-  return ['chat','call.missed','test','proforma','payment','expense','receipt',
+  return ['chat','test','proforma','payment','expense','receipt',
     'device.request','workflow.task','workflow.notice'].includes(kind);
 }
 
@@ -86,7 +86,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
       if(!/^[A-Za-z0-9_:-]{32,2048}$/.test(token)||/^(?:wowchat|wowmanagement):/.test(token))
         return outcome('failed','INVALID_SUBSCRIPTION');
       if(chatOnly&&!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
-      if(management&&!isManagementNotice(payload.kind)&&!['call','call.cancel'].includes(payload.kind))
+      if(management&&!isManagementNotice(payload.kind))
         return outcome('cancelled','OUTSIDE_MANAGEMENT');
     }
     // Only a live worker-device queue event can target this generic encrypted shortcut.

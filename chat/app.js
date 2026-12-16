@@ -103,13 +103,46 @@
   const ready=()=>doc.documentElement.dataset.wfAccountState==='ready'&&root.WFAccountAccess?.canRoute?.('chat')===true;
   let counter=0;
   const offered=new Set();
+  // A quiet capability check must never consume a response to a user's permission request.
+  const replies=new Map();
+  const receiveNative=e=>replies.get(String(e.data).split(':',1)[0]+':')?.(e);
+  const lockText={
+    fix:['قد يرن الهاتف من دون ظهور أزرار الرد. فعّل عرض المكالمات بملء الشاشة.','If the phone rings without answer controls, allow full-screen calls.','Telefon çalıp yanıt ekranı açılmıyorsa tam ekran aramalara izin verin.','Si le téléphone sonne sans afficher les commandes, autorisez les appels en plein écran.','Если звонок слышен без кнопок ответа, разрешите полноэкранные вызовы.'],
+    channel:['تنبيهات المكالمات الواردة','Incoming call alerts','Gelen arama bildirimleri','Alertes d’appels entrants','Входящие вызовы'],
+    priority:['فعّل إشعارات المكالمات الواردة واضبط أهميتها على عالية مع الظهور على الشاشة.','Turn on incoming call alerts and select high importance with pop-up display.','Gelen arama bildirimlerini açın, yüksek önemi ve ekranda göstermeyi seçin.','Activez les appels entrants avec une importance élevée et l’affichage à l’écran.','Включите уведомления о входящих вызовах с высокой важностью и показом на экране.'],
+    ready:['عرض المكالمات بملء الشاشة مفعّل','Full-screen call access is on','Tam ekran arama izni açık','Accès plein écran autorisé','Полноэкранные вызовы разрешены'],
+    review:['ضبط شاشة الرد','Set up call display','Arama ekranını ayarla','Configurer l’affichage','Настроить показ вызовов']
+  };
+  const lockLabel=(lang,key)=>lockText[key][Math.max(0,languages.indexOf(lang))];
+  let probing=false;
+  const reviewed=new Set();
+  async function checkLock(list){
+    if(probing||!port||doc.hidden||!ready()||inCall()||!list?.isConnected||!list.closest('#page-chat.active')||doc.getElementById('wfChatAccess'))return;
+    const scope=identity(),owner=identity(false);
+    if(reviewed.has(owner)||doc.getElementById('wowCallDisplay'))return;
+    probing=true;
+    try{
+      const state=await native('status',new AbortController().signal);
+      if(!state.notifications||state.fullScreen!==false&&state.callChannel!==false||
+        !ready()||scope!==identity()||doc.hidden||inCall()||!list.isConnected||doc.getElementById('wfChatAccess'))return;
+      const lang=languages.find(k=>copy[k]===words())||'en';
+      const card=doc.createElement('div'),review=doc.createElement('button'),dismiss=doc.createElement('button');
+      card.id='wowCallDisplay';review.type=dismiss.type='button';review.setAttribute('aria-haspopup','dialog');
+      review.textContent=lockLabel(lang,'review');dismiss.textContent='×';dismiss.setAttribute('aria-label',words()[6]);
+      review.onclick=()=>{if(scope===identity()&&ready()&&!inCall())open();};
+      dismiss.onclick=()=>{reviewed.add(owner);card.remove();list.querySelector('button')?.focus({preventScroll:true});};
+      card.append(review,dismiss);list.before(card);
+    }catch{/* Optional status only. No settings or permissions are opened here. */}
+    finally{probing=false;}
+  }
   function native(action,signal){
     return new Promise((resolve,reject)=>{
       const prefix=String(++counter)+':';
       function clear(){
         clearTimeout(timer);
         signal.removeEventListener('abort',abort);
-        if(port.onmessage===receive)port.onmessage=null;
+        replies.delete(prefix);
+        if(!replies.size&&port.onmessage===receiveNative)port.onmessage=null;
       }
       function abort(){clear();reject(Error('cancelled'));}
       function receive(e){
@@ -120,7 +153,7 @@
       const timer=setTimeout(()=>{clear();reject(Error('timeout'));},action==='status'?4000:90000);
       if(signal.aborted)return abort();
       signal.addEventListener('abort',abort,{once:true});
-      port.onmessage=receive;
+      replies.set(prefix,receive);port.onmessage=receiveNative;
       try{port.postMessage(prefix+action);}catch(err){clear();reject(err);}
     });
   }
@@ -188,6 +221,10 @@
     add('h2',w[0],heading).id='wowAccessTitle';
     const exit=add('button','×',heading);exit.setAttribute('aria-label',w[6]);exit.onclick=()=>d.close();
     const list=add('div');list.className='wow-access-list';
+    const callBox=add('section','',list);callBox.className='wow-call-display';callBox.hidden=true;
+    const callHint=add('p','',callBox);callHint.setAttribute('aria-live','polite');
+    const full=add('button',w[10],callBox),channel=add('button',lockLabel(lang,'channel'),callBox);
+    full.dataset.callSetting='fullScreen';channel.dataset.callSetting='callChannel';
     const meter=add('div','',list);meter.className='wow-access-meter';
     const progress=add('progress','',meter),count=add('bdi','',meter);
     progress.setAttribute('aria-label',w[7]);progress.max=keys.length;progress.value=0;
@@ -204,7 +241,7 @@
     });
     const note=add('p','',list);note.setAttribute('role','status');
     const actions=add('div','',list);actions.className='wow-access-actions';
-    const bind=add('button',w[14],actions),full=add('button',w[10],actions),settings=add('button',w[9],actions);
+    const bind=add('button',w[14],actions),settings=add('button',w[9],actions);
     const pushText=key=>root.WFCallPushStatus?.text?.(key,lang)||'';
     const test=appleWeb&&pushText('test')?add('button',pushText('test'),actions):null;
     if(test)test.hidden=true;
@@ -261,18 +298,22 @@
       const info=messages.filter(Boolean).join(' · ');
       if(note.textContent!==info)note.textContent=info;
       note.hidden=!info;settings.hidden=!port;full.hidden=!port||state.fullScreen!==false;
+      channel.hidden=!port||state.callChannel!==false;
+      callBox.hidden=!port||typeof state.fullScreen!=='boolean';
+      callBox.dataset.ready=String(full.hidden&&channel.hidden);
+      callHint.textContent=callBox.hidden?'':!full.hidden?lockLabel(lang,'fix'):!channel.hidden?lockLabel(lang,'priority'):lockLabel(lang,'ready');
       bind.hidden=appleWeb||!state.notifications||!snap?.canEnable||!port&&!root.Notification;
       if(test){
         test.hidden=!enabled||!snap.canTest||!push.test||testRequested;
         test.disabled=busy;
       }
-      actions.hidden=bind.hidden&&full.hidden&&settings.hidden&&(!test||test.hidden);
+      actions.hidden=bind.hidden&&settings.hidden&&(!test||test.hidden);
       const any=keys.some(requestable)||!bind.hidden,complete=allowed===keys.length&&enabled;
       const manual=appleWeb&&['wrapper','install','unsupported','denied'].includes(apple);
       const prompt=appleWeb&&requestable('notifications')&&!keys.slice(1).some(requestable)?w[14]:allLabel[languages.indexOf(lang)];
       start.dataset.action=any?'ask':complete||manual?'done':'check';
       start.textContent=busy?(pending?t('waiting'):t('checking')):any?prompt:complete?t('done'):manual?w[6]:t('retry');
-      for(const n of [start,bind,full,settings])n.disabled=busy;
+      for(const n of [start,bind,full,channel,settings])n.disabled=busy;
       d.setAttribute('aria-busy',String(busy));
     }
     async function run(task){
@@ -364,7 +405,7 @@
       if(start.dataset.action==='ask')return run(()=>enableAll());
       return run(async()=>{blocked.clear();missing.clear();await inspect();if(live())await push?.refresh?.();});
     };
-    for(const [b,action] of [[settings,'settings'],[full,'fullScreen']])b.onclick=()=>run(async()=>{
+    for(const [b,action] of [[settings,'settings'],[full,'fullScreen'],[channel,'callChannel']])b.onclick=()=>run(async()=>{
       state=await request(action);
       if(live())await push?.refresh?.();
     });
@@ -387,6 +428,7 @@
     };
     doc.body.append(d);d.showModal();root.WFNavigationMotion?.reveal(d);
     doc.getElementById('wowSetupCard')?.remove();
+    reviewed.add(identity(false));doc.getElementById('wowCallDisplay')?.remove();
     rememberOffer(identity(false));
     run(batch===true&&(!appleWeb||gesture?.isTrusted===true)?()=>enableAll(true):inspect);
   }
@@ -397,7 +439,8 @@
   // Leave the inbox interactive on first sign-in. No permission request,
   // welcome dialog or enrollment action before the user selects one.
   function offer(list){
-    if((port&&root.navigator?.userAgent?.includes('WowPermissions/1'))||root.WFAppPermissions?.initialChatOffer?.())return;
+    if(port&&root.navigator?.userAgent?.includes('WowPermissions/1')){void checkLock(list);return;}
+    if(root.WFAppPermissions?.initialChatOffer?.())return;
     if(inCall()||!ready()||doc.hidden||!list?.isConnected||!list.closest('#page-chat.active'))return;
     const owner=identity(false),scope=identity(),existing=doc.getElementById('wowSetupCard');
     if(existing?.belongsTo?.(scope))return;

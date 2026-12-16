@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.34",
-  "versionCode": 35,
-  "sha256": "5625151af86da48f6c5bba8e67994faa46b96cc278830bdb114bd217a94da9b3",
-  "size": 52400209,
-  "url": "/business-updates/releases/mark-showroom-35.apk",
+  "versionName": "1.0.35",
+  "versionCode": 36,
+  "sha256": "4b0d19cba1049ad09ad9806b778a253ab029ad4387853f40bb9fdb42047d3c9e",
+  "size": 52403205,
+  "url": "/business-updates/releases/mark-showroom-36.apk",
   "channel": "test",
   "notes": {
-    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device.",
-    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز.",
-    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır.",
-    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil.",
-    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве."
+    "en": "Among the four apps, only WOW Chat rings and handles calls. Each app keeps its own notifications.",
+    "ar": "من بين التطبيقات الأربعة، يرنّ واو شات وحده للمكالمات. يحتفظ كل تطبيق بإشعاراته الخاصة.",
+    "tr": "Dört uygulama arasında aramalarda yalnızca WOW Sohbet çalar. Her uygulama kendi bildirimlerini gösterir.",
+    "fr": "Parmi les quatre applications, seul WOW Chat sonne pour les appels. Chaque application conserve ses propres notifications.",
+    "ru": "Из четырёх приложений только WOW Chat принимает звонки. У каждого приложения остаются свои уведомления."
   }
 }

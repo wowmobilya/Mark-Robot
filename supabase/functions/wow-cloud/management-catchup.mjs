@@ -21,9 +21,13 @@ async function emptyBody(body){
   }finally{clearTimeout(timer);}
 }
 
-// The RPC checks the proof, time window and current management binding, and
-// reauthorizes each event. Never return the RPC result or log its contents.
-export async function managementCatchup(request,remote){
+export function managementCatchup(request,remote){
+  return nativeCatchup(request,(...args)=>remote.managementCatchup(...args),isManagementNotice);
+}
+
+// Each endpoint selects its own RPC and event policy. The request cannot
+// switch applications. Never return the RPC result or log its contents.
+export async function nativeCatchup(request,readPage,allowedKind){
   const h=request.headers,binding=h.get('X-Mark-Binding'),after=h.get('X-Mark-After');
   const time=h.get('X-Mark-Time'),proof=h.get('X-Mark-Proof');
   if(request.method!=='POST'||h.has('origin')||new URL(request.url).search||
@@ -33,7 +37,7 @@ export async function managementCatchup(request,remote){
   if(Math.abs(Math.floor(Date.now()/1000)-Number(time))>300)return failure(403);
   try{
     if(!await emptyBody(request.body))return failure(400);
-    const page=await remote.managementCatchup(binding,after,time,proof);
+    const page=await readPage(binding,after,time,proof);
     if(page===null)return failure(403);
     // A canonical 16-byte base64url key has only two data bits in the final character.
     if(!cursor(page.next)||typeof page.more!=='boolean'||!Array.isArray(page.items)||page.items.length>32||
@@ -43,7 +47,7 @@ export async function managementCatchup(request,remote){
     const seen=new Set(),items=[];
     for(const {event,recipient} of page.items){
       if(recipient.bindingId!==binding||typeof event.id!=='string'||!uuid.test(event.id)||
-         !isManagementNotice(event.kind)||typeof recipient.validUntil!=='string'||
+         !allowedKind(event.kind)||typeof recipient.validUntil!=='string'||
          !Number.isFinite(Date.parse(recipient.validUntil)))return failure(503);
       if(!event.details||typeof event.details!=='object'||Array.isArray(event.details))return failure(503);
       if(seen.has(event.id)||Date.parse(recipient.validUntil)<=Date.now()||

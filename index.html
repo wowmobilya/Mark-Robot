@@ -82,19 +82,16 @@ html[data-mark-app][data-wf-startup=failed] .wf-startup-face{max-width:144px}
 html[data-mark-app] #wfStartupTitle{order:2;margin-block-start:10px;font-size:16px;font-weight:600}
 html[data-mark-app] :is(#wfStartupDetail,#wfStartupRetry){order:3;margin-block-start:12px}
 html[data-mark-app][data-wf-startup=opening] #wfStartupDetail{display:none}
-/* No loading rings or full-screen app artwork on chat entry. The signed
-   Android build has a matching public heading before WebView takes over. */
+/* Chat shows one stationary, locally bundled face until its first usable frame. */
 html[data-wf-chat-app] #wfStartupCover .wf-startup-dots{display:none}
-html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover {
-  background:#fff;color:#09746e;place-items:start;pointer-events:auto;
-  padding-block-start:calc(20px + env(safe-area-inset-top,0px));
-}
+html[data-wf-chat-app] #wfStartupCover{background:#fff;color:#09746e}
 html[data-wf-chat-app][data-theme=dark] #wfStartupCover{background:#15191e;color:#72ddd2}
-html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover .wf-startup-card {
-  inline-size:auto;margin:0;text-align:start;gap:0;
-}
-html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupCover :is(.wf-startup-face,#wfStartupDetail) {display:none}
-html[data-wf-chat-app] #wfStartupCover strong{font:700 22px/1.4 "WOW Alexandria",system-ui,sans-serif}
+html[data-wf-chat-app] #wfStartupCover .wf-startup-card{gap:12px}
+html[data-wf-chat-app] #wfStartupCover .wf-startup-face{inline-size:min(56vmin,244px);aspect-ratio:1}
+html[data-wf-chat-app] #wfStartupCover .wf-startup-face img{display:block;width:100%;height:auto}
+html[data-wf-chat-app][data-wf-startup=failed] #wfStartupCover .wf-startup-face{inline-size:min(34vmin,108px)}
+html[data-wf-chat-app]:is([data-wf-startup=opening],[data-wf-startup=update]) #wfStartupDetail{display:none}
+html[data-wf-chat-app] #wfStartupCover strong{font:800 clamp(20px,6vw,22px)/1.4 var(--wow-font,system-ui,sans-serif)}
 
 html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#3e7c95)}
 @media print{#wfStartupCover{display:none!important}}
@@ -6604,7 +6601,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
      <link rel="stylesheet" href="ui-identity.css?v=460">
      <link rel="stylesheet" href="accounts-access.css?v=713">
      <link rel="stylesheet" href="chat/brand.css?v=682">
-     <link rel="stylesheet" href="chat/access.css?v=682">
+     <link rel="stylesheet" href="chat/access.css?v=723">
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <link rel="stylesheet" href="subscription-entry.css?v=716">
 <link rel="stylesheet" href="member-apps.css?v=685">
@@ -6656,14 +6653,14 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="label-translation-ui.js?v=269" defer></script>
 <script src="product-categories.js?v=269" defer></script>
 <script src="install-identity.js?v=683" defer></script>
-<script src="chat/app.js?v=703" defer></script>
+<script src="chat/app.js?v=723" defer></script>
 <script src="chat/scroll-progress.js?v=609" defer></script>
 <link rel="stylesheet" href="install-guide.css?v=268">
 <link rel="stylesheet" href="app-permissions.css?v=703">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=722" defer></script>
-<script src="app-permissions.js?v=703" defer></script>
+<script src="install-guide.js?v=723" defer></script>
+<script src="app-permissions.js?v=723" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
 <script src="wow-language.js?v=722" defer></script>
@@ -6747,7 +6744,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=674" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=691" defer></script>
-<script src="modules/platform/push/wow-push-client.js?v=720" defer></script>
+<script src="modules/platform/push/wow-push-client.js?v=723" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=601" defer></script>
 <script src="modules/platform/push/wow-push-chat.js?v=275" defer></script>
 <script src="modules/platform/push/wow-push-settings.js?v=650" defer></script>
@@ -6776,8 +6773,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/realtime-channel.js?v=267" defer></script>
  <script src="modules/chat/video-effects.js?v=624" defer></script>
  <script src="modules/chat/call-manager.js?v=703" defer></script>
- <script src="modules/chat/call-ui.js?v=722" defer></script>
- <script src="modules/chat/call-directory.js?v=721" defer></script>
+ <script src="modules/chat/call-ui.js?v=723" defer></script>
+ <script src="modules/chat/call-directory.js?v=723" defer></script>
 <script src="mark-product-story.js?v=274" defer></script>
 <script src="modules/chat/production.js?v=274" defer></script>
 <script src="modules/chat/private-pdf.js?v=300" defer></script>
@@ -6829,8 +6826,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="modules/chat/voice-notes.css?v=487">
 <link rel="stylesheet" href="modules/chat/location.css?v=274">
 <link rel="stylesheet" href="modules/chat/mark-guide.css?v=274">
- <link rel="stylesheet" href="modules/chat/call-ui.css?v=720">
- <link rel="stylesheet" href="modules/chat/call-directory.css?v=720">
+ <link rel="stylesheet" href="modules/chat/call-ui.css?v=723">
+ <link rel="stylesheet" href="modules/chat/call-directory.css?v=723">
 <script src="modules/communications/core.js?v=676" defer></script>
 <script src="modules/communications/workspace.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
@@ -6871,9 +6868,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=722" defer data-release="722"></script>
+<script src="app-updates.js?v=723" defer data-release="723"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=722" defer data-surface="main" data-release="722"></script>
+<script src="release-notes-browser.js?v=723" defer data-surface="main" data-release="723"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6997,7 +6994,8 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
     for(const i of [0,3])words[i]=words[i].replace(/مارك روبوت|Mark Robot/g,window.WOWChatBrand?.name(lang)||'WOW CHAT');
     words[0]=words[1]=window.WOWChatBrand?.name(lang)||'WOW CHAT';
     const icon=new Image();icon.src='/chat/icon-192.png?v=624';icon.alt='';
-    icon.style.cssText='width:78%;height:auto';
+    icon.decoding='async';icon.width=icon.height=192;
+    icon.onerror=()=>{icon.parentElement?.setAttribute('hidden','')};
     cover.querySelector('.wf-startup-face').replaceChildren(icon);
   }
   if(window.WFMarkChatApp)cover.querySelector('.wf-startup-dots')?.remove();

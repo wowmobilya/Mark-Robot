@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "sha256": "67ac7b59e7432f7fc0d657dff8649619717645bbccaa3b65b7ec5e40ec1e0071",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "sha256": "1b21ea948f4aba2fc4da44b5cb8f7328f187faa737a6c532333cb3110b1c5a81",
   "size": 3666234,
   "notes": {
-    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device.",
-    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز.",
-    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır.",
-    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil.",
-    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве."
+    "en": "Among the four apps, only WOW Chat rings and handles calls. Each app keeps its own notifications.",
+    "ar": "من بين التطبيقات الأربعة، يرنّ واو شات وحده للمكالمات. يحتفظ كل تطبيق بإشعاراته الخاصة.",
+    "tr": "Dört uygulama arasında aramalarda yalnızca WOW Sohbet çalar. Her uygulama kendi bildirimlerini gösterir.",
+    "fr": "Parmi les quatre applications, seul WOW Chat sonne pour les appels. Chaque application conserve ses propres notifications.",
+    "ru": "Из четырёх приложений только WOW Chat принимает звонки. У каждого приложения остаются свои уведомления."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-7.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-8.apk"
 }

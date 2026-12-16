@@ -1,6 +1,8 @@
 /* Participant-scoped call history and the people selector for real room calls. */
 (function(root){
   'use strict';
+  // Embedded inboxes share messages, but only the Chat app owns calls in this suite.
+  if(root.WFAndroidEdition?.management===true || ['accounting','showroom'].includes(root.WFBusinessApp))return;
   const words={
     calls:['المكالمات','Calls','Aramalar','Appels','Звонки'],back:['العودة إلى الدردشات','Back to chats','Sohbetlere dön','Retour aux discussions','Назад к чатам'],
     all:['الكل','All','Tümü','Tous','Все'],missed:['فائتة','Missed','Cevapsız','Manqués','Пропущенные'],
@@ -21,6 +23,8 @@
     refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],more:['عرض المزيد','Show more','Daha fazla göster','Afficher plus','Показать ещё'],
     nextRooms:['تحميل سجل محادثات أخرى','Load history from more chats','Diğer sohbetlerin geçmişini yükle','Charger l’historique d’autres discussions','Загрузить историю других чатов'],
     groupNote:['سيُنشأ شات جماعي للمشاركين المحددين.','A group chat will be created for the selected people.','Seçilen kişiler için grup sohbeti oluşturulacak.','Une discussion de groupe sera créée pour ces contacts.','Для выбранных участников будет создан групповой чат.'],
+    redial:['إعادة الاتصال','Redial','Tekrar ara','Rappeler','Перезвонить'],
+    connecting:['جارٍ الاتصال…','Connecting…','Bağlanıyor…','Connexion…','Подключение…'],
     group:['مكالمة جماعية','Group call','Grup araması','Appel de groupe','Групповой звонок'],
     selected:['المحددون','Selected','Seçilenler','Sélection','Выбрано'],call:['اتصال','Call','Ara','Appeler','Позвонить'],
     unavailable:['تعذّر بدء المكالمة. تحقق من الاتصال وتوفر المشاركين.','Could not start the call. Check your connection and participant availability.','Arama başlatılamadı. Bağlantıyı ve katılımcıları kontrol edin.','Impossible de démarrer l’appel. Vérifiez la connexion et les participants.','Не удалось начать звонок. Проверьте связь и доступность участников.']
@@ -52,13 +56,13 @@
       if(key)n.append(icon(key));else n.textContent=label;n.onclick=fn;return n;};
     let page=null,opener=null,version=0,rooms=[],records=[],cursor=0,limit=60,filter='all',loading=false,stale=false,failed=false,uncached=false,selectionDialog=null;
     // Only keep a short, in-memory preview for this mounted account.
-    let preview=null;
+    let preview=null,owner=null,dialing=null;
     function remember(){
       if(!permitted()||failed){preview=null;return;}
       preview={owner:userId(),until:Date.now()+60000,rows:records.slice(0,60).map(({item,room})=>
         ({item,kind:room.kind,peer:room.peer?.id}))};
     }
-    const permitted=()=>!!userId()&&allowed();
+    const permitted=()=>!!userId()&&(!page||owner===userId())&&allowed();
     const current=seq=>!!page&&seq===version&&permitted();
     function handleBack(event){
       if(!page||event.key!=='Escape'||event.defaultPrevented||!page.getClientRects().length)return;
@@ -67,6 +71,44 @@
       event.preventDefault();event.stopPropagation();close();
     }
     function close(){doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
+    function redialControl(item,room){
+      // Snapshot the person and medium shown, never a mutable object from a prior workspace.
+      const id=room.id,peer=room.peer.id,kind=item.kind,actor=userId(),seq=version;
+      if(peer===actor||item.roomId!==id||![actor,peer].includes(item.callerId))return null;
+      const b=button([tr('redial'),tr(kind),roomName(room)].join(' · '),dial,'wf-directory-icon wf-directory-redial',kind);
+      b.dataset.redial=item.id;
+      b.append(el('span',tr('redial')));
+      b.disabled=!online()||!!dialing;
+      if(dialing===item.id)b.setAttribute('aria-busy','true');
+      async function dial(){
+        if(dialing||!b.isConnected||!current(seq)||actor!==userId()||!online()||busy()||doc.hidden)return;
+        const active=currentRooms?currentRooms():rooms;
+        const target=Array.isArray(active)&&active.find(r=>r.id===id&&r.kind==='direct'&&r.peer?.id===peer);
+        const status=page.querySelector('.wf-directory-status');
+        if(!target||target.peer.status==='disabled'||target.callable===false||target.peer.callable===false||
+           !records.some(r=>r.item===item&&r.room.id===id)||item.kind!==kind||item.roomId!==id||![actor,peer].includes(item.callerId)){
+          status.hidden=false;status.textContent=tr('unavailable');return;
+        }
+        dialing=item.id;
+        b.setAttribute('aria-busy','true');
+        for(const control of page.querySelectorAll('[data-redial]'))control.disabled=true;
+        status.hidden=false;status.textContent=tr('connecting');
+        let error=false;
+        try{await redial(target,kind);}catch{error=true;}
+        finally{
+          dialing=null;
+          if(page&&permitted()){
+            const note=page.querySelector('.wf-directory-status');
+            if(error&&seq===version){note.hidden=false;note.textContent=tr('unavailable');}
+            else if(note.textContent===tr('connecting')){note.hidden=true;note.textContent='';}
+            for(const control of page.querySelectorAll('[data-redial]')){
+              control.removeAttribute('aria-busy');control.disabled=!online();
+            }
+          }
+        }
+      }
+      return b;
+    }
     function render(){
       if(!page)return;if(!permitted()){close();return;}
       const header=el('header',null,'wf-call-directory-head'),back=button(tr('back'),close,'wf-directory-icon wf-directory-back','back');
@@ -84,7 +126,7 @@
         b.dataset.callFilter=k;b.append(el('span',tr(k)));b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);
       }
       const status=el('p',null,'wf-directory-status');status.setAttribute('role','status');
-      status.textContent=[(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
+      status.textContent=dialing?tr('connecting'):[(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
       status.hidden=!status.textContent;
       const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>{
         const outcome=disposition(item,userId());
@@ -113,10 +155,9 @@
         const seconds=outcome==='completed'?duration(item,room):null;if(seconds!==null){const s=Math.max(0,Math.floor(seconds));detail.append(' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
         const when=el('time',dates.format(new Date(item.createdAt)));when.dateTime=item.createdAt;
         info.append(name,detail,when);row.append(info);
-        if(room.kind==='direct'&&room.peer?.id){
-          const b=button(tr(item.kind)+' · '+roomName(room),()=>{if(permitted()&&online()&&!busy()&&rooms.some(r=>r.id===room.id&&r.peer?.id===room.peer.id))redial(room,item.kind);},'wf-directory-icon',item.kind);
-          b.disabled=!online()||busy();row.append(b);
-        }else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
+        const action=room.kind==='direct'&&room.peer?.id&&redialControl(item,room);
+        if(action)row.append(action);
+        else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
         list.append(row);
       }
       if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr({all:'empty',missed:'noMissed',answered:'noAnswered',unanswered:'noUnanswered',declined:'noDeclined'}[filter]),'wf-directory-empty'));
@@ -186,7 +227,7 @@
         rooms=(result.rooms||[]).filter(r=>['group','direct'].includes(r.kind));stale=result._sync?.stale===true;loading=false;await batch(seq,force);
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
     }
-    function open(){if(!permitted()||page)return;opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
+    function open(){if(!permitted()||page)return;owner=userId();opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
       page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);load();page.focus({preventScroll:true});}
     function reconcile(list){
       if(!permitted()){preview=null;close();return;}const usable=new Map(list.map(r=>[r.id,r]));
@@ -198,7 +239,7 @@
     }
     function entry(){const b=button(tr('calls'),open,'wf-call-directory-entry','audio');b.append(el('span',tr('calls')));return b;}
     function pick(kind,emptyLabel){
-      if(!permitted()||!online()||busy()||selectionDialog?.open)return;
+      if(dialing||!permitted()||!online()||busy()||selectionDialog?.open)return;
       const {d,body}=dialog(chatText('chooseCallPeer'));selectionDialog=d;d.classList.add('wf-contact-sheet');body.classList.add('wf-directory-picker');const picked=new Map();let rev=0,offset=0,shown=20,pageSize=0,timer,pending=false,people=[],firstPage=[],resolved=null;
       const valid=()=>d.open&&d.isConnected&&selectionDialog===d&&permitted()&&online()&&!busy(),max=staff()?3:1;
       const query=el('input');query.type='search';query.placeholder=chatText('searchPeople');query.maxLength=100;query.setAttribute('aria-label',query.placeholder);

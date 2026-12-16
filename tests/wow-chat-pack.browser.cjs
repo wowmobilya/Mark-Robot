@@ -54,10 +54,25 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
     await route.fulfill({contentType,body});
   });
   await p.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);window.WowChatUpdatesPort={postMessage(){}};},locale);
+  // Observe the initial geometry in the parser turn before the local login
+  // can hide the cover. Never add a waiting period to the production shell.
+  await p.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+      const icon=document.querySelector('#wfStartupCover .wf-startup-face img');
+      if(!icon || !document.documentElement.hasAttribute('data-wf-startup'))return;
+      const {width,height,x,y}=icon.getBoundingClientRect();
+      window.__launchFace={width,height,x,y};
+      observer.disconnect();
+    });
+    observer.observe(document,{childList:true,subtree:true});
+  });
   await p.goto(origin+'/chat/',{waitUntil:'commit'});
   await p.waitForFunction(()=>typeof window.WFStartupCover?.fail==='function');
   assert.equal(await p.locator('#wfStartupCover .wf-startup-dots').count(),0);
-  assert.equal(await p.locator('#wfStartupCover .wf-startup-face:visible').count(),0);
+  await p.waitForFunction(()=>document.querySelector('#wfStartupCover .wf-startup-face img')?.naturalWidth===192);
+  const face=await p.evaluate(()=>window.__launchFace);
+  assert.ok(face?.width>=185&&Math.abs(face.x+face.width/2-180)<2&&Math.abs(face.y+face.height/2-370)<35,
+    'the static public face is large and centered above its wordmark '+JSON.stringify(face));
   const username=p.locator('#wfAccountLoginUsername');
   try{await username.fill(actor.username);}finally{release();}
   await p.waitForLoadState('domcontentloaded');

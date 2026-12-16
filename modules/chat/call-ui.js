@@ -2,6 +2,8 @@
    Text messages, chat storage, typing and attachments remain untouched. */
 (function(root){
  'use strict';
+  // Embedded inboxes share messages, but only the Chat app owns calls in this suite.
+  if(root.WFAndroidEdition?.management===true || ['accounting','showroom'].includes(root.WFBusinessApp))return;
  if(root.WFChatCallUI)return;
  const locales=['ar','en','tr','fr','ru'];
  const text={
@@ -498,16 +500,29 @@
   const duration=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   // In-chat call events: separate visual chips, not synthetic text messages.
   // Existing message IDs, message pagination and chat tables remain unchanged.
+  let redialPending=false;
   function callbackAction(card,item){
-   const room=shownRoom,userId=api.getSession?.()?.userId;
-   if(item.status!=='missed'||room?.kind!=='direct'||item.roomId!==room.id||!userId||item.callerId===userId||!api.can?.('chat.edit'))return;
-   const kind=item.kind==='video'?'video':'audio',who=room.peer?.name||room.name||'';
+   const room=shownRoom,session=api.getSession?.(),userId=session?.userId,peer=room?.peer?.id,id=room?.id,kind=item.kind;
+   if(!['missed','declined','completed'].includes(item.status)||!['video','audio'].includes(kind)||room?.kind!=='direct'||
+      !id||item.roomId!==id||!peer||!userId||peer===userId||![peer,userId].includes(item.callerId)||!api.can?.('chat.edit'))return;
+   const who=room.peer.name||room.name||'',workspace=session.workspaceId,version=session.sessionVersion,scope=api.getCacheIdentity?.();
    const description=[t('callback'),who,t(kind)].filter(Boolean).join(' · ');
-   const control=button('callback',()=>{
-    if(!manager||!enabled)return;
-    if(!container.isConnected||shownRoom?.id!==room.id||api.getSession?.()?.userId!==userId||!api.can?.('chat.edit')||lastState?.busy||lastState?.call)return;
-    return manager.start(room,kind);
-   });
+   const control=button('callback',async()=>{
+    if(disposed||redialPending||!manager||!enabled||!control.isConnected||!container.isConnected||doc.hidden||root.navigator.onLine===false)return;
+    const current=api.getSession?.();
+    if(!historyRows.includes(item)||!current||current.userId!==userId||current.workspaceId!==workspace||current.sessionVersion!==version||
+       current.authenticated===false||api.getCacheIdentity?.()!==scope||api.isRevalidating?.()||root.WFAccountAccess?.isRevalidating?.()||
+       !api.can?.('chat.view')||!api.can?.('chat.edit')||lastState?.busy||lastState?.call||
+       shownRoom?.kind!=='direct'||shownRoom.id!==id||shownRoom.peer?.id!==peer||shownRoom.peer.status==='disabled'||
+       shownRoom.callable===false||shownRoom.peer.callable===false||item.kind!==kind||item.roomId!==id||![peer,userId].includes(item.callerId))return;
+    redialPending=true;control.disabled=true;control.setAttribute('aria-busy','true');control.textContent=t('connecting');
+    try{await manager.start(shownRoom,kind);}
+    finally{
+     redialPending=false;
+     control.removeAttribute('aria-busy');control.textContent=t('callback');
+     control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;
+    }
+   },'wf-call-redial');
    control.setAttribute('aria-label',description);control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;card.append(control);
   }
   const timelineRows=id=>id&&shownRoom?.id===id?historyRows.filter(item=>item.roomId===id):[];

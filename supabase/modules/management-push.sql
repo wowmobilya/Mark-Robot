@@ -8,7 +8,8 @@ returns boolean language sql stable strict set search_path='' as $$
    and wow_apps.permitted(uid,'management')
    and case
     when kind in ('subscribe','test','device.request') then true
-    when kind in ('chat','call','call.missed','call.cancel') then wow_apps.permitted(uid,'chat')
+    -- Management may receive team messages, but calls belong to WOW Chat.
+    when kind='chat' then wow_apps.permitted(uid,'chat')
     when kind in ('workflow.task','workflow.notice') then wow_apps.permitted(uid,'accounting')
     when kind in ('payment','proforma','expense','receipt') then
      wow_apps.permitted(uid,'accounting') or wow_apps.permitted(uid,'showroom')

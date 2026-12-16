@@ -63,6 +63,14 @@ html[data-theme=dark] .wf-call-directory-page{--call-red:#ff99a6;--call-blue:#90
 .wf-directory-day{margin:20px 0 3px;padding-inline:2px;color:var(--directory-muted);font-size:.83rem;font-weight:650}
 .wf-directory-row .wf-directory-icon{background:var(--call-wash);color:var(--call-accent)}
 .wf-directory-row svg{stroke-width:2}
+:is(.wf-chat-call-chip,.wf-calling-history-row) .wf-call-redial{min-height:44px;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
+.wf-directory-row .wf-directory-redial{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;width:auto;min-width:54px;max-width:31%;height:auto;min-height:52px;padding:6px 9px;border-radius:16px;touch-action:manipulation}
+.wf-directory-redial span{font-size:.78rem;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+.wf-call-directory-page .wf-directory-redial[aria-busy=true]{opacity:1;color:var(--mark-chat-on-action,#fff);background:var(--mark-chat-action,#14776c)}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wf-directory-redial[aria-busy=true] svg{animation:wf-redial-pulse .7s ease-in-out alternate 3}
+}
+@keyframes wf-redial-pulse{to{transform:translateY(-2px) scale(1.08)}}
 .wf-directory-row[data-direction=incoming] .wf-directory-detail svg{color:var(--call-accent)}
 .wf-directory-row[data-direction=outgoing] .wf-directory-detail svg{color:var(--call-blue)}
 .wf-directory-row[data-outcome=missed] :is(.wf-directory-detail,.wf-directory-detail svg,.wf-directory-info strong){color:var(--call-red)}

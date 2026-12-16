@@ -123,12 +123,20 @@ test('Management catch-up on the deployed push schema',async t=>{
     assert.deepEqual((await fetch()).items,[]);
   });
 
-  await isolate('live calls never ring on replay, missed calls recover once eligible',async()=>{
+  await isolate('Management never rings or recovers missed calls while the same owner can receive them in Chat',async()=>{
+    const chat=await register('wowchat:');
     const call=await rpc('wow_voice_service','start',{userId:sender,sessionId:senderSid,roomId,kind:'audio'});
     assert.equal(call.status,'ringing');
+    const rings=[];
+    for(const job of (await rpc('wow_push_worker','claim',{})).jobs){
+      const prepared=await rpc('wow_push_worker','prepare',job);
+      if(prepared.event?.kind==='call')rings.push(prepared.recipient.bindingId);
+    }
+    assert(rings.includes(chat.bindingId));
+    assert(!rings.includes(bindingId));
     assert.deepEqual((await fetch()).items,[]);
     await rows("update wow_voice.calls set ring_until=now()-interval '1 second' where id=$1",[call.id]);
-    assert.deepEqual((await fetch()).items.map(i=>i.event.kind),['call.missed']);
+    assert.deepEqual((await fetch()).items,[]);
   });
 
   for(const [label,statement] of [
