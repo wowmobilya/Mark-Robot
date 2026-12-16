@@ -10,7 +10,7 @@ async function startup(){
   const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
   const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
-  assert(index['/cashboxes.mjs?v=2']);
+  assert(index['/cashboxes.mjs?v=731']);
   for(const file of ['modules/finance/workspace.js?v=729',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
@@ -140,7 +140,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await p.locator('#wfEntrySheet-companyQr').waitFor();
     assert.deepEqual(await p.evaluate(async()=>{
       await window.WFFinanceEntry.loadCore();
-      await import('/cashboxes.mjs?v=2');
+      await import('/cashboxes.mjs?v=731');
       return [window.WFBusinessApp,window.WFCloudClient.isRemoteMode(),document.documentElement.dataset.wfAccountState,!!window.WFFinanceCore];
     }),[app,true,'locked',true]);
     assert.deepEqual(missing,[]);

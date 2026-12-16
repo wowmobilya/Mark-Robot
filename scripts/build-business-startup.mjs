@@ -150,7 +150,7 @@ export function buildBusinessStartup(root, chat=false) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=2','modules/finance/workspace.js?v=729',
+  for(const url of ['cashboxes.mjs?v=731','modules/finance/workspace.js?v=729',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=656','modules/files/core.js?v=1','modules/files/device-tools.css?v=656']){

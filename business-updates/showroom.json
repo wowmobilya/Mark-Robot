@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.37",
-  "versionCode": 38,
-  "sha256": "ac38d575e7364e41587c828d19b58782d3c20511351d1ac0964200d1a4439701",
-  "size": 52616449,
-  "url": "/business-updates/releases/mark-showroom-38.apk",
+  "versionName": "1.0.38",
+  "versionCode": 39,
+  "sha256": "e7dfd947415504f07183017004f5cc6d48f8d01b6f4f65bb905c739934caebb1",
+  "size": 53217289,
+  "url": "/business-updates/releases/mark-showroom-39.apk",
   "channel": "test",
   "notes": {
-    "en": "Sign in on the same phone using the authorized WOW account or team invitation. Downloads are organized by app and file type.",
-    "ar": "سجّل الدخول على الهاتف نفسه بحساب WOW المصرّح به أو بدعوة الفريق. تُرتّب التنزيلات حسب التطبيق ونوع الملف.",
-    "tr": "Aynı telefonda yetkili WOW hesabı veya ekip davetiyle giriş yapın. İndirilenler uygulama ve dosya türüne göre düzenlenir.",
-    "fr": "Connectez-vous sur le même téléphone avec un compte WOW autorisé ou une invitation. Les téléchargements sont classés par application et par type.",
-    "ru": "Войдите на том же телефоне с разрешённой учётной записью WOW или по приглашению. Загрузки упорядочены по приложениям и типам файлов."
+    "en": "Add one item to the cart with a tap, or choose a price tier and quantity and review the total. Use Filter to find products missing a price or barcode. Browse long client and invoice lists in smaller pages. Jump to the top and return to your place. Updated icons and controls fit narrow screens.",
+    "ar": "أضف قطعة للسلة بلمسة، أو افتح «السعر والكمية» لمراجعة الإجمالي قبل الإضافة. استخدم «تصفية» للوصول إلى المنتجات التي ينقصها سعر أو باركود. تصفّح القوائم الطويلة للعملاء والفواتير على صفحات أخف، وانتقل إلى الأعلى ثم عُد إلى موضع القراءة. حدّثنا الرموز ورتّبنا الأزرار للشاشات الضيقة.",
+    "tr": "Tek dokunuşla sepete bir ürün ekleyin veya fiyat grubunu ve adedi seçip toplamı kontrol edin. Fiyatı veya barkodu olmayan ürünleri filtreleyin. Uzun müşteri ve fatura listelerini küçük sayfalarda gezin. Başa dönüp kaldığınız yere geri gidin. Simgeler ve düğmeler dar ekranlara uyar.",
+    "fr": "Ajoutez un article au panier en un geste, ou choisissez le tarif et la quantité pour vérifier le total. Filtrez les produits sans prix ou sans code-barres. Parcourez les longues listes de clients et de factures par pages. Remontez puis revenez à votre position. Les icônes et commandes s’adaptent aux petits écrans.",
+    "ru": "Добавляйте товар одним нажатием или выбирайте цену и количество с проверкой суммы. Найдите товары без цены или штрихкода с помощью фильтра. Длинные списки клиентов и счетов разбиты на страницы. Переходите к началу и обратно. Значки и кнопки адаптированы к узким экранам."
   }
 }

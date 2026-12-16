@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.41",
-  "versionCode": 42,
-  "sha256": "859b07355a5c586395e5460f557fa2e547a74c8b450fb34d2d9a2c9f9942a561",
-  "size": 53219109,
-  "url": "/business-updates/releases/mark-accounting-42.apk",
+  "versionName": "1.0.42",
+  "versionCode": 43,
+  "sha256": "5249395a953bcb74eed6daeb67c9df229eccd03430358329587c5fde73a840df",
+  "size": 53234953,
+  "url": "/business-updates/releases/mark-accounting-43.apk",
   "channel": "test",
   "notes": {
-    "en": "Link each employee’s account once to see their requests in payroll. Pay the chosen reward from a USD cashbox only when paying the full salary balance.",
-    "ar": "اربط حساب الموظف مرة واحدة لتظهر طلباته في الرواتب. ادفع المكافأة المختارة من صندوق بالدولار الأمريكي فقط عند سداد كامل الراتب المتبقي.",
-    "tr": "Talepleri bordroda görmek için çalışanın hesabını bir kez bağlayın. Seçilen ödülü yalnızca kalan maaşın tamamını öderken USD kasasından ödeyin.",
-    "fr": "Associez une seule fois le compte du salarié pour voir ses demandes dans la paie. Versez la prime choisie depuis une caisse en dollars américains uniquement lors du règlement intégral du solde du salaire.",
-    "ru": "Один раз привяжите аккаунт сотрудника, чтобы видеть заявки в разделе зарплаты. Выплачивайте выбранную премию из кассы в долларах США только при полной выплате остатка зарплаты."
+    "en": "Filter clients by balance and invoices by delivery or collection date. Preview a receipt or both sides of a cash transfer before saving. More accurate rounding for payments and deposits. Browse long client and invoice lists in smaller pages. Jump to the top and return to your place. Updated icons and controls fit narrow screens.",
+    "ar": "صفِّ العملاء حسب الرصيد والفواتير حسب التسليم والتحصيل. عاين أثر الدفعة أو التحويل بين صندوقين قبل الحفظ. حسّنّا تقريب الدفعات والعربون. تصفّح القوائم الطويلة للعملاء والفواتير على صفحات أخف، وانتقل إلى الأعلى ثم عُد إلى موضع القراءة. حدّثنا الرموز ورتّبنا الأزرار للشاشات الضيقة.",
+    "tr": "Müşterileri bakiyeye, faturaları teslimat ve tahsilata göre süzün. Kaydetmeden önce ödemenin veya kasa transferinin iki tarafını kontrol edin. Ödemeler ve kaporalar daha hassas yuvarlanır. Uzun müşteri ve fatura listelerini küçük sayfalarda gezin. Başa dönüp kaldığınız yere geri gidin. Simgeler ve düğmeler dar ekranlara uyar.",
+    "fr": "Filtrez les clients par solde et les factures par livraison ou encaissement. Vérifiez le solde après paiement ou virement entre caisses avant d’enregistrer. Les arrondis des paiements et des acomptes sont plus précis. Parcourez les longues listes de clients et de factures par pages. Remontez puis revenez à votre position. Les icônes et commandes s’adaptent aux petits écrans.",
+    "ru": "Отбирайте клиентов по балансу, счета по доставке и сроку оплаты. Проверяйте остатки после платежа или перевода между кассами до сохранения. Уточнено округление платежей и авансов. Длинные списки клиентов и счетов разбиты на страницы. Переходите к началу и обратно. Значки и кнопки адаптированы к узким экранам."
   }
 }

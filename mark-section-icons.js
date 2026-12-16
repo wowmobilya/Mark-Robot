@@ -155,6 +155,37 @@
   const base = root.document?.currentScript?.src || root.document?.baseURI;
   const cache = new Map();
 
+  // Original WOW business artwork. The silhouette is shared by headings,
+  // sidebar masks, shortcuts and the small, two-tone action tiles.
+  const business = root.WFBusinessApp==='accounting'||root.WFBusinessApp==='showroom';
+  const duo=(base,detail)=>'<path fill="currentColor" fill-opacity=".13" d="'+base+'"/><path d="'+detail+'"/>';
+  if(business)Object.assign(glyphs,{
+    house:duo('M3 10 12 3l9 7v9q0 2-2 2H5q-2 0-2-2Z','M9 21v-6q0-2 2-2h2q2 0 2 2v6'),
+    users:duo('M4 20q-2 0-2-2 0-5 7-5t7 5q0 2-2 2Zm1-13a4 4 0 1 0 8 0 4 4 0 1 0-8 0','M16 4a3.5 3.5 0 0 1 0 7m2 3q4 .7 4 5h-3'),
+    package:duo('m12 2 9 5v10l-9 5-9-5V7Z','m3 7 9 5 9-5m-9 5v10M7.5 4.5l9 5v4'),
+    receipt:duo('M5 5q0-2 2-2h10q2 0 2 2v16l-3.5-2-3.5 2-3.5-2L5 21Z','M9 7h6M9 11h6m-6 4h3'),
+    'shopping-cart':duo('M5 6h16l-1.8 8.2q-.2 1-1.5 1H9q-1.4 0-1.7-1.4Z','M5 6 4 3H2m7.2 16.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0m7 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0M10 10h6'),
+    'credit-card':duo('M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3Z','M2 10h20M6 15h4m6 0h2'),
+    wallet:duo('M5 6h14q2 0 2 2v10q0 2-2 2H5q-3 0-3-3V7q0-2 3-2l11-3v4Z','M21 10h-5a3 3 0 0 0 0 6h5m-4.6-3h.1'),
+    cashbox:duo('M5 3h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z','M6 20v1.5M18 20v1.5M6.5 11.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0m10.8-2v4m-7.3-2 2-2'),
+    'chart-column':duo('M3 16h4v5H3Zm7-5h4v10h-4Zm7-4h4v14h-4Z','m3 9 5-5 4 2 5-4'),
+    'arrow-left-right':duo('M3 7h17l-4-4m5 14H4l4 4','M20 7l-4 4M4 17l4-4'),
+    calculator:duo('M7 2h10q3 0 3 3v14q0 3-3 3H7q-3 0-3-3V5q0-3 3-3Z','M8 7h8m-8 5h.2m3.7 0h.2m3.7 0h.2m-8 5h.2m3.7 0h.2m3.7 0h.2'),
+    factory:duo('M3 20V9l6 4V9l5 3 1-9h4l2 17Z','M7 16v.6m4-.6v.6m4-.6v.6'),
+    payroll:duo('M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Z','M6.4 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 16q2.5-3 5 0m3-6h4m-4 4h3'),
+    'file-text':duo('M5 5q0-2 2-2h7l5 5v11q0 2-2 2H7q-2 0-2-2Z','M14 3v5h5M9 12h6m-6 4h4'),
+    'folder-open':duo('M3 19V6q0-2 2-2h5l2 3h6q2 0 2 2v2H7L4 19Z','M4 19h15l3-8h-3'),
+    metals:duo('M9 4h6l2 6H7Zm-5 9h5l2 6H2Zm11 0h5l2 6h-9Z','M11 7h2'),
+    'scan-barcode':duo('M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3','M7 8v8m3-8v8m4-8v8m3-8v8'),
+    bell:duo('M4 17q2-3 2-8a6 6 0 1 1 12 0q0 5 2 8Z','M10 20a2.6 2.6 0 0 0 4 0M12 2v1'),
+    'calendar-days':duo('M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3Z','M8 3v4m8-4v4M3 10h18M8 14h.3m3.6 0h.3m3.6 0h.3M8 17h.3m3.6 0h.3'),
+    store:duo('M5 4h14l3 7q-2 4-5 1-2.5 3-5 0-2.5 3-5 0-3 3-5-1Z','M4 14v6h16v-6m-10 6v-4h4v4'),
+    layers:duo('M2 8 12 3l10 5-10 5Z','M3 12l9 5 9-5M3 16l9 5 9-5'),
+    archive:duo('M4 9h16v9q0 2-2 2H6q-2 0-2-2Z','M3 4h18v5H3Zm7 9h4'),
+    tag:duo('M3 5q0-2 2-2h8l9 9-10 10-9-9Z','M7 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0'),
+    'clipboard-list':duo('M8 5H6q-2 0-2 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-2Z','M8 3h8v4H8Zm0 9 2 2 5-4m-7 7h8')
+  });
+
   function lookup(key) {
     return typeof key === 'string' && Object.hasOwn(routes, key) ? glyphs[routes[key]] : null;
   }

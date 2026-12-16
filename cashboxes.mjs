@@ -46,7 +46,8 @@ export function cashboxErrorMessage(error, language = 'ar') {
 }
 
 function minor(value) {
-  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(String(value).trim());
+  const normalized=String(value).trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[٫,]/g,'.');
+  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(normalized);
   if (!match) throw Error('أدخل مبلغًا موجبًا بدقة منزلتين على الأكثر.');
   const amount = Number(match[1])*100 + Number((match[2] || '').padEnd(2,'0'));
   if (!amount) throw Error('أدخل مبلغًا أكبر من صفر.');
@@ -64,24 +65,30 @@ export function makeEntry({currency,type,amount,target,received,note}, id, date)
   return {id:prefix+id, date, type, note, legs};
 }
 
-export function cashRows(entries, payments, currency) {
-  const rows = [];
+function cashIndex(entries, payments) {
+  const byCurrency = new Map(currencies.map(code=>[code,[]]));
   for (const entry of entries) {
     if (!entry.id?.startsWith(prefix)) continue;
     for (const leg of entry.legs || []) {
-      if (leg.currency===currency && Number.isSafeInteger(leg.units))
-        rows.push({date:entry.date, type:entry.type, units:leg.units, note:entry.note});
+      if (Number.isSafeInteger(leg.units))
+        byCurrency.get(leg.currency)?.push({date:entry.date, type:entry.type, units:leg.units, note:entry.note});
     }
   }
   for (const {raw:p} of payments) {
     if (p.receiptType!=='cash') continue;
     const original = p.originalAmount!=null && !!p.originalCurrency;
     const denomination = original ? p.originalCurrency : p.amountBasis==='USD' ? 'USD' : p.currency;
-    if ((denomination==='TL'?'TRY':denomination)!==currency) continue;
-    const units = Math.round(Number(original?p.originalAmount:p.amount)*100);
+    const rows=byCurrency.get(denomination==='TL'?'TRY':denomination);
+    if(!rows)continue;
+    const amount=Number(original?p.originalAmount:p.amount);
+    const units=globalThis.WOWStatementCore?.cents?WOWStatementCore.cents(amount):Math.sign(amount)*Math.round(Math.abs(amount)*100);
     if (Number.isSafeInteger(units) && units) rows.push({date:p.date || '',type:'invoice', units, note:p.note || ''});
   }
-  return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return byCurrency;
+}
+const newestFirst=(a,b)=>String(b.date).localeCompare(String(a.date));
+export function cashRows(entries, payments, currency) {
+  return (cashIndex(entries,payments).get(currency)||[]).sort(newestFirst);
 }
 
 function mountSales() {
@@ -133,7 +140,7 @@ export function mount() {
   if (!page || page.querySelector('.cashboxes')) return;
   const box = document.createElement('section');
   box.className='card cashboxes';
-  box.innerHTML='<form><div class="cashbox-overview"><label><span data-cashbox-copy="cashbox"></span><select name="currency"></select></label><output aria-live="polite"></output></div><label><span data-cashbox-copy="type"></span><select name="type"></select></label><label><span data-cashbox-copy="amount"></span><input name="amount" type="number" min=".01" step=".01" required inputmode="decimal"></label><label hidden><span data-cashbox-copy="target"></span><select name="target"></select></label><label hidden><span data-cashbox-copy="received"></span><input name="received" type="number" min=".01" step=".01" inputmode="decimal"></label><label><span data-cashbox-copy="note"></span><input name="note" maxlength="180" dir="auto"></label><button class="btn btn-p" type="submit" data-cashbox-copy="save"></button></form><p role="status"></p><h3 data-cashbox-copy="history"></h3><ol></ol>';
+  box.innerHTML='<form><div class="cashbox-overview"><label><span data-cashbox-copy="cashbox"></span><select name="currency"></select></label><output aria-live="polite"></output></div><label><span data-cashbox-copy="type"></span><select name="type"></select></label><label><span data-cashbox-copy="amount"></span><input name="amount" type="text" dir="ltr" required inputmode="decimal"></label><label hidden><span data-cashbox-copy="target"></span><select name="target"></select></label><label hidden><span data-cashbox-copy="received"></span><input name="received" type="text" dir="ltr" inputmode="decimal"></label><label><span data-cashbox-copy="note"></span><input name="note" maxlength="180" dir="auto"></label><output class="wow-projection" data-wf-permission="payments.edit" aria-live="polite" hidden></output><button class="btn btn-p" type="submit" data-cashbox-copy="save"></button></form><p role="status"></p><h3 data-cashbox-copy="history"></h3><ol></ol>';
   page.querySelector('header').after(box);
   const form=box.querySelector('form'), fields=form.elements, status=box.querySelector('[role=status]');
   form.querySelector('button').dataset.wfPermission='payments.edit';
@@ -143,10 +150,28 @@ export function mount() {
   for (const key of currencies) fields.currency.add(new Option(text(key)+' · '+key,key));
   for (const key of ['receipt','expense','transfer','opening']) fields.type.add(new Option(text(key),key));
   let version=0, saving=false, viewState='idle', displayedRows=[], statusMessage=null;
+  const projection=form.querySelector('.wow-projection');
   const formatters=new Map();
+  let balances=new Map();
+  function preview(){
+    projection.hidden=true;projection.textContent='';
+    if(viewState!=='ready'||saving||!fields.amount.value||globalThis.WFAccountAccess&&!globalThis.WFAccountAccess.can('payments.edit'))return;
+    const caption={ar:'الرصيد بعد الحركة',en:'Balance after entry',tr:'İşlem sonrası bakiye',fr:'Solde après opération',ru:'Остаток после операции'};
+    try{
+      const entry=makeEntry(Object.fromEntries(new FormData(form)), 'preview', '');
+      const after=entry.legs.map(({currency,units})=>{
+        const next=balances.get(currency)+units;
+        if(!Number.isSafeInteger(next))throw Error();
+        return format(next,currency);
+      });
+      projection.textContent=caption[language()]+' · '+after.join('  /  ');
+      projection.hidden=false;
+    }catch{ /* Partial input: the submit path owns validation messages. */ }
+  }
+  form.oninput=()=>{if(!saving&&statusMessage){statusMessage=null;paintStatus();}preview();};
   const format=(units,currency)=>{
     const lang=language(), key=lang+':'+currency;
-    if(!formatters.has(key))formatters.set(key,new Intl.NumberFormat(lang==='ar'?'ar-u-nu-latn':lang,{style:'currency',currency}));
+    if(!formatters.has(key))formatters.set(key,new Intl.NumberFormat(lang==='ar'?'ar-u-nu-latn':lang,{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}));
     return formatters.get(key).format(units/100);
   };
   function paintStatus() {
@@ -155,9 +180,10 @@ export function mount() {
   }
   function paintRows() {
     const output=box.querySelector('output'), list=box.querySelector('ol'), currency=fields.currency.value;
-    list.replaceChildren();
+    list.replaceChildren();preview();
     if(viewState!=='ready') { output.textContent=viewState==='loading'?text('loading'):viewState==='error'?text('loadError'):''; return; }
-    output.textContent=text('balance')+'  '+format(displayedRows.reduce((sum,row)=>sum+row.units,0),currency);
+    const value=balances.get(currency);
+    output.textContent=Number.isSafeInteger(value)?text('balance')+'  '+format(value,currency):text('loadError');
     for(const row of displayedRows) {
       const li=document.createElement('li'), detail=document.createElement('span'), value=document.createElement('bdi'), meta=document.createElement('small');
       detail.textContent=text(Object.hasOwn(labels,row.type)?row.type:'movement');
@@ -179,8 +205,8 @@ export function mount() {
     // draft input. A language change does not need another storage request.
     paintRows(); paintStatus();
   }
-  async function render() {
-    const revision=++version, currency=fields.currency.value;
+  function updateType() {
+    const currency=fields.currency.value;
     const transfer=fields.type.value==='transfer';
     const previous=fields.target.value;
     fields.target.replaceChildren(...currencies.filter(c=>c!==currency).map(c=>new Option(text(c),c)));
@@ -190,13 +216,24 @@ export function mount() {
       input.disabled=!transfer;
       input.required=transfer;
     }
+  }
+  async function render() {
+    const revision=++version, currency=fields.currency.value;
+    updateType();
     viewState='loading'; displayedRows=[]; paintRows();
     try {
       const [keys,invoices,payments]=await Promise.all([dbGetAllKeysRaw('settings'),dbGetAll('invoices'),dbGetAll('payments')]);
       const entries=await Promise.all(keys.filter(k=>String(k).startsWith(prefix)).map(k=>dbGet('settings',k)));
       if (revision!==version) return;
       const {groups,unattached}=WOWStatementCore.collectPayments(invoices,payments);
-      displayedRows=cashRows(entries.filter(Boolean),[...Array.from(groups.values()).flat(),...unattached],currency);
+      const records=entries.filter(Boolean);
+      const receipts=[...Array.from(groups.values()).flat(),...unattached];
+      const indexed=cashIndex(records,receipts);
+      balances=new Map();
+      for(const [code,rows] of indexed){
+        if(code===currency)displayedRows=rows.sort(newestFirst);
+        balances.set(code,rows.reduce((sum,row)=>sum+row.units,0));
+      }
       viewState='ready'; paintRows();
     } catch {
       if (revision===version) { viewState='error'; paintRows(); }
@@ -207,7 +244,8 @@ export function mount() {
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   translate();
   refreshWhenOpen();
-  fields.currency.onchange=fields.type.onchange=render;
+  fields.currency.onchange=render;
+  fields.type.onchange=()=>{updateType();preview();};
   form.onsubmit=async event=>{
     event.preventDefault();
     if(globalThis.WFAccountAccess&&!globalThis.WFAccountAccess.allow('payments.edit'))return;
@@ -218,13 +256,17 @@ export function mount() {
     try {
       const data=Object.fromEntries(new FormData(form));
       const entry=makeEntry(data,wfNewRecordId(),new Date().toISOString());
+      const submitted=JSON.stringify(data);
       await dbPut('settings',entry);
-      fields.amount.value=fields.received.value=fields.note.value='';
-      statusMessage={key:'saved'}; paintStatus();
-      // A committed save clears this draft; later edits remain independently dirty.
-      form.dispatchEvent(new CustomEvent('wf-cashbox-entry-saved',{bubbles:true}));
+      // Do not erase a second draft typed while the first write was in flight.
+      if(submitted===JSON.stringify(Object.fromEntries(new FormData(form)))){
+        fields.amount.value=fields.received.value=fields.note.value='';
+        statusMessage={key:'saved'};
+        form.dispatchEvent(new CustomEvent('wf-cashbox-entry-saved',{bubbles:true}));
+      }else statusMessage=null;
+      paintStatus();
       await render();
     } catch(error) { statusMessage={error}; paintStatus(); }
-    finally { saving=false; button.disabled=false; paintStatus(); }
+    finally { saving=false; button.disabled=false; paintStatus(); preview(); }
   };
 }

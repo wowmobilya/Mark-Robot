@@ -170,7 +170,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
 <link rel="stylesheet" href="./account-statement.css?v=674">
-<script src="./account-statement-core.js?v=667" defer></script>
+<script src="./account-statement-core.js?v=731" defer></script>
 <script src="./account-statement.js?v=674" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
@@ -203,7 +203,7 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="label-business-icons.js?v=269" defer></script>
-<script src="ui-icons.js?v=452" defer></script>
+<script src="ui-icons.js?v=731" defer></script>
 <title>مارك ربوت</title>
 
 <!-- ربط ملف الـ Manifest -->
@@ -6626,7 +6626,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="subscription-entry.js?v=728" defer></script>
 <script src="accounts-access.js?v=728" defer></script>
 <script src="cart-page.js?v=627" defer></script>
-<script src="mark-section-icons.js?v=460" defer></script>
+<script src="mark-section-icons.js?v=731" defer></script>
 <script src="operations-workspace.js?v=591" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
 <script src="workflow-core.js?v=270" defer></script>
@@ -6705,7 +6705,7 @@ if(window.WFAndroidEdition?.management){
 <script src="annual-sales.js?v=2" defer></script>
 <script src="currency-bank-catalog.js?v=1" defer></script>
 <script src="currency-sources.js?v=3" defer></script>
-<script src="rate-refresh.js?v=9" defer></script>
+<script src="rate-refresh.js?v=731" defer></script>
 <script src="settings-actions.js?v=3" defer></script>
 <script src="product-workspace.js?v=397" defer></script>
 <script src="vendor/JsBarcode.code128.min.js?v=3.11.5" defer></script>
@@ -6878,9 +6878,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=730" defer data-release="730"></script>
+<script src="app-updates.js?v=731" defer data-release="731"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=730" defer data-surface="main" data-release="730"></script>
+<script src="release-notes-browser.js?v=731" defer data-surface="main" data-release="731"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6942,11 +6942,11 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=695">
 <link rel="stylesheet" href="modules/business-apps/navigation.css?v=719">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=674">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=731">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=721">
-<script src="modules/business-apps/ledger.js?v=720" defer></script>
-<script src="modules/business-apps/home.js?v=709" defer></script>
-<script src="modules/business-apps/sections.js?v=682" defer></script>
+<script src="modules/business-apps/ledger.js?v=731" defer></script>
+<script src="modules/business-apps/home.js?v=731" defer></script>
+<script src="modules/business-apps/sections.js?v=731" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -8902,11 +8902,11 @@ if(window.WFAndroidEdition?.management){
       <!-- ROW 1: Amount + Currency -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div class="fg">
-<label class="fl">💵 <span data-i18n="pay_amount">المبلغ</span> <span class="req">*</span></label>
-          <input type="number" class="fc" id="pmNewAmt" placeholder="0.00" min="0" step="0.01" oninput="onPmAmtChange()">
+<label class="fl" for="pmNewAmt">💵 <span data-i18n="pay_amount">المبلغ</span> <span class="req">*</span></label>
+          <input type="number" inputmode="decimal" class="fc" id="pmNewAmt" placeholder="0.00" min="0" step="0.01" oninput="onPmAmtChange()">
         </div>
         <div class="fg">
-<label class="fl">💱 <span data-i18n="currency">العملة</span></label>
+<label class="fl" for="pmNewCurrency">💱 <span data-i18n="currency">العملة</span></label>
           <select class="fc" id="pmNewCurrency" onchange="onPmCurrencyChange()">
             <option value="USD" data-wf-ui="💵 USD — Dollar">💵 USD — Dollar</option>
             <option value="EUR" data-wf-ui="💶 EUR — Euro">💶 EUR — Euro</option>
@@ -9000,6 +9000,7 @@ if(window.WFAndroidEdition?.management){
   </span>
   <br>
   <span id="pmSmartNoteText">—</span>
+  <output id="wowPaymentAfter" class="wow-projection" aria-live="polite" hidden></output>
 </div>
 
 
@@ -15701,7 +15702,7 @@ function resetCoForm(){
 function getClientFinancials(coId){
   return WOWStatementCore.financialIndex(S).get(String(coId))||{count:0,totalInvoiced:0,totalPaid:0,remaining:0,credit:0,balance:0};
 }
-function wfBuildClientFinancialIndex(){return WOWStatementCore.financialIndex(S);}
+function wfBuildClientFinancialIndex(){return WOWStatementCore.financialIndex(S,window.WFBusinessApp?WOWStatementCore.today():undefined);}
 
 /* ============================================================
    COMPANIES RENDER
@@ -15720,24 +15721,27 @@ function renderCo(){
     const pf=pill.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
     pill.classList.toggle('active',pf===S.coTabFilter);
   });
+  const finIndex=wfBuildClientFinancialIndex();
+  const statusMatch=window.WFBusinessFocus?.match('companies',finIndex);
   const list=S.companies.filter(c=>{
+    if(statusMatch&&!statusMatch(c))return false;
     const matchTab=S.coTabFilter==='all'||c.type===S.coTabFilter;
     const matchSearch=businessMatch?businessMatch(c):String(c.name??'').toLowerCase().includes(search)||String(c.buyerName??'').toLowerCase().includes(search);
     return matchTab&&matchSearch;
   });
   if(businessMatch)grid.dataset.wowMatches=String(list.length);
+  const visibleClients=window.WFBusinessFocus?.range('companies',list,[search,S.coTabFilter])||list;
   if(!list.length){
     grid.innerHTML=`<div class="co-empty-state"><div class="ei">👥</div><h3>${t('no_co')}</h3><p>${S.coTabFilter!=='all'?t('no_co_filter'):t('no_co_start')}</p><button class="btn btn-p" onclick="showPage('select-client-type')">➕ ${t('btn_add_co')}</button></div>`;
     return;
   }
-  const finIndex=wfBuildClientFinancialIndex();
   const typeMap={
     external:{cls:'b-ext',icon:'🌍',lbl:()=>t('t_ext')},
     internal_retail:{cls:'b-int',icon:'🏠',lbl:()=>t('t_int_retail')},
     internal_wholesale:{cls:'b-whl',icon:'📦',lbl:()=>t('t_int_whl')},
   };
 
-  grid.innerHTML=list.map(c=>{
+  grid.innerHTML=visibleClients.map(c=>{
     const tm=Object.hasOwn(typeMap,c.type)?typeMap[c.type]:typeMap.external;
     const logo = c.logo ? renderSafeImg(c.logo, 'logo', 'width:100%;height:100%;object-fit:cover;display:block;', DEFAULT_COMPANY_PLACEHOLDER) : `<span>${wfEsc(String(c.name||'C')[0].toUpperCase())}</span>`;
     const location=c.province
@@ -16475,8 +16479,9 @@ function renderPr(){
   const filter=S.prTabFilter||'all';
   const search=(document.getElementById('prSearch')?.value||'').trim().toLowerCase();
   const businessMatch=window.WOWBusinessFilter?.('pr',search);
+  const statusMatch=window.WFBusinessFocus?.match('products');
   const session=window.WFCloud?.getSnapshot?.(),actor=window.WFAccountAccess?.actor?.();
-  const viewKey=JSON.stringify([session?.mode,session?.workspaceId,actor?.id??session?.userId,filter,search]);
+  const viewKey=JSON.stringify([session?.mode,session?.workspaceId,actor?.id??session?.userId,filter,search,window.WFBusinessFocus?.active('products')]);
   if(S.productPage?.key!==viewKey)S.productPage={key:viewKey,index:0,count:0};
   const page=S.productPage,pageSize=24;
 
@@ -16484,7 +16489,7 @@ function renderPr(){
   const matching=[];
   for(const product of S.products){
     if(product.type!=='all'&&Object.hasOwn(counts,product.type))counts[product.type]++;
-    if((filter==='all'||product.type===filter)&&(businessMatch?businessMatch(product):String(product.name??'').toLowerCase().includes(search)))matching.push(product);
+    if((!statusMatch||statusMatch(product))&&(filter==='all'||product.type===filter)&&(businessMatch?businessMatch(product):String(product.name??'').toLowerCase().includes(search)))matching.push(product);
   }
   const animBadge=(id,val)=>{const el=document.getElementById(id);if(!el)return;if(el.textContent!==String(val)){el.textContent=val;el.classList.add('updated');el.addEventListener('animationend',()=>el.classList.remove('updated'),{once:true});}};
   animBadge('badge-pr-all',counts.all);animBadge('badge-pr-coffee',counts.coffee_table);
@@ -17695,12 +17700,13 @@ function renderInvList(){
 
   const search=(document.getElementById('invSearch')?.value||'').toLowerCase();
   const businessMatch=window.WOWBusinessFilter?.('inv',search);
+  const statusMatch=window.WFBusinessFocus?.match('invoices');
 
   // ── عدادات التبويبات
   const counts={all:0,external:0,internal_retail:0,internal_wholesale:0,archived:0};
   const scopedClient=window.WFWorkspaceUI&&S.invClientFilter;
   S.invoices.forEach(inv=>{
-    if(inv.archived)counts.archived++;
+    if(inv.archived&&(!scopedClient||inv.companyId===scopedClient))counts.archived++;
     if(scopedClient ? inv.companyId!==scopedClient : inv.archived)return;
     counts.all++;
     const tp=inv.companyType||'external';
@@ -17720,7 +17726,7 @@ function renderInvList(){
   animBadge('badge-inv-ret',counts.internal_retail);
   animBadge('badge-inv-whl',counts.internal_wholesale);
   animBadge('badge-inv-arc',counts.archived);
-  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=scopedClient?S.invoices.length-counts.archived:counts.all;
+  const binv=document.getElementById('badge-inv');if(binv)binv.textContent=scopedClient?S.invoices.filter(row=>!row.archived).length:counts.all;
 
   // ── نص تبويب الأرشيف حسب اللغة
   const arcLbls={ar:'أرشيف',tr:'Arşiv',en:'Archive',
@@ -17731,6 +17737,7 @@ function renderInvList(){
   if(arcEl)arcEl.textContent=arcLbls[S.lang]||arcLbls.en;
 
   const list=[...S.invoices].reverse().filter(inv=>{
+    if(typeof statusMatch==='function'&&!statusMatch(inv))return false;
     const isArchived = inv.archived || false;
     const matchSearch = businessMatch ? businessMatch(inv) : !search || String(inv.invNo ?? '').toLowerCase().includes(search) ||
       String(inv.companyName ?? '').toLowerCase().includes(search);
@@ -17753,6 +17760,7 @@ function renderInvList(){
     return matchTab&&matchSearch;
   });
   if(businessMatch)container.dataset.wowMatches=String(list.length);
+  const visibleInvoices=typeof window!=='undefined'&&window.WFBusinessFocus?window.WFBusinessFocus.range('invoices',list,[search,S.invTabFilter,S.invClientFilter]):list;
 
 
   if(!list.length){
@@ -17776,7 +17784,7 @@ function renderInvList(){
   const pmIcons={cash:'💵',bank_transfer:'🏦',credit_card:'💳',check:'📝',installment:'📅',western_union:'🌐',crypto:'₿',paypal:'🅿️',letter_credit:'📜',deferred:'⏳'};
   const lang=S.lang||'ar';
   const uiTxt={
-    ar:{pay:'إضافة دفعة',paid:'مدفوع',remain:'متبقي',items:'قطعة',progress:'تقدم الدفع',preview:'معاينة',edit:'تعديل',del:'حذف',deliver:'تسليم ✅',unarchive:'إلغاء الأرشيف'},
+    ar:{pay:'إضافة دفعة',paid:'مدفوع',remain:'متبقي',items:'قطعة',progress:'تقدم الدفع',preview:'معاينة',edit:'تعديل',del:'حذف',deliver:'تسليم',unarchive:'إلغاء الأرشيف'},
     tr:{pay:'Ödeme',paid:'Ödenen',remain:'Kalan',items:'ürün',progress:'Ödeme',preview:'Önizle',edit:'Düzenle',del:'Sil',deliver:'Teslim ✅',unarchive:'Arşivi Kaldır'},
     en:{pay:'Payment',paid:'Paid',remain:'Left',items:'items',progress:'Payment',preview:'Preview',edit:'Edit',del:'Delete',deliver:'Deliver ✅',unarchive:'Unarchive'},
 
@@ -17784,15 +17792,13 @@ function renderInvList(){
   ru: {pay:"Платёж",paid:"Оплачено",remain:"Остаток",items:"позиций",progress:"Платёж",preview:"Предпросмотр",edit:"Изменить",del:"Удалить",deliver:"Отметить доставку ✅",unarchive:"Вернуть из архива"}
 }[lang]||{pay:'Payment',paid:'Paid',remain:'Left',items:'items',progress:'Payment',preview:'Preview',edit:'Edit',del:'Delete',deliver:'Deliver ✅',unarchive:'Unarchive'};
 
-  container.innerHTML=list.map(inv=>{
+  container.innerHTML=visibleInvoices.map(inv=>{
     const tm=Object.hasOwn(typeMap,inv.companyType)?typeMap[inv.companyType]:typeMap.external;
     const wfPayRow=(wfInvPayIndex.get(String(inv.id))||[]).map(row=>row.raw);
-    const unpaidDeposit=WFBusinessLedger.deposit(inv.depositUSD??inv.deposit,wfPayRow,inv);
-    const totalPaid=unpaidDeposit+wfPayRow.reduce((sum,p)=>sum+wfStatementPaymentUSD(p,inv),0);
     const grand=inv.grandTotal??inv.grandTotalUSD;
-    const balance=WFBusinessLedger.balance(grand,totalPaid,lang),remaining=balance.dueUSD;
-    const pct=grand>0?Math.min(100,(totalPaid/grand)*100):0;
-    const payCount=wfPayRow.length+(unpaidDeposit>0?1:0);
+    const balance=WFBusinessLedger.settlement(inv,wfPayRow,lang),remaining=balance.dueUSD;
+    const {paid:totalPaid,progress:pct,count:payCount}=balance;
+    const excluded=WOWStatementCore.excludedInvoice(inv);
     const barColor=pct>=100?'#38a169':pct>=60?'#c8a96e':'#e53e3e';
     const pctColor=pct>=100?'var(--green)':pct>=60?'var(--gold2)':'var(--red)';
     const pmIcon=pmIcons[inv.payMethod||'cash']||'💵';
@@ -17808,7 +17814,7 @@ function renderInvList(){
       </div>` : '';
 
     // ── زر التسليم (يظهر فقط إذا لم يُسلَّم بعد)
-    const deliverBtnHTML = (!inv.delivered && inv.deliveryDate) ? `
+    const deliverBtnHTML = (!excluded && !inv.archived && !inv.delivered && inv.deliveryDate) ? `
       <button class="inv-deliver-btn" onclick="markDelivered(${wfJsArg(inv.id)})" title="${uiTxt.deliver}">
         ✅ ${uiTxt.deliver}
       </button>` : '';
@@ -17850,7 +17856,7 @@ function renderInvList(){
             </div>
             <div class="inv-card-hdr-amount">
               <div class="inv-card-total">${grand==null?'—':fmtCurr(grand,inv.currency||'USD',inv)}</div>
-              <div class="inv-card-currency-tag">💱 ${wfEsc(inv.currency||'USD')} · 🎯 ${wfEsc(inv.tier||'A')}</div>
+              <div class="inv-card-currency-tag">💱 ${wfEsc(inv.currency||'USD')} · ${wfEsc(inv.tier||'A')}</div>
             </div>
           </div>
 
@@ -17869,12 +17875,12 @@ function renderInvList(){
           <div class="inv-card-meta">
             <div class="inv-card-meta-row">
               <span class="meta-icon">📅</span>
-              <span class="meta-val">${wfEsc(inv.loadDate||inv.date||'—')}</span>
+              <span class="meta-val">${wfEsc(inv.loadDate||inv.regDate||inv.orderDate||inv.date||'—')}</span>
               ${inv.plate?`<span class="meta-tag">🚛 ${wfEsc(inv.plate)}</span>`:''}
             </div>
             <div class="inv-card-meta-row">
               <span class="meta-icon">🏷️</span>
-              <span>📥 ${inv.items?.length||0} ${uiTxt.items}</span>
+              <span>📥 ${WFBusinessLedger.pieces(inv.items)??'—'} ${uiTxt.items}</span>
 <span style="color:var(--border);margin:0 4px;">·</span>
 <span>📐 ${({'ar':'متر مكعب','tr':'Metreküp','en':'CBM',
   fr: "CBM",
@@ -17890,19 +17896,19 @@ function renderInvList(){
           </div>
 
           <!-- شريط تقدم الدفع -->
-          <div class="inv-card-pay">
+          <div class="inv-card-pay" data-wf-permission="payments.view">
             <div class="inv-card-pay-header">
               <span class="inv-card-pay-label">
                 💳 ${uiTxt.progress}
                 ${payCount>0?`<span style="background:var(--gold);color:#fff;border-radius:8px;padding:1px 6px;font-size:9px;">${payCount}</span>`:''}
               </span>
-              <span class="inv-card-pay-pct" style="color:${pctColor};">${pct.toFixed(0)}%</span>
+              <span class="inv-card-pay-pct" style="color:${pctColor};">${balance.review?wfStatementLabel('review'):Math.min(pct<100?99:100,Math.round(pct))+'%'}</span>
             </div>
             <div class="inv-card-pay-bar">
               <div class="inv-card-pay-fill" style="width:${pct}%;background:${barColor};"></div>
             </div>
             <div class="inv-card-pay-footer">
-              <span style="color:var(--green);">✅ ${fmtCurr(totalPaid,inv.currency||'USD',inv)}</span>
+              <span style="color:var(--green);">✅ ${balance.review?'—':fmtCurr(totalPaid,inv.currency||'USD',inv)}</span>
               <span style="color:${remaining>0?'var(--red)':'var(--green)'};">
                 ${balance.amountUSD==null?'—':(balance.label||(remaining>0?'⏳':'✔️'))+' '+fmtCurr(balance.amountUSD,inv.currency||'USD',inv)}
               </span>
@@ -17918,7 +17924,7 @@ function renderInvList(){
      <!-- ✅ الأزرار — مخفية حتى الضغط -->
 <div class="inv-card-actions" onclick="event.stopPropagation()">
 
-  ${inv.archived ? `
+  ${excluded ? '' : inv.archived ? `
     <button class="btn" 
       style="background:var(--card);color:var(--text2);border:1.5px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.06);"
       onclick="window.WFInvoiceArchive?WFInvoiceArchive.restore(${wfJsArg(inv.id)}):unarchiveInv(${wfJsArg(inv.id)})">
@@ -17968,7 +17974,7 @@ function renderInvList(){
 
     </div>`;
   }).join('');
-  window.WFMarkInvoice?.mount(container,list,wfCompanyIndex,lang);
+  window.WFMarkInvoice?.mount(container,visibleInvoices,wfCompanyIndex,lang);
 }
 
 
@@ -18147,7 +18153,26 @@ function pmRejectConversion() {
 }
 
 
+function wfPreviewPayment(){
+  const out=document.getElementById('wowPaymentAfter');
+  if(!out)return;
+  out.hidden=true;out.textContent='';
+  if(!window.WFBusinessApp||!window.WFAccountAccess?.can('payments.edit'))return;
+  const amount=Number(document.getElementById('pmNewAmt').value);
+  const inv=S.invoices.find(row=>row.id===S.currentPayInvId);
+  if(!(amount>0)||!inv||WOWStatementCore.excludedInvoice(inv))return;
+  const change=PM_STATE.currency!==PM_STATE.invCurrency;
+  if(change&&!PM_STATE.conversionAccepted)return;
+  let payment;
+  try{payment=WOWStatementCore.newPayment({amount,currency:PM_STATE.currency,rates:change?PM_STATE.statementRates:S});}
+  catch{return;}
+  const after=WFBusinessLedger.settlement(inv,[...wfStatementInvoicePayments(inv),payment],S.lang);
+  const caption=({ar:'بعد الدفعة',en:'After payment',tr:'Ödeme sonrası',fr:'Après paiement',ru:'После оплаты'})[S.lang]||'After payment';
+  out.textContent=after.review?wfStatementLabel('review'):caption+' · '+(after.label||t('pm_stat_remaining'))+'  '+wfStatementInvoiceMoney(after.amountUSD,inv);
+  out.hidden=false;
+}
 function updatePmSmartNote() {
+  window.wfPreviewPayment?.();
   const preview  = document.getElementById('pmSmartNotePreview');
   const noteText = document.getElementById('pmSmartNoteText');
   const amt = parseFloat(document.getElementById('pmNewAmt').value) || 0;
@@ -18210,7 +18235,7 @@ function openPaymentMgmt(invId) {
   PM_STATE.editor={};
   S.currentPayInvId = invId;
   const inv = S.invoices.find(i => i.id === invId);
-  if (!inv) return;
+  if (!inv||WOWStatementCore.excludedInvoice(inv)) {S.currentPayInvId=null;return;}
 
   PM_STATE.invCurrency = inv.currency || 'USD';
   PM_STATE.currency = inv.currency || 'USD';
@@ -18232,10 +18257,9 @@ function openPaymentMgmt(invId) {
   });
 
   const invPayments = wfStatementInvoicePayments(inv);
-  const totalPaid = (window.WFBusinessLedger?.deposit(inv.depositUSD??inv.deposit,invPayments,inv)??inv.depositUSD??0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
   const grand=inv.grandTotal??inv.grandTotalUSD;
-  const balance = WFBusinessLedger.balance(grand,totalPaid,S.lang);
-  const pct = grand > 0 ? Math.min(100, (totalPaid / grand) * 100) : 0;
+  const balance=WFBusinessLedger.settlement(inv,invPayments,S.lang);
+  const {paid:totalPaid,progress:pct}=balance;
   const cur = inv.currency || 'USD';
 
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -18245,9 +18269,9 @@ function openPaymentMgmt(invId) {
   set('payMgmtInvNo', inv.invNo);
   set('payMgmtDate', inv.loadDate || inv.date || '—');
   set('payMgmtInvInfo', `${inv.invNo} · ${inv.companyName || '—'}`);
-  set('payMgmtPct', pct.toFixed(1) + '%');
+  set('payMgmtPct', balance.review?wfStatementLabel('review'):pct.toFixed(1) + '%');
   set('pmTotal', grand==null?'—':wfStatementInvoiceMoney(grand,inv));
-  set('pmPaid', wfStatementInvoiceMoney(totalPaid,inv));
+  set('pmPaid', balance.review?'—':wfStatementInvoiceMoney(totalPaid,inv));
   set('pmBalanceLabel',balance.label||t('pm_stat_remaining'));
   set('pmRemain',balance.amountUSD==null?'—':wfStatementInvoiceMoney(balance.amountUSD,inv));
 
@@ -18354,15 +18378,15 @@ function renderPayHistory(invId) {
   }
 
   // ── تحديث الأرقام
-  const totalPaid = (window.WFBusinessLedger?.deposit(inv.depositUSD??inv.deposit,invPayments,inv)??inv.depositUSD??0) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
   const grand=inv.grandTotal??inv.grandTotalUSD;
-  const balance = WFBusinessLedger.balance(grand,totalPaid,S.lang);
-  const pct = grand > 0 ? Math.min(100, (totalPaid / grand) * 100) : 0;
+  const balance=WFBusinessLedger.settlement(inv,invPayments,S.lang);
+  const {paid:totalPaid,progress:pct}=balance;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('pmPaid',       wfStatementInvoiceMoney(totalPaid,inv));
+  window.wfPreviewPayment?.();
+  set('pmPaid',       balance.review?'—':wfStatementInvoiceMoney(totalPaid,inv));
   set('pmBalanceLabel',balance.label||t('pm_stat_remaining'));
   set('pmRemain',balance.amountUSD==null?'—':wfStatementInvoiceMoney(balance.amountUSD,inv));
-  set('payMgmtPct',   pct.toFixed(1) + '%');
+  set('payMgmtPct',   balance.review?wfStatementLabel('review'):pct.toFixed(1) + '%');
   const fill = document.getElementById('payMgmtFill');
   if (fill) {
     fill.style.width = pct + '%';
@@ -18379,6 +18403,7 @@ async function addPaymentToInv() {
   const inv = S.invoices.find(i => i.id === invId);
   if (!inv) return;
 
+  if(WOWStatementCore.excludedInvoice(inv)||WFBusinessLedger.settlement(inv,wfStatementInvoicePayments(inv),S.lang).review){showToast(wfStatementLabel('review'),'er');return;}
   const rawAmt = parseFloat(document.getElementById('pmNewAmt').value) || 0;
   if (!Number.isFinite(rawAmt)||rawAmt<=0) { showToast(wfStatementLabel('invalidNewPayment'), 'er'); return; }
 
@@ -18496,8 +18521,9 @@ function invoicePaymentChange(opened,added,removed){
         WOWStatementCore.excludedInvoice(latest))throw new Error('INVOICE_CHANGED');
     const payments=wfStatementInvoicePayments(latest,legacy).filter(p=>removed==null||String(p.id)!==String(removed));
     if(newRow)payments.push(newRow);
-    const deposit=window.WFBusinessLedger?.deposit(latest.depositUSD,payments,latest)??latest.depositUSD??0;
-    const paid=payments.reduce((sum,p)=>sum+WOWStatementCore.cents(wfStatementPaymentUSD(p,latest)),WOWStatementCore.cents(deposit));
+    const position=WFBusinessLedger.settlement(latest,payments,S.lang);
+    if(position.review)throw new Error('INVOICE_CHANGED');
+    const paid=WOWStatementCore.cents(position.paid);
     const total=WOWStatementCore.cents(latest.grandTotal??latest.grandTotalUSD);
     if(total==null||!Number.isSafeInteger(paid))throw new Error('INVOICE_CHANGED');
     return {...latest,payments,totalPaidUSD:paid/100,remainingUSD:Math.max(0,total-paid)/100};
@@ -20035,8 +20061,8 @@ function buildInvoiceHTML(inv, lang, opts) {
 
 
   /* ── المجاميع ── */
-  const invTotalPaid2 = WFBusinessLedger.deposit(inv.depositUSD,invPayments,inv) + invPayments.reduce((s, p) => s + wfStatementPaymentUSD(p,inv), 0);
-  const balance = WFBusinessLedger.balance(inv.grandTotal,invTotalPaid2,lang);
+  const balance = WFBusinessLedger.settlement(inv,invPayments,lang);
+  const invTotalPaid2 = balance.paid;
 
   const bottomQrLines = [
     bql.company,
@@ -20051,7 +20077,7 @@ function buildInvoiceHTML(inv, lang, opts) {
     `${bql.grandTotal}: ${sym2}${toDisp(inv.grandTotal || 0).toFixed(2)}`,
     bql.sep2,
     `${bql.deposit}:   ${sym2}${toDisp(inv.depositUSD || 0).toFixed(2)}`,
-    `${bql.paid}:      ${sym2}${toDisp(invTotalPaid2).toFixed(2)}`,
+    `${bql.paid}:      ${balance.review?'—':sym2+toDisp(invTotalPaid2).toFixed(2)}`,
     `${balance.label||bql.remaining}: ${balance.amountUSD==null?'—':sym2+toDisp(balance.amountUSD).toFixed(2)}`,
   ].filter(Boolean).join('\n');
 
@@ -20465,7 +20491,7 @@ function buildInvoiceHTML(inv, lang, opts) {
   ru: ["#","Дата","Способ","Сумма","Исходная сумма","Примечания","Всего оплачено","Остаток к оплате"]
 }[lang]||['#','Date','Method','Amount','Original','Note','Total Paid','Remaining'];
 
-  let runningPaid = WFBusinessLedger.deposit(inv.depositUSD,invPayments,inv);
+  let runningPaid = WFBusinessLedger.deposit(inv.depositUSD??inv.deposit,invPayments,inv);
   const payHistoryHTML = (invPayments.length && opts.showNotes) ? (() => {
     const rows = invPayments.map((p,i) => {
       runningPaid += wfStatementPaymentUSD(p,inv);
@@ -20480,19 +20506,19 @@ function buildInvoiceHTML(inv, lang, opts) {
             ${rtIconsPDF[p.receiptType]||'💳'} ${wfEsc(phRtLabels[p.receiptType]||p.receiptType||'—')}
           </span>
         </td>
-        <td style="padding:4px 5px;text-align:center;font-weight:800;color:#38a169;">${fmt(wfStatementPaymentUSD(p,inv))}</td>
+        <td style="padding:4px 5px;text-align:center;font-weight:800;color:#38a169;">${WOWStatementCore.paymentValue(p,inv).cents==null?'—':fmt(wfStatementPaymentUSD(p,inv))}</td>
         <td style="padding:4px 5px;text-align:center;font-size:7.5px;color:#805ad5;">
           ${hasConv?`${symOf(p.originalCurrency)}${Number(p.originalAmount).toFixed(2)} ${wfEsc(p.originalCurrency)}`:'—'}
         </td>
         <td style="padding:4px 5px;text-align:${textAlign};font-size:7.5px;color:#555;">${wfEsc(p.note||'—')}</td>
-        <td style="padding:4px 5px;text-align:center;font-weight:700;">${fmt(runningPaid)}</td>
+        <td style="padding:4px 5px;text-align:center;font-weight:700;">${balance.review?'—':fmt(runningPaid)}</td>
         <td style="padding:4px 5px;text-align:center;font-weight:700;
-          color:${remainAfter.dueUSD>0?'#e53e3e':'#38a169'};">${remainAfter.credit?remainAfter.label+' ':''}${remainAfter.amountUSD==null?'—':fmt(remainAfter.amountUSD)}</td>
+          color:${remainAfter.dueUSD>0?'#e53e3e':'#38a169'};">${remainAfter.credit?remainAfter.label+' ':''}${balance.review||remainAfter.amountUSD==null?'—':fmt(remainAfter.amountUSD)}</td>
       </tr>`;
     });
     const finalPaid = invTotalPaid2;
 
-    const pct = inv.grandTotal>0 ? Math.min(100,(finalPaid/inv.grandTotal)*100) : 0;
+    const pct = balance.progress;
     const totalLbl = {en:'Total',tr:'Toplam',ar:'الإجمالي',
   fr: "Total",
   ru: "Итого"
@@ -20506,12 +20532,12 @@ function buildInvoiceHTML(inv, lang, opts) {
         <div style="font-size:8.5px;font-weight:800;color:#1a1a2e;letter-spacing:1px;
           text-transform:uppercase;">📋 ${payHistTitle}</div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:8px;color:#555;">${fmt(finalPaid)} / ${fmt(inv.grandTotal||0)}</span>
+          <span style="font-size:8px;color:#555;">${balance.review?'—':fmt(finalPaid)} / ${fmt(inv.grandTotal||0)}</span>
           <div style="width:70px;height:5px;background:#eee;border-radius:3px;overflow:hidden;">
             <div style="width:${pct.toFixed(1)}%;height:100%;
               background:${pct>=100?'#38a169':pct>=50?'#1a1a2e':'#e53e3e'};border-radius:3px;"></div>
           </div>
-          <span style="font-size:8px;font-weight:800;color:${pct>=100?'#38a169':'#1a1a2e'};">${pct.toFixed(0)}%</span>
+          <span style="font-size:8px;font-weight:800;color:${pct>=100?'#38a169':'#1a1a2e'};"> ${balance.review?'—':Math.min(pct<100?99:100,Math.round(pct))+'%'}</span>
         </div>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:8px;direction:${dir};">
@@ -20524,9 +20550,9 @@ function buildInvoiceHTML(inv, lang, opts) {
         <tfoot>
           <tr style="background:#1a1a2e;">
             <td colspan="3" style="padding:4px 5px;color:#fff;font-weight:700;font-size:8px;text-align:center;">${totalLbl}</td>
-            <td style="padding:4px 5px;color:#48bb78;font-weight:800;text-align:center;">${fmt(finalPaid)}</td>
+            <td style="padding:4px 5px;color:#48bb78;font-weight:800;text-align:center;">${balance.review?'—':fmt(finalPaid)}</td>
             <td colspan="2"></td>
-            <td style="padding:4px 5px;color:#48bb78;font-weight:800;text-align:center;">${fmt(finalPaid)}</td>
+            <td style="padding:4px 5px;color:#48bb78;font-weight:800;text-align:center;">${balance.review?'—':fmt(finalPaid)}</td>
             <td style="padding:4px 5px;font-weight:800;text-align:center;
               color:${balance.dueUSD>0?'#fc8181':'#48bb78'};">${balance.credit?balance.label+' ':''}${balance.amountUSD==null?'—':fmt(balance.amountUSD)}</td>
           </tr>
@@ -21222,7 +21248,7 @@ const sellerSig = `
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 10px; border-bottom:1px solid #1a1a2e; background:#fff;">
                 <span style="font-size:7.5px; font-weight:700; color:#888; letter-spacing:1px; text-transform:uppercase;">${lblPaid}</span>
-                <span style="font-size:9.5px; font-weight:700; color:#333;">${fmt(totalPaid)}</span>
+                <span style="font-size:9.5px; font-weight:700; color:#333;">${balance.review?'—':fmt(totalPaid)}</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#f7f7f7;">
                 <span style="font-size:8px; font-weight:900; color:#1a1a2e; letter-spacing:1px; text-transform:uppercase;">${lblRemaining}</span>
@@ -23619,7 +23645,7 @@ function qblCartSave() {
       if (pending.key !== key || localStorage.getItem(key) !== pending.raw) {
         qblCartLoad();
         window.WFCartPage?.notifyChanged?.();
-        return;
+        return false;
       }
       for (const entry of pending.unresolved) toSave.push(entry);
     }
@@ -23627,7 +23653,11 @@ function qblCartSave() {
     localStorage.setItem(key, encoded);
     if (pending && pending.items === QBL_CART.items) pending.raw = encoded;
     try{if(typeof wfDriveMarkDirty==='function')wfDriveMarkDirty('cart');}catch(_){}
-  } catch(e) {}
+    return true;
+  } catch(e) {
+    const message={ar:'تعذّر حفظ السلة على هذا الجهاز.',en:'Cannot save cart on this device.',tr:'Sepet bu cihaza kaydedilemedi.',fr:'Impossible d’enregistrer le panier ici.',ru:'Не удалось сохранить корзину на устройстве.'};
+    showToast(message[S.lang]||message.en,'er');return false;
+  }
 }
 
 function qblCartLoad() {
@@ -23744,29 +23774,39 @@ function qblCartTx(key) {
 }
 
 /* ── إضافة للسلة (يُستدعى من زر "أضف للسلة") ── */
-function qblAddToInvoice() {
-  const p = QBL.currentProduct;
-  if (!p || !QBL.selectedTier) return;
+function qblAddToInvoice(selection) {
+  const choice=selection||QBL;
+  const p = choice.currentProduct;
+  if (!p || !['A','B','C'].includes(choice.selectedTier))return false;
+  if(window.WFAccountAccess&&!window.WFAccountAccess.can('invoices.edit'))return false;
+  const previous=QBL_CART.items;
 
   const existing = QBL_CART.items.find(
-    i => i.product.id === p.id && i.tier === QBL.selectedTier
+    i => i.product.id === p.id && i.tier === choice.selectedTier
   );
 
-  const qty = QBL.pendingQty || 1;
-
+  const qty=choice.pendingQty||1;
+  if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger((existing?.qty||0)+qty))return false;
   if (existing) {
     existing.qty += qty;
   } else {
     QBL_CART.items.push({
       product: p,
-      tier:    QBL.selectedTier,
+      tier:    choice.selectedTier,
       qty:     qty,
     });
   }
 
   const lang = S.lang || 'ar';
   const tx   = QBL_CART_TEXTS[lang] || QBL_CART_TEXTS.ar;
+  if(qblCartSave()===false){
+    if(previous===QBL_CART.items){if(existing)existing.qty-=qty;else previous.pop();}
+    return false;
+  }
   showToast(`🛒 ${p.name} — ${tx.added_toast}`, 'ok');
+  qblUpdateCartUI();
+  qblRenderCartList();
+  if(selection)return true;
 
   // إعادة العداد لـ 1 بعد الإضافة
   QBL.pendingQty = 1;
@@ -23774,10 +23814,6 @@ function qblAddToInvoice() {
   if (numEl) numEl.textContent = '1';
   const totalEl = document.getElementById('qblQtyTotal');
   if (totalEl) totalEl.textContent = '$0.00';
-
-  qblUpdateCartUI();
-  qblRenderCartList();
-  qblCartSave(); // ← هنا
 
   // اهتزاز خفيف للزر العائم
   const fab = document.getElementById('qblCartFab');

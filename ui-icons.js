@@ -34,6 +34,14 @@ for(const key of keys){
  if(!prefixIcons.has(prefix))prefixIcons.set(prefix,[]);
  prefixIcons.get(prefix).push(key);
 }
+const businessUI=['accounting','showroom'].includes(window.WFBusinessApp);
+// Only fixed labels and pictogram cells. Never scan names, item text, notes,
+// attachments, PDF artwork, barcode values or user-supplied messages.
+const businessCells=['.inv-card-avatar > span','.inv-card-badges > .badge','.inv-card-pay-label',
+ '.inv-card-meta-row > .meta-icon','.inv-card-meta-row > span:not([class])','.inv-card-currency-tag',
+ '.inv-card-pay-footer > span','.inv-delivery-badge > span:first-child','.inv-deliver-btn',
+ '#pmReceiptTypeGrid .pm-receipt-type > div:first-child','#pmSmartNotePreview > span:first-child','#payMgmtCurrBadge',
+ '.wf-product-details-toggle > span:first-child','.wf-product-details .pr-detail-label'].join(',');
 const selector=['#sidebar .nav-icon','.bnav-icon','#bnavCircleIcon','.stat-icon','.tip-card-icon','.empty .ei','.ai-badge [data-wf-ui]','#greetingTimeIcon','.curr-flag','.curr-refresh','#qblFinalImg div','#qblFinalDetails span:first-child','.qbl-cart-item-img','.ctsc-icon','label.fl','label.fl [data-wf-ui]','.wf-restore-icon','.card-title','.co-toolbar-title','.sct-sticky-title h1','.sct-sticky-title h2','#qblPageTitle','#wfLanguageTab','#page-settings .tab-btn','#wf-settings-tab-product-categories > span:first-child','#page-settings h2','section.page button','nav button','.modal-ov button','.wf-restore-ov button','.delete-modal-ov button','.co-card-actions button','.pr-card-new-actions button','.inv-card-actions button','.pay-item-del','#qblCartList button','#qblDdList button','#prSelectorList button','#pmGrid button','#page-quick-barcode .qbl-dd-img','#page-quick-barcode .qbl-cart-item-img','#page-select-invoice-type .client-type-icon','.client-type-step-icon','.co-stat-pill .csp-icon','.wf-share-head-icon','.wf-bg-icon','.wf13-format-icon:not(.pdf):not(.xls)','[data-i18n]'].join(',');
 const excluded='#prGrid,#coGrid,#invListContainer,#prSelectorList,#dashRecentInv,#qblDdList,#qblCartList,#pdfModal,#wfsa,.co-card,.pr-card-new,.inv-card,.qbl-cart-item';
 function decorate(el){
@@ -44,7 +52,7 @@ function decorate(el){
   const currencyFlag=rest.startsWith('🇹🇷')&&rest.includes('IBAN TRY')&&el.matches('label.fl');
   const key=currencyFlag?'🇹🇷':candidates?.find(k=>rest.startsWith(k));
   if(!key)continue;
-  if((el.closest(excluded)&&!el.matches('.empty .ei,.co-empty-state .ei,.co-empty-state button,.empty button,.qbl-cart-item-img,.co-card-actions button,.pr-card-new-actions button,.inv-card-actions button,.pay-item-del,#qblCartList button,#qblDdList button,#prSelectorList button,#pmGrid button,.qbl-dd-img'))||el.closest('.wf-language-card')||el.closest('[data-wf-ui-icon]'))return;
+  if((el.closest(excluded)&&!(businessUI&&el.matches(businessCells))&&!el.matches('.empty .ei,.co-empty-state .ei,.co-empty-state button,.empty button,.qbl-cart-item-img,.co-card-actions button,.pr-card-new-actions button,.inv-card-actions button,.pay-item-del,#qblCartList button,#qblDdList button,#prSelectorList button,#pmGrid button,.qbl-dd-img'))||el.closest('.wf-language-card')||el.closest('[data-wf-ui-icon]'))return;
   const leading=value.slice(0,value.length-rest.length);
   // Replace only a leading pictogram in a fixed interface control.
   const shell=document.createElement('span');shell.className='wf-ui-icon';let iconName=currencyFlag?'turkish-lira':glyphs[key];
@@ -56,6 +64,8 @@ function decorate(el){
    else if(action.includes('external'))iconName='globe';
   }shell.setAttribute('data-wf-ui-icon',iconName);
   const original=document.createElement('span');original.className='wf-ui-icon-original';original.textContent=key;shell.append(original);
+  if(!Object.hasOwn(icons,iconName))continue;
+  if(businessUI&&el.matches(businessCells))shell.setAttribute('aria-hidden','true');
   shell.insertAdjacentHTML('beforeend',icons[iconName]);
   node.before(document.createTextNode(leading),shell);node.nodeValue=rest.slice(key.length);
  }
@@ -121,7 +131,7 @@ function refreshBusinessIcons(scope){
  const circle=document.getElementById('bnavCircleIcon');
  if(active&&circle&&circle.firstElementChild?.outerHTML!==active.outerHTML)circle.replaceChildren(active.cloneNode(true));
 }
-const fixedControls=selector+',#ccIcon,.curr-calc-rate-pill,.curr-calc-close,.curr-calc-footer button,.co-empty-state .ei,.co-empty-state button,.empty button,.wf-insight-head>span,#rateTime,.qbl-sticky-cart-icon,#qblFinalImgIcon,.wf-data-hero>div>div:first-child';
+const fixedControls=selector+(businessUI?','+businessCells:'')+',#ccIcon,.curr-calc-rate-pill,.curr-calc-close,.curr-calc-footer button,.co-empty-state .ei,.co-empty-state button,.empty button,.wf-insight-head>span,#rateTime,.qbl-sticky-cart-icon,#qblFinalImgIcon,.wf-data-hero>div>div:first-child';
 function refresh(scope=document){
  if(scope!==document && scope.matches(fixedControls))decorate(scope);
  scope.querySelectorAll(fixedControls).forEach(decorate);
