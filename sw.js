@@ -1,14 +1,15 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v721-cloud';
+const CACHE_NAME = 'wow-furniture-v722-cloud';
 const urlsToCache = [
+  './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
   './management/status-settings.js?v=719',
   './subscription-workspace.js?v=719', './subscription-workspace.css?v=719',
-  './modules/platform/cloud/wow-cloud-client.js?v=719', './modules/chat/status-transport.js?v=719', './modules/chat/status.js?v=721', './modules/chat/status.css?v=721',
-  './worker-rewards.js?v=721', './worker-rewards.css?v=721', './modules/chat/settings.js?v=719',
-  './app-updates.js?v=721', './release-notes-browser.js?v=721', './accounts-access.js?v=719', './modules/chat/workspace.js?v=721',
-  './modules/chat/styles.css?v=719', './modules/chat/call-ui.js?v=720', './modules/chat/call-ui.css?v=720', './install-guide.js?v=721', './ui-motion.css?v=721',
+  './modules/platform/cloud/wow-cloud-client.js?v=719', './modules/chat/status-transport.js?v=719', './modules/chat/status.js?v=722', './modules/chat/status.css?v=721',
+  './worker-rewards.js?v=721', './worker-rewards.css?v=721', './modules/chat/settings.js?v=722',
+  './app-updates.js?v=722', './release-notes-browser.js?v=722', './accounts-access.js?v=719', './modules/chat/workspace.js?v=722',
+  './modules/chat/styles.css?v=719', './modules/chat/call-ui.js?v=722', './modules/chat/call-ui.css?v=720', './install-guide.js?v=722', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=716', './subscription-entry.js?v=717', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
@@ -582,6 +583,7 @@ const urlsToCache = [
   './wow-dialog.js?v=623',
   './wow-dialog.css?v=1',
   './platform/index.html',
+  './location-share.js?v=391',
   './release-notes-browser.js?v=716',
   './release-notes-browser.js?v=714',
   './app-permissions.js?v=396',
@@ -922,7 +924,7 @@ const urlsToCache = [
   './assets/wow-reward-100.jpg',
   './assets/wow-reward-ivory.webp',
   './app-permissions.css?v=703',
-  './location-share.js?v=391',
+  './location-share.js?v=722',
   './location-share.css?v=391',
   './app-identity.js?v=600',
   './app-identity.css?v=2',

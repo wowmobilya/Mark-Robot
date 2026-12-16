@@ -45,6 +45,52 @@ async function setup(t){
 async function shot(page,name){
  if(process.env.STATUS_SCREENSHOTS_DIR)await page.screenshot({path:path.join(process.env.STATUS_SCREENSHOTS_DIR,'status-'+name+'.png')});
 }
+test('status metadata is ready on the first tap and a pending warm-up is shared',async t=>{
+ const page=await setup(t);
+ const first=await page.evaluate(async()=>{
+  WOWChatStatus.reset();requests.length=0;
+  window.prime=()=>WOWChatStatus.warm({scope:()=>scope,online:()=>online,current:()=>authorized,request});
+  await prime();await prime();
+  const count=document.querySelectorAll('dialog,img,video').length;
+  online=false;show('tr');
+  return {count,requests,rows:document.querySelectorAll('.ws-row').length,loading:document.body.innerText.includes('Yükleniyor')};
+ });
+ assert.deepEqual(first,{count:0,requests:[{action:'list'}],rows:3,loading:false});
+ const opened=await page.evaluate(()=>{
+  WOWChatStatus.reset();requests.length=0;online=true;
+  window.request=action=>{requests.push(action);return new Promise(resolve=>window.finishList=resolve);};
+  prime();prime();show('tr');show('tr');
+  const dialog=document.querySelector('dialog');
+  return {requests,visible:dialog.open,spinner:!!dialog.querySelector('progress'),title:dialog.querySelector('h2').textContent};
+ });
+ assert.deepEqual(opened,{requests:['list'],visible:true,spinner:false,title:'Şirket durumları'});
+ await page.evaluate(()=>finishList({items:rows}));
+ await page.locator('.ws-row').first().waitFor();
+ assert.deepEqual(await page.evaluate(()=>requests),['list']);
+});
+test('status warm-up cannot prime a reset, switched, disabled, unauthorised or offline session',async t=>{
+ const page=await setup(t);
+ const results=await page.evaluate(async()=>{
+  WOWChatStatus.reset();
+  const prime=()=>WOWChatStatus.warm({scope:()=>scope,online:()=>online,current:()=>authorized,request});
+  requests.length=0;authorized=false;await prime();authorized=true;online=false;await prime();online=true;
+  const skipped=requests.length;
+  const counts=[];
+  for(const mode of ['reset','switch','disabled','blocked','revoked']){
+   window.request=()=>new Promise(resolve=>window.finishList=resolve);
+   const wait=prime(),before=scope;
+   if(mode==='reset')WOWChatStatus.reset();
+   if(mode==='switch')scope+=':other';
+   if(mode==='revoked')authorized=false;
+   finishList({items:rows,enabled:mode!=='disabled',canView:mode!=='blocked'});await wait;
+   authorized=true;scope=before;online=false;show('en');
+   counts.push(document.querySelectorAll('.ws-row').length);
+   WOWChatStatus.reset();online=true;
+  }
+  return {skipped,counts,stored:localStorage.length+sessionStorage.length};
+ });
+ assert.deepEqual(results,{skipped:0,counts:[0,0,0,0,0],stored:0});
+});
 test('opening is synchronous, refresh is silent and offline rows never issue media requests',async t=>{
  const page=await setup(t);
  const cached=await page.evaluate(()=>{
@@ -251,11 +297,13 @@ test('RTL image tap and swipe, pause on hold, then advance without unrelated med
 });
 test('the open status closes at its own expiry and clears its media',async t=>{
  const page=await setup(t);
+ await page.clock.install();
  await page.evaluate(()=>{
-  rows[0].expiresAt=new Date(Date.now()+950).toISOString();show('en');
+  rows[0].expiresAt=new Date(Date.now()+10000).toISOString();show('en');
  });
  await page.locator('[data-group=fresh]').first().tap();
  await page.locator('.ws-stage img').waitFor();
+ await page.clock.fastForward(10001);
  await page.getByText('Status expired').waitFor();
  assert.equal(await page.locator('.ws-stage img').count(),0);
  assert.equal(await page.locator('.ws-row').count(),2);

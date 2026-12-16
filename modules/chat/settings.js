@@ -34,12 +34,17 @@
         const items=group.items.filter(Boolean);
         // Only the chat preferences group, never a shared work/detail panel.
         if(root.WFMarkChatApp&&items.some(item=>item.id==='chats')){
+          const language=root.WOWLanguage;
+          if(language)items.unshift({id:'language',title:language.title(),description:language.name(),
+            onSelect:()=>language.mount(dialog(language.title(),'language').body,false)});
           const subscription=root.WFSubscriptionWorkspace?.chatItem();
           if(subscription)items.unshift(subscription);
         }
         for(const item of items){
           const row=el('button',null,'wf-chat-settings-row');row.type='button';row.dataset.setting=item.id;
-          const mark=el('span',null,'wf-chat-settings-symbol');if(icon)mark.append(icon(item.icon||'more'));
+          const mark=el('span',null,'wf-chat-settings-symbol');
+          if(item.id==='language'&&root.WOWLanguage)mark.append(root.WOWLanguage.flag());
+          else if(icon)mark.append(icon(item.icon||'more'));
           const text=el('span',null,'wf-chat-settings-row-text');text.append(el('strong',item.title));
           if(item.description)text.append(el('small',item.description));
           row.append(mark,text);const arrow=el('span',null,'wf-chat-settings-chevron');arrow.setAttribute('aria-hidden','true');if(icon)arrow.append(icon('back'));row.append(arrow);
@@ -83,7 +88,13 @@
     const dispose=()=>{disposed=true;close();};signal?.addEventListener('abort',dispose,{once:true});
     return Object.freeze({open,close,dialog,home,isOpen:()=>!!page,updateLanguage(){
       if(!page)return;
-      if(detail)backButton.setAttribute('aria-label',title());
+      if(detail){
+        backButton.setAttribute('aria-label',title());
+        if(page.dataset.settingsView==='language'&&root.WOWLanguage){
+          heading.textContent=root.WOWLanguage.title();
+          page.setAttribute('aria-label',heading.textContent);detail.setAttribute('aria-label',heading.textContent);
+        }
+      }
       else home();
     },dispose});
   }

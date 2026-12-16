@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.33",
-  "versionCode": 34,
-  "sha256": "c6d8bd10e8e42c5a0da60a569fff191181f8459a13aebaecf26441d4f930d86c",
-  "size": 52397557,
-  "url": "/business-updates/releases/mark-showroom-34.apk",
+  "versionName": "1.0.34",
+  "versionCode": 35,
+  "sha256": "5625151af86da48f6c5bba8e67994faa46b96cc278830bdb114bd217a94da9b3",
+  "size": 52400209,
+  "url": "/business-updates/releases/mark-showroom-35.apk",
   "channel": "test",
   "notes": {
-    "en": "When preparing a proforma, see overpayments as customer credit instead of zero, including in the preview and printout. Showroom menus are easier to navigate on phones and tablets.",
-    "ar": "عند تجهيز البروفرمة، يظهر المبلغ الزائد رصيدًا لصالح العميل بدلًا من صفر. تظهر القيمة أيضًا في المعاينة والطباعة. أصبح التنقّل بين قوائم المعرض أسهل على الهاتف واللوحي.",
-    "tr": "Proforma hazırlarken fazla ödeme sıfır yerine müşteri alacağı olarak gösterilir. Bu tutarı önizlemede ve çıktıda da görebilirsiniz. Telefon ve tablette mağaza menüleri arasında daha kolay geçiş yapın.",
-    "fr": "Lors de la préparation d’une pro forma, le trop-perçu apparaît comme crédit client au lieu de zéro, y compris à l’aperçu et à l’impression. La navigation dans les menus du showroom est plus simple sur téléphone et tablette.",
-    "ru": "При подготовке проформы переплата отображается как сумма в пользу клиента вместо нуля, в том числе в предпросмотре и при печати. Меню выставочного зала стало удобнее на телефоне и планшете."
+    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device.",
+    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز.",
+    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır.",
+    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil.",
+    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве."
   }
 }

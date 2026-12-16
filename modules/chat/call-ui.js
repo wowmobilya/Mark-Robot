@@ -1116,7 +1116,13 @@
    if(disposed)return;
    language=locale();displayHistory();const state=lastState;const c=state?.call;
    security.hidden=state?.mediaEncrypted!==true||c?.status!=='active';securityLabel.textContent=t('encryptedMedia');
-   for(const start of controlsContainer.querySelectorAll('[data-call-start]'))start.disabled=!enabled||!!c||!!state?.busy||!api.can?.('chat.edit');
+   // A same-session check on wake is not a permission change. Never enable a disabled
+   // dial control from cached grants. An actual call or media request still wins.
+   const verifying=root.WFMarkChatApp&&root.WFAccountAccess?.isRevalidating?.();
+   for(const start of controlsContainer.querySelectorAll('[data-call-start]')){
+    if(!enabled||c||state?.busy)start.disabled=true;
+    else if(!verifying)start.disabled=!api.can?.('chat.edit');
+   }
    const ringing=!!c&&c.id!==silencedCallId&&['ringing','active'].includes(c.status)&&c.callerId!==api.getSession?.()?.userId&&
       c.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
    panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
@@ -1477,7 +1483,14 @@
    if(picker)wrapper.classList.add('wf-calling-picker');
    for(const kind of ['audio','video']){
     const key=kind==='video'?'video':'audio';
-    const control=button(key,()=>{if(!enabled||lastState?.call||!api.can?.('chat.edit'))return;error=null;return picker?pickRecipient(kind):manager.start(room,kind);},'wf-calling-start wf-calling-icon');
+    const control=button(key,()=>{
+     if(disposed||!enabled||lastState?.call||lastState?.busy)return;
+     // Opening a recipient list is safe to defer. Never replay a dial or
+     // microphone request when its original user gesture has expired.
+     if(picker&&root.WFMarkChatApp&&root.WFAccountAccess?.isRevalidating?.())return pickRecipient(kind);
+     if(!api.can?.('chat.edit'))return;
+     error=null;return picker?pickRecipient(kind):manager.start(room,kind);
+    },'wf-calling-start wf-calling-icon');
     control.textContent='';
     control.setAttribute('aria-label',t(key));
     control.innerHTML=glyphSvg(kind==='video'?'camera':'handset');

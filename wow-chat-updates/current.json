@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 24,
-  "versionName": "1.0.23",
-  "size": 14733920,
-  "sha256": "4fa184109cba1b3a8e9e98296d48f6879be825367af4dd8c306e1d5b549024e6",
+  "versionCode": 25,
+  "versionName": "1.0.24",
+  "size": 14742112,
+  "sha256": "494926b790dd5396f6119c0eba30e2f8f6833c64b7cb5cc8759330775a0ba419",
   "notes": {
-    "en": "Swipe through Chat, Status, Calls, Rewards and Settings. Swiping stops at each end. Revisit recent lists from the current session and grant points from the team list.",
-    "ar": "اسحب بين الدردشات والحالات والمكالمات والجوائز والإعدادات. يتوقف السحب عند الطرفين. ارجع للقوائم الأخيرة في جلستك وامنح النقاط مباشرة من قائمة الفريق.",
-    "tr": "Sohbet, Durum, Aramalar, Ödüller ve Ayarlar arasında kaydırın. İlk ve son sekmede durur. Son listelere aynı oturumda dönün ve ekip listesinden puan verin.",
-    "fr": "Balayez entre les discussions, les statuts, les appels, les récompenses et les réglages. Le défilement s’arrête aux extrémités. Retrouvez les listes récentes de la session et attribuez des points depuis l’équipe.",
-    "ru": "Листайте чаты, статусы, звонки, награды и настройки с остановкой по краям. Возвращайтесь к спискам текущего сеанса и начисляйте баллы из списка команды."
+    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device. Chat keeps the current screen during a session check. The status list can be prepared in the background without marking updates as viewed.",
+    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز. يبقى الشات على شاشتك أثناء التحقق من الجلسة. تُجهّز قائمة الحالات في الخلفية دون تسجيلها كمقروءة.",
+    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır. Oturum kontrol edilirken sohbet ekranınız korunur. Durum listesi, durumlar görüntülendi olarak işaretlenmeden arka planda hazırlanabilir.",
+    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil. L’écran de discussion reste en place pendant la vérification de la session. La liste des statuts peut être préparée sans les marquer comme vus.",
+    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве. Экран чата сохраняется при проверке сеанса. Список статусов можно подготовить без отметки о просмотре."
   }
 }

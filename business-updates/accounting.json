@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.36",
-  "versionCode": 37,
-  "sha256": "cf8049c52683d8f1cfe40367088ccdd7e71d279bf74b0fb10cc1f2e42124964a",
-  "size": 52401917,
-  "url": "/business-updates/releases/mark-accounting-37.apk",
+  "versionName": "1.0.37",
+  "versionCode": 38,
+  "sha256": "b70f2ff84a820d705438c920ee56f8055eed5a737e40e29cf459d6c826f423e4",
+  "size": 52404573,
+  "url": "/business-updates/releases/mark-accounting-38.apk",
   "channel": "test",
   "notes": {
-    "en": "When payments exceed the proforma total after discounts and tax, the difference appears as customer credit. Review payments and balances on the invoice and account statement, with easier menu navigation on phones and tablets.",
-    "ar": "إذا تجاوز المدفوع قيمة البروفرمة بعد الخصم والضريبة، يظهر الفرق رصيدًا لصالح العميل. راجع الدفعات والرصيد في الفاتورة وكشف الحساب، وتنقّل بين القوائم بسهولة على الهاتف واللوحي.",
-    "tr": "Ödeme, indirim ve vergi sonrası proforma toplamını aşarsa fark müşteri alacağı olarak görünür. Ödemeleri ve bakiyeyi faturada ve hesap ekstresinde kontrol edin. Telefon ve tablette menüler arasında daha kolay geçiş yapın.",
-    "fr": "Si les versements dépassent le total de la pro forma après remise et taxes, la différence apparaît comme crédit client. Consultez les paiements et le solde sur la facture et le relevé. Les menus sont plus faciles à parcourir sur téléphone et tablette.",
-    "ru": "Если оплата превышает итог проформы после скидки и налога, разница отображается как сумма в пользу клиента. Сверяйте платежи и остаток в счёте и выписке. Переходить между меню на телефоне и планшете стало удобнее."
+    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device.",
+    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز.",
+    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır.",
+    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil.",
+    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве."
   }
 }

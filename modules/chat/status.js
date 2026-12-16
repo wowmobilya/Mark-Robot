@@ -105,20 +105,54 @@
  // One short-lived snapshot of list text per authenticated session. Never store
  // transport responses, signed URLs, audience lists, selected files or callbacks.
  const lifetimeMs=60000;
- let active,memory,forgetTimer;
+ let active,memory,forgetTimer,pending,warmTicket;
  function forget(){clearTimeout(forgetTimer);memory=null;}
  function expireMemory(){forget();active?.expire();}
- function reset(){forget();active?.close();}
+ function reset(){pending=warmTicket=null;forget();active?.close();}
+ const live=item=>Date.parse(item.expiresAt)>Date.now();
  function rowData(item){
   const {id,name,caption,kind,category,createdAt,expiresAt,mine,seen,canManage}=item;
   return {id,name:String(name||''),caption:String(caption||''),kind,category,createdAt:String(createdAt||''),expiresAt:String(expiresAt),
    mine:mine===true,seen:seen===true,canManage:canManage===true};
  }
+ function snapshot(actor,result){
+  const items=result.items.filter(item=>typeof item?.id==='string'&&item.id&&live(item)&&['image','video'].includes(item.kind)&&categories.includes(item.category)).map(rowData);
+  const hours=Number.isInteger(result.hours)&&result.hours>=1&&result.hours<=168?result.hours:24;
+  return {actor,items,hours,staffPost:result.staffPost!==false,mayPost:result.canPost!==false,until:Date.now()+lifetimeMs};
+ }
+ function save(data){
+  forget();memory=data;
+  forgetTimer=setTimeout(expireMemory,data.until-Date.now());
+ }
+ function readList(actor,transport){
+  if(!actor)return transport('list',{});
+  if(pending?.actor===actor)return pending.promise;
+  const job={actor};
+  job.promise=Promise.resolve(transport('list',{})).finally(()=>{if(pending===job)pending=null;});
+  pending=job;
+  return job.promise;
+ }
+ // The chat inbox has already rendered. Only prime list metadata, never
+ // fetch media or register a view. Opening a tab shares this pending read.
+ async function warm({scope,current,request,online}){
+  const actor=value(scope);
+  const allowed=()=>current()&&value(scope)===actor&&root.navigator.onLine!==false&&value(online)===true;
+  if(active||typeof actor!=='string'||!actor||!allowed()||pending?.actor===actor||
+     memory?.actor===actor&&memory.until>Date.now())return;
+  forget();
+  const ticket=warmTicket={};
+  try{
+   const result=await readList(actor,request);
+   if(ticket!==warmTicket||active||!allowed()||result.enabled===false||result.canView===false)return;
+   save(snapshot(actor,result));
+  }catch{/* A manual visit can retry with fresh authorization. */}
+ }
  function open({language,canPost,request:transport,current,scope,online=true}){
   if(typeof current!=='function'||!current()||typeof transport!=='function'){reset();return;}
-  active?.close();
+  warmTicket=null;active?.close();
   const actor=value(scope);
   const scoped=typeof actor==='string'&&actor.length>0;
+  if(pending?.actor!==actor)pending=null;
   const connected=()=>root.navigator.onLine!==false&&value(online)===true;
   let onlineNow=connected(),sequence=0,verifiedUntil=0,policy='';
   if(!scoped||memory?.actor!==actor||memory.until<=Date.now())forget();
@@ -131,7 +165,6 @@
   dialog.setAttribute('aria-labelledby','wow-status-title');
   let items=[],filter='all',revision=0,closed=false,backAction=close,cleanup,expiry,notice,hours=24;
   let selected=null,returnId=null,scrollTop=0,checkSeen,enabled=false,staffPost=false,mayPost=false;
-  const live=item=>Date.parse(item.expiresAt)>Date.now();
   const postAllowed=()=>enabled&&connected()&&mayPost&&value(canPost)===true&&(staffPost||root.WFCloud?.getSnapshot?.()?.currentAccount?.role==='owner');
   if(memory){
    ({hours,staffPost,mayPost,until:verifiedUntil}=memory);
@@ -139,12 +172,13 @@
   }
   function remember(){
    if(!scoped||!enabled||verifiedUntil<=Date.now()||!valid())return;
-   forget();
-   memory={actor,hours,staffPost,mayPost,until:verifiedUntil,items:items.filter(live).map(rowData)};
-   forgetTimer=setTimeout(expireMemory,verifiedUntil-Date.now());
+   save({actor,hours,staffPost,mayPost,until:verifiedUntil,items:items.filter(live).map(rowData)});
   }
   function valid(version=revision){
    if(closed||version!==revision)return false;
+   // A wake check temporarily denies reads. Keep the current list and draft
+   // until the account event confirms or revokes their original scope.
+   if(root.WFAccountAccess?.isRevalidating?.())return false;
    if(!current()||value(scope)!==actor){forget();close();return false;}
    if(!dialog.open||!dialog.isConnected){close();return false;}
    return true;
@@ -170,8 +204,8 @@
    if(opener?.isConnected)opener.focus({preventScroll:true});
   }
   function visibility(){
-   if(!valid())return;
    if(document.hidden){dialog.querySelector('video')?.pause();return;}
+   if(!valid())return;
    sync();
    if(selected&&!live(selected))return list(t('expired'));
    checkSeen?.();
@@ -226,6 +260,7 @@
   }
   function visibleItems(){return items.filter(item=>live(item)&&(filter==='all'||item.category===filter));}
   function restrict(key){
+   if(pending?.actor===actor)pending=null;
    sequence++;forget();items=[];enabled=mayPost=false;verifiedUntil=0;returnId=null;
    policy=key;list();
   }
@@ -237,7 +272,12 @@
   }
   async function request(action,payload){
    if(!valid()||!connected()||(action!=='list'&&!enabled))throw Error('OFFLINE');
-   try{return await transport(action,payload);}
+   try{
+    if(action==='list')return await readList(scoped?actor:null,transport);
+    const result=await transport(action,payload);
+    if((action==='delete'||action==='post')&&pending?.actor===actor)pending=null;
+    return result;
+   }
    catch(error){
     if(error?.status===401||action==='list'&&error?.status===403||
      /^(ACCESS_DENIED|APP_ACCESS_DENIED|FORBIDDEN|UNAUTHORIZED|AUTH_REQUIRED|SESSION_REVOKED|SESSION_EXPIRED)$/.test(error?.code||error?.message))revoke('restricted');
@@ -270,8 +310,7 @@
     const result=await request('list',{});
     if(result.enabled===false||result.canView===false)return revoke(result.enabled===false?'paused':'restricted');
     if(!valid()||attempt!==sequence)return;
-    const next=result.items.filter(item=>typeof item?.id==='string'&&item.id&&live(item)&&['image','video'].includes(item.kind)&&categories.includes(item.category)).map(rowData);
-    const duration=Number.isInteger(result.hours)&&result.hours>=1&&result.hours<=168?result.hours:24;
+    const {items:next,hours:duration}=snapshot(actor,result);
     const changed=!enabled||hours!==duration||mayPost!==(result.canPost!==false)||staffPost!==(result.staffPost!==false)||
      JSON.stringify(items.map(rowData))!==JSON.stringify(next);
     enabled=true;policy='';hours=duration;mayPost=result.canPost!==false;staffPost=result.staffPost!==false;
@@ -651,5 +690,5 @@
   list();if(onlineNow)refresh();return controller;
  }
  root.addEventListener('pagehide',reset);
- root.WOWChatStatus=Object.freeze({open,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
+ root.WOWChatStatus=Object.freeze({open,warm,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
 })(window);

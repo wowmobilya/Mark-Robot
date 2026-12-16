@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "sha256": "e8929c78259501d537b0fdaf9139f0d959e94dfdbf67a8df1a101868f067a896",
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "sha256": "67ac7b59e7432f7fc0d657dff8649619717645bbccaa3b65b7ec5e40ec1e0071",
   "size": 3666234,
   "notes": {
-    "en": "Choose how many hours company statuses stay visible and who can view or post them. You can also enable worker rewards. Management menus adapt to the available screen space.",
-    "ar": "حدّد عدد ساعات ظهور حالات الشركة ومن يستطيع مشاهدتها أو نشرها. يمكنك أيضًا تفعيل المكافآت للعاملين. تتكيّف قوائم الإدارة مع مساحة الشاشة لتسهيل التنقّل.",
-    "tr": "Şirket durumlarının kaç saat görüneceğini, kimlerin görüntüleyip paylaşabileceğini belirleyin. Çalışan ödüllerini de etkinleştirebilirsiniz. Yönetim menüleri ekran boyutuna uyum sağlar.",
-    "fr": "Définissez la durée des statuts de l’entreprise en heures et choisissez qui peut les voir ou les publier. Activez aussi les récompenses du personnel. Les menus de gestion s’adaptent à la taille de l’écran.",
-    "ru": "Укажите, сколько часов видны статусы компании, и выберите, кто может их просматривать или публиковать. Можно также включить поощрения сотрудников. Меню управления подстраивается под размер экрана."
+    "en": "Change the app language from Settings. Choose Arabic, Turkish, English, French or Russian. Your selection stays on this device.",
+    "ar": "اختر لغة التطبيق من الإعدادات. تتوفر العربية والتركية والإنجليزية والفرنسية والروسية، ويُحفظ اختيارك على هذا الجهاز.",
+    "tr": "Ayarlardan uygulama dilini değiştirin. Arapça, Türkçe, İngilizce, Fransızca veya Rusça seçebilirsiniz. Seçiminiz bu cihazda saklanır.",
+    "fr": "Choisissez l’arabe, le turc, l’anglais, le français ou le russe dans les réglages. Votre choix reste sur cet appareil.",
+    "ru": "В настройках выберите арабский, турецкий, английский, французский или русский язык. Выбор сохраняется на этом устройстве."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-6.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-7.apk"
 }

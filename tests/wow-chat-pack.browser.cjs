@@ -22,6 +22,7 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
   const config=fs.readFileSync(path.join(root,'modules/platform/cloud/wow-cloud-config.js'),'utf8');
   const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,projectUrl:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'test'})+';';
   let release,online=false;
+  const sent=[];
   const hold=new Promise(r=>{release=r;});
   await p.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url());
@@ -31,6 +32,8 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
       const ok=data=>route.fulfill({json:{ok:true,...data}});
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return ok({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},session:{access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Date.now()/1000+3600}});
+      if(action==='chat.feed')return ok({messages:[],prefs:{readId:'0',draft:'',wallpaper:'plain'}});
+      if(action==='chat.send'){sent.push(req.postDataJSON());return ok({id:'301'});}
       if(action==='chat.init')return ok({me:actor});
       if(action==='chat.call.history')return ok({history:[{id:'call-preview',roomId:room.id,kind:'audio',status:'missed',callerId:actor.id,createdAt:new Date().toISOString()}]});
       if(action==='workerRewards.notice')return ok({enabled:true,canManage:false,latest:null});
@@ -67,8 +70,55 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
   await p.locator('#page-chat.active .wf-chat-room').first().waitFor();
   const setup=p.locator('#wowSetupCard .wow-setup-dismiss');
   await setup.tap();
+  // Delay revalidation without allowing another permission or remote write.
+  // Simulate Android lock -> wake with the original activity still mounted.
+  async function wake(){
+    await p.evaluate(()=>{
+      const access=WFAccountAccess;
+      let resume;
+      const check=new Promise(resolve=>resume=resolve);
+      Object.defineProperty(document,'hidden',{value:true,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+      const orig=window.WFAccountAccess;
+      window.WFAccountAccess={...access,isRevalidating:()=>true,whenRevalidated:()=>check,can:()=>false};
+      window.finishCheck=revoked=>{
+        window.WFAccountAccess=revoked?{...orig,can:()=>false}:orig;
+        window.dispatchEvent(new Event('wf-account-access-change'));resume();
+      };
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+  const finish=()=>p.evaluate(()=>window.finishCheck(false));
+  const calls=p.locator('.wf-calling-picker [data-call-start]:visible');
+  await calls.first().waitFor();
+  await p.evaluate(()=>{window.firstCall=document.querySelector('.wf-calling-picker [data-call-start]');});
+  await wake();
+  assert.equal(await calls.count(),2);
+  assert.equal(await calls.first().isEnabled(),true);
+  await finish();
+  assert(await p.evaluate(()=>window.firstCall.isConnected));
+  await p.locator('.wf-chat-room').first().tap();
+  const draft=p.locator('.wf-chat-composer textarea:visible').first();
+  await draft.fill('Keep this draft');
+  await wake();
+  await draft.press('Enter');
+  await draft.fill('New draft');
+  await finish();
+  assert.equal(await draft.inputValue(),'New draft');
+  assert.equal(sent.length,0);
+  await wake();
+  await draft.press('Enter');await draft.press('Enter');
+  assert.equal(sent.length,0);
+  await finish();
+  await p.waitForFunction(()=>document.querySelector('.wf-chat-composer textarea')?.value==='');
+  await p.locator('.wf-chat-back').tap();
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].text??sent[0].payload?.text,'New draft');
   await p.locator('.wf-chat-dock [data-tab=status]').tap();
   await p.locator('#wow-chat-status [data-action=add]').waitFor();
+  await wake();await finish();
+  assert.equal(await p.locator('#wow-chat-status[open]').count(),1);
   assert(events.some(([endpoint,action])=>endpoint==='/wow-chat-status'&&action==='chat.status.list'));
   const dock=p.locator('.wf-chat-dock');
   const cdp=await p.context().newCDPSession(p);
@@ -111,6 +161,15 @@ for(const locale of ['ar','en'])test('WOW Chat Android pack '+locale+' opens off
   await swipe(next);await expect('status');
   assert.equal(await caption.inputValue(),'private draft');
   assert.equal(await p.locator('#wow-chat-status').getAttribute('data-mode'),'compose');
+  await wake();await finish();
+  assert.equal(await caption.inputValue(),'private draft');
+  await p.evaluate(()=>WOWChatStatus.close());
+  await p.locator('.wf-chat-room').first().press('Enter');
+  await draft.fill('Never deliver if access changes');
+  await wake();
+  await draft.press('Enter');
+  await p.evaluate(()=>window.finishCheck(true));
+  assert.equal(sent.length,1);
   assert.deepEqual(errors,[]);
   assert.deepEqual(missed,[]);
 });

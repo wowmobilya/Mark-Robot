@@ -271,6 +271,7 @@
         list.append(icon(),make('span','',word('list',lang)));tools.append(list);
       }
     }
+    root.WOWLanguage?.mount(dialog.panel,true,dialog.dismiss);
     dialog.panel.append(tools);return true;
   }
   function refreshTools(){

@@ -1,0 +1,43 @@
+/* Same local flags and controls in the company, personal and chat workspaces. */
+@media screen {
+  .wow-language-title { margin:14px 0 10px; color:inherit; font-size:1rem; }
+  html body :is(#mainContent #page-settings #stab-language,#wfDevicePrivacy,.wf-chat-settings-page) .wow-language-list {
+    --language-accent:var(--mark-chat-action,var(--mk-fill,var(--brand-primary,#16716e)));
+    --language-surface:var(--wf-chat-surface,var(--card,#fff));
+    --language-line:var(--wf-chat-line,var(--hairline,var(--border,#cfdadc)));
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))!important;
+    align-items:stretch; gap:10px!important;
+  }
+  html body :is(#mainContent #page-settings #stab-language,#wfDevicePrivacy,.wf-chat-settings-page) .wow-language-list button[data-language] {
+    display:flex!important; flex-direction:row!important; align-items:center; justify-content:flex-start!important;
+    gap:12px!important; width:100%; min-width:0; min-height:56px!important; padding:10px 14px!important;
+    box-sizing:border-box; font:inherit; font-size:.94rem!important; font-weight:650; text-align:start;
+    background:var(--language-surface)!important; color:var(--text,inherit)!important;
+    border:1px solid var(--language-line)!important; border-radius:15px!important;
+    cursor:pointer; transform:none!important; box-shadow:none!important; transition:none;
+  }
+  .wow-language-list button span {overflow-wrap:anywhere; min-width:0;}
+  html body .wow-language-flag,.wf-chat-settings-page .wf-chat-settings-symbol .wow-language-flag {
+    display:block; width:32px!important; height:22px!important; flex:none; overflow:hidden;
+    object-fit:cover; border-radius:5px; box-shadow:0 0 0 1px rgb(0 0 0 / .1);
+  }
+  html body :is(#mainContent #page-settings #stab-language,#wfDevicePrivacy,.wf-chat-settings-page) .wow-language-list button[aria-pressed=true] {
+    background:var(--mark-chat-soft,var(--gold-light,#e2f4f0))!important;
+    background:color-mix(in srgb,var(--language-accent) 14%,var(--language-surface))!important;
+    border-color:var(--language-accent)!important;
+    box-shadow:inset 0 0 0 1px var(--language-accent)!important;
+  }
+  html body :is(#mainContent #page-settings #stab-language,#wfDevicePrivacy,.wf-chat-settings-page) .wow-language-list button[data-language]::after {
+    content:""; position:static; display:grid; place-items:center; box-sizing:border-box;
+    flex:none; width:20px; height:20px; margin:0; margin-inline-start:auto; border:1px solid var(--language-line); border-radius:50%;
+    color:var(--mark-chat-on-action,white); font:700 13px/1 system-ui;
+  }
+  html body :is(#mainContent #page-settings #stab-language,#wfDevicePrivacy,.wf-chat-settings-page) .wow-language-list button[aria-pressed=true]::after {
+    content:"✓"; background:var(--language-accent)!important; border-color:transparent;
+  }
+  .wow-language-list button:focus-visible {outline:3px solid var(--language-accent); outline-offset:2px;}
+  @media (prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) .wow-language-list .wow-language-flag {transition:transform .14s ease-out;}
+    html:not([data-wf-motion=reduced]) .wow-language-list button:active .wow-language-flag {transform:scale(.91);}
+  }
+}

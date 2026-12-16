@@ -138,7 +138,8 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.equal(pageRelease,workerRelease,'page and worker releases must match');
  // Compiled and editable builds use different local identifiers. Verify that
  // the mounted call UI supplies the same room for direct and team controls.
- const mounted=/\bconst\s+([\w$]+)\s*=\s*[\w$]+\.callUi\s*\|\|\s*[\w$]+\.WFChatCallUI\?\.mount\?\.\(/.exec(workspace);
+ // A minifier may merge the mount with the preceding const declaration.
+ const mounted=/(?:\bconst\s+|,\s*)([\w$]+)\s*=\s*[\w$]+\.callUi\s*\|\|\s*[\w$]+\.WFChatCallUI\?\.mount\?\.\(/.exec(workspace);
  assert(mounted,'bind the chat call UI');
  const controls=/([\w$]+)\.kind\s*===\s*['"]team['"]\s*\?\s*([\w$]+)\.controls\(\1,\s*[\w$]+\)\s*:\s*\2\.controls\(\1\)/.exec(workspace);
  assert(controls,'team and direct call controls share the current room');

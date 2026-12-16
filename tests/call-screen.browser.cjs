@@ -237,6 +237,22 @@ test('active audio and video invite only the selected additional person to the e
  }
 });
 
+async function checkCompactRecovery(compact,language,video=false){
+ const boxes=await compact.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
+  const {left,right,top,bottom,width,height}=button.getBoundingClientRect();
+  return {name:button.dataset.callCompact||'restore',left,right,top,bottom,width,height};
+ }));
+ assert.deepEqual(boxes.map(box=>box.name),['restore','output',...(video?['camera']:[]),'retryMic','mic','end']);
+ // The new speaker button can wrap controls onto a second row on a 320px phone.
+ for(const [i,box] of boxes.entries()){
+  assert(box.width>=44&&box.height>=44&&box.left>=0&&box.right<=320&&box.top>=0&&box.bottom<=568,language+' reachable compact controls '+JSON.stringify(boxes));
+  for(const other of boxes.slice(0,i)){
+   assert(box.right<=other.left||other.right<=box.left||box.bottom<=other.top||other.bottom<=box.top,
+    language+' compact controls overlap '+other.name+' and '+box.name);
+  }
+ }
+}
+
 test('camera controls allow privacy before answer and reconnect an interrupted camera from the compact bar',async t=>{
  const {page,full,compact}=await outgoingMediaPage(t,'ringing',false,'video');
  const mark=full.locator('.wf-call-mark');
@@ -256,12 +272,9 @@ test('camera controls allow privacy before answer and reconnect an interrupted c
  await compact.getByRole('button',{name:'Camera off',exact:true}).waitFor();
  for(const language of ['en','ar']){
   await page.evaluate(lang=>{
-   document.documentElement.lang=lang;view.updateLanguage();Object.defineProperty(input,'muted',{configurable:true,value:true});input.dispatchEvent(new Event('mute'));
+   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';view.updateLanguage();Object.defineProperty(input,'muted',{configurable:true,value:true});input.dispatchEvent(new Event('mute'));
   },language);
-  const bounds=await compact.locator('button:visible').evaluateAll(items=>items.map(item=>{
-   const {left,right,height,width}=item.getBoundingClientRect();return {left,right,height,width};
-  }).sort((a,b)=>a.left-b.left));
-  assert.equal(bounds.length,5);assert(bounds.every((b,i)=>b.width>=44&&b.height>=44&&b.left>=0&&b.right<=320&&(!i||bounds[i-1].right<=b.left)));
+  await checkCompactRecovery(compact,language,true);
  }
  assert.deepEqual(await page.evaluate(()=>[captures.length,captures[1].audio,camera!==originalCamera,originalCamera.readyState,input.readyState]),[2,false,true,'ended','live']);
  await page.evaluate(()=>view.dispose());
@@ -308,14 +321,7 @@ test('microphone controls retain mute for the remaining group sender during part
   await page.evaluate(({language,direction})=>{document.documentElement.lang=language;document.documentElement.dir=direction;view.updateLanguage();},{language,direction});
   await screenGeometry(page,320,568);await capture(page,'partial-microphone-full-320-'+language);
   await full.getByRole('button',{name:minimize}).click();
-  const boxes=await compact.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
-   const {left,right,top,bottom,width,height}=button.getBoundingClientRect();return {left,right,top,bottom,width,height};
-  }).sort((a,b)=>a.left-b.left));
-  assert.equal(boxes.length,4,'return, reconnect, mute and end all remain visible');
-  for(const [i,box] of boxes.entries()){
-   assert(box.width>=44&&box.height>=44&&box.left>=0&&box.right<=320&&box.top>=0&&box.bottom<=568,language+' reachable compact controls '+JSON.stringify(boxes));
-   if(i)assert(boxes[i-1].right<=box.left,'compact controls must not overlap');
-  }
+  await checkCompactRecovery(compact,language);
   await capture(page,'partial-microphone-compact-320-'+language);
   await compact.getByRole('button',{name:new RegExp(restore)}).click();
  }
