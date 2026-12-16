@@ -92,11 +92,13 @@ test('company points and immutable rewards',async t=>{
     await assert.rejects(write(owner,'award',{...once,delta:8}),/CONFLICT/);
     await assert.rejects(write(admin,'award',once),/ACCESS_DENIED/);
     const d=await detail();
-    assert.equal(d.points,10);assert.equal(d.earnedUsd,100);assert.equal(d.history.length,1);
-    assert.equal(d.history[0].note,award.note);assert.equal(d.history[0].earnedUsd,100);
+    assert.equal(d.points,10);assert.equal(d.earnedUsd,0);assert.equal(d.history.length,1);
+    assert.equal(d.history[0].note,award.note);assert.equal(d.history[0].earnedUsd,0);
     assert.deepEqual((await run(worker,'notice')).latest,d.history[0]);
     assert.equal((await run(peer,'notice',{accountId})).latest,null);
-    await assert.rejects(detail(admin),/ACCESS_DENIED/);assert.deepEqual(await detail(owner),d);
+    await assert.rejects(detail(admin),/ACCESS_DENIED/);
+    assert.equal(d.canRequest,true);
+    assert.deepEqual(await detail(owner),{...d,canRequest:false});
     await assert.rejects(detail(peer),/ACCESS_DENIED/);
     await assert.rejects(detail(outsider),/REWARDS_DISABLED|ACCESS_DENIED/);
     assert.equal((await query("select count(*)::int n from wow_audit where action='rewards.award'"))[0].n,1);
@@ -127,7 +129,7 @@ test('company points and immutable rewards',async t=>{
     for(const user of [peer,foreignWorker,owner])await assert.rejects(write(peer,'award',{...award,accountId:user.userId}),/ACCESS_DENIED/);
     await adjust(-1,peer);await adjust(1,peer);
     await assert.rejects(detail(peer),/ACCESS_DENIED/);
-    assert.equal((await detail()).earnedUsd,100);
+    assert.equal((await detail()).earnedUsd,0);
     await write(owner,'delegate',{accountId:third.userId,expectedDelegateId:peer.userId});
     await assert.rejects(adjust(10,peer),/ACCESS_DENIED/);
     await adjust(1,third);
@@ -137,31 +139,75 @@ test('company points and immutable rewards',async t=>{
     await assert.rejects(adjust(10,third),/ACCESS_DENIED/);
   });
 
-  await t.test('frozen rewards and milestones, no double award for recrossing',async ()=>{
-    await adjust(989);
-    let d=await detail();
-    assert.equal(d.points,1000);assert.equal(d.promotions,1);assert.equal(d.earnedUsd,10000);
-    assert.equal(d.history[0].earnedUsd,9900);assert.equal(d.history[0].promotions,1);
-    await adjust(-1000);
-    d=await detail();assert.equal(d.points,0);assert.equal(d.earnedUsd,10000);assert.equal(d.promotions,1);
-    await adjust(1000);
-    d=await detail();assert.equal(d.history[0].earnedUsd,0);assert.equal(d.history[0].promotions,0);
-    assert.equal(d.earnedUsd,10000);assert.equal(d.promotions,1);
-    await adjust(1000);
-    d=await detail();assert.equal(d.earnedUsd,20000);assert.equal(d.promotions,2);
+  const ticket=async(points,extra={})=>({points,expectedEventId:(await detail()).lastEventId,requestId:randomUUID(),confirmed:true,...extra});
+  await t.test('exclusive tiers, personal choice, request and cancellation, no direct payout',async()=>{
+    assert.equal(actions['workerRewards.paid'],undefined);
+    await assert.rejects(write(owner,'paid',{accountId,amountUsd:100}),/ACCESS_DENIED/);
+    for(const [n,usd] of [[99,0],[100,50],[149,50],[150,100],[249,100],[250,200],[280,200]]){
+      await adjust(n-(await detail()).points);
+      const d=await detail();
+      assert.equal(d.cyclePoints,n);assert.equal(d.rewardUsd,usd);assert.equal(d.earnedUsd,usd);
+      assert.equal(d.paidUsd,0);assert.equal(d.claim,null);
+      if(n===99||n===149||n===249)await assert.rejects(edge(worker,'claim',await ticket(n+1)),/INSUFFICIENT_REWARDS/);
+    }
+    const req=await ticket(150);
+    for(const invalid of [{accountId},{amountUsd:1},{expectedEventId:'x'},{points:75},{points:'150'},{confirmed:false}])
+      await assert.rejects(edge(worker,'claim',{...req,...invalid}),/INVALID_REQUEST/);
+    for(const actor of [owner,admin,customer])await assert.rejects(edge(actor,'claim',req),/ACCESS_DENIED/);
+    await assert.rejects(edge(worker,'claim',await ticket(100,{expectedEventId:randomUUID()})),/CONFLICT/);
+    await edge(worker,'claim',req);await edge(worker,'claim',req);
+    await assert.rejects(edge(worker,'claim',{...req,points:100}),/CONFLICT/);
+    await assert.rejects(edge(worker,'claim',await ticket(250)),/CONFLICT/);
+    let d=await detail();assert.equal(d.claim.amountUsd,100);assert.equal(d.claim.points,150);
+    assert.equal(d.cyclePoints,280);assert.equal(d.points,280);assert.equal(d.paidUsd,0);
+    await assert.rejects(adjust(-131),/CONFLICT/);
+    await adjust(5);assert.equal((await detail()).claim.amountUsd,100);
+    const undo={claimId:req.requestId,confirmed:true,requestId:randomUUID()};
+    await assert.rejects(edge(peer,'withdraw',undo),/CONFLICT/);
+    await edge(worker,'withdraw',undo);await edge(worker,'withdraw',undo);
+    await edge(worker,'claim',req);
+    assert.equal((await detail()).claim,null);
+    assert.equal((await detail()).rewardUsd,200);
+    for(const role of ['anon','authenticated','service_role']){
+      await db.exec('set role '+role);
+      try{
+        await assert.rejects(query('select * from wow_rewards.claims'),/permission denied/);
+        await assert.rejects(query('select wow_rewards.pending($1)',company),/permission denied/);
+      }finally{await db.exec('reset role');}
+    }
   });
 
-  await t.test('manual payment requires confirmation, cannot exceed outstanding, replay is safe',async ()=>{
-    const payment={accountId,amountUsd:100,requestId:randomUUID()};
-    await assert.rejects(write(owner,'paid',{...payment,confirmed:false}),/CONFIRMATION_REQUIRED/);
-    for(const amountUsd of ['100',100.5,-100,0,101])await assert.rejects(write(owner,'paid',{...payment,amountUsd}),/INVALID_REQUEST/);
-    await write(owner,'paid',payment);await write(owner,'paid',payment);
-    const d=await detail();assert.equal(d.paidUsd,100);assert.equal(d.history[0].delta,0);
-    assert.equal(d.history[0].paidUsd,100);assert.equal(d.history[0].earnedUsd,0);
-    await assert.rejects(write(owner,'paid',{accountId,amountUsd:20000}),/INSUFFICIENT_REWARDS/);
-    const results=await Promise.allSettled([1,2].map(()=>write(owner,'paid',{accountId,amountUsd:19900})));
-    assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
-    assert.equal((await detail()).paidUsd,20000);
+  await t.test('real employee request flows to payroll, no duplicate, surplus preserves rank',async()=>{
+    const finance=async(action,b)=>rpc('wow_finance_service',action,{...owner,commandId:randomUUID(),...b});
+    const [{day}]=await query("select (now() at time zone 'Europe/Istanbul')::date::text as day");
+    const period=day.slice(0,7),employee=randomUUID();
+    await finance('finance.transaction',{day,kind:'income',amount:'1000',box:'main:USD',currency:'USD',description:'Test'});
+    await finance('payroll.employee',{id:employee,version:0,kind:'employee',profile:{name:'Worker',active:true,status:'active',model:'monthly',rate:'300',currency:'USD',box:'main:USD',rewardAccountId:accountId,cycleDay:1}});
+    const req=await ticket(250);
+    await edge(worker,'claim',req);
+    const list=await finance('payroll.list',{period,tab:'slips'});
+    assert.equal(list.rewardRequests.length,1);
+    assert.equal(list.rewardRequests[0].employee,employee);
+    const command={day,period,commandId:randomUUID(),employees:[{employee,cycleDay:1,expected:'300',box:'main:USD',rewardClaimId:req.requestId,rewardUsd:200}]};
+    await finance('payroll.pay',command);await finance('payroll.pay',command);
+    const d=await detail();assert.equal(d.claim,null);assert.equal(d.paidUsd,200);assert.equal(d.cyclePoints,35);
+    assert.equal(d.history[0].redeemedPoints,250);assert.equal(d.points,285);
+    assert.deepEqual((await finance('payroll.list',{period,tab:'slips'})).rewardRequests,[]);
+    await assert.rejects(write(worker,'withdraw',{claimId:req.requestId}),/CONFLICT/);
+    await adjust(65);assert.equal((await detail()).rewardUsd,50);
+    await adjust(650);assert.equal((await detail()).promotions,1);
+    await adjust(-1000);await adjust(1000);assert.equal((await detail()).promotions,1);
+    assert.equal((await detail()).history[0].promotions,0);
+  });
+
+  await t.test('legacy earnings are preserved and never converted twice',async()=>{
+    const old=randomUUID();
+    await query(`insert into wow_rewards.ledger(id,workspace_id,request_id,actor_id,action,account_id,delta,note,earned_usd,paid_usd,promotions,points,total_earned,total_paid,total_promotions)
+      values($1,$2,$3,$4,'award',$5,27,'test',200,0,0,27,200,0,0)`,old,company,randomUUID(),owner.userId,third.userId);
+    const d=await run(third,'detail',{accountId:third.userId});
+    assert.equal(d.cyclePoints,7);assert.equal(d.legacyDueUsd,200);assert.equal(d.rewardUsd,0);
+    await write(third,'claim',{points:0,expectedEventId:old});
+    assert.equal((await run(third,'detail',{accountId:third.userId})).claim.amountUsd,200);
   });
 
   await t.test('disable hides and freezes data; re-enable retains ledger and history',async ()=>{
@@ -169,7 +215,7 @@ test('company points and immutable rewards',async t=>{
     const toggle={enabled:false,requestId:randomUUID()};
     await write(owner,'enable',toggle);
     await assert.rejects(adjust(1),/REWARDS_DISABLED/);
-    await assert.rejects(write(owner,'paid',{accountId,amountUsd:100}),/REWARDS_DISABLED/);
+    await assert.rejects(write(owner,'paid',{accountId,amountUsd:100}),/ACCESS_DENIED/);
     await assert.rejects(write(owner,'delegate',{accountId,expectedDelegateId:null}),/REWARDS_DISABLED/);
     assert.deepEqual((await run(worker,'board')).rows,[]);
     assert.equal((await run(worker,'notice')).latest,null);

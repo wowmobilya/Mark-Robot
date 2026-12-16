@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.40",
-  "versionCode": 41,
-  "sha256": "544881d5109994e523aad4f1bb3a4235fc4b475b8831e5570ee7df5fd21404e9",
-  "size": 52634113,
-  "url": "/business-updates/releases/mark-accounting-41.apk",
+  "versionName": "1.0.41",
+  "versionCode": 42,
+  "sha256": "859b07355a5c586395e5460f557fa2e547a74c8b450fb34d2d9a2c9f9942a561",
+  "size": 53219109,
+  "url": "/business-updates/releases/mark-accounting-42.apk",
   "channel": "test",
   "notes": {
-    "en": "Sign in on the same phone using the authorized WOW account or team invitation. Downloads are organized by app and file type.",
-    "ar": "سجّل الدخول على الهاتف نفسه بحساب WOW المصرّح به أو بدعوة الفريق. تُرتّب التنزيلات حسب التطبيق ونوع الملف.",
-    "tr": "Aynı telefonda yetkili WOW hesabı veya ekip davetiyle giriş yapın. İndirilenler uygulama ve dosya türüne göre düzenlenir.",
-    "fr": "Connectez-vous sur le même téléphone avec un compte WOW autorisé ou une invitation. Les téléchargements sont classés par application et par type.",
-    "ru": "Войдите на том же телефоне с разрешённой учётной записью WOW или по приглашению. Загрузки упорядочены по приложениям и типам файлов."
+    "en": "Link each employee’s account once to see their requests in payroll. Pay the chosen reward from a USD cashbox only when paying the full salary balance.",
+    "ar": "اربط حساب الموظف مرة واحدة لتظهر طلباته في الرواتب. ادفع المكافأة المختارة من صندوق بالدولار الأمريكي فقط عند سداد كامل الراتب المتبقي.",
+    "tr": "Talepleri bordroda görmek için çalışanın hesabını bir kez bağlayın. Seçilen ödülü yalnızca kalan maaşın tamamını öderken USD kasasından ödeyin.",
+    "fr": "Associez une seule fois le compte du salarié pour voir ses demandes dans la paie. Versez la prime choisie depuis une caisse en dollars américains uniquement lors du règlement intégral du solde du salaire.",
+    "ru": "Один раз привяжите аккаунт сотрудника, чтобы видеть заявки в разделе зарплаты. Выплачивайте выбранную премию из кассы в долларах США только при полной выплате остатка зарплаты."
   }
 }

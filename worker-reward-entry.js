@@ -145,7 +145,7 @@
     close.dataset.rewardDismiss='';close.onclick=hide;
     card.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hide();}};
     card.append(emblem(title),details,close);actions.append(more);
-    if(event.delta>0&&!event.paidUsd&&Number.isSafeInteger(event.earnedUsd)&&event.earnedUsd>=100){
+    if(event.delta>0&&!event.paidUsd&&Number.isSafeInteger(event.earnedUsd)&&event.earnedUsd>=50&&event.earnedUsd%50===0){
       const label=['افتح ظرفك','Open envelope','Zarfını aç','Ouvrir l’enveloppe','Открыть конверт'][['ar','en','tr','fr','ru'].indexOf(lang)]||'Open envelope';
       const gift=element('button',label);gift.type='button';gift.dataset.rewardEnvelope='';
       gift.onclick=()=>{if(notice===card&&valid(session.key)){hide();open(session.actor.id,event.id);}};

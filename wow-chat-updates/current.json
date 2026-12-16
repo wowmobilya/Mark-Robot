@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 29,
-  "versionName": "1.0.28",
-  "size": 14901856,
-  "sha256": "9210fc43d28caba07f79074bc00b26b7a8a06d3076f5d5d78c1e5a0b5a906880",
+  "versionCode": 30,
+  "versionName": "1.0.29",
+  "size": 15475296,
+  "sha256": "c19b1688649f89f1546d12ddcf082aacf07af2b118c62b9cf84957c83759237c",
   "notes": {
-    "ar": "دليلان داخل الجوائز بلغة التطبيق، أحدهما لصاحب الشركة والآخر للعامل. شاهد كيف يتحوّل الإنجاز إلى نقاط. تفاعل وعلّق على الحالات، وكبّر الصور بإصبعين. تنقّل بسلاسة، وافتح لوحة المفاتيح بلمس حقل الكتابة.",
-    "en": "Watch the owner or employee rewards guide in your app language. See how good work earns points. React and comment on statuses, pinch to zoom photos and swipe between tabs. The keyboard opens when you tap a text field.",
-    "tr": "Ödüllerde uygulama dilinde şirket sahibi ve çalışan için ayrı videolar var. Emeğin nasıl puana dönüştüğünü görün. Durumlara tepki verin veya yorum yapın, fotoğrafları iki parmakla büyütün. Klavye yazı alanına dokununca açılır.",
-    "fr": "Dans les récompenses, un guide dans votre langue est adapté à votre rôle. Découvrez comment le travail est valorisé en points. Réagissez aux statuts, commentez et zoomez avec deux doigts. Le clavier apparaît au toucher du champ de saisie.",
-    "ru": "В наградах доступно отдельное видео для владельца и сотрудника на языке приложения. Узнайте, за что дают баллы. Реагируйте на статусы, оставляйте комментарии и увеличивайте фото двумя пальцами. Клавиатура открывается при касании поля ввода."
+    "ar": "شاهد أعلى رصيد ومتوسط نقاط الفريق في لوحة الترتيب. تابع دليل المكافآت من حيث توقفت. من «ملفي»، اختر مكافأة واحدة وأرسل طلبك. تحصل على 50 دولارًا مقابل 100 نقطة، أو 100 دولار مقابل 150 نقطة، أو 200 دولار مقابل 250 نقطة. تبقى النقاط الزائدة في رصيدك، ويمكنك سحب الطلب قبل الدفع. تصرفها المحاسبة مع الدفعة الأخيرة من الراتب.",
+    "en": "See the top score and team average on the leaderboard. Resume the rewards guide where you left off. In My profile, request one reward at a time. Choose $50 for 100 points, $100 for 150 or $200 for 250. Unused points carry over. You can withdraw your request before payment. Accounting pays it with the final salary installment.",
+    "tr": "Sıralamada en yüksek puanı ve ekip ortalamasını görün. Ödül rehberine kaldığınız yerden devam edin. Profilim bölümünden tek seferde bir ödül talep edin. 100 puana 50 dolar, 150 puana 100 dolar veya 250 puana 200 dolar seçin. Kalan puanlarınız devreder. Ödemeden önce talebinizi geri çekebilirsiniz. Muhasebe ödülü maaşın son taksitiyle öder.",
+    "fr": "Consultez le meilleur score et la moyenne de l’équipe dans le classement. Reprenez le guide des primes où vous l’avez quitté. Dans Mon profil, demandez une seule prime à la fois. Choisissez 50 $ pour 100 points, 100 $ pour 150 points ou 200 $ pour 250 points. Vous conservez le reste des points et pouvez retirer la demande avant le versement. La comptabilité verse la prime avec le solde du salaire.",
+    "ru": "В рейтинге видны лучший результат и средний балл команды. Продолжайте просмотр видео о премиях с того места, где остановились. В разделе «Мой профиль» выберите одну премию и отправьте заявку. За 100 баллов можно получить 50 долларов, за 150 — 100, за 250 — 200. Остаток баллов сохраняется. До выплаты заявку можно отозвать. Бухгалтерия выплачивает премию вместе с остатком зарплаты."
   }
 }

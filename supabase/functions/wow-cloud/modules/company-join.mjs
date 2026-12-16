@@ -53,7 +53,7 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
   };
  }
  const fields={board:[],notice:[],detail:['accountId'],enable:['enabled'],delegate:['accountId','expectedDelegateId'],
-  award:['accountId','delta','note'],paid:['accountId','amountUsd']};
+  award:['accountId','delta','note'],claim:['points','expectedEventId'],withdraw:['claimId']};
  for(const [op,keys] of Object.entries(fields)){
   actions['workerRewards.'+op]=async({body,actor})=>{
    const write=!['board','notice','detail'].includes(op);
@@ -65,7 +65,9 @@ export function createCompanyJoin({moduleRpc,auth,origins=[]}){
    }else if(keys.includes('accountId')&&!uuid(body.accountId))throw failure('INVALID_REQUEST',422);
    if(op==='award'&&(!Number.isInteger(body.delta)||!body.delta||Math.abs(body.delta)>1000||
       typeof body.note!=='string'||!body.note.trim()||Array.from(body.note.trim()).length>240)||
-      op==='paid'&&(!Number.isSafeInteger(body.amountUsd)||body.amountUsd<=0||body.amountUsd%100!==0)||
+      op==='claim'&&(![0,100,150,250].includes(body.points)||!uuid(body.expectedEventId)||
+        !/^[1-8]$/.test(body.requestId[14])||!/^[89ab]$/i.test(body.requestId[19]))||
+      op==='withdraw'&&!uuid(body.claimId)||
       op==='enable'&&typeof body.enabled!=='boolean')throw failure('INVALID_REQUEST',422);
    const data={userId:actor.userId,sessionId:actor.sessionId};
    for(const key of allowed)if(key!=='action')data[key]=key==='note'?body.note.trim():body[key];

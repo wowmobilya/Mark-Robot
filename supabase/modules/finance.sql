@@ -9,6 +9,8 @@ on conflict do nothing;
 create table if not exists wow_fin.resources(
  workspace uuid not null references public.wow_workspaces(id), kind text not null check(kind in ('box','vendor','category','barcode','employee')),
  id uuid not null, version integer not null check(version>0), profile jsonb not null, primary key(workspace,kind,id));
+create unique index if not exists wow_fin_employee_reward_account on wow_fin.resources(workspace,(profile->>'rewardAccountId'))
+ where kind='employee' and profile->>'rewardAccountId' is not null;
 create table if not exists wow_fin.journal(
  workspace uuid not null references public.wow_workspaces(id),id uuid not null, scope text not null check(scope in ('finance','payroll','metals')),
  kind text not null, day date not null, detail jsonb not null, actor uuid not null references public.wow_accounts(id),
@@ -247,12 +249,21 @@ begin
  return eid;
 end $$;
 
+-- Reopening even an earlier instalment would leave the claim settled against an unpaid slip.
+create or replace function wow_fin.reward_locked(w uuid,k text,info jsonb) returns boolean language sql stable set search_path='' as $$
+ select case when k='reward' then true when k='salary' then exists(
+  select from wow_fin.slips sl where sl.workspace=w and sl.employee=(info->>'employee')::uuid
+  and sl.period=((info->>'period')||'-01')::date and sl.active and sl.details ? 'rewardUsd')
+ else false end
+$$;
+
 create or replace function wow_fin.reverse_entry(w uuid,u uuid,eid uuid,orig uuid,s text,d date,reason text) returns uuid language plpgsql set search_path='' as $$
 declare j wow_fin.journal;legs jsonb;
 begin
  select * into j from wow_fin.journal where workspace=w and id=orig and scope=s;
  if j.id is null or j.reversed_entry is not null or exists(select from wow_fin.journal where workspace=w and reversed_entry=orig) or d<j.day then
   raise exception using message='INVALID_REVERSAL';end if;
+ if s='payroll' and wow_fin.reward_locked(w,j.kind,j.detail) then raise exception using message='INVALID_REWARD_REVERSAL';end if;
  if j.kind='metalOpening' then
   if coalesce((select sum(grams) from wow_fin.journal where workspace=w and metal=j.metal),0)-j.grams<0 then raise exception using message='INVALID_METAL_HOLDINGS';end if;
   insert into wow_fin.journal(workspace,id,scope,kind,day,detail,actor,reversed_entry,metal,grams)
@@ -392,12 +403,13 @@ begin
   return query select r.profile||jsonb_build_object('id',r.id,'kind','barcode','version',r.version) from wow_fin.resources r where r.workspace=w and r.kind='barcode'
    and position(lower(coalesce(b->>'search','')) in lower(r.profile::text))>0 order by r.profile->>'name',r.id limit page_size offset page_start;
  elsif tab='resources' then
-  return query select r.profile||jsonb_build_object('id',r.id,'kind',r.kind,'version',r.version)||
+  return query select visible.profile||jsonb_build_object('id',r.id,'kind',r.kind,'version',r.version)||
    case when r.kind='employee' then jsonb_build_object('cycleDay',coalesce((r.profile->>'cycleDay')::int,1),
     'cycleLocked',exists(select from wow_fin.slips sl where sl.workspace=w and sl.employee=r.id)) else '{}'::jsonb end
-   from wow_fin.resources r where r.workspace=w and
+   from wow_fin.resources r cross join lateral (select case when ctx->'account'->>'role'='owner' then r.profile
+    else r.profile-'rewardAccountId' end profile) visible where r.workspace=w and
   ((s='payroll' and r.kind='employee') or (s='finance' and r.kind in ('box','category','vendor'))) and (b->>'resource' is null or r.kind=b->>'resource')
-  and position(lower(coalesce(b->>'search','')) in lower(r.profile::text))>0 order by r.kind,r.profile->>'name',r.id limit page_size offset page_start;
+  and position(lower(coalesce(b->>'search','')) in lower(visible.profile::text))>0 order by r.kind,r.profile->>'name',r.id limit page_size offset page_start;
  elsif tab='customers' then
   if not wow_fin.can(ctx,'customers.view') then raise exception using message='ACCESS_DENIED';end if;
   return query select jsonb_build_object('id',r.record_id,'name',r.payload->>'name','phone',r.payload->>'phone','company',r.payload->>'company') from public.wow_records r
@@ -451,7 +463,9 @@ begin
    and (b->>'metal' is null or f.visible->>'metal'=b->>'metal') and position(lower(coalesce(b->>'search','')) in lower(f.visible::text||' '||f.entry))>0
   ), result as (
    select f.day sort_day,f.entry sort_id,f.box sort_box,(f.visible||jsonb_build_object('id',f.entry,'scope',f.scope,'kind',f.kind,'day',f.day,'box',f.box,'currency',f.currency,
-    'amount',f.amount::text,'reversed',f.reversed_entry is not null or exists(select from wow_fin.journal j where j.workspace=w and j.reversed_entry::text=f.entry))) item from matching f where tab='ledger'
+    'amount',f.amount::text,'reversed',f.reversed_entry is not null or exists(select from wow_fin.journal j where j.workspace=w and j.reversed_entry::text=f.entry))
+    ||case when f.scope='payroll' and wow_fin.can(ctx,'payroll.view') and wow_fin.reward_locked(w,f.kind,f.visible)
+       then '{"rewardLocked":true}'::jsonb else '{}'::jsonb end) item from matching f where tab='ledger'
    union all select date_trunc('month',f.day)::date,'',f.box,jsonb_build_object('month',to_char(f.day,'YYYY-MM'),'box',f.box,'currency',f.currency,
     'category',f.visible->>'category','kind',f.kind,'inflow',coalesce(sum(f.amount) filter(where f.amount>0),0)::text,
     'outflow',coalesce(-sum(f.amount) filter(where f.amount<0),0)::text,'net',sum(f.amount)::text,'count',count(*))
@@ -482,6 +496,27 @@ begin
  else raise exception using message='INVALID_FINANCE_QUERY';end if;
 end $$;
 
+create or replace function wow_fin.reward_account_active(w uuid,aid uuid) returns boolean language plpgsql stable set search_path='' as $$
+begin
+ if to_regclass('public.wow_platform_owners') is not null then
+  if exists(select from public.wow_platform_owners f where f.user_id=aid and f.active) then return false;end if;
+ end if;
+ return exists(select from public.wow_accounts a where a.workspace_id=w and a.id=aid
+  and a.role not in ('owner','customer') and a.status='active' and a.deleted_at is null
+  and (a.expires_at is null or a.expires_at>now()));
+end $$;
+
+-- Finance may be installed before the optional worker rewards module.
+create or replace function wow_fin.reward_requests(w uuid) returns jsonb language plpgsql stable set search_path='' as $$
+begin
+ if to_regprocedure('wow_rewards.pending(uuid)') is null then return '[]'::jsonb;end if;
+ return (select coalesce(jsonb_agg(jsonb_build_object('claimId',q.item->'claimId','accountId',q.item->'accountId',
+  'name',q.item->'name','amountUsd',q.item->'amountUsd','points',q.item->'points','requestedAt',q.item->'requestedAt',
+  'employee',r.id) order by q.ord),'[]'::jsonb)
+  from jsonb_array_elements(wow_rewards.pending(w)) with ordinality q(item,ord)
+  left join wow_fin.resources r on r.workspace=w and r.kind='employee' and r.profile->>'rewardAccountId'=q.item->>'accountId');
+end $$;
+
 create or replace function public.wow_finance_service(p_action text,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 #variable_conflict use_variable
@@ -492,8 +527,10 @@ declare
  input jsonb=p_data-array['userId','sessionId','commandId'];old wow_fin.receipts;res jsonb;rows jsonb;row jsonb;profile jsonb;current_resource wow_fin.resources;
  cur text;dst text;kind text;kid uuid;entry uuid;rev uuid;d date;val numeric;converted numeric;quote wow_fin.quotes;orig wow_fin.journal;cash text;
  gm numeric;rate numeric;observed timestamptz;source text;unit text;method text;raw_rate numeric;employee uuid;per date;sal jsonb;
+ reward_account uuid;reward_usd bigint;
  n int;lim int;high bigint;hist wow_fin.legacy_rows;st wow_fin.imports;sz int;fx wow_fin.quotes;att wow_fin.attachments;details jsonb;observation jsonb;count_new int=0;count_existing int=0;scope_cmd text;
 begin
+ /* wow_apps.guard */ if to_regnamespace('wow_apps') is not null then perform wow_apps.require_access(uid,'accounting');end if;
  if s not in ('finance','payroll','metals') then raise exception using message='INVALID_FINANCE_ACTION';end if;
  if act in ('finance.archive','finance.restore','finance.restore.stage','finance.attach','finance.attachment') then s=p_data->>'scope';end if;
  if coalesce(s,'') not in ('finance','payroll','metals') and not (s='all' and act in ('finance.archive','finance.restore','finance.restore.stage')) then raise exception using message='INVALID_FINANCE_SCOPE';end if;
@@ -501,6 +538,8 @@ begin
  w=(ctx->>'workspaceId')::uuid;
  cap=case when is_read then 'view' when act like '%.reverse' or act='payroll.remove' then 'delete' else 'edit' end;
  if not wow_fin.can(ctx,s||'.'||cap) then raise exception using message='ACCESS_DENIED';end if;
+ if act='payroll.employee' and (p_data->'profile') ? 'rewardAccountId' and ctx->'account'->>'role' is distinct from 'owner' then
+  raise exception using message='ACCESS_DENIED';end if;
  if (act in ('finance.archive','finance.restore','finance.restore.stage','metals.opening') or act like '%.legacy.%') and ctx->'account'->>'role'<>'owner' then raise exception using message='ACCESS_DENIED';end if;
  if act='finance.restore.stage' then
   if p_data->>'workspace'<>w::text then raise exception using message='INVALID_ARCHIVE_WORKSPACE';end if;
@@ -542,6 +581,9 @@ begin
   lim=greatest(1,least(200,coalesce((p_data->>'limit')::int,50)));
   select coalesce(jsonb_agg(v),'[]') into rows from (select v from wow_fin.query_rows(w,ctx,s,p_data) v) q;
   return jsonb_build_object('items',case when jsonb_array_length(rows)>lim then rows-lim else rows end,'more',jsonb_array_length(rows)>lim)
+    ||case when s='payroll' and wow_fin.can(ctx,'payroll.edit') and (p_data->>'tab'='slips' or
+      (p_data->>'tab'='resources' and ctx->'account'->>'role'='owner' and coalesce((p_data->>'offset')::int,0)=0))
+      then jsonb_build_object('rewardRequests',wow_fin.reward_requests(w)) else '{}'::jsonb end
     ||case when p_data->>'tab'='boxes' then '{"isoCash":true}'::jsonb else '{}'::jsonb end;
  end if;
  if command is null then raise exception using message='INVALID_COMMAND_ID';end if;
@@ -578,6 +620,18 @@ begin
   select * into current_resource from wow_fin.resources r where r.workspace=w and r.kind=kind and r.id=kid;
   if coalesce(current_resource.version,0)<>(p_data->>'version')::int then raise exception using message='CONFLICT';end if;
   if kind='employee' then
+   if profile ? 'rewardAccountId' then
+    reward_account=(profile->>'rewardAccountId')::uuid;
+    if reward_account is null then profile=profile-'rewardAccountId';
+    else
+     if not wow_fin.reward_account_active(w,reward_account) or exists(select from wow_fin.resources r
+       where r.workspace=w and r.kind='employee' and r.id<>kid and r.profile->>'rewardAccountId'=reward_account::text) then
+      raise exception using message='INVALID_REWARD_ACCOUNT';end if;
+     profile=profile||jsonb_build_object('rewardAccountId',reward_account);
+    end if;
+   elsif current_resource.profile->>'rewardAccountId' is not null then
+    profile=profile||jsonb_build_object('rewardAccountId',current_resource.profile->'rewardAccountId');
+   end if;
    if profile ? 'cycleDay' and (jsonb_typeof(profile->'cycleDay')<>'number' or profile->>'cycleDay' !~ '^([1-9]|[12][0-9]|3[01])$') then
     raise exception using message='INVALID_CYCLE_DAY';end if;
    profile=profile||jsonb_build_object('cycleDay',coalesce((profile->>'cycleDay')::int,(current_resource.profile->>'cycleDay')::int,1));
@@ -685,9 +739,32 @@ begin
    if wow_fin.box_currency(w,cash)<>sal->>'currency' then raise exception using message='INVALID_CURRENCY';end if;
    val=coalesce((row->>'amount')::numeric,(sal->>'remaining')::numeric);
    if val<=0 or val>(sal->>'remaining')::numeric then raise exception using message='INVALID_SALARY_AMOUNT';end if;
+   reward_usd=null;
+   if row ? 'rewardClaimId' or row ? 'rewardUsd' then
+    if jsonb_typeof(row->'rewardClaimId') is distinct from 'string' or jsonb_typeof(row->'rewardUsd') is distinct from 'number'
+       or row->>'rewardUsd' !~ '^[1-9][0-9]{0,11}$' then raise exception using message='INVALID_REWARD_CLAIM';end if;
+    if d is distinct from (now() at time zone 'Europe/Istanbul')::date then raise exception using message='INVALID_PAY_DATE';end if;
+    if (sal->>'eligible')::boolean is not true or val is distinct from (sal->>'remaining')::numeric or sal ? 'rewardUsd' then
+     raise exception using message='INVALID_SALARY_AMOUNT';end if;
+    select (r.profile->>'rewardAccountId')::uuid into reward_account from wow_fin.resources r
+     where r.workspace=w and r.kind='employee' and r.id=employee and (r.profile->>'active')::boolean and r.profile->>'status'='active';
+    if reward_account=uid or not wow_fin.reward_account_active(w,reward_account) then raise exception using message='INVALID_REWARD_ACCOUNT';end if;
+    if to_regprocedure('wow_rewards.settle(uuid,uuid,uuid,uuid,bigint,uuid)') is null then raise exception using message='INVALID_REWARD_CLAIM';end if;
+    reward_usd=(row->>'rewardUsd')::bigint;
+   end if;
    entry=wow_fin.derived(command::text||employee::text);
    perform wow_fin.post(w,uid,entry,s,'salary',d,jsonb_build_object('employee',employee,'period',p_data->>'period','note',p_data->>'note'),jsonb_build_array(jsonb_build_object('box',cash,'amount',-val)));
    if not (sal->>'frozen')::boolean then insert into wow_fin.slips(workspace,employee,period,entry,details) values(w,employee,per,entry,sal||jsonb_build_object('box',cash,'day',d));end if;
+   if reward_usd is not null then
+    -- Both legs and the claim commit with the payroll receipt or roll back together.
+    perform wow_rewards.settle(w,uid,reward_account,(row->>'rewardClaimId')::uuid,reward_usd,entry);
+    perform wow_fin.post(w,uid,wow_fin.derived(entry::text||'reward'),s,'reward',d,
+     jsonb_build_object('employee',employee,'period',p_data->>'period','salaryEntry',entry),
+     jsonb_build_array(jsonb_build_object('box','main:USD','amount',-reward_usd)));
+    update wow_fin.slips sl set details=sl.details||jsonb_build_object('rewardUsd',reward_usd)
+     where sl.workspace=w and sl.employee=employee and sl.period=per and sl.active;
+    if not found then raise exception using message='INVALID_PAID_PERIOD';end if;
+   end if;
    rows=rows||jsonb_build_array(entry);
   end loop;res=jsonb_build_object('payments',rows);
  elsif act in ('finance.reverse','payroll.reverse','metals.reverse') then

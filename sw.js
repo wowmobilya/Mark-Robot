@@ -1,14 +1,14 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v728-cloud';
+const CACHE_NAME = 'wow-furniture-v729-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
   './management/status-settings.js?v=719',
   './chat/team-card.css?v=727', './subscription-workspace.js?v=726', './subscription-workspace.css?v=726',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=728', './modules/chat/status.css?v=728',
-  './worker-rewards.js?v=728', './worker-rewards.css?v=728', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=728', './release-notes-browser.js?v=728', './accounts-access.js?v=728', './modules/chat/workspace.js?v=728',
+  './worker-rewards.js?v=729', './worker-rewards.css?v=729', './modules/chat/settings.js?v=722',
+  './app-updates.js?v=729', './release-notes-browser.js?v=729', './accounts-access.js?v=728', './modules/chat/workspace.js?v=728',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=728', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -17,7 +17,7 @@ const urlsToCache = [
   './modules/founder-contact/messages.css?v=725','./modules/founder-contact/calls.css?v=725','./modules/founder-contact/display.js?v=725','./modules/founder-contact/calls.js?v=725','./modules/founder-contact/messages.js?v=725',
   './management/dashboard.js?v=726', './management/dashboard.css?v=726',
   './management/icon-192.png', './android-updates/icon-192.png',
-  './worker-devices.css?v=726', './worker-reward-entry.css?v=703', './worker-devices.js?v=726', './worker-reward-entry.js?v=728',
+  './worker-devices.css?v=726', './worker-reward-entry.css?v=703', './worker-devices.js?v=726', './worker-reward-entry.js?v=729',
   './modules/platform/offline/grant.js?v=687', './modules/platform/offline/transport.js?v=726', './app-updates.js?v=695', './release-notes-browser.js?v=695',
   './modules/platform/offline/grant.js?v=686', './modules/platform/cloud/wow-cloud-client.js?v=715', './accounts-access.js?v=709', './app-updates.js?v=686', './release-notes-browser.js?v=686',
   './accounts-access.css?v=688', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=711', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=728', './subscription-entry.js?v=693', './accounts-access.js?v=685', './accounts-settings.js?v=685', './member-apps.js?v=685', './order-mail.js?v=711', './subscription-workspace.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=685', './modules/chat/settings.js?v=693', './app-updates.js?v=685', './release-notes-browser.js?v=685',
@@ -504,10 +504,10 @@ const urlsToCache = [
   './modules/communications/core.js?v=676',
   './modules/communications/workspace.js?v=678',
   './modules/communications/styles.css?v=1',
-  './modules/finance/entry.js?v=678',
+  './modules/finance/entry.js?v=729',
   './modules/finance/core.js?v=656',
-  './modules/finance/workspace.js?v=678', './modules/finance/workspace.js?v=656',
-  './modules/finance/styles.css?v=676',
+  './modules/finance/workspace.js?v=729', './modules/finance/workspace.js?v=656',
+  './modules/finance/styles.css?v=729',
   './modules/server/core.js?v=1',
   './modules/server/workspace.js?v=1',
   './modules/server/styles.css?v=1',
@@ -926,6 +926,7 @@ const urlsToCache = [
   './install-guide.css?v=268',
   './app-permissions.js?v=723',
   './modules/platform/permission-welcome.js?v=703',
+  './assets/wow-reward-50.jpg',
   './assets/wow-reward-100.jpg',
   './assets/wow-reward-ivory.webp',
   './app-permissions.css?v=703',

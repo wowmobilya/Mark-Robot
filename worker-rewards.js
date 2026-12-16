@@ -15,12 +15,12 @@
     mine:'ملفي|My profile|Profilim|Mon profil|Мой профиль',
     scoring:'يمنحك صاحب الشركة أو من يفوّضه نقاطًا مقابل عملك. راجع أسباب الإضافات والخصومات في سجلّك.|The owner or their delegate awards points for your work. Your history explains additions and deductions.|Şirket sahibi veya yetkilendirdiği kişi çalışman için puan verir. Eklenen ve düşülen puanların nedenlerini geçmişinde görebilirsin.|Le propriétaire ou son délégué vous attribue des points pour votre travail. L’historique indique les motifs des ajouts et des retraits.|Владелец компании или его представитель начисляет баллы за работу. Причины начислений и списаний указаны в истории.',
     ownerGuide:'حساب صاحب الشركة خارج ترتيب الفريق. اختر موظفًا من الترتيب لمنحه نقاطًا أو مراجعة سجلّه.|Owners are outside the team standings. Select an employee in Standings to award points or review their history.|Şirket sahibi sıralamaya dahil değildir. Puan vermek veya geçmişini incelemek için sıralamadan bir çalışan seçin.|Le propriétaire est hors classement. Sélectionnez un employé dans le classement pour attribuer des points ou consulter son historique.|Владелец не входит в рейтинг команды. Выберите сотрудника в рейтинге, чтобы начислить баллы или посмотреть историю.',
-    totalDue:'إجمالي المتبقّي للصرف|Total still due|Toplam kalan ödeme|Total restant à verser|Всего к выплате',
-    settled:'سُجّلت كل دفعات المكافآت|All rewards recorded as paid|Tüm ödüller ödenmiş olarak kaydedildi|Toutes les primes sont marquées comme versées|Все выплаты отмечены как выданные',
+    totalDue:'قيمة المكافأة الحالية|Current reward value|Güncel ödül|Valeur actuelle|Текущая награда',
+    settled:'لا توجد مكافأة متاحة الآن|No reward currently available|Şu an ödül yok|Aucune prime disponible|Сейчас нет доступной награды',
     envelope:'ظرف المكافأة|Reward envelope|Ödül zarfı|Enveloppe de récompense|Конверт с наградой',
     left:'متبقّي|Remaining|Kalan|Reste|Осталось',
     vault:'أوسمة الإنجاز|Achievement badges|Başarı rozetleri|Badges de réussite|Знаки отличия',
-    start:'أول مكافأة|First reward|İlk ödül|Première prime|Первая награда',
+    start:'أول 10 نقاط|First 10 points|İlk 10 puan|10 premiers points|Первые 10 баллов',
     hundred:'نادي المئة|Hundred club|Yüzler kulübü|Club des cent|Клуб ста',
     thousand:'نخبة الألف|Thousand club|Binler kulübü|Club des mille|Клуб тысячи',
     unlocked:'مكتسب|Earned|Kazanıldı|Obtenu|Получено',
@@ -34,7 +34,7 @@
     nextRank:'المركز المتوقع|Projected rank|Tahmini sıra|Rang prévu|Ожидаемое место',
     newAward:'مكافأة جديدة|New reward|Yeni ödül|Nouvelle prime|Новая награда',
     newLevel:'ترقية جديدة|New promotion|Yeni terfi|Nouvelle promotion|Новое повышение',
-    recovery:'الاستحقاق محفوظ. تجاوز آخر عتبة مكافأة للوصول إلى جائزة جديدة.|Earned rewards are kept. Reach the next new milestone to earn again.|Ödüller korunur. Yeni ödül için bir sonraki eşiğe ulaşın.|Vos primes sont conservées. Atteignez le prochain palier pour une nouvelle prime.|Начисленное сохранено. Достигните следующего рубежа для новой награды.',
+    recovery:'النقاط المحجوزة محفوظة حتى التسليم أو سحب الطلب.|Points are reserved until payment or withdrawal of the request.|Puanlar ödeme veya talep iptaline kadar ayrılır.|Points réservés jusqu’au versement ou à l’annulation.|Баллы в резерве до выплаты или отмены заявки.',
     grant:'منح نقاط|Give points|Puan ver|Attribuer des points|Начислить баллы',
     grantHint:'اختر شخصًا لمنحه نقاطًا|Choose a teammate to reward|Ödüllendirmek için birini seçin|Choisissez un bénéficiaire|Выберите получателя награды',
     manage:'إدارة|Manage|Yönet|Gérer|Управление',
@@ -82,9 +82,12 @@
     videoDenied:'لا يملك حسابك صلاحية مشاهدة هذا الفيديو.|Your account cannot view this video.|Hesabınız bu videoyu izleyemez.|Votre compte ne permet pas de voir cette vidéo.|Вашему аккаунту недоступно это видео.',
     pauseVideo:'إيقاف مؤقت|Pause|Duraklat|Mettre en pause|Пауза',
     replayVideo:'إعادة تشغيل الفيديو|Replay video|Tekrar oynat|Revoir la vidéo|Посмотреть снова',
-    seekVideo:'موضع التشغيل|Playback position|Oynatma konumu|Position de lecture|Позиция воспроизведения',
-    expandVideo:'ملء الشاشة|Fill screen|Tam ekran|Plein écran|На весь экран',
-    shrinkVideo:'العرض في إطار|Show in frame|Çerçevede göster|Afficher dans un cadre|В окне',
+    resumeGuide:'متابعة|Resume|Sürdür|Reprendre|Продолжить',
+    watched:'تمت المشاهدة|Watched|İzlendi|Visionné|Просмотрено',
+    replayGuide:'إعادة|Replay|Tekrar|Revoir|Повтор',
+    bestScore:'أعلى رصيد|Top score|En yüksek puan|Meilleur score|Лучший результат',
+    averageScore:'متوسط الفريق|Team average|Ekip ortalaması|Moyenne d’équipe|Среднее по команде',
+    matches:'نتائج البحث والتصفية|Matching results|Eşleşen sonuçlar|Résultats filtrés|Найдено',
     muteVideo:'كتم الصوت|Mute|Sesi kapat|Couper le son|Выключить звук',
     soundVideo:'تشغيل الصوت|Unmute|Sesi aç|Activer le son|Включить звук',
     standingsAt:'آخر ترتيب مؤكّد|Last verified standings|Son doğrulanmış sıralama|Dernier classement vérifié|Последний подтверждённый рейтинг',
@@ -100,11 +103,10 @@
     plus:'إضافة نقاط|Add points|Puan ekle|Ajouter des points|Добавить баллы',
     minus:'خصم نقاط|Deduct points|Puan düş|Retirer des points|Списать баллы',
     nobody:'بدون مساعد|No assistant|Asistan yok|Aucun assistant|Без помощника',
-    scope:'يمكن لمساعد واحد تعديل نقاط الآخرين فقط. تبقى المدفوعات للإدارة.|One assistant can adjust others’ points. Only the owner can record payments.|Bir asistan başkalarının puanlarını düzenleyebilir. Ödemeleri yalnızca iş sahibi kaydeder.|Un assistant peut modifier les points des autres. Seul le propriétaire enregistre les paiements.|Один помощник может менять баллы других сотрудников. Только владелец отмечает выплаты.',
+    scope:'يمكن لمساعد واحد تعديل نقاط الآخرين فقط. تصرف المحاسبة المكافآت مع الرواتب.|One assistant can adjust others’ points. Accounting pays rewards with salaries.|Bir yardımcı başkalarının puanını düzenleyebilir. Ödülleri muhasebe maaşla öder.|Un assistant peut ajuster les points des autres. La comptabilité verse les primes avec le salaire.|Один помощник может менять баллы других. Бухгалтерия выдаёт награды с зарплатой.',
     board:'ترتيب الفريق|Team standings|Ekip sıralaması|Classement de l’équipe|Рейтинг команды',
     points:'نقطة|points|puan|points|баллов',
     search:'ابحث بالاسم|Search by name|Ada göre ara|Chercher par nom|Поиск по имени',
-    quickSearch:'بحث|Search|Ara|Chercher|Поиск',
     order:'عرض الترتيب|Sort standings|Sıralama|Trier le classement|Порядок',
     high:'الأعلى نقاطًا|Highest points|En yüksek puan|Points décroissants|По убыванию',
     low:'الأقل نقاطًا|Lowest points|En düşük puan|Points croissants|По возрастанию',
@@ -116,20 +118,27 @@
     gap:'لبلوغ المركز التالي|to reach the next rank|sonraki sıraya ulaşmak için|pour atteindre le rang suivant|до следующего места',
     first:'أنت في الصدارة|You’re in the lead|Lider sizsiniz|Vous êtes en tête|Вы в лидерах',
     team:'أعضاء الفريق|Team members|Ekip üyeleri|Membres|В команде',
-    earned:'المستحقات الكلية|Total earned|Toplam kazanç|Total acquis|Начислено',
+    earned:'أعلى خيار متاح|Best available tier|En yüksek seçenek|Meilleur palier disponible|Высший доступный уровень',
     paidTitle:'المدفوع|Paid|Ödenen|Versé|Выплачено',
-    pending:'بانتظار الدفع|Awaiting payment|Ödeme bekliyor|À verser|Ожидает выплаты',
+    pending:'قيد الطلب|Requested|Talep edilen|Demandé|Запрошено',
     promotions:'الترقيات|Promotions|Terfiler|Promotions|Повышения',
     history:'سجل النقاط والمكافآت|Points & rewards history|Puan ve ödül geçmişi|Historique des points et récompenses|История баллов и наград',
-    rules:'كل 10 نقاط تمنحك 100 دولار، وكل 1000 نقطة تمنحك ترقية. يُحتسب كل إنجاز مرة واحدة.|Earn $100 every 10 points and a promotion every 1,000. Each milestone counts once.|Her 10 puanda 100 dolar, her 1.000 puanda bir terfi. Her eşik yalnız bir kez sayılır.|100 $ tous les 10 points, une promotion tous les 1 000 points. Chaque palier compte une seule fois.|За каждые 10 баллов — 100 $, за 1 000 — повышение. Каждый рубеж учитывается один раз.',
+    rules:'100 نقطة تمنحك 50 دولارًا، و150 تمنحك 100 دولار، و250 تمنحك 200 دولار. اختر مكافأة واحدة، أو انتظر لتكبر. كل 1000 نقطة تمنحك ترقية.|100 points unlock $50, 150 unlock $100 and 250 unlock $200. Choose one tier or keep saving. Every 1,000 points earns a promotion.|100 puana 50 $, 150 puana 100 $, 250 puana 200 $. Birini seç veya biriktir. Her 1.000 puanda terfi kazanırsın.|100 points donnent 50 $, 150 donnent 100 $, 250 donnent 200 $. Choisissez un seul palier ou attendez. Une promotion tous les 1 000 points.|100 баллов — 50 $, 150 — 100 $, 250 — 200 $. Выберите одну награду или копите дальше. Повышение каждые 1 000 баллов.',
     next:'المكافأة التالية|Next reward|Sonraki ödül|Prochaine récompense|Следующая награда',
     promotion:'الترقية التالية|Next promotion|Sonraki terfi|Prochaine promotion|Следующее повышение',
     award:'تعديل النقاط|Adjust points|Puanları düzenle|Modifier les points|Изменить баллы',
     delta:'النقاط من ‎−1000 إلى ‎+1000|Points from −1,000 to +1,000|−1.000 ile +1.000 arası puan|Points de −1 000 à +1 000|Баллы от −1 000 до +1 000',
     note:'سبب التعديل|Reason for adjustment|Değişiklik nedeni|Motif de modification|Причина изменения',
-    paid:'تسجيل دفعة|Record payment|Ödeme kaydet|Enregistrer un paiement|Записать выплату',
-    amount:'المبلغ بالدولار|Amount in USD|Tutar (USD)|Montant en USD|Сумма в долларах',
-    manual:'سجّل المبلغ الذي دفعته فعليًا. هذا الإجراء لا يحوّل أموالًا.|Record only what you already paid. This does not transfer money.|Yalnızca ödediğiniz tutarı kaydedin. Para transferi yapılmaz.|Enregistrez uniquement le montant déjà versé. Aucun transfert d’argent ne sera effectué.|Запишите только уже выплаченную сумму. Деньги не переводятся.',
+    claim:'طلب صرف|Request payout|Ödeme talep et|Demander le versement|Запросить выплату',
+    withdraw:'سحب الطلب|Withdraw request|Talebi geri çek|Annuler la demande|Отозвать заявку',
+    payday:'تستلم المكافأة مع الراتب فقط بعد تأكيد المحاسبة. تبقى النقاط الزائدة بحسابك وترتيبك محفوظ.|Accounting pays only with your salary. Extra points carry over and you keep your rank.|Ödül yalnızca maaşla, muhasebe onayıyla ödenir. Fazla puanlar ve sıralaman korunur.|Versement uniquement avec le salaire après validation comptable. Les points restants et votre rang sont conservés.|Выплата только с зарплатой после подтверждения бухгалтерии. Лишние баллы и место в рейтинге сохраняются.',
+    inQueue:'بانتظار تسليم الراتب|Awaiting payday|Maaş günü bekleniyor|En attente de la paie|До выплаты зарплаты',
+    carry:'يبقى بعد التسليم|After payout|Ödemeden sonra|Après versement|После выплаты',
+    cycle:'رصيد المكافآت|Reward points|Ödül puanı|Points de prime|Баллы для наград',
+    reserved:'نقاط محجوزة|Reserved points|Ayrılan puan|Points réservés|Баллы в резерве',
+    legacyDue:'استحقاق سابق|Previous entitlement|Önceki hak ediş|Droits antérieurs|Прежнее начисление',
+    chooseTier:'اختر مكافأتك|Choose a reward|Ödülünü seç|Choisissez une prime|Выберите награду',
+    used:'نقاط صُرفت|Redeemed points|Kullanılan puan|Points utilisés|Списанные баллы',
     confirm:'تأكيد|Confirm|Onayla|Confirmer|Подтвердить',
     cancel:'إلغاء|Cancel|İptal|Annuler|Отмена',
     saved:'تم الحفظ|Saved|Kaydedildi|Enregistré|Сохранено',
@@ -145,8 +154,7 @@
     down:'m6 9 6 6 6-6',
     play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z',
     pause:'M8 5v14m8-14v14',
-    expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
-    shrink:'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
+    resume:'M5 5a10 10 0 1 1-2.5 10M5 1v5H1M10 8l6 4-6 4Z',
     sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',
     silent:'M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5',
     eye:'M2 12q10-16 20 0-10 16-20 0Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -170,23 +178,36 @@
   }
   // A fresh grant is mandatory even when the ciphertext was downloaded previously.
   // Keep the key and all clear bytes out of persistent storage and request URLs.
-  async function guideAsset(grant,role,locale,signal,reload){
-    if(grant?.edition!=='728'||grant.role!==role||typeof grant.key!=='string'||
+  const guideEdition='728';
+  async function guideAsset(grant,role,locale,signal){
+    if(grant?.edition!==guideEdition||grant.role!==role||typeof grant.key!=='string'||
        !/^[A-Za-z0-9+/]{43}=$/.test(grant.key))throw Error('ACCESS_DENIED');
     const raw=Uint8Array.from(atob(grant.key),c=>c.charCodeAt(0));
     const key=await root.crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     raw.fill(0);signal.throwIfAborted();
-    const name=role+'-'+locale,url=new URL('/chat/rewards-guide/728/'+name+'.bin',root.location.origin).href;
-    const limit=32*1024*1024,mime='application/octet-stream';
+    const name=role+'-'+locale,url=new URL('/chat/rewards-guide/'+guideEdition+'/'+name+'.bin',root.location.origin).href;
     let cache,response;
     try{
-      cache=await root.caches.open('wow-chat-rewards-sealed-728');
-      if(!reload)response=await cache.match(url);
+      cache=await root.caches.open('wow-chat-rewards-sealed-'+guideEdition);
+      response=await cache.match(url);
     }catch{/* A disabled cache does not prevent authorized playback. */}
     signal.throwIfAborted();
-    const cached=!!response;
-    if(!cached)response=await root.fetch(url,{signal,mode:'same-origin',credentials:'omit',
+    if(response){
+      try{return await unpackGuide(response,url,name,key,signal,true);}
+      catch{
+        signal.throwIfAborted();
+        // Repair an incomplete or corrupted device copy once, with this same fresh grant.
+        await cache.delete(url).catch(()=>{});
+      }
+    }
+    response=await root.fetch(url,{signal,mode:'same-origin',credentials:'omit',
       redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'});
+    const asset=await unpackGuide(response,url,name,key,signal,false);
+    if(cache)cache.put(url,new Response(asset.sealed)).catch(()=>{});
+    return asset;
+  }
+  async function unpackGuide(response,url,name,key,signal,cached){
+    const limit=32*1024*1024,mime='application/octet-stream';
     const size=Number(response.headers.get('content-length'));
     if(response.status!==200||response.redirected||((!cached||response.url)&&response.url!==url)||
        response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==mime||
@@ -205,7 +226,7 @@
     if(total<56||(!response.headers.has('content-encoding')&&size&&size!==total))throw Error('INVALID_GUIDE');
     const sealed=new Blob(parts,{type:mime}),bytes=new Uint8Array(await sealed.arrayBuffer());
     signal.throwIfAborted();
-    const additionalData=new TextEncoder().encode('WOW-728/'+name);
+    const additionalData=new TextEncoder().encode('WOW-'+guideEdition+'/'+name);
     const clear=new Uint8Array(await root.crypto.subtle.decrypt({
       name:'AES-GCM',iv:bytes.subarray(0,12),tagLength:128,additionalData
     },key,bytes.subarray(12)));
@@ -216,8 +237,7 @@
          new DataView(clear.buffer).getUint32(offset+4,false)!==0x66747970)throw Error('INVALID_GUIDE');
       const text=new TextDecoder('utf-8',{fatal:true}).decode(clear.subarray(4,offset));
       if(!/^WEBVTT(?:\s|$)/.test(text)||!text.includes('-->'))throw Error('INVALID_GUIDE');
-      if(cache&&!cached)cache.put(url,new Response(sealed)).catch(()=>{});
-      return {movie:new Blob([clear.subarray(offset)],{type:'video/mp4'}),captions:new Blob([text],{type:'text/vtt'})};
+      return {sealed,movie:new Blob([clear.subarray(offset)],{type:'video/mp4'}),captions:new Blob([text],{type:'text/vtt'})};
     }finally{clear.fill(0);}
   }
   function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present,openTeam}){
@@ -475,7 +495,7 @@
     }
     function progress(label,value,goal,prize,symbol){
       const track=el('section','track'),bar=el('div','bar'),fill=el('div','fill');
-      const step=label==='next'?10:1000,remaining=Math.max(0,goal-value);
+      const step=label==='next'?goal:1000,remaining=Math.max(0,goal-value);
       const achieved=Math.min(step,Math.max(0,step-remaining));
       const ratio=achieved/step*100;
       fill.style.inlineSize=ratio+'%';bar.append(fill);
@@ -509,12 +529,12 @@
       };
       line('forecast',score(next));line('nextRank','#'+number.format(rank));
       if(detail){
-        const amount=Math.max(0,Math.floor(next/10)*100-detail.earnedUsd);
+        const {available,option,goal}=tierState(detail,change);
         const levels=Math.max(0,Math.floor(next/1000)-detail.promotions);
-        if(amount)line('newAward',dollars.format(amount));
-        else line('next',score((Math.floor(detail.earnedUsd/100)+1)*10-next)+' · '+t('left'));
+        if(option)line('earned',dollars.format(option.usd));
+        if(goal)line('next',score(goal.points-available)+' · '+t('left'));
         if(levels)line('newLevel','+'+number.format(levels));
-        if(next<detail.earnedUsd/10)box.append(el('p','muted',t('recovery')));
+        if(detail.claim)box.append(el('p','muted',t('recovery')));
       }
       return box;
     }
@@ -530,12 +550,13 @@
         amount.textContent=signed(change);slider.setAttribute('aria-valuetext',signed(change));
         out.replaceChildren(projection(row,detail,change));
       };
-      const next=(Math.floor(detail.earnedUsd/100)+1)*10-detail.points;
+      const {available,goal}=tierState(detail);
+      const next=goal?goal.points-available:0;
       const level=(detail.promotions+1)*1000-detail.points;
       for(const [key,value] of [['next',next],['promotion',level]]){
         if(value>0&&value<=1000)quick.append(button(key,()=>{slider.value=String(value);update();}));
       }
-      slider.value=String(Math.min(1000,Math.max(1,next)));slider.oninput=update;update();
+      slider.value=String(Math.min(1000,Math.max(1,next||level)));slider.oninput=update;update();
       field.append(caption,amount,slider);out.setAttribute('aria-live','polite');
       inside.append(field,quick,out);box.append(label,inside);return box;
     }
@@ -543,7 +564,7 @@
       const shelf=el('section','case'),tiles=el('div','badges'),summary=el('p','badgeText');
       const milestones=[['start','star',10],['hundred','trophy',100],['thousand','crown',1000]];
       shelf.append(el('h3','',t('vault')),tiles,summary);summary.setAttribute('aria-live','polite');
-      const high=detail.earnedUsd/10;
+      const high=detail.peakPoints??detail.points;
       for(const [label,glyph,threshold] of milestones){
         const earned=high>=threshold;
         const tile=button(label,b=>{
@@ -560,22 +581,31 @@
       summary.hidden=true;return shelf;
     }
     function hasAward(record){
-      return record?.delta>0&&!record.paidUsd&&Number.isSafeInteger(record.earnedUsd)&&record.earnedUsd>=100&&record.earnedUsd%100===0;
+      return record?.delta>0&&!record.paidUsd&&Number.isSafeInteger(record.earnedUsd)&&record.earnedUsd>=50&&record.earnedUsd%50===0;
     }
-    function envelope(recipient,count){
+    function envelope(recipient,amount){
       const scene=el('div','envelope'),wallet=el('div','wallet'),paper=el('div','bill');
       scene.setAttribute('aria-hidden','true');scene.dir='ltr';
-      const note=el('img','note');note.alt='';note.src='/assets/wow-reward-100.jpg';
       const face=el('div','pocket'),label=el('div','letter'),logo=el('img','imprint');
       logo.alt='WOW FURNITURE';logo.src='/assets/wow-furniture-logo.svg';
       const name=el('bdi','addressee',recipient);name.dir='auto';
-      paper.append(el('span','denomination','$100'),note);
-      note.onerror=()=>note.remove();
+      const denomination=amount===200?100:amount;
+      function bill(sheet){
+        sheet.append(el('span','denomination','$'+number.format(denomination)));
+        if(denomination!==50&&denomination!==100)return;
+        const note=el('img','note');note.alt='';note.src='/assets/wow-reward-'+denomination+'.jpg';
+        note.onerror=()=>note.remove();sheet.append(note);
+      }
+      bill(paper);
       logo.onerror=()=>logo.replaceWith(el('strong','','WOW FURNITURE'));
       label.append(logo,name);face.append(label);
-      wallet.append(el('div','liner'),paper,face,el('div','flap'));
+      wallet.append(el('div','liner'));
+      if(amount===200){
+        const rear=el('div','bill');rear.classList.add('wr-rearBill');bill(rear);wallet.append(rear);
+        paper.classList.add('wr-frontBill');
+      }
+      wallet.append(paper,face,el('div','flap'));
       scene.append(wallet);
-      if(count>1)scene.append(el('span','multiplier','× '+number.format(count)));
       return scene;
     }
     function openMoment(record,trigger,detail){
@@ -597,7 +627,7 @@
       const name=el('bdi','momentName',title),value=el('bdi','momentValue',reward);
       if(gift){
         banner.classList.add('wr-award');
-        banner.append(envelope(title,record.earnedUsd/100));
+        banner.append(envelope(title,record.earnedUsd));
         value.textContent=dollars.format(record.earnedUsd);value.dir='auto';
         // The recipient is printed on the envelope. Keep long names readable in full too.
         if(Array.from(title).length<=20)name.classList.add('wr-spoken');
@@ -628,12 +658,12 @@
       const info=el('div','heroText');
       if(chat)info.append(avatar(row));
       info.append(el('bdi','person',row.name),el('strong','',score(points)),el('span','rankLine',t(shared?'tied':'rank')+' #'+position));
-      const hits=detail?Math.floor(detail.earnedUsd/100):0;
+      const currentTier=detail&&tierState(detail);
       const deck=el('div','bannerCore');
-      deck.append(info,ornament(detail?.promotions?'crown':'trophy',detail?(points-hits*10)/10:1));banner.append(deck);
+      deck.append(info,ornament(detail?.promotions?'crown':'trophy',currentTier?.goal?currentTier.available/currentTier.goal.points:1));banner.append(deck);
       if(detail){
-        const prize=el('div','destination'),needed=(hits+1)*10-points;
-        prize.append(icon('star'),el('span','',t('next')),el('bdi','',t('left')+' '+score(needed)));banner.append(prize);
+        const prize=el('div','destination'),{goal,available}=currentTier;
+        prize.append(icon('star'),el('span','',t(goal?'next':'cycle')),el('bdi','',goal?t('left')+' '+score(goal.points-available):score(available)));banner.append(prize);
       }
       return banner;
     }
@@ -739,7 +769,8 @@
           bind(action,record);action.title=label('view');
           text.append(el('bdi','eventValue',value),el('small','muted',stamp(record)));
           if(record.note)text.append(el('bdi','eventNote',record.note));
-          if(record.earnedUsd>0)text.append(el('bdi','earned','+ '+dollars.format(record.earnedUsd)));
+          if(record.earnedUsd>0)text.append(el('bdi','earned',t('newAward')+' · '+dollars.format(record.earnedUsd)));
+          if(record.redeemedPoints>0)text.append(el('bdi','earned',t('used')+' · '+score(record.redeemedPoints)));
           if(record.promotions>0)text.append(el('bdi','earned',t('promotions')+' +'+number.format(record.promotions)));
           action.append(text,icon('arrow'));item.append(action);entries.append(item);
         }
@@ -764,20 +795,182 @@
       };
       field.append(t('assistant'),list);box.append(field,el('p','muted',t('scope')),save);return box;
     }
-    function videoButton(compact=false){
-      const trigger=button('videoGuide',openVideo,null,t(compact?'video':'videoGuide'));
-      trigger.disabled=preview;
-      trigger.prepend(icon('play'));trigger.setAttribute('aria-haspopup','dialog');
-      if(compact){
-        trigger.setAttribute('aria-label',t('video')+' · '+t('guide'));
-        trigger.title=t('videoGuide');
+    const guideRole=()=>board?.canManage===true?'owner':'employee';
+    const format=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+    // A local bookmark is only a viewing preference. Never use it to grant access or award points.
+    const bookmarks=new Map();
+    function guideKey(role){
+      return ['wf-reward-view',guideEdition,workspaceId,actorId,role,locale].map(encodeURIComponent).join(':');
+    }
+    function bookmark(key){
+      if(!workspaceId||!actorId)return null;
+      if(bookmarks.has(key))return bookmarks.get(key);
+      try{
+        const saved=JSON.parse(root.localStorage.getItem(key));
+        if(Number.isFinite(saved?.duration)&&saved.duration>0&&Number.isFinite(saved.position)&&
+           saved.position>=0&&saved.position<saved.duration&&typeof saved.done==='boolean'&&
+           (!saved.done||saved.position===0))return saved;
+      }catch{/* Private browsing can disable storage. */}
+      return null;
+    }
+    function updateGuideButton(trigger){
+      const role=guideRole(),saved=!preview&&bookmark(guideKey(role));
+      const done=saved?.done,resume=saved?.position>0;
+      const compact=trigger.classList.contains('wr-compact');
+      const caption=done?'replayGuide':resume?'resumeGuide':compact?'video':'videoGuide';
+      trigger.dataset.viewing=done?'complete':resume?'resume':'new';
+      const label=el('span','guideLabel',t(caption));
+      let info='';
+      if(done)info=t('watched');
+      else if(resume)info=format(saved.position)+' / '+format(saved.duration);
+      if(info){
+        const hint=el('small','',info);if(resume)hint.dir='ltr';
+        label.append(hint);
       }
+      trigger.replaceChildren(icon(done?'check':resume?'resume':'play'),label);
+      trigger.title=[t(role+'Video'),t(caption),info].filter(Boolean).join(' · ');
+      trigger.setAttribute('aria-label',trigger.title);
+    }
+    function videoButton(compact=false){
+      const trigger=button('videoGuide',openVideo);
+      trigger.disabled=preview;
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.classList.toggle('wr-compact',compact);
+      updateGuideButton(trigger);
       return trigger;
     }
+    // The 728 films share the same 30 fps edit, with different narration lengths.
+    // Keep the in-app examples and correct only their obsolete balances and end card.
+    function insertRewardGuide(stage,video,role,locale){
+      const owner=role==='owner';
+      // Owner: enable, delegation, award, reason, review, confirm, totals, credits.
+      // Employee: history, envelope, tier selection, totals, credits.
+      const [activation,delegation,award,reason,review,confirm,history,reveal,request,totals,credits]=
+        (owner?{
+          ar:[118,218,894,1017,1139,1204,0,0,1312,1312,1569],
+          en:[118,192,728,825,914,979,0,0,1062,1062,1283],
+          tr:[118,192,736,843,932,997,0,0,1080,1080,1274],
+          fr:[118,193,764,879,968,1033,0,0,1124,1124,1323],
+          ru:[118,192,746,849,938,1003,0,0,1091,1091,1304]
+        }:{
+          ar:[0,0,0,0,0,0,2177,2284,2401,2488,2745],
+          en:[0,0,0,0,0,0,1940,2017,2097,2184,2405],
+          tr:[0,0,0,0,0,0,1904,1981,2061,2148,2342],
+          fr:[0,0,0,0,0,0,1944,2027,2107,2194,2393],
+          ru:[0,0,0,0,0,0,2044,2121,2201,2288,2501]
+        })[locale].map(frame=>frame/30);
+      // Midpoints of the recorded pauses before the original promotion sentence.
+      const promotion=totals+.3+({ar:3.81,en:3.305,tr:2.52,fr:2.825,ru:3.265})[locale];
+      const [link,first,employeeChoice,hold,pay,carry,rank,level]={
+        ar:['اربط حساب الموظف بملف راتبه مرة واحدة.','أول مكافأة عند 100 نقطة','من «ملفي»، اطلب فئة واحدة متاحة. المبالغ لا تُجمع.','تبقى نقاط الفئة محجوزة والطلب قيد المراجعة.','تراجع المحاسبة الطلب وتؤكد الدفع مع الراتب يوم صرفه فقط.','تُخصم نقاط الفئة عند الدفع فقط، ويُرحّل الباقي.','يبقى ترتيبك كما هو.','ترقية لكل 1000 نقطة تراكمية.'],
+        en:['Link the employee’s account to their payroll record once.','First reward at 100 points','In My profile, request one eligible tier. Amounts do not add up.','The points are reserved while the request is pending.','Accounting reviews the request and confirms payment with the salary only on payday.','Only that tier’s points are spent at payment. The rest carry over.','Your rank stays the same.','A promotion for every 1,000 lifetime points.'],
+        tr:['Çalışan hesabını bordro kaydına bir kez bağlayın.','İlk ödül 100 puanda','Profilim’den uygun tek bir ödül talep edin. Tutarlar toplanmaz.','Talep beklerken seçilen puanlar ayrılır.','Muhasebe talebi inceler ve ödemeyi yalnızca maaş günü, maaşla birlikte onaylar.','Ödemede sadece seçilen puanlar düşer. Kalan puanlar devreder.','Sıralamanız değişmez.','Toplamda her 1.000 puanda bir terfi.'],
+        fr:['Liez une seule fois le compte du salarié à son dossier de paie.','Première prime à 100 points','Dans Mon profil, demandez un seul palier accessible. Les primes ne se cumulent pas.','Les points restent réservés.','La comptabilité verse la prime avec le salaire, le jour de paie uniquement.','Au paiement, seuls les points du palier sont déduits. Le reste est conservé.','Votre rang reste le même.','Une promotion par tranche de 1 000 points cumulés.'],
+        ru:['Один раз свяжите аккаунт сотрудника с его зарплатной карточкой.','Первая награда за 100 баллов','В «Моём профиле» запросите одну доступную награду. Суммы не складываются.','До выплаты баллы остаются в резерве.','Бухгалтерия выдаёт премию только вместе с зарплатой в день выплаты.','При выплате спишутся баллы за награду. Остаток сохранится.','Рейтинг не меняется.','Повышение за каждую тысячу накопленных баллов.']
+      }[locale];
+      const choose=owner?{
+        ar:'يطلب الموظف من «ملفي» فئة واحدة متاحة. المبالغ لا تُجمع.',
+        en:'Employees request one eligible tier in My profile. Tiers do not stack.',
+        tr:'Çalışan, Profilim’den uygun tek bir ödül talep eder. Tutarlar toplanmaz.',
+        fr:'Dans Mon profil, le salarié choisit un seul palier disponible. Les primes ne se cumulent pas.',
+        ru:'В «Моём профиле» сотрудник запрашивает одну доступную награду. Суммы не складываются.'
+      }[locale]:employeeChoice;
+      const frame=el('div','guideFrame');
+      frame.lang=locale;frame.dir=locale==='ar'?'rtl':'ltr';
+      video.after(frame);
+      // The source uses a 184–278 ms moving wipe. Cover both sides of each cut.
+      const windows=[];
+      function patch(start,end,top,bottom,mode,...items){
+        const mask=el('div','guidePatch');
+        mask.style.top=top+'%';mask.style.bottom=(100-bottom)+'%';
+        mask.dataset.style=mode;mask.hidden=true;
+        const content=el('div','guidePaper');
+        content.append(...items);mask.append(content);frame.append(mask);
+        windows.push({mask,start:start-.32,end:end+.32});
+        return content;
+      }
+      if(owner){
+        patch(activation,delegation,24,44,'bronze',icon('person'),el('span','',link));
+        patch(award,reason,41,64.5,'bronze',icon('gift'),el('bdi','','27 + 5'),el('span','',first));
+        patch(reason,review,24,33,'bronze',first);
+        patch(reason,review,76,88,'paper',el('bdi','','27 + 5 = 32'));
+        patch(review,confirm,69,78,'bronze',icon('trophy'),el('bdi','','32 / 100'));
+      }else{
+        patch(history,reveal,43,52.5,'bronze',first);
+        patch(history,reveal,61,88,'paper',icon('gift'),el('span','',choose));
+        patch(reveal,request,75,88,'bronze',icon('trophy'),el('bdi','','32 / 100'));
+      }
+      const list=el('div','guideTiers');
+      for(const [points,usd] of [[100,50],[150,100],[250,200]]){
+        const row=el('div','guideTier');
+        row.append(envelope('',usd),el('bdi','',score(points)),icon('arrow'),el('bdi','',dollars.format(usd)));
+        list.append(row);
+      }
+      const card=patch(request,credits,9,91.5,'summary',el('strong','',choose),list,
+        el('div','guideHold',hold),el('div','guidePay',pay),el('div','guideCarry',carry),
+        el('strong','guideLevel',rank+' '+level));
+      card.setAttribute('role','group');
+      const third=(credits-request)/3;
+      const boundaries=windows.flatMap(w=>[w.start,w.end]).concat(totals-.04,promotion-2,promotion,request+third,request+2*third).sort((a,b)=>a-b);
+      let muted=video.muted,quiet=false,timer;
+      function sync(){
+        const time=video.currentTime;
+        quiet=time>=totals-.04&&time<promotion;
+        if(video.muted!==(muted||quiet))video.muted=muted||quiet;
+        for(const {mask,start,end} of windows){
+          const visible=time>=start&&time<end;
+          if(mask.hidden===visible)mask.hidden=!visible;
+        }
+        const step=time<promotion-2?'choose':time<promotion?'pay':'level';
+        if(card.dataset.step!==step)card.dataset.step=step;
+        const selected=time<request+third?0:time<request+2*third?1:2;
+        if(!list.children[selected].hasAttribute('data-show-bill')){
+          for(let i=0;i<list.children.length;i++)list.children[i].toggleAttribute('data-show-bill',i===selected);
+        }
+      }
+      // Schedule cuts against media time. Buffering and seeks also resync from
+      // the video element so paused and restored films show the right frame.
+      function refresh(){
+        clearTimeout(timer);sync();
+        if(video.paused||video.ended||video.seeking)return;
+        const time=video.currentTime,next=boundaries.find(t=>t>time);
+        if(next!=null)timer=setTimeout(refresh,Math.max(16,(next-time)*1000));
+      }
+      const events=['play','playing','pause','seeking','seeked','loadedmetadata','ended','emptied','timeupdate'];
+      events.forEach(name=>video.addEventListener(name,refresh));
+      sync();
+      return {
+        get muted(){return muted;},
+        toggleMute(){
+          muted=!muted;sync();
+          if(quiet)video.onvolumechange?.();
+        },
+        async captions(blob){
+          // The final two sentences share a single cue. Retain only the promotion
+          // caption, now aligned to the second sentence instead of the silent card.
+          const stamp=new Date(Math.round(promotion*1000)).toISOString().slice(11,23);
+          const blocks=(await blob.text()).split(/\r?\n\r?\n/);
+          const text=blocks.map(block=>{
+            const match=block.match(/^(\d\d):(\d\d):(\d\d\.\d+) --> (\S+)/);
+            if(!match)return block;
+            const time=Number(match[1])*3600+Number(match[2])*60+Number(match[3]);
+            if(time>=totals&&time<credits)return stamp+' --> '+match[4]+' line:0%\n'+level;
+            return windows.some(w=>w.start<=time&&time<w.end&&w.mask.dataset.style!=='summary')
+              ?block.replace(match[0],match[0]+' line:0%'):block;
+          }).join('\n\n');
+          return new Blob([text],{type:'text/vtt'});
+        },
+        dispose(){
+          clearTimeout(timer);
+          events.forEach(name=>video.removeEventListener(name,refresh));
+          frame.remove();video.muted=muted;
+        }
+      };
+    }
     function openVideo(trigger){
-      const role=board?.canManage===true?'owner':'employee';
+      const role=guideRole(),key=guideKey(role);
       const permitted=()=>chat&&!preview&&!!board&&(board.enabled||board.canManage===true)&&
-        role===(board.canManage===true?'owner':'employee')&&!doc.hidden&&!source?.stop.signal.aborted;
+        role===guideRole()&&!doc.hidden&&!source?.stop.signal.aborted;
       if(!permitted()||!atHome()||closeVideo)return;
       const viewer=el('dialog','viewer'),bar=el('div','videoBar'),title=el('h3','',t(role+'Video'));
       title.id='wrVideoTitle';viewer.setAttribute('aria-labelledby',title.id);viewer.dataset.role=role;
@@ -790,11 +983,10 @@
       track.kind='captions';track.srclang=locale;track.label=t('videoLanguage');video.append(track);
       const dismiss=button('closeVideo',end,'close',t('close'));
       bar.append(label,dismiss);
-      const controls=el('div','videoControls'),clock=el('span','videoTime','0:00'),seek=el('input','videoSeek');
-      clock.dir=seek.dir='ltr';seek.type='range';seek.min=0;seek.max=1;seek.step='0.1';seek.value=0;
-      seek.setAttribute('aria-label',t('seekVideo'));
+      const controls=el('div','videoControls'),clock=el('span','videoTime','–:––');
+      clock.dir='ltr';clock.setAttribute('role','timer');
       const play=button('playVideo',togglePlay,'play');
-      const mute=button('muteVideo',()=>{video.muted=!video.muted;},'sound');
+      const mute=button('muteVideo',()=>revised.toggleMute(),'sound');
       const captions=button('captions',()=>{
         track.track.mode=track.track.mode==='showing'?'disabled':'showing';
       },null,'CC');
@@ -804,40 +996,75 @@
       function changeIcon(control,key,symbol){
         control.title=t(key);control.setAttribute('aria-label',t(key));control.replaceChildren(icon(symbol));
       }
-      function expand(full){
-        viewer.dataset.expanded=String(full);
-        changeIcon(size,full?'shrinkVideo':'expandVideo',full?'shrink':'expand');
-      }
-      const size=button('expandVideo',()=>expand(viewer.dataset.expanded!=='true'),'expand');
-      expand(root.matchMedia('(max-width: 600px), (max-height: 500px)').matches);
-      controls.append(seek,play,clock,mute,captions,size);
+      controls.append(play,clock,mute,captions);
       const failure=el('div','videoNotice'),message=el('p'),retry=button('retryVideo',start);
       const emblem=el('span','videoLoading');
       emblem.setAttribute('aria-hidden','true');emblem.append(icon('trophy'),icon('play'));
       message.setAttribute('role','status');failure.append(emblem,message,retry);
       stage.append(video,failure);viewer.append(bar,stage,controls);dialog.append(viewer);
+      const revised=insertRewardGuide(stage,video,role,locale);
       let timer,transfer,movieURL,captionURL;
-      const format=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+      let ready=false,position=0,completed=false,lastSave=0,refreshAfterVideo=false;
+      function savePosition(){
+        if(!ready||!workspaceId||!actorId||!Number.isFinite(video.duration)||video.duration<=0)return;
+        if(!completed&&(position<=0||position>=video.duration))return;
+        const saved={position:completed?0:position,duration:video.duration,done:completed};
+        bookmarks.set(key,saved);lastSave=position;
+        try{root.localStorage.setItem(key,JSON.stringify(saved));}catch{/* Session fallback. */}
+      }
+      function showTime(){
+        const text=completed?t('watched'):format(position)+' / '+format(video.duration);
+        clock.dir=completed?'auto':'ltr';
+        if(clock.textContent!==text)clock.textContent=text;
+      }
+      // Only the in-app resume and replay actions can move the playback cursor.
+      // Reject native media-key seeks as well as dragging to the end.
+      function keepPosition(){
+        if(ready&&Math.abs(video.currentTime-position)>.001)video.currentTime=position;
+      }
+      video.onseeking=keepPosition;
+      video.onratechange=()=>{
+        if(video.playbackRate!==1)video.playbackRate=1;
+        if(video.defaultPlaybackRate!==1)video.defaultPlaybackRate=1;
+      };
       function progress(){
-        if(!Number.isFinite(video.duration)||!video.duration)return;
-        seek.max=video.duration;seek.value=video.currentTime;
-        const text=format(video.currentTime)+' / '+format(video.duration);
-        if(clock.textContent!==text){clock.textContent=text;seek.setAttribute('aria-valuetext',text);}
+        if(!ready||completed||video.seeking||video.playbackRate!==1||!Number.isFinite(video.duration))return;
+        const time=video.currentTime;
+        // A busy device may dispatch timeupdate late. Check actual played ranges instead
+        // of forcing a rewind just because a frame or event arrived late.
+        if(time>position+.05){
+          const ranges=video.played;
+          let contiguous=position;
+          for(let i=0;i<ranges.length&&ranges.start(i)<=contiguous+.05;i++){
+            contiguous=Math.max(contiguous,ranges.end(i));
+          }
+          if(time>contiguous+.05){keepPosition();return;}
+        }
+        if(time<position){keepPosition();return;}
+        position=time;showTime();
+        if(position-lastSave>=2)savePosition();
       }
-      seek.oninput=()=>{if(Number.isFinite(video.duration))video.currentTime=Number(seek.value);};
-      video.ontimeupdate=video.ondurationchange=progress;
-      video.onvolumechange=()=>changeIcon(mute,video.muted?'soundVideo':'muteVideo',video.muted?'silent':'sound');
+      video.ontimeupdate=progress;
+      video.onvolumechange=()=>changeIcon(mute,revised.muted?'soundVideo':'muteVideo',revised.muted?'silent':'sound');
       function syncPlay(){
-        changeIcon(play,video.ended?'replayVideo':video.paused?'playVideo':'pauseVideo',
-          video.ended?'refresh':video.paused?'play':'pause');
+        changeIcon(play,completed?'replayVideo':video.paused?'playVideo':'pauseVideo',
+          completed?'refresh':video.paused?'play':'pause');
       }
-      video.onplay=video.onpause=video.onended=syncPlay;
+      video.onplay=syncPlay;
+      video.onpause=()=>{progress();savePosition();syncPlay();};
+      video.onended=()=>{
+        if(!ready||!video.ended||video.seeking||!permitted()||!check())return;
+        progress();
+        if(Math.abs(position-video.duration)>.05)return;
+        completed=true;savePosition();showTime();syncPlay();
+      };
       function togglePlay(){
         if(play.disabled||!viewer.open||!check()||!permitted())return;
-        if(!video.paused&&!video.ended){video.pause();return;}
-        if(video.ended)video.currentTime=0;
+        if(!video.paused&&!video.ended){video.pause();progress();savePosition();return;}
+        if(completed){completed=false;position=lastSave=0;video.currentTime=0;showTime();}
+        const active=transfer.signal;
         video.play().catch(error=>{
-          if(!viewer.open||error.name==='AbortError')return;
+          if(active.aborted||!viewer.open||error.name==='AbortError')return;
           if(error.name==='NotAllowedError'){syncPlay();play.focus({preventScroll:true});}
           else failed(error);
         });
@@ -845,11 +1072,12 @@
       stage.onclick=event=>{if(failure.hidden&&event.target===video)togglePlay();};
       function releaseMedia(){
         transfer?.abort();clearTimeout(timer);video.pause();
+        progress();savePosition();ready=false;
         video.removeAttribute('src');track.removeAttribute('src');video.load();
         if(movieURL)URL.revokeObjectURL(movieURL);
         if(captionURL)URL.revokeObjectURL(captionURL);
         movieURL=captionURL=null;
-        for(const item of [seek,play,mute,captions])item.disabled=true;
+        for(const item of [play,mute,captions])item.disabled=true;
       }
       function failed(error){
         if(!viewer.open||transfer?.signal.aborted)return;
@@ -860,7 +1088,6 @@
       }
       async function start(){
         if(!viewer.open||!permitted()||!check())return;
-        const reload=!!transfer;
         releaseMedia();transfer=new AbortController();
         const active=transfer.signal;
         emblem.hidden=false;message.classList.add('wr-spoken');
@@ -870,14 +1097,20 @@
         try{
           const grant=await request('guide',{});
           if(active.aborted||!check()||!permitted())return;
-          const asset=await guideAsset(grant,role,locale,active,reload);
+          const asset=await guideAsset(grant,role,locale,active);
           if(active.aborted||!check()||!permitted())return;
-          captionURL=URL.createObjectURL(asset.captions);track.src=captionURL;
+          const corrected=await revised.captions(asset.captions);
+          if(active.aborted||!check()||!permitted())return;
+          captionURL=URL.createObjectURL(corrected);track.src=captionURL;
           movieURL=URL.createObjectURL(asset.movie);video.src=movieURL;
           video.onloadedmetadata=()=>{
             if(active.aborted||!check()||!permitted())return;
-            for(const item of [seek,play,mute,captions])item.disabled=false;
-            progress();togglePlay();
+            const saved=bookmark(key);
+            position=lastSave=saved&&Math.abs(saved.duration-video.duration)<.01?saved.position:0;
+            ready=true;completed=false;
+            if(position)video.currentTime=position;
+            for(const item of [play,mute,captions])item.disabled=false;
+            showTime();togglePlay();
           };
           video.onloadeddata=video.onplaying=()=>{
             if(active.aborted||video.readyState<2)return;
@@ -900,18 +1133,22 @@
       });
       function end(){
         if(closeVideo!==end)return;
-        closeVideo=null;life.abort();mounted.disconnect();releaseMedia();track.remove();
+        closeVideo=null;life.abort();mounted.disconnect();releaseMedia();revised.dispose();track.remove();
         viewer.close();viewer.remove();
+        if(trigger.isConnected)updateGuideButton(trigger);
         if(dialog.open&&dialog.isConnected&&current()&&!doc.hidden){
           const target=trigger.isConnected?trigger:body.querySelector('[data-reward-action=videoGuide]');
           target?.focus({preventScroll:true});
         }
+        if(refreshAfterVideo)queueMicrotask(()=>{if(check()&&atHome()&&!closeVideo)read();});
       }
       closeVideo=end;viewer.onclose=end;
+      end.networkChanged=()=>{refreshAfterVideo=true;};
       viewer.oncancel=event=>{event.preventDefault();end();};
       viewer.onkeydown=event=>{
         if(event.key==='Escape')event.stopPropagation();
-        if(event.key===' '&&!event.target.closest('button,input')){event.preventDefault();togglePlay();}
+        if(['ArrowLeft','ArrowRight','Home','End','MediaFastForward','MediaRewind'].includes(event.key))event.preventDefault();
+        if(event.key===' '&&!event.target.closest('button')){event.preventDefault();togglePlay();}
       };
       doc.addEventListener('visibilitychange',()=>{if(doc.hidden)end();},{signal:life.signal});
       viewer.showModal();
@@ -953,13 +1190,32 @@
       Promise.resolve().then(()=>valid()?request('detail',{accountId:self.accountId}):null).then(detail=>{
         if(!valid()||detail?.accountId!==self.accountId||![detail.points,detail.earnedUsd,detail.promotions].every(Number.isFinite))return;
         profile.replaceWith(buildProfile(self,detail));
-        guide.append(progress('next',detail.points,(Math.floor(detail.earnedUsd/100)+1)*10,dollars.format(100),'trophy'),
-          progress('promotion',detail.points,(detail.promotions+1)*1000,'+1','up'));
+        summary.append(payout(detail,true));
+        addGoals(guide,detail);
       }).catch(error=>{
         if(!valid())return;
         if([401,403].includes(error?.status)||error?.code==='ACCESS_DENIED'){dispose();return;}
         status.textContent=t('retry');
       });
+    }
+    function teamSummary(rows){
+      // Team metrics always describe the full standings, including zero and negative balances.
+      const summary=el('div','teamSummary');
+      const points=rows.map(row=>row.points).filter(Number.isFinite);
+      const average=points.reduce((sum,n)=>sum+n,0)/points.length;
+      const decimal=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
+      for(const [id,emoji,value] of [['bestScore','🏆',points.reduce((best,n)=>Math.max(best,n),-Infinity)],['averageScore','📊',average]]){
+        const tile=el('div','stat'),mark=el('span','statMark',emoji),amount=el('strong');
+        mark.setAttribute('aria-hidden','true');
+        tile.dataset.stat=id;
+        if(Number.isFinite(value)){
+          const display=decimal.format(value);
+          amount.append(el('bdi','',display),el('small','',pointUnit(value)));
+        }else amount.textContent='—';
+        tile.append(mark,el('span','statTitle',t(id)),amount);
+        summary.append(tile);
+      }
+      return summary;
     }
     function renderBoard(){
       page(null,t('title'));
@@ -1000,17 +1256,20 @@
       });
       groups.setAttribute('role','group');groups.setAttribute('aria-label',t('group'));
       for(const key of ['allTeam','podium','recoveryGroup'])groups.append(button(key,()=>{group=key;filter();}));
+      const matches=el('div','matches'),count=el('span','muted');
       if(chat){
         const options=el('div','options'),toggle=button('group',()=>{
           filtersOpen=!filtersOpen;options.hidden=!filtersOpen;
           toggle.setAttribute('aria-expanded',String(filtersOpen));
+          if(filtersOpen)root.WFNavigationMotion?.reveal(options);
         },'sliders');
-        options.id='wrRosterOptions';options.hidden=!filtersOpen;options.append(order,groups,reset);
+        options.id='wrRosterOptions';options.hidden=!filtersOpen;options.append(order,groups);
         toggle.setAttribute('aria-expanded',String(filtersOpen));toggle.setAttribute('aria-controls',options.id);
-        search.placeholder=t('quickSearch');
-        input.hidden=rows.length<5&&!query;tools.append(input,toggle,videoButton(true));
-        if(input.hidden)tools.prepend(el('h3','',t('board')));
-        list.setAttribute('aria-label',t('board'));main.append(tools,options,list);
+        search.placeholder=t('search');
+        tools.append(input,toggle,videoButton(true));
+        count.setAttribute('role','status');reset.prepend(icon('close'));matches.append(count,reset);
+        list.setAttribute('aria-label',t('board'));
+        main.append(teamSummary(rows),tools,options,matches,list);
       }else{
         const intro=el('div','rosterTitle'),label=el('div');
         label.append(el('h3','',t('board')));
@@ -1031,6 +1290,10 @@
         if(chat)tools.classList.toggle('wr-filtered',group!=='allTeam'||sort!=='high');
         const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
         if(sort==='low')visible.sort((a,b)=>a.points-b.points);
+        if(chat){
+          matches.hidden=reset.hidden;
+          if(!matches.hidden)count.replaceChildren(t('matches')+' ',el('bdi','',number.format(visible.length)+' / '+number.format(rows.length)));
+        }
         if(photos)for(const face of list.querySelectorAll('.wr-avatar'))photos.unobserve(face);
         list.replaceChildren();
         for(const row of visible){
@@ -1120,17 +1383,65 @@
       delta.oninput=validate;note.oninput=()=>{suggestion=null;validate();};validate();
       form.append(title,points,controls,presets,reason,reasons,note,estimate,submit);return form;
     }
-    function payment(row,pending){
-      const form=el('section','card'),field=el('label','field',t('amount')),input=el('input');
-      input.name='amountUsd';input.type='number';input.min='100';input.max=String(pending);input.step='100';input.required=true;
-      input.dir='ltr';input.value=String(pending);field.append(input);
-      const submit=button('paid',b=>{
-        const amountUsd=input.valueAsNumber;
-        if(!input.reportValidity()||!Number.isInteger(amountUsd)||amountUsd%100||amountUsd>pending||amountUsd<100)return;
-        ask('paid',{accountId:row.accountId,amountUsd},[row.name,dollars.format(amountUsd),t('manual')],b);
-      });
-      input.oninput=()=>{submit.disabled=!input.validity.valid;};
-      form.append(el('h3','',t('paid')),field,el('p','muted',t('manual')),submit);return form;
+    function tierState(detail,change=0){
+      const tiers=[{points:100,usd:50},{points:150,usd:100},{points:250,usd:200}];
+      const available=(detail.cyclePoints??detail.points)-(detail.claim?.points||0)+change;
+      const options=tiers.filter(tier=>tier.points<=available);
+      return {tiers,available,option:options.at(-1),goal:tiers[options.length]};
+    }
+    function addGoals(node,detail){
+      const {available,goal}=tierState(detail);
+      if(goal)node.append(progress('next',available,goal.points,dollars.format(goal.usd),'trophy'));
+      node.append(progress('promotion',detail.points,(detail.promotions+1)*1000,'+1','up'));
+    }
+    function payout(detail,self){
+      const {available,option,tiers}=tierState(detail);
+      const ticket=detail.claim,panel=el('section','card'),label=el('div','payHead');
+      panel.classList.add('wr-payPanel');
+      const own=self&&detail.accountId===actorId&&detail.lastEventId&&Number.isSafeInteger(detail.cyclePoints);
+      const mayRequest=own&&detail.canRequest===true;
+      label.append(el('strong','',t(ticket?'inQueue':mayRequest&&option?'chooseTier':'cycle')),
+        el('bdi','',ticket?dollars.format(ticket.amountUsd):score(available)));
+      panel.append(label);
+      const desc=el('p','muted',t('payday'));
+      if(ticket){
+        panel.append(el('bdi','',ticket.points?t('reserved')+' · '+score(ticket.points):t('legacyDue')),
+          el('bdi','',t('carry')+' · '+score(available)),desc);
+        if(own)panel.append(button('withdraw',b=>ask('withdraw',{claimId:ticket.claimId},
+          [dollars.format(ticket.amountUsd),t('cycle')+' · '+score(detail.cyclePoints)],b)));
+        return panel;
+      }
+      const choices=el('div','tierChoices'),hint=el('bdi','tierHint');
+      choices.setAttribute('role','group');choices.setAttribute('aria-label',t(self?'chooseTier':'cycle'));
+      hint.setAttribute('aria-live','polite');
+      let selected=option;
+      const submit=button('claim',b=>ask('claim',{points:selected.points,expectedEventId:detail.lastEventId},
+        [dollars.format(selected.usd),t('reserved')+' · '+score(selected.points),hint.textContent,t('payday')],b));
+      const pick=tier=>{
+        selected=tier;
+        for(const b of choices.children)b.setAttribute('aria-pressed',String(Number(b.dataset.points)===tier?.points));
+        if(tier){
+          hint.textContent=t('carry')+' · '+score(available-tier.points);
+          submit.textContent=t('claim')+' · '+dollars.format(tier.usd);
+        }
+      };
+      for(const tier of tiers){
+        const tile=button('selectTier',()=>pick(tier),null,'');
+        tile.dataset.points=String(tier.points);
+        tile.disabled=!mayRequest||tier.points>available;
+        tile.append(icon(tier.points<=available?'check':'star'),el('bdi','',dollars.format(tier.usd)),el('small','',score(tier.points)));
+        choices.append(tile);
+      }
+      panel.append(choices);
+      if(option&&mayRequest)panel.append(hint,submit);
+      pick(option);
+      if(detail.legacyDueUsd>0){
+        const amount=t('legacyDue')+' · '+dollars.format(detail.legacyDueUsd);
+        panel.append(mayRequest?button('claim',b=>ask('claim',{points:0,expectedEventId:detail.lastEventId},
+          [amount,t('payday')],b),null,t('claim')+' · '+amount):el('bdi','',amount));
+      }
+      panel.append(desc);
+      return panel;
     }
     function renderDetail(row,detail){
       page(row.accountId,row.name);
@@ -1144,20 +1455,16 @@
         if(!detail){right.remove();shell.classList.add('wr-paused');}
       }
       if(!detail)return;
-      const pending=Math.max(0,detail.earnedUsd-detail.paidUsd);
       const metrics=el('section','metrics');
-      metrics.append(metric('pending',dollars.format(pending)),metric('earned',dollars.format(detail.earnedUsd)),
+      metrics.append(metric('pending',dollars.format(detail.claim?.amountUsd||0)),metric('earned',dollars.format(tierState(detail).option?.usd||0)),
         metric('paidTitle',dollars.format(detail.paidUsd)),metric('promotions',number.format(detail.promotions)));
       const goals=el('section','card');
-      goals.append(progress('next',points,(Math.floor(detail.earnedUsd/100)+1)*10,dollars.format(100),'trophy'),
-        progress('promotion',points,(detail.promotions+1)*1000,'+1','up'),el('p','muted',t('rules')));
+      addGoals(goals,detail);goals.append(el('p','muted',t('rules')));
       const ledger=historyPanel(detail);
       const privateBlock=(...nodes)=>{for(const n of nodes)n.dataset.rewardPrivate='';return nodes;};
-      if(points<detail.earnedUsd/10)goals.append(el('p','muted',t('recovery')));
       const progressColumn=shell.classList.contains('wr-grantPage')?right:left;
-      progressColumn.append(privateTools(shell,ledger,detail),...privateBlock(goals,metrics,awards(detail)));
+      progressColumn.append(privateTools(shell,ledger,detail),...privateBlock(payout(detail,row.accountId===board.selfId),goals,metrics,awards(detail)));
       if(row.accountId===board.selfId)left.append(...privateBlock(calculator(row,detail)));
-      if(board.canManage&&pending>=100)right.append(...privateBlock(payment(row,pending)));
       right.append(...privateBlock(ledger));
     }
     // Only the server-approved team standings survive closing the dialog. Never
@@ -1246,6 +1553,8 @@
       if(!check())return;
       dialog.toggleAttribute('data-offline',!online());
       if(writing)return;
+      // A verified local movie stays mounted during network handovers.
+      if(closeVideo){closeVideo.networkChanged();return;}
       // Keep the open form and its draft in place. Never replay a write.
       if(review||delegateChanged||(!preview&&viewId)){
         if(!online())status.textContent=t('offlineEdit');

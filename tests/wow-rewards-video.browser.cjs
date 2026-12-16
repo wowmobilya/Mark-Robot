@@ -52,19 +52,19 @@ async function fixture(t){
   state.url='http://127.0.0.1:'+server.address().port;
   return state;
 }
-async function open(page,url,lang,chat=true,enabled=true,role='employee',keyboard=false){
+async function open(page,url,lang,chat=true,enabled=true,role='employee',keyboard=false,scores=[32,27,21,14,11,-1],actor='id0',workspace='workspace'){
   await page.goto(url);
   if(keyboard)await page.addScriptTag({path:path.join(root,'touch-keyboard.js')});
-  await page.evaluate(({lang,chat,enabled,role,encoded})=>{
+  await page.evaluate(({lang,chat,enabled,role,encoded,scores,actor,workspace})=>{
     document.documentElement.lang=lang;
     document.documentElement.dir=lang==='ar'?'rtl':'ltr';
     window.WFMarkChatApp=chat;
     window.active=true;window.grant={role,key:encoded,edition:'728'};
     window.detach=WFWorkerRewards.bindChatAvatars(()=>{});
-    const rows=[32,27,21,14,11,-1].map((points,i)=>({accountId:'id'+i,name:'Person '+i,points,rank:i+1}));
+    const rows=scores.map((points,i)=>({accountId:'id'+i,name:'Person '+i,points,rank:i+1}));
     window.calls=[];
     window.rewards=WFWorkerRewards.open({
-      language:lang+'-XX',workspaceId:'workspace',actorId:'id0',current:()=>active,standings:{},
+      language:lang+'-XX',workspaceId:workspace,actorId:actor,current:()=>active,standings:{},
       present(panel){
         if(!chat||innerWidth>=720)return false;
         panel.dataset.chatPane='';
@@ -72,7 +72,7 @@ async function open(page,url,lang,chat=true,enabled=true,role='employee',keyboar
       },
       async request(kind){
         calls.push(kind);
-        if(kind==='board')return {workspaceId:'workspace',selfId:'id0',rows,enabled,canManage:role==='owner'};
+        if(kind==='board')return {workspaceId:workspace,selfId:actor,rows,enabled,canManage:role==='owner'};
         if(kind==='guide'){
           if(window.deny)throw Object.assign(Error('ACCESS_DENIED'),{status:403});
           return {...window.grant};
@@ -81,7 +81,7 @@ async function open(page,url,lang,chat=true,enabled=true,role='employee',keyboar
         throw Error('unexpected action');
       }
     });
-  },{lang,chat,enabled,role,encoded});
+  },{lang,chat,enabled,role,encoded,scores,actor,workspace});
   await page.locator('.wr-layout').waitFor();
 }
 const action = (page,id)=>page.locator('[data-reward-action="'+id+'"]');
@@ -146,12 +146,12 @@ for(const engine of [chromium,webkit])test('WOW Chat protected reward guide · '
     await fit();
     assert.equal(await viewer.evaluate(el=>getComputedStyle(el).direction),lang==='ar'?'rtl':'ltr');
     if(lang==='ar')assert.equal(await viewer.evaluate(el=>getComputedStyle(el).animationName),'none');
-    assert.equal(await viewer.locator('a,[download],video[controls]').count(),0);
+    assert.equal(await viewer.locator('a,[download],video[controls],input,[role=slider],[data-reward-action=expandVideo]').count(),0);
     if(supported!==true){
       assert.equal(await video.getAttribute('src'),null);
       assert.deepEqual(await page.evaluate(()=>guideObjects.find(([type])=>type==='video/mp4')),['video/mp4',movie.length]);
       assert.ok(await page.evaluate(()=>guideObjects.some(([type])=>type==='text/vtt')));
-      await action(page,'expandVideo').tap();await fit();
+      await page.setViewportSize({width:height,height:width});await fit();
       await action(page,'closeVideo').tap();await viewer.waitFor({state:'detached'});
       assert.deepEqual(errors,[]);await page.close();continue;
     }
@@ -161,33 +161,122 @@ for(const engine of [chromium,webkit])test('WOW Chat protected reward guide · '
     assert.ok(urls.every(u=>u.startsWith('blob:')));
     const play=action(page,'playVideo');
     await play.tap();assert.ok(await video.evaluate(v=>v.paused));
-    await viewer.locator('input[type=range]').evaluate(s=>{s.value='1.1';s.dispatchEvent(new Event('input'));});
-    await page.waitForFunction(()=>Math.abs(document.querySelector('.wr-viewer video').currentTime-1.1)<.2);
+    const paused=await video.evaluate(v=>{
+      const at=v.currentTime;
+      v.currentTime=v.duration-.05;v.playbackRate=3;
+      v.dispatchEvent(new Event('ended'));
+      return at;
+    });
+    await page.waitForFunction(at=>{
+      const v=document.querySelector('.wr-viewer video');
+      return !v.seeking&&Math.abs(v.currentTime-at)<.06&&v.playbackRate===1;
+    },paused);
+    await page.keyboard.press('End');await page.keyboard.press('ArrowRight');
+    assert.ok(await video.evaluate((v,at)=>v.paused&&Math.abs(v.currentTime-at)<.06,paused));
     await action(page,'muteVideo').tap();assert.ok(await video.evaluate(v=>v.muted));
     await action(page,'captions').tap();
     await page.waitForFunction(()=>document.querySelector('.wr-viewer video').textTracks[0].cues?.length>0);
     assert.equal(await action(page,'captions').getAttribute('aria-pressed'),'true');
     assert.equal(await video.evaluate(v=>v.textTracks[0].cues[0].text),role+'-'+lang);
     assert.deepEqual(state.requests,['chat/rewards-guide/728/'+role+'-'+lang+'.bin']);
-    const expand=action(page,'expandVideo');
-    if(await viewer.getAttribute('data-expanded')==='true'){await expand.tap();await fit();}
-    await expand.tap();await fit();
-    assert.ok(await viewer.evaluate(el=>el.offsetWidth===innerWidth&&el.offsetHeight===innerHeight));
+    assert.equal(await viewer.getAttribute('data-expanded'),null);
+    assert.ok(await viewer.evaluate(el=>!!el.closest('#wfWorkerRewards')&&!document.fullscreenElement));
     await page.setViewportSize({width:height,height:width});await fit();
     await page.setViewportSize({width,height});
     await play.tap();await playing(page);
-    await video.evaluate(v=>{window.lastVideo=v;v.currentTime=v.duration-.1;});
-    await page.waitForFunction(()=>lastVideo.ended);await play.tap();await playing(page);
+    await video.evaluate(v=>{window.lastVideo=v;v.currentTime=v.duration;});
+    await page.waitForFunction(()=>!lastVideo.seeking&&lastVideo.currentTime<lastVideo.duration-1);
+    if(await video.evaluate(v=>v.paused))await play.tap();
+    await page.waitForFunction(()=>lastVideo.currentTime>.6);
     await page.keyboard.press('Escape');await viewer.waitFor({state:'detached'});
+    assert.equal(await trigger.getAttribute('data-viewing'),'resume');
     assert.ok(await trigger.evaluate(b=>b===document.activeElement&&lastVideo.paused&&!lastVideo.hasAttribute('src')));
     assert.deepEqual(await page.evaluate(urls=>Promise.all(urls.map(u=>fetch(u).then(()=>true,()=>false))),urls),[false,false]);
     await action(page,'mine').tap();await trigger.tap();await watch(page);
+    assert.ok(await video.evaluate(v=>v.currentTime>=.55));
+    assert.equal(state.requests.length,1);
     await action(page,'closeVideo').tap();await viewer.waitFor({state:'detached'});
     assert.equal(await page.locator('.wr-mine').count(),1);
     assert.deepEqual(await page.evaluate(()=>calls),['board','guide','detail','guide']);
     assert.deepEqual(errors,[]);
     await page.close();
   }
+});
+
+test('A device bookmark survives reload, resists skipping and only finishes on natural end',async t=>{
+  const state=await fixture(t),browser=await chromium.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:360,height:720},hasTouch:true,isMobile:true});
+  page.setDefaultTimeout(8000);
+  const trigger=action(page,'videoGuide'),close=action(page,'closeVideo'),video=page.locator('.wr-viewer video');
+  await open(page,state.url,'en');
+  await trigger.tap();await watch(page);
+  await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'));});
+  await page.waitForFunction(()=>document.querySelector('video')?.currentTime>=.8);
+  await action(page,'playVideo').tap();
+  const at=await video.evaluate(v=>v.currentTime);
+  for(let i=0;i<4;i++){
+    await video.evaluate(v=>{v.currentTime+=.12;});
+    await page.waitForFunction(()=>!document.querySelector('video').seeking);
+  }
+  assert.ok(await video.evaluate((v,at)=>Math.abs(at-v.currentTime)<.02,at));
+  await close.tap();
+  await open(page,state.url,'en');
+  assert.equal(await trigger.getAttribute('data-viewing'),'resume');
+  state.failure='network';
+  await trigger.tap();await watch(page);
+  assert.ok(await video.evaluate((v,at)=>v.currentTime>=at-.02,at));
+  assert.equal(state.requests.length,1);
+  await page.waitForFunction(()=>document.querySelector('video').ended);
+  assert.equal(await action(page,'playVideo').getAttribute('aria-label'),'Replay video');
+  await close.tap();
+  assert.equal(await trigger.getAttribute('data-viewing'),'complete');
+  await trigger.tap();await watch(page);
+  assert.ok(await video.evaluate(v=>v.currentTime<.6));
+  await close.tap();
+  await open(page,state.url,'en',true,true,'owner');
+  assert.equal(await trigger.getAttribute('data-viewing'),'new');
+  await open(page,state.url,'tr');
+  assert.equal(await trigger.getAttribute('data-viewing'),'new');
+  await open(page,state.url,'en',true,true,'employee',false,undefined,'id1');
+  assert.equal(await trigger.getAttribute('data-viewing'),'new');
+  await open(page,state.url,'en',true,true,'employee',false,undefined,'id0','other');
+  assert.equal(await trigger.getAttribute('data-viewing'),'new');
+});
+
+test('Team summary keeps all scores during filtering and handles empty or negative teams',async t=>{
+  const state=await fixture(t),browser=await chromium.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+  const stats=page.locator('.wr-stat strong bdi'),rows=page.locator('.wr-rows .wr-row');
+  await open(page,state.url,'en',true,true,'employee',false,[8,0,-3]);
+  assert.deepEqual(await stats.allTextContents(),['8','1.7']);
+  await page.locator('[data-reward-search]').fill('Person 2');
+  assert.deepEqual(await stats.allTextContents(),['8','1.7']);
+  assert.equal(await rows.count(),1);
+  assert.equal(await page.locator('.wr-matches bdi').textContent(),'1 / 3');
+  await action(page,'reset').tap();
+  assert.equal(await rows.count(),3);
+  assert.ok(await page.locator('.wr-matches').isHidden());
+  await open(page,state.url,'en',true,true,'employee',false,[-2,-4,-6]);
+  assert.deepEqual(await stats.allTextContents(),['-2','-4']);
+  await open(page,state.url,'en',true,true,'employee',false,[]);
+  assert.deepEqual(await page.locator('.wr-stat strong').allTextContents(),['—','—']);
+  assert.deepEqual(state.requests,[]);
+});
+
+test('Corrupt sealed guide is replaced once and reused, including after denied access',async t=>{
+  const state=await fixture(t),browser=await chromium.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({hasTouch:true});page.setDefaultTimeout(6000);
+  await open(page,state.url,'en');
+  await page.evaluate(async()=>{
+    const cache=await caches.open('wow-chat-rewards-sealed-728');
+    await cache.put('/chat/rewards-guide/728/employee-en.bin',new Response(new Uint8Array(128),{headers:{'Content-Type':'application/octet-stream'}}));
+  });
+  const trigger=action(page,'videoGuide'),retry=action(page,'retryVideo');
+  await trigger.tap();await watch(page);await action(page,'closeVideo').tap();
+  await page.evaluate(()=>window.deny=true);await trigger.tap();await retry.waitFor();
+  await page.evaluate(()=>window.deny=false);state.failure='network';await retry.tap();await watch(page);
+  assert.deepEqual(await page.evaluate(()=>calls),['board','guide','guide','guide']);
+  assert.equal(state.requests.length,1);
 });
 
 test('Android Chat authenticates every open, fails closed, retries and caches only ciphertext',async t=>{

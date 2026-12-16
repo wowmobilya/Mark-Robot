@@ -67,6 +67,7 @@ function resource(b,employee=false) {
   if(employee)Object.assign(profile,{position:text(p.position,100),department:text(p.department,100),start:optional(p.start,day),
     // Missing on older clients and archived commands. Preserve the stored day in SQL.
     ...(Object.hasOwn(p,'cycleDay')?{cycleDay:integer(p.cycleDay,1,31)}:{}),
+    ...(Object.hasOwn(p,'rewardAccountId')?{rewardAccountId:p.rewardAccountId===null?null:id(p.rewardAccountId)}:{}),
     status:choice(p.status??'active',['active','inactive','leave','terminated']),model:choice(p.model,['monthly','daily','hourly','piece']),
     currency:currency(p.currency),rate:decimal(p.rate),absence:decimal(p.absence??'0'),lateRate:decimal(p.lateRate??'0'),
     overtimeRate:decimal(p.overtimeRate??'0',4),multiplier:decimal(p.multiplier??'1.5',3),days:integer(p.days??26,1,31),
@@ -125,6 +126,8 @@ const validators={
   'payroll.remove':b=>({id:id(b.id),version:version(b.version)}),
   'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>({
     ...(Object.hasOwn(e,'cycleDay')?{cycleDay:integer(e.cycleDay,1,31)}:{}),
+    ...(Object.hasOwn(e,'rewardClaimId')||Object.hasOwn(e,'rewardUsd')?
+      {rewardClaimId:id(e.rewardClaimId),rewardUsd:integer(e.rewardUsd,1,999999999999)}:{}),
     employee:id(e.employee),box:box(e.box),expected:decimal(e.expected,2,false),amount:optional(e.amount,v=>decimal(v,2,false))}),1),'employee')}),
   'metals.opening':b=>({metal:metal(b.metal),grams:decimal(b.grams,4,false),day:day(b.day),reference:text(b.reference,140,true)}),
   'metals.trade':b=>({metal:metal(b.metal),kind:choice(b.kind,['buy','sell']),grams:decimal(b.grams,4,false),quote:id(b.quote),

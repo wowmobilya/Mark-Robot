@@ -75,7 +75,7 @@ test('password login with owner approval never returns a pending session or inva
   assert.equal((await call({action:'session.snapshot'},worker.key)).identity.currentAccount.id,worker.id);
   const enable={action:'workerRewards.enable',requestId:uuid(),confirmed:true,enabled:true};
   await call(enable,owner.key);
-  const award={action:'workerRewards.award',accountId:worker.id,delta:10,note:'Teamwork',confirmed:true,requestId:uuid()};
+  const award={action:'workerRewards.award',accountId:worker.id,delta:150,note:'Teamwork',confirmed:true,requestId:uuid()};
   await call(award,owner.key);await call(award,owner.key);
   assert.equal((await call({action:'workerRewards.notice'},worker.key)).latest.earnedUsd,100);
   await call({...award,requestId:uuid()},worker.key,403);
