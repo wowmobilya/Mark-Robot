@@ -41,7 +41,8 @@ async function surface(page){
       tabs:list('#mkWork .mk-tabs button',b=>b.dataset.tab),
       labels:list('#mkWork .mk-categories button',b=>b.textContent.trim()),
       actions:list('#mkWork .mk-shortcuts button',b=>b.dataset.mkRoute||b.textContent.trim()),
-      header:list('#mkWork .mk-banner button',b=>b.dataset.mkRoute||b.textContent.trim()),
+      // The standalone brief switch belongs to its app shell, not to the shared routes.
+      header:list('#mkWork .mk-banner button:not(.mk-view)',b=>b.dataset.mkRoute||b.textContent.trim()),
       dock:list('#wowHomeDock [data-wow-route]',b=>b.dataset.wowRoute),
       tone:getComputedStyle(document.documentElement).getPropertyValue('--mk-fill').trim()
     };
@@ -66,7 +67,21 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       assert.equal(await select(key).getAttribute('aria-pressed'),'true');
       const actual=await surface(p);
       assert(actual.actions.length&&actual.labels.length&&actual.dock.length);
+      const view=ref.locator('#mkWork .mk-banner button.mk-view');
+      assert.equal(await p.locator('#mkWork .mk-banner button.mk-view').count(),0);
+      assert.equal(await view.count(),1);
+      assert.ok(await view.isVisible());
+      assert.equal(await view.getAttribute('aria-controls'),'mkBriefCard');
+      assert.equal(await view.getAttribute('aria-expanded'),'true');
+      assert.equal((await view.textContent()).trim(),lang==='ar'?'تركيز':'Focus');
       assert.deepEqual(actual,await surface(ref));
+      await view.click();
+      assert.equal(await view.getAttribute('aria-expanded'),'false');
+      assert.equal(await ref.locator('#mkBriefCard').evaluate(el=>el.inert),true);
+      await view.click();
+      assert.equal(await view.getAttribute('aria-expanded'),'true');
+      assert.equal(await ref.locator('#mkBriefCard').evaluate(el=>el.inert),false);
+      assert.deepEqual(await surface(ref),actual);
       assert.deepEqual(refErrors,[]);
       await ref.close();
       const bounds=await p.locator('#mkWork .mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>{

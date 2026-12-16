@@ -85,6 +85,7 @@ function fixture(initial = {}) {
     return tx;
   }};
   context = vm.createContext({db, Blob, console, structuredClone, setTimeout, clearTimeout,
+    WFBusinessLedger:require('../modules/business-apps/ledger.js'),
     WOWStatementCore:require('../account-statement-core.js'), wfStorageWriteError(){}});
   vm.runInContext('window=globalThis; var S={products:[],invoices:[],companies:[],payments:[],settings:{},usdTry:40,usdEur:0.92};', context);
   for (const file of ['product-cost-core.js', 'invoice-archive-core.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context);
