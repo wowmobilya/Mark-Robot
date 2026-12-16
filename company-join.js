@@ -208,6 +208,43 @@
   fr:['Créer un QR pour l’employé','Scannez une fois avec le téléphone de l’employé sous deux minutes.','QR de connexion de l’employé','Partager','Copier le lien','Télécharger l’invitation','Code expiré.','À partager uniquement avec cet employé.','Discussion','Showroom','Comptabilité','Temps restant'],
   ru:['Создать QR-код для сотрудника','Отсканируйте один раз телефоном сотрудника в течение двух минут.','QR-код для входа сотрудника','Поделиться','Копировать ссылку','Скачать приглашение','Срок кода истёк.','Отправьте только этому сотруднику.','Чат','Салон','Бухгалтерия','Осталось времени']
  };
+ // Only the Management employee invitation uses these icons and the local QR treatment.
+ const teamArt={
+  chat:'M20 11a8 8 0 0 1-8 8H8l-5 2 1.6-5A8.5 8.5 0 1 1 20 11ZM8 10h8m-8 4h5',
+  accounting:'M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 8h6m-6 4h3m3 0h.1',
+  showroom:'M5 10v10h14V10M3 8l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-6h4v6',
+  share:'M9 11l6-4m-6 6 6 4M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM21 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  copy:'M9 11a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2',
+  save:'M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+  lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5ZM12 14v3'
+ };
+ function teamIcon(key){
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS(svg.namespaceURI,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','wf-team-icon');
+  path.setAttribute('d',teamArt[key]);svg.append(path);return svg;
+ }
+ // Keep every encoded cell and the original white margin. Round only exposed corners;
+ // shared edges, solid runs, and all cell centres remain intact. Unknown encoders keep their output.
+ function styleTeamCode(svg){
+  const rects=Array.from(svg.children),size=Number(rects[0]?.getAttribute('width'));
+  if(!(size>=4)||!rects.every(r=>r.localName==='rect'&&Number(r.getAttribute('width'))===size&&Number(r.getAttribute('height'))===size))return;
+  const cells=rects.map(r=>[Number(r.getAttribute('x')),Number(r.getAttribute('y'))]);
+  const grid=new Set(cells.map(([x,y])=>x+','+y)),has=(x,y)=>grid.has(x+','+y);
+  const left=Math.min(...cells.map(([x])=>x)),right=Math.max(...cells.map(([x])=>x));
+  const top=Math.min(...cells.map(([,y])=>y)),bottom=Math.max(...cells.map(([,y])=>y));
+  const path=doc.createElementNS(svg.namespaceURI,'path'),parts=[];
+  for(const [x,y] of cells){
+   const u=x+size,v=y+size,t=!has(x,y-size),b=!has(x,v),l=!has(x-size,y),r=!has(u,y);
+   // Finder targets stay square so pure-barcode readers recover the exact module pitch.
+   const finder=(x-left<7*size&&(y-top<7*size||bottom-y<7*size))||(right-x<7*size&&y-top<7*size);
+   const radius=finder?0:size*.38;
+   const tl=t&&l?radius:0,tr=t&&r?radius:0,bl=b&&l?radius:0,br=b&&r?radius:0;
+   parts.push('M'+(x+tl)+' '+y+'H'+(u-tr)+(tr?'Q'+u+' '+y+' '+u+' '+(y+tr):'')+
+    'V'+(v-br)+(br?'Q'+u+' '+v+' '+(u-br)+' '+v:'')+'H'+(x+bl)+(bl?'Q'+x+' '+v+' '+x+' '+(v-bl):'')+
+    'V'+(y+tl)+(tl?'Q'+x+' '+y+' '+(x+tl)+' '+y:'')+'Z');
+  }
+  path.setAttribute('fill','#10272b');path.setAttribute('d',parts.join(''));svg.replaceChildren(path);
+ }
  function mountTeamCard({container,client,account,lang,issueNow}){
   const t=teamWords[lang]||teamWords.en,w=words[lang]||words.en;
   const box=node('section'),body=node('div'),feedback=node('p'),issue=btn(t[0],generate);
@@ -270,13 +307,15 @@
     brand.dir='ltr';clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-label',t[11]);
     heading.append(brand,node('bdi',company),clock);
     person.className='wf-team-person';person.append(node('bdi',name),node('bdi',handle));person.lastChild.dir='ltr';
-    tags.className='wf-team-apps';for(const a of apps)tags.append(node('span',appNames[a]));
+    tags.className='wf-team-apps';for(const a of apps){
+     const tag=node('span',appNames[a]);tag.prepend(teamIcon(a));tags.append(tag);
+    }
     const code=node('div');code.className='wf-team-qr';
     try{
      const z=root.ZXingBrowser||await root.WFOwnerInvite.loadQrTools();
      if(!active())return;
      const svg=new z.BrowserQRCodeSvgWriter().write(url,660,660,new Map([[0,'M']]));
-     svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);svg.setAttribute('shape-rendering','crispEdges');
+     svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);styleTeamCode(svg);
      code.append(svg);
     }catch{code.hidden=true;}
     if(!active())return;
@@ -284,6 +323,8 @@
      if(!active())return;
      const seconds=Math.ceil(remaining()/1000);
      clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+     clock.style.setProperty('--remaining',seconds*3+'deg');
+     clock.setAttribute('aria-label',t[11]+' · '+clock.textContent);
      timer=setTimeout(tick,Math.min(1000,Math.max(1,remaining())));
     }
     const actions=node('div'),manual=node('div');
@@ -310,8 +351,10 @@
       manual.replaceChildren(input);input.focus();input.select();
      }
     });
+    share.prepend(teamIcon('share'));download.prepend(teamIcon('save'));copy.prepend(teamIcon('copy'));
     actions.append(root.MarkDeviceFiles?.postMessage||root.navigator.share?share:download,copy);
-    body.append(heading,person,tags,code,node('p',code.hidden?t[7]:t[1]),actions,manual,node('small',t[7]));
+    const privacy=node('small',t[7]);privacy.prepend(teamIcon('lock'));
+    body.append(heading,person,tags,code,node('p',code.hidden?t[7]:t[1]),actions,manual,privacy);
     if(code.hidden)body.lastChild.remove();
     issue.hidden=true;tick();
     if(event)actions.firstChild.focus({preventScroll:true});

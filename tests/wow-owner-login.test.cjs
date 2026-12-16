@@ -219,3 +219,18 @@ test('an unresponsive installation store releases login and cannot post a late p
   resolveProof('a'.repeat(64));await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(f.actions(),[]);
 });
+
+test('Management keeps a manual owner QR live and prevents overlapping owner exchanges across reloads',async()=>{
+  const f=fixture('management');await f.login();
+  await f.client.request('device.issuePairing',{accountId:userId});
+  assert.equal(await f.client.issueSiblingPairing('chat'),null);
+  assert.equal(f.actions().filter(a=>a==='device.issuePairing').length,1);
+  f.local.setItem('wf_owner_pairing_deadline_v1',String(Date.now()-500));
+  assert.ok(await f.client.issueSiblingPairing('chat'));
+  const deadline=Number(f.local.getItem('wf_owner_pairing_deadline_v1'));
+  assert.ok(-deadline-Date.now()>9900);
+  assert.equal(await f.client.issueSiblingPairing('accounting'),null);
+  await assert.rejects(f.client.request('device.issuePairing',{accountId:userId}),{code:'PAIRING_BUSY'});
+  assert.equal(f.actions().filter(a=>a==='device.issuePairing').length,2);
+  assert.equal(f.local.values().includes(proof.tokenHash),false);
+});

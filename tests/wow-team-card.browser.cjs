@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const local=file=>path.resolve(__dirname,'..',file);
-test('Management employee sign-in uses one local QR for only the allowed apps and a single deliberate sharing gesture',async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+for(const engine of [chromium,webkit])test(engine.name()+' Management employee sign-in uses one local QR for only the allowed apps and a single deliberate sharing gesture',async()=>{
+ const browser=await engine.launch({...(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(4500);
@@ -49,10 +49,29 @@ test('Management employee sign-in uses one local QR for only the allowed apps an
   for(const [width,height,lang,theme] of [[390,844,'ar','light'],[320,568,'fr','dark'],[768,1024,'tr','light'],[1280,800,'en','dark'],[390,844,'ru','dark']]){
    await page.setViewportSize({width,height});await page.evaluate(([lang,theme])=>{document.documentElement.dataset.theme=theme;mount(lang,true);},[lang,theme]);
    await code.waitFor();
+   assert.equal(await code.getAttribute('role'),'img');
+   assert.ok(await code.getAttribute('aria-label'));
+   assert.equal(await page.locator('.wf-team-apps svg[aria-hidden=true]').count(),3);
+   // Decode actual rendered pixels including the surrounding scan frame, not just the source SVG.
+   const pixels=await page.locator('.wf-team-qr').screenshot({animations:'disabled'});
+   const decoded=await page.evaluate(async b64=>{
+    const image=new Image();image.src='data:image/png;base64,'+b64;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+    canvas.getContext('2d').drawImage(image,0,0);
+    return new ZXingBrowser.BrowserQRCodeReader().decodeFromCanvas(canvas).getText()===expected;
+   },pixels.toString('base64'));
+   assert.equal(decoded,true,lang+' visible QR');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.wf-team-qr svg').clientWidth>=180&&
     [...document.querySelectorAll('.wf-team-actions button')].every(b=>b.offsetHeight>=44&&getComputedStyle(b).transitionDuration==='0s')));
-   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'team-'+lang+'.png'),fullPage:true});
+   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'team-'+(engine===chromium?'':'webkit-')+lang+'.png'),fullPage:true});
   }
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>{mount('en',true);});
+  await code.waitFor();
+  assert(await code.evaluate(el=>!el.getAnimations({subtree:true}).length&&getComputedStyle(el).transform==='none'));
+  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';mount('en',true);});
+  await code.waitFor();
+  assert(await actions.first().evaluate(b=>getComputedStyle(b).transitionDuration==='0s'));
   await page.evaluate(()=>{state.accounts[0].permissions=[];listeners.forEach(fn=>fn());});
   assert.equal(await code.count(),0);
   await page.evaluate(()=>{slow=true;mount('en',true);state.authGeneration=2;listeners.forEach(fn=>fn());slow=false;done();});

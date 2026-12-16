@@ -46,9 +46,22 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     await page.waitForFunction(()=>!document.getAnimations().some(animation=>{
       const node=animation.effect?.target;
-      return node?.matches?.('html,body,#mainContent,#page-dashboard,#wfHomeLayout,#mkWork,.wf-owner-row,.wf-owner-row button,#wfSubscriptionDialog')&&
+      return node?.matches?.('html,body,#mainContent,#page-dashboard,#wfHomeLayout,#mkWork,.wf-owner-row,.wf-owner-row button,#wfSubscriptionDialog,#wfSubscriptionDialog .wf-sub-body')&&
         ['pending','running'].includes(animation.playState)&&Number.isFinite(animation.effect.getComputedTiming().endTime);
     }),null,{timeout:3500});
+  };
+  const resize=async(width,height)=>{
+    await page.setViewportSize({width,height});
+    // WebKit can report the new innerWidth while the desktop sidebar still
+    // constrains the picker, or before the fixed section gets its new 100dvh.
+    await page.waitForFunction(({width,height})=>{
+      if(innerWidth!==width||innerHeight!==height)return false;
+      const section=document.querySelector('#wfSubscriptionDialog[open]');
+      if(section)return section.offsetHeight===height&&section.getBoundingClientRect().top===0;
+      const picker=document.querySelector('#mkWork .mk-workspace-picker');
+      return picker&&getComputedStyle(picker).gridTemplateColumns.split(' ').length===(width===320?1:3);
+    },{width,height},{timeout:3500});
+    await settle();
   };
   const fit=async selector=>assert.deepEqual(await page.locator(selector).evaluateAll(elements=>
     elements.filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+2).map(e=>e.id||e.className)),[]);
@@ -56,10 +69,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   for(const [width,height] of [[320,568],[568,320],[768,1024],[1440,900],[844,390]]){
     const cutout=safe&&width===844;
     if(cutout)await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:42,right:22,bottom:16}});
-    await page.setViewportSize({width,height});
-    // On rotation WebKit can deliver the visual viewport resize after the first paint.
-    await page.waitForFunction(w=>innerWidth===w,width,{timeout:3000});
-    await settle();
+    await resize(width,height);
     await fit('#wfHomeLayout,#mkWork,.mk-workspace-picker,.wf-owner-bar,.wf-owner-actions,.wf-owner-row,.wf-owner-manage');
     const box=await page.locator('#mkWork').boundingBox();
     const home=await page.locator('#wfHomeLayout').boundingBox();
@@ -113,12 +123,17 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   // Simulate a shrunken viewport while the editor is focused and text is enlarged.
   await page.addStyleTag({content:'html { font-size: 125% !important }'});
   for(const [width,height] of [[320,300],[568,260],[768,900]]){
-    await page.setViewportSize({width,height});await settle();
+    await resize(width,height);
     await hours.scrollIntoViewIfNeeded();await settle();
     assert.equal(await hours.inputValue(),'36');
-    const bounds=await dialog.boundingBox(),field=await hours.boundingBox(),header=await close.boundingBox();
-    assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height+1);
-    assert.ok(field.y>=header.y+header.height&&field.y+field.height<=height);
+    // Capture all three rectangles in the same frame after focus scrolling.
+    const [bounds,field,header]=await hours.evaluate(input=>{
+      const section=input.closest('#wfSubscriptionDialog');
+      return [section,input,section.querySelector('.wf-sub-head [data-command=back]')]
+        .map(el=>el.getBoundingClientRect().toJSON());
+    });
+    assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height+1,JSON.stringify({width,height,bounds}));
+    assert.ok(field.y>=header.y+header.height&&field.y+field.height<=height,JSON.stringify({width,height,field,header}));
     await fit('#wfSubscriptionDialog,.wf-sub-body,.wsc-panel,.wsc-main,.wsc-person');
   }
   await close.tap();

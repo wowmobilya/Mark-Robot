@@ -1,34 +1,68 @@
 /* A temporary employee credential. Keep the QR quiet zone white in both themes. */
 .wf-team-card{
- --team-ink:var(--wow-brand-ink,#09746e);--team-panel:#ebf8f5;
+ --team-ink:var(--owner-ink,#066b66);--team-panel:var(--owner-tint,#e6f6f3);--team-line:var(--owner-line,#b5dcd8);
+ container:team / inline-size;
  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
- inline-size:min(100%,430px);box-sizing:border-box;margin:16px auto;padding:clamp(12px,3vw,20px);
- background:var(--card,#fff);color:var(--text,#243247);border:1px solid var(--border,#dfe5ed);
+ inline-size:min(100%,720px);box-sizing:border-box;margin:12px auto;padding:clamp(12px,3vw,22px);
+ background:linear-gradient(165deg,var(--team-panel),transparent 155px),var(--card,#fff);
+ color:var(--text,#243247);border:1px solid var(--team-line);
  border-radius:20px;text-align:center;font:500 14px/1.55 "WOW Alexandria","WOW Manrope",system-ui,sans-serif;
  overflow-wrap:anywhere;box-shadow:0 6px 20px #142e4210;
 }
-[data-theme=dark] .wf-team-card{--team-ink:#72ddd2;--team-panel:#153d40}
+[data-theme=dark] .wf-team-card{--team-ink:var(--owner-ink,#82e3d9);--team-panel:var(--owner-tint,#163c3f);--team-line:var(--owner-line,#345856)}
 .wf-team-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .wf-team-card :is([hidden],div:empty,p:empty){display:none!important}
-.wf-team-body header{display:flex;align-items:center;gap:12px;padding-block-end:12px;border-block-end:1px solid var(--border)}
+.wf-team-body header{display:flex;align-items:center;gap:9px;padding-block-end:11px;border-block-end:1px solid var(--team-line)}
 .wf-team-body header strong{letter-spacing:-.055em;color:var(--team-ink);font:800 22px/1.2 "WOW Manrope",system-ui,sans-serif}
 .wf-team-body header bdi{flex:1;min-inline-size:0;font-weight:700;text-align:start}
-.wf-team-body time{flex:none;min-inline-size:4ch;padding:4px 10px;font-variant-numeric:tabular-nums;font-weight:750;border-radius:10px;color:var(--team-ink);background:var(--team-panel)}
+.wf-team-body time{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 9px;
+ font-variant-numeric:tabular-nums;font-weight:750;border-radius:20px;color:var(--team-ink);background:var(--card,#fff)}
+.wf-team-body time::before{content:'';width:15px;height:15px;border-radius:50%;
+ background:radial-gradient(circle closest-side,var(--card,#fff) 60%,transparent 70%),conic-gradient(currentColor var(--remaining),var(--team-line) 0)}
+.wf-team-body .wf-team-icon{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.8}
 .wf-team-person{display:grid;gap:2px;color:var(--text2)}
 .wf-team-person bdi:first-child{font-size:20px;color:var(--text);font-weight:750}
 .wf-team-apps,.wf-team-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
-.wf-team-apps span{color:var(--team-ink);background:var(--team-panel);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700}
-.wf-team-qr{inline-size:min(100%,226px);justify-self:center;border-radius:16px;background:white;border:1px solid #cde4e1;box-sizing:border-box;overflow:hidden}
+.wf-team-apps span{display:inline-flex;align-items:center;gap:4px;color:var(--team-ink);background:var(--team-panel);border-radius:12px;padding:5px 9px;font-size:12px;font-weight:700}
+.wf-team-apps .wf-team-icon{width:15px;height:15px}
+.wf-team-qr{position:relative;inline-size:min(100%,248px);align-self:center;justify-self:center;border-radius:22px;
+ background:white;box-sizing:border-box;overflow:hidden;padding:6px;
+ box-shadow:0 0 0 1px var(--team-line),0 8px 20px -12px #193e3f48}
+.wf-team-qr::after{content:'';position:absolute;pointer-events:none;inset:3px;border-radius:19px;
+ border:3px solid var(--owner-copper,#087c74);
+ clip-path:polygon(0 0,15% 0,15% 15%,85% 15%,85% 0,100% 0,100% 15%,85% 15%,85% 85%,100% 85%,100% 100%,85% 100%,85% 85%,15% 85%,15% 100%,0 100%,0 85%,15% 85%,15% 15%,0 15%)}
 .wf-team-qr svg{display:block;inline-size:100%;block-size:auto;aspect-ratio:1;max-width:none}
 .wf-team-card p{margin:0;color:var(--text);font-size:14px}
-.wf-team-body small{color:var(--text2);font-size:12px}
+.wf-team-body small{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--text2);font-size:12px}
+.wf-team-body small .wf-team-icon{width:14px;height:14px}
+.wf-team-actions button{display:inline-flex;justify-content:center;align-items:center;gap:6px;touch-action:manipulation}
 .wf-team-card :is(button,input){box-sizing:border-box;min-inline-size:0;min-block-size:46px;border-radius:var(--ui-control,12px);border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;padding:9px 12px}
 .wf-team-card input{width:100%}
-.wf-team-card button{flex:1 1 118px;cursor:pointer;overflow-wrap:anywhere;font-weight:700;transition:filter .15s ease}
+.wf-team-card button{flex:1 1 118px;cursor:pointer;overflow-wrap:anywhere;font-weight:700}
 .wf-team-card button:first-child,.wf-team-card button.wf-team-issue,
 #wfSubscriptionDialog .wf-team-card button:is(:first-child,.wf-team-issue){background:var(--wow-primary,#09746e);color:#fff;border-color:transparent;font-weight:700}
 .wf-team-card button:disabled{opacity:.6;cursor:wait}
 .wf-team-card button:active{filter:brightness(.88)}
 .wf-team-card :is(button,input):focus-visible{outline:3px solid var(--team-ink);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.wf-team-card button{transition:none}}
+@container team (max-width:312px){
+ .wf-team-body{gap:9px}
+ .wf-team-apps{gap:4px}
+ .wf-team-apps span{padding-inline:6px}
+ .wf-team-qr{max-inline-size:214px}
+ .wf-team-actions button{padding-inline:6px;font-size:13px}
+}
+@container team (min-width:560px){
+ .wf-team-body{grid-template-columns:minmax(210px,41%) minmax(0,1fr);align-content:center;align-items:center;column-gap:24px}
+ .wf-team-body header{grid-column:1/-1}
+ .wf-team-body>:not(header,.wf-team-qr){grid-column:2}
+ .wf-team-qr{grid-column:1;grid-row:2/span 6}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) .wf-team-card button{transition:filter .15s ease,transform .13s ease}
+ html:not([data-wf-motion=reduced]) .wf-team-card button:active{transform:scale(.98)}
+ html:not([data-wf-motion=reduced]) .wf-team-body :is(.wf-team-person,.wf-team-apps){animation:wfTeamIntro .18s ease-out}
+}
+@keyframes wfTeamIntro{from{opacity:.65;transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){.wf-team-card button{transition:none!important}}
+html[data-wf-motion=reduced] .wf-team-card button{transition:none!important}
 @media print{.wf-team-card{display:none!important}}

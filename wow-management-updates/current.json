@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 10,
-  "versionName": "1.0.9",
-  "sha256": "6fe1cbcc9ddc5d9ab1bd355e8641a7383b69753dcde3ce68b82a4e54713ffc91",
-  "size": 3699058,
+  "versionCode": 11,
+  "versionName": "1.0.10",
+  "sha256": "1f1f5ec3fea655e172a51270ab227ae376808c469603464f0c75fa4d0dfac501",
+  "size": 3731899,
   "notes": {
-    "en": "Manage apps and staff devices in dedicated sections. Share one temporary WOW code for the employee’s allowed apps on one phone.",
-    "ar": "أدر التطبيقات وأجهزة العاملين من قسمين مستقلين، وشارك رمز WOW مؤقتًا واحدًا لتطبيقات الموظف المسموح بها على هاتف واحد.",
-    "tr": "Uygulamaları ve çalışan cihazlarını ayrı bölümlerde yönetin. Çalışanın izinli uygulamaları için tek telefonda geçerli bir geçici WOW kodu paylaşın.",
-    "fr": "Gérez les applications et les appareils dans deux rubriques dédiées. Partagez un code WOW temporaire pour les applications autorisées sur un seul téléphone.",
-    "ru": "Управляйте приложениями и устройствами сотрудников в отдельных разделах. Поделитесь временным кодом WOW для разрешённых приложений на одном телефоне."
+    "en": "Open a newly installed WOW app on the same Android phone using your active owner sign-in in Management. The new employee QR card shows the allowed apps and time remaining.",
+    "ar": "افتح تطبيق واو الجديد على هاتف أندرويد نفسه بحساب صاحب الشركة النشط في الإدارة. تعرض بطاقة الموظف الجديدة التطبيقات المسموح بها والوقت المتبقي لمسح الرمز.",
+    "tr": "Aynı Android telefona yeni yüklenen WOW uygulamasını Yönetim’deki aktif şirket sahibi oturumuyla açın. Yeni çalışan QR kartı, izin verilen uygulamaları ve kalan süreyi gösterir.",
+    "fr": "Ouvrez une nouvelle application WOW sur le même téléphone Android avec la session active du propriétaire dans Gestion. La carte QR des employés affiche les applications autorisées et le temps restant.",
+    "ru": "Откройте новое приложение WOW на том же телефоне Android с активным аккаунтом владельца в приложении управления. На QR-карточке сотрудника видны доступные приложения и оставшееся время."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-10.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-11.apk"
 }

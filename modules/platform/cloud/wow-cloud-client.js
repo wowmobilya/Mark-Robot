@@ -832,9 +832,30 @@
       }
       await authorize();
       const firstToken=session.access_token;
+      // The server keeps a single pairing per owner. Protect a manual QR and
+      // any in-flight exchange, including across a Management process restart.
+      const pairing=action==='device.issuePairing'&&identity.currentAccount?.role==='owner'&&
+        identity.currentAccount.id===payload?.accountId&&/\bWowManagementAndroid\/1\b/.test(root.navigator?.userAgent||'');
+      const automatic=options.ownerHandoff===true;
+      const holdKey='wf_owner_pairing_deadline_v1';
+      function reservePairing(){
+        try{
+          const until=Number(root.localStorage.getItem(holdKey)),remaining=Math.abs(until)-now();
+          if(remaining>0&&remaining<=125000&&(automatic||until<0))throw Error('busy');
+          // A negative deadline denotes an automatic exchange. An explicit
+          // manual QR may replace another manual QR, just as before.
+          root.localStorage.setItem(holdKey,String(automatic?-(now()+10300):now()+120000));
+        }catch{throw Object.assign(failure('PAIRING_BUSY',409),{local:true});}
+      }
       const send=async token=>{
+        if(pairing)reservePairing();
         const result=await transport(action,payload,token,{signal:options.signal,quiet:action==='app.accounting.catchup'||action==='app.showroom.catchup'});checkGeneration(expected);await authorize();
         if(!platform&&result.workspaceId!=null&&result.workspaceId!==workspaceId)throw failure('SESSION_REVOKED',401);
+        if(automatic&&action==='session.snapshot'){
+          if(!uuid(result.workspaceId)||result.workspaceId!==workspaceId)throw failure('INVALID_RESPONSE',502);
+          safeIdentity(result.identity);
+        }
+        if(pairing)try{root.localStorage.setItem(holdKey,String(automatic?-(now()+10300):now()+120000));}catch{}
         if(action==='team.issue'){
           const {tokenHash,companyName,apps}=result;
           if(result.workspaceId!==workspaceId||!hexProof(tokenHash)||typeof companyName!=='string'||
@@ -922,7 +943,7 @@
         };
         assertAuthorized();
         timer=setTimeout(()=>controller.abort(),11000);
-        const guard={assertAuthorized,signal:controller.signal};
+        const guard={assertAuthorized,signal:controller.signal,ownerHandoff:true};
         const current=await request('session.snapshot',{},guard);
         assertAuthorized();
         // adopt() deliberately ignores older snapshots. Such a response is
