@@ -490,7 +490,8 @@
       clocks?.refreshCompany?.(company.id);
       await subscription(container,company);status.textContent=sale(17);
     });
-    container.append(usageMetrics(state),form);
+    const adjust=el('a',storageCopy()[3]);adjust.href='#company/'+company.id+'/usage';adjust.className='storage-shortcut';
+    container.append(usageMetrics(state),adjust,form);
   }
   const callSymbols={
     phone:'M21 16.5v3a1.5 1.5 0 0 1-1.7 1.5A19 19 0 0 1 3 4.7 1.5 1.5 0 0 1 4.5 3h3l1.3 4.8-2 1.8a15 15 0 0 0 7.6 7.6l1.8-2Z',
@@ -503,6 +504,102 @@
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','platform-call-symbol');svg.setAttribute('aria-hidden','true');
     path.setAttribute('d',callSymbols[name]);svg.append(path);return svg;
+  }
+  const storageWords={
+    ar:["مساحة الشركة","حسب الخطة","سعة مخصّصة","تعديل السعة","إلغاء","السعة الجديدة","اعتماد سعة الخطة","يشمل الاستخدام عمليات الرفع الجارية. يخصّ التعديل هذه الشركة فقط، دون تغيير سعر الاشتراك.","بعد التعديل","لن تُحذف أي ملفات.","سيتوقف رفع ملفات جديدة حتى تتوفر مساحة.","أؤكد خفض السعة","حفظ السعة","جارٍ الحفظ…","حُفظت سعة الشركة.","أدخل قيمة موجبة أو صفرًا تعادل عددًا صحيحًا من البايتات.","تغيّرت السعة أو الخطة. حدّث بيانات الاستخدام قبل إعادة التعديل.","تعذّر تأكيد الحفظ. حدّث بيانات الاستخدام للتحقّق من السعة الحالية.","تعديل السعة متاح لمؤسس المنصة فقط.","تجاوز الحد بمقدار","تغيير السعة غير متاح حاليًا.","تخفيض السعة","تُطبّق السعة المخصّصة حتى تعود إلى سعة الخطة."],
+    en:["Company storage","Plan limit","Custom limit","Adjust storage","Cancel","New capacity","Use plan limit","Usage includes uploads in progress. This change only affects this company and does not change the subscription price.","After saving","No files will be deleted.","New uploads will be blocked until space is available.","I confirm the lower limit","Save storage limit","Saving…","Company storage limit saved.","Enter zero or a positive amount equal to a whole number of bytes.","The storage limit or plan changed. Refresh usage before editing again.","Save unconfirmed. Refresh usage to check the current limit.","Only the platform founder can adjust storage.","Over limit by","Storage editing is currently unavailable.","Lower limit","A custom limit applies until you restore the plan limit."],
+    tr:["Şirket depolaması","Plan sınırı","Özel sınır","Alanı düzenle","İptal","Yeni kapasite","Plan sınırını kullan","Devam eden yüklemeler kullanıma dahildir. Değişiklik yalnızca bu şirket için geçerlidir. Abonelik fiyatı değişmez.","Kaydettikten sonra","Hiçbir dosya silinmez.","Yer açılana kadar yeni yüklemeler engellenir.","Sınırı düşürmeyi onaylıyorum","Sınırı kaydet","Kaydediliyor…","Şirketin depolama sınırı kaydedildi.","Sıfır veya tam bayt sayısına karşılık gelen pozitif bir değer girin.","Sınır veya plan değişti. Düzenlemeden önce kullanımı yenileyin.","Kayıt doğrulanamadı. Güncel sınırı görmek için kullanımı yenileyin.","Depolamayı yalnızca platform kurucusu değiştirebilir.","Sınır aşımı","Depolama şu anda düzenlenemiyor.","Sınırı düşür","Özel sınır, plan sınırına dönene kadar geçerlidir."],
+    fr:["Stockage de la société","Plafond du forfait","Plafond personnalisé","Ajuster le stockage","Annuler","Nouvelle capacité","Revenir au forfait","Les envois en cours sont inclus. Seule cette société est concernée. Le prix de l’abonnement reste inchangé.","Après enregistrement","Aucun fichier ne sera supprimé.","Les nouveaux envois seront bloqués jusqu’à ce que de l’espace soit disponible.","Je confirme la baisse du plafond","Enregistrer le plafond","Enregistrement…","Plafond de stockage enregistré.","Saisissez zéro ou une valeur positive correspondant à un nombre entier d’octets.","Le plafond ou le forfait a changé. Actualisez la consommation avant de réessayer.","Enregistrement non confirmé. Actualisez la consommation pour vérifier le plafond.","Seul le fondateur de la plateforme peut modifier le stockage.","Dépassement","Modification du stockage indisponible.","Baisse du plafond","Le plafond personnalisé reste actif jusqu’au retour au forfait."],
+    ru:["Хранилище компании","По тарифу","Свой лимит","Изменить объём","Отмена","Новый объём","Вернуть лимит тарифа","Включая текущие загрузки. Изменится только лимит этой компании. Цена подписки останется прежней.","После сохранения","Файлы не удалятся.","Новые загрузки будут заблокированы, пока не появится свободное место.","Подтверждаю снижение лимита","Сохранить лимит","Сохранение…","Лимит хранилища компании сохранён.","Введите ноль или положительный объём, равный целому числу байтов.","Лимит или тариф изменился. Сначала обновите данные об использовании.","Сохранение не подтверждено. Обновите данные для проверки лимита.","Только основатель платформы может менять лимит.","Превышение лимита","Изменение лимита пока недоступно.","Снижение лимита","Свой лимит действует до возврата к лимиту тарифа."]
+  };
+  const storageCopy=()=>storageWords[lang.value]||storageWords.en;
+  const byteCount=value=>Number.isSafeInteger(value)&&value>=0;
+  function storageReady(data){
+    const policy=data?.storageControls;
+    return policy&&byteCount(policy.version)&&byteCount(data.usedBytes)
+      &&[policy.storageBytes,policy.planStorageBytes].every(v=>v===null||byteCount(v))
+      &&data.effectiveStorageBytes===(policy.storageBytes??policy.planStorageBytes);
+  }
+  // Parse the decimal digits as bytes, avoiding float rounding at the quota boundary.
+  function storageAmount(raw,unit){
+    const digits=raw.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[٫,]/,'.');
+    if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(digits))return;
+    const [whole,fraction='']=digits.split('.'),places=String(storageUnits[unit]).length-1;
+    if(/[1-9]/.test(fraction.slice(places)))return;
+    const bytes=Number(whole+fraction.slice(0,places).padEnd(places,'0'));
+    if(byteCount(bytes))return bytes;
+  }
+  function companyStorage(host,data,save){
+    const w=storageCopy(),policy=data.storageControls,used=data.usedBytes,current=data.effectiveStorageBytes;
+    const capacity=n=>n===null?sale(6):storageText(n);
+    const remaining=n=>n===null?null:Math.max(0,n-used);
+    const button=(caption,cls)=>{const b=el('button',caption);b.type='button';b.className=cls;return b;};
+    const row=(title,value)=>{const r=el('div');r.append(el('small',title),el('bdi',value));return r;};
+    const title=el('h4',w[0]),top=el('div'),source=el('span',policy.storageBytes===null?w[1]:w[2]);
+    title.prepend(callIcon('server'));top.className='storage-head';top.append(title,source);
+    const stats=el('div');stats.className='storage-stats';
+    stats.append(row(sale(10),storageText(used)),row(sale(18),capacity(current)),row(sale(11),capacity(remaining(current))));
+    const meter=el('div'),fill=el('span');
+    meter.className='storage-rail';meter.setAttribute('aria-hidden','true');
+    if(current!==null){
+      meter.dataset.full=String(used>=current);
+      fill.style.inlineSize=(current===0?100:Math.min(100,100*used/current))+'%';meter.append(fill);
+    }else meter.hidden=true;
+    const alert=el('p');alert.className='storage-alert';
+    if(current!==null&&used>=current)alert.textContent=(used>current?w[19]+' '+storageText(used-current)+' · ':'')+w[10];
+    const toggle=button(w[3],'storage-toggle'),form=el('form'),note=el('p');
+    form.id='company-storage-form';form.hidden=true;note.setAttribute('role','status');
+    toggle.setAttribute('aria-controls',form.id);toggle.setAttribute('aria-expanded','false');
+    host.replaceChildren(top,stats,meter,alert,toggle,form,note);
+    const inputs=el('div'),unitLabel=el('label',sale(2)),unit=el('select');
+    inputs.className='storage-inputs';
+    const amount=namedField(inputs,w[5]);amount.inputMode='decimal';amount.maxLength=26;amount.dir='ltr';amount.autocomplete='off';
+    unit.dir='ltr';for(const u of Object.keys(storageUnits))unit.append(el('option',u));
+    unitLabel.append(unit);inputs.append(unitLabel);
+    const presets=el('div'),reset=button(w[6]+' · ','storage-reset');
+    reset.append(el('bdi',capacity(policy.planStorageBytes)));
+    presets.className='storage-presets';
+    for(const n of [1,5,10,50]){
+      const preset=button(n+' GB','storage-preset');preset.dir='ltr';
+      preset.onclick=()=>{amount.value=String(n);unit.value='GB';update();};presets.append(preset);
+    }
+    const preview=el('p'),warning=el('p'),accept=el('input'),confirm=el('label'),submit=el('button',w[12]);
+    confirm.className='storage-confirm';accept.type='checkbox';confirm.append(accept,el('span',w[11]));
+    warning.className='storage-alert';preview.className='storage-preview';preview.setAttribute('aria-live','polite');
+    submit.type='submit';form.append(el('small',w[7]),inputs,presets,reset,el('small',w[22]),preview,warning,confirm,submit);
+    let target;
+    function update(restore=false){
+      target=restore?null:storageAmount(amount.value,unit.value);
+      const next=restore?policy.planStorageBytes:target,valid=next!==undefined;
+      const decrease=valid&&next!==null&&(current===null||next<current);
+      reset.setAttribute('aria-pressed',String(restore));
+      for(const preset of presets.children)preset.setAttribute('aria-pressed',String(target===parseInt(preset.textContent,10)*1e9));
+      confirm.hidden=!decrease;accept.checked=false;
+      amount.setAttribute('aria-invalid',String(!valid));
+      preview.replaceChildren();
+      if(valid)preview.append(w[8]+' · ',el('bdi',capacity(next)),' · '+sale(11)+' ',el('bdi',capacity(remaining(next))));
+      else preview.textContent=w[15];
+      warning.textContent=[decrease?w[21]+' · '+w[9]:'',valid&&next!==null&&next<=used?w[10]:''].filter(Boolean).join(' ');
+      submit.disabled=!valid||target===policy.storageBytes||decrease;
+      note.textContent='';
+    }
+    accept.onchange=()=>{submit.disabled=!accept.checked;};
+    amount.oninput=unit.onchange=()=>update();
+    reset.onclick=()=>{amount.value='';unit.value='GB';update(true);};
+    toggle.onclick=event=>{
+      form.hidden=!form.hidden;toggle.textContent=form.hidden?w[3]:w[4];
+      toggle.setAttribute('aria-expanded',String(!form.hidden));
+      if(form.hidden)return;
+      unit.value=current?Object.keys(storageUnits).find(u=>current%storageUnits[u]===0):'GB';
+      amount.value=current===null?'':String(current/storageUnits[unit.value]);update(policy.storageBytes===null);
+      if(event.detail===0)amount.focus();
+    };
+    form.onsubmit=event=>{
+      event.preventDefault();
+      if(form.hidden||submit.disabled||target===undefined||target===policy.storageBytes||(!confirm.hidden&&!accept.checked))return;
+      save({storageBytes:target,planStorageBytes:policy.planStorageBytes,version:policy.version},note);
+    };
+    return toggle;
   }
   function usageMetrics(state,animateFrom){
     const usage=el('dl'),number=new Intl.NumberFormat(lang.value,{maximumFractionDigits:2});
@@ -519,6 +616,7 @@
        [addon(0),state.usedVoiceMinutes,capFor('effectiveVoiceMinutes','voiceMinutes'),formatNumber],
        [addon(1),state.usedVideoMinutes,capFor('effectiveVideoMinutes','videoMinutes'),formatNumber]
       ]){
+      if(animateFrom&&title===sale(8)&&storageReady(state))continue;
       const valid=numeric(used),limited=numeric(limit);
       const values=el('dd');
       const allowed=limit===null?sale(6):limited?format(limit):sale(15);
@@ -598,11 +696,36 @@
     const note=el('p'),body=el('div');
     panel.className='platform-company-usage';body.className='platform-subscription';
     reload.type='button';note.setAttribute('role','status');head.append(title,reload);
-    panel.append(head,el('p',addon(9)),el('p',addon(4)),note,body,memberUsage(workspaceId,words));host.replaceChildren(panel);
+    const storage=el('div'),w=storageCopy();storage.className='company-storage';
+    panel.append(head,note,storage,el('p',addon(9)),el('p',addon(4)),body,memberUsage(workspaceId,words));host.replaceChildren(panel);
     const copy=companyCallCopy[lang.value]||companyCallCopy.en,progress=new Map();
     let alive=true,dirty=false,saving=false,reading=false;
     const active=()=>alive&&panel.isConnected;
-    function render(data){
+    const editingStorage=()=>Boolean(storage.querySelector('form:not([hidden])'));
+    async function saveStorage(storageControls,message){
+      if(!active()||saving||reading||storage.inert)return;
+      saving=reload.disabled=storage.inert=body.inert=true;message.textContent=w[13];
+      try{
+        const receipt=await request('limits.set',{workspaceId,storageControls},active);
+        if(!active())return;
+        const saved=receipt?.storageControls;
+        if(receipt?.workspaceId!==workspaceId||!storageReady(receipt)||saved.version<=storageControls.version
+          ||saved.storageBytes!==storageControls.storageBytes||saved.planStorageBytes!==storageControls.planStorageBytes)throw failure(2);
+        const toggle=companyStorage(storage,receipt,saveStorage);
+        storage.inert=false;storage.querySelector('[role=status]').textContent=w[14];toggle.focus({preventScroll:true});
+      }catch(error){
+        if(!active())return;
+        const denied=['ACCESS_DENIED','FORBIDDEN'].includes(error?.code)||error?.publicCode==='HTTP 403';
+        // A lost reply may hide a successful write. Require a new read, never replay.
+        storage.replaceChildren(el('p',denied?w[18]:error?.code==='CONFLICT'?w[16]:w[17]));
+        storage.firstChild.setAttribute('role','alert');storage.firstChild.tabIndex=-1;storage.inert=false;storage.firstChild.focus();
+      }finally{saving=reload.disabled=storage.inert=body.inert=false;}
+    }
+    function render(data,preserveStorage=false){
+      if(!preserveStorage||!editingStorage()){
+        if(storageReady(data))companyStorage(storage,data,saveStorage);
+        else storage.replaceChildren(el('p',w[20]));
+      }
       dirty=false;
       const policy=data.callControls;
       body.replaceChildren(usageMetrics(data,progress));
@@ -636,22 +759,22 @@
       form.onsubmit=async event=>{
         event.preventDefault();if(saving||reading||!dirty||!form.reportValidity())return;
         const callControls={version:policy.version,enabled:enabled.checked,voiceMinutes:capValue(voice),videoMinutes:capValue(video)};
-        saving=true;note.textContent=copy[6];reload.disabled=true;
+        saving=true;note.textContent=copy[6];reload.disabled=storage.inert=true;
         for(const input of form.elements)input.disabled=true;
         try{
           const updated=await request('limits.set',{workspaceId,callControls});
           if(updated?.workspaceId!==workspaceId)throw failure(2);
           const saved=updated.callControls;
           if(!saved||saved.enabled!==callControls.enabled||saved.voiceMinutes!==callControls.voiceMinutes||saved.videoMinutes!==callControls.videoMinutes)throw Error();
-          if(active()){render(updated);note.textContent=copy[7];}
+          if(active()){render(updated,true);note.textContent=copy[7];}
         }catch{
           if(active()){dirty=true;note.textContent=copy[8];}
-        }finally{saving=false;reload.disabled=false;}
+        }finally{saving=false;reload.disabled=storage.inert=false;}
       };
     }
     async function read(automatic=false){
-      if(!active()||reading||saving||(automatic&&(document.hidden||dirty||panel.contains(document.activeElement))))return;
-      reading=true;reload.disabled=true;
+      if(!active()||reading||saving||(automatic&&(document.hidden||dirty||editingStorage()||panel.contains(document.activeElement))))return;
+      reading=true;reload.disabled=storage.inert=true;
       const previous=body.querySelector('form');
       if(previous)previous.inert=true;
       if(!automatic)note.textContent=words[8];
@@ -659,9 +782,13 @@
         const data=await request('limits.get',{workspaceId});
         if(data?.workspaceId!==workspaceId)throw failure(2);
         if(active()){render(data);note.textContent=copy[12]+' · '+new Intl.DateTimeFormat(lang.value,{timeStyle:'short'}).format(new Date());}
-      }catch{
-        if(active())note.textContent=words[9];
-      }finally{reading=false;reload.disabled=false;if(previous)previous.inert=false;}
+      }catch(error){
+        if(active()){
+          const denied=['ACCESS_DENIED','FORBIDDEN'].includes(error?.code)||error?.publicCode==='HTTP 403';
+          if(denied){storage.replaceChildren();body.replaceChildren();}
+          note.textContent=denied?w[18]:words[9];
+        }
+      }finally{reading=false;reload.disabled=storage.inert=false;if(previous)previous.inert=false;}
     }
     reload.onclick=()=>read();read();
     const timer=setInterval(()=>read(true),60000);
