@@ -31,6 +31,7 @@ async function fixture(page, app, role, lang) {
     points:owner ? 27 : rows.find(row => row.accountId === id).points, earnedUsd:0, paidUsd:0, promotions:0,
     createdAt:new Date().toISOString()};
   let enabled = !owner, assistant = owner ? null : delegateId;
+  let holdForTest = false;
   const calls = [], writes = [], errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await require('./fixtures/seen-shell-prompts.cjs')(page);
@@ -67,7 +68,8 @@ async function fixture(page, app, role, lang) {
           rows:enabled ? rows : [], selfId:id, ...(owner || delegate ? {delegateId:assistant} : {})});
         const row = rows.find(item => item.accountId === data.accountId);
         if (action === 'workerRewards.detail' && row && (owner || id === row.accountId))
-          return ok({...row, earnedUsd:200, paidUsd:0, promotions:0, history:[event]});
+          return ok({...row, earnedUsd:200, paidUsd:0, promotions:0, history:[event],
+            ...(holdForTest?{cyclePoints:102,claim:{points:100,amountUsd:50,createdAt:event.createdAt}}:{})});
         writes.push(data);
         if (owner && action === 'workerRewards.enable') enabled = data.enabled;
         else if (owner && action === 'workerRewards.delegate') assistant = data.accountId;
@@ -87,7 +89,7 @@ async function fixture(page, app, role, lang) {
     try { await route.fulfill({path:file}); }
     catch { await route.fulfill({status:404, body:''}).catch(() => {}); }
   });
-  return {id,calls,writes,errors};
+  return {id,calls,writes,errors,setHold(value){holdForTest=value;}};
 }
 
 for (const [engine, app, width, lang, role] of [
@@ -102,7 +104,7 @@ for (const [engine, app, width, lang, role] of [
   const page = await browser.newPage({viewport:{width,height:rtl ? 640 : 900}, hasTouch:true, isMobile:true,
     locale:lang, reducedMotion:rtl ? 'reduce' : 'no-preference', serviceWorkers:'block'});
   page.setDefaultTimeout(7500);
-  const {id,calls,writes,errors} = await fixture(page, app, role, lang);
+  const {id,calls,writes,errors,setHold} = await fixture(page, app, role, lang);
   const numbers=await rewardNumbers(page,lang);
   const panel = page.locator('#wfWorkerRewards');
   const roster = panel.locator('.wr-rows');
@@ -281,6 +283,25 @@ for (const [engine, app, width, lang, role] of [
       assert.notEqual(await reason.inputValue(),memo);
       assert.equal(await action('award').isEnabled(),true);
       await fit();
+      if(app==='chat'){
+        const draft=await reason.inputValue();
+        await page.context().setOffline(true);
+        await page.locator('#wfWorkerRewards[data-offline]').waitFor();
+        assert.equal(await action('refresh').isDisabled(),true);
+        await page.context().setOffline(false);
+        await page.locator('#wfWorkerRewards:not([data-offline])').waitFor();
+        assert.equal(await reason.inputValue(),draft);
+        setHold(true);
+        await action('refresh').tap();
+        await panel.locator('.wr-payPanel .wr-receipt').waitFor();
+        await panel.locator('[data-value="-5"][data-reward-action=preset]').tap();
+        await action('correction').tap();
+        assert.equal(await action('award').isDisabled(),true);
+        assert.equal(await panel.locator('.wr-holdLimit').isVisible(),true);
+        await panel.locator('[data-value="-1"][data-reward-action=preset]').tap();
+        assert.equal(await action('award').isEnabled(),true);
+        setHold(false);
+      }
       await action('back').tap();
       await search.waitFor();
       if(app==='chat'){
@@ -479,10 +500,14 @@ async function rewardProfile(page, lang, loaded=[]) {
         if(state.defer)await new Promise(resolve=>{state.release=resolve;});
         return {enabled:true,workspaceId,rows,selfId:workerId};
       }
-      if (action === 'workerRewards.detail' && data.accountId === workerId) return state.detail;
+      if (action === 'workerRewards.detail' && data.accountId === workerId) {
+        if(state.holdDetail)await new Promise(resolve=>{state.resumeDetail=resolve;});
+        return state.detail;
+      }
       if(action==='workerRewards.claim'&&data.confirmed&&data.expectedEventId===state.detail.lastEventId){
         state.sent=data;
-        state.detail.claim={claimId:data.requestId,amountUsd:({100:50,150:100,250:200})[data.points],points:data.points};
+        state.detail.claim={claimId:data.requestId,amountUsd:({100:50,150:100,250:200})[data.points],points:data.points,
+          requestedAt:'2026-12-16T09:45:00.000Z'};
         return {ok:true};
       }
       if(action==='workerRewards.withdraw'&&data.confirmed&&data.claimId===state.detail.claim?.claimId){
@@ -534,6 +559,75 @@ for(const engine of [chromium,webkit])test('personal payday request can reserve 
       await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'envelope-'+amount+'-'+engine.name()+'.png')});
     }
     await act('overview').tap();await act('back').tap();await act('mine').tap();
+  }
+});
+
+for(const engine of [chromium,webkit])test('personal choice, privacy and payout review survive reconnect '+engine.name(),async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  for(const [lang,width,height] of [['ar',360,760],['tr',320,640],['fr',810,860],['en',920,440],['ru',1280,900]]){
+    const errors=[];
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,locale:lang,deviceScaleFactor:lang==='ar'?3:1,reducedMotion:lang==='tr'?'reduce':'no-preference'});
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(5500);
+    await rewardProfile(page,lang);
+    const panel=page.locator('#wfWorkerRewards');
+    const act=id=>panel.locator('[data-reward-action="'+id+'"]');
+    const pick=n=>panel.locator('[data-points="'+n+'"]');
+    const checkFit=async()=>assert.ok(await panel.locator('.wr-content').evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' '+width);
+    const shot=async id=>{
+      if(!process.env.WORKER_PREVIEW)return;
+      await panel.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{}))));
+      await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'wallet-'+engine.name()+'-'+lang+'-'+id+'.png')});
+    };
+    await page.locator('[data-reward-notice]').waitFor();
+    await page.evaluate(()=>{
+      const s=profileFixture;
+      document.documentElement.setAttribute('data-wf-chat-app','');
+      if(document.documentElement.lang==='ar')s.rows[2].name='أحمد الشامي';
+      Object.assign(s.detail,{cyclePoints:285,canRequest:true,lastEventId:'cycle1'});
+      s.holdDetail=true;
+      window.WFMarkChatApp=true;WFWorkerRewardEntry.chatItem().onSelect();
+    });
+    await act('mine').tap();
+    await page.waitForFunction(()=>!!profileFixture.resumeDetail);
+    await act('standings').tap();await act('mine').tap();
+    await page.evaluate(()=>{profileFixture.holdDetail=false;profileFixture.resumeDetail();});
+    await act('claim').waitFor();
+    assert.equal(await page.evaluate(()=>profileFixture.calls.filter(k=>k==='workerRewards.detail').length),1);
+    await checkFit();await shot('choices');
+    await pick(100).tap();
+    await page.context().setOffline(true);
+    await page.locator('#wfWorkerRewards[data-offline]').waitFor();
+    await page.context().setOffline(false);await act('claim').waitFor();
+    assert.equal(await pick(100).getAttribute('aria-pressed'),'true');
+    await act('claim').tap();
+    assert.equal(await panel.locator('.wr-receipt .wr-note').first().getAttribute('src'),'/assets/wow-reward-50.jpg');
+    await act('cancel').tap();
+    assert.equal(await pick(100).getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>Object.assign(profileFixture.detail,{lastEventId:'cycle2',cyclePoints:287}));
+    await act('refresh').tap();await act('claim').waitFor();
+    assert.equal(await act('claim').isDisabled(),true);
+    assert.equal(await panel.locator('.wr-tierChoices [aria-pressed=true]').count(),0);
+    await pick(250).tap();await act('claim').tap();
+    const receipt=panel.locator('.wr-receipt');
+    assert.equal(await receipt.locator('.wr-note').count(),2);
+    await receipt.locator('.wr-note').evaluateAll(notes=>Promise.all(notes.map(img=>img.decode())));
+    const leftover=await page.evaluate(locale=>new Intl.NumberFormat(locale).format(37),lang);
+    assert.ok((await panel.locator('.wr-summary').last().innerText()).includes(leftover));
+    if(lang==='tr')assert.equal(await receipt.locator('.wr-envelope').evaluate(el=>el.getAnimations().length),0);
+    await checkFit();await shot('confirm');
+    await act('confirm').evaluate(el=>{el.click();el.click();});await act('withdraw').waitFor();
+    assert.equal(await page.evaluate(()=>profileFixture.calls.filter(k=>k==='workerRewards.claim').length),1);
+    assert.equal(await panel.locator('.wr-requested').getAttribute('datetime'),'2026-12-16T09:45:00.000Z');
+    await checkFit();await shot('pending');
+    await act('profile').tap();await act('hide').tap();await act('back').tap();
+    await panel.locator('.wr-mine .wr-payPanel').waitFor({state:'attached'});
+    assert.equal(await panel.locator('.wr-mine :is(.wr-payPanel,.wr-destination,.wr-personalGoals,.wr-receipt):visible').count(),0);
+    await act('standings').tap();await act('mine').tap();
+    await act('hide').tap();await act('withdraw').waitFor();
+    await act('withdraw').tap();await act('cancel').tap();await act('withdraw').waitFor();
+    assert.equal(await page.evaluate(()=>profileFixture.calls.filter(k=>k==='workerRewards.withdraw').length),0);
+    assert.deepEqual(errors,[]);await page.close();
   }
 });
 

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 30,
-  "versionName": "1.0.29",
-  "size": 15475296,
-  "sha256": "c19b1688649f89f1546d12ddcf082aacf07af2b118c62b9cf84957c83759237c",
+  "versionCode": 31,
+  "versionName": "1.0.30",
+  "size": 15487584,
+  "sha256": "7d2d9d74be8bf7ef66e054ac3b68ed9c97523cc690e81d41acce4d3b60716ceb",
   "notes": {
-    "ar": "شاهد أعلى رصيد ومتوسط نقاط الفريق في لوحة الترتيب. تابع دليل المكافآت من حيث توقفت. من «ملفي»، اختر مكافأة واحدة وأرسل طلبك. تحصل على 50 دولارًا مقابل 100 نقطة، أو 100 دولار مقابل 150 نقطة، أو 200 دولار مقابل 250 نقطة. تبقى النقاط الزائدة في رصيدك، ويمكنك سحب الطلب قبل الدفع. تصرفها المحاسبة مع الدفعة الأخيرة من الراتب.",
-    "en": "See the top score and team average on the leaderboard. Resume the rewards guide where you left off. In My profile, request one reward at a time. Choose $50 for 100 points, $100 for 150 or $200 for 250. Unused points carry over. You can withdraw your request before payment. Accounting pays it with the final salary installment.",
-    "tr": "Sıralamada en yüksek puanı ve ekip ortalamasını görün. Ödül rehberine kaldığınız yerden devam edin. Profilim bölümünden tek seferde bir ödül talep edin. 100 puana 50 dolar, 150 puana 100 dolar veya 250 puana 200 dolar seçin. Kalan puanlarınız devreder. Ödemeden önce talebinizi geri çekebilirsiniz. Muhasebe ödülü maaşın son taksitiyle öder.",
-    "fr": "Consultez le meilleur score et la moyenne de l’équipe dans le classement. Reprenez le guide des primes où vous l’avez quitté. Dans Mon profil, demandez une seule prime à la fois. Choisissez 50 $ pour 100 points, 100 $ pour 150 points ou 200 $ pour 250 points. Vous conservez le reste des points et pouvez retirer la demande avant le versement. La comptabilité verse la prime avec le solde du salaire.",
-    "ru": "В рейтинге видны лучший результат и средний балл команды. Продолжайте просмотр видео о премиях с того места, где остановились. В разделе «Мой профиль» выберите одну премию и отправьте заявку. За 100 баллов можно получить 50 долларов, за 150 — 100, за 250 — 200. Остаток баллов сохраняется. До выплаты заявку можно отозвать. Бухгалтерия выплачивает премию вместе с остатком зарплаты."
+    "ar": "قبل إرسال طلب المكافأة، راجع المبلغ الدقيق وعدد النقاط التي ستبقى في رصيدك. يمكنك معرفة تاريخ تقديم الطلب المعلّق. عند العودة إلى «ملفي» تبقى تفاصيل المكافأة مخفية.",
+    "en": "Before sending a reward request, check the exact amount and how many points you’ll have left. You can see when you submitted a pending request. Reward details stay hidden when you return to My profile.",
+    "tr": "Ödül talebini göndermeden önce tam tutarı ve kaç puanınız kalacağını görün. Bekleyen talebinizin gönderim tarihini kontrol edebilirsiniz. Profilim bölümüne döndüğünüzde ödül ayrıntıları gizli kalır.",
+    "fr": "Avant d’envoyer une demande de prime, vérifiez le montant exact et le nombre de points qu’il vous restera. Consultez la date d’envoi de votre demande en attente. Les détails de la prime restent masqués à votre retour dans Mon profil.",
+    "ru": "Перед отправкой заявки на премию проверьте точную сумму и сколько баллов у вас останется. Для заявки в ожидании выплаты видна дата подачи. При возврате в раздел «Мой профиль» сведения о премии остаются скрытыми."
   }
 }
