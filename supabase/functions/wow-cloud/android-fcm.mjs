@@ -1,3 +1,5 @@
+import {isFounderNotice} from './founder-contact-push.mjs';
+
 const project='mark-robot-39899';
 const sendUrl='https://fcm.googleapis.com/v1/projects/'+project+'/messages:send';
 const tokenUrl='https://oauth2.googleapis.com/token';
@@ -10,7 +12,7 @@ const jwtPart=value=>base64url(text.encode(JSON.stringify(value)));
 const outcome=(status,errorCode,httpStatus=null)=>({status,errorCode,httpStatus});
 
 export function isManagementNotice(kind){
-  return ['chat','test','proforma','payment','expense','receipt',
+  return ['founder.message','test','proforma','payment','expense','receipt',
     'device.request','workflow.task','workflow.notice'].includes(kind);
 }
 
@@ -22,6 +24,11 @@ export async function androidMessageData({payload,previewKey,details={},expiry})
   if(payload.kind==='call' && ['audio','video'].includes(details.mediaKind)) data.activity=details.mediaKind;
   if(payload.kind==='call.missed') data.activity='missed';
   if(payload.kind==='chat') data.activity=details.mentioned===true?'mention':'chat';
+  if(isFounderNotice(payload.kind)){
+    data.activity=payload.kind;
+    data.contactId=payload.params.contactId;
+    if(payload.kind!=='founder.message')data.mediaKind=payload.params.mediaKind;
+  }
   if(previewKey && payload.kind!=='call.cancel'){
     const clean=(value,limit)=>Array.from(String(value||'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,limit).join('');
     const title=clean(payload.kind==='chat' && details.previewSender || payload.title,78);
@@ -31,6 +38,8 @@ export async function androidMessageData({payload,previewKey,details={},expiry})
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const additionalData=text.encode(data.bindingId+'\n'+data.eventId);
     const contents=[title,body];
+    if(isFounderNotice(payload.kind))contents.push({activity:data.activity,contactId:data.contactId,
+      ...(data.mediaKind?{mediaKind:data.mediaKind}:{}),expiresAtMs:data.expiresAtMs});
     if(payload.kind==='device.request')contents.push({activity:'device.request'});
     if(payload.kind==='chat' && details.roomId && details.messageId)
       contents.push({roomId:details.roomId,messageId:details.messageId});
@@ -79,6 +88,9 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
     // The prefix is local routing metadata. Only a raw registration token reaches FCM.
     const chatOnly=token.startsWith('wowchat:');
     const management=token.startsWith('wowmanagement:');
+    if(isFounderNotice(payload.kind)&&(!management||!previewKey||payload.route!=='founder-contact'||
+        !payload.bindingId||!payload.params?.contactId||payload.params.workspaceId))
+      return outcome('cancelled','PRIVATE_CONTACT_UNAVAILABLE');
     const prefix=chatOnly?'wowchat:':management?'wowmanagement:':'';
     if(prefix){
       if(token.length>2048)return outcome('failed','INVALID_SUBSCRIPTION');
@@ -86,7 +98,7 @@ export function createAndroidFcm({serviceAccount,fetch:fetcher=globalThis.fetch,
       if(!/^[A-Za-z0-9_:-]{32,2048}$/.test(token)||/^(?:wowchat|wowmanagement):/.test(token))
         return outcome('failed','INVALID_SUBSCRIPTION');
       if(chatOnly&&!['chat','call','call.cancel','call.missed','test','device.request'].includes(payload.kind))return outcome('cancelled','OUTSIDE_CHAT');
-      if(management&&!isManagementNotice(payload.kind))
+      if(management&&!isManagementNotice(payload.kind)&&!isFounderNotice(payload.kind))
         return outcome('cancelled','OUTSIDE_MANAGEMENT');
     }
     // Only a live worker-device queue event can target this generic encrypted shortcut.

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 26,
-  "versionName": "1.0.25",
-  "size": 14754400,
-  "sha256": "66647c02c5adaaf4c9e337af4f0efa729f71174cec4986e39ba0e319cdc0f42d",
+  "versionCode": 27,
+  "versionName": "1.0.26",
+  "size": 14770784,
+  "sha256": "974a470386840a18f19d6a7143b37f09f3f3d6ebd36eb892c30862efd5e9446b",
   "notes": {
-    "en": "Open Chat permissions to check lock screen calls and incoming call alerts. Tap Redial for a voice or video call in your recent direct calls. The WOW face appears on a cold start.",
-    "ar": "من أذونات المحادثة راجع مكالمات شاشة القفل وتنبيهات المكالمات الواردة. عاود الاتصال بلمسة واحدة من سجل المكالمات الفردية، بالصوت أو الفيديو. يظهر وجه واو عند التشغيل الأولي.",
-    "tr": "Sohbet izinlerinde kilit ekranı aramalarını ve gelen arama bildirimlerini kontrol edin. Bire bir arama geçmişinden sesli veya görüntülü aramayı tek dokunuşla tekrarlayın. İlk açılışta WOW logosu görünür.",
-    "fr": "Dans les autorisations de discussion, vérifiez les appels sur écran verrouillé et les alertes. Rappelez en audio ou en vidéo en un geste depuis le journal des appels individuels. Le logo WOW apparaît au démarrage.",
-    "ru": "В разрешениях чата проверьте показ звонков на заблокированном экране и уведомления о вызовах. Повторите личный аудио- или видеозвонок одним нажатием из журнала. При запуске появляется логотип WOW."
+    "en": "Keep all five tabs in reach while browsing. Rewards now has Rankings and My profile. The soft WOW pattern is the starting choice unless you already chose one.",
+    "ar": "يبقى شريط التنقل ظاهرًا بين الأقسام. في الجوائز تجد الترتيب وملفي. يبدأ نقش واو خفيفًا ويبقى اختيارك السابق محفوظًا.",
+    "tr": "Bölümler arasında alt çubuk görünür kalır. Ödüllerde Sıralama ve Profilim var. İlk açılışta hafif WOW deseni seçilir, önceki tercihiniz korunur.",
+    "fr": "La barre reste visible entre les sections. Les récompenses proposent Classement et Mon profil. Le motif WOW est léger par défaut et conserve votre choix.",
+    "ru": "Нижняя панель остаётся на экране. В наградах есть рейтинг и ваш профиль. По умолчанию узор WOW лёгкий. Ваш выбор сохранён."
   }
 }

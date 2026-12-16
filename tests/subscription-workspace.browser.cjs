@@ -43,9 +43,14 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})});
     if(u.pathname==='/wow-chat-status'){
       assert.equal(req.headers().authorization,'Bearer fixture');
-      assert.equal(management,true);assert.equal(role,'owner');
       const {action,...data}=req.postDataJSON();
       assert.equal('workspaceId' in data,false);
+      // The inbox may prefetch its own read-only list on idle, never settings.
+      if(app==='chat'&&action==='chat.status.list'){
+        assert.deepEqual(data,{});
+        return route.fulfill({json:{ok:true,items:[],enabled:true,canPost:true,hours:24}});
+      }
+      assert.equal(management,true);assert.equal(role,'owner');
       if(action==='chat.status.settings')return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,
         members:[{id:employee.id,name:'Test',canView:true,canPost:true,canEdit:true}]}});
       if(action==='chat.status.restrict')assert.deepEqual(data,{id:employee.id,canView:true,canPost:false});
@@ -56,6 +61,12 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       const data=req.postDataJSON(),{action}=data;calls.push(action);
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
+      if(action==='founder.message.list'){
+        assert.equal(management,true);assert.equal(role,'owner');assert.equal(denied,false);
+        assert.equal(req.headers().authorization,'Bearer fixture');
+        assert.equal('workspaceId' in data,false);
+        return route.fulfill({json:{ok:true,workspaceId,companyName:'Company',ownerName:actor.name,founderName:'Founder 725',messages:[],next:null}});
+      }
       if(action==='subscription.status'){
         assert.equal(u.pathname,'/mark-subscriptions');
         assert.equal(req.headers().authorization,'Bearer fixture');assert.equal(data.workspaceId,workspaceId);
@@ -154,11 +165,17 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       }
       assert.equal(writes.length,0);
       const chatCount=page.locator('.wf-owner-inbox .wf-owner-label');
-      await page.evaluate(()=>WFChatEntry.updateRooms(WFCloud.getSnapshot(),[{id:'room',unread:2,last:{id:'7'}}]));
-      await chatCount.waitFor();
-      assert.equal(await chatCount.textContent(),new Intl.NumberFormat(lang).format(2));
-      await page.evaluate(()=>WFChatEntry.acknowledgeRead(WFCloud.getSnapshot(),'room','7'));
+      assert.equal(await page.evaluate(()=>Boolean(window.WFChatEntry)),false);
+      assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('chat')),false);
       await chatCount.waitFor({state:'hidden'});
+      await activate(page.locator('.wf-owner-inbox'));
+      const contact=page.locator('dialog.wfm-dialog[open]');
+      await contact.getByText('Founder 725').waitFor();
+      await assertFits(contact);
+      await activate(contact.locator('.wfm-close'));await contact.waitFor({state:'detached'});
+      assert.equal(calls.includes('chat.rooms'),false);
+      assert.equal(calls.includes('founder.message.send'),false);
+      assert.equal(calls.includes('founder.call.start'),false);
       await activate(page.locator('.wf-owner-alerts'));
       await page.locator('#page-notifications.active').waitFor();
       await page.evaluate(()=>goBack());
@@ -185,15 +202,15 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       }else assert.equal(await page.locator('[data-owner-action]').count(),0);
 
       if(chatOnly){
-        assert.deepEqual(await page.locator('.mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),['chat']);
+        assert.deepEqual(await page.locator('.mk-workspace-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),[]);
         assert.equal(calls.includes('sync.pull'),false);
         for(const route of ['reports','cart','cashboxes','create-invoice','invoices'])
           assert.equal(await page.evaluate(id=>WFAccountAccess.canRoute(id),route),false);
-        await activate(page.locator('.mk-workspace-choice[data-workspace=chat]'));
-        await page.locator('#page-chat.active').waitFor();
+        await page.evaluate(()=>showPage('chat'));
+        assert.equal(await page.locator('#page-chat.active').count(),0);
         assert.deepEqual(errors,[]);return;
       }
-      assert.equal(await page.locator('.mk-workspace-choice').count(),3);
+      assert.equal(await page.locator('.mk-workspace-choice').count(),2);
       if(width===390){
         // A focus event during initial boot is intentionally ignored by verifyResume.
         // Wait for a settled session before simulating revocation on the next focus.

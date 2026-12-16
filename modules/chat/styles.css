@@ -1028,3 +1028,18 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inl
 @media(max-width:509px),(min-height:501px){
   html[data-wf-chat-app] #page-chat .wf-chat-sidebar-tools {grid-template-columns:minmax(0,1fr)}
 }
+
+/* A mounted tab keeps the bottom navigation and the inbox's scroll position. */
+#page-chat .wf-chat:has(> dialog[data-chat-pane][open]) > :is(.wf-chat-side,.wf-chat-main) {visibility:hidden;pointer-events:none}
+#page-chat .wf-chat > dialog[data-chat-pane][open] {
+  position:fixed;inset:0;z-index:120;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;
+  margin:0;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;animation:none;transform:none;
+  padding-block-start:env(safe-area-inset-top,0px);
+  padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+}
+#page-chat .wf-chat > dialog[data-chat-pane]:is([data-mode=list],[data-tab-home=true]) {
+  padding-block-end:calc(var(--chat-dock-space,0px) + 4px);
+}
+#page-chat .wf-chat > dialog[data-chat-pane][open]:not([data-mode=list],[data-tab-home=true]) ~ .wf-chat-dock {display:none}
+#page-chat .wf-chat > .wf-chat-dock button {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#page-chat .wf-chat > dialog[data-chat-pane] :is(.ws-body,.wr-content) {overscroll-behavior-y:contain}

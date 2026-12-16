@@ -249,7 +249,7 @@
   const inEdition=route=>{
     const page=String(route).replace(/^#/,'');
     if(!mainDesign&&designRoutes.has(page))return false;
-    return !management||root.WFBusinessRoutes?.directory(page)===true;
+    return !management||page!=='chat'&&root.WFBusinessRoutes?.directory(page)===true;
   };
   let needsVerification=management&&root.navigator?.onLine===false;
   const sectionsByApp=new Map([
@@ -300,7 +300,6 @@
   const managementRoutes=new Map([
     ['accounting','finance cashboxes reports payroll metals manufacturing workflows product-costs cost-analysis material-library purchase-planner purchase-followup review-center add-product'],
     ['showroom','cart select-client-type select-invoice-type create-invoice gallery gallery-orders my-orders gallery-studio add-company'],
-    ['chat','chat'],
     ['business','companies invoices payment-management invoice-archive products exchange quick-barcode package-labels print-history wfAccountStatementNav wfShowroomCardsNav']
   ].flatMap(([app,routes])=>routes.split(' ').map(route=>[route,app])));
   function hasBusiness(state){return appAllowed('accounting',state)||appAllowed('showroom',state);}

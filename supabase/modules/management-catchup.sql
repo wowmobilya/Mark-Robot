@@ -45,7 +45,7 @@ begin
    cursor_id:=evt.job_id;
    if evt.job_status in ('cancelled','dead') or evt.workspace_id<>sub.workspace_id
       or evt.created_at<sub.bound_at or evt.created_at<=now()-interval '24 hours' or evt.created_at>now()
-      or evt.kind in ('call','call.cancel') or not wow_apps.management_alert_allowed(sub.account_id,evt.kind)
+      or evt.kind in ('call','call.cancel','founder.call','founder.cancel') or not wow_apps.management_alert_allowed(sub.account_id,evt.kind)
    then continue;end if;
    verified:=null;
    if evt.record_store in ('invoices','payments','settings') and evt.recipient_id is null
@@ -57,7 +57,7 @@ begin
       or wow_apps.worker_alert_channel(sub.account_id,sub.device_id,sub.endpoint)) then
      verified:=wow_notify.payload(evt.kind,evt.record_id->>'id',evt.workspace_id,sub.account_id);
    end if;
-   if verified is null then continue;end if;
+   if verified is null or (evt.kind='founder.message' and verified->>'destination' is distinct from 'management') then continue;end if;
    delivery_until:=least(evt.created_at+interval '24 hours',sub.active_until,(verified->>'expiresAt')::timestamptz);
    if delivery_until<=now() then continue;end if;
    items:=items||jsonb_build_array(jsonb_build_object(

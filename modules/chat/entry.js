@@ -1,7 +1,7 @@
 /* One permission-bound entry to Mark Chat, using existing scoped notice/read state. */
 (function(root){
   'use strict';
-  const doc=root.document;if(!doc||root.WFChatEntry)return;
+  const doc=root.document;if(!doc||root.WFChatEntry||root.WFAndroidEdition?.management)return;
   const languages=['ar','en','tr','fr','ru'],copy={
     title:['مارك شات','Mark Chat','Mark Chat','Mark Chat','Марк Чат'],
     messages:['رسائل جديدة','New messages','Yeni mesajlar','Nouveaux messages','Новые сообщения'],
@@ -198,8 +198,6 @@
             newest={key,roomId:room.id,messageId:last.id};
         }
         foregroundMessage=newest;
-        // Reuse the authorized foreground response. No second inbox poll or message previews.
-        if(root.WFManagementDashboard&&Array.isArray(result.rooms))updateRooms(root.WFCloud.getSnapshot(),result.rooms);
       }catch{
         if(epoch===scopeEpoch&&expected===scope)foregroundMessage=null;
       }finally{
@@ -230,7 +228,6 @@
       if(!room||!room.lastId||after(messageId,room.lastId))newer.add(roomId+':'+messageId);
     }
     count+=newer.size;
-    root.WFManagementDashboard?.messages(count,missed);
     const unread=count>0;
     const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
     const title=text('title');if(label.textContent!==title)label.textContent=title;

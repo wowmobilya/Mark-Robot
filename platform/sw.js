@@ -34,9 +34,50 @@ self.addEventListener('fetch',event=>{
     return new Response(html.replace('</html>',applyPreferences+'</html>'),{headers:{'Content-Type':'text/html;charset=UTF-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
   }));
 });
+const contactIdPattern=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const contactText={
+  ar:['رسالة خاصة جديدة','مكالمة صوتية خاصة','مكالمة فيديو خاصة'],
+  en:['New private message','Private voice call','Private video call'],
+  tr:['Yeni özel mesaj','Özel sesli arama','Özel görüntülü arama'],
+  fr:['Nouveau message privé','Appel vocal privé','Appel vidéo privé'],
+  ru:['Новое личное сообщение','Личный аудиозвонок','Личный видеозвонок']
+};
+const contactTag=(kind,id)=>(kind==='founder.message'?'wow-private-message/':'wow-private-call/')+id;
+function founderPush(data){
+  const {kind,language,params}=data,until=Date.parse(data.validUntil);
+  const message=kind==='founder.message',cancel=kind==='founder.cancel',time=Date.now();
+  if(data.route!=='founder-contact'||!Object.hasOwn(contactText,language)||!contactIdPattern.test(data.eventId)||
+     !contactIdPattern.test(params?.workspaceId)||!contactIdPattern.test(params.contactId)||
+     (!message&&!['audio','video'].includes(params.mediaKind))||!Number.isFinite(until)||until<=time||
+     until>time+(message?86460000:cancel?126000:51000))return;
+  const {contactId,workspaceId}=params,tag=contactTag(kind,contactId);
+  if(cancel)return self.registration.getNotifications({tag}).then(list=>list.forEach(n=>n.close()));
+  const body=contactText[language][message?0:params.mediaKind==='audio'?1:2];
+  return self.registration.showNotification(offlineCopy[language][0],{
+    body,tag,data:{kind,workspaceId,contactId,until},icon:new URL('admin-icon-192.png',self.location.href).href
+  });
+}
+async function openFounderContact({kind,contactId,workspaceId}){
+  const target=new URL('./#founder-contact/'+workspaceId+'/'+contactId+'/'+kind,self.location.href);
+  const list=await self.clients.matchAll({type:'window'});
+  const client=list.find(c=>{
+    const u=new URL(c.url);
+    return u.origin===target.origin&&isAdminLaunch(u)&&[target.pathname,target.pathname+'index.html'].includes(u.pathname);
+  });
+  if(client){
+    try{
+      client.postMessage({type:'wow-founder-open',workspaceId,contactId,kind});
+      await client.focus();return;
+    }catch(e){if(e.name==='InvalidAccessError')return;}
+  }
+  await self.clients.openWindow(target.href);
+}
 self.addEventListener('push',event=>{
   let data;try{data=event.data?.json();}catch{return;}
   const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if(['founder.message','founder.call','founder.cancel'].includes(data?.kind)){
+    const result=founderPush(data);if(result)event.waitUntil(result);return;
+  }
   if(data?.kind==='billing.alert'){
     const until=Date.parse(data.validUntil);
     if(data.route!=='settings'||!Number.isFinite(until)||until<=Date.now()||until>Date.now()+3660000||
@@ -75,6 +116,15 @@ self.addEventListener('notificationclick',event=>{
   if(event.notification.tag==='wow-admin-billing'){
     event.notification.close();
     event.waitUntil(self.clients.openWindow(new URL('./#settings',self.location.href).href));return;
+  }
+  const contact=event.notification.data;
+  if(['founder.message','founder.call'].includes(contact?.kind)){
+    event.notification.close();
+    if(contactIdPattern.test(contact.workspaceId)&&contactIdPattern.test(contact.contactId)&&
+       Number.isFinite(contact.until)&&contact.until>Date.now()&&
+       event.notification.tag===contactTag(contact.kind,contact.contactId))
+      event.waitUntil(openFounderContact(contact));
+    return;
   }
   const requestId=event.notification.data?.requestId;
   if(typeof requestId==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)&&

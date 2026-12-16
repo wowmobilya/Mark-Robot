@@ -108,13 +108,17 @@ test('Only WOW Chat handles incoming calls for an owner with access to all four 
           await page.keyboard.press('Escape');
           await page.locator('#wfDevicePrivacy').waitFor({state:'hidden'});
         }
-        // Opening the embedded inbox must not reinstall the standalone calling UI.
         await page.evaluate(()=>showPage('chat'));
-        const room=page.locator('#page-chat.active .wf-chat-room').first();
-        await room.waitFor();
-        await check();
-        await room.tap();
-        await page.locator('.wf-chat-composer textarea').waitFor();
+        if(management){
+          assert.equal(await page.evaluate(()=>WFAccountAccess.canRoute('chat')),false);
+          assert.equal(await page.locator('#page-chat.active').count(),0);
+        }else{
+          const room=page.locator('#page-chat.active .wf-chat-room').first();
+          await room.waitFor();
+          await check();
+          await room.tap();
+          await page.locator('.wf-chat-composer textarea').waitFor();
+        }
         await check();
       }
       assert.equal(await page.evaluate(()=>window.captureRequests),0);

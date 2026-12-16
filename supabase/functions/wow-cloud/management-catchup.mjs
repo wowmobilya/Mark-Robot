@@ -1,5 +1,5 @@
 import {androidMessageData,isManagementNotice} from './android-fcm.mjs';
-import {formatPushPayload} from './push-events.mjs';
+import {formatDelivery,isFounderNotice} from './founder-contact-push.mjs';
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const cursor=value=>typeof value==='string'&&/^(?:0|[1-9]\d{0,18})$/.test(value)&&BigInt(value)<=9223372036854775807n;
@@ -52,7 +52,8 @@ export async function nativeCatchup(request,readPage,allowedKind){
       if(!event.details||typeof event.details!=='object'||Array.isArray(event.details))return failure(503);
       if(seen.has(event.id)||Date.parse(recipient.validUntil)<=Date.now()||
          (event.kind==='device.request'&&Date.parse(event.details.expiresAt)<=Date.now()))continue;
-      const payload=formatPushPayload(event,recipient);
+      const payload=formatDelivery(event,recipient);
+      if(isFounderNotice(event.kind)&&payload.bindingId!==binding)return failure(503);
       const expiry=Date.parse(payload.validUntil);
       if(!Number.isFinite(expiry))return failure(503);
       if(expiry<=Date.now())continue;

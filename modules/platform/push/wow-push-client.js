@@ -12,6 +12,8 @@
   // Android exposes this origin-scoped port only to the production page. The
   // existing authenticated cloud session owns all server requests and tokens.
   const nativePort = root.top===root.self ? root.MarkRobotPushPort : null;
+  const management=root.WFAndroidEdition?.management===true;
+  const hiddenActivity=kind=>callsBlocked&&/^call(?:\.|$)/.test(kind)||management&&/^(?:chat|mention|missed)(?:\.|$)/.test(kind);
   const callsBlocked = root.WFAndroidEdition?.management===true || ['accounting','showroom'].includes(root.WFBusinessApp);
   const nativeReplies = new Map();
   let nativeRequest = 0;
@@ -66,7 +68,7 @@
   function snapshot() {
     const current = accountIdentity(), saved=current?null:savedIdentity(), mine = same(current, device.binding);
     return {status: current ? status : saved ? 'offline' : 'account', nativeRingtone:!!(nativePort && mine && device.binding?.native && device.binding.active), busy, feedback: current ? feedback : '', bound: !!mine,owner:(current||saved)?.owner===true,
-      entries: mine && device.binding.active ? device.entries.filter(row=>!callsBlocked || !/^call(?:\.|$)/.test(row.kind)).map(row => ({...row})) : [], selected: mine ? device.selected : '',
+      entries: mine && device.binding.active ? device.entries.filter(row=>!hiddenActivity(row.kind)).map(row => ({...row})) : [], selected: mine ? device.selected : '',
       canEnable: !!current && status === 'ready' && !busy, canDisable: !!current && (mine || status === 'keyChanged') && !busy,
       canTest: !!current && mine && status === 'enabled' && !busy};
   }
@@ -387,11 +389,11 @@
   async function openSelected(eventId,deviceId) {
     const identity=accountIdentity(),binding=device.binding;
     if(!identity || !same(binding,identity) || binding.mode!==identity.mode || binding.deviceId!==deviceId || !eventId)return false;
-    if(callsBlocked && device.entries.some(row=>row.eventId===eventId && /^call(?:\.|$)/.test(row.kind)))return false;
+    if(callsBlocked && device.entries.some(row=>row.eventId===eventId && hiddenActivity(row.kind)))return false;
     const dest=await store.takeOpen(binding,eventId);
     const current=accountIdentity();
     if(!dest || !same(identity,current)||identity.mode!==current.mode)return false;
-    if(callsBlocked && dest.route==='chat' && !dest.params?.messageId)return false;
+    if(callsBlocked && dest.route==='chat' && (management||!dest.params?.messageId))return false;
     if(dest.route==='member-support' && root.WFPlatformSupport?.open){await root.WFPlatformSupport.open();return true;}
     if(dest.route==='worker-devices'){
       if(root.WFWorkerDevices?.available())root.WFWorkerDevices.open();
@@ -447,6 +449,14 @@
        !Number.isSafeInteger(notice.expiresAtMs)||notice.expiresAtMs<=Date.now())return false;
     if(callsBlocked && (notice.kind==='call'||notice.activity==='missed'))return false;
     if(notice.kind==='notice') {
+      if(management&&hiddenActivity(notice.activity))return false;
+      if(notice.activity==='founder.call'||notice.activity==='founder.message'){
+        if(!management||!identity.owner||!accountIdentity()?.owner||binding.financial!==true||
+           !device.binding?.active||device.binding.bindingId!==binding.bindingId||doc.hidden||access?.isRevalidating?.()||
+           !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(notice.contactId))return false;
+        root.dispatchEvent(new root.CustomEvent('wow-founder-open',{detail:{kind:notice.activity,contactId:notice.contactId}}));
+        return true;
+      }
       if(notice.activity==='device.request'){
         // A signed-in owner must review the current queue. Never act on a notification.
         if(!identity.owner || !accountIdentity()?.owner || binding.financial!==true ||

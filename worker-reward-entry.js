@@ -47,12 +47,12 @@
     if(!panel?.view?.atHome?.())return false;
     disposePanel();return true;
   }
-  function open(focusId,awardId){
+  function open(focusId,awardId,present){
     const session=context();
     if(!session||!valid(session.key)||!root.WFWorkerRewards)return;
     disposePanel();removeNotice();
     const stop=new AbortController();
-    const view=root.WFWorkerRewards.open({language:options.lang(),workspaceId:session.workspaceId,focusId,awardId,request:clientFor(session,stop.signal),
+    const view=root.WFWorkerRewards.open({language:options.lang(),workspaceId:session.workspaceId,focusId,awardId,present:options.surface==='chat'?present:null,request:clientFor(session,stop.signal),
       actorId:session.actor.id,standings:options.surface==='chat'&&session.key===activeKey?standings:null,
       current:()=>!stop.signal.aborted&&context()?.key===session.key});
     panel={stop,view};
@@ -64,7 +64,7 @@
     btn.append(icon,element('strong',text('title')));btn.onclick=()=>open();return btn;
   }
   function chatItem(){
-    if(context())return {id:'rewards',title:text('title'),description:text('detail'),icon:'star',onSelect:()=>open()};
+    if(context())return {id:'rewards',title:text('title'),description:text('detail'),icon:'star',onSelect:present=>open(null,null,typeof present==='function'?present:null)};
   }
   function removeNotice(){
     noteSize?.disconnect();noteSize=null;notice?.remove();notice=null;

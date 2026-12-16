@@ -277,7 +277,7 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
     await page.locator('[data-setting="wow-pattern"]').tap();
     const choices=page.locator('.wow-paper-options');
     await choices.waitFor({timeout:3000});
-    assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),'Normal');
+    assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),'Soft');
     for(const option of ['Bold','Soft','None','Normal']){
       await choices.locator('[value="'+option+'"]').tap({timeout:3000});
       assert.equal(await choices.locator('[aria-pressed=true]').getAttribute('value'),option);

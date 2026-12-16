@@ -1,8 +1,10 @@
 import {validatePushEndpoint,normalizeSubscription,digest,constantEqual,pushError,isUnifiedEndpoint,fcmToken} from './push-security.mjs';
-import {formatPushPayload} from './push-events.mjs';
+import {formatDelivery,isFounderNotice} from './founder-contact-push.mjs';
 export async function sendEncryptedPush({subscription,payload,vapid,unifiedOrigin,generateRequestDetails,fetch:fetcher=globalThis.fetch,beforeSend=async()=>true,now=Date.now,timeoutMs=8000}){
   const endpoint=validatePushEndpoint(subscription.endpoint,unifiedOrigin);
   const unified=isUnifiedEndpoint(endpoint,unifiedOrigin);
+  if(isFounderNotice(payload.kind)&&(unified||payload.bindingId||!payload.params?.workspaceId))
+    return {status:'cancelled',errorCode:'OUTSIDE_PLATFORM',httpStatus:null};
   const deadline=Date.parse(payload.validUntil);
   const remainingTtl=()=>payload.validUntil==null&&payload.kind!=='call'?86400:Math.min(86400,Math.floor((deadline-now())/1000));
   const ttl=remainingTtl();
@@ -10,7 +12,7 @@ export async function sendEncryptedPush({subscription,payload,vapid,unifiedOrigi
   const content=unified?{eventId:payload.eventId,bindingId:payload.bindingId,
     kind:['call','call.cancel'].includes(payload.kind)?payload.kind:'notice',expiresAtMs:deadline,
     ...(['call','call.cancel'].includes(payload.kind)?payload.params:{})}:payload;
-  let details;try{details=generateRequestDetails(subscription,JSON.stringify(content),{...(unified?{}:{vapidDetails:vapid}),contentEncoding:'aes128gcm',TTL:ttl,urgency:'high',topic:(await digest(payload.eventId)).slice(0,32)});}catch(_){return {status:'failed',errorCode:'ENCRYPTION_FAILED',httpStatus:null};}
+  let details;try{details=generateRequestDetails(subscription,JSON.stringify(content),{...(unified?{}:{vapidDetails:vapid}),contentEncoding:'aes128gcm',TTL:ttl,urgency:'high',topic:(await digest(['founder.call','founder.cancel'].includes(payload.kind)?payload.params.contactId:payload.eventId)).slice(0,32)});}catch(_){return {status:'failed',errorCode:'ENCRYPTION_FAILED',httpStatus:null};}
   if(details.endpoint!==endpoint||details.method!=='POST')throw pushError('INVALID_PUSH_ENDPOINT');
   if(!await beforeSend())return {status:'cancelled',errorCode:'SUBSCRIPTION_REVOKED',httpStatus:null};
   // A delayed authorization recheck can consume a short invitation's remaining lifetime.
@@ -47,7 +49,7 @@ export function createPushWorker({rpc,generateRequestDetails,fetch:fetcher=globa
           try{
             const delivery=await rpc('prepare',job);
             if(delivery.cancelled){counts.cancelled++;continue;}
-            const payload=formatPushPayload(delivery.event,delivery.recipient);
+            const payload=formatDelivery(delivery.event,delivery.recipient);
             const beforeSend=async()=>(await rpc('recheck',job)).allowed===true;
             const token=fcmToken(delivery.subscription?.endpoint);
             if(token){

@@ -53,3 +53,19 @@ const _safeWorkspace = r'''(()=>{
     (s.route===home||s.route==='settings')&&window.WFAccountAccess?.canRoute?.(s.route)===true&&
     !window.WFAccountAccess?.isRevalidating?.()&&!(s.dirty||s.editing||s.dialog||s.sessionUnsafe||s.busy||s.speech||s.camera||s.downloading||s.waitForChatInbox);
 })()''';
+
+// A live login form, an active section or the shell's own retry view.
+// No field values or account state are exported. This is not authorization.
+const _resumeSurface = r'''(()=>{
+  if (document.hidden || !document.body) return false;
+  const visible = el => {
+    const r=el.getBoundingClientRect();
+    if (r.width<1||r.height<1) return false;
+    for(let p=el;p;p=p.parentElement){
+      const s=getComputedStyle(p);
+      if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0') return false;
+    }
+    return true;
+  };
+  return [...document.querySelectorAll('#wfAccountLock:not([hidden]) input:not([type=hidden]),#wfAccountLock:not([hidden]) button, .page.active > *, dialog[open], #wfStartupRetry:not([hidden]), main #retry:not([hidden])')].some(visible);
+})()''';

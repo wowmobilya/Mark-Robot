@@ -1,0 +1,211 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..'),origin='https://markrobot.wowfurniture.com.tr';
+const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
+const screenshot=async(p,name)=>{
+  if(process.env.CHAT_SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'dock-'+engine.name()+'-'+name+'.png')});
+};
+const tabs=['rooms','status','calls','rewards','more'];
+const panels={
+  rooms:'.wf-chat-side .wf-chat-rooms',
+  status:'#wow-chat-status[open][data-mode="list"] .ws-body',
+  calls:'.wf-call-directory-page .wf-directory-scroll',
+  rewards:'#wfWorkerRewards[open][data-tab-home="true"] .wr-content',
+  more:'.wf-chat-settings-page[data-settings-view="home"] .wf-chat-settings-content'
+};
+
+async function launch(t,locale){
+  const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
+  const pack=buildBusinessStartup(root,true),base=4+pack.readUInt32BE();
+  const files=JSON.parse(pack.subarray(4,base));
+  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:locale==='ar'?360:320,height:740},isMobile:true,
+    hasTouch:true,locale,serviceWorkers:'block',reducedMotion:locale==='ar'?'no-preference':'reduce',
+    userAgent:'Mozilla/5.0 (Linux; Android 15; wv) MarkRobotAndroid/1.0.25 WowChatAndroid/1 WowLocalChat/1'});
+  p.setDefaultTimeout(7000);
+  const errors=[],writes=[],requests=[];
+  p.on('pageerror',e=>errors.push(e.name+' '+e.message));
+  const workspaceId='60000000-0000-4000-8000-000000000068';
+  const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'Test',username:'chat_employee',
+    status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
+  const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'Test group',unread:0};
+  const config=fs.readFileSync(path.join(root,'modules/platform/cloud/wow-cloud-config.js'),'utf8');
+  const local='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,projectUrl:origin,
+    endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})+';';
+  await p.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(url.hostname==='untrusted.invalid')errors.push('untrusted image request');
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/storage/v1/object/sign/mark-robot-private/fixture.png')
+      return route.fulfill({contentType:'image/png',path:path.join(root,'assets/wow-mail-avatar.png')});
+    if(req.method()==='POST'){
+      const {action}=req.postDataJSON();
+      const ok=data=>route.fulfill({json:{ok:true,...data}});
+      if(['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action))
+        return ok({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},
+          session:{access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Date.now()/1000+3600}});
+      if(action==='chat.init')return ok({me:{...actor,avatar:'fixture-avatar'}});
+      if(action==='chat.people')return ok({people:[]});
+      if(action==='chat.asset'){
+        requests.push(req.postDataJSON());
+        return ok({url:origin+'/storage/v1/object/sign/mark-robot-private/fixture.png',mime:'image/png',
+          expiresAt:new Date(Date.now()+60000).toISOString()});
+      }
+      if(action==='chat.rooms')return ok({rooms:[room]});
+      if(action==='chat.members')return ok({members:[actor]});
+      if(action==='chat.call.history')return ok({history:[{id:'prior',roomId:room.id,kind:'audio',status:'missed',
+        callerId:actor.id,createdAt:new Date().toISOString()}]});
+      if(action==='workerRewards.notice')return ok({enabled:true,canManage:false,latest:null});
+      if(action==='workerRewards.board')return ok({workspaceId,enabled:true,canManage:false,canAward:false,
+        rows:[{accountId:actor.id,name:'Test',points:12,rank:1},{accountId:'00000000-0000-4000-8000-000000000007',
+          name:'Other Worker',rank:2,points:0,avatar:'https://untrusted.invalid/private.jpg'}],selfId:actor.id});
+      if(action==='workerRewards.detail'){
+        requests.push(req.postDataJSON());
+        return ok({accountId:actor.id,name:'Test',points:12,earnedUsd:100,paidUsd:0,promotions:0,history:[]});
+      }
+      if(action==='chat.status.list'&&url.pathname==='/wow-chat-status'&&req.headers().authorization==='Bearer fixture')
+        return ok({items:[],enabled:true,canPost:true,hours:24});
+      if(['chat.send','chat.call.start','chat.call.accept','chat.status.post','workerRewards.award'].includes(action))writes.push(action);
+      return ok({});
+    }
+    const key=url.pathname==='/chat/'?'/index.html':url.pathname+url.search;
+    if(!Object.hasOwn(files,key)||req.method()!=='GET')return route.abort();
+    const [contentType,pos,size]=files[key];
+    const bytes=pack.subarray(base+pos,base+pos+size);
+    await route.fulfill({contentType,body:key==='/index.html'?bytes.toString().replace(config,local):bytes});
+  });
+  await p.addInitScript(lang=>{
+    localStorage.setItem('wf_lang',lang);
+    window.WowChatUpdatesPort={postMessage(){}};
+  },locale);
+  await p.goto(origin+'/chat/');
+  await p.fill('#wfAccountLoginUsername',actor.username);
+  await p.fill('#wfAccountLoginPassword','Fixture-only-password');
+  await p.locator('#wfAccountLoginForm [type=submit]').tap();
+  await p.locator('#page-chat.active .wf-chat-room').first().waitFor();
+  await p.locator('#wowSetupCard .wow-setup-dismiss').tap();
+  await p.locator('.wf-chat-dock [data-tab=rewards]').first().waitFor();
+  await p.evaluate(()=>{window.originalChat=document.querySelector('#page-chat .wf-chat');});
+  return {p,errors,writes,requests,actor};
+}
+
+// Verify hit testing, not just CSS visibility: modal top layers can leave a
+// perfectly visible but inert dock beneath them.
+async function inspect(p,id){
+  await p.locator(panels[id]).first().waitFor({state:'visible',timeout:1900});
+  const stats=await p.evaluate(()=>{
+    const result=[];
+    for(const b of document.querySelectorAll('.wf-chat-dock button[data-tab]')){
+      const r=b.getBoundingClientRect();
+      if(!r.width||!r.height)continue;
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      if(!b.contains(hit))continue;
+      result.push({tab:b.dataset.tab,current:b.getAttribute('aria-current'),x:r.x,
+        fit:r.width>=44&&r.height>=44&&r.left>=-1&&r.right<=innerWidth+1&&r.top>0&&r.bottom<=innerHeight+1,
+        named:!!(b.textContent.trim()||b.getAttribute('aria-label')),disabled:b.disabled});
+    }
+    return result;
+  });
+  assert.deepEqual(stats.map(row=>row.tab),tabs,id+' must leave five tappable destinations');
+  assert.deepEqual(stats.filter(row=>row.current==='page').map(row=>row.tab),[id]);
+  assert.ok(stats.every(row=>row.fit&&row.named&&!row.disabled),id+' touch target size and accessible names');
+  return stats;
+}
+async function touch(p,id){
+  const point=await p.evaluate(id=>{
+    for(const b of document.querySelectorAll('.wf-chat-dock button[data-tab="'+id+'"]')){
+      const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      if(r.width&&b.contains(document.elementFromPoint(x,y)))return {x,y};
+    }
+    return null;
+  },id);
+  assert.ok(point,'blocked dock button '+id);
+  await p.touchscreen.tap(point.x,point.y);
+}
+async function swipe(cdp,sign,vertical=false){
+  const x=sign>0?76:252,y=385;
+  const send=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
+  await send('touchStart',{x,y});
+  for(let i=1;i<=6;i++)await send('touchMove',{x:x+(vertical?0:sign*25*i),y:y-(vertical?16*i:0)});
+  await send('touchEnd');
+}
+async function wake(p){
+  await p.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+}
+
+for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' keeps all five root panes interactive on repeated touch and warm resume',async t=>{
+  const {p,errors,writes,requests,actor}=await launch(t,locale);
+  const rtl=locale==='ar';
+  const initial=await inspect(p,'rooms');
+  assert.equal(await p.locator('html').getAttribute('data-wow-pattern'),'soft');
+  assert.equal(initial[0].x>initial[4].x,rtl);
+  for(const tab of ['status','calls','rewards','more','rooms','rewards','status','more','calls','rooms']){
+    await touch(p,tab);
+    await inspect(p,tab);
+  }
+  // No locator auto-wait or animation delays between touches. Last intent wins.
+  for(const tab of ['calls','calls','status','rewards','more','status','rooms'])await touch(p,tab);
+  await inspect(p,'rooms');
+  await touch(p,'status');await inspect(p,'status');
+  await wake(p);
+  await inspect(p,'status');
+  await touch(p,'rewards');await inspect(p,'rewards');
+  const rewards=p.locator('#wfWorkerRewards');
+  const standings=rewards.locator('[data-reward-section=standings]'),mine=rewards.locator('[data-reward-section=mine]');
+  await rewards.locator('.wr-row.wr-self .wr-avatar img:not([hidden])').waitFor();
+  assert.equal(await standings.getAttribute('aria-pressed'),'true');
+  assert.equal(await mine.textContent(),rtl?'ملفي':'My profile');
+  assert.equal(await rewards.locator('.wr-row:not(.wr-self) .wr-avatar').textContent(),'OW');
+  assert.equal(await rewards.locator('button.wr-row:not(.wr-self)').count(),0);
+  await screenshot(p,locale+'-standings');
+  await mine.tap();await inspect(p,'rewards');
+  await rewards.locator('.wr-mine [role=progressbar]').first().waitFor();
+  assert.equal(await rewards.locator('.wr-mine [role=progressbar]').count(),2);
+  await rewards.locator('.wr-profile .wr-avatar img:not([hidden])').waitFor();
+  assert.equal(await mine.getAttribute('aria-pressed'),'true');
+  assert.ok(await rewards.locator('.wr-content').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await screenshot(p,locale+'-mine');
+  await standings.tap();
+  await rewards.locator('[data-reward-account]').first().tap();
+  await rewards.locator('.wr-profile .wr-avatar img:not([hidden])').waitFor();
+  assert.equal(await rewards.getAttribute('data-tab-home'),null);
+  assert.equal(await mine.isVisible(),false);
+  await rewards.locator('[data-reward-action=back]').tap();
+  await mine.tap();await inspect(p,'rewards');
+  for(const action of ['chat.asset','workerRewards.detail']){
+    const records=requests.filter(r=>r.action===action);
+    assert.ok(records.length>0);
+    for(const r of records){
+      if(action==='chat.asset')assert.equal(r.purpose,'profile');
+      assert.equal(action==='chat.asset'?r.targetId:r.accountId,actor.id,action+' must use the authorized account');
+    }
+  }
+  await touch(p,'rooms');await inspect(p,'rooms');
+  if(engine===chromium){
+    const cdp=await p.context().newCDPSession(p),next=rtl?1:-1;
+    await swipe(cdp,next,true);await inspect(p,'rooms');
+    for(const tab of tabs.slice(1)){await swipe(cdp,next);await inspect(p,tab);}
+    for(const tab of [...tabs].reverse().slice(1)){await swipe(cdp,-next);await inspect(p,tab);}
+  }
+  assert.ok(await p.evaluate(()=>originalChat.isConnected),'warm return retains the authorized view');
+  await touch(p,'more');await inspect(p,'more');
+  await p.locator('[data-setting="wow-pattern"]').tap();
+  const options=p.locator('.wow-paper-options');
+  assert.equal(await options.locator('[aria-pressed=true]').getAttribute('value'),'Soft');
+  await options.locator('[value=Bold]').tap();
+  await p.waitForFunction(()=>Object.keys(localStorage).some(k=>/^wow_paper_[0-9a-f]{64}$/.test(k)&&localStorage.getItem(k)==='Bold'));
+  await wake(p);
+  assert.equal(await p.locator('html').getAttribute('data-wow-pattern'),'bold');
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(writes,[]);
+});

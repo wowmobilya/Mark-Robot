@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.35",
-  "versionCode": 36,
-  "sha256": "4b0d19cba1049ad09ad9806b778a253ab029ad4387853f40bb9fdb42047d3c9e",
-  "size": 52403205,
-  "url": "/business-updates/releases/mark-showroom-36.apk",
+  "versionName": "1.0.36",
+  "versionCode": 37,
+  "sha256": "60076604a210ed40c436b60e9ce0fb2ed87cb54793af7303aa7bc2022fa7db44",
+  "size": 52600209,
+  "url": "/business-updates/releases/mark-showroom-37.apk",
   "channel": "test",
   "notes": {
-    "en": "Among the four apps, only WOW Chat rings and handles calls. Each app keeps its own notifications.",
-    "ar": "من بين التطبيقات الأربعة، يرنّ واو شات وحده للمكالمات. يحتفظ كل تطبيق بإشعاراته الخاصة.",
-    "tr": "Dört uygulama arasında aramalarda yalnızca WOW Sohbet çalar. Her uygulama kendi bildirimlerini gösterir.",
-    "fr": "Parmi les quatre applications, seul WOW Chat sonne pour les appels. Chaque application conserve ses propres notifications.",
-    "ru": "Из четырёх приложений только WOW Chat принимает звонки. У каждого приложения остаются свои уведомления."
+    "en": "A larger logo at startup and a smoother return to your open workspace.",
+    "ar": "شعار أكبر عند بدء التشغيل وعودة أسلس إلى مساحة العمل المفتوحة.",
+    "tr": "Açılışta daha büyük logo ve açık çalışma alanına daha akıcı dönüş.",
+    "fr": "Un logo agrandi au démarrage et un retour plus fluide à votre espace ouvert.",
+    "ru": "Крупный логотип при запуске и более плавный возврат к открытому рабочему пространству."
   }
 }

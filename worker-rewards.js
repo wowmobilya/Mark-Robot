@@ -2,7 +2,19 @@
 (function(root){
   'use strict';
   const doc=root.document;
+  // Only the mounted Chat workspace resolves private image handles. Neither
+  // the standings response nor a URL supplied by a row is an image source.
+  let avatarSource=null;
+  function bindChatAvatars(load){
+    const source={load,stop:new AbortController()};
+    avatarSource?.stop.abort();avatarSource=source;
+    return ()=>{source.stop.abort();if(avatarSource===source)avatarSource=null;};
+  }
   const copy={
+    standings:'الترتيب|Standings|Sıralama|Classement|Рейтинг',
+    mine:'ملفي|My profile|Profilim|Mon profil|Мой профиль',
+    scoring:'يمنحك صاحب الشركة أو من يفوّضه نقاطًا مقابل عملك. راجع أسباب الإضافات والخصومات في سجلّك.|The owner or their delegate awards points for your work. Your history explains additions and deductions.|Şirket sahibi veya yetkilendirdiği kişi çalışman için puan verir. Eklenen ve düşülen puanların nedenlerini geçmişinde görebilirsin.|Le propriétaire ou son délégué vous attribue des points pour votre travail. L’historique indique les motifs des ajouts et des retraits.|Владелец компании или его представитель начисляет баллы за работу. Причины начислений и списаний указаны в истории.',
+    ownerGuide:'حساب صاحب الشركة خارج ترتيب الفريق. اختر موظفًا من الترتيب لمنحه نقاطًا أو مراجعة سجلّه.|Owners are outside the team standings. Select an employee in Standings to award points or review their history.|Şirket sahibi sıralamaya dahil değildir. Puan vermek veya geçmişini incelemek için sıralamadan bir çalışan seçin.|Le propriétaire est hors classement. Sélectionnez un employé dans le classement pour attribuer des points ou consulter son historique.|Владелец не входит в рейтинг команды. Выберите сотрудника в рейтинге, чтобы начислить баллы или посмотреть историю.',
     totalDue:'إجمالي المتبقّي للصرف|Total still due|Toplam kalan ödeme|Total restant à verser|Всего к выплате',
     settled:'سُجّلت كل دفعات المكافآت|All rewards recorded as paid|Tüm ödüller ödenmiş olarak kaydedildi|Toutes les primes sont marquées comme versées|Все выплаты отмечены как выданные',
     envelope:'ظرف المكافأة|Reward envelope|Ödül zarfı|Enveloppe de récompense|Конверт с наградой',
@@ -126,7 +138,7 @@
     const s=el('span','icon');s.setAttribute('aria-hidden','true');s.dataset.icon=id;
     s.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[id]+'"/></svg>';return s;
   }
-  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId}){
+  function open({request,current,language,workspaceId,actorId,standings,focusId,awardId,present}){
     if(typeof request!=='function'||typeof current!=='function'||!current()||doc.getElementById('wfWorkerRewards'))return null;
     const raw=typeof language==='function'?language():language;
     const lang=String(raw||doc.documentElement.lang).split('-')[0];
@@ -149,16 +161,69 @@
     header.append(back,heading,refresh,close);dialog.append(header,status,body);
     let board,viewId,epoch=0,writing=false,review,restore,query='',sort='high',group='allTeam',anchor=null,concealed=false;
     const observer=new MutationObserver(check);
+    const chat=root.WFMarkChatApp===true;
+    const source=chat?avatarSource:null;
+    const segments=chat?el('div','segments'):null;
+    let homeSection='standings';
+    if(segments){
+      segments.hidden=true;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
+      for(const id of ['standings','mine']){
+        const tab=button(id,()=>{
+          if(!atHome()||!board?.enabled||homeSection===id)return;
+          homeSection=id;renderBoard();
+          tab.focus({preventScroll:true});
+        });
+        tab.dataset.rewardSection=id;segments.append(tab);
+      }
+      header.after(segments);
+    }
+    const faces=new WeakMap();
+    const photos=source&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
+      for(const entry of entries)if(entry.isIntersecting){
+        photos.unobserve(entry.target);faces.get(entry.target)?.();
+      }
+    },{root:body,rootMargin:'100px'}):null;
+    if(source)source.stop.signal.addEventListener('abort',()=>{
+      photos?.disconnect();
+      for(const image of dialog.querySelectorAll('.wr-avatar img'))image.remove();
+    },{once:true,signal});
+    function avatar(row){
+      const face=el('span','avatar');face.setAttribute('aria-hidden','true');
+      const words=String(row.name||'').trim().split(/\s+/u);
+      const initials=[words[0],words.length>1?words.at(-1):''].map(w=>Array.from(w)[0]||'').join('');
+      face.textContent=initials.toLocaleUpperCase(locale)||'•';
+      if(!source||source.stop.signal.aborted||preview||!online())return face;
+      const img=el('img');img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.hidden=true;
+      face.append(img);
+      const valid=()=>!signal.aborted&&!source.stop.signal.aborted&&source===avatarSource&&
+        dialog.open&&img.isConnected&&current()&&!preview&&board?.enabled;
+      img.onload=()=>{if(valid())img.hidden=false;else img.remove();};
+      img.onerror=()=>img.remove();
+      const load=()=>{
+        if(!valid())return;
+        try{Promise.resolve(source.load(img,row.accountId,valid)).catch(()=>img.remove());}
+        catch{img.remove();}
+      };
+      if(photos){faces.set(face,load);photos.observe(face);}else queueMicrotask(load);
+      return face;
+    }
     const online=()=>root.navigator.onLine!==false;
     let preview=false,delegateChanged=false;
     const atHome=()=>!writing&&!review&&!viewId&&!delegateChanged&&dialog.open&&dialog.isConnected;
     function markHome(){
       if(atHome())dialog.dataset.tabHome='true';
       else delete dialog.dataset.tabHome;
+      if(segments){
+        segments.hidden=!board?.enabled||!!viewId||!!review;
+        for(const tab of segments.children){
+          tab.disabled=delegateChanged||writing;
+          tab.setAttribute('aria-pressed',String(tab.dataset.rewardSection===homeSection));
+        }
+      }
     }
     function dispose(){
       if(signal.aborted)return;
-      stop.abort();observer.disconnect();epoch++;dialog.close();dialog.remove();
+      stop.abort();observer.disconnect();photos?.disconnect();epoch++;dialog.close();dialog.remove();
       board=review=restore=null;
       if(prior?.isConnected&&!prior.closest('[hidden],[inert]'))prior.focus({preventScroll:true});
     }
@@ -184,6 +249,7 @@
       body.scrollTop=anchor?.scroll||0;target?.focus({preventScroll:true});anchor=null;
     }
     function page(id,title){
+      photos?.disconnect();
       review=restore=null;viewId=id;delegateChanged=false;markHome();heading.textContent=title;
       refresh.disabled=back.disabled=close.disabled=false;back.hidden=!id;
       body.replaceChildren();body.scrollTop=0;status.textContent='';
@@ -411,6 +477,7 @@
       const shared=board.rows.some(r=>r.rank===row.rank&&r.accountId!==row.accountId);
       const banner=el('section','hero');banner.classList.add('wr-profile');
       const info=el('div','heroText');
+      if(chat)info.append(avatar(row));
       info.append(el('bdi','person',row.name),el('strong','',score(points)),el('span','rankLine',t(shared?'tied':'rank')+' #'+position));
       const hits=detail?Math.floor(detail.earnedUsd/100):0;
       const deck=el('div','bannerCore');
@@ -548,8 +615,41 @@
       };
       field.append(t('assistant'),list);box.append(field,el('p','muted',t('scope')),save);return box;
     }
+    function renderMine(self){
+      const shell=el('section','layout'),summary=el('div','aside'),guide=el('div','card');
+      shell.classList.add('wr-mine');shell.append(summary,guide);body.append(shell);
+      guide.append(el('h3','',t('guide')),el('p','',t('rules')));
+      if(!self){
+        const person=root.WFAccountAccess?.actor?.();
+        const name=person?.id===actorId?person.name:null;
+        const block=hero(t('mine'),name||t('team'),t(board.canManage?'ownerGuide':'scoring'),'team');
+        if(name)block.firstChild.prepend(avatar({accountId:actorId,name}));
+        summary.append(block);
+        if(board.canManage)summary.append(admin());
+        return;
+      }
+      const profile=buildProfile(self);
+      summary.append(profile);guide.append(el('p','muted',t('scoring')));
+      if(preview||!online())return;
+      summary.append(button('profile',()=>read(self.accountId)));
+      const valid=()=>summary.isConnected&&check()&&homeSection==='mine'&&atHome()&&!preview&&board?.selfId===self.accountId;
+      // Keep the live private balance scoped to this mounted page, never the
+      // reusable standings cache. A late response cannot replace another view.
+      Promise.resolve().then(()=>valid()?request('detail',{accountId:self.accountId}):null).then(detail=>{
+        if(!valid()||detail?.accountId!==self.accountId||![detail.points,detail.earnedUsd,detail.promotions].every(Number.isFinite))return;
+        profile.replaceWith(buildProfile(self,detail));
+        guide.append(progress('next',detail.points,(Math.floor(detail.earnedUsd/100)+1)*10,dollars.format(100),'trophy'),
+          progress('promotion',detail.points,(detail.promotions+1)*1000,'+1','up'));
+      }).catch(error=>{
+        if(!valid())return;
+        if([401,403].includes(error?.status)||error?.code==='ACCESS_DENIED'){dispose();return;}
+        status.textContent=t('retry');
+      });
+    }
     function renderBoard(){
       page(null,t('title'));
+      const self=board.rows.find(r=>r.accountId===board.selfId);
+      if(chat&&board.enabled&&homeSection==='mine'){renderMine(self);return;}
       const shell=el('div','layout'),aside=el('div','aside'),main=el('section','card');
       body.append(shell);shell.append(aside,main);
       if(!board.enabled){
@@ -557,7 +657,6 @@
         aside.append(hero(t('title'),t('off'),t('rules')));
         if(board.canManage)aside.append(admin());return;
       }
-      const self=board.rows.find(r=>r.accountId===board.selfId);
       const rows=board.rows.slice().sort((a,b)=>a.rank-b.rank);
       if(self){
         const higher=rows.find(r=>r.rank===self.rank-1);
@@ -567,7 +666,7 @@
       }else aside.append(hero(t('team'),number.format(rows.length),t('rules'),'team'));
       const canGive=board.canAward&&rows.some(row=>row.accountId!==board.selfId);
       if(board.canManage)aside.append(admin());
-      if(canGive||board.rosterFirst){
+      if(chat||canGive||board.rosterFirst){
         shell.classList.add('wr-rosterFirst');shell.prepend(main);
       }
       if(self)aside.append(el('p','rules',t('rules')));
@@ -599,6 +698,7 @@
         reset.hidden=!query&&group==='allTeam'&&sort==='high';
         const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
         if(sort==='low')visible.sort((a,b)=>a.points-b.points);
+        if(photos)for(const face of list.querySelectorAll('.wr-avatar'))photos.unobserve(face);
         list.replaceChildren();
         for(const row of visible){
           const own=row.accountId===board.selfId,link=!preview&&(own||board.canManage||board.canAward);
@@ -606,7 +706,10 @@
           const person=el('bdi','name',row.name);
           if(own){entry.classList.add('wr-self');person.append(el('small','',t('me')));}
           if(row.rank<=3)rank.dataset.place=row.rank;
-          entry.append(rank,person,el('bdi','score',score(row.points)));
+          if(chat){
+            const identity=el('span','identity');identity.append(avatar(row),rank);entry.append(identity);
+          }else entry.append(rank);
+          entry.append(person,el('bdi','score',score(row.points)));
           if(link){
             entry.type='button';entry.dataset.rewardAccount=row.accountId;
             if(!own&&canGive){
@@ -815,7 +918,7 @@
       read(viewId);
     }
     dialog.oncancel=event=>{event.preventDefault();goBack();};dialog.onclose=dispose;
-    doc.body.append(dialog);dialog.showModal();root.WFTurn?.enter?.(dialog);
+    if(!present?.(dialog)){doc.body.append(dialog);dialog.showModal();root.WFTurn?.enter?.(dialog);}
     observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang','data-wf-account-state','data-wf-account-role']});
     root.addEventListener('pagehide',dispose,{signal});
     for(const event of ['wf-cloud-session-change','wf-account-access-change','focus'])root.addEventListener(event,check,{signal});
@@ -826,5 +929,5 @@
     read(focusId);
     return {dispose,atHome};
   }
-  root.WFWorkerRewards=Object.freeze({open});
+  root.WFWorkerRewards=Object.freeze({open,bindChatAvatars});
 })(window);

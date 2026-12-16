@@ -102,23 +102,24 @@ test('Management catch-up on the deployed push schema',async t=>{
     assert.deepEqual((await fetch()).items,[]);
   });
 
-  await isolate('live chat and invoice match worker output, then read and revoked sources disappear',async()=>{
+  await isolate('only invoices reach Management while Chat has its own inbox and revocation removes the invoice',async()=>{
     await rpc('wow_chat_service','send',{roomId,userId:sender,sessionId:senderSid,requestId:uuid(),text:'Synthetic'});
     await rows('select wow_notify.handoff(20)');
     await rows("insert into wow_records(workspace_id,store,record_id,payload,revision,updated_by) values($1,'invoices','7',$2::jsonb,1,$3)",[workspace,JSON.stringify({id:7,invNo:'P7',grandTotal:700}),owner]);
     await rows("select public.wow_push_enqueue($1,$2,$3::jsonb,'live')",[workspace,owner,JSON.stringify([{store:'invoices',id:7,revision:1,kind:'proforma',action:'created',details:{amount:700,currency:'USD',customer:'synthetic'}}])]);
-    const expected=[];
+    const expected=[];let otherChat=false;
     for(const job of (await rpc('wow_push_worker','claim',{})).jobs){
       const {event,recipient}=await rpc('wow_push_worker','prepare',job);
       if(recipient?.bindingId===bindingId)expected.push({event,recipient});
+      if(recipient?.bindingId===full.bindingId&&event.kind==='chat')otherChat=true;
     }
-    assert.deepEqual(expected.map(i=>i.event.kind),['chat','proforma']);
+    assert.equal(otherChat,true);assert.deepEqual(expected.map(i=>i.event.kind),['proforma']);
     assert.deepEqual((await fetch()).items,expected);
     await rows("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) values($1,'chat',false,'{}',1,now())",[workspace]);
-    assert.deepEqual((await fetch()).items,[expected[1]]);
+    assert.deepEqual((await fetch()).items,expected);
     await rows("delete from wow_apps.access where app_id='chat'");
     await rows('delete from wow_collab.chat_notifications where recipient_id=$1',[owner]);
-    assert.deepEqual((await fetch()).items,[expected[1]]);
+    assert.deepEqual((await fetch()).items,expected);
     await rows("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) select $1,k,false,'{}',1,now() from unnest(array['showroom','accounting']) k",[workspace]);
     assert.deepEqual((await fetch()).items,[]);
   });

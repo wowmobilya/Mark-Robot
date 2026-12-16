@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 part 'src/experience.dart';
 part 'src/startup_pack.dart';
 part 'src/workspace.dart';
+part 'src/resume_guard.dart';
 part 'src/alerts.dart';
 part 'src/history_sheet.dart';
 
@@ -174,6 +175,9 @@ class _BusinessPageState extends State<BusinessPage>
       background = false,
       updating = false;
   int attempt = 0, document = 0;
+  final _resume = BusinessResumeGuard();
+  final _updateInterval = Stopwatch();
+  bool _recovering = false;
   Timer? _probe, _watch, _checks, _firstCheck;
   HeadlessInAppWebView? _report;
   bool _preparingReport = false;
@@ -226,6 +230,7 @@ class _BusinessPageState extends State<BusinessPage>
   }
 
   void stopTimers() {
+    _resume.cancel();
     _probe?.cancel();
     _watch?.cancel();
     _checks?.cancel();
@@ -236,7 +241,10 @@ class _BusinessPageState extends State<BusinessPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final hidden = state != AppLifecycleState.resumed;
     if (!mounted || hidden == background) return;
-    setState(() => background = hidden);
+    // Changing Android focus (keyboard, permissions, Home, screen lock) must
+    // not rebuild an already interactive platform view.
+    background = hidden;
+    if (loading || failed || _recovering) setState(() {});
     if (hidden) {
       stopTimers();
       _alerts.stop();
@@ -246,11 +254,46 @@ class _BusinessPageState extends State<BusinessPage>
     if (failed) return;
     if (loading) {
       watch();
-      probe(document);
+      probe(document, immediate: true);
     } else {
-      // Do not reload on resume. Account revalidation belongs to the active web document.
-      unawaited(evaluate('window.WFAppUpdates?.check?.();void 0'));
-      scheduleChecks();
+      // Never reload a live form or serialize its contents on resume.
+      WidgetsBinding.instance.scheduleFrame();
+      final page = document;
+      final controller = web;
+      bool valid() =>
+          foreground &&
+          page == document &&
+          controller == web &&
+          !failed &&
+          !loading;
+      _resume.start(
+        active: valid,
+        probe: () async => await evaluate(_resumeSurface) == true,
+        showRecovery: () {
+          if (!_recovering &&
+              !updating &&
+              !deciding &&
+              !_preparingReport &&
+              _report == null) {
+            setState(() => _recovering = true);
+          }
+        },
+        restored: () {
+          if (_recovering) setState(() => _recovering = false);
+          // Account validation stays with the live page. Only delay
+          // nonessential update checks during rapid foreground changes.
+          if (!_updateInterval.isRunning ||
+              _updateInterval.elapsed >= const Duration(minutes: 1)) {
+            _updateInterval
+              ..reset()
+              ..start();
+            if (!updating) {
+              unawaited(evaluate('window.WFAppUpdates?.check?.();void 0'));
+            }
+          }
+          scheduleChecks();
+        },
+      );
     }
   }
 
@@ -275,6 +318,7 @@ class _BusinessPageState extends State<BusinessPage>
     if (call.method == 'safeToUpdate') {
       if (!foreground ||
           loading ||
+          _recovering ||
           failed ||
           deciding ||
           _preparingReport ||
@@ -282,7 +326,11 @@ class _BusinessPageState extends State<BusinessPage>
         return false;
       }
       final safe = await evaluate(_safeWorkspace);
-      return safe == true && foreground && !loading && !deciding;
+      return safe == true &&
+          foreground &&
+          !loading &&
+          !_recovering &&
+          !deciding;
     }
     if (call.method == 'updateVisible') {
       updating = call.arguments == true;
@@ -295,6 +343,7 @@ class _BusinessPageState extends State<BusinessPage>
   Future<bool> check(bool manual) async {
     if (!Platform.isAndroid ||
         !foreground ||
+        _recovering ||
         loading ||
         failed ||
         deciding ||
@@ -506,10 +555,12 @@ class _BusinessPageState extends State<BusinessPage>
     _alerts.stop();
     if (!current(run)) return;
     document++;
+    _quickProbesLeft = 6;
     stopTimers();
     if (!loading) {
       setState(() {
         loading = true;
+        _recovering = false;
         slow = false;
       });
     }
@@ -519,6 +570,9 @@ class _BusinessPageState extends State<BusinessPage>
     }
   }
 
+  // Briefly poll the signed local shell more often. Slow network and
+  // activation flows return to the normal budget after six misses.
+  int _quickProbesLeft = 6;
   int? _probingDocument;
 
   void probe(int id, {bool immediate = false}) {
@@ -528,8 +582,10 @@ class _BusinessPageState extends State<BusinessPage>
       Duration(
         milliseconds: immediate
             ? 0
-            : loading && slow
+            : slow
             ? 520
+            : _quickProbesLeft > 0
+            ? 56
             : 140,
       ),
       () async {
@@ -556,6 +612,7 @@ class _BusinessPageState extends State<BusinessPage>
           // survive document.open(). Bind only to the verified, ready shell.
           if (Platform.isAndroid) unawaited(evaluate(_locationGuard));
         } else {
+          if (_quickProbesLeft > 0) _quickProbesLeft--;
           probe(id);
         }
       },
@@ -771,6 +828,7 @@ class _BusinessPageState extends State<BusinessPage>
     setState(() {
       loading = false;
       failed = true;
+      _recovering = false;
       crashed = renderer;
     });
   }
@@ -782,7 +840,7 @@ class _BusinessPageState extends State<BusinessPage>
     setState(() {
       attempt++;
       loading = true;
-      failed = slow = crashed = false;
+      failed = slow = crashed = _recovering = false;
     });
     watch();
   }
@@ -805,9 +863,9 @@ class _BusinessPageState extends State<BusinessPage>
             children: [
               if (!failed)
                 ExcludeSemantics(
-                  excluding: loading,
+                  excluding: loading || _recovering,
                   child: IgnorePointer(
-                    ignoring: loading,
+                    ignoring: loading || _recovering,
                     child: InAppWebView(
                       key: ValueKey(run),
                       initialUrlRequest: URLRequest(
@@ -883,17 +941,15 @@ class _BusinessPageState extends State<BusinessPage>
                     ),
                   ),
                 ),
-              if (loading || failed)
-                TickerMode(
-                  enabled: !background,
-                  child: BusinessStartup(
-                    look,
-                    failed: failed,
-                    slow: slow,
-                    crashed: crashed,
-                    retry: retry,
-                    open: () => openExternal(widget.app.uri),
-                  ),
+              if (loading || failed || _recovering)
+                BusinessStartup(
+                  look,
+                  recovering: _recovering,
+                  failed: failed,
+                  slow: slow || _recovering,
+                  crashed: crashed,
+                  retry: retry,
+                  open: () => openExternal(widget.app.uri),
                 ),
             ],
           ),

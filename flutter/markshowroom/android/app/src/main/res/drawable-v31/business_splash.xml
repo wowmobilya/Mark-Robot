@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep the top corners of the sign and the speech tail inside the circular mask. -->
+<!-- Keep the face in Android's unmasked center. No animated icon or hold time. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@mipmap/ic_launcher"
-    android:inset="23%" />
+    android:drawable="@drawable/wow_business_face" android:inset="17%" />

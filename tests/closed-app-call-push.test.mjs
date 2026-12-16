@@ -265,7 +265,7 @@ test('Management requires a verified owner and rechecks activation when a closed
  await assert.rejects(subscribe({userId:customer,sessionId:customerSid}),/ACCESS_DENIED/);
  const enrolled=await subscribe();assert(enrolled.bindingId);
  const allow=async kind=>(await db.query("select wow_apps.management_alert_allowed($1,$2) ok",[owner,kind])).rows[0].ok;
- assert(await allow('chat'));assert(await allow('proforma'));assert.equal(await allow('operations'),false);
+ assert.equal(await allow('chat'),false);assert(await allow('proforma'));assert.equal(await allow('operations'),false);
  for(const kind of ['call','call.missed','call.cancel'])assert.equal(await allow(kind),false,kind);
  await db.query("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) values($1,'chat',false,'{}',1,now())",[workspace]);
  assert.equal(await allow('call'),false);

@@ -147,7 +147,7 @@
    save(snapshot(actor,result));
   }catch{/* A manual visit can retry with fresh authorization. */}
  }
- function open({language,canPost,request:transport,current,scope,online=true}){
+ function open({language,canPost,request:transport,current,scope,online=true,present}){
   if(typeof current!=='function'||!current()||typeof transport!=='function'){reset();return;}
   warmTicket=null;active?.close();
   const actor=value(scope);
@@ -222,7 +222,7 @@
   dialog.oncancel=event=>{event.preventDefault();controller.back();};
   dialog.onclose=close;
   dialog.addEventListener('focusin',()=>checkSeen?.());
-  document.body.append(dialog);dialog.showModal();
+  if(!present?.(dialog)){document.body.append(dialog);dialog.showModal();}
 
   function button(key,run,glyph,iconOnly=false){
    const b=el('button');b.type='button';b.dataset.action=key;

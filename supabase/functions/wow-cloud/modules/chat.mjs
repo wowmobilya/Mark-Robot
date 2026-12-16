@@ -160,6 +160,13 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     const snapshot=await moduleRpc('wow_voice_service','status',{callId,...callContext(actor)});
     if(snapshot.status!=='active'||!snapshot.participants?.some(p=>p.id===actor.userId&&p.status==='joined'))
       demand(false,'VOICE_CALL_UNAVAILABLE');
+    return authorizedRelay(actor,{voiceTurn,relayEnabled,fetchImpl});
+  };
+  return {'chat.presence':presenceAction,...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
+}
+
+// Callers must verify the active user and call scope before requesting credentials.
+export async function authorizedRelay(actor,{voiceTurn={},relayEnabled=async()=>false,fetchImpl=fetch}){
     const {urls,secret,managed}=turnConfiguration(voiceTurn);
     if(urls.length && secret){
       const expiry=Math.floor(Date.now()/1000)+relayLifetime,username=expiry+':'+uuid(actor.userId);
@@ -173,6 +180,4 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
     const relayReady=iceServers.length>1;
     return {iceServers,relayProvider:relayReady?'cloudflare':null,iceTransportPolicy:'all',
       relayReady,expiresIn:relayReady?relayLifetime:0};
-  };
-  return {'chat.presence':presenceAction,...Object.fromEntries(Object.entries(handlers).map(([action,run])=>['chat.'+action,({actor,body})=>run(actor,body)])),...voiceActions,...createProductionActions({moduleRpc,storage})};
 }

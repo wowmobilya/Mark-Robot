@@ -6607,7 +6607,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="member-apps.css?v=685">
 <link rel="stylesheet" href="subscription-workspace.css?v=719">
 <link rel="stylesheet" href="worker-devices.css?v=702">
-<link rel="stylesheet" href="worker-rewards.css?v=721">
+<link rel="stylesheet" href="worker-rewards.css?v=725">
 <link rel="stylesheet" href="worker-reward-entry.css?v=703">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
@@ -6623,7 +6623,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="owner-invite.js?v=716" defer></script>
 <script src="company-join.js?v=685" defer></script>
 <script src="subscription-entry.js?v=717" defer></script>
-<script src="accounts-access.js?v=719" defer></script>
+<script src="accounts-access.js?v=725" defer></script>
 <script src="cart-page.js?v=627" defer></script>
 <script src="mark-section-icons.js?v=460" defer></script>
 <script src="operations-workspace.js?v=591" defer></script>
@@ -6676,10 +6676,19 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="accounts-settings.js?v=685" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=702" defer></script>
-<script src="worker-rewards.js?v=721" defer></script>
-<script src="worker-reward-entry.js?v=721" defer></script>
+<script src="worker-rewards.js?v=725" defer></script>
+<script src="worker-reward-entry.js?v=725" defer></script>
 <link rel="stylesheet" href="management/dashboard.css?v=701">
-<script src="management/dashboard.js?v=701" defer></script>
+<script>
+if(window.WFAndroidEdition?.management){
+  const files=['messages.css','calls.css','display.js','calls.js','messages.js'];
+  for(const file of files){
+    const url='modules/founder-contact/'+file+'?v=725';
+    document.write(file.endsWith('.css')?'<li'+'nk href="'+url+'" rel="stylesheet">':'<scr'+'ipt src="'+url+'" defer><\/script>');
+  }
+}
+</script>
+<script src="management/dashboard.js?v=725" defer></script>
 <script src="order-mail.js?v=711" defer></script>
 <script src="management/status-settings.js?v=719" defer></script>
 <script src="subscription-workspace.js?v=719" defer></script>
@@ -6744,7 +6753,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="program-speech.js?v=268" defer></script>
 <script src="notifications-workspace.js?v=674" defer></script>
 <script src="modules/platform/push/wow-push-device.js?v=691" defer></script>
-<script src="modules/platform/push/wow-push-client.js?v=723" defer></script>
+<script src="modules/platform/push/wow-push-client.js?v=725" defer></script>
 <script src="modules/platform/push/wow-device-feedback.js?v=601" defer></script>
 <script src="modules/platform/push/wow-push-chat.js?v=275" defer></script>
 <script src="modules/platform/push/wow-push-settings.js?v=650" defer></script>
@@ -6807,10 +6816,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="modules/chat/camera.js?v=684" defer></script>
 <link rel="stylesheet" href="modules/chat/status.css?v=721">
 <script src="modules/chat/status-transport.js?v=719" defer></script>
-<script src="modules/chat/status.js?v=722" defer></script>
-<script src="modules/chat/workspace.js?v=722" defer></script>
-<script src="modules/chat/entry.js?v=701" defer></script>
-<link rel="stylesheet" href="modules/chat/styles.css?v=719">
+<script src="modules/chat/status.js?v=725" defer></script>
+<script src="modules/chat/workspace.js?v=725" defer></script>
+<script src="modules/chat/entry.js?v=725" defer></script>
+<link rel="stylesheet" href="modules/chat/styles.css?v=725">
 <link rel="stylesheet" href="modules/chat/camera.css?v=684">
 <link rel="stylesheet" href="modules/chat/stickers.css?v=646">
 <link rel="stylesheet" href="modules/chat/thread-reader.css?v=649">
@@ -6868,9 +6877,9 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=723" defer data-release="723"></script>
+<script src="app-updates.js?v=725" defer data-release="725"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=723" defer data-surface="main" data-release="723"></script>
+<script src="release-notes-browser.js?v=725" defer data-surface="main" data-release="725"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">

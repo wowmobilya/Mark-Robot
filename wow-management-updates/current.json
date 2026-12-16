@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 8,
-  "versionName": "1.0.7",
-  "sha256": "1b21ea948f4aba2fc4da44b5cb8f7328f187faa737a6c532333cb3110b1c5a81",
-  "size": 3666234,
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "sha256": "06d4699ce175478a1e9c461dbf76fb04ba249b8ee9b349c81c43cea641449442",
+  "size": 3682674,
   "notes": {
-    "en": "Among the four apps, only WOW Chat rings and handles calls. Each app keeps its own notifications.",
-    "ar": "من بين التطبيقات الأربعة، يرنّ واو شات وحده للمكالمات. يحتفظ كل تطبيق بإشعاراته الخاصة.",
-    "tr": "Dört uygulama arasında aramalarda yalnızca WOW Sohbet çalar. Her uygulama kendi bildirimlerini gösterir.",
-    "fr": "Parmi les quatre applications, seul WOW Chat sonne pour les appels. Chaque application conserve ses propres notifications.",
-    "ru": "Из четырёх приложений только WOW Chat принимает звонки. У каждого приложения остаются свои уведомления."
+    "en": "The owner can message or call the founder privately by voice or video. Work and device alerts stay separate from team chat.",
+    "ar": "يتواصل صاحب الشركة مع المؤسس بالرسائل والصوت والفيديو في قناة خاصة. تبقى تنبيهات العمل والأجهزة مستقلة عن محادثات الفريق.",
+    "tr": "Şirket sahibi kurucuyla özel mesaj, sesli veya görüntülü arama yoluyla iletişim kurabilir. İş ve cihaz bildirimleri ekip sohbetinden ayrıdır.",
+    "fr": "Le propriétaire peut écrire au fondateur ou l’appeler en audio ou vidéo en privé. Les alertes de travail et des appareils restent séparées des discussions d’équipe.",
+    "ru": "Владелец компании может лично написать основателю или позвонить по аудио и видео. Рабочие уведомления и запросы устройств отделены от чата команды."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-8.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-9.apk"
 }

@@ -28,7 +28,10 @@ async function decrypt({eventId,bindingId,preview}){
 }
 
 test('preserves exact bigint cursor and proof, returns an encrypted notice once per event and no service metadata',async()=>{
-  const chat=item('chat',{roomId,messageId,mentioned:true,previewSender:'Private sender',previewText:'Private message'});
+  const contactId=crypto.randomUUID(),workspaceId=crypto.randomUUID();
+  const chat=item('founder.message',{destination:'management',workspaceId,contactId,expiresAt:validUntil,
+    previewSender:'Private sender',previewText:'Private message'});
+  chat.recipient.workspaceId=workspaceId;
   const after='9223372036854775806',next='9223372036854775807';
   let args;
   const response=await managementCatchup(request({'X-Mark-After':after}),{
@@ -42,8 +45,9 @@ test('preserves exact bigint cursor and proof, returns an encrypted notice once 
     assert.equal(raw.includes(secret),false);
   const result=JSON.parse(raw),notice=result.items[0];
   assert.deepEqual(result,{next,more:true,items:[{eventId:chat.event.id,kind:'notice',bindingId:binding,
-    expiresAtMs:String(Date.parse(validUntil)),preview:notice.preview,activity:'mention'}]});
-  assert.deepEqual(await decrypt(notice),['Private sender','Private message',{roomId,messageId}]);
+    expiresAtMs:String(Date.parse(validUntil)),preview:notice.preview,activity:'founder.message',contactId}]});
+  assert.deepEqual(await decrypt(notice),['WOW','New private message',
+    {activity:'founder.message',contactId,expiresAtMs:String(Date.parse(validUntil))}]);
   await assert.rejects(decrypt({...notice,eventId:crypto.randomUUID()}));
   await assert.rejects(decrypt({...notice,bindingId:crypto.randomUUID()}));
 });
@@ -103,7 +107,7 @@ test('revocation, malformed RPC data, cross-binding and unauthorized kinds never
   const badExpiry=item();badExpiry.recipient.validUntil='bad-date';
   for(const result of [undefined,page([item(),wrong]),page([malformed]),page([badExpiry]),page([item('chat',{})]),
     page([item(),item('call.missed',{roomId,callId:crypto.randomUUID(),originalCaller:crypto.randomUUID()})]),
-    ...['call','call.cancel','operations','support.reply','platform.announcement'].map(kind=>page([item(),item(kind)])),
+    ...['founder.call','founder.cancel','chat','call','call.cancel','operations','support.reply','platform.announcement'].map(kind=>page([item(),item(kind)])),
     page(Array(33).fill(item())),page([],{more:1}),page([],{next:'0',more:true}),page([item()],{next:'0'}),
     ...[null,'','abc','B'.repeat(22)].map(key=>page([item()],{previewKey:key})),
     ...[1,'-1','01','9223372036854775808'].map(next=>page([],{next}))])

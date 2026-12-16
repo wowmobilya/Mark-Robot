@@ -8,9 +8,8 @@
     background:['العمل في الخلفية','Background activity','Arka planda çalışma','Activité en arrière-plan','Фоновая работа'],
     leave:['مغادرة التطبيق','Leave app','Uygulamadan ayrıl','Quitter l’application','Выйти из приложения'],
     company:['إدارة الشركة','Company','Şirket','Entreprise','Компания'],
-    inbox:['الرسائل','Messages','Mesajlar','Messages','Сообщения'],
+    inbox:['مراسلة المؤسس','Contact founder','Kurucuya yaz','Contacter le fondateur','Связаться с основателем'],
     alerts:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'],
-    missed:['مكالمة فائتة','Missed call','Cevapsız arama','Appel manqué','Пропущенный звонок'],
     apps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
     manage:['إدارة','Manage','Yönet','Gérer','Управление'],
     accounting:['المحاسبة','Accounting','Muhasebe','Comptabilité','Бухгалтерия'],
@@ -26,12 +25,40 @@
   const descriptions={accounting:'books',showroom:'sales',chat:'rooms'};
   const access=()=>root.WFAccountAccess;
   const canOpen=key=>key==='chat'?access().canRoute(key)&&access().appAllowed(key):root.WFBusinessRoutes?.available(key);
-  let displayMessages,returnToApps;
+  let returnToApps;
   function mount({brief,company,session,canManage,open,lang,t,icon,node}){
     const identity=brief.querySelector('.mk-identity'),home=doc.getElementById('page-dashboard');
     const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())];
     const owner=()=>access()?.appAllowed?.('management')?session()?.key||'':'';
-    let scope='',selected='',currentPicker,unread=0,missed=false;
+    let scope='',selected='',currentPicker;
+    let contact=null,contactKey='';
+    function contactScope(){
+      const current=session();
+      return current?.actor.role==='owner'&&access()?.appAllowed?.('management')?current.key:'';
+    }
+    function connectContact(){
+      const current=contactScope(),key=current+'/'+lang();
+      if(contactKey!==key||!current){contact?.dispose();contact=null;contactKey='';}
+      if(!current||contact||!root.WFFounderMessages)return;
+      const {client}=session();
+      function assertAuthorized(){
+        if(contactKey!==key||contactScope()!==current||access().isRevalidating())
+          throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+      }
+      contactKey=key;
+      contact=root.WFFounderMessages.mount({founder:false,lang:lang(),scope:contactScope,
+        request:async(action,params)=>{
+          if(access().isRevalidating())await access().whenRevalidated();
+          assertAuthorized();
+          return client.request(action,params,{assertAuthorized});
+        }});
+    }
+    function openNotice(detail){
+      if(!contact||!scope||scope!==contactScope()||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(detail?.contactId))return;
+      if(detail.kind==='founder.message')contact.open();
+      else if(detail.kind==='founder.call')contact.refresh();
+    }
+    root.addEventListener('wow-founder-open',event=>openNotice(event.detail));
     const ready=()=>scope&&scope===owner()&&!access().isRevalidating()&&home.classList.contains('active');
     // A tap during a resume check belongs only to this owner and this view.
     let intent=0;
@@ -73,7 +100,8 @@
     const verified=node('small');verified.append(icon('yes'),node('span'));
     const info=node('div');info.append(title,verified);brand.append(picture(root.WFAndroidEdition.icon),info);
     const back=control('back','back',()=>choose(''));
-    const inbox=control('inbox','messages',()=>{if(canOpen('chat'))root.showPage('chat');});
+    const inbox=control('inbox','messages',()=>contact?.open());
+    inbox.setAttribute('aria-haspopup','dialog');
     const alerts=control('alerts','bell',()=>{if(access().canRoute('notifications'))root.WFNotifications?.open();});
     const actions=node('div','wf-owner-actions');
     const devices=control('devices','device',()=>{if(canManage())open('management',true);});
@@ -82,24 +110,22 @@
     pending.id='wfOwnerPending';
     actions.append(company,devices);bar.append(brand,back,inbox,alerts);
     identity.before(bar,pending);identity.after(actions);
-    function counter(btn,key,value,call=false){
+    function counter(btn,key,value){
       const amount=value>0?new Intl.NumberFormat(lang()).format(Math.min(99,value))+(value>99?'+':''):'';
-      const name=[text(key),amount,call?text('missed'):''].filter(Boolean).join(' · ');
+      const name=[text(key),amount].filter(Boolean).join(' · ');
       if(btn.title!==name){btn.title=name;btn.setAttribute('aria-label',name);}
-      const tag=amount||(call?'•':'');
+      const tag=amount;
       if(tag!==btn.lastChild.textContent)btn.lastChild.textContent=tag;
       btn.lastChild.dir='ltr';btn.lastChild.hidden=!tag;
     }
     function counts(){
       const allowed=scope&&scope===owner();
-      inbox.hidden=!allowed||!canOpen('chat');
+      inbox.hidden=!allowed||!contact;
       alerts.hidden=!allowed||!access().canRoute('notifications');
-      if(inbox.hidden){unread=0;missed=false;}
       const notices=!alerts.hidden&&root.WFPush?.getSnapshot()?.entries||[];
-      counter(inbox,'inbox',unread,missed);
+      counter(inbox,'inbox',0);
       counter(alerts,'alerts',notices.filter(item=>!item.read).length);
     }
-    displayMessages=(count,call)=>{unread=count;missed=call;counts();};
     function mode(){
       if(!scope){delete html.dataset.ownerView;return;}
       html.dataset.ownerView=selected?'work':'apps';
@@ -167,7 +193,8 @@
     function update(){
       const next=owner();
       if(!home.classList.contains('active')||doc.hidden)intent++;
-      if(next!==scope){intent++;scope=next;selected='';unread=0;missed=false;}
+      if(next!==scope){intent++;scope=next;selected='';}
+      connectContact();
       for(const item of nativeMenu){
         const label=text(item.dataset.ownerAction);
         if(item.lastChild.textContent!==label)item.lastChild.textContent=label;
@@ -200,9 +227,9 @@
     root.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!event.defaultPrevented&&returnToApps())event.preventDefault();
     });
-    const connect=()=>{root.WFPush?.subscribe(counts);update();root.WFChatEntry?.refresh();};
+    const connect=()=>{root.WFPush?.subscribe(counts);update();};
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();
     update();return update;
   }
-  root.WFManagementDashboard=Object.freeze({mount,artwork,back:()=>returnToApps?.(),messages:(n,missed)=>displayMessages?.(n,missed)});
+  root.WFManagementDashboard=Object.freeze({mount,artwork,back:()=>returnToApps?.()});
 })(window);

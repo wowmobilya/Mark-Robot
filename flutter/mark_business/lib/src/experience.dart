@@ -66,6 +66,13 @@ class BusinessLook {
     'Vérifiez votre connexion et réessayez.',
     'Проверьте соединение и повторите попытку.',
   ]);
+  String get resumeWarning => _pick(const [
+    'تأخّر ظهور الصفحة. سنحاول استعادتها تلقائيًا. إعادة تحميلها يدويًا قد تفقدك التعديلات غير المحفوظة.',
+    'The page is slow to return. We will keep checking. Reloading manually may discard unsaved changes.',
+    'Sayfanın dönmesi gecikti. Kontrol sürüyor. Elle yeniden yükleme kaydedilmemiş değişiklikleri silebilir.',
+    'La page tarde à revenir. La vérification continue. Un rechargement manuel peut effacer vos modifications non enregistrées.',
+    'Страница долго открывается. Проверка продолжается. При ручной перезагрузке можно потерять несохранённые изменения.',
+  ]);
   String get crashed => _pick(const [
     'توقفت الشاشة. قد تحتاج إلى إعادة إدخال ما لم تحفظه.',
     'The screen stopped. Unsaved edits may need to be entered again.',
@@ -98,86 +105,61 @@ class BusinessLook {
   );
 }
 
-class BusinessStartup extends StatefulWidget {
+class BusinessStartup extends StatelessWidget {
   final BusinessLook look;
-  final bool failed, slow, crashed;
+  final bool failed, slow, crashed, recovering;
   final VoidCallback retry, open;
   const BusinessStartup(
     this.look, {
     super.key,
     required this.failed,
     required this.slow,
+    this.recovering = false,
     required this.crashed,
     required this.retry,
     required this.open,
   });
   @override
-  State<BusinessStartup> createState() => _StartupState();
-}
-
-class _StartupState extends State<BusinessStartup>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final l = widget.look;
-    final animate =
-        !l.reduced &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        !widget.failed &&
-        TickerMode.valuesOf(context).enabled;
-    if (animate && !_pulse.isAnimating) _pulse.repeat();
-    if (!animate && _pulse.isAnimating) _pulse.stop();
+    final l = look;
     return Directionality(
       textDirection: l.direction,
       child: ColoredBox(
         color: l.dark ? const Color(0xff111215) : const Color(0xffffffff),
         child: LayoutBuilder(
           builder: (context, box) {
-            final size = math.min(
-              box.maxWidth - 32,
-              (box.maxHeight - (widget.failed || widget.slow ? 260 : 166))
-                  .clamp(110.0, 276.0),
-            );
+            final recovery = slow || failed || recovering;
+            final shortest = math.min(box.maxWidth, box.maxHeight);
+            final size = math.min(shortest * .56, recovery ? 108.0 : 244.0);
             return Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    l.logo(size),
-                    if (!widget.failed)
-                      RepaintBoundary(
-                        child: CustomPaint(
-                          size: const Size(148, 34),
-                          painter: _Rings(animate ? _pulse : null),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
+                    if (!recovering) ...[
+                      l.logo(size),
+                      const SizedBox(height: 12),
+                    ],
                     Semantics(
                       liveRegion: true,
                       child: Text(
                         l.name,
-                        style: l.type(16, 610),
+                        style: l.type(22, 760),
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    if (widget.slow || widget.failed) ...[
+                    if (recovery) ...[
                       const SizedBox(height: 16),
-                      if (widget.failed)
+                      if (failed || recovering)
                         Semantics(
                           liveRegion: true,
                           child: Text(
-                            widget.crashed ? l.crashed : l.problem,
+                            recovering
+                                ? l.resumeWarning
+                                : crashed
+                                ? l.crashed
+                                : l.problem,
                             style: l.type(14, 470, l.muted),
                             textAlign: TextAlign.center,
                           ),
@@ -194,11 +176,11 @@ class _StartupState extends State<BusinessStartup>
                               backgroundColor: l.accent,
                               foregroundColor: Colors.white,
                             ),
-                            onPressed: widget.retry,
+                            onPressed: retry,
                             child: Text(l.retry),
                           ),
                           TextButton(
-                            onPressed: widget.open,
+                            onPressed: open,
                             child: Text(l.browser, style: l.type(14, 550)),
                           ),
                         ],
@@ -213,44 +195,6 @@ class _StartupState extends State<BusinessStartup>
       ),
     );
   }
-}
-
-// Same radii, stagger and easing as WOW CHAT's StartupRings.
-class _Rings extends CustomPainter {
-  final Animation<double>? pulse;
-  _Rings(this.pulse) : super(repaint: pulse);
-  @override
-  void paint(Canvas c, Size size) {
-    final paint = Paint()..style = PaintingStyle.stroke;
-    const colors = [0xff4285f4, 0xffe85d55, 0xffe6ac20, 0xff20a565];
-    for (int i = 0; i < 4; i++) {
-      final t = ((pulse?.value ?? 0) * 1500 - i * 155 + 1500) % 1500;
-      final peak = t <= 390 ? t / 390 : (825 - t) / 435;
-      final scale =
-          1 +
-          (peak <= 0 || pulse == null
-              ? 0.0
-              : .36 * (1 - math.cos(math.pi * peak)));
-      final center = Offset(size.width / 2 + (i - 1.5) * 30, size.height / 2);
-      c.drawCircle(
-        center + const Offset(0, 1.5),
-        5.5 * scale,
-        paint
-          ..color = Color(colors[i]).withAlpha(51)
-          ..strokeWidth = 4 * scale,
-      );
-      c.drawCircle(
-        center,
-        5.5 * scale,
-        paint
-          ..color = Color(colors[i])
-          ..strokeWidth = 3 * scale,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Rings old) => old.pulse != pulse;
 }
 
 class BusinessExit extends StatelessWidget {

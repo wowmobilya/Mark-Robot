@@ -95,7 +95,47 @@
       return {reply,data};
     }finally{clearTimeout(deadline);if(sessionRequest===controller)sessionRequest=null;}
   }
+  let founderMessages=null,founderKey='',pendingContact=null;
+  const contactId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+  const founderScope=()=>token&&adminUserId&&!sessionPaused?JSON.stringify([authEpoch,adminUserId]):'';
+  function releaseFounderContact(){
+    founderMessages?.dispose();founderMessages=null;founderKey='';
+  }
+  function ensureFounderContact(){
+    const here=founderScope(),key=here+'/'+lang.value;
+    if(!here||!window.WFFounderMessages)return;
+    if(founderKey!==key){
+      releaseFounderContact();
+      const current=()=>founderScope()===here&&founderKey===key;
+      founderKey=key;
+      founderMessages=window.WFFounderMessages.mount({founder:true,lang:lang.value,scope:founderScope,
+        request:(action,params)=>request(action,params,current)});
+    }
+    if(pendingContact&&founderMessages){
+      const notice=pendingContact;pendingContact=null;
+      if(notice.kind==='founder.call')founderMessages.refresh();
+      else founderMessages.open(notice.workspaceId);
+    }
+  }
+  function founderNotice(data){
+    if(!contactId(data?.workspaceId)||!contactId(data.contactId)||!['founder.call','founder.message'].includes(data.kind))return;
+    pendingContact={workspaceId:data.workspaceId,kind:data.kind};
+    if(founderMessages&&founderScope())ensureFounderContact();
+  }
+  function founderLink(){
+    const match=/^#founder-contact\/([^/]+)\/([^/]+)\/(founder\.message|founder\.call)$/.exec(location.hash);
+    if(!match)return;
+    history.replaceState(history.state,'',location.pathname+location.search+'#home');
+    founderNotice({workspaceId:match[1],contactId:match[2],kind:match[3]});
+  }
+  founderLink();
+  window.addEventListener('hashchange',founderLink);
+  navigator.serviceWorker?.addEventListener?.('message',event=>{
+    if(event.origin!==location.origin||event.data?.type!=='wow-founder-open')return;
+    founderNotice(event.data);
+  });
   function pauseSession(){
+    releaseFounderContact();
     if(!token)return;tilawaHub?.close();sessionPaused=true;content.hidden=true;content.inert=true;headerActions.hidden=true;
     content.querySelectorAll('dialog.ac-dialog[open]').forEach(dialog=>dialog.close());
     window.WFPlatformAccountPassword?.close();window.WFPlatformCompanyInspector?.close();window.WFLocationShare?.close();companyProfilePanel?.close();companyProfilePanel=null;
@@ -109,7 +149,7 @@
     sessionPaused=false;content.hidden=false;content.inert=false;headerActions.hidden=false;
     content.style.removeProperty('display');headerActions.style.removeProperty('display');
     delete content.dataset.sessionState;
-    tilawaHub?.show();tilawaHub?.refresh();
+    tilawaHub?.show();tilawaHub?.refresh();ensureFounderContact();
     failureIndex=null;status.textContent='';
     if(content.querySelector('.platform-company-page[data-company-view=apps]:not([hidden])')&&!companyProfilePanel)showDestination?.();
   }
@@ -210,7 +250,7 @@
   let companyTranslation=null;
   let manufacturingControl=null;
   let manufacturingLanguage=null,requestQueue=null;
-  function clear(){tilawaHub?.dispose();tilawaHub=null;requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
+  function clear(){pendingContact=null;releaseFounderContact();tilawaHub?.dispose();tilawaHub=null;requestQueue?.dispose();requestQueue=null;sectionCenter?.dispose();sectionCenter=null;market?.dispose();market=null;marketHistory.clear();companyMonitor?.dispose();companyMonitor=null;smartHome?.dispose();smartHome=null;appDrafts.clear();sessionRequest?.abort();sessionRequest=null;clearTimeout(sessionExpiryTimer);sessionExpiry=0;sessionPaused=false;pendingContinuationId='';resuming=null;bearerContinuation=null;content.hidden=false;content.inert=false;content.style.removeProperty('display');headerActions.style.removeProperty('display');delete content.dataset.sessionState;manufacturingControl?.dispose();manufacturingControl=null;manufacturingLanguage=null;window.WFPlatformAudio?.setSpeechUser?.(null);companyTranslation?.dispose();companyTranslation=null;window.WFLocationShare?.close();window.WFPlatformAccountPassword?.close();loginExperience?.dispose();loginExperience=null;serverRobot?.dispose();serverRobot=null;hostingBilling?.dispose();hostingBilling=null;ownerAlerts?.dispose();ownerAlerts=null;remoteClock?.dispose();remoteClock=null;subscriptionClocks?.dispose();subscriptionClocks=null;companyProfilePanel?.close();companyProfilePanel=null;window.WFPlatformCompanyInspector?.close();window.WFPlatformShell?.reset();brandList?.dispose();brandList=null;authEpoch++;rememberedId='';showDestination=null;supportInbox?.dispose();supportInbox=null;supportAlerts={enabled:false,seen:new Set()};scanner?.dispose();scanner=null;failureIndex=null;generation++;clearTimeout(expiryTimer);token='';adminUserId='';verifiedName='';offset=0;setup=null;draft=null;content.replaceChildren();status.textContent='';}
   const authWords={
     ar:['تحقق من اسم المستخدم وكلمة المرور.','محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.','تعذّر الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.','يحتاج هذا الحساب إلى صلاحية مؤسس المنصة لإدارة الشركات.','انتهت جلسة الدخول. سجّل الدخول مجددًا.','إلغاء','تعديل الاسم'],
     en:['Check your username and password.','Too many attempts. Wait a moment before trying again.','Could not reach the server. Check your network and try again.','This account needs platform founder access to manage companies.','Your session expired. Sign in again.','Cancel','Rename'],
@@ -1247,6 +1287,7 @@
     if(!current()||manufacturingControl!==activeView||manufacturingControl?.hasUnsavedChanges?.())return;
     if(manufacturingControl&&!manufacturingControl.canLeave())return;
     const state={...result,companies:result.companies.slice(0,directoryPageSize)};
+    ensureFounderContact();
     // Only a current successful read may replace the rendered authority scope.
     // A workspace opened or edited while waiting keeps its view and draft.
     const ticket=++generation;
@@ -1837,6 +1878,15 @@
       details.className='platform-company-tools';tools.className='platform-company-actions-grid';details.open=true;
       details.append(summary,tools);detail.append(details);
       if(window.WFPlatformManufacturing){const production=el('a',window.WFPlatformManufacturing.title(lang.value));production.href='#manufacturing/'+company.id;production.className='platform-tool-link platform-tool-manufacturing';tools.append(production);}
+      if(founderMessages){
+        const contact=el('button',window.WFFounderMessages.label(lang.value,true));contact.type='button';
+        contact.className='platform-tool-link platform-tool-contact';contact.setAttribute('aria-haspopup','dialog');
+        contact.prepend(window.WFFounderMessages.icon());contact.disabled=!active;
+        contact.onclick=()=>{
+          if(ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&founderScope()&&active)founderMessages?.open(company.id);
+        };
+        actions.append(contact);
+      }
       brandList?.attach(row,details,company);
       const accounts=el('button',sale(12));accounts.type='button';accounts.onclick=()=>window.WFPlatformCompanyInspector?.open({company,request,language:lang.value,section:'accounts'});accounts.className='platform-tool-link platform-tool-accounts';tools.append(accounts);
       const passwordTool=window.WFPlatformAccountPassword,passwordButton=el('button',passwordTool?.label(lang.value)||passwordWords[lang.value][0]);
