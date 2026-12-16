@@ -86,7 +86,7 @@ test('company statuses are lazy, scoped, accessible and responsive in all five l
 test('post validates media, retries with one request id and guards stale media results',async t=>{
  const page=await setup(t);
  await page.locator('[data-action=add]').tap();
- const input=page.locator('input[type=file]');
+ const input=page.locator('input[data-source=gallery]');
  await input.setInputFiles({name:'text.txt',mimeType:'text/plain',buffer:Buffer.from('text')});
  const send=page.locator('[data-action=send]');
  assert(await send.isDisabled());
@@ -164,4 +164,85 @@ test('the open status closes at its own expiry and clears its media',async t=>{
  await page.getByText('Status expired').waitFor();
  assert.equal(await page.locator('.ws-stage img').count(),0);
  assert.equal(await page.locator('.ws-row').count(),2);
+});
+test('catch up plays only fresh items in the selected category, in queue order',async t=>{
+ const page=await setup(t);
+ await page.evaluate(()=>{
+  rows.push({...rows[0],id:crypto.randomUUID(),seen:true,name:'Already seen'});
+  rows.push({...rows[0],id:crypto.randomUUID(),name:'Second update'});
+  show('en');
+ });
+ const filters=page.locator('.ws-filters');
+ assert.deepEqual(await filters.locator('svg').evaluateAll(nodes=>nodes.map(node=>node.dataset.symbol)),['all','work','issue','done']);
+ assert.equal(await page.locator('.ws-ring [data-symbol=video]').count(),1);
+ assert.equal(await page.locator('.ws-ring [data-symbol=image]').count(),4);
+ await filters.locator('[data-action=done]').tap();
+ assert.equal(await page.locator('[data-action=catchUp]').count(),0);
+ await filters.locator('[data-action=work]').tap();
+ assert.equal(await page.locator('.ws-row').count(),3);
+ assert.equal(await page.locator('[data-action=catchUp] [data-symbol=catchUp]').count(),1);
+ await page.locator('[data-action=catchUp]').tap();
+ await page.waitForFunction(()=>requests.filter(r=>r.action==='view').length===1);
+ assert.equal(await page.locator('.ws-counter').textContent(),'1 / 2');
+ await page.locator('[data-action=next]').tap();
+ await page.waitForFunction(()=>requests.filter(r=>r.action==='view').length===2);
+ assert.equal(await page.locator('h2').textContent(),'Second update');
+ assert(await page.locator('[data-action=next]').isDisabled());
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('[data-action=catchUp]').count(),0);
+ assert(await page.evaluate(()=>requests.filter(r=>r.action==='media').map(r=>r.id).join()===rows[0].id+','+rows.at(-1).id));
+});
+test('gallery, photo and recording are separate single file choices with reversible previews',async t=>{
+ const page=await setup(t);
+ const action=key=>page.locator('[data-action='+key+']');
+ for(const [width,height,lang] of [[390,844,'ar'],[320,568,'fr'],[667,320,'ru'],[820,1180,'tr'],[1366,768,'en']]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(l=>{document.documentElement.dataset.theme=l==='ru'?'dark':'light';show(l);},lang);
+  await action('add').tap();
+  assert(await page.locator('.ws-body').evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+  const sources=page.locator('.ws-sources button');
+  assert.equal(await sources.count(),3);
+  assert(await sources.evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44&&n.getBoundingClientRect().width>=44&&n.scrollWidth<=n.clientWidth+1&&n.querySelector('svg[data-symbol]'))));
+  assert.equal(await page.locator('.ws-choices button svg').count(),5);
+  await shot(page,'sources-'+lang);
+ }
+ const choose=async(key,accept,capture,fixture)=>{
+  const [dialog]=await Promise.all([page.waitForEvent('filechooser'),action(key).tap()]);
+  assert.equal(dialog.isMultiple(),false);
+  assert.equal(await dialog.element().getAttribute('accept'),accept);
+  assert.equal(await dialog.element().getAttribute('capture'),capture);
+  await dialog.setFiles(fixture);
+ };
+ const picture=path.resolve(__dirname,'../chat/icon-192.png');
+ const video=path.resolve(__dirname,'fixtures/one-second-pattern.webm');
+ await choose('snap','image/*','environment',picture);
+ await page.waitForFunction(()=>document.querySelector('.ws-preview img')?.naturalWidth>0);
+ await page.locator('textarea').fill('Draft caption');
+ await action('issue').tap();
+ await action('change').tap();
+ await choose('record','video/*','environment',video);
+ await page.waitForFunction(()=>document.querySelector('.ws-preview video')?.readyState>=1);
+ assert.equal(await page.locator('.ws-preview img').count(),0);
+ await action('clear').tap();
+ assert.equal(await page.locator('.ws-preview video').count(),0);
+ assert(await action('send').isDisabled());
+ assert.equal(await page.locator('textarea').inputValue(),'Draft caption');
+ assert.equal(await action('issue').getAttribute('aria-pressed'),'true');
+ await choose('gallery','image/jpeg,image/png,image/webp,video/mp4,video/webm',null,picture);
+ await action('change').tap();
+ await choose('record','video/*','environment',[]);
+ assert.equal(await page.locator('.ws-preview img').count(),1);
+ await action('clear').tap();
+ await page.locator('input[data-source=gallery]').setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')});
+ await page.getByText('Unable to display media').waitFor();
+ assert(await action('send').isDisabled());
+ await page.locator('.ws-body').evaluate(async node=>{
+  const dataTransfer=new DataTransfer();
+  const png=await new Promise(resolve=>document.createElement('canvas').toBlob(resolve));
+  dataTransfer.items.add(new File([png],'picture.png',{type:'image/png'}));
+  node.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+ });
+ await page.waitForFunction(()=>document.querySelector('.ws-preview img')?.naturalWidth>0);
+ assert(await action('send').isEnabled());
+ assert.equal(await page.evaluate(()=>requests.some(r=>r.action==='post')),false);
 });

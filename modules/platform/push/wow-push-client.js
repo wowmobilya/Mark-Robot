@@ -410,7 +410,14 @@
     else root.WFModules.open(dest.route,dest.params);
     return true;
   }
-  let nativeAnswer=null,nativeCallback=null;
+  let nativeAnswer=null,nativeCallback=null,nativeMessage=null;
+  function takeNativeMessage(callId,roomId){
+    const reply=nativeMessage;
+    if(!reply||callId!==reply.callId||roomId!==reply.roomId)return false;
+    nativeMessage=null;
+    return reply.expiresAtMs>Date.now()&&same(reply.identity,accountIdentity())&&
+      reply.bindingId===device.binding?.bindingId&&device.binding?.active===true&&!!access?.can?.('chat.edit');
+  }
   function takeNativeCallback(eventId) {
     const callback=nativeCallback;
     if(!callback || callback.eventId!==eventId)return null;
@@ -463,7 +470,10 @@
     const params={roomId:notice.roomId,callId:notice.callId};
     const destination=store.target({kind:'call',route:'chat',params});
     if(!destination)return false;
-    if(notice.answered===true && ['audio','video'].includes(notice.media))
+    if(notice.messageRequested===true&&notice.answered!==true&&access.can('chat.edit')){
+      nativeAnswer=null;
+      nativeMessage={...params,expiresAtMs:notice.expiresAtMs,identity,bindingId:binding.bindingId};
+    }else if(notice.answered===true && ['audio','video'].includes(notice.media))
       nativeAnswer={...params,media:notice.media,expiresAtMs:notice.expiresAtMs,identity,bindingId:binding.bindingId};
     // The call manager verifies membership and invitation state with the
     // current session when opening. A notification never starts capture.
@@ -536,6 +546,6 @@
   root.addEventListener?.('load',()=>{openFromAddress().catch(()=>{});},{once:true});
   if (root.MutationObserver) new root.MutationObserver(refresh).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   const ready = Promise.allSettled([cloud?.ready, access?.ready]).then(() => { started = true; sessionChanged(); return flight; });
-  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, takeNativeAnswer, takeNativeCallback, getSnapshot: snapshot,
+  return Object.freeze({ready, refresh, enable, disable, test, beforeSignOut, openEntry, openNativeEvent, takeNativeAnswer, takeNativeMessage, takeNativeCallback, getSnapshot: snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }});
 });

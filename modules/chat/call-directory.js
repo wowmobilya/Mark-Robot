@@ -5,6 +5,8 @@
     calls:['المكالمات','Calls','Aramalar','Appels','Звонки'],back:['العودة إلى الدردشات','Back to chats','Sohbetlere dön','Retour aux discussions','Назад к чатам'],
     all:['الكل','All','Tümü','Tous','Все'],missed:['فائتة','Missed','Cevapsız','Manqués','Пропущенные'],
     answered:['تم الرد','Answered','Yanıtlanan','Répondus','С ответом'],
+    noUnanswered:['لا توجد مكالمات صادرة دون إجابة.','No unanswered outgoing calls.','Yanıtsız giden arama yok.','Aucun appel sortant sans réponse.','Нет исходящих звонков без ответа.'],
+    noDeclined:['لا توجد مكالمات مرفوضة.','No declined calls.','Reddedilen arama yok.','Aucun appel refusé.','Нет отклонённых звонков.'],
     noAnswered:['لا توجد مكالمات تم الرد عليها.','No answered calls.','Yanıtlanan arama yok.','Aucun appel répondu.','Нет звонков с ответом.'],
     incoming:['واردة','Incoming','Gelen','Entrant','Входящий'],outgoing:['صادرة','Outgoing','Giden','Sortant','Исходящий'],
     completed:['مكتملة','Completed','Tamamlandı','Terminé','Завершён'],declined:['مرفوضة','Declined','Reddedildi','Refusé','Отклонён'],
@@ -24,7 +26,11 @@
     unavailable:['تعذّر بدء المكالمة. تحقق من الاتصال وتوفر المشاركين.','Could not start the call. Check your connection and participant availability.','Arama başlatılamadı. Bağlantıyı ve katılımcıları kontrol edin.','Impossible de démarrer l’appel. Vérifiez la connexion et les participants.','Не удалось начать звонок. Проверьте связь и доступность участников.']
   };
   const paths={audio:'M20 16v3a2 2 0 0 1-2.3 2C9 20 4 15 3 6.3A2 2 0 0 1 5 4h3l2 5-2 2a15 15 0 0 0 5 5l2-2z',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
-    incoming:'M18 6 6 18m0-8v8h8',outgoing:'M6 18 18 6m-8 0h8v8',missed:'m3 7 7 7 9-9m-7 0h7v7',back:'m14 5-7 7 7 7',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',check:'m5 12 5 5L20 7'};
+    all:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2',
+    answered:'M21 11.5v.5a9 9 0 1 1-5-8M8 11.5l4 4 9-10',
+    unanswered:'M4 11a8 8 0 0 1 8-8m1 5h7V1.5m0 6.5-5-5M3.5 20.5l3.7-2.1.3-2.7c3-1.1 6-1.1 9 0l.3 2.7 3.7 2.1 1.2-2.3c1.1-6.6-20.5-6.6-19.4 0z',
+    declined:'M9 3l6 6m0-6L9 9M3.5 20.5l3.7-2.1.3-2.7c3-1.1 6-1.1 9 0l.3 2.7 3.7 2.1 1.2-2.3c1.1-6.6-20.5-6.6-19.4 0z',
+    incoming:'M18 6 6 18m0-8v8h8',outgoing:'M6 18 18 6m-8 0h8v8',missed:'M20 4l-8 7-8-7m6 0H4v6M3.5 21l3.7-2.1.3-2.7c3-1.1 6-1.1 9 0l.3 2.7 3.7 2.1 1.2-2.3c1.1-6.6-20.5-6.6-19.4 0z',back:'m14 5-7 7 7 7',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',check:'m5 12 5 5L20 7'};
   function disposition(item,me){
     if(item.callerId===me||!Object.hasOwn(item,'selfJoinedAt'))return item.status;
     if(item.selfParticipantStatus==='declined')return 'declined';
@@ -58,14 +64,26 @@
       if(!page)return;if(!permitted()){close();return;}
       const header=el('header',null,'wf-call-directory-head'),back=button(tr('back'),close,'wf-directory-icon wf-directory-back','back');
       header.append(back,el('h1',tr('calls')),button(tr('refresh'),()=>load(true),'wf-directory-icon','refresh'));
-      const toolbar=el('div',null,'wf-call-directory-filters');for(const k of ['all','missed','answered']){
-        const b=button(tr(k),()=>{filter=k;limit=60;render();});b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);}
+      const toolbar=el('div',null,'wf-call-directory-filters');
+      toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label',tr('calls'));
+      for(const k of ['all','missed','unanswered','answered','declined']){
+        const b=button(tr(k),()=>{
+          if(filter===k)return;
+          filter=k;limit=60;render();
+          const scroll=page?.querySelector('.wf-directory-scroll');
+          if(scroll)scroll.scrollTop=0;
+          page?.querySelector('[data-call-filter="'+k+'"]')?.focus({preventScroll:true});
+        },'wf-directory-filter',k);
+        b.dataset.callFilter=k;b.append(el('span',tr(k)));b.setAttribute('aria-pressed',String(k===filter));toolbar.append(b);
+      }
       const status=el('p',null,'wf-directory-status');status.setAttribute('role','status');
       status.textContent=[(stale||!online())&&tr('saved'),uncached&&tr('uncached'),failed&&tr('failed')].filter(Boolean).join(' · ');
       status.hidden=!status.textContent;
       const list=el('div',null,'wf-directory-list'),visible=records.filter(({item})=>{
         const outcome=disposition(item,userId());
         if(filter==='answered')return outcome==='completed';
+        if(filter==='declined')return outcome==='declined';
+        if(filter==='unanswered')return outcome==='missed'&&item.callerId===userId();
         return filter==='all'||(outcome==='missed'&&item.callerId!==userId());
       });
       const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
@@ -84,7 +102,7 @@
         const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.outcome=outcome;row.dataset.medium=item.kind;row.dataset.callId=item.id;
         addAvatar(row,room);
         const info=el('div',null,'wf-directory-info'),name=el('strong',roomName(room));name.dir='auto';
-        const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
+        const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':outcome==='missed'?'unanswered':outcome==='declined'?'declined':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
         const seconds=outcome==='completed'?duration(item,room):null;if(seconds!==null){const s=Math.max(0,Math.floor(seconds));detail.append(' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
         const when=el('time',dates.format(new Date(item.createdAt)));when.dateTime=item.createdAt;
         info.append(name,detail,when);row.append(info);
@@ -94,7 +112,7 @@
         }else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
         list.append(row);
       }
-      if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr({all:'empty',missed:'noMissed',answered:'noAnswered'}[filter]),'wf-directory-empty'));
+      if(!visible.length&&!loading&&!failed&&!uncached)list.append(el('p',tr({all:'empty',missed:'noMissed',answered:'noAnswered',unanswered:'noUnanswered',declined:'noDeclined'}[filter]),'wf-directory-empty'));
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
       const previous=page.querySelector('.wf-directory-scroll')?.scrollTop||0,scroll=el('div',null,'wf-directory-scroll');

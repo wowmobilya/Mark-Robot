@@ -111,3 +111,15 @@ test('one explicit invoice command scopes the attachment, buyer, grants and inde
  const statuses=await f.db.query("select status from wow_mail.invoice_deliveries where invoice_id='507'::jsonb");
  assert.deepEqual(statuses.rows.map(row=>row.status),['cancelled','cancelled']);
 });
+
+test('a pro forma attachment shows actual excess, full or partial payment, without adding the deposit twice',async()=>{
+ const base={number:'TEST-OVERPAY',date:'2026-12-16',buyer:'Buyer',issuer:'Seller',currency:'USD',language:'en',rate:1,issuedAt:'2026-12-16T09:00:00Z',
+   lines:[{name:'Table',qty:5,priceUSD:10,totalUSD:50}],subtotal:50,discount:10,tax:0,total:40,balance:0};
+ for(const [paid,expected,label] of [[5000,'4,960.00','Customer credit'],[40,'0.00','Balance due'],[39.99,'0.01','Balance due'],[40.01,'0.01','Customer credit']]){
+   const text=pdfText((await renderPdf({...base,deposit:paid,paid})).pdf);
+   assert.ok(text.includes(label)&&text.includes('USD '+expected),text);
+   if(paid>40)assert.doesNotMatch(text,/Balance due/);
+ }
+ const eur=pdfText((await renderPdf({...base,deposit:5000,paid:5000,rate:.92,currency:'EUR'})).pdf);
+ assert.match(eur,/EUR 4,563\.20/);
+});

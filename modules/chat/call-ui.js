@@ -28,6 +28,8 @@
   effectsFailed:['تعذّر تشغيل المؤثرات على هذا الجهاز.','Video effects are unavailable on this device.','Bu cihazda video efektleri kullanılamıyor.','Les effets vidéo sont indisponibles sur cet appareil.','На этом устройстве видеоэффекты недоступны.'],
   audio:['اتصال صوتي','Voice call','Sesli ara','Appel vocal','Голосовой звонок'],
   video:['اتصال فيديو','Video call','Görüntülü ara','Appel vidéo','Видеозвонок'],
+  replyCaller:['مراسلة','Message','Mesaj','Message','Написать'],
+  swipeAnswer:['اسحب للأعلى للرد','Swipe up to answer','Yanıt için yukarı kaydır','Glisser pour répondre','Ответить свайпом вверх'],
   inbound:['مكالمة واردة','Incoming call','Gelen arama','Appel entrant','Входящий вызов'],
   ringing:['جارٍ الرنين…','Ringing…','Çalıyor…','Sonnerie…','Вызов…'],
   connected:['متصل','Connected','Bağlandı','Connecté','Соединено'],
@@ -105,6 +107,7 @@
   remoteAudio:['كتم صوت الطرف الآخر','Mute incoming audio','Karşı tarafın sesini kapat','Couper le son reçu','Выключить звук собеседника'],
   unremoteAudio:['تشغيل صوت الطرف الآخر','Play incoming audio','Karşı tarafın sesini aç','Activer le son reçu','Включить звук собеседника'],
   incomingAudio:['صوت الطرف الآخر','Incoming audio','Gelen ses','Son reçu','Звук собеседника'],
+  speakerAfterAnswer:['مكبر الصوت متاح بعد الرد','Speaker available after answer','Hoparlör yanıtlandıktan sonra kullanılabilir','Haut-parleur disponible après la réponse','Динамик доступен после ответа'],
   loudspeaker:['مكبر الصوت','Speaker','Hoparlör','Haut-parleur','Динамик'],
   callVideo:['فيديو','Video','Video','Vidéo','Видео'],
   moreTools:['المزيد','More','Diğer','Plus','Ещё'],
@@ -131,7 +134,7 @@
   weakNetwork:['الشبكة ضعيفة','Weak connection','Bağlantı zayıf','Connexion faible','Слабая связь'],
   steadyNetwork:['تحسّن الاتصال','Connection improved','Bağlantı düzeldi','Connexion rétablie','Связь улучшилась']
  };
- function mount({container,historyContainer,api,invitation,lang=()=>root.document?.documentElement.lang||'ar'}){
+ function mount({container,historyContainer,api,invitation,messageCaller,lang=()=>root.document?.documentElement.lang||'ar'}){
   const doc=container.ownerDocument||root.document;
   const layout=doc.createElement('section'),panel=doc.createElement('dialog'),head=doc.createElement('header');
   const avatar=doc.createElement('div'),kindLabel=doc.createElement('small'),stage=doc.createElement('div'),problem=doc.createElement('p');
@@ -167,7 +170,8 @@
   collapse.type=restore.type=compactMic.type=compactRetry.type=compactCamera.type=compactEnd.type='button';collapse.className='wf-call-collapse';bar.className='wf-call-restore';bar.hidden=true;
   compactRetry.dataset.callCompact='retryMic';compactMic.dataset.callCompact='mic';compactCamera.dataset.callCompact='camera';compactEnd.dataset.callCompact='end';
   const compactMicStatus=doc.createElement('span');compactMicStatus.className='wf-call-mic-announcement';compactMicStatus.setAttribute('role','status');
-  bar.append(restore,compactMicStatus,compactCamera,compactRetry,compactMic,compactEnd);
+  const compactOutput=doc.createElement("button");compactOutput.type="button";compactOutput.dataset.callCompact="output";compactOutput.hidden=true;
+  bar.append(restore,compactMicStatus,compactOutput,compactCamera,compactRetry,compactMic,compactEnd);
   collapse.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   collapse.onclick=()=>{minimized=true;render();restore.focus({preventScroll:true});};
   restore.onclick=()=>{minimized=false;render();collapse.focus({preventScroll:true});};
@@ -212,10 +216,14 @@
     if(nativeRing&&(!invited||nativeRing.id!==c?.id))stopNativeRing();
     if(invited&&!doc.hidden&&nativeRing?.id!==c.id){nativeRing=c;audioRequest('ring',c);}
   }
+  function joinedForRoute(c){
+    const session=api.getSession?.();
+    return session?.authenticated===true&&c?.status==='active'&&c.participants?.some(p=>p.id===session.userId&&p.status==='joined');
+  }
   async function nativeRoute(detail){
-    const c=lastState?.call;if(!nativeAudio||disposed||!c||c.status!=='active'||detail?.callId!==c.id)return;
+    const c=lastState?.call;if(!nativeAudio||disposed||!joinedForRoute(c)||detail?.callId!==c.id)return;
     nativeSpeaker=detail.ready===true&&typeof detail.speaker==='boolean'?detail.speaker:null;
-    nativeRouteLabel=typeof detail.label==='string'?detail.label.slice(0,80):'';
+    nativeRouteLabel=detail.ready===true&&typeof detail.label==='string'?detail.label.slice(0,80):'';
     if(detail.ready!==true){nativeVerified='';holdAudio('outputChanged');render();return;}
     if(nativeVerified===c.id){render();return;}nativeVerified=c.id;
     outputHelp=true;await acceptCurrentOutput(c.id);
@@ -380,6 +388,7 @@
   const timestamp=value=>new Date(value||Date.now()).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   let effectsPanel=false,moreTools=false;
   const glyphs={
+   replyCaller:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M7 9h10M7 13h6"/>',
    addPerson:'<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 7 0 0 1 13-3m4-6v8m-4-4h8"/>',
    more:'<circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="20" cy="12" r="1.4" fill="currentColor"/>',
    teamCue:'<path d="M6 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-4-6q-1-3 2-2l2 2z"/>',
@@ -982,7 +991,7 @@
   const canChooseOutput=()=>!!root.navigator?.mediaDevices?.selectAudioOutput&&supportsSink();
   async function askForOutput(cid,event){
    if(nativeAudio){
-    if(!event?.isTrusted||lastState?.call?.id!==cid||lastState.call.status!=='active')return;
+    if(!event?.isTrusted||lastState?.call?.id!==cid||!joinedForRoute(lastState.call))return;
     if(nativePickerCall===cid)return;
     if(error?.key==='outputSwitchFailed')error=null;
     nativePickerCall=cid;render();
@@ -1113,8 +1122,7 @@
    panel.dataset.markCallId=c?.id||'';panel.dataset.markRoomId=c?.roomId||'';panel.dataset.markIncoming=ringing?'1':'0';panel.dataset.markOutput=nativeAudio?'1':'0';
    const session=api.getSession?.();
    const inlineInvitation=root.WFChatEntry?.updateIncomingCall?.(session,ringing?c:null)===true;
-   const joined=nativeAudio&&session?.authenticated===true&&c?.status==='active'&&
-     c.participants?.some(p=>p.id===session.userId&&p.status==='joined');
+   const joined=nativeAudio&&joinedForRoute(c);
    const cameraTrack=c?.kind==='video'&&state.localStream?.getVideoTracks().find(track=>track.enabled&&track.readyState==='live');
    // Only a new server lease renews the retained renderer, independent of the phone's wall clock.
    const serverLease=joined&&c.expiresAt?[c.id,session.userId,c.expiresAt].join('|'):'';
@@ -1138,7 +1146,7 @@
    ringer.sync(!doc.hidden&&(outgoing?'outgoing':webIncoming?'incoming':false));
    const routeRevision=joined?[c.id,session.userId,panel.dataset.markCameraActive].join('|'):'';
    if(routeRevision&&routeRevision!==nativeRequested){
-    if(!nativeRequested)nativeSpeaker=null;
+    if(!nativeRequested||presentedId!==c.id){nativeSpeaker=null;nativeRouteLabel='';}
     nativeRequested=routeRevision;
     audioRequest('routeState',c).then(value=>{
      if(value?.status==='handled'&&nativeRequested===routeRevision)nativeRoute({...value,callId:c.id});
@@ -1226,8 +1234,57 @@
       silenceCall();return manager.accept();
      }).catch(reason=>reportError(reason,id));
     }
-    const accept=control('answer',()=>{silenceCall();return manager.accept();},'handset',{cls:'wf-calling-accept',disabled:!!state.busy});
-    dockItems.push(accept,control('reject',()=>{silenceCall();return manager.decline();},'hangup',{cls:'wf-calling-danger'}));
+    const direct=!!caller&&!group&&api.getSession?.()?.authenticated&&messageCaller?.(c.roomId,caller.id);
+    const validInvite=()=>!disposed&&lastState?.call?.id===c.id&&lastState.call.participants?.some(p=>p.id===api.getSession?.()?.userId&&p.status==='invited');
+    const reject=control('reject',()=>{silenceCall();return manager.decline();},'hangup',{cls:'wf-calling-danger'});
+    const accept=control('answer',()=>{if(!validInvite()||lastState.busy)return;silenceCall();return manager.accept();},'handset',
+      {cls:'wf-calling-accept',disabled:!!state.busy,caption:doc.documentElement.hasAttribute('data-wf-chat-app')?t('swipeAnswer'):t('answer')});
+    if(!accept.onpointerdown&&doc.documentElement.hasAttribute('data-wf-chat-app')){
+     let start=null;
+     const skip=click=>{if(click.detail){click.preventDefault();click.stopImmediatePropagation();}};
+     const release=()=>{
+      start=null;accept.removeAttribute('data-dragging');accept.style.removeProperty('--answer-lift');
+     };
+     accept.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0||accept.disabled||start)return;
+      accept.removeEventListener('click',skip,true);
+      start={id:e.pointerId,x:e.clientX,y:e.clientY};
+      accept.setPointerCapture?.(e.pointerId);
+     };
+     accept.onpointermove=e=>{
+      if(!start||start.id!==e.pointerId)return;
+      const lift=Math.max(0,start.y-e.clientY);
+      if(lift<3&&!accept.hasAttribute('data-dragging'))return;
+      accept.setAttribute('data-dragging','');
+      accept.style.setProperty('--answer-lift',-Math.min(52,Math.round(lift*.85))+'px');
+     };
+     accept.onpointercancel=accept.onlostpointercapture=e=>{if(start?.id===e.pointerId)release();};
+     accept.onpointerup=e=>{
+      if(!start||e.pointerId!==start.id)return;
+      const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX);release();
+      if(Math.max(dx,Math.abs(dy))<12)return;
+      // A drag can also produce a click. Keep keyboard activation and the next tap available.
+      accept.addEventListener('click',skip,true);
+      root.setTimeout(()=>accept.removeEventListener('click',skip,true),320);
+      if(dy>=42&&dy>dx&&validInvite()&&!accept.disabled)accept.click();
+     };
+    }
+    if(direct){
+     // A lock-screen reply only takes effect once the active account has loaded
+     // the same direct room and the server has confirmed the invitation.
+     const message=control('replyCaller',()=>{
+      if(!validInvite()||!api.getSession?.()?.authenticated)return;
+      const open=messageCaller?.(c.roomId,caller.id);if(!open)return;
+      collapse.click();return open();
+     },'replyCaller');
+     if(!state.busy&&doc.visibilityState==='visible'&&root.WFPush?.takeNativeMessage?.(c.id,c.roomId)){
+      Promise.resolve().then(()=>{
+       if(!validInvite()||!message.isConnected||doc.visibilityState!=='visible')return;
+       message.click();
+      });
+     }
+     dockItems.push(reject,accept,message);
+    }else dockItems.push(accept,reject);
     if(ringer.needsGesture()&&(root.AudioContext||root.webkitAudioContext))
       utilityItems.push(control('ringSound',event=>Promise.resolve(ringer.unlock(event)).then(render),'speaker'));
    }else{
@@ -1239,13 +1296,15 @@
        if(outputState==='held')return askForOutput(c.id,event);
        if(retryIncoming)return Promise.all(blocked.map(playIncoming));
        pausedByUser=!remoteMuted;remoteMuted=pausedByUser;setIncomingAudio();render();
-     },'speaker',{off:audioPaused,caption:t('incomingAudio'),pressed:audioPaused,disabled:choosingOutput});
+     },'speaker',{symbol:retryIncoming?'play':'earpiece',off:audioPaused,caption:t('incomingAudio'),pressed:audioPaused,disabled:choosingOutput});
      utilityItems.push(incomingAudio);
-     const namedRoute=!!nativeAudio&&nativeRouteLabel;
+     // Keep the action in place regardless of the current output. Only the
+     // Android route confirmation can light the speaker, never the tap itself.
      const output=control(nativeAudio||canChooseOutput()?'audioOutput':'deviceOutput',event=>askForOutput(c.id,event),'output',{
-      name:namedRoute?t('audioOutput')+' · '+nativeRouteLabel:undefined,caption:namedRoute?nativeRouteLabel:t(c.kind==='audio'?'loudspeaker':'audioOutput'),
-      symbol:nativeAudio?(nativeSpeaker===true?'speaker':nativeSpeaker===false?'earpiece':'output'):c.kind==='audio'?'speaker':'output',
-      pressed:nativeAudio&&typeof nativeSpeaker==='boolean'?nativeSpeaker:undefined,disabled:choosingOutput||enumeratingOutputs||nativePickerCall===c.id
+      name:nativeAudio?[t('loudspeaker'),nativeRouteLabel].filter(Boolean).join(' · '):undefined,
+      caption:t('loudspeaker'),symbol:'speaker',
+      pressed:nativeAudio&&typeof nativeSpeaker==='boolean'?nativeSpeaker:undefined,
+      disabled:!!(nativeAudio&&!joined||choosingOutput||enumeratingOutputs||nativePickerCall===c.id)
      });
      dockItems.push(output);
      if(outputHelp){
@@ -1327,7 +1386,7 @@
     control('teamCue',()=>chooseCue(c.id),'teamCue',{popup:'dialog',disabled:!state.connected}):null;
    if(videoDock&&signalButton)utilityItems.push(signalButton);
    if(audioDock){
-    const output=findDock('output')||disabledControl('audioOutput','output',{symbol:'speaker',caption:t('loudspeaker')});
+    const output=findDock('output')||disabledControl('speakerAfterAnswer','output',{symbol:'speaker',caption:t('loudspeaker')});
     const video=c.canUpgradeVideo&&state.connected&&typeof manager.switchMode==='function'?
      control(awaiting?'videoPending':'switchVideo',()=>manager.switchMode('video'),'camera',{caption:t('callVideo'),disabled:!!(awaiting||state.upgradeBusy)}):
      disabledControl('noVideoUpgrade','camera',{caption:t('callVideo')});
@@ -1336,7 +1395,7 @@
     const share=disabledControl('noScreenShare','share',{caption:t('shareScreen')}),end=findDock('hangup');
     dockItems=[output,video,mic,more,signalButton||share,end];
    }else if(videoDock){
-    const output=findDock('output')||disabledControl('audioOutput','output');
+    const output=findDock('output')||disabledControl('speakerAfterAnswer','output',{symbol:'speaker',caption:t('loudspeaker')});
     const camera=findDock('camera')||disabledControl('camera','camera',{off:true,pressed:false});
     const flip=findDock('flip')||disabledControl('flipCamera','flip');
     const mic=findDock('mic','retryMic')||disabledControl('mic','mic',{slot:'microphone'});
@@ -1357,6 +1416,20 @@
    problem.hidden=!message;panel.dir=language==='ar'?'rtl':'ltr';
    collapse.setAttribute('aria-label',t('minimize'));collapse.title=t('minimize');
    bar.hidden=!minimized;bar.dir=panel.dir;
+   const routeButton=findDock('output');
+   compactOutput.hidden=!routeButton;
+   if(routeButton){
+    if(!compactOutput.firstChild)compactOutput.innerHTML=glyphSvg('speaker');
+    compactOutput.disabled=routeButton.disabled;
+    for(const attr of ['title','aria-label','aria-pressed'])writeAttribute(compactOutput,attr,routeButton.getAttribute(attr));
+    compactOutput.onclick=event=>{
+     if(!event.isTrusted||disposed||lastState?.call?.id!==c.id||routeButton.disabled||compactOutput.hidden)return;
+     // Browser output confirmation lives in the full dialog. Android can
+     // switch the route directly from the compact bar using this same gesture.
+     if(!nativeAudio){minimized=false;render();routeButton.focus({preventScroll:true});}
+     askForOutput(c.id,event).catch(reason=>reportError(reason,c.id));
+    };
+   }else compactOutput.onclick=null;
    compactMic.hidden=!showMute;compactRetry.hidden=!showRetry;
    compactCamera.hidden=!ownsMicrophone||c.kind!=='video'||!state.localStream;
    const compactStatus=minimized?(error?.key==='retryMicFailed'?t('retryMicFailed'):micNotice):'';
@@ -1556,12 +1629,13 @@
   const startPrivate=(room,kind)=>room?.kind==='direct'?startRoom(room,kind):undefined;
   return Object.freeze({controls,startRoom,startPrivate,selectRoom,timelineRows,timelineCard,renderHistoryInFeed:feedHistory,refresh:()=>manager?.poll(),
    hasActiveCall:()=>!!(lastState?.call||lastState?.busy),updateLanguage:render,receiveInvitation,
-   attach(chatContainer,feed,drawAvatar){
+   attach(chatContainer,feed,drawAvatar,reply){
+    messageCaller=reply;
     controlsContainer=chatContainer;historyContainer=feed;drawRoomAvatar=drawAvatar;chatContainer.append(history);
     return ()=>{
      if(historyContainer!==feed)return;
      feed.querySelector('[data-wf-call-history]')?.remove();
-     controlsContainer=container;historyContainer=null;drawRoomAvatar=null;layout.append(history);
+     controlsContainer=container;historyContainer=null;drawRoomAvatar=null;messageCaller=null;layout.append(history);
      selectRoom(null).catch(()=>{});
     };
    },

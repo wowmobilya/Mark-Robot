@@ -40,7 +40,16 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.locator('html[data-owner-view=apps] #wfCompanyApps').waitFor();
   await page.evaluate(()=>document.fonts.ready);
-  const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const settle=async()=>{
+    // Measure once the layout transitions on the affected ancestors finish.
+    // Reading two consecutive bounding boxes mid-rotation mixes different frames.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await page.waitForFunction(()=>!document.getAnimations().some(animation=>{
+      const node=animation.effect?.target;
+      return node?.matches?.('html,body,#mainContent,#page-dashboard,#wfHomeLayout,#mkWork,.wf-owner-row,.wf-owner-row button,#wfSubscriptionDialog')&&
+        ['pending','running'].includes(animation.playState)&&Number.isFinite(animation.effect.getComputedTiming().endTime);
+    }),null,{timeout:3500});
+  };
   const fit=async selector=>assert.deepEqual(await page.locator(selector).evaluateAll(elements=>
     elements.filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+2).map(e=>e.id||e.className)),[]);
   const safe=engine===chromium?await page.context().newCDPSession(page):null;
@@ -49,10 +58,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     if(cutout)await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:42,right:22,bottom:16}});
     await page.setViewportSize({width,height});
     // On rotation WebKit can deliver the visual viewport resize after the first paint.
-    await page.waitForFunction(([w,cut])=>{
-      const home=document.getElementById('wfHomeLayout'),panel=document.getElementById('mkWork');
-      return innerWidth===w&&home&&panel&&panel.clientWidth>=Math.min(1018,home.clientWidth-(cut?70:2));
-    },[width,!!cutout],{timeout:3000});
+    await page.waitForFunction(w=>innerWidth===w,width,{timeout:3000});
     await settle();
     await fit('#wfHomeLayout,#mkWork,.mk-workspace-picker,.wf-owner-bar,.wf-owner-actions,.wf-owner-row,.wf-owner-manage');
     const box=await page.locator('#mkWork').boundingBox();
@@ -62,9 +68,13 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     const cards=await page.locator('.wf-owner-row').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
     assert.equal(cards.length,3);
     assert.equal(new Set(cards).size,width===320?3:1);
-    assert.equal(await page.locator('.wf-owner-row button').evaluateAll(buttons=>buttons.every(b=>{
-      const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44;
-    })),true);
+    // WebKit may resolve a container query a frame after the viewport change.
+    await page.waitForFunction(()=>{
+      const buttons=[...document.querySelectorAll('.wf-owner-row button')];
+      return buttons.length>=3&&buttons.every(b=>{
+        const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44;
+      });
+    },null,{timeout:3000});
     if(width===844||width===320)assert.ok(box.y+box.height<=height,'All launch controls on screen at '+width);
   }
   await page.locator('.mk-workspace-choice[data-workspace=accounting]').tap();

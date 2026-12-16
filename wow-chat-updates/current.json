@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 22,
-  "versionName": "1.0.21",
-  "size": 14692960,
-  "sha256": "7ccad8ec7911b9a580b2d0177dae47ce73d3b3413506167c2922983d4d0fef83",
+  "versionCode": 23,
+  "versionName": "1.0.22",
+  "size": 14725728,
+  "sha256": "f814c68b4ba2917834d2490039eaae990d17f9e0a8d1162f44fffb0c70a20917",
   "notes": {
-    "en": "WOW Chat starts from files on your phone. Tap a photo to zoom or check a video’s name before playing it. Incoming calls use the caller’s picture when available and allowed. Find Rewards next to Chats and Calls when your company enables it. Share company photos and videos in Status. Authors and the owner can check who has seen each update. In Management, the owner can set the duration and choose who may view or post.",
-    "ar": "يفتح واو شات من ملفات الهاتف. اضغط على الصورة لتكبيرها، وشاهد اسم الفيديو قبل تشغيله. تظهر صورة المتصل عند توفرها وسماح إعدادات الخصوصية. تجد الجوائز بجانب الدردشات والمكالمات عند تفعيلها من صاحب الشركة. شارك صور العمل وفيديوهاته في «الحالات». يستطيع الناشر وصاحب الشركة معرفة من شاهد كل حالة ومن لم يشاهدها. يضبط المالك المدة وصلاحيات المشاهدة والنشر من الإدارة.",
-    "tr": "WOW Chat telefondaki dosyalarla açılır. Fotoğrafa dokunup yakınlaştırın ve oynatmadan önce videonun adını görün. Gizlilik ayarları izin veriyorsa arayanın mevcut fotoğrafı gösterilir. Şirket sahibi etkinleştirdiğinde Ödüller, Sohbetler ve Aramalar’ın yanındadır. Durum bölümünde iş fotoğrafları ve videoları paylaşın. Paylaşan kişi ve şirket sahibi kimlerin gördüğünü kontrol edebilir. Şirket sahibi süreyi ve izleme ya da paylaşma izinlerini Yönetim’den belirler.",
-    "fr": "WOW Chat démarre avec les fichiers du téléphone. Touchez une photo pour zoomer et consultez le nom des vidéos avant lecture. La photo de l’appelant apparaît si elle est disponible et autorisée. Les récompenses activées par le propriétaire se trouvent près des discussions et des appels. Partagez photos et vidéos dans Statuts. L’auteur et le propriétaire voient qui a consulté chaque statut. Le propriétaire fixe la durée et les droits de consultation et de publication dans Gestion.",
-    "ru": "WOW Chat запускается из файлов на телефоне. Нажмите на фото для увеличения. Имя видео видно до воспроизведения. Фото звонящего отображается, если оно доступно и настройки это разрешают. Когда владелец включит награды, они появятся рядом с чатами и звонками. Публикуйте рабочие фото и видео в разделе «Статусы». Автор и владелец видят, кто посмотрел статус. Владелец задаёт срок действия и права на просмотр и публикацию в приложении управления."
+    "en": "Tap or swipe up to answer. Prepare a reply from a direct call and switch speaker during the call. Filter missed and unanswered calls. Share a photo or video from the gallery or camera in team status.",
+    "ar": "اضغط أو اسحب للأعلى للرد. جهّز رسالة للمتصل وبدّل مكبّر الصوت أثناء المكالمة. فرّق بين المكالمات الفائتة والصادرة دون إجابة، وأضف حالات من المعرض أو الكاميرا.",
+    "tr": "Yanıtlamak için dokunun veya yukarı kaydırın. Mesaj hazırlayın ve görüşmede hoparlörü değiştirin. Cevapsız ve yanıtsız giden aramaları ayırın. Duruma galeriden veya kameradan fotoğraf ya da video ekleyin.",
+    "fr": "Touchez ou balayez vers le haut pour répondre. Préparez un message, activez le haut-parleur et filtrez les appels manqués ou sans réponse. Ajoutez une photo ou une vidéo depuis la galerie ou la caméra.",
+    "ru": "Коснитесь или проведите вверх для ответа. Подготовьте сообщение, включите динамик и отфильтруйте пропущенные звонки и вызовы без ответа. Добавьте фото или видео в статус из галереи или с камеры."
   }
 }

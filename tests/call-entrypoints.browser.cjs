@@ -125,6 +125,11 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
  for(const record of [unanswered,missed]){
   assert.equal(await record.locator('strong').evaluate(e=>getComputedStyle(e).color),'rgb(163, 45, 61)');
  }
+ assert.equal(await view.locator('[data-call-filter] svg').count(),5);
+ await view.getByRole('button',{name:'No answer',exact:true}).click();
+ assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Outgoing · No answer/);
+ await view.getByRole('button',{name:'Declined',exact:true}).click();
+ assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Outgoing · Declined/);
  await view.getByRole('button',{name:'Answered',exact:true}).click();
  assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Incoming · Completed/);
  await view.getByRole('button',{name:'Missed',exact:true}).click();assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Design team/);assert.equal(await rows.first().locator('button').count(),0);

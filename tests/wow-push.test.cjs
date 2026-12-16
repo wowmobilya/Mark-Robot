@@ -104,7 +104,14 @@ test('the Android main-frame push port enrolls only on demand, binds the server-
   assert.equal(f.calls.filter(c=>c.action==='push.subscribe').length,1);
   assert.equal(await f.api.openNativeEvent(eventId),true);
   assert.deepEqual(opened,[['chat',{roomId,callId}]]);
-  notice={...notice,answered:true,media:'video'};
+  notice={...notice,messageRequested:true};
+  await f.api.openNativeEvent(eventId);
+  assert.deepEqual(opened.pop(),['chat',{roomId,callId}]);
+  assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),false);
+  assert.equal(f.api.takeNativeMessage(callId,eventId),false);
+  assert.equal(f.api.takeNativeMessage(callId,roomId),true);
+  assert.equal(f.api.takeNativeMessage(callId,roomId),false);
+  notice={...notice,messageRequested:false,answered:true,media:'video'};
   await f.api.openNativeEvent(eventId);
   assert.equal(f.api.takeNativeAnswer(callId,roomId,'audio'),false);
   assert.equal(f.api.takeNativeAnswer(callId,roomId,'video'),true);

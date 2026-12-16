@@ -289,12 +289,17 @@
       const state=typeof S==='undefined'?{}:S;
       const power=currency==='TRY'?Number(inv.usdTry||state.usdTry):currency==='EUR'?Number(inv.usdEur||state.usdEur):1;
       const number=numberValue=>numberValue!==null&&numberValue!==undefined&&String(numberValue).trim()!==''&&Number.isFinite(Number(numberValue));
-      if(!currency||!Number.isFinite(power)||power<=0||!number(inv.grandTotal))return rows;
+      const grand=inv.grandTotal??inv.grandTotalUSD;
+      if(!currency||!Number.isFinite(power)||power<=0||!number(grand))return rows;
       const money=new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:2,maximumFractionDigits:2});
-      const total=Number(inv.grandTotal);add('total',money.format(total*power));
-      if(typeof wfStatementPaymentUSD==='function'&&Array.isArray(inv.payments)){
-        const paid=(Number(inv.depositUSD)||0)+inv.payments.reduce((sum,payment)=>sum+wfStatementPaymentUSD(payment,inv),0);
-        if(Number.isFinite(paid)){add('paid',money.format(paid*power));add('balance',money.format(Math.max(0,total-paid)*power));}
+      const total=Number(grand);add('total',money.format(total*power));
+      if(typeof wfStatementPaymentUSD==='function'&&Array.isArray(inv.payments)&&window.WFBusinessLedger){
+        const paid=WFBusinessLedger.deposit(inv.depositUSD??inv.deposit,inv.payments,inv)+inv.payments.reduce((sum,payment)=>sum+wfStatementPaymentUSD(payment,inv),0);
+        if(Number.isFinite(paid)){
+          const balance=WFBusinessLedger.balance(total,paid,locale());
+          add('paid',money.format(paid*power));
+          if(balance.amountUSD!=null)rows.push(['balance',balance.label||labels.balance,money.format(balance.amountUSD*power)]);
+        }
       }
       return rows;
     }

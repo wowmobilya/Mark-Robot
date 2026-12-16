@@ -8,6 +8,7 @@ const words={
   ru:['Счёт-проформа','Покупатель','Дата','Товар','Кол-во','Цена','Сумма','Подытог','Скидка','Налог','Итого','Ваш счёт-проформа приложен в формате PDF.']
 };
 const payments={ar:['العربون','إجمالي المدفوع','المتبقي'],en:['Deposit','Total paid','Balance due'],tr:['Kapora','Ödenen toplam','Kalan bakiye'],fr:['Acompte','Total payé','Solde dû'],ru:['Аванс','Всего оплачено','Остаток к оплате']};
+const credit={ar:'رصيد لصالح العميل',en:'Customer credit',tr:'Müşteri alacağı',fr:'Crédit client',ru:'В пользу клиента'};
 const invalid=()=>{throw new Error('INVALID_INVOICE');};
 function clean(value,max){
   if(typeof value!=='string'||value.length>max)return invalid();
@@ -77,8 +78,18 @@ export async function renderInvoicePdf(invoice,PDF,encryptPDF){
     for(const line of lines){if(y>756)advance();text(line,columns[0],y,10);y+=14;}
     y+=11;doc.setDrawColor(218,228,226);doc.line(left,y-11,right,y-11);
   }
+  // Older saved invoices clamp remainingUSD to zero even if the customer overpaid.
+  // totalPaidUSD includes the deposit. It is never an additional receipt.
+  const toCents=value=>{
+    const cents=Math.round((amount(value)+Number.EPSILON)*100);
+    if(!Number.isSafeInteger(cents))invalid();
+    return cents;
+  };
+  const settled=invoice.paid??(invoice.balance==null?invoice.deposit:null);
+  const delta=settled==null?null:toCents(invoice.total)-toCents(settled);
+  const balance=delta==null?invoice.balance:Math.abs(delta)/100;
   const totals=[[L[7],invoice.subtotal],[L[8],invoice.discount],[L[9],invoice.tax],[L[10],invoice.total],[payments[lang][0],invoice.deposit],
-    [payments[lang][1],invoice.paid],[payments[lang][2],invoice.balance]];
+    [payments[lang][1],invoice.paid],[delta<0?credit[lang]:payments[lang][2],balance]];
   if(y+totals.length*24>780)advance(false);
   for(const [label,value] of totals){
     if(value==null&&label!==L[10])continue;
