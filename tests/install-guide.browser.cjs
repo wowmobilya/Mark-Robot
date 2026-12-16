@@ -87,3 +87,25 @@ test('Mark Android hides redundant installation while the browser and unrelated 
     await p.close();
   }
 });
+
+test('Android chat keeps the current APK when offline or served an older manifest and accepts newer builds',async t=>{
+  const meta=require('../wow-chat-updates/current.json');
+  const b=await browser(t);
+  const page=await fixture(b,{ua:'Mozilla/5.0 (Linux; Android 15) Chrome/133.0 Mobile Safari/537.36',
+    setup:()=>{window.WFMarkChatApp=true;}});
+  for(const delta of [0,-1,1]){
+    const url=origin+'/wow-chat-updates/current.json';
+    await page.route(url,route=>delta===0?route.abort():route.fulfill({json:{...meta,
+      versionCode:meta.versionCode+delta,versionName:delta>0?'9.9.9':'1.0.1'}}),{times:1});
+    const complete=page.waitForEvent(delta===0?'requestfailed':'requestfinished',{predicate:r=>r.url()===url,timeout:4000});
+    await page.locator(trigger).click();
+    await complete;
+    const link=page.locator(dialog+' a[download]');
+    const expected='/wow-chat-updates/releases/wow-chat-'+(meta.versionCode+Math.max(0,delta))+'.apk';
+    if(delta>0)await page.waitForFunction(href=>document.querySelector('#wfInstallGuide a[download]')?.pathname===href,expected,{timeout:4000});
+    assert.equal(await link.getAttribute('href'),expected);
+    assert.equal(await link.getAttribute('download'),'WOW-CHAT-'+(delta>0?'9.9.9':meta.versionName)+'.apk');
+    await page.keyboard.press('Escape');
+    await page.locator(dialog).waitFor({state:'hidden'});
+  }
+});
