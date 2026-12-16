@@ -66,6 +66,13 @@
   color:#674108;border-radius:50%;background:linear-gradient(145deg,#fff8d8,#f0bf62);
   border:4px double #fff4c8;box-shadow:0 0 0 9px #ffffff1a,0 0 0 26px #ffffff0b,0 0 0 50px #ffffff08;
 }
+#wfWorkerRewards .wr-medal:has(.wr-mood){position:relative;background:linear-gradient(145deg,#fff9dd,#ffce77)}
+#wfWorkerRewards .wr-mood{font:clamp(30px,6vw,46px)/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#wfWorkerRewards .wr-spark{position:absolute;inset-block-start:-9px;inset-inline-end:-8px;font-size:1.2rem;line-height:1}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-mood{animation:wrCoinPop .58s cubic-bezier(.24,.8,.34,1)}
+  html:not([data-wf-motion=reduced]) #wfWorkerRewards .wr-spark{animation:wrCoinPop .48s .18s cubic-bezier(.24,.8,.34,1) both}
+}
 #wfWorkerRewards .wr-medal .wr-icon,#wfWorkerRewards .wr-medal svg{inline-size:68%;block-size:68%;justify-content:center}
 #wfWorkerRewards :is(.wr-rules,.wr-muted,.wr-track small,.wr-metric small){font-size:.87rem;color:var(--wr-quiet);font-weight:450}
 #wfWorkerRewards .wr-field{gap:6px;font-weight:650;font-size:.9rem}

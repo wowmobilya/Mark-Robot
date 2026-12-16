@@ -11,11 +11,11 @@ const apps=[
   [webkit,'accounting',320,['cashboxes','reports','add-product','invoices','global-search']]
 ];
 
-async function open(t,engine,app,width){
+async function open(t,engine,app,width,device={}){
   const browser=await engine.launch();
   t.after(()=>browser.close());
   const p=await browser.newPage({viewport:{width,height:844},hasTouch:true,locale:'ar',
-    reducedMotion:'no-preference',serviceWorkers:'block'});
+    reducedMotion:'no-preference',serviceWorkers:'block',...device});
   p.setDefaultTimeout(10000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +45,83 @@ async function home(p,app,routes){
   assert.equal(await p.locator('#bottomNav:visible,#wfContextNav:visible').count(),0);
 }
 
+for(const [,app,,routes] of apps)test(app+' dock applies Android navigation insets only once and preserves browser safe areas',async t=>{
+  const webview='Mozilla/5.0 (Linux; Android 14; Mobile; wv) AppleWebKit/537.36 Chrome/137.0 Mobile Safari/537.36 MarkBusiness/1.1 AndroidBusiness/1 BusinessPermissions/1 BusinessLeave/1';
+  const {p,errors}=await open(t,chromium,app,390,{isMobile:true,userAgent:webview,reducedMotion:'reduce'});
+  const cdp=await p.context().newCDPSession(p);
+  const inset=bottom=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom}});
+  const dock=p.locator('#wowHomeDock');
+  const gap=()=>dock.evaluate(el=>Math.round(innerHeight-el.getBoundingClientRect().bottom));
+  await home(p,app,routes);
+  await p.setViewportSize({width:390,height:778});
+  await inset(48);
+  await p.locator('#wowJump').tap();
+  await p.waitForFunction(()=>scrollY>100&&document.getElementById('wowJump').dataset.direction==='up');
+  assert.equal(await gap(),10);
+  assert.equal(await dock.evaluate(el=>getComputedStyle(el).direction),'rtl');
+  assert.ok(await dock.locator('button:visible').evaluateAll(nodes=>nodes.every(node=>{
+    const box=node.getBoundingClientRect();
+    return box.width>=44&&box.height>=44&&node.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+  })));
+  await p.locator('#wowJump').tap();
+  await p.waitForFunction(()=>scrollY===0);
+  await p.evaluate(()=>{
+    const input=document.createElement('textarea');input.value='مسودة';input.id='accountingDockDraft';
+    document.querySelector('.page.active').prepend(input);input.focus();
+    Object.defineProperty(visualViewport,'height',{configurable:true,value:innerHeight-300});
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await dock.waitFor({state:'hidden'});
+  await p.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
+  await dock.waitFor();
+  assert.equal(await p.locator('#accountingDockDraft').inputValue(),'مسودة');
+  assert.equal(await gap(),10);
+  await inset(0);
+  await p.setViewportSize({width:778,height:390});
+  assert.equal(await gap(),10);
+  await cdp.send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/137.0 Mobile Safari/537.36'});
+  await p.reload();await home(p,app,routes);
+  await inset(34);
+  assert.equal(await gap(),44);
+  assert.deepEqual(errors,[]);
+});
+
 for(const [engine,app,width,routes] of apps){
+  test(app+' reflows home and shortcuts at large text in both orientations',async t=>{
+    const {p,errors}=await open(t,engine,app,width,{isMobile:true,reducedMotion:'reduce'});
+    await home(p,app,routes);
+    for(const [w,h,language,scale] of [[320,568,'fr',150],[390,778,'ar',150],[568,320,'tr',150],[844,390,'ru',125],[820,1024,'en',125],[1366,900,'ar',100]]){
+      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(({language,scale})=>{
+        setLang(language);
+        const html=document.documentElement;
+        html.dataset.theme=language==='ar'?'dark':'light';
+        html.style.setProperty('font-size',scale+'%','important');
+        html.style.setProperty('-webkit-text-size-adjust',scale+'%','important');
+      },{language,scale});
+      await p.evaluate(()=>document.fonts.ready);
+      await scroll(p,100000);
+      const sizes=await p.locator('#wowHomeDock').evaluate(dock=>{
+        const bar=dock.getBoundingClientRect(),buttons=[...dock.querySelectorAll('button:not([hidden])')];
+        return {
+          fits:document.documentElement.scrollWidth<=innerWidth+1&&bar.left>=0&&bar.right<=innerWidth+1&&bar.bottom<=innerHeight+1,
+          touch:buttons.every(item=>{
+            const r=item.getBoundingClientRect(),label=item.lastElementChild.getBoundingClientRect();
+            return r.width>=44&&r.height>=44&&label.left>=r.left-1&&label.right<=r.right+1&&
+              item.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          }),
+          rows:new Set(buttons.map(button=>Math.round(button.getBoundingClientRect().top))).size,
+          font:parseFloat(getComputedStyle(buttons[0]).fontSize)
+        };
+      });
+      assert.ok(sizes.fits&&sizes.touch,JSON.stringify({w,h,language,sizes}));
+      if(w===320&&sizes.font>=15)assert.equal(sizes.rows,2);
+      if(w>=820)assert.equal(sizes.rows,1);
+      await scroll(p,0);
+    }
+    assert.deepEqual(errors,[]);
+  });
+
   test(app+' scrolls the brief and header away offline and restores them on return',async t=>{
     const {p,errors}=await open(t,engine,app,width);
     await home(p,app,routes);

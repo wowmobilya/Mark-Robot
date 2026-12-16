@@ -223,7 +223,12 @@
     }
     function hero(title,value,hint,symbol='trophy'){
       const block=el('section','hero'),badge=el('div','medal'),info=el('div','heroText');
-      info.append(el('span','',title),el('strong','',value),el('p','',hint));badge.append(icon(symbol));
+      info.append(el('span','',title),el('strong','',value),el('p','',hint));
+      if(root.WFMarkChatApp){
+        const mood=!board.enabled?'🎁':symbol==='team'?'🏆':'🌟';
+        badge.setAttribute('aria-hidden','true');
+        badge.append(el('span','mood',mood),el('span','spark','✨'));
+      }else badge.append(icon(symbol));
       block.append(info,badge);return block;
     }
     function metric(name,value){

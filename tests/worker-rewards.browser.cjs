@@ -45,6 +45,11 @@ async function fixture(page, app, role, lang) {
       const config = {enabled:true, productionOrigin:origin, endpoint:origin+'/wow-cloud', workspaceId, publishableKey:'fixture'};
       return route.fulfill({contentType:'text/javascript', body:'window.WOW_CLOUD_CONFIG='+JSON.stringify(config)});
     }
+    if(url.pathname==='/wow-chat-status'){
+      if(req.headers().authorization!=='Bearer fixture'||req.postDataJSON()?.action!=='chat.status.list')
+        errors.push('Unexpected status request scope');
+      return route.fulfill({json:{ok:true,items:[]}});
+    }
     if (url.pathname === '/wow-cloud' || url.pathname === '/mark-subscriptions') {
       const data = req.postDataJSON(), {action} = data;
       const ok = body => route.fulfill({json:{ok:true, ...body}});
@@ -141,17 +146,42 @@ for (const [engine, app, width, lang, role] of [
     await page.locator('#wfAccountLoginForm [type=submit]').tap();
     await page.locator('html[data-wf-account-state=ready]').waitFor();
     if (role === 'employee') {
+      await page.locator('.wf-chat-rewards-entry').waitFor();
       await page.locator('[data-reward-notice]').getByRole('button',{name:'My progress'}).tap();
       await panel.getByText(eventMemo, {exact:true}).waitFor();
       await action('back').tap();
+      await action('close').tap();
+      await page.locator('.wf-chat-status-entry').tap();
+      await page.locator('#wow-chat-status [data-action=add]').waitFor();
+      await page.locator('#wow-chat-status [data-action=close]').tap();
+      await page.locator('.wf-chat-rewards-entry').tap();
+      await panel.locator('.wr-mood').waitFor();
     } else if (app === 'chat') {
       if (role === 'delegate') {
         await page.locator('[data-reward-notice]').waitFor();
         await page.locator('[data-reward-dismiss]').tap();
         await page.locator('[data-reward-notice]').waitFor({state:'hidden'});
       }
+      const tab = page.locator('.wf-chat-dock [data-tab=rewards]');
+      await page.locator('.wf-chat:not([data-inbox-loading]) .wf-chat-room-search input').waitFor();
+      await tab.tap({trial:true});
+      await preview('dock');
+      assert.deepEqual(await page.locator('.wf-chat-dock button').evaluateAll(nodes=>nodes.map(n=>n.dataset.tab)),
+        ['rooms','status','calls','rewards','more']);
+      assert.ok(await page.locator('.wf-chat-dock button').evaluateAll(nodes=>nodes.every(n=>{
+        const box=n.getBoundingClientRect(),label=n.querySelector('span').getBoundingClientRect();
+        return box.width>=44 && box.height>=44 && label.width<=box.width+1;
+      })));
+      await tab.tap();
+      await page.locator('.wf-chat-dock [data-tab=rewards][aria-current=page]').waitFor();
+      await panel.locator('.wr-mood').waitFor();
+      assert.equal(await panel.locator('.wr-mood').evaluate(n=>getComputedStyle(n).animationName),'none');
+      await action('close').tap();
+      await page.locator('.wf-chat-dock [data-tab=rooms][aria-current=page]').waitFor();
       await page.locator('[data-tab=more]').tap();
-      await page.locator('[data-setting=rewards]').tap();
+      await page.locator('[data-setting=chats]').waitFor();
+      assert.equal(await page.locator('[data-setting=rewards]').count(),0);
+      await tab.tap();
     } else {
       await page.locator('#headerSettingsBtn').tap();
       await page.locator('#wf-settings-tab-subscription').tap();
@@ -304,6 +334,55 @@ for (const [engine, app, width, lang, role] of [
     await preview('error');
     console.error({errors,actions:calls.map(data => data.action),panel:(await panel.innerText({timeout:500}).catch(() => '')).slice(0,500)});
     throw error;
+  }
+});
+
+test('Chat dock keeps calls, status and rewards reachable across locales and sync changes', {timeout:60000}, async t=>{
+  const browser=await chromium.launch();t.after(()=>browser.close());
+  for(const lang of ['fr','ru','tr','en']){
+    const page=await browser.newPage({viewport:{width:320,height:640},hasTouch:true,isMobile:true,locale:lang,serviceWorkers:'block'});
+    page.setDefaultTimeout(7000);
+    const {errors}=await fixture(page,'chat','owner',lang);
+    await page.addInitScript(()=>{
+      window.nativeScreens=[];
+      window.MarkNativeChatPort={postMessage:data=>window.nativeScreens.push(JSON.parse(data).screen)};
+    });
+    await page.goto(origin+'/chat/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
+    await page.locator('#wfAccountLoginUsername').fill('fixture_login');
+    await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
+    await page.locator('#wfAccountLoginForm [type=submit]').tap();
+    await page.locator('.wf-chat:not([data-inbox-loading]) .wf-chat-room-search input').waitFor();
+    const dock=page.locator('.wf-chat-dock'),status=dock.locator('[data-tab=status]');
+    await dock.locator('[data-tab=rewards]').waitFor();
+    await status.tap({trial:true});
+    const labels=await dock.locator('button').evaluateAll(nodes=>nodes.map(n=>{
+      const box=n.getBoundingClientRect(),label=n.querySelector('span').getBoundingClientRect();
+      return {text:n.textContent,w:box.width,h:box.height,target:box.width>=44&&box.height>=44,fits:label.width<=box.width+1};
+    }));
+    assert.equal(labels.length,5);
+    assert.equal(await page.evaluate(()=>window.nativeScreens.some(screen=>screen!=='hide')),false);
+    assert.ok(labels.every(label=>label.target&&label.fits),JSON.stringify(labels));
+    await dock.locator('[data-tab=calls]').tap();
+    await page.locator('.wf-call-directory-page').waitFor();
+    const listed=page.waitForRequest(req=>req.url()===origin+'/wow-chat-status'&&req.postDataJSON()?.action==='chat.status.list');
+    await status.tap();
+    await listed;
+    const active=page.locator('#wow-chat-status');
+    await active.locator('[data-action=add]').waitFor();
+    assert.equal(await active.getAttribute('lang'),lang);
+    assert.equal(await status.getAttribute('aria-current'),'page');
+    await page.keyboard.press('Escape');
+    await dock.locator('[data-tab=rooms][aria-current=page]').waitFor();
+    await page.context().setOffline(true);
+    await dock.locator('[data-tab=status]:disabled').waitFor();
+    await page.context().setOffline(false);
+    await dock.locator('[data-tab=status]:enabled').waitFor();
+    await page.setViewportSize({width:1280,height:800});
+    await page.locator('.wf-chat-status-entry').waitFor();
+    await page.locator('.wf-chat-rewards-entry').press('Enter');
+    await page.locator('#wfWorkerRewards .wr-mood').waitFor();
+    assert.deepEqual(errors,[]);
+    await page.close();
   }
 });
 

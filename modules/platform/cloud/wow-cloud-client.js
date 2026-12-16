@@ -19,6 +19,7 @@
     ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],
     ['assistant','mark'],['server','mark']]);
   function actionApps(action,payload){
+    if(['chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
     if(action.startsWith('app.')){
       const id=action.length<=80&&/^app\.([a-z][a-z0-9-]{0,39})\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.exec(action)?.[1];
       return [id];
@@ -600,13 +601,23 @@
       const controller=typeof root.AbortController==='function'?new root.AbortController():null;
       const abort=()=>controller?.abort(signal.reason);
       signal?.addEventListener('abort',abort,{once:true});
-      const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
+
+      const status=/^chat\.status\.(list|media|post|view|viewers|delete|settings|configure|restrict)$/.test(action);
+      const publishing=action==='chat.status.post';
+      const timeout=controller?setTimeout(()=>controller.abort(),publishing?90000:15000):null;
       let response,body;
       try{
         const subscriptions=['subscription.apply','subscription.reply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
         const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
-        const endpoint=recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-        response=await fetcher(endpoint,{...(subscriptions||recovery?{redirect:'error'}:{}),method:'POST',headers,body:JSON.stringify({...payload,action}),signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        const endpoint=status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        let content;
+        if(publishing){
+          delete headers['Content-Type'];
+          content=new FormData();
+          for(const k of ['requestId','caption','category'])content.append(k,payload[k]||'');
+          content.append('file',payload.file,'status');
+        }else content=JSON.stringify({...payload,action});
+        response=await fetcher(endpoint,{...(status||subscriptions||recovery?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;

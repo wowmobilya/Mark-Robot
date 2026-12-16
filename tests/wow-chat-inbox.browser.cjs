@@ -24,6 +24,7 @@ async function fixture(t, scenario, language='ar', host='chat') {
   page.setDefaultTimeout(3500);
   await page.route('**/*', route => {
     const url = route.request().url();
+    if (url.startsWith('blob:')) return route.continue();
     if (url === 'https://inbox.test/') return route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><html lang="ar" dir="rtl" '+(host==='chat'?'data-wf-chat-app':'data-mark-app="'+host+'"')+'><meta name="viewport" content="width=device-width,initial-scale=1"><main><section id="page-chat" class="page active"><div class="wf-ops-body" id="mount"></div></section></main></html>'
@@ -48,10 +49,23 @@ async function fixture(t, scenario, language='ar', host='chat') {
     window.WOW_CLOUD_CONFIG = {projectUrl: location.origin};
     const me = {id: crypto.randomUUID(), name: 'Worker', role: 'owner'};
     const session = {authenticated: true, userId: me.id, currentAccount: me, workspaceId: 'workshop', sessionVersion: 1, authGeneration: 1};
+    const saved = scenario.startsWith('offline-');
+    if (saved) {
+      Object.assign(me, {role: scenario==='offline-owner'?'owner':'sales', status:'active', sessionVersion:1, permissions:['chat.view']});
+      Object.assign(session, {authenticated:false, mode:'remote', offlineVerified:true, offlineExpiresAt:Date.now()+60000,
+        authGeneration:'saved-1-fixture', grantSeal:'fixture', allowedApps:['chat']});
+      if (scenario==='offline-expired') session.offlineExpiresAt=Date.now()-1;
+      if (scenario==='offline-denied') session.allowedApps=['accounting'];
+      if (scenario==='offline-unsealed') delete session.grantSeal;
+      if (scenario==='offline-unsigned') delete session.offlineVerified;
+      if (scenario==='offline-wrong-user') session.userId=crypto.randomUUID();
+      if (scenario==='offline-old-epoch') session.sessionVersion=2;
+      if (scenario==='offline-customer') me.role='customer';
+    }
     const group = name => ({id: crypto.randomUUID(), name, kind: 'group', role: 'owner', unread: 0});
     const cached = group('Private cached group');
     const model = window.inbox = {
-      rooms: [group('Workshop')], online: scenario !== 'avatar', bound: true,
+      rooms: [group('Workshop')], online: !saved && scenario !== 'avatar', bound: true,
       reads: 0, requests: [], avatars: [], localMisses: 0,
       reconnect() { this.online = true; window.dispatchEvent(new Event('online')); }
     };
@@ -70,25 +84,45 @@ async function fixture(t, scenario, language='ar', host='chat') {
     }
     if (scenario === 'roster') model.rooms.push(group('Stable'), group('Removed'));
     if (scenario === 'avatar') model.rooms[0].avatar = crypto.randomUUID();
-    if (scenario === 'peer') model.rooms = [{
+    if (scenario === 'peer'||scenario==='call-picture') model.rooms = [{
       id: crypto.randomUUID(), kind: 'direct', unread: 0,
       peer: {id: crypto.randomUUID(), name: 'Contact', owner: true, username: 'contact', avatar: crypto.randomUUID()}
     }];
+    if(scenario==='call-picture'){
+      const canvas=document.createElement('canvas');canvas.width=84;canvas.height=61;
+      canvas.getContext('2d').fillRect(5,6,36,36);
+      model.blob=new Promise(resolve=>canvas.toBlob(resolve));
+      model.sent=[];model.ringtone=false;
+      window.WowCallPicture={postMessage:row=>model.sent.push(JSON.parse(row))};
+      window.WFPush={getSnapshot:()=>({nativeRingtone:model.ringtone}),subscribe:cb=>{
+        model.bind=()=>{model.ringtone=true;cb(WFPush.getSnapshot());};return ()=>{};
+      }};
+    }
     Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => model.online});
     const gate = new Promise(resolve => { model.release = resolve; });
     model.controller = WFChat.mount({lang: language, params:scenario==='back'?{roomId:cached.id}:{}, container: document.querySelector('#mount'), api: {
       can: key => key!=='chat.edit'||!model.readOnly,
       getSession: () => session,
+      isRevalidating: () => scenario==='offline-revalidating',
       getCacheIdentity: () => model.bound ? 'inbox_fixture' : null,
       readCached: async action => {
         if (action !== 'chat.rooms') return null;
         model.reads++;
+        if (saved) {
+          if (scenario==='offline-unbound') model.bound=false;
+          return {rooms:[cached]};
+        }
         if (scenario === 'late') await gate;
         return ['late', 'chat.init', 'chat.rooms', 'back'].includes(scenario) ? {rooms: [cached]} : null;
       },
-      localChatAvatars: {get: async () => { model.localMisses++; return null; }},
+      localChatAvatars: {get: async () => { model.localMisses++; return model.blob||null; }},
       request: async (action, payload) => {
         model.requests.push(action);
+        if (saved && action==='chat.init') {
+          await gate;
+          model.bound=false;
+          throw Object.assign(Error('denied'), {status:403,code:'ACCESS_DENIED'});
+        }
         if (scenario==='back'&&action==='chat.init') await gate;
         if (action === scenario) {
           await gate;
@@ -112,6 +146,26 @@ async function fixture(t, scenario, language='ar', host='chat') {
     }});
   }, {scenario,language});
   return page;
+}
+
+for(const role of ['owner','employee'])test('standalone Chat previews a signed offline '+role+' inbox before init and retires it on denial',async t=>{
+  const page=await fixture(t,'offline-'+role);
+  await page.locator(row).getByText('Private cached group').waitFor();
+  assert.equal(await page.evaluate(()=>inbox.requests.includes('chat.rooms')),false);
+  assert.equal(await page.evaluate(()=>inbox.requests.includes('chat.init')),true);
+  await page.evaluate(()=>inbox.release());
+  await page.locator(row).waitFor({state:'detached',timeout:1000});
+  assert.doesNotMatch(await page.locator('#mount').textContent(),/Private cached group/);
+});
+
+for(const reason of ['expired','denied','unsealed','unsigned','wrong-user','old-epoch','customer','unbound','revalidating','embedded']){
+  test('Chat keeps the offline preview private when '+reason,async t=>{
+    const page=await fixture(t,'offline-'+reason,'ar',reason==='embedded'?'mark':'chat');
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+    assert.equal(await page.evaluate(()=>inbox.reads),1);
+    assert.equal(await page.locator(row).count(),0);
+    assert.doesNotMatch(await page.locator('#mount').textContent(),/Private cached group/);
+  });
 }
 
 test('a live inbox can finish before the device read and a late preview cannot replace it', async t => {
@@ -298,4 +352,21 @@ for(const host of ['mark','accounting','showroom'])test(host+' uses the shared c
   assert.equal(await key.locator('.wow-filter-count').innerText(),'1');
   assert.equal(await page.locator(row).count(),1);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+});
+
+test('a confirmed native binding receives only a cropped direct contact thumbnail and forgets a removed photo',async t=>{
+  const page=await fixture(t,'call-picture');
+  await page.waitForFunction(()=>document.querySelector('.wf-chat-avatar img')?.naturalWidth>0);
+  assert.deepEqual(await page.evaluate(()=>inbox.sent),[]);
+  await page.evaluate(()=>inbox.bind());
+  await page.waitForFunction(()=>inbox.sent.length===1);
+  const photo=await page.evaluate(async()=>{
+    const item=inbox.sent[0],image=new Image();
+    image.src='data:image/jpeg;base64,'+item.image;
+    await image.decode();
+    return [Object.keys(item).sort(),item.room===inbox.rooms[0].id,item.name,image.naturalWidth,image.naturalHeight];
+  });
+  assert.deepEqual(photo,[['image','name','room'],true,'Contact',192,192]);
+  await page.evaluate(()=>{inbox.rooms[0].peer.avatar=null;inbox.reconnect();});
+  await page.waitForFunction(()=>inbox.sent.some(row=>row.image===''));
 });

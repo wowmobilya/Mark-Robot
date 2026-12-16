@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| واو شات 719 | [حزمة بدء التشغيل](scripts/build-business-startup.mjs) · [المحادثات والصور](modules/chat/workspace.js) · [المكالمات](modules/chat/call-ui.js) · [الجوائز](worker-reward-entry.js) · [الحالات](modules/chat/status.js) · [إدارة الحالات](management/status-settings.js) · [خدمة الحالات](supabase/functions/wow-chat-status/handler.mjs) · [ضوابط الشركة](supabase/modules/chat-status.sql) |
 | تأكيد طلبات المعرض | [إعدادات المالك](order-mail.js) · [الإرسال](supabase/functions/mark-subscriptions/order-worker.mjs) · [قواعد العزل](supabase/modules/order-mail.sql) · [التشغيل](docs/wow-order-mail-ar.md) |
 | إشعارات الفوترة الاختيارية | [صلاحيات الجهاز](platform/owner-alert-device.js) · [خادم الإشعار](supabase/functions/mark-cost-watch/push.mjs) · [اشتراك المؤسس](supabase/modules/cost-watch-push.sql) |
 | فواتير المؤسس وتنبيهات الكلفة | [واجهة الإدارة](platform/billing-watch.js) · [الفحص المجدول](supabase/functions/mark-cost-watch/service.mjs) · [عزل الفوترة](supabase/modules/cost-watch.sql) · [الدليل](docs/admin-billing-monitor-ar.md) |

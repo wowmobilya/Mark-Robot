@@ -44,3 +44,8 @@ entrypoint = "./functions/universal-3d-scanner/index.ts"
 # Cron-only worker. A random, expiring, single-use ticket is checked in the database.
 verify_jwt = false
 entrypoint = "./functions/mark-cost-watch/index.ts"
+
+[functions.wow-chat-status]
+# Each request validates the user bearer with Auth and the device session in the RPC.
+verify_jwt = false
+entrypoint = "./functions/wow-chat-status/index.ts"

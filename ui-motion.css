@@ -16,7 +16,12 @@
  --wf-drawer-close:165ms;
  --wf-drawer-ease:cubic-bezier(.22,.72,.25,1);
 }
-html:is([data-mark-app="showroom"],[data-mark-app="accounting"]) {
+html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-edition="management"],[data-wf-chat-app]) {
+ --wf-panel-start:translateY(2px);
+ --wf-window-start:translateY(6px);
+ --wf-settings-shift:translateY(6px);
+ --wf-settings-open:155ms;
+ --wf-settings-close:110ms;
  --wf-turn-time:90ms;
  --wf-appearance-time:120ms;
  --wf-appearance-step:10ms;
@@ -348,4 +353,20 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
  html:not([data-wf-motion="reduced"])
  :is(#page-dashboard .stat-card,#platform-page-home .platform-home-shortcut):is(:hover,:focus-visible):not(:active) >
  :is(.stat-icon,.platform-home-shortcut-icon) { transform: translateY(-2px) scale(1.04); }
+}
+
+/* Animate only the glyph, keeping the button, focus and hit area stationary. */
+@media screen and (prefers-reduced-motion:no-preference) {
+ :where(html[data-wf-chat-app],html[data-wow-edition="management"],html[data-mark-app="accounting"],html[data-mark-app="showroom"]):not([data-wf-motion="reduced"])
+ :where(.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"])
+ > :is(.bnav-icon,.nav-icon,svg) {
+   transition:scale 125ms var(--wf-turn-ease);
+   transform-origin:center;
+ }
+ :where(html[data-wf-chat-app],html[data-wow-edition="management"],html[data-mark-app="accounting"],html[data-mark-app="showroom"]):not([data-wf-motion="reduced"])
+ :where(.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"]):active
+ > :is(.bnav-icon,.nav-icon,svg) {
+   scale:.91;
+   transition-duration:55ms;
+ }
 }

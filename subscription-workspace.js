@@ -217,6 +217,11 @@
       identity.firstChild.replaceWith(appLogo);
     }
     body.append(identity,line,summary,feedback,controls,log);
+    if(management&&activated&&actor.role==='owner'&&root.WOWStatusSettings){
+      const section=root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
+        request:(action,params)=>client.request('chat.status.'+action,params,{signal:stop.signal,assertAuthorized})});
+      identity.after(section);
+    }
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);
     doc.body.append(dialog);

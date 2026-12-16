@@ -7,7 +7,8 @@
   const businessEntry=['accounting','showroom'].includes(root.WFBusinessApp);
   // Invitation, pairing and activation URLs need all of their handlers before
   // opening a panel. Accelerate only an ordinary launch of the app.
-  const quickEntry=businessEntry&&!root.location?.search&&!root.location?.hash;
+  const earlySurface=businessEntry||root.WFMarkChatApp===true;
+  const quickEntry=earlySurface&&!root.location?.search&&!root.location?.hash;
   const workspaceEntry=businessEntry||root.WFWorkspaceUI==='mark';
   const sharedEntry=workspaceEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
@@ -818,7 +819,7 @@
           pose('success');translateLock();
           // A quick response may arrive before the signed workspace finishes
           // parsing. Keep this form busy and visible until it can take over.
-          if(businessEntry&&doc.readyState==='loading')
+          if(earlySurface&&doc.readyState==='loading')
             await new Promise(resolve=>doc.addEventListener('DOMContentLoaded',resolve,{once:true}));
           if(!sharedEntry&&root.matchMedia?.('(prefers-reduced-motion: no-preference)').matches&&doc.documentElement.dataset.wfMotion!=='reduced')
             await new Promise(resolve=>root.setTimeout(resolve,220));
@@ -895,7 +896,7 @@
       }
       // Only explicitly selected Mark keyboards open on entry to a touch screen.
       // The mobile keyboard module may still be loading on an early business lock.
-      const touch=root.WFTouchKeyboard?.isTouchDevice?.()??(workspaceEntry&&(
+      const touch=root.WFTouchKeyboard?.isTouchDevice?.()??((workspaceEntry||root.WFMarkChatApp===true)&&(
         root.navigator?.maxTouchPoints>0||root.navigator?.msMaxTouchPoints>0||
         root.matchMedia?.('(any-pointer: coarse)')?.matches));
       let focusField=!touch;
@@ -1301,9 +1302,10 @@
       };
       observeCloud(root.WFCloud.getSnapshot?.());root.WFCloud.subscribe(observeCloud);
     }
-    // A new remote client has just verified the remembered login (or its
-    // offline grant). Don't rotate it a second time during the same launch.
-    const remoteStartup=remoteMode&&(quickEntry||/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||''))&&service.ready;
+    // auth.refresh already returns the device-verified session snapshot. Reuse
+    // that check on a normal Chat launch, including a reload of its inbox.
+    const chatLaunch=root.WFMarkChatApp===true&&!root.location?.search&&(!root.location?.hash||root.location.hash==='#chat');
+    const remoteStartup=remoteMode&&(quickEntry||chatLaunch||/(?:^|[?&])wf-cloud=employee(?:&|$)/.test(root.location?.search||''))&&service.ready;
     ready=(remoteStartup||service.refresh()).catch(error=>{if(!transientSessionFailure(error))throw error;return service.getSnapshot();})
       .then(state=>{checking=false;lastSnapshot=service.getSnapshot();if(!remoteMode)root.WFCloud?.localIdentityChanged?.();if(!lastSnapshot.configured)setLocked(false);scheduleControls();return state;});
   }catch(error){ready=Promise.reject(error);}
@@ -1311,7 +1313,7 @@
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
   root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncRecordControls,syncControls:scheduleControls};
-  if(businessEntry)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
+  if(earlySurface)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});
   function changesControlTree(record){
     if(record.type==='attributes')return true;

@@ -223,7 +223,8 @@
   const nativeChanged=e=>nativeRoute(e.detail);
   root.addEventListener('mark-native-call-route',nativeChanged);
 
-  let photosRequestedFor=null,callPhotos=new Map();
+  let photosRequestedFor=null;
+  const callPhotos=new Map();
   let swapped=false,pipPosition=null,pipTarget=null,pipSwappable=false,drag=null,suppressTapUntil=0,pipFrame=null,layoutObserver=null,callClock=null;
   const selfUnit={card:selfCard,video:selfVideo,initial:selfFace,placeholder:selfPlaceholder,cameraStatus:selfCameraStatus};
   const renderedFaces=new WeakMap();
@@ -576,7 +577,7 @@
    const caption=doc.createElement('span');caption.dir='auto';caption.textContent=label;node.append(caption);
    node.dataset.avatarTone=String(core?.avatarTone?.(label)??0);
    node.dataset.avatarSize=core?.avatarNameSize?.(label)||'medium';
-   if(asset&&drawRoomAvatar(node,direct,person.id))return;
+   if(asset&&!photo&&drawRoomAvatar(node,direct,person.id))return;
    if(photo){const img=doc.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src=photo;node.append(img);}
   }
   function cameraView(stream,declared){
@@ -873,15 +874,28 @@
    else if(!running&&callClock){root.clearInterval(callClock);callClock=null;}
    updateClock();
   }
-  function loadCallPhotos(c,others){
-   const hasRoomPhoto=drawRoomAvatar&&shownRoom?.id===c.roomId&&shownRoom.kind==='direct'&&(shownRoom.avatar||shownRoom.peer?.avatar);
-   if(!api.getCallPhotos||photosRequestedFor===c.id||hasRoomPhoto)return;
-   photosRequestedFor=c.id;
-   const current=()=>!disposed&&lastState?.call?.id===c.id;
-   const participants=others.filter(p=>p.status==='invited'||p.status==='joined').map(p=>p.id);
+  function loadCallPhotos(c,others,invited){
+   if(!api.getCallPhotos)return;
+   // While ringing, a group invitation needs only the caller's profile.
+   // On join, request remaining faces without refetching the caller.
+   const requested=photosRequestedFor??=new Set();
+   const participants=others.filter(p=>p.id&&(!invited||p.id===c.callerId)&&
+    (p.status==='invited'||p.status==='joined')&&!requested.has(p.id)).map(p=>p.id);
+   if(!participants.length)return;
+   if(participants.length===1&&shownRoom?.id===c.roomId&&shownRoom.kind==='direct'&&
+      shownRoom.peer?.id===participants[0]&&drawRoomAvatar&&avatar.querySelector('img'))return;
+   const account=api.getSession?.()?.userId;
+   const current=()=>{
+    const session=api.getSession?.();
+    return !disposed&&photosRequestedFor===requested&&lastState?.call?.id===c.id&&
+     lastState.call.roomId===c.roomId&&session?.userId===account&&session.authenticated!==false&&api.can?.('chat.view')!==false;
+   };
+   if(!account||!current())return;
+   for(const id of participants)requested.add(id);
    api.getCallPhotos(c.roomId,participants,current).then(photos=>{
     if(!current())return;
-    callPhotos=photos;render();
+    for(const id of participants)if(photos.get(id))callPhotos.set(id,photos.get(id));
+    render();
    }).catch(()=>{});
   }
   function detachRemote(unit){
@@ -1141,7 +1155,6 @@
    const kind=t(c.kind==='video'?'video':'audio');
    const caller=invited&&c.participants?.find(p=>p.id===c.callerId);
    const others=(c.participants||[]).filter(p=>p.id!==api.getSession?.()?.userId);
-   loadCallPhotos(c,others);
    const roomName=shownRoom?.id===c.roomId&&shownRoom.name;
    const group=others.length>1||(shownRoom?.id===c.roomId&&shownRoom.kind==='group');
    panel.classList.toggle('wf-group-call',group);
@@ -1149,8 +1162,9 @@
    panel.classList.toggle('wf-audio-call',c.kind!=='video');
    panel.classList.toggle('wf-call-incoming',!!invited);
    const person=invited?caller:(!group&&others[0]);
-   title.textContent=invited?(caller?.name||t('inbound')):(person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind);
+   title.textContent=invited?(caller?.name||caller?.username||t('inbound')):(person?.name||roomName||others.map(p=>p.name).filter(Boolean).join(' · ')||kind);
    drawFace(avatar,title.textContent,person,c);
+   loadCallPhotos(c,others,invited);
    kindText.textContent=(invited?t('inbound')+' · '+kind:kind)+(group?' · '+t('participants')+' '+(c.participants||[]).filter(p=>p.status==='joined').length+'/'+c.participants.length:'');
    if(state.connected){previouslyConnected=true;connectionLost=false;}
 

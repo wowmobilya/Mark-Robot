@@ -7,7 +7,7 @@ import {parse} from 'acorn';
 // Keep the real account lock, its listeners, and its form in one document.
 // Only the initial APK GET uses this path. The parser can display the form
 // before it has a second parcel containing the noncritical workspace.
-function entryFirst(html, read, files, generated, release) {
+function entryFirst(html, read, files, generated, release, chat) {
   const auth=new Set([
     'chat/brand.js','modules/customer-auth/workspace.js','accounts-policy.js',
     'accounts-data-policy.js','accounts-core.js','accounts-local-provider.js',
@@ -57,14 +57,15 @@ function entryFirst(html, read, files, generated, release) {
   generated.set(name,Buffer.from('if(document.readyState==="loading"&&document.currentScript?.id==="wfWorkspaceParcel")document.write('+JSON.stringify(markup)+');'));
   files.add(name);
   const warm='<link rel="preload" as="font" href="/chat/fonts/alexandria.woff2" type="font/woff2" crossorigin>'+
-    '<meta id="wfBusinessArtwork" data-accounting="'+read('accounting/icon-192.png').toString('base64')+
-    '" data-showroom="'+read('showroom/icon-192.png').toString('base64')+'">'+
+    (chat?'':'<meta id="wfBusinessArtwork" data-accounting="'+read('accounting/icon-192.png').toString('base64')+
+    '" data-showroom="'+read('showroom/icon-192.png').toString('base64')+'">')+
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
   // The embedded artwork is reserved for the actual sign-in form.
   const cover=source.slice(body,end);
   return head+warm+'<style id="wfEarlyLook">*{box-sizing:border-box}body{margin:0}'+critical+
     '</style></head>'+cover+first.join('\n')+
+    (chat?'<script>window.WFAccountAccess?.prepareBusinessEntry?.()</script>':'')+
     '<script id="wfWorkspaceParcel" src="'+name+'" onerror="window.WFStartupCover?.show();window.WFStartupCover?.fail()"></script>';
 }
 
@@ -108,8 +109,18 @@ function compact(html, read, files, generated, release) {
 }
 
 // APK assets only. Do not mirror the project tree, a WebView cache or a logged-in session.
-export function buildBusinessStartup(root) {
-  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+export function buildBusinessStartup(root, chat=false) {
+
+  let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  if(chat){
+    // These modules explicitly exclude the standalone Chat route. Keep shared
+    // account and permission modules, all Chat tools and their dependency order.
+    const excluded=new Set(['cad-workspace.css','cad-photo-ui.css','cad-vector-ui.css',
+      'cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js','cad-cloud.js',
+      'cad-entry.js','mark-designer-entry.js','modules/cad/smart-studio-entry.js','modules/business-apps/home.js']);
+    html=html.replace(/<script src="([^"]+)" defer><\/script>|<link rel="stylesheet" href="([^"]+)">/g,
+      (tag,js,css)=>excluded.has((js||css).split('?')[0])?'':tag);
+  }
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
     throw Error('Mismatched application and worker');
@@ -146,9 +157,14 @@ export function buildBusinessStartup(root) {
       throw Error('Review changed offline dependency '+url);
     files.add(url);
   }
+  if(chat)for(const url of ['assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
+    'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',
+    'chat/icon-512.png?v=624','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
+    'app-icon-192.png?v=224','app-icon-512.png?v=224','favicon-32.png?v=224','manifest.json?v=276',
+    'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();
-  generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release)));
-  const types={'.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+  generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat)));
+  const types={'.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   let offset=0;
   for(const url of files){
@@ -168,8 +184,9 @@ export function buildBusinessStartup(root) {
 
 if (process.argv[1] && fs.realpathSync(process.argv[1])===fs.realpathSync(fileURLToPath(import.meta.url))) {
   const root=process.env.WOW_BUSINESS_PUBLIC_ROOT||path.resolve(path.dirname(process.argv[1]),'..');
-  const out=path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
-  const pack=buildBusinessStartup(root);
+  const chat=process.argv[3]==='chat';
+  const out=chat?path.resolve(process.argv[2],'wow-workspace.pack'):path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
+  const pack=buildBusinessStartup(root,chat);
   fs.mkdirSync(path.dirname(out),{recursive:true});
   fs.writeFileSync(out,pack);
   console.log('Public WOW launch resources',pack.length);

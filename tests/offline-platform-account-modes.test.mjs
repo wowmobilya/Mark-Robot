@@ -20,27 +20,27 @@ function fixture(){
  return {clock:Date.parse(time),state:{schemaVersion:1,revision:1,accounts:[row(localId,'owner','owner'),row('account_'+'b'.repeat(32),'worker','carpentry')],audit:[]},disk:new Map()};
 }
 function storage(map){return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
-function realApp(f,tab=new Map(),href=url){
+function realApp(f,tab=new Map(),href=url,handler){
  const calls=[],events=new Map(),reloads=[],s=storage(tab),ls=storage(f.disk),loc=new URL(href);
- let handler,role='owner';
+ let role='owner';
  class Node{constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs=new Map();}append(...nodes){for(const n of nodes){n.parentElement=this;this.children.push(n);}}setAttribute(k,v){this.attrs.set(k,v);}hasAttribute(k){return this.attrs.has(k);}removeAttribute(k){this.attrs.delete(k);}addEventListener(){}focus(){}get previousElementSibling(){const a=this.parentElement?.children||[];return a[a.indexOf(this)-1];}}
  const doc={body:new Node('body'),documentElement:new Node('html'),getElementById:()=>null,querySelector:()=>null,createElement:t=>new Node(t),addEventListener(){}};
  doc.documentElement.lang='en';
  class E{constructor(type,o={}){this.type=type;this.detail=o.detail;}}
- const app={document:doc,location:{origin:loc.origin,search:loc.search,href:loc.href,reload(){reloads.push({cloud:app.WFCloud.getSnapshot(),stored:f.disk.get(durableKey)});}},
+ const app={document:doc,WFMarkChatApp:loc.pathname==='/chat/',location:{origin:loc.origin,pathname:loc.pathname,hash:loc.hash,search:loc.search,href:loc.href,reload(){reloads.push({cloud:app.WFCloud.getSnapshot(),stored:f.disk.get(durableKey)});}},
   WFAccountPolicy:policy,WFAccountDataPolicy:dataPolicy,WFAccountsCore:{createService:options=>core.createService({...options,now:()=>f.clock})},
   WFAccountsLocalProvider:{create:()=>({read:async()=>structuredClone(f.state),commit:async(revision,state)=>{assert.equal(f.state?.revision||0,revision);f.state=structuredClone(state);}})},
-  WOW_CLOUD_CONFIG:{enabled:true,publishableKey:'test-publishable',endpoint,projectRef:'test'},sessionStorage:s,localStorage:ls,
+  WOW_CLOUD_CONFIG:{enabled:true,publishableKey:'test-publishable',endpoint,projectRef:'test',...(loc.pathname==='/chat/'?{productionOrigin:loc.origin,workspaceId:workspace}:{})},sessionStorage:s,localStorage:ls,
   crypto:webcrypto,Event:E,CustomEvent:E,addEventListener:(t,fn)=>{if(!events.has(t))events.set(t,[]);events.get(t).push(fn);},dispatchEvent:e=>{for(const fn of events.get(e.type)||[])fn(e);},
   requestAnimationFrame:()=>1,setInterval:()=>1,WFDialog:{confirm:async()=>true},setTimeout,clearTimeout,fetch:async(u,o)=>{
    const body=JSON.parse(o.body);calls.push({action:body.action,headers:o.headers,body});let value;
    if(handler)value=await handler(body,o);
-   if(!value){if(body.action==='auth.signIn')role=body.username==='worker'?'sales':'owner';
-    if(body.action==='auth.refresh')role=body.refreshToken==='fixture-refresh-sales'?'sales':'owner';
+   if(!value){if(body.action==='auth.signIn')role=body.username==='worker'?'sales':body.username==='manager'?'manager':'owner';
+    if(body.action==='auth.refresh')role=body.refreshToken==='fixture-refresh-sales'?'sales':body.refreshToken==='fixture-refresh-manager'?'manager':'owner';
     const me={id:role==='owner'?ownerId:workerId,role,permissions:policy.presets(role),name:role,status:'active',sessionVersion:1,expiresAt:null};
     value={ok:true,workspaceId:workspace,identity:{currentAccount:me,accounts:[me],audit:[]},
       session:{access_token:'fixture-access-'+role,refresh_token:'fixture-refresh-'+role,expires_at:Math.floor(f.clock/1000)+70}};}
-   return {ok:true,status:200,json:async()=>value};
+   return {ok:value.ok===true,status:value.error?.status??200,json:async()=>value};
   }};
  class FixtureDate extends Date{static now(){return f.clock;}}
  const ctx=vm.createContext({window:app,URL,URLSearchParams,setTimeout,clearTimeout,Date:FixtureDate,Event:E,MutationObserver:class{observe(){}},console});
@@ -48,6 +48,53 @@ function realApp(f,tab=new Map(),href=url){
  return {app,tab,calls,reloads,storage:ls,handler:fn=>{handler=fn;},ready:()=>Promise.all([app.WFAccountAccess.ready,app.WFCloud.ready])};
 }
 async function pair(h){await h.ready();await h.app.WFAccountAccess.service.signIn({username:'owner',password:pass});await h.app.WFCloud.signIn({username:'owner',password:'fixture'});}
+for(const mode of ['owner','employee'])test('ordinary WOW Chat '+mode+' restart waits for one verified refresh, retains explicit rechecks and rejects a denied restore',async()=>{
+ const f=fixture(),chat=url+'chat/',initial=realApp(f,new Map(),chat+'?wf-cloud='+mode+'&workspace='+workspace);
+ await initial.ready();
+ await initial.app.WFCloud.signIn({username:mode==='owner'?'owner':'manager',password:'fixture'});
+ const pending=held(),restart=realApp(f,new Map(),chat+(mode==='employee'?'#chat':''),()=>pending.promise);
+ const access=restart.app.WFAccountAccess;
+ assert.equal(access.canRoute('chat'),false);
+ assert.equal(access.actor(),null);
+ pending.resolve();
+ await restart.ready();
+ const verification=()=>restart.calls.map(c=>c.action).filter(action=>action!=='platform.identity');
+ assert.deepEqual(verification(),['auth.refresh']);
+ assert.equal(access.canRoute('chat'),true);
+ assert.equal(access.actor().id,mode==='owner'?ownerId:workerId);
+ await access.refresh();
+ assert.deepEqual(verification(),['auth.refresh','session.snapshot']);
+ if(mode==='owner'){
+   const explicit=realApp(f,new Map(),chat+'?wf-cloud=owner&workspace='+workspace);
+   await explicit.ready();
+   assert.equal(explicit.calls.filter(c=>c.action==='session.snapshot').length,1);
+ }
+ const denied=realApp(f,new Map(),chat,()=>({ok:false,error:{code:'DEVICE_BLOCKED',status:403}}));
+ await denied.ready();
+ assert.deepEqual(denied.calls.map(c=>c.action),['auth.refresh']);
+ assert.equal(denied.app.WFAccountAccess.canRoute('chat'),false);
+ assert.equal(denied.app.WFCloud.getSnapshot().currentAccount,null);
+ assert.equal(denied.app.WFCloud.getSnapshot().offlineVerified,undefined);
+ const again=realApp(f,new Map(),chat);await again.ready();
+ assert.equal(again.calls.length,0);
+ assert.equal(again.app.WFAccountAccess.canRoute('chat'),false);
+});
+test('a previous WOW Chat customer cannot open the inbox after losing access or changing role',async()=>{
+ const f=fixture(),chat=url+'chat/';
+ const answer=(role,allowedApps)=>{
+   const me={id:workerId,role,status:'active',sessionVersion:1,permissions:['chat.view']};
+   return {ok:true,workspaceId:workspace,identity:{currentAccount:me,accounts:[me],audit:[],allowedApps},
+     session:{access_token:'fixture-access',refresh_token:'fixture-refresh',expires_at:f.clock/1000+3600}};
+ };
+ const customer=realApp(f,new Map(),chat,()=>answer('customer',['chat']));await customer.ready();
+ await customer.app.WFCloud.signIn({username:'visitor',password:'fixture'});
+ assert.equal(customer.app.WFAccountAccess.canRoute('chat'),true);
+ const restricted=realApp(f,new Map(),chat,()=>answer('customer',['showroom']));await restricted.ready();
+ assert.equal(restricted.app.WFAccountAccess.canRoute('chat'),false);
+ const changed=realApp(f,new Map(),chat,()=>answer('owner',['chat']));await changed.ready();
+ assert.equal(changed.app.WFCloud.getSnapshot().currentAccount,null);
+ assert.equal(changed.app.WFAccountAccess.canRoute('chat'),false);
+});
 test('built-in Employee Access URL never inherits the local owner in the same tab, in an opener clone, or on employee-page reload',async()=>{
  const f=fixture(),owner=realApp(f);await pair(owner);
  const link=owner.app.WFCloud.entryUrl(url+'?wf-accounts=cloud'),wrapped=JSON.parse(f.disk.get(durableKey));

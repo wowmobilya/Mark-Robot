@@ -378,7 +378,8 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       assert.equal(await page.locator('.wf-proforma').count(),0);
       await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,370)));
       assert.equal(await dock.locator('[aria-current=page]').count(),1);
-      assert.equal(await dock.locator('[data-wow-glyph]').count(),3);
+      assert.equal(await dock.locator('[data-tab=status] [data-wow-glyph]').count(),1);
+      assert.equal(await dock.locator('[data-wow-glyph]').count(),4);
       await page.emulateMedia({reducedMotion:'reduce'});
       for(const dir of ['ltr','rtl']){
         await dock.evaluate((n,d)=>n.dir=d,dir);

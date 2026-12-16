@@ -141,6 +141,20 @@
   const dock=document.createElement('nav');
   dock.id='wowHomeDock';
   dock.hidden=true;
+  // Flutter already sizes this WebView inside SafeArea. Some Android WebViews
+  // report the system navigation bar again in env(safe-area-inset-bottom).
+  // Keep the dock, its backdrop and the scroll reserve on the same gap.
+  if(app==='accounting'||app==='showroom'){
+    if(/\bAndroidBusiness\/1\b/.test(navigator.userAgent))root.style.setProperty('--wow-dock-gap','10px');
+    // WebView text scaling can enlarge glyphs without changing CSS breakpoints.
+    // Base the layout on the unwrapped capacity, independent of the current rows.
+    if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
+      const width=entry.contentRect.width,visible=dock.querySelectorAll('button:not([hidden])');
+      if(!width||!visible.length)return;
+      const size=parseFloat(getComputedStyle(visible[0]).fontSize);
+      dock.toggleAttribute('data-large-labels',visible.length>3&&width<visible.length*size*4.3);
+    }).observe(dock);
+  }
   const copy={
     dock:['اختصارات الرئيسية','Home shortcuts','Ana sayfa kısayolları','Raccourcis de l’accueil','Быстрые действия'],
     companies:['العملاء','Clients','Müşteriler','Clients','Клиенты'],

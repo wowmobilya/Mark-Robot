@@ -41,6 +41,17 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     if(u.origin!==origin)return route.abort();
     if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})});
+    if(u.pathname==='/wow-chat-status'){
+      assert.equal(req.headers().authorization,'Bearer fixture');
+      assert.equal(management,true);assert.equal(role,'owner');
+      const {action,...data}=req.postDataJSON();
+      assert.equal('workspaceId' in data,false);
+      if(action==='chat.status.settings')return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,
+        members:[{id:employee.id,name:'Test',canView:true,canPost:true,canEdit:true}]}});
+      if(action==='chat.status.restrict')assert.deepEqual(data,{id:employee.id,canView:true,canPost:false});
+      else{assert.equal(action,'chat.status.configure');assert.deepEqual(data,{hours:6,enabled:true,staffPost:true});}
+      return route.fulfill({json:{ok:true,...data}});
+    }
     if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const data=req.postDataJSON(),{action}=data;calls.push(action);
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
@@ -128,6 +139,17 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         await activate(cards.locator('[data-manage='+key+']'));
         await dialog.getByText('Fixture plan').waitFor();
         assert.equal(await dialog.locator('select').inputValue(),key);
+        if(key==='chat'){
+          const panel=dialog.locator('.wow-status-control');
+          await activate(panel.locator('summary'));
+          await panel.locator('input[type=number]').waitFor();
+          await activate(panel.locator('.wsc-presets button').nth(1));
+          await activate(panel.locator('button[type=submit]'));
+          await panel.getByText(/✓/).waitFor();
+          await panel.locator('select').selectOption('read');
+          await panel.getByText(/✓/).waitFor();
+          await assertFits(panel);
+        }
         await activate(button('close'));await dialog.waitFor({state:'detached'});
       }
       assert.equal(writes.length,0);

@@ -1,0 +1,97 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium,webkit}=require('playwright');
+const root=path.resolve(__dirname,'..'),origin='https://markrobot.wowfurniture.com.tr';
+const workspaceId='90000000-0000-4000-8000-000000000082';
+for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management owner responsive '+engine.name()+' '+lang,async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({
+    userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36 MarkRobotAndroid/1.0.0 WowManagementAndroid/1',
+    viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block',
+    reducedMotion:lang==='ar'?'reduce':'no-preference',locale:lang});
+  page.setDefaultTimeout(12000);
+  await require('./fixtures/seen-shell-prompts.cjs')(page);
+  const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role:'owner',
+    name:'Fixture Employee Name',username:'fixture_login',status:'active',sessionVersion:1,
+    permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
+  const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
+  await page.route('**/*',async route=>{
+    const req=route.request(),u=new URL(req.url());
+    if(u.origin!==origin)return route.abort();
+    if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
+      body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})});
+    if(u.pathname==='/wow-chat-status')return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,
+      members:[{id:'1717cbbb-2922-423a-bdeb-7c3eddfd7c40',name:'Name'.repeat(12),canView:true,canPost:true,canEdit:true}]}});
+    if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
+      const {action}=req.postDataJSON();
+      if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
+        return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
+      if(action==='subscription.status')return route.fulfill({json:{ok:true,subscription:{plan:'Fixture',expiresAt:'2027-01-05T18:30:00Z',active:true,hasAccess:true},requests:[]}});
+      return route.fulfill({json:{ok:true,workspaceId,changes:[],cursor:0,hasMore:false,rooms:[],me:actor,members:[],messages:[],items:[],contacts:[],total:0}});
+    }
+    const file=path.resolve(root,'.'+u.pathname.replace(/\/$/,'/index.html'));
+    if(req.method()!=='GET'||!file.startsWith(root+path.sep))return route.abort();
+    try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''}).catch(()=>{});}
+  });
+  await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'dark':'light');},lang);
+  await page.goto(origin+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
+  await page.locator('#wfAccountLoginUsername').fill('fixture_login');
+  await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
+  await page.locator('#wfAccountLoginForm [type=submit]').tap();
+  await page.locator('html[data-owner-view=apps] #wfCompanyApps').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const fit=async selector=>assert.deepEqual(await page.locator(selector).evaluateAll(elements=>
+    elements.filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+2).map(e=>e.id||e.className)),[]);
+  const safe=engine===chromium?await page.context().newCDPSession(page):null;
+  for(const [width,height] of [[320,568],[568,320],[768,1024],[1440,900],[844,390]]){
+    const cutout=safe&&width===844;
+    if(cutout)await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:42,right:22,bottom:16}});
+    await page.setViewportSize({width,height});
+    // On rotation WebKit can deliver the visual viewport resize after the first paint.
+    await page.waitForFunction(([w,cut])=>{
+      const home=document.getElementById('wfHomeLayout'),panel=document.getElementById('mkWork');
+      return innerWidth===w&&home&&panel&&panel.clientWidth>=Math.min(1018,home.clientWidth-(cut?70:2));
+    },[width,!!cutout],{timeout:3000});
+    await settle();
+    await fit('#wfHomeLayout,#mkWork,.mk-workspace-picker,.wf-owner-bar,.wf-owner-actions,.wf-owner-row,.wf-owner-manage');
+    const box=await page.locator('#mkWork').boundingBox();
+    const home=await page.locator('#wfHomeLayout').boundingBox();
+    assert.ok(box.width>=Math.min(1018,home.width-(cutout?70:2)),'No empty greeting lane at '+width);
+    if(cutout)assert.ok(box.x>=42&&box.x+box.width<=width-22);
+    const cards=await page.locator('.wf-owner-row').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
+    assert.equal(cards.length,3);
+    assert.equal(new Set(cards).size,width===320?3:1);
+    assert.equal(await page.locator('.wf-owner-row button').evaluateAll(buttons=>buttons.every(b=>{
+      const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44;
+    })),true);
+    if(width===844||width===320)assert.ok(box.y+box.height<=height,'All launch controls on screen at '+width);
+  }
+  await page.locator('.mk-workspace-choice[data-workspace=accounting]').tap();
+  await page.locator('html[data-owner-view=work] .wf-owner-back').waitFor();await settle();
+  assert.ok((await page.locator('#mkWork').boundingBox()).width>700);
+  await page.keyboard.press('Escape');
+  await page.locator('html[data-owner-view=apps]').waitFor();
+  const manage=page.locator('[data-manage=chat]');
+  await manage.tap();
+  const dialog=page.locator('#wfSubscriptionDialog');
+  const close=dialog.locator('[data-command=close]');
+  await close.tap();await dialog.waitFor({state:'detached'});await manage.tap();
+  await dialog.locator('.wow-status-control summary').tap();
+  const hours=dialog.locator('input[type=number]');
+  await hours.fill('36');
+  if(safe)await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+  // Simulate a shrunken viewport while the editor is focused and text is enlarged.
+  await page.addStyleTag({content:'html { font-size: 125% !important }'});
+  for(const [width,height] of [[320,300],[568,260],[768,900]]){
+    await page.setViewportSize({width,height});await settle();
+    await hours.scrollIntoViewIfNeeded();await settle();
+    assert.equal(await hours.inputValue(),'36');
+    const bounds=await dialog.boundingBox(),field=await hours.boundingBox(),header=await close.boundingBox();
+    assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height+1);
+    assert.ok(field.y>=header.y+header.height&&field.y+field.height<=height);
+    await fit('#wfSubscriptionDialog,.wf-sub-body,.wsc-panel,.wsc-main,.wsc-person');
+  }
+  await close.tap();
+  await dialog.waitFor({state:'detached'});
+});

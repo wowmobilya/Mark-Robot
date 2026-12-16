@@ -1,0 +1,69 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),origin='https://markrobot.wowfurniture.com.tr';
+test('WOW Chat Android pack opens a locked form without network, keeps typing and opens company status after authenticated sign-in',async t=>{
+  const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
+  const pack=buildBusinessStartup(root,true),base=4+pack.readUInt32BE();
+  const files=JSON.parse(pack.subarray(4,base));
+  assert(!files['/sw.js']&&!files['/wow-chat-updates/current.json']&&!Object.keys(files).some(k=>k.includes('functions/v1/')));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,isMobile:true,
+    userAgent:'Mozilla/5.0 (Linux; Android 15; wv) MarkRobotAndroid/1.0.21 WowChatAndroid/1 WowLocalChat/1',reducedMotion:'reduce'});
+  p.setDefaultTimeout(9000);
+  const errors=[],events=[],missed=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  const workspaceId='60000000-0000-4000-8000-000000000068';
+  const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'فريق الاختبار',username:'chat_employee',status:'active',sessionVersion:1,permissions:['chat.view','chat.edit']};
+  const room={id:'00000000-0000-4000-8000-000000000002',kind:'group',role:'owner',name:'فريق التصميم',unread:0};
+  const config=fs.readFileSync(path.join(root,'modules/platform/cloud/wow-cloud-config.js'),'utf8');
+  const fixture='window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,projectUrl:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'test'})+';';
+  let release,online=false;
+  const hold=new Promise(r=>{release=r;});
+  await p.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(url.origin!==origin)return route.abort();
+    if(req.method()==='POST'&&online){
+      const {action}=req.postDataJSON();events.push([url.pathname,action]);
+      const ok=data=>route.fulfill({json:{ok:true,...data}});
+      if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
+        return ok({workspaceId,identity:{currentAccount:actor,accounts:[actor],audit:[]},session:{access_token:'fixture',refresh_token:'fixture-refresh',expires_at:Date.now()/1000+3600}});
+      if(action==='chat.init')return ok({me:actor});
+      if(action==='chat.rooms')return ok({rooms:[room]});
+      if(action==='chat.members')return ok({members:[actor]});
+      if(action==='chat.status.list'&&req.headers().authorization==='Bearer fixture')return ok({items:[],enabled:true,canPost:true,hours:24});
+      return ok({});
+    }
+    const key=url.pathname==='/chat/'?'/index.html':url.pathname+url.search;
+    if(!Object.hasOwn(files,key)||req.method()!=='GET'){
+      if(['stylesheet','script'].includes(req.resourceType()))missed.push(key);
+      return route.abort();
+    }
+    const [contentType,pos,size]=files[key];let body=pack.subarray(base+pos,base+pos+size);
+    if(key==='/index.html')body=body.toString().replace(config,fixture);
+    if(key.startsWith('/__wow_business__/workspace-'))await hold;
+    await route.fulfill({contentType,body});
+  });
+  await p.addInitScript(()=>{window.WowChatUpdatesPort={postMessage(){}};});
+  await p.goto(origin+'/chat/',{waitUntil:'commit'});
+  const username=p.locator('#wfAccountLoginUsername');
+  try{await username.fill(actor.username);}finally{release();}
+  await p.waitForLoadState('domcontentloaded');
+  assert.equal(await username.inputValue(),actor.username);
+  assert.equal(await p.locator('#page-chat.active').count(),0);
+  assert.equal(await p.evaluate(()=>WFMarkChatApp),true);
+  online=true;
+  await p.fill('#wfAccountLoginPassword','Fixture-only-password');
+  await p.locator('#wfAccountLoginForm [type=submit]').tap();
+  await p.locator('#page-chat.active .wf-chat-room').first().waitFor();
+  const setup=p.locator('#wowSetupCard .wow-setup-dismiss');
+  await setup.tap();
+  await p.locator('.wf-chat-dock [data-tab=status]').tap();
+  await p.locator('#wow-chat-status [data-action=add]').waitFor();
+  assert(events.some(([endpoint,action])=>endpoint==='/wow-chat-status'&&action==='chat.status.list'));
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(missed,[]);
+});
