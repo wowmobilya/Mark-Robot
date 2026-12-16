@@ -40,6 +40,14 @@ test('Only a connected owner can share the management window, consent precedes c
   await page.waitForFunction(()=>track.readyState==='ended',null,{timeout:2000});
   assert.equal(await page.evaluate(()=>stops),1);
   assert.equal(await page.evaluate(()=>posts.at(-1)),'stop');
+  for(const selector of ['wf-join-qr','wf-team-qr','wf-sub-pair','wf-account-device-card']){
+    const result=await page.evaluate(async cls=>{
+      document.querySelector('input').hidden=true;posts.length=0;
+      const panel=document.createElement('div');panel.className=cls;panel.textContent='private';document.body.append(panel);
+      openShare();const r=[await started,posts.slice()];panel.remove();return r;
+    },selector);
+    assert.deepEqual(result,[false,['stop']]);
+  }
   for(const reason of ['disconnected','hidden','other app','permission','actor']){
     const result=await page.evaluate(async reason=>{
       document.querySelector('input').hidden=true;posts.length=0;

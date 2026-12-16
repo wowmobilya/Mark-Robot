@@ -10,6 +10,10 @@
   const languages=['ar','en','tr','fr','ru'];
   const lang=()=>languages.includes(html.lang)?html.lang:'ar';
   const words={
+    team:['الفريق والأجهزة','Team and devices','Ekip ve cihazlar','Équipe et appareils','Команда и устройства'],
+    accounting:['المحاسبة','Accounting','Muhasebe','Comptabilité','Бухгалтерия'],
+    showroom:['المعرض','Showroom','Mağaza','Ventes','Магазин'],
+    chat:['الشات','Chat','Sohbet','Discussion','Чат'],
     company:['إدارة التطبيقات','Manage apps','Uygulamaları yönet','Gérer les applications','Управление приложениями'],
     adminBadge:['مدير الشركة','Company admin','Şirket yöneticisi','Admin de l’entreprise','Администратор компании'],
     adminHint:['مالك الشركة الموثّق','Verified company owner','Doğrulanmış şirket sahibi','Propriétaire vérifié','Подтверждённый владелец компании'],
@@ -59,6 +63,7 @@
     bell:'M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 20a2.4 2.4 0 0 0 4 0',
     messages:'M4 20v-4a7 7 0 0 1-1-4V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6H8l-4 2Zm4-12h8m-8 5h5',
     sliders:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4M17 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    scan:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4m4-8h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 1h1m2 2h.1',
     device:'M9 3h6q3 0 3 3v12q0 3-3 3H9q-3 0-3-3V6q0-3 3-3ZM11 17h2',
     card:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18M7 15h3',
     refresh:'M20 9a8 8 0 0 0-14-2L3 10m0-6v6h6m-5 5a8 8 0 0 0 14 2l3-3m0 6v-6h-6',
@@ -115,7 +120,11 @@
     if(live)return showDevices===true&&context.actor.role==='owner'&&live.reviewDevices();
     const title=management&&activated?'company':'title';
     const {client,workspaceId,actor,key}=context;
-    const dialog=node('dialog','wf-sub-dialog');
+    const section=management&&activated;
+    const origin=doc.activeElement;
+    const dialog=node(section?'section':'dialog',section?'wf-owner-section':'wf-sub-dialog');
+    if(section)dialog.setAttribute('role','region');
+    let parked=[];
     dialog.id='wfSubscriptionDialog';dialog.setAttribute('aria-labelledby','wfSubHeading');
     const header=node('header','wf-sub-head'),heading=node('h2','',t(title));
     heading.id='wfSubHeading';heading.tabIndex=-1;
@@ -124,12 +133,18 @@
     feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
     let accountDispose,ownerJoin,timer,request,orderMail,writing=false,review='',snapshot=null;
     const stop=new AbortController();
-    const current=()=>dialog.open&&session()?.key===key&&(!management||root.WFAccountAccess.appAllowed(surface)===activated);
+    const current=()=>dialog.hasAttribute('open')&&session()?.key===key&&(!management||root.WFAccountAccess.appAllowed(surface)===activated);
     const valid=()=>current()&&!root.WFAccountAccess.isRevalidating();
     function dispose(){
       if(stop.signal.aborted)return;
       stop.abort();clearTimeout(timer);request?.abort();accountDispose?.();ownerJoin?.dispose();memberApps?.dispose();
-      dialog.close();dialog.remove();live=null;
+      if(section){
+        dialog.removeAttribute('open');
+        for(const host of parked)host.removeAttribute('inert');
+        doc.documentElement.removeAttribute('data-owner-section');
+      }else dialog.close();
+      dialog.remove();live=null;
+      if(section&&origin?.isConnected&&!doc.hidden)origin.focus?.({preventScroll:true});
     }
     async function leave(close){
       if(orderMail?.saving())return;
@@ -142,7 +157,7 @@
       }
       if(close||!accountDispose||management&&showDevices===true&&dialog.dataset.team==='devices'){dispose();return;}
       accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
-      heading.textContent=t(title);back.hidden=true;heading.focus();orderMail?.resume();load();
+      heading.textContent=t(title);back.hidden=!section;heading.focus();orderMail?.resume();load(!!snapshot);
     }
     function pairing(){
       if(actor.role!=='owner'||!root.WFCompanyJoin?.mountPairing)return null;
@@ -153,6 +168,7 @@
           (!a.expiresAt||Date.parse(a.expiresAt)>Date.now()));
       for(const a of accounts())person.add(new Option(a.name+' · @'+a.username,a.id));
       label.append(node('span','',t('account')),person);
+      card.dataset.sensitive='';
       slot.append(label,node('p','wf-sub-guide',t('guide')),card,warning);
       const lifetime=new AbortController();
       function choose(){
@@ -162,7 +178,17 @@
         const mount=node('div');card.append(mount);
         const stillSelected=()=>mount.isConnected&&!doc.hidden&&person.value===account.id&&
           accounts().some(a=>a.id===account.id&&a.sessionVersion===account.sessionVersion&&a.role===account.role);
-        const pairingClient={async request(){
+        const pairingClient={
+          getSnapshot:()=>client.getSnapshot(),
+          subscribe:listener=>client.subscribe?.(listener),
+          async issueTeamPairing(accountId){
+            assertAuthorizedForOwner(stillSelected);
+            if(accountId!==account.id)throw Error('INVALID_ACCOUNT');
+            const result=await client.issueTeamPairing(accountId);
+            assertAuthorizedForOwner(stillSelected);
+            return result;
+          },
+          async request(){
           try{
             const result=await client.request('device.issuePairing',{accountId:account.id},{
               signal:lifetime.signal,assertAuthorized:()=>assertAuthorizedForOwner(stillSelected)});
@@ -201,9 +227,9 @@
       slot.scrollTop=0;heading.focus();
       if(mode==='add')slot.querySelector('#wfAccountsAdd')?.click();
     }
-    const back=button('back','back',()=>leave(false),true);back.hidden=true;
+    const back=button('back','back',()=>leave(false),true);back.hidden=!section;
     const close=button('close','close',()=>leave(true),true);
-    header.append(back,heading,close);dialog.append(header,body,slot);slot.hidden=true;
+    if(section)header.append(back,heading);else header.append(back,heading,close);dialog.append(header,body,slot);slot.hidden=true;
     const picker=node('label','wf-sub-picker'),select=node('select');
     for(const id of choices)select.add(new Option(name(id),id,false,id===app));
     picker.append(node('span','',t('app')),select);
@@ -216,11 +242,41 @@
       appLogo.alt='';appLogo.src=logos[app]||root.WFAndroidEdition.icon;
       identity.firstChild.replaceWith(appLogo);
     }
-    body.append(identity,line,summary,feedback,controls,log);
+    const enhanced=management&&activated&&choices.length===3&&logos;
+    let appStrip;
+    const plan=node('section','wf-sub-plan-card');
+    function syncApps(){
+      if(!appStrip)return;
+      for(const item of appStrip.children){
+        item.setAttribute('aria-pressed',String(item.dataset.plan===app));
+        item.disabled=writing;
+      }
+    }
+    if(enhanced){
+      dialog.dataset.appManager='';
+      appStrip=node('div','wf-sub-app-strip');
+      appStrip.setAttribute('role','group');appStrip.setAttribute('aria-label',t('app'));
+      for(const id of ['accounting','showroom','chat']){
+        const tile=node('button'),img=node('img');
+        tile.type='button';tile.dataset.plan=id;img.alt='';img.src=logos[id];
+        tile.append(img,node('span','',t(id)),icon('yes'));
+        tile.onclick=()=>{
+          if(!valid()||writing||accountDispose||app===id)return;
+          select.value=id;select.onchange();
+        };
+        appStrip.append(tile);
+      }
+      syncApps();
+      picker.hidden=true;
+      line.prepend(node('h3','',t('title')));
+      plan.setAttribute('aria-label',t('title'));
+      plan.append(line,appStrip,summary,feedback,controls,log);
+      body.append(identity,plan);
+    }else body.append(identity,line,summary,feedback,controls,log);
     if(management&&activated&&actor.role==='owner'&&root.WOWStatusSettings){
       const section=root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
         request:(action,params)=>client.request('chat.status.'+action,params,{signal:stop.signal,assertAuthorized})});
-      identity.after(section);
+      if(enhanced)body.append(section);else identity.after(section);
     }
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);
@@ -230,10 +286,13 @@
       const manage=node('div','wf-sub-team');
       manage.append(button('add','add',()=>team('add')),button('users','users',()=>team('users')));
       if(actor.role==='owner'&&root.WFCompanyJoin?.mountPairing)
-        manage.append(button('pair','device',()=>team('pair')));
+        manage.append(button('pair',enhanced?'scan':'device',()=>team('pair')));
       if(actor.role==='owner'&&root.WFWorkerDevices)
         manage.append(button('devices','device',()=>team('devices')));
-      body.append(manage);
+      if(enhanced){
+        manage.setAttribute('role','group');manage.setAttribute('aria-label',t('team'));
+        identity.after(node('h3','wf-sub-team-label',t('team')),manage);
+      }else body.append(manage);
       if(actor.role==='owner')ownerJoin=root.WFCompanyJoin?.mountOwner({container:body,client,base:new URL('/',root.location.href),lang:lang()});
     }
     function check(){
@@ -246,7 +305,7 @@
     let memberApps;
     if(managerAvailable&&actor.role==='owner'&&root.WFMemberApps){
       const host=node('div','wf-sub-member-apps');
-      body.querySelector('.wf-sub-team').before(host);
+      if(enhanced)plan.after(host);else body.querySelector('.wf-sub-team').before(host);
       memberApps=root.WFMemberApps.mount({host,workspaceId,language:lang(),owner:true,current,
         request:(action,params,guard)=>client.request(action,{...params,workspaceId},{signal:stop.signal,
           assertAuthorized:()=>assertAuthorizedForOwner(guard)})});
@@ -287,6 +346,7 @@
       const rows=data.requests.filter(row=>row?.app===app&&['renew','access'].includes(row.kind)&&
         ['pending','approved','rejected'].includes(row.state));
       snapshot={subscription:sub,requests:rows};
+      if(enhanced)summary.dataset.state=sub.active&&sub.hasAccess?'ok':'review';
       const title=node('strong','',t(sub.active?'active':'inactive'));
       summary.replaceChildren(title);
       if(typeof sub.plan==='string'&&sub.plan.trim())summary.append(node('bdi','wf-sub-plan',sub.plan));
@@ -330,7 +390,7 @@
     async function send(){
       if(!valid()||writing||request||!snapshot||!review)return;
       const kind=review,target=app;
-      writing=true;select.disabled=refresh.disabled=true;reset(t('sending'));
+      writing=true;select.disabled=refresh.disabled=true;syncApps();reset(t('sending'));
       try{
         const result=await client.request('subscription.request',{app:target,kind,workspaceId,requestId:root.crypto.randomUUID()},
           {signal:stop.signal,assertAuthorized});
@@ -349,11 +409,11 @@
             error.code!=='ACCESS_ALREADY_GRANTED')feedback.textContent=t('unknown');
         }
       }finally{
-        writing=false;select.disabled=refresh.disabled=false;
-        if(current()&&!accountDispose)select.focus({preventScroll:true});
+        writing=false;select.disabled=refresh.disabled=false;syncApps();
+        if(current()&&!accountDispose)(appStrip?.querySelector('[aria-pressed=true]')||select).focus({preventScroll:true});
       }
     }
-    select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;if(appLogo)appLogo.src=logos[app]||root.WFAndroidEdition.icon;load();}};
+    select.onchange=()=>{if(!writing&&choices.includes(select.value)){app=select.value;syncApps();if(appLogo)appLogo.src=logos[app]||root.WFAndroidEdition.icon;load();}};
     function reviewDevices(){
       if(!valid()||actor.role!=='owner'||!managerAvailable||!canManage())return false;
       if(dialog.dataset.team==='devices'){
@@ -369,14 +429,32 @@
       return dialog.dataset.team==='devices';
     }
     live={dispose,check,reviewDevices};
-    dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
-    dialog.onclose=dispose;
-    dialog.showModal();heading.focus();
+    if(section){
+      // Navigate inside the owner app. Keep the previous page and its scroll position intact.
+      parked=[...doc.querySelectorAll('.page.active,#sidebar,#mkWork,.wf-worker-notice')]
+        .filter(host=>!host.closest('[inert]')&&!host.contains(dialog));
+      for(const host of parked)host.setAttribute('inert','');
+      doc.documentElement.dataset.ownerSection='open';
+      dialog.setAttribute('open','');
+      doc.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||event.defaultPrevented||doc.querySelector('dialog[open],.modal-ov.open,.delete-modal-ov.open'))return;
+        event.preventDefault();event.stopImmediatePropagation();leave(false);
+      },{signal:stop.signal});
+    }else{
+      dialog.oncancel=event=>{event.preventDefault();leave(!accountDispose);};
+      dialog.onclose=dispose;
+      dialog.showModal();
+    }
+    heading.focus({preventScroll:true});
     if(managerAvailable&&actor.role==='owner'&&root.WFAccountAccess.appAllowed('showroom')&&!client.getSnapshot().offlineVerified){
       const allowed=()=>current()&&!client.getSnapshot().offlineVerified&&root.WFAccountAccess.appAllowed('showroom');
       orderMail=root.WFOrderMail?.mount({host:body.querySelector('.wf-sub-team'),workspaceId,language:lang(),icon,signal:stop.signal,
         current:allowed,request:(action,params,guard)=>client.request(action,{...params,workspaceId},{signal:stop.signal,
           assertAuthorized:()=>assertAuthorizedForOwner(()=>allowed()&&!body.hidden&&(!guard||guard()))})});
+    }
+    if(enhanced){
+      const mail=body.querySelector('.wf-order-mail');
+      if(mail)body.append(mail);
     }
     root.WFTurn?.enter?.(dialog);
     const signal=stop.signal;
@@ -384,7 +462,7 @@
       if(doc.hidden){orderMail?.pause();clearTimeout(timer);return;}
       await root.WFAccountAccess.whenRevalidated?.();
       if(valid()&&!accountDispose)orderMail?.resume();
-      if(valid()&&!writing&&!request&&!review&&!accountDispose)load();
+      if(valid()&&!writing&&!request&&!review&&!accountDispose)load(!!snapshot);
     };
     doc.addEventListener('visibilitychange',resume,{signal});
     root.addEventListener('online',resume,{signal});
@@ -412,7 +490,7 @@
   }):null;
   if(companyButton){
     companyButton.id='wfCompanyApps';companyButton.hidden=true;
-    companyButton.dataset.markMotion='card';companyButton.setAttribute('aria-haspopup','dialog');
+    companyButton.dataset.markMotion='card';companyButton.setAttribute('aria-controls','wfSubscriptionDialog');
     const mount=()=>{
       const brief=doc.querySelector('#mkWork .mk-brief');
       if(!brief)return false;

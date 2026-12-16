@@ -155,7 +155,7 @@ for (const [engine, app, width, lang, role] of [
       await page.locator('#wow-chat-status [data-action=add]').waitFor();
       await page.locator('#wow-chat-status [data-action=close]').tap();
       await page.locator('.wf-chat-rewards-entry').tap();
-      await panel.locator('.wr-mood').waitFor();
+      await panel.locator('.wr-standings').waitFor();
     } else if (app === 'chat') {
       if (role === 'delegate') {
         await page.locator('[data-reward-notice]').waitFor();
@@ -174,8 +174,10 @@ for (const [engine, app, width, lang, role] of [
       })));
       await tab.tap();
       await page.locator('.wf-chat-dock [data-tab=rewards][aria-current=page]').waitFor();
-      await panel.locator('.wr-mood').waitFor();
-      assert.equal(await panel.locator('.wr-mood').evaluate(n=>getComputedStyle(n).animationName),'none');
+      if(role==='owner'){
+        await panel.locator('.wr-mood').waitFor();
+        assert.equal(await panel.locator('.wr-mood').evaluate(n=>getComputedStyle(n).animationName),'none');
+      }else await panel.locator('.wr-standings').waitFor();
       await action('close').tap();
       await page.locator('.wf-chat-dock [data-tab=rooms][aria-current=page]').waitFor();
       await page.locator('[data-tab=more]').tap();
@@ -221,11 +223,18 @@ for (const [engine, app, width, lang, role] of [
     await setQuery('');
     await roster.getByText('Hassan',{exact:true}).waitFor();
     await preview('board');
+    if(app==='chat'){
+      assert.equal(await panel.locator('.wr-mood,.wr-aside,.wr-rules,.wr-rosterTitle').count(),0);
+      assert.equal(await panel.locator('.wr-avatar').count(),5);
+      assert.equal(await order.isVisible(),false);
+      await action('group').tap();
+    }
     if (role === 'owner') {
       await order.selectOption('low');
       assert.equal((await ids()).at(-1),workerId);
       await order.selectOption('high');
       assert.equal((await ids())[0],workerId);
+      if(app==='chat')await action('mine').tap();
       const assistant = panel.locator('[name=delegateId]');
       await assistant.selectOption(delegateId);
       await action('delegate').tap();
@@ -233,6 +242,7 @@ for (const [engine, app, width, lang, role] of [
       assert.equal(change.accountId, delegateId);
       assert.equal(change.expectedDelegateId, null);
       assert.equal(await assistant.inputValue(), delegateId);
+      if(app==='chat')await action('standings').tap();
       await row(workerId).tap();
       await panel.getByText(eventMemo, {exact:true}).waitFor();
       if (rtl) {
@@ -300,6 +310,7 @@ for (const [engine, app, width, lang, role] of [
         await action('back').tap();
         await search.waitFor();
       }
+      if(app==='chat')await action('mine').tap();
       await action('enable').tap();
       assert.equal((await confirm('enable')).enabled,false);
       await search.waitFor({state:'hidden'});
@@ -476,6 +487,42 @@ async function rewardProfile(page, lang, loaded=[]) {
     window.WFWorkerRewardEntry.connect({surface:'chat',lang:()=>lang,session:()=>state.active?state.session:null});
   }, {lang,workspaceId,workerId,eventMemo});
 }
+
+test('Chat ranking switch is bounded, supports both directions and leaves vertical scrolling alone',async t=>{
+  const browser=await chromium.launch();t.after(()=>browser.close());
+  for(const lang of ['ar','en','fr','tr','ru']){
+    const page=await browser.newPage({viewport:{width:320,height:640},hasTouch:true,isMobile:true,locale:lang});
+    page.setDefaultTimeout(4000);
+    await rewardProfile(page,lang);
+    await page.locator('[data-reward-notice]').waitFor();
+    await page.evaluate(()=>{window.WFMarkChatApp=true;WFWorkerRewardEntry.chatItem().onSelect();});
+    const toggle=page.locator('.wr-segments');
+    await page.locator('.wr-standings').waitFor();
+    const cdp=await page.context().newCDPSession(page);
+    const forward=lang==='ar'?-1:1;
+    async function slide(direction,vertical=false){
+      const rect=await toggle.boundingBox();
+      const x=rect.x+rect.width*(direction===1 ? .25 : .75),y=rect.y+rect.height/2;
+      const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+      await send('touchStart',[{x,y}]);
+      for(let i=1;i<=5;i++)await send('touchMove',[{x:x+direction*i*(vertical?1:22),y:y+(vertical?i*11:0)}]);
+      await send('touchEnd',[]);
+    }
+    await slide(forward,true);await slide(-forward);
+    assert.equal(await toggle.getAttribute('data-selected'),'standings');
+    await slide(forward);
+    await page.locator('.wr-mine [role=progressbar]').first().waitFor();
+    await slide(forward);
+    assert.equal(await toggle.getAttribute('data-selected'),'mine');
+    if(lang==='tr')assert.equal(await toggle.evaluate(e=>getComputedStyle(e,'::before').transitionDuration),'0s');
+    await slide(-forward);
+    assert.equal(await toggle.getAttribute('data-selected'),'standings');
+    assert.equal(await page.locator('.wr-standings .wr-row').count(),6);
+    assert.ok(await toggle.evaluate(e=>Array.from(e.children).every(b=>b.clientHeight>=44&&b.scrollWidth<=b.clientWidth+1)));
+    assert.deepEqual(await page.evaluate(()=>profileFixture.calls),['workerRewards.notice','workerRewards.board','workerRewards.detail']);
+    await page.close();
+  }
+});
 
 for (const engine of [chromium,webkit]) test('instant chat standings are read-only and scoped to the verified session '+engine.name(), async t=>{
   const browser=await engine.launch();

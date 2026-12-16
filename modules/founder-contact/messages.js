@@ -185,7 +185,7 @@
     }
     function refresh(){
       if(!active()){dispose();return;}
-      if(doc.hidden){clearTimeout(thread?.timer);return;}
+      if(doc.hidden){clearTimeout(thread?.timer);calls?.refresh();return;}
       calls?.refresh();thread?.read();
     }
     function dispose(){

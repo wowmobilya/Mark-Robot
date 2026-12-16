@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.39",
-  "versionCode": 40,
-  "sha256": "15ab30db5becd5d758b887e319e82e72d959c4fddef5dbab3ea431001db414c5",
-  "size": 52617877,
-  "url": "/business-updates/releases/mark-accounting-40.apk",
+  "versionName": "1.0.40",
+  "versionCode": 41,
+  "sha256": "544881d5109994e523aad4f1bb3a4235fc4b475b8831e5570ee7df5fd21404e9",
+  "size": 52634113,
+  "url": "/business-updates/releases/mark-accounting-41.apk",
   "channel": "test",
   "notes": {
-    "en": "A larger logo at startup and a smoother return to your open workspace.",
-    "ar": "شعار أكبر عند بدء التشغيل وعودة أسلس إلى مساحة العمل المفتوحة.",
-    "tr": "Açılışta daha büyük logo ve açık çalışma alanına daha akıcı dönüş.",
-    "fr": "Un logo agrandi au démarrage et un retour plus fluide à votre espace ouvert.",
-    "ru": "Крупный логотип при запуске и более плавный возврат к открытому рабочему пространству."
+    "en": "Sign in on the same phone using the authorized WOW account or team invitation. Downloads are organized by app and file type.",
+    "ar": "سجّل الدخول على الهاتف نفسه بحساب WOW المصرّح به أو بدعوة الفريق. تُرتّب التنزيلات حسب التطبيق ونوع الملف.",
+    "tr": "Aynı telefonda yetkili WOW hesabı veya ekip davetiyle giriş yapın. İndirilenler uygulama ve dosya türüne göre düzenlenir.",
+    "fr": "Connectez-vous sur le même téléphone avec un compte WOW autorisé ou une invitation. Les téléchargements sont classés par application et par type.",
+    "ru": "Войдите на том же телефоне с разрешённой учётной записью WOW или по приглашению. Загрузки упорядочены по приложениям и типам файлов."
   }
 }

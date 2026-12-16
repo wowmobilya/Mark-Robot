@@ -1,0 +1,74 @@
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {chromium}=require('playwright');
+const local=file=>path.resolve(__dirname,'..',file);
+test('Management employee sign-in uses one local QR for only the allowed apps and a single deliberate sharing gesture',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(4500);
+  let requests=0;
+  await page.route('**/*',route=>{
+   if(route.request().isNavigationRequest())return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main class="wf-accounts"></main>'});
+   requests++;return route.abort();
+  });
+  await page.goto('https://company.test/');
+  for(const file of ['ui-identity.css','accounts-settings.css','chat/team-card.css'])await page.addStyleTag({path:local(file)});
+  const fonts=fs.readFileSync(local('chat/brand.css'),'utf8').split('html[data-wf-chat-app]')[0].replace(/\.\/fonts\/([\w.]+)/g,(_,file)=>'data:font/woff2;base64,'+fs.readFileSync(local('chat/fonts/'+file)).toString('base64'));
+  await page.addStyleTag({content:fonts});
+  for(const file of ['vendor/zxing-browser.min.js','owner-invite.js','company-join.js'])await page.addScriptTag({path:local(file)});
+  await page.evaluate(()=>{
+   window.WFAndroidEdition={management:true};
+   const main=document.querySelector('main'),member={name:'ليان أحمد',username:'layan',id:crypto.randomUUID(),role:'sales',status:'active',permissions:['read']};
+   window.state={authenticated:true,workspaceId:crypto.randomUUID(),currentAccount:{id:crypto.randomUUID(),role:'owner',status:'active'},accounts:[member]};
+   const tokenHash='ab'.repeat(32);
+   window.fixture={workspaceId:state.workspaceId,companyName:'WOW Furniture',tokenHash,apps:['chat','accounting','showroom']};
+   window.expected='https://markrobot.wowfurniture.com.tr/wow/team/#'+tokenHash;
+   window.shares=[];window.MarkDeviceFiles={postMessage:data=>shares.push(JSON.parse(data))};
+   window.listeners=new Set();
+   const client={getSnapshot:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},
+    async issueTeamPairing(id){if(id!==member.id)throw Error();if(window.slow)await new Promise(r=>window.done=r);return fixture;}};
+   window.mount=(lang='ar',issueNow=false)=>{
+    main.replaceChildren();document.documentElement.dir=lang==='ar'?'rtl':'ltr';member.name=lang==='ar'?'ليان أحمد':'Layan Ahmed';
+    WFCompanyJoin.mountPairing({container:main,client,account:member,lang,issueNow});
+   };
+   mount();
+  });
+  const issue=page.locator('.wf-team-issue'),code=page.locator('.wf-team-qr svg'),actions=page.locator('.wf-team-actions button');
+  assert.equal(await code.count(),0);await issue.tap();await code.waitFor();
+  assert(await code.evaluate(async svg=>{
+   const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
+   return new ZXingBrowser.BrowserQRCodeReader(new Map([[1,true]])).decodeFromCanvas(canvas).getText()===expected;
+  }));
+  assert(await page.evaluate(()=>!document.body.innerHTML.includes(expected)&&!document.body.innerText.includes('Mark')));
+  await actions.first().evaluate(b=>b.click());assert.equal(await page.evaluate(()=>shares.length),0);
+  await actions.first().tap();
+  assert(await page.evaluate(()=>shares.length===1&&shares[0].action==='text'&&[expected,'ليان أحمد','@layan','WOW Furniture','المحاسبة','المعرض','الدردشة'].every(s=>shares[0].text.includes(s))));
+  await page.evaluate(()=>document.fonts.ready);
+  for(const [width,height,lang,theme] of [[390,844,'ar','light'],[320,568,'fr','dark'],[768,1024,'tr','light'],[1280,800,'en','dark'],[390,844,'ru','dark']]){
+   await page.setViewportSize({width,height});await page.evaluate(([lang,theme])=>{document.documentElement.dataset.theme=theme;mount(lang,true);},[lang,theme]);
+   await code.waitFor();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.wf-team-qr svg').clientWidth>=180&&
+    [...document.querySelectorAll('.wf-team-actions button')].every(b=>b.offsetHeight>=44&&getComputedStyle(b).transitionDuration==='0s')));
+   if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'team-'+lang+'.png'),fullPage:true});
+  }
+  await page.evaluate(()=>{state.accounts[0].permissions=[];listeners.forEach(fn=>fn());});
+  assert.equal(await code.count(),0);
+  await page.evaluate(()=>{slow=true;mount('en',true);state.authGeneration=2;listeners.forEach(fn=>fn());slow=false;done();});
+  assert.equal(await actions.count(),0);
+  await page.evaluate(()=>{fixture.apps=['unknown'];mount('en',true);});
+  assert.equal(await code.count(),0);
+  await page.evaluate(()=>{delete window.MarkDeviceFiles;fixture.apps=['chat'];Object.defineProperty(navigator,'share',{configurable:true,value:async data=>shares.push(data)});mount('en',true);});
+  await actions.first().press('Enter');assert(await page.evaluate(()=>shares.length===2&&shares[1].text.endsWith(expected)&&!shares[1].text.includes('Showroom')));
+  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async data=>window.copied=data}});});
+  await actions.last().tap();assert(await page.evaluate(()=>copied===expected));
+  await page.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});mount('en',true);});
+  const download=page.waitForEvent('download');await actions.first().tap();assert.equal((await download).suggestedFilename(),'WOW.txt');
+  await page.evaluate(()=>{const now=Date.now();Date.now=()=>now+121000;});
+  await actions.last().tap();assert.equal(await code.count(),0);assert(await issue.isVisible());
+  await page.evaluate(()=>{document.querySelector('main').replaceChildren();});
+  assert.equal(await page.evaluate(()=>listeners.size),0);
+  assert.equal(requests,0);
+ }finally{await browser.close();}
+});

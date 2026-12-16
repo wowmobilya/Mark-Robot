@@ -7,7 +7,6 @@
   const labels={
     background:['العمل في الخلفية','Background activity','Arka planda çalışma','Activité en arrière-plan','Фоновая работа'],
     leave:['مغادرة التطبيق','Leave app','Uygulamadan ayrıl','Quitter l’application','Выйти из приложения'],
-    company:['إدارة الشركة','Company','Şirket','Entreprise','Компания'],
     inbox:['مراسلة المؤسس','Contact founder','Kurucuya yaz','Contacter le fondateur','Связаться с основателем'],
     alerts:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'],
     apps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
@@ -17,7 +16,8 @@
     chat:['الشات','Chat','Sohbet','Discussion','Чат'],
     books:['الحسابات والتقارير','Accounts and reports','Hesaplar ve raporlar','Comptes et rapports','Счета и отчёты'],
     sales:['المنتجات والمبيعات','Products and sales','Ürünler ve satışlar','Produits et ventes','Товары и продажи'],
-    rooms:['المحادثات والمكالمات','Messages and calls','Mesajlar ve aramalar','Messages et appels','Чаты и звонки'],
+    rooms:['الحالات والصلاحيات','Statuses and permissions','Durumlar ve izinler','Statuts et autorisations','Статусы и права'],
+    launch:['فتح','Open','Aç','Ouvrir','Открыть'],
     inactive:['مراجعة التفعيل','Review access','Erişimi incele','Vérifier l’accès','Проверить доступ']
   };
   const apps=['accounting','showroom','chat'];
@@ -69,7 +69,7 @@
       const deadline=Date.now()+3000;
       access().whenRevalidated().then(()=>{
         if(id===intent&&Date.now()<deadline&&scope===ownerKey&&selected===origin&&ready()&&
-            !doc.hidden&&!doc.querySelector('dialog[open],#sidebar.open'))action();
+            !doc.hidden&&!doc.querySelector('dialog[open],#wfSubscriptionDialog[open],#sidebar.open'))action();
       },()=>{});
     }
     // Only the installed app owns an Android task. A menu tap requests a native prompt,
@@ -105,7 +105,10 @@
     const alerts=control('alerts','bell',()=>{if(access().canRoute('notifications'))root.WFNotifications?.open();});
     const actions=node('div','wf-owner-actions');
     const devices=control('devices','device',()=>{if(canManage())open('management',true);});
-    devices.setAttribute('aria-haspopup','dialog');
+    for(const entry of [company,devices]){
+      entry.removeAttribute('aria-haspopup');
+      entry.setAttribute('aria-controls','wfSubscriptionDialog');
+    }
     const pending=node('div','wf-owner-pending');
     pending.id='wfOwnerPending';
     actions.append(company,devices);bar.append(brand,back,inbox,alerts);
@@ -130,7 +133,7 @@
       if(!scope){delete html.dataset.ownerView;return;}
       html.dataset.ownerView=selected?'work':'apps';
       back.hidden=!selected;brand.hidden=!!selected;
-      company.lastChild.textContent=selected?text('manage')+' '+text(selected):text('company');
+      company.lastChild.textContent=selected?text('manage')+' '+text(selected):t('company');
     }
     function choose(key){
       if(!ready()||key&&!canOpen(key))return;
@@ -159,6 +162,7 @@
         if(!existing&&canOpen(key)&&html.dataset.markWorkspace!==key)continue;
         const enabled=!!existing||canOpen(key);
         const row=node('div','wf-owner-row'),label=node('span','wf-owner-name',text(key));
+        row.dataset.app=key;
         const launch=existing||node(enabled?'button':'div',enabled?'mk-workspace-choice':'wf-owner-unavailable');
         if(enabled){
           launch.type='button';launch.dataset.workspace=key;
@@ -174,7 +178,14 @@
             if(key!=='chat'&&!selected)choose(key);
           },{capture:true});
         }
-        const copy=node('span','wf-owner-copy');copy.append(label,node('small','',text(enabled?descriptions[key]:'inactive')));
+        // A subscribed Chat is managed here, but ordinary chats open only in the Chat app.
+        const available=enabled||(key==='chat'&&access().appAllowed(key));
+        const copy=node('span','wf-owner-copy');
+        copy.append(label,node('small','',text(available?descriptions[key]:'inactive')));
+        if(enabled){
+          const hint=node('span','wf-owner-open',text('launch'));hint.append(icon('back'));
+          copy.append(hint);
+        }
         const glyph=launch.querySelector('.mk-glyph')||icon('card');
         launch.replaceChildren(glyph,picture(artwork[key]),copy);
         row.append(launch);
@@ -182,7 +193,8 @@
           const manage=control('manage','sliders',()=>{if(canManage())open(key);});
           manage.dataset.manage=key;manage.lastChild.textContent=text('manage');
           manage.setAttribute('aria-label',text('manage')+' '+text(key));
-          manage.setAttribute('aria-haspopup','dialog');row.append(manage);
+          manage.setAttribute('aria-controls','wfSubscriptionDialog');
+          row.append(manage);
         }
         rows.push(row);
       }
@@ -221,7 +233,7 @@
     doc.addEventListener('visibilitychange',update);
     returnToApps=()=>{
       if(!selected||!home.classList.contains('active')||
-         doc.querySelector('dialog[open],details[open]:focus-within,.modal-ov.open,#sidebar.open,.delete-modal-ov.open,.wf-restore-ov.open'))return false;
+         doc.querySelector('dialog[open],#wfSubscriptionDialog[open],details[open]:focus-within,.modal-ov.open,#sidebar.open,.delete-modal-ov.open,.wf-restore-ov.open'))return false;
       act(()=>choose(''));return true;
     };
     root.addEventListener('keydown',event=>{

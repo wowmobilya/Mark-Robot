@@ -507,6 +507,7 @@
       !id||item.roomId!==id||!peer||!userId||peer===userId||![peer,userId].includes(item.callerId)||!api.can?.('chat.edit'))return;
    const who=room.peer.name||room.name||'',workspace=session.workspaceId,version=session.sessionVersion,scope=api.getCacheIdentity?.();
    const description=[t('callback'),who,t(kind)].filter(Boolean).join(' · ');
+   const compact=root.WFMarkChatApp&&card.classList.contains('wf-chat-call-chip');
    const control=button('callback',async()=>{
     if(disposed||redialPending||!manager||!enabled||!control.isConnected||!container.isConnected||doc.hidden||root.navigator.onLine===false)return;
     const current=api.getSession?.();
@@ -515,14 +516,18 @@
        !api.can?.('chat.view')||!api.can?.('chat.edit')||lastState?.busy||lastState?.call||
        shownRoom?.kind!=='direct'||shownRoom.id!==id||shownRoom.peer?.id!==peer||shownRoom.peer.status==='disabled'||
        shownRoom.callable===false||shownRoom.peer.callable===false||item.kind!==kind||item.roomId!==id||![peer,userId].includes(item.callerId))return;
-    redialPending=true;control.disabled=true;control.setAttribute('aria-busy','true');control.textContent=t('connecting');
+    redialPending=true;control.disabled=true;control.setAttribute('aria-busy','true');if(!compact)control.textContent=t('connecting');
     try{await manager.start(shownRoom,kind);}
     finally{
      redialPending=false;
-     control.removeAttribute('aria-busy');control.textContent=t('callback');
+     control.removeAttribute('aria-busy');if(!compact)control.textContent=t('callback');
      control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;
     }
    },'wf-call-redial');
+   if(compact){
+    control.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+glyphs[kind==='video'?'camera':'handset']+'</svg>';
+    control.title=description;card.dataset.redial='true';
+   }
    control.setAttribute('aria-label',description);control.disabled=!enabled||!!lastState?.busy||!!lastState?.call;card.append(control);
   }
   const timelineRows=id=>id&&shownRoom?.id===id?historyRows.filter(item=>item.roomId===id):[];
@@ -543,6 +548,13 @@
     const name=doc.createElement('span');name.textContent=t(item.status==='completed'?'completed':item.status==='declined'?'declined':'missed');
     const time=doc.createElement('small');
     time.textContent=timestamp(item.endedAt||item.createdAt)+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
+    if(root.WFMarkChatApp){
+     const when=new Date(item.endedAt||item.createdAt);
+     if(Number.isFinite(when.getTime())){
+      time.title=time.textContent;
+      time.textContent=when.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
+     }
+    }
     chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);return row;
   }
   let lastHistoryFeed=null,historySignature='';
@@ -1482,6 +1494,69 @@
     onError:code=>{if(lastState?.call){if(code==='CALL_CONNECTION_FAILED'){connectionLost=true;render();}else reportError(code);}}
    });
   }catch(_){enabled=false;}
+  // Only the dedicated call renderer has this UA and signed-origin audio port.
+  // Never serialize DOM, the local preview, a screen track, or other workspace data.
+  let lockedCommand;
+  if(manager&&nativeAudio&&root.WFMarkChatApp&&root.location.pathname==='/chat/'&&
+     /(?:^|\s)WowLockedCall\/1(?:\s|$)/.test(root.navigator.userAgent)){
+   let binding=null,canvas,ended=false,cameraPending=false;
+   const scope=s=>JSON.stringify([s.userId,s.workspaceId,s.authGeneration,s.sessionId,s.sessionVersion,s.currentAccount?.sessionVersion]);
+   const frameOf=c=>{
+    const source=remote.get(c.callerId);
+    const video=source?.video;
+    if(c.kind!=='video'||!c.participants.some(p=>p.id===c.callerId&&p.status==='joined')||
+       !source?.stream||!video||video.srcObject!==source.stream||video.readyState<2||
+       !video.videoWidth||!video.videoHeight||source.stream.getVideoTracks().length!==1||!source.stream.getVideoTracks().some(track=>
+        track.enabled&&!track.muted&&track.readyState==='live'&&!track.getSettings?.().displaySurface))return;
+    try{
+     canvas??=doc.createElement('canvas');
+     const scale=Math.min(1,480/Math.max(video.videoWidth,video.videoHeight));
+     const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+     canvas.getContext('2d',{alpha:false}).drawImage(video,0,0,w,h);
+     const jpeg=canvas.toDataURL('image/jpeg',.68);
+     if(jpeg.length<150000)return jpeg;
+    }catch{/* A missing frame must not interrupt the audio or expose the page. */}
+   };
+   lockedCommand=message=>{
+    const {op,eventId,callId,roomId,kind}=message||{};
+    if(disposed||!['accept','sample','end','video','mic'].includes(op)||typeof eventId!=='string'||!eventId||eventId.length>160||
+       !callId||!roomId||!['audio','video'].includes(kind))return null;
+    const key=JSON.stringify([eventId,callId,roomId,kind]);
+    if(binding&&binding.key!==key)return null;
+    const c=lastState?.call,session=api.getSession?.();
+    const done={callId,roomId,state:'ended',mic:false,video:false};
+    if(ended)return done;
+    if(!session?.authenticated||!session.userId||!session.workspaceId||!c||c.id!==callId||
+       c.roomId!==roomId||c.kind!==kind||c.callerId===session.userId||
+       !['ringing','active'].includes(c.status)||binding&&binding.scope!==scope(session)){
+     if(!binding)return null;
+     ended=true;return done;
+    }
+    if(binding&&(op==='end'||leaseFreshUntil>0&&root.performance.now()>=leaseFreshUntil)){
+     ended=true;silenceCall();manager.finish(false).catch(()=>{});return done;
+    }
+    if(doc.visibilityState!=='visible'||root.WFAccountAccess?.isRevalidating?.()||!api.can?.('chat.edit'))return null;
+    if(!binding){
+     if(op!=='accept'||lastState.busy||!c.participants?.some(p=>p.id===session.userId&&p.status==='invited'))return null;
+     binding={key,scope:scope(session)};
+     silenceCall();manager.accept().catch(()=>{ended=true;});
+    }
+    const active=joinedForRoute(lastState?.call);
+    if(active&&op==='mic')manager.micToggle();
+    if(active&&op==='video'&&kind==='video'&&!cameraPending&&!lastState.busy){
+     cameraPending=true;
+     manager.cameraToggle().catch(()=>{}).finally(()=>{cameraPending=false;});
+    }
+    const live=tracks=>active&&!!tracks?.some(track=>track.enabled&&track.readyState==='live');
+    const result={callId,roomId,state:active?'active':'joining',
+     mic:!lastState.muted&&live(lastState.localStream?.getAudioTracks()),
+     video:kind==='video'&&live(lastState.localStream?.getVideoTracks())};
+    if(active&&op==='sample'&&kind==='video')result.frame=frameOf(c);
+    return result;
+   };
+   root.WOWLockedCall=lockedCommand;
+  }
   const showAlertOption=snapshot=>{
    for(const control of controlsContainer.querySelectorAll('[data-call-alerts]')){
     control.disabled=!!snapshot?.busy;
@@ -1667,7 +1742,7 @@
      selectRoom(null).catch(()=>{});
     };
    },
-   dispose(){cueDialog?.close();inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;accountObserver.disconnect();syncFloating(null);floating.remove();holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
+   dispose(){if(lockedCommand&&root.WOWLockedCall===lockedCommand)delete root.WOWLockedCall;cueDialog?.close();inviteDialog?.close();voiceDialog?.close();stopNativeRing();if(nativeAudio?.onmessage===nativeReply)nativeAudio.onmessage=null;for(const done of nativeWait.values())done(null);root.removeEventListener('mark-native-call-route',nativeChanged);disposed=true;accountObserver.disconnect();syncFloating(null);floating.remove();holdAudio();cancelDrag();selfUnit.stopWatch?.();selfVideo.srcObject=null;for(const unit of remote.values())detachRemote(unit);remote.clear();
     if(callClock)root.clearInterval(callClock);if(pipFrame!==null)root.cancelAnimationFrame(pipFrame);layoutObserver?.disconnect();
     root.removeEventListener('resize',schedulePip);root.removeEventListener('orientationchange',schedulePip);root.visualViewport?.removeEventListener('scroll',schedulePip);root.visualViewport?.removeEventListener('resize',schedulePip);root.navigator?.mediaDevices?.removeEventListener?.('devicechange',outputChanged);
     stage.removeEventListener('pointerdown',pointerDown);stage.removeEventListener('pointermove',pointerMove);stage.removeEventListener('pointerup',pointerEnd);stage.removeEventListener('pointercancel',pointerEnd);stage.removeEventListener('lostpointercapture',pointerEnd);stage.removeEventListener('click',previewClick);stage.removeEventListener('keydown',previewKey);

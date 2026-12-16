@@ -127,7 +127,7 @@
    c.joined=true;clearTimeout(c.limit);c.d.dataset.phase='active';c.answer.hidden=true;
    c.end.lastElementChild.textContent=t[9];c.mic.hidden=c.down.hidden=false;
    c.camera.hidden=c.kind!=='video';
-   c.screen.hidden=c.kind!=='video'||founder||!(root.WowSupportDisplay||navigator.mediaDevices?.getDisplayMedia);
+   c.screen.hidden=c.kind!=='video'||founder||!(root.WFAndroidEdition?.management&&root.WowSupportDisplay&&root.WFFounderDisplay);
    c.since=Date.now();c.state.textContent='00:00';
    c.clock=setInterval(()=>{
     if(!same(c)){end(c);return;}
@@ -200,18 +200,17 @@
    if(source)c.sender.replaceTrack(c.stream.getVideoTracks()[0]).catch(()=>{if(same(c))c.info.textContent=t[21];});
   }
   async function share(c){
-   if(!same(c)||!c.joined||founder||!c.sender||doc.hidden)return;
+   if(!same(c)||!c.joined||founder||!c.sender||doc.hidden||!root.WFAndroidEdition?.management||!root.WowSupportDisplay)return;
    if(c.share)return stopShare(c);
    if(c.screen.disabled)return;
    try{
     c.screen.disabled=true;
     const capture=++c.sequence;
     let stream;
-    if(root.WowSupportDisplay){
      doc.documentElement.dataset.wfFounderShare=c.id;
      c.bridge=root.WFFounderDisplay.connect(c.id,()=>{if(c.sequence===capture)stopShare(c);},()=>same(c)&&c.kind==='video'&&c.pc?.connectionState==='connected'&&c.joined&&c.accepted&&c.sequence===capture);
      stream=await c.bridge.start();
-    }else stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+
     if(!same(c)||capture!==c.sequence||doc.hidden){stop(stream);stopShare(c);return;}
     const track=stream.getVideoTracks()[0];c.share=stream;track.contentHint='detail';
     track.onended=()=>{if(c.share===stream)stopShare(c);};

@@ -7,11 +7,12 @@ const workspaceId='90000000-0000-4000-8000-000000000082';
 for(const [engine,app,width,lang,role] of [
   [chromium,'chat',320,'ar','owner'],[webkit,'accounting',810,'en','owner'],
   [chromium,'showroom',1366,'tr','owner'],[chromium,'mark',390,'fr','owner'],
-  [webkit,'chat',375,'ru','owner'],[chromium,'chat',390,'ar','custom']
+  [webkit,'chat',375,'ru','owner'],[chromium,'chat',390,'ar','custom'],[chromium,'management',360,'ar','owner']
 ])test([app,engine.name(),width,lang,role].join(' '),async t=>{
   const browser=await engine.launch();t.after(()=>browser.close());
-  const touch=width<1024;
+  const touch=width<1024,management=app==='management';
   const page=await browser.newPage({viewport:{width,height:800},isMobile:touch,hasTouch:touch,serviceWorkers:'block',
+    ...(management?{userAgent:'MarkRobotAndroid/1 WowManagementAndroid/1'}:{}),
     reducedMotion:lang==='ar'?'reduce':'no-preference',locale:lang});
   page.setDefaultTimeout(9000);await require('./fixtures/seen-shell-prompts.cjs')(page);
   const errors=[],writes=[],reads=[];
@@ -33,6 +34,10 @@ for(const [engine,app,width,lang,role] of [
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['mark',app]};
   const employee={accountId:'1717cbbb-2922-423a-bdeb-7c3eddfd7c40',name:'Worker',username:'fixture_staff',
     mode:'approval',primaryBound:true,pairedCount:1};
+  const roster=[employee];
+  if(['ar','en','tr'].includes(lang))for(let i=1;i<=8;i++)roster.push({...employee,
+    accountId:'1717cbbb-2922-423a-bdeb-7c3eddfd7c4'+i,name:i===1?'سَـعيد أحمد':'Worker '+i,
+    username:'worker_'+i,mode:'manual',primaryBound:false,pairedCount:0});
   let pending=[{...employee,id:'12a3bcdd-3345-4621-92bd-123456789abc',deviceLabel:'<img src=x> Phone',
     createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+300000).toISOString()}];
   await page.route('**/*',async route=>{
@@ -49,7 +54,7 @@ for(const [engine,app,width,lang,role] of [
         reads.push(data);
         assert.equal(req.headers().authorization,'Bearer fixture');
         assert.equal('workspaceId' in data,false);
-        const json=structuredClone({ok:true,workers:data.pendingOnly?[]:[employee],requests:pending});
+        const json=structuredClone({ok:true,workers:data.pendingOnly?[]:roster,requests:pending});
         if(!data.pendingOnly&&holdNext){
           const wait=holdNext;holdNext=null;
           await wait();
@@ -76,9 +81,9 @@ for(const [engine,app,width,lang,role] of [
   const activate=el=>touch?el.tap():el.click();
   const dialog=page.locator('#wfSubscriptionDialog');
   const action=id=>page.locator('[data-device-action="'+id+'"]');
-  const capture=async id=>{if(process.env.WORKER_PREVIEW)await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'worker-'+lang+'-'+id+'.png')});};
+  const capture=async id=>{if(process.env.WORKER_PREVIEW)await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'worker-'+(management?'management-':'')+lang+'-'+id+'.png')});};
   try{
-    await page.goto(origin+(app==='mark'?'':'/'+app)+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
+    await page.goto(origin+(app==='mark'||management?'':'/'+app)+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
     // The app entry loads the shared shell after DOMContentLoaded. Keep boot
     // separate from the tighter interaction timeout for the actual form.
     const username = page.locator('#wfAccountLoginUsername');
@@ -125,11 +130,36 @@ for(const [engine,app,width,lang,role] of [
     assert.equal(await dialog.locator('.wf-worker-details img').count(),0);
     assert.equal(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
     assert.match(await dialog.locator('.wf-worker-time').textContent(),/^\d+:\d{2}$/);
+    if(roster.length>5){
+      const query=dialog.locator('input[type=search]'),picker=dialog.locator('[data-device-worker]');
+      const matches=dialog.locator('.wf-worker-results button'),filterCount=reads.length;
+      assert.equal(await picker.inputValue(),employee.accountId);
+      await query.fill('unknown-employee');
+      assert.equal(await matches.count(),0);assert.equal(await action('save').isVisible(),false);
+      assert.ok(await dialog.locator('.wf-worker-matches').textContent());
+      await query.fill('سعيد');
+      assert.equal(await matches.count(),1);
+      assert.equal(await picker.inputValue(),employee.accountId,'search must not silently retarget a policy change');
+      if(touch)await matches.first().tap();else await matches.first().press('Enter');
+      assert.equal(await picker.inputValue(),roster[1].accountId);
+      assert.ok(await dialog.locator('input[value=manual]').isChecked());
+      assert.ok(await action('save').isDisabled());
+      await query.fill('@WORKER_2');
+      assert.equal(await matches.count(),1);
+      await query.press('Escape');assert.equal(await query.inputValue(),'');
+      assert.ok(await dialog.isVisible());assert.equal(await picker.inputValue(),roster[1].accountId);
+      await picker.selectOption(employee.accountId);
+      assert.ok(await dialog.locator('input[value=approval]').isChecked());
+      assert.equal(writes.length,0);assert.equal(reads.length,filterCount,'search uses only authorized local data');
+      await action('save').scrollIntoViewIfNeeded();await capture('policy');
+      assert.ok(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      assert.ok(await dialog.locator('.wf-worker-policy label').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44)));
+    }
     if(['accounting','showroom'].includes(app)){
       assert.match(await dialog.locator('.wf-worker-alerts').textContent(),/WOW CHAT/);
       assert.equal(await action('push').count(),0);
     }
-    if(lang==='ar'){
+    if(lang==='ar'&&!management){
       const notify=action('push');
       assert.deepEqual(await page.evaluate(()=>testDevice.calls),[]);
       await activate(notify);
@@ -220,6 +250,10 @@ for(const [engine,app,width,lang,role] of [
     assert.equal(writes.length,2);assert.equal(writes[1].accountId,employee.accountId);
     assert.equal(writes[1].expectedMode,'approval');assert.equal(writes[1].confirmed,true);
     await activate(dialog.locator('[data-command=back]'));
+    if(management){
+      await dialog.waitFor({state:'detached'});
+      assert.deepEqual(errors,[]);return;
+    }
     await dialog.getByText('Fixture',{exact:true}).waitFor();
     await activate(dialog.locator('[data-command=devices]'));
     await dialog.locator('.wf-worker-empty').waitFor();

@@ -6,15 +6,22 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import tr.com.wowfurniture.businessupdates.BusinessChannel
+import tr.com.wowfurniture.businessupdates.WowTeamLink
 
 class MainActivity : FlutterActivity() {
     private var business: BusinessChannel? = null
     private var cameraResult: MethodChannel.Result? = null
     private var locationResult: MethodChannel.Result? = null
     private var locationChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        WowTeamLink.accept(this, intent) { business?.teamApproved() }
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        business = BusinessChannel(this, engine.dartExecutor.binaryMessenger)
+        business = BusinessChannel(this, engine)
         locationChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "mark/location").apply {
             setMethodCallHandler { call, result ->
                 val permission = Manifest.permission.ACCESS_COARSE_LOCATION
@@ -49,6 +56,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
+        WowTeamLink.accept(this, intent) { business?.teamApproved() }
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("wow.business.history", false)) setIntent(intent)
     }
@@ -56,9 +64,16 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         business?.resume()
+        WowTeamLink.offer(this) { business?.teamApproved() }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) business?.focused()
     }
 
     override fun onPause() {
+        WowTeamLink.pause(this)
         business?.pause()
         super.onPause()
     }

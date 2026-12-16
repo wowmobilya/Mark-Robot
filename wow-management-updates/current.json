@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 9,
-  "versionName": "1.0.8",
-  "sha256": "06d4699ce175478a1e9c461dbf76fb04ba249b8ee9b349c81c43cea641449442",
-  "size": 3682674,
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "sha256": "6fe1cbcc9ddc5d9ab1bd355e8641a7383b69753dcde3ce68b82a4e54713ffc91",
+  "size": 3699058,
   "notes": {
-    "en": "The owner can message or call the founder privately by voice or video. Work and device alerts stay separate from team chat.",
-    "ar": "يتواصل صاحب الشركة مع المؤسس بالرسائل والصوت والفيديو في قناة خاصة. تبقى تنبيهات العمل والأجهزة مستقلة عن محادثات الفريق.",
-    "tr": "Şirket sahibi kurucuyla özel mesaj, sesli veya görüntülü arama yoluyla iletişim kurabilir. İş ve cihaz bildirimleri ekip sohbetinden ayrıdır.",
-    "fr": "Le propriétaire peut écrire au fondateur ou l’appeler en audio ou vidéo en privé. Les alertes de travail et des appareils restent séparées des discussions d’équipe.",
-    "ru": "Владелец компании может лично написать основателю или позвонить по аудио и видео. Рабочие уведомления и запросы устройств отделены от чата команды."
+    "en": "Manage apps and staff devices in dedicated sections. Share one temporary WOW code for the employee’s allowed apps on one phone.",
+    "ar": "أدر التطبيقات وأجهزة العاملين من قسمين مستقلين، وشارك رمز WOW مؤقتًا واحدًا لتطبيقات الموظف المسموح بها على هاتف واحد.",
+    "tr": "Uygulamaları ve çalışan cihazlarını ayrı bölümlerde yönetin. Çalışanın izinli uygulamaları için tek telefonda geçerli bir geçici WOW kodu paylaşın.",
+    "fr": "Gérez les applications et les appareils dans deux rubriques dédiées. Partagez un code WOW temporaire pour les applications autorisées sur un seul téléphone.",
+    "ru": "Управляйте приложениями и устройствами сотрудников в отдельных разделах. Поделитесь временным кодом WOW для разрешённых приложений на одном телефоне."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-9.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-10.apk"
 }

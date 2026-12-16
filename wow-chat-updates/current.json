@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 27,
-  "versionName": "1.0.26",
-  "size": 14770784,
-  "sha256": "974a470386840a18f19d6a7143b37f09f3f3d6ebd36eb892c30862efd5e9446b",
+  "versionCode": 28,
+  "versionName": "1.0.27",
+  "size": 14848608,
+  "sha256": "54a72709bd7be1cace9ac01191e6b00a9622024f1ec447d80e32d4fad0f19c85",
   "notes": {
-    "en": "Keep all five tabs in reach while browsing. Rewards now has Rankings and My profile. The soft WOW pattern is the starting choice unless you already chose one.",
-    "ar": "يبقى شريط التنقل ظاهرًا بين الأقسام. في الجوائز تجد الترتيب وملفي. يبدأ نقش واو خفيفًا ويبقى اختيارك السابق محفوظًا.",
-    "tr": "Bölümler arasında alt çubuk görünür kalır. Ödüllerde Sıralama ve Profilim var. İlk açılışta hafif WOW deseni seçilir, önceki tercihiniz korunur.",
-    "fr": "La barre reste visible entre les sections. Les récompenses proposent Classement et Mon profil. Le motif WOW est léger par défaut et conserve votre choix.",
-    "ru": "Нижняя панель остаётся на экране. В наградах есть рейтинг и ваш профиль. По умолчанию узор WOW лёгкий. Ваш выбор сохранён."
+    "en": "Track sending in the message bubble, call back with one tap and slide between rankings and your profile. Answer supported calls from the lock screen with the required permissions.",
+    "ar": "تابع الإرسال داخل الرسالة، وعاود الاتصال بلمسة، وبدّل بين الترتيب وملفك بالسحب. يمكنك الرد من شاشة القفل على الأجهزة المدعومة بعد منح الأذونات.",
+    "tr": "Mesaj durumunu balonda görün, tek dokunuşla geri arayın ve sıralama ile profil arasında kaydırın. Gerekli izinlerle desteklenen cihazlarda kilit ekranından yanıtlayın.",
+    "fr": "Suivez l’envoi dans la bulle, rappelez en un geste et balayez entre classement et profil. Répondez depuis l’écran verrouillé sur les appareils compatibles avec les autorisations requises.",
+    "ru": "Статус отправки виден в сообщении. Перезванивайте одним касанием и переключайтесь между рейтингом и профилем. С нужными разрешениями отвечайте с экрана блокировки на совместимых устройствах."
   }
 }

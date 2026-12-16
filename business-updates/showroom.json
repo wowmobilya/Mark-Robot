@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.36",
-  "versionCode": 37,
-  "sha256": "60076604a210ed40c436b60e9ce0fb2ed87cb54793af7303aa7bc2022fa7db44",
-  "size": 52600209,
-  "url": "/business-updates/releases/mark-showroom-37.apk",
+  "versionName": "1.0.37",
+  "versionCode": 38,
+  "sha256": "ac38d575e7364e41587c828d19b58782d3c20511351d1ac0964200d1a4439701",
+  "size": 52616449,
+  "url": "/business-updates/releases/mark-showroom-38.apk",
   "channel": "test",
   "notes": {
-    "en": "A larger logo at startup and a smoother return to your open workspace.",
-    "ar": "شعار أكبر عند بدء التشغيل وعودة أسلس إلى مساحة العمل المفتوحة.",
-    "tr": "Açılışta daha büyük logo ve açık çalışma alanına daha akıcı dönüş.",
-    "fr": "Un logo agrandi au démarrage et un retour plus fluide à votre espace ouvert.",
-    "ru": "Крупный логотип при запуске и более плавный возврат к открытому рабочему пространству."
+    "en": "Sign in on the same phone using the authorized WOW account or team invitation. Downloads are organized by app and file type.",
+    "ar": "سجّل الدخول على الهاتف نفسه بحساب WOW المصرّح به أو بدعوة الفريق. تُرتّب التنزيلات حسب التطبيق ونوع الملف.",
+    "tr": "Aynı telefonda yetkili WOW hesabı veya ekip davetiyle giriş yapın. İndirilenler uygulama ve dosya türüne göre düzenlenir.",
+    "fr": "Connectez-vous sur le même téléphone avec un compte WOW autorisé ou une invitation. Les téléchargements sont classés par application et par type.",
+    "ru": "Войдите на том же телефоне с разрешённой учётной записью WOW или по приглашению. Загрузки упорядочены по приложениям и типам файлов."
   }
 }

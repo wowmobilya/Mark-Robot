@@ -7,6 +7,16 @@
   html[data-owner-view] #mkWork :is(.wf-owner-bar,.wf-owner-actions) [hidden],
   html[data-wow-edition=management] #mkWork :is(.wf-owner-bar,.wf-owner-actions)[hidden] {display:none!important}
   html[data-owner-view] #mkWork .wf-owner-bar {padding-block:6px 8px}
+  html[data-owner-view=apps] #mkWork .wf-owner-bar {
+    background:linear-gradient(115deg,var(--mk-tint),var(--wow-paper) 72%);box-sizing:border-box;
+    border:1px solid var(--mk-line);border-radius:21px;padding:12px;gap:8px;
+  }
+  [dir=rtl] .wf-owner-brand strong {text-align:right}
+  [dir=ltr] .wf-owner-brand strong {text-align:left}
+  @container brief (max-width:352px) {
+    html[data-owner-view=apps] #mkWork .wf-owner-bar {padding-inline:6px;gap:5px}
+    html[data-owner-view=apps] #mkWork .wf-owner-brand {gap:4px}
+  }
   html[data-owner-view] #mkWork .wf-owner-brand {display:flex;align-items:center;min-width:0;flex:1;gap:10px}
   .wf-owner-brand img {width:clamp(46px,15cqi,68px);height:auto}
   .wf-owner-brand strong {display:block;font-size:clamp(17px,5cqi,24px);line-height:1.45;color:var(--owner-title);overflow-wrap:anywhere}
@@ -43,7 +53,10 @@
   html[data-owner-view] #mkWork .wf-owner-brand .wf-sub-icon svg {width:12px;height:12px}
   html[data-owner-view] #mkWork .wf-owner-row .mk-workspace-choice img {display:block;object-fit:contain}
   html[data-owner-view=work] #mkWork .wf-owner-row .mk-workspace-choice .mk-glyph {display:none}
-  html[data-owner-view=work] #mkWork .wf-owner-row .mk-workspace-choice img {width:25px;height:25px}
+  html[data-owner-view=work] #mkWork .wf-owner-row .mk-workspace-choice img {width:30px;height:30px}
+  html[data-owner-view=work] #mkWork .wf-owner-row .mk-workspace-choice[aria-pressed=true] {
+    color:white;background:var(--mk-fill);box-shadow:0 2px 6px #27150d18;
+  }
   html[data-owner-view] #mkWork .wf-owner-actions>button {line-height:1.5}
   html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {min-height:46px}
   @container brief (max-width:352px) {
@@ -76,21 +89,37 @@
   html[data-owner-view=apps] body:has(#page-dashboard.active) #bottomNav,
   html[data-owner-view=apps] #mkWork .mk-workspace-choice>.mk-glyph,
   html[data-owner-view=apps] #mkWork .wf-owner-unavailable>.wf-sub-icon,
-  html[data-owner-view=work] #mkWork .wf-owner-row :is(.wf-owner-manage,small,.wf-owner-unavailable) {display:none!important}
+  html[data-owner-view=work] #mkWork .wf-owner-row :is(.wf-owner-manage,small,.wf-owner-unavailable,.wf-owner-open) {display:none!important}
   html[data-owner-view=work] #mkWork .wf-owner-row {display:contents}
   html[data-owner-view=apps] #mkWork .mk-identity .mk-workspace-picker {
     grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:12px;background:none;
     box-shadow:none;border:0;padding:0;min-width:0;
   }
-  .wf-owner-row {min-width:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;
+  .wf-owner-row[data-app=accounting] {--app-tone:#547697}
+  .wf-owner-row[data-app=showroom] {--app-tone:#3085b0}
+  .wf-owner-row[data-app=chat] {--app-tone:#008e7c}
+  .wf-owner-row {min-width:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;position:relative;
     border:1px solid var(--mk-line);background:var(--wow-paper);border-radius:21px;
-    box-shadow:0 5px 16px -10px rgba(83,45,31,.18);padding:10px}
+    box-shadow:0 6px 18px -12px rgba(83,45,31,.24);padding:10px;
+    --app-x:12%;--app-y:50%;
+    background-image:radial-gradient(ellipse 38% 120% at var(--app-x) var(--app-y),color-mix(in srgb,var(--app-tone) 16%,transparent),transparent);
+  }
+  [dir=rtl] .wf-owner-row {--app-x:88%}
+  html[data-owner-view=apps] #mkWork .wf-owner-open {
+    display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:1.5;margin-block-start:5px;font-weight:700;color:var(--mk-ink);
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-open svg {width:16px;height:16px;stroke-width:2.3}
+  [dir=ltr] .wf-owner-open svg {transform:scaleX(-1)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-unavailable+.wf-owner-manage {position:static;transform:none!important;scale:none!important}
+  .wf-owner-unavailable+.wf-owner-manage::after {content:"";position:absolute;inset:0;border-radius:21px}
+  html[data-owner-view=apps] #mkWork .wf-owner-row:focus-within {border-color:var(--mk-ink)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage:active {color:white;background:var(--mk-active)}
   html[data-owner-view=apps] #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {
     display:flex;flex:1;min-width:0;align-items:center;flex-direction:row;gap:12px;min-height:78px;
     font:inherit;text-align:start;justify-content:start;background:transparent;color:var(--owner-title);
     border-radius:14px;padding:5px;overflow-wrap:anywhere;
   }
-  .wf-owner-row img {width:clamp(46px,15cqi,66px);height:auto;object-fit:contain;flex:none}
+  .wf-owner-row img {width:clamp(52px,19cqi,80px);aspect-ratio:1;height:auto;object-fit:contain;flex:none}
   .wf-owner-copy {min-inline-size:0}
   html[data-owner-view=apps] #mkWork .wf-owner-row .mk-workspace-choice[aria-pressed] {
     background:transparent!important;color:var(--owner-title)!important;box-shadow:none!important;
@@ -113,12 +142,28 @@
     html[data-owner-view=apps] #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {
       flex-direction:column;justify-content:center;text-align:center;gap:14px;padding:12px 0;
     }
-    .wf-owner-row img {width:90px}
+    #mkWork .wf-owner-row {--app-x:50%;--app-y:10%;background-image:radial-gradient(ellipse 72% 50% at var(--app-x) var(--app-y),color-mix(in srgb,var(--app-tone) 15%,transparent),transparent)}
+    .wf-owner-row img {width:clamp(84px,12cqi,116px)}
+    html[data-owner-view=apps] #mkWork .wf-owner-copy {min-height:79px}
+    html[data-owner-view=apps] #mkWork .wf-owner-name {font-size:19px}
     .wf-owner-copy small {font-size:14px}
   }
   html[data-owner-view] #mkWork :is(.wf-owner-bar button,.wf-owner-row button,.wf-owner-devices):active {background:var(--mk-tint)}
 }
+@media screen and (max-height:650px) {
+  html[data-owner-view=apps] #mkWork .wf-owner-open {display:none}
+  html[data-owner-view=apps] #mkWork .wf-owner-copy {min-height:0}
+  html[data-owner-view=apps] #mkWork .wf-owner-row img {max-width:48px}
+}
+@media screen and (hover:hover) and (pointer:fine) {
+  html[data-owner-view=apps] #mkWork .wf-owner-row:hover {border-color:var(--mk-ink)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage:hover {color:white;background:var(--mk-fill)}
+  html[data-owner-view=apps] #mkWork .mk-workspace-choice:hover .wf-owner-open {text-decoration:underline;text-underline-offset:3px}
+}
 @media screen and (prefers-reduced-motion:no-preference) {
+  html[data-owner-view=apps]:not([data-wf-motion=reduced]) #mkWork .wf-owner-row {transition:border-color 150ms ease}
+  html[data-owner-view=apps]:not([data-wf-motion=reduced]) #mkWork .wf-owner-row img {transition:transform 130ms ease}
+  html[data-owner-view=apps]:not([data-wf-motion=reduced]) #mkWork .wf-owner-row:active img {transform:scale(.94)}
   html[data-owner-view]:not([data-wf-motion=reduced]) #mkWork :is(.wf-owner-bar button,.wf-owner-row button,.wf-owner-devices) {
     transition:background-color 150ms ease,transform 130ms ease;
   }

@@ -90,3 +90,22 @@ dialog.wf-contact-sheet,dialog.wf-contact-sheet::backdrop{animation:none;transit
  dialog.wf-contact-sheet[open]{box-sizing:border-box;inset:0;margin:auto auto 0;width:100%;max-width:100%;max-height:90dvh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
  .wf-contact-sheet .wf-directory-people{max-height:min(48dvh,26rem)}
 }
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip {
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;
+ gap:1px 10px;align-items:center;text-align:start;box-sizing:border-box;
+ inline-size:min(16rem,100%);max-inline-size:100%;padding:6px 10px;
+ border-radius:18px;line-height:1.35;font-size:.87rem;
+}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip[data-redial] {grid-template-columns:auto minmax(0,1fr) auto}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-history-icon {grid-row:1/3;align-self:center}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip small {grid-column:2;grid-row:2;opacity:.86}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-call-redial {
+ grid-column:3;grid-row:1/3;display:grid;place-items:center;min-width:44px;width:44px;height:44px;
+ box-sizing:border-box;border-radius:50%;border:none;padding:0;
+ color:var(--wow-brand-ink,var(--brand-primary,#0d746f));background:color-mix(in srgb,currentColor 10%,transparent)
+}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-call-redial svg {
+ width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round
+}
+html[data-wf-chat-app] #page-chat .wf-chat-call-chip .wf-call-redial:active {background:color-mix(in srgb,currentColor 18%,transparent)}
+html[data-wf-chat-app] #page-chat [data-pending] .wf-outgoing-time {display:flex;align-items:center;justify-content:flex-end;gap:4px}

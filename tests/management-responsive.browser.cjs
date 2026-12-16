@@ -82,10 +82,29 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   assert.ok((await page.locator('#mkWork').boundingBox()).width>700);
   await page.keyboard.press('Escape');
   await page.locator('html[data-owner-view=apps]').waitFor();
+  const entries=page.locator('#wfCompanyApps,.wf-owner-devices,.wf-owner-row [data-manage]');
+  assert.equal(await entries.count(),5);
+  assert.ok(await entries.evaluateAll(list=>list.every(el=>!el.hasAttribute('aria-haspopup')&&el.getAttribute('aria-controls')==='wfSubscriptionDialog')));
+  assert.equal(await page.locator('.wf-owner-inbox').getAttribute('aria-haspopup'),'dialog');
   const manage=page.locator('[data-manage=chat]');
-  await manage.tap();
-  const dialog=page.locator('#wfSubscriptionDialog');
-  const close=dialog.locator('[data-command=close]');
+  const dialog=page.locator('section#wfSubscriptionDialog[role=region][open]');
+  const close=dialog.locator('.wf-sub-head [data-command=back]');
+  // Enter activates the current section. Escape should return to this button
+  // without invoking the dashboard's back handler or losing context.
+  await manage.focus();await page.keyboard.press('Enter');await dialog.waitFor();
+  assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement?.dataset.manage==='chat');
+  const devices=page.locator('.wf-owner-devices');
+  await devices.focus();await page.keyboard.press('Space');
+  await page.locator('section#wfSubscriptionDialog[open][data-team=devices]').waitFor();
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('wf-owner-devices'));
+  // Normal-motion press feedback must not shrink the edge-to-edge touch area.
+  const logo=await page.locator('.wf-owner-row[data-app=chat] img').boundingBox();
+  await page.touchscreen.tap(logo.x+logo.width/2,logo.y+logo.height/2);
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('.wf-sub-picker select').inputValue(),'chat');
   await close.tap();await dialog.waitFor({state:'detached'});await manage.tap();
   await dialog.locator('.wow-status-control summary').tap();
   const hours=dialog.locator('input[type=number]');

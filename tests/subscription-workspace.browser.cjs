@@ -161,7 +161,8 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
           await panel.getByText(/✓/).waitFor();
           await assertFits(panel);
         }
-        await activate(button('close'));await dialog.waitFor({state:'detached'});
+        assert.equal(await dialog.evaluate(el=>el.tagName),'SECTION');
+        await activate(button('back'));await dialog.waitFor({state:'detached'});
       }
       assert.equal(writes.length,0);
       const chatCount=page.locator('.wf-owner-inbox .wf-owner-label');
@@ -254,7 +255,18 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     assert.equal(await button('users').isVisible(),role==='owner');
     assert.equal(await button('pair').isVisible(),role==='owner');
     if(management){
-      await select.selectOption('chat');await dialog.getByText('Fixture plan').waitFor();
+      const apps=dialog.locator('.wf-sub-app-strip');
+      assert.equal(await apps.locator('button').count(),3);
+      assert.equal(await apps.locator('[aria-pressed=true]').getAttribute('data-plan'),chosen);
+      await assertFits(apps);
+      for(const value of ['showroom','accounting','chat']){
+        await activate(apps.locator('[data-plan="'+value+'"]'));
+        assert.equal(await select.inputValue(),value);
+        assert.equal(await apps.locator('[aria-pressed=true]').getAttribute('data-plan'),value);
+      }
+      await dialog.getByText('Fixture plan').waitFor();
+      assert.equal(writes.length,0);
+      await capture('app-control');
       await activate(button('devices'));await dialog.locator('.wf-sub-slot').waitFor();
       identity.allowedApps=identity.allowedApps.filter(id=>id!=='management');
       identity.revision++;

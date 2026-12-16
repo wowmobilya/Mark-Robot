@@ -201,7 +201,127 @@
   if(selected){details.open=true;open();}
   return {updateLanguage(l){if(l===locale)return;locale=l;summary.textContent=txt(13);if(drawn)open();},dispose(){ticket++;reading?.dispose();details.remove();}};
  }
+ const teamWords={
+  ar:['إنشاء رمز دخول للموظف','امسح الرمز مرة واحدة على هاتف الموظف خلال دقيقتين.','رمز دخول الموظف','مشاركة','نسخ الرابط','تنزيل الدعوة','انتهت صلاحية الرمز.','أرسل الدعوة للموظف وحده.','الدردشة','المعرض','المحاسبة','الوقت المتبقي'],
+  en:['Create employee sign-in QR','Scan once on the employee’s phone within two minutes.','Employee sign-in QR','Share','Copy link','Download invitation','Code expired.','Share only with this employee.','Chat','Showroom','Accounting','Time remaining'],
+  tr:['Çalışan giriş kodu oluştur','İki dakika içinde çalışanın telefonuyla bir kez tarayın.','Çalışan giriş QR kodu','Paylaş','Bağlantıyı kopyala','Daveti indir','Kodun süresi doldu.','Yalnızca bu çalışanla paylaşın.','Sohbet','Mağaza','Muhasebe','Kalan süre'],
+  fr:['Créer un QR pour l’employé','Scannez une fois avec le téléphone de l’employé sous deux minutes.','QR de connexion de l’employé','Partager','Copier le lien','Télécharger l’invitation','Code expiré.','À partager uniquement avec cet employé.','Discussion','Showroom','Comptabilité','Temps restant'],
+  ru:['Создать QR-код для сотрудника','Отсканируйте один раз телефоном сотрудника в течение двух минут.','QR-код для входа сотрудника','Поделиться','Копировать ссылку','Скачать приглашение','Срок кода истёк.','Отправьте только этому сотруднику.','Чат','Салон','Бухгалтерия','Осталось времени']
+ };
+ function mountTeamCard({container,client,account,lang,issueNow}){
+  const t=teamWords[lang]||teamWords.en,w=words[lang]||words.en;
+  const box=node('section'),body=node('div'),feedback=node('p'),issue=btn(t[0],generate);
+  const appNames={chat:t[8],showroom:t[9],accounting:t[10]};
+  const clean=value=>String(value||'').replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
+  function scope(){
+   const state=client.getSnapshot(),actor=state?.currentAccount,employee=state?.accounts?.find(a=>a.id===account.id);
+   if(!state?.authenticated||!uuid.test(state.workspaceId)||actor?.role!=='owner'||actor.status!=='active'||
+      !actor.id||actor.id===account.id||employee?.status!=='active'||!employee.role||['owner','customer'].includes(employee.role)||
+      (employee.expiresAt&&!(Date.parse(employee.expiresAt)>Date.now()))||employee.name!==account.name||
+      employee.username!==account.username||employee.role!==account.role||employee.sessionVersion!==account.sessionVersion)return null;
+   return JSON.stringify([state.workspaceId,state.authGeneration,state.allowedApps,actor.id,actor.sessionVersion,actor.permissions,employee]);
+  }
+  const initial=scope();
+  if(!initial)return;
+  box.className='wf-team-card';box.dir=lang==='ar'?'rtl':'ltr';box.lang=lang;
+  feedback.setAttribute('role','status');body.className='wf-team-body';
+  issue.className='wf-team-issue';box.append(body,feedback,issue);container.append(box);
+  let serial=0,timer,unsubscribe;
+  const lifecycle=new AbortController();
+  function reset(message=''){
+   ++serial;clearTimeout(timer);body.replaceChildren();feedback.textContent=message;issue.hidden=false;issue.disabled=false;
+  }
+  function dispose(){
+   reset();lifecycle.abort();observer.disconnect();unsubscribe?.();box.remove();
+  }
+  function authorized(){
+   if(lifecycle.signal.aborted)return false;
+   if(!box.isConnected||scope()!==initial||root.WFAndroidEdition?.management!==true){dispose();return false;}
+   return true;
+  }
+  const observer=new MutationObserver(()=>{if(!box.isConnected)dispose();});
+  for(let p=box.parentElement;p;p=p.parentElement)observer.observe(p,{childList:true});
+  unsubscribe=client.subscribe?.(authorized);
+  root.addEventListener('wf-account-access-change',authorized,{signal:lifecycle.signal});
+  root.addEventListener('pagehide',dispose,{signal:lifecycle.signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset();},{signal:lifecycle.signal});
+  async function generate(event){
+   if((event&&!event.isTrusted)||issue.disabled||issue.hidden||doc.hidden||!authorized()||root.WFAccountAccess?.isRevalidating?.())return;
+   reset();issue.disabled=true;
+   const id=serial,start=Date.now(),mono=performance.now();
+   const remaining=()=>120000-Math.max(Date.now()-start,performance.now()-mono);
+   function active(){
+    if(id!==serial||!authorized())return false;
+    if(doc.hidden||remaining()<=0||root.WFAccountAccess?.isRevalidating?.()){reset(t[6]);return false;}
+    return true;
+   }
+   const gesture=e=>e.isTrusted&&active();
+   try{
+    const value=await client.issueTeamPairing(account.id);
+    if(!active())return;
+    const {tokenHash,companyName,workspaceId,apps}=value;
+    if(!/^[a-f0-9]{64}$/.test(tokenHash)||typeof tokenHash!=='string'||workspaceId!==client.getSnapshot().workspaceId||
+       typeof companyName!=='string'||!clean(companyName)||!Array.isArray(apps)||!apps.length||new Set(apps).size!==apps.length||
+       !apps.every(a=>typeof a==='string'&&Object.hasOwn(appNames,a)))throw Error();
+    const url='https://markrobot.wowfurniture.com.tr/wow/team/#'+tokenHash;
+    const company=clean(companyName),name=clean(account.name),handle='@'+clean(account.username);
+    const text=['WOW · '+company,name+'  '+handle,apps.map(a=>appNames[a]).join(' · '),t[1],t[7],url].join('\n');
+    const heading=node('header'),clock=node('time'),brand=node('strong','WOW'),person=node('div'),tags=node('div');
+    brand.dir='ltr';clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-label',t[11]);
+    heading.append(brand,node('bdi',company),clock);
+    person.className='wf-team-person';person.append(node('bdi',name),node('bdi',handle));person.lastChild.dir='ltr';
+    tags.className='wf-team-apps';for(const a of apps)tags.append(node('span',appNames[a]));
+    const code=node('div');code.className='wf-team-qr';
+    try{
+     const z=root.ZXingBrowser||await root.WFOwnerInvite.loadQrTools();
+     if(!active())return;
+     const svg=new z.BrowserQRCodeSvgWriter().write(url,660,660,new Map([[0,'M']]));
+     svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);svg.setAttribute('shape-rendering','crispEdges');
+     code.append(svg);
+    }catch{code.hidden=true;}
+    if(!active())return;
+    function tick(){
+     if(!active())return;
+     const seconds=Math.ceil(remaining()/1000);
+     clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+     timer=setTimeout(tick,Math.min(1000,Math.max(1,remaining())));
+    }
+    const actions=node('div'),manual=node('div');
+    actions.className='wf-team-actions';
+    const download=btn(t[5],e=>{
+     if(!gesture(e))return;
+     const a=node('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+     a.download='WOW.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    });
+    const share=btn(t[3],async e=>{
+     if(!gesture(e))return;
+     try{
+      if(root.MarkDeviceFiles?.postMessage){root.MarkDeviceFiles.postMessage(JSON.stringify({action:'text',text}));return;}
+     }catch{/* Offer the platform share sheet below. */}
+     try{await root.navigator.share({title:'WOW · '+company,text});}
+     catch(error){if(error?.name!=='AbortError'&&active()){share.replaceWith(download);download.focus();}}
+    });
+    const copy=btn(t[4],async e=>{
+     if(!gesture(e))return;
+     try{await root.navigator.clipboard.writeText(url);if(active())feedback.textContent=w[32];}
+     catch{
+      if(!active())return;
+      const input=node('input');input.value=url;input.dir='ltr';input.readOnly=true;input.setAttribute('aria-label',t[4]);
+      manual.replaceChildren(input);input.focus();input.select();
+     }
+    });
+    actions.append(root.MarkDeviceFiles?.postMessage||root.navigator.share?share:download,copy);
+    body.append(heading,person,tags,code,node('p',code.hidden?t[7]:t[1]),actions,manual,node('small',t[7]));
+    if(code.hidden)body.lastChild.remove();
+    issue.hidden=true;tick();
+    if(event)actions.firstChild.focus({preventScroll:true});
+   }catch{if(active())reset(w[27]);}
+  }
+  if(issueNow)generate();
+ }
  function mountPairing({container,client,account,lang,issueNow=false}){
+  if(root.WFAndroidEdition?.management===true&&account.role!=='owner'&&account.role!=='customer'&&client.issueTeamPairing)
+   return mountTeamCard({container,client,account,lang,issueNow});
   const labels={
    ar:['إصدار رمز دخول للجهاز','امسح الرمز بكاميرا الجهاز الجديد خلال دقيقتين لتسجيل الدخول باسم','انتهت صلاحية الرمز. أصدر رمزًا جديدًا.'],
    en:['Create device sign-in QR','Scan with the new device camera within two minutes to sign in as','This code expired. Create a new code.'],

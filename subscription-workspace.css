@@ -417,3 +417,105 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
     }
   }
 }
+
+/* Owner shortcuts stay above the selected plan. Each panel has one scroll area. */
+#wfSubscriptionDialog[data-app-manager] .wf-sub-head {
+ padding:10px 14px;background:var(--card,#fff);border-color:var(--sub-line);
+}
+#wfSubscriptionDialog[data-app-manager] :is(.wf-sub-body,.wf-sub-slot) {
+ overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-block:14px;
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-body {
+ gap:12px;padding:clamp(12px,3vw,20px);background:color-mix(in srgb,var(--sub-accent) 3%,var(--card,#fff));
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-identity {gap:2px 12px;font-size:1.04rem}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-identity small {color:var(--text2,var(--text));font-size:.8rem}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team-label,
+#wfSubscriptionDialog[data-app-manager] .wf-sub-selection h3 {font:inherit;font-weight:730;font-size:.97rem;margin:0;flex:1}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;border:none}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team>.wf-sub-button {
+ justify-content:flex-start;padding:9px;min-block-size:62px;min-inline-size:0;
+ background:var(--card,#fff);border-radius:16px;gap:8px;font-size:.82rem;text-align:start;line-height:1.45;
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team .wf-sub-icon {
+ display:grid;place-items:center;flex:none;inline-size:34px;block-size:34px;border-radius:12px;
+ color:var(--sub-ink);background:color-mix(in srgb,currentColor 10%,transparent);
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team [data-command=add] .wf-sub-icon {background:#0b756d;color:white}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team [data-command=devices] .wf-sub-icon {background:#245a86;color:white}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-team .wf-sub-icon svg {inline-size:20px;block-size:20px}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-plan-card {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-radius:20px;
+ background:var(--card,#fff);border:1px solid var(--sub-line);padding:12px;
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-selection {align-items:center}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-selection [hidden],
+#wfSubscriptionDialog[data-app-manager] .wf-sub-plan-card>:empty {display:none!important}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-selection .wf-sub-button {border:none;background:transparent;color:var(--sub-ink)}
+#wfSubscriptionDialog .wf-sub-app-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#wfSubscriptionDialog .wf-sub-app-strip button {
+ position:relative;display:grid;grid-template-rows:38px auto;align-items:center;justify-items:center;gap:4px;
+ border:1px solid var(--sub-line);border-radius:15px;padding:7px 3px;min-inline-size:0;
+ color:inherit;background:transparent;font:inherit;font-size:.8rem;font-weight:680;
+ line-height:1.4;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;cursor:pointer;
+}
+#wfSubscriptionDialog .wf-sub-app-strip button[aria-pressed=true] {
+ background:color-mix(in srgb,var(--sub-accent) 11%,var(--card,#fff));color:var(--sub-ink);border-color:currentColor;
+}
+#wfSubscriptionDialog .wf-sub-app-strip button:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+#wfSubscriptionDialog .wf-sub-app-strip img {width:38px;height:38px;object-fit:contain}
+#wfSubscriptionDialog .wf-sub-app-strip .wf-sub-icon {
+ position:absolute;inset-inline-end:4px;inset-block-start:4px;color:white;background:var(--sub-accent);
+ display:grid;place-items:center;inline-size:16px;block-size:16px;border-radius:50%;
+}
+#wfSubscriptionDialog .wf-sub-app-strip [aria-pressed=false] .wf-sub-icon {visibility:hidden}
+#wfSubscriptionDialog .wf-sub-app-strip .wf-sub-icon svg {inline-size:12px;block-size:12px;stroke-width:3}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-summary {gap:3px 10px;font-size:.8rem;padding:10px 12px}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-summary strong {font-size:.92rem}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-summary[data-state=ok] {background:color-mix(in srgb,#119575 10%,var(--card,#fff))}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-summary[data-state=ok] strong::before {
+ content:'';display:inline-block;inline-size:.55rem;block-size:.55rem;border-radius:50%;background:#119575;margin-inline-end:.5rem
+}
+#wfSubscriptionDialog[data-app-manager] .wf-sub-actions .wf-sub-button {font-size:.86rem}
+@media(max-width:365px){
+ #wfSubscriptionDialog[data-app-manager] .wf-sub-team>.wf-sub-button {padding:7px;gap:5px;font-size:.78rem}
+ #wfSubscriptionDialog[data-app-manager] .wf-sub-team .wf-sub-icon {inline-size:27px;block-size:30px}
+ #wfSubscriptionDialog[data-app-manager] .wf-sub-plan-card {padding:8px}
+}
+@media(min-width:840px) and (min-height:540px){
+ #wfSubscriptionDialog[data-app-manager]:not([data-team]) {inline-size:min(45rem,94vw)}
+ #wfSubscriptionDialog[data-app-manager] .wf-sub-team {grid-template-columns:repeat(4,minmax(0,1fr))}
+ #wfSubscriptionDialog[data-app-manager] .wf-sub-team>.wf-sub-button {flex-direction:column;align-items:center;text-align:center}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-app-strip button {transition:background-color .14s,color .14s,border-color .14s}
+ html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-app-strip img {transition:transform .14s ease-out}
+ html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-app-strip button:active img {transform:scale(.91)}
+}
+
+html[data-owner-section] body {overflow:hidden}
+html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
+  position:fixed;inset:0;z-index:1030;isolation:isolate;
+  margin:0;border:0;border-radius:0;box-shadow:none;
+  inline-size:100%;max-inline-size:none;block-size:100%;block-size:100dvh;max-block-size:none;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);
+  background:var(--bg,var(--card,#fff))
+}
+#wfSubscriptionDialog.wf-owner-section .wf-sub-head {
+  padding-inline:max(12px,calc((100% - 56rem) / 2));background:var(--card,#fff);gap:14px;
+}
+#wfSubscriptionDialog.wf-owner-section .wf-sub-head h2 {font-size:clamp(1.06rem,4vw,1.32rem);line-height:1.35}
+#wfSubscriptionDialog.wf-owner-section :is(.wf-sub-body,.wf-sub-slot) {
+  box-sizing:border-box;flex:1;inline-size:100%;
+  padding:clamp(12px,3vw,24px) max(12px,calc((100% - 56rem) / 2)) calc(28px + env(safe-area-inset-bottom,0px));
+  overscroll-behavior:contain;
+}
+#wfSubscriptionDialog.wf-owner-section[data-team=pair] .wf-sub-slot {padding-inline:max(12px,calc((100% - 34rem) / 2))}
+#wfSubscriptionDialog.wf-owner-section .wf-sub-plan-card {background:var(--card,#fff)}
+#wfSubscriptionDialog.wf-owner-section .wf-sub-button {min-block-size:46px}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog.wf-owner-section :is(.wf-sub-body,.wf-sub-slot):not([hidden]) {
+    animation:wowOwnerEnter .145s ease-out;
+  }
+}
+@keyframes wowOwnerEnter {from {opacity:.75;transform:translateY(5px)}}

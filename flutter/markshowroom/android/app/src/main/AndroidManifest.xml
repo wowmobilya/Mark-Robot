@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="${applicationId}.permission.TEAM_PAIRING" android:protectionLevel="signature" />
+    <uses-permission android:name="tr.com.wowfurniture.wowmanagement.permission.OWNER_PAIRING" />
+    <uses-permission android:name="tr.com.wowfurniture.wowchat.permission.TEAM_PAIRING" />
+    <uses-permission android:name="tr.com.wowfurniture.markaccounting.permission.TEAM_PAIRING" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
@@ -10,6 +14,10 @@
         android:label="واو للمبيعات"
         android:name="tr.com.wowfurniture.businessupdates.BusinessApplication"
         android:icon="@mipmap/ic_launcher">
+        <provider android:name="tr.com.wowfurniture.businessupdates.WowTeamLink"
+            android:authorities="${applicationId}.team"
+            android:exported="true" android:grantUriPermissions="false"
+            android:permission="${applicationId}.permission.TEAM_PAIRING" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -27,6 +35,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="markrobot.wowfurniture.com.tr" android:path="/wow/team/" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -44,6 +59,9 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <package android:name="tr.com.wowfurniture.wowmanagement" />
+        <package android:name="tr.com.wowfurniture.wowchat" />
+        <package android:name="tr.com.wowfurniture.markaccounting" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

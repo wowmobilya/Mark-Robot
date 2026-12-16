@@ -352,7 +352,14 @@
     function accept(raw,fromCamera=false){
       if(disposed||!details.isConnected||!details.open)return;
       active();endCamera();input.value='';pending=null;message=detected='';
-      const result=classify(raw.trim(),base);
+      const invite=raw.trim();
+      if(/^https:\/\/markrobot\.wowfurniture\.com\.tr\/wow\/team\/#[a-f0-9]{64}$/.test(invite)&&
+          (root.WFMarkChatApp===true||['accounting','showroom'].includes(root.WFBusinessApp))&&
+          typeof root.WowOwnerLogin?.postMessage==='function'){
+        try{root.WowOwnerLogin.postMessage('scan:'+invite);details.open=false;}catch(_){error('invalid');}
+        return;
+      }
+      const result=classify(invite,base);
       if(!result){error('invalid');if(fromCamera)announceResult();return;}
       if(!allowed(result)){if(fromCamera)announceResult();return;}
       // Owner setup validates the invitation itself. Device pairing still needs a deliberate second gesture.

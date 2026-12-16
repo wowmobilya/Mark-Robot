@@ -89,7 +89,8 @@
     }
     return {read,write,clear,key:()=>activeKey,current:()=>!durable||!!read()};
   }
-  function create(options={}){
+  const nativeClient=Symbol('nativeClient');
+  function create(options={},instance){
     // The first head script keeps the fragment out of DOM properties and storage.
     // Consuming its lexical closure here also prevents a second client from replaying it.
     let activation=null;try{if(typeof wfTakeOwnerActivation==='function')activation=wfTakeOwnerActivation();}catch(_){activation={invalid:true};}
@@ -169,6 +170,36 @@
       }catch(_){if(source==='local')durableUsable=false;else remoteStoreUsable=false;}
       return null;
     }
+    const siblingApps=['chat','accounting','showroom'];
+    const nativePage=()=>instance===nativeClient&&configured&&root===root.top&&
+      root.location?.origin===config.productionOrigin&&root.location.protocol==='https:';
+    const nativeTarget=()=>{
+      if(!nativePage()||root.WFAndroidEdition)return null;
+      const app=/^\/(chat|accounting|showroom)(?:\/index\.html|\/)?$/.exec(root.location.pathname)?.[1];
+      const ua=root.navigator?.userAgent||'';
+      if(app==='chat')return root.WFMarkChatApp===true&&!root.WFBusinessApp&&/\bWowChatAndroid\/1\b/.test(ua)?app:null;
+      return app&&root.WFBusinessApp===app&&!root.WFMarkChatApp&&/\bAndroidBusiness\/1\b/.test(ua)?app:null;
+    };
+    const target=nativeTarget(),manualOnly='wf_wow_manual_login_v1:'+JSON.stringify([config.endpoint,target]);
+    function requireManualLogin(value='1'){
+      if(target)try{root.localStorage.setItem(manualOnly,value);}catch{}
+    }
+    // Read before automatic recovery removes expired or malformed continuations.
+    function freshInstallation(teamOnly=false){
+      try{
+        const local=root.localStorage,tab=root.sessionStorage;
+        if(!teamOnly&&local.getItem(manualOnly)!==null)return false;
+        if([REMOTE_OWNER_KEY,OWNER_KEY,OLD_OWNER_KEY,'wf_local_account_session_v2'].some(key=>local.getItem(key)!==null)||
+          [REMOTE_OWNER_KEY,OWNER_KEY,OLD_OWNER_KEY,'wf_owner_session_v1','wf.ownerActivation.handoff.v1'].some(key=>tab.getItem(key)!==null))return false;
+        for(let i=0;i<local.length;i++){
+          const key=local.key(i);
+          if(key.startsWith('wf_wow_member_v1:')||!teamOnly&&(key.startsWith('wf_wow_employee_home_v1:')||key.startsWith(REMOTE_OWNER_KEY+':retired:')))return false;
+        }
+        return true;
+      }catch{return false;}
+    }
+    const freshTarget=target&&ordinaryEntry&&!activation&&freshInstallation();
+    const teamTarget=freshTarget||target&&ordinaryEntry&&!activation&&freshInstallation(true);
     const savedOwner=configured&&(explicitOwner||ordinaryEntry)?readOwner():null;
     const automaticOwner=ordinaryEntry&&!!savedOwner;
     const memberHome='wf_wow_employee_home_v1:'+config.endpoint;
@@ -191,8 +222,9 @@
     const mode=options.mode==='remote'||!options.mode&&(remoteRequest(root.location?.search)||automaticOwner||automaticMember||nativeLaunch||businessLaunch||chatLaunch)?'remote':'local';
     const ownerEntry=mode==='remote'&&(explicitOwner||automaticOwner);
     if(ownerEntry&&savedOwner){remoteContinuation=savedOwner.value;remoteSource=savedOwner.source;}
-    const memberKey='wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspaceHint]);
-    const employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
+    const keyForMember=workspace=>'wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspace]);
+    let memberKey=keyForMember(workspaceHint);
+    let employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
     let memberTag=null,memberRecovery=null,resumedDevice=false;
     const copyPolicy=root.WFAccountPolicy;
     const copies=mode==='remote'&&root.WFOfflineOwnerGrant?.remoteCopies&&root.WFModuleStore&&copyPolicy&&
@@ -472,6 +504,7 @@
     function emit(){const state=snapshot();for(const listener of listeners){try{listener(state);}catch(_){}}
       try{if(root.dispatchEvent&&root.CustomEvent)root.dispatchEvent(new root.CustomEvent('wf-cloud-session-change',{detail:state}));}catch(_){}return state;}
     function invalidateSession(reason='AUTH_REQUIRED'){
+      requireManualLogin();
       let prior=savedAccess?.scope;
       if(!prior)try{prior=rememberedScope();}catch{}
       discardCopies(prior);clearMember();resumedDevice=false;generation++;refreshing=null;linkedRecovering=null;session=null;identity=empty();pendingActivity=false;lastVerifiedAt=0;lastError=String(reason);connection=configured?'signed-out':'unconfigured';clearStored();if(mode==='remote')clearRemoteStored();return emit();
@@ -583,7 +616,7 @@
     function unavailable(error){return ['NETWORK','SERVICE_UNAVAILABLE','RATE_LIMITED'].includes(error.code)||
       error.code==='CLOUD_ERROR'&&([408,425,429].includes(error.status)||error.status>=500);}
     const requestCancelled=()=>Object.assign(Error('REQUEST_CANCELLED'),{code:'REQUEST_CANCELLED',local:true});
-    async function transport(action,payload={},token,{quiet=false,signal}={}){
+    async function transport(action,payload={},token,{quiet=false,signal,checkPairing}={}){
       if(!configured||typeof fetcher!=='function')throw failure('CLOUD_UNCONFIGURED');
       const sentGeneration=generation;
       if(root.navigator?.onLine===false){
@@ -591,8 +624,13 @@
         throw failure('NETWORK');
       }
       const installation=options.installation||root.WFInstallation;
-      if(['auth.signIn','auth.enrollOwner','auth.refresh','auth.activateOwner','auth.devicePair'].includes(action)&&installation){
+      if(checkPairing&&!installation)throw failure('DEVICE_PROOF_REQUIRED',403);
+      if(['auth.signIn','auth.enrollOwner','auth.refresh','auth.activateOwner','auth.devicePair','team.redeem'].includes(action)&&installation){
         const proof=await installation.proof();
+        if(checkPairing){
+          if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof))throw failure('DEVICE_PROOF_REQUIRED',403);
+          checkPairing();
+        }
         if(!proof)throw failure('DEVICE_PROOF_REQUIRED',403);
         checkGeneration(sentGeneration);payload={...payload,installationProof:proof};
       }
@@ -609,7 +647,9 @@
       try{
         const subscriptions=['subscription.apply','subscription.reply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
         const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
-        const endpoint=status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        const team=action==='team.issue'||action==='team.redeem';
+        const endpoint=team?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-team-entry'):status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        if(team&&endpoint===config.endpoint)throw failure('CLOUD_UNCONFIGURED');
         let content;
         if(publishing){
           delete headers['Content-Type'];
@@ -617,7 +657,7 @@
           for(const k of ['requestId','caption','category'])content.append(k,payload[k]||'');
           content.append('file',payload.file,'status');
         }else content=JSON.stringify({...payload,action});
-        response=await fetcher(endpoint,{...(status||subscriptions||recovery?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
@@ -764,6 +804,8 @@
       const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
       assertNotCancelled();
       expire();const expected=generation;
+      if(action==='team.redeem'||action==='team.issue'&&(options.authenticated===false||!uuid(payload?.accountId)||Object.keys(payload).length!==1))
+        throw failure('ACCESS_DENIED',403);
       if(options.authenticated===false){
         if(action.startsWith('app.'))throw Object.assign(failure('AUTH_REQUIRED',401),{local:true});
         return transport(action,payload,null,{quiet:action==='subscription.reply',signal:options.signal});
@@ -777,6 +819,9 @@
         await options.assertAuthorized?.();
         assertNotCancelled();
         checkGeneration(expected);
+        if(action==='team.issue'&&(!session||identity.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||
+          identity.currentAccount.id===payload.accountId||expected===signingOutGeneration||!uuid(workspaceId)))
+          throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
         if(!platform&&payload?.workspaceId!=null&&payload.workspaceId!==workspaceId)
           throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
         if(action.startsWith('app.')&&Object.hasOwn(payload||{},'appId')&&payload.appId!==apps[0])
@@ -790,6 +835,13 @@
       const send=async token=>{
         const result=await transport(action,payload,token,{signal:options.signal,quiet:action==='app.accounting.catchup'||action==='app.showroom.catchup'});checkGeneration(expected);await authorize();
         if(!platform&&result.workspaceId!=null&&result.workspaceId!==workspaceId)throw failure('SESSION_REVOKED',401);
+        if(action==='team.issue'){
+          const {tokenHash,companyName,apps}=result;
+          if(result.workspaceId!==workspaceId||!hexProof(tokenHash)||typeof companyName!=='string'||
+            !Array.isArray(apps)||!apps.length||!apps.every(app=>siblingApps.includes(app))||new Set(apps).size!==apps.length)
+            throw failure('INVALID_RESPONSE',502);
+          return {ok:true,tokenHash,workspaceId,companyName,apps};
+        }
         return result;
       };
       try{
@@ -834,6 +886,142 @@
         return adopt(result,expected,{authentication:true});
       }
       catch(error){if(expected===generation){invalidateSession(error.code);if(error.code==='NETWORK'){connection='offline';emit();}}throw error;}
+    }
+    // The native provider authenticates the caller's package and signer. No
+    // password, Management session or URL is passed to the sibling WebView.
+    let issuing=false,signingOutGeneration=-1;
+    const hexProof=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+    function pairingProof(value,teamOnly=false){
+      if(value?.team===true&&hexProof(value.tokenHash)&&hexProof(value.phone)&&Object.keys(value).length===3)
+        return {team:true,tokenHash:value.tokenHash,phone:value.phone};
+      if(teamOnly)return null;
+      if(!uuid(value?.workspaceId)||!uuid(value?.userId)||!hexProof(value.tokenHash)||Object.keys(value).length!==3)return null;
+      return {tokenHash:value.tokenHash,workspaceId:value.workspaceId,userId:value.userId};
+    }
+    function ownerScope(view,app){
+      return view.currentAccount?.role==='owner'&&view.currentAccount.status==='active'&&
+        view.currentAccount.enabled!==false&&view.currentAccount.disabled!==true&&Number.isSafeInteger(view.revision)&&
+        view.revision>=0&&Array.isArray(view.allowedApps)&&permits(view,'management')&&permits(view,app);
+    }
+    async function issueSiblingPairing(app){
+      if(issuing||!siblingApps.includes(app))return null;
+      issuing=true;
+      let timer;
+      try{
+        const expected=generation,userId=identity.currentAccount?.id,workspace=workspaceId,controller=new root.AbortController();
+        const assertAuthorized=()=>{
+          expire();checkGeneration(expected);
+          if(!nativePage()||mode!=='remote'||!/^(?:\/|\/index\.html)$/.test(root.location.pathname)||
+            root.WFAndroidEdition?.management!==true||!/\bMarkRobotAndroid\/\d/.test(root.navigator.userAgent)||
+            !/\bWowManagementAndroid\/1\b/.test(root.navigator.userAgent)||root.navigator.onLine===false||
+            root.document.documentElement.dataset.wfAccountState!=='ready'||root.WFAccountAccess?.isRevalidating?.()!==false||
+            root.WFAccountAccess?.service!==root.WFCloud||root.WFAccountAccess?.appAllowed?.('management')!==true||
+            !session||expected===signingOutGeneration||connection!=='online'||!uuid(workspace)||!uuid(userId)||
+            workspace!==workspaceId||userId!==identity.currentAccount?.id||!ownerScope(identity,app))
+            throw failure('ACCESS_DENIED',403);
+        };
+        assertAuthorized();
+        timer=setTimeout(()=>controller.abort(),11000);
+        const guard={assertAuthorized,signal:controller.signal};
+        const current=await request('session.snapshot',{},guard);
+        assertAuthorized();
+        // adopt() deliberately ignores older snapshots. Such a response is
+        // insufficient for issuing a new credential, even if the old grants allow it.
+        if(!Number.isSafeInteger(current.identity?.revision)||current.identity.revision<identity.revision)return null;
+        adopt(current,expected);
+        assertAuthorized();
+        const result=await request('device.issuePairing',{accountId:userId},guard);
+        assertAuthorized();
+        if(typeof result.url!=='string'||result.url.length>1024)return null;
+        const url=new URL(result.url),encoded=/^#wf-device-pair=([A-Za-z0-9_-]+)$/.exec(url.hash)?.[1];
+        if(url.origin!==config.productionOrigin||url.username||url.password||url.pathname!=='/'||
+          url.search!=='?wf-cloud=employee&workspace='+workspace||!encoded)return null;
+        const proof=pairingProof(JSON.parse(root.atob(encoded.replace(/-/g,'+').replace(/_/g,'/'))));
+        return proof?.userId===userId&&proof.workspaceId===workspace?proof:null;
+      }catch{return null;}
+      finally{clearTimeout(timer);issuing=false;}
+    }
+    function teamScope(view){
+      const account=view.currentAccount;
+      // Match the standalone entry routes in accounts-access. A company grant
+      // by itself cannot create an employee session with no usable routes.
+      const routes={chat:['chat'],showroom:['companies','products','invoices','gallery','cart','select-client-type'],
+        accounting:['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','server-admin']};
+      return uuid(account.id)&&!['owner','customer'].includes(account.role)&&Array.isArray(view.allowedApps)&&permits(view,target)&&
+        routes[target].some(route=>copyPolicy?.canRoute?.(account,route)===true);
+    }
+    function emptyLogin(){
+      const element=id=>root.document.getElementById?.('wfAccount'+id);
+      const lock=element('Lock'),form=element('LoginForm'),user=element('LoginUsername'),password=element('LoginPassword');
+      return lock&&!lock.hidden&&lock.dataset.unavailable!=='true'&&form&&!form.hidden&&form.getAttribute('aria-busy')!=='true'&&
+        user?.value===''&&password?.value===''&&!user.readOnly&&!password.readOnly;
+    }
+    function canDiscover(teamOnly=false,fromLink=false){
+      const state=root.document?.documentElement?.dataset.wfAccountState;
+      return (teamOnly?teamTarget:freshTarget)&&target===nativeTarget()&&!root.location.search&&!root.location.hash&&
+        root.document?.visibilityState==='visible'&&(state==='checking'||fromLink&&state==='locked'&&emptyLogin())&&
+        root.navigator.onLine!==false&&typeof root.WowOwnerLogin?.postMessage==='function'&&
+        typeof root.WFInstallation?.proof==='function'&&typeof root.crypto?.randomUUID==='function'&&
+        !session&&!memberTag&&!savedAccess&&!ownerEntry&&connection!=='checking'&&
+        (teamOnly||!automaticMember&&!lastError&&generation===0)&&freshInstallation(teamOnly);
+    }
+    async function discoverLogin(teamOnly=false,fromLink=false){
+      let result,timer,finish,controller,stopped=false;
+      const bridge=root.WowOwnerLogin,expected=generation;
+      const stop=()=>{stopped=true;finish?.(null);controller?.abort();};
+      const checkPairing=()=>{
+        if(stopped||generation!==expected||bridge!==root.WowOwnerLogin||!canDiscover(teamOnly,fromLink))throw failure('ACCESS_DENIED',403);
+      };
+      try{
+        root.addEventListener?.('pagehide',stop);
+        root.document.addEventListener?.('visibilitychange',stop);
+        const proof=await new Promise(resolve=>{
+          finish=resolve;
+          timer=setTimeout(stop,12500);
+          bridge.onmessage=event=>{
+            try{resolve(typeof event.data==='string'&&event.data.length<=512?pairingProof(JSON.parse(event.data),teamOnly):null);}
+            catch{resolve(null);}
+          };
+          bridge.postMessage(teamOnly?'team':'discover');
+        });
+        clearTimeout(timer);bridge.onmessage=null;
+        if(!proof)return snapshot();
+        checkPairing();
+        controller=new root.AbortController();
+        timer=setTimeout(stop,10000);
+        const payload=proof.team?{app:target,tokenHash:proof.tokenHash,phone:proof.phone}:proof;
+        // The installation store can stall independently of fetch. Release
+        // the login form on timeout even if that store is not yet available.
+        const exchange=transport(proof.team?'team.redeem':'auth.devicePair',payload,undefined,
+          {quiet:true,signal:controller.signal,checkPairing});
+        const cancelled=new Promise(resolve=>{finish=resolve;});
+        result=await Promise.race([exchange,cancelled]);
+        if(!result&&stopped){
+          exchange.then(discardReturnedSession,()=>{});
+          return snapshot();
+        }
+        checkPairing();
+        const next=safeIdentity(result.identity);
+        const allowed=proof.team?uuid(result.workspaceId)&&teamScope(next):
+          result.workspaceId===proof.workspaceId&&next.currentAccount.id===proof.userId&&ownerScope(next,target);
+        if(!allowed||!(result.session?.expires_at*1000>now()))throw failure('ACCESS_DENIED',403);
+        // The verified company may differ from the public default. Retarget the
+        // continuation only after the server verifies this installation.
+        resumedDevice=true;
+        adopt(result,expected,{authentication:true});
+        workspaceHint=result.workspaceId;memberKey=keyForMember(workspaceHint);employeeEntry=true;
+        saveMemberLogin();
+      }catch(error){
+        if(generation===expected&&(result||error?.status===403||error?.status===401))requireManualLogin();
+        if(result)void discardReturnedSession(result);
+        if(!session)resumedDevice=false;
+      }finally{
+        clearTimeout(timer);
+        try{bridge.onmessage=null;}catch{}
+        root.removeEventListener?.('pagehide',stop);
+        root.document.removeEventListener?.('visibilitychange',stop);
+      }
+      return snapshot();
     }
     async function activateOwner(proof){
       invalidateSession('');const expected=generation;connection='checking';emit();let result;
@@ -907,6 +1095,7 @@
       checkGeneration(expected);return result;
     }
     async function signOut(){
+      signingOutGeneration=generation;
       const token=session?.access_token,expected=generation;
       if(token&&typeof root.WFPush?.beforeSignOut==='function'){
         let timer;
@@ -915,7 +1104,7 @@
         }catch(_){/* Offline cleanup must still lock this device. */}
         finally{clearTimeout(timer);}
       }
-      if(expected===generation){if(mode==='local')retireOwner(localScope);invalidateSession('');}
+      if(expected===generation){if(mode==='local')retireOwner(localScope);invalidateSession('');requireManualLogin('signed-out');}
       if(token)await transport('auth.signOut',{},token,{quiet:true});
       return snapshot();
     }
@@ -978,6 +1167,8 @@
           try{root.sessionStorage?.removeItem(REMOTE_OWNER_KEY);}catch{}
           const handoff=takeEnrolledSession();
           if(configured&&handoff)return resumeEnrolledOwner(handoff);
+          if(canDiscover())return discoverLogin();
+          if(!freshTarget&&canDiscover(true)&&root.localStorage.getItem(manualOnly)==='signed-out')return discoverLogin(true);
           return configured?recoverMember():snapshot();
         }
         if(!configured)return snapshot();
@@ -989,6 +1180,22 @@
       return recoverLinkedOwner();
     })();
     ready.then(()=>{if(session)enrollCopies();}).catch(()=>{});
+    if(teamTarget){
+      // Serialize on the bridge's one callback. A confirmed QR can arrive
+      // while startup is still awaiting the initial native response.
+      let queued=false;
+      root.addEventListener?.('wow-team-link',async()=>{
+        if(queued)return;
+        queued=true;
+        try{
+          await ready;
+          if(canDiscover(true,true)){
+            await discoverLogin(true,true);
+            if(session)enrollCopies();
+          }
+        }catch{}finally{queued=false;}
+      });
+    }
     if(ownerEntry){
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{expire();if(!session&&remoteContinuation)return recoverOwner();}).catch(()=>{});};
@@ -997,7 +1204,7 @@
       root.addEventListener?.('storage',event=>{
         if(event.key===REMOTE_OWNER_KEY||event.key===null||event.key===ownerRetirementKey(remoteContinuation))reconcileRemote();
       });
-    }else if(employeeEntry){
+    }else if(employeeEntry||freshTarget){
       root.addEventListener?.('storage',event=>{if(event.key===memberKey||event.key===null)reconcileMember();});
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
         return ready.then(()=>{expire();if(!session&&memberTag)return recoverMember();}).catch(()=>{});};
@@ -1010,7 +1217,7 @@
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
       root.document?.addEventListener?.('visibilitychange',resume);
     }
-    return Object.freeze({ready,request,takeApprovalNotice,realtimeCredentials,getSnapshot:snapshot,subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
+    return Object.freeze({ready,request,takeApprovalNotice,realtimeCredentials,issueSiblingPairing,getSnapshot:snapshot,subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
       canRememberMember,canResumeAfterReload,isConfigured:()=>configured,isRemote:()=>mode==='remote',isRemoteMode:()=>mode==='remote',isLinkedOwner:()=>mode==='local'&&!!link,
       recheckSavedAccess(){enrolledCopy=null;nextEnrollment=0;if(savedAccess)restoreCopies(generation).catch(()=>{});},
       localIdentityChanged,lockLocalAccess,invalidateSession,cacheName,entryUrl,can,appAllowed,touch,refresh,signIn,signOut,enrollOwner,bootstrapOwner:enrollOwner,
@@ -1025,6 +1232,7 @@
       setPassword:(accountId,password)=>command('accounts.setPassword',{accountId,password}),
       changePassword:(currentPassword,newPassword)=>command('accounts.changePassword',{currentPassword,newPassword},true),
       devices:accountId=>request('accounts.devices',{accountId,offset:0}),
+      issueTeamPairing:accountId=>request('team.issue',{accountId}),
       deviceStatus:(accountId,blocked,expectedBoundAt)=>request('accounts.deviceStatus',{accountId,blocked,expectedBoundAt,confirmed:true}),
       releaseDevice:(accountId,expectedBoundAt)=>request('accounts.releaseDevice',{accountId,expectedBoundAt,confirmed:true}),
       revokeSessions:accountId=>command('accounts.revokeSessions',{accountId}),
@@ -1033,6 +1241,6 @@
       getConfig:()=>freeze({enabled:configured,projectRef:config.projectRef||'',dashboardUrl:config.dashboardUrl||'',endpoint:config.endpoint||''})});
   }
   let singleton;
-  const getClient=()=>singleton||(singleton=create());
+  const getClient=()=>singleton||(singleton=create({},nativeClient));
   return Object.freeze({create,getClient,isRemoteMode:()=>getClient().isRemoteMode()});
 });

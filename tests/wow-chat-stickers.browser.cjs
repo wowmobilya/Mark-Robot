@@ -155,6 +155,10 @@ test('a sticker queues offline without touching the draft, then arrives once aft
   },requestId,{timeout:5000});
   assert.equal(wire.length,0);
   assert.equal(await page.locator(draft).inputValue(),draftText);
+  await pending.locator('.wf-outgoing-time [role=img] svg').waitFor({state:'attached'});
+  assert.equal(await pending.getAttribute('data-receipt'),'pending');
+  assert.equal(await page.locator('.wf-chat-draft-info button:visible').count(),0);
+  assert.doesNotMatch(await page.locator('.wf-chat').innerText(),/Waiting for cloud|بانتظار المزامنة السحابية|Waiting to send/i);
   await page.context().setOffline(false);
   await page.locator('[data-msg="67"].own '+face).waitFor();
   await pending.waitFor({state:'detached'});

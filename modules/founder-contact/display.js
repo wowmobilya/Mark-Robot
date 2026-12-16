@@ -12,7 +12,7 @@
     s.role!=='owner'||s.currentAccount?.status!=='active'||s.currentAccount.role!=='owner'||
     s.currentAccount.id!==s.userId||s.workspaceId!==active.tenant||s.userId!==active.owner||
     s.sessionVersion!==active.version||s.mode!=='remote')return false;
-  for(const field of doc.querySelectorAll('input[type=password],[autocomplete=one-time-code],[autocomplete=current-password],[autocomplete=new-password],[data-private],[data-sensitive]')){
+  for(const field of doc.querySelectorAll('input[type=password],[autocomplete=one-time-code],[autocomplete=current-password],[autocomplete=new-password],[data-private],[data-sensitive],.wf-join-qr,.wf-team-qr,.wf-sub-pair,#wfSubscriptionDialog[data-team=pair],.wf-account-device-card')){
    if(field.getClientRects().length&&root.getComputedStyle(field).visibility!=='hidden')return false;
   }
   return true;

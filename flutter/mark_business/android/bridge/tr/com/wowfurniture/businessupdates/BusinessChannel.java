@@ -3,19 +3,25 @@ package tr.com.wowfurniture.businessupdates;
 import android.app.Activity;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import io.flutter.plugin.common.BinaryMessenger;
+import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.MethodChannel;
 import java.util.Map;
+import java.io.ByteArrayInputStream;
+import android.webkit.WebView;
 
 /** Only typed requests cross the Flutter boundary. The feed and APK paths stay native. */
 public final class BusinessChannel {
     private final BusinessUpdates updates;
+    private final BusinessOwnerLogin ownerLogin;
     private final MethodChannel channel;
-    private boolean closed;
+    private boolean closed, downloading;
+    private String downloadScope;
+    private long downloadUntil;
 
     @SuppressWarnings("deprecation")
-    public BusinessChannel(Activity activity, BinaryMessenger messenger) {
-        channel = new MethodChannel(messenger, "mark/business");
+    public BusinessChannel(Activity activity, FlutterEngine engine) {
+        channel = new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "mark/business");
+        ownerLogin = new BusinessOwnerLogin(activity);
         final PackageInfo info;
         try {
             info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
@@ -31,6 +37,24 @@ public final class BusinessChannel {
                 shown -> { if (!closed) channel.invokeMethod("updateVisible", shown); });
         channel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
+                case "bindOwnerLogin":
+                    result.success(call.arguments instanceof Integer && ownerLogin.bind(
+                            engine.getPlatformViewsControllerDelegator().getPlatformViewById((int) call.arguments)));
+                    break;
+                case "downloadScope":
+                    if (closed || downloading) { result.success(false); break; }
+                    downloadScope = null;
+                    WowDownloads.capture(activity, ownerLogin.downloadView(), true, scope -> {
+                        if (!closed && scope != null) {
+                            downloadScope = scope;
+                            downloadUntil = android.os.SystemClock.elapsedRealtime() + 30000;
+                        }
+                        result.success(downloadScope != null);
+                    });
+                    break;
+                case "saveDownload":
+                    saveDownload(activity, call.arguments, result);
+                    break;
                 case "businessAlerts":
                     if (android.os.Build.VERSION.SDK_INT >= 33
                             && call.arguments instanceof Map
@@ -77,10 +101,40 @@ public final class BusinessChannel {
         });
     }
 
-    public void resume() { updates.resume(); }
-    public void pause() { updates.pause(); }
+    private void saveDownload(Activity activity, Object arguments, MethodChannel.Result reply) {
+        String expected = downloadScope;
+        downloadScope = null;
+        WebView view = ownerLogin.downloadView();
+        if (closed || downloading || expected == null || view == null || !(arguments instanceof Map)
+                || android.os.SystemClock.elapsedRealtime() > downloadUntil) {
+            reply.error("EXPIRED", null, null);
+            return;
+        }
+        Map<?,?> file = (Map<?,?>) arguments;
+        Object name = file.get("name"), type = file.get("type"), data = file.get("bytes");
+        if (!(name instanceof String) || !(type instanceof String) || !(data instanceof byte[])
+                || ((byte[]) data).length == 0 || ((byte[]) data).length > 32 * 1024 * 1024) {
+            reply.error("INVALID_FILE", null, null);
+            return;
+        }
+        downloading = true;
+        new Thread(() -> {
+            try (ByteArrayInputStream in = new ByteArrayInputStream((byte[]) data)) {
+                String path = WowDownloads.save(activity, view, expected, (String) name, (String) type, in, in.available());
+                activity.runOnUiThread(() -> { downloading = false; reply.success(path); });
+            } catch (Exception failure) {
+                activity.runOnUiThread(() -> { downloading = false; reply.error("SAVE_FAILED", null, null); });
+            }
+        }, "wow-business-export").start();
+    }
+
+    public void teamApproved() { ownerLogin.teamApproved(); }
+    public void focused() { ownerLogin.focused(); }
+    public void resume() { ownerLogin.resume(); updates.resume(); }
+    public void pause() { downloadScope = null; ownerLogin.pause(); updates.pause(); }
     public void close() {
         closed = true;
+        ownerLogin.close();
         channel.setMethodCallHandler(null);
         updates.close();
     }

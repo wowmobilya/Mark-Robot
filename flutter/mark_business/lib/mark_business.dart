@@ -377,9 +377,41 @@ class _BusinessPageState extends State<BusinessPage>
     _checks = Timer.periodic(const Duration(minutes: 5), (_) => check(false));
   }
 
+  // WebMessageListener must be installed before the first document loads.
+  Future<void> _startAndroid(InAppWebViewController c, int run) async {
+    try {
+      await _native
+          .invokeMethod<bool>('bindOwnerLogin', c.getViewId())
+          .timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // Older WebViews and shells still support manual sign-in.
+    }
+    if (!current(run) || c != web) return;
+    try {
+      await c.loadUrl(urlRequest: URLRequest(url: WebUri.uri(widget.app.uri)));
+    } catch (_) {
+      if (c == web) fail(run);
+    }
+  }
+
   void attach(InAppWebViewController c) {
     web = c;
     if (!Platform.isAndroid) return;
+    c.addJavaScriptHandler(
+      handlerName: 'businessWorkspaceChanged',
+      callback: (JavaScriptHandlerFunctionData data) {
+        if (c == web &&
+            loading &&
+            foreground &&
+            data.isMainFrame &&
+            data.args.isEmpty &&
+            trusted(data.origin) &&
+            widget.app.contains(data.requestUrl)) {
+          probe(document, immediate: true);
+        }
+        return null;
+      },
+    );
     c.addJavaScriptHandler(
       handlerName: 'businessCheckNotices',
       callback: (JavaScriptHandlerFunctionData data) {
@@ -573,7 +605,7 @@ class _BusinessPageState extends State<BusinessPage>
   // Briefly poll the signed local shell more often. Slow network and
   // activation flows return to the normal budget after six misses.
   int _quickProbesLeft = 6;
-  int? _probingDocument;
+  int? _probingDocument, _recheckDocument;
 
   void probe(int id, {bool immediate = false}) {
     _probe?.cancel();
@@ -591,9 +623,14 @@ class _BusinessPageState extends State<BusinessPage>
       () async {
         // Commit, timer and load-stop can arrive in the same frame.
         // Only one visibility check may cross the bridge per document.
-        if (_probingDocument == id) return;
+        if (_probingDocument == id) {
+          if (immediate) _recheckDocument = id;
+          return;
+        }
         _probingDocument = id;
-        final state = await evaluate(_readWorkspace);
+        final state = await evaluate(
+          Platform.isAndroid ? _probeWorkspace : _readWorkspace,
+        );
         if (_probingDocument == id) _probingDocument = null;
         if (!foreground || failed || id != document || !loading) return;
         if (state is Map && state['ready'] == true) {
@@ -613,7 +650,9 @@ class _BusinessPageState extends State<BusinessPage>
           if (Platform.isAndroid) unawaited(evaluate(_locationGuard));
         } else {
           if (_quickProbesLeft > 0) _quickProbesLeft--;
-          probe(id);
+          final recheck = _recheckDocument == id;
+          _recheckDocument = null;
+          probe(id, immediate: recheck);
         }
       },
     );
@@ -770,18 +809,31 @@ class _BusinessPageState extends State<BusinessPage>
     } catch (_) {}
   }
 
+  bool _savingDownload = false;
+
   Future<void> download(
     InAppWebViewController controller,
     DownloadStartRequest file,
   ) async {
+    final revision = document;
     final active = await controller.getUrl();
-    if (active == null || !widget.app.contains(active)) return;
+    bool currentDownload() =>
+        foreground && controller == web && document == revision && !failed;
+    if (active == null || !widget.app.contains(active) || !currentDownload()) {
+      return;
+    }
     final source = file.url.toString();
     if (!source.startsWith('blob:https://$site/')) {
       await openExternal(file.url);
       return;
     }
+    if (_savingDownload) return;
+    _savingDownload = true;
     try {
+      final scoped =
+          Platform.isAndroid &&
+          await _native.invokeMethod<bool>('downloadScope') == true;
+      if (!currentDownload()) return;
       final data = await controller.callAsyncJavaScript(
         functionBody: '''
         const b=await (await fetch(source)).blob();
@@ -795,16 +847,41 @@ class _BusinessPageState extends State<BusinessPage>
       ''',
         arguments: {'source': source},
       );
+      if (!currentDownload()) return;
       final bytes = base64Decode(data!.value as String);
-      final name = (file.suggestedFilename ?? 'Mark-document').replaceAll(
+      if (bytes.isEmpty || bytes.length > 32 * 1024 * 1024) {
+        throw const FormatException();
+      }
+      final original = file.suggestedFilename ?? 'WOW-document';
+      final mime = file.mimeType ?? 'application/octet-stream';
+      if (scoped) {
+        final path = await _native.invokeMethod<String>('saveDownload', {
+          'name': original,
+          'type': mime,
+          'bytes': bytes,
+        });
+        if (!currentDownload()) return;
+        if (path != null) {
+          final saved = switch (look.language) {
+            'ar' => 'تم الحفظ في',
+            'fr' => 'Enregistré dans',
+            'tr' => 'Kaydedildi',
+            'ru' => 'Сохранено в',
+            _ => 'Saved to',
+          };
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('$saved \u2066$path\u2069')));
+          }
+          return;
+        }
+      }
+      final name = original.replaceAll(
         RegExp(r'[^a-zA-Z0-9_.\u0600-\u06FF -]'),
         '_',
       );
-      await FilePicker.saveFile(
-        fileName: name,
-        bytes: bytes,
-        mimeType: file.mimeType ?? 'application/octet-stream',
-      );
+      await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: mime);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -817,6 +894,8 @@ class _BusinessPageState extends State<BusinessPage>
           ),
         );
       }
+    } finally {
+      _savingDownload = false;
     }
   }
 
@@ -868,9 +947,9 @@ class _BusinessPageState extends State<BusinessPage>
                     ignoring: loading || _recovering,
                     child: InAppWebView(
                       key: ValueKey(run),
-                      initialUrlRequest: URLRequest(
-                        url: WebUri.uri(widget.app.uri),
-                      ),
+                      initialUrlRequest: Platform.isAndroid
+                          ? null
+                          : URLRequest(url: WebUri.uri(widget.app.uri)),
                       initialSettings: InAppWebViewSettings(
                         geolocationEnabled: Platform.isAndroid,
                         javaScriptEnabled: true,
@@ -892,7 +971,11 @@ class _BusinessPageState extends State<BusinessPage>
                       shouldInterceptRequest: (c, request) =>
                           _pack.intercept(request),
                       onWebViewCreated: (c) {
-                        if (current(run)) attach(c);
+                        if (!current(run)) return;
+                        attach(c);
+                        if (Platform.isAndroid) {
+                          unawaited(_startAndroid(c, run));
+                        }
                       },
                       shouldOverrideUrlLoading: (c, event) async {
                         final url = event.request.url;

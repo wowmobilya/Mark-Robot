@@ -824,3 +824,21 @@ test('encrypted finance files retain their IDs through a lost receipt and block 
     restored.engine.dispose();
   }
 });
+
+test('a reply and file release the composer on private durable commit and post in order exactly once',async()=>{
+  const h=harness(),v=h.view('chat.view'),roomId=uu(),receipts=[];
+  v.subscribeReceipts(r=>receipts.push(r));
+  const reply={roomId,requestId:uu(),replyId:'7',text:'Confirmed'},
+    file={roomId,requestId:uu(),data:'AQI=',name:'x.txt',mime:'text/plain',text:'Note'};
+  const a=await v.request('chat.send',reply,{localTextReceipt:true});
+  const b=await v.request('chat.sendFile',file,{localMediaReceipt:true});
+  assert.equal(a.queued,true);assert.equal(b.queued,true);
+  assert.equal(h.calls.length,0);assert.equal(receipts.length,0);
+  assert.equal((await v.getDraft(a.queueId)).payload.replyId,'7');
+  assert.equal(Buffer.from(await (await v.getDraft(b.queueId)).blob.arrayBuffer()).toString('base64'),file.data);
+  h.remote((action,p)=>({id:p.requestId===file.requestId?'9':'8'}));
+  await v.syncNow();await v.syncNow();
+  assert.deepEqual(h.calls.map(c=>c.p.requestId),[reply.requestId,file.requestId]);
+  assert.deepEqual(h.calls[1].p,file);
+  assert.deepEqual(receipts.map(r=>r.status),['posted','posted']);h.engine.dispose();
+});

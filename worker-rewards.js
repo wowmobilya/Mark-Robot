@@ -115,6 +115,8 @@
     conflict:'تغيّرت البيانات أو الصلاحيات. راجع الحالة الحالية.|Data or permissions changed. Review the latest status.|Veriler veya izinler değişti. Son durumu kontrol edin.|Données ou droits modifiés. Vérifiez l’état actuel.|Данные или права изменились. Проверьте текущее состояние.'
   };
   const shapes={
+    person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2',
+    sliders:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
     crown:'M3 6l5 5 4-8 4 8 5-5-2 12H5L3 6Zm3 15h12',
     calc:'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM8 7h8M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2',
     check:'m4 12 5 5L20 6',adjust:'M4 12h16',
@@ -164,18 +166,63 @@
     const chat=root.WFMarkChatApp===true;
     const source=chat?avatarSource:null;
     const segments=chat?el('div','segments'):null;
-    let homeSection='standings';
+    let homeSection='standings',rosterOffset=0,filtersOpen=false;
     if(segments){
       segments.hidden=true;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
+      function select(id){
+        if(!check()||!atHome()||!board?.enabled||homeSection===id)return;
+        if(homeSection==='standings')rosterOffset=body.scrollTop;
+        const notice=status.textContent;
+        homeSection=id;renderBoard();status.textContent=notice;
+        if(id==='standings')body.scrollTop=rosterOffset;
+        segments.querySelector('[data-reward-section="'+id+'"]').focus({preventScroll:true});
+      }
       for(const id of ['standings','mine']){
-        const tab=button(id,()=>{
-          if(!atHome()||!board?.enabled||homeSection===id)return;
-          homeSection=id;renderBoard();
-          tab.focus({preventScroll:true});
-        });
+        const tab=button(id,()=>select(id));
+        tab.prepend(icon(id==='mine'?'person':'trophy'));
         tab.dataset.rewardSection=id;segments.append(tab);
       }
       header.after(segments);
+      // A separate drag surface outside the dock's .wr-content swipe region.
+      let drag,swiped=false;
+      const forward=dialog.dir==='rtl'?-1:1;
+      function release(){
+        drag=null;segments.style.removeProperty('--wr-slide');delete segments.dataset.dragging;
+      }
+      segments.addEventListener('keydown',event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const next=event.key==='End'||(event.key==='ArrowRight'&&forward===1)||(event.key==='ArrowLeft'&&forward===-1);
+        select(next?'mine':'standings');
+      });
+      segments.addEventListener('pointerdown',event=>{
+        release();swiped=false;
+        if(event.button!==0||!event.isPrimary||!atHome())return;
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,from:homeSection,width:(segments.clientWidth-8)/2};
+      });
+      segments.addEventListener('pointermove',event=>{
+        if(!drag||event.pointerId!==drag.id)return;
+        const dx=event.clientX-drag.x,dy=Math.abs(event.clientY-drag.y);
+        if(Math.max(Math.abs(dx),dy)<8)return;
+        swiped=true;
+        if(Math.abs(dx)<1.5*dy)return release();
+        if(!segments.hasPointerCapture(drag.id))segments.setPointerCapture(drag.id);
+        if(isStill())return;
+        const shift=Math.max(0,Math.min(drag.width,(drag.from==='mine'?drag.width:0)+dx*forward));
+        segments.dataset.dragging='';segments.style.setProperty('--wr-slide',shift*forward+'px');
+      });
+      segments.addEventListener('pointerup',event=>{
+        if(!drag||event.pointerId!==drag.id)return;
+        const dx=(event.clientX-drag.x)*forward,dy=Math.abs(event.clientY-drag.y),from=drag.from;
+        release();
+        if(swiped&&from===homeSection&&Math.abs(dx)>=Math.max(25,dy*1.5))select(dx>0?'mine':'standings');
+      });
+      segments.addEventListener('pointercancel',release);
+      segments.addEventListener('lostpointercapture',event=>{if(event.target===segments)release();});
+      segments.addEventListener('click',event=>{
+        if(swiped&&event.detail){event.preventDefault();event.stopPropagation();}
+        swiped=false;
+      },true);
     }
     const faces=new WeakMap();
     const photos=source&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
@@ -214,6 +261,7 @@
       if(atHome())dialog.dataset.tabHome='true';
       else delete dialog.dataset.tabHome;
       if(segments){
+        segments.dataset.selected=homeSection;
         segments.hidden=!board?.enabled||!!viewId||!!review;
         for(const tab of segments.children){
           tab.disabled=delegateChanged||writing;
@@ -630,6 +678,8 @@
       }
       const profile=buildProfile(self);
       summary.append(profile);guide.append(el('p','muted',t('scoring')));
+      const higher=board.rows.find(r=>r.rank===self.rank-1);
+      if(higher||self.rank===1)summary.append(el('p','muted',higher?score(higher.points-self.points)+' '+t('gap'):t('first')));
       if(preview||!online())return;
       summary.append(button('profile',()=>read(self.accountId)));
       const valid=()=>summary.isConnected&&check()&&homeSection==='mine'&&atHome()&&!preview&&board?.selfId===self.accountId;
@@ -658,18 +708,20 @@
         if(board.canManage)aside.append(admin());return;
       }
       const rows=board.rows.slice().sort((a,b)=>a.rank-b.rank);
-      if(self){
+      if(chat){
+        shell.classList.add('wr-standings');aside.remove();
+      }else if(self){
         const higher=rows.find(r=>r.rank===self.rank-1);
         const block=hero(t('current'),'#'+number.format(self.rank),higher?score(higher.points-self.points)+' '+t('gap'):t('first'));
         if(!preview)block.firstChild.append(button('profile',()=>read(self.accountId)));
         aside.append(block);
       }else aside.append(hero(t('team'),number.format(rows.length),t('rules'),'team'));
       const canGive=board.canAward&&rows.some(row=>row.accountId!==board.selfId);
-      if(board.canManage)aside.append(admin());
+      if(!chat&&board.canManage)aside.append(admin());
       if(chat||canGive||board.rosterFirst){
         shell.classList.add('wr-rosterFirst');shell.prepend(main);
       }
-      if(self)aside.append(el('p','rules',t('rules')));
+      if(!chat&&self)aside.append(el('p','rules',t('rules')));
       const search=el('input'),order=el('select'),tools=el('div','tools'),input=el('div','search'),list=el('ol','rows');
       search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));search.value=query;
       search.dataset.rewardSearch='';input.append(icon('search'),search);
@@ -681,21 +733,34 @@
       });
       groups.setAttribute('role','group');groups.setAttribute('aria-label',t('group'));
       for(const key of ['allTeam','podium','recoveryGroup'])groups.append(button(key,()=>{group=key;filter();}));
-      const intro=el('div','rosterTitle'),label=el('div');
-      label.append(el('h3','',t('board')));
-      if(canGive){
-        intro.append(icon('gift'));label.append(el('p','muted',t('grantHint')));
+      if(chat){
+        const options=el('div','options'),toggle=button('group',()=>{
+          filtersOpen=!filtersOpen;options.hidden=!filtersOpen;
+          toggle.setAttribute('aria-expanded',String(filtersOpen));
+        },'sliders');
+        options.id='wrRosterOptions';options.hidden=!filtersOpen;options.append(order,groups,reset);
+        toggle.setAttribute('aria-expanded',String(filtersOpen));toggle.setAttribute('aria-controls',options.id);
+        input.hidden=rows.length<5&&!query;tools.append(input,toggle);
+        if(input.hidden)tools.prepend(el('h3','',t('board')));
+        list.setAttribute('aria-label',t('board'));main.append(tools,options,list);
+      }else{
+        const intro=el('div','rosterTitle'),label=el('div');
+        label.append(el('h3','',t('board')));
+        if(canGive){
+          intro.append(icon('gift'));label.append(el('p','muted',t('grantHint')));
+        }
+        intro.append(label);
+        if(board.canManage)intro.append(button('manage',()=>{
+          const first=aside.querySelector('[data-reward-action=enable]');
+          first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
+        }));
+        tools.append(input,order);main.append(intro,tools,groups,list,reset);
       }
-      intro.append(label);
-      if(board.canManage)intro.append(button('manage',()=>{
-        const first=aside.querySelector('[data-reward-action=enable]');
-        first.focus({preventScroll:true});first.scrollIntoView({block:'center'});
-      }));
-      tools.append(input,order);main.append(intro,tools,groups,list,reset);
       function filter(){
         const name=query.trim().toLocaleLowerCase(locale);
         for(const b of groups.children)b.setAttribute('aria-pressed',String(b.dataset.rewardAction===group));
         reset.hidden=!query&&group==='allTeam'&&sort==='high';
+        if(chat)tools.classList.toggle('wr-filtered',group!=='allTeam'||sort!=='high');
         const visible=rows.filter(row=>(group==='allTeam'||(group==='podium'?row.rank<=3:row.points<0))&&(sort!=='near'||Math.abs(self.rank-row.rank)<=2)&&row.name.toLocaleLowerCase(locale).includes(name));
         if(sort==='low')visible.sort((a,b)=>a.points-b.points);
         if(photos)for(const face of list.querySelectorAll('.wr-avatar'))photos.unobserve(face);
@@ -707,15 +772,18 @@
           if(own){entry.classList.add('wr-self');person.append(el('small','',t('me')));}
           if(row.rank<=3)rank.dataset.place=row.rank;
           if(chat){
-            const identity=el('span','identity');identity.append(avatar(row),rank);entry.append(identity);
+            const identity=el('span','identity');identity.append(rank,avatar(row));entry.append(identity);
           }else entry.append(rank);
-          entry.append(person,el('bdi','score',score(row.points)));
+          const value=el('bdi','score',chat?number.format(row.points):score(row.points));
+          if(chat)value.append(el('small','',t('points')));
+          entry.append(person,value);
           if(link){
             entry.type='button';entry.dataset.rewardAccount=row.accountId;
             if(!own&&canGive){
-              const gift=el('span','grant',t('grant'));gift.prepend(icon('gift'));
+              const gift=el('span','grant');gift.append(icon('gift'),el('span','',t('grant')));
+              if(chat)gift.title=t('grant');
               entry.classList.add('wr-recipient');entry.append(gift);
-            }else entry.append(icon('arrow'));
+            }else if(!chat||canGive)entry.append(icon('arrow'));
             entry.onclick=()=>{anchor={id:row.accountId,scroll:body.scrollTop};read(row.accountId);};
           }
           li.append(entry);list.append(li);
@@ -844,9 +912,10 @@
         if(row)shell.append(buildProfile(row));
         else{
           const intro=el('div','hero'),badge=el('span','medal');
-          badge.append(icon('trophy'));intro.append(el('h3','',t('guide')),badge);shell.append(intro);
+          badge.append(icon('trophy'));intro.append(el('h3','',t(chat?'board':'guide')),badge);shell.append(intro);
         }
-        shell.append(el('p','rules',t('rules')));body.append(shell);
+        if(!chat)shell.append(el('p','rules',t('rules')));
+        body.append(shell);
       }
       status.textContent=[message&&t(message),board&&t('standingsAt')+' · '+timestamp.format(board.at),
         !online()&&t('offline')].filter(Boolean).join(' ');

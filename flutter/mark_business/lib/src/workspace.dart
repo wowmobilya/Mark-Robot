@@ -14,6 +14,28 @@ const _readWorkspace = r'''(()=>{
     reduced:root.dataset.wfMotion==='reduced'||!!matchMedia('(prefers-reduced-motion:reduce)').matches};
 })()''';
 
+// Wake the existing visibility check when the signed shell removes its cover.
+// No JS event or data is trusted as a decision to reveal the account.
+const _probeWorkspace =
+    '''(()=>{
+  const snapshot=$_readWorkspace;
+  const root=document.documentElement;
+  if(snapshot.ready){
+    window.__wowBusinessOpening?.disconnect();
+    delete window.__wowBusinessOpening;
+  }else if(top===self&&!window.__wowBusinessOpening&&window.flutter_inappwebview?.callHandler){
+    const changes=new MutationObserver(()=>{
+      if(root.dataset.wfStartup||!['locked','ready'].includes(root.dataset.wfAccountState))return;
+      changes.disconnect();
+      delete window.__wowBusinessOpening;
+      window.flutter_inappwebview.callHandler('businessWorkspaceChanged').catch(()=>{});
+    });
+    window.__wowBusinessOpening=changes;
+    changes.observe(root,{attributes:true,attributeFilter:['data-wf-startup','data-wf-account-state']});
+  }
+  return snapshot;
+})()''';
+
 const _dismissSurface = r'''(()=>{
   const visible=e=>e?.getClientRects().length>0&&getComputedStyle(e).visibility==='visible';
   const modal=[...document.querySelectorAll('dialog[open]')].filter(visible).pop();

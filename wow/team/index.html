@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>WOW · دعوة الفريق</title>
+  <script src="./team.js"></script>
+  <link rel="stylesheet" href="./team.css">
+  <link rel="icon" href="/chat/icon-192.png">
+</head>
+<body>
+  <header>
+    <strong class="brand" dir="ltr">WOW</strong>
+    <select id="language" aria-label="اللغة">
+      <option value="ar">العربية</option><option value="en">English</option>
+      <option value="tr">Türkçe</option><option value="fr">Français</option><option value="ru">Русский</option>
+    </select>
+  </header>
+  <main>
+    <h1 data-text="title">دعوة الفريق</h1>
+    <p id="instructions" aria-live="polite"></p>
+    <noscript>فعّل JavaScript ثم افتح الدعوة من جديد على هاتف أندرويد.</noscript>
+    <ul id="apps"></ul>
+    <aside>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5ZM8 12l3 3 5-6"/></svg>
+      <p data-text="privacy"></p>
+    </aside>
+  </main>
+  <template id="app">
+    <li>
+      <img width="56" height="56" alt="">
+      <div class="name"><h2></h2><small dir="ltr"></small></div>
+      <div class="actions">
+        <button type="button" class="open" hidden><span data-text="open"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <a download rel="noreferrer noopener" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+          <span data-text="download"></span>
+        </a>
+        <button type="button" class="retry" data-text="retry" hidden></button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

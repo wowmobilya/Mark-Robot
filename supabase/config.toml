@@ -15,6 +15,12 @@ entrypoint = "./functions/wow-management-catchup/index.ts"
 verify_jwt = false
 entrypoint = "./functions/wow-business-catchup/index.ts"
 
+[functions.wow-team-entry]
+# Issuance verifies Management owner access and a live Auth session.
+# A short-lived, phone-bound invitation is required for employee redemption.
+verify_jwt = false
+entrypoint = "./functions/wow-team-entry/index.ts"
+
 [functions.wow-chat-catchup]
 # Signed, time-bound proof checked against the registered device by the RPC.
 verify_jwt = false
