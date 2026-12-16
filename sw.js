@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v734-cloud';
+const CACHE_NAME = 'wow-furniture-v735-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
@@ -8,7 +8,7 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './subscription-workspace.js?v=726', './subscription-workspace.css?v=726',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=728', './modules/chat/status.css?v=728',
   './worker-rewards.js?v=734', './worker-rewards.css?v=734', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=734', './release-notes-browser.js?v=734', './accounts-access.js?v=728', './modules/chat/workspace.js?v=734',
+  './app-updates.js?v=735', './release-notes-browser.js?v=735', './accounts-access.js?v=728', './modules/chat/workspace.js?v=734',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=734', './install-guide.js?v=728', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -870,7 +870,7 @@ const urlsToCache = [
   './mark-help-entry.css?v=270',
   './robot-face.js?v=682',
   './robot-face.css?v=10',
-  './dialog-surfaces.css?v=695',
+  './dialog-surfaces.css?v=735',
   './label-business-icons.js?v=269',
   './label-translation-core.js?v=269',
   './label-translation-ui.js?v=269',

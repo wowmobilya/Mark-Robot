@@ -26,6 +26,7 @@ export function localDOM(){
    showModal(){this.open=true;}close(){this.open=false;this.fire('close');}reportValidity(){return true;}
  }
  const body=new Element('body'),doc=new Element('document');doc.body=body;doc.documentElement={lang:'en'};doc.createElement=t=>new Element(t);
+ doc.createElementNS=(namespaceURI,localName)=>Object.assign(new Element(localName),{namespaceURI,localName});
  doc.createTextNode=value=>Object.assign(new Element('#text'),{textContent:value});
  return {doc,body};
 }

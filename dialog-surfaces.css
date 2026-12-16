@@ -449,9 +449,9 @@
   html body #printOptionsModal > .modal {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    /* A rounded, overflow-clipped language card needs its full intrinsic
+    /* Paper controls can insert a row. Give each section its full intrinsic
        height. Only the outer dialog scrolls, including in landscape. */
-    grid-template-rows: auto max-content auto minmax(max-content, 1fr) auto;
+    grid-auto-rows: max-content;
     gap: 16px;
     padding: 0;
     scroll-padding-block: 88px 132px;

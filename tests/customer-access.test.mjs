@@ -65,7 +65,7 @@ async function filesPage(client,fetchBlob){
   const {doc,body}=localDOM(),container=doc.createElement('div'),calls=[],saved=[],errors=[];
   body.append(container);
   const win={document:doc,navigator:{onLine:true},WOW_CLOUD_CONFIG:{projectUrl:origin},fetch:fetchBlob};
-  const sandbox=vm.createContext({globalThis:win,URL,Blob,TextEncoder,AbortController,Intl,setInterval:()=>1,clearInterval(){},setTimeout,clearTimeout});
+  const sandbox=vm.createContext({globalThis:win,document:doc,URL,Blob,TextEncoder,AbortController,Intl,setInterval:()=>1,clearInterval(){},setTimeout,clearTimeout});
   for(const file of ['core','workspace'])vm.runInContext(await read('modules/files/'+file+'.js'),sandbox);
   // Capture the browser save handoff without writing any local downloads.
   win.WFFileCore.save=(blob,name)=>saved.push({blob,name});
@@ -171,6 +171,7 @@ test('owner-provisioned customers sign in with restricted galleries, conversatio
       await viewer.button('Select page').fire('click');
       for(const label of ['Share','Download','ZIP · Download'])assert(!viewer.button(label));
       const open=viewer.tree().find(e=>e.className==='wf-file-open'&&e.textContent.includes(own.name));
+      assert(open&&descendants(open).some(e=>e.namespaceURI==='http://www.w3.org/2000/svg'&&e.localName==='path'),'file preview includes its SVG icon');
       await open.fire('click');assert(viewer.tree().some(e=>e.tagName==='IMG'&&e.src?.startsWith('blob:')));
       assert(viewer.calls.some(c=>c.action==='files.open'&&c.data.download===false));assert(!viewer.button('Download'));assert(!viewer.button('Share'));
       assert.deepEqual(viewer.errors,[]);
