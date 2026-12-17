@@ -14,6 +14,7 @@ part 'src/startup_pack.dart';
 part 'src/workspace.dart';
 part 'src/resume_guard.dart';
 part 'src/alerts.dart';
+part 'src/document_share.dart';
 part 'src/history_sheet.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
@@ -398,6 +399,10 @@ class _BusinessPageState extends State<BusinessPage>
     web = c;
     if (!Platform.isAndroid) return;
     c.addJavaScriptHandler(
+      handlerName: 'wowShareDocument',
+      callback: (JavaScriptHandlerFunctionData data) => _shareDocument(c, data),
+    );
+    c.addJavaScriptHandler(
       handlerName: 'businessWorkspaceChanged',
       callback: (JavaScriptHandlerFunctionData data) {
         if (c == web &&
@@ -647,7 +652,7 @@ class _BusinessPageState extends State<BusinessPage>
           }
           // launch.js replaces the initial document; its listeners do not
           // survive document.open(). Bind only to the verified, ready shell.
-          if (Platform.isAndroid) unawaited(evaluate(_locationGuard));
+          if (Platform.isAndroid) unawaited(evaluate(_locationGuard + _shareGuard));
         } else {
           if (_quickProbesLeft > 0) _quickProbesLeft--;
           final recheck = _recheckDocument == id;
@@ -963,7 +968,7 @@ class _BusinessPageState extends State<BusinessPage>
                         javaScriptHandlersOriginAllowList: {'https://$site'},
                         useShouldOverrideUrlLoading: true,
                         applicationNameForUserAgent: Platform.isAndroid
-                            ? 'MarkBusiness/1.1 AndroidBusiness/1'
+                            ? 'MarkBusiness/1.1 AndroidBusiness/1 BusinessShare/1'
                             : 'MarkBusiness/1.1',
                         useOnDownloadStart: true,
                         useOnRenderProcessGone: true,

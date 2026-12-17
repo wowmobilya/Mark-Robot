@@ -1156,9 +1156,12 @@
  }
  const sync=()=>{
    const dark=root.getAttribute('data-theme')==='dark';
-   meta.setAttribute('content',dark?'#112532':'#153847');
-   root.style.setProperty('--wf-mobile-chrome',dark?'#112532':'#153847');
+   const branded=['accounting','showroom'].includes(root.dataset.markApp);
+   const fill=branded&&getComputedStyle(root).getPropertyValue('--mk-fill').trim();
+   const color=dark?'#112532':fill||'#153847';
+   meta.setAttribute('content',color);
+   root.style.setProperty('--wf-mobile-chrome',color);
  };
  sync();
- new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-theme','data-mk-tone']});
 })();

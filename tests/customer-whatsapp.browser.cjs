@@ -113,3 +113,54 @@ test('draft pro forma retains the selected customer and blocks stale handoffs af
   await button.tap();
   assert.equal(await page.evaluate(()=>handOff.length),0);
 });
+
+test('mobile file sheet hands off actual proforma PDF and workbook bytes only on explicit taps',async t=>{
+  const page=await customerPage(t);
+  page.setDefaultTimeout(30000);
+  await page.evaluate(()=>{
+    forceFiles(false);
+    window.WFBusinessApp='accounting';
+    Object.defineProperty(navigator,'userAgent',{configurable:true,value:navigator.userAgent+' BusinessShare/1'});
+    window.flutter_inappwebview={callHandler:async(method,url,name,permission)=>{
+      const blob=await (await fetch(url)).blob();
+      const magic=Array.from(new Uint8Array(await blob.slice(0,4).arrayBuffer()));
+      handOff.push({method,permission,name,magic,size:blob.size});
+      return true;
+    }};
+    wfShareSavedInvoice(7);
+  });
+  const panel=page.locator('#wfUnifiedShareOverlay');
+  for(const [i,kind] of ['PdfOriginal','PdfReview','ExcelOriginal','ExcelReview'].entries()){
+    if(i)await page.evaluate(()=>wfShareSavedInvoice(7));
+    const target=panel.locator('#wf13'+kind);
+    await target.tap();
+    await page.waitForFunction(n=>handOff.length>n||document.querySelector('#wf13ExcelState')?.textContent.includes('جاهز')&&!navigator.userActivation?.isActive,i);
+    if(await page.evaluate(()=>handOff.length)===i)await target.tap();
+    await panel.waitFor({state:'hidden'});
+    const log=await page.evaluate(()=>handOff);
+    assert.equal(log.length,i+1);
+    const item=log[i];
+    assert.equal(item.method,'wowShareDocument');
+    assert.equal(item.permission,'invoices.export');
+    assert.equal(item.name.includes('_REVIEW.'),kind.endsWith('Review'));
+    assert.ok(item.size>1000);
+    assert.deepEqual(item.magic,i<2?[37,80,68,70]:[80,75,3,4]);
+  }
+});
+test('cancelling a share never saves a copy and unsupported workbooks require explicit download',async t=>{
+  const page=await customerPage(t);
+  await page.evaluate(()=>{
+    forceFiles(true);
+    createInvoicePdfFile=async()=>new File(['x'.repeat(1800)],'Invoice.pdf',{type:'application/pdf'});
+    createInvoiceExcelFile=async()=>new File(['x'.repeat(1800)],'Invoice.xlsx',{type:WF_EXCEL_MIME});
+    Object.defineProperty(navigator,'canShare',{value:({files})=>files[0].name.endsWith('.pdf')});
+    Object.defineProperty(navigator,'share',{value:async()=>{throw new DOMException('Cancelled','AbortError')}});
+    wfShareSavedInvoice(7);
+  });
+  await page.locator('#wf13PdfOriginal').tap();
+  await page.locator('#wf13ExcelOriginal').tap();
+  assert.deepEqual(await page.evaluate(()=>handOff),[]);
+  assert.equal(await page.locator('[data-delivery=download]').getAttribute('aria-pressed'),'true');
+  await page.locator('#wf13ExcelOriginal').tap();
+  assert.deepEqual(await page.evaluate(()=>handOff),[{name:'Invoice.xlsx'}]);
+});

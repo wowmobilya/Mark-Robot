@@ -9,12 +9,12 @@
   }
 
   html.wf-section-mode {
-    scroll-padding-block: calc(132px + env(safe-area-inset-top, 0px)) calc(96px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block: calc(132px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) calc(96px + var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px)));
   }
   html.wf-section-mode body { padding-block-end: 0 !important; }
-  html.wf-section-mode.wf-context-nav-open { --wf-workspace-end: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  html.wf-section-mode.wf-context-nav-open { --wf-workspace-end: calc(112px + var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px))); }
   html.wf-section-mode body #mainContent {
-    --wf-page-gutter: max(var(--workspace-inset, 16px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --wf-page-gutter: max(var(--workspace-inset, 16px), var(--wow-safe-left,env(safe-area-inset-left, 0px)), var(--wow-safe-right,env(safe-area-inset-right, 0px)));
     padding-inline: var(--wf-page-gutter) !important;
     padding-block-end: var(--wf-workspace-end) !important;
     min-inline-size: 0;
@@ -26,7 +26,7 @@
   }
   /* Main owns the dock clearance once; legacy body/page padding duplicated it. */
   html.wf-section-mode body #mainContent > .page:not(#page-dashboard) { padding-block-end: 0 !important; }
-  html.wf-section-mode body #mainContent:has(> #page-add-company.active) { --wf-workspace-end: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  html.wf-section-mode body #mainContent:has(> #page-add-company.active) { --wf-workspace-end: calc(96px + var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px))); }
 
   /* Product, invoice and barcode rules previously disabled their sticky bars.
      One flow-preserving bar now supplies the same safe-area chrome everywhere. */
@@ -39,10 +39,10 @@
     box-sizing: border-box;
     inline-size: auto !important;
     min-inline-size: 0;
-    min-block-size: calc(72px + env(safe-area-inset-top, 0px));
+    min-block-size: calc(72px + var(--wow-safe-top,env(safe-area-inset-top, 0px)));
     block-size: auto;
     margin: 0 calc(-1 * var(--wf-page-gutter)) var(--workspace-gap, 18px) !important;
-    padding: calc(12px + env(safe-area-inset-top, 0px)) var(--wf-page-gutter) 12px !important;
+    padding: calc(12px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) var(--wf-page-gutter) 12px !important;
     border: 0 !important;
     border-block-end: 1px solid var(--border) !important;
     border-radius: var(--wf-header-radius, 0 0 23px 23px) !important;
@@ -167,8 +167,8 @@
     box-sizing: border-box;
     flex-shrink: 0;
     min-inline-size: 0;
-    min-block-size: calc(72px + env(safe-area-inset-top, 0px));
-    padding-block: calc(12px + env(safe-area-inset-top, 0px)) 12px !important;
+    min-block-size: calc(72px + var(--wow-safe-top,env(safe-area-inset-top, 0px)));
+    padding-block: calc(12px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) 12px !important;
     border-block-end: 1px solid var(--border) !important;
     border-radius: var(--wf-header-radius, 0 0 23px 23px) !important;
     background: var(--wf-workspace-chrome) !important;
@@ -212,10 +212,10 @@
 
   /* Compact confirmations remain compact and fit between physical safe areas. */
   html:root body :is(#deleteModal, #deliverModal, #wfRestoreModal, #currCalcModal) {
-    --wf-confirm-top: max(16px, env(safe-area-inset-top, 0px));
-    --wf-confirm-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    --wf-confirm-top: max(16px, var(--wow-safe-top,env(safe-area-inset-top, 0px)));
+    --wf-confirm-bottom: max(16px, var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px)));
     box-sizing: border-box;
-    padding: var(--wf-confirm-top) max(16px, env(safe-area-inset-right, 0px)) var(--wf-confirm-bottom) max(16px, env(safe-area-inset-left, 0px)) !important;
+    padding: var(--wf-confirm-top) max(16px, var(--wow-safe-right,env(safe-area-inset-right, 0px))) var(--wf-confirm-bottom) max(16px, var(--wow-safe-left,env(safe-area-inset-left, 0px))) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -229,8 +229,8 @@
   html body #currCalcModal .curr-calc-header { background: var(--wf-workspace-chrome) !important; }
 
   @media (max-width: 1024px) {
-    html.wf-section-mode { --wf-workspace-end: calc(96px + env(safe-area-inset-bottom, 0px)); }
-    html.wf-section-mode body #mainContent:has(> #page-add-company.active:not(.wf-shared-actions-docked)) { --wf-workspace-end: calc(160px + env(safe-area-inset-bottom, 0px)); }
+    html.wf-section-mode { --wf-workspace-end: calc(96px + var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px))); }
+    html.wf-section-mode body #mainContent:has(> #page-add-company.active:not(.wf-shared-actions-docked)) { --wf-workspace-end: calc(160px + var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px))); }
   }
 
   @media (max-width: 680px) {
@@ -282,7 +282,7 @@
      catalog filters and editing actions retain their normal document flow. */
   @media (max-width: 1024px) and (max-height: 420px) {
     html.wf-section-mode body #mainContent :is(.page:has(> .co-page-sticky), #page-create-invoice):not(.wf-label-mode) {
-      --wf-short-bar-height: calc(72px + env(safe-area-inset-top, 0px));
+      --wf-short-bar-height: calc(72px + var(--wow-safe-top,env(safe-area-inset-top, 0px)));
       --wf-short-title-start: calc(var(--wf-page-gutter) + var(--wf-workspace-control) + 6px);
       --wf-short-title-end: calc(var(--wf-page-gutter) + var(--wf-workspace-control) + 6px);
     }
@@ -314,7 +314,7 @@
     }
     html.wf-section-mode body #mainContent :is(.page:has(> .co-page-sticky), #page-create-invoice):not(.wf-label-mode) .wf-heading-row > :is(.sct-back-btn, .wf-section-menu, #wfNotificationsButton, #wfSpeechControls) {
       position: fixed !important;
-      inset-block-start: calc(12px + env(safe-area-inset-top, 0px)) !important;
+      inset-block-start: calc(12px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) !important;
       inset-block-end: auto !important;
       z-index: 601 !important;
       margin: 0 !important;
@@ -329,7 +329,7 @@
     html.wf-section-mode body #mainContent :is(.page:has(> .co-page-sticky), #page-create-invoice):not(.wf-label-mode) .wf-heading-row:has(> .sct-back-btn[data-wf-shared-dock-source="back"]) { --wf-short-title-start: var(--wf-page-gutter); }
     html.wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent :is(.page:has(> .co-page-sticky), #page-create-invoice):not(.wf-label-mode) .wf-heading-row > .wf-centered-heading {
       position: fixed !important;
-      inset-block-start: calc(12px + env(safe-area-inset-top, 0px)) !important;
+      inset-block-start: calc(12px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) !important;
       inset-block-end: auto !important;
       inset-inline: var(--wf-short-title-start) var(--wf-short-title-end) !important;
       z-index: 601;
@@ -426,3 +426,49 @@
     }
   }
 }
+
+/* One safe viewport: the business WebView already sits inside Flutter SafeArea.
+   Browsers (including installed apps) keep their live environment insets. */
+@media screen {
+  html[data-wow-safe-frame] { --wow-safe-top:0px; --wow-safe-right:0px; --wow-safe-bottom:0px; --wow-safe-left:0px }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode body #mainContent .page:not(#page-dashboard) > :is(.co-page-sticky,.sct-sticky-header,.page-sticky-bar,.wf-label-toolbar) {
+    padding-block:calc(6px + var(--wow-safe-top,env(safe-area-inset-top,0px))) 6px!important;
+    min-block-size:calc(58px + var(--wow-safe-top,env(safe-area-inset-top,0px)))!important;
+    margin-block-end:clamp(8px,1.5vw,16px)!important;
+    row-gap:5px!important;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page:not(#page-dashboard) .wf-heading-row > .wf-heading-actions:has(> .wow-shortcuts) {
+    display:flex; flex-wrap:wrap!important; align-items:stretch!important; gap:6px!important; min-width:0;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page:not(#page-dashboard) .wf-heading-row > .wf-heading-actions > .wow-shortcuts,
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page:not(#page-dashboard) .wf-heading-row > .wf-heading-actions:has(> .wow-shortcuts) > .btn {
+    flex:1 1 0!important; min-width:0!important; width:auto!important; max-width:none!important; margin:0!important;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page:not(#page-dashboard) .wf-heading-row > .wf-heading-actions:has(> .wow-shortcuts) :is(.wow-section-action,.btn) {
+    min-height:44px!important; height:auto!important; padding:6px 8px!important; gap:5px!important; font-size:14px!important; line-height:1.4!important;
+    text-wrap:balance; white-space:normal!important; word-break:normal!important; overflow-wrap:break-word!important;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page:not(#page-dashboard) .wf-heading-actions .wow-shortcuts > .wow-section-action {
+    flex:1 1 0!important; max-width:none!important; min-width:0!important;
+  }
+}
+@media screen and (max-width:660px), screen and (max-height:500px) {
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-centered-heading :is(h1,h2),
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode body #mainContent .page:not(#page-dashboard):not(#page-settings) :is(h1,h2).wf-centered-heading {
+    font-size:clamp(16px,4.7vw,19px)!important; line-height:1.35!important;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode body #mainContent .page:is(.wf-ops-page,#page-quick-barcode,#page-notifications) > .wf-heading-row .wf-centered-heading p {display:none!important}
+}
+@media screen and (max-width:400px) {
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard) .wf-heading-row.wf-notifications-slot {column-gap:5px!important}
+}
+@media screen and (min-width:760px) {
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard):not(#page-settings) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])) {
+    grid-template-columns:var(--wf-workspace-control) minmax(0,1fr) minmax(0,42%) repeat(2,var(--wf-workspace-control))!important;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard):not(#page-settings) > .wf-heading-row.wf-notifications-slot > .wf-ops-actions:has(> :not([hidden])){grid-column:3!important; grid-row:1!important;justify-content:end!important}
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard):not(#page-settings) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])) > #wfNotificationsButton {grid-column:4!important}
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]).wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard):not(#page-settings) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])) > .wf-section-menu {grid-column:5!important}
+}
+
+@media screen { html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent .page .wf-heading-row > .wf-ops-actions:has(> .wow-shortcuts){inline-size:100%!important;min-inline-size:0!important;justify-self:stretch!important} #mainContent .wf-heading-actions .wow-section-action > span:last-child{min-inline-size:0;overflow-wrap:anywhere} }

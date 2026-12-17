@@ -97,12 +97,15 @@ for(const [engine,width,height,lang] of [[chromium,320,640,'ar'],[webkit,820,720
     await reading.click();
     // WebKit refines the intrinsic heights of previously unpainted cards.
     await p.waitForFunction(()=>scrollY>innerHeight&&Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<=2);
-    await p.evaluate(()=>scrollTo({top:1450,behavior:'instant'}));
+    // Choose a real interior point after layout. On wider screens the same
+    // records occupy fewer rows than the original fixed scroll offset.
+    const checkpoint=await p.evaluate(()=>Math.round(scrollY*.9));
+    await p.evaluate(y=>scrollTo({top:y,behavior:'instant'}),checkpoint);
     await reading.waitFor();
     await reading.click();
     await p.locator('.wow-reading.is-return').waitFor();
     await reading.click();
-    await p.waitForFunction(()=>Math.abs(scrollY-1450)<=2);
+    await p.waitForFunction(y=>Math.abs(scrollY-y)<=2,checkpoint);
     const invoices=await visit(p,'invoices');
     await invoices.locator('.wow-refine').click();
     await invoices.locator('[data-wow-status=late]').click();

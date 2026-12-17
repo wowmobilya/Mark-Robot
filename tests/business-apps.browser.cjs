@@ -154,7 +154,15 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       await picker.locator('input[value=cad]').tap();
       await waitForPalette('cad');
     }else{
-      assert.equal(await p.locator('.mk-palette').count(),0);
+      const selector='#mkWork .mk-palette';
+      await p.locator(selector+' input[value=management]').tap();
+      assert.equal(await p.locator('html').getAttribute('data-mk-tone'),'management');
+      assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),'management');
+      await p.reload();
+      await p.locator('#wfHomeMetrics').waitFor();
+      assert.equal(await p.locator('html').getAttribute('data-mk-tone'),'management');
+      await p.locator('#wfHomeMetrics [data-mk-panel=daily]').tap();
+      await p.locator(selector+' input[value=ocean]').tap();
       assert.equal(await p.locator('html').getAttribute('data-mk-tone'),null);
     }
     await snap(p,app+width);

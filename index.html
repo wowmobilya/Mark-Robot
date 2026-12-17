@@ -40,7 +40,7 @@ const wfTakeOwnerActivation=(()=>{
 #wfStartupCover{display:none}
 html[data-wf-startup] body > #wfStartupCover{display:grid;visibility:visible!important;pointer-events:auto!important}
 #wfStartupCover{position:fixed;inset:0;z-index:2147483000;place-items:center;overflow:auto;overscroll-behavior:contain;
- padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+ padding:max(18px,var(--wow-safe-top,env(safe-area-inset-top))) max(18px,var(--wow-safe-right,env(safe-area-inset-right))) max(18px,var(--wow-safe-bottom,env(safe-area-inset-bottom))) max(18px,var(--wow-safe-left,env(safe-area-inset-left)));
  box-sizing:border-box;color:#173442;background:#edf3f5;font:inherit;text-align:center}
 html[data-theme=dark] #wfStartupCover{background:#152831;color:#eef6f7}
 .wf-startup-card{display:grid;justify-items:center;gap:clamp(8px,2.2vh,17px);inline-size:min(100%,22rem);margin:auto}
@@ -130,6 +130,7 @@ if(/^\/chat(?:\/index\.html|\/)?$/.test(location.pathname)){
 }else if(/^\/(?:showroom|accounting)(?:\/index\.html|\/)?$/.test(location.pathname)){
   window.WFBusinessApp=location.pathname.split('/')[1];
   document.documentElement.dataset.markApp=window.WFBusinessApp;
+  if(/\bAndroidBusiness\/1\b/.test(navigator.userAgent))document.documentElement.dataset.wowSafeFrame='';
 }else{
   // Presentation only. Installation, grants, updates and routing still use the real host.
   document.documentElement.dataset.markApp='mark';
@@ -169,9 +170,9 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
 <script src="./modules/customer-auth/workspace.js?v=616"></script>
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
-<link rel="stylesheet" href="./account-statement.css?v=746">
+<link rel="stylesheet" href="./account-statement.css?v=747">
 <script src="./account-statement-core.js?v=744" defer></script>
-<script src="./account-statement.js?v=746" defer></script>
+<script src="./account-statement.js?v=747" defer></script>
 <script src="./statement-delivery.js?v=1" defer></script>
 <script src="./mark-invoice.js?v=267" defer></script>
 <script id="wf-bg-pair-bootstrap-v3">
@@ -227,12 +228,15 @@ html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;pa
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   const labels={ar:['واو للمبيعات','واو للمحاسبة'],en:['WOW Sales','WOW Accounting'],fr:['WOW Ventes','WOW Comptabilité'],tr:['WOW Satış','WOW Muhasebe'],ru:['WOW Продажи','WOW Бухгалтерия']};
   document.title=labels[lang][window.WFBusinessApp==='showroom'?0:1];
-  if(window.WFBusinessApp==='accounting'){
-    let tone='cad';
-    try{if(localStorage.getItem('wf.accounting.tone.v1')==='teal')tone='teal';}catch{}
-    document.documentElement.dataset.mkTone=tone;
-    document.querySelector('meta[name=theme-color]').content=tone==='teal'?'#0b756e':'#445e77';
-  }
+  const toneColors={cad:'#445e77',teal:'#0b756e',management:'#a3593d',ocean:'#3e7c95',cobalt:'#285a9d',forest:'#32634c'};
+  const showroom=window.WFBusinessApp==='showroom';
+  let tone=showroom?'ocean':'cad';
+  try{
+    const value=localStorage.getItem('wf.'+window.WFBusinessApp+'.tone.v1');
+    if(Object.prototype.hasOwnProperty.call(toneColors,value))tone=value;
+  }catch{}
+  if(!showroom||tone!=='ocean')document.documentElement.dataset.mkTone=tone;
+  document.querySelector('meta[name=theme-color]').content=toneColors[tone];
   const iconVersion=window.WFBusinessApp==='accounting'?'?v=626':'';
   document.querySelector('link[rel=apple-touch-icon]').href='/'+window.WFBusinessApp+'/icon-180.png'+iconVersion;
   document.querySelector('link[rel=icon]').href='/'+window.WFBusinessApp+'/icon-192.png'+iconVersion;
@@ -3135,7 +3139,7 @@ textarea.fc{resize:vertical;min-height:72px}
 /* ============================================================
    TOAST
 ============================================================ */
-html body #toastBox{position:fixed;top:max(12px,calc(var(--nav-h,72px) + 8px + env(safe-area-inset-top,0px)));bottom:auto!important;left:auto;right:16px;z-index:40000;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);pointer-events:none;box-sizing:border-box}
+html body #toastBox{position:fixed;top:max(12px,calc(var(--nav-h,72px) + 8px + var(--wow-safe-top,env(safe-area-inset-top,0px))));bottom:auto!important;left:auto;right:16px;z-index:40000;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));max-width:calc(100vw - 24px);pointer-events:none;box-sizing:border-box}
 [dir="rtl"] body #toastBox{left:16px;right:auto}
 html body #toastBox .toast{background:var(--card);color:var(--text);border-radius:16px;border:1px solid var(--border);border-inline-start:3px solid var(--toast-accent,var(--brand-primary));padding:10px 14px;box-shadow:var(--shadow2);display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;line-height:1.7;min-width:0;max-width:100%;overflow-wrap:anywhere;pointer-events:auto;animation:toastIn .25s ease,toastOut .25s ease var(--toast-delay,3.75s) forwards}
 .toast>span{flex:1;min-width:0}.toast-close{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:transparent;color:var(--text2);cursor:pointer;font:inherit;font-size:20px}.toast-close:hover{background:var(--ui-soft)}
@@ -3730,7 +3734,7 @@ html body #toastBox .toast{background:var(--card);color:var(--text);border-radiu
   flex-shrink: 0;    /* ← المفتاح: لا يتقلص عند ضغط لوحة المفاتيح */
 
   /* ✅ مسافة أمان إضافية لـ iPhone Home Indicator */
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-bottom: max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
 }
 
 .curr-calc-footer .btn {
@@ -5353,7 +5357,7 @@ html body #toastBox .toast{background:var(--card);color:var(--text);border-radiu
     bottom: 0; left: 0; right: 0;
     z-index: 700;
     height: 72px;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--wow-safe-bottom,env(safe-area-inset-bottom));
     align-items: stretch;
     animation: bnavSlideUp .5s cubic-bezier(.34,1.56,.64,1) both;
   }
@@ -5536,17 +5540,17 @@ html body #toastBox .toast{background:var(--card);color:var(--text);border-radiu
 
   /* شريط حفظ الشركة */
   .co-form-sticky-bar {
-    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(72px + var(--wow-safe-bottom,env(safe-area-inset-bottom))) !important;
   }
 
   /* زر السلة العائم */
   .qbl-cart-fab {
-    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(88px + var(--wow-safe-bottom,env(safe-area-inset-bottom))) !important;
   }
 
   /* الإشعارات */
   .toast-box {
-    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(88px + var(--wow-safe-bottom,env(safe-area-inset-bottom))) !important;
   }
 
   /* تثبيت اتجاه القائمة السفلية */
@@ -6200,9 +6204,9 @@ html, body {
 ============================================================ */
 :root{
   --tap-min:44px;
-  --safe-bottom:env(safe-area-inset-bottom, 0px);
-  --safe-left:env(safe-area-inset-left, 0px);
-  --safe-right:env(safe-area-inset-right, 0px);
+  --safe-bottom:var(--wow-safe-bottom,env(safe-area-inset-bottom, 0px));
+  --safe-left:var(--wow-safe-left,env(safe-area-inset-left, 0px));
+  --safe-right:var(--wow-safe-right,env(safe-area-inset-right, 0px));
 }
 
 /* تمرير أكثر سلاسة وثباتاً على iPad / Android tablets */
@@ -6561,7 +6565,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 .wf-restore-spinner{width:22px;height:22px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--gold);animation:wfRestoreSpin .75s linear infinite}
 @keyframes wfRestoreSpin{to{transform:rotate(360deg)}}
 .wf-restore-modal.success .wf-restore-icon{background:rgba(56,161,105,.10);border-color:rgba(56,161,105,.25);color:var(--green)}
-@media(max-width:560px){.wf-restore-ov{align-items:flex-end;padding:0}.wf-restore-modal{max-width:none;border-radius:24px 24px 0 0;padding:26px 20px max(22px,env(safe-area-inset-bottom));transform:translateY(100%)}.wf-restore-ov.open .wf-restore-modal{transform:translateY(0)} }
+@media(max-width:560px){.wf-restore-ov{align-items:flex-end;padding:0}.wf-restore-modal{max-width:none;border-radius:24px 24px 0 0;padding:26px 20px max(22px,var(--wow-safe-bottom,env(safe-area-inset-bottom)));transform:translateY(100%)}.wf-restore-ov.open .wf-restore-modal{transform:translateY(0)} }
 
 /* V21 recovery experience */
 .wf-restore-ov{visibility:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -6598,7 +6602,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script>document.documentElement.classList.add('wf-booting');if(location.hash&&location.hash!=='#dashboard')document.documentElement.classList.add('wf-section-mode');</script>
 <style>html.wf-booting .navbar,html.wf-booting .main,html.wf-booting .sidebar,html.wf-booting .bottom-nav{visibility:hidden!important}</style>
 <link rel="stylesheet" href="modern-ui.css?v=47">
-     <link rel="stylesheet" href="ui-identity.css?v=460">
+     <link rel="stylesheet" href="ui-identity.css?v=747">
      <link rel="stylesheet" href="accounts-access.css?v=713">
      <link rel="stylesheet" href="chat/brand.css?v=682">
      <link rel="stylesheet" href="chat/access.css?v=734">
@@ -6643,7 +6647,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=709" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
 <script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=740" defer></script>
 <script src="modules/business-apps/routes.js?v=709" defer></script>
-<script src="ui-navigation.js?v=739" defer></script>
+<script src="ui-navigation.js?v=747" defer></script>
 <script src="bottomnav-fit.js?v=740" defer></script>
 <script src="context-nav.js?v=719" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=656">
@@ -6739,7 +6743,7 @@ if(window.WFAndroidEdition?.management){
 <script src="procurement-followup.js?v=2" defer></script>
 <script src="review-center.js?v=2" defer></script>
 <script src="global-search.js?v=496" defer></script>
-<script src="business-workspace.js?v=682" defer></script>
+<script src="business-workspace.js?v=747" defer></script>
 <script src="topbar-dock.js?v=721" defer></script>
 <script src="arabic-report-speech.js?v=270" defer></script>
 <script src="turkish-report-speech.js?v=1" defer></script>
@@ -6876,14 +6880,14 @@ if(window.WFAndroidEdition?.management){
 <script src="home-dock.js?v=740" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
-<script src="invoice-preview.js?v=720" defer></script>
+<script src="invoice-preview.js?v=747" defer></script>
 <script src="proforma-tools.js?v=669" defer></script>
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=746" defer data-release="746"></script>
+<script src="app-updates.js?v=747" defer data-release="747"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=746" defer data-surface="main" data-release="746"></script>
+<script src="release-notes-browser.js?v=747" defer data-surface="main" data-release="747"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6894,7 +6898,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="workspace-surfaces.css?v=485">
 <link rel="stylesheet" href="company-sidebar.css?v=656">
 <link rel="stylesheet" href="robot-face.css?v=10">
-<link rel="stylesheet" href="dialog-surfaces.css?v=735">
+<link rel="stylesheet" href="dialog-surfaces.css?v=747">
 <link rel="stylesheet" href="product-categories.css?v=1">
 <link rel="stylesheet" href="branding-settings.css?v=1">
 <link rel="stylesheet" href="company-identity.css?v=5">
@@ -6919,15 +6923,15 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="internal-workspace.css?v=2">
 <link rel="stylesheet" href="product-workspace.css?v=471">
 <link rel="stylesheet" href="product-labels.css?v=733">
-<link rel="stylesheet" href="business-workspace.css?v=656">
+<link rel="stylesheet" href="business-workspace.css?v=747">
 <link rel="stylesheet" href="home-layout.css?v=3">
 <link rel="stylesheet" href="home-customizer.css?v=5">
 <link rel="stylesheet" href="invoice-workspace.css?v=267">
 <link rel="stylesheet" href="barcode-workspace.css?v=2">
 <link rel="stylesheet" href="touch-keyboard.css?v=273">
 <link rel="stylesheet" href="notifications-workspace.css?v=2">
-<link rel="stylesheet" href="unified-workspaces.css?v=2">
-<link rel="stylesheet" href="operations-workspace.css?v=3">
+<link rel="stylesheet" href="unified-workspaces.css?v=747">
+<link rel="stylesheet" href="operations-workspace.css?v=747">
 <link rel="stylesheet" href="product-costs.css?v=3">
 <link rel="stylesheet" href="material-library.css?v=2">
 <link rel="stylesheet" href="cost-analysis.css?v=2">
@@ -6936,20 +6940,20 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="invoice-archive.css?v=2">
 <link rel="stylesheet" href="package-labels.css?v=5">
 <link rel="stylesheet" href="label-reprint-history.css?v=1">
-<link rel="stylesheet" href="invoice-preview.css?v=495">
+<link rel="stylesheet" href="invoice-preview.css?v=747">
 <link rel="stylesheet" href="proforma-tools.css?v=669">
 <link rel="stylesheet" href="daily-tasks.css?v=495">
 <link rel="stylesheet" href="purchase-planner.css?v=1">
 <link rel="stylesheet" href="procurement-followup.css?v=1">
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
-<link rel="stylesheet" href="modules/business-apps/apps.css?v=695">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=719">
-<link rel="stylesheet" href="modules/business-apps/sections.css?v=732">
-<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=732">
+<link rel="stylesheet" href="modules/business-apps/apps.css?v=747">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=747">
+<link rel="stylesheet" href="modules/business-apps/sections.css?v=747">
+<link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=747">
 <script src="modules/business-apps/ledger.js?v=732" defer></script>
-<script src="modules/business-apps/home.js?v=732" defer></script>
-<script src="modules/business-apps/sections.js?v=732" defer></script>
+<script src="modules/business-apps/home.js?v=747" defer></script>
+<script src="modules/business-apps/sections.js?v=747" defer></script>
 </head>
 <body>
 <section id="wfStartupCover" aria-labelledby="wfStartupTitle">
@@ -12943,7 +12947,7 @@ function onPdfLangChange(){
   wf14SyncInvoiceLangControls(val);
   const wrap=document.getElementById('invoicePaperWrap');
   if(wrap&&wrap.innerHTML&&_lastPreviewInv){
-    wrap.innerHTML=buildInvoiceHTML(_lastPreviewInv,val,S.printOpts);
+    wrap.innerHTML=buildInvoiceHTML(_lastPreviewInv,val,_lastPreviewInv.printOpts||S.printOpts);
     invalidateInvoicePdfFile();
     scheduleInvoicePdfPreparation();
   }
@@ -18606,9 +18610,8 @@ function editInv(id){
     updateInvFormLabels(); 
     
   };
-  if(window.WFBusinessApp){
-    if(document.getElementById('page-create-invoice')?.classList.contains('active'))populateInvoice();
-  }else setTimeout(populateInvoice,150);
+  // Hydrate synchronously so a delayed reset cannot overwrite the first edit.
+  if(document.getElementById('page-create-invoice')?.classList.contains('active'))populateInvoice();
 }
 
    
@@ -19407,7 +19410,7 @@ function resetSettingsLogo() {
 function switchTab(tab){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('settings.view'))return false;
   // إضافة about للمصفوفة
-  const tabs=['company','bank','invoice','currency','data','language','appearance','about'];
+  const tabs=['company','bank','invoice','currency','data','language','appearance','about','app-identity'];
   tabs.forEach(t=>{
     const el=document.getElementById('stab-'+t);
     if(el) el.style.display = (t===tab) ? 'block' : 'none';
@@ -19821,6 +19824,7 @@ function wfPdfUpperHTML(html, lang, layout) {
       if(el.style.borderStyle==='solid'&&el.style.borderColor)el.style.borderColor=line;
     }
   }
+  if(paper&&layout!=='classic')window.WFInvoicePreview?.decorate?.(paper,layout);
   return template.innerHTML;
 }
 
@@ -28348,7 +28352,7 @@ async function shareSavedExcel(id){if(!S.invoices.some(i=>i.id===id)){showToast(
 .wf-share-choice.ready .wf-share-choice-copy em{color:var(--green)}.wf-share-choice.error .wf-share-choice-copy em{color:var(--red)}
 .wf-share-choice-arrow{font-size:22px;color:var(--border);font-weight:800;flex-shrink:0}.wf-share-choice.ready .wf-share-choice-arrow{color:var(--gold2)}
 .wf-share-note{margin-top:12px;padding:9px 11px;border-radius:11px;background:rgba(49,130,206,.06);border:1px solid rgba(49,130,206,.13);font-size:10.5px;color:var(--muted);line-height:1.55;text-align:center}
-@media(max-width:600px){.wf-share-overlay{align-items:flex-end;padding:0}.wf-share-panel{width:100%;border-radius:24px 24px 0 0;padding:14px 16px max(18px,env(safe-area-inset-bottom));transform:translateY(100%);}.wf-share-overlay.open .wf-share-panel{transform:translateY(0)}.wf-share-handle{display:block}.wf-share-choices{grid-template-columns:1fr}.wf-share-choice{min-height:78px}.wf-share-choice-icon{width:44px;height:44px}}
+@media(max-width:600px){.wf-share-overlay{align-items:flex-end;padding:0}.wf-share-panel{width:100%;border-radius:24px 24px 0 0;padding:14px 16px max(18px,var(--wow-safe-bottom,env(safe-area-inset-bottom)));transform:translateY(100%);}.wf-share-overlay.open .wf-share-panel{transform:translateY(0)}.wf-share-handle{display:block}.wf-share-choices{grid-template-columns:1fr}.wf-share-choice{min-height:78px}.wf-share-choice-icon{width:44px;height:44px}}
 </style>
 <!-- ============================================================
      WOW V10 — XLSX-ONLY SHARE
@@ -28823,9 +28827,49 @@ function previewFileName(name,ext){
   const base=String(name||('WOW_INVOICE.'+ext)).replace(new RegExp('\\.'+ext+'$','i'),'');
   return base+'_REVIEW.'+ext;
 }
-function show(){const ov=q('wfUnifiedShareOverlay');if(!ov)return;ov.style.display='flex';requestAnimationFrame(()=>ov.classList.add('open'));ov.setAttribute('aria-hidden','false')}
-function hide(){const ov=q('wfUnifiedShareOverlay');if(!ov)return;ov.classList.remove('open');ov.setAttribute('aria-hidden','true');setTimeout(()=>{if(!ov.classList.contains('open'))ov.style.display='none'},220)}
-function canShare(file){try{return !!(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))}catch(_){return false}}
+function show(){const ov=q('wfUnifiedShareOverlay');if(!ov)return;ov.style.display='flex';ov.setAttribute('aria-hidden','false');requestAnimationFrame(()=>{if(ov.getAttribute('aria-hidden')==='false')ov.classList.add('open')})}
+function hide(){const ov=q('wfUnifiedShareOverlay');if(!ov)return;WF13.token++;WF13.inv=WF13.pdfOriginal=WF13.pdfReview=null;WF13.excelFiles.clear();ov.classList.remove('open');ov.setAttribute('aria-hidden','true');setTimeout(()=>{if(ov.getAttribute('aria-hidden')==='true')ov.style.display='none'},220)}
+// Keep the system hand-off on the explicit tap. A cancelled chooser never saves a copy.
+const hasAndroidShare=()=>!!(window.WFBusinessApp&&/\bBusinessShare\/1\b/.test(navigator.userAgent)&&window.flutter_inappwebview?.callHandler);
+function canShare(file){
+  if(hasAndroidShare())return true;
+  try{return !!(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))}catch(_){return false}
+}
+async function handoff(file, permission){
+  if(!['invoices.export','payments.export'].includes(permission)||window.WFAccountAccess&&!window.WFAccountAccess.allow(permission))return false;
+  if(!hasAndroidShare()){await navigator.share({files:[file]});return true;}
+  const url=URL.createObjectURL(file);
+  try{return await window.flutter_inappwebview.callHandler('wowShareDocument',url,file.name,permission)===true;}
+  finally{URL.revokeObjectURL(url);}
+}
+window.WFBusinessFileShare=Object.freeze({canShare,handoff});
+function shareMode(choices,T){
+  const group=document.createElement('div');
+  group.className='wow-share-mode';
+  group.setAttribute('role','group'); group.setAttribute('aria-label',T.title);
+  const supported=!!(hasAndroidShare()||navigator.share);
+  for(const key of ['share','download']){
+    const button=document.createElement('button');button.type='button';button.textContent=T[key];
+    button.dataset.delivery=key;button.disabled=key==='share'&&!supported;
+    button.onclick=()=>{
+      if(WF13.busyExcel||WF13.busyPdf)return;
+      WF13.delivery=key;
+      for(const b of group.children)b.setAttribute('aria-pressed',String(b===button));
+      for(const [id,file] of [['wf13PdfOriginal',WF13.pdfOriginal],['wf13PdfReview',WF13.pdfReview]]){
+        if(file)readyPdf(id,file,T);
+      }
+      const x=q('wf13ExcelOriginal').closest('.wf13-format-card');
+      x.querySelector('.wf13-format-desc').textContent=key==='share'?T.xlsDesc:T.download+' · XLSX';
+      q('wf13PdfOriginal').closest('.wf13-format-card').querySelector('.wf13-format-desc').textContent=key==='share'?T.pdfDesc:T.download+' · PDF';
+      for(const [id,title] of [['wf13ExcelOriginal',T.original],['wf13ExcelReview',T.review]])q(id).querySelector('strong').textContent=T[key]+' · '+title;
+      setState('wf13ExcelState',T.ready);
+    };
+    group.append(button);
+  }
+  choices.prepend(group);
+  group.children[supported?0:1].click();
+  for(const state of choices.querySelectorAll('.wf13-format-state'))state.setAttribute('role','status');
+}
 function setDisabled(id,v){const el=q(id);if(el)el.disabled=!!v}
 function setState(id,v){const el=q(id);if(el)el.textContent=v}
 
@@ -28851,6 +28895,7 @@ function buildModal(inv){
       </div>
       <div class="wf13-format-state" id="wf13ExcelState">${T.ready}</div>
     </div>`;
+  shareMode(choices,T);
   window.WFWhatsApp?.invoice(choices,inv,L,currentShare);
   const note=q('wfShareNote');if(note){note.className='wf-share-note wf13-review-key';note.innerHTML='<b>'+T.reviewMark+' — '+T.notFinal+'</b><br>'+T.note;}
 }
@@ -28911,7 +28956,7 @@ function currentShare(){
 }
 function readyPdf(button,file,T){
   setDisabled(button,false);
-  const label=canShare(file)?T.share:T.download;
+  const label=WF13.delivery==='share'?T.share:T.download;
   q(button).querySelector('strong').textContent=label+' · '+(button==='wf13PdfReview'?T.review:T.original);
   if(!canShare(file)){
     const desc=q(button).closest('.wf13-format-card').querySelector('.wf13-format-desc');
@@ -28953,32 +28998,56 @@ window.shareSavedExcel=function(id,e){return window.wfShareSavedInvoice(id,e)};
 
 window.wf13ExportAction=async function(kind){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
-
   if(!currentShare()){hide();showToast(copy(uiLang()).noInvoice,'er');return false;}
-  const inv=WF13.inv,L=invoiceLang(inv),T=copy(uiLang());
-  if(kind==='pdf-original'||kind==='pdf-review'){
-    if(WF13.busyPdf)return false;const file=kind==='pdf-review'?WF13.pdfReview:WF13.pdfOriginal;if(!file)return false;WF13.busyPdf=true;
-    try{
-      if(!canShare(file)){triggerPdfFileDownload(file);return true;}
-      await navigator.share({files:[file]});if(WF13.inv===inv)hide();return true;
-    }catch(e){if(e?.name!=='AbortError'&&typeof showToast==='function')showToast(T.pdfFail,'er');return false;}finally{WF13.busyPdf=false;}
+  if(!['pdf-original','pdf-review','excel-original','excel-review'].includes(kind)||WF13.busyPdf||WF13.busyExcel)return false;
+  const inv=WF13.inv,T=copy(uiLang()),pdf=kind.startsWith('pdf-'),review=kind.endsWith('-review');
+  const token=WF13.token, current=()=>token===WF13.token&&currentShare()&&invoice()===inv;
+  const slot=pdf?'wf13PdfState':'wf13ExcelState';
+  let file=pdf?(review?WF13.pdfReview:WF13.pdfOriginal):WF13.excelFiles.get(kind);
+  if(pdf&&!file)return false;
+  const preparing=!file;
+  if(pdf)WF13.busyPdf=true;
+  else{
+    WF13.busyExcel=true;setDisabled('wf13ExcelOriginal',true);setDisabled('wf13ExcelReview',true);
+    if(preparing)setState(slot,T.preparing);
   }
-  if(WF13.busyExcel)return false;WF13.busyExcel=true;setDisabled('wf13ExcelOriginal',true);setDisabled('wf13ExcelReview',true);setState('wf13ExcelState',T.downloading);
   try{
-    const token=WF13.token, cached=WF13.excelFiles.get(kind);
-    const file=cached||(kind==='excel-review'?await createReviewExcelFile():await createInvoiceExcelFile());
-    if(token!==WF13.token||!currentShare()||invoice()!==inv||q('wfUnifiedShareOverlay')?.getAttribute('aria-hidden')==='true'||window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
-    if(canShare(file)){
+    if(preparing){
+      file=review?await createReviewExcelFile():await createInvoiceExcelFile();
+      if(!current()||window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
       WF13.excelFiles.set(kind,file);
-      if(!cached && navigator.userActivation?.isActive===false){
-        setState('wf13ExcelState',T.ready+' · '+T.share);return true;
-      }
-      try{await navigator.share({files:[file]});hide();return true;}
-      catch(error){if(error.name==='AbortError')return false;throw error;}
     }
-    triggerExcelFileDownload(file);setState('wf13ExcelState',T.downloaded);if(typeof showToast==='function')showToast(T.downloaded,'ok');setTimeout(()=>hide(),950);return true;
-  }catch(e){console.error('WOW V13 Excel',e);setState('wf13ExcelState',T.excelFail);if(typeof showToast==='function')showToast(T.excelFail,'er');return false;}
-  finally{WF13.busyExcel=false;setDisabled('wf13ExcelOriginal',false);setDisabled('wf13ExcelReview',false);}
+    if(WF13.delivery==='download'){
+      if(pdf)triggerPdfFileDownload(file);else triggerExcelFileDownload(file);
+      setState(slot,T.download+' · '+file.name);
+      return true;
+    }
+    if(!canShare(file)){
+      // Change the choice visibly. A second explicit tap starts the download.
+      WF13.busyPdf=WF13.busyExcel=false;
+      q('wfUnifiedShareOverlay').querySelector('[data-delivery=download]').click();
+      setState(slot,T.ready+' · '+T.download+' · '+(pdf?'PDF':'XLSX'));
+      return false;
+    }
+    if(preparing&&navigator.userActivation?.isActive===false){
+      setState(slot,T.ready+' · '+T.share+' · '+(review?T.review:T.original));
+      q(review?'wf13ExcelReview':'wf13ExcelOriginal').querySelector('strong').textContent=T.share+' · '+(review?T.review:T.original);
+      return true;
+    }
+    if(!await handoff(file,'invoices.export'))throw Error('SHARE_UNAVAILABLE');
+    if(current())hide();
+    return true;
+  }catch(error){
+    if(token!==WF13.token)return false;
+    if(error.name==='AbortError'){setState(slot,T.ready);return false;}
+    const message=(!file?(pdf?T.pdfFail:T.excelFail):({ar:'تعذّرت المشاركة. جرّب التنزيل.',en:'Sharing unavailable. Try downloading.',tr:'Paylaşılamadı. İndirmeyi deneyin.',fr:'Partage impossible. Essayez le téléchargement.',ru:'Не удалось отправить. Скачайте файл.'})[uiLang()]);
+    setState(slot,message);if(typeof showToast==='function')showToast(message,'er');return false;
+  }finally{
+    if(token===WF13.token){
+      WF13.busyExcel=WF13.busyPdf=false;
+      setDisabled('wf13ExcelOriginal',false);setDisabled('wf13ExcelReview',false);
+    }
+  }
 };
 window.wfSharePreparedFile=function(kind){return window.wf13ExportAction(kind==='pdf'?'pdf-original':'excel-original')};
 window.WF_SHARE_DIAGNOSTICS=function(){return {version:'V13-REVIEW-COPY',pdfOriginal:!!WF13.pdfOriginal,pdfReview:!!WF13.pdfReview,excelOriginalDownload:true,excelReviewDownload:true,reviewLanguage:invoiceLang(invoice()),uiLanguage:uiLang(),htmlFallback:false,csvFallback:false}};

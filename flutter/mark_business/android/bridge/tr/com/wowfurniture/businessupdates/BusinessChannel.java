@@ -12,6 +12,7 @@ import android.webkit.WebView;
 /** Only typed requests cross the Flutter boundary. The feed and APK paths stay native. */
 public final class BusinessChannel {
     private final BusinessUpdates updates;
+    private final DocumentShare documents;
     private final BusinessOwnerLogin ownerLogin;
     private final MethodChannel channel;
     private boolean closed, downloading;
@@ -22,6 +23,7 @@ public final class BusinessChannel {
     public BusinessChannel(Activity activity, FlutterEngine engine) {
         channel = new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "mark/business");
         ownerLogin = new BusinessOwnerLogin(activity);
+        documents = new DocumentShare(activity, ownerLogin);
         final PackageInfo info;
         try {
             info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
@@ -40,6 +42,14 @@ public final class BusinessChannel {
                 case "bindOwnerLogin":
                     result.success(call.arguments instanceof Integer && ownerLogin.bind(
                             engine.getPlatformViewsControllerDelegator().getPlatformViewById((int) call.arguments)));
+                    break;
+                case "documentShareScope":
+                    if (closed || downloading) result.success(false);
+                    else documents.begin(call.arguments,result);
+                    break;
+                case "shareDocument":
+                    if (closed || downloading) result.success(false);
+                    else documents.send(call.arguments,result);
                     break;
                 case "downloadScope":
                     if (closed || downloading) { result.success(false); break; }
@@ -131,9 +141,10 @@ public final class BusinessChannel {
     public void teamApproved() { ownerLogin.teamApproved(); }
     public void focused() { ownerLogin.focused(); }
     public void resume() { ownerLogin.resume(); updates.resume(); }
-    public void pause() { downloadScope = null; ownerLogin.pause(); updates.pause(); }
+    public void pause() { documents.invalidate(); downloadScope = null; ownerLogin.pause(); updates.pause(); }
     public void close() {
         closed = true;
+        documents.invalidate();
         ownerLogin.close();
         channel.setMethodCallHandler(null);
         updates.close();

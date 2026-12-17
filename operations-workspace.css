@@ -90,7 +90,7 @@
 
   /* Preserve native Back, notification, speech and drawer slots on small screens. */
   html.wf-section-mode body #mainContent .page.wf-ops-page:not(#page-dashboard) > .sct-sticky-header.wf-heading-row {
-    padding-block:calc(7px + env(safe-area-inset-top, 0px)) 7px !important; row-gap:5px !important;
+    padding-block:calc(7px + var(--wow-safe-top,env(safe-area-inset-top, 0px))) 7px !important; row-gap:5px !important;
   }
   @container wf-operations (min-width:760px) {
     html.wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page.wf-ops-page:not(#page-dashboard) > .wf-heading-row.wf-notifications-slot:has(> .wf-ops-actions > :not([hidden])):not(:has([data-wf-shared-dock-source="back"])) {

@@ -64,6 +64,22 @@ public final class WowDownloads {
         } catch (RuntimeException unavailable) { result.accept(null); }
     }
 
+    // No MediaStore API requirement for a private cache file. Check both the
+    // user gesture and the same live account/role at the point of handoff.
+    static void captureShare(Activity host, WebView web, String grant, boolean first, Consumer<String> result) {
+        if (!"invoices.export".equals(grant) && !"payments.export".equals(grant)) {
+            result.accept(null);
+            return;
+        }
+        String check = "window.WFAccountAccess?.can?.('" + grant + "')===true&&"
+                + (first ? "navigator.userActivation?.isActive===true&&window.__wowShareTap?.('" + grant + "')===true&&" : "");
+        try {
+            if (!visible(host,web)) { result.accept(null); return; }
+            web.evaluateJavascript(check + SCOPE, value -> result.accept(value != null && value.startsWith("[")
+                    && value.length() < 512 && visible(host,web) ? value : null));
+        } catch (RuntimeException unavailable) { result.accept(null); }
+    }
+
     private static void check(Activity host, WebView web, String expected) throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<String> current = new AtomicReference<>();
@@ -86,7 +102,7 @@ public final class WowDownloads {
 
     // Normalize before checking extensions. Unknown, executable, backup and credential files are
     // never silently published. MIME alone is not sufficient for binary file types.
-    private static Item identify(String original, String supplied, byte[] bytes, int n) {
+    static Item identify(String original, String supplied, byte[] bytes, int n) {
         if (original == null || original.length() > 512 || supplied == null || supplied.length() > 160 || n < 1) return null;
         String safe = Normalizer.normalize(original, Normalizer.Form.NFKC)
                 .replaceAll("[\\p{C}/\\\\:*?\"<>|]", "_").trim().replaceAll("[. ]+$", "");

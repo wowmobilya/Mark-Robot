@@ -11,6 +11,8 @@
   const copy = {
     actions: ['الإجراءات', 'Actions', 'İşlemler', 'Actions', 'Действия'],
     hideActions: ['إخفاء الإجراءات', 'Hide actions', 'İşlemleri gizle', 'Masquer les actions', 'Скрыть действия'],
+    nextPart: ['عرض المزيد','Show more','Daha fazla','Afficher la suite','Показать ещё'],
+    firstPart: ['العودة للبداية','Back to top','Başa dön','Retour en haut','В начало'],
     table: ['جدول يمكن تمريره أفقيًا', 'Horizontally scrollable table', 'Yatay kaydırılabilir tablo', 'Tableau à défilement horizontal', 'Таблица с горизонтальной прокруткой']
   };
   const text = key => copy[key][Math.max(0, languages.indexOf(root.lang || 'ar'))];
@@ -50,6 +52,99 @@
     if (field) { field.inputMode = mode; field.autocomplete = autocomplete; field.dir = 'ltr'; }
   }
 
+  // Keep original action nodes in their permission scope. The front remains
+  // in flow, so flipping a card never shifts nearby records or the scroll offset.
+  let face = null;
+  const standalone = ['accounting','showroom'].includes(window.WFBusinessApp);
+  const reduced = () => root.dataset.wfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function actionFace(card, toggle, tray, open) {
+    if (!standalone || !tray) return;
+    if (!open) {
+      if (face?.card === card) face.dispose();
+      return;
+    }
+    if (face?.card === card) return;
+    face?.close(false);
+    const title = card.querySelector('.co-name,.inv-card-num,.wf-product-card-heading > div')?.textContent.trim();
+    const head = document.createElement('div'), label = document.createElement('bdi');
+    head.className='wow-face-head';
+    label.textContent=title || text('actions');
+    label.title=label.textContent;
+    head.append(label);
+    const key = (name, path, run) => {
+      const b=document.createElement('button');
+      b.type='button'; b.setAttribute('aria-label',name); b.title=name;
+      b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+      b.onclick=run;head.append(b);return b;
+    };
+    head.onclick=e=>e.stopPropagation();
+    const more=key(text('nextPart'),'M6 9l6 6 6-6',()=>{
+      const next=tray.scrollTop+tray.clientHeight;
+      const row=[...tray.children].find(el=>el.offsetHeight&&el.offsetTop+el.offsetHeight>next+2);
+      const top=more.dataset.end==='true'?0:row&&row.offsetTop>tray.scrollTop+20?row.offsetTop-3:next-10;
+      tray.scrollTo({top,behavior:reduced()?'instant':'smooth'});
+    });
+    const back=key(text('hideActions'),'M6 6l12 12M6 18 18 6',()=>close(true));
+    const front=[...card.children].filter(n=>n!==tray&&!n.inert);
+    card.dataset.wowFace='actions';
+    card.insertBefore(head,tray);
+    for(const el of front) el.inert=true;
+    tray.dataset.wowTray='';
+    tray.scrollTop=0;
+    const refresh=()=>{
+      if(!card.isConnected){dispose();return;}
+      if(!card.closest('.page.active')){close(false);return;}
+      more.hidden=tray.scrollHeight<=tray.clientHeight+2;
+      const end=tray.scrollTop+tray.clientHeight>=tray.scrollHeight-2;
+      more.dataset.end=String(end);
+      more.title=text(end?'firstPart':'nextPart');
+      more.setAttribute('aria-label',more.title);
+    };
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(refresh):null;
+    observer?.observe(tray);
+    for(const el of tray.children)observer?.observe(el);
+    const outside=e=>{if(!card.contains(e.target))close(false);};
+    const escape=e=>{
+      if(e.key!=='Escape'||document.querySelector('dialog[open],.modal-ov.open'))return;
+      e.preventDefault();e.stopPropagation();close(true);
+    };
+    const reset=()=>close(false);
+    const command=e=>{
+      if(!e.target.closest('button:not(:disabled),a[href]'))return;
+      // Let the actual click, including any trusted share/print call, finish first.
+      queueMicrotask(()=>{if(face?.card===card)close(false);});
+    };
+    function dispose(){
+      if(face?.card!==card)return;
+      face=null;
+      observer?.disconnect();
+      document.removeEventListener('pointerdown',outside,true);
+      document.removeEventListener('keydown',escape,true);
+      tray.removeEventListener('scroll',refresh);
+      tray.removeEventListener('click',command,true);
+      for(const type of events)window.removeEventListener(type,reset);
+      for(const el of front)el.inert=false;
+      head.remove();delete tray.dataset.wowTray;delete card.dataset.wowFace;
+    }
+    function close(focus){
+      dispose();
+      if(card.isConnected&&card.matches('.is-open,.wow-actions-open'))toggle.click();
+      if(focus&&toggle.isConnected){
+        toggle.focus({preventScroll:true});
+        if(!reduced())for(const el of front)el.animate?.([{opacity:0,translate:'0 -4px'},{opacity:1,translate:'0 0'}],{duration:145,easing:'ease-out'});
+      }
+    }
+    const events=['wf-account-access-change','wf-cloud-session-change','wf-page-change','pagehide'];
+    face={card,close,dispose};
+    for(const type of events)window.addEventListener(type,reset);
+    document.addEventListener('pointerdown',outside,true);
+    document.addEventListener('keydown',escape,true);
+    tray.addEventListener('scroll',refresh,{passive:true});
+    tray.addEventListener('click',command,true);
+    refresh();
+    if(face?.card===card)back.focus({preventScroll:true});
+  }
+
   // Preserve the user's place and visible client/invoice identity when actions open.
   function syncCard(card) {
     const item = cards.get(card); if (!item) return;
@@ -61,6 +156,7 @@
     set(item.toggle, 'aria-label', name ? caption + ' · ' + name : caption);
     item.actions.hidden = !open;
     item.actions.inert = !open;
+    actionFace(card,item.toggle,item.actions,open);
   }
   function syncDetails(body) {
     const control = details.get(body); if (control) set(control, 'aria-expanded', body.classList.contains('open'));
@@ -307,5 +403,5 @@
     labelInvoiceRows();
   }
   new MutationObserver(translate).observe(root, { attributes: true, attributeFilter: ['lang'] });
-  window.WFBusinessWorkspace = { refreshLabels: translate };
+  window.WFBusinessWorkspace = { refreshLabels: translate, actionFace };
 })();

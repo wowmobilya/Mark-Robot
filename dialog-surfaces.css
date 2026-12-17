@@ -232,7 +232,7 @@
     gap: 8px;
     margin-inline: -20px;
     margin-block-end: -18px;
-    padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+    padding: 12px 20px max(14px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     background: var(--window-surface, var(--card));
     border-block-start: 1px solid var(--dialog-line);
   }
@@ -250,7 +250,7 @@
     inset-block-end: -20px;
     z-index: 2;
     margin: 16px -20px -20px;
-    padding: 12px 20px max(14px, env(safe-area-inset-bottom));
+    padding: 12px 20px max(14px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     border-block-start: 1px solid var(--dialog-line);
     background: var(--window-surface, var(--card));
   }
@@ -350,7 +350,7 @@
     #pdfModal > .modal, #printOptionsModal > .modal, #scannerModal > .modal,
     #wfUnifiedShareOverlay > .wf-share-panel, #wfExcelShareReady > .modal,
     #wfProductUpdateReview > .modal) {
-    --wf-dialog-gutter: max(clamp(16px, 2.2vw, 32px), env(safe-area-inset-left), env(safe-area-inset-right));
+    --wf-dialog-gutter: max(clamp(16px, 2.2vw, 32px), var(--wow-safe-left,env(safe-area-inset-left)), var(--wow-safe-right,env(safe-area-inset-right)));
     box-sizing: border-box;
     inline-size: 100% !important;
     min-inline-size: 0;
@@ -380,16 +380,16 @@
     -webkit-backdrop-filter: none !important;
   }
   html body #mainContent #page-settings #wfSettingsDialog > header {
-    padding-block-start: calc(10px + env(safe-area-inset-top));
+    padding-block-start: calc(10px + var(--wow-safe-top,env(safe-area-inset-top)));
     padding-inline: var(--wf-dialog-gutter);
   }
   html body #mainContent #page-settings #wfSettingsDialog > .wf-settings-content {
     padding: var(--wf-dialog-gutter);
-    padding-block-end: max(var(--wf-dialog-gutter), env(safe-area-inset-bottom));
+    padding-block-end: max(var(--wf-dialog-gutter), var(--wow-safe-bottom,env(safe-area-inset-bottom)));
   }
   html body #mainContent #page-settings #wfSettingsDialog > footer:not([hidden]) {
     padding-inline: var(--wf-dialog-gutter);
-    padding-block-end: max(12px, env(safe-area-inset-bottom));
+    padding-block-end: max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     flex: 0 0 auto;
   }
   /* The mobile navigation already is the settings action dock. Its existing
@@ -399,24 +399,24 @@
   }
 
   html body #wfDevDialog.wf-developer-profile > header {
-    padding-block-start: calc(13px + env(safe-area-inset-top)) !important;
+    padding-block-start: calc(13px + var(--wow-safe-top,env(safe-area-inset-top))) !important;
     padding-inline: var(--wf-dialog-gutter) !important;
   }
   html body #wfDevDialog.wf-developer-profile .wf-dev-body {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding: var(--wf-dialog-gutter);
-    padding-block-end: max(var(--wf-dialog-gutter), env(safe-area-inset-bottom));
+    padding-block-end: max(var(--wf-dialog-gutter), var(--wow-safe-bottom,env(safe-area-inset-bottom)));
   }
   html body #pdfModal > .modal > .pdf-bar {
-    padding-block-start: calc(12px + env(safe-area-inset-top));
+    padding-block-start: calc(12px + var(--wow-safe-top,env(safe-area-inset-top)));
     padding-inline: var(--wf-dialog-gutter);
   }
   html body #pdfModal > .modal > div:has(> #invoicePaperWrap) {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding-inline: var(--wf-dialog-gutter) !important;
-    padding-block-end: max(16px, env(safe-area-inset-bottom)) !important;
+    padding-block-end: max(16px, var(--wow-safe-bottom,env(safe-area-inset-bottom))) !important;
   }
 
   /* Scanner controls are a separate dock; the camera keeps its original
@@ -428,7 +428,7 @@
   }
   html body #scannerModal > .modal > :first-child {
     flex: 0 0 auto;
-    padding-block-start: calc(12px + env(safe-area-inset-top)) !important;
+    padding-block-start: calc(12px + var(--wow-safe-top,env(safe-area-inset-top))) !important;
     padding-inline: var(--wf-dialog-gutter) !important;
   }
   html body #scannerModal .scanner-wrap {
@@ -441,7 +441,7 @@
     overflow: auto;
     box-sizing: border-box;
     padding-inline: var(--wf-dialog-gutter);
-    padding-block-end: max(14px, env(safe-area-inset-bottom));
+    padding-block-end: max(14px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
   }
 
   /* Print options have no body wrapper. Content-sized grid rows and sticky
@@ -460,7 +460,7 @@
     grid-column: 1 / -1;
     inset-block-start: 0;
     margin: 0;
-    padding: calc(10px + env(safe-area-inset-top)) var(--wf-dialog-gutter) 10px;
+    padding: calc(10px + var(--wow-safe-top,env(safe-area-inset-top))) var(--wf-dialog-gutter) 10px;
     background: var(--window-muted, var(--card));
   }
   html body #printOptionsModal > .modal > :is(.wf14-print-language-card, .print-options-panel) {
@@ -479,7 +479,7 @@
     align-self: end;
     inset-block-end: 0;
     margin: 0;
-    padding: 12px var(--wf-dialog-gutter) max(12px, env(safe-area-inset-bottom));
+    padding: 12px var(--wf-dialog-gutter) max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
   }
   html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) > button {
     min-inline-size: 0;
@@ -498,7 +498,7 @@
     position: relative;
     inset: auto;
     margin: 0;
-    padding: calc(12px + env(safe-area-inset-top)) var(--wf-dialog-gutter) 12px;
+    padding: calc(12px + var(--wow-safe-top,env(safe-area-inset-top))) var(--wf-dialog-gutter) 12px;
     background: var(--window-muted, var(--card));
     border-block-end: 1px solid var(--dialog-line);
   }
@@ -533,7 +533,7 @@
   html body #wfUnifiedShareOverlay .wf-share-note {
     flex: 0 0 auto;
     margin: 0;
-    padding: 12px var(--wf-dialog-gutter) max(12px, env(safe-area-inset-bottom));
+    padding: 12px var(--wf-dialog-gutter) max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     border-radius: 0;
   }
 
@@ -550,7 +550,7 @@
     z-index: 2;
     flex: none;
     margin: 0;
-    padding: calc(14px + env(safe-area-inset-top)) var(--wf-dialog-gutter) 14px;
+    padding: calc(14px + var(--wow-safe-top,env(safe-area-inset-top))) var(--wf-dialog-gutter) 14px;
     font-size: 18px;
     line-height: 1.5;
     background: var(--window-muted, var(--card));
@@ -586,7 +586,7 @@
     z-index: 2;
     flex: none;
     margin-block-start: auto !important;
-    padding: 12px var(--wf-dialog-gutter) max(12px, env(safe-area-inset-bottom));
+    padding: 12px var(--wf-dialog-gutter) max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     background: var(--window-surface, var(--card));
     border-block-start: 1px solid var(--dialog-line);
   }
@@ -608,7 +608,7 @@
     }
     html:root body div#wfUnifiedShareOverlay > .wf-share-panel {
       block-size: auto !important;
-      max-block-size: calc(100dvh - max(16px, env(safe-area-inset-top))) !important;
+      max-block-size: calc(100dvh - max(16px, var(--wow-safe-top,env(safe-area-inset-top)))) !important;
       border-start-start-radius: 20px !important;
       border-start-end-radius: 20px !important;
     }
@@ -617,11 +617,11 @@
   @media (max-height: 480px) {
     html body #deliverModal .deliver-modal-icon-wrap { padding-block-start: 8px; }
     html body #deliverModal .deliver-modal-icon { inline-size: 44px; block-size: 44px; margin-block-end: 4px; font-size: 20px; }
-    html body #deliverModal .deliver-modal-btns { padding-block: 5px max(5px, env(safe-area-inset-bottom)); }
+    html body #deliverModal .deliver-modal-btns { padding-block: 5px max(5px, var(--wow-safe-bottom,env(safe-area-inset-bottom))); }
     html body #printOptionsModal > .modal { gap: 8px; scroll-padding-block: 62px 116px; }
     html body #printOptionsModal .modal-hdr { padding-block: 4px; }
     html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
-      padding-block: 5px max(5px, env(safe-area-inset-bottom));
+      padding-block: 5px max(5px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
     }
   }
   @media (min-width: 960px) and (min-height: 560px) {
@@ -675,3 +675,18 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media screen {
+  html body #wfUnifiedShareOverlay .wow-share-mode {display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:15px;grid-column:1/-1}
+  html body #wfUnifiedShareOverlay .wow-share-mode button {flex:1;min-height:44px;border:0;font:inherit;font-weight:650;border-radius:12px;color:var(--text);background:transparent;cursor:pointer}
+  html body #wfUnifiedShareOverlay .wow-share-mode button:disabled {opacity:.56;cursor:default}
+  html body #wfUnifiedShareOverlay .wow-share-mode button[aria-pressed=true] {background:var(--mk-fill,#235477);color:white}
+  html body #wfUnifiedShareOverlay .wf13-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body #wfUnifiedShareOverlay .wf13-action {min-height:48px;height:auto;min-width:0;padding:9px 6px;white-space:normal;overflow-wrap:anywhere}
+  html body #wfUnifiedShareOverlay .wf13-action strong {font-size:14px;line-height:1.45}
+  html body #wfUnifiedShareOverlay :is(.wf13-format-desc,.wf13-format-state,.wf13-action small) {font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  html body #wfUnifiedShareOverlay .wf13-format-card {min-width:0;box-shadow:none}
+  html body #wfUnifiedShareOverlay .wf-share-choices {align-content:start}
+  html body #wfUnifiedShareOverlay .wf-share-choices>.wf-wa-action {grid-column:1/-1}
+}
+@media screen and (max-width:360px){html body #mainContent #page-material-library .wf-mat-stat{padding-inline:5px!important}}

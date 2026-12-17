@@ -3,6 +3,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <provider
+            android:name="tr.com.wowfurniture.businessupdates.DocumentShareProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/business_document_paths" />
+        </provider>
+        <provider
             android:name="tr.com.wowfurniture.businessupdates.UpdateFileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false"

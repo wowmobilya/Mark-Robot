@@ -1,31 +1,35 @@
 /* Fitting affects only the visible preview, never the exported paper. */
 @media screen {
+  html body #pdfModal.wf-invoice-preview {
+    --preview-top:var(--wow-safe-top,env(safe-area-inset-top,0px));
+    --preview-bottom:var(--wow-safe-bottom,env(safe-area-inset-bottom,0px));
+    --preview-side:max(8px,var(--wow-safe-left,env(safe-area-inset-left,0px)),var(--wow-safe-right,env(safe-area-inset-right,0px)));
+  }
   html body #pdfModal.wf-invoice-preview:not(.open) {visibility:hidden;}
   html body #pdfModal.wf-invoice-preview > .modal {inline-size:min(1060px,100%);display:flex;flex-direction:column;min-block-size:0;max-block-size:calc(100dvh - 24px);padding:0!important;overflow:hidden!important;}
-  html body #pdfModal.wf-invoice-preview .pdf-bar {display:grid!important;grid-template-areas:none!important;grid-template-columns:minmax(0,1fr) auto 44px 44px!important;gap:6px 8px!important;min-block-size:58px!important;padding:7px 12px!important;border-radius:var(--wf-header-radius,0 0 20px 20px)!important;}
-  html body #pdfModal.wf-invoice-preview .wf15-preview-title {min-inline-size:0;margin:0!important;grid-column:1!important;grid-row:1!important;}
-  html body #pdfModal.wf-invoice-preview .wf15-preview-title-main {font-size:16px!important;line-height:1.35!important;}
-  html body #pdfModal.wf-invoice-preview .wf15-preview-title-badge {inline-size:32px!important;block-size:32px!important;background:var(--gold-light)!important;color:var(--brand-primary,var(--gold2))!important;flex:none;}
+  html body #pdfModal.wf-invoice-preview .pdf-bar {display:grid!important;grid-template-areas:none!important;grid-template-columns:minmax(0,1fr) auto 44px 44px!important;gap:0 6px!important;min-block-size:0!important;padding:max(5px,var(--preview-top)) max(12px,var(--preview-side)) 5px!important;border-radius:0!important;background:var(--card)!important;box-shadow:none!important;}
+  html body #pdfModal.wf-invoice-preview .wf15-preview-title {gap:8px;min-inline-size:0;margin:0!important;grid-column:1!important;grid-row:1!important;}
+  html body #pdfModal.wf-invoice-preview .wf15-preview-title-main {white-space:normal;overflow-wrap:anywhere;color:var(--text)!important;font-size:16px!important;line-height:1.35!important;}
   html body #pdfModal.wf-invoice-preview .pdf-bar > .close {grid-column:4;grid-row:1;margin:0!important;inline-size:44px!important;block-size:44px!important;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text2);display:grid;place-items:center;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-language-toggle {grid-column:2;grid-row:1;min-block-size:44px;max-inline-size:100%;padding:6px 9px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;}
-  html body #pdfModal.wf-invoice-preview #wf14PreviewLangControl {grid-column:1/-1!important;grid-row:2!important;inline-size:100%!important;min-inline-size:0!important;min-block-size:0!important;max-inline-size:100%;margin:0!important;padding:0!important;background:transparent!important;border:0!important;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-language-toggle {grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-block-size:44px;min-inline-size:44px;max-inline-size:100%;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;}
+  html body #pdfModal.wf-invoice-preview #wf14PreviewLangControl {grid-column:1/-1!important;grid-row:3!important;inline-size:100%!important;min-inline-size:0!important;min-block-size:0!important;max-inline-size:100%;margin:4px 0 0!important;padding:0!important;background:transparent!important;border:0!important;}
   html body #pdfModal.wf-invoice-preview #wf14PreviewLangControl[hidden] {display:none!important;}
   html body #pdfModal.wf-invoice-preview .wf14-preview-lang-label {display:none;}
   html body #pdfModal.wf-invoice-preview .wf14-preview-lang-buttons {display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;inline-size:100%;gap:4px!important;}
   html body #pdfModal.wf-invoice-preview .wf14-preview-lang-btn {min-inline-size:0!important;inline-size:100%!important;min-block-size:44px!important;padding:5px 2px!important;font-size:12px!important;background:var(--card)!important;color:var(--text)!important;border-color:var(--border)!important;}
   html body #pdfModal.wf-invoice-preview .wf14-preview-lang-btn[aria-checked="true"] {background:var(--gold-light)!important;color:var(--gold2)!important;border-color:var(--gold)!important;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {display:flex;align-items:center;justify-content:center;gap:4px;flex:none;padding:5px 10px;background:var(--card);border-block-end:1px solid var(--border);}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {grid-area:2/1/3/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;padding:4px 0 0;min-inline-size:0;}
   html body #pdfModal.wf-invoice-preview .wf-preview-control {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-inline-size:44px;min-block-size:44px;padding:5px 9px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);font-family:inherit;font-size:13px;line-height:1.3;touch-action:manipulation;}
   html body #pdfModal.wf-invoice-preview .wf-preview-control[aria-pressed="true"],html body #pdfModal.wf-invoice-preview .wf-preview-tools-toggle[aria-expanded="true"] {background:var(--gold-light);border-color:var(--gold);color:var(--gold2);}
   html body #pdfModal.wf-invoice-preview .wf-preview-control:disabled {opacity:.4;cursor:default;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-percent {min-inline-size:40px;text-align:center;direction:ltr;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text2);}
+  html body #pdfModal.wf-invoice-preview .wf-preview-percent {min-inline-size:36px;text-align:center;direction:ltr;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text2);}
   html body #pdfModal.wf-invoice-preview .wf-preview-glyph {display:inline-flex;align-items:center;justify-content:center;flex:none;}
   html body #pdfModal.wf-invoice-preview .wf-preview-tools-toggle {grid-column:3;grid-row:1;padding:4px;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-tools {display:grid;gap:6px;flex:none;max-block-size:min(42dvh,18rem);overflow:auto;overscroll-behavior:contain;padding:6px 12px 8px;border-block-end:1px solid var(--border);background:var(--card);}
+  html body #pdfModal.wf-invoice-preview .wf-preview-tools {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;flex:none;max-block-size:min(42dvh,18rem);overflow:auto;overscroll-behavior:contain;padding:6px max(12px,var(--preview-side)) 8px;border-block-end:1px solid var(--border);background:var(--card);}
   html body #pdfModal.wf-invoice-preview :is(.wf-preview-tools,.wf-preview-summary,.wf-preview-copy-tools > button,.wf-preview-search-marker)[hidden] {display:none!important;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-tool-row {display:grid;gap:4px;align-items:center;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-tool-row {min-inline-size:0;display:grid;gap:4px;align-items:center;}
   html body #pdfModal.wf-invoice-preview .wf-preview-pagination {grid-template-columns:44px minmax(0,3.75rem) auto 44px minmax(0,1fr);}
-  html body #pdfModal.wf-invoice-preview .wf-preview-pagination > :last-child {justify-self:start;min-inline-size:0;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-pagination > :last-child {justify-self:start;min-inline-size:44px;max-inline-size:100%;overflow-wrap:anywhere;}
   html body #pdfModal.wf-invoice-preview .wf-preview-find {grid-template-columns:minmax(0,1fr) 44px 44px;}
   html body #pdfModal.wf-invoice-preview .wf-preview-find > output {grid-column:1/-1;}
   html body #pdfModal.wf-invoice-preview :is(.wf-preview-page-input,.wf-preview-query) {box-sizing:border-box;inline-size:100%;min-inline-size:0;min-block-size:44px;margin:0;padding:6px 8px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);font:inherit;font-size:16px;}
@@ -40,40 +44,101 @@
   html body #pdfModal.wf-invoice-preview .wf-preview-facts dt {color:var(--text2);}
   html body #pdfModal.wf-invoice-preview .wf-preview-facts dd {margin:3px 0 0;text-align:start;font-weight:700;font-variant-numeric:tabular-nums;}
   html body #pdfModal.wf-invoice-preview .wf-preview-copy-tools {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-block-end:8px;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-viewport {position:relative;flex:1 1 auto;min-inline-size:0;min-block-size:0;max-block-size:none!important;padding:12px!important;overflow:auto!important;direction:ltr;background:color-mix(in srgb,var(--bg) 88%,var(--text) 12%)!important;scrollbar-gutter:stable;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-viewport {position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-inline-size:0;min-block-size:0;max-block-size:none!important;padding:10px!important;overflow:auto!important;overflow-anchor:none;touch-action:manipulation;direction:ltr;background:color-mix(in srgb,var(--bg) 88%,var(--text) 12%)!important;scrollbar-gutter:stable;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
   html body #pdfModal.wf-invoice-preview .wf-preview-search-marker {position:absolute;z-index:2;pointer-events:none;border-radius:2px;box-shadow:inset 0 0 0 1px #986400;background:#ffd86677;}
-  html body #pdfModal.wf-invoice-preview #invoicePaperWrap {position:relative;inline-size:var(--wf-invoice-preview-width,794px);block-size:var(--wf-invoice-preview-height,auto);margin-inline:auto;max-inline-size:none;overflow:hidden!important;overflow:clip!important;direction:ltr;}
+  html body #pdfModal.wf-invoice-preview #invoicePaperWrap {position:relative;flex:none;margin-block:auto;inline-size:var(--wf-invoice-preview-width,794px);block-size:var(--wf-invoice-preview-height,auto);margin-inline:auto;max-inline-size:none;overflow:hidden!important;overflow:clip!important;direction:ltr;}
   html body #pdfModal.wf-invoice-preview #invoicePaperWrap > :first-child {position:absolute;left:0;top:0;right:auto;inline-size:794px!important;width:794px!important;max-inline-size:none!important;max-width:none!important;margin:0!important;transform:scale(var(--wf-invoice-preview-scale,1));transform-origin:left top;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-footer {flex:none;padding:8px 12px max(8px,env(safe-area-inset-bottom));border-block-start:1px solid var(--border);background:var(--card);}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions {display:grid!important;grid-area:auto!important;grid-template-areas:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;inline-size:100%;margin:0!important;}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-footer {flex:none;padding:6px var(--preview-side) max(6px,var(--preview-bottom));border-block-start:1px solid var(--border);background:var(--card);}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions {display:grid!important;grid-area:auto!important;grid-template-areas:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;inline-size:100%;max-inline-size:794px;margin:0 auto!important;}
   html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions > button {display:flex!important;align-items:center;justify-content:center;gap:6px!important;min-inline-size:0!important;max-inline-size:100%;min-block-size:44px!important;block-size:auto!important;padding:8px 7px!important;border-radius:12px!important;font-family:inherit;font-size:14px!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere;box-shadow:none!important;transform:none!important;}
   html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions .wf-preview-primary {background:var(--brand-primary,var(--gold))!important;color:var(--brand-on-primary,#fff)!important;border-color:var(--brand-primary,var(--gold))!important;}
   html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions .btn-s {background:var(--input)!important;border-color:var(--border)!important;color:var(--text)!important;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-metadata {display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-block-start:4px;font-size:12px;color:var(--muted);}
+  html body #pdfModal.wf-invoice-preview .wf-preview-page-count {direction:ltr;text-align:start;align-self:start;font-size:12px;line-height:1.4;font-weight:600;color:var(--text2);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;max-inline-size:100%;white-space:nowrap;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-status {font-size:13px;color:var(--text2);display:block;flex:none;text-align:center;padding:4px var(--preview-side);background:var(--card);max-block-size:20dvh;overflow:auto;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-status[hidden] {display:none!important;}
   html body #pdfModal.wf-invoice-preview .wf-preview-page-count:empty {display:none;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-export-note {margin-inline-start:auto;max-inline-size:100%;font-size:12px;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-export-note {max-inline-size:100%;font-size:13px;color:var(--text2);}
   html body #pdfModal.wf-invoice-preview .wf-preview-export-note summary {box-sizing:border-box;cursor:pointer;min-block-size:44px;padding:11px 6px;line-height:1.5;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-export-note[open] {flex-basis:100%;margin-inline-start:0;}
   html body #pdfModal.wf-invoice-preview .wf-preview-export-note [data-i18n="excel_hint"] {max-block-size:clamp(46px,14dvh,108px);overflow:auto;overscroll-behavior:contain;padding:5px 8px!important;border-radius:8px;font-size:12px!important;line-height:1.5;}
   html body #pdfModal.wf-invoice-preview :is(button,summary,input):focus-visible {outline:2px solid var(--gold);outline-offset:2px;}
 }
-@media screen and (max-width:620px) {
+@media screen and (max-width:959px), screen and (max-height:559px) {
   html:root body #pdfModal.wf-invoice-preview > .modal {inline-size:100%!important;block-size:100dvh!important;max-block-size:100dvh!important;border-radius:0!important;}
-  html body #pdfModal.wf-invoice-preview .pdf-bar {padding-block-start:max(6px,env(safe-area-inset-top))!important;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-viewport {padding:8px!important;}
-  html body #pdfModal.wf-invoice-preview .wf15-preview-title-main {font-size:14px!important;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-footer {padding-inline:8px;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {gap:3px;padding-inline:7px;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-control {padding-inline:6px;}
+  html body #pdfModal.wf-invoice-preview > .modal > .wf-invoice-preview-viewport:has(> #invoicePaperWrap) {
+    padding:6px max(6px,var(--wow-safe-right,env(safe-area-inset-right,0px))) 6px max(6px,var(--wow-safe-left,env(safe-area-inset-left,0px)))!important;
+    scrollbar-gutter:auto;
+  }
+  html body #pdfModal.wf-invoice-preview .pdf-bar {padding-inline:var(--preview-side)!important;}
 }
-@media screen and (max-width:390px) {
-  html body #pdfModal.wf-invoice-preview .wf-preview-control:first-child {font-size:12px;overflow-wrap:anywhere;}
-  html body #pdfModal.wf-invoice-preview .wf-preview-pagination {grid-template-columns:44px 45px auto 44px minmax(0,1fr);}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions > button {font-size:13px!important;}
+@media screen and (min-width:560px) {
+  html body #pdfModal.wf-invoice-preview .pdf-bar {grid-template-columns:minmax(0,1fr) auto auto 44px 44px!important;}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {grid-area:1/2/2/3;padding:0;margin-inline-end:6px;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-language-toggle {grid-column:3;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-tools-toggle {grid-column:4;}
+  html body #pdfModal.wf-invoice-preview .pdf-bar > .close {grid-column:5;}
+  html body #pdfModal.wf-invoice-preview #wf14PreviewLangControl {grid-row:2!important;}
+}
+@media screen and (min-width:680px) {
+  html body #pdfModal.wf-invoice-preview .wf-preview-tools {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:12px;}
+}
+@media screen and (max-width:390px), screen and (min-width:560px) and (max-width:799px) {
+  html body #pdfModal.wf-invoice-preview .wf-preview-control:first-child span:not(.wf-preview-glyph) {display:none;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-pagination {grid-template-columns:44px 45px auto 44px minmax(44px,1fr);}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions > button {font-size:13px!important;padding-inline:4px!important;}
+  html body #pdfModal.wf-invoice-preview .wf15-preview-title-main {font-size:14px!important;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-control {padding-inline:5px;}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {gap:4px;}
+}
+@media screen and (max-width:349px), screen and (min-width:560px) and (max-width:679px) {
+  html body #pdfModal.wf-invoice-preview .wf-preview-language-toggle > .wf-preview-glyph {display:none;}
+}
+@media screen and (max-width:365px) {
+  html body #pdfModal.wf-invoice-preview .wf-preview-pagination > :last-child > .wf-preview-glyph {display:none;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-pagination > :last-child {font-size:12px;}
+  html:is([lang="fr"],[lang="ru"],[lang="tr"]) body #pdfModal.wf-invoice-preview .wf-invoice-preview-actions .wf-preview-glyph {display:none;}
 }
 @media screen and (max-height:480px) {
-  html body #pdfModal.wf-invoice-preview .pdf-bar {min-block-size:44px!important;padding-block:3px!important;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-toolbar {padding-block:2px;}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-footer {padding-block:4px max(4px,env(safe-area-inset-bottom));}
-  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-metadata {margin-block-start:0;}
+  html body #pdfModal.wf-invoice-preview .pdf-bar {padding-block:max(3px,var(--preview-top)) 3px!important;}
+  html body #pdfModal.wf-invoice-preview .wf-invoice-preview-footer {padding-block:3px max(3px,var(--preview-bottom));}
+  html body #pdfModal.wf-invoice-preview .wf-preview-tools {max-block-size:min(42dvh,max(86px,100dvh - 215px));}
+}
+@media screen {
+  html:root body #pdfModal.wf-invoice-preview.wf-preview-expanded > .modal {
+    inline-size:100%!important;max-inline-size:100%!important;block-size:100dvh!important;max-block-size:100dvh!important;
+    border:0!important;border-radius:0!important;
+    padding-block-end:var(--preview-bottom)!important;
+  }
+  html body #pdfModal.wf-invoice-preview.wf-preview-expanded .pdf-bar {display:flex!important;justify-content:center;}
+  html body #pdfModal.wf-invoice-preview.wf-preview-expanded .pdf-bar > :not(.wf-invoice-preview-toolbar),
+  html body #pdfModal.wf-invoice-preview.wf-preview-expanded .wf-invoice-preview-footer {display:none!important;}
+  html body #pdfModal.wf-invoice-preview.wf-preview-expanded .wf-invoice-preview-toolbar {padding:0;margin:0;}
+}
+
+@media screen {
+  html body #pdfModal.wf-invoice-preview .wf-preview-palette-toggle {
+    flex:0 0 44px;background:var(--paper-wash,var(--gold-light));color:var(--paper-ink,var(--gold2));padding:4px;
+  }
+  html body #pdfModal.wf-invoice-preview .wf-preview-palette-toggle[aria-expanded="true"] {background:var(--paper-ink,var(--gold2));color:white;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;
+    flex:none;gap:8px;max-block-size:30dvh;overflow:auto;overscroll-behavior:contain;
+    background:var(--card);border-block-end:1px solid var(--border);padding:6px var(--preview-side) 10px;
+  }
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink[hidden],
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink label[hidden] {display:none!important;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink label {display:grid;gap:3px;min-inline-size:0;margin:0;color:var(--text2);font-size:12px;font-weight:600;line-height:1.35;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink :is(select,input) {
+    min-inline-size:0;inline-size:100%;min-block-size:44px;margin:0;padding:5px 6px;
+    border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);font-family:inherit;font-size:13px;
+  }
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink input {inline-size:50px;cursor:pointer;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink label:last-child {max-inline-size:76px;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink .wf-color-trigger {min-inline-size:44px;inline-size:100%;gap:3px;padding:5px;justify-content:center;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink .wf-color-trigger-value {display:none;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink select:disabled {opacity:.6;}
+  html body #pdfModal.wf-invoice-preview .wf-preview-ink :focus-visible {outline:2px solid var(--gold2);outline-offset:1px;}
+}
+@media screen and (max-width:365px),screen and (min-width:560px) and (max-width:659px){
+  html body #pdfModal.wf-invoice-preview .wf15-preview-title {gap:4px;}
+  html body #pdfModal.wf-invoice-preview .wf15-preview-title-main {font-size:13px!important;}
 }

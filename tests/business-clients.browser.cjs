@@ -57,9 +57,13 @@ for(const [engine,app,width] of [[chromium,'showroom',390],[webkit,'accounting',
     assert.match(await cards.nth(1).innerText(),/\$20\.00/);
     assert.ok(await cards.nth(2).locator('.wow-client-review').isVisible());
     await shot('');
+    const size=await first.boundingBox();
     await first.locator('.co-name').tap();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-    assert.equal(await quick.locator('.btn:visible').count(),4);
+    assert.equal((await first.boundingBox()).height,size.height);
+    assert.equal(await quick.locator('[data-wf-statement-client]:visible').count(),1);
+    assert.equal(await quick.locator('button[onclick^="editCo("]:visible,button[onclick^="useCoInInvoice("]:visible,button[onclick^="deleteCo("]:visible').count(),3);
+    assert(await first.locator('.wow-face-head button').last().isVisible());
     assert.match(await quick.innerText(),/hello@example\.test/);
     assert.match(await quick.innerText(),/\$2,400\.00/);
     await shot('open-');
@@ -67,7 +71,7 @@ for(const [engine,app,width] of [[chromium,'showroom',390],[webkit,'accounting',
     assert.equal(await quick.isVisible(),false);
     await toggle.press('Enter');
     assert.equal(await p.locator('#coGrid .co-card.is-open').count(),1);
-    await toggle.press('Escape');
+    await p.keyboard.press('Escape');
     assert.ok(await toggle.evaluate(el=>document.activeElement===el));
     await p.evaluate(()=>{
       const original=window.WFAccountAccess;
