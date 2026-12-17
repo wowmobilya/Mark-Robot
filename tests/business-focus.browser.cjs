@@ -194,12 +194,16 @@ test('illustrated statements link every entry, use local preferences and export 
   for(const L of ['ar','en','tr','fr','ru']){
    const result=await WOWStatementUI.buildPrintPages(m,L,true,'reference','مكتب الحسابات');
    const photos=result.pages;
-   out.push({lang:L,refs:photos.flatMap(el=>[...el.querySelectorAll('.ref')].map(x=>x.textContent)),items:photos.reduce((n,x)=>n+x.querySelectorAll('[data-wsa-row^="item:"]').length,0),total:m.totals.due,count:photos.length,overflow:photos.some(x=>x.scrollWidth>x.clientWidth+2||x.scrollHeight>x.clientHeight+2)});
+   out.push({lang:L,refs:photos.flatMap(el=>[...el.querySelectorAll('.ref')].map(x=>x.textContent)),items:photos.reduce((n,x)=>n+x.querySelectorAll('[data-wsa-row^="item:"]').length,0),total:m.totals.due,count:photos.length,receipts:photos.flatMap(el=>[...el.querySelectorAll('.pay')]).length,signers:photos.map(el=>el.querySelectorAll('.signature').length),overflow:photos.some(x=>[x,x.querySelector('main')].some(node=>node.scrollWidth>node.clientWidth+2||node.scrollHeight>node.clientHeight+2))});
    result.dispose();
   }return out;
  });
  for(const item of metrics){
-  assert.equal(item.total,2420);assert.equal(item.refs.length,14);assert(item.refs.every(r=>/\d/.test(r)));assert.equal(item.items,35);assert(!item.overflow);assert(item.count>=8);
+  assert.equal(item.total,2420);assert.equal(item.refs.length,14);assert(item.refs.every(r=>/\d/.test(r)));assert.equal(item.items,35);assert(!item.overflow);assert.equal(item.receipts,10);
+  // Fixed fixture with 35 products and 10 receipts. References must point to actual pages.
+  assert(item.count>1&&item.count<=7,item.lang+' page count '+item.count);
+  assert(item.refs.every(r=>Number(r.match(/\d+/)[0])<=item.count));
+  assert.deepEqual(item.signers,[...Array(item.count-1).fill(0),2]);
  }
  if(process.env.WOW_PAPER_OUTPUT){
   const out=process.env.WOW_PAPER_OUTPUT;

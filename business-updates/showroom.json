@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.40",
-  "versionCode": 41,
-  "sha256": "e0952b27b051222e2662779015ba7e042df2f9d6fef174aeb2084b247e7f7d54",
-  "size": 53233117,
-  "url": "/business-updates/releases/mark-showroom-41.apk",
+  "versionName": "1.0.41",
+  "versionCode": 42,
+  "sha256": "f3a528b7f05a1fac3ffe619d51633df6f8b805d4f8cd6e91166605ec95d53be7",
+  "size": 53257089,
+  "url": "/business-updates/releases/mark-showroom-42.apk",
   "channel": "test",
   "notes": {
-    "en": "The original showroom card remains the default. Select Enhanced for larger type, photo sizing, package counts and weight when recorded. Statement totals and page references now fit more reliably.",
-    "ar": "تبقى بطاقة المعرض الأصلية هي الأساسية. اختر النسخة المطوّرة لخط أوضح وصورة تتكيّف مع المساحة وعدد الطرود والوزن عند تسجيلهما. تحسّن توزيع إجماليات الكشف ومراجع الصفحات.",
-    "tr": "Özgün mağaza etiketi varsayılandır. Daha okunaklı metin, alana uyan fotoğraf ve kayıtlı paket ve ağırlık bilgileri için Geliştirilmiş’i seçin. Ekstre sayfa numaraları ve toplamlar için yer ayrıldı.",
-    "fr": "La fiche d’origine reste le choix par défaut. La version enrichie adapte la photo et le texte et affiche les colis et le poids renseignés. Les totaux et renvois du relevé disposent de l’espace nécessaire.",
-    "ru": "Исходная этикетка остаётся основной. В расширенной версии крупнее текст, фото подстраивается под свободное место, показаны указанные вес и число мест. Для итогов и номеров страниц выписки выделено место."
+    "en": "Statements fit the content and keep signer references together at the end. Choose summary or detailed view and an original, logo-based or custom colour. Older payments without IDs are now distinguished.",
+    "ar": "يضبط كشف الحساب عدد الصفحات حسب المحتوى، ويجمع بيانات التوقيع في نهايته. اختر كشفًا مختصرًا أو تفصيليًا، واللون الأساسي أو لون الشعار أو لونًا مخصصًا. صححنا تمييز الدفعات القديمة التي لا تحمل رقمًا.",
+    "tr": "Hesap ekstresinin sayfa sayısı içeriğe göre ayarlanır. İmza bilgileri sonda bir arada kalır. Özet veya ayrıntılı görünümü ve varsayılan, logodan alınan ya da özel bir rengi seçin. Kimliksiz eski ödemeler artık ayırt ediliyor.",
+    "fr": "Le nombre de pages s’adapte au contenu, avec les références des signataires réunies à la fin. Choisissez la synthèse ou le détail et une couleur par défaut, tirée du logo ou personnalisée. Les anciens paiements sans identifiant sont distingués.",
+    "ru": "Число страниц зависит от содержания. Данные подписантов собраны в конце. Выберите краткую или подробную выписку и цвет по умолчанию, из логотипа или свой. Старые платежи без номера теперь различаются."
   }
 }
