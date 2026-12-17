@@ -5,6 +5,7 @@
 | القسم | مكان التعديل |
 |---|---|
 | إدارة واو والشات 736 | [مفاتيح الحالات والمكافآت](management/status-settings.js) · [ربط الإدارة](subscription-workspace.js) · [ظهور الحالات حسب الصلاحية](modules/chat/status.js) · [تحديث تبويبات الشات](modules/chat/workspace.js) |
+| واجهات واو 750 | [الحواف الموحّدة](ui-identity.css) · [أزرار البطاقات](business-workspace.css) · [أيقونات الأوامر](business-workspace.js) |
 | المحاسب والصالة 749 | [تسريع المزامنة](modules/platform/cloud/wow-cloud-sync.js) · [اختبار حماية أسعار الفواتير والدفعات](tests/proforma-credit.browser.cjs) |
 | المحاسب والصالة 748 | [موارد أندرويد المحلية](scripts/business-local-assets.json) · [حزمة التشغيل](scripts/build-business-startup.mjs) · [التحميل عند الطلب](flutter/mark_business/lib/src/startup_pack.dart) |
 | المحاسب والصالة 747 | [تبديل أوامر البطاقة](business-workspace.js) · [توزيع الترويسات](unified-workspaces.css) · [ألوان البروفرمة](invoice-preview.js) · [ألوان التطبيق](modules/business-apps/home.js) |

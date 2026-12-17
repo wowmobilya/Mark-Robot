@@ -704,3 +704,38 @@ html body #wfSidebarClose:hover{background:var(--ui-soft);border-color:var(--ui-
 @media (prefers-reduced-motion:reduce) {
  .wf-owner-invite .wf-qr-viewport::after {animation:none;display:none}
 }
+
+/* Shared screen surfaces. Status belongs to the text, icon and whole surface.
+   Keep focus outlines, separators, charts, print templates and arrows independent. */
+@media screen {
+  html body :is(.wf-account-notice,.wf-account-confirmation,.wf-cloud-scope,.wf-cloud-notice,
+    .wf-mfg-choice,.wf-mfg-selected,.wf-review-item,.wf-archive-prompt,.wf-followup-editor,
+    .wf-cost-identity,.wf-mat-purpose,.wf-fin-attention,.wf-ai-state,.wf-chat-incoming,
+    .wf-chat-location-card,.wf-production-summary,.wf-production-state,.wf-chat-quote,
+    .wf-chat-file-pdf,.wf-chat-file-audio,.wf-chat-file-video,.wf-chat-file-image,
+    .wf-chat-draft-info:not(:empty),.wf-server-incident.critical,.wf-annual-status.needs-review,
+    .wf-business-review,.wf-device-status:not(:empty),.wf-permission-feedback:not(:empty),
+    .wf-mark-help-recovery,.wf-calendar-list li[aria-current=date],.wf-robot-engine-status[data-state=error],
+    .wf-label-product-note,.wf-label-error,.wf-label-status[data-state=ready],
+    .wfg-status[data-type=pending],.wfg-status[data-type=error],.company-storage .storage-alert:not(:empty),
+    .cad-status:not(:empty),.cad-photo-measurement,.cad-photo-detect-overlay,.cad-design-composer,
+    .cad-arc01-workspace .cad-field select,.wf-owner-invite[data-qr-type] [role=status]:not(:empty),
+    .wf-cost-empty,.wf-mat-empty,.wow-client-review,#toastBox .toast),
+  html[data-mark-app] #mkWork .mk-identity .mk-banner:has(.mk-view) {
+    border:1px solid var(--wow-edge,var(--border,#cdd8df))!important;
+  }
+  html body :is(.wf-server-warning,.wf-guide-reader article aside,.wf-guide-reader article blockquote,
+    #wf-nav-main .wf-context-actions,#wf-nav-main .nav-item[aria-current=page],
+    .wf-ops-body .wf-cost-product,.wf-ops-body .wf-mat-item) {border-inline-start:0!important}
+  html body :is(.wf-account-notice,.wf-cloud-notice)[data-error=true],
+  html body :is(.wf-review-item[data-kind=blocked],.wf-label-error,.wfg-status[data-type=error],.wf-server-incident.critical) {
+    border-color:color-mix(in srgb,var(--danger,#c13b46) 43%,var(--card,#fff))!important;
+  }
+  html body :is(.wf-package-invoice,.wf-mfg-choice)[aria-pressed=true] {
+    border-color:var(--wow-accent,var(--brand-primary))!important;
+    box-shadow:none!important;
+  }
+  html body .nav-item.active {box-shadow:none!important}
+  html body :is(.platform-page>h2,.platform-company-card-v2,.wf14-print-language-card,
+    .wf-drive-card,.wf3-drive-card,.cad-sofa-actions h3)::before {content:none!important}
+}

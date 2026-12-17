@@ -57,6 +57,20 @@
   let face = null;
   const standalone = ['accounting','showroom'].includes(window.WFBusinessApp);
   const reduced = () => root.dataset.wfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Decorate only real, permission-scoped actions as the tray opens.
+  const commandIcons = [
+    ['[data-wf-mfg-action]', 'M3 21V10l6 3V9l6 3V3h4l2 18H3ZM7 17h1m4 0h1m4 0h1'],
+    ['[data-wf-archive-action]', 'M3 4h18v4H3zM5 8v12h14V8m-9 4h4'],
+    ['[data-model-files]', 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
+    ['.wf-mark-invoice > button', 'm3 3 18 9-18 9 3-9zM6 12h15']
+  ];
+  function completeActionIcons(tray){
+    for(const [selector,path] of commandIcons){
+      const button=tray.querySelector(selector);
+      if(!button||button.querySelector('svg'))continue;
+      button.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>');
+    }
+  }
   function actionFace(card, toggle, tray, open) {
     if (!standalone || !tray) return;
     if (!open) {
@@ -89,6 +103,7 @@
     card.dataset.wowFace='actions';
     card.insertBefore(head,tray);
     for(const el of front) el.inert=true;
+    completeActionIcons(tray);
     tray.dataset.wowTray='';
     tray.scrollTop=0;
     const refresh=()=>{

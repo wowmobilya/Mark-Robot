@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.50",
-  "versionCode": 51,
-  "sha256": "0bcef75d538a53e69cb2f28854b6f0b59c453903b1140b971d5abe16d4edda20",
-  "size": 93587977,
-  "url": "/business-updates/releases/mark-accounting-51.apk",
+  "versionName": "1.0.51",
+  "versionCode": 52,
+  "sha256": "d4d3dd613952a2d24dd87f3178462bedd8c045e7246a53a800951f1b596f3591",
+  "size": 93587581,
+  "url": "/business-updates/releases/mark-accounting-52.apk",
   "channel": "test",
   "notes": {
-    "en": "Android loads icons, fonts and document tools from the app. Saves during a refresh sync sooner. Invoice edits keep the stored prices and payment method. Background maintenance no longer rewrites records.",
-    "ar": "تعمل الأيقونات والخطوط وأدوات المستندات من ملفات التطبيق على أندرويد. تسارعت مزامنة الحفظ أثناء التحديث. يحافظ تعديل الفاتورة على أسعارها وطريقة الدفع، وتوقفت إعادة كتابة السجلات أثناء صيانة الصور.",
-    "tr": "Android simgeleri, yazı tiplerini ve belge araçlarını uygulamadan yükler. Yenileme sırasında yapılan kayıtlar daha erken eşitlenir. Fatura düzenlerken kayıtlı fiyatlar ve ödeme yöntemi korunur. Bakım artık kayıtları yeniden yazmaz.",
-    "fr": "Sur Android, les icônes, polices et outils de documents sont intégrés. Les enregistrements pendant une actualisation se synchronisent plus vite. Les prix et le mode de paiement sont conservés. La maintenance ne réécrit plus les données.",
-    "ru": "На Android значки, шрифты и инструменты для документов встроены в приложение. Изменения во время обновления синхронизируются быстрее. При правке счёта сохраняются цены и способ оплаты. Обслуживание больше не перезаписывает записи."
+    "en": "Actions and filters match your chosen colour. Card controls use clearer icons and even outlines. Android includes local interface resources, faster sync after saving and fixes for invoice edits.",
+    "ar": "تتبع الأزرار والفلاتر اللون الذي اخترته. أصبحت رموز الأوامر أوضح وحدود البطاقات متساوية. يتضمن أندرويد ملفات الواجهة المحلية وتحسين مزامنة الحفظ وإصلاح تعديل الفواتير.",
+    "tr": "Düğmeler ve filtreler seçtiğiniz renge uyar. İşlem simgeleri netleşti ve kart kenarları eşitlendi. Android arayüzü yerel olarak içerir. Kayıt eşitlemesi hızlandı ve fatura düzenleme düzeltildi.",
+    "fr": "Les boutons et filtres reprennent votre couleur. Les icônes sont plus lisibles et les bordures uniformes. Android intègre les ressources locales, une synchronisation plus rapide et des corrections de facturation.",
+    "ru": "Кнопки и фильтры используют выбранный цвет. Значки стали понятнее, а рамки ровнее. На Android встроены ресурсы интерфейса, ускорена синхронизация и исправлено редактирование счетов."
   }
 }

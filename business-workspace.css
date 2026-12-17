@@ -219,10 +219,6 @@
     border:0; padding:2px 8px; border-radius:8px; background:color-mix(in srgb,var(--kind) 8%,var(--wow-paper));
     color:var(--kind);
   }
-  #mainContent #coGrid .wow-client .b-int {--kind:#097263}
-  #mainContent #coGrid .wow-client .b-whl {--kind:#915413}
-  html[data-theme=dark] #mainContent #coGrid .wow-client .b-int {--kind:#91dccc}
-  html[data-theme=dark] #mainContent #coGrid .wow-client .b-whl {--kind:#ffcb86}
   html[data-mark-app] body #mainContent #coGrid .wow-client .wf-business-card-toggle {
     display:grid;place-content:center;flex:none;inline-size:44px;block-size:44px;position:relative;
     padding:0;margin:0;border-radius:14px!important;background:var(--wow-soft)!important;
@@ -251,7 +247,7 @@
     padding:10px 12px; border-radius:14px; background:var(--wow-soft);
   }
   #mainContent #coGrid .wow-client .wow-client-review {
-    display:block;color:var(--wow-ink);font-size:13px;border-inline-start:3px solid #c08b42;
+    display:block;color:var(--wow-ink);font-size:13px;border:1px solid var(--wow-edge);
   }
   #mainContent #coGrid .wow-client .co-fin-row {
     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 7px;
@@ -359,3 +355,98 @@
   html:not([data-wf-motion=reduced]) #mainContent .wow-face-head button svg {transition:transform .14s ease-out}
 }
 @keyframes wow-face-in {from{opacity:.1;translate:0 5px}to{opacity:1;translate:0 0}}
+
+/* In-place commands use the chosen palette in light and dark mode. */
+@media screen {
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) [data-wow-face] > .wow-face-head {
+    background:var(--wow-wash);border-bottom:1px solid var(--wow-edge);
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) :is(.wow-client,.wow-record)[data-wow-face] [data-wow-tray] > button {
+    --cmd-ink:var(--wow-text);--cmd-fill:var(--wow-soft);--cmd-line:var(--wow-edge);
+    align-items:center;justify-content:center;text-align:center;
+    font-weight:650!important;border-radius:12px!important;box-shadow:none!important;
+    color:var(--cmd-ink)!important;background:var(--cmd-fill)!important;border:1px solid var(--cmd-line)!important;
+    min-width:0!important;max-width:100%!important;touch-action:manipulation;
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) :is(.wow-client,.wow-record)[data-wow-face] [data-wow-tray] > button:is([data-wf-statement-client],[onclick^=addPrToInv]) {
+    --cmd-fill:var(--wow-primary,var(--wow-accent));--cmd-ink:white;--cmd-line:transparent;
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) :is(.wow-client,.wow-record)[data-wow-face] [data-wow-tray] > button[onclick^=delete] {
+    --cmd-ink:var(--wow-remove,#b32338);--cmd-fill:var(--wow-paper);
+    --cmd-line:color-mix(in srgb,var(--cmd-ink) 32%,var(--wow-paper));
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) [data-wow-tray] > button svg {
+    color:inherit!important;flex:none;vertical-align:middle;width:18px;height:18px;
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) [data-wow-face] .wf-mark-invoice:has(>[role=status][hidden]) {
+    grid-column:auto!important;align-self:stretch;min-width:0;
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) [data-wow-face] .wf-mark-invoice > button {
+    width:100%;min-height:44px;border:1px solid var(--wow-edge)!important;background:var(--wow-soft)!important;color:var(--wow-text)!important;
+    align-items:center;justify-content:center;gap:5px;white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-mark-app] body #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button:is(:disabled,[aria-disabled=true]) {
+    cursor:default;opacity:.65!important;box-shadow:none!important;
+  }
+  html[data-mark-app] body #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button[aria-busy=true] {cursor:progress}
+  html[data-mark-app] body #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button:focus-visible {
+    outline:2px solid currentColor!important;outline-offset:-4px!important;
+  }
+  html[data-mark-app] body #mainContent .page .wow-filters:not(.is-expanded) .co-stats-bar:is(#coStatsBar,#invStatsBar,#prStatsBar) {
+    scroll-snap-type:x mandatory;
+  }
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+    --tint:var(--wow-accent)!important;
+  }
+  html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters:not(.is-expanded) :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+    scroll-snap-align:start;box-sizing:border-box;
+  }
+  @media(max-width:600px){
+    html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters:not(.is-expanded) :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill {
+      flex:1 0 calc(50% - 3px)!important;padding-inline:5px!important;gap:4px!important;
+    }
+    html[data-mark-app] body #mainContent :is(#page-companies,#page-invoices,#page-products) .wow-filters:not(.is-expanded) :is(#coStatsBar,#invStatsBar,#prStatsBar) .co-stat-pill > span:not(.csp-icon,.csp-num) {
+      overflow:hidden;text-overflow:ellipsis;
+    }
+  }
+  @media(hover:hover) and (pointer:fine) {
+    html[data-mark-app] #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button:enabled:hover {
+      outline:1px solid currentColor;outline-offset:-2px;
+    }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button {
+      transition:scale .12s ease-out,filter .12s ease-out!important;
+    }
+    html[data-mark-app]:not([data-wf-motion=reduced]) #mainContent :is(.wow-filters,.wow-commands,.wow-range,.wow-face-head,[data-wow-tray],.wow-invoice-shortcuts) button:enabled:active {
+      scale:.975;filter:brightness(.94);
+    }
+  }
+}
+
+@media screen {
+  html[data-mark-app] body #mainContent :is(#invListContainer,#prGrid) .wow-record[data-wow-face] > [data-wow-tray] {
+    container:wow-actions / size;grid-auto-rows:minmax(min-content,1fr);
+  }
+  #mainContent #prGrid [data-wow-tray] > .wf-product-delete[title]::after {content:attr(title)}
+  html[data-mark-app][data-theme=dark] body #mainContent {
+    --wow-remove:#ff9ba9;
+    --wow-soft:color-mix(in srgb,var(--wow-text) 9%,var(--wow-paper));
+    --wow-edge:color-mix(in srgb,var(--wow-text) 28%,var(--wow-paper));
+  }
+  html[data-mark-app] #mainContent #invListContainer .wow-record .inv-card-badges > .badge,
+  html[data-mark-app] #mainContent #coGrid .wow-client .co-hdr .badge {
+    --kind:var(--wow-text);color:var(--wow-text)!important;background:var(--wow-wash)!important;
+  }
+  html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) [data-wow-face] .wf-mark-invoice:has(>[role=status][hidden]) > button {
+    height:100%;display:flex;flex-wrap:wrap;font-weight:650;border-radius:12px!important;line-height:1.4!important;
+  }
+  @container wow-actions (min-height:270px) {
+    html[data-mark-app] body #mainContent :is(#invListContainer,#prGrid) .wow-record[data-wow-face] [data-wow-tray] button {
+      flex-direction:column;gap:4px!important;padding-block:6px!important;line-height:1.32!important;
+    }
+    html[data-mark-app] body #mainContent :is(#invListContainer,#prGrid) .wow-record[data-wow-face] [data-wow-tray] button svg {
+      width:21px;height:21px;
+    }
+  }
+}

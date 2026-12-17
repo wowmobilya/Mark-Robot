@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v749-cloud';
+const CACHE_NAME = 'wow-furniture-v750-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=747',
@@ -8,7 +8,7 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=738', './subscription-workspace.css?v=736',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=738', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=738', './worker-rewards.css?v=738', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=749', './release-notes-browser.js?v=749', './accounts-access.js?v=728', './modules/chat/workspace.js?v=743',
+  './app-updates.js?v=750', './release-notes-browser.js?v=750', './accounts-access.js?v=728', './modules/chat/workspace.js?v=743',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=743', './install-guide.js?v=728', './ui-motion.css?v=743',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -567,13 +567,13 @@ const urlsToCache = [
   './product-label-core.js?v=2',
   './product-labels.js?v=733',
   './product-labels.css?v=733',
-  './business-workspace.js?v=747',
+  './business-workspace.js?v=750',
   './internal-workspace.css?v=2',
   './notifications-workspace.js?v=674',
   './notifications-workspace.css?v=2',
   './unified-workspaces.css?v=747',
   './product-workspace.css?v=471',
-  './business-workspace.css?v=747',
+  './business-workspace.css?v=750',
   './home-layout.js?v=2',
   './home-layout.css?v=3',
   './home-dock.js?v=740',
@@ -905,7 +905,7 @@ const urlsToCache = [
   './currency-calculator.js?v=656',
   './ui-i18n.js?v=282',
   './modern-ui.css?v=47',
-  './ui-identity.css?v=747',
+  './ui-identity.css?v=750',
   './vendor/motion-15.0.2/dom-mini.js', './ui-navigation-motion.js?v=601',
   './ui-logo.js?v=4',
   './ui-settings.js?v=2',
