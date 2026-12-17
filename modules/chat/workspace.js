@@ -31,20 +31,40 @@
         const pane=surface(id);
         if(pane)spring(id==='rooms'?roomList:pane,Math.sign(end-start)*(document.documentElement.dir==='rtl'?-14:14));
       };
-      function paint(g){
-        if(!g.motion||drag!==g)return;
-        if(g.offset)g.node.style.translate=g.offset+'px 0';
+      function paint(g,value){
+        if(g.painted===value)return;
+        if(value)g.node.style.translate=value+'px 0';
         else g.node.style.removeProperty('translate');
-        g.painted=g.offset;
+        g.painted=value;
+      }
+      // Touch packets and display frames arrive on different clocks. Keep a
+      // single destination, never a queue. Bridge short gaps in the stream,
+      // but follow dense input more tightly and stop when the target is met.
+      function tick(g,time){
+        if(drag!==g)return;
+        g.frame=0;
+        if(!g.node.isConnected||document.hidden||reduced())return interrupt();
+        const dt=Math.min(32,Math.max(4,time-g.lastFrame));
+        g.lastFrame=time;
+        const gap=g.offset-g.painted;
+        const following=g.fresh&&g.previousFresh;
+        g.previousFresh=g.fresh;g.fresh=false;
+        const fraction=1-Math.exp(-dt/(following?9:21));
+        const remaining=gap*(1-fraction);
+        paint(g,Math.abs(remaining)<.45?g.offset:g.offset-remaining);
+        if(g.offset!==g.painted)g.frame=root.requestAnimationFrame(g.draw);
       }
       function track(g){
-        // First sample is immediate. Faster input replaces just the pending sample.
-        if(g.frame)return;
-        paint(g);
-        g.frame=root.requestAnimationFrame(()=>{
-          g.frame=0;
-          if(g.painted!==g.offset)paint(g);
-        });
+        if(!g.draw){
+          // Give instant feedback even if the first move is a batched packet.
+          const start=g.carry;
+          const delta=g.offset-start;
+          paint(g,start+Math.sign(delta)*Math.min(12,Math.abs(delta)));
+          g.draw=time=>tick(g,time);
+          g.lastFrame=root.performance.now();
+        }
+        g.fresh=true;
+        if(!g.frame&&g.offset!==g.painted)g.frame=root.requestAnimationFrame(g.draw);
       }
       function release(){
         const g=drag;if(!g)return;
@@ -65,14 +85,14 @@
         if(drag)interrupt();
         const target=e.target;
         if(e.touches.length!==1||e.defaultPrevented||!target.closest||
-          target.closest('input,select,textarea,label,a,video,audio,[contenteditable=true],[role=slider],.wf-chat-dock,.wf-chat-chips,.wf-call-directory-filters'))return;
+          target.closest('input,select,textarea,label,a,video,audio,[contenteditable=true],[role=slider],.wf-chat-dock,.wf-chat-chips,.wf-call-directory-filters,.wr-segments'))return;
         const touch=e.touches[0],x=touch.clientX;
         if(x<20||x>root.innerWidth-20)return;
         const id=currentTab(),pane=surface(id);
         if(!pane?.contains(target))return;
-        drag={id,pane,target,node:id==='rooms'?roomList:pane,x,y:touch.clientY,key:touch.identifier,start:e.timeStamp,offset:0};
-        // Leave scrolling, room gestures and ordinary controls free of a permanent
-        // blocking listener. Defer geometry reads until there is horizontal intent.
+        const node=id==='rooms'?roomList:pane;
+        drag={id,pane,target,node,x,y:touch.clientY,key:touch.identifier,start:e.timeStamp,
+          offset:0,painted:0,peak:0};
         document.addEventListener('touchmove',move,{capture:true,passive:false});
       }
       function neighbor(g,dx){
@@ -84,10 +104,10 @@
         const g=drag;if(!g)return;
         const point=e.touches[0];
         if(e.touches.length!==1||point.identifier!==g.key||e.defaultPrevented||!g.pane.isConnected)return settle();
-        const dx=point.clientX-g.x,dy=Math.abs(point.clientY-g.y);
+        const dx=point.clientX-g.x,dy=Math.abs(point.clientY-g.y),travel=Math.abs(dx);
         if(!g.sign){
-          if(Math.max(Math.abs(dx),dy)<7)return;
-          if(!e.cancelable||Math.abs(dx)<1.45*dy)return settle();
+          if(Math.max(travel,dy)<7)return;
+          if(!e.cancelable||travel<1.45*dy)return settle();
           g.width=g.pane.clientWidth;
           if(!g.width||!g.pane.contains(g.target))return settle();
           for(let el=g.target;el&&el!==g.pane;el=el.parentElement){
@@ -96,21 +116,22 @@
           g.rtl=root.getComputedStyle(chatDock).direction==='rtl';
           g.sign=Math.sign(dx);g.next=neighbor(g,dx);
           g.motion=!reduced();
-          // Take over the current onscreen position only once horizontal intent
-          // is clear. An ordinary tap or vertical scroll can leave it settling.
           g.carry=g.motion&&g.next&&moving===g.node?parseFloat(root.getComputedStyle(g.node).translate)||0:0;
           stopMotion();
         }
         if(e.cancelable)e.preventDefault();
-        if(dy>Math.max(32,Math.abs(dx)*.8))return settle();
+        if(dy>Math.max(32,travel*.8))return settle();
         if(dx*g.sign<0){
-          g.sign=-g.sign;g.carry=0;
+          g.sign=-g.sign;g.peak=0;
           g.next=neighbor(g,dx);
         }
+        g.peak=Math.max(g.peak,travel);
         if(!g.motion)return;
-        // Follow the finger directly, then ease into an elastic limit without a hard stop.
-        const travel=Math.abs(dx),reach=Math.min(72,g.width*.18);
-        const offset=g.next?g.sign*(travel<=reach?travel:reach*(2-reach/travel))+g.carry*Math.max(0,1-travel/(reach*2)):0;
+        const reach=Math.min(72,g.width*.18);
+        // Fade the captured position by the same eased distance, so that
+        // dragging farther can never make a re-grabbed pane move backwards.
+        const eased=travel<=reach?travel:reach*(2-reach/travel);
+        const offset=g.next?g.sign*eased+g.carry*(1-eased/(2*reach)):0;
         if(offset===g.offset)return;
         g.offset=offset;
         track(g);
@@ -121,18 +142,19 @@
         if(!g.sign||e.touches.length||p?.identifier!==g.key||e.defaultPrevented)return settle();
         if(e.cancelable)e.preventDefault();
         const dx=p.clientX-g.x,dy=Math.abs(p.clientY-g.y);
-        // A deliberate short flick can cross one tab. Slower drags still need
-        // distance in the final direction. Recheck the target before committing.
+        // A clear pull back cancels even when the first swipe crossed the
+        // distance threshold. Never wait for the visual tail to commit.
         const elapsed=Math.max(0,e.timeStamp-g.start);
         const distance=Math.min(68,Math.max(40,g.width*.12));
         const threshold=Math.min(distance,Math.max(24,elapsed*.16));
-        if(!g.next||dx*g.sign<threshold||Math.abs(dx)<1.45*dy||g.id!==currentTab()||surface(g.id)!==g.pane||
-           neighbor(g,dx)!==g.next||!g.next.isConnected)return settle();
+        const retreat=g.peak-dx*g.sign;
+        if(!g.next||dx*g.sign<threshold||retreat>Math.max(18,g.peak*.25)||Math.abs(dx)<1.45*dy||
+           g.id!==currentTab()||surface(g.id)!==g.pane||neighbor(g,dx)!==g.next||!g.next.isConnected)return settle();
         release();
         swiping=true;
         try{g.next.click();}finally{swiping=false;}
         const id=currentTab();
-        if(id===g.next.dataset.tab)spring(id==='rooms'?roomList:surface(id),-g.sign*Math.min(64,Math.max(16,Math.abs(g.offset)*.65)));
+        if(id===g.next.dataset.tab)spring(id==='rooms'?roomList:surface(id),-g.sign*Math.min(40,Math.max(12,Math.abs(g.painted)*.38)));
       }
       for(const [name,fn,passive] of [['touchstart',begin,true],['touchend',finish,false],['touchcancel',settle,true],['visibilitychange',interrupt,true]])
         document.addEventListener(name,fn,{capture:true,passive,signal:ui.signal});

@@ -397,3 +397,18 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
     translate:none!important;
   }
 }
+
+/* Let the browser own vertical scroll and pinch from the first touch. Only
+   the five top-level Chat lists take part in horizontal tab navigation. */
+@media screen {
+  html[data-wf-chat-app] :is(
+    #page-chat .wf-chat[data-screen=rooms] .wf-chat-rooms,
+    #wow-chat-status[data-mode=list] .ws-body,
+    .wf-call-directory-page .wf-directory-scroll,
+    #wfWorkerRewards[data-tab-home=true] .wr-content,
+    .wf-chat-settings-page[data-settings-view=home] .wf-chat-settings-content
+  ) {
+    touch-action:pan-y pinch-zoom;
+    overscroll-behavior-x:contain;
+  }
+}
