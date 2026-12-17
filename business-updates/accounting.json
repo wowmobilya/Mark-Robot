@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.45",
-  "versionCode": 46,
-  "sha256": "e6272fc913e19f190667775dc4d81291645fc2ffda4b7b10f50456b34aaf429e",
-  "size": 53274753,
-  "url": "/business-updates/releases/mark-accounting-46.apk",
+  "versionName": "1.0.46",
+  "versionCode": 47,
+  "sha256": "554acd046f94be30a447a1f9d0211ce4c1dbf18816d2b89af062c674a4c1b826",
+  "size": 53274985,
+  "url": "/business-updates/releases/mark-accounting-47.apk",
   "channel": "test",
   "notes": {
-    "en": "Statements fit the content and keep signer references together at the end. Choose summary or detailed view and an original, logo-based or custom colour. Older payments without IDs are now distinguished.",
-    "ar": "يضبط كشف الحساب عدد الصفحات حسب المحتوى، ويجمع بيانات التوقيع في نهايته. اختر كشفًا مختصرًا أو تفصيليًا، واللون الأساسي أو لون الشعار أو لونًا مخصصًا. صححنا تمييز الدفعات القديمة التي لا تحمل رقمًا.",
-    "tr": "Hesap ekstresinin sayfa sayısı içeriğe göre ayarlanır. İmza bilgileri sonda bir arada kalır. Özet veya ayrıntılı görünümü ve varsayılan, logodan alınan ya da özel bir rengi seçin. Kimliksiz eski ödemeler artık ayırt ediliyor.",
-    "fr": "Le nombre de pages s’adapte au contenu, avec les références des signataires réunies à la fin. Choisissez la synthèse ou le détail et une couleur par défaut, tirée du logo ou personnalisée. Les anciens paiements sans identifiant sont distingués.",
-    "ru": "Число страниц зависит от содержания. Данные подписантов собраны в конце. Выберите краткую или подробную выписку и цвет по умолчанию, из логотипа или свой. Старые платежи без номера теперь различаются."
+    "en": "Statement fields are spaced and aligned to fit the screen. Print and signature settings are separate from sharing actions. Invalid date ranges now block export and sharing.",
+    "ar": "تباعدت حقول كشف الحساب وصارت تتوزّع حسب عرض الشاشة. فصلنا إعدادات الطباعة والتوقيع عن أزرار المشاركة، وأوقفنا التصدير عند وجود خطأ في التواريخ.",
+    "tr": "Ekstre alanlarının aralıkları ve hizası ekrana göre ayarlanır. Yazdırma ve imza ayarları paylaşım düğmelerinden ayrıldı. Geçersiz tarih aralıklarında dışa aktarma ve paylaşım engellenir.",
+    "fr": "Les champs du relevé s’alignent et s’espacent selon l’écran. Les réglages d’impression et de signature sont séparés des boutons de partage. Une période invalide bloque l’export et le partage.",
+    "ru": "Поля выписки выровнены с учётом ширины экрана. Настройки печати и подписей отделены от кнопок отправки. При неверном периоде экспорт и отправка недоступны."
   }
 }

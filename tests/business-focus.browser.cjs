@@ -260,3 +260,78 @@ for(const [engine,width,lang,app] of [[chromium,320,'ar','accounting'],[webkit,8
   assert.deepEqual(errors,[]);
  });
 }
+
+// Resize the live form, including the custom colour picker, without resetting its values.
+for(const [engine,app,languages] of [[chromium,'accounting',['ar','fr','ru']],[webkit,'showroom',['tr','en']]]){
+ test(app+' statement controls stay separated and keyboard accessible across widths',{timeout:90000},async t=>{
+  const {p,errors}=await open(t,engine,app,390,840,languages[0]);
+  const box=p.locator('#wfsa');
+  for(const lang of languages){
+   await p.evaluate(lang=>{
+    setLang(lang);
+    S.companies[0].name='Demo · عميل تجريبي مع اسم طويل لاختبار المسافات';
+    wfOpenStatement('c0');
+   },lang);
+   await box.locator('#wfsaClient').waitFor();
+   if(!await box.locator('.wsa-print-options').evaluate(el=>el.open))await box.locator('.wsa-print-options summary').tap();
+   const layout=box.locator('#wfsaLayout');
+   await layout.focus();
+   await layout.selectOption('compact');
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'wfsaLayout');
+   await box.locator('#wfsaInk').selectOption('custom');
+   await box.locator('#wfsaPick .wf-color-trigger').waitFor();
+   for(const [field,name] of [['wfsaExecutive','Demo A'],['wfsaContact','Demo B']]){
+    await box.locator('#'+field).evaluate((input,value)=>{
+     input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));
+    },name);
+   }
+   await box.locator('#wfsaBoth').check();
+   for(const width of [320,390,440,540,701,768,920,1024,1280,1536]){
+    await p.setViewportSize({width,height:880});
+    const issues=await box.evaluate(async el=>{
+     await document.fonts.ready;
+     const out=[],rect=node=>node.getBoundingClientRect();
+     const fields=[...el.querySelectorAll('.wsa-filters label,.wf-paper-controls label,.wf-paper-controls [data-default-layout],.wsa-options label,.wsa-options button,.wsa-extra button,.wsa-head button')]
+      .filter(node=>node.getClientRects().length);
+     const name=n=>n.id||n.dataset.action||n.querySelector('input,select')?.id||n.tagName;
+     const items=fields.map(node=>({node,r:rect(node)}));
+     for(const [i,{node,r}] of items.entries()){
+      const input=node.querySelector('input:not(.wf-color-native),select,.wf-color-trigger')||node;
+      if(r.left<0||r.right>el.clientWidth+1||r.height<43||node.scrollWidth>node.clientWidth+2)out.push(['clip',name(node),r.left,r.right,r.height,node.scrollWidth,node.clientWidth]);
+      if(node.matches('label:not(.wsa-check)')&&rect(input).top-r.top<19)out.push(['label',name(node)]);
+      for(const other of items.slice(i+1)){
+       const b=other.r,dx=Math.max(r.left-b.right,b.left-r.right),dy=Math.max(r.top-b.bottom,b.top-r.bottom);
+       if(dx<11.5&&dy<11.5)out.push(['gap',name(node),name(other.node),dx,dy]);
+      }
+     }
+     const rows=[...el.querySelectorAll('.wsa-filters :is(select,input)')].map(rect);
+     if(rows.length!==6||rows.some((r,i)=>rows.slice(i+1).some(b=>Math.abs(b.top-r.top)>1&&Math.abs(b.top-r.top)<42)))out.push('alignment');
+     if(el.scrollWidth>el.clientWidth+1)out.push('horizontal overflow');
+     return out;
+    });
+    assert.deepEqual(issues,[],lang+' '+width+' '+JSON.stringify(issues));
+   }
+   assert.equal(await box.locator('#wfsaExecutive').inputValue(),'Demo A');
+   assert.equal(await box.locator('#wfsaContact').inputValue(),'Demo B');
+   assert(await box.locator('#wfsaBoth').isChecked());
+   const changeDate=(id,value)=>box.locator('#'+id).evaluate((input,v)=>{
+    input.value=v;input.dispatchEvent(new Event('change',{bubbles:true}));
+   },value);
+   await changeDate('wfsaTo','2025-02-01');
+   await changeDate('wfsaFrom','2025-02-02');
+   assert.equal(await box.locator('#wfsaFrom').getAttribute('aria-invalid'),'true');
+   assert(await box.locator('[data-action=sharePDF]').isDisabled());
+   assert(await box.locator('[data-action=pdf]').isDisabled());
+   assert.equal(await box.locator('.wsa-kpis').count(),0);
+   await changeDate('wfsaFrom','2025-01-01');
+   assert(await box.locator('[data-action=sharePDF]').isEnabled());
+   assert(await box.locator('#wfsaBoth').isChecked());
+   assert.equal(await box.locator('#wfsaContact').inputValue(),'Demo B');
+   await layout.selectOption('classic');
+   await box.locator('#wfsaDetails').uncheck();
+   assert.equal(await box.locator('#wfsaContact').count(),0);
+   await box.locator('[data-action=close]').click();
+  }
+  assert.deepEqual(errors,[]);
+ });
+}
