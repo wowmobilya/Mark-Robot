@@ -387,3 +387,13 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
   html:is([data-wf-chat-app],[data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom])
     body .page[data-wf-rapid-entry] {--wf-appearance-time:0ms;--wf-appearance-step:0ms}
 }
+
+/* In Chat these two lists are top-level tabs. Their content follows the
+   gesture, so never slide a second dialog or its closing layer over the dock. */
+@media screen {
+  html[data-wf-chat-app] body dialog:is(#wow-chat-status[data-mode=list],#wfWorkerRewards[data-tab-home=true]) {
+    animation:none!important;
+    transition:none!important;
+    translate:none!important;
+  }
+}

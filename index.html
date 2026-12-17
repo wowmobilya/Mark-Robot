@@ -6641,10 +6641,10 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=614" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=709" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=721" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=740" defer></script>
 <script src="modules/business-apps/routes.js?v=709" defer></script>
 <script src="ui-navigation.js?v=739" defer></script>
-<script src="bottomnav-fit.js?v=656" defer></script>
+<script src="bottomnav-fit.js?v=740" defer></script>
 <script src="context-nav.js?v=719" defer></script>
 <link rel="stylesheet" href="bottomnav-fit.css?v=656">
      <script src="ui-logo.js?v=4" defer></script>
@@ -6820,7 +6820,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="modules/chat/status.css?v=738">
 <script src="modules/chat/status-transport.js?v=728" defer></script>
 <script src="modules/chat/status.js?v=738" defer></script>
-<script src="modules/chat/workspace.js?v=738" defer></script>
+<script src="modules/chat/workspace.js?v=740" defer></script>
 <script src="modules/chat/entry.js?v=725" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=728">
 <link rel="stylesheet" href="modules/chat/camera.css?v=684">
@@ -6873,7 +6873,7 @@ if(window.WFAndroidEdition?.management){
 <script src="home-quick-tools.js?v=619" defer></script>
 <link rel="stylesheet" href="home-quick-tools.css?v=469">
 <link rel="stylesheet" href="mark-section-motion.css?v=487">
-<script src="home-dock.js?v=682" defer></script>
+<script src="home-dock.js?v=740" defer></script>
 <script src="home-customizer.js?v=4" defer></script>
 <script src="invoice-workspace.js?v=1" defer></script>
 <script src="invoice-preview.js?v=720" defer></script>
@@ -6881,9 +6881,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=739" defer data-release="739"></script>
+<script src="app-updates.js?v=740" defer data-release="740"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=739" defer data-surface="main" data-release="739"></script>
+<script src="release-notes-browser.js?v=740" defer data-surface="main" data-release="740"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -6905,7 +6905,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="app-identity.css?v=2">
 <link rel="stylesheet" href="settings-unified.css?v=3">
 <link rel="stylesheet" href="vendor/animista/slide-bottom.css?v=487">
-<link rel="stylesheet" href="ui-motion.css?v=721">
+<link rel="stylesheet" href="ui-motion.css?v=740">
 <link rel="stylesheet" href="annual-sales.css?v=1">
 <link rel="stylesheet" href="robot-settings.css?v=5">
 <link rel="stylesheet" href="program-speech.css?v=5">
@@ -24718,12 +24718,12 @@ function updateQabActive(pageId) {
   bnavMoveToIndex(_bnavCurrentIdx);
 }
 
-function bnavMoveToIndex(idx) {
+function bnavMoveToIndex(idx,measuredCenter,half=24) {
   const nav=document.getElementById('bottomNav'),circle=document.getElementById('bnavCircle'),icon=document.getElementById('bnavCircleIcon');
   if(!nav||!circle)return;
   const button=document.getElementById('bnav-'+idx);
-  const center=button?button.offsetLeft+button.offsetWidth/2:nav.offsetWidth*(idx+.5)/5;
-  const position=center+'px',left=(center-24)+'px';
+  const center=measuredCenter??(button?button.offsetLeft+button.offsetWidth/2:nav.offsetWidth*(idx+.5)/5);
+  const position=center+'px',left=(center-half)+'px';
   if(nav.style.getPropertyValue('--nav-x')!==position)nav.style.setProperty('--nav-x',position);
   if(circle.style.left!==left)circle.style.left=left;
   if(circle.style.right!=='auto')circle.style.right='auto';

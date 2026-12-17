@@ -242,3 +242,24 @@ test('moving or cancelling the edge tab drag leaves the inline editing draft ope
   assert.equal(f.dock.menu.dataset.side, 'right'); assert.equal(f.dock.trigger.getBoundingClientRect().top, placed.top);
   assert.equal(f.dock.isOpen(), true); assert.equal(f.writes.length, 1); assert.deepEqual(f.events, [['open']]);
 });
+
+test('drag shares geometry across repeated input and redraw until a viewport change',()=>{
+ const f=fixture(),start=f.dock.trigger.getBoundingClientRect();
+ f.pointer('pointerdown',6,start.top+10);
+ f.pointer('pointermove',25,start.top+18); f.flush();f.resetReads();
+ for(let x=33;x<310;x+=9){f.pointer('pointermove',x,start.top+20);f.flush();}
+ assert.equal(f.reads,0);
+ f.win.visualViewport.width=320;f.win.visualViewport.emit('resize');f.flush();
+ assert.ok(f.reads>0);
+ f.pointer('pointerup',312,start.top+20);f.flush();
+ assert.equal(f.dock.menu.dataset.side,'right');
+ assert.equal(f.dock.menu.style.getPropertyValue('left'),'306px');assert.equal(f.writes.length,1);
+});
+test('unrelated root classes and nested scrollers do not remeasure the home grip',()=>{
+ const f=fixture();f.resetReads();
+ f.doc.documentElement.classList.add('wf-other-feedback');f.observe(f.doc.documentElement);
+ f.doc.emit('scroll',{target:f.doc.createElement('div')});f.flush();
+ assert.equal(f.reads,0);
+ f.doc.documentElement.classList.add('wf-dashboard-scrolled');f.observe(f.doc.documentElement);f.flush();
+ assert.ok(f.reads>0);f.resetReads();f.doc.emit('scroll');f.flush();assert.ok(f.reads>0);
+});

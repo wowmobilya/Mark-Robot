@@ -58,3 +58,21 @@ for(const app of ['accounting','showroom','chat','management']){
     }
   });
 }
+
+test('direct panel effects end together on hide or reduced motion and can resume',async()=>{
+ let count=0;
+ const f=fixture('chat',el=>{el.style.translate='55px';return {finished:new Promise(()=>{}),cancel(){count++}}});
+ const play=el=>f.api.play(el,{translate:['55px','0px']},120,'easeOut');
+ const left={style:{translate:'2px'}},right={style:{translate:''}};
+ for(const key of ['hide','reduce']){
+  const handles=[play(left),play(right)];
+  assert.equal(f.timers.size,2);
+  if(key==='hide'){f.document.hidden=true;f.document.visibilitychange();}
+  else {f.media.matches=true;f.media.changed();}
+  assert.equal(left.style.translate,'2px');assert.equal(right.style.translate,'');
+  await Promise.all(handles.map(h=>h.finished));await play(left).finished;
+  assert.equal(f.timers.size,0);assert.equal(left.style.translate,'2px');
+  f.document.hidden=false;f.media.matches=false;
+ }
+ assert.equal(count,4);
+});

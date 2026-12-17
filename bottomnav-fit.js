@@ -7,18 +7,18 @@
   frame=0;
   const accountState=document.documentElement.dataset?.wfAccountState;
   if(accountState==='checking'||accountState==='locked')return;
-  const rect=nav.getBoundingClientRect();if(rect.width<1||getComputedStyle(nav).display==='none')return;
-  original.call(window,target);
+  const rect=nav.getBoundingClientRect();if(rect.width<1)return;
+  // Complete the geometry pass before updating styles, icons and selection.
   const button=document.getElementById('bnav-'+target),br=button?.getBoundingClientRect();
   const half=(circle.offsetWidth||48)/2;
   const raw=br?br.left-rect.left+br.width/2:rect.width/2;
   const center=Math.max(half+4,Math.min(rect.width-half-4,raw));
-  nav.style.setProperty('--nav-x',center+'px');circle.style.left=(center-half)+'px';circle.style.right='auto';
+  original.call(window,target,center,half);
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(fit);}
  window.bnavMoveToIndex=function(index){target=index;schedule();};
- new ResizeObserver(schedule).observe(nav);
- new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['class','dir','data-wf-account-state']});
+ const sizeObserver=new ResizeObserver(schedule);sizeObserver.observe(nav);sizeObserver.observe(circle);
+ new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['dir','data-wf-account-state']});
  window.addEventListener('resize',schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
  const active=nav.querySelector('.bnav-active');if(active)target=Number(active.id.replace('bnav-',''))||0;
