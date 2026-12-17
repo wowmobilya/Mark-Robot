@@ -164,7 +164,7 @@
   if(progressBar&&progressBar.style.getPropertyValue('--wf-scroll-progress')!==progress)progressBar.style.setProperty('--wf-scroll-progress',progress);
   if(root.classList.contains('wf-header-hidden'))root.classList.remove('wf-header-hidden');
  }
- function reveal(){const page=document.querySelector('.page.active');const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);syncScroll();syncControls();}
+ function reveal(){const page=document.querySelector('.page.active');const rateHost=document.getElementById(page?.id==='page-exchange'?'wfExchangeRates':'wfDashRates');if(rates&&rateHost&&rates.parentElement!==rateHost)rateHost.append(rates);const section=!!page&&page.id!=='page-dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);scheduleScroll();syncControls();}
  const drawerPaths={menu:'M4 6h16M4 12h16M4 18h16',fold:'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z M9 4v16 M16 8l-4 4 4 4',close:'m6 6 12 12M18 6 6 18'};
  function syncControls(){
   lastControlsRoot=controlsRootState();
@@ -294,7 +294,8 @@
   queued=false;
   syncScroll();
  }
- addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update);}},{passive:true});
+ function scheduleScroll(){if(!queued){queued=true;requestAnimationFrame(update);}}
+ addEventListener('scroll',scheduleScroll,{passive:true});
  let swipeStart;
  sidebar.addEventListener('touchstart', event => {
   swipeStart = compact.matches && sidebar.classList.contains('open') && event.touches.length === 1 ? event.touches[0] : null;
@@ -651,11 +652,18 @@
   }
   function layoutRootState(){return [root.lang,isRail()].join('|');}
   function scheduleLayout(){if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;layout();});}
+  // Permission, language and menu updates never require a viewport measurement.
+  // Only the viewport event can invalidate this value. Read it before any drawer writes.
+  let viewportDirty=true;
+  function resizeDrawer(){viewportDirty=true;scheduleLayout();}
   function layout(){
     if(window.WFAccountAccess?.isRevalidating?.())return;
     lastLayoutRoot=layoutRootState();
-    const viewport=(window.visualViewport?.height||innerHeight)+'px';
-    if(drawer.style.getPropertyValue('--drawer-viewport')!==viewport)drawer.style.setProperty('--drawer-viewport',viewport);
+    if(viewportDirty){
+      viewportDirty=false;
+      const viewport=(window.visualViewport?.height||innerHeight)+'px';
+      if(drawer.style.getPropertyValue('--drawer-viewport')!==viewport)drawer.style.setProperty('--drawer-viewport',viewport);
+    }
     const rail=isRail();
     const permittedItems=items.filter(permitted),permittedSet=new Set(permittedItems);
     const allGroups=new Map(),availableGroups=new Map();
@@ -727,7 +735,8 @@
   new MutationObserver(()=>{if(layoutRootState()!==lastLayoutRoot)scheduleLayout();}).observe(root,{attributes:true,attributeFilter:['class','lang']});
   new MutationObserver(scheduleLayout).observe(nav,{subtree:true,attributes:true,attributeFilter:['data-wf-access-hidden','data-wf-permission','data-wf-nav-unavailable','data-page','onclick']});
   window.addEventListener?.('wf-account-access-change',scheduleLayout);
-  window.visualViewport?.addEventListener('resize',scheduleLayout);
+  window.visualViewport?.addEventListener('resize',resizeDrawer);
+  window.addEventListener('resize',resizeDrawer,{passive:true});
   let lastDestination;
   function followDestination(){
     const destination=document.querySelector('.page.active')?.id||'';
@@ -1107,12 +1116,12 @@
   document.addEventListener('scroll',scheduleHome,true);
   window.addEventListener('scroll',scheduleHome,{passive:true});
   window.addEventListener('resize',scheduleHome,{passive:true});
-  new MutationObserver(()=>{updatePosition();syncHome()}).observe(root,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(()=>{updatePosition();scheduleHome()}).observe(root,{attributes:true,attributeFilter:['lang']});
   const before=window.showPage;
   if(typeof before==='function')window.showPage=function(...args){
-    const ret=before.apply(this,args);updatePosition();syncHome();return ret;
+    const ret=before.apply(this,args);updatePosition();scheduleHome();return ret;
   };
-  updatePosition();syncHome();
+  updatePosition();scheduleHome();
 
   // Repeated mobile notifications should never pile up or interrupt every visit.
   const originalToast=window.showToast;

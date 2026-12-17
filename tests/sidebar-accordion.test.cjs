@@ -92,6 +92,23 @@ test('parent rows and chevrons expand without navigation; only the explicit View
  parent.click();submenu.children[0].click();assert.deepEqual(f.calls.routes,['products']);assert.equal(f.location.hash,'#products');assert.equal(f.calls.actions.length,1);assert.equal(f.calls.actions[0].source,parent);assert.equal(f.calls.legacy,0);assert.equal(submenu.children[0].getAttribute('aria-current'),'page');
 });
 
+test('a menu refresh reuses the viewport height until a resize and batches repeated resize events',()=>{
+ const f=setup();
+ let reads=0;
+ Object.defineProperty(f.context.visualViewport,'height',{get(){reads++;return 636;}});
+ f.root.lang='fr';f.notifyRoot();
+ f.permissions({});f.flush();
+ assert.equal(reads,0);
+ assert.equal(f.drawer.style.getPropertyValue('--drawer-viewport'),'844px');
+ f.notifyResize();f.notifyResize();
+ assert.equal(reads,0);
+ f.flush();
+ assert.equal(reads,1);
+ assert.equal(f.drawer.style.getPropertyValue('--drawer-viewport'),'636px');
+ f.root.lang='ar';f.notifyRoot();
+ assert.equal(reads,1);
+});
+
 test('unrelated root classes do not remeasure rail pagination and resize notifications share one update',()=>{
  const f=setup();let measurements=0;
  Object.defineProperty(f.nav,'clientHeight',{get(){measurements++;return 170;}});f.nav.scrollHeight=600;

@@ -52,7 +52,7 @@ async function tenant(db){
   const commit=(id,origin,batchId=randomUUID(),baseRevision=0)=>value("public.wow_service('sync.commit',$1::jsonb)",[JSON.stringify({
     ...owner,expectedSessionVersion:1,origin,batchId,requestHash:'b'.repeat(64),deviceId:'automation-fixture',projected:[],
     operations:[{...put(id),baseRevision,value:invoice(id)}]})]);
-  return {workspace,member,owner,settings,save,claim,recheck,dispatch,create,jobs,commit,insert};
+  return {workspace,member,owner,settings,save,claim,recheck,dispatch,create,jobs,commit,insert,worker};
 }
 
 test('customer automation in a fully migrated, memory-only database',async t=>{
@@ -246,5 +246,53 @@ test('customer automation in a fully migrated, memory-only database',async t=>{
     assert.deepEqual(await f.jobs(552),[]);
     const saved=await db.query("select revision from public.wow_records where workspace_id=$1 and store='invoices' and record_id='552'::jsonb",[f.workspace]);
     assert.equal(Number(saved.rows[0].revision),1);
+  });
+  await t.test('re-enabling SMS preserves revocation and allows only new SMS jobs',async()=>{
+    const f=await tenant(db);
+    await f.save(0,[consent]);
+    await f.commit(610,'live');
+    await f.save(1,[],{...on,sms:false});
+    await f.save(2,[],on);
+    assert.deepEqual((await f.jobs(610)).map(x=>x.status),['cancelled','queued']);
+    const j=await f.claim(610);assert.equal(j.channel,'whatsapp');
+    assert.equal((await f.recheck(j.id)).valid,true);
+    assert.equal((await f.claim(610)).id,undefined);
+    await f.commit(611,'live');
+    assert.equal((await f.jobs(611)).length,2);
+  });
+  await t.test('changing a client phone cannot reroute a claimed notice after restoring the old number',async()=>{
+    const f=await tenant(db);
+    await f.save(0,[consent]);
+    await f.commit(620,'live');
+    const j=await f.claim(620);
+    for(const num of ['+905551234568',phone]){
+      await db.query("update public.wow_records set payload=jsonb_set(payload,'{phone}',to_jsonb($2::text)), revision=revision+1 where workspace_id=$1 and store='companies'",[f.workspace,num]);
+    }
+    assert.notEqual((await f.recheck(j.id)).valid,true);
+    assert.equal((await f.claim(620)).id,undefined);
+  });
+  await t.test('a block is scoped to its company even with identical customer ids and numbers',async()=>{
+    const a=await tenant(db), b=await tenant(db);
+    await a.save(0,[{...consent,...off,blocked:true}]); await b.save(0,[consent]);
+    await a.commit(630,'live');await b.commit(630,'live');
+    assert.equal((await a.jobs(630)).length,0);assert.equal((await b.jobs(630)).length,2);
+    await assert.rejects(b.settings('get',{},a.owner),/ACCESS_DENIED/);
+  });
+  await t.test('cancelling a queued invoice suppresses both channels before transmission',async()=>{
+    const f=await tenant(db);
+    await f.save(0,[consent]); await f.commit(640,'live');const j=await f.claim(640);
+    await db.query("update public.wow_records set payload=payload || '{\"cancelled\":true}'::jsonb,revision=revision+1 where workspace_id=$1 and store='invoices'",[f.workspace]);
+    assert.notEqual((await f.recheck(j.id)).valid,true);assert.equal((await f.claim(640)).id,undefined);
+  });
+  await t.test('duplicate submission of same sync batch creates one job per channel even after completion',async()=>{
+    const f=await tenant(db);await f.save(0,[consent]);const batch=randomUUID();
+    await f.commit(650,'live',batch);
+    for(let n=0;n<2;n++){
+      const job=await f.claim(650);assert.ok(job.id);
+      await f.worker('finish',{id:job.id,status:'accepted',receipt:'fixture-'+n});
+    }
+    await f.commit(650,'live',batch);
+    assert.deepEqual((await f.jobs(650)).map(x=>x.status),['accepted','accepted']);
+    assert.equal((await f.claim(650)).id,undefined);
   });
 });
