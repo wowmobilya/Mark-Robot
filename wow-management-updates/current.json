@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 13,
-  "versionName": "1.0.12",
-  "sha256": "597f3d3d80cc1e79924529247451e25ccf0a6d4fa8b2d6d20e4033fdeeecbdb7",
+  "versionCode": 14,
+  "versionName": "1.0.13",
+  "sha256": "4e1a474f351ad3f3d1e3030160d602d03d7e8933b639316049f57fa66a908c2a",
   "size": 3731899,
   "notes": {
-    "en": "See team and app counters more clearly. Tap a shortened owner name to read it in full. Use the arrows or Home and End to move between apps. A busy indicator appears while access is checked.",
-    "ar": "صارت عدّادات الفريق والتطبيقات أوضح. اضغط على اسم المالك المختصر لقراءته كاملًا. تنقّل بين البرامج بالأسهم أو بمفتاحَي البداية والنهاية، وتابع مؤشر الانتظار أثناء التحقق من الصلاحيات.",
-    "tr": "Ekip ve uygulama sayaçları daha okunaklı. Kısaltılmış sahip adına dokunarak tam adı görün. Uygulamalar arasında ok, Home ve End tuşlarıyla gezinin. Erişim kontrol edilirken bekleme göstergesi görünür.",
-    "fr": "Les compteurs sont plus lisibles. Touchez le nom abrégé du propriétaire pour le lire en entier. Parcourez les applications avec les flèches, Début et Fin. Un indicateur signale la vérification des droits.",
-    "ru": "Счётчики команды и приложений стали нагляднее. Нажмите на сокращённое имя владельца, чтобы прочитать его целиком. Выбирайте приложение стрелками или клавишами Home и End. При проверке прав появляется индикатор."
+    "en": "See team and app counters more clearly. Tap a shortened owner name to read it in full. Use the arrows or Home and End to move between apps. A busy indicator appears while access is checked. WOW Management now installs without the background calling service. Voice and video calls stay in WOW Chat.",
+    "ar": "صارت عدّادات الفريق والتطبيقات أوضح. اضغط على اسم المالك المختصر لقراءته كاملًا. تنقّل بين البرامج بالأسهم أو بمفتاحَي البداية والنهاية، وتابع مؤشر الانتظار أثناء التحقق من الصلاحيات. تُثبَّت الإدارة الآن دون خدمة المكالمات الخلفية. تبقى المكالمات الصوتية والمرئية في واو شات.",
+    "tr": "Ekip ve uygulama sayaçları daha okunaklı. Kısaltılmış sahip adına dokunarak tam adı görün. Uygulamalar arasında ok, Home ve End tuşlarıyla gezinin. Erişim kontrol edilirken bekleme göstergesi görünür. WOW Yönetim artık arka plan arama hizmeti olmadan kurulur. Sesli ve görüntülü görüşmeler WOW Chat uygulamasında kalır.",
+    "fr": "Les compteurs sont plus lisibles. Touchez le nom abrégé du propriétaire pour le lire en entier. Parcourez les applications avec les flèches, Début et Fin. Un indicateur signale la vérification des droits. WOW Gestion s’installe désormais sans le service d’appel en arrière-plan. Les appels audio et vidéo restent dans WOW Chat.",
+    "ru": "Счётчики команды и приложений стали нагляднее. Нажмите на сокращённое имя владельца, чтобы прочитать его целиком. Выбирайте приложение стрелками или клавишами Home и End. При проверке прав появляется индикатор. Приложение управления теперь устанавливается без фоновой службы вызовов. Голосовые и видеозвонки доступны в WOW Chat."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-13.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-14.apk"
 }
