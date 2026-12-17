@@ -273,7 +273,9 @@
       plan.append(line,appStrip,summary,feedback,controls,log);
       body.append(identity,plan);
     }else body.append(identity,line,summary,feedback,controls,log);
-    if(management&&activated&&actor.role==='owner'&&root.WOWStatusSettings){
+    // A device notification opens only the approval screen. Back closes it,
+    // so no status or reward controls should start requests behind that screen.
+    if(management&&activated&&actor.role==='owner'&&showDevices!==true&&root.WOWStatusSettings){
       const section=root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
         requestRewards:(action,params)=>{
           assertAuthorized();

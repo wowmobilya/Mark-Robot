@@ -123,9 +123,14 @@ for(const [engine,app,width,lang,role] of [
           set({busy:false,canTest:true,feedback:'testQueued'});
         }};
     });
+    const hiddenReads=[];
+    if(management)page.on('request',req=>{
+      if(req.method()==='POST'&&new URL(req.url()).pathname==='/wow-chat-status')hiddenReads.push(req.postDataJSON().action);
+    });
     if(app==='accounting')await page.evaluate(()=>WFWorkerDevices.open());
     else await activate(action('review'));
     await dialog.locator('.wf-worker-card').waitFor();await capture('panel');
+    if(management)assert.equal(await dialog.locator('.wow-status-control').count(),0);
     assert.equal(await dialog.locator('.wf-worker-code').textContent(),'12A3BC');
     assert.equal(await dialog.locator('.wf-worker-details img').count(),0);
     assert.equal(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
@@ -252,6 +257,7 @@ for(const [engine,app,width,lang,role] of [
     await activate(dialog.locator('[data-command=back]'));
     if(management){
       await dialog.waitFor({state:'detached'});
+      assert.deepEqual(hiddenReads,[],'A device approval must not fetch unrelated status settings');
       assert.deepEqual(errors,[]);return;
     }
     await dialog.getByText('Fixture',{exact:true}).waitFor();
