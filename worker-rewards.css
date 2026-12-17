@@ -94,6 +94,8 @@ html[data-wf-chat-app][data-theme=dark] #wfWorkerRewards{
 #wfWorkerRewards .wr-search .wr-icon{position:absolute;inset-inline-start:12px;pointer-events:none}
 #wfWorkerRewards .wr-search input{padding-inline-start:42px}
 #wfWorkerRewards .wr-rows{list-style:none;display:grid;gap:5px}
+/* The segmented control moves the inner page without widening the dock's scroller. */
+#wfWorkerRewards .wr-pages{overflow:clip;overflow-clip-margin:10px}
 #wfWorkerRewards .wr-segments{
   position:relative;isolation:isolate;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   align-self:center;inline-size:min(31rem,calc(100% - 24px));margin:10px 0;padding:4px;

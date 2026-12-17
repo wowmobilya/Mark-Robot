@@ -285,6 +285,17 @@
         request:(action,params)=>client.request('chat.status.'+action,params,{signal:stop.signal,assertAuthorized})});
       if(enhanced&&app!=='chat')body.append(section);else identity.after(section);
     }
+    if(management&&activated&&actor.role==='owner'&&showDevices!==true&&root.WOWCustomerAutomation){
+      const allowed=()=>valid()&&!stop.signal.aborted&&!body.hidden&&client.getSnapshot().offlineVerified!==true;
+      root.WOWCustomerAutomation.mount({body,lang:lang(),icon,signal:stop.signal,active:allowed,
+        api:{request:(action,data)=>{
+          assertAuthorized();
+          if(!allowed()||!['customerAutomation.get','customerAutomation.set'].includes(action))throw Error('ACCESS_DENIED');
+          return client.request(action,{...data,workspaceId},{signal:stop.signal,assertAuthorized:()=>{
+            if(!allowed())throw Error('ACCESS_DENIED');
+          }});
+        }}});
+    }
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);
     doc.body.append(dialog);

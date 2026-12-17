@@ -1,14 +1,14 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v737-cloud';
+const CACHE_NAME = 'wow-furniture-v738-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
   './management/status-settings.js?v=736',
-  './chat/team-card.css?v=727', './subscription-workspace.js?v=737', './subscription-workspace.css?v=736',
-  './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=736', './modules/chat/status.css?v=728',
-  './worker-rewards.js?v=734', './worker-rewards.css?v=734', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=737', './release-notes-browser.js?v=737', './accounts-access.js?v=728', './modules/chat/workspace.js?v=736',
+  './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=738', './subscription-workspace.css?v=736',
+  './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=738', './modules/chat/status.css?v=738',
+  './worker-rewards.js?v=738', './worker-rewards.css?v=738', './modules/chat/settings.js?v=722',
+  './app-updates.js?v=738', './release-notes-browser.js?v=738', './accounts-access.js?v=728', './modules/chat/workspace.js?v=738',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=736', './install-guide.js?v=728', './ui-motion.css?v=721',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -502,6 +502,7 @@ const urlsToCache = [
   './modules/chat/call-ui.css?v=712',
   './modules/chat/call-directory.css?v=726',
   './modules/communications/core.js?v=676',
+  './modules/communications/whatsapp.js?v=738',
   './modules/communications/workspace.js?v=678',
   './modules/communications/styles.css?v=1',
   './modules/finance/entry.js?v=732',

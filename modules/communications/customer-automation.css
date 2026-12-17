@@ -1,0 +1,68 @@
+/* Keep the management workspace's palette, switch geometry and one scroll area. */
+#wfSubscriptionDialog .wow-customer-automation {
+  border:1px solid var(--sub-line);border-radius:20px;background:var(--card,#fff);
+  padding:10px 12px;overflow-wrap:anywhere;line-height:1.5;text-align:start
+}
+.wow-customer-automation summary {
+  display:flex;align-items:center;gap:10px;min-block-size:46px;color:var(--sub-ink);
+  font-weight:700;font-size:.95rem;cursor:pointer;touch-action:manipulation
+}
+.wow-customer-automation summary::-webkit-details-marker {display:none}
+.wow-customer-automation summary::after {
+  content:'';margin-inline-start:auto;margin-inline-end:6px;flex:none;width:8px;height:8px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+.wow-customer-automation[open] > summary::after,.wca-setup[open] > summary::after {transform:rotate(225deg)}
+.wca-setup {padding-inline:12px;border-radius:14px;background:var(--owner-tint)}
+.wca-setup[open] {padding-block-end:12px}
+.wca-setup a {
+  display:flex;align-items:center;min-block-size:46px;color:var(--sub-ink);font-size:.9rem;font-weight:700;
+  text-decoration:underline;text-underline-offset:3px;touch-action:manipulation
+}
+.wca-setup a:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+#wfSubscriptionDialog .wca-setup p:last-child {margin-block-start:10px;font-weight:600}
+.wow-customer-automation [role=status] {font-weight:700;color:var(--sub-ink)}
+.wca-panel,.wca-name,.wca-list {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.wca-panel {padding-block:6px}
+.wca-search {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wca-search input {flex:1 1 14rem;min-inline-size:0}
+.wca-panel input {
+  box-sizing:border-box;font:inherit;font-size:1rem;color:inherit;min-block-size:46px;width:100%;
+  border-radius:12px;background:var(--input,var(--card));border:1px solid var(--sub-line);padding:8px 12px
+}
+.wca-panel input::placeholder {color:var(--owner-copy);opacity:1}
+.wca-channels {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px;margin-block-end:8px}
+#wfSubscriptionDialog .wca-channels .wf-sub-button {justify-content:space-between;text-align:start;min-inline-size:0}
+.wca-channels small,.wca-name bdi+bdi {display:block;color:var(--owner-copy);font-size:.84rem}
+.wca-track {
+  flex:none;display:flex;align-items:center;padding:3px;border-radius:16px;width:40px;height:20px;
+  background:color-mix(in srgb,var(--owner-copy) 44%,#4a3d38);box-sizing:content-box
+}
+.wca-track::before {content:'';width:20px;height:20px;background:white;border-radius:50%}
+.wca-channels [aria-checked=true] .wca-track {background:var(--sub-accent)}
+.wca-channels [aria-checked=true] .wca-track::before {transform:translateX(20px)}
+.wow-customer-automation[dir=rtl] [aria-checked=true] .wca-track::before {transform:translateX(-20px)}
+.wca-person,.wca-actions,.wca-prompt,.wca-pager {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wca-person {border-top:1px solid var(--sub-line);padding-block-start:8px}
+.wca-pager {justify-content:space-between}
+.wca-name {flex:1 1 12rem;min-inline-size:0;gap:1px;font-weight:650}
+.wca-name bdi {justify-self:start;max-inline-size:100%}
+.wca-actions {flex:1 1 18rem}
+#wfSubscriptionDialog .wca-actions .wf-sub-button {padding:6px 9px;font-size:.84rem;flex:auto;min-inline-size:0}
+#wfSubscriptionDialog .wow-customer-automation :is([aria-pressed=true],[aria-checked=true]) {
+  background:var(--owner-tint);color:var(--sub-ink);border-color:var(--sub-ink)
+}
+.wca-actions [aria-pressed=true]::before {content:'✓';font-weight:800}
+.wca-prompt {flex:1 1 100%;padding:10px;border-radius:14px;background:var(--owner-tint);font-size:.9rem}
+.wca-prompt span {flex-basis:100%}
+#wfSubscriptionDialog .wca-prompt button:first-of-type {background:var(--sub-accent);color:var(--wow-on-primary,#fff)}
+#wfSubscriptionDialog .wow-customer-automation button:disabled {cursor:default}
+#wfSubscriptionDialog .wow-customer-automation :is(input,summary,button):focus-visible {outline:2px solid var(--sub-ink);outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .wow-customer-automation summary::after,
+  html:not([data-wf-motion=reduced]) .wca-track::before {transition:transform var(--wf-turn-time,120ms) ease-out}
+}
+@media (forced-colors:active) {
+  .wca-track {outline:1px solid ButtonText}
+  .wca-track::before {background:ButtonText}
+}

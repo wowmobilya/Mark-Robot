@@ -511,7 +511,8 @@
     send.disabled=disabled||long||text===item.comment;
     const erase=!text&&!!item.comment;
     send.title=t(erase?'erase':'submit');send.setAttribute('aria-label',send.title);
-    send.replaceChildren(icon(erase?'remove':item.feedbackMessage==='saved'&&send.disabled?'done':'send'));
+    const glyph=erase?'remove':item.feedbackMessage==='saved'&&send.disabled?'done':'send';
+    if(send.firstElementChild?.dataset.symbol!==glyph)send.replaceChildren(icon(glyph));
     message.classList.toggle('ws-confirmed',!long&&item.feedbackMessage==='saved');
     const label=long?t('limit'):item.feedbackMessage?t(item.feedbackMessage):'';
     if(message.textContent!==label)message.textContent=label;
@@ -558,7 +559,7 @@
    updateFeedback=update;update();
    return ()=>!box.hidden&&(item.sending||item.draft!==undefined||document.activeElement===field||box.querySelector('button:focus-visible'));
   }
-  function viewer(item,queue=null){
+  function viewer(item,queue=null,direction=0){
    if(!enabled||!connected())return sync();
    if(!live(item)||!items.includes(item))return list(t('expired'));
    returnId=item.id;
@@ -576,7 +577,7 @@
    if(item.caption){const caption=el('p',null,item.caption);caption.dir='auto';copy.append(caption);}
    const move=offset=>{
     if(!valid(version))return;
-    if(rows[position+offset])viewer(rows[position+offset],queue);
+    if(rows[position+offset])viewer(rows[position+offset],queue,offset);
     else if(offset>0)list();
    };
    const prev=button('previous',()=>move(-1),'previous',true),next=button('next',()=>move(1),'next',true);
@@ -627,26 +628,54 @@
    function gestures(){
     const forward=right=>right===(dialog.dir==='ltr')?1:-1;
     stage.onpointerdown=e=>{
-     if(!e.isPrimary||e.button!==0||(!media.isConnected&&!stage.hasAttribute('aria-busy')))return;
+     if(held||!e.isPrimary||e.button!==0||(!media.isConnected&&!stage.hasAttribute('aria-busy')))return;
      const box=stage.getBoundingClientRect();
      if(video&&e.clientY>box.bottom-72)return;
-     held={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),resume:video&&!media.paused};
-     if(held.resume)media.pause();
      stage.setPointerCapture(e.pointerId);
+     held={id:e.pointerId,x:e.clientX,y:e.clientY,box,time:e.timeStamp,axis:null,track:!reduced(),resume:video&&!media.paused,
+      anchorX:e.clientX,anchorTime:e.timeStamp,lastX:e.clientX,lastTime:e.timeStamp};
+     if(held.resume)media.pause();
+    };
+    function axis(dx,dy){
+     if(!held.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=9)held.axis=Math.abs(dx)>Math.abs(dy)*1.25?'x':'y';
+     return held.axis;
+    }
+    stage.onpointermove=e=>{
+     if(!held||held.id!==e.pointerId)return;
+     const dx=e.clientX-held.x;
+     if(axis(dx,e.clientY-held.y)!=='x')return;
+     // Use a recent window so a brief flick still works after holding to pause.
+     if(e.timeStamp-held.anchorTime>90){
+      held.anchorX=held.lastX;held.anchorTime=held.lastTime;
+     }
+     held.lastX=e.clientX;held.lastTime=e.timeStamp;
+     if(!held.track)return;
+     const blocked=!position&&forward(dx<0)<0;
+     const limit=Math.max(1,held.box.width*(blocked ? .08 : .5));
+     const shift=limit*Math.tanh(dx*(blocked ? .28 : 1)/limit);
+     if(!media.hasAttribute('data-dragging'))media.setAttribute('data-dragging','');
+     media.style.setProperty('--ws-drag','translateX('+shift+'px)');
     };
     function release(e){
-     if(!held||held.id!==e.pointerId||!valid(version))return;
-     const {x,y,time,resume}=held;held=null;
-     const dx=e.clientX-x,dy=e.clientY-y,box=stage.getBoundingClientRect();
-     if(e.type==='pointerup'&&Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)return move(forward(dx<0));
-     if(e.type==='pointerup'&&performance.now()-time<270&&Math.hypot(dx,dy)<14){
+     if(!held||held.id!==e.pointerId)return;
+     const {x,y,box,time,resume,anchorX,anchorTime}=held;
+     const dx=e.clientX-x,dy=e.clientY-y,locked=axis(dx,dy);held=null;
+     media.removeAttribute('data-dragging');media.style.removeProperty('--ws-drag');
+     if(!valid(version)||document.hidden)return;
+     let offset=0;
+     if(e.type==='pointerup'&&locked==='x'){
+      const speed=(e.clientX-anchorX)*Math.sign(dx)/Math.max(1,e.timeStamp-anchorTime);
+      if(Math.abs(dx)>=48||Math.abs(dx)>=20&&speed>=.45)offset=forward(dx<0);
+     }else if(e.type==='pointerup'&&!locked&&e.timeStamp-time<270){
       const fraction=(x-box.left)/box.width;
-      if(!video||fraction<.3||fraction>.7)return move(forward(fraction>.5));
-      if(resume)return;
-      if(media.isConnected)media.play().catch(()=>{});
-      return;
+      if(!video||fraction<.3||fraction>.7)offset=forward(fraction>.5);
+      else{
+       if(!resume&&media.isConnected)media.play().catch(()=>{});
+       return;
+      }
      }
-     if(resume&&!document.hidden)media.play().catch(()=>{});
+     if(offset>0||offset<0&&position>0)return move(offset);
+     if(resume&&media.isConnected)media.play().catch(()=>{});
     }
     stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
    }
@@ -681,14 +710,19 @@
      }
      checkSeen=seen;
      media.onerror=unavailable;
+     const showMedia=()=>{
+      stage.removeAttribute('aria-busy');
+      if(direction&&!held&&!reduced())root.WFNavigationMotion?.reveal?.(media,direction);
+      direction=0;
+     };
      const started=()=>{
       if(!currentItem()||!media.isConnected)return;
-      stage.removeAttribute('aria-busy');ready=true;seen();updateFeedback?.();
+      showMedia();ready=true;seen();updateFeedback?.();
      };
      if(video){
       media.controls=true;media.playsInline=true;media.preload=reduced()?'metadata':'auto';
       media.setAttribute('aria-label',item.caption||item.name);
-      media.onloadeddata=()=>stage.removeAttribute('aria-busy');
+      media.onloadeddata=showMedia;
       media.onplaying=started;
      }else{
       media.alt=item.caption||item.name;media.referrerPolicy='no-referrer';media.fetchPriority='high';media.decoding='async';

@@ -288,12 +288,44 @@
     let homeSection='standings',rosterOffset=0,filtersOpen=false,closeVideo;
     if(segments){
       segments.hidden=true;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
+      const forward=dialog.dir==='rtl'?-1:1;
+      const activePane=()=>body.querySelector('.wr-pages')?.lastElementChild;
+      let motion;
+      function slide(node,x){
+        motion?.cancel();motion=null;
+        if(!node||!x||doc.hidden||isStill())return;
+        const frames={translate:[x+'px 0','0px 0']};
+        motion=root.WFNavigationMotion?.play?.(node,frames,155,[.18,.72,.28,1])||
+          node.animate?.(frames,{duration:155,easing:'cubic-bezier(.18,.72,.28,1)'});
+        const running=motion,done=()=>{if(motion===running)motion=null;};
+        running?.finished?.then(done,done);
+      }
       function select(id){
-        if(!check()||!atHome()||!board?.enabled||homeSection===id)return;
+        if(!check()||!atHome()||closeVideo||!board?.enabled||homeSection===id)return;
         if(homeSection==='standings')rosterOffset=body.scrollTop;
-        const notice=status.textContent;
-        homeSection=id;renderBoard();status.textContent=notice;
-        if(id==='standings')body.scrollTop=rosterOffset;
+        const roster=body.querySelector('.wr-standings');
+        homeSection=id;
+        // Keep only the current board's team list. Every refresh, preview and
+        // account change replaces the page. Never park a private balance.
+        if(roster){
+          markHome();
+          if(id==='mine'){
+            roster.hidden=true;
+            roster.querySelector('[data-reward-action=videoGuide]')?.remove();
+            renderMine(board.rows.find(row=>row.accountId===board.selfId),roster.parentNode);
+          }else{
+            const mine=body.querySelector('.wr-mine');
+            if(photos)for(const face of mine.querySelectorAll('.wr-avatar'))photos.unobserve(face);
+            mine.remove();
+            roster.querySelector('.wr-tools').append(videoButton(true));
+            roster.hidden=false;
+          }
+        }else{
+          const notice=status.textContent;
+          renderBoard();status.textContent=notice;
+        }
+        body.scrollTop=id==='standings'?rosterOffset:0;
+        slide(activePane(),(id==='mine'?1:-1)*forward*24);
         segments.querySelector('[data-reward-section="'+id+'"]').focus({preventScroll:true});
       }
       for(const id of ['standings','mine']){
@@ -304,8 +336,11 @@
       header.after(segments);
       // A separate drag surface outside the dock's .wr-content swipe region.
       let drag,swiped=false;
-      const forward=dialog.dir==='rtl'?-1:1;
-      function release(){
+      function release(settle=true){
+        if(drag?.offset!==undefined){
+          drag.pane.style.removeProperty('translate');
+          if(settle&&drag.offset&&drag.pane.isConnected)slide(drag.pane,drag.offset);
+        }
         drag=null;segments.style.removeProperty('--wr-slide');delete segments.dataset.dragging;
       }
       segments.addEventListener('keydown',event=>{
@@ -316,9 +351,9 @@
       });
       segments.addEventListener('pointerdown',event=>{
         release();swiped=false;
-        if(event.button!==0||!event.isPrimary||!atHome())return;
+        if(event.button!==0||!event.isPrimary||!atHome()||closeVideo)return;
         drag={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,
-          from:homeSection,width:(segments.clientWidth-8)/2,still:isStill()};
+          from:homeSection,width:(segments.clientWidth-8)/2,still:isStill(),pane:activePane()};
       });
       segments.addEventListener('pointermove',event=>{
         if(!drag||event.pointerId!==drag.id)return;
@@ -328,11 +363,16 @@
           swiped=true;
           if(Math.abs(dx)<1.5*dy)return release();
           segments.setPointerCapture(drag.id);
-          if(!drag.still)segments.dataset.dragging='';
+          if(!drag.still){motion?.cancel();motion=null;segments.dataset.dragging='';}
         }
         if(drag.still)return;
+        if(!drag.pane?.isConnected||drag.from!==homeSection||!atHome()||closeVideo)return release(false);
         const shift=Math.max(0,Math.min(drag.width,(drag.from==='mine'?drag.width:0)+dx*forward));
         segments.style.setProperty('--wr-slide',shift*forward+'px');
+        // Move only the inner page. The chat dock owns the outer scroll surface.
+        const offset=(shift-(drag.from==='mine'?drag.width:0))*forward;
+        drag.offset=-Math.sign(offset)*Math.min(28,Math.abs(offset)*.38);
+        drag.pane.style.translate=drag.offset+'px 0';
       });
       segments.addEventListener('pointerup',event=>{
         if(!drag||event.pointerId!==drag.id)return;
@@ -342,16 +382,21 @@
         const flick=event.pointerType!=='mouse'&&distance>=14&&elapsed<=120&&distance>=elapsed*.16;
         const horizontal=distance>=dy*1.5&&(distance>=25||flick);
         swiped=swiped||horizontal||dy>=8;
-        release();
-        if(horizontal&&from===homeSection)select(dx>0?'mine':'standings');
+        const next=dx>0?'mine':'standings';
+        const commit=horizontal&&from===homeSection&&next!==from&&drag.pane===activePane();
+        release(!commit);
+        if(commit)select(next);
         // Some touch browsers suppress the compatibility click after a rapid drag.
         if(!swiped&&event.pointerType==='touch'){
           const tab=event.target.closest('[data-reward-section]:enabled');
           if(tab){swiped=true;select(tab.dataset.rewardSection);}
         }
       });
-      segments.addEventListener('pointercancel',release);
-      segments.addEventListener('lostpointercapture',event=>{if(event.target===segments)release();});
+      segments.addEventListener('pointercancel',()=>release());
+      segments.addEventListener('lostpointercapture',event=>{if(event.target===segments&&drag?.id===event.pointerId)release();});
+      const interrupt=()=>{release(false);motion?.cancel();motion=null;};
+      doc.addEventListener('visibilitychange',interrupt,{signal});
+      signal.addEventListener('abort',interrupt,{once:true});
       segments.addEventListener('click',event=>{
         if(swiped&&event.detail){event.preventDefault();event.stopPropagation();}
         swiped=false;
@@ -1098,9 +1143,9 @@
         }
       };
     }
-    function renderMine(self){
+    function renderMine(self,host){
       const shell=el('section','layout'),summary=el('div','aside'),guide=el('div','card');
-      shell.classList.add('wr-mine');shell.append(summary,guide);body.append(shell);
+      shell.classList.add('wr-mine');shell.append(summary,guide);host.append(shell);
       if(!self){
         guide.append(el('h3','',t('guide')),videoButton(),el('p','',t('rules')));
         const person=root.WFAccountAccess?.actor?.();
@@ -1172,9 +1217,11 @@
     function renderBoard(){
       page(null,t('title'));
       const self=board.rows.find(r=>r.accountId===board.selfId);
-      if(chat&&board.enabled&&homeSection==='mine'){renderMine(self);return;}
+      const host=chat&&board.enabled?el('div','pages'):body;
+      if(host!==body)body.append(host);
+      if(chat&&board.enabled&&homeSection==='mine'){renderMine(self,host);return;}
       const shell=el('div','layout'),aside=el('div','aside'),main=el('section','card');
-      body.append(shell);shell.append(aside,main);
+      host.append(shell);shell.append(aside,main);
       if(!board.enabled){
         shell.classList.add('wr-paused');main.remove();
         aside.append(hero(t('title'),t('off'),t('rules')));

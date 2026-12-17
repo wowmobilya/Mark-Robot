@@ -78,7 +78,9 @@ test('only confirmed views enable feedback, reactions preserve unsent text and c
  assert(await action('like').isDisabled());
  await page.evaluate(()=>finishView());
  const field=page.locator('textarea');
+ const sendIcon=await action('submit').locator('svg').elementHandle();
  await field.fill('  draft text  ');
+ assert(await sendIcon.evaluate(icon=>icon.isConnected));
  await page.keyboard.press('ArrowRight');
  assert.equal(await page.locator('h2').innerText(),'ليلى أحمد');
  await action('like').tap();
@@ -394,6 +396,69 @@ test('post validates media, retries with one request id and guards stale media r
  await page.evaluate(()=>{authorized=false;finish({url:'https://media.test/storage/v1/object/sign/wow-chat-status/status/test.png',mime:'image/png'});});
  assert.equal(await page.locator('dialog').count(),0);
  assert.equal(await page.evaluate(()=>requests.some(r=>r.action==='view')),false);
+});
+test('touch drag tracks only the media, honors motion preferences, reverses and flicks',async t=>{
+ const page=await feedbackPage(t);
+ await page.addScriptTag({path:path.resolve(__dirname,'../vendor/motion-15.0.2/dom-mini.js')});
+ await page.addScriptTag({path:path.resolve(__dirname,'../ui-navigation-motion.js')});
+ await page.locator('[data-group=fresh]').first().tap();
+ await page.waitForFunction(()=>document.querySelector('.ws-stage img')?.naturalWidth);
+ const touch=await page.context().newCDPSession(page);
+ const point=(type,x,timestamp)=>touch.send('Input.dispatchTouchEvent',{type,timestamp,touchPoints:x==null?[]:[{x,y:220}]});
+ const media=page.locator('.ws-stage img');
+ const origin=(await media.boundingBox()).x;
+ const nav=await page.locator('.ws-nav').boundingBox();
+ for(const preference of ['reduce','app','normal']){
+  await page.emulateMedia({reducedMotion:preference==='reduce'?'reduce':'no-preference'});
+  await page.evaluate(pref=>document.documentElement.dataset.wfMotion=pref==='app'?'reduced':'normal',preference);
+  await point('touchStart',300);await point('touchMove',210);
+  const dx=(await media.boundingBox()).x-origin;
+  if(preference==='normal')assert(dx<-40,'image must follow the finger before release');
+  else assert.equal(dx,0);
+  assert.deepEqual(await page.locator('.ws-nav').boundingBox(),nav);
+  assert.equal(await page.evaluate(()=>requests.filter(r=>r.action==='media').length),1);
+  if(preference==='normal'){await point('touchMove',300);await point('touchEnd');}
+  else await point('touchCancel');
+  assert.equal(await page.locator('h2').textContent(),'ليلى أحمد');
+ }
+ await page.mouse.move(300,220);await page.mouse.down();
+ await page.mouse.move(295,260);await page.mouse.move(150,260);await page.mouse.up();
+ assert.equal(await page.locator('h2').textContent(),'ليلى أحمد','vertical intent stays locked');
+ await page.mouse.move(300,220);await page.mouse.down();await page.mouse.move(195,220);
+ await page.locator('.ws-stage').dispatchEvent('pointercancel',{pointerId:1,isPrimary:true});
+ await page.mouse.up();
+ await page.waitForFunction(()=>document.querySelector('.ws-stage img').getBoundingClientRect().x===document.querySelector('.ws-stage').getBoundingClientRect().x);
+ assert.equal(await page.locator('h2').textContent(),'ليلى أحمد');
+ // Identical travel with controlled event times distinguishes a flick from a slow drag.
+ const start=Date.now()/1000;
+ await point('touchStart',300,start);await point('touchMove',260,start+.18);await point('touchEnd',null,start+.24);
+ assert.equal(await page.locator('h2').textContent(),'ليلى أحمد');
+ await point('touchStart',300,start+.3);await point('touchMove',260,start+.33);await point('touchEnd',null,start+.34);
+ assert.equal(await page.locator('h2').textContent(),'مالك الشركة');
+});
+test('first video resumes after a blocked swipe or tap and respects manual pause and native controls',async t=>{
+ const page=await setup(t);
+ await page.route('https://media.test/**',r=>r.fulfill({contentType:'video/webm',path:path.resolve(__dirname,'fixtures/one-second-pattern.webm')}));
+ await page.evaluate(()=>{rows.shift();show('en');});
+ await page.locator('[data-action=video]').tap();
+ const media=page.locator('video[src]');
+ await media.evaluate(video=>{video.loop=true;return video.play();});
+ const paused=()=>media.evaluate(video=>video.paused);
+ const stage=page.locator('.ws-stage');
+ await stage.tap({position:{x:40,y:120}});
+ assert.equal(await paused(),false);
+ await page.mouse.move(90,200);await page.mouse.down();
+ assert.equal(await paused(),true);
+ await page.mouse.move(260,200);await page.mouse.up();
+ assert.equal(await paused(),false);
+ await media.evaluate(video=>video.pause());
+ await stage.tap({position:{x:40,y:120}});
+ assert.equal(await paused(),true);
+ const box=await stage.boundingBox();
+ await page.mouse.move(70,box.y+box.height-25);await page.mouse.down();
+ assert.equal(await stage.evaluate(node=>node.hasPointerCapture(1)),false);
+ await page.mouse.up();
+ assert.equal(await page.locator('h2').textContent(),'أحمد محمود');
 });
 test('video is not counted until playback starts',async t=>{
  const page=await setup(t);

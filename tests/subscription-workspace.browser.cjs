@@ -67,6 +67,13 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       const data=req.postDataJSON(),{action}=data;calls.push(action);
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
+      if(management&&action==='customerAutomation.get'){
+        assert.equal(role,'owner');assert.equal(denied,false);
+        assert.equal(req.headers().authorization,'Bearer fixture');assert.equal(u.pathname,'/wow-cloud');
+        assert.deepEqual(data,{workspaceId,action});
+        return route.fulfill({json:{ok:true,revision:0,whatsapp:false,sms:false,
+          providers:{whatsapp:false,sms:false},customers:[]}});
+      }
       if(management&&action.startsWith('workerRewards.')){
         assert.equal(role,'owner');assert.equal(denied,false);
         assert.equal(req.headers().authorization,'Bearer fixture');
@@ -170,6 +177,14 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         await dialog.getByText('Fixture plan').waitFor();
         assert.equal(await dialog.locator('select').inputValue(),key);
         if(key==='chat'){
+          const automation=dialog.locator('.wow-customer-automation');
+          assert.equal(calls.includes('customerAutomation.get'),false);
+          await activate(automation.locator(':scope > summary'));
+          await automation.locator('[role=switch]:disabled').first().waitFor();
+          assert.equal(await automation.locator('[role=switch]:disabled').count(),2);
+          assert.equal(calls.filter(x=>x==='customerAutomation.get').length,1);
+          assert.equal(calls.includes('customerAutomation.set'),false);
+          await activate(automation.locator(':scope > summary'));
           const panel=dialog.locator('.wow-status-control');
           const feature=key=>panel.locator('[data-feature='+key+']');
           const toggle=key=>feature(key).locator('[role=switch]');

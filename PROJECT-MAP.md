@@ -68,7 +68,7 @@
 | تنزيل مرفقات واو شات | [جسر الحفظ على الهاتف](modules/chat/phone-files.js) · [اختبارات الملفات](tests/chat-phone-files.browser.cjs) |
 | تجهيز البروفورما في واو شات | [جدول الفريق وصلاحيات المالك](modules/chat/proforma.js) · [المساعد المحلي](modules/chat/prep-assistant.js) · [ثبات البنود وسحب المنح](supabase/modules/chat-proforma-v2.sql) · [دليل التثبيت والتحقق](docs/wow-chat/README.md) · [العرض المتجاوب](modules/chat/proforma.css) · [التحقّق من الطلب والصورة](supabase/functions/wow-cloud/modules/chat-proforma.mjs) · [صلاحيات التجهيز والكميات المستقلة عن الفاتورة](supabase/modules/chat-proforma.sql) · [اختبار الفصل بين الشركات](tests/chat-proforma.test.mjs) · [اختبار الهاتف والجدول](tests/chat-proforma.browser.cjs) · [حماية المسودات ودمجها](tests/chat-drafts.browser.cjs) |
 | محتويات المحادثة | [بحث الرسائل وتصفيتها](modules/chat/thread-reader.js) · [اختبار المحادثة](tests/chat-thread-reader.browser.cjs) |
-| الفواتير | [أدوات معاينة الصفحات](invoice-preview.js) · [اختبار المعاينة](tests/invoice-dialog-polish.browser.cjs) |
+| الفواتير | [أدوات معاينة الصفحات](invoice-preview.js) · [مراسلة الزبون عبر واتساب](modules/communications/whatsapp.js) · [تحكّم المالك](modules/communications/customer-automation.js) · [تجهيز القنوات](docs/customer-automation.md) · [التحقق والحجز](supabase/modules/customer-automation.sql) · [اختبار المعاينة](tests/invoice-dialog-polish.browser.cjs) |
 | البحث الشامل | [الترتيب والفلاتر والبحث المحفوظ](global-search.js) · [اختبار مسار البحث](tests/global-search.browser.cjs) |
 | الحسابات والمالية | [المالية](modules/finance/) · [دخول العملاء](modules/customer-auth/) |
 | معرض المنتجات | [المعرض](modules/gallery/) |

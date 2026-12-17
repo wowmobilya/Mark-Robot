@@ -103,7 +103,8 @@
     "modules/founder-contact.sql",
     "modules/founder-contact-push.sql",
     "modules/team-entry.sql",
-    "modules/rewards-guide.sql"
+    "modules/rewards-guide.sql",
+    "modules/customer-automation.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

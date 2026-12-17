@@ -6608,7 +6608,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="subscription-workspace.css?v=736">
 <link rel="stylesheet" href="chat/team-card.css?v=727">
 <link rel="stylesheet" href="worker-devices.css?v=726">
-<link rel="stylesheet" href="worker-rewards.css?v=734">
+<link rel="stylesheet" href="worker-rewards.css?v=738">
 <link rel="stylesheet" href="worker-reward-entry.css?v=703">
 <script src="accounts-policy.js?v=450" defer></script>
 <script src="accounts-data-policy.js?v=1" defer></script>
@@ -6677,7 +6677,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <script src="accounts-settings.js?v=685" defer></script>
 <script src="member-apps.js?v=685" defer></script>
 <script src="worker-devices.js?v=726" defer></script>
-<script src="worker-rewards.js?v=734" defer></script>
+<script src="worker-rewards.js?v=738" defer></script>
 <script src="worker-reward-entry.js?v=736" defer></script>
 <link rel="stylesheet" href="management/dashboard.css?v=726">
 <script>
@@ -6692,7 +6692,9 @@ if(window.WFAndroidEdition?.management){
 <script src="management/dashboard.js?v=726" defer></script>
 <script src="order-mail.js?v=711" defer></script>
 <script src="management/status-settings.js?v=736" defer></script>
-<script src="subscription-workspace.js?v=737" defer></script>
+<link rel="stylesheet" href="modules/communications/customer-automation.css?v=738">
+<script src="modules/communications/customer-automation.js?v=738" defer></script>
+<script src="subscription-workspace.js?v=738" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=685" defer></script>
 <script src="support-settings.js?v=390" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
@@ -6815,10 +6817,10 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/chat/proforma.js?v=728" defer></script>
 <script src="modules/chat/phone-files.js?v=672" defer></script>
 <script src="modules/chat/camera.js?v=684" defer></script>
-<link rel="stylesheet" href="modules/chat/status.css?v=728">
+<link rel="stylesheet" href="modules/chat/status.css?v=738">
 <script src="modules/chat/status-transport.js?v=728" defer></script>
-<script src="modules/chat/status.js?v=736" defer></script>
-<script src="modules/chat/workspace.js?v=736" defer></script>
+<script src="modules/chat/status.js?v=738" defer></script>
+<script src="modules/chat/workspace.js?v=738" defer></script>
 <script src="modules/chat/entry.js?v=725" defer></script>
 <link rel="stylesheet" href="modules/chat/styles.css?v=728">
 <link rel="stylesheet" href="modules/chat/camera.css?v=684">
@@ -6839,6 +6841,7 @@ if(window.WFAndroidEdition?.management){
  <link rel="stylesheet" href="modules/chat/call-ui.css?v=723">
  <link rel="stylesheet" href="modules/chat/call-directory.css?v=726">
 <script src="modules/communications/core.js?v=676" defer></script>
+<script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=678" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
 <script src="modules/finance/entry.js?v=732" defer></script>
@@ -6878,9 +6881,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=737" defer data-release="737"></script>
+<script src="app-updates.js?v=738" defer data-release="738"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=737" defer data-surface="main" data-release="737"></script>
+<script src="release-notes-browser.js?v=738" defer data-surface="main" data-release="738"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -10246,14 +10249,17 @@ document.addEventListener('gesturestart', function (e) {
 });
 
 // منع التكبير عند محاولة استخدام أكثر من إصبع على الشاشة
-document.addEventListener('touchstart', function(e) {
+if(window.WFMarkChatApp||window.WFAndroidEdition?.management||['accounting','showroom'].includes(window.WFBusinessApp)){
+  // The four standalone apps can scroll without waiting for a main-thread touchstart.
+  document.documentElement.style.touchAction='pan-x pan-y';
+}else document.addEventListener('touchstart', function(e) {
   if (e.touches.length > 1 && !e.target.closest?.('#page-cad.active :is(.cad-board,.cad-orbit-surface,.cad-wardrobe-product-stage)')) {
     e.preventDefault();
   }
 }, { passive: false });
 
 // تحسين التمرير على التابلت: لا نستخدم touchmove/touchend غير passive على كامل الصفحة.
-// منع التكبير يبقى مفعّلاً عبر viewport + gesturestart + multi-touch touchstart.
+// التطبيقات المستقلة تستخدم touch-action، وتبقى إيماءات التصميم في التطبيق الكامل.
 
 
 // 1. منع التكبير باستخدام لوحة المفاتيح (Ctrl + / Ctrl -)
@@ -15845,6 +15851,7 @@ function renderCo(){
 
     </div>`;
   }).join('');
+  window.WFWhatsApp?.customers(grid,visibleClients,S.lang);
 }
 
 
@@ -18643,7 +18650,7 @@ function previewInvoice(showModal=true){
   const totalPaidUSD=(window.WFBusinessLedger?.deposit(depositUSD,S.currentInvPayments,S.editInvId?S.invoices.find(i=>i.id===S.editInvId):null)??depositUSD)+paymentsTotal;
   const remainingUSD=WFBusinessLedger.balance(grandUSD,totalPaidUSD,S.lang).dueUSD;
   const inv={
-    id:S.editInvId||'preview',invNo:S.editInvId ? (S.invoices.find(i=>i.id===S.editInvId)?.invNo || getAutoInvNo(S.invType)) : getAutoInvNo(S.invType),
+    id:S.editInvId||'preview',companyId:co?.id,invNo:S.editInvId ? (S.invoices.find(i=>i.id===S.editInvId)?.invNo || getAutoInvNo(S.invType)) : getAutoInvNo(S.invType),
     companyName:co?.name||'—',companyLogo:co?.logo||null,
     buyerName:co?.buyerName||'',country:co?.country||'',province:co?.province||'',city:co?.city||'',
     companyType:S.invType,currency:cur,tier:S.invTier,payMethod:S.invPayMethod,
@@ -28766,6 +28773,14 @@ window.WF_EXCEL_NOTICE_V12=true;
 #wfUnifiedShareOverlay .wf13-format-state{font-size:9px;color:var(--muted);text-align:center;margin-top:8px;min-height:14px;font-weight:650}
 #wfUnifiedShareOverlay .wf13-review-key{margin-top:11px;padding:9px 11px;border-radius:12px;background:linear-gradient(135deg,rgba(229,62,62,.055),rgba(200,169,110,.055));border:1px dashed rgba(229,62,62,.22);font-size:9.5px;color:var(--text2);line-height:1.55;text-align:center}
 #wfUnifiedShareOverlay .wf13-review-key b{color:#c53030}
+:is(#coGrid,#wfUnifiedShareOverlay) .wf-wa-action{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;min-height:44px;min-width:0;max-width:100%;background:var(--gold-light);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation}
+:is(#coGrid,#wfUnifiedShareOverlay) .wf-wa-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(#coGrid,#wfUnifiedShareOverlay) .wf-wa-action:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+#wfUnifiedShareOverlay .wf-wa-row{grid-column:1/-1;display:grid;gap:6px;min-width:0}
+#wfUnifiedShareOverlay .wf-wa-note{color:var(--text2);font-size:13px;line-height:1.55;text-align:start}
+#wfUnifiedShareOverlay .wf-wa-action bdi{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#wfUnifiedShareOverlay .wf13-action{min-width:0;overflow-wrap:anywhere;touch-action:manipulation}
+#wfUnifiedShareOverlay .wf13-action strong{font-size:12px}
 @media(max-width:600px){#wfUnifiedShareOverlay .wf-share-choices{grid-template-columns:1fr!important}#wfUnifiedShareOverlay .wf13-action{min-height:54px}}
 </style>
 <script id="wf-v13-review-copy-workflow">
@@ -28778,6 +28793,8 @@ const _wf13ExcelBuilder=(typeof wfMakeExcelLayoutWorkbook==='function')?wfMakeEx
 
 function q(id){return document.getElementById(id)}
 function invoice(){
+  if(q('wfUnifiedShareOverlay')?.getAttribute('aria-hidden')==='false'&&WF13.inv)return _lastPreviewInv;
+  if(q('page-create-invoice')?.classList.contains('active')&&!q('pdfModal')?.classList.contains('open'))return S.invItems?.length?previewInvoice(false):null;
   try{if(typeof wfRefreshCurrentPreview==='function')wfRefreshCurrentPreview()}catch(_){ }
   if(typeof _lastPreviewInv!=='undefined'&&_lastPreviewInv)return _lastPreviewInv;
   try{if(typeof S!=='undefined'&&S.invItems?.length&&typeof previewInvoice==='function'){previewInvoice(false);if(_lastPreviewInv)return _lastPreviewInv}}catch(_){ }
@@ -28789,7 +28806,7 @@ function invoiceLang(inv){
 }
 function uiLang(){
   const v=((typeof S!=='undefined'&&S.lang)||document.documentElement.lang||'ar').toLowerCase();
-  return v==='ar'||v==='tr'||v==='en'?v:'ar';
+  return ['ar','tr','en','fr','ru'].includes(v)?v:'ar';
 }
 function copy(L){
   const D={
@@ -28834,6 +28851,7 @@ function buildModal(inv){
       </div>
       <div class="wf13-format-state" id="wf13ExcelState">${T.ready}</div>
     </div>`;
+  window.WFWhatsApp?.invoice(choices,inv,L,currentShare);
   const note=q('wfShareNote');if(note){note.className='wf-share-note wf13-review-key';note.innerHTML='<b>'+T.reviewMark+' — '+T.notFinal+'</b><br>'+T.note;}
 }
 
@@ -28880,15 +28898,35 @@ async function createReviewExcelFile(){
   if(typeof _wfExportTail!=='undefined'){const job=_wfExportTail.catch(()=>{}).then(runner);_wfExportTail=job.then(()=>{},()=>{});return job;}return runner();
 }
 
+function currentShare(){
+  const inv=WF13.inv;
+  if(!inv||_lastPreviewInv!==inv||WF13.scope!==window.WFWhatsApp?.scope()||
+    q('wfUnifiedShareOverlay')?.getAttribute('aria-hidden')!=='false'||
+    !['invoices.view','invoices.export'].every(key=>window.WFAccountAccess?.can?.(key)===true))return false;
+  if(WF13.saved){
+    const latest=S.invoices.find(row=>row.id===inv.id);
+    if(!latest||String(latest.companyId)!==String(inv.companyId)||latest.invNo!==inv.invNo)return false;
+  }
+  return true;
+}
+function readyPdf(button,file,T){
+  setDisabled(button,false);
+  const label=canShare(file)?T.share:T.download;
+  q(button).querySelector('strong').textContent=label+' · '+(button==='wf13PdfReview'?T.review:T.original);
+  if(!canShare(file)){
+    const desc=q(button).closest('.wf13-format-card').querySelector('.wf13-format-desc');
+    desc.textContent=window.WFWhatsApp?.downloadLabel(uiLang())||T.download;
+  }
+  setState('wf13PdfState',T.ready);
+}
 async function preparePdfs(token){
   const inv=invoice(),L=invoiceLang(inv),T=copy(uiLang());setDisabled('wf13PdfOriginal',true);setDisabled('wf13PdfReview',true);setState('wf13PdfState',T.preparing);
   try{
-    const original=await createInvoicePdfFile();if(token!==WF13.token)return;WF13.pdfOriginal=original;setDisabled('wf13PdfOriginal',!canShare(original));
-    setState('wf13PdfState',canShare(original)?T.ready:T.pdfFail);
+    const original=await createInvoicePdfFile();if(token!==WF13.token||!currentShare())return;WF13.pdfOriginal=original;readyPdf('wf13PdfOriginal',original,T);
   }catch(e){console.error('WOW V13 original PDF',e);if(token===WF13.token)setState('wf13PdfState',T.pdfFail);}
   try{
-    const review=await createReviewPdfFile();if(token!==WF13.token)return;WF13.pdfReview=review;setDisabled('wf13PdfReview',!canShare(review));
-    if(canShare(WF13.pdfOriginal)&&canShare(review))setState('wf13PdfState',T.ready+' · '+T.share);
+    if(token!==WF13.token||!currentShare())return;
+    const review=await createReviewPdfFile();if(token!==WF13.token||!currentShare())return;WF13.pdfReview=review;readyPdf('wf13PdfReview',review,T);
   }catch(e){console.error('WOW V13 review PDF',e);if(token===WF13.token)setState('wf13PdfState',T.pdfFail);}
 }
 
@@ -28898,6 +28936,8 @@ window.openUnifiedShareModal=function(e){
   try{e?.preventDefault?.();e?.stopPropagation?.()}catch(_){ }
   const inv=invoice();if(!inv){if(typeof showToast==='function')showToast(copy(uiLang()).noInvoice,'er');return false;}
   WF13.excelFiles.clear();WF13.token++;WF13.pdfOriginal=null;WF13.pdfReview=null;WF13.busyPdf=false;WF13.busyExcel=false;const token=WF13.token;
+  WF13.inv=inv;WF13.scope=window.WFWhatsApp?.scope();
+  WF13.saved=inv.id!=='preview'&&S.invoices.some(row=>row.id===inv.id)&&!q('page-create-invoice')?.classList.contains('active');
   buildModal(inv);show();preparePdfs(token);return true;
 };
 window.closeUnifiedShareModal=function(){hide();return true};
@@ -28914,16 +28954,20 @@ window.shareSavedExcel=function(id,e){return window.wfShareSavedInvoice(id,e)};
 window.wf13ExportAction=async function(kind){
   if(window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
 
-  const inv=invoice(),L=invoiceLang(inv),T=copy(uiLang());if(!inv)return false;
+  if(!currentShare()){hide();showToast(copy(uiLang()).noInvoice,'er');return false;}
+  const inv=WF13.inv,L=invoiceLang(inv),T=copy(uiLang());
   if(kind==='pdf-original'||kind==='pdf-review'){
-    if(WF13.busyPdf)return false;const file=kind==='pdf-review'?WF13.pdfReview:WF13.pdfOriginal;if(!file||!navigator.share)return false;WF13.busyPdf=true;
-    try{await navigator.share({files:[file]});hide();return true;}catch(e){if(e?.name!=='AbortError'&&typeof showToast==='function')showToast(T.pdfFail,'er');return false;}finally{WF13.busyPdf=false;}
+    if(WF13.busyPdf)return false;const file=kind==='pdf-review'?WF13.pdfReview:WF13.pdfOriginal;if(!file)return false;WF13.busyPdf=true;
+    try{
+      if(!canShare(file)){triggerPdfFileDownload(file);return true;}
+      await navigator.share({files:[file]});if(WF13.inv===inv)hide();return true;
+    }catch(e){if(e?.name!=='AbortError'&&typeof showToast==='function')showToast(T.pdfFail,'er');return false;}finally{WF13.busyPdf=false;}
   }
   if(WF13.busyExcel)return false;WF13.busyExcel=true;setDisabled('wf13ExcelOriginal',true);setDisabled('wf13ExcelReview',true);setState('wf13ExcelState',T.downloading);
   try{
     const token=WF13.token, cached=WF13.excelFiles.get(kind);
     const file=cached||(kind==='excel-review'?await createReviewExcelFile():await createInvoiceExcelFile());
-    if(token!==WF13.token||invoice()!==inv||q('wfUnifiedShareOverlay')?.getAttribute('aria-hidden')==='true'||window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
+    if(token!==WF13.token||!currentShare()||invoice()!==inv||q('wfUnifiedShareOverlay')?.getAttribute('aria-hidden')==='true'||window.WFAccountAccess&&!window.WFAccountAccess.allow('invoices.export'))return false;
     if(canShare(file)){
       WF13.excelFiles.set(kind,file);
       if(!cached && navigator.userActivation?.isActive===false){
