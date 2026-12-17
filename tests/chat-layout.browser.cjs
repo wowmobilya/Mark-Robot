@@ -78,19 +78,42 @@ test('room switches retain inbox rows and paint the authorized thread while the 
   assert.equal(await page.evaluate(id=>pendingNavigation.requests.filter(value=>value===id).length,readyId),before);
 
   await page.setViewportSize({width:390,height:844});
+  // Record the actual content animations at creation. Waiting for an animated
+  // parent here would miss fast finishes and reintroduce two overlapping fades.
+  await page.evaluate(()=>{
+    const animate=Element.prototype.animate;
+    window.roomMotion=[];
+    Element.prototype.animate=function(frames,options){
+      const animation=animate.call(this,frames,options);
+      if(this.matches('.wf-chat-thread,.wf-chat-rooms,.wf-chat-main,.wf-chat-side')){
+        roomMotion.push({target:this.classList[0],from:parseFloat(frames.translate[0]),
+          to:parseFloat(frames.translate[1]),duration:options.duration,animation});
+      }
+      return animation;
+    };
+  });
   const back=page.locator('.wf-chat-back');await back.focus();await back.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.dataset.roomId),readyId);
-  assert.equal(await page.locator('.wf-chat-side').evaluate(node=>getComputedStyle(node).animationName),'wf-chat-pane-in');
-  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';});
+  const motions=()=>page.evaluate(()=>roomMotion.map(({target,from,to,duration})=>({target,from,to,duration})));
+  const [out]=await motions();
+  assert.equal(out.target,'wf-chat-rooms');assert.ok(out.from>0&&out.to===0&&out.duration>0&&out.duration<=180);
+  assert.equal(await page.locator('.wf-chat-side').evaluate(node=>getComputedStyle(node).animationName),'none');
   await ready.press('Enter');
-  assert.equal(await page.locator('.wf-chat-main').evaluate(node=>getComputedStyle(node).animationName),'none');
-  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).animationName),'none');
+  const active=await motions();assert.equal(active.length,2);
+  assert.equal(active[1].target,'wf-chat-thread');assert.ok(active[1].from<0&&active[1].to===0);
+  assert.equal(await page.evaluate(()=>roomMotion[0].animation.playState),'idle');
   assert(await back.evaluate(node=>node===document.activeElement));
-  await page.evaluate(()=>{delete document.documentElement.dataset.wfMotion;});
-  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).getPropertyValue('--chat-entry-shift').trim()),'-6px');
-  await page.emulateMedia({reducedMotion:'reduce'});
+  // App preference and system preference each suppress both directions.
+  await page.evaluate(()=>{document.documentElement.dataset.wfMotion='reduced';});
+  await back.press('Enter');await ready.press('Enter');
+  assert.deepEqual(await motions(),active);
   assert.equal(await page.locator('.wf-chat-main').evaluate(node=>getComputedStyle(node).animationName),'none');
-  assert.equal(await page.locator('[data-room-entry]').evaluate(node=>getComputedStyle(node).animationName),'none');
+  assert(await back.evaluate(node=>node===document.activeElement));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>{delete document.documentElement.dataset.wfMotion;});
+  await back.press('Enter');await ready.press('Enter');
+  assert.deepEqual(await motions(),active);
+  assert.equal(await page.locator('.wf-chat-main').evaluate(node=>getComputedStyle(node).animationName),'none');
 });
 test('room managers can replace the default team and group glyphs with scoped photos',async t=>{
   const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
