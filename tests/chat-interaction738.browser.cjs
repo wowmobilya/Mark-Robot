@@ -194,6 +194,39 @@ for(const lang of ['ar','en'])test('WOW Chat root drag tracks the finger and rec
     return [result,live().length];
   });
   assert.deepEqual(taps,[[['status',1],['rooms',1],['status',1],['rooms',1]],0]);
+  // A refreshed row under a moving finger must not eat the remaining events.
+  await send('touchStart',0);await send('touchMove',32);
+  await row.evaluate(node=>{
+    const copy=node.cloneNode(true);node.replaceWith(copy);window.putRowBack=()=>copy.replaceWith(node);
+  });
+  await send('touchMove',108);await send('touchEnd');
+  await p.evaluate(()=>window.putRowBack());
+  assert.equal(await active(),'status','a horizontal swipe survives row replacement');
+  await p.locator('.wf-chat-dock [data-tab=rooms]').tap();
+  assert.equal(await active(),'rooms');
+  // Revalidate without replacing the current list. The latest touch wins.
+  const checking=()=>p.evaluate(()=>{
+    const gate=new Promise(resolve=>window.resumeChat=()=>{window.checkingChat=false;resolve();});
+    window.checkingChat=true;
+    window.WFAccountAccess.isRevalidating=()=>window.checkingChat;
+    window.WFAccountAccess.whenRevalidated=()=>gate;
+  });
+  const resume=()=>p.evaluate(()=>window.resumeChat());
+  const sweep=async()=>{
+    await send('touchStart',0);await send('touchMove',90);await send('touchEnd');
+    assert.equal(await active(),'rooms');
+  };
+  await checking();await sweep();
+  await send('touchStart',0);await send('touchCancel');
+  await resume();assert.equal(await active(),'rooms','a new touch cancels pending navigation');
+  await checking();await sweep();
+  await p.evaluate(()=>{window.allowed=false;window.resumeChat();});
+  assert.equal(await active(),'rooms','a failed permission check cannot switch tabs');
+  await p.evaluate(()=>{window.allowed=true;});
+  await checking();await sweep();await resume();
+  assert.equal(await active(),'status','resume the swipe only when authorized');
+  await p.locator('.wf-chat-dock [data-tab=rooms]').click();
+  assert.equal(await active(),'rooms');
   await p.emulateMedia({reducedMotion:'reduce'});
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await send('touchStart',0);

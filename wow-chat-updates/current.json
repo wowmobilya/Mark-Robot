@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 34,
-  "versionName": "1.0.33",
-  "size": 15663712,
-  "sha256": "e3f1a1b193e1490e00fc674637d0b93a376ee5b45bbe44e5bd9bf09db406ef70",
+  "versionCode": 35,
+  "versionName": "1.0.34",
+  "size": 15667808,
+  "sha256": "ffec027848565d38fea8c45c05b786c62ec1e014f1d1aa2ed66ba481b1763481",
   "notes": {
-    "ar": "صار التنقّل بين أقسام واو شات أسلس عند السحب يمينًا ويسارًا. إذا غيّرت رأيك، اسحب إصبعك باتجاه نقطة البداية قبل رفعه لتبقى في القسم نفسه. ويمكنك لمس التبويب مباشرة أثناء الانتقال.",
-    "en": "Swipe more smoothly between WOW Chat tabs. To stay on the current tab, drag back toward your starting point before lifting your finger. You can also tap another tab during a transition.",
-    "tr": "WOW Chat sekmeleri arasında daha akıcı kaydırın. Aynı sekmede kalmak için parmağınızı kaldırmadan önce başlangıca doğru geri kaydırın. Geçiş sırasında başka bir sekmeye de dokunabilirsiniz.",
-    "fr": "Le balayage entre les onglets de WOW Chat est plus fluide. Pour rester sur le même onglet, revenez vers le point de départ avant de lever le doigt. Vous pouvez aussi toucher un autre onglet pendant la transition.",
-    "ru": "Переходы между вкладками WOW Chat стали плавнее. Чтобы остаться на той же вкладке, перед отпусканием проведите пальцем обратно к началу жеста. Во время перехода можно сразу нажать другую вкладку."
+    "ar": "صار التنقّل بين الأقسام أخفّ مع قوائم المحادثات الكبيرة. عند الرجوع إلى التطبيق، تُنفّذ السحبة بعد تأكيد صلاحية الحساب إذا بقيت على نفس الشاشة.",
+    "en": "Smoother switching with long chat lists. When you return, a swipe can complete after account verification if you stay on the same screen.",
+    "tr": "Uzun sohbet listelerinde sekme geçişleri daha akıcı. Uygulamaya döndüğünüzde aynı ekranda kalırsanız kaydırma işlemi hesap doğrulamasından sonra tamamlanabilir.",
+    "fr": "Navigation plus fluide avec les longues listes de discussions. Au retour, le balayage peut aboutir après vérification du compte si vous restez sur le même écran.",
+    "ru": "Переключение вкладок стало плавнее даже с длинным списком чатов. При возврате в приложение жест может завершиться после проверки учётной записи, если вы остались на том же экране."
   }
 }

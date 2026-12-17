@@ -412,3 +412,12 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
     overscroll-behavior-x:contain;
   }
 }
+
+/* Skip the contents of offscreen inbox rows while preserving their footprint,
+   scroll anchoring and the actual button for keyboard and accessibility. */
+@supports (content-visibility:auto) {
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms > button.wf-chat-room {
+    content-visibility:auto;
+    contain-intrinsic-block-size:auto 76px;
+  }
+}
