@@ -199,9 +199,13 @@
     failed:['تعذّر الحفظ. بقيت البيانات السابقة كما هي؛ حاول مجددًا.','Could not save. Previous data is preserved; try again.','Kaydedilemedi. Önceki veriler korundu; tekrar deneyin.','Enregistrement impossible. Les données précédentes sont conservées ; réessayez.','Не удалось сохранить. Прежние данные сохранены; повторите попытку.']
   };
   const t=key=>copy[key]?.[locales.indexOf(currentLanguage())]||copy[key]?.[1]||key;
+  const businessImages=['accounting','showroom'].includes(window.WFBusinessApp)?{
+    coffee_table:'assets/galeri-tr/orta-card.webp',side_table:'assets/galeri-tr/inventory-3.webp',
+    dresser:'assets/galeri-tr/dresuar-card.webp',tv_table:'assets/galeri-tr/tv-card.webp'
+  }:null;
   const initialImages={};
   for(const item of defaults){
-    const source=own(window.WF_CATEGORY_IMAGES,item.id)?window.WF_CATEGORY_IMAGES[item.id]:temporaryImages[item.id].url;
+    const source=own(window.WF_CATEGORY_IMAGES,item.id)?window.WF_CATEGORY_IMAGES[item.id]:businessImages?.[item.id]||temporaryImages[item.id].url;
     initialImages[item.id]=cleanImage(source)||'';
   }
   const manager=createManager({getState:state,read:()=>dbGet('settings','main'),write:value=>dbPut('settings',value),
@@ -480,7 +484,7 @@
     const credits=create('details','wf-category-credits');credits.append(text('summary','imageSources'));
     const creditList=create('ul');
     for(const source of Object.values(temporaryImages)){const item=create('li'),link=create('a','',source.site+' · '+source.product);link.href=source.source;link.target='_blank';link.rel='noopener noreferrer';item.append(link);creditList.append(item);}
-    credits.append(creditList);panel.append(heading,list,form,status,credits);content.append(panel);
+    credits.append(creditList);credits.hidden=Boolean(businessImages);panel.append(heading,list,form,status,credits);content.append(panel);
     nameField.addEventListener('input',()=>{
       if(!draft.id&&!draft.labels[draft.sourceLanguage]&&nameField.value.trim()){draft.sourceLanguage=editingLanguage;nameField.required=true;}
       rememberFields();draft.origins[editingLanguage]='manual';if(editingLanguage===draft.sourceLanguage)scheduleTranslations();drawTranslations();});

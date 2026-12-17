@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.44",
-  "versionCode": 45,
-  "sha256": "8299e63e22a9c1b4f9abce7a8202054f780baf88b2565d4fd6c1713a9d03ef4b",
-  "size": 53288237,
-  "url": "/business-updates/releases/mark-showroom-45.apk",
+  "versionName": "1.0.45",
+  "versionCode": 46,
+  "sha256": "63a4ef6d4ba554f8e05ce5e3b6785002332ab96d88fae07c6c5daa5c033d7e8b",
+  "size": 93570357,
+  "url": "/business-updates/releases/mark-showroom-46.apk",
   "channel": "test",
   "notes": {
-    "en": "Switch between details and actions inside customer, product and invoice cards. Try six app colours, choose the print colour from the proforma preview, and share or save PDF and Excel. Headers adapt to phone and tablet screens.",
-    "ar": "بدّل بين التفاصيل والأزرار داخل بطاقات العملاء والمنتجات والفواتير. اختر من ستة ألوان للتطبيق وحدّد لون الطباعة من معاينة البروفرمة. شارك ملفات PDF وExcel أو نزّلها. تتكيف أزرار الأقسام مع الهاتف والتابلت.",
-    "tr": "Müşteri, ürün ve fatura kartlarında bilgi ve işlemler arasında geçiş yapın. Altı uygulama renginden birini seçin. Proforma önizlemesinden baskı rengini belirleyin. PDF ve Excel dosyalarını paylaşın veya indirin. Başlıklar telefon ve tablet ekranına uyum sağlar.",
-    "fr": "Passez des détails aux actions dans les fiches clients, produits et factures. Choisissez parmi six couleurs et adaptez la couleur d’impression dans l’aperçu de la pro forma. Partagez ou téléchargez les PDF et fichiers Excel. Les en-têtes s’adaptent au téléphone et à la tablette.",
-    "ru": "Переключайте сведения и действия в карточках клиентов, товаров и счетов. Выбирайте один из шести цветов приложения и цвет печати при просмотре проформы. Делитесь PDF и Excel или скачивайте их. Панели подстраиваются под экран телефона и планшета."
+    "en": "Android installs the interface, typefaces, document tools, gallery artwork and audio with the app. Extra files open from your device as needed. First sign-in, syncing and fresh data still need a connection.",
+    "ar": "يثبّت أندرويد الواجهة والخطوط وأدوات المستندات وصور المعرض والأصوات مع التطبيق. تُقرأ الملفات الإضافية من جهازك عند الحاجة. يتطلب الدخول الأول والمزامنة وجلب البيانات الجديدة اتصالًا.",
+    "tr": "Android arayüzü, yazı tiplerini, belge araçlarını, galeri görsellerini ve sesleri uygulamayla birlikte yükler. Ek dosyalar gerektiğinde cihazdan açılır. İlk giriş, eşitleme ve yeni veriler için bağlantı gerekir.",
+    "fr": "Sur Android, l’interface, les polices, les outils de documents, les visuels et les sons sont installés avec l’application. Les fichiers sont lus localement à la demande. La première connexion, la synchronisation et les nouvelles données nécessitent Internet.",
+    "ru": "На Android интерфейс, шрифты, инструменты документов, изображения галереи и звуки устанавливаются с приложением. Дополнительные файлы загружаются с устройства по мере необходимости. Для первого входа, синхронизации и новых данных нужна сеть."
   }
 }

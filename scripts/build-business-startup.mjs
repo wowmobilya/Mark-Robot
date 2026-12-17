@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -109,7 +110,7 @@ function compact(html, read, files, generated, release) {
 }
 
 // APK assets only. Do not mirror the project tree, a WebView cache or a logged-in session.
-export function buildBusinessStartup(root, chat=false) {
+export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
 
   let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   if(chat){
@@ -124,6 +125,8 @@ export function buildBusinessStartup(root, chat=false) {
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
     throw Error('Mismatched application and worker');
+  // Only a signed, bundled Android entry may bypass the browser precache.
+  if(!chat)html=html.replace('defer data-release="'+release+'"','defer data-release="'+release+'" data-wow-pack="1"');
   const files=new Set(['index.html','developer-portrait.jpg','chat/fonts/alexandria.woff2','chat/fonts/manrope.woff2']);
   for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)) {
     const url=m[1].replace(/^\.\//,'');
@@ -178,6 +181,28 @@ export function buildBusinessStartup(root, chat=false) {
     }
     index['/'+url]=offsets.get(file);
   }
+  // Keep secondary assets out of the resident bootstrap. Each allowlisted URL
+  // points to an immutable APK asset. No directory scanning or session cache.
+  if(!chat){
+    const extras=JSON.parse(fs.readFileSync(path.join(root,'scripts/business-local-assets.json'),'utf8'));
+    const mime={...types,'.ttf':'font/ttf','.pfb':'application/octet-stream','.wasm':'application/wasm',
+      '.mp3':'audio/mpeg','.tflite':'application/octet-stream','.bcmap':'application/octet-stream',
+      '.txt':'text/plain','.md':'text/plain'};
+    for(const [file,versions] of Object.entries(extras)){
+      const license=/^(?:LICENSE|NOTICE|CREDITS)(?:[_.-]|$)/.test(path.basename(file));
+      const ext=path.extname(file)||(license?'.txt':'');
+      if(!Object.hasOwn(mime,ext)||!file.split('/').every(x=>/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(x))||
+        !Array.isArray(versions)||!versions.every(v=>typeof v==='string'&&/^\d+(?:\.\d+)*$/.test(v)))
+        throw Error('Unreviewed asset '+file);
+      const urls=[file,...versions.map(v=>file+'?v='+v)].map(x=>'/'+x).filter(x=>!Object.hasOwn(index,x));
+      if(!urls.length)continue;
+      const bytes=read(file);
+      if(bytes.length>16*1024*1024)throw Error('Oversized secondary asset '+file);
+      const key='wow-static/'+createHash('sha256').update(bytes).digest('hex')+ext;
+      lazy.set(key,bytes);
+      for(const url of urls)index[url]=[mime[ext],key,bytes.length];
+    }
+  }
   const header=Buffer.from(JSON.stringify(index)),length=Buffer.alloc(4);
   length.writeUInt32BE(header.length);
   return Buffer.concat([length,header,...data]);
@@ -187,7 +212,17 @@ if (process.argv[1] && fs.realpathSync(process.argv[1])===fs.realpathSync(fileUR
   const root=process.env.WOW_BUSINESS_PUBLIC_ROOT||path.resolve(path.dirname(process.argv[1]),'..');
   const chat=process.argv[3]==='chat';
   const out=chat?path.resolve(process.argv[2],'wow-workspace.pack'):path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
-  const pack=buildBusinessStartup(root,chat);
+  const lazy=new Map();
+  const pack=buildBusinessStartup(root,chat,lazy);
+  if(!chat){
+    const dir=path.join(path.dirname(out),'wow-static');
+    fs.mkdirSync(dir,{recursive:true});
+    for(const [name,bytes] of lazy)fs.writeFileSync(path.join(path.dirname(out),name),bytes);
+    for(const name of fs.readdirSync(dir)){
+      if(/^[0-9a-f]{64}\.[a-z0-9]{1,16}$/.test(name)&&!lazy.has('wow-static/'+name))fs.unlinkSync(path.join(dir,name));
+    }
+    console.log('On-demand APK assets',lazy.size,Array.from(lazy.values()).reduce((n,b)=>n+b.length,0));
+  }
   fs.mkdirSync(path.dirname(out),{recursive:true});
   fs.writeFileSync(out,pack);
   console.log('Public WOW launch resources',pack.length);

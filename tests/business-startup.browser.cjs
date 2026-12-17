@@ -8,16 +8,27 @@ let data;
 async function startup(){
   if(data)return data;
   const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
-  const pack=buildBusinessStartup(path.resolve(__dirname,'..')),base=4+pack.readUInt32BE();
+  const lazy=new Map();
+  const pack=buildBusinessStartup(path.resolve(__dirname,'..'),false,lazy),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=731']);
   for(const file of ['modules/finance/workspace.js?v=732',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
+  assert(lazy.size>500);
+  for(const url of ['/assets/mark-face.svg','/app-icon-192.png?v=224','/assets/mark-section/chat.webp',
+    '/product-labels.css?v=733','/modules/chat/emoji-data-18.json','/assets/gallery/wow-ambient-v1.mp3',
+    '/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf','/vendor/mediapipe-call-1/vision_bundle.mjs']){
+    assert.match(index[url][1],/^wow-static\/[0-9a-f]{64}\./);
+  }
+  for(const url of ['/product-labels.css?v=734','/app-icon-192.png?v=224&token=private','/api','/platform/index.html'])assert(!index[url]);
   assert(!index['/sw.js']&&!index['/business-updates/accounting.json']);
   return data=key=>{
     if(!Object.hasOwn(index,key))return null;
     const [contentType,offset,length]=index[key];
+    if(typeof offset==='string'){
+      const body=lazy.get(offset);assert.equal(body?.length,length,key);return {contentType,body};
+    }
     return {contentType,body:pack.subarray(base+offset,base+offset+length)};
   };
 }
@@ -112,14 +123,21 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     const get=await startup();
     const b=await engine.launch();t.after(()=>b.close());
     const errors=[],missing=[];
-    const p=await b.newPage({serviceWorkers:'block',isMobile:true,hasTouch:true,viewport:{width:380,height:800}});
+    const p=await b.newPage({userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 MarkBusiness/1.1 AndroidBusiness/1',isMobile:true,hasTouch:true,viewport:{width:380,height:800}});
+    await p.addInitScript(()=>{
+      window.swCalls={register:0,retired:0};
+      Object.defineProperty(navigator,'serviceWorker',{value:{controller:null,addEventListener(){},
+        register:async()=>{swCalls.register++;throw Error('unnecessary worker')},
+        getRegistration:async()=>({scope:location.origin+'/',active:{scriptURL:location.origin+'/sw.js'},unregister:async()=>{swCalls.retired++;return true}})
+      }});
+    });
     p.setDefaultTimeout(15000);
     p.on('pageerror',err=>errors.push(err.message));
     await p.route('**/*',r=>{
       const u=new URL(r.request().url());
       const saved=u.origin===origin&&r.request().method()==='GET'&&get(u.pathname==='/'+app+'/'?'/index.html':u.pathname+u.search);
       if(saved)return r.fulfill(saved);
-      if(['stylesheet','script'].includes(r.request().resourceType()))missing.push(u.pathname);
+      if(u.origin===origin&&/\.(?:js|mjs|css|wasm|json|svg|png|jpg|webp|woff2|mp3|webmanifest)$/.test(u.pathname))missing.push(u.pathname+u.search);
       return r.abort('internetdisconnected');
     });
     await p.goto(origin+'/'+app+'/',{waitUntil:'commit'});
@@ -143,6 +161,9 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
       await import('/cashboxes.mjs?v=731');
       return [window.WFBusinessApp,window.WFCloudClient.isRemoteMode(),document.documentElement.dataset.wfAccountState,!!window.WFFinanceCore];
     }),[app,true,'locked',true]);
+    await p.waitForFunction(()=>swCalls.retired===1);
+    await p.evaluate(async()=>{window.dispatchEvent(new Event('online'));await window.WFAppUpdates.check()});
+    assert.deepEqual(await p.evaluate(()=>swCalls),{register:0,retired:1});
     assert.deepEqual(missing,[]);
     assert.deepEqual(errors,[]);
   });

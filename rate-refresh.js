@@ -177,7 +177,7 @@
   if(pending)return pending;
   const manual=Boolean(S.settings.manualUsdTry||S.settings.manualUsdEur);
   const current=fx.normalizeSource(S.rateSource);
-  if(options.background && (options.hasSaved||S.rateHasSaved||S.rateTime||current||manual))return Promise.resolve(false);
+  if(options.background && (root.navigator?.onLine===false||options.hasSaved||S.rateHasSaved||S.rateTime||current||manual))return Promise.resolve(false);
   if(!options.choice && (manual||current?.mode==='manual')){
    panel?.open();return Promise.resolve(false);
   }
