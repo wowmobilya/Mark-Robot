@@ -14,6 +14,8 @@ async function app(t) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== 'https://proforma.test') return route.abort();
+    // WebKit also routes in-memory files. Let the browser resolve its own blob.
+    if (url.protocol === 'blob:') return route.continue();
     const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
     if (!file.startsWith(root + path.sep)) return route.abort();
     try { return await route.fulfill({path:file}); }
