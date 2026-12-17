@@ -342,16 +342,29 @@ async function scroll(p,top){
   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
 }
 
-function seedAttention(){
+async function seedAttention(){
   const day=WOWStatementCore.today();
   const date=n=>new Date(Date.parse(day+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
-  S.companies=[{id:'client',name:'تجربة واو'},{id:'client2',name:'عميل تجريبي'}];
+  const companies=[{id:'client',name:'تجربة واو'},{id:'client2',name:'عميل تجريبي'}];
   const bill=(id,n,extra={})=>({id,companyId:'client',invNo:id,regDate:date(-50),grandTotal:110,currency:'USD',deliveryDate:date(n),...extra});
-  S.invoices=[bill('D1',-12,{paymentDueDate:date(-8)}),bill('D2',-10,{paymentDueDate:date(0)}),bill('D3',-2),bill('D4',-1),bill('D5',-1),
+  const invoices=[bill('D1',-12,{paymentDueDate:date(-8)}),bill('D2',-10,{paymentDueDate:date(0)}),bill('D3',-2),bill('D4',-1),bill('D5',-1),
     bill('Today',0,{dueDate:date(3)}),bill('Finished',-3,{delivered:true,dueDate:date(-1),companyId:'client2'}),
     bill('Void',-7,{cancelled:true,paymentDueDate:date(-4)}),bill('Later',3),bill('Missing',1,{deliveryDate:'',dueDate:''})];
-  S.payments=[{id:'pay',invoiceId:'D1',companyId:'client',date:day,currency:'USD',amountUSD:20},
+  const payments=[{id:'pay',invoiceId:'D1',companyId:'client',date:day,currency:'USD',amountUSD:20},
     {id:'settled',invoiceId:'Finished',companyId:'client2',date:day,currency:'USD',amountUSD:110}];
+  // A delayed refresh can read the fixture between individual invoice writes.
+  // Seed the isolated browser database atomically before exposing the rows in memory.
+  const records={companies,invoices,payments},connection=await initDB();
+  await new Promise((resolve,reject)=>{
+    const tx=connection.transaction(Object.keys(records),'readwrite');
+    tx.oncomplete=resolve;
+    tx.onabort=()=>reject(tx.error||new Error('Unable to seed reminder records'));
+    for(const [store,rows] of Object.entries(records)){
+      const target=tx.objectStore(store);
+      for(const row of rows)target.put(row);
+    }
+  });
+  Object.assign(S,records);
   window.dispatchEvent(new Event('wf-cloud-session-change'));
 }
 for(const [engine,app,width,routes] of apps){
