@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 33,
-  "versionName": "1.0.32",
-  "size": 15565408,
-  "sha256": "3939e88cec3db3b5b66561db7a7f57b451932157412a9fbae7b72eb0fd971a6a",
+  "versionCode": 34,
+  "versionName": "1.0.33",
+  "size": 15663712,
+  "sha256": "e3f1a1b193e1490e00fc674637d0b93a376ee5b45bbe44e5bd9bf09db406ef70",
   "notes": {
-    "ar": "إذا أخفى صاحب الشركة «الحالات» أو «الجوائز»، يختفي التبويب من الشريط السفلي وتتوزع التبويبات الباقية على المساحة المتاحة. يعود التبويب بعد استعادة صلاحية الوصول والمزامنة. لا يتغيّر رصيد نقاطك أو قواعد المكافآت.",
-    "en": "When the company owner hides Status or Rewards, the remaining tabs fill the space on the bottom bar. Each tab returns once access is restored and synced. Your points balance and reward rules stay the same.",
-    "tr": "Şirket sahibi Durum veya Ödüller sekmesini gizlediğinde alt çubuktaki diğer sekmeler boşluğu doldurur. Erişim geri verilip ayarlar eşitlendiğinde sekme geri gelir. Puan bakiyen ve ödül kuralları değişmez.",
-    "fr": "Quand le propriétaire de l’entreprise masque l’onglet Statuts ou Prix, les autres onglets occupent l’espace libre dans la barre du bas. Chaque onglet réapparaît après le rétablissement de l’accès et la synchronisation. Ton solde de points et les règles des récompenses restent les mêmes.",
-    "ru": "Если владелец компании скрывает вкладку «Статусы» или «Награды», остальные вкладки занимают свободное место на нижней панели. Вкладка вернётся после восстановления доступа и синхронизации. Баланс баллов и правила получения наград не меняются."
+    "ar": "صار التنقّل بين أقسام واو شات أسلس عند السحب يمينًا ويسارًا. إذا غيّرت رأيك، اسحب إصبعك باتجاه نقطة البداية قبل رفعه لتبقى في القسم نفسه. ويمكنك لمس التبويب مباشرة أثناء الانتقال.",
+    "en": "Swipe more smoothly between WOW Chat tabs. To stay on the current tab, drag back toward your starting point before lifting your finger. You can also tap another tab during a transition.",
+    "tr": "WOW Chat sekmeleri arasında daha akıcı kaydırın. Aynı sekmede kalmak için parmağınızı kaldırmadan önce başlangıca doğru geri kaydırın. Geçiş sırasında başka bir sekmeye de dokunabilirsiniz.",
+    "fr": "Le balayage entre les onglets de WOW Chat est plus fluide. Pour rester sur le même onglet, revenez vers le point de départ avant de lever le doigt. Vous pouvez aussi toucher un autre onglet pendant la transition.",
+    "ru": "Переходы между вкладками WOW Chat стали плавнее. Чтобы остаться на той же вкладке, перед отпусканием проведите пальцем обратно к началу жеста. Во время перехода можно сразу нажать другую вкладку."
   }
 }
