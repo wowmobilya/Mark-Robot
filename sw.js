@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v745-cloud';
+const CACHE_NAME = 'wow-furniture-v746-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=719',
@@ -8,7 +8,7 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=738', './subscription-workspace.css?v=736',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=738', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=738', './worker-rewards.css?v=738', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=745', './release-notes-browser.js?v=745', './accounts-access.js?v=728', './modules/chat/workspace.js?v=743',
+  './app-updates.js?v=746', './release-notes-browser.js?v=746', './accounts-access.js?v=728', './modules/chat/workspace.js?v=743',
   './modules/chat/styles.css?v=728', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=743', './install-guide.js?v=728', './ui-motion.css?v=743',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=726', './subscription-entry.js?v=728', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
@@ -882,7 +882,7 @@ const urlsToCache = [
   './branding-settings.css?v=1',
   './company-identity.js?v=282',
   './company-identity.css?v=5',
-  './color-picker.js?v=1',
+  './color-picker.js?v=2',
   './color-picker.css?v=1',
   './cart-page.js?v=627',
   './cart-page.css?v=1',
@@ -999,7 +999,7 @@ const urlsToCache = [
   './app-icon-192.png',
   './app-icon-512.png',
   './account-statement-core.js?v=744',
-  './account-statement.js?v=745',
+  './account-statement.js?v=746',
   './statement-delivery.js?v=1',
   './mark-invoice.js?v=267',
   './assets/prayer/makkah-sai-excerpt.mp3',
@@ -1015,7 +1015,7 @@ const urlsToCache = [
   './assets/galeri-tr/tv-slide.webp',
   './assets/galeri-tr/orta-slide.webp',
   './assets/galeri-tr/dresuar-slide.webp',
-  './account-statement.css?v=745',
+  './account-statement.css?v=746',
   'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
   'https://h.top4top.io/p_3861refg81.png'
 ];

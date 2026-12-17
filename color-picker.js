@@ -185,9 +185,12 @@
     syncAll();
     if(previous.opener?.isConnected&&!previous.opener.closest('[inert]'))previous.opener.focus({preventScroll:true});
   }
+  // Some WebKit ports expose a declared color input as a text control.
+  // The shared picker still owns its formatting and validation.
+  const isColorInput=input=>input?.type==='color'||input?.matches?.('input[type="color"]');
   function open(input,options={}){
     if(typeof input==='string')input=doc.getElementById(input);
-    if(!input||input.type!=='color'||input.disabled||!input.isConnected)return false;
+    if(!isColorInput(input)||input.disabled||!input.isConnected)return false;
     if(session)finish(false);
     enhance(input);
     const opening=normalizeHex(input.value)||'#000000',visual=safeVisualPreview(input);
@@ -249,7 +252,7 @@
   // Programmatic .click() and associated label clicks use the same themed UI.
   doc.addEventListener('click',event=>{
     let input=event.target.closest?.('input[type="color"]');
-    if(!input){const label=event.target.closest?.('label');if(label?.control?.type==='color')input=label.control;}
+    if(!input){const label=event.target.closest?.('label');if(isColorInput(label?.control))input=label.control;}
     if(!input)return;event.preventDefault();event.stopImmediatePropagation();open(input);
   },true);
   doc.addEventListener('close',event=>{if(session&&event.target!==dialog&&event.target.contains?.(session.input))finish(false);},true);

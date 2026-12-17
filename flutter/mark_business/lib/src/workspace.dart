@@ -44,6 +44,12 @@ const _dismissSurface = r'''(()=>{
     else if(modal.dispatchEvent(new Event('cancel',{cancelable:true})))modal.close();
     return true;
   }
+  // Filters rebuild statement controls and can leave focus on body.
+  const statement=['wfsaPreview','wfsa'].map(id=>document.getElementById(id)).find(el=>el&&!el.hidden&&visible(el));
+  if(statement){
+    const active=statement.contains(document.activeElement)?document.activeElement:statement;
+    return !active.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  }
   const active=document.activeElement||document.body;
   if(!active.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})))return true;
   const sheet=document.querySelector('#wfAccountLock:not([hidden]) [data-wow-panel] .wf-entry-sheet-close:not([hidden])');

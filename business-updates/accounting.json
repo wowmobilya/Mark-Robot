@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.46",
-  "versionCode": 47,
-  "sha256": "554acd046f94be30a447a1f9d0211ce4c1dbf18816d2b89af062c674a4c1b826",
-  "size": 53274985,
-  "url": "/business-updates/releases/mark-accounting-47.apk",
+  "versionName": "1.0.47",
+  "versionCode": 48,
+  "sha256": "87098ad5e52d4f6e97daed5aa01cc51f4b7b4fec5a3249534fe9ccdc3d782a09",
+  "size": 53276285,
+  "url": "/business-updates/releases/mark-accounting-48.apk",
   "channel": "test",
   "notes": {
-    "en": "Statement fields are spaced and aligned to fit the screen. Print and signature settings are separate from sharing actions. Invalid date ranges now block export and sharing.",
-    "ar": "تباعدت حقول كشف الحساب وصارت تتوزّع حسب عرض الشاشة. فصلنا إعدادات الطباعة والتوقيع عن أزرار المشاركة، وأوقفنا التصدير عند وجود خطأ في التواريخ.",
-    "tr": "Ekstre alanlarının aralıkları ve hizası ekrana göre ayarlanır. Yazdırma ve imza ayarları paylaşım düğmelerinden ayrıldı. Geçersiz tarih aralıklarında dışa aktarma ve paylaşım engellenir.",
-    "fr": "Les champs du relevé s’alignent et s’espacent selon l’écran. Les réglages d’impression et de signature sont séparés des boutons de partage. Une période invalide bloque l’export et le partage.",
-    "ru": "Поля выписки выровнены с учётом ширины экрана. Настройки печати и подписей отделены от кнопок отправки. При неверном периоде экспорт и отправка недоступны."
+    "en": "Statements now match your app in light and dark mode. Filter icons, clearer balances and print settings make the form easier to scan. Your selected print color is preserved.",
+    "ar": "صار كشف الحساب يتناسق مع ألوان التطبيق في الوضعين الفاتح والداكن. أضفنا رموزًا للفلاتر ووضّحنا الرصيد وخيارات الطباعة، وبقي لون الكشف الذي تختاره محفوظًا.",
+    "tr": "Hesap ekstresi açık ve koyu modda uygulamanın renklerine uyum sağlar. Filtre simgeleri, bakiye ve baskı ayarları daha anlaşılır. Seçtiğiniz baskı rengi korunur.",
+    "fr": "Les relevés reprennent les couleurs de l’application en mode clair et sombre. Les filtres ont des icônes et le solde et les réglages d’impression sont plus lisibles. La couleur d’impression choisie est conservée.",
+    "ru": "Цвета выписки теперь соответствуют светлой и тёмной темам приложения. Значки упрощают выбор фильтров, а баланс и настройки печати стали нагляднее. Выбранный цвет печати сохраняется."
   }
 }

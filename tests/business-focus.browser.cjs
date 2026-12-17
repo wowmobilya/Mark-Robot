@@ -335,3 +335,55 @@ for(const [engine,app,languages] of [[chromium,'accounting',['ar','fr','ru']],[w
   assert.deepEqual(errors,[]);
  });
 }
+
+// Verify the real app palette in both themes and a separate statement ink.
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+ test(app+' statement palette and print choice',{timeout:45000},async t=>{
+  const {p,errors}=await open(t,engine,app,390,860,'ar');
+  async function show(){
+   await p.evaluate(()=>wfOpenStatement('c0'));
+   const options=p.locator('#wfsa .wsa-print-options');
+   if(!await options.evaluate(el=>el.open))await options.locator('summary').tap();
+  }
+  await show();
+  const ink=p.locator('#wfsaInk'),sample=p.locator('#wfsaPaper');
+  const swatch=()=>sample.evaluate(el=>el.style.getPropertyValue('--ink'));
+  await ink.selectOption('original');
+  assert.ok(await swatch());
+  for(const theme of ['light','dark']){
+   await p.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
+   await p.waitForFunction(()=>{
+    const pane=document.querySelector('#wfsa'),styles=getComputedStyle(pane);
+    const color=sel=>getComputedStyle(pane.querySelector(sel)).backgroundColor;
+    const rgb=styles.getPropertyValue('--wow-accent').trim().slice(1).match(/../g).map(n=>parseInt(n,16));
+    const css=color('.wsa-current');
+    const bg=css.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)*(css.startsWith('color(')?255:1));
+    const dark=document.documentElement.dataset.theme==='dark';
+    return color('.wsa-head .wsa-primary')==='rgb('+rgb.join(', ')+')'&&
+     bg.every(n=>dark?n<130:n>160)&&color('.wsa-current')===color('[data-default-layout]:disabled');
+   });
+   assert.equal(await p.locator('#wfsa .wsa-caption svg[aria-hidden=true]').count(),6);
+   assert.equal(await p.locator('#wfsa').evaluate(el=>el.scrollWidth<=el.offsetWidth+1&&
+    [...el.querySelectorAll('.wsa-filters label,.wsa-print-options')].every(n=>{
+     const r=n.getBoundingClientRect();
+     return r.left>=0&&r.right<=innerWidth;
+    })),true);
+  }
+  await ink.selectOption('custom');
+  const picker=p.locator('#wfsaCustom');
+  async function choose(value){
+   await p.locator('#wfsaCustomPicker').tap();
+   await p.locator('#wfColorHex').fill(value);
+   await p.locator('.wf-color-apply').tap();
+  }
+  await choose('#21445d');
+  assert.equal((await swatch()).replaceAll(' ',''),'rgb(33,68,93)');
+  await choose('#87462c');
+  const custom=await swatch();
+  await p.locator('#wfsa [data-action=close]').tap();
+  await show();
+  assert.equal(await picker.inputValue(),'#87462c');
+  assert.equal(await swatch(),custom);
+  assert.deepEqual(errors,[]);
+ });
+}
