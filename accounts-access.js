@@ -120,7 +120,9 @@
     const node=make('span','wf-login-flag');node.setAttribute('aria-hidden','true');
     const flag=doc.querySelector('.wf-language-card[data-language="'+lang+'"] .wf-flag');
     if(flag){const copy=flag.cloneNode(true);copy.removeAttribute('role');copy.removeAttribute('aria-label');copy.removeAttribute('data-wf-ui-aria-label');node.append(copy);}
-    else node.textContent=({ar:'🇸🇾',en:'🇬🇧',tr:'🇹🇷',fr:'🇫🇷',ru:'🇷🇺'})[lang];
+    else if(lang==='ar'){
+      const image=make('img','wf-flag');image.alt='';image.src='/assets/country-flags/sy.svg';node.append(image);
+    }else node.textContent=({en:'🇬🇧',tr:'🇹🇷',fr:'🇫🇷',ru:'🇷🇺'})[lang];
     return node;
   }
   function languagePicker(){

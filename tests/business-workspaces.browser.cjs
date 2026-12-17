@@ -249,3 +249,41 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     assert.deepEqual(errors,[]);
   });
 }
+
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+ test(app+' drawer follows a finger, cancels and preserves the current section',async t=>{
+  const {p,errors}=await open(t,engine,app,360,false);
+  await go(p,'companies');
+  const drawer=p.locator('#sidebar');
+  const handle=p.locator('#page-companies .wf-section-menu');
+  const slide=(loc,dx,dy=0,cancel=false)=>loc.evaluate((el,[dx,dy,cancel])=>{
+    const panel=document.getElementById('sidebar');
+    const send=(name,x,y)=>{
+      const event=new Event('touch'+name,{bubbles:true,cancelable:true});
+      const point={identifier:3,clientX:x,clientY:y};
+      Object.assign(event,{touches:[point],changedTouches:[point]});
+      el.dispatchEvent(event);
+    };
+    send('start',150,210);
+    send('move',150+dx,210+dy);
+    const box=panel.getBoundingClientRect();
+    const result=[panel.hasAttribute('data-wf-sliding'),Math.round(box.width-new DOMMatrixReadOnly(getComputedStyle(panel).transform).m41),getComputedStyle(panel).visibility];
+    send(cancel?'cancel':'end',150+dx,210+dy);
+    return result;
+  },[dx,dy,cancel]);
+  assert.equal((await slide(handle,5,90))[0],false);
+  assert.deepEqual(await slide(handle,-96,0,true),[true,96,'visible']);
+  await drawer.waitFor({state:'hidden'});
+  assert.deepEqual(await slide(handle,128),[true,128,'visible']);
+  await p.locator('#sidebar.open').waitFor();
+  await drawer.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  assert.equal((await slide(drawer,40,0,true))[0],true);
+  await p.locator('#sidebar.open').waitFor();
+  const width=await drawer.evaluate(el=>el.getBoundingClientRect().width);
+  assert.deepEqual(await slide(drawer,98),[true,Math.round(width-98),'visible']);
+  await drawer.waitFor({state:'hidden'});
+  assert.equal(await p.locator('.page.active').getAttribute('id'),'page-companies');
+  assert.equal(await p.locator('[data-wf-sliding]').count(),0);
+  assert.deepEqual(errors,[]);
+ });
+}

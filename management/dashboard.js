@@ -10,6 +10,8 @@
     inbox:['مراسلة المؤسس','Contact founder','Kurucuya yaz','Contacter le fondateur','Связаться с основателем'],
     alerts:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'],
     apps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
+    showName:['عرض الاسم الكامل','Show full name','Tam adı göster','Afficher le nom complet','Показать полное имя'],
+    hideName:['طيّ الاسم','Collapse name','Adı daralt','Réduire le nom','Свернуть имя'],
     manage:['إدارة','Manage','Yönet','Gérer','Управление'],
     accounting:['المحاسبة','Accounting','Muhasebe','Comptabilité','Бухгалтерия'],
     showroom:['المعرض','Showroom','Mağaza','Ventes','Магазин'],
@@ -28,7 +30,7 @@
   let returnToApps;
   function mount({brief,company,session,canManage,open,lang,t,icon,node}){
     const identity=brief.querySelector('.mk-identity'),home=doc.getElementById('page-dashboard');
-    const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())];
+    const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())]||labels[k][1];
     const owner=()=>access()?.appAllowed?.('management')?session()?.key||'':'';
     let scope='',selected='',currentPicker;
     let contact=null,contactKey='';
@@ -62,15 +64,26 @@
     const ready=()=>scope&&scope===owner()&&!access().isRevalidating()&&home.classList.contains('active');
     // A tap during a resume check belongs only to this owner and this view.
     let intent=0;
-    function act(action){
+    let waiting=null;
+    function clearWaiting(){
+      if(!waiting)return;
+      clearTimeout(waiting.timer);
+      waiting.control?.removeAttribute('aria-busy');
+      waiting=null;
+    }
+    function act(action,control){
+      clearWaiting();
       const id=++intent,ownerKey=scope,origin=selected;
       if(ready())return action();
       if(!scope||!access().isRevalidating())return;
       const deadline=Date.now()+3000;
+      waiting={control,timer:setTimeout(()=>{clearWaiting();intent++;},3000)};
+      control?.setAttribute('aria-busy','true');
       access().whenRevalidated().then(()=>{
+        if(id===intent)clearWaiting();
         if(id===intent&&Date.now()<deadline&&scope===ownerKey&&selected===origin&&ready()&&
             !doc.hidden&&!doc.querySelector('dialog[open],#wfSubscriptionDialog[open],#sidebar.open'))action();
-      },()=>{});
+      },()=>{if(id===intent)clearWaiting();});
     }
     // Only the installed app owns an Android task. A menu tap requests a native prompt,
     // never a settings change, a logout, or an immediate task exit.
@@ -94,11 +107,38 @@
     function control(id,symbol,action){
       const btn=node('button','wf-owner-'+id);btn.type='button';
       btn.append(icon(symbol),node('span','wf-owner-label'));
-      btn.onclick=()=>act(action);return btn;
+      btn.onclick=()=>act(action,btn);return btn;
     }
     const bar=node('div','wf-owner-bar'),brand=node('div','wf-owner-brand'),title=node('strong');
     const verified=node('small');verified.append(icon('yes'),node('span'));
     const info=node('div');info.append(title,verified);brand.append(picture(root.WFAndroidEdition.icon),info);
+    // Only clipped names become disclosures. Keep full names available to
+    // assistive technology regardless of the visual line limit.
+    function measureName(){
+      if(!title.clientWidth)return;
+      const expanded=title.getAttribute('aria-expanded')==='true';
+      if(!expanded&&title.scrollHeight<=title.clientHeight+1){
+        for(const key of ['role','tabindex','aria-expanded','aria-label','title'])title.removeAttribute(key);
+        return;
+      }
+      title.tabIndex=0;
+      title.setAttribute('role','button');
+      title.setAttribute('aria-expanded',String(expanded));
+      title.setAttribute('aria-label',title.textContent+' · '+text(expanded?'hideName':'showName'));
+      title.title=title.textContent;
+    }
+    function toggleName(){
+      if(!title.hasAttribute('aria-expanded'))return;
+      title.setAttribute('aria-expanded',String(title.getAttribute('aria-expanded')!=='true'));
+      measureName();
+    }
+    title.addEventListener('click',toggleName);
+    title.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '||(event.key==='Escape'&&title.getAttribute('aria-expanded')==='true')){
+        event.preventDefault();event.stopPropagation();toggleName();
+      }
+    });
+    if(root.ResizeObserver)new ResizeObserver(measureName).observe(title);
     const back=control('back','back',()=>choose(''));
     const inbox=control('inbox','messages',()=>contact?.open());
     inbox.setAttribute('aria-haspopup','dialog');
@@ -113,10 +153,43 @@
     pending.id='wfOwnerPending';
     actions.append(company,devices);bar.append(brand,back,inbox,alerts);
     identity.before(bar,pending);identity.after(actions);
+    // Follow visual direction within the picker. Moving focus never launches
+    // an application, submits a change, or suppresses the normal Tab order.
+    identity.addEventListener('keydown',event=>{
+      if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!ready())return;
+      const from=event.target.closest('.wf-owner-row button');
+      if(!from||!currentPicker?.contains(from))return;
+      const key=event.key;
+      if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(key))return;
+      const buttons=Array.from(currentPicker.querySelectorAll('button:not(:disabled)')).filter(b=>b.getClientRects().length);
+      let to=key==='Home'?buttons[0]:key==='End'?buttons.at(-1):null;
+      if(!to){
+        // The same rows can stack vertically or form three columns. Compare
+        // physical centres, so arrows also follow the mirrored layout in RTL.
+        const horizontal=key==='ArrowRight'||key==='ArrowLeft';
+        const sign=key==='ArrowRight'||key==='ArrowDown'?1:-1;
+        const origin=from.getBoundingClientRect();
+        let best=Infinity;
+        for(const button of buttons){
+          const rect=button.getBoundingClientRect();
+          const x=rect.left+rect.width/2-origin.left-origin.width/2;
+          const y=rect.top+rect.height/2-origin.top-origin.height/2;
+          const forward=sign*(horizontal?x:y),offset=Math.abs(horizontal?y:x);
+          if(forward<1||offset>forward)continue;
+          const distance=forward+offset*2;
+          if(distance<best){best=distance;to=button;}
+        }
+      }
+      if(!to)return;
+      event.preventDefault();
+      to.focus({preventScroll:true});
+      to.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    });
     function counter(btn,key,value){
       const amount=value>0?new Intl.NumberFormat(lang()).format(Math.min(99,value))+(value>99?'+':''):'';
       const name=[text(key),amount].filter(Boolean).join(' · ');
-      if(btn.title!==name){btn.title=name;btn.setAttribute('aria-label',name);}
+      const exact=value>99?text(key)+' · '+new Intl.NumberFormat(lang()).format(value):name;
+      if(btn.title!==exact){btn.title=exact;btn.setAttribute('aria-label',exact);}
       const tag=amount;
       if(tag!==btn.lastChild.textContent)btn.lastChild.textContent=tag;
       btn.lastChild.dir='ltr';btn.lastChild.hidden=!tag;
@@ -170,10 +243,10 @@
           launch.addEventListener('click',e=>{
             if(!ready()){
               e.stopImmediatePropagation();
-              act(()=>{if(canOpen(key))identity.querySelector('[data-workspace="'+key+'"]')?.click();});
+              act(()=>{if(canOpen(key))identity.querySelector('[data-workspace="'+key+'"]')?.click();},launch);
               return;
             }
-            intent++;
+            clearWaiting();intent++;
             if(!canOpen(key)){e.stopImmediatePropagation();return;}
             if(key!=='chat'&&!selected)choose(key);
           },{capture:true});
@@ -192,7 +265,8 @@
         if(canManage()){
           const manage=control('manage','sliders',()=>{if(canManage())open(key);});
           manage.dataset.manage=key;manage.lastChild.textContent=text('manage');
-          manage.setAttribute('aria-label',text('manage')+' '+text(key));
+          manage.title=text('manage')+' '+text(key);
+          manage.setAttribute('aria-label',manage.title);
           manage.setAttribute('aria-controls','wfSubscriptionDialog');
           row.append(manage);
         }
@@ -204,8 +278,8 @@
     }
     function update(){
       const next=owner();
-      if(!home.classList.contains('active')||doc.hidden)intent++;
-      if(next!==scope){intent++;scope=next;selected='';}
+      if(!home.classList.contains('active')||doc.hidden||next!==scope){clearWaiting();intent++;}
+      if(next!==scope){scope=next;selected='';title.removeAttribute('aria-expanded');}
       connectContact();
       for(const item of nativeMenu){
         const label=text(item.dataset.ownerAction);
@@ -215,7 +289,8 @@
       bar.hidden=!scope;actions.hidden=!scope||!canManage();
       devices.hidden=!root.WFWorkerDevices?.available?.();
       const actor=scope&&session()?.actor;
-      title.textContent=actor?.name||actor?.username||root.WFAndroidEdition.name();
+      const name=actor?.name||actor?.username||root.WFAndroidEdition.name();
+      if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;}
       title.dir='auto';
       verified.lastChild.textContent=t('adminBadge');
       back.lastChild.textContent=text('apps');devices.lastChild.textContent=t('devices');
@@ -224,6 +299,7 @@
       const host=scope&&home.classList.contains('active')?pending:doc.body;
       if(notice&&notice.parentElement!==host)host.append(notice);
       mode();decorate();counts();
+      if(scope&&!selected)measureName();
     }
     // Only watch the workspace slot. Its children are replaced on route or permission changes.
     new MutationObserver(decorate).observe(identity,{childList:true});
@@ -237,7 +313,9 @@
       act(()=>choose(''));return true;
     };
     root.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&!event.defaultPrevented&&returnToApps())event.preventDefault();
+      if(event.key!=='Escape'||event.defaultPrevented)return;
+      if(waiting){clearWaiting();intent++;event.preventDefault();return;}
+      if(returnToApps())event.preventDefault();
     });
     const connect=()=>{root.WFPush?.subscribe(counts);update();};
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();

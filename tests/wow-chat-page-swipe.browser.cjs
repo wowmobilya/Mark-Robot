@@ -1,0 +1,58 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright');
+const {prepare}=require('./fixtures/chat-reentry.cjs');
+
+for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, inert and cancellable',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  p.setDefaultTimeout(6000);
+  const errors=[];
+  p.on('pageerror',error=>errors.push(error.message));
+  await p.route('**/*',r=>r.abort());
+  await prepare(p,{lang,employee:true,beforeOpen:()=>{
+    window.WFMarkChatApp=true;
+    document.documentElement.dataset.wfChatApp='';
+    window.statusReads=0;
+    window.WOWStatusTransport={request:async()=>{
+      window.statusReads++;
+      return {items:[],enabled:true,hours:24};
+    }};
+  }});
+  await p.addScriptTag({path:path.resolve(__dirname,'../modules/chat/status.js')});
+  await p.locator('[data-msg="64"]').waitFor();
+  await p.locator('.wf-chat-back').press('Enter');
+  const dock=p.locator('.wf-chat-dock'),preview=p.locator('.wf-chat-neighbor');
+  const bounds=await dock.boundingBox(),reads=await p.evaluate(()=>window.statusReads);
+  const row=await p.locator('.wf-chat-room').first().boundingBox(),sign=lang==='ar'?1:-1;
+  const input=await p.context().newCDPSession(p);
+  const send=(type,dx)=>input.send('Input.dispatchTouchEvent',{type,
+    touchPoints:dx==null?[]:[{x:row.x+row.width/2+sign*dx,y:row.y+row.height/2}]});
+  await send('touchStart',0);
+  await send('touchMove',135);
+  await p.waitForFunction(()=>Math.abs(parseFloat(document.querySelector('.wf-chat-rooms').style.translate))>120);
+  assert.deepEqual(await dock.boundingBox(),bounds);
+  const info=await preview.evaluate(node=>{
+    const box=node.getBoundingClientRect();
+    return {inert:node.inert,hidden:node.getAttribute('aria-hidden'),pane:node.dataset.pane,
+      travel:node.dataset.edge==='left'?box.right:innerWidth-box.left,
+      text:node.textContent,interactive:!!node.querySelector('img,button,a,input')};
+  });
+  assert.ok(info.travel>115&&info.travel<140,'page edge should track input');
+  assert.equal(info.pane,'status');
+  assert.equal(info.text,await dock.locator('[data-tab=status] span').textContent());
+  assert.ok(info.inert&&!info.interactive&&info.hidden==='true');
+  assert.equal(await p.evaluate(()=>window.statusReads),reads);
+  await send('touchCancel');
+  await preview.waitFor({state:'detached'});
+  assert.equal(await dock.locator('[aria-current=page]').getAttribute('data-tab'),'rooms');
+  assert.equal(await dock.evaluate(e=>e.style.getPropertyValue('--wf-page-index')),'');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await send('touchStart',0);
+  await send('touchMove',135);
+  assert.equal(await preview.count(),0);
+  await send('touchEnd');
+  await p.locator('#wow-chat-status[open]').waitFor();
+  assert.deepEqual(errors,[]);
+});

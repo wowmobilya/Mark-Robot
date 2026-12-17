@@ -71,7 +71,21 @@
     "weather": "<path d=\"M8 3v2M3 8H1m2-5 1.5 1.5M12.5 5A4.5 4.5 0 0 0 5 11m2 7a4 4 0 1 1 .7-7.9 5.5 5.5 0 0 1 10.5 1.4A3.3 3.3 0 1 1 19 18H7Z\"/>",
     "workflow": "<circle cx=\"5\" cy=\"5\" r=\"2\"/><circle cx=\"19\" cy=\"12\" r=\"2\"/><circle cx=\"5\" cy=\"19\" r=\"2\"/><path d=\"M7 5h3c4 0 3 7 7 7M7 19h3c4 0 3-7 7-7\"/>"
   };
+  const duo=(base,detail)=>'<path fill="currentColor" fill-opacity=".13" d="'+base+'"/><path d="'+detail+'"/>';
+  // Time-sensitive actions keep distinct shapes in grayscale and in high contrast.
+  const signals = {
+    'order-late': duo('M16 19a9 9 0 1 1 4.8-9.8','M12 7v5l-3 2m11-1v4m0 3.5h.01'),
+    'payment-due': duo('M10 18H4q-2 0-2-2V7q0-2 2-2h14q2 0 2 2v2M2 9h18','M5 14h3m4 2.5a5 5 0 1 0 10 0 5 5 0 0 0-10 0m5-2.5v2.5l1.5 1'),
+    'dispatch-today': duo('M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z','M7 3v4m10-4v4M3 10h18M8 15.5l2.6 2.5 5.4-5'),
+    'price-missing': duo('M3 5q0-2 2-2h8l9 9-10 10-9-9Z','M7 7h.1m5.1 2v4m0 3h.01'),
+    'receipts-today': duo('M3 13v6q0 2 2 2h14q2 0 2-2v-6h-4l-2 3H9l-2-3Z','M12 2v9m-4-4 4 4 4-4'),
+    'customer-credit': duo('M5 6h14q2 0 2 2v10q0 2-2 2H5q-3 0-3-3V7q0-2 3-2l11-3v4Z','M7 13h6m-3-3v6m7-3h.2'),
+    'brief-view': duo('M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Z','M3 9h18M9 9v12m4-8h4m-4 4h2'),
+    'focus-view': duo('M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3','M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0')
+  };
+  Object.assign(glyphs,signals);
   const routes = {
+    ...Object.fromEntries(Object.keys(signals).map(key=>[key,key])),
     "dashboard": "house",
     "holidays": "calendar-days",
     "friday-sermon": "scroll-text",
@@ -158,7 +172,6 @@
   // Original WOW business artwork. The silhouette is shared by headings,
   // sidebar masks, shortcuts and the small, two-tone action tiles.
   const business = root.WFBusinessApp==='accounting'||root.WFBusinessApp==='showroom';
-  const duo=(base,detail)=>'<path fill="currentColor" fill-opacity=".13" d="'+base+'"/><path d="'+detail+'"/>';
   if(business)Object.assign(glyphs,{
     house:duo('M3 10 12 3l9 7v9q0 2-2 2H5q-2 0-2-2Z','M9 21v-6q0-2 2-2h2q2 0 2 2v6'),
     users:duo('M4 20q-2 0-2-2 0-5 7-5t7 5q0 2-2 2Zm1-13a4 4 0 1 0 8 0 4 4 0 1 0-8 0','M16 4a3.5 3.5 0 0 1 0 7m2 3q4 .7 4 5h-3'),

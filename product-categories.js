@@ -303,7 +303,19 @@
     const chart=host?.querySelector('.wf-catalog-total')?.closest('.wf-insight-card');if(!chart)return;
     chart.querySelectorAll('.wf-catalog-row').forEach(row=>row.remove());
     const categories=usedCategories(),max=Math.max(1,...categories.map(category=>category.count));
-    for(const category of categories){const row=create('div','wf-catalog-row'),track=create('i'),bar=create('em');bar.style.width=(category.count/max*100)+'%';track.append(bar);row.append(create('span','',label(category,currentLanguage())),track,create('b','',String(category.count)));chart.append(row);}
+    let target=chart;
+    if(host.id==='wfReportsOverview'&&document.documentElement.hasAttribute('data-mark-app')){
+      const label=chart.querySelector('.wf-catalog-label');
+      target=chart.querySelector('.wow-report-details');
+      if(!target&&label){
+        target=create('details','wow-report-details');
+        const head=create('summary','wf-catalog-summary',label.textContent);
+        target.append(head);label.replaceWith(target);
+      }
+      if(target)target.hidden=!categories.length;
+      else target=chart;
+    }
+    for(const category of categories){const row=create('div','wf-catalog-row'),track=create('i'),bar=create('em');bar.style.width=(category.count/max*100)+'%';track.append(bar);row.append(create('span','',label(category,currentLanguage())),track,create('b','',String(category.count)));target.append(row);}
   }
   function hook(name,after){const original=window[name];if(typeof original!=='function')return;window[name]=function(...args){const result=original.apply(this,args);after(...args);return result;};}
   window.renderPrTypeStepCards=renderChooser;

@@ -446,13 +446,18 @@
 
   /* Print options have no body wrapper. Content-sized grid rows and sticky
      chrome keep one scroll owner, including when text or zoom makes it tall. */
-  html body #printOptionsModal > .modal {
+  html:root body #printOptionsModal > .modal {
+    --wf-dialog-gutter: max(clamp(10px,2.2vw,18px), var(--wow-safe-left,env(safe-area-inset-left)), var(--wow-safe-right,env(safe-area-inset-right)));
+    --po-accent: var(--wow-accent, var(--brand-primary));
+    --po-fill: var(--wow-wash, var(--gold-light));
+    --po-ink: var(--wow-text, var(--text));
+    --po-edge: var(--wow-edge, var(--border));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     /* Paper controls can insert a row. Give each section its full intrinsic
        height. Only the outer dialog scrolls, including in landscape. */
     grid-auto-rows: max-content;
-    gap: 16px;
+    gap: 10px;
     padding: 0;
     scroll-padding-block: 88px 132px;
   }
@@ -463,16 +468,146 @@
     padding: calc(10px + var(--wow-safe-top,env(safe-area-inset-top))) var(--wf-dialog-gutter) 10px;
     background: var(--window-muted, var(--card));
   }
-  html body #printOptionsModal > .modal > :is(.wf14-print-language-card, .print-options-panel) {
+  html body #printOptionsModal #wfInvoiceLayout {
+    grid-column: 1 / -1;
+    margin-inline: var(--wf-dialog-gutter);
+    min-inline-size: 0;
+  }
+  html body #printOptionsModal #wfInvoiceLayout:empty { display: none; }
+  html:root body #printOptionsModal > .modal > :is(.wf14-print-language-card, .print-options-panel) {
+    container-type: inline-size;
     min-inline-size: 0;
     margin: 0 var(--wf-dialog-gutter) !important;
+    padding: 10px !important;
+    border: 1px solid var(--po-edge) !important;
+    background: var(--wow-paper, var(--card)) !important;
+    box-shadow: none !important;
   }
-  @media (max-width: 520px) {
-    html body #printOptionsModal .print-lang-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    html body #printOptionsModal .print-lang-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html:root body #printOptionsModal .wf14-print-language-card::before {
+    content: none !important;
+    display: none !important;
   }
   html body #printOptionsModal > .modal > .wf14-print-language-card {
     grid-column: 1 / -1;
+  }
+  html:root body #printOptionsModal .wf14-lang-head { margin-bottom: 8px !important; }
+  html:root body #printOptionsModal :is(.wf14-lang-lock, .wf14-pl-code, .wf14-pl-check) { display: none !important; }
+  html:root body #printOptionsModal :is(.wf14-lang-hint, #poCurrencyHint) {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+    color: var(--wow-muted, var(--muted)) !important;
+  }
+  html:root body #printOptionsModal .print-opt-title {
+    color: var(--wow-ink, var(--text)) !important;
+    font-size: 14px !important;
+    line-height: 1.5;
+  }
+  html:root body #printOptionsModal .wf14-print-language-card .print-lang-row {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0,1fr)) !important;
+    gap: 5px !important;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  html:root body #printOptionsModal .wf14-print-language-card .print-lang-btn {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center !important;
+    align-items: center;
+    min-height: 54px !important;
+    padding: 5px 2px !important;
+    gap: 4px !important;
+    text-align: center !important;
+  }
+  html:root body #printOptionsModal .print-lang-btn .wf14-pl-flag {
+    display: block;
+    width: 24px !important;
+    height: 16px !important;
+    border-radius: 3px !important;
+    background: none !important;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  html:root body #printOptionsModal .wf14-pl-flag :is(img, svg) {
+    display: block;
+    width: 24px;
+    height: 16px;
+    object-fit: cover;
+  }
+  html:root body #printOptionsModal .print-lang-btn :is(.wf14-pl-copy, .wf14-pl-name) {
+    display: block !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    color: inherit !important;
+  }
+  @container (max-width: 309px) {
+    html:root body #printOptionsModal .wf14-print-language-card .print-lang-row {
+      grid-template-columns: repeat(6, minmax(0,1fr)) !important;
+    }
+    html:root body #printOptionsModal .print-lang-row .print-lang-btn { grid-column: span 2 !important; }
+    html:root body #printOptionsModal .print-lang-row .print-lang-btn:nth-last-child(-n+2) { grid-column: span 3 !important; }
+  }
+  html:root body #printOptionsModal .print-options-panel .print-opt-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 6px !important;
+  }
+  html:root body #printOptionsModal #poRateCurrenciesTitle + .print-opt-grid > :last-child { grid-column: 1 / -1; }
+  @container (min-width: 420px) {
+    html:root body #printOptionsModal #poRateCurrenciesTitle + .print-opt-grid {
+      grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    }
+    html:root body #printOptionsModal #poRateCurrenciesTitle + .print-opt-grid > :last-child { grid-column: auto; }
+  }
+  html:root body #printOptionsModal .print-opt-grid .print-opt-item {
+    display: flex;
+    min-height: 44px !important;
+    padding: 6px !important;
+    gap: 6px !important;
+  }
+  html:root body #printOptionsModal .print-opt-item input[type=checkbox] {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    accent-color: var(--po-accent) !important;
+  }
+  html:root body #printOptionsModal .print-opt-item .print-opt-lbl {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    white-space: normal;
+    font-size: clamp(12px,3.5vw,13px) !important;
+    line-height: 1.45;
+    color: inherit !important;
+  }
+  html:root body #printOptionsModal .wf-po-icon {
+    display: inline-flex;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    color: inherit;
+  }
+  html:root body #printOptionsModal .wf-po-icon svg { width: 100%; height: 100%; }
+  html:root body #printOptionsModal .modal :is(.print-lang-btn,.print-opt-item) {
+    border: 1px solid var(--po-edge) !important;
+    border-radius: 11px !important;
+    background: var(--wow-paper, var(--card)) !important;
+    color: var(--wow-ink, var(--text)) !important;
+    box-shadow: none !important;
+  }
+  html:root body #printOptionsModal .modal :is(.print-lang-btn.sel,.print-opt-item.active) {
+    background: var(--po-fill) !important;
+    color: var(--po-ink) !important;
+  }
+  html:root body #printOptionsModal .modal .print-lang-btn.sel {
+    border-color: var(--po-accent) !important;
+    box-shadow: inset 0 0 0 1px var(--po-accent) !important;
   }
   html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
     grid-column: 1 / -1;
@@ -481,9 +616,28 @@
     margin: 0;
     padding: 12px var(--wf-dialog-gutter) max(12px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
   }
-  html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) > button {
+  html:root body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn:is([hidden],[style*="display: none"],[style*="display:none"])) {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  }
+  html:root body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) > button {
     min-inline-size: 0;
-    white-space: normal;
+    justify-content: center !important;
+    text-align: center !important;
+    min-height: 44px !important;
+    padding: 7px 4px !important;
+    gap: 5px !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    background: var(--po-fill) !important;
+    color: var(--po-ink) !important;
+    border: 1px solid var(--po-edge) !important;
+    box-shadow: none !important;
+  }
+  html:root body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) > button.btn-p {
+    background: var(--po-accent) !important;
+    border-color: var(--po-accent) !important;
+    color: white !important;
   }
 
   html:root body #wfUnifiedShareOverlay > .wf-share-panel {
@@ -591,9 +745,9 @@
     border-block-start: 1px solid var(--dialog-line);
   }
   @media (min-width: 960px) {
-    html body #printOptionsModal > .modal {
+    html:root body #printOptionsModal > .modal {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto max-content minmax(max-content, 1fr) auto;
+      align-content: start;
       column-gap: 0;
     }
     html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
@@ -618,7 +772,7 @@
     html body #deliverModal .deliver-modal-icon-wrap { padding-block-start: 8px; }
     html body #deliverModal .deliver-modal-icon { inline-size: 44px; block-size: 44px; margin-block-end: 4px; font-size: 20px; }
     html body #deliverModal .deliver-modal-btns { padding-block: 5px max(5px, var(--wow-safe-bottom,env(safe-area-inset-bottom))); }
-    html body #printOptionsModal > .modal { gap: 8px; scroll-padding-block: 62px 116px; }
+    html:root body #printOptionsModal > .modal { gap: 8px; scroll-padding-block: 62px 116px; }
     html body #printOptionsModal .modal-hdr { padding-block: 4px; }
     html body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) {
       padding-block: 5px max(5px, var(--wow-safe-bottom,env(safe-area-inset-bottom)));
@@ -690,3 +844,139 @@
   html body #wfUnifiedShareOverlay .wf-share-choices>.wf-wa-action {grid-column:1/-1}
 }
 @media screen and (max-width:360px){html body #mainContent #page-material-library .wf-mat-stat{padding-inline:5px!important}}
+
+/* Compact tools use a stable target even as field selections change. */
+@media screen {
+  html body .wf-print-fields-head {display:flex;align-items:center;gap:8px;min-height:44px;margin-block-end:6px}
+  html body #printOptionsModal .wf-print-fields-head .print-opt-title {margin:0;min-width:0;flex:1;overflow-wrap:anywhere}
+  html body .wf-fields-revert {padding:4px 10px;min-width:44px;min-height:44px;border-radius:12px;background:var(--po-fill);color:var(--po-ink);font:inherit;font-size:13px;border:1px solid var(--po-edge);cursor:pointer}
+  html body .wf-fields-revert[hidden] {display:none!important}
+  html body #printOptionsModal .wf-po-icon {pointer-events:none}
+  html body #printOptionsModal .wf-local-flag {flex-shrink:0}
+  html body #printOptionsModal .modal-title {min-inline-size:0;display:flex;align-items:center;gap:7px;font-size:clamp(15px,4vw,18px);line-height:1.4}
+  html body #printOptionsModal .modal-hdr .wf-po-icon {color:var(--po-ink)}
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body :is(.modal-ov>.modal,dialog#wfSettingsDialog,#wfDevDialog,.wf-share-panel) {
+    --dialog-line:var(--wow-edge,var(--border));
+    --wf-section-tint:var(--wow-wash,var(--card));
+    scrollbar-color:color-mix(in srgb,var(--wow-muted) 40%,transparent) transparent;
+    scrollbar-width:thin;
+    scroll-padding-block:clamp(58px,9dvh,86px) clamp(80px,16dvh,136px);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body .modal-ov>.modal :is(.modal-close,.modal-hdr .icon-btn) {
+    flex:none;min-width:44px;min-height:44px;touch-action:manipulation;
+    background:var(--wow-wash,var(--card));border:1px solid var(--wow-edge,var(--border));
+    color:var(--wow-text,var(--text));border-radius:13px;
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body :is(.modal-ov>.modal,#wfSettingsDialog,.wf-share-panel) :is(.modal-title,.fl,.btn) {
+    overflow-wrap:anywhere;text-wrap:pretty;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) body #printOptionsModal :is(.print-lang-btn,.print-opt-item,.wf-fields-revert) {
+      transition:background-color .13s ease,border-color .13s ease,color .13s ease;
+    }
+  }
+}
+
+/* One reading order: named choices, checkmarks at the far end of each
+   row, then a single accented action in the footer. */
+@media screen {
+  html:root body #printOptionsModal > .modal {
+    --po-divider: color-mix(in srgb,var(--po-ink) 13%,transparent);
+    --po-base: var(--wow-paper,var(--card));
+    gap: 12px;
+  }
+  html:root body #printOptionsModal > .modal > :is(.print-options-panel,.wf14-print-language-card) {
+    border-color: var(--po-divider) !important;
+    border-radius: 16px !important;
+    padding: 10px 12px !important;
+  }
+  html:root body #printOptionsModal .modal .print-opt-title {
+    font-size: 15px !important;
+    font-weight: 750;
+    letter-spacing: normal;
+  }
+  html:root body #printOptionsModal .modal .print-lang-row {
+    background: color-mix(in srgb,var(--po-ink) 5%,var(--po-base)) !important;
+    border-radius: 13px;
+    gap: 3px !important;
+    padding: 3px !important;
+  }
+  html:root body #printOptionsModal .modal .print-lang-row button.print-lang-btn {
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+  html:root body #printOptionsModal .modal .print-lang-row button.print-lang-btn.sel {
+    background: var(--po-base) !important;
+    border-color: var(--po-accent) !important;
+    box-shadow: 0 2px 5px rgb(0 0 0 / 7%) !important;
+  }
+  html:root body #printOptionsModal .modal .print-options-panel .print-opt-grid {
+    gap: 0 14px !important;
+  }
+  html:root body #printOptionsModal .modal .print-opt-grid label.print-opt-item {
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-block-start: 1px solid var(--po-divider) !important;
+    padding: 6px 0 !important;
+    background: transparent !important;
+    color: var(--wow-ink,var(--text)) !important;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  html:root body #printOptionsModal .modal .print-opt-item .wf-po-icon {
+    color: var(--wow-muted,var(--muted));
+  }
+  html:root body #printOptionsModal .modal .print-opt-item.active .wf-po-icon {color:var(--po-ink)}
+  html:root body #printOptionsModal .modal .print-opt-item input[type=checkbox] {
+    order: 1;
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  html:root body #printOptionsModal .modal .print-opt-item .print-opt-lbl {
+    font-size: clamp(13px,3.6vw,14px) !important;
+    font-weight: 600;
+    overflow-wrap:anywhere;
+  }
+  html:root body #printOptionsModal .wf-print-fields-head {
+    min-height:44px;
+    margin-block: -5px 2px;
+  }
+  html:root body #printOptionsModal > .modal > div:last-child:has(> #poSaveActionBtn) > button:not(.btn-p) {
+    background: var(--po-base) !important;
+    border-color: var(--po-divider) !important;
+    font-weight: 700;
+  }
+  html:root body #printOptionsModal .modal :is(.print-opt-item,.print-lang-btn):focus-within {
+    outline:2px solid var(--po-accent);
+    outline-offset:1px;
+  }
+  html:root body #printOptionsModal .modal :is(.print-opt-item,.print-lang-btn):active {
+    background:var(--po-fill) !important;
+  }
+  html:root body #printOptionsModal > .modal {scrollbar-color:var(--po-divider) transparent}
+}
+
+@media screen {
+  html body #printOptionsModal #poCurrencyPanel {align-self:start}
+  html body #poCurrencyPanel summary {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:8px;min-block-size:44px;list-style:none;cursor:pointer;
+    touch-action:manipulation;border-radius:8px;color:var(--po-ink);
+  }
+  html body #poCurrencyPanel summary::-webkit-details-marker {display:none}
+  html body #poCurrencyPanel summary:focus-visible {outline:2px solid var(--po-accent);outline-offset:3px}
+  html body #poCurrencyPanel summary .print-opt-title {display:block;margin:0;text-transform:none;overflow-wrap:anywhere}
+  html body #poCurrencyPanel summary svg {flex:none}
+  html body #poCurrencyPanel[open] summary svg {transform:rotate(180deg)}
+  html body #poCurrencyPanel .wf-currency-brief {
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;
+    font-size:13px;line-height:1.6;color:var(--wow-muted,var(--muted));
+  }
+  html body #poCurrencyCode {font-weight:750;color:var(--po-ink)}
+  html body #poCurrencyPanel .wf-currency-fields {margin-block-start:10px}
+  @media (prefers-reduced-motion:no-preference) {
+    html:not([data-wf-motion=reduced]) body #poCurrencyPanel summary svg {transition:transform 150ms ease}
+  }
+}

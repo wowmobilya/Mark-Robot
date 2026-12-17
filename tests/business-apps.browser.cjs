@@ -166,6 +166,16 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       assert.equal(await p.locator('html').getAttribute('data-mk-tone'),null);
     }
     await snap(p,app+width);
+    await p.evaluate(()=>showPage('settings'));
+    await p.locator('#wf-settings-tab-appearance').tap();
+    const swatches=p.locator('#stab-appearance .mk-palette');
+    assert.equal(await swatches.locator('input').count(),6);
+    await swatches.locator('input[value=forest]').tap();
+    assert.equal(await p.evaluate(key=>localStorage.getItem('wf.'+key+'.tone.v1'),app),'forest');
+    assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),'forest');
+    await swatches.locator('.mk-reset-tone').tap();
+    assert.equal(await swatches.locator('input:checked').inputValue(),app==='accounting'?'cad':'ocean');
+    await p.evaluate(()=>showPage('dashboard'));
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const target=app==='showroom'?'cart':'cashboxes';
     await p.locator('#mkWork'+' [data-mk-route='+target+']').first().tap();

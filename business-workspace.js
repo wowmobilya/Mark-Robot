@@ -251,6 +251,8 @@
     toggle.type = 'button'; toggle.className = 'wf-business-card-toggle';
     const chevron = document.createElement('span'); chevron.setAttribute('aria-hidden', 'true');
     chevron.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>';
+    // Use the same menu mark as product cards. Arrows only reveal details.
+    if(window.WFWorkspaceUI)chevron.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
     toggle.append(caption, chevron);
     if (!actions.id) actions.id = 'wfBusinessActions-' + (++nextCard);
     toggle.setAttribute('aria-controls', actions.id);

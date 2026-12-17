@@ -101,15 +101,22 @@
   const dateLine = node('p', 'wf-annual-asof'); title.append(dateLine);
   const metrics = node('dl', 'wf-annual-metrics'), note = node('p', 'wf-annual-note'), status = node('p', 'wf-annual-status'), list = node('ol', 'wf-annual-months');
   status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-  host.replaceChildren(metrics, note, status, list);
+  const fold = node('details','wow-report-details'), caption = node('summary');
+  if (document.documentElement.hasAttribute('data-mark-app')) {
+    fold.append(caption, list);
+    host.replaceChildren(metrics, note, status, fold);
+    fold.hidden = true;
+  } else host.replaceChildren(metrics, note, status, list);
   let snapshot = null, selectedYear = Number(Core.today().slice(0, 4)), revision = 0, refreshing = false;
   const locale = () => copy[document.documentElement.lang] ? document.documentElement.lang : 'en';
   function render() {
     const lang = locale(), L = copy[lang];
     if (heading) heading.textContent = L.title;
     yearCaption.textContent = L.year; refreshButton.title = L.refresh; refreshButton.setAttribute('aria-label', L.refresh); note.textContent = L.basis;
+    fold.hidden = !snapshot;
     if (!snapshot) { status.textContent = refreshing ? L.loading : L.failed; return; }
     const report = build(snapshot, { year: selectedYear });
+    caption.textContent = ({ar:'تفاصيل الأشهر',en:'Monthly breakdown',tr:'Aylık döküm',fr:'Détail par mois',ru:'По месяцам'})[lang] + ' · ' + selectedYear;
     const names = labels(lang), number = new Intl.NumberFormat(lang, { useGrouping: false }), money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
     const yearValues = report.years.includes(selectedYear) ? report.years : [...report.years, selectedYear].sort((a, b) => b - a);
     if (yearSelect.dataset.values !== yearValues.join(',') || yearSelect.dataset.locale !== lang) {
@@ -148,7 +155,7 @@
       snapshot = next; render();
     } catch (_) {
       if (current !== revision) return;
-      snapshot = null; metrics.replaceChildren(); list.replaceChildren(); status.textContent = copy[locale()].failed;
+      snapshot = null; fold.hidden = true; metrics.replaceChildren(); list.replaceChildren(); status.textContent = copy[locale()].failed;
     } finally {
       if (current === revision) { refreshing = false; refreshButton.disabled = false; host.setAttribute('aria-busy', 'false'); }
     }

@@ -296,22 +296,84 @@
  }
  function scheduleScroll(){if(!queued){queued=true;requestAnimationFrame(update);}}
  addEventListener('scroll',scheduleScroll,{passive:true});
- let swipeStart;
- sidebar.addEventListener('touchstart', event => {
-  swipeStart = compact.matches && sidebar.classList.contains('open') && event.touches.length === 1 ? event.touches[0] : null;
- }, {passive:true});
- sidebar.addEventListener('touchcancel', () => { swipeStart = null; });
- sidebar.addEventListener('touchend', event => {
-  const start=swipeStart;
-  swipeStart = null;
-  if (!start || !sidebar.classList.contains('open')) return;
-  const end = Array.from(event.changedTouches).find(touch=>touch.identifier===start.identifier);
-  if(!end)return;
-  const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
-  const outward = getComputedStyle(sidebar).direction === 'rtl' ? dx : -dx;
-  if (outward > 70 && outward > 2 * Math.abs(dy)) window.closeSidebar();
- }, {passive:true});
- compact.addEventListener('change',()=>{window.closeSidebar();reveal();});
+ // Track only the menu handle or an already open panel. This leaves native
+ // back gestures, horizontal lists and page scrolling outside the drawer alone.
+ const shade=document.getElementById('sideOv');
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+ let gesture=null;
+ function finishSlide(){
+  if(!gesture)return;
+  gesture.target.removeEventListener('touchmove',moveSlide);
+  gesture.target.removeEventListener('touchend',endSlide,true);
+  if(gesture.dragging){
+   for(const el of [sidebar,shade]){
+    el.removeAttribute('data-wf-sliding');
+    el.style.removeProperty('--wf-slide');
+   }
+  }
+  gesture=null;
+ }
+ function travel(g,t){
+  const x=(t.clientX-g.x)*g.sign;
+  const y=Math.abs(t.clientY-g.y);
+  return {x,y};
+ }
+ function moveSlide(event){
+  const g=gesture,t=event.touches[0];
+  if(!g||event.touches.length!==1||t.identifier!==g.id||!compact.matches||
+     sidebar.classList.contains('open')!==g.open)return finishSlide();
+  let {x,y}=travel(g,t);
+  if(!g.dragging){
+   if(Math.max(Math.abs(x),y)<8)return;
+   // Some page headers place the menu button on the opposite edge.
+   if(!g.open&&x<0){g.sign=-g.sign;x=-x;}
+   if(x<=1.45*y)return finishSlide();
+   g.width=sidebar.getBoundingClientRect().width;
+   if(!g.width)return finishSlide();
+   g.dragging=true;
+  }
+  if(event.cancelable)event.preventDefault();
+  if(reduced.matches||root.dataset.wfMotion==='reduced')return;
+  const offset=Math.min(g.width,Math.max(0,g.open?x:g.width-x));
+  sidebar.style.setProperty('--wf-slide',(offset*g.side)+'px');
+  shade.style.setProperty('--wf-slide',String(1-offset/g.width));
+  if(!g.painting){
+   g.painting=true;
+   sidebar.setAttribute('data-wf-sliding','');
+   shade.setAttribute('data-wf-sliding','');
+  }
+ }
+ document.addEventListener('touchstart',event=>{
+  if(gesture)finishSlide();
+  if(!compact.matches||event.touches.length!==1||!shade||window.WFMarkChatApp)return;
+  const open=sidebar.classList.contains('open');
+  const target=event.target.closest?.(open?'#sidebar,#sideOv':'#desktopSidebarToggle,.wf-section-menu,#hamburger');
+  if(!target||target.disabled||event.target.closest('input,textarea,select,[contenteditable=true],[role=slider]'))return;
+  const side=(root.dir||'rtl')==='rtl'?1:-1;
+  const t=event.touches[0];
+  gesture={target,open,side,sign:open?side:-side,x:t.clientX,y:t.clientY,id:t.identifier};
+  target.addEventListener('touchmove',moveSlide,{passive:false});
+  target.addEventListener('touchend',endSlide,{passive:false,capture:true});
+ },{passive:true,capture:true});
+ document.addEventListener('touchcancel',finishSlide,{passive:true,capture:true});
+ function endSlide(event){
+  const g=gesture;
+  if(!g)return;
+  const end=Array.from(event.changedTouches).find(t=>t.identifier===g.id);
+  if(g.dragging&&event.cancelable)event.preventDefault();
+  finishSlide();
+  if(!end||!compact.matches||sidebar.classList.contains('open')!==g.open)return;
+  const {x,y}=travel(g,end);
+  if(x<=70||x<=1.45*y)return;
+  if(event.cancelable)event.preventDefault();
+  if(g.open)window.closeSidebar();
+  else{
+   returnFocus=g.target;
+   window.toggleSidebar();
+  }
+ }
+ window.addEventListener('blur',finishSlide);
+ compact.addEventListener('change',()=>{finishSlide();window.closeSidebar();reveal();});
  document.addEventListener('keydown',event=>{
   if(document.querySelector('.wf-nav-dialog[open]')||!compact.matches||!sidebar.classList.contains('open'))return;
   if(event.key==='Escape'){
@@ -331,6 +393,7 @@
  if(sidebar)new MutationObserver(()=>{
   const open=compact.matches&&sidebar.classList.contains('open');
   if(open===lastSidebarOpen)return;
+  finishSlide();
   lastSidebarOpen=open;
   const focused=document.activeElement;
   root.classList.toggle('wf-mobile-menu-open',open);

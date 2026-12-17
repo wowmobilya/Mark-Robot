@@ -4,6 +4,7 @@
   // Embedded inboxes share messages, but only the Chat app owns calls in this suite.
   if(root.WFAndroidEdition?.management===true || ['accounting','showroom'].includes(root.WFBusinessApp))return;
   const words={
+    recent:['الحديثة','Recent','Son aramalar','Récents','Недавние'],
     calls:['المكالمات','Calls','Aramalar','Appels','Звонки'],back:['العودة إلى الدردشات','Back to chats','Sohbetlere dön','Retour aux discussions','Назад к чатам'],
     all:['الكل','All','Tümü','Tous','Все'],missed:['فائتة','Missed','Cevapsız','Manqués','Пропущенные'],
     answered:['تم الرد','Answered','Yanıtlanan','Répondus','С ответом'],
@@ -29,7 +30,8 @@
     selected:['المحددون','Selected','Seçilenler','Sélection','Выбрано'],call:['اتصال','Call','Ara','Appeler','Позвонить'],
     unavailable:['تعذّر بدء المكالمة. تحقق من الاتصال وتوفر المشاركين.','Could not start the call. Check your connection and participant availability.','Arama başlatılamadı. Bağlantıyı ve katılımcıları kontrol edin.','Impossible de démarrer l’appel. Vérifiez la connexion et les participants.','Не удалось начать звонок. Проверьте связь и доступность участников.']
   };
-  const paths={audio:'M20 16v3a2 2 0 0 1-2.3 2C9 20 4 15 3 6.3A2 2 0 0 1 5 4h3l2 5-2 2a15 15 0 0 0 5 5l2-2z',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
+  const paths={audio:'M20 16v3a2 2 0 0 1-2.3 2C9 20 4 15 3 6.3A2 2 0 0 1 5 4h3l2 5-2 2a15 15 0 0 0 5 5l2-2z',video:'M4 5.5h10q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5V7q0-1.5 1.5-1.5ZM15.5 10l6-4v12l-6-4',
+    missedArrow:'M3 6l9 10 8-9m-8 0h8v8',noAnswerArrow:'M5 19 18 6M10 6h8v8M14 18h7',declinedArrow:'M3 13V5h8M3 5l10 10m0-2 8 8m0-8-8 8',
     all:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2',
     answered:'M21 11.5v.5a9 9 0 1 1-5-8M8 11.5l4 4 9-10',
     unanswered:'M4 11a8 8 0 0 1 8-8m1 5h7V1.5m0 6.5-5-5M3.5 20.5l3.7-2.1.3-2.7c3-1.1 6-1.1 9 0l.3 2.7 3.7 2.1 1.2-2.3c1.1-6.6-20.5-6.6-19.4 0z',
@@ -70,14 +72,46 @@
       if(doc.querySelector('dialog[open],.modal-ov.open,#sidebar.open'))return;
       event.preventDefault();event.stopPropagation();close();
     }
-    function close(){doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
+    // Keep the visible times current without redrawing avatars, resetting focus
+    // or starting new network requests. No timer survives dismissal.
+    let clock=null;
+    function updateTimes(){
+      clearTimeout(clock);
+      if(!page||doc.hidden)return;
+      const locale=lang(),now=Date.now(),midnight=new Date(now);
+      midnight.setHours(0,0,0,0);
+      const yesterday=new Date(midnight);yesterday.setDate(yesterday.getDate()-1);
+      const relative=new Intl.RelativeTimeFormat(locale,{numeric:'auto',numberingSystem:'latn'});
+      const time=new Intl.DateTimeFormat(locale,{timeStyle:'short',numberingSystem:'latn'});
+      const date=new Intl.DateTimeFormat(locale,{dateStyle:'medium',numberingSystem:'latn'});
+      let delay=Infinity;
+      for(const stamp of page.querySelectorAll('.wf-directory-detail time')){
+        const at=new Date(stamp.dateTime),elapsed=now-at;
+        let label;
+        if(at>=midnight&&elapsed>=0&&elapsed<3600000){
+          label=relative.format(-Math.floor(elapsed/60000),elapsed<60000?'second':'minute');
+          // Batch updates across recent entries, even for a busy call list.
+          delay=Math.min(delay,60000);
+        }else{
+          const days=at>=midnight&&at<=now?0:at>=yesterday&&at<midnight?-1:null;
+          label=days===null?date.format(at):relative.format(days,'day')+(locale==='ar'?'، ':', ')+time.format(at);
+          if(days!==null){
+            const next=new Date(midnight);next.setDate(next.getDate()+1);
+            delay=Math.min(delay,next-now);
+          }
+        }
+        if(stamp.textContent!==label)stamp.textContent=label;
+      }
+      if(Number.isFinite(delay))clock=setTimeout(updateTimes,Math.max(1000,delay+20));
+    }
+    function close(){clearTimeout(clock);doc.removeEventListener('visibilitychange',updateTimes);doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
     function redialControl(item,room){
       // Snapshot the person and medium shown, never a mutable object from a prior workspace.
       const id=room.id,peer=room.peer.id,kind=item.kind,actor=userId(),seq=version;
       if(peer===actor||item.roomId!==id||![actor,peer].includes(item.callerId))return null;
       const b=button([tr('redial'),tr(kind),roomName(room)].join(' · '),dial,'wf-directory-icon wf-directory-redial',kind);
       b.dataset.redial=item.id;
-      b.append(el('span',tr('redial')));
+      b.append(el('span',tr('redial'),'wf-directory-accessible'));
       b.disabled=!online()||!!dialing;
       if(dialing===item.id)b.setAttribute('aria-busy','true');
       async function dial(){
@@ -135,26 +169,45 @@
         if(filter==='unanswered')return outcome==='missed'&&item.callerId===userId();
         return filter==='all'||(outcome==='missed'&&item.callerId!==userId());
       });
-      const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'});
-      const dayFormat=new Intl.DateTimeFormat(lang(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      const relative=new Intl.RelativeTimeFormat(lang(),{numeric:'auto'});
-      const midnight=new Date();midnight.setHours(0,0,0,0);
-      const yesterday=new Date(midnight);yesterday.setDate(yesterday.getDate()-1);
-      let previousDay='';
+      const dates=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short',numberingSystem:'latn'});
+      const actor=userId(),groups=[];
+      // A count never hides a different caller, direction, outcome, medium or date.
+      // Keep the records themselves separate for exact times and participant durations.
       for(const {item,room} of visible.slice(0,limit)){
-        const date=new Date(item.createdAt),day=dayFormat.format(date);
-        if(day!==previousDay){
-          const caption=date>=midnight?relative.format(0,'day'):date>=yesterday?relative.format(-1,'day'):day;
-          list.append(el('h2',caption,'wf-directory-day'));previousDay=day;
-        }
-        const outcome=disposition(item,userId()),outbound=item.callerId===userId(),missed=!outbound&&outcome==='missed',direction=outbound?'outgoing':'incoming';
+        const date=new Date(item.createdAt),outcome=disposition(item,actor),prev=groups.at(-1);
+        if(prev&&room.kind==='direct'&&room.id===prev.room.id&&room.peer?.id===prev.room.peer?.id&&
+            item.callerId===prev.item.callerId&&item.kind===prev.item.kind&&outcome===prev.outcome&&
+            prev.date-date<3600000&&prev.date.toDateString()===date.toDateString()){
+          prev.items.push(item);
+        }else groups.push({item,room,date,outcome,items:[item]});
+      }
+      const expanded=new Set(Array.from(page.querySelectorAll('.wf-directory-info[open]'),node=>node.closest('article').dataset.callId));
+      if(groups.length)list.append(el('h2',tr('recent'),'wf-directory-day'));
+      for(const {item,room,date,outcome,items} of groups){
+        const outbound=item.callerId===actor,missed=!outbound&&outcome==='missed',direction=outbound?'outgoing':'incoming';
         const row=el('article',null,'wf-directory-row');row.dataset.direction=missed?'missed':direction;row.dataset.outcome=outcome;row.dataset.medium=item.kind;row.dataset.callId=item.id;
         addAvatar(row,room);
-        const info=el('div',null,'wf-directory-info'),name=el('strong',roomName(room));name.dir='auto';
-        const detail=el('span',null,'wf-directory-detail');detail.append(icon(missed?'missed':outcome==='missed'?'unanswered':outcome==='declined'?'declined':direction),tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome));
-        const seconds=outcome==='completed'?duration(item,room):null;if(seconds!==null){const s=Math.max(0,Math.floor(seconds));detail.append(' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));}
-        const when=el('time',dates.format(new Date(item.createdAt)));when.dateTime=item.createdAt;
-        info.append(name,detail,when);row.append(info);
+        const info=el('details',null,'wf-directory-info'),summary=el('summary'),title=el('span',null,'wf-directory-name');
+        const name=el('strong');name.append(el('bdi',roomName(room)));title.append(name);
+        if(items.length>1)title.append(el('bdi','('+items.length+')','wf-directory-count'));
+        const detail=el('span',null,'wf-directory-detail');
+        const description=tr(direction)+' · '+tr(outcome==='missed'?(outbound?'unanswered':'missed'):outcome);
+        const when=el('time');when.dateTime=item.createdAt;when.title=dates.format(date);
+        const arrow=missed?'missedArrow':outcome==='missed'?'noAnswerArrow':outcome==='declined'?'declinedArrow':direction;
+        detail.append(icon(arrow),el('span',description,'wf-directory-accessible'),when);
+        summary.append(title,detail);
+        const history=el('span',null,'wf-directory-history');
+        history.append(el('span',tr(item.kind)+' · '+description));
+        for(const call of items){
+          const entry=el('span'),stamp=el('time',dates.format(new Date(call.createdAt)));stamp.dateTime=call.createdAt;entry.append(stamp);
+          const seconds=outcome==='completed'?duration(call,room):null;
+          if(seconds!==null){
+            const value=Math.max(0,Math.floor(seconds));
+            entry.append(el('bdi',Math.floor(value/60)+':'+String(value%60).padStart(2,'0')));
+          }
+          history.append(entry);
+        }
+        info.append(summary,history);info.open=expanded.has(String(item.id));row.append(info);
         const action=room.kind==='direct'&&room.peer?.id&&redialControl(item,room);
         if(action)row.append(action);
         else{const kind=el('span',null,'wf-directory-kind');kind.setAttribute('role','img');kind.setAttribute('aria-label',tr(item.kind));kind.append(icon(item.kind));row.append(kind);}
@@ -164,7 +217,7 @@
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
       const scroll=page.querySelector('.wf-directory-scroll')||el('div',null,'wf-directory-scroll'),previous=scroll.scrollTop;
-      scroll.replaceChildren(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);if(scroll.parentNode===page)page.firstElementChild.replaceWith(header);else page.replaceChildren(header,scroll);scroll.scrollTop=previous;
+      scroll.replaceChildren(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);if(scroll.parentNode===page)page.firstElementChild.replaceWith(header);else page.replaceChildren(header,scroll);updateTimes();scroll.scrollTop=previous;
     }
     async function batch(seq,force){
       if(!current(seq)||loading)return;loading=true;
@@ -228,7 +281,7 @@
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
     }
     function open(){if(!permitted()||page)return;owner=userId();opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
-      page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);load();page.focus({preventScroll:true});}
+      page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);doc.addEventListener('visibilitychange',updateTimes);load();page.focus({preventScroll:true});}
     function reconcile(list){
       if(!permitted()){preview=null;close();return;}const usable=new Map(list.map(r=>[r.id,r]));
       if(preview)preview.rows=preview.rows.filter(({item,kind,peer})=>{const r=usable.get(item.roomId);return r?.kind===kind&&r.peer?.id===peer;});

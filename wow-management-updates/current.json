@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 12,
-  "versionName": "1.0.11",
-  "sha256": "15b587f906f45966ec2a248babf96095a805beb21b9fe1762832106c2e23ab09",
+  "versionCode": 13,
+  "versionName": "1.0.12",
+  "sha256": "597f3d3d80cc1e79924529247451e25ccf0a6d4fa8b2d6d20e4033fdeeecbdb7",
   "size": 3731899,
   "notes": {
-    "en": "In Statuses and rewards, company owners can use two separate switches to turn WOW Chat statuses and team rewards off or back on. Points balances and reward rules stay the same.",
-    "ar": "في «الحالات والمكافآت»، يمكن لصاحب الشركة إيقاف حالات واو شات ومكافآت الفريق أو إعادة تشغيل كلّ منهما على حدة بمفتاحين مستقلين. تبقى أرصدة النقاط وقواعد المكافآت كما هي.",
-    "tr": "Şirket sahibi, Durumlar ve ödüller bölümündeki iki ayrı anahtarla WOW Chat durumlarını ve ekip ödüllerini birbirinden bağımsız olarak kapatabilir veya yeniden açabilir. Puan bakiyeleri ve ödül kuralları değişmez.",
-    "fr": "Dans « Statuts et récompenses », deux interrupteurs permettent au propriétaire de l’entreprise de désactiver ou de réactiver séparément les statuts WOW Chat et les récompenses de l’équipe. Les soldes de points et les règles restent inchangés.",
-    "ru": "В разделе «Статусы и награды» владелец компании может с помощью двух переключателей отдельно отключать и снова включать статусы WOW Chat и награды команды. Балансы баллов и правила получения наград не меняются."
+    "en": "See team and app counters more clearly. Tap a shortened owner name to read it in full. Use the arrows or Home and End to move between apps. A busy indicator appears while access is checked.",
+    "ar": "صارت عدّادات الفريق والتطبيقات أوضح. اضغط على اسم المالك المختصر لقراءته كاملًا. تنقّل بين البرامج بالأسهم أو بمفتاحَي البداية والنهاية، وتابع مؤشر الانتظار أثناء التحقق من الصلاحيات.",
+    "tr": "Ekip ve uygulama sayaçları daha okunaklı. Kısaltılmış sahip adına dokunarak tam adı görün. Uygulamalar arasında ok, Home ve End tuşlarıyla gezinin. Erişim kontrol edilirken bekleme göstergesi görünür.",
+    "fr": "Les compteurs sont plus lisibles. Touchez le nom abrégé du propriétaire pour le lire en entier. Parcourez les applications avec les flèches, Début et Fin. Un indicateur signale la vérification des droits.",
+    "ru": "Счётчики команды и приложений стали нагляднее. Нажмите на сокращённое имя владельца, чтобы прочитать его целиком. Выбирайте приложение стрелками или клавишами Home и End. При проверке прав появляется индикатор."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-12.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-13.apk"
 }

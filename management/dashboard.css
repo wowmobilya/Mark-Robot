@@ -169,3 +169,69 @@
   }
   html[data-owner-view]:not([data-wf-motion=reduced]) #mkWork :is(.wf-owner-bar button,.wf-owner-row button,.wf-owner-devices):active {transform:scale(.975)}
 }
+
+/* Management uses the same neutral card surface as the business desks.
+   The brand and active commands use the owner's selected palette. */
+@media screen {
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-row {
+    background:var(--wow-paper);border-radius:18px;
+    box-shadow:0 5px 14px -12px rgb(27 17 10 / 25%);
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-bar {
+    border-radius:18px;background:var(--mk-tint);
+  }
+  html[data-owner-view] #mkWork .wf-owner-brand strong[role=button] {
+    position:relative;box-sizing:border-box;min-height:44px;min-width:44px;padding-inline-end:18px;
+    cursor:pointer;touch-action:manipulation;border-radius:9px;
+  }
+  html[data-owner-view] #mkWork .wf-owner-brand strong[role=button]::after {
+    content:"";position:absolute;inset-block-start:calc(50% - 6px);inset-inline-end:4px;
+    width:7px;height:7px;border:solid var(--mk-ink);border-width:0 2px 2px 0;
+    transform:rotate(45deg);
+  }
+  html[data-owner-view] #mkWork .wf-owner-brand strong[aria-expanded=true] {
+    display:block;overflow:visible;-webkit-line-clamp:unset;
+  }
+  html[data-owner-view] #mkWork .wf-owner-brand strong[aria-expanded=true]::after {
+    transform:translateY(4px) rotate(225deg);
+  }
+  html[data-owner-view] #mkWork .wf-owner-row:focus-within {
+    border-color:var(--mk-ink);box-shadow:0 0 0 2px var(--mk-tint);
+  }
+  html[data-owner-view] #mkWork :is(.wf-owner-row button,.wf-owner-brand strong[role=button],.wf-owner-bar button,.wf-owner-actions button):focus-visible {
+    outline:2px solid var(--mk-ink);outline-offset:-3px;
+  }
+  html[data-owner-view] #mkWork :is(button[aria-busy=true],[aria-busy=true] button) {
+    cursor:progress;box-shadow:inset 0 0 0 2px var(--mk-line);
+  }
+  html[data-owner-view] #mkWork .wf-owner-row button:disabled {cursor:default}
+  html[data-owner-view] #mkWork .wf-owner-actions>button {min-width:0;overflow-wrap:anywhere}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {
+    min-width:46px;min-height:46px;padding-inline:10px;
+    background:var(--mk-tint);color:var(--mk-ink);border-radius:14px;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-copy small {font-weight:500;color:var(--owner-copy)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {gap:6px;margin-block-start:4px}
+  html[data-owner-view] #wfSubscriptionDialog :is(button,summary,input:not([type=checkbox],[type=radio]),select) {
+    scroll-margin-block:12px;
+  }
+  html[data-owner-view] #wfSubscriptionDialog :is(.wf-sub-head button,.wf-sub-picker select,.wsc-panel button,.wsc-panel summary) {
+    min-height:44px;touch-action:manipulation;
+  }
+  html[data-owner-view] #wfSubscriptionDialog :is(button,summary,select,input):focus-visible {
+    outline:2px solid var(--mk-ink,var(--owner-title));outline-offset:-2px;
+  }
+  @container brief (max-width:352px) {
+    html[data-owner-view=apps] #mkWork .wf-owner-row :is(.wf-owner-unavailable,.mk-workspace-choice) {gap:7px;padding-inline:2px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row img {width:44px}
+    html[data-owner-view=apps] #mkWork .wf-owner-brand small {line-height:1.45}
+  }
+}
+@media screen and (hover:hover) and (pointer:fine) {
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage:hover {color:white;background:var(--mk-fill)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-owner-view]:not([data-wf-motion=reduced]) #mkWork .wf-owner-brand strong[role=button]::after {
+    transition:transform 140ms ease-out;
+  }
+}

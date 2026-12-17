@@ -101,6 +101,10 @@
           recent.unshift(value);if(recent.length>24)recent.pop();
         });
         node.setAttribute('aria-label',name);
+        if(value==='🇸🇾'){
+          const image=create('img');image.src='/assets/country-flags/sy.svg';image.alt='';image.width=28;image.height=21;
+          node.replaceChildren(image);
+        }
         node.title=name;node.dataset.emoji=value;
         return node;
       });

@@ -450,3 +450,132 @@
     }
   }
 }
+
+/* Invoice records share a single surface. Keep the content in flow when
+   the action tray covers it, so flipping a card never moves its neighbours. */
+@media screen {
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]) body #mainContent #invListContainer .wow-record .inv-card-body {
+    gap:7px!important;
+    font-variant-numeric:tabular-nums;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-hdr-info {
+    min-inline-size:0;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-num {
+    font-size:16px;line-height:1.35;letter-spacing:normal;color:var(--wow-text);
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-co {
+    font-size:15px!important;font-weight:650;line-height:1.45;color:var(--wow-ink);
+    white-space:normal;overflow:visible;overflow-wrap:anywhere;unicode-bidi:isolate;text-align:start;margin:0;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-hdr-amount {
+    padding-block-start:6px;gap:2px 8px;text-align:start;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-total {
+    font-size:21px;line-height:1.35;letter-spacing:normal;min-inline-size:0;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-currency-tag {
+    margin:0;font-size:13px;color:var(--wow-muted);overflow-wrap:anywhere;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-badges {
+    flex-wrap:wrap;gap:5px;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-badges > .badge {
+    white-space:normal;max-inline-size:100%;overflow-wrap:anywhere;
+    padding:3px 5px;border-radius:8px;font-size:13px;line-height:1.45;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-meta {
+    background:transparent!important;border:0!important;padding:0!important;
+    grid-template-columns:minmax(0,1fr);gap:5px;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-meta-row {
+    font-size:13px;gap:4px;line-height:1.6;color:var(--wow-muted);
+  }
+  #mainContent #invListContainer .wow-record .inv-card-meta-row .meta-tag {
+    max-inline-size:100%;font-size:12px;white-space:normal;
+  }
+  /* Three data cells. The original tag glyph and two ornamental dots are
+     redundant with the individual icons and the spacing between columns. */
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-meta-row:nth-child(2) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr) minmax(0,.9fr);
+    align-items:baseline;gap:4px;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-meta-row:nth-child(2) > :is(.meta-icon,span[style]) {display:none}
+  #mainContent #invListContainer .wow-record .inv-card-meta-row:nth-child(2) > span:nth-child(4) {text-align:center}
+  #mainContent #invListContainer .wow-record .inv-card-meta-row:nth-child(2) > span:last-child {text-align:end}
+  #mainContent #invListContainer .wow-record .inv-card-meta-row .wf-ui-icon {color:var(--wow-text)}
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-pay {
+    background:var(--wow-soft)!important;border:0!important;border-radius:12px!important;
+    padding:7px 10px!important;min-inline-size:0;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-pay-header {flex-wrap:wrap;gap:3px 8px}
+  #mainContent #invListContainer .wow-record .inv-card-pay-label {
+    color:var(--wow-muted);font-size:13px;letter-spacing:normal;text-transform:none;flex-wrap:wrap;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-pay-bar {height:6px;background:var(--wow-edge)}
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-pay-footer {
+    gap:3px 9px;align-items:baseline;font-size:14px!important;line-height:1.5;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-pay-footer > span {
+    max-inline-size:100%;min-inline-size:0;white-space:normal;overflow-wrap:anywhere;unicode-bidi:isolate;
+  }
+  #mainContent #invListContainer .wow-record .inv-card-pay-footer > span:last-child {margin-inline-start:auto;text-align:end}
+  #mainContent #invListContainer .wow-record .wow-invoice-shortcuts > button {
+    min-block-size:44px;min-inline-size:0;white-space:normal;overflow-wrap:anywhere;
+  }
+}
+
+/* Keep payment status visible. Only shipment metadata folds behind this control. */
+@media screen {
+  #mainContent #invListContainer .wow-record .inv-card-meta[hidden] {display:none!important}
+  html[data-mark-app] #mainContent #invListContainer .wow-record .wow-invoice-details {
+    display:inline-flex;gap:4px;align-items:center;justify-content:center;
+    min-block-size:44px;min-inline-size:44px;max-inline-size:100%;margin-inline-start:auto;
+    padding:5px 3px;border:0;border-radius:10px;background:transparent;color:var(--wow-text);
+    font:inherit;font-size:13px!important;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere;
+    cursor:pointer;touch-action:manipulation;
+  }
+  #mainContent #invListContainer .wow-invoice-details svg {flex:none}
+  #mainContent #invListContainer .wow-invoice-details[aria-expanded=true] svg {transform:rotate(180deg)}
+  #mainContent #invListContainer .wow-invoice-details:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+  html[data-mark-app] #mainContent #invListContainer .wow-record .wow-invoice-details:is(:active,[aria-expanded=true]){
+    background:var(--wow-wash);
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) #invListContainer .wow-invoice-details svg {transition:transform .14s ease-out}
+  html:not([data-wf-motion=reduced]) #invListContainer .wow-record .inv-card-meta:not([hidden]) {animation:wow-face-in .14s ease-out}
+}
+@media print {
+  #invListContainer .wow-invoice-details {display:none!important}
+}
+@media screen {
+  html[data-mark-app] #page-reports .wow-report-details:not([hidden]) {display:block;min-width:0;grid-column:1/-1}
+  html[data-mark-app] #page-reports .wow-report-details > summary {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    list-style:none;cursor:pointer;min-height:44px;padding:6px 12px;margin-block-start:8px;
+    background:var(--wow-soft);color:var(--wow-text);border-radius:12px;
+    font-weight:700;font-size:14px;overflow-wrap:anywhere;
+  }
+  #page-reports .wow-report-details > summary::-webkit-details-marker {display:none}
+  #page-reports .wow-report-details > summary::after {
+    content:"";flex:none;width:8px;height:8px;border:solid currentColor;
+    border-width:0 1.75px 1.75px 0;transform:rotate(45deg);margin:0 4px 4px;
+  }
+  #page-reports .wow-report-details[open] > summary::after {transform:rotate(225deg);margin-block:4px 0}
+  #page-reports .wow-report-details[open] > summary {margin-block-end:10px}
+  #page-reports .wow-report-details > summary:focus-visible {outline:2px solid var(--wow-accent);outline-offset:1px}
+  @media(prefers-reduced-motion:no-preference){
+    html:not([data-wf-motion=reduced]) #page-reports .wow-report-details > summary::after {transition:transform .15s ease-out}
+  }
+}
+@media screen {
+  html[data-mark-app] body #mainContent :is(#invListContainer,#coGrid) .wf-business-card button.wf-business-card-toggle {
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    padding:0!important;gap:0!important;
+  }
+  html[data-mark-app] body #mainContent :is(#invListContainer,#coGrid) .wf-business-card button.wf-business-card-toggle > span:last-child {
+    display:grid;place-items:center;inline-size:100%;margin:0!important;
+  }
+  html[data-mark-app] #page-reports .wf-insight-card .wow-report-details {width:100%;flex-basis:100%}
+}

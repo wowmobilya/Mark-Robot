@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 35,
-  "versionName": "1.0.34",
-  "size": 15667808,
-  "sha256": "ffec027848565d38fea8c45c05b786c62ec1e014f1d1aa2ed66ba481b1763481",
+  "versionCode": 36,
+  "versionName": "1.0.35",
+  "size": 15843936,
+  "sha256": "dcad38e0077d09e338edbf01d156ed37cc8800c9c9a42748ab8c9d4b4362dc3b",
   "notes": {
-    "ar": "صار التنقّل بين الأقسام أخفّ مع قوائم المحادثات الكبيرة. عند الرجوع إلى التطبيق، تُنفّذ السحبة بعد تأكيد صلاحية الحساب إذا بقيت على نفس الشاشة.",
-    "en": "Smoother switching with long chat lists. When you return, a swipe can complete after account verification if you stay on the same screen.",
-    "tr": "Uzun sohbet listelerinde sekme geçişleri daha akıcı. Uygulamaya döndüğünüzde aynı ekranda kalırsanız kaydırma işlemi hesap doğrulamasından sonra tamamlanabilir.",
-    "fr": "Navigation plus fluide avec les longues listes de discussions. Au retour, le balayage peut aboutir après vérification du compte si vous restez sur le même écran.",
-    "ru": "Переключение вкладок стало плавнее даже с длинным списком чатов. При возврате в приложение жест может завершиться после проверки учётной записи, если вы остались на том же экране."
+    "en": "See call direction, missed calls and grouped repeats in Recents. Swipe between tabs with a preview that follows your finger. The Syrian flag uses three red stars.",
+    "ar": "ميّز المكالمات الواردة والصادرة والفائتة وافتح تفاصيل الاتصالات المتكررة. اسحب بين التبويبات بمعاينة تتحرك مع إصبعك. يظهر علم سوريا بالنجوم الحمراء الثلاث.",
+    "tr": "Gelen, giden, cevapsız ve tekrarlanan aramaları görün. Sekmeler arasında parmağınızı izleyen bir önizlemeyle kaydırın. Suriye bayrağı üç kırmızı yıldızla görünür.",
+    "fr": "Repérez les appels entrants, sortants et manqués, et consultez les appels regroupés. Faites glisser les onglets avec un aperçu qui suit le doigt. Le drapeau syrien affiche trois étoiles rouges.",
+    "ru": "Входящие, исходящие и пропущенные звонки легко различить. Повторные вызовы объединены. При смене вкладок предпросмотр следует за пальцем. На флаге Сирии три красные звезды."
   }
 }
