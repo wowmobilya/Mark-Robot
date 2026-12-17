@@ -309,36 +309,6 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
   html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-order-mail>summary .wf-sub-icon:last-child {transition:transform 160ms ease}
 }
 
-/* Live owner controls in the existing company dialog. */
-#wfSubscriptionDialog .wow-status-control {
- border:1px solid var(--sub-line);border-radius:18px;overflow:hidden;
- background:color-mix(in srgb,var(--sub-accent) 4%,var(--card,#fff));
-}
-.wow-status-control summary {display:flex;align-items:center;gap:10px;min-block-size:58px;padding:6px 14px;cursor:pointer}
-.wow-status-control summary::-webkit-details-marker{display:none}
-.wow-status-control summary::after{content:'＋';margin-inline-start:auto;font-size:20px}
-.wow-status-control[open] summary::after{content:'−'}
-.wow-status-control .wsc-art{display:grid;place-items:center;border-radius:12px;background:#09746e;color:white;inline-size:36px;block-size:36px;font:24px system-ui;flex:none}
-.wow-status-control :is(.wsc-panel,.wsc-main){display:grid;gap:10px;min-inline-size:0;margin:0}
-.wow-status-control .wsc-panel{padding:0 14px 16px;line-height:1.6}
-.wow-status-control .wsc-main label,.wow-status-control .wsc-person{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;min-block-size:48px}
-.wow-status-control label.wsc-on{justify-content:flex-start;cursor:pointer}
-.wow-status-control :is(input:not([type=checkbox]),select,.wsc-presets button){font:inherit;color:inherit;background:var(--card,#fff);border:1px solid var(--sub-line);border-radius:12px;min-block-size:44px;min-inline-size:0;max-inline-size:100%;padding:6px 10px}
-.wow-status-control input[type=number]{inline-size:6rem;text-align:center}
-.wow-status-control input[type=checkbox]{inline-size:23px;block-size:23px;accent-color:#09746e}
-.wow-status-control .wsc-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px}
-.wow-status-control .wsc-presets button{padding:3px;cursor:pointer}
-.wow-status-control .wsc-presets button[aria-pressed=true],#wfSubscriptionDialog .wsc-main button[type=submit]:enabled{background:#09746e;color:white;border-color:#09746e}
-.wow-status-control .wsc-msg{margin:0;font-weight:650}
-.wow-status-control .wsc-msg:empty{display:none}
-.wow-status-control .wsc-people{max-block-size:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
-.wow-status-control .wsc-person{padding-block:9px;border-top:1px solid var(--sub-line)}
-.wow-status-control .wsc-person bdi{flex:1 1 110px;min-inline-size:0;overflow-wrap:anywhere}
-.wow-status-control .wsc-person select{flex:1 1 155px}
-.wow-status-control :is(input,summary,button,select):focus-visible{outline:2px solid var(--sub-ink);outline-offset:-3px}
-@media(prefers-reduced-motion:no-preference){
- html:not([data-wf-motion=reduced]) .wsc-presets button{transition:color 110ms,background-color 110ms}
-}
 
 /* The owner dashboard hides the smart briefing. Do not reserve its landscape
    lane or its focus offsets, including when the owner enters a workspace. */
@@ -493,6 +463,8 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-app-strip button:active img {transform:scale(.91)}
 }
 
+/* Keep the root viewport steady when a focused field rotates in WebKit. */
+html[data-owner-section] {overflow:hidden!important;overscroll-behavior:none}
 html[data-owner-section] body {overflow:hidden}
 html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
   position:fixed;inset:0;z-index:1030;isolation:isolate;
@@ -519,3 +491,88 @@ html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
   }
 }
 @keyframes wowOwnerEnter {from {opacity:.75;transform:translateY(5px)}}
+
+/* Live owner controls in the existing company dialog. */
+#wfSubscriptionDialog .wow-status-control {
+  --wsc-active:#09746e;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+  padding:12px;border:1px solid var(--sub-line);border-radius:20px;
+  background:var(--card,#fff);line-height:1.5;overflow-wrap:anywhere;
+}
+.wow-status-control .wsc-quick {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:8px;
+}
+.wow-status-control .wsc-feature {display:flex;flex-direction:column;gap:6px;min-inline-size:0}
+.wow-status-control .wsc-switch {
+  display:flex;flex:1;align-items:center;gap:10px;text-align:start;cursor:pointer;touch-action:manipulation;
+  width:100%;min-block-size:72px;padding:10px;box-sizing:border-box;border-radius:16px;
+  background:var(--input,var(--card));border:1px solid var(--sub-line);font:inherit;font-size:.92rem;color:inherit;
+}
+.wow-status-control .wsc-switch[aria-checked=true] {
+  background:color-mix(in srgb,var(--wsc-active) 8%,var(--card));
+  border-color:color-mix(in srgb,var(--wsc-active) 48%,var(--card));
+}
+.wow-status-control .wsc-switch:disabled {cursor:default}
+.wow-status-control .wsc-switch[aria-busy=true] {cursor:wait}
+.wow-status-control .wsc-caption {display:grid;min-inline-size:0;gap:2px}
+.wow-status-control .wsc-caption small {color:var(--owner-copy);font-weight:600;font-size:.8rem}
+.wow-status-control .wsc-art {
+  display:grid;place-items:center;flex:none;border-radius:12px;inline-size:36px;block-size:36px;
+  background:var(--wsc-active);color:white;
+}
+.wow-status-control [data-feature=rewards] .wsc-art {background:var(--sub-accent)}
+.wow-status-control .wsc-art svg {width:22px;height:22px}
+.wow-status-control .wsc-track {
+  display:flex;flex:none;margin-inline-start:auto;align-items:center;
+  border-radius:16px;padding:3px;inline-size:40px;block-size:20px;box-sizing:content-box;
+  background:color-mix(in srgb,var(--owner-copy) 60%,#4a3d38);outline:1px solid transparent;
+}
+.wow-status-control .wsc-track::before {
+  content:'';inline-size:20px;block-size:20px;border-radius:50%;background:white;
+}
+.wow-status-control .wsc-switch[aria-checked=true] .wsc-track {background:var(--wsc-active)}
+.wow-status-control .wsc-switch[aria-checked=true] .wsc-track::before {transform:translateX(20px)}
+[dir=rtl] .wow-status-control .wsc-switch[aria-checked=true] .wsc-track::before {transform:translateX(-20px)}
+.wow-status-control .wsc-switch:not([aria-checked]) .wsc-track {visibility:hidden}
+.wow-status-control details {border-top:1px solid var(--sub-line);min-inline-size:0}
+.wow-status-control summary {
+  display:flex;align-items:center;gap:10px;min-block-size:46px;padding:6px 4px 0;
+  color:var(--sub-ink);font-size:.9rem;font-weight:700;cursor:pointer;touch-action:manipulation;
+}
+.wow-status-control summary::-webkit-details-marker {display:none}
+.wow-status-control summary::after {
+  content:'';margin-inline-start:auto;flex:none;width:8px;height:8px;margin-inline-end:6px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.wow-status-control details[open] summary::after {transform:rotate(225deg)}
+.wow-status-control :is(.wsc-panel,.wsc-main) {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-inline-size:0;margin:0}
+.wow-status-control .wsc-panel {padding-block-start:8px;line-height:1.6}
+.wow-status-control .wsc-main label,.wow-status-control .wsc-person {display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;min-block-size:48px}
+.wow-status-control :is(input,select,.wsc-presets button) {
+  font:inherit;color:inherit;background:var(--input,var(--card));border:1px solid var(--sub-line);border-radius:12px;
+  min-block-size:46px;min-inline-size:0;max-inline-size:100%;padding:6px 10px;box-sizing:border-box;
+}
+.wow-status-control input[type=number] {inline-size:6rem;text-align:center}
+.wow-status-control .wsc-presets {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.wow-status-control .wsc-presets button {padding:3px;cursor:pointer;touch-action:manipulation}
+.wow-status-control .wsc-presets button[aria-pressed=true],#wfSubscriptionDialog .wow-status-control .wsc-main button[type=submit]:enabled {background:var(--wsc-active);color:white;border-color:var(--wsc-active)}
+.wow-status-control .wsc-msg {margin:0;font-size:.84rem;font-weight:650;color:var(--sub-ink)}
+.wow-status-control .wsc-msg:empty {display:none}
+.wow-status-control .wsc-people {max-block-size:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.wow-status-control .wsc-person {padding-block:9px;border-top:1px solid var(--sub-line)}
+.wow-status-control .wsc-person bdi {flex:1 1 110px;min-inline-size:0;overflow-wrap:anywhere}
+.wow-status-control .wsc-person select {flex:1 1 155px}
+.wow-status-control :is(input,summary,button,select):focus-visible {outline:2px solid var(--sub-ink);outline-offset:-3px}
+@media(max-width:365px){
+  .wow-status-control .wsc-presets {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wow-status-control :is(.wsc-presets button,.wsc-switch,.wsc-track) {transition:background-color .14s,border-color .14s}
+  html:not([data-wf-motion=reduced]) .wow-status-control .wsc-track::before,
+  html:not([data-wf-motion=reduced]) .wow-status-control summary::after,
+  html:not([data-wf-motion=reduced]) .wow-status-control .wsc-art svg {transition:transform .14s ease-out}
+  html:not([data-wf-motion=reduced]) .wow-status-control .wsc-switch:enabled:active .wsc-art svg {transform:scale(.9)}
+}
+@media(forced-colors:active){
+  .wow-status-control .wsc-track::before {background:ButtonText!important}
+}

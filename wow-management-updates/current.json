@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 11,
-  "versionName": "1.0.10",
-  "sha256": "1f1f5ec3fea655e172a51270ab227ae376808c469603464f0c75fa4d0dfac501",
+  "versionCode": 12,
+  "versionName": "1.0.11",
+  "sha256": "15b587f906f45966ec2a248babf96095a805beb21b9fe1762832106c2e23ab09",
   "size": 3731899,
   "notes": {
-    "en": "Open a newly installed WOW app on the same Android phone using your active owner sign-in in Management. The new employee QR card shows the allowed apps and time remaining.",
-    "ar": "افتح تطبيق واو الجديد على هاتف أندرويد نفسه بحساب صاحب الشركة النشط في الإدارة. تعرض بطاقة الموظف الجديدة التطبيقات المسموح بها والوقت المتبقي لمسح الرمز.",
-    "tr": "Aynı Android telefona yeni yüklenen WOW uygulamasını Yönetim’deki aktif şirket sahibi oturumuyla açın. Yeni çalışan QR kartı, izin verilen uygulamaları ve kalan süreyi gösterir.",
-    "fr": "Ouvrez une nouvelle application WOW sur le même téléphone Android avec la session active du propriétaire dans Gestion. La carte QR des employés affiche les applications autorisées et le temps restant.",
-    "ru": "Откройте новое приложение WOW на том же телефоне Android с активным аккаунтом владельца в приложении управления. На QR-карточке сотрудника видны доступные приложения и оставшееся время."
+    "en": "In Statuses and rewards, company owners can use two separate switches to turn WOW Chat statuses and team rewards off or back on. Points balances and reward rules stay the same.",
+    "ar": "في «الحالات والمكافآت»، يمكن لصاحب الشركة إيقاف حالات واو شات ومكافآت الفريق أو إعادة تشغيل كلّ منهما على حدة بمفتاحين مستقلين. تبقى أرصدة النقاط وقواعد المكافآت كما هي.",
+    "tr": "Şirket sahibi, Durumlar ve ödüller bölümündeki iki ayrı anahtarla WOW Chat durumlarını ve ekip ödüllerini birbirinden bağımsız olarak kapatabilir veya yeniden açabilir. Puan bakiyeleri ve ödül kuralları değişmez.",
+    "fr": "Dans « Statuts et récompenses », deux interrupteurs permettent au propriétaire de l’entreprise de désactiver ou de réactiver séparément les statuts WOW Chat et les récompenses de l’équipe. Les soldes de points et les règles restent inchangés.",
+    "ru": "В разделе «Статусы и награды» владелец компании может с помощью двух переключателей отдельно отключать и снова включать статусы WOW Chat и награды команды. Балансы баллов и правила получения наград не меняются."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-11.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-12.apk"
 }

@@ -4,6 +4,7 @@
 
 | القسم | مكان التعديل |
 |---|---|
+| إدارة واو والشات 736 | [مفاتيح الحالات والمكافآت](management/status-settings.js) · [ربط الإدارة](subscription-workspace.js) · [ظهور الحالات حسب الصلاحية](modules/chat/status.js) · [تحديث تبويبات الشات](modules/chat/workspace.js) |
 | المحاسب والصالة 733 | [قالب المعرض الأصلي والنسخة الاختيارية](product-labels.js) · [قياس صفوف الكشف](account-statement.js) |
 | المحاسب والصالة 732 | [كشف الحساب والقوالب](account-statement.js) · [ترقيم الطرود](package-label-core.js) · [بطاقات العرض](product-labels.js) · [لوحة اليوم](modules/business-apps/home.js) · [اختبار التصدير](tests/business-focus.browser.cjs) |
 | المحاسب والصالة 731 | [التصفية والتصفّح ونافذة السلة](modules/business-apps/sections.js) · [تسوية الدفعات](modules/business-apps/ledger.js) · [معاينة الصناديق](cashboxes.mjs) · [اختبارات التفاعل](tests/business-focus.browser.cjs) |

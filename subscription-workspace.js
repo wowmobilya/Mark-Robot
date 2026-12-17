@@ -275,8 +275,13 @@
     }else body.append(identity,line,summary,feedback,controls,log);
     if(management&&activated&&actor.role==='owner'&&root.WOWStatusSettings){
       const section=root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
+        requestRewards:(action,params)=>{
+          assertAuthorized();
+          if(!['notice','enable'].includes(action))throw Error('ACCESS_DENIED');
+          return client.request('workerRewards.'+action,params,{authenticated:true,signal:stop.signal,assertAuthorized});
+        },
         request:(action,params)=>client.request('chat.status.'+action,params,{signal:stop.signal,assertAuthorized})});
-      if(enhanced)body.append(section);else identity.after(section);
+      if(enhanced&&app!=='chat')body.append(section);else identity.after(section);
     }
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);

@@ -148,11 +148,61 @@
  }
  // The chat inbox has already rendered. Only prime list metadata, never
  // fetch media or register a view. Opening a tab shares this pending read.
- async function warm({scope,current,request,online}){
+ // Navigation follows only the authenticated list policy. Store a negative hint
+ // across restarts for this company and account, never a grant or any content.
+ function bindVisibility(options,session,changed,ready){
+  const {scope,current,online,request}=options,actor=value(scope);
+  const key=session?.workspaceId&&session?.userId?
+   'wow-status-hidden:'+JSON.stringify([session.workspaceId,session.userId]):null;
+  let visible=true,busy=false,checked=-Infinity,revision=0;
+  try{if(key)visible=root.localStorage.getItem(key)!=='1';}catch{}
+  const valid=()=>!!actor&&actor===value(scope)&&current()&&value(online)===true;
+  const bound={...options,visible:()=>visible,prepare,async request(action,payload,flags){
+   if(action!=='list')return request(action,payload,flags);
+   const attempt=++revision;
+   checked=Date.now();
+   const result=await request(action,payload,flags);
+   if(attempt!==revision||!valid())return result;
+   const denied=result?.enabled===false||result?.canView===false;
+   if(!denied&&(result?.enabled!==true||!Array.isArray(result.items)))return result;
+   if(visible===denied){
+    visible=!denied;
+    try{
+     if(key){if(denied)root.localStorage.setItem(key,'1');else root.localStorage.removeItem(key);}
+    }catch{}
+    if(denied)reset();
+    changed();
+   }
+   return result;
+  }};
+  // Share pending reads and reuse the active viewer’s own permission and
+  // expiry handling so a read-only change also removes the publishing button.
+  function prepare(resumed=false){
+   const allowed=()=>!document.hidden&&ready()&&valid()&&root.navigator.onLine!==false;
+   const interval=resumed?5000:root.navigator.connection?.saveData?120000:45000;
+   if(busy||Date.now()-checked<interval||!allowed())return;
+   busy=true;
+   const run=async()=>{
+    try{
+     if(!allowed()||Date.now()-checked<interval)return;
+     checked=Date.now();
+     if(active?.actor===actor){
+      await active.recheck();
+     }else if(root.navigator.connection?.saveData){
+      await readList(actor,bound.request);
+     }else await warm({...bound,refreshPolicy:true});
+    }catch{/* A failed check cannot grant access or change the last known policy. */}
+    finally{busy=false;}
+   };
+   if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:1200});else root.setTimeout(run,100);
+  }
+  return bound;
+ }
+ async function warm({scope,current,request,online,refreshPolicy=false}){
   const actor=value(scope);
   const allowed=()=>current()&&value(scope)===actor&&root.navigator.onLine!==false&&value(online)===true;
   if(active||typeof actor!=='string'||!actor||!allowed()||pending?.actor===actor||
-     memory?.actor===actor&&memory.until>Date.now())return;
+     !refreshPolicy&&memory?.actor===actor&&memory.until>Date.now())return;
   forget();
   const ticket=warmTicket={};
   try{
@@ -226,7 +276,7 @@
    checkSeen?.();
   }
   const observer=new MutationObserver(()=>valid());
-  const controller={close,sync,expire,revoke(key,reason){if(key===actor&&valid())restrict(reason);},
+  const controller={actor,recheck:()=>refresh(undefined,true),close,sync,expire,revoke(key,reason){if(key===actor&&valid())restrict(reason);},
    back(){if(!valid())return false;backAction();return true;}};
   active=controller;
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-wf-account-state']});
@@ -319,7 +369,7 @@
    else list();
    if(next)refresh();
   }
-  async function refresh(message){
+  async function refresh(message,silent=false){
    if(!valid())return;
    if(!connected()){sync();return;}
    const attempt=++sequence,versions=new Map(items.map(row=>[row.id,row.feedbackVersion]));
@@ -357,6 +407,7 @@
    }catch{
     if(!valid()||attempt!==sequence)return;
     if(!connected())return sync();
+    if(silent)return;
     if(!enabled||verifiedUntil<=Date.now())return restrict('failed');
     if(dialog.dataset.mode==='list')failure(notice,()=>refresh(message));
    }
@@ -810,5 +861,5 @@
   list();if(onlineNow)refresh();return controller;
  }
  root.addEventListener('pagehide',reset);
- root.WOWChatStatus=Object.freeze({open,warm,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
+ root.WOWChatStatus=Object.freeze({open,warm,bindVisibility,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
 })(window);

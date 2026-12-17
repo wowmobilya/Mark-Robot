@@ -36,6 +36,8 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     version:'a'.repeat(32),active:true,denied:[],locked:[],ownerDenied:[],missing:[]};
   if(role==='owner')identity.accounts.push({...employee,status:'active',sessionVersion:1,permissions:['chat.view']});
   const pairings=[];let invalidPair=false;
+  let statusEnabled=true,hours=24,rewardsEnabled=false,loseReceipt=false;
+  const changes=[];
   await page.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.origin!==origin)return route.abort();
@@ -51,16 +53,33 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         return route.fulfill({json:{ok:true,items:[],enabled:true,canPost:true,hours:24}});
       }
       assert.equal(management,true);assert.equal(role,'owner');
-      if(action==='chat.status.settings')return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,
+      if(action==='chat.status.settings')return route.fulfill({json:{ok:true,enabled:statusEnabled,staffPost:true,hours,
         members:[{id:employee.id,name:'Test',canView:true,canPost:true,canEdit:true}]}});
       if(action==='chat.status.restrict')assert.deepEqual(data,{id:employee.id,canView:true,canPost:false});
-      else{assert.equal(action,'chat.status.configure');assert.deepEqual(data,{hours:6,enabled:true,staffPost:true});}
+      else{
+        assert.equal(action,'chat.status.configure');assert.equal(data.staffPost,true);
+        changes.push([action,data.enabled,data.hours]);
+        statusEnabled=data.enabled;hours=data.hours;
+      }
       return route.fulfill({json:{ok:true,...data}});
     }
     if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const data=req.postDataJSON(),{action}=data;calls.push(action);
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
+      if(management&&action.startsWith('workerRewards.')){
+        assert.equal(role,'owner');assert.equal(denied,false);
+        assert.equal(req.headers().authorization,'Bearer fixture');
+        assert.equal('workspaceId' in data,false);
+        if(action==='workerRewards.notice'){
+          // A write can succeed but its read-back may be incomplete. Retry must only read.
+          if(loseReceipt){loseReceipt=false;return route.fulfill({json:{ok:true,canManage:true}});}
+          return route.fulfill({json:{ok:true,enabled:rewardsEnabled,canManage:true,latest:null}});
+        }
+        assert.equal(action,'workerRewards.enable');assert.equal(data.confirmed,true);
+        assert.match(data.requestId,/^[a-f0-9-]{36}$/i);rewardsEnabled=data.enabled;changes.push([action,data.enabled]);
+        return route.fulfill({json:{ok:true}});
+      }
       if(action==='founder.message.list'){
         assert.equal(management,true);assert.equal(role,'owner');assert.equal(denied,false);
         assert.equal(req.headers().authorization,'Bearer fixture');
@@ -152,13 +171,35 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
         assert.equal(await dialog.locator('select').inputValue(),key);
         if(key==='chat'){
           const panel=dialog.locator('.wow-status-control');
+          const feature=key=>panel.locator('[data-feature='+key+']');
+          const toggle=key=>feature(key).locator('[role=switch]');
+          const checked=(key,state)=>feature(key).locator('[role=switch][aria-checked='+state+']:enabled').waitFor();
+          await checked('status',true);await checked('rewards',false);
+          if(process.env.WOW_CONTROLS_PREVIEW)await panel.screenshot({path:path.join(process.env.WOW_CONTROLS_PREVIEW,'owner-'+width+'.png')});
           await activate(panel.locator('summary'));
           await panel.locator('input[type=number]').waitFor();
           await activate(panel.locator('.wsc-presets button').nth(1));
+          await toggle('status').evaluate(b=>{b.click();b.click();});
+          await checked('status',false);
+          assert.equal(await panel.locator('input[type=number]').inputValue(),'6');
+          const review=async accept=>{
+            await activate(toggle('rewards'));
+            await activate(page.locator('.wf-app-dialog[open] '+(accept?'.btn-p':'.btn-s')));
+          };
+          await review(false);await checked('rewards',false);
+          assert.equal(changes.length,1);
+          await review(true);await checked('rewards',true);
+          await activate(toggle('status'));await checked('status',true);
+          loseReceipt=true;
+          await review(true);
+          await activate(feature('rewards').locator('.wsc-retry'));await checked('rewards',false);
           await activate(panel.locator('button[type=submit]'));
-          await panel.getByText(/✓/).waitFor();
+          await panel.locator('.wsc-panel .wsc-msg').filter({hasText:/✓/}).waitFor();
+          await checked('status',true);
+          assert.deepEqual(changes,[['chat.status.configure',false,24],['workerRewards.enable',true],
+            ['chat.status.configure',true,24],['workerRewards.enable',false],['chat.status.configure',true,6]]);
           await panel.locator('select').selectOption('read');
-          await panel.getByText(/✓/).waitFor();
+          await panel.locator('.wsc-panel .wsc-msg').filter({hasText:/✓/}).waitFor();
           await assertFits(panel);
         }
         assert.equal(await dialog.evaluate(el=>el.tagName),'SECTION');

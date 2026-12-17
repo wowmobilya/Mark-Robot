@@ -38,7 +38,7 @@
       assertAuthorized();
       const result=await session.client.request('workerRewards.'+action,data,{authenticated:true,signal,assertAuthorized});
       assertAuthorized();
-      if(action==='enable')refreshSoon();
+      if(action==='enable'){refreshSoon();doc.dispatchEvent(new Event('wf-worker-rewards-changed'));}
       return result;
     };
   }
@@ -60,7 +60,7 @@
   function launchButton(){
     if(!context())return;
     const btn=element('button');btn.type='button';btn.dataset.workerRewardsOpen='';
-    const icon=element('span','★');icon.setAttribute('aria-hidden','true');
+    const icon=emblem('prize');
     btn.append(icon,element('strong',text('title')));btn.onclick=()=>open();return btn;
   }
   function chatItem(){

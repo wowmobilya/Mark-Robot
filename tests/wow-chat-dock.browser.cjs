@@ -17,7 +17,7 @@ const panels={
   more:'.wf-chat-settings-page[data-settings-view="home"] .wf-chat-settings-content'
 };
 
-async function launch(t,locale){
+async function launch(t,locale,policy={enabled:true,canView:true,rewards:true}){
   const {buildBusinessStartup}=await import('../scripts/build-business-startup.mjs');
   const pack=buildBusinessStartup(root,true),base=4+pack.readUInt32BE();
   const files=JSON.parse(pack.subarray(4,base));
@@ -59,7 +59,7 @@ async function launch(t,locale){
       if(action==='chat.members')return ok({members:[actor]});
       if(action==='chat.call.history')return ok({history:[{id:'prior',roomId:room.id,kind:'audio',status:'missed',
         callerId:actor.id,createdAt:new Date().toISOString()}]});
-      if(action==='workerRewards.notice')return ok({enabled:true,canManage:false,latest:null});
+      if(action==='workerRewards.notice')return ok({enabled:policy.rewards,canManage:false,latest:null});
       if(action==='workerRewards.board')return ok({workspaceId,enabled:true,canManage:false,canAward:false,
         rows:[{accountId:actor.id,name:'Test',points:12,rank:1},{accountId:'00000000-0000-4000-8000-000000000007',
           name:'Other Worker',rank:2,points:0,avatar:'https://untrusted.invalid/private.jpg'}],selfId:actor.id});
@@ -68,7 +68,7 @@ async function launch(t,locale){
         return ok({accountId:actor.id,name:'Test',points:12,cyclePoints:12,earnedUsd:100,paidUsd:0,promotions:0,history:[]});
       }
       if(action==='chat.status.list'&&url.pathname==='/wow-chat-status'&&req.headers().authorization==='Bearer fixture')
-        return ok({items:[],enabled:true,canPost:true,hours:24});
+        return ok({items:[],enabled:policy.enabled,canView:policy.canView,canPost:policy.canView&&policy.post!==false,hours:24});
       if(['chat.send','chat.call.start','chat.call.accept','chat.status.post','workerRewards.award'].includes(action))writes.push(action);
       return ok({});
     }
@@ -95,7 +95,7 @@ async function launch(t,locale){
 
 // Verify hit testing, not just CSS visibility: modal top layers can leave a
 // perfectly visible but inert dock beneath them.
-async function inspect(p,id){
+async function inspect(p,id,expected=tabs){
   await p.locator(panels[id]).first().waitFor({state:'visible',timeout:1900});
   const stats=await p.evaluate(()=>{
     const result=[];
@@ -118,7 +118,7 @@ async function inspect(p,id){
     }
     return result;
   });
-  assert.deepEqual(stats.map(row=>row.tab),tabs,id+' must leave five tappable destinations');
+  assert.deepEqual(stats.map(row=>row.tab),expected,id+' must leave the allowed destinations tappable');
   assert.deepEqual(stats.filter(row=>row.current==='page').map(row=>row.tab),[id]);
   assert.ok(stats.every(row=>row.fit&&row.named&&!row.disabled),id+' touch target size and accessible names');
   for(const row of stats){
@@ -250,4 +250,35 @@ test(engine.name()+' Arabic Calls stays on one line across phone widths and rota
   for(const id of tabs.slice(1)){await touch(p,id);await inspect(p,id);}
   assert.deepEqual(errors,[]);
   assert.deepEqual(writes,[]);
+});
+
+test(engine.name()+' owner policy removes hidden panes on wake and restores access in place',async t=>{
+  const policy={enabled:false,canView:true,rewards:true};
+  const {p,errors,writes}=await launch(t,'ar',policy);
+  const status=p.locator('.wf-chat-dock [data-tab=status]');
+  const update=async patch=>{
+    Object.assign(policy,patch);
+    await p.evaluate(()=>{const now=Date.now();Date.now=()=>now+65000+performance.now();});
+    await wake(p);
+  };
+  await status.waitFor({state:'detached'});
+  assert.equal(await p.locator('.wf-chat-status-entry').count(),0);
+  await inspect(p,'rooms',['rooms','calls','rewards','more']);
+  await update({enabled:true});
+  await status.waitFor();
+  await touch(p,'status');await inspect(p,'status');
+  const add=p.locator('#wow-chat-status [data-action=add]');
+  await add.waitFor();await update({post:false});await add.waitFor({state:'detached'});
+  await inspect(p,'status');
+  await update({canView:false,rewards:false});
+  await p.locator('#wow-chat-status,.wf-chat-dock [data-tab=status],.wf-chat-dock [data-tab=rewards]').first().waitFor({state:'detached'});
+  assert.equal(await p.locator('.wf-chat-sections').count(),0);
+  await inspect(p,'rooms',['rooms','calls','more']);
+  await screenshot(p,'hidden');
+  await touch(p,'calls');await inspect(p,'calls',['rooms','calls','more']);
+  await update({canView:true,rewards:true});
+  await status.waitFor();await p.locator('.wf-chat-dock [data-tab=rewards]').waitFor();
+  await inspect(p,'calls');
+  assert.ok(await p.evaluate(()=>window.originalChat===document.querySelector('#page-chat .wf-chat')));
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
 });
