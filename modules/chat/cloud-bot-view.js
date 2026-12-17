@@ -121,6 +121,7 @@
     transcribed:['أضيف نص التسجيل إلى حقل السؤال للمراجعة.','The transcript is in the question field for review.','Kayıt metni, incelemeniz için soru alanında.','La transcription est dans le champ de question pour vérification.','Расшифровка добавлена в поле вопроса для проверки.']
   };
   const locales=['ar','en','tr','fr','ru'];
+  root.WOWChatBrand?.localize?.(words);
   const text=(key,language)=>words[key][Math.max(0,locales.indexOf(String(language).split('-')[0]))];
   const vendorNames=new Map([['google','Google'],['openai','OpenAI']]);
   const googleTerms='https://ai.google.dev/gemini-api/terms#data-use-unpaid';
@@ -596,7 +597,7 @@
           preview.src=turn.generatedImage;preview.alt=t(turn.imageAlt||'variantReady');preview.decoding='async';
           const download=el('a',t('variantSave'),'wf-chat-cloud-sample');
           download.href=turn.generatedImage;
-          download.download=turn.imageAlt==='photoLocalReady'?'Mark-Personal-Lighting.jpg':'Mark-Personal.jpg';
+          download.download=(root.WOWChatBrand?.standalone?'WOW-Robot':'Mark')+(turn.imageAlt==='photoLocalReady'?'-Personal-Lighting.jpg':'-Personal.jpg');
           item.append(preview,download);
         }
         if(role==='mark'&&!turn.generatedImage){
@@ -1088,7 +1089,7 @@
         if(preferences?.speechEnabled===false||!samplePlayer.volume)samplePlayer.pause();
       }
       if(profile?.id==='mark-original-syrian-v1'&&profile.reference?.path==='assets/robot-identity/ar.mp3'){
-        sample.href='/'+profile.reference.path;sample.download='Mark-Voice-AR.mp3';
+        sample.href='/'+profile.reference.path;sample.download=root.WOWChatBrand?.standalone?'WOW-Robot-Voice-AR.mp3':'Mark-Voice-AR.mp3';
       }else sample.hidden=samplePlayer.hidden=true;
       if(!sample.hidden)samplePlayer.src=sample.href;
       settings.append(settingsTitle,modelField,volume,voiceField,voice,markVoiceStatus,samplePlayer,sample,webField,textConsent,tools,leaveSettings);

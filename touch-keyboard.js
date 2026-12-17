@@ -94,6 +94,7 @@
   let chosenLanguage=null;
   try { const saved=global.localStorage.getItem('wf_touch_keyboard_language'); if(locales.includes(saved))chosenLanguage=saved; } catch (_) {}
   const uiLanguage=()=>locales.includes(root.lang)?root.lang:'en';
+  globalThis.WOWChatBrand?.localize?.(copy);
   const t=key=>copy[key]?.[locales.indexOf(uiLanguage())]||key;
   function isTouchDevice() { return observedTouch||Number(global.navigator?.maxTouchPoints)>0||Number(global.navigator?.msMaxTouchPoints)>0||!!coarsePointer?.matches; }
   const smallTouch=global.matchMedia?.('(max-width:600px), (orientation:landscape) and (max-height:500px)');

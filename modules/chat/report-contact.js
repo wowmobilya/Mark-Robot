@@ -20,6 +20,7 @@ const words={
  loading:['عم أراجع التقرير المحفوظ…','Reading the saved report…','Kaydedilen rapor okunuyor…','Lecture du rapport enregistré…','Читаем сохранённый отчёт…'],
  voice:['دليل البدء بصوت مارك الأصلي','Original Mark voice guide','Mark’ın özgün sesli rehberi','Guide avec la voix originale de Mark','Оригинальный голосовой гид Mark']
 };
+root.WOWChatBrand?.localize?.(words);
 const sections={sales:[1],payments:[2,3],balances:[4,5],overdue:[6],pending:[7],stock:[8],cash:[9,10]};
 const aliases={
  summary:['ملخص','التقرير','تقرير','summary','daily report','özet','résumé','сводка'],
@@ -39,7 +40,7 @@ function topic(q){
  return null;
 }
 function followUp(question,previous){
- const q=normalize(question).replace(/^(?:يا مارك|مارك)[ ،]+/u,'').replace(/^(?:لو سمحت|من فضلك)\s+/u,'');
+ const q=normalize(question).replace(/^(?:(?:يا )?(?:واو روبوت|واو ربوت|مارك))[ ،]+/u,'').replace(/^(?:لو سمحت|من فضلك)\s+/u,'');
  const direct=topic(q);if(direct)return direct;
  const phrases={
   sales:['قديش بعنا','قديش بعنا اليوم','شو بعنا اليوم','كيف كانت المبيعات اليوم'],
@@ -120,7 +121,8 @@ function create({api,displayName,lang,dialog,el,act}){
   if(language()==='ar'&&port&&typeof port.postMessage==='function'){
    let requestId=null;
    const send=(id,action)=>port.postMessage(JSON.stringify({id,action,language:'ar-SY'}));
-   const mic=el('button','احكي مع مارك');mic.type='button';mic.dataset.markReportMic='';
+   const micLabel=root.WOWChatBrand?.standalone?'احكي مع واو روبوت':'احكي مع مارك';
+   const mic=el('button',micLabel);mic.type='button';mic.dataset.markReportMic='';
    const feedback=el('small','');feedback.setAttribute('role','status');form.append(mic,feedback);
    const receive=event=>{
     let r;try{r=JSON.parse(event.data);}catch{return;}
@@ -129,7 +131,7 @@ function create({api,displayName,lang,dialog,el,act}){
     if(r.status==='result'&&typeof r.text==='string'){
      input.value=r.text.slice(0,200);feedback.textContent='راجع سؤالك واضغط «اسأل».';
     }else feedback.textContent=({denied:'الميكروفون بحاجة لإذن.',no_match:'ما التقطت السؤال. فيك تعيد أو تكتب.',cancelled:'',busy:'الميكروفون مشغول.'})[r.status]??'الإملاء المحلي غير متاح. فيك تكتب سؤالك.';
-    requestId=null;mic.textContent='احكي مع مارك';
+    requestId=null;mic.textContent=micLabel;
    };
    port.onmessage=receive;
    mic.onclick=()=>{
@@ -137,7 +139,7 @@ function create({api,displayName,lang,dialog,el,act}){
     try{
      if(requestId){send(requestId,'cancel');return;}
      stopGreeting();requestId=root.crypto.randomUUID();mic.textContent='إلغاء الاستماع';send(requestId,'listen');
-    }catch{requestId=null;mic.textContent='احكي مع مارك';feedback.textContent='فيك تكتب سؤالك.';}
+    }catch{requestId=null;mic.textContent=micLabel;feedback.textContent='فيك تكتب سؤالك.';}
    };
    view.stopMic=()=>{if(requestId){try{send(requestId,'cancel');}catch{}requestId=null;}if(port.onmessage===receive)port.onmessage=null;};
   }

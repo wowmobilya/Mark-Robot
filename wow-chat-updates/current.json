@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 36,
-  "versionName": "1.0.35",
+  "versionCode": 37,
+  "versionName": "1.0.36",
   "size": 15843936,
-  "sha256": "dcad38e0077d09e338edbf01d156ed37cc8800c9c9a42748ab8c9d4b4362dc3b",
+  "sha256": "97c7a40ad76c8682b258b2bfdf79571f77754f3acdf2e8315270e8e716046527",
   "notes": {
-    "en": "See call direction, missed calls and grouped repeats in Recents. Swipe between tabs with a preview that follows your finger. The Syrian flag uses three red stars.",
-    "ar": "ميّز المكالمات الواردة والصادرة والفائتة وافتح تفاصيل الاتصالات المتكررة. اسحب بين التبويبات بمعاينة تتحرك مع إصبعك. يظهر علم سوريا بالنجوم الحمراء الثلاث.",
-    "tr": "Gelen, giden, cevapsız ve tekrarlanan aramaları görün. Sekmeler arasında parmağınızı izleyen bir önizlemeyle kaydırın. Suriye bayrağı üç kırmızı yıldızla görünür.",
-    "fr": "Repérez les appels entrants, sortants et manqués, et consultez les appels regroupés. Faites glisser les onglets avec un aperçu qui suit le doigt. Le drapeau syrien affiche trois étoiles rouges.",
-    "ru": "Входящие, исходящие и пропущенные звонки легко различить. Повторные вызовы объединены. При смене вкладок предпросмотр следует за пальцем. На флаге Сирии три красные звезды."
+    "en": "Pick models in a production card to total their quantities. Switch to sizes and colour or enlarge the photo when a matching proforma is available to you. WOW Robot’s expression follows the order. Swipe between tabs or pull from the leading edge to go back.",
+    "ar": "حدّد الموديلات في بطاقة التصنيع لتعرف مجموع القطع. بدّل إلى المقاسات واللون أو كبّر الصورة إذا كانت البروفورما المطابقة متاحة لك. يتغيّر تعبير واو روبوت حسب الحالة. اسحب بين التبويبات أو من جهة زر الرجوع للعودة للمحادثات.",
+    "tr": "Üretim kartında modelleri seçip toplam adedi görün. Erişiminiz olan eşleşen proformanın ölçü ve rengine geçin veya fotoğrafı büyütün. WOW Robot’un ifadesi duruma göre değişir. Sekmeler arasında kaydırın, geri dönmek için geri düğmesinin olduğu kenardan çekin.",
+    "fr": "Sélectionnez des modèles pour totaliser les quantités. Affichez les mesures et la couleur ou agrandissez la photo si la pro forma correspondante est accessible. WOW Robot réagit à l’état de la commande. Balayez entre les onglets ou depuis le bord du bouton Retour pour revenir aux discussions.",
+    "ru": "Выберите модели в карточке заказа, чтобы увидеть общее количество. Если доступна соответствующая проформа, можно открыть размеры и цвет или увеличить фото. Выражение лица WOW Robot зависит от статуса. Переключайте вкладки свайпом или потяните от края со стороны кнопки возврата, чтобы вернуться в чаты."
   }
 }

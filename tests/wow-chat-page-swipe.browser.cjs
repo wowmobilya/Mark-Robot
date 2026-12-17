@@ -17,7 +17,7 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
     window.statusReads=0;
     window.WOWStatusTransport={request:async()=>{
       window.statusReads++;
-      return {items:[],enabled:true,hours:24};
+      return {items:[],enabled:true,hours:window.statusHours||24};
     }};
   }});
   await p.addScriptTag({path:path.resolve(__dirname,'../modules/chat/status.js')});
@@ -54,5 +54,29 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
   assert.equal(await preview.count(),0);
   await send('touchEnd');
   await p.locator('#wow-chat-status[open]').waitFor();
+  // A list refresh replaces the touched status body, not its enclosing tab.
+  // Reversing direction while the reply arrives must still reach the inbox.
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  const status=p.locator('#wow-chat-status .ws-body');
+  await status.waitFor();
+  const sample=await status.evaluate((el,sign)=>{
+    window.initialStatus=el;
+    window.dispatchStatusTouch=(type,dx)=>{
+      const point=new Touch({identifier:74,target:el,clientX:190-sign*dx,clientY:350});
+      el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,
+        touches:type==='touchend'?[]:[point],changedTouches:[point]}));
+    };
+    dispatchStatusTouch('touchstart',0);
+    dispatchStatusTouch('touchmove',116);
+    const first=parseFloat(el.closest('dialog').style.translate)*-sign;
+    window.statusHours=12;
+    document.querySelector('#wow-chat-status [data-action=refresh]').click();
+    return first;
+  },sign);
+  await p.waitForFunction(()=>!initialStatus.isConnected);
+  await p.evaluate(()=>{dispatchStatusTouch('touchmove',142);dispatchStatusTouch('touchend',142);});
+  assert.equal(await dock.locator('[aria-current=page]').getAttribute('data-tab'),'rooms');
+  assert.ok(sample>76&&sample<=116,'the first coarse touch packet follows the finger immediately');
+  await preview.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
 });

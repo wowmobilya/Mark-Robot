@@ -88,7 +88,7 @@
     const current = window.wfInstallIdentity.status(), route = manualRoute(), t = key => text(key,lang);
     const chatName=window.WOWChatBrand?.name(lang)||'WOW CHAT';
     dialog.title.textContent = window.WFMarkChatApp?(lang==='ar'?'تثبيت '+chatName:chatName):t(surface);
-    name.textContent = window.WFMarkChatApp?chatName:companyRoute ? (lang==='ar'?'مارك ربوت':'Mark Robot') : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
+    name.textContent = window.WFMarkChatApp?chatName:companyRoute ? (window.WOWChatBrand?.standalone?current.name:(lang==='ar'?'مارك ربوت':'Mark Robot')) : isAdmin ? document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content || 'Mark Admin' : current.name;
     badge.textContent = ({iphone:'iPhone',ipad:'iPad',android:'Android'})[device] || t('desktop');
     const href = document.querySelector('link[rel~="apple-touch-icon"]')?.href;
     if (href && image.getAttribute('src') !== href) image.src = href;

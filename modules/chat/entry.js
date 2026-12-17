@@ -8,6 +8,7 @@
     alerts:['{n} تنبيهات جديدة','{n} new alerts','{n} yeni bildirim','{n} nouvelles alertes','Новых уведомлений: {n}'],
     missed:['مكالمة فائتة','Missed call','Cevapsız arama','Appel manqué','Пропущенный звонок']
   };
+  root.WOWChatBrand?.localize?.(copy);
   const locale=()=>{const value=doc.documentElement.lang?.toLowerCase().split(/[-_]/)[0];return languages.includes(value)?value:'ar';};
   const text=key=>copy[key][languages.indexOf(locale())];
   const sessionKey=state=>JSON.stringify([state?.workspaceId||'',state?.currentAccount?.id||state?.userId||'',state?.sessionVersion??state?.currentAccount?.sessionVersion??0,state?.authGeneration??0]);

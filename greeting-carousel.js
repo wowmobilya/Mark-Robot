@@ -37,6 +37,7 @@
     fr:{conditions:['Ciel dégagé','Partiellement nuageux','Nuageux','Brouillard','Pluie','Neige','Orages'],forecast:'Pluie prévue · 7 jours',stale:'Dernière prévision enregistrée'},
     ru:{conditions:['Ясно','Переменная облачность','Облачно','Туман','Дождь','Снег','Грозы'],forecast:'Прогноз дождя · 7 дней',stale:'Последний сохранённый прогноз'}
   };
+  globalThis.WOWChatBrand?.localize?.(words);
   const glyphs = {
     sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M19 5l-1.4 1.4M6.4 17.6 5 19M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
     moon:'M20 15A8.6 8.6 0 0 1 9 4a8.8 8.8 0 1 0 11 11Z',
@@ -67,6 +68,7 @@
     fr: {card:'Carte intelligente',pages:'Pages de la carte',slide:'Page',open:'Afficher',names:['Accueil','Conseil du jour','Météo','Identité de l’application','Mark Robot','Horaires de prière'],hint:'Balayez horizontalement ou utilisez les flèches et l’indicateur latéral. Touchez une zone vide pour passer à la page suivante.'},
     ru: {card:'Умная карточка',pages:'Страницы карточки',slide:'Слайд',open:'Показать',names:['Приветствие','Совет дня','Погода','Оформление приложения','Mark Robot','Время молитвы'],hint:'Листайте горизонтально либо используйте стрелки и боковой индикатор. Нажмите на свободную область для перехода дальше.'}
   };
+  for(const row of Object.values(carouselWords))globalThis.WOWChatBrand?.localize?.(row);
   const playbackWords = {
     ar:['تشغيل التنقل التلقائي','إيقاف التنقل التلقائي'],
     tr:['Otomatik geçişi başlat','Otomatik geçişi duraklat'],

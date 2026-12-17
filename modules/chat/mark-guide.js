@@ -8,7 +8,7 @@
   role:['Your guide to work conversations','دليلك لمحادثات العمل','İş görüşmeleri rehberiniz','Votre guide des échanges professionnels','Ваш гид по рабочим беседам'],
   hello:['I’m Mark. Keep your conversations connected to the work. Choose a topic to get started.','أنا مارك. خلّينا نربط الحكي بالشغل. اختار موضوع وبفرجيك كيف تبدأ.','Ben Mark. Konuşmalarınızı işle bağlantılı tutun. Başlamak için bir konu seçin.','Moi, c’est Mark. Reliez vos échanges au travail. Choisissez un sujet pour commencer.','Я Марк. Свяжем общение с работой. Выберите тему, чтобы начать.'],
   production:['Orders & items','الطلبيات والقطع','Siparişler ve kalemler','Commandes et articles','Заказы и позиции'],
-  productionBody:['In an eligible manufacturing conversation, attach an order or one item. The table uses actual production states and excludes prices. Review your selection, then send it.','بمحادثة التصنيع المصرّح فيها، أرفق طلبية أو قطعة منها. الجدول بيعرض حالة التصنيع الفعلية بدون أسعار. راجع اختيارك وبعدين أرسله.','Yetkili bir üretim görüşmesinde sipariş veya tek kalem ekleyin. Tablo gerçek üretim durumlarını fiyat olmadan gösterir. Seçiminizi kontrol edip gönderin.','Dans une discussion de fabrication autorisée, joignez une commande ou un article. Le tableau montre les états réels, sans prix. Vérifiez puis envoyez.','В разрешённой производственной беседе прикрепите заказ или позицию. Таблица показывает реальные статусы без цен. Проверьте выбор и отправьте.'],
+  productionBody:["Select models in a production card to total pieces. Use Sizes for measurements and colour, or tap the photo to enlarge it, when a matching proforma is accessible. Attach the order or a line and review before sending. Prices stay hidden.","حدّد الموديلات في بطاقة التصنيع لجمع القطع. اضغط «المقاسات» لعرض الأبعاد واللون، أو اضغط الصورة لتكبيرها عند توفر بروفورما مطابقة ضمن صلاحياتك. أرفق الطلب أو بندًا وراجعه قبل الإرسال. تبقى الأسعار مخفية.","Adetleri toplamak için üretim kartında modelleri seçin. Erişebildiğiniz eşleşen proforma varsa ölçü ve rengi görün ya da fotoğrafa dokunup büyütün. Sipariş veya kalemi ekleyin ve göndermeden kontrol edin. Fiyatlar gizli kalır.","Sélectionnez les modèles pour totaliser les pièces. Si la pro forma correspondante est accessible, affichez les mesures et la couleur ou touchez la photo pour l’agrandir. Vérifiez la commande ou la ligne jointe avant l’envoi. Les prix restent masqués.","Выберите модели в карточке, чтобы сложить количество изделий. Если доступна соответствующая проформа, откройте размеры и цвет или нажмите на фото для увеличения. Прикрепите заказ или позицию и проверьте перед отправкой. Цены скрыты."],
   mentions:['Choose a person','حدّد شخصًا','Bir kişi seçin','Choisir une personne','Выбрать человека'],
   mentionsBody:['Use @ or the person picker in a group. Choose a current member, write your question and send. Mentions respect membership and notification preferences.','استعمل @ أو زر اختيار الشخص بالمجموعة. اختار عضوًا حاليًا، اكتب سؤالك وأرسل. التنبيه بيتبع العضوية وإعدادات الإشعارات.','Grupta @ veya kişi seçiciyi kullanın. Mevcut üyeyi seçip sorunuzu yazın ve gönderin. Bildirimler üyeliğe ve bildirim tercihlerine uyar.','Utilisez @ ou le sélecteur dans un groupe. Choisissez un membre actuel, rédigez puis envoyez. Les alertes respectent ses préférences.','Используйте @ или выбор участника в группе. Выберите действующего участника, напишите вопрос и отправьте. Уведомления учитывают членство и настройки.'],
   gestures:['Touch shortcuts','حركات اللمس','Dokunma kısayolları','Gestes tactiles','Сенсорные жесты'],
@@ -24,6 +24,7 @@
   creator:['Concept & development · Eng. Mutez Billah Haj Shaban','فكرة وتطوير · المهندس معتز بالله حاج شعبان','Fikir ve geliştirme · Müh. Mutez Billah Haj Shaban','Conception et développement · Ing. Mutez Billah Haj Shaban','Идея и разработка · инженер Мутаз Биллах Хадж Шаабан'],
   done:['Start a conversation','ابدأ المحادثة','Sohbete başlayın','Commencer une discussion','Начать беседу']
  };
+ root.WOWChatBrand?.localize?.(words);
  let iconId=0;
  function markIcon(doc){
   if(root.WFMarkChatApp&&root.WOWChatBrand){
@@ -43,7 +44,7 @@
   const locale=()=>String(typeof lang==='function'?lang():lang||'en').split('-')[0];
   const t=k=>words[k]?.[Math.max(0,languages.indexOf(locale()))]||'';
   const allowed=()=>{const s=api.getSession?.();return alive&&!!seenKey&&!!(s?.authenticated||s?.offlineVerified)&&identity(s)===scope&&api.can('chat.view');};
-  const story=()=>root.WFMarkProductStory?.forLanguage?.(locale());
+  const story=()=>root.WOWChatBrand?.standalone?undefined:root.WFMarkProductStory?.forLanguage?.(locale());
   function updateButton(b){b.replaceChildren(markIcon(b.ownerDocument),el('span',t('guide')));b.title=t('guide');b.setAttribute('aria-label',t('guide'));}
   function button(){const b=act('',()=>show(),'wf-mark-chat-guide-trigger');updateButton(b);buttons.add(b);return b;}
   function seen(){try{return root.localStorage?.getItem(seenKey)==='1';}catch{return opened;}}

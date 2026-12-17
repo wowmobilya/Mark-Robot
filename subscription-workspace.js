@@ -53,7 +53,7 @@
     discard:['هل تريد تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?','Kaydedilmemiş değişiklikler silinsin mi?','Abandonner les modifications ?','Отменить несохранённые изменения?']
   };
   const t=key=>words[key][languages.indexOf(lang())];
-  const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(lang()==='ar'?'مارك روبوت':'Mark Robot'):app==='chat'?'WOW CHAT':
+  const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(globalThis.WOWChatBrand?.standalone?(lang()==='ar'?'واو روبوت':'WOW Robot'):(lang()==='ar'?'مارك روبوت':'Mark Robot')):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
     mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 6 9-6',

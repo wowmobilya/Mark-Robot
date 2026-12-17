@@ -40,6 +40,7 @@
   const tabs=['orders','finance','access'];
   const filters=['all','overdue','today','upcoming'];
   const accessErrors=new Set(['ACCESS_DENIED','PERMISSION_DENIED','AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE']);
+  root.WOWChatBrand?.localize?.(copy);
   const text=(key,language)=>copy[key][Math.max(0,locales.indexOf(String(language).split('-')[0]))];
   const normalized=value=>String(value??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)%16)).toLowerCase().trim();
 

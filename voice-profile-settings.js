@@ -9,6 +9,7 @@
     fr:['Identité vocale de Mark','Voix originale · Lexique de prononciation syrienne','Ce profil commun s’applique aux deux applications et aux nouveaux guides. Réglez le volume ou coupez la parole en conservant l’identité de Mark.'],
     ru:['Голос Марка','Исходный голос · Словарь сирийского произношения','Общий профиль применяется в двух приложениях и новых подсказках. Вы регулируете громкость или отключаете речь, а голос Марка сохраняется.']
   };
+  globalThis.WOWChatBrand?.localize?.(copy);
   let queued=false;
   function sync(){
     queued=false;const text=copy[document.documentElement.lang]||copy.ar;

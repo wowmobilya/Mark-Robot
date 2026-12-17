@@ -98,6 +98,7 @@
     IDENTITY_STATE_INVALID:'storage',CONFLICT:'storage'
   }));
   const entryText=workspaceEntry?{entryOwnerHelp:'businessOwnerHelp',entryDeviceHelp:'businessDeviceHelp',cloud:'businessCloud',network:'businessNetwork',deviceStorage:'businessStorage'}:root.WFMarkChatApp?{network:'businessNetwork'}:{};
+  root.WOWChatBrand?.localize?.(words);
   const text=key=>words[entryText[key]||key][locales.indexOf(locale())];
   const make=(tag,cls,caption)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(caption!==undefined)el.textContent=caption;return el;};
   const lockIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
@@ -354,7 +355,7 @@
       pendingGate=new Promise(resolve=>{resolveGate=resolve;});
       doc.body.append(appGate);
     }
-    const names={...(management?{management:root.WFAndroidEdition.name()}:{}),mark:locale()==='ar'?'مارك روبوت':'Mark Robot',chat:'WOW CHAT',
+    const names={...(management?{management:root.WFAndroidEdition.name()}:{}),mark:root.WOWChatBrand?.standalone?(locale()==='ar'?'واو روبوت':'WOW Robot'):(locale()==='ar'?'مارك روبوت':'Mark Robot'),chat:'WOW CHAT',
       showroom:root.WFBusinessRoutes?.name('showroom')||'WOW Sales',accounting:root.WFBusinessRoutes?.name('accounting')||'WOW Accounting'};
     const title=make('h2','',names[paused]||paused);title.id='wf-app-restricted-title';
     appGate.replaceChildren(title,make('p','',text('appPaused')));

@@ -226,6 +226,7 @@
     'Notify owner': 'Notify owner|إبلاغ المالك|Sahibi bilgilendir|Avertir le propriétaire|Уведомить владельца',
     'Complete': 'Complete|اكتمال العمل|İş tamamlandı|Travail terminé|Работа завершена'
   };
+  globalThis.WOWChatBrand?.localize?.(entries);
   function word(key, locale) {
     const row = entries[key] || presetWords[key];
     return row ? row.split('|')[Math.max(0, languages.indexOf(locale))] : key;

@@ -41,6 +41,7 @@
   function searchKey(value){
     return value.normalize('NFKC').replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)%16)).trim().toLowerCase();
   }
+  root.WOWChatBrand?.localize?.(copy);
   const text=(key,lang)=>copy[key][Math.max(0,locales.indexOf(lang))];
 function render(host,{allowed,view,read,open,lang}){
     const doc=host.ownerDocument;

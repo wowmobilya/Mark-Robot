@@ -61,6 +61,7 @@
       fr: ['Mark Robot · voix locale', 'Mark Robot · enregistrement'],
       ru: ['Mark Robot · локальный голос', 'Mark Robot · запись'],
     };
+    globalThis.WOWChatBrand?.localize?.(labels);
     const pair = labels[String(locale || '').toLowerCase().split(/[-_]/)[0]] || labels.en;
     if (name === 'Mark · local reference') return pair[0];
     if (name === 'Mark · Natural Conversations') return pair[1];
@@ -320,6 +321,7 @@
     voiceSource: ['المصدر', 'Source', 'Kaynak', 'Source', 'Источник'],
     voiceLicense: ['الترخيص', 'License', 'Lisans', 'Licence', 'Лицензия'],
   };
+  globalThis.WOWChatBrand?.localize?.(copy);
   const t = key => copy[key]?.[locales.indexOf(language())] || copy[key]?.[1] || key;
   const create = (tag, className) => { const node = document.createElement(tag); if (className) node.className = className; return node; };
   const textNodes = [];
@@ -480,6 +482,7 @@
       fr: 'Bonjour chef ! C’est Mark. Accélère ou ralentis ma voix à ton goût. Allons-y doucement quand même, je n’ai pas fini mon café !',
       ru: 'Привет, шеф! Это Марк. Попробуйте менять скорость, пока слушать не станет удобно. Только не разгоняйтесь до скорости ракеты, я ещё кофе не допил!'
     };
+    globalThis.WOWChatBrand?.localize?.(samples);
     const sample = samples[language()];
     readingRequested = true; readingStarted = false;
     let accepted = false;

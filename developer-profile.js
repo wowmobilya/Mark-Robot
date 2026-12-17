@@ -89,6 +89,7 @@
       running:'Текущая версия', notes:'Что нового?',
       releaseBody:'Посмотрите изменения и возможности версии Марка, которой вы пользуетесь.'}
   };
+  for(const row of Object.values(profileLabels))globalThis.WOWChatBrand?.localize?.(row);
   for (const [locale, labels] of Object.entries(profileLabels)) Object.assign(copy[locale], labels);
   if (typeof module === 'object' && module.exports) module.exports = {identity, copy};
   if (typeof document === 'undefined') return;

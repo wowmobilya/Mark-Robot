@@ -62,6 +62,7 @@
     error:['تعذّر إكمال هذه الخطوة.','Could not complete this step.','Bu adım tamamlanamadı.','Cette étape a échoué.','Не удалось завершить этот шаг.']
   };
   const localize=(values,language)=>values[Math.max(0,languages.indexOf(String(language).split('-')[0]))];
+  root.WOWChatBrand?.localize?.(copy);
   const text=(key,language)=>localize(copy[key],language);
   const searchKey=(value,language)=>value.normalize('NFKD').replace(/[\p{M}\u0640]/gu,'').toLocaleLowerCase(language).trim();
   const accessErrors=new Set(['AUTH_REQUIRED','ACCESS_DENIED','PERMISSION_DENIED','SESSION_EXPIRED','SESSION_REVOKED','ACCOUNT_UNAVAILABLE']);

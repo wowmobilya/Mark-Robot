@@ -53,6 +53,7 @@
     },
   };
   const speechLanguages = ['ar', 'en', 'tr', 'fr', 'ru'];
+  for(const row of Object.values(messages))globalThis.WOWChatBrand?.localize?.(row);
   const speechCopy = {
     openReport: ['فتح التقرير', 'Open report', 'Raporu aç', 'Ouvrir le rapport', 'Открыть отчёт'],
     paused: ['القراءة متوقفة مؤقتًا', 'Reading paused', 'Okuma duraklatıldı', 'Lecture en pause', 'Чтение приостановлено'],
@@ -71,6 +72,7 @@
     engineFailed: ['تعذّر توليد الصوت بمارك. الحزمة محفوظة؛ جرّب تهيئة مارك من إعدادات الروبوت.', 'Mark could not generate audio. The pack is saved; try preparing Mark in Robot settings.', 'Mark ses üretemedi. Paket kayıtlı; Robot ayarlarından Mark’ı hazırlamayı deneyin.', 'Mark n’a pas pu générer le son. Le pack est enregistré ; préparez Mark dans les réglages.', 'Марк не смог создать звук. Пакет сохранён; попробуйте подготовить голос «Марк» в настройках.'],
   };
   // Original WOW ROBOT face proportions, with the dark-on-white identity from the user’s reference photo.
+  globalThis.WOWChatBrand?.localize?.(speechCopy);
   const mouthShapes = {
     calm: 'M 274 252.72 Q 300 273.72 326 252.72',
     happy: 'M 264 252.72 Q 300 284.72 336 252.72',

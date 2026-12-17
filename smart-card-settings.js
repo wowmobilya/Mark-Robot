@@ -60,6 +60,7 @@
   if (typeof document === 'undefined') return;
 
   const root = document.documentElement;
+  globalThis.WOWChatBrand?.localize?.(copy);
   const t = key => key==='wfGreetingRobot' && window.WFWorkspaceUI && window.WFBusinessRoutes
     ? window.WFBusinessRoutes.summaryName() : copy[key][Math.max(0,langs.indexOf(root.lang))];
   const byId = id => document.getElementById(id);

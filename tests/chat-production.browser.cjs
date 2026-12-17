@@ -116,3 +116,70 @@ test('an open order revalidates source changes, scrubs the picker offline, and r
  await d.getByText('Production details unavailable.').waitFor();
  assert.deepEqual(await page.evaluate(()=>staged),[]);await page.evaluate(()=>controller.dispose());
 });
+
+test('model selection is local, exact totals span pages, authorized photos expand and revoke, ambiguous matches stay blank',async t=>{
+ const browser=await (useWebkit?webkit:chromium).launch(useWebkit?{}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:710},hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<html lang="ar" dir="rtl"><body><main id="page-chat" class="active"><div class="wf-chat"><div class="wf-chat-line own"><article class="wf-chat-bubble"></article></div></div></main></body></html>');
+ for(const file of ['modules/files/styles.css','modules/chat/styles.css','modules/chat/production.css'])await page.addStyleTag({path:path.join(repo,file)});
+ await page.addStyleTag({content:':root{--card:white;--text:#203349;--text2:#465669;--brand-primary:#116b66;--border:#dde3ea}body{margin:10px;font-family:Arial}'});
+ for(const file of ['modules/files/core.js','modules/chat/production.js'])await page.addScriptTag({path:path.join(repo,file)});
+ await page.evaluate(()=>{
+   const C=WFFileCore,r={id:'room',productionAllowed:true},host=document.querySelector('article');
+   const src=document.createElement('canvas');src.width=32;src.height=24;
+   const ctx=src.getContext('2d');ctx.fillStyle='teal';ctx.fillRect(0,0,32,24);
+   window.sent=[];window.revoked=[];window.seen=[];
+   const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=u=>{revoked.push(u);revoke(u);};
+   const lines=Array.from({length:7},(_,i)=>({model:'W50'+i,qty:i+1,status:i===0?'pending':'in_progress'}));
+   window.message={id:'9',roomId:'room',production:{available:true,scope:'order',number:'a5000',lines}};
+   const api={can:()=>true,request:(...args)=>sent.push(args)};
+   const proforma=async(action,payload)=>{
+     seen.push([action,payload]);
+     if(action==='list')return {more:false,orders:[{id:7,number:'a5000'}]};
+     if(action==='detail')return {id:7,number:'a5000',lines:[...lines,lines[1]].map((l,i)=>({
+       name:l.model,qty:l.qty,key:'key-'+i,hasPhoto:true,mediaVersion:'a'.repeat(64),priceUSD:7654321,dimensions:'130 × 85 × 42',color:'Walnut'
+     }))};
+     if(action==='photo'){
+       if(payload.key==='key-2')await new Promise(resolve=>window.finish=resolve);
+       if(payload.key==='key-3')throw Error('ACCESS_DENIED');
+       const image=URL.createObjectURL(await new Promise(resolve=>src.toBlob(resolve)));
+       if(payload.key==='key-2')window.late=image;
+       return {image};
+     }
+     throw Error('unexpected');
+   };
+   window.controller=WFChatProduction.create({room:()=>r,roomNow:id=>id===r.id,lang:()=>'ar',me:()=>({owner:true}),api,el:C.el,act:C.button,proforma});
+   host.append(controller.render(message));
+ });
+ const card=page.locator('.wf-production-card'),rows=card.locator('.wf-prod-model-button');
+ await card.locator('.wf-prod-photo img').first().waitFor();
+ await card.locator('.wf-prod-photo').first().tap();
+ assert.equal(await card.locator('.wf-prod-photo.is-large').count(),1);
+ await page.keyboard.press('Escape');
+ assert.equal(await card.locator('.wf-prod-photo.is-large').count(),0);
+ assert.equal(await rows.count(),3);
+ const mode=card.locator('.wf-prod-mode'),height=await card.evaluate(c=>c.clientHeight);
+ await mode.tap();await card.getByText('Walnut',{exact:true}).first().waitFor();
+ assert.match(await rows.first().innerText(),/130 × 85 × 42/);
+ assert.doesNotMatch(await rows.nth(1).innerText(),/Walnut/);
+ await mode.tap();assert.equal(await card.evaluate(c=>c.clientHeight),height);
+ await page.waitForFunction(()=>!!window.finish);
+ assert(!(await page.evaluate(()=>seen.some(([,p])=>p.key==='key-1'))));
+ assert.doesNotMatch(await card.innerHTML(),/7654321|key-[0-9]/);
+ await rows.first().tap();await card.locator('.wf-prod-next').tap();await rows.nth(1).tap();
+ const tray=card.locator('.wf-prod-selection');
+ assert.match(await tray.innerText(),/٦|6/);
+ await tray.locator('button').first().tap();assert.equal(await rows.count(),2);
+ assert.deepEqual(await card.locator('.wf-prod-model').allTextContents(),['W500','W504']);
+ await tray.locator('button').last().tap();
+ await card.getByRole('searchbox').fill('w506');assert.equal(await rows.count(),1);
+ assert.equal(await card.locator('.wf-prod-model').textContent(),'W506');
+ assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ await page.evaluate(()=>{finish();dispatchEvent(new Event('offline'));});
+ await page.waitForFunction(()=>window.late&&revoked.includes(late));
+ assert.equal(await card.locator('img').count(),0);
+ assert.deepEqual(await page.evaluate(()=>sent),[]);
+ await page.evaluate(()=>controller.dispose());assert.deepEqual(errors,[]);
+});

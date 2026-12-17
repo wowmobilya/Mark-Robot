@@ -355,5 +355,13 @@
       fitPicker?.();toggle(true);stickers.focus({preventScroll:true});
     };
   }
-  root.WFChatStickers=Object.freeze({find,append,attach,shortcut,title,suggested});
+  // Decorative, local Mark expression. Never interpreted as a sent sticker.
+  function badge(doc,id,locale,play=false){
+    const item=items.find(entry=>entry.id===id);
+    if(!item)return null;
+    const node=face(doc,item,locale,play);
+    node.className='wf-prod-face';node.setAttribute('aria-hidden','true');
+    node.removeAttribute('role');node.removeAttribute('aria-label');return node;
+  }
+  root.WFChatStickers=Object.freeze({find,append,attach,shortcut,title,suggested,badge});
 })(globalThis);

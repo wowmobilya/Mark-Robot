@@ -157,6 +157,7 @@
       navigation:'Не удалось открыть ссылку. Откройте приложение заново и повторите сканирование.',timeout:'Время сканирования истекло. Повторите сканирование или вставьте ссылку.',session:'Чтобы воспользоваться кодом, выйдите из текущего аккаунта.'
     }
   };
+  if(globalThis.WOWChatBrand?.standalone)for(const row of Object.values(copy))globalThis.WOWChatBrand.localize(row);
   const doc=root.document,scriptUrl=doc.currentScript?.src,setupReaders=new WeakMap();
   let decoderLoad,activeStop;
   function decoder(){
@@ -461,6 +462,7 @@
       ru:['Выберите, как открыть приглашение','Откройте Mark Robot, если установленная версия поддерживает приглашения, или продолжите в браузере.','Открыть в приложении Android','Продолжить в браузере']
     }[lang]||['Choose how to open your invitation','Open in Mark Robot or continue in your browser.','Open in Android app','Continue in browser'];
     const create=(tag,text)=>{const el=doc.createElement(tag);if(text)el.textContent=text;return el;};
+    globalThis.WOWChatBrand?.localize?.(labels);
     const panel=create('section'),heading=create('strong',labels[0]),hint=create('p',labels[1]),actions=create('div');
     const open=create('a',labels[2]),stay=create('button',labels[3]);
     panel.className='platform-invite-open';actions.className='platform-invite-open-actions';

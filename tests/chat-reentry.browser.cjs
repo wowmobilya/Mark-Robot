@@ -459,3 +459,29 @@ test('Android delegates a photo-bearing inbox to the authorized web list and kee
   assert.equal(await page.evaluate(()=>JSON.stringify(snapshots).includes('private-inbox-avatar')),false);
   await row.click();await page.locator('.wf-chat-back').waitFor();
 });
+
+test('a deliberate leading-edge pull returns from a thread and keeps its draft, a reversal stays in the thread',{skip:webKit},async t=>{
+ const browser=await launch();t.after(()=>browser.close());
+ for(const lang of ['ar','en']){
+  const page=await browser.newPage({viewport:{width:390,height:820},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(5000);
+  await prepare(page,{lang,employee:true});
+  const feed=page.locator('.wf-chat-feed'),draft=page.locator('.wf-chat-composer textarea');
+  await feed.locator('[data-msg]').last().waitFor();await draft.fill('Keep this draft');
+  const session=await page.context().newCDPSession(page);
+  async function pull(distances){
+   const box=await feed.boundingBox(),x=lang==='ar'?356:34,y=Math.round(box.y+box.height*.44);
+   const send=(type,d)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+(lang==='ar'?-d:d),y}]});
+   await send('touchStart',0);
+   for(const d of distances)await send('touchMove',d);
+   await send('touchEnd',0);
+  }
+  await pull([24,118,10]);assert(await draft.isVisible());
+  await pull([26,60,145]);await page.locator('.wf-chat-back').waitFor({state:'hidden'});
+  await page.locator('[data-room-id="00000000-0000-4000-8000-000000000002"]').tap();
+  await draft.waitFor();assert.equal(await draft.inputValue(),'Keep this draft');
+  await page.waitForFunction(()=>!document.querySelector('.wf-chat-composer').inert);
+  assert.equal(await draft.inputValue(),'Keep this draft');
+  await page.close();
+ }
+});

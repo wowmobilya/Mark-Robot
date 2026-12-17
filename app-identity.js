@@ -78,6 +78,7 @@
     fr:['Identité et installation','Installer Mark Robot','Le nom de votre entreprise et le logo de ses documents se règlent dans ses paramètres.'],
     ru:['Оформление и установка','Установить Mark Robot','Название компании и логотип документов задаются в настройках компании.']
   };
+  window.WOWChatBrand?.localize?.(ui);
   const el=(tag,cls)=>{const node=document.createElement(tag);if(cls)node.className=cls;return node;};
   const workspace=document.querySelector('#page-settings .wf-settings-workspace'),tabs=workspace?.querySelector('.tabs'),content=workspace?.querySelector('.wf-settings-content');
   let label,info,app,install,chat;
@@ -90,7 +91,7 @@
   }
   function apply(){
     const identity=current(),words=ui[locale()]||ui.en;
-    if(label){label.textContent=words[0];app.textContent=identity.name;info.textContent=words[2];install.textContent=window.WFBusinessApp?identity.name:words[1];install.hidden=window.wfInstallIdentity?.status?.().installed===true;
+    if(label){label.textContent=words[0];app.textContent=identity.name;info.textContent=words[2];install.textContent=window.WFBusinessApp||window.WOWChatBrand?.standalone?identity.name:words[1];install.hidden=window.wfInstallIdentity?.status?.().installed===true;
       if(window.WFMarkChatInstall)chat.replaceChildren(window.WFMarkChatInstall.button(locale()));}
     if(window.WFMarkChatApp)return;
     document.documentElement.classList.add('wf-app-identity-active');

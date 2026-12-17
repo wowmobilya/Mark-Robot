@@ -9177,7 +9177,8 @@ for(const [key,copy] of Object.entries(COPY))for(const value of Object.values(co
 root.wfUiText=function(source,language){
  const lang=language||document.documentElement.lang||'ar';
  const copy=COPY[source]||COPY[aliases[source]];
- return copy?.[lang]??source;
+ const value=copy?.[lang];
+ return value==null?source:(root.WOWChatBrand?.label?.(value)??value);
 };
 root.wfTranslateStaticUI=function(){
  document.querySelectorAll('[data-wf-toast-copy]').forEach(el=>{el.textContent=root.wfUiText(el.dataset.wfToastCopy);});

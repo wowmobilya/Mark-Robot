@@ -100,6 +100,7 @@
       storage:'Разрешите хранение данных приложения и повторите попытку.',failed:'Не удалось открыть настройку. Вернитесь на экран входа или используйте приглашение.'
     }
   };
+  if(globalThis.WOWChatBrand?.standalone)for(const row of Object.values(replies))globalThis.WOWChatBrand.localize(row);
   function node(tag,cls){
     const el=root.document.createElement(tag);
     if(cls)el.className=cls;
@@ -230,7 +231,7 @@
       noticeId='';noticeTag='';nextTrack=0;registration=null;tapUntil=0;
     }
     function render(){
-      const w=words(),r=strings(),product=root.WFAndroidEdition?root.WFAndroidEdition.name():app==='chat'?'WOW CHAT':app==='mark'?(locale()==='ar'?'مارك روبوت':'Mark Robot'):root.WFBusinessRoutes?.name(app)||app;
+      const w=words(),r=strings(),product=root.WFAndroidEdition?root.WFAndroidEdition.name():app==='chat'?'WOW CHAT':app==='mark'?(globalThis.WOWChatBrand?.standalone?(locale()==='ar'?'واو روبوت':'WOW Robot'):(locale()==='ar'?'مارك روبوت':'Mark Robot')):root.WFBusinessRoutes?.name(app)||app;
       const has=received(),action=state==='approved'?r.create:state==='active'?r.login:'';
       const detail=state==='approved'?r.until+' '+new Date(expiry).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}):
         state==='submitted'?r.review:state==='active'?r.ready:state==='rejected'?r.retry:state==='pending'?r.wait:r.manual;

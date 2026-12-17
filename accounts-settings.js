@@ -177,6 +177,7 @@
     revokeHint:['سيُسحب الدخول السحابي. تبقى بيانات الحساب وسجل نشاطه.','Cloud access will be revoked. The account and its activity history are kept.','Bulut erişimi kaldırılır. Hesap ve işlem geçmişi korunur.','L’accès cloud sera révoqué. Le compte et son historique sont conservés.','Доступ к облаку будет отозван. Учётная запись и история сохранятся.'],
     sessionsHint:['تتطلب الجلسات السحابية لهذا الحساب تسجيل الدخول مجددًا. تبقى صلاحياته كما هي.','Cloud sessions for this account must sign in again. Its permissions remain the same.','Bu hesabın bulut oturumlarında yeniden giriş gerekir. İzinler değişmez.','Les sessions cloud devront se reconnecter. Les autorisations restent identiques.','Облачным сеансам потребуется новый вход. Права остаются прежними.']
   };
+  globalThis.WOWChatBrand?.localize?.(cloudCopy);
   const lang = () => locales.includes(document.documentElement.lang) ? document.documentElement.lang : 'ar';
   const t = key => ((root.WFCloudClient?.isRemoteMode()&&cloudCopy[key]) || copy[key] || copy.event_unknown)[locales.indexOf(lang())];
   const policy = () => root.WFAccountPolicy;

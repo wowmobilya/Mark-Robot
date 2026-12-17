@@ -13,6 +13,7 @@
     fr: {label:'Commandes de lecture',voice:'Mark Robot',pause:'Mettre en pause',resume:'Reprendre la lecture',stop:'Arrêter la lecture',report:'Afficher le rapport',preparing:'Préparation audio',speaking:'Lecture en cours',paused:'Lecture en pause'},
     ru: {label:'Управление чтением',voice:'Mark Robot',pause:'Приостановить чтение',resume:'Продолжить чтение',stop:'Остановить чтение',report:'Показать отчёт',preparing:'Подготовка звука',speaking:'Чтение продолжается',paused:'Чтение приостановлено'},
   };
+  for(const row of Object.values(copy))globalThis.WOWChatBrand?.localize?.(row);
   const paths = {
     pause:'<path d="M8 6v12M16 6v12" stroke-width="3"/>',
     resume:'<path d="m9 5 10 7-10 7Z" fill="currentColor" stroke-width="1.5"/>',

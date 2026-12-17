@@ -25,5 +25,25 @@
     lid.className='wow-lid';holder.append(icon,lid);
     return holder;
   }
-  root.WOWChatBrand=Object.freeze({names,language,name,paint,mascot});
+  // Apply only to built-in translated labels. Never rewrite messages, filenames,
+  // company records, permissions, URLs or the installed application identifiers.
+  const standalone=root.WFMarkChatApp===true||root.WFBusinessApp==='accounting'||
+    root.WFBusinessApp==='showroom'||root.WFAndroidEdition?.management===true;
+  function label(value){
+    if(!standalone||typeof value!=='string')return value;
+    if(!/مارك|\bMark\b|Марк/.test(value))return value;
+    return value.replace(/إدارة مارك/g,'إدارة واو').replace(/مارك شات|شات مارك/g,names.ar)
+      .replace(/(^|[^\p{L}\p{M}])([وبلف]?)مارك(?: روبوت| ربوت)?(?![\p{L}\p{M}])/gu,'$1$2واو روبوت')
+      .replace(/\bMark (?:Chat|Tchat)\b/g,names.en).replace(/\bMark Sohbet\b/g,names.tr)
+      .replace(/\bMark Admin\b/g,'WOW Management').replace(/\bMark(?: Robot)?\b/g,'WOW Robot')
+      .replace(/Марк Чат/g,names.ru).replace(/(^|[^\p{L}])Марк(?:а|ом|у)?(?: Робот)?(?!\p{L})/gu,'$1WOW Robot');
+  }
+  function localize(table){
+    if(!standalone)return;
+    for(const [key,row] of Object.entries(table)){
+      if(typeof row==='string')table[key]=label(row);
+      else if(Array.isArray(row)&&row.some(value=>/مارك|\bMark\b|Марк/.test(value)))table[key]=row.map(label);
+    }
+  }
+  root.WOWChatBrand=Object.freeze({names,language,name,paint,mascot,standalone,label,localize});
 })(globalThis);
