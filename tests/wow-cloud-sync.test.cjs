@@ -222,6 +222,56 @@ test('runner is single flight, pauses offline/hidden, and keeps only one timer',
   h.engine.afterCommit();h.engine.afterCommit();assert(h.scheduled.size<=1);h.engine.stop();assert.equal(h.scheduled.size,0);
 });
 
+test('saves during pull trigger one prompt follow-up even after the debounce would have elapsed',async()=>{
+  const h=harness();await h.engine.start({seedExisting:false});
+  const release=h.remote.pause(),running=h.engine.syncNow();
+  while(!h.remote.calls.length)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.remote.calls[0].action,'sync.pull');
+  for(const id of ['a','b']){
+    await localBatch(h,[record('products',id,{name:id})]);
+    h.engine.afterCommit();
+  }
+  h.advance(500);
+  assert.equal(h.engine.syncNow(),running);
+  assert.equal(h.remote.calls.length,1);
+  release();await running;
+  assert.deepEqual([...h.scheduled.values()].map(t=>t.ms),[150]);
+  const [[id,timer]]=h.scheduled;h.scheduled.delete(id);timer.fn();await h.engine.syncNow();
+  assert.deepEqual(h.remote.calls.map(c=>c.action),['sync.pull','sync.push','sync.push','sync.pull']);
+  assert.equal(h.engine.getSnapshot().pending,0);
+  assert.deepEqual([...h.scheduled.values()].map(t=>t.ms),[30000]);
+  h.engine.stop();
+});
+
+test('saves already drained by the active push do not add a redundant poll',async()=>{
+  const h=harness();await h.engine.start({seedExisting:false});
+  await localBatch(h,[record('products','a',{name:'A'})]);
+  const release=h.remote.pause(),running=h.engine.syncNow();
+  while(!h.remote.calls.length)await new Promise(resolve=>setImmediate(resolve));
+  await localBatch(h,[record('products','b',{name:'B'})]);h.engine.afterCommit();
+  release();await running;
+  assert.deepEqual(h.remote.calls.map(c=>c.action),['sync.push','sync.push','sync.pull']);
+  assert.deepEqual([...h.scheduled.values()].map(t=>t.ms),[30000]);
+  h.engine.stop();
+});
+
+test('a save during an unsuccessful pull respects backoff, offline and stop',async()=>{
+  for(const outcome of ['network','offline','stop']){
+    const h=harness();await h.engine.start({seedExisting:false});
+    let rejectPull;
+    h.client.request=()=>new Promise((resolve,reject)=>{rejectPull=reject;});
+    const running=h.engine.syncNow();
+    while(!rejectPull)await new Promise(resolve=>setImmediate(resolve));
+    await localBatch(h,[record('products','a',{name:'A'})]);h.engine.afterCommit();
+    if(outcome==='offline')h.setOnline(false);
+    if(outcome==='stop')h.engine.stop();
+    rejectPull(Object.assign(Error('network'),{code:'NETWORK'}));await running;
+    assert.equal(h.rows(sync.STORES[0]).length,1);
+    assert.deepEqual([...h.scheduled.values()].map(t=>t.ms),outcome==='network'?[2000]:[]);
+    h.engine.stop();
+  }
+});
+
 test('multiple operations on one typed record enqueue only its final transaction value',async()=>{
   const h=harness();await h.engine.start({seedExisting:false});
   await localBatch(h,[record('products',1,{name:'First'}),record('products',1,{name:'Final'}),record('products','1',{name:'String'})]);

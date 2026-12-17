@@ -165,7 +165,7 @@ test('saving the classic deposit and editing the invoice writes one credit to th
     selectInvTypeAndContinue('external');
     document.getElementById('invCoSel').value=String(customer.id);
     onCoSelect();
-    Object.assign(S,{invItems:classic.items,invCurrency:'USD',currentInvPayments:[],kdvEnabled:false,printLang:'ar'});
+    Object.assign(S,{invItems:[{...classic.items[0],productId:31}],invCurrency:'USD',currentInvPayments:[],kdvEnabled:false,printLang:'ar',invPayMethod:'bank_transfer'});
     document.getElementById('sumDiscount').value=10;
     document.getElementById('sumDeposit').value=5000;
     await Promise.all([saveInvoice(),saveInvoice()]);
@@ -175,18 +175,49 @@ test('saving the classic deposit and editing the invoice writes one credit to th
   assert.equal(first.grand,40);
   assert.equal(first.paid,5000);
   assert.equal(first.credit,4960);
-  await page.evaluate(id=>editInv(id),first.id);
+  await page.evaluate(id=>{S.products=[{id:31,name:'Fixture item',priceA:85,type:'coffee_table'}];editInv(id);},first.id);
   await page.waitForFunction(()=>document.getElementById('sumDeposit').value==='5000'&&document.getElementById('invCoSel').value==='11');
   const edited=await page.evaluate(async id=>{
     document.getElementById('sumDiscount').value=5;
     await saveInvoice();
     const invoices=await dbGetAll('invoices'),payments=await dbGetAll('payments');
     previewSaved(id,true);
-    return {count:invoices.length,receipts:payments.length,credit:WFBusinessLedger.summary({companies:S.companies,invoices,payments}).credit};
+    return {price:invoices[0].items[0].priceUSD,method:invoices[0].payMethod,count:invoices.length,receipts:payments.length,credit:WFBusinessLedger.summary({companies:S.companies,invoices,payments}).credit};
   },first.id);
-  assert.deepEqual(edited,{count:1,receipts:0,credit:4955});
+  assert.deepEqual(edited,{price:50,method:'bank_transfer',count:1,receipts:0,credit:4955});
   const summary=page.locator('.wf-preview-summary');
   await summary.evaluate(element=>{element.open=true;});
   await page.waitForFunction(()=>document.querySelector('.wf-preview-facts').textContent.includes('4,955.00'));
   assert.match(await summary.textContent(),/رصيد لصالح العميل/);
+});
+
+test('idle storage maintenance cannot overwrite a newer invoice or resurrect a deleted row',async t=>{
+  const p=await app(t);
+  const saved=await p.evaluate(async ({classic,customer})=>{
+    await dbPut('companies',customer);
+    const oldRow={...classic,companyId:customer.id};
+    const live={...oldRow,discountUSD:5,grandTotal:45};
+    await dbPut('invoices',live);
+    S.companies=[customer];
+    S.invoices=[oldRow,{...oldRow,id:8}];
+    const writes=[];
+    const previous=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(...args){
+      if(['companies','products','invoices','settings'].includes(this.name))writes.push(this.name);
+      return previous.apply(this,args);
+    };
+    try{
+      let idle;
+      const originalIdle=window.requestIdleCallback;
+      window.requestIdleCallback=fn=>{idle=fn;};
+      WF_STORAGE_MAINTENANCE_SCHEDULED=false;
+      wfScheduleStorageMaintenance();
+      if(originalIdle)window.requestIdleCallback=originalIdle;
+      else delete window.requestIdleCallback;
+      await idle();
+      const invoice=await dbGet('invoices',classic.id);
+      return {discount:invoice.discountUSD,deleted:!(await dbGet('invoices',8)),writes};
+    }finally{IDBObjectStore.prototype.put=previous;}
+  },{classic,customer});
+  assert.deepEqual(saved,{discount:5,deleted:true,writes:[]});
 });

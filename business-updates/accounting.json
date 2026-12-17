@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.49",
-  "versionCode": 50,
-  "sha256": "2bcd3577639839b9904c7d43c1090efb6c455513904f3f65fec4e93e20505499",
-  "size": 93588025,
-  "url": "/business-updates/releases/mark-accounting-50.apk",
+  "versionName": "1.0.50",
+  "versionCode": 51,
+  "sha256": "0bcef75d538a53e69cb2f28854b6f0b59c453903b1140b971d5abe16d4edda20",
+  "size": 93587977,
+  "url": "/business-updates/releases/mark-accounting-51.apk",
   "channel": "test",
   "notes": {
-    "en": "Android installs the interface, typefaces, document tools, gallery artwork and audio with the app. Extra files open from your device as needed. First sign-in, syncing and fresh data still need a connection.",
-    "ar": "يثبّت أندرويد الواجهة والخطوط وأدوات المستندات وصور المعرض والأصوات مع التطبيق. تُقرأ الملفات الإضافية من جهازك عند الحاجة. يتطلب الدخول الأول والمزامنة وجلب البيانات الجديدة اتصالًا.",
-    "tr": "Android arayüzü, yazı tiplerini, belge araçlarını, galeri görsellerini ve sesleri uygulamayla birlikte yükler. Ek dosyalar gerektiğinde cihazdan açılır. İlk giriş, eşitleme ve yeni veriler için bağlantı gerekir.",
-    "fr": "Sur Android, l’interface, les polices, les outils de documents, les visuels et les sons sont installés avec l’application. Les fichiers sont lus localement à la demande. La première connexion, la synchronisation et les nouvelles données nécessitent Internet.",
-    "ru": "На Android интерфейс, шрифты, инструменты документов, изображения галереи и звуки устанавливаются с приложением. Дополнительные файлы загружаются с устройства по мере необходимости. Для первого входа, синхронизации и новых данных нужна сеть."
+    "en": "Android loads icons, fonts and document tools from the app. Saves during a refresh sync sooner. Invoice edits keep the stored prices and payment method. Background maintenance no longer rewrites records.",
+    "ar": "تعمل الأيقونات والخطوط وأدوات المستندات من ملفات التطبيق على أندرويد. تسارعت مزامنة الحفظ أثناء التحديث. يحافظ تعديل الفاتورة على أسعارها وطريقة الدفع، وتوقفت إعادة كتابة السجلات أثناء صيانة الصور.",
+    "tr": "Android simgeleri, yazı tiplerini ve belge araçlarını uygulamadan yükler. Yenileme sırasında yapılan kayıtlar daha erken eşitlenir. Fatura düzenlerken kayıtlı fiyatlar ve ödeme yöntemi korunur. Bakım artık kayıtları yeniden yazmaz.",
+    "fr": "Sur Android, les icônes, polices et outils de documents sont intégrés. Les enregistrements pendant une actualisation se synchronisent plus vite. Les prix et le mode de paiement sont conservés. La maintenance ne réécrit plus les données.",
+    "ru": "На Android значки, шрифты и инструменты для документов встроены в приложение. Изменения во время обновления синхронизируются быстрее. При правке счёта сохраняются цены и способ оплаты. Обслуживание больше не перезаписывает записи."
   }
 }

@@ -6622,7 +6622,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=687" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=728" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=721" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=749" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=726" defer></script>
@@ -6885,9 +6885,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=484" defer></script>
 <script src="developer-profile.js?v=656" defer></script>
-<script src="app-updates.js?v=748" defer data-release="748"></script>
+<script src="app-updates.js?v=749" defer data-release="749"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=748" defer data-surface="main" data-release="748"></script>
+<script src="release-notes-browser.js?v=749" defer data-surface="main" data-release="749"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -10758,25 +10758,6 @@ function wfInstallPersistentStorageHooks(){
     if(document.visibilityState==='visible')wfRefreshStorageTelemetry();
   },{passive:true});
 }
-async function wfMigrateCurrentDataToMediaStore(){
-  const flag='wf_media_dedupe_v1';
-  try{if(localStorage.getItem(flag)==='1')return;}catch(_){}
-  const groups=[
-    ['companies',S.companies||[]],
-    ['products',S.products||[]],
-    ['invoices',S.invoices||[]],
-  ];
-  let n=0;
-  for(const [store,rows] of groups){
-    for(const row of rows){
-      await dbPut(store,row);
-      n++;
-      if(n%8===0)await wfYieldToBrowser();
-    }
-  }
-  await dbPut('settings',{id:'main',...S.settings});
-  try{localStorage.setItem(flag,'1');}catch(_){}
-}
 function wfCollectStoredMediaRefs(value,refs,seen){
   if(value==null)return;
   if(typeof value==='string'){
@@ -10840,7 +10821,7 @@ function wfScheduleStorageMaintenance(){
   const run=async()=>{
     try{
       await wfRequestPersistentStorage();
-      await wfMigrateCurrentDataToMediaStore();
+      // Normal writes deduplicate inline images atomically. Never replay UI snapshots here.
       await wfYieldToBrowser();
       await wfMediaGC();
     }catch(err){console.warn('WOW storage maintenance skipped:',err);}
@@ -11058,7 +11039,6 @@ function wfReplaceStoresFromBackup(b){
       tx.oncomplete=()=>{
         if(failed)return;
         for(const id of mediaRows.keys())WF_MEDIA_PERSISTED.add(id);
-        try{localStorage.setItem('wf_media_dedupe_v1','1');}catch(_){}
         resolve();
       };
       tx.onerror=()=>fail(tx.error);
@@ -17137,11 +17117,11 @@ function initCreateInv(){
   updateKdvDisplay();
   
   selInvType(S.invType||'external');
-  selInvTier(S.invTier||'A',null);
+  selInvTier(S.invTier||'A',null,!!S.editInvId);
   
-  S.invPayMethod = 'cash';
+  if(!S.editInvId)S.invPayMethod = 'cash';
   const pmSel = document.getElementById('invPayMethodSelect');
-  if (pmSel) pmSel.value = 'cash';
+  if (pmSel) pmSel.value = S.invPayMethod;
   
   updateSumCurrencyBadge();
 
