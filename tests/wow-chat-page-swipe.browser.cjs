@@ -64,16 +64,16 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
   assert.equal(await preview.count(),0);
   await send('touchEnd');
   await p.locator('#wow-chat-status[open]').waitFor();
-  // A list refresh replaces the touched status body, not its enclosing tab.
+  // A list refresh replaces the touched row while the animated scroller stays attached.
   // Reversing direction while the reply arrives must still reach the inbox.
   await p.emulateMedia({reducedMotion:'no-preference'});
   const status=p.locator('#wow-chat-status .ws-body');
   await status.waitFor();
   const sample=await status.evaluate((el,sign)=>{
-    window.initialStatus=el;
+    window.initialScroller=el;window.initialStatus=el.firstElementChild;
     window.dispatchStatusTouch=(type,dx)=>{
-      const point=new Touch({identifier:74,target:el,clientX:190-sign*dx,clientY:350});
-      el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,
+      const point=new Touch({identifier:74,target:initialStatus,clientX:190-sign*dx,clientY:350});
+      initialStatus.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,
         touches:type==='touchend'?[]:[point],changedTouches:[point]}));
     };
     dispatchStatusTouch('touchstart',0);
@@ -86,6 +86,7 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
     return {first,headingX};
   },sign);
   await p.waitForFunction(()=>!initialStatus.isConnected);
+  assert.ok(await status.evaluate(el=>el===initialScroller));
   assert.equal((await p.locator('#wow-chat-status .ws-head').boundingBox()).x,sample.headingX);
   assert.equal(await status.evaluate(el=>parseFloat(getComputedStyle(el).translate)),sample.first*-sign);
   await p.evaluate(()=>{dispatchStatusTouch('touchmove',142);dispatchStatusTouch('touchend',142);});

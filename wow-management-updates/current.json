@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 18,
-  "versionName": "1.0.17",
-  "sha256": "3363f61c6f2b714253cbd732bd8b3cda6c0200d130911cb3c44ea4c814c54acd",
+  "versionCode": 19,
+  "versionName": "1.0.18",
+  "sha256": "c4ff4cecf93435ae38dbaca247754318b54309ac870137b70bf0cda548f80385",
   "size": 3735995,
   "notes": {
-    "en": "Owners can review Chat permissions for each employee and configure automatic Chat alerts for permitted apps.",
-    "ar": "يراجع صاحب الشركة صلاحيات واو شات لكل موظف ويضبط تنبيهات الشات التلقائية للتطبيقات المسموحة.",
-    "tr": "Şirket sahibi çalışanların sohbet izinlerini inceleyebilir ve izinli uygulamalar için otomatik bildirimleri ayarlayabilir.",
-    "fr": "Le propriétaire vérifie les droits de chaque employé et configure les alertes automatiques du chat pour les applications autorisées.",
-    "ru": "Владелец проверяет права сотрудников в чате и настраивает автоматические уведомления разрешённых приложений."
+    "en": "If a reply is lost, Management checks Chat alert settings without repeating the save. It flags changes to settings or recipient access.",
+    "ar": "تتحقق الإدارة من حفظ تنبيهات واو شات عند فقدان الرد دون تكرار الحفظ، وتنبّهك عند تغيّر الإعدادات أو صلاحيات المستلمين.",
+    "tr": "Yönetim, yanıt kaybolursa WOW Chat uyarılarını yeniden kaydetmeden doğrular ve ayar veya alıcı yetkisi değişikliklerini bildirir.",
+    "fr": "En cas de réponse perdue, Gestion vérifie les alertes WOW Chat sans répéter l’enregistrement et signale les changements de réglages ou de droits des destinataires.",
+    "ru": "При потере ответа приложение управления проверяет настройки уведомлений WOW Chat без повторного сохранения и сообщает об изменении настроек или прав получателей."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-18.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-19.apk"
 }

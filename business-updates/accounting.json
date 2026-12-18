@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.58",
-  "versionCode": 59,
-  "sha256": "a7d1c2077c6a3d355c180730c1b46b85038aff7cf5651f3565705a2b407bcef7",
-  "size": 93634997,
-  "url": "/business-updates/releases/mark-accounting-59.apk",
+  "versionName": "1.0.59",
+  "versionCode": 60,
+  "sha256": "cd776d6690dafec408e337ce443cc210251d730460c58d2894e3b35e8941671f",
+  "size": 93639445,
+  "url": "/business-updates/releases/mark-accounting-60.apk",
   "channel": "test",
   "notes": {
-    "en": "Invoices separate future payments and customer credit. Mark flags possible repeats before saving. Appearance is in Settings.",
-    "ar": "تفصل الفاتورة دفعات المستقبل عن رصيد اليوم. ينبّه مارك إلى احتمال التكرار قبل الحفظ. الألوان في الإعدادات.",
-    "tr": "Faturalar ileri tarihli ödemeleri ve müşteri alacağını ayırır. Mark olası tekrarları bildirir. Renkler Ayarlar bölümünde.",
-    "fr": "Les paiements futurs et les avoirs sont distingués. Mark signale les doublons possibles. Couleurs dans les réglages.",
-    "ru": "Будущие платежи и переплаты показаны отдельно. Марк предупреждает о возможных повторах. Цвета в настройках."
+    "en": "Account statements and cashboxes now come before the briefing. On tablets, collections and products share a row when space allows.",
+    "ar": "كشف الحساب والصناديق في أعلى الرئيسية قبل الموجز. تظهر متابعة التحصيل والمنتجات جنبًا إلى جنب عندما تتّسع الشاشة.",
+    "tr": "Ekstre ve kasalar özetin üstünde. Yer varsa tahsilat ve ürünler yan yana görünür.",
+    "fr": "Le relevé et les caisses précèdent le résumé. Le suivi des paiements et les produits s’affichent côte à côte si la place le permet.",
+    "ru": "Выписка и кассы теперь над сводкой. На широких экранах платежи и товары показаны рядом."
   }
 }

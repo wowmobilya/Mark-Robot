@@ -2751,7 +2751,7 @@
       const lockTrigger=trigger?.matches('button,select');
       if(lockTrigger)trigger.disabled=true;
       try{
-        const {openArc01}=await import(new URL('cad-arc01.mjs?v=596',scriptBase));
+        const {openArc01}=await import(new URL('cad-arc01.mjs?v=763',scriptBase));
         await openArc01({host:container,trigger,language:lang,saved,initialPanel,icon,
           base:new URL('workshop-models/MUATAZ-ARC-01/',scriptBase),
           allowed:()=>alive&&owner===epoch&&surface===container&&guard(),

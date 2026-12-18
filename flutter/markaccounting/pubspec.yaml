@@ -1,6 +1,6 @@
 name: markaccounting
 publish_to: none
-version: 1.0.58+59
+version: 1.0.59+60
 environment:
   sdk: ^3.14.0
 dependencies:

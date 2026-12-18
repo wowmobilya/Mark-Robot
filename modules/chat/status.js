@@ -251,11 +251,12 @@
    media.onload=media.onplaying=media.onerror=media.onended=media.ontimeupdate=media.onloadeddata=null;
    media.pause?.();media.removeAttribute('src');media.load?.();
   }
-  function clear(){
+  function clear(keepList){
    revision++;checkSeen=updateFeedback=null;clearTimeout(expiry);
    cleanup?.();cleanup=null;
    for(const media of dialog.querySelectorAll('img,video'))releaseMedia(media);
-   dialog.replaceChildren();
+   if(keepList)keepList.replaceChildren();
+   else dialog.replaceChildren();
   }
   function close(transition){
    if(closed)return;
@@ -301,15 +302,22 @@
    return b;
   }
   function panel(mode,title,goBack,item=null){
-   clear();selected=item;dialog.dataset.mode=mode;backAction=goBack||close;
-   const head=el('div','head'),heading=el('h2',null,title),body=el('div','body');
+   // An in-flight tab animation belongs to the scroller. Refresh its data
+   // synchronously without detaching that layer or carrying rows across views.
+   const keep=mode==='list'&&dialog.dataset.mode==='list'&&dialog.querySelector('.ws-body');
+   clear(keep);selected=item;dialog.dataset.mode=mode;backAction=goBack||close;
+   const head=el('div','head'),heading=el('h2',null,title),body=keep||el('div','body');
    heading.id='wow-status-title';heading.tabIndex=-1;heading.dir='auto';
    const key=goBack?'back':'close';
    head.append(button(key,controller.back,key,true),heading);
+   const oldNotice=notice;
    notice=el('div','message');notice.setAttribute('role','status');
    // Present the first pane with its title in place. Native dialog focus
    // otherwise visits an empty surface and forces a second layout.
-   dialog.append(head,notice,body);
+   if(keep){
+    dialog.querySelector('.ws-head').replaceWith(head);
+    oldNotice.replaceWith(notice);
+   }else dialog.append(head,notice,body);
    if(revision===1){
     heading.setAttribute('autofocus','');
     if(!present?.(dialog)){document.body.append(dialog);dialog.showModal();}
@@ -486,7 +494,7 @@
      if(item.id===returnId)restore=row;
     }
    }
-   if(scrollTop)body.scrollTop=scrollTop;
+   body.scrollTop=scrollTop;
    const target=focusFilter&&filters.isConnected?filters.querySelector('[aria-pressed=true]'):restore;
    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});}
    if(rows.length){

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 44,
-  "versionName": "1.0.43",
-  "size": 15872608,
-  "sha256": "059ca027c8cc556895c434032f1f5455102fbc1b7551f2fef0c2d209cd71fa98",
+  "versionCode": 45,
+  "versionName": "1.0.44",
+  "size": 15884896,
+  "sha256": "899adf213b35096ddec577021677b301b662fbf5740dec4682d81f7b1f256d85",
   "notes": {
-    "en": "Filter invoices on the current page by credit, overdue or review. Returning to Chat refreshes the report when access permits.",
-    "ar": "فرز فواتير الصفحة حسب الرصيد أو التأخير أو الحاجة للمراجعة. يتجدّد التقرير عند العودة وفق الصلاحية.",
-    "tr": "Sayfadaki faturaları alacak, gecikme veya incelemeye göre süzün. Dönüşte rapor izinlere göre yenilenir.",
-    "fr": "Filtrez les factures de la page par avoir, retard ou vérification. Le rapport est actualisé au retour selon les droits.",
-    "ru": "Фильтры счетов на странице по переплате, просрочке и проверке. При возврате отчёт обновляется с учётом прав."
+    "en": "Reverse a swipe without a jump when Status updates. Pull back to stay in a chat. Invoice search keeps focus and shows due dates and filters for drafts and cancelled invoices.",
+    "ar": "اعكس السحب دون قفزة عند تحديث الحالات، واسحب للداخل ثم تراجع للبقاء في المحادثة. يحتفظ بحث الفواتير بمكان الكتابة مع مواعيد الاستحقاق وفلاتر المسودات والملغاة.",
+    "tr": "Durum yenilenirken kaydırma yönünü değiştirebilir, geri çekerek sohbette kalabilirsiniz. Fatura araması odağını korur. Vadeler, taslak ve iptal filtreleri eklendi.",
+    "fr": "Inversez le glissement sans à-coup pendant la mise à jour du statut. Revenez sur votre geste pour rester dans la conversation. La recherche garde le focus et affiche échéances et filtres pour brouillons et factures annulées.",
+    "ru": "Меняйте направление свайпа при обновлении статусов. Отведите палец обратно, чтобы остаться в чате. Поиск счетов сохраняет фокус. Добавлены сроки оплаты, фильтры черновиков и отменённых счетов."
   }
 }

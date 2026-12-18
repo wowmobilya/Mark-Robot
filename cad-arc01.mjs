@@ -293,7 +293,7 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     showOperations();
   };
   operations.append(routeList);
-  const numbers=new Intl.NumberFormat(language==='ar'?'ar-u-nu-arab':language);
+  const numbers=new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language);
   for(const [index,id] of order.entries()){
     const stage=model.stages.find(stage=>stage.id===id);
     if(!stage)throw Error('Incomplete ARC-01 stages');
@@ -351,25 +351,38 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
   packageButton.type='button';packageButton.dataset.arcDownload='';
   packageButton.onclick=()=>openDownload({host:workspace,base,language,labels,allowed:active,make,trigger:packageButton});
   const retryModel=make('button','cad-button',words[3]);retryModel.type='button';retryModel.hidden=true;
+
+  // Keep the stage buttons in their final scroll pane before any async model
+  // work. Reparenting the navigation can redirect an in-flight tap to the 3D view.
+  const panel=make('section','cad-seating-production'),slot=make('div','cad-arc-model-field');
+  panel.dataset.arcEditor='';
+  const progress=editorText(language,'جارٍ تجهيز قطع النموذج…','Loading model parts…');
+  const loading=make('p','cad-muted',progress);
+  loading.setAttribute('role','status');slot.append(loading,retryModel);
+  const scroll=make('div','cad-arc-tool-pane');scroll.tabIndex=0;
+  scroll.setAttribute('role','region');scroll.setAttribute('aria-label',labels.stages);
+  scroll.append(navigation,support);
+  panel.append(slot,scroll);editorHost.append(panel);
   let loadingModel=false;
   async function editProject(){
     if(!active()||loadingModel)return;
-    if(editorHost.querySelector('[data-arc-editor]')){nav.querySelector('[aria-pressed=true]').focus();return;}
-    loadingModel=true;retryModel.hidden=true;
+    if(!slot.isConnected){nav.querySelector('[aria-pressed=true]').focus();return;}
+    if(document.activeElement===retryModel)nav.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    loadingModel=true;retryModel.hidden=true;loading.textContent=progress;
     try{
-      const {editArc01}=await import('./cad-arc01-project.mjs?v=524');
-      if(active())await editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed:active,language,saved});
+      const {editArc01}=await import('./cad-arc01-project.mjs?v=763');
+      if(active())await editArc01({workspace,base,model,stages,slot,support,editorHost,dimensions,make,allowed:active,language,saved});
       if(initialPanel==='cnc'&&active()){
         const machining=workspace.querySelector('[data-arc-manufacturing]');
         if(machining){machining.open=true;machining.querySelector('summary').focus();initialPanel=null;}
       }
     }catch{if(active()){
-      packageStatus.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');
+      loading.textContent=saved?labels.invalidProject:editorText(language,'تعذّر تحميل هندسة ARC 01.','Could not load the ARC 01 geometry.');
       retryModel.hidden=false;
     }}
     finally{loadingModel=false;}
   }
-  retryModel.onclick=()=>{packageStatus.textContent='';void editProject();};
+  retryModel.onclick=()=>void editProject();
   const openPackage=make('button','cad-button',labels.openPackage);
   openPackage.type='button';
   const local=make('input');local.type='file';local.accept='.zip,application/zip';local.hidden=true;local.dataset.arcPackage='';
@@ -388,13 +401,14 @@ export async function openArc01({host,trigger,base,language,labels,allowed,saved
     finally{openPackage.disabled=false;}
   };
   reference.append(view,download('preview/muataz-arc-01.glb','GLB · wow sofa · P01'));
-  primaryFiles.append(packageButton,openPackage,download(files[13],labels.guide+' · P01'),local);
+  primaryFiles.append(packageButton,openPackage,download(files[13],labels.guide+' · P01'));
+  header.append(local);
 
-  support.append(packageStatus,retryModel,operations,reference,primaryFiles,status);
-  workspace.append(header,dimensions,navigation,editorHost,support);
+  support.append(packageStatus,operations,reference,primaryFiles,status);
+  workspace.append(header,dimensions,editorHost);
   onEnter?.({requestBack,requestHome:()=>requestExit(true),requestLeave:next=>requestExit(false,next),dispose,dirty:()=>Boolean(stages.dirty?.())});
   host.dataset.arcWorkspaceActive='';host.append(workspace);
   title.focus({preventScroll:true});workspace.scrollIntoView({block:'start'});
-  await editProject();
   revealStep();
+  await editProject();
 }

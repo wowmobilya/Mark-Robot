@@ -155,24 +155,33 @@ export async function downloadArcProject(file,host,workspace,check){
   return true;
 }
 
-export async function editArc01({workspace,base,model,stages,navigation,support,editorHost,dimensions,make,allowed,language,saved}){
+export async function editArc01({workspace,base,model,stages,slot,support,editorHost,navigation,dimensions,make,allowed,language,saved}){
   const tr=(ar,en)=>editorText(language,ar,en);
   let project=saved?validateProject(saved,model):defaults(model);
   let dirty=false,revision=0;
   const markChanged=()=>{dirty=true;revision++;};
   const controller=new AbortController();
   stages.dirty=()=>dirty;
-  const panel=make('section','cad-seating-production');
-  panel.dataset.arcEditor='';
+  // An older cached launcher passes the original host and navigation instead.
+  const panel=slot?.parentElement||make('section','cad-seating-production');
+  if(!slot){
+    panel.dataset.arcEditor='';
+    const message=make('p','cad-muted',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
+    message.setAttribute('role','status');panel.append(message);editorHost.append(panel);
+  }
   const note=make('p','cad-muted',tr('تعديل هندسة العرض. قبل القص أو الحفر يجب إعادة توليد STEP والرسومات وفحص الوصلات. ملفات P01 مرجع للنسخة الأصلية.',
     'Geometry edits are previews. Regenerate STEP and drawings and verify joints before cutting or drilling. P01 files reference the original.'));
-  const status=make('p','cad-muted',tr('جارٍ تجهيز قطع النموذج…','Loading model parts…'));
+  const status=make('p','cad-muted');
   status.setAttribute('role','status');
-  panel.append(status);editorHost.append(panel);
   let url=null,renderKey,stageFile,dressRun;
   const retired=new Set();
 
-  workspace.addEventListener('arc-workspace-leave',()=>{dressRun?.abort();controller.abort();if(url)URL.revokeObjectURL(url);for(const old of retired)URL.revokeObjectURL(old);},{once:true,signal:controller.signal});
+  controller.signal.addEventListener('abort',()=>{
+    dressRun?.abort();
+    if(url)URL.revokeObjectURL(url);
+    for(const old of retired)URL.revokeObjectURL(old);
+  },{once:true});
+  workspace.addEventListener('arc-workspace-leave',()=>controller.abort(),{once:true,signal:controller.signal});
   try{
     let reports;
     const pendingReports=fetch(new URL('production/verified-reports.json?v=509',base),{signal:controller.signal})
@@ -498,6 +507,7 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     const activePart=()=>model.parts.find(piece=>piece.part_id===part.value);
     let displayedPart;
     const {mountFoamPicker}=await import('./modules/cad/foam-picker.mjs?v=521');
+    if(controller.signal.aborted||!allowed())return;
     const foam=foamSchedule(language,make,mountFoamPicker,markChanged);
     const pillows=pillowControls(language,make,field,project.throwPillows,next=>{
       if(!allowed())return false;
@@ -625,19 +635,26 @@ export async function editArc01({workspace,base,model,stages,navigation,support,
     overall.open=true;pieceControls.open=true;
     overall.append(make('summary','',tr('مقاسات الموديل','Model dimensions')),fields);
     pieceControls.append(make('summary','',tr('تعديل قطعة من المرحلة','Edit a stage part')),partTools,partFields,reset);
-    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset&&!support.contains(event.target)){markChanged();updateProduction();}});
+    panel.addEventListener('input',event=>{if(event.target!==part&&event.target!==preset&&!support.contains(event.target)){markChanged();updateProduction();}},{signal:controller.signal});
     fillStage();render();
-    const scroll=make('div','cad-arc-tool-pane');scroll.tabIndex=0;
-    scroll.setAttribute('role','region');scroll.setAttribute('aria-label',navigation.firstElementChild.getAttribute('aria-label'));
     const tools=workshopTools(language);
     tools.addEventListener('input',event=>event.stopPropagation());
     const records=shopRecords(language,project.shopRecords,value=>{project.shopRecords=value;markChanged();});
     records.addEventListener('input',event=>event.stopPropagation());
-    scroll.append(navigation,studio,status,pillows,foam.panel,overall,pieceControls,actions,manufacturing,tools,records,note,support);
-    panel.replaceChildren(frame,scroll);
-    void pendingReports.then(data=>{reports=data;if(allowed())updateProduction();});
+    const controls=[studio,status,pillows,foam.panel,overall,pieceControls,actions,manufacturing,tools,records,note];
+    if(slot){
+      support.before(...controls);
+      slot.replaceWith(frame);
+    }else{
+      const scroll=make('div','cad-arc-tool-pane');scroll.tabIndex=0;
+      scroll.setAttribute('role','region');scroll.setAttribute('aria-label',navigation.firstElementChild.getAttribute('aria-label'));
+      scroll.append(navigation,...controls,support);
+      panel.replaceChildren(frame,scroll);
+    }
+    void pendingReports.then(data=>{reports=data;if(!controller.signal.aborted&&allowed())updateProduction();});
   }catch{
-    controller.abort();panel.remove();delete stages.beforeChange;delete stages.afterChange;
+    controller.abort();if(!slot)panel.remove();
+    delete stages.beforeChange;delete stages.afterChange;delete stages.save;delete stages.dirty;
     if(allowed())throw Error('Could not load the editing geometry.');
   }
 }

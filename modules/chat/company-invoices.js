@@ -8,6 +8,7 @@
     page:['صفحة','Page','Sayfa','Page','Страница'],
     refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],
     loading:['جارٍ تحميل الفواتير…','Loading invoices…','Faturalar yükleniyor…','Chargement des factures…','Загрузка счетов…'],
+    due:['الاستحقاق','Due','Vade','Échéance','Срок оплаты'],
     empty:['لا توجد فواتير','No invoices','Fatura yok','Aucune facture','Нет счетов'],
     none:['لا توجد نتائج في هذه الصفحة','No matches on this page','Bu sayfada sonuç yok','Aucun résultat sur cette page','На странице нет совпадений'],
     failed:['تعذّر تحميل الفواتير','Unable to load invoices','Faturalar yüklenemedi','Impossible de charger les factures','Не удалось загрузить счета'],
@@ -39,13 +40,14 @@
       return el;
     };
     function button(key,action){
-      const control=node('button',null,t(key));
+      const control=node('button');
+      control.append(node('span','-command',t(key)));
       control.type='button';
       control.addEventListener('click',action,events);
       return control;
     }
     const doc=body.ownerDocument;
-    let offset=0,items=[],more=false,request=null,reloadTimer=null,suspended=false,denied=false;
+    let offset=0,items=null,more=false,request=null,reloadTimer=null,suspended=false,denied=false;
     const panel=node('section');
     panel.className='wf-chat-company';panel.lang=locale;panel.dir=locale==='ar'?'rtl':'ltr';
     const toolbar=node('div','-toolbar'),search=node('input'),status=node('p','-status');
@@ -56,16 +58,18 @@
     const refresh=button('refresh',()=>load(offset));
     const tabs=node('div','-toolbar'),filter=node('select'),answer=node('div','-answer');
     filter.setAttribute('aria-label',t('filter'));
-    for(const key of ['all','overdue','credit','pending','paid','review']){
+    for(const key of ['all','overdue','credit','pending','paid','review','draft','void']){
       const option=node('option',null,t(key));option.value=key;filter.append(option);
     }
     toolbar.append(search,previous,next);tabs.append(filter,refresh);
     panel.append(toolbar,tabs,node('p','-hint',t('basis')),status,answer);
-    function clearPage(){
+    function clearPage(keepTyping=false){
       clearTimeout(reloadTimer);reloadTimer=null;
       const old=request;request=null;old?.abort();
-      items=[];more=false;answer.replaceChildren();answer.removeAttribute('aria-busy');
-      previous.disabled=next.disabled=refresh.disabled=search.disabled=filter.disabled=true;
+      items=null;more=false;answer.replaceChildren();answer.removeAttribute('aria-busy');
+      previous.disabled=next.disabled=refresh.disabled=filter.disabled=true;
+      // Sync invalidates balances, but should not dismiss a mobile keyboard mid-search.
+      if(!keepTyping||doc.activeElement!==search)search.disabled=true;
       status.textContent='';
     }
     function dispose(){
@@ -74,7 +78,7 @@
     }
     function authorized(){
       if(lifetime.signal.aborted)return false;
-      if(api.isRevalidating?.()){suspend();return false;}
+      if(!signal?.aborted&&api.isRevalidating?.()){suspend();return false;}
       if(!signal?.aborted&&allowed()===true)return !denied;
       const detail=body.closest('.wf-chat-settings-panel');
       dispose();if(detail?.open)detail.close?.();
@@ -92,15 +96,23 @@
       if(state==='paid'&&n<=0)return n<0?'credit':'paid';
       return n>0&&(state==='overdue'||state==='pending')?state:'review';
     }
-    function line(row){
+    function timeFor(value,prefix=''){
+      if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+      const day=new Date(value);
+      if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==value)return null;
+      const time=node('time',null,prefix+date.format(day));time.dateTime=value;
+      return time;
+    }
+    function line(row,key){
       const li=node('li'),details=node('div','-order-details'),summary=node('div','-order-details');
       const ref=node('strong',null,row.reference||'—'),customer=node('span',null,row.customer||'—');
       ref.dir=customer.dir='auto';details.append(ref,customer);
-      const day=String(row.day||'');
-      if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day){
-        const time=node('time',null,date.format(new Date(day)));time.dateTime=day;details.append(time);
+      const issued=timeFor(row.day);
+      if(issued)details.append(issued);
+      if(key==='pending'||key==='overdue'){
+        const due=timeFor(row.due,t('due')+' ');
+        if(due)summary.append(due);
       }
-      const key=classify(row);
       if(key==='overdue')li.dataset.deliveryState='overdue';
       if(!['review','draft','void'].includes(key)){
         const credit=key==='credit',balance=node('span',null,t(credit?'credit':'balance')+' ');
@@ -111,19 +123,29 @@
       if(key!=='credit')summary.append(node('span','-order-state',t(key)));
       li.append(details,summary);return li;
     }
-    const fold=value=>String(value??'').trim().toLocaleLowerCase(locale);
+    const fold=value=>root.WFChatCore?.inboxKey?.(value,locale)??String(value??'').trim().toLocaleLowerCase(locale);
+    function prepare(row){
+      const key=classify(row);
+      return {key,reference:fold(row.reference),customer:fold(row.customer),element:line(row,key)};
+    }
     function render(){
-      if(!authorized()||request||suspended||reloadTimer!==null)return;
-      const query=fold(search.value);
-      const rows=items.filter(row=>(filter.value==='all'||filter.value===classify(row))&&
-        (!query||fold(row.reference).includes(query)||fold(row.customer).includes(query)));
+      if(!authorized()||!items||request||suspended||reloadTimer!==null)return;
+      const query=fold(search.value),mode=filter.value;
+      const rows=items.filter(row=>(mode==='all'||mode===row.key)&&
+        (!query||row.reference.includes(query)||row.customer.includes(query)));
+      // Reuse only this authorized page. Equivalent queries do not disturb the list or live region.
+      const list=answer.firstElementChild;
+      if(list&&(!rows.length?list.tagName==='P':list.children.length===rows.length&&
+        rows.every((row,i)=>row.element===list.children[i])))return;
       status.textContent=t('page')+' '+count.format(offset/size+1)+' · '+count.format(rows.length)+' / '+count.format(items.length);
       if(!rows.length){answer.replaceChildren(node('p','-empty',t(items.length?'none':'empty')));return;}
-      const list=node('ul','-orders');list.append(...rows.map(line));answer.replaceChildren(list);
+      const target=list?.tagName==='UL'?list:node('ul','-orders');
+      target.replaceChildren(...rows.map(row=>row.element));
+      if(target!==list)answer.replaceChildren(target);
     }
     async function load(start){
       if(!authorized()||request||suspended||doc.hidden||start<0||(start>offset&&!more))return;
-      clearPage();
+      clearPage(start===offset);
       const task=new AbortController();request=task;
       let loaded=false;
       const current=()=>request===task&&authorized()&&!doc.hidden;
@@ -133,14 +155,14 @@
         const result=await api.request('finance.list',{tab:'invoices',offset,limit:size},{signal:task.signal});
         if(!current())return;
         if(!Array.isArray(result?.items)||result.items.length>size||result.items.some(row=>!row||typeof row!=='object'))throw Error('INVALID_PAGE');
-        loaded=true;items=result.items;more=result.more===true&&items.length>0;
-        search.disabled=filter.disabled=!items.length;refresh.textContent=t('refresh');
+        items=result.items.map(prepare);loaded=true;more=result.more===true&&items.length>0;
+        search.disabled=filter.disabled=!items.length;refresh.firstElementChild.textContent=t('refresh');
       }catch(error){
         if(!current())return;
         denied=error?.status===403||error?.status===401||
           ['ACCESS_DENIED','AUTH_REQUIRED','SESSION_EXPIRED','SESSION_REVOKED','PERMISSION_DENIED','ACCOUNT_UNAVAILABLE'].includes(error?.code||error?.message);
-        status.textContent=t(denied?'denied':'failed');refresh.textContent=t('retry');
-        if(denied){toolbar.hidden=tabs.hidden=true;search.value='';}
+        status.textContent=t(denied?'denied':'failed');refresh.firstElementChild.textContent=t('retry');
+        if(denied){toolbar.hidden=tabs.hidden=true;search.disabled=true;search.value='';}
       }finally{
         if(request===task){
           request=null;answer.removeAttribute('aria-busy');
@@ -157,7 +179,7 @@
     function suspend(){
       if(denied)return;
       suspended=true;
-      clearPage();search.value='';
+      clearPage();search.value='';status.textContent=t('loading');
     }
     function sync(){
       if(!authorized()||doc.hidden||!suspended)return;
@@ -167,10 +189,13 @@
       const stores=event.detail?.stores;
       if(!Array.isArray(stores)||!stores.some(key=>key==='payments'||key==='invoices')||!authorized()||suspended||doc.hidden)return;
       // Invalidate immediately. Coalesce related changes from the same sync batch.
-      clearPage();status.textContent=t('loading');
+      if(reloadTimer!==null)return;
+      clearPage(true);status.textContent=t('loading');answer.setAttribute('aria-busy','true');
       reloadTimer=setTimeout(()=>{reloadTimer=null;load(offset);},120);
     }
-    if(!authorized())return dispose;
+    // Session revalidation is temporary. Subscribe before waiting so a newly opened
+    // panel can recover without reopening, but never fetch before a verified grant.
+    if(!authorized()&&!suspended)return dispose;
     signal?.addEventListener('abort',dispose,events);
     for(const event of ['wf-account-access-change','wf-cloud-session-change'])root.addEventListener(event,sync,events);
     root.addEventListener('wf-cloud-data-change',changed,events);
@@ -178,7 +203,7 @@
     doc.addEventListener('visibilitychange',()=>doc.hidden?suspend():sync(),events);
     search.addEventListener('input',render,events);filter.addEventListener('change',render,events);
     body.replaceChildren(panel);
-    if(doc.hidden)suspend();else load(0);
+    if(doc.hidden)suspend();else if(!suspended)load(0);
     return dispose;
   }
   root.WFChatCompanyInvoices=Object.freeze({mount});

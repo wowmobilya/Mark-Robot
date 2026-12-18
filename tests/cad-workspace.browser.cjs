@@ -4810,6 +4810,7 @@ test('sofa manufacturing selections keep their native picker, pressed state and 
   await category.locator('[data-cad-action=arc01Model]').tap();
   const stages=arc.locator('[data-arc-stage]');
   await stages.nth(2).tap();
+  assert.equal(await stages.nth(2).getAttribute('aria-current'),'step');
   const part=arc.locator('select[data-arc-part]');
   await part.selectOption({index:1});
   const isolate=arc.locator('[data-arc-isolate]');
@@ -10916,4 +10917,45 @@ test('sofa cards allow in-place orbit, reversible sizing and a separate CAD hand
   await picker.setFiles(await file.path());await units.last().tap();
   assert.equal(await host.locator('[data-sofa-field=width] input[type=number]').inputValue(),'1665');
   await act('details').tap();await act('apply').tap();await host.waitFor({state:'detached'});
+});
+
+test('ARC-01 keeps the touched Arabic stage anchored while its model loads',async t=>{
+  const p=await fixture(t,{width:390,height:844,language:'ar',canvasRoute:true,drawerOpen:false});
+  await serveArc01(p);
+  // Hold the geometry request until there is an actual contact on the stage.
+  let resume;
+  const gate=new Promise(resolve=>{resume=resolve;});
+  await p.route('**/muataz-arc-01-project.glb',async route=>{await gate;await route.fallback();});
+  await openSofaTemplates(p);
+  await btn(p,'arc01Model').tap();
+  const arc=p.locator('[data-arc-workspace]'),stage=arc.locator('[data-arc-stage="02_frame"]');
+  const parts=arc.locator('select[data-arc-part]');
+  const chromiumTouch=p.context().browser().browserType().name()==='chromium';
+  let client,before;
+  try{
+    await stage.scrollIntoViewIfNeeded();
+    await stage.focus();
+    before=await stage.boundingBox();
+    assert.ok(before);
+    assert.equal(await parts.count(),0);
+    if(chromiumTouch){
+      client=await p.context().newCDPSession(p);
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+        {x:before.x+before.width/2,y:before.y+before.height/2}
+      ]});
+    }
+  }finally{resume();}
+  await parts.waitFor({timeout:45000});
+  const after=await stage.boundingBox();
+  assert.ok(after&&Math.abs(after.x-before.x)<1&&Math.abs(after.y-before.y)<1,JSON.stringify({before,after}));
+  assert.equal(await stage.evaluate(button=>document.activeElement===button),true);
+  if(client){
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+    await p.touchscreen.tap(before.x+before.width/2,before.y+before.height/2);
+  }
+  assert.equal(await stage.getAttribute('aria-current'),'step');
+  assert.equal(await stage.getAttribute('aria-pressed'),'true');
+  assert.equal(await stage.locator('.cad-arc-step-number').textContent(),'3');
+  assert.equal(await arc.locator('[aria-current=step]').count(),1);
 });

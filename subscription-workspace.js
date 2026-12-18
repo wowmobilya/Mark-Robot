@@ -229,14 +229,35 @@
       const sources=alertSources();
       alertScope=sources.join('|');
       const active=()=>valid()&&mayConfigureAlerts()&&alertScope===alertSources().join('|');
+      async function saveAlert(rule,options){
+        const {signal,assertAuthorized}=options;
+        let saved;
+        try{saved=await client.request('chat.automation.set',rule,options);}
+        catch(error){
+          // A transport failure can hide a committed write. Read once under
+          // the same owner and grants. Never resend or forward the draft.
+          if(error?.code!=='NETWORK'||error.status||signal.aborted||root.navigator.onLine===false)throw error;
+          assertAuthorized();
+          saved=await client.request('chat.automation.get',{appId:rule.appId,event:rule.event},options);
+        }
+        assertAuthorized();
+        // SQL advances the revision once and sorts IDs by UUID, not by tap order.
+        if(saved?.revision!==rule.revision+1||
+          ['appId','event','enabled','notify','message'].some(key=>saved[key]!==rule[key])||
+          !Array.isArray(saved.people)||!Array.isArray(saved.recipients)||saved.recipients.length!==rule.recipients.length||
+          !rule.recipients.every(id=>saved.recipients.includes(id)&&saved.people.some(person=>person?.id===id)))
+          throw Error('CONFLICT');
+        return saved;
+      }
       const api={
         getSession:()=>client.getSnapshot(),isRevalidating:()=>root.WFAccountAccess.isRevalidating(),
         can:permission=>permission==='chat.view'&&active(),
         request:(action,data,{signal})=>{
-          const authorize=()=>assertAuthorizedForOwner(()=>active()&&d.open&&
+          const authorize=()=>assertAuthorizedForOwner(()=>active()&&d.open&&!signal.aborted&&
             ['chat.automation.get','chat.automation.set'].includes(action)&&sources.includes(data.appId));
           authorize();
-          return client.request(action,data,{signal,assertAuthorized:authorize});
+          const options={signal,assertAuthorized:authorize};
+          return action==='chat.automation.set'?saveAlert(data,options):client.request(action,data,options);
         }
       };
       // The owner section already owns Back, focus, scrolling and safe areas.

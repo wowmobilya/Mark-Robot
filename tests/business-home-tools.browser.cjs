@@ -139,9 +139,24 @@ for(const [engine,app,width,routes] of apps){
       await p.setViewportSize({width:w,height:h});
       await scroll(p,0);
       const initial=await brief.boundingBox();
-      assert.ok(initial.y>=0&&initial.y<125&&initial.height<300,JSON.stringify(initial));
+      const banner=await p.locator('#mkWork .mk-banner').boundingBox();
+      assert.ok(banner.y>=0&&banner.y<125&&initial.height<300,JSON.stringify({banner,initial}));
+      assert.ok(initial.y>=banner.y+banner.height-1,'work actions precede the daily brief');
+      const work=p.locator('#mkWork .mk-banner .mk-primary');
+      const reachable=()=>work.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+      assert.ok(await reachable(),'primary action above the dock at '+w+'x'+h);
+      const mode=p.locator('#mkWork .mk-view');
+      for(const expanded of ['false','true']){
+        await mode.tap();
+        assert.equal(await mode.getAttribute('aria-expanded'),expanded);
+        assert.ok(await reachable(),'primary action remains reachable when changing modes');
+      }
       const page=brief.locator('.wf-smart-page:not([aria-current=page])').first();
       const expected=await page.getAttribute('aria-controls');
+      await page.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       await page.tap();
       assert.equal(await p.locator('#mkWork .wf-greeting-flip').getAttribute('data-smart-face'),expected);
       await scroll(p,150);
@@ -330,7 +345,11 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
         await scroll(p,y);
         const row=await tools.boundingBox(),box=await brief.boundingBox(),offset=await p.evaluate(()=>scrollY);
         assert.ok(Math.abs(row.y+offset-initial.y)<2&&box.y+box.height<=row.y);
-        if(y!==100000)assert.ok(await front(),'shortcut touch surface at '+width+' / '+y);
+        if(y!==100000){
+          const dock=await p.locator('#wowHomeDock').boundingBox();
+          if(row.y+row.height>dock.y)await scroll(p,initial.y-98);
+          assert.ok(await front(),'shortcut touch surface at '+width+' / '+y);
+        }
         assert.equal(await card.getAttribute('data-smart-face'),'wfPrayer');
       }
     }
@@ -517,3 +536,125 @@ for(const [engine,app,width] of [...apps,[chromium,'chat',390],[webkit,'',820]])
     assert.deepEqual(errors,[]);
   });
 }
+
+for(const [engine,app,width,routes] of apps){
+  test(app+' keeps the device theme bar in sync through color changes and default reset',async t=>{
+    const {p,errors}=await open(t,engine,app,width,{reducedMotion:'reduce',colorScheme:'light'});
+    await home(p,app,routes);
+    const ocean=app==='showroom',color=ocean?'#3e7c95':'#445e77';
+    const expectChrome=async value=>p.waitForFunction(v=>
+      document.querySelector('meta[name=theme-color]').content===v&&
+      document.documentElement.style.getPropertyValue('--wf-mobile-chrome').trim()===v,value,{timeout:4000});
+    await expectChrome(color);
+    await p.evaluate(()=>showPage('settings'));
+    await p.locator('#wf-settings-tab-appearance').tap();
+    const palette=p.locator('#stab-appearance .mk-palette');
+    await palette.locator('label:has(input[value=forest])').tap();
+    await expectChrome('#32634c');
+    await palette.locator('.mk-reset-tone').tap();
+    await expectChrome(color);
+    assert.equal(await palette.locator('input:checked').inputValue(),ocean?'ocean':'cad');
+    await p.evaluate(()=>showPage('dashboard'));
+    await home(p,app,routes);
+    await p.reload();
+    await home(p,app,routes);
+    await expectChrome(color);
+    await p.evaluate(()=>{document.documentElement.dataset.theme='dark'});
+    await expectChrome('#112532');
+    assert.equal(await p.locator('#mkWork .mk-palette').count(),0);
+    assert.deepEqual(errors,[]);
+  });
+}
+
+test('showroom keeps composed searches intact during data refresh and stops at the first extra match',async t=>{
+  const {p,errors}=await open(t,chromium,'showroom',360,{reducedMotion:'reduce'});
+  await home(p,'showroom',apps[0][3]);
+  const field=p.locator('#mkWork .mk-stock .mk-find');
+  const rows=p.locator('#mkWork .mk-stock .mk-entry');
+  const cdp=await p.context().newCDPSession(p);
+  await p.evaluate(()=>{
+    S.products=Array.from({length:150},(_,i)=>({name:'Series '+i,id:'p'+i,code:'Series'+i,priceA:11}));
+    window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:['products']}}));
+  });
+  await rows.first().waitFor();
+  assert.equal(await rows.count(),5);
+  await p.evaluate(()=>{
+    const original=window.WOWBusinessFilter;
+    window.searchVisits=0;
+    window.WOWBusinessFilter=(kind,query)=>{
+      const predicate=original?.(kind,query);
+      return product=>{window.searchVisits++;return predicate?predicate(product):product.name.toLowerCase().includes(query);};
+    };
+  });
+  await field.fill('series');
+  assert.equal(await p.evaluate(()=>window.searchVisits),6);
+  await p.locator('#mkWork .mk-stock .mk-list > button').tap();
+  assert.equal(await rows.count(),17);
+  assert.equal(new Set(await rows.locator('.mk-details bdi').allTextContents()).size,17);
+  await field.fill('Series149');
+  assert.equal(await rows.count(),1);
+  assert.match(await rows.first().innerText(),/Series 149/);
+  for(const [pre,post] of [['zhong','中'],['ah','أه'],['na','नम']]){
+    await field.fill('');await field.focus();
+    await field.evaluate(el=>{window.compositionField=el;});
+    await cdp.send('Input.imeSetComposition',{text:pre,selectionStart:pre.length,selectionEnd:pre.length});
+    await p.evaluate(()=>{
+      dispatchEvent(new Event('wf-cloud-session-change'));
+      for(let i=0;i<3;i++)dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:['products']}}));
+    });
+    assert.ok(await field.evaluate(el=>el===window.compositionField));
+    await cdp.send('Input.insertText',{text:post});
+    await p.waitForFunction(()=>!window.compositionField.isConnected);
+    assert.equal(await field.inputValue(),post);
+    assert.ok(await field.evaluate(el=>el===document.activeElement));
+  }
+  await field.evaluate(el=>{
+    window.beforeRecheck=el;
+    el.dispatchEvent(new CompositionEvent('compositionstart'));
+    dispatchEvent(new Event('wf-account-access-change'));
+  });
+  await p.waitForFunction(()=>!window.beforeRecheck.isConnected);
+  assert.deepEqual(errors,[]);
+});
+
+for(const [,app,,routes] of apps)test(app+' keeps the toolbar target stable through interrupted presses and executes exactly once',async t=>{
+  const {p,errors}=await open(t,chromium,app,320,{isMobile:true,viewport:{width:320,height:568}});
+  await home(p,app,routes);
+  const mode=p.locator('#mkWork .mk-view');
+  await mode.scrollIntoViewIfNeeded();
+  await mode.evaluate(el=>{
+    window.toggleCount=0;
+    el.addEventListener('click',()=>window.toggleCount++);
+    for(const ancestor of document.getAnimations()){
+      if(ancestor.effect?.target?.contains(el)&&ancestor.effect.getTiming().iterations===1)ancestor.finish();
+    }
+  });
+  const cdp=await p.context().newCDPSession(p);
+  const touch=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
+  const state=()=>mode.evaluate(el=>{
+    const {x,y,width,height}=el.getBoundingClientRect();
+    return {box:[x,y,width,height],active:el.matches(':active'),count:window.toggleCount,
+      glyph:getComputedStyle(el.querySelector('.mk-glyph')).transform,expanded:el.getAttribute('aria-expanded')};
+  });
+  for(const reducedMotion of ['no-preference','reduce']){
+    await p.emulateMedia({reducedMotion});
+    for(const action of ['touchCancel','touchEnd','touchEnd']){
+      const before=await state(),[x,y,width,height]=before.box;
+      await touch('touchStart',{x:x+width/2,y:y+height/2});
+      await p.waitForFunction(()=>document.querySelector('#mkWork .mk-view').hasAttribute('data-wf-pressed'));
+      await mode.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='transform').forEach(a=>a.finish()));
+      const held=await state();
+      assert.deepEqual(held.box,before.box);
+      assert.equal(held.count,before.count);
+      assert.equal(held.glyph!=='none',reducedMotion==='no-preference');
+      await touch(action);
+      const after=await state();
+      assert.equal(await mode.getAttribute('data-wf-pressed'),null);
+      assert.ok(width>=44&&height>=44);
+      assert.deepEqual(after.box,before.box);
+      assert.equal(after.count,before.count+Number(action==='touchEnd'));
+      assert.equal(after.expanded!==before.expanded,action==='touchEnd');
+    }
+  }
+  assert.deepEqual(errors,[]);
+});

@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
-async function setup(t,language='en'){
+async function setup(t,language='en',checking=false){
   const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH}:{});
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:320,height:568},hasTouch:true,reducedMotion:'reduce'});
@@ -10,9 +10,9 @@ async function setup(t,language='en'){
   await page.setContent('<main></main>');
   const asset=name=>path.resolve(__dirname,'../modules/chat',name);
   await page.addStyleTag({path:asset('company-operations.css')});
-  for(const file of ['settings.js','company-invoices.js'])await page.addScriptTag({path:asset(file)});
-  await page.evaluate(language=>{
-    window.calls=[];window.checking=false;window.granted=true;
+  for(const file of ['core.js','settings.js','company-invoices.js'])await page.addScriptTag({path:asset(file)});
+  await page.evaluate(({language,checking:initialCheck})=>{
+    window.calls=[];window.checking=initialCheck;window.granted=true;
     window.changes=stores=>dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores}}));
     window.rights=()=>dispatchEvent(new Event('wf-account-access-change'));
     const host=document.querySelector('main');
@@ -23,7 +23,7 @@ async function setup(t,language='en'){
       api:{isRevalidating:()=>checking,request:(action,payload,{signal})=>new Promise((resolve,reject)=>calls.push({action,payload,signal,resolve,reject}))}
     });
     d.addEventListener('close',stop,{once:true});
-  },language);
+  },{language,checking});
   return page;
 }
 
@@ -85,4 +85,79 @@ test('server denial is terminal for this invoice view, including resume and data
   assert.match(await page.locator('[role=status]').textContent(),/access denied/);
   assert.equal(await page.locator('.wf-chat-company :is(button,input,select):visible').count(),0);
   assert.equal(await page.evaluate(()=>calls.length),1);
+});
+
+test('a view opened while checking a session waits for permission and releases pending reads on Back',async t=>{
+  const page=await setup(t,'en',true);
+  assert.equal(await page.evaluate(()=>calls.length),0);
+  assert.equal(await page.locator('input:disabled').count(),1);
+  await page.evaluate(()=>{rights();checking=false;rights();rights();});
+  assert.equal(await page.evaluate(()=>calls.length),1);
+  await page.locator('.wf-chat-settings-back').tap();
+  assert.equal(await page.evaluate(()=>{
+    calls[0].resolve({items:[{reference:'CLOSED'}]});rights();changes(['invoices']);
+    return calls[0].signal.aborted;
+  }),true);
+  assert.equal(await page.locator('.wf-chat-company').count(),0);
+  assert.equal(await page.evaluate(()=>calls.length),1);
+});
+
+test('page search reuses matching rows, understands Arabic references and shows confirmed due dates only',async t=>{
+  const page=await setup(t,'ar');
+  await page.evaluate(()=>{
+    const row={reference:'QX-231',customer:'الـقَاسِم',currency:'USD',status:'pending',remaining:'7.00',due:'2028-02-29'};
+    calls[0].resolve({items:[row,{...row,reference:'B',customer:'x',status:'void'},
+      {...row,reference:'C',customer:'y',status:'draft'},
+      {...row,reference:'D',customer:'z',due:'2027-02-29'}],more:true});
+  });
+  assert.equal(await page.locator('time').count(),1);
+  assert.equal(await page.locator('time').getAttribute('datetime'),'2028-02-29');
+  await page.evaluate(()=>{window.first=document.querySelector('li');});
+  for(const query of ['القاسم','qx-٢٣١','QX-۲۳۱']){
+    await page.locator('input').fill(query);
+    assert.equal(await page.locator('li').count(),1);
+    assert.equal(await page.evaluate(()=>first===document.querySelector('li')),true);
+    assert.match(await page.locator('li').textContent(),/الـقَاسِم/);
+  }
+  await page.locator('input').fill('');
+  for(const [filter,ref] of [['void','B'],['draft','C']]){
+    await page.locator('select').selectOption(filter);
+    assert.equal(await page.locator('li').count(),1);
+    assert.equal(await page.locator('li strong').textContent(),ref);
+  }
+  assert.equal(await page.evaluate(()=>calls.length),1);
+  await page.locator('select').selectOption('all');
+  await page.locator('input').fill('QX');
+  await page.getByText('التالي',{exact:true}).tap();
+  assert.equal(await page.locator('input').inputValue(),'');
+  assert.equal(await page.evaluate(()=>calls[1].payload.offset),25);
+  await page.evaluate(()=>calls[1].resolve({items:[{reference:'NEXT'}]}));
+  assert.equal(await page.locator('li strong').textContent(),'NEXT');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+});
+
+test('live refresh clears balances without dropping input focus, protects retry and ignores late replies',async t=>{
+  const page=await setup(t);
+  await page.evaluate(()=>calls[0].resolve({items:[{reference:'A1'}]}));
+  const field=page.locator('input');
+  await field.fill('A');
+  await page.evaluate(()=>{changes(['payments']);changes(['invoices']);});
+  assert.equal(await page.locator('li').count(),0);
+  assert.equal(await field.evaluate(el=>el===document.activeElement&&!el.disabled),true);
+  await page.waitForFunction(()=>calls.length===2);
+  await field.press('2');
+  assert.equal(await field.inputValue(),'A2');
+  await page.evaluate(()=>{changes(['payments']);calls[1].resolve({items:[{reference:'A2-STALE'}]});});
+  await page.waitForFunction(()=>calls.length===3);
+  assert.equal(await page.locator('li').count(),0);
+  await page.evaluate(()=>calls[2].reject({code:'NETWORK'}));
+  await field.fill('A2-');
+  assert.match(await page.locator('[role=status]').textContent(),/Unable to load/);
+  await page.getByRole('button',{name:'Retry'}).tap();
+  await page.evaluate(()=>calls[3].resolve({items:[{reference:'A2-FRESH'},{reference:'OTHER'}]}));
+  assert.equal(await page.locator('li strong').textContent(),'A2-FRESH');
+  await page.evaluate(()=>{changes(['invoices']);granted=false;rights();});
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(()=>calls.length),4);
+  assert.equal(await page.locator('.wf-chat-company').count(),0);
 });

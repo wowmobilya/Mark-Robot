@@ -1,10 +1,9 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict'),path=require('node:path');
 const {chromium,webkit}=require('playwright');
-for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'accounting']]){
-  test('Owner controls WOW Chat alerts from Management with current grants '+source,async t=>{
-    const browser=await engine.launch();
-    t.after(()=>browser.close());
+async function openAlerts(t,engine,width,source,lang='ar',theme='light',sharedBrowser){
+    const browser=sharedBrowser||await engine.launch();
+    if(!sharedBrowser)t.after(()=>browser.close());
     const page=await browser.newPage({viewport:{width,height:700},hasTouch:true,reducedMotion:'reduce'});
     page.setDefaultTimeout(3900);
     const errors=[];
@@ -13,6 +12,11 @@ for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'acco
     await page.setContent('<html lang="ar" dir="rtl" data-wow-edition="management" data-wf-account-state="ready"><body><div id="mkWork"><div class="mk-brief"></div></div></body></html>');
     for(const file of ['ui-identity.css','subscription-workspace.css','modules/chat/settings.css','chat-automation.css'])
       await page.addStyleTag({path:path.resolve(__dirname,'..',file)});
+    await page.evaluate(({lang,theme})=>{
+      document.documentElement.lang=lang;
+      document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+      document.documentElement.dataset.theme=theme;
+    },{lang,theme});
     await page.evaluate(source=>{
       window.WFAndroidEdition={management:true};
       window.WFAccounts={mountCompany(){},hasUnsavedChanges:()=>false};
@@ -30,7 +34,21 @@ for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'acco
             if(window.hold)await new Promise(resolve=>{
               signal.addEventListener('abort',()=>{window.aborted=true;resolve();});
             });
-            return {revision:7,enabled:false,message:false,notify:false,recipients:[],...data,people:[{id:'staff',name:'Emp'}]};
+            const people=[{id:'staff',name:'Emp'}];
+            if(window.pair)people.push({id:'staff2',name:'Emp 2'});
+            const lost=()=>{throw Object.assign(Error('lost reply'),{code:'NETWORK'});};
+            if(action==='chat.automation.set'){
+              const next={...data,revision:data.revision+1,people,recipients:[...data.recipients].reverse()};
+              if(window.outcome==='denied')throw Object.assign(Error('denied'),{code:'ACCESS_DENIED',status:403});
+              if(window.outcome==='held')window.hold=true;
+              if(['held','lost','lostChanged','down'].includes(window.outcome)){
+                window.stored=window.outcome==='lostChanged'?{...next,notify:false}:next;
+                lost();
+              }
+              return {...next,...window.override};
+            }
+            if(window.outcome==='down'&&window.stored)lost();
+            return window.stored||{revision:7,enabled:false,message:false,notify:false,recipients:[],...data,people};
           }
         }
       };
@@ -45,6 +63,12 @@ for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'acco
     await page.evaluate(()=>{grants.add('chat');dispatchEvent(new Event('wf-account-access-change'));});
     await alerts.tap();
     const card=page.locator('.ca-settings');
+    await card.locator('[name=enable]').waitFor();
+    return {page,alerts,card,errors};
+}
+for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'accounting']]){
+  test('Owner controls WOW Chat alerts from Management with current grants '+source,async t=>{
+    const {page,alerts,card,errors}=await openAlerts(t,engine,width,source);
     assert.equal(await card.locator('.ca-apps button:visible').count(),1);
     await card.locator('select').selectOption('payment.created');
     await card.locator('[name=enable]').check();
@@ -70,3 +94,66 @@ for(const [engine,width,source] of [[chromium,320,'showroom'],[webkit,1024,'acco
     assert.deepEqual(errors,[]);
   });
 }
+
+async function saveAlerts(card){
+  await card.locator('[name=enable]').check();
+  await card.locator('[name=notify]').check();
+  for(const input of await card.locator('.ca-person input').all())await input.check();
+  await card.locator('[data-ca-label=save]').evaluate(button=>{button.click();button.click();});
+}
+
+test('Management verifies the committed alert rule and never replays an uncertain save',async t=>{
+  const {page,card,errors}=await openAlerts(t,chromium,390,'accounting');
+  for(const [outcome,expected] of [['denied','denied'],['down','error'],['lostChanged','conflict'],['lost','saved']]){
+    await page.evaluate(result=>{window.outcome=result;window.pair=true;log.length=0;},outcome);
+    await saveAlerts(card);
+    await card.locator('[data-status='+expected+']').waitFor();
+    const requests=await page.evaluate(()=>log);
+    assert.deepEqual(requests.map(r=>r.action),outcome==='denied'?['chat.automation.set']:['chat.automation.set','chat.automation.get']);
+    if(requests[1])assert.deepEqual(requests[1].data,{appId:'accounting',event:'invoice.created'});
+    if(expected==='saved'){
+      assert.equal(await card.locator('.ca-person input:checked').count(),2);
+      break;
+    }
+    await page.evaluate(()=>{window.stored=null;window.outcome=null;});
+    await card.locator('[data-ca-label=retry]').tap();
+    await card.locator('[name=enable]').waitFor();
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('Management rejects stale revisions, delivery changes and ineligible recipients',async t=>{
+  const browser=await webkit.launch();
+  t.after(()=>browser.close());
+  const languages=['ar','en','tr','fr','ru'];
+  const messages=new Set();
+  const cases=[[{revision:7},{revision:9}],[{notify:false},{message:true}],[{enabled:false},{recipients:[]}],
+    [{recipients:['someone']},{people:[]}],[{appId:'accounting'},{event:'payment.created'}]];
+  for(const [i,language] of languages.entries()){
+    const {page,card,errors}=await openAlerts(t,webkit,i===1?1440:1024,'showroom',language,i%2?'dark':'light',browser);
+    for(const changed of cases[i]){
+      await page.evaluate(value=>{window.override=value;log.length=0;},changed);
+      await saveAlerts(card);
+      await card.locator('[data-status=conflict]').waitFor();
+      messages.add(await card.locator('[data-status=conflict]').innerText());
+      assert.deepEqual(await page.evaluate(()=>log.map(r=>r.action)),['chat.automation.set']);
+      await card.locator('[data-ca-label=retry]').tap();
+      await card.locator('[name=enable]').waitFor();
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  assert.equal(messages.size,languages.length);
+});
+
+test('A revoked source cancels an in-flight save verification',async t=>{
+  const {page,card,errors}=await openAlerts(t,chromium,320,'showroom');
+  await page.evaluate(()=>{window.outcome='held';});
+  await saveAlerts(card);
+  await page.waitForFunction(()=>log.length===3);
+  await page.evaluate(()=>{grants.delete('showroom');dispatchEvent(new Event('wf-account-access-change'));});
+  await page.waitForFunction(()=>window.aborted);
+  assert.equal(await page.locator('.ca-settings').count(),0);
+  assert.deepEqual(await page.evaluate(()=>log.map(r=>r.action)),['chat.automation.get','chat.automation.set','chat.automation.get']);
+  assert.deepEqual(errors,[]);
+});

@@ -62,10 +62,6 @@
   #wfSubscriptionDialog .wf-sub-head {padding:8px 12px}
   #wfSubscriptionDialog[data-team] {inline-size:100%;border-radius:14px}
 }
-@media (prefers-reduced-motion:no-preference) {
-  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-button {transition:transform 120ms ease,background-color 160ms ease}
-  html:not([data-wf-motion=reduced]) #wfSubscriptionDialog .wf-sub-button:active {transform:scale(.975)}
-}
 @media print {#wfSubscriptionDialog {display:none!important}}
 /* The owner keeps the same daily layout. Account verification never grants a role. */
 #wfAccountSession .wf-company-badge,.wf-chat-settings-header .wf-company-badge {

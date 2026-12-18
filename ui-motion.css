@@ -519,3 +519,44 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
     pointer-events:none;
   }
 }
+
+/* Keep each pointer target anchored. The pressed tint works even with motion off.
+   Existing action tiles and dock tabs already move their SVG, so leave those icons alone. */
+@media screen {
+  :is(#mkWork :is(.mk-action,.mk-alert,.mk-view,.mk-next-action,.mk-metric,.mk-today button),
+      .wf-sub-button,.wf-chat-company-toolbar button) {
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  :is(#mkWork :is(.mk-action,.mk-alert,.mk-view,.mk-next-action,.mk-metric,.mk-today button),
+      .wf-sub-button,.wf-chat-company-toolbar button):enabled:not([aria-disabled=true]):is(:active,[data-wf-pressed]) {
+    background-image:linear-gradient(var(--wf-press-wash),var(--wf-press-wash));
+    --wf-press-wash:color-mix(in srgb,currentColor 10%,transparent);
+    transition-delay:0s;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced])
+  :is(#mkWork .mk-view,#mkWork .mk-next-action,#mkWork .mk-today button,.wf-sub-button,.wf-chat-company-toolbar button)
+  > :is(.mk-glyph,.wf-sub-icon,.wf-chat-company-command) {
+    transition:transform 165ms cubic-bezier(.22,1,.36,1);
+  }
+  html:not([data-wf-motion=reduced])
+  :is(#mkWork .mk-view,#mkWork .mk-next-action,#mkWork .mk-today button,.wf-sub-button,.wf-chat-company-toolbar button):enabled:not([aria-disabled=true]):is(:active,[data-wf-pressed])
+  > :is(.mk-glyph,.wf-sub-icon,.wf-chat-company-command) {
+    transform:scale(.94);
+    transition-duration:55ms;
+  }
+}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) #page-chat .wf-chat-dock button:is(:active,[data-wf-pressed]) svg {
+    scale:1;
+    rotate:none;
+    transform:scale(.94);
+    transition:transform 55ms cubic-bezier(.22,1,.36,1);
+  }
+  html[data-mark-app]:not([data-wf-motion=reduced]) #wowHomeDock button[data-wf-pressed]>span:first-child {
+    transform:scale(.94);
+  }
+}
