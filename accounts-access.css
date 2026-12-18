@@ -655,7 +655,7 @@ html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-rejected] .wf-login-
 
 /* Approval leaves only cancellation and language available. Keep them reachable
    above the fold even in landscape with translated labels and a large font. */
-html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-account-login:has(.wf-login-secondary:not([hidden])) :is(.wf-login-visitor:has([inert]),.wow-entry-nav:has(#wowEntryOptions:disabled)) {display:none!important}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-account-login:has(.wf-login-secondary:not([hidden])) :is(#wfAccountLoginForm[aria-busy=true] ~ .wf-login-visitor,.wow-entry-nav:has(#wowEntryOptions:disabled)) {display:none!important}
 @media (max-height:420px) and (orientation:landscape) {
   html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] details[open]>.wf-entry-sheet:has(>.wf-qr-viewport:not([hidden])) {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;

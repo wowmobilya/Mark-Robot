@@ -87,9 +87,33 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     },null,{timeout:3000});
     if(width===844||width===320)assert.ok(box.y+box.height<=height,'All launch controls on screen at '+width);
   }
-  await page.locator('.mk-workspace-choice[data-workspace=accounting]').tap();
+  const updates=await page.evaluate(()=>{
+    document.dispatchEvent(new Event('visibilitychange')); // settle changes since the previous render
+    const bar=document.querySelector('.wf-owner-bar');
+    const observer=new MutationObserver(()=>{});
+    observer.observe(bar,{subtree:true,attributes:true,childList:true,characterData:true});
+    for(let n=0;n<5;n++)document.dispatchEvent(new Event('visibilitychange'));
+    const records=observer.takeRecords();observer.disconnect();
+    return records.map(r=>[r.target.className,r.attributeName]);
+  });
+  assert.deepEqual(updates,[],'unchanged owner controls should not be rewritten');
+  await page.locator('[data-manage=accounting]').focus();
+  await page.evaluate(async()=>{
+    window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:['invoices']}}));
+    await new Promise(requestAnimationFrame);
+  });
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.manage),'accounting');
+  await page.locator('.mk-workspace-choice[data-workspace=accounting]').focus();
+  await page.keyboard.press('Enter');
   await page.locator('html[data-owner-view=work] .wf-owner-back').waitFor();await settle();
+  assert.ok(await page.locator('.wf-owner-back').evaluate(el=>el===document.activeElement));
   assert.ok((await page.locator('#mkWork').boundingBox()).width>700);
+  await page.keyboard.press('Escape');
+  await page.locator('html[data-owner-view=apps]').waitFor();
+  await page.locator('.mk-workspace-choice[data-workspace=showroom]').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('html[data-owner-view=work] .wf-owner-back').waitFor();await settle();
+  assert.ok(await page.locator('.wf-owner-back').evaluate(el=>el===document.activeElement));
   await page.keyboard.press('Escape');
   await page.locator('html[data-owner-view=apps]').waitFor();
   const entries=page.locator('#wfCompanyApps,.wf-owner-devices,.wf-owner-row [data-manage]');

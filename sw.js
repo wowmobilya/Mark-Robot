@@ -1,27 +1,27 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v755-cloud';
+const CACHE_NAME = 'wow-furniture-v756-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=752',
   './management/status-settings.js?v=736',
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=754', './subscription-workspace.css?v=736',
-  './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=738', './modules/chat/status.css?v=738',
-  './worker-rewards.js?v=738', './worker-rewards.css?v=738', './modules/chat/settings.js?v=722',
-  './app-updates.js?v=755', './release-notes-browser.js?v=755', './accounts-access.js?v=754', './modules/chat/workspace.js?v=754',
-  './modules/chat/styles.css?v=754', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=755', './install-guide.js?v=728', './ui-motion.css?v=743',
+  './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=756', './modules/chat/status.css?v=738',
+  './worker-rewards.js?v=738', './worker-rewards.css?v=738', './modules/chat/settings.js?v=756',
+  './app-updates.js?v=756', './release-notes-browser.js?v=756', './accounts-access.js?v=754', './modules/chat/workspace.js?v=756',
+  './modules/chat/styles.css?v=756', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=756', './install-guide.js?v=728', './ui-motion.css?v=743',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=754', './subscription-entry.js?v=754', './accounts-access.js?v=716',
-  './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=713', './owner-invite.js?v=713',
+  './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=756', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
   './modules/founder-contact/messages.css?v=726','./modules/founder-contact/calls.css?v=726','./modules/founder-contact/display.js?v=726','./modules/founder-contact/calls.js?v=726','./modules/founder-contact/messages.js?v=726',
   './modules/founder-contact/messages.css?v=725','./modules/founder-contact/calls.css?v=725','./modules/founder-contact/display.js?v=725','./modules/founder-contact/calls.js?v=725','./modules/founder-contact/messages.js?v=725',
-  './management/dashboard.js?v=751', './management/dashboard.css?v=751',
+  './management/dashboard.js?v=756', './management/dashboard.css?v=751',
   './management/icon-192.png', './android-updates/icon-192.png',
   './worker-devices.css?v=726', './worker-reward-entry.css?v=703', './worker-devices.js?v=726', './worker-reward-entry.js?v=736',
   './modules/platform/offline/grant.js?v=687', './modules/platform/offline/transport.js?v=726', './app-updates.js?v=695', './release-notes-browser.js?v=695',
   './modules/platform/offline/grant.js?v=686', './modules/platform/cloud/wow-cloud-client.js?v=715', './accounts-access.js?v=709', './app-updates.js?v=686', './release-notes-browser.js?v=686',
   './accounts-access.css?v=688', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=711', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=728', './subscription-entry.js?v=693', './accounts-access.js?v=685', './accounts-settings.js?v=754', './member-apps.js?v=685', './order-mail.js?v=711', './subscription-workspace.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=685', './modules/chat/settings.js?v=693', './app-updates.js?v=685', './release-notes-browser.js?v=685',
-  './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=751', './modules/business-apps/home.js?v=751', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=747', './modules/business-apps/home-workspace.css?v=751', './modules/business-apps/sections.js?v=751',
+  './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=756', './modules/business-apps/home.js?v=751', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=756', './modules/business-apps/home-workspace.css?v=756', './modules/business-apps/sections.js?v=756',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=682', './modules/business-apps/routes.js?v=709',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
@@ -30,8 +30,8 @@ const urlsToCache = [
   './modules/chat/proforma.js?v=728', './modules/chat/proforma.css?v=672',
   './chat-automation.js?v=666', './chat-automation.css?v=666',
   './modules/chat/phone-files.js?v=672', './modules/chat/camera.js?v=684', './modules/chat/camera.css?v=684', './modules/chat/workspace.js?v=709', './modules/chat/emoji-picker.js?v=751',
-  './app-updates.js?v=637', './release-notes-browser.js?v=637', './accounts-access.js?v=637', './chat/brand.css?v=682',
-  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=747', './ui-navigation-motion.js?v=740', './ui-motion.css?v=636', './greeting-carousel.js?v=754',
+  './app-updates.js?v=637', './release-notes-browser.js?v=637', './accounts-access.js?v=637', './chat/brand.css?v=756',
+  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=747', './ui-navigation-motion.js?v=756', './ui-motion.css?v=636', './greeting-carousel.js?v=754',
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',
@@ -470,7 +470,7 @@ const urlsToCache = [
   './assets/call-backgrounds/historic.jpg',
   './modules/chat/call-manager.js?v=703',
   './modules/chat/call-ui.js?v=712',
-  './modules/chat/call-directory.js?v=751',
+  './modules/chat/call-directory.js?v=756',
   './mark-product-story.js?v=274',
   './modules/chat/production.js?v=754',
   './modules/chat/production.css?v=754',
@@ -728,7 +728,7 @@ const urlsToCache = [
   './modules/platform/cloud/wow-cloud-settings.css?v=1',
   './modules/platform/push/wow-push-device.js?v=691',
   './modules/platform/push/wow-push-client.js?v=725',
-  './modules/platform/push/wow-device-feedback.js?v=601',
+  './modules/platform/push/wow-device-feedback.js?v=756',
   './modules/platform/push/wow-push-chat.js?v=275',
   './modules/platform/push/wow-push-settings.js?v=650',
   './modules/platform/push/wow-announcements.js?v=276',
@@ -748,7 +748,7 @@ const urlsToCache = [
   './smart-card-settings.css?v=1',
   './ui-turn.js?v=470',
   './settings-navigation.js?v=442',
-  './dashboard-visuals.css?v=491',
+  './dashboard-visuals.css?v=756',
   './rate-refresh.js?v=748',
   './cashboxes.mjs?v=731',
   './section-headings.css?v=7',
@@ -1236,7 +1236,7 @@ self.addEventListener('fetch', event => {
       const shell=new URL('./index.html',self.location.href).href;
       // The installed generation owns this shell and its matching scripts.
       event.waitUntil?.(self.registration?.update?.().catch(()=>{}));
-      event.respondWith(caches.match(shell,{cacheName:CACHE_NAME}).then(saved=>{
+      event.respondWith(caches.match(shell,{cacheName:CACHE_NAME}).catch(()=>null).then(saved=>{
         if(saved?.ok)return saved;
         // Only the completed release install owns shared shell cache writes.
         // An evicted shell can fall back to the network without retaining a

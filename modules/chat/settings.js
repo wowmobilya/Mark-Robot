@@ -20,13 +20,13 @@
       for(const node of covered)node.inert=false;
       if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;
     }
-    function home(){
+    function home(fresh=false){
       if(!page)return;
       const returning=!!detail,itemToRestore=returnItem,scrollToRestore=returnScroll;
       unmountHome();closeDetail();page.dataset.settingsView='home';heading.textContent=title();page.setAttribute('aria-label',title());
       backButton.setAttribute('aria-label',back());content.replaceChildren();
       returnItem='';returnScroll=0;
-      if(renderHome){cleanupHome=renderHome(content);content.scrollTop=0;return;}
+      if(renderHome){cleanupHome=renderHome(content);if(!fresh)content.scrollTop=0;return;}
       for(const group of groups()){
         const section=el('section',null,'wf-chat-settings-group');
         if(group.title)section.append(el('h2',group.title));
@@ -56,7 +56,7 @@
         }
         section.append(list);content.append(section);
       }
-      content.scrollTop=returning?scrollToRestore:0;
+      if(!fresh)content.scrollTop=returning?scrollToRestore:0;
       if(returning){
         const row=[...content.querySelectorAll('[data-setting]')].find(node=>node.dataset.setting===itemToRestore);
         (row||backButton).focus({preventScroll:true});
@@ -74,7 +74,7 @@
       if(root.WFMarkChatApp)root.WFSubscriptionWorkspace?.attachOwnerBadge?.(header);
       content=el('div',null,'wf-chat-settings-content');page.append(header,content);host.append(page);
       page.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();detail?home():close();}});
-      home();backButton.focus({preventScroll:true});
+      home(true);backButton.focus({preventScroll:true});
     }
     function dialog(caption,id='detail'){
       if(!page)open();

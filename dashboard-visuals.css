@@ -748,7 +748,7 @@
   @keyframes dashDockIn {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
   .dash-visibility input {width:18px;height:18px;accent-color:var(--brand-primary);}
   #page-dashboard .wf-dash-overview:has(> .dashboard-off) {grid-template-columns:minmax(0,1fr);grid-template-areas:none;}
-  #page-dashboard .wf-dash-overview:has(> .dashboard-off) > :not(.dashboard-off) {grid-area:auto;}
+  #page-dashboard .wf-dash-overview:has(> .dashboard-off) > :where(.wf-greeting-flip,.wf-dash-sales,.stats-grid,.wf-sales-command-card):not(.dashboard-off) {grid-area:auto;}
   #page-dashboard .wf-dash-workspace:has(> .dashboard-off) {grid-template-columns:minmax(0,1fr);}
   #page-dashboard :is(.wf-dash-workspace,.wf-dash-overview):not(:has(> :not(.dashboard-off))) {display:none;margin:0;}
 }

@@ -37,20 +37,35 @@
   let store;try{if(root.indexedDB)store=root.WFPushDevice?.create(root.indexedDB);}catch{}
   // Older account rebindings could discard the worker's device mute flags.
   if(typeof initial?.sound==='boolean'||typeof initial?.vibration==='boolean')store?.setFeedback(prefs).catch(()=>{});
+  let resuming;
   function context(){
-    const AudioContext=root.AudioContext||root.webkitAudioContext;
-    if(!AudioContext)return;
-    audio||=new AudioContext();
-    if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
-    return audio;
+    try{
+      const AudioContext=root.AudioContext||root.webkitAudioContext;
+      if(!AudioContext)return null;
+      if(!audio||audio.state==='closed'){
+        audio=new AudioContext();
+        resuming=null;
+      }
+      if((audio.state==='suspended'||audio.state==='interrupted')&&!resuming){
+        const request=Promise.resolve(audio.resume()).catch(()=>{}).finally(()=>{
+          if(resuming===request)resuming=null;
+        });
+        resuming=request;
+      }
+      return audio;
+    }catch{return null;}
   }
   // A login or navigation gesture can precede the authenticated call surface.
   function primeAudio(event){
-    if(event.isTrusted&&!root.document.hidden&&(prefs.sound||prefs.touch)&&audio?.state!=='running'){
-      try{context();}catch{}
+    if(event.isTrusted&&!event.repeat&&!root.document.hidden&&prefs.volume>0&&
+       (prefs.sound||prefs.touch)&&audio?.state!=='running'){
+      context();
     }
   }
-  for(const name of ['click','pointerup','touchend','keydown'])root.document.addEventListener(name,primeAudio,{capture:true,passive:true});
+  // Trusted clicks include taps, keyboard activation and assistive input.
+  // A swipe ends with pointerup/touchend too. Creating the audio device
+  // during either event can stall the drawer before it even receives touchend.
+  for(const name of ['click','keydown'])root.document.addEventListener(name,primeAudio,{capture:true,passive:true});
   // The same tuned wood / glass motif as the Android resource overlay.
   const scores={
     incoming:[[0,392,.74,.88],[.15,587.33,.6,.72],[.32,739.99,.86,.9],[.83,493.88,.74,.74],[1,587.33,.58,.62],[1.21,880,1.05,.85],[1.21,440,.83,.42]],
@@ -110,7 +125,7 @@
       if(key==='haptics'){input.setAttribute('aria-describedby',hint.id);group.append(hint);}
       input.addEventListener('change',event=>{
         prefs[key]=key==='volume'?Number(input.value):input.checked;
-        if((key==='sound'||key==='touch')&&prefs[key])primeAudio(event);
+        if((key==='sound'||key==='touch'||key==='volume')&&prefs[key])primeAudio(event);
         const disabledVibration=(key==='haptics'||key==='vibration')&&!prefs[key];
         const mutedDuringFeedback=key==='sound'&&!prefs.sound&&performance.now()<vibratingUntil;
         if(disabledVibration||mutedDuringFeedback)vibrate(0);
@@ -118,17 +133,27 @@
       });
     }
     const preview=doc.createElement('button');preview.type='button';preview.className='btn';
-    preview.onclick=async event=>{if(!event.isTrusted)return;const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});alert();};
+    let previewId=0;
+    preview.onclick=async event=>{
+      if(!event.isTrusted||doc.hidden)return;
+      const id=++previewId;
+      if(prefs.sound&&prefs.volume){context();if(resuming)await resuming;}
+      if(id===previewId&&group.isConnected&&!doc.hidden)alert();
+    };
     group.append(preview);host.append(group);
     const players=new Map(),examples=new Map();
-    function stopSample(){for(const osc of players.keys())osc.stop();players.clear();}
+    function stopSample(){
+      for(const osc of players.keys()){try{osc.stop();}catch{/* Already stopped. */}}
+      players.clear();
+    }
     if(root.WFMarkChatApp){
       for(const [key,title] of [['incoming',['رنة الاتصال','Ringtone','Zil sesi','Sonnerie','Звонок']],['outgoing',['انتظار الرد','Ringback','Çalma tonu','Tonalité','Гудок']]]){
         const sample=doc.createElement('button');sample.type='button';sample.className='btn';
         sample.onclick=async event=>{
           if(!event.isTrusted)return;
-          const ctx=context();if(ctx?.state==='suspended')await ctx.resume().catch(()=>{});
-          if(!group.isConnected||doc.hidden||!prefs.sound)return;
+          const id=++previewId,ctx=context();
+          if(resuming)await resuming;
+          if(!ctx||id!==previewId||!group.isConnected||doc.hidden||!prefs.sound)return;
           stopSample();chime(ctx,key,prefs.volume/100,players);
         };
         group.append(sample);examples.set(sample,title);
@@ -150,7 +175,7 @@
     }
     draw();root.addEventListener('wf-device-feedback',draw);
     const observer=new MutationObserver(draw);observer.observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
-    return {dispose(){stopSample();observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
+    return {dispose(){previewId++;stopSample();observer.disconnect();root.removeEventListener('wf-device-feedback',draw);group.remove();}};
   }
   function haptic(event,action){
     if(!event.isTrusted||root.document.hidden)return;

@@ -287,7 +287,6 @@
   dialog.oncancel=event=>{event.preventDefault();controller.back();};
   dialog.onclose=close;
   dialog.addEventListener('focusin',()=>checkSeen?.());
-  if(!present?.(dialog)){document.body.append(dialog);dialog.showModal();}
 
   function button(key,run,glyph,iconOnly=false){
    const b=el('button');b.type='button';b.dataset.action=key;
@@ -304,7 +303,14 @@
    const key=goBack?'back':'close';
    head.append(button(key,controller.back,key,true),heading);
    notice=el('div','message');notice.setAttribute('role','status');
-   dialog.append(head,notice,body);heading.focus({preventScroll:true});
+   // Present the first pane with its title in place. Native dialog focus
+   // otherwise visits an empty surface and forces a second layout.
+   dialog.append(head,notice,body);
+   if(revision===1){
+    heading.setAttribute('autofocus','');
+    if(!present?.(dialog)){document.body.append(dialog);dialog.showModal();}
+   }
+   if(document.activeElement!==heading)heading.focus({preventScroll:true});
    if(item)expiry=setTimeout(()=>{if(valid())list(t('expired'));},Math.max(0,Date.parse(item.expiresAt)-Date.now()));
    return {head,body,version:revision};
   }
@@ -476,7 +482,7 @@
      if(item.id===returnId)restore=row;
     }
    }
-   body.scrollTop=scrollTop;
+   if(scrollTop)body.scrollTop=scrollTop;
    const target=focusFilter&&filters.isConnected?filters.querySelector('[aria-pressed=true]'):restore;
    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});}
    if(rows.length){

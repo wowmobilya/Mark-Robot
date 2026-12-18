@@ -114,6 +114,15 @@
     const info=node('div');info.append(title,verified);brand.append(picture(root.WFAndroidEdition.icon),info);
     // Only clipped names become disclosures. Keep full names available to
     // assistive technology regardless of the visual line limit.
+    function attr(el,key,value){
+      if(el.getAttribute(key)!==value)el.setAttribute(key,value);
+    }
+    function hide(el,hidden){
+      if(el.hidden!==hidden)el.hidden=hidden;
+    }
+    function caption(el,label){
+      if(el.textContent!==label)el.textContent=label;
+    }
     function measureName(){
       if(!title.clientWidth)return;
       const expanded=title.getAttribute('aria-expanded')==='true';
@@ -121,11 +130,11 @@
         for(const key of ['role','tabindex','aria-expanded','aria-label','title'])title.removeAttribute(key);
         return;
       }
-      title.tabIndex=0;
-      title.setAttribute('role','button');
-      title.setAttribute('aria-expanded',String(expanded));
-      title.setAttribute('aria-label',title.textContent+' · '+text(expanded?'hideName':'showName'));
-      title.title=title.textContent;
+      attr(title,'tabindex','0');
+      attr(title,'role','button');
+      attr(title,'aria-expanded',String(expanded));
+      attr(title,'aria-label',title.textContent+' · '+text(expanded?'hideName':'showName'));
+      attr(title,'title',title.textContent);
     }
     function toggleName(){
       if(!title.hasAttribute('aria-expanded'))return;
@@ -185,33 +194,67 @@
       to.focus({preventScroll:true});
       to.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     });
+    let numberFormat,numberLang;
+    function countLabel(value){
+      const locale=lang();
+      if(!numberFormat||numberLang!==locale){
+        numberFormat=new Intl.NumberFormat(locale);
+        numberLang=locale;
+      }
+      return numberFormat.format(value);
+    }
     function counter(btn,key,value){
-      const amount=value>0?new Intl.NumberFormat(lang()).format(Math.min(99,value))+(value>99?'+':''):'';
+      const amount=value>0?countLabel(Math.min(99,value))+(value>99?'+':''):'';
       const name=[text(key),amount].filter(Boolean).join(' · ');
-      const exact=value>99?text(key)+' · '+new Intl.NumberFormat(lang()).format(value):name;
+      const exact=value>99?text(key)+' · '+countLabel(value):name;
       if(btn.title!==exact){btn.title=exact;btn.setAttribute('aria-label',exact);}
       const tag=amount;
       if(tag!==btn.lastChild.textContent)btn.lastChild.textContent=tag;
-      btn.lastChild.dir='ltr';btn.lastChild.hidden=!tag;
+      attr(btn.lastChild,'dir','ltr');hide(btn.lastChild,!tag);
     }
-    function counts(){
+    function counts(snapshot){
       const allowed=scope&&scope===owner();
-      inbox.hidden=!allowed||!contact;
-      alerts.hidden=!allowed||!access().canRoute('notifications');
-      const notices=!alerts.hidden&&root.WFPush?.getSnapshot()?.entries||[];
+      hide(inbox,!allowed||!contact);
+      hide(alerts,!allowed||!access().canRoute('notifications'));
+      let unread=0;
+      if(!alerts.hidden){
+        const entries=snapshot?.entries??root.WFPush?.getSnapshot?.()?.entries??[];
+        for(const item of entries)if(!item.read)unread++;
+      }
       counter(inbox,'inbox',0);
-      counter(alerts,'alerts',notices.filter(item=>!item.read).length);
+      counter(alerts,'alerts',unread);
     }
     function mode(){
       if(!scope){delete html.dataset.ownerView;return;}
-      html.dataset.ownerView=selected?'work':'apps';
-      back.hidden=!selected;brand.hidden=!!selected;
-      company.lastChild.textContent=selected?text('manage')+' '+text(selected):t('company');
+      attr(html,'data-owner-view',selected?'work':'apps');
+      hide(back,!selected);hide(brand,!!selected);
+      caption(company.lastChild,selected?text('manage')+' '+text(selected):t('company'));
+    }
+    // The shared home replaces the picker on data refresh. Remember only a
+    // logical key, never a detached button, and never take focus from a dialog.
+    let pickerFocus=null;
+    doc.addEventListener('focusin',event=>{
+      const button=event.target.closest?.('.wf-owner-row button');
+      pickerFocus=button&&identity.contains(button)
+        ? {kind:button.dataset.manage?'manage':'workspace',key:button.dataset.manage||button.dataset.workspace}
+        : null;
+    });
+    doc.addEventListener('pointerdown',()=>{pickerFocus=null;},{capture:true,passive:true});
+    function restorePicker(){
+      const target=pickerFocus;
+      pickerFocus=null;
+      if(!target||selected||!apps.includes(target.key)||doc.activeElement!==doc.body||
+         doc.hidden||!ready()||doc.querySelector('dialog[open],#wfSubscriptionDialog[open],#sidebar.open,.modal-ov.open'))return;
+      const button=currentPicker.querySelector('button[data-'+target.kind+'="'+target.key+'"]:not(:disabled)');
+      if(button&&button.getClientRects().length)button.focus({preventScroll:true});
     }
     function choose(key){
       if(!ready()||key&&!canOpen(key))return;
       const previous=selected;
+      const fromPicker=currentPicker?.contains(doc.activeElement);
+      pickerFocus=null;
       selected=key;mode();
+      if(key&&fromPicker)back.focus({preventScroll:true});
       if(!key){
         const last=identity.querySelector('[data-workspace="'+previous+'"]');
         last?.focus({preventScroll:true});
@@ -228,6 +271,7 @@
         if(!identity.querySelector('.mk-banner')&&apps.some(canOpen))return;
         picker=node('div','mk-workspace-picker');picker.setAttribute('role','group');identity.prepend(picker);
       }
+      const launching=picker.contains(doc.activeElement);
       currentPicker=picker;picker.setAttribute('aria-label',text('apps'));
       const rows=[];
       for(const key of apps){
@@ -274,11 +318,17 @@
       }
       picker.replaceChildren(...rows);
       if(selected)selected=html.dataset.markWorkspace||'';
-      mode();
+      mode();restorePicker();
+      // The shared picker may focus the new workspace just before its
+      // temporary buttons are moved into the management rows.
+      if(launching&&selected&&ready()&&doc.activeElement===doc.body&&!doc.hidden&&
+         !doc.querySelector('dialog[open],#wfSubscriptionDialog[open],#sidebar.open,.modal-ov.open')){
+        back.focus({preventScroll:true});
+      }
     }
     function update(){
       const next=owner();
-      if(!home.classList.contains('active')||doc.hidden||next!==scope){clearWaiting();intent++;}
+      if(!home.classList.contains('active')||doc.hidden||next!==scope){clearWaiting();intent++;pickerFocus=null;}
       if(next!==scope){scope=next;selected='';title.removeAttribute('aria-expanded');}
       connectContact();
       for(const item of nativeMenu){
@@ -286,14 +336,14 @@
         if(item.lastChild.textContent!==label)item.lastChild.textContent=label;
         if(item.dataset.wfNavUnavailable!==String(!scope))item.dataset.wfNavUnavailable=String(!scope);
       }
-      bar.hidden=!scope;actions.hidden=!scope||!canManage();
-      devices.hidden=!root.WFWorkerDevices?.available?.();
+      hide(bar,!scope);hide(actions,!scope||!canManage());
+      hide(devices,!root.WFWorkerDevices?.available?.());
       const actor=scope&&session()?.actor;
       const name=actor?.name||actor?.username||root.WFAndroidEdition.name();
       if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;}
-      title.dir='auto';
-      verified.lastChild.textContent=t('adminBadge');
-      back.lastChild.textContent=text('apps');devices.lastChild.textContent=t('devices');
+      attr(title,'dir','auto');
+      caption(verified.lastChild,t('adminBadge'));
+      caption(back.lastChild,text('apps'));caption(devices.lastChild,t('devices'));
       if(selected&&!canOpen(selected))selected='';
       const notice=doc.querySelector('.wf-worker-notice');
       const host=scope&&home.classList.contains('active')?pending:doc.body;

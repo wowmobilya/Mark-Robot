@@ -481,3 +481,19 @@ test('a rate-limited public chat config reuses only its installed release and ne
  current.delete(url(config));status=429;
  assert.equal((await f.request(config)).status,429);
 });
+
+test('a failed shell-cache read falls back once to the network without writing or replaying credentials',async()=>{
+  for(const entry of ['./','./chat/','/accounting/','/showroom/']){
+    const f=fixture();
+    f.context.caches.match=async()=>{throw Error('CacheStorage unavailable');};
+    const result=await f.request(entry,{mode:'navigate'});
+    assert.equal(result.tag,'network:'+url('./index.html'));
+    assert.deepEqual(f.calls,[url('./index.html')]);
+    assert.equal(f.requests[0].options.cache,'no-cache');
+    assert.equal(f.stores.size,0);
+    const unavailable=fixture({fail:()=>true});
+    unavailable.context.caches.match=f.context.caches.match;
+    assert.equal((await unavailable.request(entry,{mode:'navigate'})).type,'error');
+    assert.equal(unavailable.calls.length,1);
+  }
+});

@@ -305,7 +305,8 @@
   if(!gesture)return;
   gesture.target.removeEventListener('touchmove',moveSlide);
   gesture.target.removeEventListener('touchend',endSlide,true);
-  if(gesture.dragging){
+  if(gesture.frame)cancelAnimationFrame(gesture.frame);
+  if(gesture.painting){
    for(const el of [sidebar,shade]){
     el.removeAttribute('data-wf-sliding');
     el.style.removeProperty('--wf-slide');
@@ -317,6 +318,20 @@
   const x=(t.clientX-g.x)*g.sign;
   const y=Math.abs(t.clientY-g.y);
   return {x,y};
+ }
+ function paintSlide(g){
+  g.frame=0;
+  if(gesture!==g)return;
+  if(reduced.matches||root.dataset.wfMotion==='reduced'||document.hidden)return finishSlide();
+  if(g.painted===g.offset)return;
+  g.painted=g.offset;
+  sidebar.style.setProperty('--wf-slide',(g.offset*g.side)+'px');
+  shade.style.setProperty('--wf-slide',String(1-g.offset/g.width));
+  if(!g.painting){
+   g.painting=true;
+   sidebar.setAttribute('data-wf-sliding','');
+   shade.setAttribute('data-wf-sliding','');
+  }
  }
  function moveSlide(event){
   const g=gesture,t=event.touches[0];
@@ -334,14 +349,11 @@
   }
   if(event.cancelable)event.preventDefault();
   if(reduced.matches||root.dataset.wfMotion==='reduced')return;
-  const offset=Math.min(g.width,Math.max(0,g.open?x:g.width-x));
-  sidebar.style.setProperty('--wf-slide',(offset*g.side)+'px');
-  shade.style.setProperty('--wf-slide',String(1-offset/g.width));
-  if(!g.painting){
-   g.painting=true;
-   sidebar.setAttribute('data-wf-sliding','');
-   shade.setAttribute('data-wf-sliding','');
-  }
+  // Paint the initial contact immediately. Keep only the last coordinate
+  // between frames, and never wait for a frame to commit the user's action.
+  g.offset=Math.min(g.width,Math.max(0,g.open?x:g.width-x));
+  if(!g.painting)paintSlide(g);
+  else if(!g.frame&&g.painted!==g.offset)g.frame=requestAnimationFrame(()=>paintSlide(g));
  }
  document.addEventListener('touchstart',event=>{
   if(gesture)finishSlide();
@@ -373,6 +385,12 @@
   }
  }
  window.addEventListener('blur',finishSlide);
+ window.addEventListener('pagehide',finishSlide);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finishSlide();});
+ reduced.addEventListener('change',()=>{if(reduced.matches)finishSlide();});
+ new MutationObserver(()=>{
+  if(gesture&&(root.dataset.wfMotion==='reduced'||gesture.side!==((root.dir||'rtl')==='rtl'?1:-1)))finishSlide();
+ }).observe(root,{attributes:true,attributeFilter:['data-wf-motion','dir']});
  compact.addEventListener('change',()=>{finishSlide();window.closeSidebar();reveal();});
  document.addEventListener('keydown',event=>{
   if(document.querySelector('.wf-nav-dialog[open]')||!compact.matches||!sidebar.classList.contains('open'))return;
@@ -526,16 +544,15 @@
     }
   }
   function filter() {
-    const query = '';
-    matchingItems = items.filter(item => {
-      if(!permitted(item))return false;
-      const caption = item.querySelector('[data-i18n], [data-wf-ui]')?.textContent || item.textContent;
-      return normalize(caption).includes(query);
-    });
+    matchingItems = items.filter(permitted);
     // Measure full translated rows with the real drawer width and current font.
     empty.hidden = matchingItems.length !== 0;
-    for (const item of items) item.hidden = !matchingItems.includes(item);
-    for (const group of groups) group.hidden = !matchingItems.some(item => item.closest('.wf-nav-group') === group);
+    function showRows(rows){
+      const visibleItems=new Set(rows),visibleGroups=new Set(rows.map(item=>item.closest('.wf-nav-group')));
+      for(const item of items)if(item.hidden!==!visibleItems.has(item))item.hidden=!visibleItems.has(item);
+      for(const group of groups)if(group.hidden!==!visibleGroups.has(group))group.hidden=!visibleGroups.has(group);
+    }
+    showRows(matchingItems);
     pager.hidden = true;
     nav.classList.remove('wf-nav-paged');
     const partitions = [[]];
@@ -562,8 +579,7 @@
     const pages = partitions.length;
     activePage = Math.max(0, Math.min(activePage, pages - 1));
     const visible = partitions[activePage];
-    for (const item of items) item.hidden = !visible.includes(item);
-    for (const group of groups) group.hidden = !visible.some(item => item.closest('.wf-nav-group') === group);
+    if(pages>1)showRows(visible);
     pager.hidden = pages === 1;
     previous.disabled = activePage === 0;
     next.disabled = activePage + 1 === pages;

@@ -903,6 +903,7 @@ html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wa
 
 /* The chat controller owns the interruptible room transition. */
 #page-chat .wf-chat-feed{touch-action:pan-y pinch-zoom}
+#page-chat .wf-chat-paging .wf-chat-latest[hidden] {display:none}
 #page-chat .wf-chat-paging .wf-chat-latest:not([hidden]) {position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;padding:0}
 #page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
 

@@ -76,3 +76,26 @@ test('direct panel effects end together on hide or reduced motion and can resume
  }
  assert.equal(count,4);
 });
+
+test('repeated effects restore original styles and preserve independent tracks',async()=>{
+  const calls=[];
+  const f=fixture('management',(el,frames)=>{
+    const key=Object.keys(frames)[0];
+    el.style[key]=String(frames[key][0]);
+    return {finished:new Promise(()=>{}),cancel(){calls.push(key);}};
+  });
+  const el=f.element;
+  const first=f.api.play(el,{opacity:[.1,1]},120,'easeOut');
+  const glyph=f.api.play(el,{transform:['scale(.9)','none']},90,'easeOut');
+  const next=f.api.play(el,{opacity:[.2,1]},110,'easeOut');
+  assert.deepEqual(calls,['opacity']);
+  await first.finished;
+  assert.equal(el.style.opacity,'0.2');
+  assert.equal(f.timers.size,2);
+  first.cancel();next.cancel();
+  assert.equal(el.style.opacity,'.87');
+  assert.equal(el.style.transform,'scale(.9)');
+  glyph.cancel();
+  assert.equal(el.style.transform,'scale(1)');
+  assert.equal(f.timers.size,0);
+});

@@ -117,7 +117,7 @@ html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-entry-keybo
 }
 @media(max-width:375px){
   html[data-wf-chat-app] #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=true] .wf-account-login-submit .wf-login-symbol{display:none}
-  html[data-wf-chat-app] #wfAccountLock .wf-account-login-header:has(>.wf-login-face[data-chat]) .wf-login-language>span:not(.wf-login-symbol){
+  html[data-wf-chat-app] #wfAccountLock .wf-account-login-header>.wf-login-face[data-chat]~.wf-login-language>span:not(.wf-login-symbol){
     position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);
   }
 }

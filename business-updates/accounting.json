@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.53",
-  "versionCode": 54,
-  "sha256": "611edb377d8a61ddaa273ffce2fbde59267871e5f727e9b0e3ebdc4183a3a800",
-  "size": 93604957,
-  "url": "/business-updates/releases/mark-accounting-54.apk",
+  "versionName": "1.0.54",
+  "versionCode": 55,
+  "sha256": "a74e3e5b603f27381871e4118bb67ae78d38dd67f067b1602d0f90dbcefbba6a",
+  "size": 93612169,
+  "url": "/business-updates/releases/mark-accounting-55.apk",
   "channel": "test",
   "notes": {
-    "en": "The menu close button responds immediately, even during rapid taps. Choose from six app colours or restore the default in Appearance. New home icons distinguish late orders, payments due and today’s deliveries. The quick actions follow your colour. Invoice cards and print options are more compact. Choose the invoice language separately, undo field changes and see the Syrian flag with three red stars. Drag the menu button to open the sidebar and swipe it back to close. Open the details of an invoice or report when you need them.",
-    "ar": "يستجيب زر إغلاق القائمة فور فتحها حتى عند النقر المتكرر. اختر من ستة ألوان للبرنامج أو استعد اللون الافتراضي من المظهر والتحكم. رموز جديدة في الرئيسية تميّز الطلبات المتأخرة والمبالغ المستحقة وتسليم اليوم. تتبع الاختصارات لونك المختار. بطاقات فواتير وخيارات طباعة مرتّبة مع التراجع عن تغيير الحقول واختيار لغة الفاتورة المستقلة وإظهار علم سوريا بالنجوم الحمراء الثلاث. اسحب زر القائمة للفتح واسحب القائمة بالعكس لإغلاقها. افتح تفاصيل الفواتير والتقارير عند الحاجة.",
-    "tr": "Menü açılır açılmaz kapatma düğmesi art arda dokunuşlara yanıt verir. Görünüm ayarlarında altı uygulama renginden birini seçin veya varsayılana dönün. Ana sayfada geciken siparişler, vadesi gelen ödemeler ve bugünkü teslimatlar farklı simgelerle gösterilir. Kısayollar seçtiğiniz renge uyar. Fatura kartları ve baskı seçenekleri sadeleştirildi. Fatura dilini ayrı seçin ve alan değişikliklerini geri alın. Suriye bayrağı üç kırmızı yıldızla gösterilir. Yan menüyü açmak için menü düğmesini sürükleyin, kapatmak için ters yöne kaydırın. Fatura ve rapor ayrıntılarını gerektiğinde açın.",
-    "fr": "Le bouton de fermeture répond dès l’ouverture du menu, même en cas de pressions rapides. Choisissez une des six couleurs ou rétablissez la couleur par défaut dans Apparence. De nouvelles icônes distinguent les retards, les montants dus et les livraisons du jour. Les raccourcis reprennent votre couleur. Cartes de factures et impression plus compactes, choix de langue indépendant, annulation des modifications des champs et drapeau syrien à trois étoiles rouges. Faites glisser le bouton du menu pour ouvrir le volet et balayez en sens inverse pour le fermer. Affichez les détails des factures et des rapports à la demande.",
-    "ru": "Кнопка закрытия меню доступна сразу после открытия, даже при быстрых нажатиях. Выберите один из шести цветов или верните исходный в настройках оформления. На главной странице новые значки для просроченных заказов, платежей к получению и доставок на сегодня. Ярлыки используют выбранный цвет. Компактные карточки счетов и настройки печати. Язык счёта выбирается отдельно, изменения полей можно отменить. Флаг Сирии с тремя красными звёздами. Потяните за кнопку меню, чтобы открыть панель, и смахните её обратно, чтобы закрыть. Открывайте подробности счетов и отчётов по мере необходимости."
+    "en": "Swipe the menu without activating sound. Return to your reading position after other sections refresh. If the local startup cache fails, the app tries the network.",
+    "ar": "اسحب القائمة من دون تشغيل الصوت، وارجع إلى موضع القراءة بعد تحديث الأقسام الأخرى. عند تعذّر قراءة ملفات البدء المحلية يحاول التطبيق فتحها من الشبكة.",
+    "tr": "Menüyü sesi etkinleştirmeden kaydırın. Diğer bölümler yenilendiğinde okuma konumunuza dönün. Yerel açılış dosyaları okunamazsa uygulama ağı dener.",
+    "fr": "Faites glisser le menu sans activer le son. Retrouvez votre position de lecture après la mise à jour des autres rubriques. Si le cache de démarrage est inaccessible, l’application essaie le réseau.",
+    "ru": "Сдвигайте меню без включения звука. Возвращайтесь к месту чтения после обновления других разделов. При ошибке чтения локального кеша приложение попробует загрузиться по сети."
   }
 }

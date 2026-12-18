@@ -217,7 +217,7 @@
       if(visible.length>limit)list.append(button(tr('more'),()=>{limit+=60;render();},'wf-directory-more'));
       if(cursor<rooms.length&&!loading)list.append(button(tr('nextRooms'),()=>batch(version,false),'wf-directory-more'));
       const scroll=page.querySelector('.wf-directory-scroll')||el('div',null,'wf-directory-scroll'),previous=scroll.scrollTop;
-      scroll.replaceChildren(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);if(scroll.parentNode===page)page.firstElementChild.replaceWith(header);else page.replaceChildren(header,scroll);updateTimes();scroll.scrollTop=previous;
+      scroll.replaceChildren(toolbar);if(filter==='all' && reportContact?.allowed())scroll.append(reportContact.button());scroll.append(status,list);if(scroll.parentNode===page)page.firstElementChild.replaceWith(header);else page.replaceChildren(header,scroll);updateTimes();if(previous)scroll.scrollTop=previous;
     }
     async function batch(seq,force){
       if(!current(seq)||loading)return;loading=true;
