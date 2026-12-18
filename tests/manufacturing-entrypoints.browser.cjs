@@ -296,8 +296,17 @@ test('floating CAD controls respect interface direction and remain reachable',as
   await openCommands(page);const panel=await page.locator('.cad-command-panel').boundingBox();
   const upper=await board.boundingBox();
   assert.ok(upper.height<closed.height&&upper.y+upper.height<=panel.y+2&&panel.width>=upper.width*.95,JSON.stringify({width,closed,upper,panel}));
-  const shape=await cad(page,'panel').boundingBox(),rounded=await cad(page,'rounded').boundingBox();
-  assert.ok(Math.abs(shape.y-rounded.y)<=3&&shape.height>=44&&rounded.height>=44);
+  // Both controls share a moving drawer. Sequential browser round trips can
+  // compare different frames of its entrance and report a false 4px gap.
+  const row=await page.locator('.cad-command-panel').evaluate(panel=>{
+   const measure=key=>{
+    const {y,height}=panel.querySelector('[data-cad-action="'+key+'"]').getBoundingClientRect();
+    return {y,height};
+   };
+   return {shape:measure('panel'),rounded:measure('rounded')};
+  });
+  const {shape,rounded}=row;
+  assert.ok(Math.abs(shape.y-rounded.y)<=3&&shape.height>=44&&rounded.height>=44,JSON.stringify({lang,width,...row}));
   await cad(page,'outline').click();assert.equal(await drawer.evaluate(node=>node.open),false);
   assert.deepEqual(await board.boundingBox(),closed);
   assert.ok(panel.x>=0&&panel.x+panel.width<=width+1,`${lang} ${width} command panel`);
