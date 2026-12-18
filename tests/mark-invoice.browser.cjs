@@ -5,7 +5,10 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const source=fs.readFileSync(path.join(__dirname,'../mark-invoice.js'),'utf8');
 const app=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),acorn=require('acorn');
-const rendering=['wfEsc','wfJsArg','wfRecordAttribute','renderInvList'].map(name=>{
+const formatterAt=app.indexOf('const WF_CURRENCY_NUMBER_FORMAT=');
+assert.ok(formatterAt>=0);
+const rendering=app.slice(formatterAt,app.indexOf(';',formatterAt)+1)+'\n'+
+  ['wfEsc','wfJsArg','wfRecordAttribute','wfCollectionText','symOf','renderInvList'].map(name=>{
   const start=app.indexOf('function '+name+'(');
   return app.slice(start,acorn.parseExpressionAt(app,start,{ecmaVersion:'latest'}).end);
 }).join('\n');
