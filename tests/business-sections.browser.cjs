@@ -1,3 +1,4 @@
+const {test}=require('node:test');
 const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 const seen=require('./fixtures/seen-shell-prompts.cjs');
@@ -18,9 +19,12 @@ async function check(engine,app){
    try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
  });
  await seen(page);
- await page.goto('https://workspace.test/'+app+'/');
- await page.locator('#mkWork').waitFor();
- await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+ // Startup loads the whole local shell. Keep its deadline separate from
+ // individual interactions, as in the shared-workspaces browser fixtures.
+ const startup={timeout:15000};
+ await page.goto('https://workspace.test/'+app+'/',startup);
+ await page.locator('#mkWork').waitFor(startup);
+ await page.locator('#wfStartupCover').waitFor({...startup,state:'hidden'});
  await page.evaluate(()=>document.fonts.ready);
  const seed=()=>page.evaluate(()=>{
    S.companies=[{id:'co',name:'مؤسسة الفيحاء',type:'external'}];
@@ -105,4 +109,8 @@ async function check(engine,app){
  console.log('PASS',app,engine.name(),'mobile shortcuts, repeated touches, permissions, offline and 4 sizes');
  } finally {await browser.close();}
 }
-Promise.all([check(chromium,'accounting'),check(webkit,'showroom')]).catch(e=>{console.error(e);process.exitCode=1;});
+// Run full applications serially even with --test-concurrency=1. A top-level
+// Promise.all bypasses that limit and competes for a shared runner's CPU.
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+ test(app+' responsive workspaces in '+engine.name(),()=>check(engine,app));
+}
