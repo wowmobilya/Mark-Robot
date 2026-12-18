@@ -13,12 +13,12 @@
     function unmountHome(){
       cleanupHome?.();cleanupHome=null;
     }
-    function close(){
+    function close(transition){
       if(!page)return;
       unmountHome();closeDetail();page.remove();page=null;content=null;heading=null;backButton=null;
       returnItem='';returnScroll=0;
       for(const node of covered)node.inert=false;
-      if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;
+      if(!transition?.switchTab&&previousFocus?.isConnected&&previousFocus!==doc.activeElement)previousFocus.focus({preventScroll:true});previousFocus=null;
     }
     function home(fresh=false){
       if(!page)return;
@@ -64,7 +64,7 @@
     }
     function open(){
       if(disposed)return;if(page){home();return;}
-      previousFocus=doc.activeElement;for(const node of covered)node.inert=true;
+      previousFocus=doc.activeElement===doc.body?host.querySelector('.wf-chat-dock [data-tab=rooms]'):doc.activeElement;for(const node of covered)node.inert=true;
       page=el('section',null,'wf-chat-settings-page');page.setAttribute('role','region');page.setAttribute('aria-label',title());
       const header=el('header',null,'wf-chat-settings-header');
       backButton=el('button',null,'wf-chat-settings-back');backButton.type='button';

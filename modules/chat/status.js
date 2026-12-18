@@ -224,7 +224,7 @@
   const t=key=>words[key][index<0?1:index];
   const clock=new Intl.DateTimeFormat(index<0?'en':lang,{hour:'2-digit',minute:'2-digit'});
   const time=date=>Number.isFinite(Date.parse(date))?clock.format(new Date(date)):'';
-  const dialog=el('dialog'),opener=document.activeElement;
+  const dialog=el('dialog'),opener=document.activeElement===document.body&&present?document.querySelector('.wf-chat-dock [data-tab=rooms]'):document.activeElement;
   dialog.id='wow-chat-status';dialog.className='wow-status';dialog.dir=lang==='ar'?'rtl':'ltr';dialog.lang=lang;
   dialog.setAttribute('aria-labelledby','wow-status-title');
   let items=[],filter='all',revision=0,closed=false,backAction=close,cleanup,expiry,notice,hours=24;
@@ -257,16 +257,20 @@
    for(const media of dialog.querySelectorAll('img,video'))releaseMedia(media);
    dialog.replaceChildren();
   }
-  function close(){
+  function close(transition){
    if(closed)return;
-   closed=true;clear();observer.disconnect();items=[];selected=null;
+   closed=true;observer.disconnect();items=[];selected=null;
+   // During a tab handoff this is a non-modal embedded page. Detach
+   // before clearing the focused list so the browser need not lay it out.
+   const handoff=transition?.switchTab&&dialog.hasAttribute('data-chat-pane');
+   if(handoff)dialog.remove();
    document.removeEventListener('visibilitychange',visibility);
    root.removeEventListener('online',sync);root.removeEventListener('offline',sync);
    root.removeEventListener('wf-account-access-change',sync);
    root.removeEventListener('wf-cloud-session-change',sync);
-   dialog.close();dialog.remove();
+   dialog.close();dialog.remove();clear();
    if(active===controller)active=null;
-   if(opener?.isConnected)opener.focus({preventScroll:true});
+   if(!handoff&&opener?.isConnected&&opener!==document.activeElement)opener.focus({preventScroll:true});
   }
   function visibility(){
    if(document.hidden){dialog.querySelector('video')?.pause();return;}
@@ -901,5 +905,5 @@
   list();if(onlineNow)refresh();return controller;
  }
  root.addEventListener('pagehide',reset);
- root.WOWChatStatus=Object.freeze({open,warm,bindVisibility,reset,sync:()=>active?.sync(),close:()=>active?.close(),back:()=>active?.back()??false});
+ root.WOWChatStatus=Object.freeze({open,warm,bindVisibility,reset,sync:()=>active?.sync(),close:transition=>active?.close(transition),back:()=>active?.back()??false});
 })(window);

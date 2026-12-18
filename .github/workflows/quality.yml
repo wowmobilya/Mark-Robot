@@ -90,6 +90,42 @@ jobs:
       # deadline so a long 3D render cannot cancel unrelated workflow tests.
       - name: Verify all CAD and wardrobe workspace flows
         run: node --test tests/cad-workspace.browser.cjs
+  business-apps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, verified 2026-11-21
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install pinned dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install browsers for the four WOW apps
+        id: engines_ready
+        run: npx playwright install --with-deps chromium webkit
+      - name: Verify accounting, showroom, management and chat interactions
+        timeout-minutes: 6
+        run: >-
+          node --test --test-concurrency=1
+          tests/business-sections-performance.browser.cjs tests/business-sections.browser.cjs
+          tests/management-responsive.browser.cjs tests/device-feedback-motion.browser.cjs
+          tests/chat-recent-calls.browser.cjs
+      - name: Verify chat swipes, reversals and scrolling in chromium
+        timeout-minutes: 6
+        if: ${{ !cancelled() && steps.engines_ready.outcome == 'success' }}
+        env:
+          BROWSER_ENGINE: chromium
+        run: node --test --test-concurrency=1 tests/wow-chat-gesture-stability.browser.cjs tests/wow-chat-dock.browser.cjs tests/chat-scroll-performance.browser.cjs tests/wow-chat-flick.browser.cjs tests/wow-chat-page-swipe.browser.cjs tests/wow-chat-pack.browser.cjs
+      - name: Verify chat swipes, reversals and scrolling in webkit
+        timeout-minutes: 6
+        if: ${{ !cancelled() && steps.engines_ready.outcome == 'success' }}
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test --test-concurrency=1 tests/wow-chat-gesture-stability.browser.cjs tests/wow-chat-dock.browser.cjs tests/chat-scroll-performance.browser.cjs
   chromium-fixtures:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -272,9 +308,11 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         run: node --test --test-concurrency=2 tests/workflow-workspace.browser.cjs tests/mark-help.browser.cjs tests/mark-voice-consistency.browser.cjs tests/platform-mark-speech.browser.cjs tests/workflow-entrypoints.browser.cjs tests/cad-photo-shape-reference.browser.cjs tests/cad-cloud-entry.browser.cjs tests/platform-manufacturing.browser.cjs tests/manufacturing-entrypoints.browser.cjs
-      - name: Verify photo matching, calibrated parts and rendering
-        if: ${{ !cancelled() && steps.browser_ready.outcome == 'success' }}
-        run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs tests/designer-photo-render.browser.cjs
+      - name: Verify photo matching and calibrated parts in WebKit
+        if: ${{ !cancelled() && steps.webkit_ready.outcome == 'success' }}
+        env:
+          BROWSER_ENGINE: webkit
+        run: node --test tests/designer-photo-reference.browser.cjs tests/designer-photo-variants.browser.cjs
       - name: Verify commercial chat and device consent in WebKit
         timeout-minutes: 4
         env:

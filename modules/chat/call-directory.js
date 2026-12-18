@@ -104,7 +104,7 @@
       }
       if(Number.isFinite(delay))clock=setTimeout(updateTimes,Math.max(1000,delay+20));
     }
-    function close(){clearTimeout(clock);doc.removeEventListener('visibilitychange',updateTimes);doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
+    function close(transition){clearTimeout(clock);doc.removeEventListener('visibilitychange',updateTimes);doc.removeEventListener('keydown',handleBack);version++;page?.remove();page=null;delete host.dataset.callHistory;records=[];rooms=[];if(!transition?.switchTab&&opener?.isConnected&&opener!==doc.activeElement)opener.focus({preventScroll:true});opener=null;}
     function redialControl(item,room){
       // Snapshot the person and medium shown, never a mutable object from a prior workspace.
       const id=room.id,peer=room.peer.id,kind=item.kind,actor=userId(),seq=version;
@@ -280,7 +280,7 @@
         rooms=(result.rooms||[]).filter(r=>['group','direct'].includes(r.kind));stale=result._sync?.stale===true;loading=false;await batch(seq,force);
       }catch(e){if(!current(seq))return;loading=false;uncached=['OFFLINE_NOT_CACHED','NETWORK'].includes(e.code);failed=!uncached;render();}
     }
-    function open(){if(!permitted()||page)return;owner=userId();opener=doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
+    function open(){if(!permitted()||page)return;owner=userId();opener=doc.activeElement===doc.body?host.querySelector('.wf-chat-dock [data-tab=rooms]'):doc.activeElement;host.dataset.callHistory='open';page=el('section',null,'wf-call-directory-page');
       page.setAttribute('aria-label',tr('calls'));page.tabIndex=-1;host.append(page);filter='all';doc.addEventListener('keydown',handleBack);doc.addEventListener('visibilitychange',updateTimes);load();page.focus({preventScroll:true});}
     function reconcile(list){
       if(!permitted()){preview=null;close();return;}const usable=new Map(list.map(r=>[r.id,r]));

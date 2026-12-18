@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.50",
-  "versionCode": 51,
-  "sha256": "6c17cfa0642bedd43e5b4c0eb32bdb43afed5df0edff21461cf4153cedd27426",
-  "size": 93594501,
-  "url": "/business-updates/releases/mark-showroom-51.apk",
+  "versionName": "1.0.51",
+  "versionCode": 52,
+  "sha256": "48762cb45e3907e95a02806681b55a8da0d46096efefd8e02b363aa333c14bfb",
+  "size": 93595533,
+  "url": "/business-updates/releases/mark-showroom-52.apk",
   "channel": "test",
   "notes": {
-    "en": "Large catalogues need fewer lookups to show products. The app checks the item and price again when you add it to the cart. The menu follows your swipe without turning on sound.",
-    "ar": "يعرض الكتالوج الكبير المنتجات بعمليات بحث أقل. يعيد المعرض التحقق من المنتج والسعر عند إضافته للسلة، وتتحرك القائمة بالسحب من دون تشغيل الصوت.",
-    "tr": "Büyük kataloglarda ürünler daha az aramayla gösterilir. Sepete eklerken ürün ve fiyat yeniden kontrol edilir. Menüyü kaydırmak sesi açmaz.",
-    "fr": "Les grands catalogues demandent moins de recherches. Le produit et le prix sont à nouveau vérifiés lors de l’ajout au panier. Le glissement du menu ne déclenche plus le son.",
-    "ru": "Для показа большого каталога нужно меньше операций поиска. При добавлении в корзину товар и цена проверяются повторно. Смахивание меню не включает звук."
+    "en": "Switch panels quickly without restarting the animation at every tap. The menu responds when you reverse your swipe.",
+    "ar": "تنقّل بين اللوحات بسرعة دون إعادة الحركة مع كل ضغطة. تستجيب القائمة عند عكس السحب.",
+    "tr": "Her dokunuşta animasyon başa dönmeden paneller arasında geçiş yapın. Menü ters kaydırmaya yanıt verir.",
+    "fr": "Passez d’un panneau à l’autre sans relancer l’animation à chaque pression. Le menu suit le changement de direction.",
+    "ru": "Переключайтесь между панелями без перезапуска анимации при каждом касании. Меню реагирует на смену направления жеста."
   }
 }

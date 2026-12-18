@@ -25,6 +25,8 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
   await p.locator('.wf-chat-back').press('Enter');
   const dock=p.locator('.wf-chat-dock'),preview=p.locator('.wf-chat-neighbor');
   const bounds=await dock.boundingBox(),reads=await p.evaluate(()=>window.statusReads);
+  const heading=p.locator('.wf-chat-inbox-heading'),search=p.locator('.wf-chat-room-search');
+  const top=await heading.boundingBox(),origin=await search.boundingBox();
   const row=await p.locator('.wf-chat-room').first().boundingBox(),sign=lang==='ar'?1:-1;
   const input=await p.context().newCDPSession(p);
   const send=(type,dx)=>input.send('Input.dispatchTouchEvent',{type,
@@ -33,6 +35,13 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
   await send('touchMove',135);
   await p.waitForFunction(()=>Math.abs(parseFloat(document.querySelector('.wf-chat-rooms').style.translate))>120);
   assert.deepEqual(await dock.boundingBox(),bounds);
+  assert.deepEqual(await heading.boundingBox(),top);
+  assert.ok(((await search.boundingBox()).x-origin.x)*sign>120);
+  assert.ok((await preview.boundingBox()).y>=top.y+top.height-.5);
+  assert.ok(await dock.evaluate(el=>[...el.querySelectorAll('button[data-tab]:not([hidden])')].every(button=>{
+    const r=button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  })));
   const info=await preview.evaluate(node=>{
     const box=node.getBoundingClientRect();
     return {inert:node.inert,hidden:node.getAttribute('aria-hidden'),pane:node.dataset.pane,
@@ -48,8 +57,9 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
   await preview.waitFor({state:'detached'});
   assert.equal(await dock.locator('[aria-current=page]').getAttribute('data-tab'),'rooms');
   assert.equal(await dock.evaluate(e=>e.style.getPropertyValue('--wf-page-index')),'');
-  await p.emulateMedia({reducedMotion:'reduce'});
   await send('touchStart',0);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.evaluate(()=>new Promise(requestAnimationFrame));
   await send('touchMove',135);
   assert.equal(await preview.count(),0);
   await send('touchEnd');
@@ -68,15 +78,19 @@ for(const lang of ['ar','en'])test('WOW Chat '+lang+' page preview is local, ine
     };
     dispatchStatusTouch('touchstart',0);
     dispatchStatusTouch('touchmove',116);
-    const first=parseFloat(el.closest('dialog').style.translate)*-sign;
+    const first=parseFloat(getComputedStyle(el).translate)*-sign;
+    const title=el.closest('dialog').querySelector('.ws-head');
+    const headingX=title.getBoundingClientRect().x;
     window.statusHours=12;
     document.querySelector('#wow-chat-status [data-action=refresh]').click();
-    return first;
+    return {first,headingX};
   },sign);
   await p.waitForFunction(()=>!initialStatus.isConnected);
+  assert.equal((await p.locator('#wow-chat-status .ws-head').boundingBox()).x,sample.headingX);
+  assert.equal(await status.evaluate(el=>parseFloat(getComputedStyle(el).translate)),sample.first*-sign);
   await p.evaluate(()=>{dispatchStatusTouch('touchmove',142);dispatchStatusTouch('touchend',142);});
   assert.equal(await dock.locator('[aria-current=page]').getAttribute('data-tab'),'rooms');
-  assert.ok(sample>76&&sample<=116,'the first coarse touch packet follows the finger immediately');
+  assert.ok(sample.first>76&&sample.first<=116,'the first coarse touch packet follows the finger immediately');
   await preview.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
 });

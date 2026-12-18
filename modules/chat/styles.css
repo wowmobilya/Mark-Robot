@@ -1,3 +1,21 @@
+/* The standalone chat shares the editor shell. A transparent closed overlay
+   still participated in style recalculation on every list change. Discrete
+   display transitions keep the exit fade while parking the hidden subtrees. */
+@media screen {
+  @supports (transition-behavior: allow-discrete) {
+    html[data-wf-chat-app] body > :is(#wfRestoreModal,#deleteModal,#deliverModal,#pdfModal,#scannerModal,#imgViewerModal,#printOptionsModal) {
+      transition-property:opacity,display;
+      transition-behavior:normal,allow-discrete;
+    }
+    html[data-wf-chat-app] body > :is(#wfRestoreModal,#deleteModal,#deliverModal,#pdfModal,#scannerModal,#imgViewerModal,#printOptionsModal):not(.open) {
+      display:none!important;
+    }
+    @starting-style {
+      html[data-wf-chat-app] body > :is(#wfRestoreModal,#deleteModal,#deliverModal,#pdfModal,#scannerModal,#imgViewerModal,#printOptionsModal).open {opacity:0}
+    }
+  }
+}
+
 .wf-chat{display:grid;grid-template-columns:minmax(175px,.33fr) minmax(0,1fr);min-height:480px;min-height:min(600px,78dvh);border:1px solid var(--border);border-radius:var(--r,16px);overflow:hidden;background:var(--card)}
 .wf-chat-side{padding:.75rem;border-inline-end:1px solid var(--border);min-width:0;overflow:auto;max-height:78dvh}.wf-chat-sidebar-tools{display:grid;gap:.5rem;margin-bottom:.7rem}.wf-chat-chips,.wf-chat-send-tools,.wf-chat-browse,.wf-chat-paging,.wf-chat-selection,.wf-chat-draft-info,.wf-chat-mentions{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
 .wf-chat-chips button,.wf-chat-paging button,.wf-chat-browse button,.wf-chat-selection button,.wf-chat-send-tools button,.wf-chat-draft-info button{font-size:.82rem;padding:.35rem .58rem;min-height:34px}.wf-chat-rooms{display:grid;gap:.34rem}
@@ -1083,5 +1101,24 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inl
   html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active][style*="--wf-page-index"]::before {
     transform:translateX(calc(var(--wow-travel) * var(--wf-page-index) * (100% + 4px)));
     transition:none!important;
+  }
+}
+/* Drag the content below the title, including controls refreshed mid-swipe.
+   The incoming preview already starts below the safe-area inset. */
+#page-chat .wf-chat > .wf-chat-neighbor {padding-block-start:12px}
+#page-chat .wf-chat-sidebar-tools[style*="--wf-chat-slide"] > :not(.wf-chat-inbox-heading),
+#wow-chat-status[data-mode=list][style*="--wf-chat-slide"] > .ws-body,
+#wfWorkerRewards[data-tab-home=true][style*="--wf-chat-slide"] > .wr-segments {
+  translate:var(--wf-chat-slide) 0;
+  transition:none!important;
+}
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat-dock > button > :is(svg,span) {
+    pointer-events:none;
+    translate:var(--wf-dock-drift,0px) 0;
+    transition:translate .11s ease-out,transform .16s ease-out;
+  }
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat-dock[style*="--wf-dock-drift"] > button > :is(svg,span) {
+    transition:none;
   }
 }

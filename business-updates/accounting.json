@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.54",
-  "versionCode": 55,
-  "sha256": "a74e3e5b603f27381871e4118bb67ae78d38dd67f067b1602d0f90dbcefbba6a",
-  "size": 93612169,
-  "url": "/business-updates/releases/mark-accounting-55.apk",
+  "versionName": "1.0.55",
+  "versionCode": 56,
+  "sha256": "52e87439a309fe4e51b880a03c56698be8be4e1dc9fcd1b63f223b4c68555625",
+  "size": 93613201,
+  "url": "/business-updates/releases/mark-accounting-56.apk",
   "channel": "test",
   "notes": {
-    "en": "Swipe the menu without activating sound. Return to your reading position after other sections refresh. If the local startup cache fails, the app tries the network.",
-    "ar": "اسحب القائمة من دون تشغيل الصوت، وارجع إلى موضع القراءة بعد تحديث الأقسام الأخرى. عند تعذّر قراءة ملفات البدء المحلية يحاول التطبيق فتحها من الشبكة.",
-    "tr": "Menüyü sesi etkinleştirmeden kaydırın. Diğer bölümler yenilendiğinde okuma konumunuza dönün. Yerel açılış dosyaları okunamazsa uygulama ağı dener.",
-    "fr": "Faites glisser le menu sans activer le son. Retrouvez votre position de lecture après la mise à jour des autres rubriques. Si le cache de démarrage est inaccessible, l’application essaie le réseau.",
-    "ru": "Сдвигайте меню без включения звука. Возвращайтесь к месту чтения после обновления других разделов. При ошибке чтения локального кеша приложение попробует загрузиться по сети."
+    "en": "Repeated taps no longer replay the panel animation. You can change direction while opening the drawer.",
+    "ar": "عند تكرار الضغط لا تبدأ حركة اللوحة من جديد، ويمكنك عكس اتجاه القائمة أثناء فتحها.",
+    "tr": "Art arda dokununca panel animasyonu yeniden başlamaz. Menüyü açarken yönü değiştirebilirsiniz.",
+    "fr": "Les pressions répétées ne relancent plus l’animation. Vous pouvez inverser le mouvement du menu pendant son ouverture.",
+    "ru": "Повторные нажатия больше не запускают анимацию панели заново. Направление движения меню можно сменить во время открытия."
   }
 }

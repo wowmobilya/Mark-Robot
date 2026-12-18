@@ -8530,30 +8530,52 @@ test('wardrobe motion loads in the real app and product photographs stay still',
   for(const blockMotion of [false,true])await t.test(blockMotion?'native fallback':'bundled Motion',async t=>{
     const {page,gallery,studio}=await openFullArabicWardrobeApp(t,{reducedMotion:'no-preference',blockMotion});
     assert.equal(await page.evaluate(()=>typeof window.Motion?.animate==='function'),!blockMotion);
+    // The initial collection and the filtered collection can share cards.
+    // Let the initial entrances finish so this checks a fresh, not resumed, reveal.
+    await gallery.evaluate(async el=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await Promise.allSettled(el.getAnimations({subtree:true})
+        .filter(a=>a.effect.target.matches('.cad-wardrobe-product-info')).map(a=>a.finished));
+    });
+    // Both Motion and the native fallback start a real Web Animation. Record
+    // its actual keyframes at creation, before a busy runner can miss it.
+    await gallery.evaluate(el=>{
+      const probe=el.revealProbe={captions:[],photos:0};
+      const nodes=el.querySelectorAll('.cad-wardrobe-product-info,.cad-wardrobe-product-photo');
+      probe.restore=()=>{for(const node of nodes)delete node.animate;delete el.revealProbe;};
+      el.querySelector('[data-showroom-filter=mark]').addEventListener('click',()=>{
+        for(const node of nodes){
+          const animate=node.animate;
+          node.animate=function(...args){
+            const animation=animate.apply(this,args);
+            if(this.matches('.cad-wardrobe-product-photo'))probe.photos++;
+            else probe.captions.push({target:this,frames:animation.effect.getKeyframes()});
+            return animation;
+          };
+        }
+      },{once:true,capture:true});
+    });
     await gallery.locator('[data-showroom-filter=mark]').tap();
-    // Read both targets in the same animation frame. The reveal may finish
-    // between waitForFunction and a second protocol round trip on a busy runner.
-    const observed=await page.waitForFunction(el=>{
-      const activities=el.getAnimations({subtree:true});
-      const captions=activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-info'))
-        .map(a=>a.effect.getKeyframes()[0].transform);
-      return captions.some(transform=>/12px/.test(transform))&&{
-        captions,photos:activities.filter(a=>a.effect.target.matches('.cad-wardrobe-product-photo')).length
-      };
-    },await gallery.elementHandle());
-    const result=await observed.jsonValue();
-    await observed.dispose();
+    await page.waitForFunction(el=>el.revealProbe.captions.some(c=>/12px/.test(c.frames[0].transform)),
+      await gallery.elementHandle());
+    const result=await gallery.evaluate(el=>({
+      captions:el.revealProbe.captions.map(c=>c.frames[0].transform),
+      photos:el.revealProbe.photos+el.getAnimations({subtree:true}).filter(a=>
+        a.effect.target.matches('.cad-wardrobe-product-photo')).length
+    }));
     assert.ok(result.captions.some(transform=>/12px/.test(transform)));
     assert.equal(result.photos,0);
     const laterCaption=gallery.locator('.cad-wardrobe-product:not([hidden]) .cad-wardrobe-product-info').nth(5);
     const offscreenReveal=await laterCaption.evaluate(el=>{
       const before=el.getAnimations().length;
+      el.closest('[data-wardrobe-showroom]').revealProbe.captions.length=0;
       el.scrollIntoView({block:'center',behavior:'instant'});
       return before;
     });
     assert.equal(offscreenReveal,0);
-    await page.waitForFunction(el=>el.getAnimations().some(animation=>
-      animation.effect.getKeyframes().some(frame=>/12px/.test(frame.transform))),await laterCaption.elementHandle());
+    await page.waitForFunction(el=>el.closest('[data-wardrobe-showroom]').revealProbe.captions
+      .some(c=>c.target===el&&c.frames.some(frame=>/12px/.test(frame.transform))),await laterCaption.elementHandle());
+    await gallery.evaluate(el=>el.revealProbe.restore());
     await laterCaption.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished)));
     const playedAgain=await laterCaption.evaluate(async el=>{
       const list=el.closest('[data-wardrobe-showroom]');
@@ -9770,7 +9792,16 @@ test('corner capacity photographs each wing front-on at print resolution',async 
   await studio.locator('[data-wardrobe-tab=layout]').tap();
   await studio.locator('[data-wardrobe-capacity-open]').tap();
   const report=studio.locator('[data-wardrobe-capacity-report][open]');
-  await report.locator('[data-wardrobe-capacity-pdf]:enabled').waitFor({timeout:120000});
+  // The room, both wings and final print file are rendered sequentially.
+  // Match the renderer's per-stage watchdog instead of timing the whole job
+  // as a single frame. Surface an actual capture failure immediately.
+  for(const target of ['.cad-wardrobe-capacity-photo','[data-wardrobe-report-photo=overview][data-report-wing=main]',
+    '[data-wardrobe-report-photo=overview][data-report-wing=return]','[data-wardrobe-capacity-pdf]:enabled']){
+    await report.locator(target+':visible, [data-wardrobe-capacity-retry]:visible').first().waitFor({timeout:150000});
+    assert.equal(await report.locator('[data-wardrobe-capacity-retry]').isVisible(),false,
+      'capture failed waiting for '+target+' · '+await report.locator('footer [role=status]').textContent());
+  }
+  assert.ok(await report.locator('[data-wardrobe-capacity-pdf]').isEnabled());
   const wings=report.locator('[data-wardrobe-report-photo=overview]');
   assert.deepEqual(await wings.evaluateAll(cards=>cards.map(card=>card.dataset.reportWing)),['main','return']);
   // The PDF is built from blobs. Its off-screen previews load lazily and

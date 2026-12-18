@@ -110,6 +110,9 @@ test('a mobile archive renders grouped HEF cuts and downloads a CSV',async t=>{
   await page.locator('#filesTool').click();
   const archive=page.locator('#projectFiles');
   await archive.locator('summary').first().click();
+  // WebKit can dispatch the file change before the details toggle. Wait
+  // for the archive to initialize its selection and reset the preview.
+  await archive.locator(':scope > select > option').first().waitFor({state:'attached'});
   const hef=['Hyperwood Exchange Format','Version 1','https://hyperwood.org','Bench','{}',
     '{"x":0.06,"y":0.04,"z":0.06}','{}','1','Seat','0 0 0 10 0 0 0 0','0 2 0 10 0 0 2 0'].join('\n');
   await archive.locator('input[type=file]').setInputFiles({name:'bench.hef',mimeType:'text/plain',buffer:Buffer.from(hef)});

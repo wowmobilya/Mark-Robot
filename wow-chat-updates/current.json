@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 38,
-  "versionName": "1.0.37",
+  "versionCode": 39,
+  "versionName": "1.0.38",
   "size": 15852128,
-  "sha256": "32cdf0ea3c7d35e51b605ccad1c9a6881a2431451927d06785e0bd01a07b0261",
+  "sha256": "d7c9d279a56a4c9be11d83450bba1076f2b6603846d9c97741375f2797622f08",
   "notes": {
-    "en": "Scrolling avoids duplicate measurements. Repeated taps load one history page. Read updates slow down during connection failures and wait for the browser tab to regain focus.",
-    "ar": "قلّلنا تكرار قياس الرسائل أثناء التمرير. الضغط المتكرر يحمّل صفحة واحدة من السجل، وتقل محاولات تأكيد القراءة عند ضعف الاتصال وتنتظر عودتك إلى تبويب المحادثة في المتصفح.",
-    "tr": "Kaydırırken yinelenen ölçümler azaltıldı. Art arda dokunmak geçmişten tek sayfa yükler. Bağlantı sorunlarında okundu bildirimleri daha seyrek denenir ve tarayıcı sekmesine dönüşünüzü bekler.",
-    "fr": "Le défilement évite les mesures répétées. Plusieurs appuis chargent une seule page d’historique. Les confirmations de lecture sont espacées en cas de panne et attendent votre retour dans l’onglet.",
-    "ru": "При прокрутке стало меньше повторных измерений. Несколько нажатий загружают одну страницу истории. При сбоях сети подтверждения чтения отправляются реже и ждут возврата на вкладку."
+    "en": "Swipe between tabs under a steady header. Content follows your finger, stops when you pause, and changes direction without a jump.",
+    "ar": "اسحب بين التبويبات تحت عنوان ثابت. يتحرك المحتوى مع إصبعك ويثبت عند توقفك ويتبع تغيير الاتجاه دون قفزة.",
+    "tr": "Sabit başlığın altında sekmeler arasında kaydırın. İçerik parmağınızı takip eder, durunca durur ve yön değiştirince sıçramaz.",
+    "fr": "Balayez entre les onglets sous un en-tête fixe. Le contenu suit votre doigt, s’arrête avec lui et change de direction sans à-coup.",
+    "ru": "Смахивайте вкладки под неподвижным заголовком. Содержимое следует за пальцем, останавливается вместе с ним и меняет направление без рывка."
   }
 }

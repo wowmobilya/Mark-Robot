@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 15,
-  "versionName": "1.0.14",
-  "sha256": "50c5f7c116d8da12865f2edf10434d08faaab0efeff1d63799252664d9bfb7e7",
+  "versionCode": 16,
+  "versionName": "1.0.15",
+  "sha256": "0fcc5148e313f68ab821dc529630435abb5fb1bfd4c32c6f408e16517fa54e2e",
   "size": 3731899,
   "notes": {
-    "en": "Keep keyboard focus when the app list refreshes. Unchanged controls and notification counters stay in place. Menu swipes no longer activate sound.",
-    "ar": "يبقى تركيز لوحة المفاتيح على خيارك عند تحديث قائمة التطبيقات. تبقى الأزرار والعدادات ثابتة عندما لا تتغير البيانات، ولا يفعّل سحب القائمة الصوت.",
-    "tr": "Uygulama listesi yenilenirken klavye odağı korunur. Veri değişmediğinde düğmeler ve sayaçlar sabit kalır. Menüyü kaydırmak sesi açmaz.",
-    "fr": "Le focus clavier est préservé quand la liste des applications s’actualise. Les boutons et compteurs inchangés restent en place. Le glissement du menu n’active plus le son.",
-    "ru": "При обновлении списка приложений сохраняется фокус клавиатуры. Кнопки и счётчики без изменений остаются на месте. Смахивание меню не включает звук."
+    "en": "Move between panels without replaying the same animation. Interrupt a menu transition and keep working immediately.",
+    "ar": "تنقّل بين اللوحات دون تكرار الحركة نفسها. يمكنك مقاطعة حركة القائمة ومتابعة العمل فورًا.",
+    "tr": "Aynı animasyon tekrarlanmadan paneller arasında geçin. Menü hareketini kesip hemen çalışmaya devam edebilirsiniz.",
+    "fr": "Naviguez entre les panneaux sans répéter l’animation. Interrompez le mouvement du menu et continuez directement.",
+    "ru": "Переходите между панелями без повтора анимации. Движение меню можно прервать и сразу продолжить работу."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-15.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-16.apk"
 }

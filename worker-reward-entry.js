@@ -42,10 +42,10 @@
       return result;
     };
   }
-  function disposePanel(){panel?.stop.abort();panel?.view?.dispose?.();panel=null;}
-  function closeHome(){
+  function disposePanel(transition){panel?.stop.abort();panel?.view?.dispose?.(transition);panel=null;}
+  function closeHome(transition){
     if(!panel?.view?.atHome?.())return false;
-    disposePanel();return true;
+    disposePanel(transition);return true;
   }
   function open(focusId,awardId,present,openTeam){
     const session=context();

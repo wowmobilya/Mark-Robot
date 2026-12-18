@@ -2,18 +2,23 @@
 const assert=require('node:assert/strict'),test=require('node:test');
 const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../ui-navigation-motion.js'),'utf8');
-function fixture(app,animate){
+function fixture(app,animate,legacyMedia=false){
+  let now=0;
   const timers=new Set(),media={matches:false,addEventListener(type,cb){this.changed=cb;}};
+  if(legacyMedia){
+    delete media.addEventListener;
+    media.addListener=cb=>{media.changed=cb;};
+  }
   const document={documentElement:{dir:'rtl',dataset:{}},addEventListener(type,cb){this[type]=cb;}};
   const window={WFBusinessApp:app,WFMarkChatApp:app==='chat',WFAndroidEdition:{management:app==='management'},Motion:animate&&{animate}};
-  vm.runInNewContext(source,{window,document,matchMedia:()=>media,performance:{now:()=>0},
+  vm.runInNewContext(source,{window,document,matchMedia:()=>media,performance:{now:()=>now},
     setTimeout:cb=>{timers.add(cb);return cb;},clearTimeout:cb=>timers.delete(cb),
     MutationObserver:class{observe(){}}});
   const flags=new Set(),native=[];
   const element={style:{opacity:'.87',transform:'scale(1)'},isConnected:true,
     toggleAttribute(name,on){if(on)flags.add(name);else flags.delete(name);},
     animate(frames,opts){native.push({frames,opts});return {finished:Promise.resolve(),cancel(){}};}};
-  return {api:window.WFNavigationMotion,timers,flags,element,native,media,document};
+  return {advance:ms=>{now+=ms;},api:window.WFNavigationMotion,timers,flags,element,native,media,document};
 }
 for(const app of ['accounting','showroom','chat','management']){
   test(app+' cancels route motion on a second tap without moving the target',()=>{
@@ -25,6 +30,25 @@ for(const app of ['accounting','showroom','chat','management']){
     assert.equal(f.timers.size,0);assert.equal(f.native.length,1);
     assert(f.flags.has('data-wf-rapid-entry'));
     assert.equal(f.element.style.transform,'scale(1)');
+  });
+  test(app+' starts one fade per burst per surface and resumes after quiet',async()=>{
+    const f=fixture(app);
+    for(let i=0;i<20;i++){
+      f.api.reveal(f.element,1);
+      f.advance(35);
+      await Promise.resolve();
+    }
+    assert.equal(f.native.length,1);
+    assert.equal(f.timers.size,0);
+    const sibling={...f.element,style:{}};
+    f.api.reveal(sibling);
+    assert.equal(f.native.length,2);
+    f.advance(210);
+    f.api.reveal(f.element);
+    assert.equal(f.native.length,3);
+    assert.equal(f.timers.size,2);
+    await Promise.resolve();
+    assert.equal(f.timers.size,0);
   });
   test(app+' tolerates missing, throwing and rejected animation providers',async()=>{
     for(const provider of [undefined,el=>{el.style.opacity='0';throw Error('offline');},
@@ -98,4 +122,41 @@ test('repeated effects restore original styles and preserve independent tracks',
   glyph.cancel();
   assert.equal(el.style.transform,'scale(1)');
   assert.equal(f.timers.size,0);
+});
+
+test('a same-task reduced-motion gesture releases the old track without redundant writes',async()=>{
+  let writes=0,cancels=0;
+  const f=fixture('chat',()=>({finished:new Promise(()=>{}),cancel(){cancels++;}}));
+  const el={style:new Proxy({translate:''},{set(target,key,value){writes++;target[key]=value;return true;}})};
+  const play=()=>f.api.play(el,{translate:['44px','0px']},115,'easeOut');
+  const first=play();
+  f.document.documentElement.dataset.wfMotion='reduced';
+  const second=play();
+  assert.equal(cancels,1);
+  assert.equal(f.timers.size,0);
+  assert.equal(writes,0);
+  await Promise.all([first.finished,second.finished]);
+});
+
+test('legacy motion preference stops active navigation and clears the burst history',()=>{
+  const f=fixture('chat',undefined,true);
+  f.api.reveal(f.element);
+  f.media.matches=true;f.media.changed();
+  assert.equal(f.timers.size,0);
+  f.media.matches=false;f.media.changed();
+  f.api.reveal(f.element);
+  assert.equal(f.native.length,2);
+});
+
+test('glyph handoff uses a single geometry read and ignores hidden icons',()=>{
+  const f=fixture('management');
+  let reads=0;
+  const box={width:18,height:18};
+  const icon={getBoundingClientRect(){reads++;return box;}};
+  assert.equal(f.api.glyphBox(icon),box);
+  box.width=0;
+  assert.equal(f.api.glyphBox(icon),null);
+  f.document.hidden=true;
+  assert.equal(f.api.glyphBox(icon),null);
+  assert.equal(reads,2);
 });

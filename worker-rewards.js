@@ -269,7 +269,7 @@
     const pointUnit=n=>plurals?({one:'балл',few:'балла'}[plurals.select(n)]||t('points')):t('points');
     const score=n=>number.format(n)+' '+pointUnit(n);
     const signed=n=>(n>0?'+':'')+score(n);
-    const prior=doc.activeElement,stop=new AbortController(),{signal}=stop;
+    const prior=doc.activeElement===doc.body&&present?doc.querySelector('.wf-chat-dock [data-tab=rooms]'):doc.activeElement,stop=new AbortController(),{signal}=stop;
     const dialog=el('dialog');dialog.id='wfWorkerRewards';dialog.lang=locale;dialog.dir=locale==='ar'?'rtl':'ltr';
     dialog.setAttribute('aria-labelledby','wfRewardsTitle');
     const heading=el('h2','heading',t('title'));heading.id='wfRewardsTitle';heading.tabIndex=-1;
@@ -282,12 +282,18 @@
     let draftTier=null,personalRead=null;
     const observer=new MutationObserver(check);
     const chat=root.WFMarkChatApp===true;
-    if(chat)heading.autofocus=true;
+    // Establish visibility before attaching the page. WebKit may perform
+    // synchronous layout for every change to hidden on an attached control.
+    const savedBoard=()=>{
+      const last=standings?.board;
+      return last&&last.workspaceId===workspaceId&&last.selfId===actorId?last:null;
+    };
+    if(chat){heading.autofocus=true;back.hidden=!focusId;}
     const source=chat?avatarSource:null;
     const segments=chat?el('div','segments'):null;
     let homeSection='standings',rosterOffset=0,filtersOpen=false,closeVideo;
     if(segments){
-      segments.hidden=true;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
+      segments.hidden=!!focusId||!savedBoard()?.enabled;segments.setAttribute('role','group');segments.setAttribute('aria-label',t('title'));
       const forward=dialog.dir==='rtl'?-1:1;
       const activePane=()=>body.querySelector('.wr-pages')?.lastElementChild;
       let motion;
@@ -441,19 +447,23 @@
       else delete dialog.dataset.tabHome;
       if(segments){
         segments.dataset.selected=homeSection;
-        segments.hidden=!board?.enabled||!!viewId||!!review;
+        const hide=!board?.enabled||!!viewId||!!review;
+        if(segments.hidden!==hide)segments.hidden=hide;
         for(const tab of segments.children){
           tab.disabled=delegateChanged||writing;
           tab.setAttribute('aria-pressed',String(tab.dataset.rewardSection===homeSection));
         }
       }
     }
-    function dispose(){
+    function dispose(transition){
       if(signal.aborted)return;
       closeVideo?.();
-      stop.abort();observer.disconnect();photos?.disconnect();epoch++;dialog.close();dialog.remove();
+      stop.abort();observer.disconnect();photos?.disconnect();epoch++;
+      const handoff=transition?.switchTab&&dialog.hasAttribute('data-chat-pane');
+      if(handoff)dialog.remove();
+      dialog.close();dialog.remove();
       board=review=restore=personalRead=draftTier=null;
-      if(prior?.isConnected&&!prior.closest('[hidden],[inert]'))prior.focus({preventScroll:true});
+      if(!handoff&&prior?.isConnected&&prior!==doc.activeElement&&!prior.closest('[hidden],[inert]'))prior.focus({preventScroll:true});
     }
     function check(){
       if(signal.aborted)return false;
@@ -481,9 +491,12 @@
       closeVideo?.();
       photos?.disconnect();
       review=restore=null;viewId=id;delegateChanged=false;markHome();heading.textContent=title;
-      refresh.disabled=back.disabled=close.disabled=false;back.hidden=!id;
-      body.replaceChildren();body.scrollTop=0;status.textContent='';
-      heading.focus({preventScroll:true});
+      refresh.disabled=back.disabled=close.disabled=false;
+      const hideBack=!id;
+      if(back.hidden!==hideBack)back.hidden=hideBack;
+      if(body.hasChildNodes()){body.replaceChildren();body.scrollTop=0;}
+      status.textContent='';
+      if(doc.activeElement!==heading)heading.focus({preventScroll:true});
     }
     function celebrate(){
       const banner=body.querySelector('.wr-hero');
@@ -1218,8 +1231,7 @@
       page(null,t('title'));
       const self=board.rows.find(r=>r.accountId===board.selfId);
       const host=chat&&board.enabled?el('div','pages'):body;
-      if(host!==body)body.append(host);
-      if(chat&&board.enabled&&homeSection==='mine'){renderMine(self,host);return;}
+      if(chat&&board.enabled&&homeSection==='mine'){body.append(host);renderMine(self,host);return;}
       const shell=el('div','layout'),aside=el('div','aside'),main=el('section','card');
       host.append(shell);shell.append(aside,main);
       if(!board.enabled){
@@ -1321,6 +1333,8 @@
         if(!visible.length)list.append(el('li','muted',t('none')));
       }
       search.oninput=()=>{query=search.value;filter();};order.onchange=()=>{sort=order.value;filter();};filter();
+      // Attach the standings once the filter and all its rows are ready.
+      if(host!==body)body.append(host);
     }
     function adjustment(row,detail){
       const form=el('section','card'),delta=el('input'),note=el('textarea');
@@ -1508,10 +1522,8 @@
         rows:board.rows.map(({accountId,name,points,rank})=>({accountId,name,points,rank}))}:null;
     }
     function overview(id,message){
-      const last=standings?.board;
       preview=true;
-      if(last&&last.workspaceId===workspaceId&&last.selfId===actorId)board=last;
-      else board=null;
+      board=savedBoard();
       if(board&&!id)renderBoard();
       else{
         page(id,t('title'));

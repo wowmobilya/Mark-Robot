@@ -207,6 +207,13 @@ for(const locale of ['ar','en'])test(engine.name()+' WOW Chat dock '+locale+' ke
   await touch(p,'rooms');await inspect(p,'rooms');
   if(engine===chromium){
     const cdp=await p.context().newCDPSession(p),next=rtl?1:-1;
+    // Switching between two embedded panes must not focus a hidden opener.
+    const home=p.locator('.wf-chat-dock:visible [data-tab=rooms]');
+    await home.focus();
+    await swipe(cdp,next);await inspect(p,'status');
+    await swipe(cdp,next);await inspect(p,'calls');
+    await p.keyboard.press('Escape');await inspect(p,'rooms');
+    assert.ok(await home.evaluate(node=>node.isConnected&&node===document.activeElement));
     await swipe(cdp,next,true);await inspect(p,'rooms');
     await swipe(cdp,-next);await inspect(p,'rooms');
     for(const tab of tabs.slice(1)){await swipe(cdp,next);await inspect(p,tab);}
