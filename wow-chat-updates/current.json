@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 41,
-  "versionName": "1.0.40",
-  "size": 15856224,
-  "sha256": "36a087909aa5173203df58120646949af8200e0658e76c08cc92accb01bd6199",
+  "versionCode": 42,
+  "versionName": "1.0.41",
+  "size": 15839840,
+  "sha256": "3e2083a00fc9857512bf63fd37cfff504c8e667330f08484a58652f1a5e54e18",
   "notes": {
-    "en": "WOW Chat now reuses the guide button during session checks so old menus do not build up in memory during long conversations.",
-    "ar": "أصبح الشات يعيد استخدام زر الدليل عند التحقق من الجلسة، فلا تتراكم القوائم القديمة في الذاكرة أثناء المحادثات الطويلة.",
-    "tr": "WOW Sohbet, oturum kontrollerinde rehber düğmesini yeniden kullanıyor. Uzun sohbetlerde eski menüler artık bellekte birikmiyor.",
-    "fr": "WOW Chat réutilise le bouton du guide lors des contrôles de session. Les anciens menus ne s’accumulent plus en mémoire pendant les longues conversations.",
-    "ru": "При проверке сеанса чат повторно использует кнопку руководства. Старые меню больше не накапливаются в памяти во время долгих бесед."
+    "en": "Arabic times and counts use 0–9. A confirmed team QR takes priority over automatic owner linking.",
+    "ar": "أوقات الرسائل والمكالمات والعدادات بالعربية تظهر بصيغة 0123456789. لرمز الفريق المؤكّد الأولوية على ربط المالك التلقائي.",
+    "tr": "Arapça saatler ve sayaçlar 0–9 kullanır. Onaylı ekip QR kodu otomatik sahip bağlantısından önce gelir.",
+    "fr": "Les heures et compteurs en arabe utilisent 0–9. Le QR d’équipe confirmé est prioritaire sur la liaison automatique du propriétaire.",
+    "ru": "Время и счётчики в арабском интерфейсе используют цифры 0–9. Подтверждённый QR-код команды имеет приоритет перед автоматическим входом владельца."
   }
 }

@@ -558,7 +558,7 @@
         board.style.transform = 'scale(' + camera.zoom + ')'; board.dataset.scale = String(camera.zoom);
         space.style.width = Math.ceil(boardWidth * camera.zoom) + 'px';
         space.style.height = Math.ceil(boardHeight * camera.zoom) + 'px';
-        zoomValue.textContent = new Intl.NumberFormat(v.locale(), {style:'percent', maximumFractionDigits:0}).format(camera.zoom);
+        zoomValue.textContent = new Intl.NumberFormat(v.locale(), {numberingSystem:'latn',style:'percent', maximumFractionDigits:0}).format(camera.zoom);
         viewport.dataset.pan = String(camera.pan);
       }
       function zoomTo(value, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {

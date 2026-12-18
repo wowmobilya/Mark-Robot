@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.51",
-  "versionCode": 52,
-  "sha256": "48762cb45e3907e95a02806681b55a8da0d46096efefd8e02b363aa333c14bfb",
-  "size": 93595533,
-  "url": "/business-updates/releases/mark-showroom-52.apk",
+  "versionName": "1.0.52",
+  "versionCode": 53,
+  "sha256": "9e29f180dcc8cf2643cdbbdd91046be37f0e5099638e527aec9140ba8b971765",
+  "size": 93607857,
+  "url": "/business-updates/releases/mark-showroom-53.apk",
   "channel": "test",
   "notes": {
-    "en": "Switch panels quickly without restarting the animation at every tap. The menu responds when you reverse your swipe.",
-    "ar": "تنقّل بين اللوحات بسرعة دون إعادة الحركة مع كل ضغطة. تستجيب القائمة عند عكس السحب.",
-    "tr": "Her dokunuşta animasyon başa dönmeden paneller arasında geçiş yapın. Menü ters kaydırmaya yanıt verir.",
-    "fr": "Passez d’un panneau à l’autre sans relancer l’animation à chaque pression. Le menu suit le changement de direction.",
-    "ru": "Переключайтесь между панелями без перезапуска анимации при каждом касании. Меню реагирует на смену направления жеста."
+    "en": "Arabic prices, quantities and dates use 0–9. Device linking can resume after reconnecting without replacing a login you started.",
+    "ar": "الأسعار والكميات والتواريخ بالعربية تظهر بصيغة 0123456789. يستأنف الربط بعد عودة الإنترنت من دون مقاطعة تسجيل الدخول اليدوي.",
+    "tr": "Arapça fiyatlar, miktarlar ve tarihler 0–9 kullanır. Bağlantı geri geldiğinde cihaz eşleştirme elle girişi kesmeden devam edebilir.",
+    "fr": "Prix, quantités et dates en arabe utilisent 0–9. La liaison peut reprendre après reconnexion sans interrompre la saisie.",
+    "ru": "Цены, количество и даты на арабском используют цифры 0–9. После восстановления сети привязка не мешает ручному входу."
   }
 }

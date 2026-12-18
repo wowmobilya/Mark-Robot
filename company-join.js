@@ -2,7 +2,7 @@
  'use strict';
  const words={
   en:['Join a company','Company QR or invitation link','Scan QR','Company link','Open company','Name','Username','Password','Send join request','Waiting for approval','Approved','Rejected','Show this QR to your company administrator.','Join requests','Company invitation','Refresh','Approve','Reject','Confirm','Cancel','No pending requests.','Previous','Next','Scan a request QR','Review request','Request link','Check the company link or QR.','Could not complete the request. Check your connection and try again.','Username already in use.','Sign in','Company name','Copy link','Copied','Choose a password of at least 12 characters.'],
-  ar:['الانضمام إلى شركة','رمز الشركة أو رابط الدعوة','مسح الرمز','رابط الشركة','فتح الشركة','الاسم','اسم المستخدم','كلمة المرور','إرسال طلب الانضمام','بانتظار الموافقة','تمت الموافقة','مرفوض','اعرض هذا الرمز على مسؤول شركتك.','طلبات الانضمام','دعوة الشركة','تحديث','موافقة','رفض','تأكيد','إلغاء','لا توجد طلبات معلّقة.','السابق','التالي','مسح رمز طلب','مراجعة الطلب','رابط الطلب','تحقق من رابط الشركة أو رمز QR.','تعذّر إتمام الطلب. تحقق من الاتصال ثم أعد المحاولة.','اسم المستخدم مستخدم بالفعل.','تسجيل الدخول','اسم الشركة','نسخ الرابط','تم النسخ','اختر كلمة مرور من ١٢ حرفًا على الأقل.'],
+  ar:['الانضمام إلى شركة','رمز الشركة أو رابط الدعوة','مسح الرمز','رابط الشركة','فتح الشركة','الاسم','اسم المستخدم','كلمة المرور','إرسال طلب الانضمام','بانتظار الموافقة','تمت الموافقة','مرفوض','اعرض هذا الرمز على مسؤول شركتك.','طلبات الانضمام','دعوة الشركة','تحديث','موافقة','رفض','تأكيد','إلغاء','لا توجد طلبات معلّقة.','السابق','التالي','مسح رمز طلب','مراجعة الطلب','رابط الطلب','تحقق من رابط الشركة أو رمز QR.','تعذّر إتمام الطلب. تحقق من الاتصال ثم أعد المحاولة.','اسم المستخدم مستخدم بالفعل.','تسجيل الدخول','اسم الشركة','نسخ الرابط','تم النسخ','اختر كلمة مرور من 12 حرفًا على الأقل.'],
   tr:['Şirkete katıl','Şirket QR kodu veya davet bağlantısı','QR tara','Şirket bağlantısı','Şirketi aç','Ad','Kullanıcı adı','Parola','Katılma talebi gönder','Onay bekleniyor','Onaylandı','Reddedildi','Bu QR kodunu şirket yöneticinize gösterin.','Katılma talepleri','Şirket daveti','Yenile','Onayla','Reddet','Onayla','Vazgeç','Bekleyen talep yok.','Önceki','Sonraki','Talep QR kodunu tara','Talebi incele','Talep bağlantısı','Şirket bağlantısını veya QR kodunu kontrol edin.','İşlem tamamlanamadı. Bağlantıyı kontrol edip tekrar deneyin.','Kullanıcı adı kullanımda.','Giriş yap','Şirket adı','Bağlantıyı kopyala','Kopyalandı','En az 12 karakterli bir parola seçin.'],
   fr:['Rejoindre une société','Code QR de société ou lien d’invitation','Scanner le QR','Lien de la société','Ouvrir la société','Nom','Identifiant','Mot de passe','Envoyer la demande','En attente de validation','Approuvée','Refusée','Présentez ce code QR à votre administrateur.','Demandes d’adhésion','Invitation de la société','Actualiser','Approuver','Refuser','Confirmer','Annuler','Aucune demande en attente.','Précédent','Suivant','Scanner une demande','Examiner la demande','Lien de demande','Vérifiez le lien ou le code QR de la société.','Échec de la demande. Vérifiez la connexion et réessayez.','Identifiant déjà utilisé.','Connexion','Société','Copier le lien','Copié','Choisissez un mot de passe d’au moins 12 caractères.'],
   ru:['Присоединиться к компании','QR-код или ссылка компании','Сканировать QR','Ссылка компании','Открыть компанию','Имя','Имя пользователя','Пароль','Отправить заявку','Ожидает одобрения','Одобрено','Отклонено','Покажите этот QR-код администратору компании.','Заявки на вступление','Приглашение в компанию','Обновить','Одобрить','Отклонить','Подтвердить','Отмена','Нет ожидающих заявок.','Назад','Далее','Сканировать заявку','Рассмотреть заявку','Ссылка на заявку','Проверьте ссылку или QR-код компании.','Запрос не выполнен. Проверьте подключение и повторите попытку.','Имя пользователя уже занято.','Войти','Название компании','Скопировать ссылку','Скопировано','Придумайте пароль длиной не менее 12 символов.']
@@ -30,7 +30,7 @@
   }catch{/* The selectable canonical link remains available. */}
  }
  const hints={
-  ar:['أدخل اسمك.','استخدم ٣ إلى ٦٤ حرفًا أو رقمًا. الرموز المسموحة . _ @ -','جارٍ إرسال الطلب…','إظهار كلمة المرور','إخفاء كلمة المرور','أنت غير متصل. أعد المحاولة عند عودة الاتصال.'],
+  ar:['أدخل اسمك.','استخدم 3 إلى 64 حرفًا أو رقمًا. الرموز المسموحة . _ @ -','جارٍ إرسال الطلب…','إظهار كلمة المرور','إخفاء كلمة المرور','أنت غير متصل. أعد المحاولة عند عودة الاتصال.'],
   en:['Enter your name.','Use 3–64 letters, numbers or . _ @ -','Sending request…','Show password','Hide password','Offline. Try again when connected.'],
   tr:['Adınızı girin.','3–64 harf, rakam veya . _ @ - kullanın.','İstek gönderiliyor…','Parolayı göster','Parolayı gizle','Çevrimdışısınız. Bağlanınca tekrar deneyin.'],
   fr:['Indiquez votre nom.','Utilisez 3 à 64 lettres, chiffres ou . _ @ -','Envoi en cours…','Afficher le mot de passe','Masquer le mot de passe','Hors connexion. Réessayez une fois en ligne.'],
@@ -180,7 +180,7 @@
     if(!items.length)rows.append(node('p',txt(20)));
     for(const r of items){
      const entry=node('article'),controls=node('div');entry.className='wf-join-request';entry.append(node('strong',r.name),node('span',r.username));
-     if(r.createdAt&&Number.isFinite(Date.parse(r.createdAt)))entry.append(node('time',new Date(r.createdAt).toLocaleString(locale)));
+     if(r.createdAt&&Number.isFinite(Date.parse(r.createdAt)))entry.append(node('time',new Date(r.createdAt).toLocaleString(locale,{numberingSystem:'latn'})));
      entry.append(node('small',txt({pending:9,approved:10,rejected:11}[r.state])),controls);rows.append(entry);
      if(r.state!=='pending')continue;
      function actions(){
@@ -213,11 +213,32 @@
   return {updateLanguage(l){if(l===locale)return;locale=l;summary.textContent=txt(13);if(drawn)open();},dispose(){ticket++;reading?.dispose();details.remove();}};
  }
  const teamWords={
-  ar:['إنشاء رمز دخول للموظف','امسح الرمز مرة واحدة على هاتف الموظف خلال دقيقتين.','رمز دخول الموظف','مشاركة','نسخ الرابط','تنزيل الدعوة','انتهت صلاحية الرمز.','أرسل الدعوة للموظف وحده.','الدردشة','المعرض','المحاسبة','الوقت المتبقي'],
-  en:['Create employee sign-in QR','Scan once on the employee’s phone within two minutes.','Employee sign-in QR','Share','Copy link','Download invitation','Code expired.','Share only with this employee.','Chat','Showroom','Accounting','Time remaining'],
-  tr:['Çalışan giriş kodu oluştur','İki dakika içinde çalışanın telefonuyla bir kez tarayın.','Çalışan giriş QR kodu','Paylaş','Bağlantıyı kopyala','Daveti indir','Kodun süresi doldu.','Yalnızca bu çalışanla paylaşın.','Sohbet','Mağaza','Muhasebe','Kalan süre'],
-  fr:['Créer un QR pour l’employé','Scannez une fois avec le téléphone de l’employé sous deux minutes.','QR de connexion de l’employé','Partager','Copier le lien','Télécharger l’invitation','Code expiré.','À partager uniquement avec cet employé.','Discussion','Showroom','Comptabilité','Temps restant'],
-  ru:['Создать QR-код для сотрудника','Отсканируйте один раз телефоном сотрудника в течение двух минут.','QR-код для входа сотрудника','Поделиться','Копировать ссылку','Скачать приглашение','Срок кода истёк.','Отправьте только этому сотруднику.','Чат','Салон','Бухгалтерия','Осталось времени']
+  ar:['إنشاء رمز دخول للموظف','أكّد الدخول في تطبيق مسموح خلال دقيقتين من إصدار الدعوة.','رمز دخول الموظف','مشاركة','نسخ الرابط','تنزيل الدعوة','انتهت مهلة البدء. أنشئ رمزًا جديدًا إذا لم يؤكّد الموظف الدخول بعد.','شارك الدعوة مع هذا الموظف فقط.','الدردشة','المعرض','المحاسبة','المهلة المتبقية للتأكيد الأول'],
+  en:['Create employee sign-in QR','Confirm sign-in in a permitted app within 2 minutes of issue.','Employee sign-in QR','Share','Copy link','Download invitation','The start window closed. Create a new code if the employee has not signed in yet.','Share only with this employee.','Chat','Showroom','Accounting','Time left for the first confirmation'],
+  tr:['Çalışan giriş kodu oluştur','Davet oluşturulduktan sonra 2 dakika içinde izin verilen bir uygulamada girişi onaylayın.','Çalışan giriş QR kodu','Paylaş','Bağlantıyı kopyala','Daveti indir','İlk onay süresi doldu. Çalışan henüz giriş yapmadıysa yeni kod oluşturun.','Yalnızca bu çalışanla paylaşın.','Sohbet','Mağaza','Muhasebe','İlk onay için kalan süre'],
+  fr:['Créer un QR pour l’employé','Confirmez la connexion dans une application autorisée dans les 2 minutes suivant l’émission.','QR de connexion de l’employé','Partager','Copier le lien','Télécharger l’invitation','Le délai initial est écoulé. Générez un nouveau code si l’employé ne s’est pas encore connecté.','À partager uniquement avec cet employé.','Discussion','Showroom','Comptabilité','Temps restant pour la première confirmation'],
+  ru:['Создать QR-код для сотрудника','Подтвердите вход в разрешённом приложении в течение 2 минут с момента выдачи кода.','QR-код для входа сотрудника','Поделиться','Копировать ссылку','Скачать приглашение','Время первого подтверждения истекло. Если сотрудник ещё не вошёл, создайте новый код.','Отправьте только этому сотруднику.','Чат','Салон','Бухгалтерия','Время до первого подтверждения']
+ };
+ // The visible timer covers the first sign-in only. The server grants a separate
+ // window for the remaining apps after that sign-in succeeds on the employee phone.
+ const teamHelp={
+  ready:['ثبّت التطبيقات المسموحة على هاتف الموظف قبل إنشاء الرمز.','Install the permitted apps on the employee’s phone before creating the code.','Kodu oluşturmadan önce izin verilen uygulamaları çalışanın telefonuna yükleyin.','Installez les applications autorisées sur le téléphone de l’employé avant de créer le code.','Перед созданием кода установите разрешённые приложения на телефон сотрудника.'],
+  scan:['امسح الرمز مرة واحدة على هاتف أندرويد الخاص بالموظف.','Scan once with the employee’s Android phone.','Çalışanın Android telefonuyla bir kez tarayın.','Scannez une fois avec le téléphone Android de l’employé.','Один раз отсканируйте код на Android-телефоне сотрудника.'],
+  link:['افتح الرابط على هاتف أندرويد.','Open the link on an Android phone.','Bağlantıyı Android telefonda açın.','Ouvrez le lien sur un téléphone Android.','Откройте ссылку на телефоне Android.'],
+  next:['ثم افتح كل تطبيق آخر من القائمة على الهاتف نفسه وأكّد الدخول خلال 10 دقائق.','Then open each remaining app listed here on the same phone and confirm within 10 minutes.','Ardından listedeki diğer uygulamaları aynı telefonda tek tek açıp 10 dakika içinde onaylayın.','Puis ouvrez chaque autre application indiquée sur le même téléphone et confirmez sous 10 minutes.','Затем на том же телефоне откройте остальные приложения из списка и подтвердите вход в каждом в течение 10 минут.'],
+  private:['دعوتك خاصة، لا تُعد إرسالها.','Keep this invitation private. Do not forward it.','Davet size özeldir. Başkasına iletmeyin.','Cette invitation est personnelle. Ne la transférez pas.','Это личное приглашение. Не пересылайте его.'],
+  apps:['التطبيقات المسموحة','Permitted apps','İzin verilen uygulamalar','Applications autorisées','Разрешённые приложения'],
+  AUTH_REQUIRED:['سجّل الدخول مجددًا بحساب المالك.','Sign in again as the owner.','Sahip hesabıyla yeniden giriş yapın.','Reconnectez-vous avec le compte du propriétaire.','Войдите снова как владелец.'],
+  ACCESS_DENIED:['تحقّق من حساب المالك وحالة حساب الموظف وأجهزته.','Check the owner account, employee status and linked devices.','Sahip hesabını, çalışan durumunu ve bağlı cihazları kontrol edin.','Vérifiez le compte du propriétaire, le statut de l’employé et ses appareils.','Проверьте аккаунт владельца, статус сотрудника и привязанные устройства.'],
+  APP_ACCESS_DENIED:['راجع التطبيقات المسموحة للمالك والموظف وصلاحيات دور الموظف.','Check which apps both accounts can access and the employee’s role permissions.','İki hesabın uygulama izinlerini ve çalışanın rolünü kontrol edin.','Vérifiez les applications accessibles aux deux comptes et les droits du rôle de l’employé.','Проверьте доступ обоих аккаунтов к приложениям и права роли сотрудника.'],
+  DEVICE_BLOCKED:['الجهاز محظور. راجع أجهزة الموظف قبل إعادة المحاولة.','Device blocked. Review employee devices before trying again.','Cihaz engelli. Tekrar denemeden önce çalışanın cihazlarını kontrol edin.','Appareil bloqué. Vérifiez les appareils de l’employé avant de réessayer.','Устройство заблокировано. Проверьте устройства сотрудника и повторите попытку.'],
+  DEVICE_SINGLE_ONLY:['هذا الحساب مقيّد بجهاز واحد. راجع سياسة أجهزة الموظف.','This account is limited to one device. Review the employee’s device policy.','Bu hesap tek cihazla sınırlı. Çalışanın cihaz politikasını kontrol edin.','Ce compte est limité à un appareil. Vérifiez la règle d’accès de l’employé.','Для аккаунта разрешено одно устройство. Проверьте правила доступа сотрудника.'],
+  DEVICE_LIMIT_REACHED:['بلغت حد الأجهزة. راجع الأجهزة المرتبطة وحد الاشتراك.','Device limit reached. Review linked devices and the plan limit.','Cihaz sınırına ulaşıldı. Bağlı cihazları ve paket sınırını kontrol edin.','Limite atteinte. Vérifiez les appareils associés et la limite de l’abonnement.','Достигнут лимит устройств. Проверьте привязанные устройства и тариф.'],
+  SUBSCRIPTION_EXPIRED:['انتهى الاشتراك. راجع اشتراك الشركة قبل إصدار الدعوة.','Subscription expired. Check the company plan before issuing an invitation.','Abonelik sona erdi. Davet oluşturmadan önce şirket aboneliğini kontrol edin.','Abonnement expiré. Vérifiez l’abonnement avant de créer une invitation.','Подписка истекла. Проверьте подписку компании перед выдачей приглашения.'],
+  CONFLICT:['يوجد رمز ربط جهاز ساري المفعول. أكمل الربط أو انتظر انتهاء الرمز.','A device pairing code is active. Finish pairing or wait for it to expire.','Etkin bir cihaz eşleştirme kodu var. Eşleştirin veya sürenin dolmasını bekleyin.','Un code d’association est actif. Terminez l’association ou attendez son expiration.','Код привязки ещё действует. Завершите привязку или дождитесь окончания срока.'],
+  TEAM_BUSY:['هناك عملية دخول جارية. انتظر لحظات ثم أعد المحاولة.','A sign-in is in progress. Wait a moment and try again.','Giriş sürüyor. Biraz bekleyip tekrar deneyin.','Connexion en cours. Patientez puis réessayez.','Идёт вход. Немного подождите и повторите попытку.'],
+  RATE_LIMITED:['طلبات كثيرة. انتظر قليلًا قبل إصدار رمز جديد.','Too many requests. Wait before creating another code.','Çok fazla istek var. Yeni kod oluşturmadan önce bekleyin.','Trop de demandes. Patientez avant de créer un autre code.','Слишком много запросов. Подождите перед созданием нового кода.'],
+  SERVICE_UNAVAILABLE:['خدمة الدعوات غير متاحة مؤقتًا. أعد المحاولة لاحقًا.','Invitations are temporarily unavailable. Try again later.','Davet hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.','Service d’invitation indisponible. Réessayez plus tard.','Сервис приглашений временно недоступен. Повторите попытку позже.']
  };
  // Only the Management employee invitation uses these icons and the local QR treatment.
  const teamArt={
@@ -260,6 +281,8 @@
   const t=teamWords[lang]||teamWords.en,w=words[lang]||words.en;
   const box=node('section'),body=node('div'),feedback=node('p'),issue=btn(t[0],generate);
   const appNames={chat:t[8],showroom:t[9],accounting:t[10]};
+  const language=['ar','en','tr','fr','ru'].indexOf(lang);
+  const help=key=>teamHelp[key][language<0?1:language];
   const clean=value=>String(value||'').replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,' ').trim();
   function scope(){
    const state=client.getSnapshot(),actor=state?.currentAccount,employee=state?.accounts?.find(a=>a.id===account.id);
@@ -313,12 +336,14 @@
        !apps.every(a=>typeof a==='string'&&Object.hasOwn(appNames,a)))throw Error();
     const url='https://markrobot.wowfurniture.com.tr/wow/team/#'+tokenHash;
     const company=clean(companyName),name=clean(account.name),handle='@'+clean(account.username);
-    const text=['WOW · '+company,name+'  '+handle,apps.map(a=>appNames[a]).join(' · '),t[1],t[7],url].join('\n');
+    const steps=apps.length>1?t[1]+' '+help('next'):t[1];
+    const text=['WOW · '+company,name+'  '+handle,apps.map(a=>appNames[a]).join(' · '),help('link')+' '+steps,help('private'),url].join('\n');
     const heading=node('header'),clock=node('time'),brand=node('strong','WOW'),person=node('div'),tags=node('div');
     brand.dir='ltr';clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-label',t[11]);
     heading.append(brand,node('bdi',company),clock);
     person.className='wf-team-person';person.append(node('bdi',name),node('bdi',handle));person.lastChild.dir='ltr';
-    tags.className='wf-team-apps';for(const a of apps){
+    tags.className='wf-team-apps';tags.setAttribute('role','group');tags.setAttribute('aria-label',help('apps'));
+    for(const a of apps){
      const tag=node('span',appNames[a]);tag.prepend(teamIcon(a));tags.append(tag);
     }
     const code=node('div');code.className='wf-team-qr';
@@ -365,13 +390,17 @@
     share.prepend(teamIcon('share'));download.prepend(teamIcon('save'));copy.prepend(teamIcon('copy'));
     actions.append(root.MarkDeviceFiles?.postMessage||root.navigator.share?share:download,copy);
     const privacy=node('small',t[7]);privacy.prepend(teamIcon('lock'));
-    body.append(heading,person,tags,code,node('p',code.hidden?t[7]:t[1]),actions,manual,privacy);
-    if(code.hidden)body.lastChild.remove();
+    body.append(heading,person,tags,code,node('p',help(code.hidden?'link':'scan')+' '+steps),actions,manual,privacy);
     issue.hidden=true;tick();
     if(event)actions.firstChild.focus({preventScroll:true});
-   }catch{if(active())reset(w[27]);}
+   }catch(error){
+    if(!active())return;
+    const code=error?.code;
+    if(code==='NETWORK')reset((hints[lang]||hints.en)[5]);
+    else reset(typeof code==='string'&&/^[A-Z_]+$/.test(code)&&Object.hasOwn(teamHelp,code)?help(code):w[27]);
+   }
   }
-  if(issueNow)generate();
+  if(issueNow)generate();else feedback.textContent=help('ready');
  }
  function mountPairing({container,client,account,lang,issueNow=false}){
   if(root.WFAndroidEdition?.management===true&&account.role!=='owner'&&account.role!=='customer'&&client.issueTeamPairing)

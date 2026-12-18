@@ -46,7 +46,7 @@
     title.dir='auto';card.setAttribute('aria-label',t[0]);card.append(title);
     const count=element('small','wf-poll-total'),status=element('p','wf-poll-feedback');
     status.setAttribute('role','status');count.setAttribute('aria-live','polite');
-    const format=new Intl.NumberFormat(lang),percent=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:0});
+    const format=new Intl.NumberFormat(lang,{numberingSystem:'latn'}),percent=new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'percent',maximumFractionDigits:0});
     let result=message.poll,pending=false;
     const rows=['yes','no'].map((choice,i)=>{
       const button=element('button','wf-poll-option');button.type='button';

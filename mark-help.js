@@ -93,7 +93,7 @@
       pause.textContent=word(playing?.paused?'resume':'pause');pause.disabled=!!playing?.switching;
       stop.hidden=!playing;
       const level=Math.round(100*(settings().speechVolume??1));
-      volumeLabel.textContent=word('volume')+' '+new Intl.NumberFormat(locale,{style:'percent'}).format(level/100);
+      volumeLabel.textContent=word('volume')+' '+new Intl.NumberFormat(locale,{numberingSystem:'latn',style:'percent'}).format(level/100);
       voiceControls.hidden=listen.hidden && pause.hidden && stop.hidden;
     }
     function cancelAudio(message='') {

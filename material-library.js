@@ -86,7 +86,7 @@
     node.append(copy('span','',key)); node.addEventListener('click',event => {if(permission && root.WFAccountAccess && !root.WFAccountAccess.allow(permission)) return; return action(event);}); return node;
   }
   function money(value, currency = 'USD') {
-    try {const amount = cost.amount(value); return amount === null ? '—' : new Intl.NumberFormat(ops.locale(),{style:'currency',currency:cost.currencies.includes(currency) ? currency : 'USD',currencyDisplay:'code',maximumFractionDigits:4}).format(amount);}
+    try {const amount = cost.amount(value); return amount === null ? '—' : new Intl.NumberFormat(ops.locale(),{numberingSystem:'latn',style:'currency',currency:cost.currencies.includes(currency) ? currency : 'USD',currencyDisplay:'code',maximumFractionDigits:4}).format(amount);}
     catch (_) {return '—';}
   }
   function fresh(row) {
@@ -159,7 +159,7 @@
     const linked = saved.filter(row => linkedCount(row) > 0).length;
     const priced = saved.filter(row => {try{return cost.amount(row.unitPrice) !== null;}catch(_){return false;}}).length;
     overview.replaceChildren(...[['library',saved.length],['known',priced],['linked',linked]].map(([key,value]) => {
-      const card = make('div','wf-mat-stat'); card.append(copy('span','',key),make('strong','',new Intl.NumberFormat(ops.locale()).format(value))); return card;
+      const card = make('div','wf-mat-stat'); card.append(copy('span','',key),make('strong','',new Intl.NumberFormat(ops.locale(),{numberingSystem:'latn'}).format(value))); return card;
     }));
     const query = search.value.trim().toLocaleLowerCase();
     const found = currentRows.filter(row => (!query || [row.name,row.unit,row.category].join(' ').toLocaleLowerCase().includes(query)) && (filter !== 'linked' || linkedCount(row) > 0) && (filter !== 'unknown' || cost.missing(row.unitPrice)));
@@ -227,7 +227,7 @@
     let prepared, validation;
     try {prepared = core.prepareMaterial(current.data,current.expectedUpdatedAt);} catch (error) {validation = error;}
     priceUSD.textContent = prepared?.unitPriceUSD == null ? text('unknown') : money(prepared.unitPriceUSD);
-    const quotes = cost.normalizeRates(current.data.rates), number = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(),{maximumFractionDigits:6}).format(value);
+    const quotes = cost.normalizeRates(current.data.rates), number = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(),{numberingSystem:'latn',maximumFractionDigits:6}).format(value);
     ratesText.textContent = '1 USD = ' + number(quotes.usdTry) + ' TRY · ' + number(quotes.usdEur) + ' EUR';
     const unsaved = dirty(current), error = current.error || (unsaved ? validation : null);
     saveButton.disabled = catalogSaving || !unsaved || !!validation; saveButton.setAttribute('aria-busy',String(catalogSaving));

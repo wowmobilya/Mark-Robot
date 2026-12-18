@@ -230,13 +230,13 @@
     }
     count+=newer.size;
     const unread=count>0;
-    const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale()).format(count):'';
+    const notice=unread?text('messages')+' · '+new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(count):'';
     const title=text('title');if(label.textContent!==title)label.textContent=title;
     button.setAttribute('aria-label',[title,notice,missed?text('missed'):''].filter(Boolean).join(' · '));
     if(atHome)button.removeAttribute('title');else button.title=button.getAttribute('aria-label');
     button.dataset.unread=String(unread);button.dataset.missed=String(missed);
     missedBadge.hidden=!missed;
-    badge.hidden=!unread;badge.dataset.dot=String(!count);badge.textContent=count?(count>99?'99+':new Intl.NumberFormat(locale()).format(count)):'';
+    badge.hidden=!unread;badge.dataset.dot=String(!count);badge.textContent=count?(count>99?'99+':new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(count)):'';
     drawHomeAlert(entries);scheduleRooms();
   }
   async function open(){

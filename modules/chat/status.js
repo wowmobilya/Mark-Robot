@@ -34,7 +34,7 @@
   erase:['حذف التعليق','Delete comment','Yorumu sil','Supprimer le commentaire','Удалить комментарий'],
   privacy:['يرى ردّك ناشر الحالة ومالك الشركة فقط','Only the author and company owner see your feedback','Yanıtınızı yalnızca paylaşan kişi ve şirket sahibi görür','Seuls l’auteur et le propriétaire de l’entreprise voient votre réponse','Ваш отзыв видят только автор и владелец компании'],
   saved:['تم الحفظ','Saved','Kaydedildi','Enregistré','Сохранено'],
-  limit:['الحد الأقصى ٥٠٠ حرف','Maximum 500 characters','En fazla 500 karakter','500 caractères maximum','Не более 500 символов'],
+  limit:['الحد الأقصى 500 حرف','Maximum 500 characters','En fazla 500 karakter','500 caractères maximum','Не более 500 символов'],
   empty:['لا توجد حالات هنا الآن','No updates here yet','Henüz durum yok','Aucun statut pour le moment','Здесь пока нет статусов'],
   image:['صورة','Photo','Fotoğraf','Photo','Фото'],
   video:['فيديو','Video','Video','Vidéo','Видео'],
@@ -50,8 +50,8 @@
   send:['نشر الحالة','Post status','Durumu paylaş','Publier','Опубликовать'],
   posting:['جارٍ نشر الحالة…','Posting status…','Paylaşılıyor…','Publication…','Публикация…'],
   posted:['نُشرت الحالة','Status posted','Durum paylaşıldı','Statut publié','Статус опубликован'],
-  invalid:['اختر ملفًا مدعومًا حتى ٢٠ ميغابايت','Choose a supported file up to 20 MB','En fazla 20 MB boyutunda desteklenen bir dosya seçin','Choisissez un fichier compatible de 20 Mo maximum','Выберите поддерживаемый файл до 20 МБ'],
-  quota:['بلغت حد نشر الحالات خلال ٢٤ ساعة. حاول لاحقًا.','You reached the 24-hour posting limit. Try again later.','24 saatlik paylaşım sınırına ulaştınız. Daha sonra tekrar deneyin.','Limite de publication sur 24 h atteinte. Réessayez plus tard.','Лимит публикаций за 24 часа исчерпан. Попробуйте позже.'],
+  invalid:['اختر ملفًا مدعومًا حتى 20 ميغابايت','Choose a supported file up to 20 MB','En fazla 20 MB boyutunda desteklenen bir dosya seçin','Choisissez un fichier compatible de 20 Mo maximum','Выберите поддерживаемый файл до 20 МБ'],
+  quota:['بلغت حد نشر الحالات خلال 24 ساعة. حاول لاحقًا.','You reached the 24-hour posting limit. Try again later.','24 saatlik paylaşım sınırına ulaştınız. Daha sonra tekrar deneyin.','Limite de publication sur 24 h atteinte. Réessayez plus tard.','Лимит публикаций за 24 часа исчерпан. Попробуйте позже.'],
   refresh:['تحديث','Refresh','Yenile','Actualiser','Обновить'],
   retry:['إعادة المحاولة','Retry','Tekrar dene','Réessayer','Повторить'],
   failed:['تعذّر إتمام الطلب. تحقق من الاتصال أو الصلاحيات.','Request failed. Check your connection or access.','İşlem başarısız. Bağlantınızı veya yetkinizi kontrol edin.','Échec de la demande. Vérifiez votre connexion ou vos droits.','Не удалось выполнить запрос. Проверьте подключение или права доступа.'],
@@ -222,7 +222,7 @@
   if(!scoped||memory?.actor!==actor||memory.until<=Date.now())forget();
   const lang=String(value(language)||'ar').split('-')[0],index=languages.indexOf(lang);
   const t=key=>words[key][index<0?1:index];
-  const clock=new Intl.DateTimeFormat(index<0?'en':lang,{hour:'2-digit',minute:'2-digit'});
+  const clock=new Intl.DateTimeFormat(index<0?'en':lang,{numberingSystem:'latn',hour:'2-digit',minute:'2-digit'});
   const time=date=>Number.isFinite(Date.parse(date))?clock.format(new Date(date)):'';
   const dialog=el('dialog'),opener=document.activeElement===document.body&&present?document.querySelector('.wf-chat-dock [data-tab=rooms]'):document.activeElement;
   dialog.id='wow-chat-status';dialog.className='wow-status';dialog.dir=lang==='ar'?'rtl':'ltr';dialog.lang=lang;
@@ -331,7 +331,7 @@
    label.append(icon(key),el('span',null,t(key)));return label;
   }
   function lifetime(){
-   const duration=new Intl.NumberFormat(index<0?'en':lang,{style:'unit',unit:'hour',unitDisplay:'long'}).format(hours);
+   const duration=new Intl.NumberFormat(index<0?'en':lang,{numberingSystem:'latn',style:'unit',unit:'hour',unitDisplay:'long'}).format(hours);
    const hint=el('small','ttl',t('ttl')+' '+duration);hint.prepend(icon('time'));return hint;
   }
   function visibleItems(){return items.filter(item=>live(item)&&(filter==='all'||item.category===filter));}

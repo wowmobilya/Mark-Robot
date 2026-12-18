@@ -70,7 +70,7 @@
       if (signature === previous) return; previous = signature;
       for(const view of chatViews.splice(0))view?.dispose?.();
       list.replaceChildren();
-      const formatter = new Intl.DateTimeFormat(locale(), {dateStyle:'medium', timeStyle:'short'});
+      const formatter = new Intl.DateTimeFormat(locale(), {numberingSystem:'latn',dateStyle:'medium', timeStyle:'short'});
       for (const item of state.entries) {
         const row = node('li'), name = node('h3'), detail = node('p'), time = node('time'); name.textContent = item.title; detail.textContent = item.body;
         row.lang = item.language; row.dir = item.language === 'ar' ? 'rtl' : 'ltr';
@@ -101,7 +101,7 @@
       let badge=button.querySelector('.wf-unread-count');
       if(!badge){badge=node('span','wf-unread-count');button.append(badge);}
       const count=state.entries.filter(item=>!item.read).length;
-      badge.textContent=count?new Intl.NumberFormat(locale()).format(count):'';badge.hidden=!count;
+      badge.textContent=count?new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(count):'';badge.hidden=!count;
       button.setAttribute('aria-label',[button.title,badge.textContent].filter(Boolean).join(' · '));
     }; draw(push.getSnapshot()); push.subscribe(draw);
     if (root.MutationObserver) new root.MutationObserver(() => draw(push.getSnapshot())).observe(doc.documentElement, {attributes:true, attributeFilter:['lang']});

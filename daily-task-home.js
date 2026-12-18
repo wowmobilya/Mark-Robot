@@ -81,8 +81,8 @@
     dueAt = Number.isFinite(target) && target > Date.now() ? target : null;
     if (clockLocale !== lang) {
       clockLocale = lang;
-      clockDigits = new Intl.NumberFormat(lang, {minimumIntegerDigits:2,useGrouping:false});
-      clockDays = new Intl.RelativeTimeFormat(lang, {numeric:'always'});
+      clockDigits = new Intl.NumberFormat(lang, {numberingSystem:'latn',minimumIntegerDigits:2,useGrouping:false});
+      clockDays = new Intl.RelativeTimeFormat(lang, {numberingSystem:'latn',numeric:'always'});
     }
     countdown.hidden = dueAt === null;
     countdown.setAttribute('aria-label', label);
@@ -105,12 +105,12 @@
     if (!visible) {
       showNext(null, '');
       metricValues.forEach(node => set(node, ''));
-      setProgress(0, 0, words.ar[8], new Intl.NumberFormat('ar'));
+      setProgress(0, 0, words.ar[8], new Intl.NumberFormat('ar',{numberingSystem:'latn'}));
       setClock(null, 'ar', words.ar[9]);
       return;
     }
     const lang = document.documentElement.lang || 'ar', labels = words[lang] || words.en;
-    const number = new Intl.NumberFormat(lang);
+    const number = new Intl.NumberFormat(lang,{numberingSystem:'latn'});
     set(title, labels[0]);
     metricLabels.forEach((node, index) => set(node, labels[index + 1]));
     set(open.lastElementChild, labels[6]);
@@ -137,7 +137,7 @@
       agenda.sort((a,b) => a.rank - b.rank || (a.task.dueDate || '9999').localeCompare(b.task.dueDate || '9999') ||
         (a.task.dueTime || '24:00').localeCompare(b.task.dueTime || '24:00') || priorityOf(a.task) - priorityOf(b.task));
       const first = agenda[0];
-      const clock = Number.isFinite(first?.at) ? new Intl.DateTimeFormat(lang, {hour:'numeric',minute:'2-digit',...(first.task.dueDate === today ? {} : {day:'numeric',month:'short'})}).format(first.at) : '';
+      const clock = Number.isFinite(first?.at) ? new Intl.DateTimeFormat(lang, {numberingSystem:'latn',hour:'numeric',minute:'2-digit',...(first.task.dueDate === today ? {} : {day:'numeric',month:'short'})}).format(first.at) : '';
       if (first) {
         const context = first.late ? labels[2] : clock ? labels[4] : '';
         showNext(first.task, [first.task.title, clock].filter(Boolean).join(' · '),

@@ -588,7 +588,7 @@
     const [back, forward] = labels[lang] || labels.en;
     previous.setAttribute('aria-label', back);
     next.setAttribute('aria-label', forward);
-    const format = new Intl.NumberFormat(lang);
+    const format = new Intl.NumberFormat(lang,{numberingSystem:'latn'});
     pageNumber.textContent = format.format(activePage + 1) + ' / ' + format.format(pages);
     empty.hidden = matchingItems.length !== 0;
   }
@@ -726,7 +726,7 @@
   });
   let layoutQueued=false,lastLayoutRoot='',formattedLanguage,numberFormat;
   function localNumber(value){
-    if(formattedLanguage!==root.lang){formattedLanguage=root.lang;numberFormat=new Intl.NumberFormat(root.lang);}
+    if(formattedLanguage!==root.lang){formattedLanguage=root.lang;numberFormat=new Intl.NumberFormat(root.lang,{numberingSystem:'latn'});}
     return numberFormat.format(value);
   }
   function layoutRootState(){return [root.lang,isRail()].join('|');}
@@ -1130,7 +1130,7 @@
       [...(heading?.childNodes||[])].filter(node=>node!==position).map(node=>node.textContent||'').join(' ').trim();
     const title=local || headingText ||
       ({dashboard:{ar:'الرئيسية',en:'Home',tr:'Ana sayfa',fr:'Accueil',ru:'Главная'},cashboxes:{ar:'صناديق العملات',en:'Currency boxes',tr:'Para kasaları',fr:'Caisses',ru:'Кассы'}}[active.id.slice(5)]?.[lang]) || active.id.slice(5).replaceAll('-',' ');
-    const format=new Intl.NumberFormat(({ar:'ar-SY',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'}[lang]||'en-US'),{useGrouping:false});
+    const format=new Intl.NumberFormat(({ar:'ar-SY',tr:'tr-TR',fr:'fr-FR',ru:'ru-RU'}[lang]||'en-US'),{numberingSystem:'latn',useGrouping:false});
     position.textContent=title+' · '+format.format(number)+' / '+format.format(pages.length);
     position.title=position.textContent;
     if(active===dashboard&&wordmark){

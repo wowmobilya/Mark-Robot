@@ -102,9 +102,9 @@
       status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
       sheet.append(toolbar,status,main);body.append(sheet);
       sheet.lang=language();sheet.dir=language()==='ar'?'rtl':'ltr';
-      const money=new Intl.NumberFormat(language(),{style:'currency',currency:'USD'});
-      const date=new Intl.DateTimeFormat(language(),{dateStyle:'medium'});
-      const stamp=new Intl.DateTimeFormat(language(),{dateStyle:'short',timeStyle:'short'});
+      const money=new Intl.NumberFormat(language(),{numberingSystem:'latn',style:'currency',currency:'USD'});
+      const date=new Intl.DateTimeFormat(language(),{numberingSystem:'latn',dateStyle:'medium'});
+      const stamp=new Intl.DateTimeFormat(language(),{numberingSystem:'latn',dateStyle:'short',timeStyle:'short'});
       const fmt=(v,time=false)=>{
         if(!v)return '—';
         const value=new Date(/^\d{4}-\d\d-\d\d$/.test(v)?v+'T00:00:00':v);

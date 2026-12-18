@@ -78,7 +78,7 @@
     const stats = summarize(order.lines);
     if (!stats) return;
     const words = Object.hasOwn(labels, lang) ? labels[lang] : labels.en;
-    const number = new Intl.NumberFormat(words === labels.en ? 'en' : lang).format;
+    const number = new Intl.NumberFormat(words === labels.en ? 'en' : lang,{numberingSystem:'latn'}).format;
     const make = (tag, text) => {
       const node = host.ownerDocument.createElement(tag);
       if (text != null) node.textContent = text;

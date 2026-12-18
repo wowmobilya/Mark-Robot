@@ -207,7 +207,7 @@
     function cancelRead(){
       reading?.abort();reading=null;reload.disabled=false;
     }
-    const time=iso=>new Intl.DateTimeFormat(language(),{dateStyle:'short',timeStyle:'short'}).format(new Date(iso));
+    const time=iso=>new Intl.DateTimeFormat(language(),{numberingSystem:'latn',dateStyle:'short',timeStyle:'short'}).format(new Date(iso));
     const person=row=>{
       const name=node('span','wf-worker-name');
       name.append(node('bdi','',row.name));

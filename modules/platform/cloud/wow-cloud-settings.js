@@ -133,7 +133,7 @@
     if(client.getSnapshot().authenticated)for(const field of Object.values(fields))field.value='';
     input.password='';if(input.setupToken)input.setupToken='';
   }
-  function formatted(value){if(!value)return text('never');const date=new Date(value);if(!Number.isFinite(date.getTime()))return text('never');try{return new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeStyle:'short'}).format(date);}catch(_){return date.toLocaleString();}}
+  function formatted(value){if(!value)return text('never');const date=new Date(value);if(!Number.isFinite(date.getTime()))return text('never');try{return new Intl.DateTimeFormat(lang(),{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'}).format(date);}catch(_){return date.toLocaleString(undefined,{numberingSystem:'latn'});}}
   function bindEngine(){const engine=root.WFCloudSyncEngine;if(engine===engineRef)return;engineUnsubscribe?.();engineRef=engine;engineUnsubscribe=engine?.subscribe?.(()=>{updateStatus();notify();})||null;}
   async function exportConflict(batchId){
     if(!engineRef?.exportConflict)throw Object.assign(Error('SYNC_UNAVAILABLE'),{code:'SYNC_UNAVAILABLE'});

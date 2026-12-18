@@ -73,7 +73,7 @@
   function translator(dict,getLanguage){return key=>dict[key]?.[Math.max(0,locales.indexOf(getLanguage()))]??key;}
   function humanBytes(size,lang='en'){
     const units=['B','KiB','MiB','GiB'];let n=Number(size)||0,i=0;while(n>=1024&&i<3){n/=1024;i++;}
-    return new Intl.NumberFormat(lang,{maximumFractionDigits:i?1:0}).format(n)+' '+units[i];
+    return new Intl.NumberFormat(lang,{numberingSystem:'latn',maximumFractionDigits:i?1:0}).format(n)+' '+units[i];
   }
   const el=(tag,text,cls)=>{const node=root.document.createElement(tag);if(text!==undefined&&text!==null)node.textContent=text;if(cls)node.className=cls;return node;};
   function button(label,click,cls){const e=el('button',label,cls);e.type='button';e.addEventListener('click',click);return e;}

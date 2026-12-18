@@ -198,7 +198,7 @@
     function countLabel(value){
       const locale=lang();
       if(!numberFormat||numberLang!==locale){
-        numberFormat=new Intl.NumberFormat(locale);
+        numberFormat=new Intl.NumberFormat(locale,{numberingSystem:'latn'});
         numberLang=locale;
       }
       return numberFormat.format(value);

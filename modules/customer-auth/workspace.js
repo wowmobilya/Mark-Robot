@@ -182,7 +182,7 @@
     const url=new URL(origin);url.search='';url.username='';url.password='';url.searchParams.set('wf-cloud','employee');url.searchParams.set('workspace',data.workspaceId);url.hash='gallery';
     const label=el('label'),link=el('input');link.type='url';link.readOnly=true;link.value=url.href;link.className='fi';label.append(el('span',t('link')),link);area.append(label);
    }
-   for(const [label,key] of [['accepted','accepted24h'],['failed','failed24h'],['finished','completed24h']])area.append(el('p',t(label)+': '+new Intl.NumberFormat(locale).format(data[key]||0)));
+   for(const [label,key] of [['accepted','accepted24h'],['failed','failed24h'],['finished','completed24h']])area.append(el('p',t(label)+': '+new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(data[key]||0)));
    area.append(el('p',t('deliveryNote')));
   }
   async function load(action='customerAuth.snapshot',payload={}){

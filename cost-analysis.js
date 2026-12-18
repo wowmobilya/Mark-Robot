@@ -122,10 +122,10 @@
     const lang=ops.locale(), app=ops.state();
     const rates=analysis.savedRates(app.settings,quote);
     const result=analysis.analyze(app.products,{...state,locale:lang,rates});
-    const numberFormat=new Intl.NumberFormat(lang);
-    const moneyFormat=new Intl.NumberFormat(lang,{style:'currency',currency:state.currency,currencyDisplay:'code',maximumFractionDigits:2});
-    const percentFormat=new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1});
-    const dateFormat=new Intl.DateTimeFormat(lang,{year:'numeric',month:'short',day:'numeric'});
+    const numberFormat=new Intl.NumberFormat(lang,{numberingSystem:'latn'});
+    const moneyFormat=new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'currency',currency:state.currency,currencyDisplay:'code',maximumFractionDigits:2});
+    const percentFormat=new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'percent',maximumFractionDigits:1});
+    const dateFormat=new Intl.DateTimeFormat(lang,{numberingSystem:'latn',year:'numeric',month:'short',day:'numeric'});
     function dateStamp(value) {
       if (!value) return '';
       const dt=new Date(value); return Number.isFinite(dt.getTime()) ? dateFormat.format(dt) : '';
@@ -144,7 +144,7 @@
       const manual=costs.normalizeRates({usdTry:app.settings?.manualUsdTry,usdEur:app.settings?.manualUsdEur});
       const manuallySet=manual[state.currency==='TRY'?'usdTry':'usdEur']!==null;
       const quoteDate=manuallySet ? '' : dateStamp(quote?.updatedAt);
-      rateNote.textContent=result.rate===null ? text('noRate',{currency:state.currency}) : [text(manuallySet?'manualRate':'savedRate'),`1 USD = ${new Intl.NumberFormat(lang,{maximumSignificantDigits:10}).format(result.rate)} ${state.currency}`,quoteDate].filter(Boolean).join(' · ');
+      rateNote.textContent=result.rate===null ? text('noRate',{currency:state.currency}) : [text(manuallySet?'manualRate':'savedRate'),`1 USD = ${new Intl.NumberFormat(lang,{numberingSystem:'latn',maximumSignificantDigits:10}).format(result.rate)} ${state.currency}`,quoteDate].filter(Boolean).join(' · ');
     }
     const elements=subset.map(row => {
       const tr=make('tr',''), product=make('th','wf-analysis-product');

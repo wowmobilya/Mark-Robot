@@ -155,7 +155,7 @@
     sheet.dataset.surface = preferences.surface;
     sheet.dataset.spacing = preferences.spacing;
     sheet.style.setProperty('--wf-sermon-size', `${preferences.zoom / 100}rem`);
-    view.zoomAmount.textContent = new Intl.NumberFormat(lang(),{style:'percent'}).format(preferences.zoom / 100);
+    view.zoomAmount.textContent = new Intl.NumberFormat(lang(),{numberingSystem:'latn',style:'percent'}).format(preferences.zoom / 100);
     view.zoomMinus.disabled = preferences.zoom === 90;
     view.zoomPlus.disabled = preferences.zoom === 200;
     if (save) try { localStorage.setItem(readerPrefsKey,JSON.stringify(preferences)); } catch {}
@@ -193,7 +193,7 @@
     const link = root.WFFridaySources?.link?.(selection.country,locale);
     const officialLink = officialUrl(link?.url || agency?.url);
     view.location.textContent = [countryName(),selection.region].filter(Boolean).join(' · ');
-    view.date.textContent = new Intl.DateTimeFormat(locale,{timeZone:'UTC',dateStyle:'long'}).format(civilDate(selection.date));
+    view.date.textContent = new Intl.DateTimeFormat(locale,{numberingSystem:'latn',timeZone:'UTC',dateStyle:'long'}).format(civilDate(selection.date));
     view.date.dateTime = selection.date;
     view.sourceLabel.textContent = agency?.kind === 'guidance' ? copy[3] : copy[0];
     view.sourceTitle.textContent = agency?.name?.[locale] || agency?.name?.en || copy[4];

@@ -235,7 +235,7 @@
     const locale=locales.includes(order.locale)?order.locale:'en',L=printWords[locale],en=printWords.en,accent=brandColor(order.buyer?.brandColor);
     const tint='#'+accent.slice(1).match(/../g).map(value=>Math.round(parseInt(value,16)*.06+255*.94).toString(16).padStart(2,'0')).join('');
     const caption=key=>escape(L[key])+(locale==='en'?'':'<small lang="en" dir="ltr">'+escape(en[key])+'</small>');
-    const money=cents=>cents===null?escape(L.unspecified):escape(new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100))+' '+escape(order.currency);
+    const money=cents=>cents===null?escape(L.unspecified):escape(new Intl.NumberFormat(locale,{numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100))+' '+escape(order.currency);
     const image=(source,alt,cls)=>{const safe=labelCore.safeImageSource(source);return safe?'<img class="'+cls+'" src="'+escape(safe)+'" alt="'+escape(alt)+'">':'';};
     // Render an explicit supplier-facing projection, never serialize the source
     // order or sales report into HTML, hidden inputs, QR codes or data attributes.

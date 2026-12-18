@@ -58,7 +58,7 @@
       'На устройстве я обрабатываю только текст, который вы ввели или вставили здесь. Я не просматриваю чаты и файлы компании. Перед облачным анализом проверьте фрагменты и поставщика.'
     ],
     units:[
-      'اكتب قياسًا واحدًا بوحدة واضحة، مثل ١٢٠ × ٦٠ سم. استخدم نفس الوحدة لكل الأبعاد وتجنب فواصل الآلاف.',
+      'اكتب قياسًا واحدًا بوحدة واضحة، مثل 120 × 60 سم. استخدم نفس الوحدة لكل الأبعاد وتجنب فواصل الآلاف.',
       'Enter one measurement such as 120 × 60 cm. Use the same unit for each dimension and omit thousands separators.',
       '120 × 60 cm gibi tek bir ölçü gir. Tüm boyutlarda aynı birimi kullan ve binlik ayırıcı ekleme.',
       'Saisis une seule mesure, par exemple 120 × 60 cm. Utilise une seule unité et évite les séparateurs de milliers.',
@@ -68,7 +68,7 @@
     tasks:['مهام محتملة من نصّك، راجعها قبل إضافتها','Possible tasks from your text. Review before adding','Metnindeki olası görevleri eklemeden önce kontrol et','Tâches possibles à vérifier avant ajout','Проверьте возможные задачи перед добавлением'],
     empty:['الصق النص في سطر جديد بعد طلبك. ما عندي وصول لباقي المحادثة.','Paste your text on a new line after the request. I cannot read the rest of the chat.','İsteğin altına metni yapıştır. Sohbetin geri kalanını okuyamam.','Colle ton texte à la ligne après la demande. Je ne peux pas lire le reste de la conversation.','Вставьте текст со следующей строки. Остальную переписку я не вижу.'],
     none:['ما لقيت مهام واضحة. اكتب كل مهمة بسطر قصير يبدأ بفعل أو بشرطة.','No clear tasks found. Start each short line with an action or a dash.','Belirgin görev bulamadım. Her kısa satıra bir eylemle veya tireyle başla.','Aucune tâche claire. Commence chaque ligne courte par un verbe ou un tiret.','Задачи не найдены. Начните каждую короткую строку с действия или дефиса.'],
-    long:['قسّم النص إلى أجزاء أقصر من ١٨٠٠ محرف.','Split the text into sections under 1,800 characters.','Metni 1800 karakterden kısa parçalara böl.','Découpe le texte en extraits de moins de 1 800 caractères.','Разделите текст на части короче 1800 символов.']
+    long:['قسّم النص إلى أجزاء أقصر من 1800 محرف.','Split the text into sections under 1,800 characters.','Metni 1800 karakterden kısa parçalara böl.','Découpe le texte en extraits de moins de 1 800 caractères.','Разделите текст на части короче 1800 символов.']
   };
 
   // Labeled utterances, shared across locales so a bilingual team may ask in another language.

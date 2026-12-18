@@ -139,7 +139,7 @@
       }
       function refresh(){
         const [start,end]=range(),text=state.value.slice(start,end), langCode=language();
-        const format=new Intl.NumberFormat(langCode);
+        const format=new Intl.NumberFormat(langCode,{numberingSystem:'latn'});
         const words=typeof Intl.Segmenter==='function'
           ? Array.from(new Intl.Segmenter(langCode,{granularity:'word'}).segment(text)).filter(part=>part.isWordLike).length
           : (text.match(/[\p{L}\p{N}]+/gu)||[]).length;

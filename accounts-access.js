@@ -13,6 +13,11 @@
   const sharedEntry=workspaceEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
+    linkManagement:['ربط بالإدارة','Link Management','Yönetime bağla','Lier à Gestion','Связать с управлением'],
+    connectingDevice:['جارٍ التحقق من الربط…','Checking this device…','Cihaz kontrol ediliyor…','Vérification de cet appareil…','Проверяем устройство…'],
+    openManagement:['افتح تطبيق الإدارة وسجّل الدخول كصاحب الشركة، ثم ارجع واضغط «ربط بالإدارة».','Sign in as the owner in Management, then come back and tap Link Management.','Yönetim uygulamasında şirket sahibi olarak oturum açın. Ardından buraya dönüp Yönetime bağla’ya dokunun.','Connectez-vous en tant que propriétaire dans Gestion, puis revenez et touchez « Lier à Gestion ».','Войдите как владелец в приложении управления, вернитесь и нажмите «Связать с управлением».'],
+    retrySignIn:['تعذّر إكمال الربط. تحقّق من الإنترنت ثم افتح التطبيق مجددًا أو أدخل بيانات حسابك.','Could not finish pairing. Check the connection and reopen the app or sign in manually.','Bağlantı tamamlanamadı. İnterneti kontrol edip uygulamayı yeniden açın veya elle giriş yapın.','Vérifiez la connexion, puis rouvrez l’application ou connectez-vous manuellement.','Проверьте соединение, затем откройте приложение снова или войдите вручную.'],
+    checkTeam:['تعذّر ربط هذا التطبيق. تأكد من الإذن مع صاحب الشركة واطلب رمز فريق جديدًا.','Could not link this app. Check access with the owner and ask for a new team code.','Bağlantı kurulamadı. Şirket sahibiyle izni kontrol edin ve yeni bir ekip kodu isteyin.','Liaison impossible. Vérifiez vos droits avec le propriétaire et demandez un nouveau code d’équipe.','Не удалось связать приложение. Уточните доступ у владельца и запросите новый код команды.'],
     subscriptionOwnerHelp:['لمالك الشركة، اختر «اشتراك شركة». بعد الموافقة في إدارة مارك، افتح رابط دعوة المالك أو امسح رمزها لإكمال التفعيل.','Company owners can choose Subscribe. After approval in Mark Admin, open the owner invitation link or scan its QR code to finish setup.','Şirket sahibiyseniz Abonelik’i seçin. Mark Yönetimi onayından sonra sahip davetini açın veya QR kodunu tarayın.','Propriétaire, choisissez Abonnement. Après validation par Mark Admin, ouvrez le lien ou scannez le QR de votre invitation.','Владельцу компании нужно выбрать «Подписка». После одобрения в Mark Admin откройте ссылку приглашения или отсканируйте QR-код.'],
     subscriptionStaffHelp:['طلب الانضمام للعملاء فقط. للموظفين، ينشئ المالك الحساب من «اشتراك الشركة» ثم «إضافة موظف» ويحدّد صلاحيات كل تطبيق.','Join requests are for customers only. For employees, the owner opens Company subscription, chooses Add employee and sets access for each app.','Katılma isteği yalnızca müşteriler içindir. Şirket sahibi, Şirket aboneliği bölümünde Çalışan ekle ile hesap açıp uygulama izinlerini belirler.','La demande d’adhésion est réservée aux clients. Dans Abonnement de l’entreprise, le propriétaire choisit Ajouter un employé et définit les droits par application.','Заявка на вступление предназначена для клиентов. Владелец открывает «Подписка компании», выбирает «Добавить сотрудника» и назначает доступ к приложениям.'],
     subscriptionDeviceHelp:['سجّل بحسابك نفسه في مارك روبوت والمعرض والمحاسبة وWOW CHAT حسب صلاحياتك. لجهاز جديد، يختار المالك «ربط جهاز بحساب موجود» من «اشتراك الشركة». امسح الرمز أو الصق الرابط خلال دقيقتين.','Sign in to Mark Robot, Sales, Accounting and WOW CHAT with the same account where authorized. For a new device, the owner chooses Link a device to an existing account in Company subscription. Scan the QR or paste the link within two minutes.','Mark Robot, Satış, Muhasebe ve WOW CHAT için izinlerinize göre aynı hesabı kullanın. Yeni cihaz için şirket sahibi Şirket aboneliği bölümünden Mevcut hesaba cihaz bağla’yı seçer. İki dakika içinde QR kodunu tarayın veya bağlantıyı yapıştırın.','Utilisez le même compte pour Mark Robot, Ventes, Comptabilité et WOW CHAT selon vos droits. Le propriétaire choisit Associer un appareil à un compte existant dans Abonnement de l’entreprise. Scannez le QR ou collez le lien dans les deux minutes.','Один аккаунт для Mark Robot, продаж, бухгалтерии и WOW CHAT с учётом ваших прав. Владелец выбирает «Привязать устройство к аккаунту» в «Подписка компании». Отсканируйте QR-код или вставьте ссылку в течение двух минут.'],
@@ -168,6 +173,16 @@
   let explicitLockPending=false,resumeChecking=false;
   let lockSurface,loginForm,username,password,submit,status,showPassword,loginTitle,loginIntro,localNote,sessionNote,picker,sessionButton;
   let face,productLine,setupTitle,sessionInfo,userCaption,passwordCaption,submitCaption,cancelCaption,retryButton,retryCaption;
+  let pairButton,pairCaption,pairChecking=false;
+  function updatePairButton(){
+    if(!pairButton)return;
+    const busy=pairChecking&&!loginBusy;
+    pairButton.hidden=loginBusy||!!username.value||!!password.value||lockSurface.hidden||
+      loginForm.hidden||(!busy&&!service?.canPairOnDevice?.());
+    pairButton.disabled=busy;
+    pairCaption.textContent=text(busy?'connectingDevice':'linkManagement');
+    pairButton.setAttribute('aria-busy',String(busy));
+  }
   let statusKey='',translatedLanguage='',deviceCode;
   let approvalMatch='';
   const statusMessage=()=>statusKey?(approvalMatch?'\u2066'+approvalMatch+'\u2069 · ':'')+text(statusKey):'';
@@ -435,6 +450,7 @@
       ar:'المحاسبة · المعرض · الشات',en:'Accounting · Showroom · Chat',tr:'Muhasebe · Mağaza · Sohbet',
       fr:'Comptabilité · Ventes · Chat',ru:'Бухгалтерия · Магазин · Чат'
     })[locale()]||'WOW Management':text(businessEntry?root.WFBusinessApp+'Product':root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(sharedEntry?'entryHelp':'sessionInfo');
+    updatePairButton();
     submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
     showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
     showPassword.title=text(password.type==='password'?'show':'hide');
@@ -632,7 +648,7 @@
       options.setAttribute('aria-expanded',String(expanded));
       options.setAttribute('aria-controls','wowEntrySetup wowEntryUtilities');
       shell.dataset.options=String(expanded);
-      card.hidden=expanded;
+      card.hidden=expanded;updatePairButton();
       setup.hidden=!expanded||!hasSetup;
       utilities.hidden=!expanded;
       gate.setAttribute('aria-labelledby',expanded?'wowEntryOptions':'wfAccountLoginTitle');
@@ -736,6 +752,7 @@
       field.addEventListener('focus',()=>{if(!loginBusy&&!statusKey)pose(state);});
       field.addEventListener('blur',()=>{if(!loginBusy&&!statusKey)pose('idle');});
       field.addEventListener('input',()=>{
+        updatePairButton();
         if(!loginBusy){feedback();field.removeAttribute('aria-invalid');pose(state);}
       });
     }
@@ -767,6 +784,27 @@
       options.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m11-5v5h-5M8 8h2v2H8zm6 0h2v2h-2zm-6 6h2v2H8zm6 0v2h2"/></svg>';
       setup.id='wowEntrySetup';utilities.id='wowEntryUtilities';
       options.append(symbol('arrow'),make('span','wow-entry-caption'));nav.append(options,install);shell.append(nav);
+      if(root.WowOwnerLogin?.postMessage&&remoteMode&&service?.pairOnDevice){
+        pairButton=make('button','wow-link-management');pairButton.type='button';pairButton.hidden=true;
+        pairCaption=make('span');pairButton.append(symbol('retry'),pairCaption);nav.insertBefore(pairButton,install);
+        pairButton.addEventListener('click',()=>{
+          if(!loginBusy&&!pairChecking&&service.canPairOnDevice())service.pairOnDevice().catch(()=>updatePairButton());
+        });
+        root.addEventListener('wow-pairing-state',event=>{
+          pairChecking=event.detail==='checking';updatePairButton();
+          if(lockSurface.hidden||loginBusy||username.value||password.value||loginForm.hidden)return;
+          if(pairChecking&&['openManagement','checkTeam'].includes(statusKey))feedback();
+          if(event.detail==='ownerFailed'){
+            feedback('openManagement');
+            if(!pairButton.hidden&&lockSurface.dataset.entryLayout==='mobile'&&root.innerHeight<=600)
+              nav.scrollIntoView?.({block:'nearest',behavior:'instant'});
+          }
+          if(event.detail==='teamFailed'||event.detail==='checkTeam')feedback('checkTeam','error');
+          if(event.detail==='retrySignIn')feedback('retrySignIn','error');
+        });
+        for(const key of ['online','offline','focus','pageshow'])root.addEventListener(key,updatePairButton);
+        doc.addEventListener('visibilitychange',updatePairButton);
+      }
       username.enterKeyHint='next';password.enterKeyHint='go';
       username.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!password.value){e.preventDefault();password.focus();}});
     }
@@ -888,8 +926,10 @@
     retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
     if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
     else{
-      loginForm.hidden=false;customerAuthSurface?.updateLanguage?.(locale());
-      if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
+      loginForm.hidden=false;updatePairButton();customerAuthSurface?.updateLanguage?.(locale());
+      const notice=service?.pairingNotice?.();
+      if(notice==='retrySignIn'||notice==='checkTeam'){feedback(notice,'error');pose('error');}
+      else if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
       else{
         const offline=remoteMode&&root.navigator?.onLine===false;
         feedback(offline?(root.WFMarkChatApp?'chatOffline':'network'):'');pose('idle');

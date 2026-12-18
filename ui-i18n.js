@@ -9193,7 +9193,7 @@ window.wfItemCount=function(n,language){
  const lang=language||document.documentElement.lang;
  const forms={ar:{one:'منتج',other:'منتجات'},tr:{other:'ürün'},en:{one:'item',other:'items'},fr:{one:'article',other:'articles'},ru:{one:'позиция',few:'позиции',many:'позиций',other:'позиции'}};
  const words=forms[lang]||forms.en;
- return new Intl.NumberFormat(lang).format(n)+' '+(words[new Intl.PluralRules(lang).select(n)]||words.other);
+ return new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(n)+' '+(words[new Intl.PluralRules(lang).select(n)]||words.other);
 };
 window.wfProductColorLabel=function(value,language){
  const lang=language||document.documentElement.lang;

@@ -648,7 +648,7 @@
         history = el('ol', 'ww-path');
       for (const h of record.history || []) {
         const node = record.path?.find(n => n.id === h.nodeId);
-        const event = el('li', '', [node?.label || h.nodeId, h.at ? new Date(h.at).toLocaleString(v.locale()) : ''].filter(Boolean).join(' · '));
+        const event = el('li', '', [node?.label || h.nodeId, h.at ? new Date(h.at).toLocaleString(v.locale(),{numberingSystem:'latn'}) : ''].filter(Boolean).join(' · '));
         if (h.reason) event.append(el('p', 'ww-muted', w('advanceReason') + ' · ' + h.reason));
         history.append(event);
       }

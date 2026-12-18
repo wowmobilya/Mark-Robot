@@ -20,13 +20,14 @@ import java.util.concurrent.Executors;
 public final class BusinessOwnerLogin {
     private static final String NAME = "WowOwnerLogin";
     private static final long LIMIT_MS = 12_000;
+    private static final long FOCUS_GRACE_MS = 350;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Activity activity;
     private final BusinessLoginPolicy policy;
     private WebView bound;
-    private boolean resumed, pendingTeam, busy;
-    private long generation;
+    private boolean resumed, pendingTeam;
+    private volatile Request pending;
 
     public BusinessOwnerLogin(Activity activity) {
         this.activity = activity;
@@ -86,36 +87,85 @@ public final class BusinessOwnerLogin {
     }
 
     private void request(WebView view, JavaScriptReplyProxy frame, boolean teamOnly) {
-        if (busy || !visible(view)) {
+        if (pending != null || !resumed || !trusted(view) || activity.isFinishing() || activity.isDestroyed()) {
             reply(frame, null);
             return;
         }
-        busy = true;
-        long id = ++generation;
-        long deadline = SystemClock.elapsedRealtime() + LIMIT_MS;
-        Runnable timeout = () -> {
-            if (generation == id) {
-                generation++;
-                if (trusted(view)) reply(frame, null);
+        Request request = new Request(view, frame, teamOnly);
+        pending = request;
+        if (visible(view)) {
+            request.start();
+        } else if (!teamOnly && !activity.hasWindowFocus() && view.isAttachedToWindow() && view.isShown()) {
+            // The first page can arrive between onResume and window focus. Hold only
+            // the requesting frame, never a proof. A pause or rebind cancels the wait.
+            main.postDelayed(request.expire, FOCUS_GRACE_MS);
+        } else {
+            request.finish(null);
+        }
+    }
+
+    private final class Request {
+        final WebView view;
+        final JavaScriptReplyProxy frame;
+        final boolean teamOnly;
+        final String page;
+        final long started = SystemClock.elapsedRealtime();
+        final Runnable expire = () -> finish(null);
+        boolean sent;
+
+        Request(WebView view, JavaScriptReplyProxy frame, boolean teamOnly) {
+            this.view = view;
+            this.frame = frame;
+            this.teamOnly = teamOnly;
+            this.page = view.getUrl();
+        }
+
+        void start() {
+            if (pending != this || sent) return;
+            long elapsed = SystemClock.elapsedRealtime() - started;
+            if (elapsed >= FOCUS_GRACE_MS || !visible(view) || !page.equals(view.getUrl())) {
+                finish(null);
+                return;
             }
-        };
-        main.postDelayed(timeout, LIMIT_MS);
-        Context context = activity.getApplicationContext();
-        worker.execute(() -> {
-            String value;
-            try {
-                value = teamOnly ? WowTeamLink.take(context) : WowOwnerDiscovery.discover(context);
-            } catch (RuntimeException denied) {
-                value = null;
-            }
-            String result = value;
-            main.post(() -> {
-                busy = false;
-                main.removeCallbacks(timeout);
-                if (generation != id || !trusted(view)) return;
-                reply(frame, visible(view) && SystemClock.elapsedRealtime() < deadline ? result : null);
+            sent = true;
+            main.removeCallbacks(expire);
+            main.postDelayed(expire, LIMIT_MS - elapsed);
+            Context context = activity.getApplicationContext();
+            worker.execute(() -> {
+                if (pending != this || SystemClock.elapsedRealtime() - started >= LIMIT_MS) return;
+                String value;
+                try {
+                    value = teamOnly ? WowTeamLink.take(context) : WowOwnerDiscovery.discover(context);
+                } catch (RuntimeException denied) {
+                    value = null;
+                }
+                String result = value;
+                main.post(() -> finish(result));
             });
-        });
+        }
+
+        void finish(String result) {
+            if (pending != this) return;
+            pending = null;
+            main.removeCallbacks(expire);
+            if (!trusted(view)) return;
+            if (result != null && visible(view) && page.equals(view.getUrl())
+                    && SystemClock.elapsedRealtime() - started < LIMIT_MS) {
+                try {
+                    if (WowOwnerDiscovery.unlocked(activity)) {
+                        reply(frame, result);
+                        return;
+                    }
+                } catch (RuntimeException unavailable) {
+                    // A profile that cannot be checked must never receive a proof.
+                }
+            }
+            reply(frame, null);
+        }
+    }
+
+    private void cancelRequest() {
+        if (pending != null) pending.finish(null);
     }
 
     public void teamApproved() {
@@ -124,16 +174,18 @@ public final class BusinessOwnerLogin {
     }
 
     public void focused() {
-        if (!pendingTeam || !visible(bound)) return;
+        if (!visible(bound)) return;
+        if (pending != null) pending.start();
+        if (!pendingTeam) return;
         pendingTeam = false;
         bound.evaluateJavascript("window.dispatchEvent(new Event('wow-team-link'));void 0", null);
     }
 
     public void resume() { resumed = true; focused(); }
-    public void pause() { resumed = false; generation++; }
+    public void pause() { resumed = false; cancelRequest(); }
 
     private void unbind() {
-        generation++;
+        cancelRequest();
         if (bound == null) return;
         try {
             WebViewCompat.removeWebMessageListener(bound, NAME);

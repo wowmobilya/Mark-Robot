@@ -78,7 +78,7 @@
  const make=ops.make,route='review-center',bound=[],filters=new Map();
  let shell,list,status,total,more,refreshButton,rows=[],counts=null,filter='all',limit=30,revision=0,historyError=false;
  const fixed=(tag,cls,key)=>{const node=make(tag,cls,text(key));bound.push([node,key]);return node;};
- const format=value=>new Intl.NumberFormat(ops.locale()||'en').format(value);
+ const format=value=>new Intl.NumberFormat(ops.locale()||'en',{numberingSystem:'latn'}).format(value);
  function button(key,action,primary=false,persistent=false){const node=make('button','btn '+(primary?'btn-p':'btn-s'));node.type='button';const permission={history:'history.view',reviewRequest:'history.view',labels:'labels.view',openInvoice:'invoices.view'}[key];if(permission)node.dataset.wfPermission=permission;node.append(persistent?fixed('span','',key):make('span','',text(key)));node.addEventListener('click',action);return node;}
  function currentInvoice(id){return (ops.state().invoices||[]).find(row=>row?.id!=null&&String(row.id)===String(id));}
  function action(row,kind){

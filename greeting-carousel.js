@@ -24,14 +24,14 @@
   const logoTarget = document.getElementById('wfGreetingLogoImage');
   const identityLogo = document.getElementById('wfSidebarLogo');
   const words = {
-    ar: ['إينغول، بورصة', 'المطر خلال ٧ أيام', 'جارٍ تحديث الطقس…', 'الطقس غير متاح الآن', 'مارك ربوت', 'مم'],
+    ar: ['إينغول، بورصة', 'المطر خلال 7 أيام', 'جارٍ تحديث الطقس…', 'الطقس غير متاح الآن', 'مارك ربوت', 'مم'],
     tr: ['İnegöl, Bursa', '7 günlük yağmur', 'Hava durumu yükleniyor…', 'Hava durumu şu an alınamıyor', 'Mark Robot', 'mm'],
     en: ['İnegöl, Bursa', '7-day rain forecast', 'Updating weather…', 'Weather unavailable', 'Mark Robot', 'mm'],
     fr: ['İnegöl, Bursa', 'Pluie sur 7 jours', 'Météo en cours…', 'Météo indisponible', 'Mark Robot', 'mm'],
     ru: ['Инегёль, Бурса', 'Дождь на 7 дней', 'Загрузка погоды…', 'Погода недоступна', 'Mark Robot', 'мм'],
   };
   const weatherWords = {
-    ar:{conditions:['صحو','غائم جزئيًا','غائم','ضباب','أمطار','ثلوج','عواصف رعدية'],forecast:'المطر المتوقع · ٧ أيام',stale:'آخر توقّع محفوظ'},
+    ar:{conditions:['صحو','غائم جزئيًا','غائم','ضباب','أمطار','ثلوج','عواصف رعدية'],forecast:'المطر المتوقع · 7 أيام',stale:'آخر توقّع محفوظ'},
     tr:{conditions:['Açık','Parçalı bulutlu','Bulutlu','Sisli','Yağmurlu','Karlı','Gök gürültülü'],forecast:'Beklenen yağmur · 7 gün',stale:'Son kaydedilen tahmin'},
     en:{conditions:['Clear','Partly cloudy','Cloudy','Fog','Rain','Snow','Thunderstorms'],forecast:'Expected rain · 7 days',stale:'Last saved forecast'},
     fr:{conditions:['Ciel dégagé','Partiellement nuageux','Nuageux','Brouillard','Pluie','Neige','Orages'],forecast:'Pluie prévue · 7 jours',stale:'Dernière prévision enregistrée'},
@@ -181,7 +181,7 @@
   function syncPager() {
     const locale = document.documentElement.lang || 'ar';
     const text = carouselWords[locale] || carouselWords.en;
-    const number = new Intl.NumberFormat(locale);
+    const number = new Intl.NumberFormat(locale,{numberingSystem:'latn'});
     pager.setAttribute('aria-label', text.pages);
     const action = (playbackWords[locale] || playbackWords.en)[autoplayEnabled() ? 1 : 0];
     playback.setAttribute('aria-label', action);
@@ -286,9 +286,9 @@
       if(typeof stamp!=='string'||!stamp.startsWith(date+'T')||!/^([01]\d|2[0-3]):00$/.test(stamp.slice(11)))return;
       slots.set(Number(stamp.slice(11,13)),index);
     });
-    const percent=new Intl.NumberFormat(locale,{style:'percent'});
-    const temp=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
-    const time=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
+    const percent=new Intl.NumberFormat(locale,{numberingSystem:'latn',style:'percent'});
+    const temp=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:0});
+    const time=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
     const timeLabel=hour=>time.format(Date.UTC(2000,0,1,hour));
     function chance(index){const value=hourly?.precipitation_probability?.[index];return Number.isFinite(value)&&value>=0&&value<=100?value:null;}
     const probabilities=Array.from({length:24},(_,hour)=>chance(slots.get(hour)));
@@ -319,8 +319,8 @@
     const [place,,pending,unavailable,,unit]=words[locale]||words.en;
     if(!forecast){detail.body.textContent=failed?unavailable:pending;return;}
     const daily=forecast.daily,i=Math.max(0,daily.time.indexOf(selectedDate)),date=daily.time[i];
-    const format=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
-    const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'full',timeZone:'Europe/Istanbul'}).format(dateForDay(date));
+    const format=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:1});
+    const dateLabel=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'full',timeZone:'Europe/Istanbul'}).format(dateForDay(date));
     const mm=rainForDay(daily,i),[type,code]=weatherType(daily.weather_code?.[i]);
     const conditions=weatherWords[locale]||weatherWords.en;
     const create=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
@@ -339,7 +339,7 @@
     for(const [field,index] of [['sunrise',6],['sunset',7]]){
       const value=daily[field]?.[i];if(typeof value!=='string'||!value.startsWith(date+'T'))continue;
       const wallTime=new Date(value+'Z');
-      if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
+      if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{numberingSystem:'latn',hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
     }
     panel.append(heading,create('p',description),metrics,hourlySection(create,locale,date,conditions),weatherCredit.cloneNode(true));
     detail.body.replaceChildren(panel);
@@ -361,12 +361,12 @@
     const totals=forecast.daily.time.map((_,i)=>rainForDay(forecast.daily,i));
     const peak=Math.max(...totals),peakDay=forecast.daily.time[totals.indexOf(peak)];
     const phase=forecast.current.is_day===1?dayCopy[1]:forecast.current.is_day===0?dayCopy[2]:'';
-    const peakLabel=new Intl.DateTimeFormat(locale,{weekday:'long',timeZone:'Europe/Istanbul'}).format(dateForDay(peakDay));
-    const weekly=peak?dayCopy[8].replace('{day}',peakLabel).replace('{mm}',new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(peak)+' '+unit):dayCopy[9];
+    const peakLabel=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',weekday:'long',timeZone:'Europe/Istanbul'}).format(dateForDay(peakDay));
+    const weekly=peak?dayCopy[8].replace('{day}',peakLabel).replace('{mm}',new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:1}).format(peak)+' '+unit):dayCopy[9];
     weatherStatus.textContent=[condition,phase,weekly,failed?labels.stale:''].filter(Boolean).join(' · ');
     weatherLegend.textContent = labels.forecast + ' (' + unit + ')';
-    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'Europe/Istanbul' });
+    const format = new Intl.NumberFormat(locale, {numberingSystem:'latn', maximumFractionDigits: 1 });
+    const weekday = new Intl.DateTimeFormat(locale, {numberingSystem:'latn', weekday: 'short', timeZone: 'Europe/Istanbul' });
     const degrees = document.createElement('bdi');
     degrees.textContent = format.format(Math.round(forecast.current.temperature_2m)) + ' °C';
     temperature.replaceChildren(weatherIcon(type),degrees);

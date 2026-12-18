@@ -12,8 +12,8 @@
     day: ['Date', 'التاريخ', 'Tarih', 'Date', 'Дата'],
     allDays: ['All days', 'كل الأيام', 'Tüm günler', 'Toutes', 'Все дни'],
     today: ['Today', 'اليوم', 'Bugün', 'Aujourd’hui', 'Сегодня'],
-    week: ['Last 7 days', 'آخر ٧ أيام', 'Son 7 gün', '7 derniers jours', 'Последние 7 дней'],
-    month: ['Last 30 days', 'آخر ٣٠ يومًا', 'Son 30 gün', '30 derniers jours', 'Последние 30 дней'],
+    week: ['Last 7 days', 'آخر 7 أيام', 'Son 7 gün', '7 derniers jours', 'Последние 7 дней'],
+    month: ['Last 30 days', 'آخر 30 يومًا', 'Son 30 gün', '30 derniers jours', 'Последние 30 дней'],
     sender: ['Sender', 'المُرسِل', 'Gönderen', 'Expéditeur', 'Отправитель'],
     allSenders: ['All senders', 'كل المُرسِلين', 'Herkes', 'Tous', 'Все'],
     exact: ['Exact phrase', 'العبارة المطابقة', 'Tam ifade', 'Expression exacte', 'Точная фраза'],
@@ -423,9 +423,9 @@
       const dialog = element('dialog', 'wf-thread-reader');
       const state = {
         roomId: data.roomId, lang: locale, dialog, trigger, t, limit: pageSize, cache: new WeakMap(),
-        time: new Intl.DateTimeFormat(locale, {hour: 'numeric', minute: '2-digit'}),
-        dayFormat: new Intl.DateTimeFormat(locale, {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}),
-        number: new Intl.NumberFormat(locale), collator: new Intl.Collator(locale)
+        time: new Intl.DateTimeFormat(locale, {numberingSystem:'latn',hour: 'numeric', minute: '2-digit'}),
+        dayFormat: new Intl.DateTimeFormat(locale, {numberingSystem:'latn',weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'}),
+        number: new Intl.NumberFormat(locale,{numberingSystem:'latn'}), collator: new Intl.Collator(locale)
       };
       current = state;
       dialog.lang = locale;

@@ -197,7 +197,7 @@
     filename.textContent=selected?.name || '';
     if (selected) {
       const unit=selected.size>=1048576 ? 2 : selected.size>=1024 ? 1 : 0;
-      fileSize.textContent=new Intl.NumberFormat(language()||'en',{maximumFractionDigits:1}).format(selected.size/(1024**unit))+' '+['B','KB','MB'][unit];
+      fileSize.textContent=new Intl.NumberFormat(language()||'en',{numberingSystem:'latn',maximumFractionDigits:1}).format(selected.size/(1024**unit))+' '+['B','KB','MB'][unit];
     } else fileSize.textContent='';
     filename.title=selected?.name || '';
     for(const b of panel.querySelectorAll('[data-device-action="open"],[data-device-action="share"],[data-device-action="download"]'))b.disabled=!selected;

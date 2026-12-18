@@ -124,12 +124,12 @@
     const details=element('div'),values=element('div'),actions=element('div');
     values.className='wf-reward-values';actions.className='wf-reward-actions';
     if(amount){
-      const money=lang==='ar'?new Intl.NumberFormat(lang).format(amount)+' دولار':
-        new Intl.NumberFormat(lang,{style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount);
+      const money=lang==='ar'?new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(amount)+' دولار':
+        new Intl.NumberFormat(lang,{numberingSystem:'latn',style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount);
       values.append(element('bdi',money));
     }
     if(event.delta){
-      const points=element('bdi'),change=element('bdi',new Intl.NumberFormat(lang,{signDisplay:'exceptZero'}).format(event.delta));
+      const points=element('bdi'),change=element('bdi',new Intl.NumberFormat(lang,{numberingSystem:'latn',signDisplay:'exceptZero'}).format(event.delta));
       change.dir='ltr';points.append(change,' '+text('points'));values.append(points);
     }
     details.append(element('strong',text(title)),values);

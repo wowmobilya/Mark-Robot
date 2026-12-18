@@ -71,7 +71,7 @@
   function catalog() {
     const grid = byId('prGrid'); if (!grid) return;
     const products = new Map((state().products || []).map(product => [String(product.id), product]));
-    const priceFormat = new Intl.NumberFormat(language(), {
+    const priceFormat = new Intl.NumberFormat(language(), {numberingSystem:'latn',
       style: 'currency', currency: 'USD', currencyDisplay: 'code', minimumFractionDigits: 2, maximumFractionDigits: 2
     });
     for (const card of grid.querySelectorAll('.pr-card-new')) {

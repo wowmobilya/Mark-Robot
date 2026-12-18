@@ -3,7 +3,8 @@
  --wf-turn-time:110ms;
  --wf-turn-opacity:.86;
  --wf-panel-start:translateY(4px);
- --wf-turn-ease:cubic-bezier(.18,.72,.28,1);
+ --wf-turn-ease:cubic-bezier(.22,1,.36,1);
+ --wf-surface-ease:var(--wf-turn-ease);
  --wf-window-time:185ms;
  --wf-window-close:145ms;
  --wf-window-start:translateY(12px);
@@ -14,7 +15,7 @@
  --wf-appearance-step:35ms;
  --wf-drawer-open:220ms;
  --wf-drawer-close:165ms;
- --wf-drawer-ease:cubic-bezier(.22,.72,.25,1);
+ --wf-drawer-ease:var(--wf-surface-ease);
 }
 html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-edition="management"],[data-wf-chat-app]) {
  --wf-panel-start:translateY(2px);
@@ -22,13 +23,13 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  --wf-settings-shift:translateY(6px);
  --wf-settings-open:125ms;
  --wf-settings-close:90ms;
- --wf-turn-time:90ms;
+ --wf-turn-time:170ms;
  --wf-appearance-time:100ms;
  --wf-appearance-step:0ms;
- --wf-window-time:125ms;
- --wf-window-close:100ms;
- --wf-drawer-open:135ms;
- --wf-drawer-close:100ms;
+ --wf-window-time:200ms;
+ --wf-window-close:160ms;
+ --wf-drawer-open:220ms;
+ --wf-drawer-close:160ms;
 }
 @keyframes wf-turn-in {
  from {opacity:var(--wf-turn-opacity);transform:var(--wf-panel-start);}
@@ -83,20 +84,20 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  ) {animation:wf-turn-in var(--wf-turn-time) var(--wf-turn-ease)!important;}
  html:not([data-wf-motion="reduced"]) body :is(
    dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog,#wfDevDialog)
- ) {animation:wf-slide-in-bottom var(--wf-window-time) var(--wf-turn-ease)!important;}
+ ) {animation:wf-slide-in-bottom var(--wf-window-time) var(--wf-surface-ease)!important;}
 
  html:not([data-wf-motion="reduced"]) body .modal-ov {
   --wf-modal-time:var(--wf-window-close);
-  transition:opacity var(--wf-modal-time) var(--wf-turn-ease);
+  transition:opacity var(--wf-modal-time) var(--wf-surface-ease);
  }
  html:not([data-wf-motion="reduced"]) body .modal-ov.open {--wf-modal-time:var(--wf-window-time);}
  html:not([data-wf-motion="reduced"]) body .modal-ov > .modal {
-  transition:transform var(--wf-modal-time) var(--wf-turn-ease);
+  transition:transform var(--wf-modal-time) var(--wf-surface-ease);
  }
 
  html:not([data-wf-motion="reduced"]) body :is(#wfSettingsDialog[open],#platform-page-settings:not([hidden])) {
   transform-origin:50% 0;
-  animation:wf-window-in var(--wf-window-time) var(--wf-turn-ease)!important;
+  animation:wf-window-in var(--wf-window-time) var(--wf-surface-ease)!important;
  }
  html:not([data-wf-motion="reduced"]) body #platform-page-settings>h2 {animation:none;}
  html:not([data-wf-motion="reduced"]) body .platform-side-drawer:not([hidden]) {
@@ -109,7 +110,7 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
    --wf-native-time:var(--wf-window-close);
    opacity:0;
    translate:0 8px;
-   transition:opacity var(--wf-native-time) var(--wf-turn-ease),translate var(--wf-native-time) var(--wf-turn-ease),
+   transition:opacity var(--wf-native-time) var(--wf-surface-ease),translate var(--wf-native-time) var(--wf-surface-ease),
      display var(--wf-native-time) allow-discrete,overlay var(--wf-native-time) allow-discrete;
   }
   html:not([data-wf-motion="reduced"]) body dialog[open]:not(.cad-room-viewer,.wf-designer-view,.wf-calling-panel,#wfSettingsDialog,#wfDevDialog) {
@@ -358,20 +359,23 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
 /* Animate only the glyph, keeping the button, focus and hit area stationary. */
 @media screen and (prefers-reduced-motion:no-preference) {
  :where(html[data-wf-chat-app],html[data-wow-edition="management"],html[data-mark-app="accounting"],html[data-mark-app="showroom"]):not([data-wf-motion="reduced"])
- :where(.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"])
- > :is(.bnav-icon,.nav-icon,svg) {
-   transition:scale 125ms var(--wf-turn-ease);
+ :where(.wow-entry-nav button,.wf-heading-row button,.wf-header-controls button,.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"])
+ > :is(.bnav-icon,.nav-icon,svg),
+ html:not([data-wf-motion=reduced]) :is(.platform-menu-button,.platform-section-link,.platform-drawer-close):not(:disabled,[aria-disabled=true]) > :is(.platform-nav-icon,svg) {
+   transition:scale 160ms cubic-bezier(.22,1,.36,1);
    transform-origin:center;
  }
  :where(html[data-wf-chat-app],html[data-wow-edition="management"],html[data-mark-app="accounting"],html[data-mark-app="showroom"]):not([data-wf-motion="reduced"])
- :where(.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"]):active
- > :is(.bnav-icon,.nav-icon,svg) {
-   scale:.91;
+ :where(.wow-entry-nav button,.wf-heading-row button,.wf-header-controls button,.bnav-btn,.nav-item,.wf-chat-back,.wf-chat-head button,.wf-chat-inbox-heading button,.wf-chat-sidebar-tools button,.wf-chat-more-tools button,#wfSettingsDialog button,.tab-btn,.mk-action):not(:disabled,[aria-disabled="true"]):active
+ > :is(.bnav-icon,.nav-icon,svg),
+ html:not([data-wf-motion=reduced]) :is(.platform-menu-button,.platform-section-link,.platform-drawer-close):not(:disabled,[aria-disabled=true]):active > :is(.platform-nav-icon,svg) {
+   scale:.94;
    transition-duration:55ms;
  }
 }
 
 @media screen {
+  :where(.wow-entry-nav button,.platform-menu-button,.platform-section-link,.platform-drawer-close,.platform-drawer-link,.wf-directory-person) {touch-action:manipulation;}
   /* Native tap feedback also works with motion disabled. Avoid gesture
      surfaces such as the photo viewer, recording button and call slider. */
   html:is([data-wf-chat-app],[data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom])
@@ -419,5 +423,99 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
   html[data-wf-chat-app] #page-chat .wf-chat-rooms > button.wf-chat-room {
     content-visibility:auto;
     contain-intrinsic-block-size:auto 76px;
+  }
+}
+
+/* The local Chat shell has no cached rows on its first launch. Keep the
+   placeholder decorative, with a bounded pulse that also stops on retry. */
+@media screen {
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms[aria-busy=true] > .wf-chat-loading:empty {
+    --wf-placeholder:var(--border,#dfe7e9);
+    position:relative;
+    block-size:228px;
+    box-sizing:border-box;
+    overflow:hidden;
+    opacity:.6;
+    background:radial-gradient(circle at var(--wf-placeholder-x,25px) 38px,var(--wf-placeholder) 24px,transparent 25px) 0 0/100% 76px repeat-y;
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat-loading:empty:dir(rtl) {
+    --wf-placeholder-x:calc(100% - 25px);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms[aria-busy=true] > .wf-chat-loading:empty::before,
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms[aria-busy=true] > .wf-chat-loading:empty::after {
+    content:"";
+    position:absolute;
+    inset-inline-start:64px;
+    inset-block-start:22px;
+    inline-size:35%;
+    block-size:11px;
+    border-radius:8px;
+    background:var(--wf-placeholder);
+    box-shadow:0 76px var(--wf-placeholder),0 152px var(--wf-placeholder);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms[aria-busy=true] > .wf-chat-loading:empty::after {
+    inset-block-start:44px;
+    inline-size:56%;
+    opacity:.75;
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes wf-placeholder-pulse {from{opacity:.45}to{opacity:.86}}
+  html:not([data-wf-motion=reduced]) #page-chat .wf-chat-rooms[aria-busy=true] > .wf-chat-loading:not([role=status]) {
+    animation:wf-placeholder-pulse 780ms ease-in-out 150ms alternate 4;
+  }
+
+  /* One shadow per scrolling pane. No scroll listener or per-row animation. */
+  @supports (timeline-scope:--wf-inbox) and (animation-timeline:--wf-inbox) and (animation-range:0px 32px) {
+    @keyframes wf-scroll-depth {from {opacity:0}to {opacity:1}}
+    html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(.wf-chat-side,.wf-call-directory-page) {
+      timeline-scope:--wf-inbox;
+    }
+    html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(.wf-chat-rooms,.wf-directory-scroll) {
+      scroll-timeline:--wf-inbox block;
+    }
+    html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(.wf-chat-sidebar-tools,.wf-call-directory-head) {
+      position:relative;
+    }
+    html[data-wf-chat-app]:not([data-wf-motion=reduced]) :is(.wf-chat-sidebar-tools,.wf-call-directory-head)::after {
+      content:"";
+      pointer-events:none;
+      position:absolute;
+      inset-inline:0;
+      inset-block-start:100%;
+      block-size:6px;
+      background:linear-gradient(rgb(9 27 34 / 11%),transparent);
+      opacity:0;
+      animation:wf-scroll-depth auto linear both;
+      animation-timeline:--wf-inbox;
+      animation-range:0px 32px;
+    }
+  }
+}
+@media screen {
+  /* Limit containment to collapsed picker buttons with reserved avatar space.
+     Message timelines and expanded records must retain their measured sizes. */
+  @supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 62px) {
+    .wf-directory-people > button.wf-directory-person:nth-child(n+9):not(:focus) {
+      content-visibility:auto;
+      contain-intrinsic-block-size:auto 62px;
+    }
+  }
+}
+/* Zero-velocity spring k=520, c=42, m=.8. A single normalized curve,
+   sampled every 10ms, avoids per-frame JS and supports native reversal. */
+@supports (animation-timing-function:linear(0,1)) {
+  :root {--wf-surface-ease:linear(0,0.0279,0.0944,0.1803,0.2735,0.3662,0.4539,0.5344,0.6065,0.67,0.7252,0.7728,0.8134,0.8479,0.877,0.9015,0.922,0.9391,0.9533,0.9652,0.975,0.9831,0.9899,0.9954,1)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .mk-queue h2::view-transition-group(root) {
+    animation:none;
+    pointer-events:none;
+  }
+  .mk-queue h2::view-transition-old(root),
+  .mk-queue h2::view-transition-new(root) {
+    animation-duration:170ms;
+    animation-timing-function:var(--wf-turn-ease);
+    pointer-events:none;
   }
 }

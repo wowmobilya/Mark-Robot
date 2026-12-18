@@ -387,7 +387,7 @@
     try{Promise.resolve(action(event)).catch(reason=>reportError(reason,callId));}
     catch(reason){reportError(reason,callId);}};return b;
   };
-  const timestamp=value=>new Date(value||Date.now()).toLocaleString(locale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const timestamp=value=>new Date(value||Date.now()).toLocaleString(locale(),{numberingSystem:'latn',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   let effectsPanel=false,moreTools=false;
   const glyphs={
    replyCaller:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M7 9h10M7 13h6"/>',
@@ -552,7 +552,7 @@
      const when=new Date(item.endedAt||item.createdAt);
      if(Number.isFinite(when.getTime())){
       time.title=time.textContent;
-      time.textContent=when.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
+      time.textContent=when.toLocaleTimeString(locale(),{numberingSystem:'latn',hour:'2-digit',minute:'2-digit'})+(item.status==='completed'?' · '+duration(item.durationSeconds||0):'');
      }
     }
     chip.append(icon,name,time);callbackAction(chip,item);row.append(chip);return row;
@@ -1361,7 +1361,7 @@
     }
     if(showMute && typeof manager.setVoicePreset==='function' && root.AudioWorkletNode){
      const voiceLabels={
-      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري','بنت ١ · مشرق','صوت شاب','بنت ٢ · ناعم'],
+      ar:['تغيير صوتي','صوتي الطبيعي','دافئ','ناعم','طفولي','عميق','مشرق','هادئ','حاد','جهوري','بنت 1 · مشرق','صوت شاب','بنت 2 · ناعم'],
       en:['Voice effects','Natural voice','Warm','Soft','Youthful','Deep','Bright','Calm','High','Rich','Feminine 1 · bright','Young masculine voice','Feminine 2 · soft'],
       tr:['Ses efektleri','Doğal ses','Sıcak','Yumuşak','Genç','Derin','Parlak','Sakin','Tiz','Gür','Kadın 1 · parlak','Genç erkek sesi','Kadın 2 · yumuşak'],
       fr:['Effets vocaux','Voix naturelle','Chaleureuse','Douce','Jeune','Grave','Claire','Calme','Aiguë','Riche','Féminine 1 · claire','Voix masculine jeune','Féminine 2 · douce'],

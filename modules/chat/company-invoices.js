@@ -24,9 +24,9 @@
   function mount({body,api,allowed,lang,signal}){
     const index=Math.max(0,languages.indexOf(String(typeof lang==='function'?lang():lang).split('-')[0]));
     const locale=languages[index],t=key=>labels[key][index];
-    const amount=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
-    const date=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
-    const count=new Intl.NumberFormat(locale),lifetime=new AbortController();
+    const amount=new Intl.NumberFormat(locale,{numberingSystem:'latn',minimumFractionDigits:2,maximumFractionDigits:2});
+    const date=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'medium',timeZone:'UTC'});
+    const count=new Intl.NumberFormat(locale,{numberingSystem:'latn'}),lifetime=new AbortController();
     const events={signal:lifetime.signal};
     const node=(tag,cls,text)=>{
       const el=body.ownerDocument.createElement(tag);

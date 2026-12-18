@@ -108,11 +108,11 @@
   const page = ops.register({id:route, parent:'purchase-planner', icon:'review', onEnter:enter, onLanguage:() => {if(initialized) render();}});
   const idOf = id => String(id ?? '');
   const orderNow = () => index.find(row => row.id === selected)?.order;
-  const number = value => Number.isSafeInteger(value) ? value.toLocaleString(locale()) : t('unknown');
+  const number = value => Number.isSafeInteger(value) ? value.toLocaleString(locale(),{numberingSystem:'latn'}) : t('unknown');
   function date(value, withTime=false) {
     if (!value) return '';
     const time = new Date(withTime ? value : value + 'T12:00:00');
-    return Number.isFinite(time.getTime()) ? time.toLocaleString(locale(), withTime ? {dateStyle:'medium',timeStyle:'short'} : {dateStyle:'medium'}) : t('unknown');
+    return Number.isFinite(time.getTime()) ? time.toLocaleString(locale(), {...(withTime ? {dateStyle:'medium',timeStyle:'short'} : {dateStyle:'medium'}),numberingSystem:'latn'}) : t('unknown');
   }
   function button(action, key, handler, primary=false) {
     const node = make('button','btn '+(primary?'btn-p':'btn-s'),t(key));

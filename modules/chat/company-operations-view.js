@@ -48,10 +48,10 @@
     const doc=host.ownerDocument;
     const language=lang();
     const t=key=>text(key,language);
-    const dateFormat=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeZone:'UTC'});
-    const readFormat=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'});
-    const monthFormat=new Intl.DateTimeFormat(language,{month:'long',year:'numeric',timeZone:'UTC'});
-    const countFormat=new Intl.NumberFormat(language);
+    const dateFormat=new Intl.DateTimeFormat(language,{numberingSystem:'latn',dateStyle:'medium',timeZone:'UTC'});
+    const readFormat=new Intl.DateTimeFormat(language,{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'});
+    const monthFormat=new Intl.DateTimeFormat(language,{numberingSystem:'latn',month:'long',year:'numeric',timeZone:'UTC'});
+    const countFormat=new Intl.NumberFormat(language,{numberingSystem:'latn'});
     const monthParts=new Intl.DateTimeFormat('en',{timeZone:'Europe/Istanbul',year:'numeric',month:'numeric'}).formatToParts(new Date());
     const parts=Object.fromEntries(monthParts.map(({type,value})=>[type,value]));
     const months=Array.from({length:13},(_,i)=>new Date(Date.UTC(Number(parts.year),Number(parts.month)-1-i,1)));

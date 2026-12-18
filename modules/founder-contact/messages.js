@@ -35,7 +35,7 @@
     const key=scope();
     if(!key||typeof request!=='function'||typeof founder!=='boolean')return null;
     const w=copy[lang]||copy.en;
-    const dates=new Intl.DateTimeFormat(copy[lang]?lang:'en',{dateStyle:'short',timeStyle:'short'});
+    const dates=new Intl.DateTimeFormat(copy[lang]?lang:'en',{numberingSystem:'latn',dateStyle:'short',timeStyle:'short'});
     let live=true,thread=null;
     const active=()=>live&&scope()===key;
     const calls=root.WFFounderCalls?.mount({request,scope,lang,founder,openMessages:open});

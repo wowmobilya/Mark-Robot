@@ -104,7 +104,7 @@
     return (!management||session()?.actor.role==='owner')&&!!root.WFAccounts?.mountCompany&&access.can('accounts.edit')&&access.can('settings.view')&&access.appAllowed(surface);
   }
   const date=value=>value&&Number.isFinite(Date.parse(value))?
-    new Intl.DateTimeFormat(lang(),{dateStyle:'medium'}).format(new Date(value)):'';
+    new Intl.DateTimeFormat(lang(),{numberingSystem:'latn',dateStyle:'medium'}).format(new Date(value)):'';
   let live=null;
   function open(app=surface,showDevices=false){
     const context=session();

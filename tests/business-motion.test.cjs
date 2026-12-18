@@ -24,7 +24,8 @@ for(const app of ['accounting','showroom','chat','management']){
   test(app+' cancels route motion on a second tap without moving the target',()=>{
     const f=fixture(app);
     f.api.enterPage(f.element);
-    assert.equal(f.native[0].opts.duration,90);
+    assert.equal(f.native[0].opts.duration,170);
+    assert.equal(f.native[0].opts.easing,'cubic-bezier(0.22,1,0.36,1)');
     assert.equal(f.native[0].frames.opacity[0],.94);
     for(let i=0;i<10;i++)f.api.enterPage(f.element);
     assert.equal(f.timers.size,0);assert.equal(f.native.length,1);
@@ -159,4 +160,28 @@ test('glyph handoff uses a single geometry read and ignores hidden icons',()=>{
   f.document.hidden=true;
   assert.equal(f.api.glyphBox(icon),null);
   assert.equal(reads,2);
+});
+
+test('an old native caption cannot replace a later selection, even after skip or reduced motion',async()=>{
+  const f=fixture('accounting'),updates=[];
+  let skipped=0;
+  f.element.textContent='First';
+  f.element.startViewTransition=update=>{
+    updates.push(update);
+    return {ready:Promise.resolve(),finished:new Promise(()=>{}),skipTransition(){skipped++;}};
+  };
+  f.api.turnCaption(f.element,'Next');
+  f.api.turnCaption(f.element,'Last');
+  updates[0]();
+  assert.equal(f.element.textContent,'Last');
+  assert.equal(skipped,1);
+  f.api.turnCaption(f.element,'Active');
+  f.media.matches=true;f.media.changed();
+  assert.equal(f.element.textContent,'Active');
+  f.api.turnCaption(f.element,'Quiet');updates[1]();
+  assert.equal(f.element.textContent,'Quiet');
+  assert.equal(skipped,2);
+  f.media.matches=false;f.element.startViewTransition=()=>{throw Error('unsupported');};
+  f.api.turnCaption(f.element,'Fallback');
+  assert.equal(f.element.textContent,'Fallback');
 });

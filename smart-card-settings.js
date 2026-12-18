@@ -177,7 +177,7 @@
   }
   function drawPreview() {
     if (!draft) return;
-    const number=new Intl.NumberFormat(root.lang||'ar');
+    const number=new Intl.NumberFormat(root.lang||'ar',{numberingSystem:'latn'});
     pageName.textContent=t(previewPage)+' · '+number.format(draft.visible.indexOf(previewPage)+1)+' / '+number.format(draft.visible.length);
     preview.dataset.density=draft.density; next.disabled=draft.visible.length<2;
   }
@@ -202,7 +202,7 @@
     for (const [id,{arrows}] of rows) ['up','down'].forEach((action,i)=>{
       const name=t(action)+' · '+t(id); arrows[i].title=name; arrows[i].setAttribute('aria-label',name);
     });
-    const number=new Intl.NumberFormat(root.lang||'ar');
+    const number=new Intl.NumberFormat(root.lang||'ar',{numberingSystem:'latn'});
     Array.from(interval.options,option=>{option.textContent=number.format(Number(option.value));});
     draw();
   }

@@ -253,7 +253,7 @@
   function date(value, empty = 'unknownActor') {
     if (!value) return t(empty);
     const parsed = new Date(value);
-    return Number.isFinite(parsed.getTime()) ? new Intl.DateTimeFormat(lang(), {dateStyle:'medium',timeStyle:'short'}).format(parsed) : t(empty);
+    return Number.isFinite(parsed.getTime()) ? new Intl.DateTimeFormat(lang(), {numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'}).format(parsed) : t(empty);
   }
   function dateInput(value) {
     if (!value) return '';
@@ -295,7 +295,7 @@
     for (const action of ['view','edit','print']) {
       const count = sections().filter(section => permissions.includes(section.id + '.' + action)).length;
       const metric = make('span', 'wf-account-metric');
-      metric.append(make('b', '', new Intl.NumberFormat(lang()).format(count)), make('span', '', actionText(action)));
+      metric.append(make('b', '', new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(count)), make('span', '', actionText(action)));
       container.append(metric);
     }
   }
@@ -329,7 +329,7 @@
         if (!['current','all'].includes(statusFilter) && statusOf(account) !== statusFilter) return false;
         return !needle || [account.name,account.username,account.department].some(value => String(value || '').toLocaleLowerCase(lang()).includes(needle));
       }).sort((a,b) => (a.status === 'deleted') - (b.status === 'deleted') || String(a.name).localeCompare(String(b.name),lang()));
-      list.replaceChildren(); count.textContent = t('title') + ' · ' + new Intl.NumberFormat(lang()).format(rows.length);
+      list.replaceChildren(); count.textContent = t('title') + ' · ' + new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(rows.length);
       for (const account of rows.slice(0,listLimit)) {
         const row = make('article','wf-account-row'); row.setAttribute('role','listitem'); row.dataset.accountId = account.id;
         const identity = make('div','wf-account-row-identity');
@@ -513,7 +513,7 @@
     const metrics=make('div','wf-account-preview-metrics');
     for (const action of actions()) {
       const count=sections().filter(section=>granted.includes(section.id+'.'+action.id)).length;
-      const item=make('div'); item.append(make('strong','',new Intl.NumberFormat(lang()).format(count)),make('span','',actionText(action.id)));metrics.append(item);
+      const item=make('div'); item.append(make('strong','',new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(count)),make('span','',actionText(action.id)));metrics.append(item);
     }
     container.append(metrics);
     const allowed=make('div','wf-account-allowed'); let any=false;

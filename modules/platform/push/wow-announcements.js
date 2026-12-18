@@ -31,11 +31,11 @@
     function assertAuthorized(expected){if(account()!==expected)throw Object.assign(Error('AUTH_REQUIRED'),{code:'AUTH_REQUIRED',local:true});}
     function render(){
       const language=Object.hasOwn(copy,locale())?locale():'ar',w=copy[language];
-      title.textContent=w[0];badge.hidden=!unread;badge.textContent=w[6]+' '+new Intl.NumberFormat(language).format(unread);
+      title.textContent=w[0];badge.hidden=!unread;badge.textContent=w[6]+' '+new Intl.NumberFormat(language,{numberingSystem:'latn'}).format(unread);
       status.textContent=failed?w[2]:loaded&&!entries.length?w[1]:'';
       retry.textContent=w[3];retry.hidden=!failed;more.textContent=w[4];more.hidden=!cursor;
       retry.disabled=more.disabled=!!flight||reading;
-      const date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'});
+      const date=new Intl.DateTimeFormat(language,{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'});
       list.replaceChildren();
       for(const item of entries){
         const row=el('li'),time=el('time'),heading=el('h3',item.title),body=el('p',item.body);

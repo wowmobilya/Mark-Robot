@@ -56,7 +56,7 @@
     today:['اليوم','Bugün','Today','Aujourd’hui','Сегодня'],
     overdue:['متأخرة عن الموعد','Gecikmiş','Overdue','En retard','Просрочено'],
     upcoming:['قادمة','Yaklaşan','Upcoming','À venir','Предстоящие'],
-    week:['خلال ٧ أيام','Önümüzdeki 7 gün','Next 7 days','7 prochains jours','Ближайшие 7 дней'],
+    week:['خلال 7 أيام','Önümüzdeki 7 gün','Next 7 days','7 prochains jours','Ближайшие 7 дней'],
     linkFilter:['نوع الربط','Bağlantı türü','Record link','Lien au dossier','Тип связи'],
     sort:['الترتيب','Sıralama','Sort by','Trier par','Сортировка'],
     smart:['الأهم الآن','Şimdi en önemli','What needs attention','À traiter en priorité','Что требует внимания'],
@@ -70,7 +70,7 @@
     selectMode:['تحديد مهام','Görev seç','Select tasks','Sélectionner des tâches','Выбрать задачи'],
     stopSelection:['إنهاء التحديد','Seçimi bitir','End selection','Fin de la sélection','Завершить выбор'],
     selectVisible:['تحديد المعروض','Görünenleri seç','Select shown tasks','Sélectionner les tâches affichées','Выбрать видимые задачи'],
-    selectFirstBatch:['تحديد أول ١٠٠ مهمة','İlk 100 görevi seç','Select first 100 tasks','Sélectionner les 100 premières tâches','Выбрать первые 100 задач'],
+    selectFirstBatch:['تحديد أول 100 مهمة','İlk 100 görevi seç','Select first 100 tasks','Sélectionner les 100 premières tâches','Выбрать первые 100 задач'],
     selectedTasks:['المهام المحددة','Seçili görevler','Selected tasks','Tâches sélectionnées','Выбранные задачи'],
     reschedule:['تغيير الموعد','Tarihi değiştir','Reschedule','Replanifier','Перенести срок'],
     batchAction:['إجراء على المحدد','Seçim işlemi','Selection action','Action sur la sélection','Действие с выбранными задачами'],
@@ -635,7 +635,7 @@
     const rescheduling=ui.batchAction.value==='reschedule';
     const reason=rescheduling&&targets.some(row=>row.remind)?'batchReminder':
       rescheduling&&targets.some(row=>row.status!=='open')?'batchOpenOnly':'';
-    const count=new Intl.NumberFormat(ops.locale()).format(targets.length);
+    const count=new Intl.NumberFormat(ops.locale(),{numberingSystem:'latn'}).format(targets.length);
     const choices=renderedRows.slice(0,100);
     batchBar.hidden=!active;batchBar.setAttribute('aria-label',t('batchAction'));
     ui.selectedTotal.textContent=t('selectedTasks')+' · '+count;
@@ -723,7 +723,7 @@
       return;
     }
     ui.metrics.hidden=resultBar.hidden=false;
-    const format=new Intl.NumberFormat(locales.includes(ops.locale())?ops.locale():'en');
+    const format=new Intl.NumberFormat(locales.includes(ops.locale())?ops.locale():'en',{numberingSystem:'latn'});
     for(const [key,{control,count}] of metrics){
       const target=metricFilters[key],value=format.format(summary[key]);
       if(count.textContent!==value)count.textContent=value;

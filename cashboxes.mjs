@@ -110,7 +110,7 @@ function mountSales() {
     const lang=S.lang || 'ar', copy=words[lang] || words.en;
     list.setAttribute('aria-label',copy[0]);
     const regionNames=new Intl.DisplayNames([lang],{type:'currency'});
-    const format=new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+    const format=new Intl.NumberFormat(lang,{numberingSystem:'latn',maximumFractionDigits:2});
     const cells=[];
     for(const [code,row] of WOWStatementCore.salesByCurrency(S.invoices || [])){
       const cell=document.createElement('div'), label=document.createElement('dt'), amount=document.createElement('dd');

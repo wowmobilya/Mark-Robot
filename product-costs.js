@@ -159,8 +159,8 @@
   }
   const dirty = model => snapshot(model.data) !== model.baseline;
   const selectedModel = () => { const item = product(); return item ? modelFor(item) : null; };
-  const money = (value, code = 'USD') => value === null || value === undefined ? '—' : new Intl.NumberFormat(ops.locale(), {style:'currency', currency:code, currencyDisplay:'code', maximumFractionDigits:2}).format(value);
-  const percent = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(), {style:'percent', maximumFractionDigits:1}).format(value);
+  const money = (value, code = 'USD') => value === null || value === undefined ? '—' : new Intl.NumberFormat(ops.locale(), {numberingSystem:'latn',style:'currency', currency:code, currencyDisplay:'code', maximumFractionDigits:2}).format(value);
+  const percent = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(), {numberingSystem:'latn',style:'percent', maximumFractionDigits:1}).format(value);
   function errorText(error) {
     return text(({MATERIAL_INCOMPLETE:'incomplete', INVALID_AMOUNT:'invalidAmount', INVALID_RATE:'invalidRate', INVALID_CURRENCY:'invalidRate', MISSING_PRODUCT:'missingProduct', MATERIAL_LINK_MISMATCH:'libraryMissing', MATERIAL_PRICE_UNKNOWN:'libraryUnknown', MATERIAL_UNIT_CHANGED:'libraryUnitChanged'})[error?.code] || 'saveError');
   }
@@ -389,7 +389,7 @@
       }
       return card;
     }));
-    const quotes = core.normalizeRates(model.data.rates), format = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(), {maximumFractionDigits:6}).format(value);
+    const quotes = core.normalizeRates(model.data.rates), format = value => value === null ? '—' : new Intl.NumberFormat(ops.locale(), {numberingSystem:'latn',maximumFractionDigits:6}).format(value);
     rateText.textContent = '1 USD = ' + format(quotes.usdTry) + ' TRY · ' + format(quotes.usdEur) + ' EUR';
     const unsaved = dirty(model);
     saveButton.disabled = model.saving || !unsaved || !!validation; saveButton.setAttribute('aria-busy', String(model.saving));
@@ -404,7 +404,7 @@
     else if (unsaved) message.textContent = text('draft');
     else if (item.costing?.updatedAt) {
       const date = new Date(item.costing.updatedAt);
-      message.textContent = Number.isNaN(date.getTime()) ? text('saved') : text('savedAt', {date:new Intl.DateTimeFormat(ops.locale(), {dateStyle:'medium', timeStyle:'short'}).format(date)});
+      message.textContent = Number.isNaN(date.getTime()) ? text('saved') : text('savedAt', {date:new Intl.DateTimeFormat(ops.locale(), {numberingSystem:'latn',dateStyle:'medium', timeStyle:'short'}).format(date)});
     } else message.textContent = text('unknown');
     cleanLabels();
   }

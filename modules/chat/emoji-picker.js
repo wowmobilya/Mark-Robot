@@ -112,7 +112,7 @@
       grid.scrollTop=0;
       pager.hidden=pages<=1;
       previous.disabled=page===0;next.disabled=page===pages-1;
-      number.textContent=new Intl.NumberFormat(locale).format(page+1)+' / '+new Intl.NumberFormat(locale).format(pages);
+      number.textContent=new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(page+1)+' / '+new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(pages);
       status.hidden=!failed&&items.length>0;
       status.textContent=failed?t('failed'):items.length?'':t('empty');
       retry.hidden=!failed;

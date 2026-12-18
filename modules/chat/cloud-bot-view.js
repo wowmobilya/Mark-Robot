@@ -10,7 +10,7 @@
     deviceHelp:['حلّ مشكلة الصوت','Fix call audio','Arama sesini düzelt','Dépanner le son','Проблемы со звуком'],
     deviceHelpDraft:['ليش الصوت عم يقطع بالمكالمة؟','Why does call audio cut out?','Aramada ses neden kesiliyor?','Pourquoi le son se coupe pendant un appel ?','Почему пропадает звук при звонке?'],
     deviceMeasure:['تحويل المقاسات','Convert sizes','Ölçüleri dönüştür','Convertir les mesures','Перевести размеры'],
-    deviceMeasureDraft:['حوّل ١٢٠ × ٦٠ سم','Convert 120 × 60 cm','120 × 60 cm dönüştür','Convertis 120 × 60 cm','Переведи 120 × 60 см'],
+    deviceMeasureDraft:['حوّل 120 × 60 سم','Convert 120 × 60 cm','120 × 60 cm dönüştür','Convertis 120 × 60 cm','Переведи 120 × 60 см'],
     deviceSummary:['لخّص نصًا','Summarize text','Metni özetle','Résumer un texte','Сжать текст'],
     deviceSummaryDraft:['لخّص النص التالي','Summarize this text','Bu metni özetle','Résume ce texte','Сделай краткое резюме'],
     deviceTasks:['استخراج المهام','Extract tasks','Görevleri çıkar','Extraire les tâches','Выделить задачи'],
@@ -552,7 +552,7 @@
       return {sources:[...urls.values()],ranges};
     }
     function sourceLink(source,inline){
-      const number=new Intl.NumberFormat(language()).format(source.number);
+      const number=new Intl.NumberFormat(language(),{numberingSystem:'latn'}).format(source.number);
       const link=el('a',inline?`[${number}]`:source.title,inline?'wf-chat-cloud-citation':'');
       link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.dir='auto';
       if(inline)link.setAttribute('aria-label',`${t('sources')} ${number} · ${source.title}`);

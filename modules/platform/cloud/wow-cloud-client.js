@@ -912,6 +912,14 @@
     // The native provider authenticates the caller's package and signer. No
     // password, Management session or URL is passed to the sibling WebView.
     let issuing=false,signingOutGeneration=-1;
+    // A fresh installation can arrive before Android grants focus or before the
+    // network is ready. Only retry discovery. A redeemed ticket is never replayed.
+    let pairingBusy=false,readingTeam=false,teamPending=false,ownerClaimed=false,initialPairingError=null,manualEntry=false,ownerResumeCount=0,lastDiscovery=-Infinity;
+    const pairingState=()=>!pairingBusy&&!teamPending&&!ownerClaimed&&canDiscover(false,true)&&
+      root.document.documentElement.dataset.wfAccountState==='locked';
+    const notifyPairing=phase=>{
+      try{root.dispatchEvent?.(new root.CustomEvent('wow-pairing-state',{detail:phase}));}catch{}
+    };
     const hexProof=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
     function pairingProof(value,teamOnly=false){
       if(value?.team===true&&hexProof(value.tokenHash)&&hexProof(value.phone)&&Object.keys(value).length===3)
@@ -972,30 +980,38 @@
       return uuid(account.id)&&!['owner','customer'].includes(account.role)&&Array.isArray(view.allowedApps)&&permits(view,target)&&
         routes[target].some(route=>copyPolicy?.canRoute?.(account,route)===true);
     }
-    function emptyLogin(){
+    function emptyLogin(teamOnly=false){
       const element=id=>root.document.getElementById?.('wfAccount'+id);
       const lock=element('Lock'),form=element('LoginForm'),user=element('LoginUsername'),password=element('LoginPassword');
+      if(!teamOnly&&(form?.closest?.('.wf-login-card')?.hidden||form?.closest?.('[data-options="true"]')||
+        root.document.querySelector?.('dialog[open]')))return false;
       return lock&&!lock.hidden&&lock.dataset.unavailable!=='true'&&form&&!form.hidden&&form.getAttribute('aria-busy')!=='true'&&
         user?.value===''&&password?.value===''&&!user.readOnly&&!password.readOnly;
     }
     function canDiscover(teamOnly=false,fromLink=false){
       const state=root.document?.documentElement?.dataset.wfAccountState;
       return (teamOnly?teamTarget:freshTarget)&&target===nativeTarget()&&!root.location.search&&!root.location.hash&&
-        root.document?.visibilityState==='visible'&&(state==='checking'||fromLink&&state==='locked'&&emptyLogin())&&
+        root.document?.visibilityState==='visible'&&(state==='checking'||fromLink&&state==='locked'&&emptyLogin(teamOnly))&&
         root.navigator.onLine!==false&&typeof root.WowOwnerLogin?.postMessage==='function'&&
         typeof root.WFInstallation?.proof==='function'&&typeof root.crypto?.randomUUID==='function'&&
         !session&&!memberTag&&!savedAccess&&!ownerEntry&&connection!=='checking'&&
         (teamOnly||!automaticMember&&!lastError&&generation===0)&&freshInstallation(teamOnly);
     }
     async function discoverLogin(teamOnly=false,fromLink=false){
-      let result,timer,finish,controller,stopped=false;
+      let result,timer,finish,controller,stopped=false,redeemingOwner=false;
       const bridge=root.WowOwnerLogin,expected=generation;
       const stop=()=>{stopped=true;finish?.(null);controller?.abort();};
+      // Do not collect or persist field values. Even typing then clearing a
+      // password while we wait transfers control to manual sign-in.
+      const input=event=>{
+        if(event.target?.id==='wfAccountLoginUsername'||event.target?.id==='wfAccountLoginPassword')stop();
+      };
       const checkPairing=()=>{
-        if(stopped||generation!==expected||bridge!==root.WowOwnerLogin||!canDiscover(teamOnly,fromLink))throw failure('ACCESS_DENIED',403);
+        if(stopped||redeemingOwner&&teamPending||generation!==expected||bridge!==root.WowOwnerLogin||!canDiscover(teamOnly,fromLink))throw requestCancelled();
       };
       try{
         root.addEventListener?.('pagehide',stop);
+        root.document.addEventListener?.('input',input,true);
         root.document.addEventListener?.('visibilitychange',stop);
         const proof=await new Promise(resolve=>{
           finish=resolve;
@@ -1008,9 +1024,17 @@
         });
         clearTimeout(timer);bridge.onmessage=null;
         if(!proof)return snapshot();
+        redeemingOwner=!proof.team;
         checkPairing();
         controller=new root.AbortController();
-        timer=setTimeout(stop,10000);
+        timer=setTimeout(()=>{
+          // Unlike a voluntary cancellation, a stalled exchange needs a visible
+          // recovery path. Never retry a proof whose consumption is unknown.
+          if(!stopped&&generation===expected&&!teamPending&&!session)
+            initialPairingError=redeemingOwner?'retrySignIn':'checkTeam';
+          stop();
+        },10000);
+        ownerClaimed=true;
         const payload=proof.team?{app:target,tokenHash:proof.tokenHash,phone:proof.phone}:proof;
         // The installation store can stall independently of fetch. Release
         // the login form on timeout even if that store is not yet available.
@@ -1034,6 +1058,8 @@
         workspaceHint=result.workspaceId;memberKey=keyForMember(workspaceHint);employeeEntry=true;
         saveMemberLogin();
       }catch(error){
+        if(!stopped&&generation===expected&&ownerClaimed&&!teamPending&&!session)
+          initialPairingError=redeemingOwner?'retrySignIn':'checkTeam';
         if(generation===expected&&(result||error?.status===403||error?.status===401))requireManualLogin();
         if(result)void discardReturnedSession(result);
         if(!session)resumedDevice=false;
@@ -1041,6 +1067,7 @@
         clearTimeout(timer);
         try{bridge.onmessage=null;}catch{}
         root.removeEventListener?.('pagehide',stop);
+        root.document.removeEventListener?.('input',input,true);
         root.document.removeEventListener?.('visibilitychange',stop);
       }
       return snapshot();
@@ -1189,7 +1216,7 @@
           try{root.sessionStorage?.removeItem(REMOTE_OWNER_KEY);}catch{}
           const handoff=takeEnrolledSession();
           if(configured&&handoff)return resumeEnrolledOwner(handoff);
-          if(canDiscover())return discoverLogin();
+          if(canDiscover()){lastDiscovery=now();return discoverLogin();}
           if(!freshTarget&&canDiscover(true)&&root.localStorage.getItem(manualOnly)==='signed-out')return discoverLogin(true);
           return configured?recoverMember():snapshot();
         }
@@ -1202,21 +1229,54 @@
       return recoverLinkedOwner();
     })();
     ready.then(()=>{if(session)enrollCopies();}).catch(()=>{});
+    // The native bridge has one reply slot. A confirmed team QR takes priority
+    // over a fresh-owner lookup, including when it arrives while offline.
+    async function pairOnDevice(explicit=false){
+      await ready;
+      if(pairingBusy||session||!teamTarget)return false;
+      const team=teamPending;
+      if(team?!canDiscover(true,true):!pairingState())return false;
+      if(!team&&!explicit){
+        if(manualEntry||ownerResumeCount>=2||now()-lastDiscovery<11000)return false;
+        ownerResumeCount++;lastDiscovery=now();
+      }
+      readingTeam=team;
+      if(team)teamPending=false;
+      initialPairingError=null;
+      pairingBusy=true;
+      notifyPairing('checking');
+      try{
+        await discoverLogin(team,true);
+        if(session)enrollCopies();
+        return !!session;
+      }finally{
+        pairingBusy=readingTeam=false;
+        notifyPairing(session?'ready':teamPending?'idle':team?'teamFailed':
+          initialPairingError||(explicit&&!ownerClaimed?'ownerFailed':'idle'));
+        if(teamPending&&!session)void pairOnDevice().catch(()=>{});
+      }
+    }
     if(teamTarget){
-      // Serialize on the bridge's one callback. A confirmed QR can arrive
-      // while startup is still awaiting the initial native response.
-      let queued=false;
-      root.addEventListener?.('wow-team-link',async()=>{
-        if(queued)return;
-        queued=true;
-        try{
-          await ready;
-          if(canDiscover(true,true)){
-            await discoverLogin(true,true);
-            if(session)enrollCopies();
-          }
-        }catch{}finally{queued=false;}
+      const manualInput=event=>{
+        if(!session&&['wfAccountLoginUsername','wfAccountLoginPassword'].includes(event.target?.id))manualEntry=true;
+      };
+      root.document?.addEventListener?.('input',manualInput,true);
+      root.addEventListener?.('wow-team-link',()=>{
+        if(readingTeam||session)return;
+        // A confirmed staff invitation cannot fall back to an owner grant,
+        // even if its proof expired or the native reply is empty.
+        ownerClaimed=true;
+        teamPending=true;
+        return pairOnDevice().catch(()=>false);
       });
+      const resumePairing=()=>{
+        if(root.document?.visibilityState==='visible'&&root.navigator?.onLine!==false)
+          void pairOnDevice().catch(()=>{});
+      };
+      if(!freshTarget){
+        for(const key of ['focus','pageshow','online'])root.addEventListener?.(key,resumePairing);
+        root.document?.addEventListener?.('visibilitychange',resumePairing);
+      }
     }
     if(ownerEntry){
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
@@ -1229,7 +1289,7 @@
     }else if(employeeEntry||freshTarget){
       root.addEventListener?.('storage',event=>{if(event.key===memberKey||event.key===null)reconcileMember();});
       const resume=()=>{if(root.navigator?.onLine===false||root.document?.visibilityState==='hidden')return;
-        return ready.then(()=>{expire();if(!session&&memberTag)return recoverMember();}).catch(()=>{});};
+        return ready.then(()=>{expire();if(!session&&memberTag)return recoverMember();if(!session&&freshTarget)return pairOnDevice();}).catch(()=>{});};
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
       root.document?.addEventListener?.('visibilitychange',resume);
     }else if(mode==='local'){
@@ -1239,7 +1299,9 @@
       for(const type of ['online','focus','pageshow'])root.addEventListener?.(type,resume);
       root.document?.addEventListener?.('visibilitychange',resume);
     }
-    return Object.freeze({ready,request,takeApprovalNotice,realtimeCredentials,issueSiblingPairing,getSnapshot:snapshot,subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
+    return Object.freeze({ready,request,takeApprovalNotice,realtimeCredentials,issueSiblingPairing,
+      canPairOnDevice:pairingState,pairOnDevice:()=>pairOnDevice(true),
+      pairingNotice:()=>!session&&initialPairingError,getSnapshot:snapshot,subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
       canRememberMember,canResumeAfterReload,isConfigured:()=>configured,isRemote:()=>mode==='remote',isRemoteMode:()=>mode==='remote',isLinkedOwner:()=>mode==='local'&&!!link,
       recheckSavedAccess(){enrolledCopy=null;nextEnrollment=0;if(savedAccess)restoreCopies(generation).catch(()=>{});},
       localIdentityChanged,lockLocalAccess,invalidateSession,cacheName,entryUrl,can,appAllowed,touch,refresh,signIn,signOut,enrollOwner,bootstrapOwner:enrollOwner,

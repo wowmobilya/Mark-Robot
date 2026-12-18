@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.55",
-  "versionCode": 56,
-  "sha256": "52e87439a309fe4e51b880a03c56698be8be4e1dc9fcd1b63f223b4c68555625",
-  "size": 93613201,
-  "url": "/business-updates/releases/mark-accounting-56.apk",
+  "versionName": "1.0.56",
+  "versionCode": 57,
+  "sha256": "622b41ab05c0928f1463ded715fd9bfd805d7ab6dc77bee0c60f2ea83bd96db3",
+  "size": 93625525,
+  "url": "/business-updates/releases/mark-accounting-57.apk",
   "channel": "test",
   "notes": {
-    "en": "Repeated taps no longer replay the panel animation. You can change direction while opening the drawer.",
-    "ar": "عند تكرار الضغط لا تبدأ حركة اللوحة من جديد، ويمكنك عكس اتجاه القائمة أثناء فتحها.",
-    "tr": "Art arda dokununca panel animasyonu yeniden başlamaz. Menüyü açarken yönü değiştirebilirsiniz.",
-    "fr": "Les pressions répétées ne relancent plus l’animation. Vous pouvez inverser le mouvement du menu pendant son ouverture.",
-    "ru": "Повторные нажатия больше не запускают анимацию панели заново. Направление движения меню можно сменить во время открытия."
+    "en": "The Arabic interface uses 0–9 for amounts and dates. A new device can link through Management or an approved team QR.",
+    "ar": "الأرقام والمبالغ والتواريخ بالعربية تظهر بصيغة 0123456789. على الهاتف الجديد اربط حسابك بالإدارة أو امسح رمز الفريق المصرّح به.",
+    "tr": "Arapça arayüzde tutarlar ve tarihler 0–9 ile gösterilir. Yeni telefonda Yönetim veya onaylı ekip QR koduyla bağlanın.",
+    "fr": "Les montants et les dates en arabe utilisent 0–9. Sur un nouveau téléphone, utilisez Gestion ou le code QR d’équipe autorisé.",
+    "ru": "Суммы и даты в арабском интерфейсе используют цифры 0–9. На новом телефоне войдите через управление или разрешённый QR-код команды."
   }
 }

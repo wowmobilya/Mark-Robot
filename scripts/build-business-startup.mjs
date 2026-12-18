@@ -5,6 +5,26 @@ import {fileURLToPath} from 'node:url';
 
 import {parse} from 'acorn';
 
+// Compact only indentation before actual JS tokens in the signed entry.
+// Preserve ASI, comments, directives, template strings and escaped newlines.
+function compactLoginScript(source){
+  if(source.length<10000)return source;
+  let start=0,previousEnd=0;
+  const parts=[];
+  parse(source,{ecmaVersion:'latest',onToken(token){
+    const end=token.start,boundary=previousEnd;
+    previousEnd=token.end;
+    if(end<=start||source.charCodeAt(end-1)!==32&&source.charCodeAt(end-1)!==9)return;
+    let i=end;
+    while(i>boundary&&(source.charCodeAt(i-1)===32||source.charCodeAt(i-1)===9))i--;
+    if(i>boundary&&source.charCodeAt(i-1)===10){
+      parts.push(source.slice(start,i));
+      start=end;
+    }
+  }});
+  return parts.join('')+source.slice(start);
+}
+
 // Keep the real account lock, its listeners, and its form in one document.
 // Only the initial APK GET uses this path. The parser can display the form
 // before it has a second parcel containing the noncritical workspace.
@@ -30,7 +50,7 @@ function entryFirst(html, read, files, generated, release, chat) {
   const source=html.replace(/<script src="([^"]+)"( defer)?><\/script>/g,(tag,url,defer)=>{
     const key=url.replace(/^\.\//,''),file=key.split('?')[0];
     if(!auth.delete(file))return tag;
-    const js=read(file).toString();
+    const js=compactLoginScript(read(file).toString());
     if(/<\/script|document\.currentScript/i.test(js))throw Error('Review inline entry script '+file);
     files.delete(key);
     if(!defer)return '<script>'+js+'</script>';
@@ -153,10 +173,10 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=731','modules/finance/workspace.js?v=751',
+  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=760',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
-    'modules/finance/core.js?v=656','modules/files/core.js?v=1','modules/files/device-tools.css?v=656']){
+    'modules/finance/core.js?v=760','modules/files/core.js?v=760','modules/files/device-tools.css?v=656']){
     if(!fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./"+url+"'"))
       throw Error('Review changed offline dependency '+url);
     files.add(url);

@@ -7,7 +7,7 @@
       owner:'لمالك الشركة',
       companyName:'اسم الشركة',name:'اسمك الكامل',contact:'البريد الإلكتروني أو الهاتف',
       submit:'إرسال طلب الاشتراك',busy:'جارٍ الإرسال…',
-      activate:'فتح دعوة المالك',invalid:'تحقّق من الأسماء وبيانات التواصل.',badContact:'أدخل بريدًا صالحًا أو رقم هاتف من ٧ إلى ١٥ رقمًا.',
+      activate:'فتح دعوة المالك',invalid:'تحقّق من الأسماء وبيانات التواصل.',badContact:'أدخل بريدًا صالحًا أو رقم هاتف من 7 إلى 15 رقمًا.',
       offline:'أنت غير متصل. حاول عند عودة الإنترنت.',limited:'طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا.',unknown:'تعذّر تأكيد الإرسال. أعد المحاولة بالبيانات نفسها.'
     },
     en:{
@@ -233,7 +233,7 @@
     function render(){
       const w=words(),r=strings(),product=root.WFAndroidEdition?root.WFAndroidEdition.name():app==='chat'?'WOW CHAT':app==='mark'?(globalThis.WOWChatBrand?.standalone?(locale()==='ar'?'واو روبوت':'WOW Robot'):(locale()==='ar'?'مارك روبوت':'Mark Robot')):root.WFBusinessRoutes?.name(app)||app;
       const has=received(),action=state==='approved'?r.create:state==='active'?r.login:'';
-      const detail=state==='approved'?r.until+' '+new Date(expiry).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}):
+      const detail=state==='approved'?r.until+' '+new Date(expiry).toLocaleString(locale(),{numberingSystem:'latn',dateStyle:'short',timeStyle:'short'}):
         state==='submitted'?r.review:state==='active'?r.ready:state==='rejected'?r.retry:state==='pending'?r.wait:r.manual;
       const set=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
       set(trigger,w.subscribe);set(title,has?r[state]:w.owner+' · '+product);

@@ -24,7 +24,7 @@
   const normalized=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[٠-٩]/g,digit=>String(digit.charCodeAt(0)-1632)).replace(/[۰-۹]/g,digit=>String(digit.charCodeAt(0)-1776)).trim();
   const pending=row=>row.status==='requested'||row.status==='awaiting_confirmation';
   const actor=()=>{const account=root.WFAccountAccess?.actor();if(account)return{name:account.name,source:'account:'+account.id};const name=state().settings?.authPerson;return typeof name==='string'&&name.trim()?{name,source:'settings.authPerson'}:null;};
-  function formatTime(value){try{return new Intl.DateTimeFormat(locale(),{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}catch(_){return String(value||t('unknown'));}}
+  function formatTime(value){try{return new Intl.DateTimeFormat(locale(),{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}catch(_){return String(value||t('unknown'));}}
   function getEntries(options={}){
     const current=state().settings?.[core.field];
     if(current!==cachedHistory){cachedEntries=Object.freeze(core.filter(state().settings));cachedHistory=current;}

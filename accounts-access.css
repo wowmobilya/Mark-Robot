@@ -681,3 +681,12 @@ dialog.wf-activation-dialog[open]{
   background:var(--card,#fff);color:inherit;border:1px solid var(--border,#d3deda);border-radius:14px;font:inherit;cursor:pointer;
 }
 .wf-activation-dialog>iframe{width:100%;height:100%;min-height:0;border:0}
+/* Keep the team QR action reachable alongside Management on narrow phones. */
+#wfAccountLock .wow-entry-nav:has(.wow-link-management){flex-wrap:wrap}
+#wfAccountLock .wow-entry-nav .wow-link-management{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+#wfAccountLock .wow-entry-nav .wow-link-management[hidden],
+#wfAccountLock [data-options=true] .wow-entry-nav .wow-link-management{display:none!important}
+
+@media(max-height:600px){
+  #wfAccountLock[data-entry-layout=mobile]:has(.wow-link-management:not([hidden])):has(.wf-account-login-status:not(:empty)) .wf-login-hero{display:none}
+}

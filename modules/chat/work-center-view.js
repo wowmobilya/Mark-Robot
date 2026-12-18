@@ -3,7 +3,7 @@
   const languages=['ar','en','tr','fr','ru'];
   const copy={
     deviceSummary:['لخّص المحدد على الجهاز','Summarize selection on device','Seçimi cihazda özetle','Résumer la sélection sur cet appareil','Сводка на устройстве'],
-    summaryScope:['من أول ٣٦٠ حرفًا لكل رسالة محددة. راجع النص الأصلي للتأكد.','From the first 360 characters per selected message. Check the originals.','Her mesajın ilk 360 karakterinden. Asıl mesajları kontrol edin.','D’après les 360 premiers caractères par message. Vérifiez les originaux.','По первым 360 символам каждого сообщения. Сверьте с оригиналами.'],
+    summaryScope:['من أول 360 حرفًا لكل رسالة محددة. راجع النص الأصلي للتأكد.','From the first 360 characters per selected message. Check the originals.','Her mesajın ilk 360 karakterinden. Asıl mesajları kontrol edin.','D’après les 360 premiers caractères par message. Vérifiez les originaux.','По первым 360 символам каждого сообщения. Сверьте с оригиналами.'],
     next:['الخطوة التالية','Next step','Sonraki adım','Étape suivante','Следующий шаг'],
     route:['اقتراحات من المقتطفات المحددة على جهازك','Suggested on this device from your selection','Seçiminize göre cihazda önerildi','Suggestions locales selon votre sélection','Предложения на устройстве по вашему выбору'],
     start:['ابدأ بملخص المحادثة','Start with a conversation brief','Sohbet özetiyle başla','Commencer par un résumé','Начать с обзора беседы'],
@@ -72,7 +72,7 @@
     const language=lang();
     const t=key=>text(key,language);
     const label=action=>localize(action.label,language);
-    const number=new Intl.NumberFormat(language);
+    const number=new Intl.NumberFormat(language,{numberingSystem:'latn'});
     const compact=()=>root.matchMedia('(max-width: 719px), (max-width: 950px) and (max-height: 500px)').matches;
     const groups=[...new Set(actions.map(action=>action.group))];
     if(groups.includes('teamReview'))groups.unshift(...groups.splice(groups.indexOf('teamReview'),1));

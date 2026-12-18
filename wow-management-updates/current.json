@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 16,
-  "versionName": "1.0.15",
-  "sha256": "0fcc5148e313f68ab821dc529630435abb5fb1bfd4c32c6f408e16517fa54e2e",
-  "size": 3731899,
+  "versionCode": 17,
+  "versionName": "1.0.16",
+  "sha256": "86778404b9462afd307c0db8463174130ff4e70dbdf4371eef03196d927a6d26",
+  "size": 3735995,
   "notes": {
-    "en": "Move between panels without replaying the same animation. Interrupt a menu transition and keep working immediately.",
-    "ar": "تنقّل بين اللوحات دون تكرار الحركة نفسها. يمكنك مقاطعة حركة القائمة ومتابعة العمل فورًا.",
-    "tr": "Aynı animasyon tekrarlanmadan paneller arasında geçin. Menü hareketini kesip hemen çalışmaya devam edebilirsiniz.",
-    "fr": "Naviguez entre les panneaux sans répéter l’animation. Interrompez le mouvement du menu et continuez directement.",
-    "ru": "Переходите между панелями без повтора анимации. Движение меню можно прервать и сразу продолжить работу."
+    "en": "Arabic counters use 0–9. The team QR explains which apps can join on one phone, when to open them and how to fix linking issues.",
+    "ar": "تظهر الأرقام بالعربية بصيغة 0123456789. توضّح بطاقة الفريق التطبيقات المسموحة على الهاتف نفسه ومهلة تفعيلها وطريقة حل أخطاء الربط.",
+    "tr": "Arapça sayaçlar 0–9 kullanır. Ekip kartı, aynı telefonda izinli uygulamaları, süreleri ve eşleştirme çözümlerini açıklar.",
+    "fr": "Les compteurs en arabe utilisent 0–9. La carte d’équipe précise les applications autorisées sur le même téléphone, les délais et les solutions en cas d’erreur.",
+    "ru": "Арабский интерфейс использует цифры 0–9. Карточка команды показывает разрешённые приложения, сроки и способы устранения ошибок привязки."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-16.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-17.apk"
 }

@@ -13,7 +13,7 @@
     layoutRetained:['موجودة مسبقًا','Already present','Zaten mevcut','Déjà présents','Уже существуют'],
     layoutConflicts:['تعارضات تم تجاوزها','Conflicts skipped','Atlanan çakışmalar','Conflits ignorés','Пропущенные конфликты'],
     layoutMedia:['صور تحتاج إلى رفع في مارك ربوت','Images to upload in Mark Robot','Mark Robot’a yüklenecek görseller','Images à importer dans Mark Robot','Изображения для загрузки в Mark Robot'],
-    layoutFileInvalid:['تعذرت قراءة ترتيب المعرض. اختر تصدير Galeri.TR بصيغة JSON بحجم أقصاه ٢ ميبيبايت.','Could not read the layout. Choose a Galeri.TR JSON export up to 2 MiB.','Düzen okunamadı. En fazla 2 MiB boyutunda bir Galeri.TR JSON dosyası seçin.','Disposition illisible. Choisissez un export JSON Galeri.TR de 2 Mio maximum.','Не удалось прочитать структуру. Выберите JSON-экспорт Galeri.TR размером до 2 МиБ.'],
+    layoutFileInvalid:['تعذرت قراءة ترتيب المعرض. اختر تصدير Galeri.TR بصيغة JSON بحجم أقصاه 2 ميبيبايت.','Could not read the layout. Choose a Galeri.TR JSON export up to 2 MiB.','Düzen okunamadı. En fazla 2 MiB boyutunda bir Galeri.TR JSON dosyası seçin.','Disposition illisible. Choisissez un export JSON Galeri.TR de 2 Mio maximum.','Не удалось прочитать структуру. Выберите JSON-экспорт Galeri.TR размером до 2 МиБ.'],
     layout:['طريقة العرض','Layout','Görünüm','Disposition','Вид'],
     grid2:['عمودان','Two columns','İki sütun','Deux colonnes','Два столбца'],
     grid3:['ثلاثة أعمدة','Three columns','Üç sütun','Trois colonnes','Три столбца'],
@@ -24,7 +24,7 @@
     chat:['المحادثات','Chat','Sohbet','Messagerie','Чат'],
     orderList:['طلباتي','My orders','Siparişlerim','Mes commandes','Мои заказы'],
     reviewSaved:['تم حفظ المحاولة السابقة. راجع السجل قبل إرسال تغيير آخر.','The previous attempt was saved. Review the record before submitting another change.','Önceki işlem kaydedildi. Başka bir değişiklik göndermeden önce kaydı kontrol edin.','La tentative précédente a été enregistrée. Vérifiez le dossier avant une autre modification.','Предыдущая операция сохранена. Проверьте запись перед новой отправкой.'],
-    cartLimit:['الحد الأقصى للطلب ١٠٠ منتج مختلف.','An order can contain up to 100 different products.','Sipariş en fazla 100 farklı ürün içerebilir.','Une commande accepte jusqu’à 100 produits distincts.','В заказе может быть до 100 разных товаров.'],
+    cartLimit:['الحد الأقصى للطلب 100 منتج مختلف.','An order can contain up to 100 different products.','Sipariş en fazla 100 farklı ürün içerebilir.','Une commande accepte jusqu’à 100 produits distincts.','В заказе может быть до 100 разных товаров.'],
     customerNote:['رسالة للعميل','Update for customer','Müşteriye güncelleme','Message au client','Сообщение клиенту'],
     lowStock:['كمية محدودة','Low stock','Az stok','Stock limité','Мало в наличии'],
     pendingOffline:['الطلب قيد المزامنة. يظهر التأكيد بعد موافقة الخادم.','Awaiting sync. Confirmation appears after the server accepts the change.','Eşitleme bekleniyor. Sunucu onayından sonra sonuç gösterilir.','Synchronisation en attente. La confirmation suivra l’accord du serveur.','Ожидается синхронизация. Подтверждение появится после ответа сервера.'],
@@ -113,9 +113,9 @@
   function money(units,currency='USD',language='ar'){
     if(units==null)return '—';
     const value=BigInt(units),absolute=value<0n?-value:value;
-    const decimals=new Intl.NumberFormat(language,{minimumIntegerDigits:2,useGrouping:false}).format(Number(absolute%100n));
+    const decimals=new Intl.NumberFormat(language,{numberingSystem:'latn',minimumIntegerDigits:2,useGrouping:false}).format(Number(absolute%100n));
     const major=absolute/100n;
-    const format=new Intl.NumberFormat(language,{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2});
+    const format=new Intl.NumberFormat(language,{numberingSystem:'latn',style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2});
     const parts=format.formatToParts(value<0n?(major===0n?-0:-major):major);
     return parts.map(part=>part.type==='fraction'?decimals:part.value).join('');
   }

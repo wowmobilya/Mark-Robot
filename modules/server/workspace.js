@@ -59,7 +59,7 @@
    const doc=container.ownerDocument||root.document;
    const t=key=>{const list=words[key]||codes[key];return list?.[Math.max(0,['ar','en','tr','fr','ru'].indexOf(locale()))]||key;};
    const el=(tag,cls,text)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
-   const date=value=>{const stamp=Date.parse(value||'');return Number.isFinite(stamp)?new Intl.DateTimeFormat(locale(),{dateStyle:'medium',timeStyle:'short'}).format(stamp):t('unknown');};
+   const date=value=>{const stamp=Date.parse(value||'');return Number.isFinite(stamp)?new Intl.DateTimeFormat(locale(),{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'}).format(stamp):t('unknown');};
    const button=(caption,fn)=>{const n=el('button','btn',t(caption));n.type='button';n.disabled=busy;n.addEventListener('click',fn);return n;};
    async function load(action='operations.snapshot',payload={}){
     if(disposed||busy)return;busy=true;problem='';render();
@@ -81,12 +81,12 @@
     if(data){
      const metrics=core.metrics(data),cards=el('div','wf-server-metrics');
      for(const [key,value] of [['pending',metrics.waiting],['sent',metrics.sent],['failures',metrics.failed],['recovered',metrics.recovered]]){
-      const card=el('section','wf-server-card');card.append(el('strong','',new Intl.NumberFormat(locale()).format(value)),el('span','',t(key)));cards.append(card);
+      const card=el('section','wf-server-card');card.append(el('strong','',new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(value)),el('span','',t(key)));cards.append(card);
      }area.append(cards);
      const cleanup=el('section','wf-server-panel'),storage=data.storageMaintenance;
      cleanup.append(el('h3','',t('storage')),el('span','wf-server-badge '+core.storageStatus(data),t(core.storageStatus(data))),el('p','wf-server-muted',t('last')+': '+date(storage?.lastScanAt)));
      if(storage){
-      const count=value=>Number.isSafeInteger(value)&&value>=0?new Intl.NumberFormat(locale()).format(value):t('unknown');
+      const count=value=>Number.isSafeInteger(value)&&value>=0?new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(value):t('unknown');
       for(const [label,value] of [['storagePending',[storage.pending,storage.leased,storage.retrying].every(Number.isSafeInteger)?storage.pending+storage.leased+storage.retrying:null],['storageRemoved',storage.removed24h]]){
        const row=el('div','wf-server-service');row.append(el('span','',t(label)),el('strong','',count(value)));cleanup.append(row);
       }

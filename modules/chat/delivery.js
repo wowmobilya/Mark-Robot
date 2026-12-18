@@ -46,8 +46,8 @@
 function render(host,{allowed,view,read,open,lang}){
     const doc=host.ownerDocument;
     const t=key=>text(key,lang());
-    const number=new Intl.NumberFormat(lang());
-    const date=new Intl.DateTimeFormat(lang(),{dateStyle:'medium',timeZone:'UTC'});
+    const number=new Intl.NumberFormat(lang(),{numberingSystem:'latn'});
+    const date=new Intl.DateTimeFormat(lang(),{numberingSystem:'latn',dateStyle:'medium',timeZone:'UTC'});
     let filter='all',limit=24,lastView,midnightTimer;
     function node(tag,value,cls){
       const item=doc.createElement(tag);if(value)item.textContent=value;if(cls)item.className=cls;return item;

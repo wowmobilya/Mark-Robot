@@ -84,7 +84,7 @@
       if(data.nextCursor)body.append(button(t(15),()=>open(id,data.nextCursor)));
       if(cursor)body.append(button(t(14),()=>open(id)));
       for(const msg of data.messages){const row=el('article',null,'wf-account-details'),caption=el('strong',t(msg.fromFounder?8:9)),content=el('p',msg.text);content.dir='auto';row.append(caption,content);
-        if(msg.createdAt&&Number.isFinite(Date.parse(msg.createdAt)))row.append(el('time',new Date(msg.createdAt).toLocaleString(loc())));body.append(row);}
+        if(msg.createdAt&&Number.isFinite(Date.parse(msg.createdAt)))row.append(el('time',new Date(msg.createdAt).toLocaleString(loc(),{numberingSystem:'latn'})));body.append(row);}
       const photo=data.case?.photo;
       if(photo?.mime==='image/jpeg'&&typeof photo.base64==='string'&&photo.base64.length<=262144&&/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(photo.base64)){
         const img=el('img');img.alt=t(16);img.src='data:image/jpeg;base64,'+photo.base64;img.style.maxWidth='100%';img.style.height='auto';body.append(img);

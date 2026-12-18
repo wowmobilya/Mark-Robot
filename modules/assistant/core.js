@@ -27,7 +27,7 @@
     searchHelp:['ابحث بالاسم أو رقم السجل أو الباركود.','Search by name, record number or barcode.','Ad, kayıt numarası veya barkodla arayın.','Recherchez un nom, un numéro de fiche ou un code-barres.','Введите название, номер записи или штрихкод.'],
     checksHelp:['راجع الحقول الناقصة والباركود المكرر في السجلات التي يمكنك عرضها.','Find missing fields and shared barcodes in the records you can view.','Görüntüleyebildiğiniz kayıtlardaki eksik alanları ve ortak barkodları bulun.','Repérez les champs manquants et les codes-barres partagés dans vos fiches accessibles.','Найдите пропуски и повторяющиеся штрихкоды в доступных записях.'],
     reportHelp:['يجمع مارك حركة الصناديق من تقرير المالية لكل عملة على حدة. يشمل التحويلات بين الصناديق.','Cash movements come from Finance. Each currency is shown separately. Transfers contribute a movement in each cashbox.','Kasa hareketleri Finans raporundan alınır. Her para birimi ayrı gösterilir. Transferler iki kasaya da hareket olarak girer.','Les flux viennent du rapport financier. Chaque devise est présentée séparément. Un transfert crée un mouvement dans chaque caisse.','Данные берутся из финансового отчёта отдельно по каждой валюте. Перевод создаёт движение в обеих кассах.'],
-    chatHelp:['اختر محادثة لمراجعة أحدث الرسائل النصية المرئية. يعرض مارك حتى ١٢ مقتطفًا من الصفحة الأخيرة.','Choose a conversation to review up to 12 visible text excerpts from its latest page.','Son sayfadaki en fazla 12 görünür metin alıntısını incelemek için bir sohbet seçin.','Choisissez une discussion pour consulter jusqu’à 12 extraits visibles de sa dernière page.','Выберите беседу. Обзор включает до 12 доступных текстовых сообщений с последней страницы.'],
+    chatHelp:['اختر محادثة لمراجعة أحدث الرسائل النصية المرئية. يعرض مارك حتى 12 مقتطفًا من الصفحة الأخيرة.','Choose a conversation to review up to 12 visible text excerpts from its latest page.','Son sayfadaki en fazla 12 görünür metin alıntısını incelemek için bir sohbet seçin.','Choisissez une discussion pour consulter jusqu’à 12 extraits visibles de sa dernière page.','Выберите беседу. Обзор включает до 12 доступных текстовых сообщений с последней страницы.'],
     source:['المصدر','Source','Kaynak','Source','Источник'],all:['كل المصادر المتاحة','All available sources','Tüm erişilebilir kaynaklar','Toutes les sources accessibles','Все доступные источники'],
     products:['المنتجات','Products','Ürünler','Produits','Товары'],customers:['العملاء','Customers','Müşteriler','Clients','Клиенты'],invoices:['الفواتير','Invoices','Faturalar','Factures','Счета'],
     finance:['المالية','Finance','Finans','Finances','Финансы'],query:['الاسم أو الرقم','Name or number','Ad veya numara','Nom ou numéro','Название или номер'],
@@ -103,9 +103,9 @@
   function amount(value,currency,lang){
     const part=/^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
     if(!part)return '—';
-    const integer=new Intl.NumberFormat(lang,{maximumFractionDigits:0}).format(BigInt(part[2]));
+    const integer=new Intl.NumberFormat(lang,{numberingSystem:'latn',maximumFractionDigits:0}).format(BigInt(part[2]));
     const fraction=(part[3]||'').replace(/0+$/,'').padEnd(2,'0');
-    const digits=new Intl.NumberFormat(lang,{useGrouping:false}),radix=digits.formatToParts(1.1).find(v=>v.type==='decimal').value;
+    const digits=new Intl.NumberFormat(lang,{numberingSystem:'latn',useGrouping:false}),radix=digits.formatToParts(1.1).find(v=>v.type==='decimal').value;
     return (part[1]?'−':'')+integer+radix+[...fraction].map(d=>digits.format(Number(d))).join('')+' '+currency;
   }
   function reviewGroups(rows){

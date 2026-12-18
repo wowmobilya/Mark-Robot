@@ -10,7 +10,7 @@
    if(!parts)return String(value);
    date=new Date();date.setHours(Number(parts[1]),Number(parts[2]),Number(parts[3]||0),0);
   }
-  const formatter=new Intl.DateTimeFormat(locales[lang]||locales.en,{hour:'numeric',minute:'2-digit',hour12:true});
+  const formatter=new Intl.DateTimeFormat(locales[lang]||locales.en,{numberingSystem:'latn',hour:'numeric',minute:'2-digit',hour12:true});
   if(lang==='ar')return formatter.formatToParts(date).map(part=>part.type==='dayPeriod'?(date.getHours()<12?'ص':'م'):part.value).join('');
   return formatter.format(date);
  }
@@ -113,7 +113,7 @@
  function renderTrends(){
   const lang=Object.hasOwn(locales,S.lang)?S.lang:'en';
   if(!trendFormats.has(lang)){
-   const percent=new Intl.NumberFormat(locales[lang],{style:'percent',maximumFractionDigits:2,signDisplay:'exceptZero'});
+   const percent=new Intl.NumberFormat(locales[lang],{numberingSystem:'latn',style:'percent',maximumFractionDigits:2,signDisplay:'exceptZero'});
    const threshold=percent.formatToParts(.0001).filter(part=>part.type!=='plusSign').map(part=>part.value).join('');
    trendFormats.set(lang,{percent,threshold});
   }
@@ -215,5 +215,5 @@
 })(typeof window==='undefined'?globalThis:window);
 
 if (typeof document !== 'undefined' && document.getElementById('page-exchange')) {
-  import('./cashboxes.mjs?v=731').then(module => module.mount()).catch(console.error);
+  import('./cashboxes.mjs?v=760').then(module => module.mount()).catch(console.error);
 }

@@ -117,14 +117,14 @@
     if (!snapshot) { status.textContent = refreshing ? L.loading : L.failed; return; }
     const report = build(snapshot, { year: selectedYear });
     caption.textContent = ({ar:'تفاصيل الأشهر',en:'Monthly breakdown',tr:'Aylık döküm',fr:'Détail par mois',ru:'По месяцам'})[lang] + ' · ' + selectedYear;
-    const names = labels(lang), number = new Intl.NumberFormat(lang, { useGrouping: false }), money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+    const names = labels(lang), number = new Intl.NumberFormat(lang, {numberingSystem:'latn', useGrouping: false }), money = new Intl.NumberFormat(lang, {numberingSystem:'latn', style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
     const yearValues = report.years.includes(selectedYear) ? report.years : [...report.years, selectedYear].sort((a, b) => b - a);
     if (yearSelect.dataset.values !== yearValues.join(',') || yearSelect.dataset.locale !== lang) {
       yearSelect.replaceChildren(...yearValues.map(value => { const option = node('option', '', number.format(value)); option.value = String(value); return option; }));
       yearSelect.dataset.values = yearValues.join(','); yearSelect.dataset.locale = lang;
     }
     yearSelect.value = String(selectedYear);
-    const through = report.asOf ? new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(report.asOf + 'T12:00:00Z')) : L.future;
+    const through = report.asOf ? new Intl.DateTimeFormat(lang, {numberingSystem:'latn', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(report.asOf + 'T12:00:00Z')) : L.future;
     dateLine.textContent = L.fullYear + ' · ' + (report.asOf ? L.through + ' ' : '') + through;
     function metric(key, symbol, tone, value, detail = '') {
       const item = node('div', 'wf-annual-metric'), content = node('div'), amount = node('dd', '', value);

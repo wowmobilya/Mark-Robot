@@ -69,7 +69,7 @@
   function state(){return {authenticated:authenticated(),available:authenticated()&&root.isSecureContext&&typeof root.navigator.geolocation?.getCurrentPosition==='function',recipientLabel:word('recipient',ui.language())};}
   function icon(){const svg=ui.icon('location');svg.classList.add('wf-location-icon');return svg;}
   function action(text,fn,cls='wf-location-button'){const button=make('button',cls,text);button.type='button';button.addEventListener('click',fn);return button;}
-  function date(value,lang){return new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
+  function date(value,lang){return new Intl.DateTimeFormat(lang,{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
   function validLocation(value){
     return value&&typeof value.latitude==='number'&&Number.isFinite(value.latitude)&&Math.abs(value.latitude)<=90&&
       typeof value.longitude==='number'&&Number.isFinite(value.longitude)&&Math.abs(value.longitude)<=180&&
@@ -86,7 +86,7 @@
     const card=make('section','wf-location-card'),heading=make('h3','',word(preview?'preview':'saved',lang)),dl=make('dl','wf-location-facts');
     const add=(key,value)=>{const line=make('div');line.append(make('dt','',word(key,lang)),make('dd','',value));dl.append(line);};
     add('coordinates',location.latitude.toFixed(6)+', '+location.longitude.toFixed(6));
-    add('accuracy','± '+new Intl.NumberFormat(lang,{maximumFractionDigits:0}).format(location.accuracy)+' '+word('meters',lang));
+    add('accuracy','± '+new Intl.NumberFormat(lang,{numberingSystem:'latn',maximumFractionDigits:0}).format(location.accuracy)+' '+word('meters',lang));
     add('sampled',date(location.sampledAt,lang));if(location.expiresAt)add('expires',date(location.expiresAt,lang));
     for(const key of Object.keys(limits))if(location.address?.[key])add(key,location.address[key]);
     card.append(heading,dl);return card;

@@ -1,0 +1,113 @@
+/*! WOW Input Digits · Modified subset of Alexandria Regular and its variable weights.
+   Uses Latin outlines for Arabic-Indic digits and numeric separators in native form controls.
+   The accompanying license applies to the embedded font only.
+
+Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
+@font-face {
+  font-family:"WOW Input Digits";
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+  src:url("data:font/ttf;base64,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AAEECQANASABkAADAAEECQAOADQCsAADAAEECQAZABwC5AADAAEECQEAAAwDAAADAAEECQEBAAgDDAADAAEECQECABQDFAADAAEECQEDAAoDKAADAAEECQEEAA4AzAADAAEECQEFAAwDMgADAAEECQEGABADPgADAAEECQEHAAgDTgADAAEECQEIABIDVgADAAEECQEJAAoDaABDAG8AcAB5AHIAaQBnAGgAdAAgADIAMAAyADIAIABUAGgAZQAgAEEAbABlAHgAYQBuAGQAcgBpAGEAIABQAHIAbwBqAGUAYwB0ACAAQQB1AHQAaABvAHIAcwAgACgAaAB0AHQAcABzADoALwAvAGcAaQB0AGgAdQBiAC4AYwBvAG0ALwBHAHUAZQAzAGIAYQByAGEALwBBAGwAZQB4AGEAbgBkAHIAaQBhACkAVwBPAFcAIABJAG4AcAB1AHQAIABEAGkAZwBpAHQAcwBSAGUAZwB1AGwAYQByADEALgAwADAAMAA7AFcATwBXADsAVwBPAFcASQBuAHAAdQB0AEQAaQBnAGkAdABzAC0AUgBlAGcAdQBsAGEAcgBXAE8AVwAgAEkAbgBwAHUAdAAgAEQAaQBnAGkAdABzACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMQAuADAAMAAwAFcATwBXAEkAbgBwAHUAdABEAGkAZwBpAHQAcwAtAFIAZQBnAHUAbABhAHIAVABoAGkAcwAgAEYAbwBuAHQAIABTAG8AZgB0AHcAYQByAGUAIABpAHMAIABsAGkAYwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAgAFMASQBMACAATwBwAGUAbgAgAEYAbwBuAHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkAbwBuACAAMQAuADEALgAgAFQAaABpAHMAIABsAGkAYwBlAG4AcwBlACAAaQBzACAAYQB2AGEAaQBsAGEAYgBsAGUAIAB3AGkAdABoACAAYQAgAEYAQQBRACAAYQB0ADoAIABoAHQAdABwADoALwAvAHMAYwByAGkAcAB0AHMALgBzAGkAbAAuAG8AcgBnAC8ATwBGAEwAaAB0AHQAcAA6AC8ALwBzAGMAcgBpAHAAdABzAC4AcwBpAGwALgBvAHIAZwAvAE8ARgBMAFcATwBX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") format("truetype");
+  unicode-range:U+0660-0669,U+066B-066C,U+06F0-06F9;
+}
+/* WebKit can localize the native editor independently of its DOM value.
+   Use a layer for precedence over workspace font rules, including !important. */
+@layer wowNumericFields {
+  html:lang(ar):is([data-mark-app],[data-wf-chat-app]) input:is([type=number],[type=date],[type=time],[type=datetime-local]) {
+    font-family:"WOW Input Digits",var(--wow-family,var(--wow-font,var(--wow-control-font,"WOW Alexandria","WOW Manrope",system-ui,sans-serif)))!important;
+  }
+}

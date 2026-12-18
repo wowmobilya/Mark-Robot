@@ -43,7 +43,7 @@
           }catch{if(live())notes.textContent=L[10];}finally{submit.disabled=false;}
         };
       }
-      for(const j of state.items){const row=el('p',new Date(j.scheduledAt).toLocaleString(language,{timeZone:j.zone})+' · '+j.zone+' · '+j.channel+' · '+j.status);
+      for(const j of state.items){const row=el('p',new Date(j.scheduledAt).toLocaleString(language,{numberingSystem:'latn',timeZone:j.zone})+' · '+j.zone+' · '+j.channel+' · '+j.status);
         if(j.status==='queued')row.append(btn(L[6],async()=>{try{await request('cancel',{id:j.id});await load();}catch{if(live())notes.textContent=L[10];}}));body.append(row);}
     }
     load().catch(()=>{if(live())notes.textContent=L[10];});

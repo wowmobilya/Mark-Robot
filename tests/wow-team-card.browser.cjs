@@ -26,7 +26,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
    window.shares=[];window.MarkDeviceFiles={postMessage:data=>shares.push(JSON.parse(data))};
    window.listeners=new Set();
    const client={getSnapshot:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},
-    async issueTeamPairing(id){if(id!==member.id)throw Error();if(window.slow)await new Promise(r=>window.done=r);return fixture;}};
+    async issueTeamPairing(id){if(id!==member.id)throw Error();if(window.rejectCode)throw Object.assign(Error('private details'),{code:window.rejectCode});if(window.slow)await new Promise(r=>window.done=r);return fixture;}};
    window.mount=(lang='ar',issueNow=false)=>{
     main.replaceChildren();document.documentElement.dir=lang==='ar'?'rtl':'ltr';member.name=lang==='ar'?'ليان أحمد':'Layan Ahmed';
     WFCompanyJoin.mountPairing({container:main,client,account:member,lang,issueNow});
@@ -34,6 +34,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
    mount();
   });
   const issue=page.locator('.wf-team-issue'),code=page.locator('.wf-team-qr svg'),actions=page.locator('.wf-team-actions button');
+  const message=page.locator('.wf-team-card [role=status]');
+  assert.match(await message.innerText(),/ثبّت/);
   assert.equal(await code.count(),0);await issue.tap();await code.waitFor();
   assert(await code.evaluate(async svg=>{
    const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await image.decode();
@@ -45,12 +47,19 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   await actions.first().evaluate(b=>b.click());assert.equal(await page.evaluate(()=>shares.length),0);
   await actions.first().tap();
   assert(await page.evaluate(()=>shares.length===1&&shares[0].action==='text'&&[expected,'ليان أحمد','@layan','WOW Furniture','المحاسبة','المعرض','الدردشة'].every(s=>shares[0].text.includes(s))));
+  assert(await page.evaluate(()=>['دقيقتين','الهاتف نفسه','10 دقائق','خاص','أندرويد'].every(s=>shares[0].text.includes(s))&&shares[0].text.endsWith(expected)));
   await page.evaluate(()=>document.fonts.ready);
   for(const [width,height,lang,theme] of [[390,844,'ar','light'],[320,568,'fr','dark'],[768,1024,'tr','light'],[1280,800,'en','dark'],[390,844,'ru','dark']]){
    await page.setViewportSize({width,height});await page.evaluate(([lang,theme])=>{document.documentElement.dataset.theme=theme;mount(lang,true);},[lang,theme]);
    await code.waitFor();
    assert.equal(await code.getAttribute('role'),'img');
    assert.ok(await code.getAttribute('aria-label'));
+   const steps=await page.locator('.wf-team-body p').innerText();
+   assert.match(steps,/10/);
+   assert.match(steps,lang==='ar'?/دقيقتين/:/2/);
+   assert.equal(await page.locator('.wf-team-apps').getAttribute('role'),'group');
+   assert.ok(await page.locator('.wf-team-apps').getAttribute('aria-label'));
+   assert.match(await page.locator('.wf-team-body time').innerText(),/^[012]:[0-5][0-9]$/);
    assert.equal(await page.locator('.wf-team-apps svg[aria-hidden=true]').count(),3);
    // Decode actual rendered pixels including the surrounding scan frame, not just the source SVG.
    const pixels=await page.locator('.wf-team-qr').screenshot({animations:'disabled'});
@@ -76,16 +85,35 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   assert.equal(await code.count(),0);
   await page.evaluate(()=>{slow=true;mount('en',true);state.authGeneration=2;listeners.forEach(fn=>fn());slow=false;done();});
   assert.equal(await actions.count(),0);
+  const expectedErrors={APP_ACCESS_DENIED:'access',DEVICE_SINGLE_ONLY:'one device',DEVICE_LIMIT_REACHED:'limit',DEVICE_BLOCKED:'blocked',
+   AUTH_REQUIRED:'owner',ACCESS_DENIED:'employee status',SUBSCRIPTION_EXPIRED:'expired',RATE_LIMITED:'Wait',TEAM_BUSY:'in progress',
+   CONFLICT:'pairing',SERVICE_UNAVAILABLE:'later',NETWORK:'Offline',UNKNOWN:'Check your connection'};
+  const errors=await page.evaluate(async list=>{
+   const result={};
+   for(const code of list){
+    window.rejectCode=code;mount('en',true);await Promise.resolve();
+    result[code]=document.querySelector('.wf-team-card [role=status]').textContent;
+    if(document.querySelector('.wf-team-issue').disabled||document.querySelector('.wf-team-qr'))throw Error('bad recovery');
+   }
+   delete window.rejectCode;
+   return result;
+  },Object.keys(expectedErrors));
+  for(const [code,part] of Object.entries(expectedErrors)){
+   assert.ok(errors[code].includes(part),code);assert.ok(!errors[code].includes('private details'));
+  }
   await page.evaluate(()=>{fixture.apps=['unknown'];mount('en',true);});
   assert.equal(await code.count(),0);
   await page.evaluate(()=>{delete window.MarkDeviceFiles;fixture.apps=['chat'];Object.defineProperty(navigator,'share',{configurable:true,value:async data=>shares.push(data)});mount('en',true);});
   await actions.first().press('Enter');assert(await page.evaluate(()=>shares.length===2&&shares[1].text.endsWith(expected)&&!shares[1].text.includes('Showroom')));
+  assert.ok(await page.evaluate(()=>shares[1].text.includes('2 minutes')&&!shares[1].text.includes('10 minutes')));
+  assert.doesNotMatch(await page.locator('.wf-team-body p').innerText(),/10 minutes/);
   await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async data=>window.copied=data}});});
   await actions.last().tap();assert(await page.evaluate(()=>copied===expected));
   await page.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});mount('en',true);});
   const download=page.waitForEvent('download');await actions.first().tap();assert.equal((await download).suggestedFilename(),'WOW.txt');
   await page.evaluate(()=>{const now=Date.now();Date.now=()=>now+121000;});
   await actions.last().tap();assert.equal(await code.count(),0);assert(await issue.isVisible());
+  assert.match(await message.innerText(),/new code/);
   await page.evaluate(()=>{document.querySelector('main').replaceChildren();});
   assert.equal(await page.evaluate(()=>listeners.size),0);
   assert.equal(requests,0);

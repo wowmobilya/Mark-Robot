@@ -168,7 +168,7 @@
       const first=el('p','wf-ai-provider',tr(configured?'aiReady':'aiOff'));
       if(configured&&state.provider.lastSuccessAt){
         const when=new Date(state.provider.lastSuccessAt);
-        if(Number.isFinite(when.valueOf()))first.append(el('small','',tr('verified')+' · '+when.toLocaleString(language)));
+        if(Number.isFinite(when.valueOf()))first.append(el('small','',tr('verified')+' · '+when.toLocaleString(language,{numberingSystem:'latn'})));
       }
       stateBar.append(first);
       if(configured)stateBar.append(el('span','wf-ai-quota',tr('quota')+' · '+state.usedToday+' / '+state.dailyLimit));
@@ -241,13 +241,13 @@
       if(row.source==='finance'){
         const list=el('dl','wf-ai-values');
         for(const key of ['inflow','outflow','net','entries']){
-          const value=key==='entries'?new Intl.NumberFormat(language).format(BigInt(row.entries)):C.amount(row[key],row.currency,language);
+          const value=key==='entries'?new Intl.NumberFormat(language,{numberingSystem:'latn'}).format(BigInt(row.entries)):C.amount(row[key],row.currency,language);
           const cell=el('div');cell.append(el('dt','',tr(key)),el('dd','',value));list.append(cell);
         }
         card.append(list,el('p','wf-ai-finding',tr(row.finding)));
       }else if(row.source==='chat'){
         card.append(el('p','wf-ai-excerpt',row.text),el('small','',[
-          new Date(row.at).toLocaleString(language),tr('record')+' '+row.record,row.truncated?tr('clipped'):''].filter(Boolean).join(' · ')));
+          new Date(row.at).toLocaleString(language,{numberingSystem:'latn'}),tr('record')+' '+row.record,row.truncated?tr('clipped'):''].filter(Boolean).join(' · ')));
       }else{
         const desc=[tr(row.source),tr('record')+' '+row.record,row.detail,row.barcode?tr('barcode')+' '+row.barcode:''];
         card.append(el('small','',desc.filter(Boolean).join(' · ')));
@@ -307,7 +307,7 @@
     }
     function drawOutput(){
       output.replaceChildren();if(!preview)return;
-      output.append(el('h2','wf-ai-output-title',tr('evidence')+' · '+new Intl.NumberFormat(language).format(preview.rows.length)));
+      output.append(el('h2','wf-ai-output-title',tr('evidence')+' · '+new Intl.NumberFormat(language,{numberingSystem:'latn'}).format(preview.rows.length)));
       if(!preview.rows.length){output.append(el('p','wf-ai-empty',tr(emptyKey[mode])));return;}
       if(mode==='chat'){
         const questions=preview.rows.filter(row=>/[?؟？]/u.test(row.text));

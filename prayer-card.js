@@ -60,9 +60,9 @@
     schools:[['الجمهور','حنفي'],['Standard','Hanafi'],['Standart','Hanefî'],['Standard','Hanafite'],['Стандартный','Ханафитский']],
     mode:['التذكير أثناء فتح البرنامج','Reminder while the app is open','Uygulama açıkken hatırlat','Rappel quand l’application est ouverte','Напоминание в открытом приложении'],
     modes:[['متوقف','تنبيه فقط','أذان مكة'],['Off','Notification only','Makkah adhan'],['Kapalı','Yalnızca bildirim','Mekke ezanı'],['Désactivé','Notification seule','Adhan de La Mecque'],['Выключено','Только уведомление','Азан из Мекки']],
-    excerpt:['مقطع من أذان مكة · ١٩ ثانية دون إنترنت','Makkah adhan excerpt · 19 seconds, offline','Mekke ezanından bölüm · 19 saniye, çevrimdışı','Extrait de l’adhan de La Mecque · 19 secondes, hors ligne','Фрагмент азана из Мекки · 19 секунд, офлайн'],
+    excerpt:['مقطع من أذان مكة · 19 ثانية دون إنترنت','Makkah adhan excerpt · 19 seconds, offline','Mekke ezanından bölüm · 19 saniye, çevrimdışı','Extrait de l’adhan de La Mecque · 19 secondes, hors ligne','Фрагмент азана из Мекки · 19 секунд, офлайн'],
     recording:['تسجيلي على هذا الجهاز','My recording on this device','Bu cihazdaki kaydım','Mon enregistrement sur cet appareil','Моя запись на устройстве'],
-    chooseAudio:['اختر ملفًا صوتيًا (حتى ١٢ ميبيبايت)','Choose audio (up to 12 MiB)','Ses dosyası seçin (en fazla 12 MiB)','Choisir un fichier audio (12 Mio maximum)','Выберите аудио (до 12 МиБ)'],
+    chooseAudio:['اختر ملفًا صوتيًا (حتى 12 ميبيبايت)','Choose audio (up to 12 MiB)','Ses dosyası seçin (en fazla 12 MiB)','Choisir un fichier audio (12 Mio maximum)','Выберите аудио (до 12 МиБ)'],
     listen:['استماع / إيقاف','Listen / stop','Dinle / durdur','Écouter / arrêter','Слушать / остановить'],
     save:['حفظ','Save','Kaydet','Enregistrer','Сохранить'],close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
     forget:['مسح موقعي والتذكيرات','Clear my location and reminders','Konumu ve hatırlatmaları sil','Effacer ma position et mes rappels','Удалить местоположение и напоминания'],
@@ -135,7 +135,7 @@
       schedule.setAttribute('aria-label',t('todayTimes'));
       const today=rows?.filter(row=>row.offset===0)||[];
       schedule.hidden=today.length===0;
-      const format=today.length?new Intl.DateTimeFormat(locale,{timeZone:timetable.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):null;
+      const format=today.length?new Intl.DateTimeFormat(locale,{numberingSystem:'latn',timeZone:timetable.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):null;
       for(const {key,label,value} of homeTimes){
         const row=today.find(entry=>entry.key===key);
         label.textContent=name(key,row);value.textContent=row?format.format(row.at):'—';
@@ -205,7 +205,7 @@
     if(prayerPage?.page.classList.contains('active'))settings();
     render();scheduleTimers();
   }
-  const fmt=(at,zone,hourCycle)=>new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle}).format(at);
+  const fmt=(at,zone,hourCycle)=>new Intl.DateTimeFormat(langs[lang()],{numberingSystem:'latn',timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle}).format(at);
   const name=(key,row)=>row?.friday?t('fridayPrayer'):t('names')[prayers.indexOf(key)];
   async function play(mode=config?.mode,chosen){
     if(mode===preparedMode&&localUrl&&scope===storeId()){await audio.play();return true;}
@@ -280,7 +280,7 @@
       if(due&&config.mode!=='off'&&storeId()===scope)alertPrayer(due);
     }catch{cache=null;nextAt=0;nextStart=null;updateHomeTimes();updateCountdown(now);next.textContent=t('missing');syncSermon(now);}
   }
-  const digits=langs.map(locale=>new Intl.NumberFormat(locale,{minimumIntegerDigits:2,useGrouping:false}));
+  const digits=langs.map(locale=>new Intl.NumberFormat(locale,{numberingSystem:'latn',minimumIntegerDigits:2,useGrouping:false}));
   const timeLabel=el('span'),clock=el('bdi');clock.dir='ltr';
   remaining.append(timeLabel,clock);
   function clockValue(node,target,now){
@@ -411,7 +411,7 @@
     const school=radioGroup('school',t('asr'),['Shafi','Hanafi'].map((k,i)=>[k,t('schools')[i]]),config?.school||'Shafi',()=>show());
     const references=el('details');references.className='wf-prayer-refs';
     references.append(el('summary',t('refCalc')),el('small',t('compare')));
-    const methodList=el('dl'),number=new Intl.NumberFormat(langs[lang()]);
+    const methodList=el('dl'),number=new Intl.NumberFormat(langs[lang()],{numberingSystem:'latn'});
     for(const [i,key] of methods.entries()){
       const calculation=root.adhan.CalculationMethod[key]();
       const isha=calculation.ishaInterval?t('makkahInterval'):number.format(calculation.ishaAngle)+'°';
@@ -449,7 +449,7 @@
       if(!state){preview.hidden=true;previewKey='';nextPreview=0;previewClock=null;return;}
       try{
         const zone=root.tzlookup(state.lat,state.lon);
-        const day=new Intl.DateTimeFormat(langs[lang()],{timeZone:zone,weekday:'short',month:'short',day:'numeric'}).format(now);
+        const day=new Intl.DateTimeFormat(langs[lang()],{numberingSystem:'latn',timeZone:zone,weekday:'short',month:'short',day:'numeric'}).format(now);
         const key=[state.lat,state.lon,state.method,state.school,day].join('|');
         if(key===previewKey&&now<nextPreview)return;
         const {rows}=calculate(state,new Date(now),root.adhan,root.tzlookup),upcoming=rows.find(row=>row.at>now);

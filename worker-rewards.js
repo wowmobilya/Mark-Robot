@@ -262,9 +262,9 @@
     const locale=['ar','en','tr','fr','ru'].includes(lang)?lang:'ar';
     const index=['ar','en','tr','fr','ru'].indexOf(locale);
     const t=id=>copy[id].split('|')[index];
-    const number=new Intl.NumberFormat(locale);
-    const dollars=locale==='ar'?{format:n=>number.format(n)+' دولار'}:new Intl.NumberFormat(locale,{style:'currency',currency:'USD',maximumFractionDigits:0});
-    const timestamp=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'});
+    const number=new Intl.NumberFormat(locale,{numberingSystem:'latn'});
+    const dollars=locale==='ar'?{format:n=>number.format(n)+' دولار'}:new Intl.NumberFormat(locale,{numberingSystem:'latn',style:'currency',currency:'USD',maximumFractionDigits:0});
+    const timestamp=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'medium',timeStyle:'short'});
     const plurals=locale==='ru'?new Intl.PluralRules(locale):null;
     const pointUnit=n=>plurals?({one:'балл',few:'балла'}[plurals.select(n)]||t('points')):t('points');
     const score=n=>number.format(n)+' '+pointUnit(n);
@@ -810,7 +810,7 @@
       input.append(icon('search'),search);tools.append(input,filter);ledger.append(tools,count,summary,entries);
       const normalize=value=>String(value||'').trim().toLocaleLowerCase(locale).normalize('NFD')
         .replace(/[\u0640\u064b-\u065f\u0670\u0300-\u036f]/g,'').replace(/\s+/g,' ');
-      const deltaText=new Intl.NumberFormat(locale,{signDisplay:'exceptZero'});
+      const deltaText=new Intl.NumberFormat(locale,{numberingSystem:'latn',signDisplay:'exceptZero'});
       function stamp(record){
         const date=Date.parse(record.createdAt);
         return Number.isFinite(date)?timestamp.format(date):'';
@@ -1213,7 +1213,7 @@
       const summary=el('div','teamSummary');
       const points=rows.map(row=>row.points).filter(Number.isFinite);
       const average=points.reduce((sum,n)=>sum+n,0)/points.length;
-      const decimal=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
+      const decimal=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:1});
       for(const [id,emoji,value] of [['bestScore','🏆',points.reduce((best,n)=>Math.max(best,n),-Infinity)],['averageScore','📊',average]]){
         const tile=el('div','stat'),mark=el('span','statMark',emoji),amount=el('strong');
         mark.setAttribute('aria-hidden','true');

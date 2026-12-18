@@ -1145,8 +1145,8 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  await capture(page,'audio-active-ar-390');
  await more.click();const voice=panel.locator('.wf-voice-trigger');await voice.click();
  const sheet=page.locator('.wf-voice-sheet[open]');await capture(page,'audio-voice-options-ar-390');
- await sheet.getByRole('button',{name:'بنت ٢ · ناعم',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),11);
- await voice.click();assert.equal(await sheet.getByRole('button',{name:'بنت ٢ · ناعم',exact:true}).getAttribute('aria-pressed'),'true');
+ await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),11);
+ await voice.click();assert.equal(await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).getAttribute('aria-pressed'),'true');
  await sheet.getByRole('button',{name:'صوتي الطبيعي',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),0);
  await panel.locator('[data-call-control="mic"]').click();assert.equal(await page.evaluate(()=>fixtureMuted),true);await more.click();
  await button.evaluate(el=>el.click());assert.equal(await page.evaluate(()=>audioPackets.some(p=>p.action==='chooseOutput')),false);

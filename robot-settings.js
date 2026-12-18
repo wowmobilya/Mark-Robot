@@ -669,7 +669,7 @@
       const installed = current.installed === true || current.ready === true;
       const statusKey = voiceStatusKey(current);
       const mb = Math.ceil((Number(current.total || 0) || Number(pack.bytes || 0) + Number(pack.sharedBytes || 0)) / 1000000);
-      row.note.textContent = t(installed ? 'referenceInstalledHint' : 'referenceHint').replace('{size}', new Intl.NumberFormat(language()).format(mb || 922));
+      row.note.textContent = t(installed ? 'referenceInstalledHint' : 'referenceHint').replace('{size}', new Intl.NumberFormat(language(),{numberingSystem:'latn'}).format(mb || 922));
       const phaseKey = voicePhaseKey(current);
       row.status.textContent = t(installed ? 'voiceInstalled' : statusKey) + (current.state === 'error' && phaseKey ? ` ${t(phaseKey)}.` : '') +
         (!current.ready && current.state !== 'error' && current.state !== 'unsupported' && mb ? ` · ${mb} MB` : '');

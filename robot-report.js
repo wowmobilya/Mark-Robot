@@ -45,7 +45,7 @@
   function voiceSetupFor(voice,locale) {
     const language=reportLocale(locale),L=voiceCopy[language];
     if(!voice||voice.state==='ready')return {visible:false};
-    const format=value=>new Intl.NumberFormat(language,{maximumFractionDigits:1}).format(value/1000000);
+    const format=value=>new Intl.NumberFormat(language,{numberingSystem:'latn',maximumFractionDigits:1}).format(value/1000000);
     const replace=(text,values)=>text.replace(/\{(\w+)\}/g,(_,key)=>values[key]??'');
     const downloading=voice.state==='downloading',error=voice.state==='error',unsupported=voice.state==='unsupported';
     const percent=Math.round(Math.min(1,Math.max(0,voice.progress||0))*100);
@@ -61,7 +61,7 @@
     const transfer=voice.total>0?replace(L.transfer,{loaded:format(voice.loaded),total:format(voice.total)}):L.local;
     return {visible:true,label:L.title,title:reason==='report-text-unsupported'?L.title:downloading?L.downloading:error?L.failed:unsupported?L.unsupported:L.missing,
       hint:reason==='exact-recording-unavailable'?exactUnavailable[language]:reason==='report-text-unsupported'?textUnsupported[language]:/webgpu|reference-unavailable/.test(reason)?referenceUnavailable[language]:downloading?transfer:error?failure:unsupported?L.unavailable:[size,L.local,voice.voiceName==='Mark · local reference'?referenceNote[language]:''].filter(Boolean).join(' · '),
-      progress:percent,progressText:new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:0}).format(percent/100),showProgress:downloading,
+      progress:percent,progressText:new Intl.NumberFormat(language,{numberingSystem:'latn',style:'percent',maximumFractionDigits:0}).format(percent/100),showProgress:downloading,
       actionLabel:downloading?L.cancel:error?L.retry:unsupported?L.unsupported:L.install,
       actionIcon:downloading?'close':error?'retry':'download'};
   }
@@ -119,7 +119,7 @@
   }
   function syncRate(state=window.WFProgramSpeech?.getState?.()){
     const rate=readingRate(state),disabled=typeof window.WFProgramSpeech?.setRate!=='function' || !!state?.active && state.kind!=='report';
-    const text=new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(rate)+'×';speed.dataset.rate=String(rate);
+    const text=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:2}).format(rate)+'×';speed.dataset.rate=String(rate);
     if(speed.textContent!==text)speed.textContent=text;
     speedWrap.setAttribute('aria-disabled',String(disabled));speedDown.disabled=disabled||rate<=.75;speedUp.disabled=disabled||rate>=1.25;
   }
@@ -184,7 +184,7 @@
     speedDown.title=rateActions[locale][0];speedDown.setAttribute('aria-label',speedDown.title);
     speedUp.title=rateActions[locale][1];speedUp.setAttribute('aria-label',speedUp.title);
     identity.textContent=document.querySelector('#wfGreetingRobot #wfRobotTitle span')?.textContent?.trim() || L.identity;
-    try{date.textContent=L.date+' · '+new Intl.DateTimeFormat(locale,{dateStyle:'long',timeZone:'UTC'}).format(new Date(snapshot.date+'T12:00:00Z'));}catch(_){date.textContent=snapshot.date||'';}
+    try{date.textContent=L.date+' · '+new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'long',timeZone:'UTC'}).format(new Date(snapshot.date+'T12:00:00Z'));}catch(_){date.textContent=snapshot.date||'';}
     body.replaceChildren(voiceSetup);fullView=null;
     const [summaryLabel,detailLabel,warning]=summaryLabels[locale];
     if(snapshot.warnings?.length)body.append(node('p','wf-report-empty',warning));

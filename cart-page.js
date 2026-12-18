@@ -47,8 +47,8 @@
   const locale=()=>languages.includes(document.documentElement.lang)?document.documentElement.lang:'ar';
   const word=key=>copy[key][languages.indexOf(locale())];
   const fallbackLabel=(product,tier)=>usesBase(product,tier)&&Number(product.priceA||product.priceUSD)>0?word('fallback'):'';
-  const number=value=>new Intl.NumberFormat(locale()).format(value);
-  const money=value=>new Intl.NumberFormat(locale(),{style:'currency',currency:'USD'}).format(value);
+  const number=value=>new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(value);
+  const money=value=>new Intl.NumberFormat(locale(),{numberingSystem:'latn',style:'currency',currency:'USD'}).format(value);
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
   const paths={cart:'<path d="M3 3h3l3 12h10l3-9H7M9 19h.01M19 19h.01"/>',product:'<path d="m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 5 9-5M12 12v9M7 5l10 5"/>',trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',invoice:'<path d="M6 3h9l4 4v14H5V3Zm8 0v5h5M8 12h8M8 16h6"/>',scan:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M7 7v10m4-10v10m3-10v10m3-10v10"/>'};
   function icon(name){const el=node('span','wf-cart-icon');el.setAttribute('aria-hidden','true');el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';return el;}

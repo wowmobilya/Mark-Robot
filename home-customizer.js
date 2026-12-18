@@ -145,7 +145,7 @@
   const byId = id => document.getElementById(id);
   const lang = () => languages.includes(document.documentElement.lang) ? document.documentElement.lang : 'ar';
   const t = (key, values) => text(key, lang(), values);
-  const number = value => new Intl.NumberFormat(lang()).format(value);
+  const number = value => new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(value);
   const node = (tag, className) => { const element = document.createElement(tag); if (className) element.className = className; return element; };
   const icon = name => {
     const element = node('span', 'wf-home-editor-icon'); element.setAttribute('aria-hidden', 'true');

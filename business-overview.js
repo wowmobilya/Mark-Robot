@@ -144,9 +144,9 @@
   }
   function localize(snapshot, locale = 'en') {
     const lang = own(text, locale) ? locale : 'en', L = text[lang];
-    const amount = (value, code = 'USD') => new Intl.NumberFormat(lang, { style: 'currency', currencyDisplay: 'name', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
-    const count = value => new Intl.NumberFormat(lang).format(value);
-    const reportDate = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(snapshot.date + 'T12:00:00Z'));
+    const amount = (value, code = 'USD') => new Intl.NumberFormat(lang, {numberingSystem:'latn', style: 'currency', currencyDisplay: 'name', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    const count = value => new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(value);
+    const reportDate = new Intl.DateTimeFormat(lang, {numberingSystem:'latn', dateStyle: 'long', timeZone: 'UTC' }).format(new Date(snapshot.date + 'T12:00:00Z'));
     const result = { ...snapshot, locale: lang, narration: '', narrationSegments: [] };
     if (!snapshot.reportComplete) { result.unavailableReason = L.reportUnavailable; return result; }
     const sentences = [L.report + '. ' + L.reportDate + ': ' + reportDate + '.',
@@ -289,7 +289,7 @@
     const locale = snapshot.locale || document.documentElement.lang || 'en';
     const L = text[locale] || text.en;
     const value = snapshot.complete && snapshot.totals
-      ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(snapshot.totals.salesUSD)
+      ? new Intl.NumberFormat(locale, {numberingSystem:'latn', style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(snapshot.totals.salesUSD)
       : '—';
     if (total.textContent !== value) total.textContent = value;
     total.title = snapshot.complete ? L.sales + ' · ' + L.base : snapshot.unavailableReason || L.review;
@@ -302,7 +302,7 @@
       const list = total.closest('.wf-dash-sales')?.querySelector('.sales-currencies');
       if (!list) return;
       list.setAttribute('aria-label', L.nativeSales);
-      const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+      const format = new Intl.NumberFormat(locale, {numberingSystem:'latn', maximumFractionDigits: 2 });
       for (const cell of list.children) {
         const code = cell.querySelector('dt')?.textContent?.trim();
         const amount = cell.querySelector('dd');
@@ -356,8 +356,8 @@
     heading.append(title, actions);
     panel.replaceChildren(heading);
     if (!snapshot.balances) { toggle.disabled = true; panel.append(node('p', 'wf-business-note', snapshot.unavailableReason || L.loading), details); return; }
-    const format = (value, code = 'USD') => new Intl.NumberFormat(lang, { style: 'currency', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', maximumFractionDigits: 2 }).format(value);
-    const count = value => new Intl.NumberFormat(lang).format(value);
+    const format = (value, code = 'USD') => new Intl.NumberFormat(lang, {numberingSystem:'latn', style: 'currency', currency: /^[A-Z]{3}$/.test(code) ? code : 'USD', maximumFractionDigits: 2 }).format(value);
+    const count = value => new Intl.NumberFormat(lang,{numberingSystem:'latn'}).format(value);
     panel.append(node('p', 'wf-business-basis', L.asOf + ' ' + snapshot.date + ' · ' + L.base));
     if (!snapshot.complete) panel.append(node('p', 'wf-business-review', L.review));
     const metrics = node('dl', 'wf-business-metrics wf-business-primary-metrics');

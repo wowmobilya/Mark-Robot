@@ -95,14 +95,14 @@
     if (value == null) return words().unknown;
     const key = locale() + ':' + currency;
     if (!currencyFormats.has(key)) {
-      currencyFormats.set(key, new Intl.NumberFormat(locale(), {style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:2}));
+      currencyFormats.set(key, new Intl.NumberFormat(locale(), {numberingSystem:'latn',style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:2}));
     }
     return currencyFormats.get(key).format(value);
   }
 
   function day(value) {
     const iso = root.WOWStatementCore.day(value);
-    return iso ? new Intl.DateTimeFormat(locale(), {dateStyle:'medium',timeZone:'UTC'}).format(new Date(iso + 'T12:00:00Z')) : words().unknown;
+    return iso ? new Intl.DateTimeFormat(locale(), {numberingSystem:'latn',dateStyle:'medium',timeZone:'UTC'}).format(new Date(iso + 'T12:00:00Z')) : words().unknown;
   }
 
   function icon(name) {
@@ -281,7 +281,7 @@
     });
     const years = [...new Set(invoices().filter(row => row?.archived).map(row => core.archiveDay(row)?.slice(0,4)).filter(Boolean))].sort().reverse();
     if (filters.year && !years.includes(filters.year)) filters.year = '';
-    const months = new Intl.DateTimeFormat(locale(), {month:'long',timeZone:'UTC'});
+    const months = new Intl.DateTimeFormat(locale(), {numberingSystem:'latn',month:'long',timeZone:'UTC'});
     const choices = Array.from({length:12}, (_, i) => [String(i + 1).padStart(2,'0'),months.format(Date.UTC(2020,i,15))]);
     const searchField = field(L.search,search);
     searchField.classList.add('wf-archive-search');
@@ -342,8 +342,8 @@
     const L = words();
     const rows = core.filter(invoices(),filters);
     const totals = core.totals(rows);
-    numbers.replaceChildren(metric(L.count,totals.count.toLocaleString(locale()),'archive'), metric(L.total,money(totals.usd,'USD'),'cost'));
-    status.textContent = L.count + ' · ' + totals.count.toLocaleString(locale());
+    numbers.replaceChildren(metric(L.count,totals.count.toLocaleString(locale(),{numberingSystem:'latn'}),'archive'), metric(L.total,money(totals.usd,'USD'),'cost'));
+    status.textContent = L.count + ' · ' + totals.count.toLocaleString(locale(),{numberingSystem:'latn'});
     results.replaceChildren();
     if (!rows.length) {
       const filtered = !!(filters.query.trim() || filters.year || filters.month);

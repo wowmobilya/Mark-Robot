@@ -80,7 +80,15 @@ for(const lang of ['ar','en'])test('WOW Chat root drag tracks the finger and rec
   },next);
   t.diagnostic(JSON.stringify(gaps));
   assert.ok(gaps.values.every((x,i,a)=>!i||x>=a[i-1]),'no backward jitter');
-  assert.ok(new Set(gaps.values).size>=13,'bridge gaps between touch packets');
+  // A paused finger must hold the last rendered position. Synthesizing
+  // movement between packets makes reversal and re-grab visibly jump.
+  for(let i=0;i<gaps.values.length;i+=3){
+    const [start,middle,end]=gaps.values.slice(i,i+3);
+    assert.ok(start>(gaps.values[i-1]||0),'each new packet advances the pane');
+    assert.ok(start<=16+6*i+.5,'the pane never leads the finger');
+    assert.ok(Math.abs(start-middle)<.1&&Math.abs(start-end)<.1,'hold between touch packets');
+  }
+  assert.ok(Math.abs(gaps.reverse-57)<.5,'a reversal tracks the new finger position');
   assert.ok(gaps.reverse<gaps.values.at(-1),'reverse on the next frame');
   assert.ok(Math.abs(gaps.released-gaps.reverse)<1,'settle from the visible position');
   assert.equal(gaps.left,'','no late drag frame after release');
@@ -182,18 +190,26 @@ for(const lang of ['ar','en'])test('WOW Chat root drag tracks the finger and rec
   assert.deepEqual(again.reset,['',0]);
   const taps=await p.evaluate(async()=>{
     const dock=document.querySelector('.wf-chat-dock');
-    const live=()=>[...document.getAnimations()].filter(a=>a.effect.getKeyframes().some(f=>f.translate));
+    // Exclude only the dock's decorative glyphs. Every other translating
+    // layer must belong to the new pane, including its search and filters.
+    const live=()=>document.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>f.translate))
+      .map(a=>a.effect.target).filter(el=>!el.matches('.wf-chat-dock > button > :is(svg,span)'));
     const result=[];
     for(const id of ['status','rooms','status','rooms']){
       dock.querySelector('[data-tab='+id+']').click();
-      result.push([dock.querySelector('[aria-current=page]').dataset.tab,live().length]);
+      const expected=id==='rooms'?
+        [...document.querySelectorAll('.wf-chat-rooms,.wf-chat-sidebar-tools > :not(.wf-chat-inbox-heading)')]:
+        [document.querySelector('#wow-chat-status .ws-body')];
+      const tracks=live();
+      result.push([dock.querySelector('[aria-current=page]').dataset.tab,
+        tracks.length===expected.length&&expected.every(el=>tracks.includes(el))]);
     }
     document.documentElement.dataset.wfMotion='reduced';
     await Promise.resolve();
     document.documentElement.removeAttribute('data-wf-motion');
     return [result,live().length];
   });
-  assert.deepEqual(taps,[[['status',1],['rooms',1],['status',1],['rooms',1]],0]);
+  assert.deepEqual(taps,[[['status',true],['rooms',true],['status',true],['rooms',true]],0]);
   // A refreshed row under a moving finger must not eat the remaining events.
   await send('touchStart',0);await send('touchMove',32);
   await row.evaluate(node=>{

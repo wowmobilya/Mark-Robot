@@ -60,9 +60,9 @@ function units(value,scale=2){
 function fixed(n,scale=2){const sign=n<0n?'-':'';const v=n<0n?-n:n;const pow=10n**BigInt(scale);return sign+String(v/pow)+(scale?'.'+String(v%pow).padStart(scale,'0'):'');}
 function amount(value,lang='en'){
  const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));if(!match)return '—';
- const fmt=new Intl.NumberFormat(lang,{useGrouping:true,maximumFractionDigits:0});
+ const fmt=new Intl.NumberFormat(lang,{numberingSystem:'latn',useGrouping:true,maximumFractionDigits:0});
  const group=fmt.format(BigInt(match[2]));const suffix=(match[3]||'').replace(/0+$/,'');
- const parts=new Intl.NumberFormat(lang).formatToParts(-1.1),get=k=>parts.find(p=>p.type===k)?.value;
+ const parts=new Intl.NumberFormat(lang,{numberingSystem:'latn'}).formatToParts(-1.1),get=k=>parts.find(p=>p.type===k)?.value;
  return (match[1]?get('minusSign')||'-':'')+group+(suffix?(get('decimal')||'.')+[...suffix].map(x=>fmt.format(Number(x))).join(''):'');
 }
 function cashTotals(rows,key){const totals=new Map();for(const r of rows){if(r[key]==null)continue;totals.set(r.currency,(totals.get(r.currency)||0n)+units(r[key]));}return [...totals].map(([currency,value])=>({currency,value:fixed(value)}));}

@@ -86,11 +86,11 @@
             const time=Number.isFinite(reported)&&Math.abs(reported/1000-now)<=60000?reported/1000:reported;
             if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180||
               !Number.isFinite(accuracy)||accuracy<0||!Number.isFinite(time)||Math.abs(now-time)>60000){fail(2);return;}
-            const lat=coordinate(latitude),lon=coordinate(longitude),when=el('time',new Date(time).toLocaleString(lang()));
+            const lat=coordinate(latitude),lon=coordinate(longitude),when=el('time',new Date(time).toLocaleString(lang(),{numberingSystem:'latn'}));
             when.dateTime=new Date(time).toISOString();
             const coords=el('dd',lat+', '+lon);coords.dir='ltr';
             const saved=el('dd');saved.append(when);
-            const accuracyText=new Intl.NumberFormat(lang(),{style:'unit',unit:'meter',unitDisplay:'short',maximumFractionDigits:1}).format(accuracy);
+            const accuracyText=new Intl.NumberFormat(lang(),{numberingSystem:'latn',style:'unit',unit:'meter',unitDisplay:'short',maximumFractionDigits:1}).format(accuracy);
             details.replaceChildren(el('dt',tr('coordinates')),coords,el('dt',tr('accuracy')),el('dd',accuracyText),el('dt',tr('time')),saved);
             view.sample=mapLink(lat,lon);details.hidden=false;status.textContent='';insert.hidden=false;capture.disabled=false;
           },error=>{if(view.request===request)fail(error?.code);},{enableHighAccuracy:true,maximumAge:0,timeout:15000});

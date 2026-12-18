@@ -34,7 +34,7 @@ function fixture(app='chat',opts={}){
   vm.runInNewContext(source,scope);
   const client=scope.WFCloud;
   scope.WFAccountAccess={service:client,isRevalidating:()=>false,appAllowed:client.appAllowed};
-  return {scope,client,state,identity,local,calls,posts,bridge,signal:()=>events['wow-team-link']?.(),actions:()=>calls.map(c=>c.body.action),
+  return {scope,client,state,identity,local,calls,posts,bridge,event:key=>events[key]?.(),signal:()=>events['wow-team-link']?.(),actions:()=>calls.map(c=>c.body.action),
     login:()=>client.signIn({workspaceId,username:'fixture',password:'fixture'})};
 }
 test('Management refreshes an active owner and issues only a one-use proof for its own account',async()=>{
@@ -234,3 +234,77 @@ test('Management keeps a manual owner QR live and prevents overlapping owner exc
   assert.equal(f.actions().filter(a=>a==='device.issuePairing').length,2);
   assert.equal(f.local.values().includes(proof.tokenHash),false);
 });
+for(const app of ['chat','accounting','showroom'])test(app+' pairs once on reconnect without taking over a typed login',async()=>{
+  const f=fixture(app,{setup:s=>s.navigator.onLine=false});await f.client.ready;
+  const fields=showLogin(f.scope);f.scope.navigator.onLine=true;
+  fields.LoginUsername.value='worker';await f.event('online');
+  assert.equal(f.client.canPairOnDevice(),false);assert.deepEqual(f.posts,[]);
+  fields.LoginUsername.value='';assert.equal(f.client.canPairOnDevice(),true);
+  await Promise.all([f.event('online'),f.event('focus'),f.client.pairOnDevice()]);
+  assert.deepEqual(f.posts,['discover']);assert.deepEqual(f.actions(),['auth.devicePair']);
+  assert.equal(f.client.getSnapshot().role,'owner');assert.equal(f.client.canPairOnDevice(),false);
+});
+test('an offline team approval waits for the network and cannot fall back to an owner on a null reply',async()=>{
+  const opts={reply:null,setup:s=>s.navigator.onLine=false,handle:employee};
+  const f=fixture('chat',opts);await f.client.ready;showLogin(f.scope);await f.signal();
+  f.scope.navigator.onLine=true;await f.event('online');await f.event('focus');
+  await f.client.pairOnDevice();
+  assert.deepEqual(f.posts,['team']);assert.deepEqual(f.actions(),[]);
+  opts.reply=team;await f.signal();assert.deepEqual(f.actions(),['team.redeem']);
+  assert.equal(f.client.getSnapshot().role,'custom');
+});
+test('a staff invitation overtakes a pending owner proof without sending it',async()=>{
+  const opts={wait:true,handle:employee};const f=fixture('chat',opts);
+  const joined=f.signal();opts.reply=team;opts.wait=false;
+  f.bridge.onmessage({data:JSON.stringify(proof)});await joined;
+  assert.deepEqual(f.posts,['discover','team']);assert.deepEqual(f.actions(),['team.redeem']);
+  assert.equal(f.client.getSnapshot().role,'custom');
+});
+test('picker, manual typing, revocation and ambiguous exchanges never cause a background owner login',async()=>{
+  const opts={reply:null},f=fixture('accounting',opts);await f.client.ready;const fields=showLogin(f.scope);
+  fields.LoginForm.closest=()=>({hidden:true});await f.client.pairOnDevice();assert.deepEqual(f.posts,['discover']);
+  fields.LoginForm.closest=()=>null;opts.reply=proof;opts.handle=()=>{throw new Error('connection reset');};
+  await f.client.pairOnDevice();assert.equal(f.client.pairingNotice(),'retrySignIn');
+  await f.event('focus');await f.client.pairOnDevice();assert.deepEqual(f.actions(),['auth.devicePair']);
+  assert.equal(f.client.getSnapshot().authenticated,false);
+});
+test('closing the login card before the proof arrives cancels locally without retiring a new device',async()=>{
+  const opts={wait:true},f=fixture('accounting',opts);const fields=showLogin(f.scope);
+  fields.LoginForm.hidden=true;f.bridge.onmessage({data:JSON.stringify(proof)});
+  await f.client.ready;fields.LoginForm.hidden=false;
+  assert.deepEqual(f.actions(),[]);assert.equal(f.client.canPairOnDevice(),true);
+  opts.wait=false;assert.equal(await f.client.pairOnDevice(),true);
+});
+test('after an input event even a cleared login stays manual until the user explicitly requests linking',async()=>{
+  const listeners=new Set();const opts={setup:s=>{s.navigator.onLine=false;
+    s.document.addEventListener=(t,fn)=>{if(t==='input')listeners.add(fn);};
+    s.document.removeEventListener=(t,fn)=>{if(t==='input')listeners.delete(fn);};
+  }};
+  const f=fixture('chat',opts);await f.client.ready;showLogin(f.scope);
+  for(const fn of listeners)fn({target:{id:'wfAccountLoginUsername'}});
+  f.scope.navigator.onLine=true;await f.event('online');await f.event('focus');assert.deepEqual(f.posts,[]);
+  assert.equal(await f.client.pairOnDevice(),true);assert.deepEqual(f.actions(),['auth.devicePair']);
+});
+
+for(const app of ['accounting','showroom','chat'])for(const staff of [false,true]){
+  test(app+' stalled installation proof returns a '+(staff?'staff':'manual owner')+' notice without replay',async()=>{
+    let expire,release;
+    const pending=new Promise(resolve=>{release=resolve;});
+    const options={reply:null,setup(scope){
+      scope.setTimeout=(fn,ms)=>ms===10000?(expire=fn):setTimeout(fn,ms);
+      scope.WFInstallation.proof=()=>pending;
+    }};
+    const f=fixture(app,options);await f.client.ready;showLogin(f.scope);
+    options.reply=staff?team:proof;
+    const pair=staff?f.signal():f.client.pairOnDevice();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(typeof expire,'function');expire();await pair;
+    assert.equal(f.client.pairingNotice(),staff?'checkTeam':'retrySignIn');
+    release('a'.repeat(64));
+    await f.event('focus');await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(f.client.getSnapshot().authenticated,false);
+    assert.equal(f.client.canPairOnDevice(),false);
+    assert.deepEqual(f.actions(),[]);
+    assert.deepEqual(f.posts,['discover',staff?'team':'discover']);
+  });
+}

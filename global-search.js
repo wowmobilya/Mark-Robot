@@ -138,7 +138,7 @@
  let shell,input,list,total,previous,next,filterBar,pager,fieldControl,archiveControl,correction,savedPanel,savedList,saveControl;
  let index=[],kind='all',offset=0,queued=false,indexScope='',keyboardRows=[],lastAccess='';
  const fixed=(tag,cls,key)=>{const node=make(tag,cls,text(key));bound.push([node,key]);return node;};
- const format=value=>new Intl.NumberFormat(ops.locale()||'en').format(value);
+ const format=value=>new Intl.NumberFormat(ops.locale()||'en',{numberingSystem:'latn'}).format(value);
  const actions={editClient:()=>root.editCo,editProduct:()=>root.editPr,statement:()=>root.wfOpenStatement,preview:()=>root.previewSaved,card:()=>root.WFProductLabels?.open,labels:()=>root.WFPackageLabels?.open};
  const actionPermissions={editClient:'customers.edit',editProduct:'products.edit',statement:'payments.view',preview:'invoices.view',card:'products.print',labels:'labels.view',copyBarcode:'products.view',copyInvoice:'invoices.view'};
  const revalidating=()=>root.WFAccountAccess?.isRevalidating?.()===true;

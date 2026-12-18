@@ -108,13 +108,13 @@
     return Object.hasOwn(words, tag) ? tag : 'en';
   }
   function dateText(serial, locale, full = false) {
-    return new Intl.DateTimeFormat(locale, {timeZone:'UTC', calendar:'gregory', month:'long', day:'numeric',
+    return new Intl.DateTimeFormat(locale, {numberingSystem:'latn',timeZone:'UTC', calendar:'gregory', month:'long', day:'numeric',
       ...(full ? {weekday:'long', year:'numeric'} : {weekday:'short'})}).format(serial * dayMs);
   }
   function eventName(event, locale) {
     const copy = words[locale];
     if (event.following) return copy.saturday.replace('{name}', copy[event.following]);
-    const number = new Intl.NumberFormat(locale);
+    const number = new Intl.NumberFormat(locale,{numberingSystem:'latn'});
     return copy[event.key] + (event.day ? ' (' + number.format(event.day) + '/' + number.format(event.length) + ')' : '');
   }
   function dayName(row, locale) {
@@ -127,7 +127,7 @@
       const duration = event.hour === 0 ? copy.full : state.hour < 13 ? copy.starts : copy.active;
       return eventName(event, locale) + ' · ' + duration;
     });
-    const relativeTime = new Intl.RelativeTimeFormat(locale, {numeric:'auto'});
+    const relativeTime = new Intl.RelativeTimeFormat(locale, {numberingSystem:'latn',numeric:'auto'});
     if (state.daysUntil === 0) {
       const remaining = (13 - state.hour) * 60 - state.minute;
       const unit = remaining % 60 === 0 ? 'hour' : 'minute';
@@ -308,7 +308,7 @@
     const source = country === 'TR' ? null : externalSource(country, year, locale);
     entry.title.textContent = country === 'TR' ? copy.title : labels.title + ' · ' + countryLabel(country, locale);
     view.settingsLabel.textContent = labels.settings;
-    view.yearChip.textContent = new Intl.NumberFormat(locale, {useGrouping:false}).format(year);
+    view.yearChip.textContent = new Intl.NumberFormat(locale, {numberingSystem:'latn',useGrouping:false}).format(year);
     view.countryLabel.textContent = labels.country; view.yearLabel.textContent = copy.year;
     const device = getDeviceCountry();
     view.device.textContent = labels.device + (device ? ' · ' + countryLabel(device, locale) : '');
@@ -323,7 +323,7 @@
     window.WFCountryPicker?.mountLocalized(view.country, labels.country, locale);
     if (view.optionYears !== locale + state.year) {
       const years = [...new Set([...Array.from({length:17}, (_,i) => 2020+i), state.year, state.year+1])].sort((a,b) => a-b);
-      const number = new Intl.NumberFormat(locale, {useGrouping:false});
+      const number = new Intl.NumberFormat(locale, {numberingSystem:'latn',useGrouping:false});
       view.year.replaceChildren(...years.map(value => new Option(number.format(value), String(value))));
       view.optionYears = locale + state.year;
     }

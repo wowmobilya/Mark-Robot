@@ -34,7 +34,7 @@
       const ticket=++serial,number=page,previous=painting;previous?.cancel();
       controls[0].disabled=number<=1;controls[1].disabled=number>=pdf.numPages;
       controls[2].disabled=zoom>=2.5;controls[3].disabled=zoom<=1;
-      const fmt=new Intl.NumberFormat(lang||'en');
+      const fmt=new Intl.NumberFormat(lang||'en',{numberingSystem:'latn'});
       count.textContent=fmt.format(number)+' / '+fmt.format(pdf.numPages);
       try{
         if(previous)await previous.promise.catch(()=>{});

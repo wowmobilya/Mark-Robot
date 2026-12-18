@@ -42,7 +42,7 @@
     }
     const first=orders[0]||{};
     return {lang,title:personal?text('personalStock'):text('order')+' '+(first.number||''),company:personal?String(profile.name||''):String(companyName ?? root.WFOperations?.state?.()?.settings?.companyName ?? ''),
-      phone:personal?profile.phone||'':'',logoId:personal?profile.logoId||null:null,meta:personal?'':[first.customer,first.createdAt?new Date(first.createdAt).toLocaleDateString(lang):'',first.status?text(first.status):''].filter(Boolean).join(' · '),
+      phone:personal?profile.phone||'':'',logoId:personal?profile.logoId||null:null,meta:personal?'':[first.customer,first.createdAt?new Date(first.createdAt).toLocaleDateString(lang,{numberingSystem:'latn'}):'',first.status?text(first.status):''].filter(Boolean).join(' · '),
       note:personal?'':first.note||'',footer:personal?profile.footer||'':'',rows,totals:core.totals(rows)};
   }
   function linkDownload(blob,name){

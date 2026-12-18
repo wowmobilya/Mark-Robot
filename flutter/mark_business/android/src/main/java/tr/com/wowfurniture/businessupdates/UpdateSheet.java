@@ -23,6 +23,7 @@ final class UpdateSheet {
     private final int accent;
     private final TextView phase, detail;
     private final ProgressBar meter;
+    private final NumberFormat percentFormat;
     private final boolean dark;
     private final int brand;
     private final int total;
@@ -31,7 +32,13 @@ final class UpdateSheet {
         Configuration config = new Configuration(activity.getResources().getConfiguration());
         android.content.SharedPreferences appearance = activity.getSharedPreferences("mark.appearance",0);
         String language = appearance.getString("language","");
-        if (!language.isEmpty()) config.setLocale(java.util.Locale.forLanguageTag(language));
+        java.util.Locale locale = language.isEmpty()
+                ? config.getLocales().get(0) : java.util.Locale.forLanguageTag(language);
+        // Keep Arabic resources, units and RTL, but use ASCII digits for sizes and percentages.
+        if ("ar".equals(locale.getLanguage())) {
+            locale = new java.util.Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", "latn").build();
+        }
+        if (!language.isEmpty() || "ar".equals(locale.getLanguage())) config.setLocale(locale);
         return activity.createConfigurationContext(config);
     }
 
@@ -50,6 +57,7 @@ final class UpdateSheet {
         this.activity = activity; this.total = total;
         localized = localized(activity);
         Configuration config = localized.getResources().getConfiguration();
+        percentFormat = NumberFormat.getPercentInstance(config.getLocales().get(0));
         android.content.SharedPreferences appearance = activity.getSharedPreferences("mark.appearance",0);
         font = brandFont(activity, config);
         dark = appearance.getBoolean("dark",
@@ -130,8 +138,7 @@ final class UpdateSheet {
         String label=localized.getString(verifying?R.string.app_update_verifying:R.string.app_update_downloading);
         if(!android.text.TextUtils.equals(phase.getText(),label))phase.setText(label);
         meter.setVisibility(View.VISIBLE);int percent=(int)((long)loaded*100/expected);meter.setProgress(percent);
-        NumberFormat fmt=NumberFormat.getPercentInstance(localized.getResources().getConfiguration().getLocales().get(0));
-        detail.setText(bytes(loaded)+" / "+bytes(expected)+"   "+fmt.format((double)loaded/expected));
+        detail.setText(bytes(loaded)+" / "+bytes(expected)+"   "+percentFormat.format((double)loaded/expected));
     }
     AlertDialog dialog(int positive,Runnable accept,int negative,Runnable later) {
         ScrollView scroll=new ScrollView(activity);scroll.addView(card);

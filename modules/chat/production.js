@@ -60,7 +60,7 @@
     const tr=key=>copy[key][Math.max(0,locales.indexOf(lang()))];
     let formatLang,formatter;
     function count(n){
-      if(formatLang!==lang()||!formatter){formatLang=lang();formatter=new Intl.NumberFormat(formatLang,{useGrouping:false});}
+      if(formatLang!==lang()||!formatter){formatLang=lang();formatter=new Intl.NumberFormat(formatLang,{numberingSystem:'latn',useGrouping:false});}
       return formatter.format(n);
     }
     const allowed=r=>alive&&r?.productionAllowed===true&&roomNow(r.id)&&api.can('chat.edit')&&api.can('manufacturing.view');
