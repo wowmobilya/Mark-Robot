@@ -542,7 +542,7 @@ test('products bound the catalog while paging and filtering all records with RTL
   const firstName=async()=>cards.first().locator('.wf-product-card-heading').innerText();
   const isRange=async(start,end,total)=>{
     const expected=await page.evaluate(([first,last,count])=>{
-      const digits=new Intl.NumberFormat('ar');return (first===last?digits.format(first):digits.format(first)+'–'+digits.format(last))+' من '+digits.format(count)+' منتج';
+      const digits=new Intl.NumberFormat('ar',{numberingSystem:'latn'});return (first===last?digits.format(first):digits.format(first)+'–'+digits.format(last))+' من '+digits.format(count)+' منتج';
     },[start,end,total]);
     assert.equal((await range.textContent()).replace(/[\u2066\u2069]/g,''),expected);
   };

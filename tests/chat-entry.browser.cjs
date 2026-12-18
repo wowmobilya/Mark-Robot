@@ -35,7 +35,7 @@ test('Mark Chat header shortcut opens once, shows scoped message/missed-call ale
     for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++)assert(geometry[i].right<=geometry[j].left+.5||geometry[j].right<=geometry[i].left+.5,JSON.stringify(geometry));
     assert.equal(await page.evaluate(()=>fixture.requests.length),0,'the header does not poll chat or fetch previews');
     const [oneAlert,twoAlerts]=await page.evaluate(locale=>{
-      const numbers=new Intl.NumberFormat(locale);return [numbers.format(1),numbers.format(2)];
+      const numbers=new Intl.NumberFormat(locale,{numberingSystem:'latn'});return [numbers.format(1),numbers.format(2)];
     },lang);
     await page.evaluate(()=>{fixture.add('chat','5');fixture.add('call.missed','1');fixture.emit('push');});assert.equal(await button.getAttribute('data-missed'),'true');assert.equal(await badge.innerText(),oneAlert);
     assert.equal(await button.locator('[data-mark-chat-eye]').count(),2);

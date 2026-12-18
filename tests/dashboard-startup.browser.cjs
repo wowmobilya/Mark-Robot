@@ -339,7 +339,7 @@ test('the daily tasks smart-card face opens tasks and synchronizes times without
  await page.evaluate(()=>showPage('dashboard'));
  await page.locator('.wf-smart-page[aria-controls="greetingCard"]').click();
  assert.equal(await face.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
- const one=await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang).format(1));
+ const one=await page.evaluate(()=>new Intl.NumberFormat(document.documentElement.lang,{numberingSystem:'latn'}).format(1));
  const count=face.locator('.wf-smart-daily-progress-count');
  await count.waitFor({state:'visible'});
  assert.equal(await count.innerText(),`${one} / ${one}`);

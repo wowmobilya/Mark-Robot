@@ -448,10 +448,10 @@ test('Chat dock keeps calls, status and rewards reachable across locales and syn
   }
 });
 
-// The browser's ICU data determines whether Arabic uses 2 or ٢. Keep numeric assertions exact.
+// Arabic UI uses 0–9 even if the browser defaults to Arabic-Indic digits.
 async function rewardNumbers(page,lang){
   return page.evaluate(locale=>{
-    const formatter=new Intl.NumberFormat(locale);
+    const formatter=new Intl.NumberFormat(locale,{numberingSystem:'latn'});
     return Object.fromEntries([1,2,10,27,32,50,68,87,100].map(value=>[value,formatter.format(value)]));
   },lang);
 }
@@ -528,7 +528,7 @@ async function checkWallet(page,available,usd){
   const points=card.locator('.wr-walletPoints'),amount=card.locator('.wr-walletAmount');
   await points.waitFor();
   const expected=await page.evaluate(([points,usd])=>{
-    const fmt=new Intl.NumberFormat(document.documentElement.lang);
+    const fmt=new Intl.NumberFormat(document.documentElement.lang,{numberingSystem:'latn'});
     return [fmt.format(points),fmt.format(usd)];
   },[available,usd]);
   const number=text=>text.replace(/[\u061c\u200e\u200f\u2066-\u2069]/gu,'').match(/[-−]?[\p{N}]+/u)?.[0];
@@ -627,7 +627,7 @@ for(const engine of [chromium,webkit])test('personal payday request can reserve 
   assert.equal(await act('selectTier').nth(2).isDisabled(),true);
   assert.equal(await act('selectTier').nth(1).getAttribute('aria-pressed'),'true');
   await act('selectTier').first().tap();
-  const fmt=await page.evaluate(()=>new Intl.NumberFormat('ar').format(70));
+  const fmt=await page.evaluate(()=>new Intl.NumberFormat('ar',{numberingSystem:'latn'}).format(70));
   assert.ok((await page.locator('.wr-tierHint').innerText()).includes(fmt));
   if(process.env.WORKER_PREVIEW)await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'request-'+engine.name()+'.png')});
   await act('claim').tap();await act('confirm').tap();await act('withdraw').waitFor();
@@ -709,7 +709,7 @@ for(const engine of [chromium,webkit])test('personal choice, privacy and payout 
     const receipt=panel.locator('.wr-receipt');
     assert.equal(await receipt.locator('.wr-note').count(),2);
     await receipt.locator('.wr-note').evaluateAll(notes=>Promise.all(notes.map(img=>img.decode())));
-    const leftover=await page.evaluate(locale=>new Intl.NumberFormat(locale).format(37),lang);
+    const leftover=await page.evaluate(locale=>new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(37),lang);
     assert.ok((await panel.locator('.wr-summary').last().innerText()).includes(leftover));
     if(lang==='tr')assert.equal(await receipt.locator('.wr-envelope').evaluate(el=>el.getAnimations().length),0);
     await checkFit();await shot('confirm');
@@ -866,7 +866,7 @@ for (const engine of [chromium,webkit]) test('interactive reward profile and led
     const search=trail.locator('[data-reward-history-search]');
     assert.equal(await trail.evaluate(el=>el===document.activeElement),true);
     await fit(trail);
-    const net=await page.evaluate(lang=>new Intl.NumberFormat(lang,{signDisplay:'exceptZero'}).format(5),lang);
+    const net=await page.evaluate(lang=>new Intl.NumberFormat(lang,{numberingSystem:'latn',signDisplay:'exceptZero'}).format(5),lang);
     assert.equal(await trail.locator('[data-total=net] bdi').innerText(),net);
     await trail.locator('.wr-trailMark').first().tap();
     assert.equal(await panel.locator('.wr-moment').getAttribute('data-kind'),'positive');

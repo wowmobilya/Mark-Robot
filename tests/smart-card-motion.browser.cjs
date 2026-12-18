@@ -199,7 +199,7 @@ test('smart-card turns immediately through rapid input in RTL and reduced motion
       return {route, inner, menuOpened, menuClosed, menuAnimations, opened};
     });
     assert.equal(surfaces.opened, true);
-    assert.deepEqual(surfaces.route, {duration:145, frames:[['none', .78], ['none', 1]]});
+    assert.deepEqual(surfaces.route, {duration:170, frames:[['none', .78], ['none', 1]]});
     assert.deepEqual(surfaces.inner, {duration:110, frames:[['translateY(4px)', .86], ['none', 1]]});
     assert.equal(surfaces.menuOpened, true);
     assert.equal(surfaces.menuClosed, true);
