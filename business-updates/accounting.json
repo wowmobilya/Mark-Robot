@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.56",
-  "versionCode": 57,
-  "sha256": "622b41ab05c0928f1463ded715fd9bfd805d7ab6dc77bee0c60f2ea83bd96db3",
-  "size": 93625525,
-  "url": "/business-updates/releases/mark-accounting-57.apk",
+  "versionName": "1.0.57",
+  "versionCode": 58,
+  "sha256": "60949f40d171cecf33f3f9c99616a9b389153edca6cdfe648fa70a2427484e51",
+  "size": 93629013,
+  "url": "/business-updates/releases/mark-accounting-58.apk",
   "channel": "test",
   "notes": {
-    "en": "The Arabic interface uses 0–9 for amounts and dates. A new device can link through Management or an approved team QR.",
-    "ar": "الأرقام والمبالغ والتواريخ بالعربية تظهر بصيغة 0123456789. على الهاتف الجديد اربط حسابك بالإدارة أو امسح رمز الفريق المصرّح به.",
-    "tr": "Arapça arayüzde tutarlar ve tarihler 0–9 ile gösterilir. Yeni telefonda Yönetim veya onaylı ekip QR koduyla bağlanın.",
-    "fr": "Les montants et les dates en arabe utilisent 0–9. Sur un nouveau téléphone, utilisez Gestion ou le code QR d’équipe autorisé.",
-    "ru": "Суммы и даты в арабском интерфейсе используют цифры 0–9. На новом телефоне войдите через управление или разрешённый QR-код команды."
+    "en": "If the connection drops during the first sync, Accounting resumes when it returns. Retry keeps your session open.",
+    "ar": "تستأنف المحاسبة المزامنة الأولى عند عودة الاتصال. يمكنك إعادة المحاولة دون إغلاق جلستك.",
+    "tr": "İlk eşitlemede bağlantı kesilirse Muhasebe bağlantı geri geldiğinde devam eder. Oturumunuzu kapatmadan yeniden deneyebilirsiniz.",
+    "fr": "La comptabilité reprend la première synchronisation au retour du réseau. Vous pouvez réessayer sans fermer votre session.",
+    "ru": "При восстановлении сети бухгалтерия продолжит первую синхронизацию. Повторная попытка сохраняет ваш сеанс."
   }
 }

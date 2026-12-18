@@ -4,7 +4,8 @@ const {webcrypto}=require('node:crypto');
 const fs=require('node:fs'),path=require('node:path');
 const source=path.join(__dirname,'../modules/platform/cloud/wow-cloud-sync.js');
 const sync=fs.existsSync(source)?require(source):{};
-const copy=value=>value==null?value:structuredClone(value);
+// The database and server can still copy records when the WebView lacks this API.
+const copy=globalThis.structuredClone;
 const key=(store,id)=>JSON.stringify([store,typeof id,id]);
 
 // A serial IndexedDB transaction fixture: writes stay private until completion,
@@ -128,6 +129,76 @@ test('verified owner bootstrap queues all six stores before pulling remote data'
   assert.equal(h.remote.calls.find(row=>row.action==='media.upload').payload.data,initial.media[0].data);
   assert.equal(h.get('media','m').data,initial.media[0].data);
   await h.engine.start({seedExisting:true});assert.equal(h.rows(sync.STORES[0]).length,0);
+});
+
+test('legacy WebView starts with remote records and preserves binary outbox types and own JSON keys',async()=>{
+  const h=harness({},{mode:'remote'});h.setIdentity({role:'owner'});
+  const product=JSON.parse('{"id":"p","__proto__":{"unsafe":true},"constructor":"data","items":[1,null]}');
+  h.remote.put('products','p',product);
+  try{
+    globalThis.structuredClone=undefined;
+    const state=await h.engine.start({initialPull:true,resumeComplete:true});
+    assert.equal(state.connection,'idle');
+    const stored=h.get('products','p');
+    assert.deepEqual(stored,product);assert.equal(stored.unsafe,undefined);
+    const data=new Blob([new Uint8Array([1,2,3])],{type:'image/png'});
+    await localBatch(h,[record('media','m',{data,kind:'image',size:3})]);
+    await h.engine.syncNow();
+    assert.equal(h.remote.calls.find(row=>row.action==='media.upload').payload.data,'data:image/png;base64,AQID');
+    const bytes=new Uint8Array([2,4,6,8]),updated=new Date(1234);
+    await localBatch(h,[record('products','q',{updated,bytes,view:new DataView(bytes.buffer,1,2),tail:bytes.subarray(2)})]);
+    const saved=h.rows(sync.STORES[0])[0].operations[0].value;
+    assert.deepEqual(saved.updated,updated);assert.deepEqual(saved.bytes,bytes);
+    assert.equal(saved.view.byteLength,2);assert.equal(saved.view.getUint8(0),4);
+    assert.equal(saved.view.buffer,saved.bytes.buffer);assert.equal(saved.tail.buffer,saved.bytes.buffer);
+    assert.deepEqual(saved.tail,bytes.subarray(2));
+  }finally{globalThis.structuredClone=copy;h.engine.stop();}
+});
+
+test('a stuck signed GET or body times out, releases the lease and permits a clean first pull',async()=>{
+  for(const stall of ['headers','body']){
+    let signal,entered,stalled=true;
+    const pending=new Promise(resolve=>{entered=resolve;});
+    const hang=()=>{entered();return new Promise(()=>{});};
+    const h=harness({},{mode:'remote',fetch:async(url,options)=>{
+      signal=options.signal;
+      assert.equal(options.credentials,'omit');assert.equal(options.method,'GET');
+      if(stalled&&stall==='headers')return hang();
+      return {ok:true,blob:async()=>stalled?hang():new Blob(['ok'],{type:'image/png'})};
+    }});
+    h.remote.put('media','m',{id:'m',storagePath:'work/media.png'});
+    const failure=assert.rejects(h.engine.start({initialPull:true}),{code:'NETWORK'});
+    await pending;
+    const deadline=[...h.scheduled.values()].find(item=>item.ms===15000);
+    assert(deadline);deadline.fn();await failure;
+    assert.equal(signal.aborted,true);assert.equal(h.get('media','m'),undefined);
+    assert.equal(h.rows(sync.STORES[1]).some(row=>row.id.startsWith('lease:')),false);
+    assert.equal([...h.scheduled.values()].includes(deadline),false);
+    assert.deepEqual(h.invalidations,[]);stalled=false;
+    await h.engine.start({initialPull:true});
+    assert.equal(h.get('media','m').data,'data:image/png;base64,b2s=');
+    assert.equal([...h.scheduled.values()].some(item=>item.ms===15000),false);
+    h.engine.stop();
+  }
+});
+
+test('signed media transport errors stay distinct from denial and invalid image data',async()=>{
+  for(const [code,fetch] of [
+    ['NETWORK',async()=>{throw new TypeError('fetch failed');}],
+    ['NETWORK',async()=>({ok:true,blob:async()=>{throw new TypeError('body interrupted');}})],
+    ['SERVICE_UNAVAILABLE',async()=>({ok:false,status:503})],
+    ['MEDIA_DOWNLOAD_FAILED',async()=>({ok:false,status:403})],
+    ['UNSUPPORTED_MEDIA',async()=>({ok:true,blob:async()=>new Blob(['html'],{type:'text/html'})})]
+  ]){
+    const h=harness({},{mode:'remote',fetch});
+    h.remote.put('media','m',{id:'m',storagePath:'work/media.png'});
+    await assert.rejects(h.engine.start({initialPull:true}),{code});
+    assert.equal(h.get('media','m'),undefined);assert.deepEqual(h.invalidations,[]);
+    assert.equal(h.remote.calls.filter(row=>row.action==='media.download').length,1);
+    if(code==='MEDIA_DOWNLOAD_FAILED')assert.equal(h.scheduled.size,0,'do not poll a missing object');
+    assert.equal([...h.scheduled.values()].some(item=>item.ms===15000),false);
+    h.engine.stop();
+  }
 });
 
 test('media Blobs are uploaded explicitly and projected media pulls hydrate local image bytes',async()=>{

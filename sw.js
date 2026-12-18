@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v760-cloud';
+const CACHE_NAME = 'wow-furniture-v761-cloud';
 const urlsToCache = [
   './digits.css?v=760',
   './wow-language.css?v=722', './wow-language.js?v=722',
@@ -9,7 +9,7 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=760', './subscription-workspace.css?v=736',
   './modules/platform/cloud/wow-cloud-client.js?v=760', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=760', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=760', './worker-rewards.css?v=738', './modules/chat/settings.js?v=757',
-  './app-updates.js?v=760', './release-notes-browser.js?v=760', './accounts-access.js?v=760', './modules/chat/workspace.js?v=760',
+  './app-updates.js?v=761', './release-notes-browser.js?v=761', './app-updates.js?v=760', './release-notes-browser.js?v=760', './accounts-access.js?v=760', './modules/chat/workspace.js?v=760',
   './modules/chat/styles.css?v=757', './modules/chat/call-ui.js?v=760', './modules/chat/call-ui.css?v=723', './install-guide.js?v=760', './install-guide.js?v=728', './ui-motion.css?v=760',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=754', './subscription-entry.js?v=760', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=760', './owner-invite.js?v=713',
@@ -728,7 +728,7 @@ const urlsToCache = [
   './modules/platform/cloud/wow-cloud-config.js?v=2',
   './modules/platform/cloud/installation.js?v=1',
   './modules/platform/cloud/wow-cloud-client.js?v=600',
-  './modules/platform/cloud/wow-cloud-sync.js?v=749',
+  './modules/platform/cloud/wow-cloud-sync.js?v=761', './modules/platform/cloud/wow-cloud-sync.js?v=749',
   './modules/platform/cloud/wow-cloud-settings.js?v=282',
   './modules/platform/cloud/wow-cloud-settings.css?v=1',
   './modules/platform/push/wow-push-device.js?v=691',

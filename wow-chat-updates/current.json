@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 42,
-  "versionName": "1.0.41",
-  "size": 15839840,
-  "sha256": "3e2083a00fc9857512bf63fd37cfff504c8e667330f08484a58652f1a5e54e18",
+  "versionCode": 43,
+  "versionName": "1.0.42",
+  "size": 15852128,
+  "sha256": "c1f888d40883823eb8791827916e21bacdafb50390508d11dc5ebf7fdf9d6507",
   "notes": {
-    "en": "Arabic times and counts use 0–9. A confirmed team QR takes priority over automatic owner linking.",
-    "ar": "أوقات الرسائل والمكالمات والعدادات بالعربية تظهر بصيغة 0123456789. لرمز الفريق المؤكّد الأولوية على ربط المالك التلقائي.",
-    "tr": "Arapça saatler ve sayaçlar 0–9 kullanır. Onaylı ekip QR kodu otomatik sahip bağlantısından önce gelir.",
-    "fr": "Les heures et compteurs en arabe utilisent 0–9. Le QR d’équipe confirmé est prioritaire sur la liaison automatique du propriétaire.",
-    "ru": "Время и счётчики в арабском интерфейсе используют цифры 0–9. Подтверждённый QR-код команды имеет приоритет перед автоматическим входом владельца."
+    "en": "Chat shows when it is still checking the Management link. A slow response no longer immediately reports a launch failure.",
+    "ar": "يوضّح الشات أن التحقّق من الربط بالإدارة ما زال جاريًا عند بطء الاستجابة، دون إظهار خطأ فتح مبكر.",
+    "tr": "Sohbet, bağlantı yavaşsa Yönetim bağlantısının hâlâ denetlendiğini gösterir. Erken açılış hatası önlenir.",
+    "fr": "Si le réseau est lent, le chat indique que la vérification du lien avec la gestion se poursuit sans afficher une erreur prématurée.",
+    "ru": "При медленном ответе чат показывает, что проверка связи с приложением управления продолжается, без преждевременной ошибки запуска."
   }
 }

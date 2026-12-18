@@ -60,6 +60,7 @@ html[data-theme=dark] .wf-startup-face svg{filter:drop-shadow(0 0 9px #bfecfb) i
 .wf-startup-dots span:nth-child(3){--dot:#e6ac20;--delay:310ms}
 .wf-startup-dots span:nth-child(4){--dot:#20a565;--delay:465ms}
 #wfStartupRetry{min-block-size:44px;border-radius:12px;border:1px solid #5b8594;background:#224b5f;color:white;padding:.45em 1em;font:inherit}
+#wfStartupRetry:disabled{background:transparent!important;color:inherit;border-color:transparent;opacity:.8;cursor:progress}
 #wfStartupRetry[hidden],html[data-wf-startup=failed] .wf-startup-dots{display:none}
 @media(prefers-reduced-motion:no-preference){
  html:not([data-wf-motion=reduced]):not([data-wf-startup=failed]) .wf-startup-face svg{animation:wf-startup-float 2.8s ease-in-out infinite}
@@ -6623,7 +6624,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="modules/platform/cloud/installation.js?v=1" defer></script><script src="modules/platform/offline/store.js?v=300" defer></script>
 <script src="modules/platform/offline/grant.js?v=687" defer></script>
 <script src="modules/platform/cloud/wow-cloud-client.js?v=760" defer></script>
-<script src="modules/platform/cloud/wow-cloud-sync.js?v=749" defer></script>
+<script src="modules/platform/cloud/wow-cloud-sync.js?v=761" defer></script>
 <link rel="stylesheet" href="wow-dialog.css?v=1">
 <script src="wow-dialog.js?v=631" defer></script>
 <script src="owner-invite.js?v=754" defer></script>
@@ -6886,9 +6887,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=754" defer></script>
 <script src="developer-profile.js?v=754" defer></script>
-<script src="app-updates.js?v=760" defer data-release="760"></script>
+<script src="app-updates.js?v=761" defer data-release="761"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=760" defer data-surface="main" data-release="760"></script>
+<script src="release-notes-browser.js?v=761" defer data-surface="main" data-release="761"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -7018,13 +7019,53 @@ if(window.WFAndroidEdition?.management){
   }
   if(window.WFMarkChatApp)cover.querySelector('.wf-startup-dots')?.remove();
   cover.lang=copy[lang]?lang:'ar';cover.dir=cover.lang==='ar'?'rtl':'ltr';
-  retry.textContent=words[5];retry.onclick=()=>location.reload();
-  let timer;
+  // A slow authorization or first pull is not a failed navigation. Keep the
+  // current JS realm and IndexedDB lease alive while the request finishes.
+  const progress={
+    ar:['نتحقق من حسابك وصلاحياتك…','نحضّر بيانات شركتك. سيُفتح التطبيق تلقائيًا.','انقطع الاتصال. سنكمل عند عودته.','تعذّرت المزامنة مؤقتًا. سنحاول تلقائيًا.','إعادة المحاولة','جارٍ التحقق…'],
+    en:['Checking your account and access…','Preparing company data. The app will open automatically.','Offline. We’ll resume when you reconnect.','Sync paused. We’ll try again automatically.','Try again','Checking…'],
+    tr:['Hesabınız ve izinleriniz kontrol ediliyor…','Şirket verileri hazırlanıyor. Uygulama otomatik açılacak.','Bağlantı kesildi. Yeniden bağlandığınızda devam edeceğiz.','Eşitleme durakladı. Otomatik olarak yeniden deneyeceğiz.','Tekrar dene','Kontrol ediliyor…'],
+    fr:['Vérification de votre compte et de vos accès…','Préparation des données de l’entreprise. Ouverture automatique.','Hors ligne. Reprise dès la reconnexion.','Synchronisation interrompue. Nouvel essai automatique.','Réessayer','Vérification…'],
+    ru:['Проверяем учётную запись и права доступа…','Подготовка данных компании. Приложение откроется автоматически.','Нет сети. Продолжим после подключения.','Синхронизация приостановлена. Повторим автоматически.','Повторить','Проверка…']
+  }[lang]||null;
+  const missingMedia={
+    ar:'تعذّر جلب أحد ملفات الشركة. أعد المحاولة أو اطلب من الإدارة التحقق من الملف.',
+    en:'A company file is unavailable. Retry or ask your administrator to check the file.',
+    tr:'Bir şirket dosyasına ulaşılamıyor. Yeniden deneyin veya yöneticinizden dosyayı kontrol etmesini isteyin.',
+    fr:'Un fichier de votre société est indisponible. Réessayez ou demandez à votre administrateur de le vérifier.',
+    ru:'Файл компании недоступен. Повторите попытку или попросите администратора проверить файл.'
+  };
+  const reload=()=>location.reload();
+  let timer,phase='',resume;
+  function waiting(kind,action){
+    if(!root.dataset.wfStartup)return;
+    clearTimeout(timer);
+    const label=progress||['Checking access…','Preparing data…','Offline','Retrying…','Retry','Checking…'];
+    root.dataset.wfStartup='waiting';
+    title.textContent=words[0];
+    const text=kind==='media'?(missingMedia[lang]||missingMedia.en):label[kind==='access'?0:kind==='offline'?2:kind==='retry'?3:1];
+    if(detail.textContent!==text)detail.textContent=text;
+    retry.hidden=false;retry.disabled=!action;
+    if(kind==='access')timer=setTimeout(()=>{if(phase==='access'&&!revealReady())fail()},30000);
+    retry.textContent=label[action?4:5];
+    retry.onclick=action||null;
+  }
+  function stage(kind,action){
+    phase=kind;resume=action;
+    if(kind==='media'||kind==='retry'||kind==='offline'||kind&&['waiting','failed'].includes(root.dataset.wfStartup))waiting(kind,action);
+    if(!kind&&root.dataset.wfStartup==='waiting'){
+      // First pull is complete. Keep the final render covered until showPage.
+      clearTimeout(timer);timer=setTimeout(()=>{if(!revealReady())fail()},12000);
+    }
+  }
+  retry.textContent=words[5];retry.onclick=reload;
   function fail(){
     if(!root.dataset.wfStartup)return;
+    clearTimeout(timer);phase='';resume=null;retry.disabled=false;retry.onclick=reload;retry.textContent=words[5];
     root.dataset.wfStartup='failed';title.textContent=words[3];detail.textContent=words[4];retry.hidden=false;
   }
   function show(next){
+    retry.disabled=false;retry.onclick=reload;retry.textContent=words[5];
     root.dataset.wfStartup=next;title.textContent=words[next==='update'?1:0];detail.textContent=words[2];retry.hidden=true;
     clearTimeout(timer);
     timer=setTimeout(()=>{
@@ -7032,6 +7073,7 @@ if(window.WFAndroidEdition?.management){
       // Recheck the actual UI even when the lock or the page arrived after
       // the account attribute, or a WebView cancelled an attempted reload.
       if(revealReady())return;
+      if(phase)return waiting(phase,resume);
       fail();
     },next==='update'?6500:12000);
   }
@@ -7055,7 +7097,7 @@ if(window.WFAndroidEdition?.management){
     if(root.dataset.wfStartup!=='update')return;
     clearTimeout(timer);delete root.dataset.wfStartup;
   }
-  window.WFStartupCover={show:()=>show('update'),cancelUpdate,fail};
+  window.WFStartupCover={show:()=>show('update'),cancelUpdate,fail,stage};
 })();
 </script>
 
@@ -21650,6 +21692,48 @@ window.addEventListener('pagehide',()=>{
 // offline session may reopen only the same previously completed projection.
 let WF_CLOUD_INITIALIZING=null,WF_CLOUD_BOOT_READY=false,WF_CLOUD_REFRESH_TIMER=null;
 const WF_CLOUD_REFRESH_STORES=new Set();
+// Only the already authorized engine may finish startup. Its normal backoff,
+// online/visibility listeners and scoped lease own retries, including media.
+function wfAwaitFirstBusinessSync(engine,cause){
+  const transient=new Set(['NETWORK','OFFLINE','SERVICE_UNAVAILABLE','RATE_LIMITED','CLOUD_ERROR',
+    'REMOTE_INITIAL_SYNC_REQUIRED','SYNC_CANCELLED','SYNC_CURSOR_CHANGED']);
+  const recoverable=code=>transient.has(code)||code==='MEDIA_DOWNLOAD_FAILED';
+  const scope=engine.getSnapshot().scope?.scopeKey;
+  if(!scope||!recoverable(cause?.code))throw cause;
+  return new Promise((resolve,reject)=>{
+    let done=false,unsubscribe,lastCheck=0;
+    const finish=error=>{
+      if(done)return;
+      done=true;unsubscribe?.();document.removeEventListener('visibilitychange',inspect);
+      if(error)reject(error);else resolve();
+    };
+    function retry(){
+      if(done||document.hidden||navigator.onLine===false||Date.now()-lastCheck<1200)return;
+      lastCheck=Date.now();
+      // Reuse any in-flight work. Never repeat a device proof or re-run init.
+      window.WFStartupCover?.stage?.('sync');
+      engine.syncNow().then(inspect,finish);
+    }
+    function inspect(){
+      if(done)return;
+      const s=engine.getSnapshot();
+      const failure=code=>finish(Object.assign(new Error(code),{code}));
+      if(engine!==window.WFCloudSyncEngine||scope!==s.scope?.scopeKey||
+         ['scope-mismatch','unlinked'].includes(s.connection))return failure('WORKSPACE_RELINK_REQUIRED');
+      if(s.connection==='auth-required')return failure(s.lastError||'AUTH_REQUIRED');
+      if(s.lastError&&!recoverable(s.lastError)&&s.lastError!=='CONFLICT')return failure(s.lastError);
+      if(document.visibilityState==='hidden')return;
+      if(['idle','conflict'].includes(s.connection)&&engine.canWriteLocally()&&
+         window.WFAccountAccess?.appAllowed?.(window.WFBusinessApp)===true)return finish();
+      const offline=navigator.onLine===false||s.connection==='offline';
+      const busy=s.connection==='syncing';
+      window.WFStartupCover?.stage?.(offline?'offline':busy?'sync':s.lastError==='MEDIA_DOWNLOAD_FAILED'?'media':'retry',offline||busy?null:retry);
+    }
+    unsubscribe=engine.subscribe(inspect);
+    document.addEventListener('visibilitychange',inspect);
+    inspect();
+  });
+}
 async function wfInitializeCloudSync(){
   if(WF_CLOUD_INITIALIZING)return WF_CLOUD_INITIALIZING;
   WF_CLOUD_INITIALIZING=(async()=>{
@@ -21660,7 +21744,16 @@ async function wfInitializeCloudSync(){
       window.WFCloudSyncEngine=window.WFCloudSync.create({getDB:()=>initDB(),client:window.WFCloud,onRemoteCommit:wfApplyCloudChanges});
       window.dispatchEvent(new CustomEvent('wf-cloud-engine-ready'));
     }
-    await window.WFCloudSyncEngine.start({seedExisting:!remote,initialPull:remote,resumeComplete:!!window.WFBusinessApp});
+    const engine=window.WFCloudSyncEngine,opening=remote&&!!window.WFBusinessApp;
+    if(opening)window.WFStartupCover?.stage?.('sync');
+    try{
+      await engine.start({seedExisting:!remote,initialPull:remote,resumeComplete:!!window.WFBusinessApp});
+    }catch(cause){
+      if(!opening||!engine.subscribe||!engine.canWriteLocally)throw cause;
+      await wfAwaitFirstBusinessSync(engine,cause);
+    }finally{
+      if(opening)window.WFStartupCover?.stage?.('');
+    }
     return window.WFCloudSyncEngine;
   })().finally(()=>{WF_CLOUD_INITIALIZING=null;});
   return WF_CLOUD_INITIALIZING;
@@ -21730,7 +21823,9 @@ async function init(){
      !new URLSearchParams(location.search).has('wf-cloud')&&
      (!window.WFCloudClient?.isRemoteMode?.()||!window.WFCloudClient.getClient().isConfigured()))
     throw new Error('BUSINESS_CONFIGURATION_UNAVAILABLE');
+  if(window.WFBusinessApp||window.WFMarkChatApp)window.WFStartupCover?.stage?.('access');
   await window.WFAccountAccess.beforeInit();
+  if(window.WFBusinessApp||window.WFMarkChatApp)window.WFStartupCover?.stage?.('');
   if(window.WFAndroidEdition?.management&&!['accounting','showroom'].some(id=>window.WFAccountAccess.appAllowed(id))){
     // A chat-only company must never read a stale business database or issue sync.pull.
     S.lang=document.documentElement.lang||'ar';

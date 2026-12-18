@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.52",
-  "versionCode": 53,
-  "sha256": "9e29f180dcc8cf2643cdbbdd91046be37f0e5099638e527aec9140ba8b971765",
-  "size": 93607857,
-  "url": "/business-updates/releases/mark-showroom-53.apk",
+  "versionName": "1.0.53",
+  "versionCode": 54,
+  "sha256": "16b26b744e777f28ac107af506f75ff9d8ed6271285d0f948d6a17914f33ab30",
+  "size": 93611345,
+  "url": "/business-updates/releases/mark-showroom-54.apk",
   "channel": "test",
   "notes": {
-    "en": "Arabic prices, quantities and dates use 0–9. Device linking can resume after reconnecting without replacing a login you started.",
-    "ar": "الأسعار والكميات والتواريخ بالعربية تظهر بصيغة 0123456789. يستأنف الربط بعد عودة الإنترنت من دون مقاطعة تسجيل الدخول اليدوي.",
-    "tr": "Arapça fiyatlar, miktarlar ve tarihler 0–9 kullanır. Bağlantı geri geldiğinde cihaz eşleştirme elle girişi kesmeden devam edebilir.",
-    "fr": "Prix, quantités et dates en arabe utilisent 0–9. La liaison peut reprendre après reconnexion sans interrompre la saisie.",
-    "ru": "Цены, количество и даты на арабском используют цифры 0–9. После восстановления сети привязка не мешает ручному входу."
+    "en": "Sales now shows the first sync in progress on slow connections and resumes after an interruption without reloading the page.",
+    "ar": "تُظهر المبيعات تقدّم المزامنة الأولى عند بطء الاتصال وتستأنفها بعد الانقطاع دون إعادة تحميل الصفحة.",
+    "tr": "Satış, yavaş bağlantıda ilk eşitlemenin sürdüğünü gösterir ve kesintiden sonra sayfayı yenilemeden devam eder.",
+    "fr": "Les ventes indiquent que la synchronisation initiale est en cours sur un réseau lent et reprennent après une coupure sans recharger la page.",
+    "ru": "При медленном соединении виден ход первой синхронизации продаж. После обрыва она продолжится без перезагрузки страницы."
   }
 }
