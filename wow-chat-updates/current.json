@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 40,
-  "versionName": "1.0.39",
+  "versionCode": 41,
+  "versionName": "1.0.40",
   "size": 15856224,
-  "sha256": "e233644d7ee4a79a2b589ef5efc1b45921999798c9344451d422483cf5bc3cb1",
+  "sha256": "36a087909aa5173203df58120646949af8200e0658e76c08cc92accb01bd6199",
   "notes": {
-    "en": "Swipe as soon as you return to the inbox. The previous screen can no longer pull the list back while your finger is still down.",
-    "ar": "اسحب فور الرجوع إلى المحادثات. تبقى القائمة تحت إصبعك حتى لو بدأت السحب قبل اكتمال حركة الرجوع.",
-    "tr": "Sohbetlere döner dönmez kaydırın. Geri dönüş hareketi bitmeden kaydırsanız bile liste parmağınızın altında kalır.",
-    "fr": "Balayez dès le retour aux discussions. La liste reste sous votre doigt même si la transition précédente était encore en cours.",
-    "ru": "Листайте вкладки сразу после возврата в чаты. Список остаётся под пальцем, даже если переход назад ещё не завершился."
+    "en": "WOW Chat now reuses the guide button during session checks so old menus do not build up in memory during long conversations.",
+    "ar": "أصبح الشات يعيد استخدام زر الدليل عند التحقق من الجلسة، فلا تتراكم القوائم القديمة في الذاكرة أثناء المحادثات الطويلة.",
+    "tr": "WOW Sohbet, oturum kontrollerinde rehber düğmesini yeniden kullanıyor. Uzun sohbetlerde eski menüler artık bellekte birikmiyor.",
+    "fr": "WOW Chat réutilise le bouton du guide lors des contrôles de session. Les anciens menus ne s’accumulent plus en mémoire pendant les longues conversations.",
+    "ru": "При проверке сеанса чат повторно использует кнопку руководства. Старые меню больше не накапливаются в памяти во время долгих бесед."
   }
 }

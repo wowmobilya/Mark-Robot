@@ -26,6 +26,19 @@ test('Mark guide is per-account, respects direct links, never sends, and remains
  const browser=await (webKit?webkit:chromium).launch(webKit?{headless:true}:{headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
  try{
   const page=await fixture(browser);
+  const reused=await page.evaluate(()=>{
+   const first=document.querySelector('.wf-mark-chat-guide-trigger'),host=document.querySelector('main');
+   for(let i=0;i<40;i++){
+    const menu=document.createElement('div');
+    host.replaceChildren(menu);menu.append(guide.button());
+   }
+   const before=first.title;
+   language='en';guide.updateLanguage();
+   const translated=first.title!==before&&first.getAttribute('aria-label')===first.title;
+   language='ar';guide.updateLanguage();
+   return {same:first===host.querySelector('button'),translated,restored:first.title===before};
+  });
+  assert.deepEqual(reused,{same:true,translated:true,restored:true});
   assert.equal(await page.evaluate(()=>guide.maybeOpen({deepLink:true})),false);
   assert.equal(await page.locator('dialog[open]').count(),0);
   assert.equal(await page.evaluate(()=>guide.maybeOpen()),true);

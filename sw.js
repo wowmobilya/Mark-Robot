@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v758-cloud';
+const CACHE_NAME = 'wow-furniture-v759-cloud';
 const urlsToCache = [
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=752',
@@ -8,8 +8,8 @@ const urlsToCache = [
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=754', './subscription-workspace.css?v=736',
   './modules/platform/cloud/wow-cloud-client.js?v=728', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=757', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=757', './worker-rewards.css?v=738', './modules/chat/settings.js?v=757',
-  './app-updates.js?v=758', './release-notes-browser.js?v=758', './accounts-access.js?v=754', './modules/chat/workspace.js?v=758',
-  './modules/chat/styles.css?v=757', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=758', './install-guide.js?v=728', './ui-motion.css?v=743',
+  './app-updates.js?v=759', './release-notes-browser.js?v=759', './accounts-access.js?v=754', './modules/chat/workspace.js?v=758',
+  './modules/chat/styles.css?v=757', './modules/chat/call-ui.js?v=728', './modules/chat/call-ui.css?v=723', './install-guide.js?v=759', './install-guide.js?v=728', './ui-motion.css?v=743',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=754', './subscription-entry.js?v=754', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=756', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
@@ -482,7 +482,7 @@ const urlsToCache = [
   './modules/chat/location.js?v=274',
   './modules/chat/location.css?v=274',
   './modules/chat/report-contact.js?v=754',
-  './modules/chat/mark-guide.js?v=754',
+  './modules/chat/mark-guide.js?v=759',
   './modules/chat/mark-guide.css?v=274',
   './modules/chat/polls.js?v=728',
   './modules/chat/polls.css?v=298',

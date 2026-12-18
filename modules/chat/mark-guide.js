@@ -40,13 +40,18 @@
  function create({api,lang,dialog,el,act,available=()=>({})}){
   const initial=api.getSession?.()||{},identity=s=>[s?.workspaceId,s?.userId,s?.sessionVersion,s?.authGeneration].join('|');
   const scope=identity(initial),seenKey=initial.workspaceId&&initial.userId?'wf-mark-chat-guide-v1:'+initial.workspaceId+':'+initial.userId:null;
-  let alive=true,opened=false,current=null,topic='about',buttons=new Set();
+  let alive=true,opened=false,current=null,topic='about',trigger=null;
   const locale=()=>String(typeof lang==='function'?lang():lang||'en').split('-')[0];
   const t=k=>words[k]?.[Math.max(0,languages.indexOf(locale()))]||'';
   const allowed=()=>{const s=api.getSession?.();return alive&&!!seenKey&&!!(s?.authenticated||s?.offlineVerified)&&identity(s)===scope&&api.can('chat.view');};
   const story=()=>root.WOWChatBrand?.standalone?undefined:root.WFMarkProductStory?.forLanguage?.(locale());
   function updateButton(b){b.replaceChildren(markIcon(b.ownerDocument),el('span',t('guide')));b.title=t('guide');b.setAttribute('aria-label',t('guide'));}
-  function button(){const b=act('',()=>show(),'wf-mark-chat-guide-trigger');updateButton(b);buttons.add(b);return b;}
+  // The guide has one inbox entry per session. Move it into the rebuilt
+  // menu instead of retaining every previous menu through its trigger.
+  function button(){
+   if(!trigger){trigger=act('',()=>show(),'wf-mark-chat-guide-trigger');updateButton(trigger);}
+   return trigger;
+  }
   function seen(){try{return root.localStorage?.getItem(seenKey)==='1';}catch{return opened;}}
   function markSeen(){if(allowed())try{root.localStorage?.setItem(seenKey,'1');}catch{}}
   function show(){
@@ -67,8 +72,8 @@
    d.addEventListener('close',()=>{if(current?.d===d){markSeen();current=null;}},{once:true});return true;
   }
   function maybeOpen({deepLink=false}={}){if(deepLink||!allowed()||opened||seen())return false;return show();}
-  function updateLanguage(){for(const b of buttons)updateButton(b);if(current?.d.open){const d=current.d;current=null;d.close();show();}}
-  function dispose(){alive=false;const d=current?.d;current=null;d?.close();buttons.clear();}
+  function updateLanguage(){if(trigger)updateButton(trigger);if(current?.d.open){const d=current.d;current=null;d.close();show();}}
+  function dispose(){alive=false;const d=current?.d;current=null;d?.close();trigger=null;}
   return Object.freeze({button,show,maybeOpen,updateLanguage,dispose});
  }
  root.WFMarkChatGuide=Object.freeze({create,markIcon});
