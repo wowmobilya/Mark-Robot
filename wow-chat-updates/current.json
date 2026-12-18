@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 39,
-  "versionName": "1.0.38",
-  "size": 15852128,
-  "sha256": "d7c9d279a56a4c9be11d83450bba1076f2b6603846d9c97741375f2797622f08",
+  "versionCode": 40,
+  "versionName": "1.0.39",
+  "size": 15856224,
+  "sha256": "e233644d7ee4a79a2b589ef5efc1b45921999798c9344451d422483cf5bc3cb1",
   "notes": {
-    "en": "Swipe between tabs under a steady header. Content follows your finger, stops when you pause, and changes direction without a jump.",
-    "ar": "اسحب بين التبويبات تحت عنوان ثابت. يتحرك المحتوى مع إصبعك ويثبت عند توقفك ويتبع تغيير الاتجاه دون قفزة.",
-    "tr": "Sabit başlığın altında sekmeler arasında kaydırın. İçerik parmağınızı takip eder, durunca durur ve yön değiştirince sıçramaz.",
-    "fr": "Balayez entre les onglets sous un en-tête fixe. Le contenu suit votre doigt, s’arrête avec lui et change de direction sans à-coup.",
-    "ru": "Смахивайте вкладки под неподвижным заголовком. Содержимое следует за пальцем, останавливается вместе с ним и меняет направление без рывка."
+    "en": "Swipe as soon as you return to the inbox. The previous screen can no longer pull the list back while your finger is still down.",
+    "ar": "اسحب فور الرجوع إلى المحادثات. تبقى القائمة تحت إصبعك حتى لو بدأت السحب قبل اكتمال حركة الرجوع.",
+    "tr": "Sohbetlere döner dönmez kaydırın. Geri dönüş hareketi bitmeden kaydırsanız bile liste parmağınızın altında kalır.",
+    "fr": "Balayez dès le retour aux discussions. La liste reste sous votre doigt même si la transition précédente était encore en cours.",
+    "ru": "Листайте вкладки сразу после возврата в чаты. Список остаётся под пальцем, даже если переход назад ещё не завершился."
   }
 }

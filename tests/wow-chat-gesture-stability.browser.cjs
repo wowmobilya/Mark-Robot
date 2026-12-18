@@ -28,8 +28,12 @@ for(const lang of ['ar','en'])test(engine.name()+' WOW Chat '+lang+' holds the l
       row.dispatchEvent(Object.assign(new Event(type,{bubbles:true,cancelable:true}),{
         touches:type==='touchcancel'?[]:[point],changedTouches:[point]}));
     }
+    // A quick swipe may overlap the 138 ms thread-to-inbox glide. Finish any
+    // remaining older translate track inside this gesture to expose stale writes.
+    const old=list.getAnimations().filter(a=>a.effect?.getKeyframes().some(k=>k.translate));
     touch('touchstart',0);
     touch('touchmove',72);
+    for(const a of old)if(a.playState==='running')a.finish();
     const first=position(),preview=document.querySelector('.wf-chat-neighbor');
     window.dispatchEvent(new Event('resize')); // Same viewport. Keep the drag.
     for(const dx of [130,145,70,-30,50,80])touch('touchmove',dx);

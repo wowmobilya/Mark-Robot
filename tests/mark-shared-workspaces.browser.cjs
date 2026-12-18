@@ -70,6 +70,9 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       const view=ref.locator('#mkWork .mk-banner button.mk-view');
       assert.equal(await p.locator('#mkWork .mk-banner button.mk-view').count(),0);
       assert.equal(await view.count(),1);
+      // After a locale change WebKit can lay out the translated button while
+      // its workspace is still hidden. Wait for the standalone view itself.
+      await view.waitFor({state:'visible'});
       assert.ok(await view.isVisible());
       assert.equal(await view.getAttribute('aria-controls'),'mkBriefCard');
       assert.equal(await view.getAttribute('aria-expanded'),'true');
