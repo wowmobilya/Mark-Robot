@@ -74,13 +74,21 @@ async function check(engine,app){
    await WFAccountAccess.service.bootstrapOwner({name:'Owner',username:'fixture_owner',password});
    await WFAccountAccess.service.createAccount({name:'Sales',username:'fixture_sales',password,role:'sales',permissions:['invoices.view','products.view','customers.view']});
  });
+ // Store the fixture as the owner before switching roles. A late database
+ // refresh must see the same records as the employee, not an empty store.
+ await seed();
+ await page.evaluate(async()=>{
+   for(const table of ['companies','products','invoices'])await dbPut(table,S[table][0]);
+ });
  await page.evaluate(()=>WFAccountAccess.service.signOut()).catch(()=>{});
  await page.locator('#wfAccountLoginUsername').fill('fixture_sales');
  await page.locator('#wfAccountLoginPassword').fill('Local-Sections-Test-656');
  await page.locator('#wfAccountLoginForm [type=submit]').click();
  await page.waitForFunction(()=>WFAccountAccess.actor()?.username==='fixture_sales'&&document.documentElement.dataset.wfAccountState==='ready');
  await page.context().setOffline(true);
- await seed();
+ await page.evaluate(async()=>{
+   for(const table of ['companies','products','invoices'])S[table]=await dbGetAll(table);
+ });
  for(const kind of ['companies','products','invoices']){
    await page.evaluate(id=>showPage(id),kind);
    const active=page.locator('#page-'+kind+'.active');
@@ -88,7 +96,8 @@ async function check(engine,app){
    assert(await active.locator('.wow-create').isHidden(),kind+' create');
    if(kind!=='companies'){
      const toggle=active.locator('.wow-record-toggle').first();
-     if(await toggle.isVisible())await toggle.tap();
+     await toggle.waitFor();
+     await toggle.tap();
      assert.equal(await active.locator('button[onclick^="edit"]:visible,button[onclick^="delete"]:visible,[data-wf-mfg-action]:visible,button[onclick^="addPrToInv("]:visible').count(),0);
    }
  }
