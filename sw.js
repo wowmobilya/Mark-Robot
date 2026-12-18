@@ -10,7 +10,7 @@ const urlsToCache = [
   './modules/platform/cloud/wow-cloud-client.js?v=760', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=760', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=760', './worker-rewards.css?v=738', './modules/chat/settings.js?v=757',
   './app-updates.js?v=761', './release-notes-browser.js?v=761', './app-updates.js?v=760', './release-notes-browser.js?v=760', './accounts-access.js?v=760', './modules/chat/workspace.js?v=760',
-  './modules/chat/styles.css?v=757', './modules/chat/call-ui.js?v=760', './modules/chat/call-ui.css?v=723', './install-guide.js?v=760', './install-guide.js?v=728', './ui-motion.css?v=760',
+  './modules/chat/styles.css?v=757', './modules/chat/call-ui.js?v=760', './modules/chat/call-ui.css?v=723', './install-guide.js?v=761', './install-guide.js?v=760', './install-guide.js?v=728', './ui-motion.css?v=760',
   './app-updates.js?v=718', './release-notes-browser.js?v=718', './subscription-entry.css?v=716', './modules/platform/cloud/wow-cloud-client.js?v=716', './owner-invite.js?v=754', './subscription-entry.js?v=760', './accounts-access.js?v=716',
   './app-updates.js?v=715', './release-notes-browser.js?v=715', './accounts-access.css?v=760', './owner-invite.js?v=713',
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
