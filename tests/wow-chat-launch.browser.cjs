@@ -325,6 +325,9 @@ for(const [engine,webAndroid,iosInstalled=false] of [[chromium,false],[webkit,fa
       await question.fill('استخرج المهام\nأرسل عرض السعر\nراجع مقاسات الطاولة\nتم تسليم الطلب');
       await panel.locator('.wf-chat-cloud-ask').tap();
       const response=panel.locator('[data-role=mark]');
+      // Attachment can precede the first rendered reply while the suggestion grid is still active.
+      await response.waitFor({state:'visible',timeout:2000});
+      await page.waitForFunction(()=>document.querySelector('dialog[data-assistant-mode=device] [data-role=mark]')?.innerText.includes('عرض السعر'),null,{timeout:2000});
       assert.match(await response.innerText(),/عرض السعر/);
       assert.doesNotMatch(await response.innerText(),/تم تسليم/);
       if(process.env.CHAT_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.CHAT_SCREENSHOT_DIR,'tasks-'+shot+'.png')});

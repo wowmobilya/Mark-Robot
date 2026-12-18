@@ -579,3 +579,36 @@
   }
   html[data-mark-app] #page-reports .wf-insight-card .wow-report-details {width:100%;flex-basis:100%}
 }
+/* The record stays in place when actions cover it. Ledger numbers use LTR
+   isolation inside a localized label, including Arabic and mixed scripts. */
+@media screen {
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .inv-card-total {
+    display:flex;align-items:baseline;gap:2px 7px;flex-wrap:wrap;color:var(--wow-ink)
+  }
+  #invListContainer .inv-card-total small {font-size:12px;font-weight:600;color:var(--wow-muted)}
+  html[data-mark-app] body #mainContent #invListContainer .wow-record .wow-position .inv-card-pay-footer {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:end;
+    font-size:13px!important;color:var(--wow-muted);margin:0;padding:0;border:0
+  }
+  #mainContent #invListContainer .wow-record .wow-position .inv-card-pay-footer > span {
+    display:block;line-height:1.45;color:var(--wow-muted);font-weight:600
+  }
+  #invListContainer .wow-position strong {display:block;font-size:17px;color:var(--wow-ink);overflow-wrap:anywhere}
+  #invListContainer .wow-position span:last-child strong {color:var(--wow-text)}
+  #invListContainer .wow-position:is([data-state=overdue],[data-state=review]) .inv-card-pay-footer > span:last-child strong {
+    color:var(--red)
+  }
+  #invListContainer .wow-position small {display:block;color:var(--wow-muted);font-size:13px}
+  #mainContent #wowCollection:not([hidden]) {
+    display:flex;align-items:center;gap:8px;padding:4px 9px;border-radius:14px;
+    background:var(--wow-soft);color:var(--wow-ink);line-height:1.55;font-size:14px;margin-block:6px
+  }
+  #wowCollection img {flex:none;object-fit:contain}
+  #mainContent #wowCollection[hidden],#mainContent #wowFillDue[hidden],#wowCollectionNote:empty {display:none!important}
+  #mainContent #wowCollection #wowFillDue {
+    background:transparent;border:0;color:var(--wow-text);font-weight:700;box-shadow:none;
+    white-space:normal;overflow-wrap:anywhere;min-block-size:44px;flex:auto;justify-content:start;
+    text-align:start;padding:5px;touch-action:manipulation
+  }
+  #wowFillDue:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+}

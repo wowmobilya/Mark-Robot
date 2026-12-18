@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.57",
-  "versionCode": 58,
-  "sha256": "60949f40d171cecf33f3f9c99616a9b389153edca6cdfe648fa70a2427484e51",
-  "size": 93629013,
-  "url": "/business-updates/releases/mark-accounting-58.apk",
+  "versionName": "1.0.58",
+  "versionCode": 59,
+  "sha256": "a7d1c2077c6a3d355c180730c1b46b85038aff7cf5651f3565705a2b407bcef7",
+  "size": 93634997,
+  "url": "/business-updates/releases/mark-accounting-59.apk",
   "channel": "test",
   "notes": {
-    "en": "If the connection drops during the first sync, Accounting resumes when it returns. Retry keeps your session open.",
-    "ar": "تستأنف المحاسبة المزامنة الأولى عند عودة الاتصال. يمكنك إعادة المحاولة دون إغلاق جلستك.",
-    "tr": "İlk eşitlemede bağlantı kesilirse Muhasebe bağlantı geri geldiğinde devam eder. Oturumunuzu kapatmadan yeniden deneyebilirsiniz.",
-    "fr": "La comptabilité reprend la première synchronisation au retour du réseau. Vous pouvez réessayer sans fermer votre session.",
-    "ru": "При восстановлении сети бухгалтерия продолжит первую синхронизацию. Повторная попытка сохраняет ваш сеанс."
+    "en": "Invoices separate future payments and customer credit. Mark flags possible repeats before saving. Appearance is in Settings.",
+    "ar": "تفصل الفاتورة دفعات المستقبل عن رصيد اليوم. ينبّه مارك إلى احتمال التكرار قبل الحفظ. الألوان في الإعدادات.",
+    "tr": "Faturalar ileri tarihli ödemeleri ve müşteri alacağını ayırır. Mark olası tekrarları bildirir. Renkler Ayarlar bölümünde.",
+    "fr": "Les paiements futurs et les avoirs sont distingués. Mark signale les doublons possibles. Couleurs dans les réglages.",
+    "ru": "Будущие платежи и переплаты показаны отдельно. Марк предупреждает о возможных повторах. Цвета в настройках."
   }
 }

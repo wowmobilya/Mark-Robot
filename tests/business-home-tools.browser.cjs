@@ -285,6 +285,8 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     const {p,errors}=await open(t,engine,app,390);
     const brief=p.locator('#mkBriefCard'),tools=p.locator('#wfHomeQuickTools');
     await brief.waitFor();
+    // Issue the session at the test time. Rewinding a live session invalidates it.
+    await p.clock.setFixedTime(new Date('2026-12-18T08:25:00Z'));
     // A guest dashboard doesn't show the three shortcuts that used to paint
     // over the prayer face. Use an actual owner in this local test workspace.
     await p.evaluate(()=>WFAccountAccess.service.bootstrapOwner({
@@ -295,7 +297,6 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     await p.context().setOffline(true);
     await p.emulateMedia({reducedMotion:'reduce'});
     const prayer=brief.locator('.wf-smart-page[aria-controls=wfPrayer]');
-    await p.clock.setFixedTime(new Date('2026-12-18T08:25:00Z'));
     await p.evaluate(()=>{
       const key='wf.prayer.v1.'+JSON.stringify([window.WFCloud?.getSnapshot?.()?.workspaceId||'',WFAccountAccess.actor().id]);
       localStorage.setItem(key,JSON.stringify({lat:41.008,lon:28.978,method:'Turkey',school:'Shafi',mode:'off'}));

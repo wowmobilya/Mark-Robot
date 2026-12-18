@@ -11,6 +11,13 @@
   if (!workspace || root.WFAccounts) return root.WFAccounts || null;
   const locales = ['ar', 'en', 'tr', 'fr', 'ru'];
   const copy = {
+    chatRights:['ما الذي تتيحه الأذونات في واو شات؟','What do these permissions allow in WOW Chat?','Bu izinler WOW Sohbet’te ne sağlar?','Que permettent ces droits dans WOW Chat ?','Что разрешают эти права в WOW Чате?'],
+    chatRightsHint:['معاينة لأذونات العرض فقط. يتطلب الاستخدام حسابًا نشطًا وسماحًا بدخول واو شات.','Preview of view permissions only. An active account and access to WOW Chat are also required.','Yalnızca görüntüleme izinlerini gösterir. Etkin hesap ve WOW Sohbet erişimi de gerekir.','Aperçu des droits de lecture. Un compte actif et l’accès à WOW Chat restent nécessaires.','Показаны права на просмотр. Также нужны активная учётная запись и доступ к WOW Чату.'],
+    chatInvoices:['تقرير الفواتير','Invoice report','Fatura raporu','Rapport des factures','Отчёт по счетам'],
+    chatProforma:['متابعة البروفورما','Proforma tracking','Proforma takibi','Suivi des pro formas','Отслеживание проформ'],
+    chatReady:['الأذونات مكتملة','Permissions met','İzinler tamam','Droits réunis','Прав достаточно'],
+    chatMissing:['ينقصه عرض','Missing view rights','Gereken görüntüleme izni','Droits de lecture manquants','Нужны права на просмотр'],
+    chatOr:['أو','or','veya','ou','или'],
     viewApps:['إضافة أذونات العرض للتطبيقات الثلاثة','Add view rights for all three apps','Üç uygulamaya görüntüleme izni ekle','Ajouter les droits de lecture pour les trois applications','Добавить просмотр во всех трёх приложениях'],
     viewAppsHint:['يضيف عرض الدردشة والمنتجات والمهام فقط بعد الحفظ. تبقى الأذونات الأخرى وقيود التطبيقات كما هي.','Adds chat, product and task viewing only after saving. Other rights and app restrictions remain unchanged.','Kaydedince yalnızca sohbet, ürün ve görev görüntülemeyi ekler. Diğer izin ve kısıtlamalar değişmez.','Ajoute la consultation des discussions, produits et tâches après enregistrement. Les autres droits et restrictions sont conservés.','После сохранения добавится просмотр чатов, товаров и задач. Остальные права и ограничения сохранятся.'],
     title:['الحسابات والصلاحيات','Accounts and permissions','Hesaplar ve izinler','Comptes et autorisations','Учётные записи и права'],
@@ -507,7 +514,31 @@
       permissionGrid.append(row);
     }
   }
+  // Explain the read permissions checked by the Chat work center. This is a
+  // draft projection only. Application restrictions and session checks still apply.
+  function chatRightsPreview(container,role,granted,expanded) {
+    if (!companyHost || current()?.role!=='owner' || role==='customer' || role==='owner') return;
+    const sectionName=id=>caption(sections().find(section=>section.id===id));
+    const box=make('details','wf-account-hidden wf-account-chat-rights');
+    box.open=expanded;
+    box.append(label('summary','chatRights'),label('p','chatRightsHint','wf-account-muted'));
+    const list=make('div','wf-account-allowed');
+    function row(id,title,requirements) {
+      const missing=requirements.filter(group=>!group.some(key=>granted.includes(key+'.view')))
+        .map(group=>group.map(sectionName).join(' '+t('chatOr')+' '));
+      const item=make('div'),tags=make('div','wf-account-permission-tags');
+      item.dataset.chatCapability=id;
+      tags.append(label('span',missing.length?'chatMissing':'chatReady'));
+      for(const name of missing)tags.append(make('span','',name));
+      item.append(make('strong','',title),tags);list.append(item);
+    }
+    row('assistant',sectionName('assistant'),[['chat'],['assistant']]);
+    row('invoices',t('chatInvoices'),[['chat'],['finance'],['invoices'],['payments']]);
+    row('proforma',t('chatProforma'),[['chat'],['manufacturing','invoices']]);
+    box.append(list);container.append(box);
+  }
   function renderPermissionPreview(container,role,permissions) {
+    const expanded=container.querySelector('.wf-account-chat-rights')?.open===true;
     const granted=normalize(role,permissions); container.replaceChildren();
     container.append(label('h3','preview'));
     const metrics=make('div','wf-account-preview-metrics');
@@ -516,6 +547,7 @@
       const item=make('div'); item.append(make('strong','',new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(count)),make('span','',actionText(action.id)));metrics.append(item);
     }
     container.append(metrics);
+    chatRightsPreview(container,role,granted,expanded);
     const allowed=make('div','wf-account-allowed'); let any=false;
     for (const section of sections()) {
       const permitted=(section.actions||[]).map(value=>typeof value==='string'?value:value.id).filter(action=>granted.includes(section.id+'.'+action));

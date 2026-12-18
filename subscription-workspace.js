@@ -13,6 +13,7 @@
     team:['الفريق والأجهزة','Team and devices','Ekip ve cihazlar','Équipe et appareils','Команда и устройства'],
     accounting:['المحاسبة','Accounting','Muhasebe','Comptabilité','Бухгалтерия'],
     showroom:['المعرض','Showroom','Mağaza','Ventes','Магазин'],
+    alerts:['تنبيهات واو شات التلقائية','Automatic WOW Chat alerts','Otomatik WOW Chat bildirimleri','Alertes automatiques WOW Chat','Автоуведомления WOW Chat'],
     chat:['الشات','Chat','Sohbet','Discussion','Чат'],
     company:['إدارة التطبيقات','Manage apps','Uygulamaları yönet','Gérer les applications','Управление приложениями'],
     adminBadge:['مدير الشركة','Company admin','Şirket yöneticisi','Admin de l’entreprise','Администратор компании'],
@@ -152,7 +153,11 @@
         orderMail.pause();
         if(!await root.WFDialog?.confirm(t('discard'))||!current()||orderMail.saving())return;
       }
-      if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
+      if(dialog.dataset.team==='alerts'){
+        if(slot.querySelector('[data-status=saving]'))return;
+        if(slot.querySelector('[data-ca-label=discard]:not([hidden])')&&
+          (!await root.WFDialog?.confirm(t('discard'))||!current()||dialog.dataset.team!=='alerts'))return;
+      }else if(accountDispose&&dialog.dataset.team!=='devices'&&root.WFAccounts.hasUnsavedChanges()){
         if(root.WFAccounts.getSettingsActions()?.busy||!await root.WFDialog?.confirm(t('discard'))||!current())return;
       }
       if(close||!accountDispose||management&&showDevices===true&&dialog.dataset.team==='devices'){dispose();return;}
@@ -213,17 +218,60 @@
       root.addEventListener('wf-cloud-session-change',()=>{if(current()&&client.getSnapshot().revision!==revision)dispose();},{signal:lifetime.signal});
       return ()=>{lifetime.abort();slot.replaceChildren();};
     }
+    // Use Chat's own form, eligibility response and revision checks. Never infer
+    // grants from an installed package, or send a workspace or identity in the body.
+    const alertSources=()=>['accounting','showroom'].filter(id=>root.WFAccountAccess.appAllowed(id));
+    const mayConfigureAlerts=()=>section&&actor.role==='owner'&&!!root.WFChatAutomation?.item&&
+      canManage()&&root.WFAccountAccess.appAllowed('chat')&&root.WFAccountAccess.can('chat.view')===true&&alertSources().length>0;
+    let alertButton,alertScope;
+    function alerts(){
+      if(!mayConfigureAlerts())return null;
+      const sources=alertSources();
+      alertScope=sources.join('|');
+      const active=()=>valid()&&mayConfigureAlerts()&&alertScope===alertSources().join('|');
+      const api={
+        getSession:()=>client.getSnapshot(),isRevalidating:()=>root.WFAccountAccess.isRevalidating(),
+        can:permission=>permission==='chat.view'&&active(),
+        request:(action,data,{signal})=>{
+          const authorize=()=>assertAuthorizedForOwner(()=>active()&&d.open&&
+            ['chat.automation.get','chat.automation.set'].includes(action)&&sources.includes(data.appId));
+          authorize();
+          return client.request(action,data,{signal,assertAuthorized:authorize});
+        }
+      };
+      // The owner section already owns Back, focus, scrolling and safe areas.
+      const frame=node('div','wf-chat-settings-page'),d=node('section','wf-chat-settings-panel');
+      frame.style.cssText='display:contents;--mark-chat-action:var(--sub-accent);--mark-chat-on-action:white;--settings-line:var(--sub-line);--wf-chat-surface:var(--card)';
+      const form=node('div','wf-chat-settings-form');
+      const entry=root.WFChatAutomation.item({api,active,language:lang,panel:()=>({dialog:()=>({d,body:form})})});
+      if(!entry)return null;
+      d.open=true;d.close=dispose;
+      d.append(form);frame.append(d);slot.replaceChildren(frame);
+      entry.onSelect();
+      // The shared form starts on Accounting. A showroom-only owner should
+      // land directly on the permitted tab, without a denied network request.
+      if(sources.length===1){
+        const tabs=form.querySelector('.ca-apps');
+        const only=sources[0]==='accounting'?0:1;
+        if(tabs?.children.length===2){
+          tabs.children[1-only].hidden=true;
+          tabs.style.gridTemplateColumns='minmax(0,1fr)';
+          if(only===1)queueMicrotask(()=>{if(d.open&&active())tabs.children[only].click();});
+        }
+      }
+      return ()=>{d.open=false;d.dispatchEvent(new Event('close'));frame.remove();};
+    }
     function team(mode){
       if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
       orderMail?.pause();
       if(mode==='devices'){
         if(actor.role!=='owner')return;
         accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t});
-      }else accountDispose=mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
+      }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
       if(!accountDispose){feedback.textContent=t('unavailable');return;}
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
-      dialog.dataset.team=mode;heading.textContent=t(mode==='pair'||mode==='devices'?mode:'users');back.hidden=false;
+      dialog.dataset.team=mode;heading.textContent=t(['pair','devices','alerts'].includes(mode)?mode:'users');back.hidden=false;
       slot.scrollTop=0;heading.focus();
       if(mode==='add')slot.querySelector('#wfAccountsAdd')?.click();
     }
@@ -311,11 +359,20 @@
         manage.setAttribute('role','group');manage.setAttribute('aria-label',t('team'));
         identity.after(node('h3','wf-sub-team-label',t('team')),manage);
       }else body.append(manage);
+      if(section&&root.WFChatAutomation?.item&&showDevices!==true){
+        alertButton=button('alerts','messages',()=>team('alerts'));
+        alertButton.hidden=!mayConfigureAlerts();
+        manage.after(alertButton);
+      }
       if(actor.role==='owner')ownerJoin=root.WFCompanyJoin?.mountOwner({container:body,client,base:new URL('/',root.location.href),lang:lang()});
     }
     function check(){
       if(!current()||(!root.WFAccountAccess.isRevalidating()&&managerAvailable!==canManage()))dispose();
       else if(orderMail&&!root.WFAccountAccess.appAllowed('showroom'))dispose();
+      else if(alertButton){
+        alertButton.hidden=!mayConfigureAlerts();
+        if(dialog.dataset.team==='alerts'&&(alertButton.hidden||alertScope!==alertSources().join('|')))dispose();
+      }
     }
     function assertAuthorized(){
       if(!valid())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
@@ -486,7 +543,7 @@
     root.addEventListener('online',resume,{signal});
     root.addEventListener('pagehide',dispose,{signal});
     // An approval belongs to this live owner session. Require a fresh review after a disconnect.
-    root.addEventListener('offline',()=>{orderMail?.pause();if(dialog.dataset.team==='devices')dispose();},{signal});
+    root.addEventListener('offline',()=>{orderMail?.pause();if(['devices','alerts'].includes(dialog.dataset.team))dispose();},{signal});
     if(showDevices===true&&actor.role==='owner'&&managerAvailable)return reviewDevices();
     load();
   }

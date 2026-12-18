@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "sha256": "86778404b9462afd307c0db8463174130ff4e70dbdf4371eef03196d927a6d26",
+  "versionCode": 18,
+  "versionName": "1.0.17",
+  "sha256": "3363f61c6f2b714253cbd732bd8b3cda6c0200d130911cb3c44ea4c814c54acd",
   "size": 3735995,
   "notes": {
-    "en": "Arabic counters use 0–9. The team QR explains which apps can join on one phone, when to open them and how to fix linking issues.",
-    "ar": "تظهر الأرقام بالعربية بصيغة 0123456789. توضّح بطاقة الفريق التطبيقات المسموحة على الهاتف نفسه ومهلة تفعيلها وطريقة حل أخطاء الربط.",
-    "tr": "Arapça sayaçlar 0–9 kullanır. Ekip kartı, aynı telefonda izinli uygulamaları, süreleri ve eşleştirme çözümlerini açıklar.",
-    "fr": "Les compteurs en arabe utilisent 0–9. La carte d’équipe précise les applications autorisées sur le même téléphone, les délais et les solutions en cas d’erreur.",
-    "ru": "Арабский интерфейс использует цифры 0–9. Карточка команды показывает разрешённые приложения, сроки и способы устранения ошибок привязки."
+    "en": "Owners can review Chat permissions for each employee and configure automatic Chat alerts for permitted apps.",
+    "ar": "يراجع صاحب الشركة صلاحيات واو شات لكل موظف ويضبط تنبيهات الشات التلقائية للتطبيقات المسموحة.",
+    "tr": "Şirket sahibi çalışanların sohbet izinlerini inceleyebilir ve izinli uygulamalar için otomatik bildirimleri ayarlayabilir.",
+    "fr": "Le propriétaire vérifie les droits de chaque employé et configure les alertes automatiques du chat pour les applications autorisées.",
+    "ru": "Владелец проверяет права сотрудников в чате и настраивает автоматические уведомления разрешённых приложений."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-17.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-18.apk"
 }

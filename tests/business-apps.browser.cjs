@@ -120,6 +120,13 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
     }
     const fill=app==='accounting'?'rgb(68, 94, 119)':'rgb(62, 124, 149)';
     assert.equal(await p.locator('#mkWork [aria-pressed=true]').first().evaluate(el=>getComputedStyle(el).backgroundColor),fill);
+    assert.equal(await p.locator('#mkWork .mk-palette').count(),0);
+    assert.equal(await p.locator('#themeBtn').isVisible(),false);
+    const appearance=async()=>{
+      await p.evaluate(()=>showPage('settings'));
+      await p.locator('#wf-settings-tab-appearance').tap();
+      await p.locator('#stab-appearance .mk-palette').waitFor();
+    };
     if(app==='accounting'){
       const main=p.locator('#mkWork .mk-banner .mk-primary');
       const style=await main.evaluate(el=>{
@@ -135,36 +142,46 @@ for(const [engine,width] of [[chromium,390],[webkit,820]])test(engine.name()+' b
       }),['row','14px',true,true]);
       await tool.focus();
       assert.equal(await tool.evaluate(el=>el===document.activeElement),true);
-      const picker=p.locator('#mkWork .mk-palette');
+      await appearance();
+      const picker=p.locator('#stab-appearance .mk-palette');
       const waitForPalette=async tone=>{
         const color=tone==='cad'?fill:'rgb(11, 117, 110)';
         assert.equal(await picker.locator('input:checked').inputValue(),tone);
+        await p.evaluate(()=>showPage('dashboard'));
+        await main.waitFor();
         // Paint can land one frame after the native change event in Chromium.
         await p.waitForFunction(value=>getComputedStyle(document.querySelector('#mkWork .mk-banner .mk-primary')).backgroundColor===value,color,{timeout:1500});
         assert.equal(await main.evaluate(el=>getComputedStyle(el).backgroundColor),color);
+        await appearance();
         assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),tone);
       };
       for(const tone of ['teal','cad','teal']){
         await picker.locator('input[value='+tone+']').tap();
         await waitForPalette(tone);
       }
+      await p.evaluate(()=>showPage('dashboard'));
       await p.reload();
       await p.locator('#wfHomeMetrics [data-mk-panel=factory]').tap();
+      await appearance();
       await waitForPalette('teal');
       await picker.locator('input[value=cad]').tap();
       await waitForPalette('cad');
     }else{
-      const selector='#mkWork .mk-palette';
+      await appearance();
+      const selector='#stab-appearance .mk-palette';
       await p.locator(selector+' input[value=management]').tap();
       assert.equal(await p.locator('html').getAttribute('data-mk-tone'),'management');
       assert.equal(await p.locator('#stab-app-identity .mk-palette input:checked').inputValue(),'management');
+      await p.evaluate(()=>showPage('dashboard'));
       await p.reload();
       await p.locator('#wfHomeMetrics').waitFor();
       assert.equal(await p.locator('html').getAttribute('data-mk-tone'),'management');
       await p.locator('#wfHomeMetrics [data-mk-panel=daily]').tap();
+      await appearance();
       await p.locator(selector+' input[value=ocean]').tap();
       assert.equal(await p.locator('html').getAttribute('data-mk-tone'),null);
     }
+    await p.evaluate(()=>showPage('dashboard'));
     await snap(p,app+width);
     await p.evaluate(()=>showPage('settings'));
     await p.locator('#wf-settings-tab-appearance').tap();

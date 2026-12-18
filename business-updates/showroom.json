@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.53",
-  "versionCode": 54,
-  "sha256": "16b26b744e777f28ac107af506f75ff9d8ed6271285d0f948d6a17914f33ab30",
-  "size": 93611345,
-  "url": "/business-updates/releases/mark-showroom-54.apk",
+  "versionName": "1.0.54",
+  "versionCode": 55,
+  "sha256": "f1aa7e81078bb56075ed786c46415a45fb44993099c07184e4848ee2f9174cc0",
+  "size": 93617329,
+  "url": "/business-updates/releases/mark-showroom-55.apk",
   "channel": "test",
   "notes": {
-    "en": "Sales now shows the first sync in progress on slow connections and resumes after an interruption without reloading the page.",
-    "ar": "تُظهر المبيعات تقدّم المزامنة الأولى عند بطء الاتصال وتستأنفها بعد الانقطاع دون إعادة تحميل الصفحة.",
-    "tr": "Satış, yavaş bağlantıda ilk eşitlemenin sürdüğünü gösterir ve kesintiden sonra sayfayı yenilemeden devam eder.",
-    "fr": "Les ventes indiquent que la synchronisation initiale est en cours sur un réseau lent et reprennent après une coupure sans recharger la page.",
-    "ru": "При медленном соединении виден ход первой синхронизации продаж. После обрыва она продолжится без перезагрузки страницы."
+    "en": "See the invoice balance or credit and fill the remaining amount in one tap when eligible. Change colors in Settings.",
+    "ar": "تظهر مستحقات الفاتورة أو الرصيد لصالح العميل. عبّئ المتبقي بلمسة عند تطابق الحساب. غيّر الألوان من الإعدادات.",
+    "tr": "Fatura bakiyesini veya müşteri alacağını görün. Uygunsa kalanı tek dokunuşla doldurun. Renkler Ayarlar bölümünde.",
+    "fr": "Consultez le solde ou l’avoir et remplissez le reste en un geste si disponible. Couleurs dans les réglages.",
+    "ru": "Остаток или переплата видны на счёте. Точную сумму можно подставить одним касанием. Цвета в настройках."
   }
 }

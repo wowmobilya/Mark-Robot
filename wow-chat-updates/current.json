@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 43,
-  "versionName": "1.0.42",
-  "size": 15852128,
-  "sha256": "c1f888d40883823eb8791827916e21bacdafb50390508d11dc5ebf7fdf9d6507",
+  "versionCode": 44,
+  "versionName": "1.0.43",
+  "size": 15872608,
+  "sha256": "059ca027c8cc556895c434032f1f5455102fbc1b7551f2fef0c2d209cd71fa98",
   "notes": {
-    "en": "Chat shows when it is still checking the Management link. A slow response no longer immediately reports a launch failure.",
-    "ar": "يوضّح الشات أن التحقّق من الربط بالإدارة ما زال جاريًا عند بطء الاستجابة، دون إظهار خطأ فتح مبكر.",
-    "tr": "Sohbet, bağlantı yavaşsa Yönetim bağlantısının hâlâ denetlendiğini gösterir. Erken açılış hatası önlenir.",
-    "fr": "Si le réseau est lent, le chat indique que la vérification du lien avec la gestion se poursuit sans afficher une erreur prématurée.",
-    "ru": "При медленном ответе чат показывает, что проверка связи с приложением управления продолжается, без преждевременной ошибки запуска."
+    "en": "Filter invoices on the current page by credit, overdue or review. Returning to Chat refreshes the report when access permits.",
+    "ar": "فرز فواتير الصفحة حسب الرصيد أو التأخير أو الحاجة للمراجعة. يتجدّد التقرير عند العودة وفق الصلاحية.",
+    "tr": "Sayfadaki faturaları alacak, gecikme veya incelemeye göre süzün. Dönüşte rapor izinlere göre yenilenir.",
+    "fr": "Filtrez les factures de la page par avoir, retard ou vérification. Le rapport est actualisé au retour selon les droits.",
+    "ru": "Фильтры счетов на странице по переплате, просрочке и проверке. При возврате отчёт обновляется с учётом прав."
   }
 }

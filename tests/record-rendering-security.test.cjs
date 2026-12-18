@@ -56,7 +56,7 @@ function fixture(names, state = {}) {
     event:{stopPropagation(){}},__wfXss:0
   });
   context.window=context;
-  for (const name of ['wfEsc','wfJsArg','wfImageSource','normalizeImageSrc','wfCompanyLogo','renderSafeImg','wfRecordAttribute','symOf','usdToTry','usdToEur','toDisplayAmt','fmtCurr',...names]) {
+  for (const name of ['wfEsc','wfJsArg','wfImageSource','normalizeImageSrc','wfCompanyLogo','renderSafeImg','wfRecordAttribute','symOf','usdToTry','usdToEur','toDisplayAmt','fmtCurr','wfCollectionText',...names]) {
     if(functions.has(name))vm.runInContext(functions.get(name),context);
   }
   return {context,nodes,get,run:(source)=>vm.runInContext(source,context)};
