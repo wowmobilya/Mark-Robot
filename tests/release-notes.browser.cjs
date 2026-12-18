@@ -225,8 +225,10 @@ test('release 519 shows its fixed Istanbul issue time in each language, without 
       await page.locator('.wf-release-notes-link').click();
       const stamp=page.locator(dlg+' time');
       assert.equal(await stamp.getAttribute('datetime'),'2026-12-05T19:26:33+03:00');
-      const expected=await page.evaluate(lang=>new Intl.DateTimeFormat(lang,{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Istanbul',calendar:'gregory'}).format(new Date('2026-12-05T16:26:33Z')),language);
-      assert.ok((await stamp.textContent()).includes(expected));
+      const expected=await page.evaluate(lang=>new Intl.DateTimeFormat(lang,{numberingSystem:'latn',dateStyle:'long',timeStyle:'short',timeZone:'Europe/Istanbul',calendar:'gregory'}).format(new Date('2026-12-05T16:26:33Z')),language);
+      const displayed=await stamp.textContent();
+      assert.ok(displayed.includes(expected));
+      if(language==='ar')assert.doesNotMatch(displayed,/[٠-٩۰-۹]/);
       await context.close();
     }
     const context=await browser.newContext();const page=await fixture(context,'main','en',true,true,'518');
