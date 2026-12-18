@@ -190,11 +190,23 @@ for(const [engine,app,width,routes] of apps){
     await p.context().setOffline(true);
     await scroll(p,650);
     await p.waitForFunction(()=>document.querySelector('#mkBriefCard').getBoundingClientRect().bottom<0);
+    // Playwright's virtual frames can finish before the browser delivers
+    // IntersectionObserver. Synchronize with visibility before advancing time.
+    const visibility=visible=>card.locator('.wf-greeting-faces').evaluate((target,visible)=>new Promise((resolve,reject)=>{
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.at(-1).isIntersecting!==visible)return;
+        observer.disconnect();clearTimeout(limit);resolve();
+      });
+      const limit=setTimeout(()=>{observer.disconnect();reject(Error('No card visibility change'));},5000);
+      observer.observe(target);
+    }),visible);
+    await visibility(false);
     const before=await active();
     await p.clock.fastForward(prefs.interval*1000+500);
     assert.equal(await active(),before);
     assert.equal(await play.getAttribute('data-autoplay'),'true');
     await scroll(p,0);
+    await visibility(true);
     await p.clock.fastForward(prefs.interval*1000+500);
     assert.notEqual(await active(),before);
     await play.tap();
@@ -657,4 +669,144 @@ for(const [,app,,routes] of apps)test(app+' keeps the toolbar target stable thro
     }
   }
   assert.deepEqual(errors,[]);
+});
+
+for(const [engine,app,width,routes] of apps) test(app+' adapts invoice commands to five languages without splitting the row',async t=>{
+  const {p,errors}=await open(t,engine,app,width,{reducedMotion:app==='showroom'?'reduce':'no-preference'});
+  await home(p,app,routes);
+  await p.evaluate(()=>{
+    const company={id:'c',name:'Nicolas',type:'external'};
+    const bill={id:'i',invNo:'A5000',companyId:'c',companyName:company.name,regDate:'2020-01-01',companyType:'external',currency:'USD',items:[],grandTotal:40,payments:[]};
+    Object.assign(S,{companies:[company],invoices:[bill],invTabFilter:'all'});
+    showPage('select-invoice-type');
+  });
+  await p.locator('.client-type-step-card:visible').first().tap();
+  const commands=p.locator('#page-create-invoice .wf-invoice-primary-actions');
+  await commands.waitFor();
+  async function inspect(locator,expected,caseName){
+    const buttons=await locator.evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect();
+      const label=node.querySelector('[data-i18n]')||node;
+      return {x:r.x,y:r.y,w:r.width,h:r.height,content:label.innerText.trim(),fits:node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=node.clientHeight+1&&r.left>=0&&r.right<=innerWidth+1};
+    }));
+    const context=caseName+' '+JSON.stringify(buttons);
+    assert.equal(buttons.length,expected,context);
+    assert.ok(buttons.every(b=>b.w>=44&&b.h>=44&&b.fits&&b.content&&Math.abs(b.y-buttons[0].y)<2),context);
+    const row=buttons.sort((a,b)=>a.x-b.x);
+    assert.ok(row.slice(1).every((b,i)=>b.x>=row[i].x+row[i].w),context);
+  }
+  for(const lang of ['ar','tr','en','fr','ru']){
+    await p.evaluate(l=>{setLang(l);document.documentElement.dataset.theme=['fr','ru'].includes(l)?'dark':'light'},lang);
+    await p.evaluate(()=>document.fonts.ready);
+    for(const [w,h] of [[320,568],[390,844],[412,915],[740,360],[820,1024],[1366,768]]){
+      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+      await inspect(commands.locator('button:visible'),3,lang+w);
+    }
+  }
+  await p.setViewportSize({width:320,height:640});
+  await commands.locator('button[onclick="saveInvoice()"]').focus();
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('onclick')),'previewInvoice()');
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'shareMainBtn');
+  await p.evaluate(()=>{showPage('invoices');renderInvList()});
+  const card=p.locator('#invListContainer .wow-invoice-shortcuts').first();
+  await card.waitFor();
+  await inspect(card.locator('button:visible'),2,'card');
+  await p.locator('#wfPackageLabelsOpen').tap();
+  const chooser=p.locator('.wf-package-chooser-title');
+  await chooser.waitFor();
+  assert.ok((await chooser.boundingBox()).height>=44);
+  const initial=await chooser.evaluate(s=>s.parentElement.open);
+  await chooser.tap();
+  assert.equal(await chooser.evaluate(s=>s.parentElement.open),!initial);
+  await chooser.focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await chooser.evaluate(s=>s.parentElement.open),initial);
+  assert.deepEqual(errors,[]);
+});
+
+for (const [engine,app,width,routes] of apps) test(app+' smart deck previews adjacent content, respects cancellation, RTL and reduced motion',async t=>{
+  const {p,errors}=await open(t,engine,app,width);
+  await home(p,app,routes);
+  const card=p.locator('#mkBriefCard'),track=card.locator('.wf-greeting-faces');
+  const pages=card.locator('.wf-smart-page');
+  const ids=await pages.evaluateAll(list=>list.map(b=>b.getAttribute('aria-controls')));
+  const current=()=>card.locator('[aria-current=page]').getAttribute('aria-controls');
+  const surface=()=>card.boundingBox();
+  const down=async(type,x,y,stamp=0)=>track.evaluate((node,[type,x,y,stamp])=>{
+    const e=new PointerEvent(type,{bubbles:true,pointerId:54,isPrimary:true,pointerType:'touch',clientX:x,clientY:y});
+    Object.defineProperty(e,'timeStamp',{value:stamp});
+    node.dispatchEvent(e);
+  },[type,x,y,stamp]);
+  await pages.nth(1).tap();
+  await p.clock.runFor(260);
+  const origin=await surface();
+  await down('pointerdown',146,160);
+  await down('pointermove',238,161,55);
+  await p.clock.runFor(32);
+  const view=await track.evaluate(el=>[...el.children].filter(n=>getComputedStyle(n).visibility==='visible').map(n=>[n.id,n.inert,n.getBoundingClientRect().x-el.getBoundingClientRect().x]));
+  assert.equal(view.length,2,JSON.stringify(view));
+  assert(view.some(([id,inert])=>id===ids[2]&&inert));
+  assert(view.some(item=>item[2]>80)&&view.some(item=>item[2]<-150),JSON.stringify(view));
+  assert.equal(await current(),ids[1]);
+  await down('pointercancel',238,161,100);
+  await p.waitForFunction(()=>!document.querySelector('#mkBriefCard [data-smart-leaving]'));
+  assert.equal(await current(),ids[1]);
+  for (const [dx,dy,index] of [[70,3,2],[-80,1,1],[24,86,1],[-9,1,1]]) {
+    await down('pointerdown',140,150);
+    await down('pointermove',140+dx,150+dy,115);
+    await p.clock.runFor(28);
+    await down('pointerup',140+dx,150+dy,190);
+    assert.equal(await current(),ids[index]);
+    const box=await surface();
+    assert(Math.abs(origin.y-box.y)<1&&Math.abs(origin.height-box.height)<1,'stable card bounds');
+  }
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.clock.runFor(100);
+  await down('pointerdown',160,155);
+  await down('pointermove',70,156,50);
+  await p.clock.runFor(35);
+  assert.equal(await track.locator('[data-smart-leaving]').count(),0);
+  await down('pointerup',70,156,90);
+  assert.equal(await current(),ids[0]);
+  assert.equal(await track.locator('[aria-hidden=false]:not([inert])').count(),1);
+  await p.setViewportSize({width:620,height:820});
+  const next=card.locator('.mk-deck-arrow[data-step="1"]');
+  await next.tap();
+  assert.equal(await current(),ids[1]);
+  assert.equal(await card.locator('.mk-deck-arrow').count(),2);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' offline accounting cards reconcile bank receipts and open the right customer',async t=>{
+ const {p,errors}=await open(t,engine,'accounting',360,{reducedMotion:'reduce'});
+ await p.locator('#mkBriefCard').waitFor();
+ await p.waitForFunction(()=>!!window.WOWStatementCore && typeof S!=='undefined');
+ await p.locator('#wfStartupCover').waitFor({state:'hidden'});
+ await p.context().setOffline(true);
+ await p.evaluate(()=>{
+   const day=WOWStatementCore.today();
+   S.companies=[{id:'first',name:'First'},{id:'peer',name:'Second'}];
+   S.invoices=[{id:'i',companyId:'peer',invNo:'A-42',regDate:day,grandTotal:70,currency:'USD'}];
+   S.payments=[{id:'p',companyId:'peer',invoiceId:'i',date:day,currency:'USD',amountUSD:88.75,method:'bank'}];
+   window.dispatchEvent(new Event('wf-cloud-session-change'));
+ });
+ const queue=p.locator('#mkWork .mk-queue'),card=p.locator('#mkWork .mk-metric');
+ await queue.locator('[data-mk-mode=receipts]').waitFor();
+ await queue.locator('input').fill('unmatched');
+ for(const [index,mode,value] of [[1,'receipts','88.75'],[3,'credits','18.75']]){
+   await card.nth(index).tap();
+   assert.equal(await queue.locator('input').inputValue(),'');
+   assert.equal(await queue.locator('[aria-pressed=true]').getAttribute('data-mk-mode'),mode);
+   assert((await queue.locator('.mk-details').textContent()).includes('Second'));
+   assert((await queue.locator('.mk-amount').textContent()).includes(value));
+   assert((await card.nth(index).textContent()).includes(value));
+ }
+ await queue.locator('.mk-entry button').tap();
+ await p.locator('#wfsaClient').waitFor();
+ assert.equal(await p.locator('#wfsaClient').inputValue(),'peer');
+ assert.deepEqual(errors,[]);
 });

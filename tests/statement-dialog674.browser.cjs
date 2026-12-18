@@ -74,3 +74,107 @@ test(app+' statement prevents stale totals, restores focus and dismisses only on
  assert.deepEqual(errors,[]);
 });
 }
+
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+ test(app+' keeps the statement header reachable and reuses the open form across 5 localized views',{timeout:95000},async t=>{
+  const {page:p,errors}=await workspace(t,engine,app);
+  await p.evaluate(()=>{
+   S.companies=[{id:'c',name:'بيت الأثاث'}];
+   S.invoices=Array.from({length:53},(_,i)=>({id:'i'+i,invNo:'A50'+i,date:'2025-04-01',companyId:'c',grandTotal:2040,currency:'USD',
+    items:[{name:'W500',priceUSD:2040,qty:1,dimensions:'20 × 15 × 14'}]}));
+   S.payments=[{id:'p',invoiceId:'i0',amount:50,amountUSD:50,currency:'USD',method:'cash',date:'2025-04-02',reference:'R1'}];
+  });
+  for(const [lang,width,height] of [['ar',320,568],['en',740,360],['fr',390,760],['tr',820,770],['ru',1280,760]]){
+   await p.setViewportSize({width,height});
+   await p.evaluate(lang=>{setLang(lang);wfOpenStatement('c');window.originalField=document.getElementById('wfsaClient')},lang);
+   const box=p.locator('#wfsa'),close=box.locator('[data-action=close]');
+   const y=(await close.boundingBox()).y;
+   if(width<=700){
+    assert.equal(await box.locator('#wfsaFrom').isVisible(),false);
+    await box.locator('#wfsaFigures').tap();
+    assert(await box.locator('.wsa-kpis').isVisible());
+    await box.locator('#wfsaFigures').tap();
+    await box.locator('#wfsaRange').tap();
+    assert(await box.locator('#wfsaFrom').isVisible());
+    await box.locator('#wfsaRange').tap();
+   }
+   await box.evaluate(el=>el.scrollTop=el.scrollHeight);
+   await p.waitForFunction(()=>document.querySelector('#wfsa').scrollTop>100);
+   assert(Math.abs((await close.boundingBox()).y-y)<1.1,lang+' header');
+   assert(await close.evaluate(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
+   await box.locator('[data-action=next]').tap();
+   assert.equal(await box.locator('.wsa-ledger tbody tr').count(),4);
+   assert(await box.locator('#wfsaContent').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.wsa-head').getBoundingClientRect().bottom-1));
+   for(const tab of ['payments','invoices','overview','ledger']){
+    await box.locator('[data-tab='+tab+']').tap();
+    if(tab==='invoices'){
+     assert.equal(await box.locator('.wsa-invoice table').count(),0);
+     await box.locator('summary').and(p.locator('.wsa-invoice summary')).first().tap();
+     await box.locator('.wsa-invoice table').first().waitFor();
+     assert.equal(await box.locator('.wsa-invoice table').count(),1);
+    }
+    assert(await box.evaluate(el=>el.scrollWidth<=el.offsetWidth+1&&
+     el.querySelector('.wsa-shell').scrollWidth<=el.querySelector('.wsa-shell').clientWidth+1&&window.originalField===document.querySelector('#wfsaClient')&&
+     [...el.querySelectorAll('.wsa-scroll')].every(n=>!n.clientWidth||n.scrollWidth<=n.clientWidth+1)),lang+' '+tab+' compact columns');
+   }
+   if(lang==='ar'){
+    const field=box.locator('#wfsaRange');
+    const clicked=await field.evaluate(b=>{
+     let events=0;b.addEventListener('click',()=>events++);
+     function fire(type,x){b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',button:0,pointerId:81,isPrimary:true,clientX:x}))}
+     fire('pointerdown',20);const held=b.hasAttribute('data-wf-pressed');fire('pointermove',42);
+     const cancelled=!b.hasAttribute('data-wf-pressed');fire('pointerup',42);
+     return {held,cancelled,events};
+    });
+    assert.deepEqual(clicked,{held:true,cancelled:true,events:0});
+    await p.evaluate(()=>{S.invoices[0].grandTotal=3000});
+    await box.locator('[data-action=pdf]').tap();
+    assert.match(await box.locator('#wfsaMessage').innerText(),/./);
+    assert.equal(await box.locator('#wfsaFigures bdi').innerText(),'$109,030.00');
+   }
+   await close.tap();
+  }
+  assert.deepEqual(errors,[]);
+ });
+}
+
+for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
+ test(app+' keeps statement commands stationary and clears feedback only when their container scrolls',async t=>{
+  const {page:p,errors}=await workspace(t,engine,app);
+  await p.setViewportSize({width:390,height:620});
+  await p.evaluate(()=>{
+   S.companies=[{id:'c',name:'Demo'}];
+   S.invoices=Array.from({length:25},(_,i)=>({id:'i'+i,invNo:'A'+i,date:'2025-04-01',companyId:'c',grandTotal:20,currency:'USD',items:[]}));
+   wfOpenStatement('c');
+  });
+  const button=p.locator('#wfsa .wsa-head .wsa-tool[data-action=excel]');
+  await button.waitFor();
+  assert(await button.isEnabled());
+  await button.hover();
+  const before=await button.boundingBox();
+  await p.mouse.down();
+  try{
+   await button.evaluate(b=>Promise.allSettled(b.getAnimations().map(a=>a.finished)));
+   const during=await button.boundingBox();
+   for(const key of ['x','y','width','height'])assert(Math.abs(during[key]-before[key])<.5,'pressed button '+key);
+  }finally{
+   await p.mouse.move(3,3);
+   await p.mouse.up();
+  }
+  const result=await button.evaluate(async b=>{
+   const box=b.closest('#wfsa'),pressed=()=>b.hasAttribute('data-wf-pressed');
+   const send=type=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',button:0,pointerId:81,isPrimary:true}));
+   send('pointerdown');
+   const held=pressed();
+   box.querySelector('#wfsaContent').dispatchEvent(new Event('scroll'));
+   const sibling=pressed();
+   box.scrollTop=100;
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+   const scrolled=box.scrollTop>0,cleared=!pressed();
+   send('pointercancel');
+   return {held,sibling,scrolled,cleared};
+  });
+  assert.deepEqual(result,{held:true,sibling:true,scrolled:true,cleared:true});
+  assert.deepEqual(errors,[]);
+ });
+}

@@ -10,6 +10,10 @@
   const languages=['ar','en','tr','fr','ru'];
   const lang=()=>languages.includes(html.lang)?html.lang:'ar';
   const words={
+    conversation:['الشات والتنبيهات','Chat and alerts','Sohbet ve bildirimler','Discussion et alertes','Чат и уведомления'],
+    people:['الفريق','Team','Ekip','Équipe','Команда'],
+    planLink:['الاشتراك','Plan','Abonelik','Abonnement','Подписка'],
+    accessPlan:['التطبيقات والخدمات','Apps and services','Uygulamalar ve hizmetler','Applications et services','Приложения и сервисы'],
     team:['الفريق والأجهزة','Team and devices','Ekip ve cihazlar','Équipe et appareils','Команда и устройства'],
     accounting:['المحاسبة','Accounting','Muhasebe','Comptabilité','Бухгалтерия'],
     showroom:['المعرض','Showroom','Mağaza','Ventes','Магазин'],
@@ -312,7 +316,7 @@
       identity.firstChild.replaceWith(appLogo);
     }
     const enhanced=management&&activated&&choices.length===3&&logos;
-    let appStrip;
+    let appStrip,showStatus;
     const plan=node('section','wf-sub-plan-card');
     function syncApps(){
       if(!appStrip)return;
@@ -345,14 +349,22 @@
     // A device notification opens only the approval screen. Back closes it,
     // so no status or reward controls should start requests behind that screen.
     if(management&&activated&&actor.role==='owner'&&showDevices!==true&&root.WOWStatusSettings){
-      const section=root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
+      const buildStatus=()=>root.WOWStatusSettings.create({language:lang(),current:valid,signal:stop.signal,
         requestRewards:(action,params)=>{
           assertAuthorized();
           if(!['notice','enable'].includes(action))throw Error('ACCESS_DENIED');
           return client.request('workerRewards.'+action,params,{authenticated:true,signal:stop.signal,assertAuthorized});
         },
         request:(action,params)=>client.request('chat.status.'+action,params,{signal:stop.signal,assertAuthorized})});
-      if(enhanced&&app!=='chat')body.append(section);else identity.after(section);
+      if(enhanced&&app!=='chat'){
+        const host=node('div','wf-owner-status-slot');
+        body.append(host);
+        showStatus=()=>{
+          if(!valid()||stop.signal.aborted)return;
+          host.replaceWith(buildStatus());
+          showStatus=null;
+        };
+      }else identity.after(buildStatus());
     }
     if(management&&activated&&actor.role==='owner'&&showDevices!==true&&root.WOWCustomerAutomation){
       const allowed=()=>valid()&&!stop.signal.aborted&&!body.hidden&&client.getSnapshot().offlineVerified!==true;
@@ -551,6 +563,72 @@
     if(enhanced){
       const mail=body.querySelector('.wf-order-mail');
       if(mail)body.append(mail);
+      // Reuse the live, permission-checked controls. Jumping to a group must
+      // never remount its editor, reset an input or call the subscription API.
+      if(showDevices!==true && actor.role==='owner') {
+        const status=body.querySelector('.wow-status-control,.wf-owner-status-slot');
+        const team=body.querySelector('.wf-sub-team');
+        const members=body.querySelector('.wf-sub-member-apps');
+        const join=body.querySelector('.wf-company-join-owner');
+        const auto=body.querySelector('.wow-customer-automation');
+        const sections=node('div','wf-owner-groups');
+        const links=node('div','wf-owner-jumps');
+        links.setAttribute('role','group');
+        links.setAttribute('aria-label',t('company'));
+        function placeTeamRewards(){
+          const reward=sections.querySelector('[data-group=chat] [data-feature=rewards]');
+          const staff=sections.querySelector('[data-group=team]');
+          if(!staff||!reward)return;
+          const host=node('div','wow-status-control wf-owner-rewards');
+          host.append(reward);
+          staff.querySelector('.wf-sub-team').after(host);
+        }
+        function selectGroup(key,interactive){
+          const active=[...sections.children].find(n=>n.dataset.group===key)||sections.firstElementChild;
+          if(!active||!active.hidden&&interactive)return;
+          for(const item of sections.children)item.hidden=item!==active;
+          for(const jump of links.children)jump.setAttribute('aria-pressed',String(jump.getAttribute('aria-controls')===active.id));
+          if(active.dataset.group==='chat'||active.dataset.group==='team'){
+            showStatus?.();
+            placeTeamRewards();
+          }
+          if(interactive){
+            body.scrollTop=0;
+            root.WFNavigationMotion?.reveal?.(active);
+          }
+        }
+        const place=(key,shortLabel,title,glyph,items)=>{
+          const entries=items.filter(item=>item&&item.parentElement===body);
+          if(!entries.length)return;
+          const group=node('section','wf-owner-group'),caption=node('h3');
+          group.dataset.group=key;
+          group.id='wfOwnerGroup-'+key;
+          caption.id=group.id+'-name';
+          caption.append(icon(glyph),node('span','',title));
+          group.setAttribute('aria-labelledby',caption.id);
+          group.append(caption,...entries);
+          sections.append(group);
+          const jump=node('button');
+          jump.type='button';
+          jump.setAttribute('aria-controls',group.id);
+          jump.append(icon(glyph),node('span','',shortLabel));
+          jump.onclick=()=>{
+            if(!valid()||body.hidden||accountDispose)return;
+            selectGroup(key,true);
+          };
+          links.append(jump);
+        };
+        const chatGroup=()=>place('chat',t('chat'),t('conversation'),'messages',[alertButton,status,auto]);
+        chatGroup();
+        if(team){
+          body.querySelector('.wf-sub-team-label')?.remove();
+          place('team',t('people'),t('team'),'users',[team,members,join,rewards]);
+        }
+        place('plan',t('planLink'),t('accessPlan'),'card',[plan,mail]);
+        identity.after(links,sections);
+        placeTeamRewards();
+        selectGroup(app==='chat'?'chat':'plan',false);
+      }
     }
     root.WFTurn?.enter?.(dialog);
     const signal=stop.signal;

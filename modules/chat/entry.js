@@ -278,7 +278,9 @@
     badge=doc.createElement('span');badge.className='wf-chat-entry-badge';badge.setAttribute('aria-hidden','true');badge.dir='ltr';badge.hidden=true;
     missedBadge=doc.createElement('span');missedBadge.className='wf-chat-entry-missed';missedBadge.setAttribute('aria-hidden','true');missedBadge.hidden=true;
     const artwork=root.WFMarkSectionIcons?.artwork?.('chat')&&root.WFMarkSectionIcons.svg('chat');
-    if(artwork)symbol.innerHTML=artwork;else symbol.append(icon(false));
+    if(root.WOWChatBrand?.icon){
+      const logo=doc.createElement('img');logo.src=root.WOWChatBrand.icon;logo.alt='';logo.width=24;logo.height=24;symbol.append(logo);
+    }else if(artwork)symbol.innerHTML=artwork;else symbol.append(icon(false));
     missedBadge.append(icon(true));
     button.append(symbol,description,badge,missedBadge);button.addEventListener('click',()=>{open().catch(()=>{});});
     syncScope();pushScope=scope;

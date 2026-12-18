@@ -4,7 +4,7 @@
   const copy=root.WFMarkHelpCopy, doc=root.document;
   if (!copy || !doc) return;
   const scriptUrl=doc.currentScript?.src;
-  const markImage=scriptUrl?new URL('assets/mark-face.svg',scriptUrl).href:'assets/mark-face.svg';
+  const markImage=window.WOWChatBrand?.icon||(scriptUrl?new URL('assets/mark-face.svg',scriptUrl).href:'assets/mark-face.svg');
   const actions=Object.freeze({
     onboarding:[], cad:['cad'],workflowDesign:['designer'],workflowRules:['designer'],materials:['recipes'],materialTotals:['materials'],
     runs:['inbox'],translation:['translation'],invoices:['invoices'],chat:['chat'],devicePermissions:[],

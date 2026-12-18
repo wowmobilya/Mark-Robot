@@ -572,3 +572,101 @@ html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
 @media(forced-colors:active){
   .wow-status-control .wsc-track::before {background:ButtonText!important}
 }
+
+/* Owner alerts share Management colors and keep long recipient names readable. */
+#wfSubscriptionDialog.wf-owner-section .ca-settings {
+  --ca-tint:var(--owner-tint);--ca-ink:var(--owner-ink);--ca-paper:var(--card,var(--owner-field));
+  gap:12px;
+}
+#wfSubscriptionDialog.wf-owner-section .ca-toggle {box-sizing:border-box;padding-block:8px}
+#wfSubscriptionDialog.wf-owner-section .ca-person {padding-inline:8px;border-radius:10px;touch-action:manipulation}
+#wfSubscriptionDialog.wf-owner-section .ca-person:has(:checked) {background:var(--ca-tint);color:var(--ca-ink)}
+#wfSubscriptionDialog.wf-owner-section .ca-actions button {flex:2 1 6rem}
+#wfSubscriptionDialog.wf-owner-section .ca-actions .wf-collab-primary {flex:3 1 9rem;min-inline-size:0}
+#wfSubscriptionDialog.wf-owner-section .ca-editor {grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr))}
+#wfSubscriptionDialog.wf-owner-section .ca-editor>:is(.ca-toggle,.ca-channels) {grid-column:1/-1}
+#wfSubscriptionDialog.wf-owner-section .ca-preview {align-content:start}
+#wfSubscriptionDialog.wf-owner-section .ca-settings :is(select,input[type=search]) {background:var(--owner-field)}
+#wfSubscriptionDialog.wf-owner-section .ca-team input::placeholder {color:var(--owner-copy);opacity:1}
+
+/* Keep the mounted employee form heading below the section's own Back bar. */
+#wfSubscriptionDialog .wf-sub-slot:has(.wf-accounts > :is(.wf-account-editor-head,.wf-account-detail-head)) {
+  padding-block-start:0;scroll-padding-block-start:5rem;
+}
+#wfSubscriptionDialog .wf-sub-slot .wf-accounts:has(> :is(.wf-account-editor-head,.wf-account-detail-head)) {
+  /* mountCompany sets display:block inline. Order only the noninteractive notice below the header. */
+  display:grid!important;grid-template-columns:minmax(0,1fr);
+}
+#wfSubscriptionDialog .wf-accounts > :is(.wf-account-editor-head,.wf-account-detail-head) {
+  order:-1;position:sticky;inset-block-start:0;z-index:3;background:var(--card,#fff);
+  padding:5px 8px;margin-block-end:10px;border-block-end:1px solid var(--border);
+  flex-wrap:nowrap;gap:8px;align-items:center;overflow-wrap:anywhere;
+}
+#wfSubscriptionDialog .wf-account-editor-head > .btn {inline-size:auto;max-inline-size:55%;padding-inline:9px}
+#wfSubscriptionDialog .wf-account-editor-head bdi,
+#wfSubscriptionDialog .wf-account-detail-head > div:first-child {min-inline-size:0;max-block-size:3.6rem;overflow:auto}
+#wfSubscriptionDialog .wf-account-detail-buttons {inline-size:auto;flex:none;gap:5px}
+#wfSubscriptionDialog .wf-account-detail-buttons .btn {padding-inline:8px}
+@media (max-width:480px) {
+  #wfSubscriptionDialog .wf-account-detail-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  #wfSubscriptionDialog .wf-account-detail-buttons {grid-column:1/-1}
+  #wfSubscriptionDialog .wf-sub-slot:has(.wf-account-detail-head) {scroll-padding-block-start:8rem}
+}
+
+/* Task groups keep the original controls mounted, including unsaved inputs. */
+#wfSubscriptionDialog[data-app-manager] .wf-owner-jumps {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  border-radius:18px;padding:4px;background:color-mix(in srgb,var(--sub-accent) 7%,var(--card));
+}
+#wfSubscriptionDialog .wf-owner-jumps button {
+  min-inline-size:0;min-block-size:46px;box-sizing:border-box;display:flex;align-items:center;
+  justify-content:center;gap:7px;border-radius:14px;border:1px solid var(--sub-line);
+  font:inherit;font-weight:700;font-size:.87rem;color:var(--sub-ink);background:var(--card);
+  padding:6px;cursor:pointer;overflow-wrap:anywhere;touch-action:manipulation;
+}
+#wfSubscriptionDialog .wf-owner-jumps button:is(:focus-visible,:active) {background:var(--sub-accent);color:white}
+#wfSubscriptionDialog .wf-owner-groups {display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+#wfSubscriptionDialog .wf-owner-group {
+  min-inline-size:0;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+  padding:clamp(10px,2vw,16px);border-radius:22px;border:1px solid var(--sub-line);
+  background:var(--card);box-shadow:0 4px 14px rgb(0 0 0 / .035);
+}
+#wfSubscriptionDialog .wf-owner-group>h3 {
+  display:flex;align-items:center;gap:9px;margin:0;min-inline-size:0;
+  color:var(--text);font:inherit;font-weight:750;font-size:1rem;line-height:1.4;border-radius:10px;
+}
+#wfSubscriptionDialog .wf-owner-group>h3 .wf-sub-icon {
+  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none;
+  color:var(--sub-ink);background:color-mix(in srgb,var(--sub-accent) 11%,var(--card));
+}
+#wfSubscriptionDialog .wf-owner-group>[data-command=alerts] {
+  color:var(--sub-ink);font-weight:700;background:color-mix(in srgb,var(--sub-accent) 8%,var(--card));
+}
+#wfSubscriptionDialog .wf-owner-group>:is(.wf-sub-plan-card,.wow-status-control) {
+  min-width:0;padding:0;border:none;background:transparent;box-shadow:none;
+}
+#wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team .wf-sub-icon {
+  background:color-mix(in srgb,var(--sub-accent) 10%,var(--card));color:var(--sub-ink);
+}
+#wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team [data-command=add] .wf-sub-icon {
+  color:white;background:var(--sub-accent);
+}
+#wfSubscriptionDialog .wf-owner-group .wf-sub-team>.wf-sub-button {min-width:0;overflow-wrap:anywhere}
+@media(max-width:460px){
+  #wfSubscriptionDialog .wf-owner-jumps button {flex-direction:column;gap:3px;font-size:.8rem}
+  #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team>.wf-sub-button {flex-direction:column;justify-content:center;text-align:center;padding:7px 4px}
+  #wfSubscriptionDialog.wf-owner-section .wf-sub-body:has(.wf-owner-groups) {padding-inline:10px}
+}
+#wfSubscriptionDialog .wf-owner-jumps [aria-pressed=true] {
+  color:#fff;background:var(--sub-accent);border-color:transparent;box-shadow:0 2px 5px rgb(0 0 0 / .09);
+}
+#wfSubscriptionDialog .wf-owner-jumps .wf-sub-icon {color:inherit}
+#wfSubscriptionDialog .wf-owner-group[hidden] {display:none!important}
+#wfSubscriptionDialog .wf-owner-groups {align-self:stretch}
+#wfSubscriptionDialog .wf-owner-group .wf-sub-selection h3 {font-size:.88rem}
+@media(min-width:760px){
+  #wfSubscriptionDialog .wf-owner-group {gap:14px;padding:18px}
+  #wfSubscriptionDialog .wf-owner-group[data-group=team] {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #wfSubscriptionDialog .wf-owner-group[data-group=team]>:is(h3,.wf-sub-team,.wf-sub-member-apps,details[open]) {grid-column:1/-1}
+}
+#wfSubscriptionDialog .wf-owner-group>.wf-owner-rewards {grid-column:1/-1}

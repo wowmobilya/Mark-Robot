@@ -45,7 +45,7 @@
   }
   function button(parent,index,handler,className){
     const b=document.createElement('button');b.type='button';b.className=className;b.addEventListener('click',handler);
-    const img=document.createElement('img');img.src=new URL('assets/mark-face.svg',base).href;img.width=24;img.height=24;img.alt='';
+    const img=document.createElement('img');img.src=window.WOWChatBrand?.icon||new URL('assets/mark-face.svg',base).href;img.width=24;img.height=24;img.alt='';
     const label=document.createElement('span');b.append(img,label);parent.append(b);nodes.push({node:label,index});return b;
   }
   function translate(){const text=words[document.documentElement.lang]||words.ar;nodes.forEach(x=>x.node.textContent=text[x.index]);}

@@ -102,7 +102,7 @@ function create({api,displayName,lang,dialog,el,act}){
  };
  function close(){panel?.stopMic?.();stopGreeting();seq++;const view=panel;panel=null;if(view){view.body.replaceChildren();view.d.close();}}
  function check(){if(panel&&panel.scope!==allowed())close();}
- function face(){const img=el('img');img.src='/assets/mark-face.svg';img.alt='';img.width=44;img.height=44;return img;}
+ function face(){const img=el('img');img.src=root.WOWChatBrand?.icon||'/assets/mark-face.svg';img.alt='';img.width=44;img.height=44;return img;}
  function button(beforeOpen){
   const b=act('',()=>{if(allowed()){beforeOpen?.();open();}},'wf-chat-room');b.dataset.roomId='mark:company-report';b.setAttribute('aria-label',t('title')+' · '+t('role'));
   const avatar=el('span',null,'wf-chat-avatar');avatar.append(face());

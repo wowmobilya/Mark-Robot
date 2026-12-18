@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.55",
-  "versionCode": 56,
-  "sha256": "903caac53c5e9926a33911bb3346285a4324deb8801a5e795c6544d3a1a13f2b",
-  "size": 93621777,
-  "url": "/business-updates/releases/mark-showroom-56.apk",
+  "versionName": "1.0.56",
+  "versionCode": 57,
+  "sha256": "d940f66a75624d0d4f73c60f838aa6f31bd456d882d109777660be95a81fe699",
+  "size": 93630185,
+  "url": "/business-updates/releases/mark-showroom-57.apk",
   "channel": "test",
   "notes": {
-    "en": "Start a proforma or add a customer above the briefing. The browser bar follows the restored showroom color.",
-    "ar": "أنشئ بروفرما أو سجّل عميلًا من أعلى الرئيسية قبل الموجز. يتبع شريط المتصفح لون المعرض عند استعادة اللون الافتراضي.",
-    "tr": "Özetin üstünden proforma oluşturun veya müşteri ekleyin. Varsayılan renge dönünce tarayıcı çubuğu da mağaza rengine döner.",
-    "fr": "Créez une facture pro forma ou ajoutez un client au-dessus du résumé. La barre du navigateur reprend la couleur par défaut du magasin.",
-    "ru": "Создавайте проформу и добавляйте клиентов над сводкой. При сбросе цвета панель браузера принимает исходный цвет магазина."
+    "en": "Save, preview and share invoices from one row. The basket header stays in reach. Tap a statement balance for details.",
+    "ar": "احفظ الفاتورة وعاينها وشاركها من صف واحد. يبقى عنوان السلة وزر إغلاقها في الأعلى، واضغط رصيد الكشف لتفاصيل الحساب.",
+    "tr": "Faturayı tek satırdan kaydedin, önizleyin ve paylaşın. Sepet başlığı yerinde kalır. Ayrıntılar için ekstre bakiyesine dokunun.",
+    "fr": "Enregistrez, prévisualisez et partagez la facture sur une ligne. L’en-tête du panier reste accessible. Touchez le solde du relevé pour le détail.",
+    "ru": "Кнопки сохранения, просмотра и отправки счёта в одном ряду. Заголовок корзины остаётся на месте. Нажмите на остаток в выписке для подробностей."
   }
 }

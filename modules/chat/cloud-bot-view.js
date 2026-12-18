@@ -940,7 +940,7 @@
       opener=doc.activeElement;
       const dialog=el('dialog',null,'wf-chat-cloud');dialog.setAttribute('aria-label',t('title'));dialog.dir=String(language()).split('-')[0]==='ar'?'rtl':'ltr';
       const header=el('header',null,'wf-chat-cloud-header');
-      const face=el('img');face.src=root.WFMarkSectionIcons?.artwork?.('chat')||'/assets/mark-face.svg';face.alt='';face.width=36;face.height=36;
+      const face=el('img');face.src=root.WOWChatBrand?.icon||root.WFMarkSectionIcons?.artwork?.('chat')||'/assets/mark-face.svg';face.alt='';face.width=36;face.height=36;
       face.dataset.markMascot='chat';
       const heading=el('div',null,'wf-chat-cloud-heading');heading.append(el('h2',t('title')),el('p',t('developer')));
       const dismiss=button(icon?'':t('close'),close,'wf-chat-cloud-close');dismiss.setAttribute('aria-label',t('close'));if(icon)dismiss.append(icon('close'));
@@ -976,7 +976,7 @@
         suggestions.setAttribute('aria-label',t('starters'));
         const heading=el('h3',t(local?'deviceWelcome':'starters'));
         if(local){
-          const badge=el('img');badge.src='/chat/icon-192.png?v=624';badge.alt='';badge.width=80;badge.height=80;
+          const badge=el('img');badge.src=root.WOWChatBrand?.icon||'/chat/icon-192.png?v=624';badge.alt='';badge.width=80;badge.height=80;
           heading.prepend(badge);
         }
         suggestions.replaceChildren(heading);

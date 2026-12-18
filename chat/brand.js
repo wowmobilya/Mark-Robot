@@ -1,4 +1,4 @@
-/* Product names only. The embedded chat keeps its Mark identity. */
+/* Localized labels and approved launcher artwork. Mark Robot retains its original identity. */
 (function(root){
   'use strict';
   const names=Object.freeze({ar:'واو شات',en:'WOW CHAT',tr:'WOW SOHBET',fr:'WOW TCHAT',ru:'ВАУ ЧАТ'});
@@ -21,14 +21,18 @@
   function mascot(doc,extra=''){
     const holder=doc.createElement('span'),icon=doc.createElement('img'),lid=doc.createElement('span');
     holder.className='wow-mascot';holder.setAttribute('aria-hidden','true');
-    icon.src='/chat/icon-192.png?v=624';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
-    lid.className='wow-lid';holder.append(icon,lid);
+    icon.src=appIcon||'/chat/icon-192.png?v=624';icon.alt='';icon.width=192;icon.height=192;icon.className=extra;
+    lid.className='wow-lid';holder.append(icon);if(!appIcon||root.WFMarkChatApp)holder.append(lid);
     return holder;
   }
   // Apply only to built-in translated labels. Never rewrite messages, filenames,
   // company records, permissions, URLs or the installed application identifiers.
   const standalone=root.WFMarkChatApp===true||root.WFBusinessApp==='accounting'||
     root.WFBusinessApp==='showroom'||root.WFAndroidEdition?.management===true;
+  const appIcon=root.WFMarkChatApp===true?'/chat/icon-192.png?v=624':
+    root.WFBusinessApp==='accounting'?'/accounting/icon-192.png':
+    root.WFBusinessApp==='showroom'?'/showroom/icon-192.png':
+    root.WFAndroidEdition?.management===true?'/management/icon-192.png':null;
   function label(value){
     if(!standalone||typeof value!=='string')return value;
     if(!/مارك|\bMark\b|Марк/.test(value))return value;
@@ -45,5 +49,13 @@
       else if(Array.isArray(row)&&row.some(value=>/مارك|\bMark\b|Марк/.test(value)))table[key]=row.map(label);
     }
   }
-  root.WOWChatBrand=Object.freeze({names,language,name,paint,mascot,standalone,label,localize});
+  function setShellArtwork(){
+    const sidebar=root.document?.getElementById?.('wfSidebarLogo');
+    const collection=root.document?.getElementById?.('wowCollectionIcon');
+    if(sidebar&&!sidebar.getAttribute('src'))sidebar.src=appIcon||root.WFAndroidEdition?.icon||'app-icon-192.png?v=224';
+    if(collection)collection.src=appIcon||'assets/mark-face.svg';
+  }
+  if(root.document?.readyState==='loading')root.document.addEventListener('DOMContentLoaded',setShellArtwork,{once:true});
+  else setShellArtwork();
+  root.WOWChatBrand=Object.freeze({names,language,name,paint,mascot,icon:appIcon,standalone,label,localize});
 })(globalThis);

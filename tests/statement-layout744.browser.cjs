@@ -150,6 +150,37 @@ const scripts=[
   await page.locator('#wfsa [data-action=close]').click();
   await page.evaluate(()=>{localStorage.clear();delete window.currentScope;});
  }
+ // A pre-period payment does not change the ledger if only its reference
+ // changes, but the reference is still printed on the workbook payment sheet.
+ await page.setViewportSize({width:390,height:740});
+ await page.evaluate(()=>{
+  S=fixture(1,1,0);
+  S.payments=[{id:'prior',companyId:'c',date:'2026-10-01',amount:11,amountUSD:11,currency:'USD',method:'cash',reference:'R-10'}];
+  window.handoffs=0;window.WFBusinessFileShare={canShare:()=>true,handoff:async()=>{window.handoffs++;return true;}};
+  window.currentScope='first';
+  WOWStatementUI.open('c');
+ });
+ const dialog=page.locator('#wfsa');
+ if(!await dialog.locator('#wfsaFrom').isVisible())await dialog.locator('#wfsaRange').tap();
+ await dialog.locator('#wfsaFrom').fill('2026-11-01');await dialog.locator('#wfsaFrom').blur();
+ if(!await dialog.locator('.wsa-print-options').evaluate(el=>el.open))await dialog.locator('.wsa-print-options summary').tap();
+ const prepare=async()=>{
+  await dialog.locator('[data-action=shareExcel]').tap();
+  await dialog.locator('[data-action=shareReady]').waitFor({timeout:10000});
+ };
+ await prepare();
+ await page.evaluate(()=>{S.payments[0].reference='R-11'});
+ await dialog.locator('[data-tab=payments]').tap();
+ await dialog.locator('[data-action=shareReady]').tap();
+ assert.equal(await page.evaluate(()=>window.handoffs),0);
+ assert.equal(await dialog.locator('#wfsaMessage').innerText(),await page.evaluate(()=>WOWStatementUI.text.ar.newRevision));
+ await prepare();
+ await dialog.locator('[data-action=shareReady]').tap();
+ assert.equal(await page.evaluate(()=>window.handoffs),1);
+ await page.evaluate(()=>{window.currentScope='second'});
+ await dialog.locator('[data-action=shareReady]').tap();
+ assert.equal(await page.evaluate(()=>window.handoffs),1);
+ assert(await dialog.isHidden());
  assert.equal(await page.locator('iframe').count(),0);
  assert.deepEqual(errors,[]);
  console.log('Statement composition passed',browser.version());

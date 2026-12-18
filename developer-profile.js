@@ -212,7 +212,7 @@
     const face = node('img', 'wf-dev-mark');
     face.width = 44; face.height = 44;
     const artwork = business && (document.querySelector('link[rel="icon"]')?.href || asset(business+'/icon-192.png'));
-    face.src = artwork || asset('assets/mark-face.svg');
+    face.src = window.WOWChatBrand?.icon || artwork || asset('assets/mark-face.svg');
     if (business) {
       tag.append(face);
       document.getElementById('wfDevCredit')?.setAttribute('aria-controls',dialog.id);

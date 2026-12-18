@@ -174,7 +174,13 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       assert.equal(await page.locator('#wowHomeDock:visible,#wfHomeDock:visible').count(),0);
       for(const key of (chatOnly?['chat']:['accounting','showroom','chat'])){
         await activate(cards.locator('[data-manage='+key+']'));
+        if(key==='chat'){
+          await dialog.locator('[data-group=chat]:visible').waitFor();
+          assert.equal(await dialog.locator('[data-group=team],[data-group=plan]').evaluateAll(list=>list.every(n=>n.hidden)),true);
+          await activate(dialog.locator('[aria-controls=wfOwnerGroup-plan]'));
+        }
         await dialog.getByText('Fixture plan').waitFor();
+        if(key==='chat')await activate(dialog.locator('[aria-controls=wfOwnerGroup-chat]'));
         assert.equal(await dialog.locator('select').inputValue(),key);
         if(key==='chat'){
           const automation=dialog.locator('.wow-customer-automation');
@@ -185,11 +191,14 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
           assert.equal(calls.filter(x=>x==='customerAutomation.get').length,1);
           assert.equal(calls.includes('customerAutomation.set'),false);
           await activate(automation.locator(':scope > summary'));
-          const panel=dialog.locator('.wow-status-control');
-          const feature=key=>panel.locator('[data-feature='+key+']');
+          const panel=dialog.locator('[data-group=chat] .wow-status-control');
+          assert.equal(await panel.locator('[data-feature=rewards]').count(),0);
+          assert.equal(await dialog.locator('[data-group=team] [data-feature=rewards]').count(),1);
+          const feature=key=>dialog.locator('[data-feature='+key+']');
+          const pickGroup=key=>activate(dialog.locator('[aria-controls=wfOwnerGroup-'+key+']'));
           const toggle=key=>feature(key).locator('[role=switch]');
           const checked=(key,state)=>feature(key).locator('[role=switch][aria-checked='+state+']:enabled').waitFor();
-          await checked('status',true);await checked('rewards',false);
+          await checked('status',true);await pickGroup('team');await checked('rewards',false);await pickGroup('chat');
           if(process.env.WOW_CONTROLS_PREVIEW)await panel.screenshot({path:path.join(process.env.WOW_CONTROLS_PREVIEW,'owner-'+width+'.png')});
           await activate(panel.locator('summary'));
           await panel.locator('input[type=number]').waitFor();
@@ -201,14 +210,14 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
             await activate(toggle('rewards'));
             await activate(page.locator('.wf-app-dialog[open] '+(accept?'.btn-p':'.btn-s')));
           };
-          await review(false);await checked('rewards',false);
+          await pickGroup('team');await review(false);await checked('rewards',false);
           assert.equal(changes.length,1);
-          await review(true);await checked('rewards',true);
+          await review(true);await checked('rewards',true);await pickGroup('chat');
           await activate(toggle('status'));await checked('status',true);
-          loseReceipt=true;
+          await pickGroup('team');loseReceipt=true;
           await review(true);
           await activate(feature('rewards').locator('.wsc-retry'));await checked('rewards',false);
-          await activate(panel.locator('button[type=submit]'));
+          await pickGroup('chat');await activate(panel.locator('button[type=submit]'));
           await panel.locator('.wsc-panel .wsc-msg').filter({hasText:/✓/}).waitFor();
           await checked('status',true);
           assert.deepEqual(changes,[['chat.status.configure',false,24],['workerRewards.enable',true],
@@ -308,9 +317,11 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
     assert.deepEqual(await select.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),[...(app==='mark'&&!management?['mark']:[]),'showroom','chat','accounting']);
     assert.equal(await select.inputValue(),chosen);
     await assertFits(dialog);await assertFits(dialog.locator('.wf-sub-body'));
+    if(management)await activate(dialog.locator('[aria-controls=wfOwnerGroup-team]'));
     assert.equal(await button('users').isVisible(),role==='owner');
     assert.equal(await button('pair').isVisible(),role==='owner');
     if(management){
+      await activate(dialog.locator('[aria-controls=wfOwnerGroup-plan]'));
       const apps=dialog.locator('.wf-sub-app-strip');
       assert.equal(await apps.locator('button').count(),3);
       assert.equal(await apps.locator('[aria-pressed=true]').getAttribute('data-plan'),chosen);
@@ -323,6 +334,7 @@ for(const [engine,app,width,lang,role,denied,edition] of cases)test([edition,app
       await dialog.getByText('Fixture plan').waitFor();
       assert.equal(writes.length,0);
       await capture('app-control');
+      await activate(dialog.locator('[aria-controls=wfOwnerGroup-team]'));
       await activate(button('devices'));await dialog.locator('.wf-sub-slot').waitFor();
       identity.allowedApps=identity.allowedApps.filter(id=>id!=='management');
       identity.revision++;

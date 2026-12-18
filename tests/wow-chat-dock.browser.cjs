@@ -289,3 +289,30 @@ test(engine.name()+' owner policy removes hidden panes on wake and restores acce
   assert.ok(await p.evaluate(()=>window.originalChat===document.querySelector('#page-chat .wf-chat')));
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
 });
+
+test(engine.name()+' WOW Chat keeps the close button visible on short phones',async t=>{
+  const {p,errors,writes}=await launch(t,'ar');
+  await p.route('**/wow-cloud',route=>{
+    const req=route.request();
+    if(req.method()!=='POST'||req.postDataJSON().action!=='chat.people')return route.fallback();
+    const people=Array.from({length:20},(_,i)=>({id:'00000000-0000-4000-8000-0000000000'+(i+30),
+      name:'Person '+i,username:'person'+i,status:'active'}));
+    return route.fulfill({json:{ok:true,people}});
+  });
+  await p.setViewportSize({width:568,height:320});
+  const open=p.locator('.wf-chat-inbox-heading button.wf-chat-icon:visible').first();
+  assert.ok((await open.boundingBox()).height>=44);
+  await open.tap();
+  const d=p.locator('#page-chat dialog.wf-collab-dialog[open]');
+  await d.locator('.wf-chat-person').last().waitFor();
+  const pos=await d.evaluate(node=>{
+    const title=node.querySelector('header'),list=node.querySelector('.wf-chat-people');
+    const before=title.getBoundingClientRect().top;
+    list.scrollTop=list.scrollHeight;node.scrollTop=node.scrollHeight;
+    return {scrolled:list.scrollTop>0,shift:title.getBoundingClientRect().top-before};
+  });
+  assert.ok(pos.scrolled&&Math.abs(pos.shift)<1);
+  await d.locator('header button').first().tap();
+  await d.waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+});

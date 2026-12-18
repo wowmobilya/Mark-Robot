@@ -27,7 +27,7 @@
  root.WOWChatBrand?.localize?.(words);
  let iconId=0;
  function markIcon(doc){
-  if(root.WFMarkChatApp&&root.WOWChatBrand){
+  if(root.WOWChatBrand?.icon){
    const face=root.WOWChatBrand.mascot(doc);face.classList.add('wf-mark-chat-face');return face;
   }
   // Exact geometry of the existing assets/mark-face.svg; only one decorative wink.

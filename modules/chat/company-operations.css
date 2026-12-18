@@ -91,3 +91,17 @@ html[data-theme=dark] .wf-chat-company-orders [data-delivery-state=overdue] .wf-
 }
 @keyframes wf-chat-company-arrive {from{opacity:.78;transform:translateY(4px);}to{opacity:1;transform:none;}}
 html[data-wf-motion=reduced] .wf-chat-company button:active {transform:none;}
+
+/* Let the native invoice filter reserve its longest localized label. */
+[data-settings-view="invoice-balances"] .wf-chat-company-toolbar {
+  align-items:stretch;
+}
+[data-settings-view="invoice-balances"] .wf-chat-company-toolbar:has(> select) {
+  display:flex;flex-wrap:wrap;
+}
+[data-settings-view="invoice-balances"] .wf-chat-company-toolbar > select:first-child {
+  flex:1 1 max-content;max-width:100%;
+}
+[data-settings-view="invoice-balances"] .wf-chat-company-toolbar > select + button {
+  flex:1 1 auto;min-height:48px;
+}

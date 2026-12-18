@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 19,
-  "versionName": "1.0.18",
-  "sha256": "c4ff4cecf93435ae38dbaca247754318b54309ac870137b70bf0cda548f80385",
+  "versionCode": 20,
+  "versionName": "1.0.19",
+  "sha256": "5a6776e31791cab68bb95973cc51d17f48375352259c2371bb6ab576e8126f63",
   "size": 3735995,
   "notes": {
-    "en": "If a reply is lost, Management checks Chat alert settings without repeating the save. It flags changes to settings or recipient access.",
-    "ar": "تتحقق الإدارة من حفظ تنبيهات واو شات عند فقدان الرد دون تكرار الحفظ، وتنبّهك عند تغيّر الإعدادات أو صلاحيات المستلمين.",
-    "tr": "Yönetim, yanıt kaybolursa WOW Chat uyarılarını yeniden kaydetmeden doğrular ve ayar veya alıcı yetkisi değişikliklerini bildirir.",
-    "fr": "En cas de réponse perdue, Gestion vérifie les alertes WOW Chat sans répéter l’enregistrement et signale les changements de réglages ou de droits des destinataires.",
-    "ru": "При потере ответа приложение управления проверяет настройки уведомлений WOW Chat без повторного сохранения и сообщает об изменении настроек или прав получателей."
+    "en": "The account heading and back button remain visible while editing permissions. Alert recipients and save controls are easier to find.",
+    "ar": "يبقى عنوان الحساب وزر العودة ظاهرين أثناء تعديل الصلاحيات. أصبح اختيار مستلمي التنبيهات والوصول إلى الحفظ والتراجع أسهل.",
+    "tr": "İzinleri düzenlerken hesap başlığı ve geri düğmesi görünür kalır. Bildirim alıcılarını seçmek, kaydetmek ve geri almak daha kolay.",
+    "fr": "Le titre du compte et le bouton de retour restent visibles pendant le réglage des droits. Le choix des destinataires et les commandes d’enregistrement sont plus accessibles.",
+    "ru": "При настройке прав заголовок и кнопка возврата остаются видны. Проще выбрать получателей уведомлений, сохранить или отменить изменения."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-19.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-20.apk"
 }

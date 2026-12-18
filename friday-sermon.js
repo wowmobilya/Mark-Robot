@@ -377,7 +377,7 @@
     reading.append(readingTitle,controls,article);
     const speech = element('div','wf-sermon-speech');
     const voice = button('btn btn-s',playAudio);
-    const face = element('img'); face.src = 'assets/mark-face.svg'; face.alt = ''; face.width = 20; face.height = 20;
+    const face = element('img'); face.src = window.WOWChatBrand?.icon||'assets/mark-face.svg'; face.alt = ''; face.width = 20; face.height = 20;
     const voiceText = element('span');
     voice.append(face,voiceText);
     const voiceStatus = status('wf-sermon-note');

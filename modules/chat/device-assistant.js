@@ -170,15 +170,17 @@
     }
     return top.sort((a,b)=>a-b).map(i=>lines[i]);
   }
-  const action=/^(?:please |يرجي |من فضلك |لو سمحت |merci de |нужно |لازم )?(?:ارسل|ارسلوا|ابعت|بعتلي|ابعث|جهز|جهزي|جهزوا|راجع|راجعوا|تاكد|احجز|اتصل|تواصل|سلم|سجل|حدد|رتب|اطلب|اطبع|افحص|قيس|احضر|اشتري|تابع|اعتمد|ثبت|احسب|مطلوب|علينا|لازم|يجب|send|check|confirm|prepare|call|contact|book|review|order|schedule|deliver|collect|follow up|measure|verify|todo|envoyer|envoyez|envoie|verifier|verifie|confirmer|preparer|appeler|contacter|organiser|отправить|отправь|проверить|проверь|подготовить|заказать|позвонить|согласовать|уточнить|доставить)\s+\S/u;
+  const action=/^(?:please |يرجي |من فضلك |لو سمحت |merci de |нужно |لازم )?(?:ارسل|ارسلوا|ابعت|ابعتلي|بعتلي|ابعث|ابعثلي|جهز|جهزي|جهزوا|راجع|راجعوا|تاكد|احجز|اتصل|تواصل|سلم|سجل|حدد|رتب|اطلب|اطبع|افحص|قيس|احضر|اشتري|تابع|اعتمد|ثبت|احسب|مطلوب|علينا|لازم|يجب|send|check|confirm|prepare|call|contact|book|review|order|schedule|deliver|collect|follow up|measure|verify|todo|envoyer|envoyez|envoie|verifier|verifie|confirmer|preparer|appeler|contacter|organiser|отправить|отправь|проверить|проверь|подготовить|заказать|позвонить|согласовать|уточнить|доставить)\s+\S/u;
   const turkish=/\s(?:gonder|gonderin|hazirla|hazirlayin|ara|kontrol et|dogrula|teyit et|siparis ver|teslim et|olc|incele|onayla)$/u;
   const completed=/(?:^| )(?:تم|خلصنا|منجز|انتهي|مكتمل|لا ترسل|الغيت|done|completed|cancelled|canceled|do not|don t|iptal|tamamlandi|termine|annule|ne pas|готово|сделано|отменено|не надо)(?: |$)/u;
+  // A list marker alone must not turn a prohibition into a suggested task.
+  const prohibition=/^(?:(?:يرجي|من فضلك|لو سمحت|رجاء|لازم|يجب|مطلوب|علينا) )?(?:لا|عدم|ممنوع|بلا ما)(?: |$)/u;
   function checklist(lines){
     const tasks=new Set();
     for(const line of lines){
       const value=line.replace(/^(?:[-•*]|\p{N}{1,2}[.)])\s+/u,'').replace(/^\[ \]\s*/u,'').trim();
       const key=normalize(value);
-      if(!key||value.length>160||/[?؟]/u.test(value)||/^(?:\[x\]|☑|✅)/iu.test(value)||completed.test(key))continue;
+      if(!key||value.length>160||/[?؟]/u.test(value)||/^(?:\[x\]|☑|✅)/iu.test(value)||completed.test(key)||prohibition.test(key))continue;
       if(value!==line||action.test(key)||turkish.test(key))tasks.add(value);
       if(tasks.size===10)break;
     }

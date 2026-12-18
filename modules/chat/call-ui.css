@@ -457,7 +457,7 @@ html:is([data-wf-chat-app],[data-mark-app]) .wf-call-restore [data-call-compact=
 /* WOW CHAT uses the original transparent launcher artwork. This layer stays
    behind media. No logo is added to a captured video without selecting it. */
 html:is([data-wf-chat-app],[data-mark-app]) .wf-calling-panel{
- --wow-call-logo:url("../../chat/icon-192.png?v=624");
+ --wow-call-logo:var(--wow-edition-icon,url("../../chat/icon-192.png?v=624"));
  --call-surface:linear-gradient(150deg,#233d50f7,#142537fa);
  --call-key:linear-gradient(140deg,#46667c,#2e4b60);
  --call-border:#d4f4ff2e;--call-picked:#d4effb;
@@ -671,3 +671,13 @@ html[data-wf-chat-app] .wf-call-incoming .wf-calling-actions .wf-call-control-la
  .wf-call-six-dock .wf-calling-actions .wf-call-control-label{font-size:12px}
  .wf-call-six-dock .wf-calling-actions .wf-calling-button{gap:5px}
 }
+
+/* Voice, invitation and team cue sheets mount directly under body. */
+dialog.wf-voice-sheet[data-call-id] {
+  padding-block-start:0;scroll-padding-block-start:5rem;
+}
+dialog.wf-voice-sheet[data-call-id] > header {
+  position:sticky;inset-block-start:0;z-index:1;margin-inline:-18px;padding:10px 18px;
+  background:var(--card,#fff);border-block-end:1px solid var(--border,#bdcbd2);
+}
+dialog.wf-voice-sheet[data-call-id] :is(button,h2) {overflow-wrap:anywhere}

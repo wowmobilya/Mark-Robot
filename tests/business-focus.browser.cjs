@@ -276,6 +276,7 @@ for(const [engine,app,languages] of [[chromium,'accounting',['ar','fr','ru']],[w
     wfOpenStatement('c0');
    },lang);
    await box.locator('#wfsaClient').waitFor();
+   if(!await box.locator("#wfsaFrom").isVisible())await box.locator("#wfsaRange").tap();
    if(!await box.locator('.wsa-print-options').evaluate(el=>el.open))await box.locator('.wsa-print-options summary').tap();
    const layout=box.locator('#wfsaLayout');
    await layout.focus();
@@ -293,6 +294,9 @@ for(const [engine,app,languages] of [[chromium,'accounting',['ar','fr','ru']],[w
     await p.setViewportSize({width,height:880});
     const issues=await box.evaluate(async el=>{
      await document.fonts.ready;
+     // Measure natural gaps with the sticky toolbar at its origin.
+     // Its hit testing after scrolling is checked in statement-dialog674.
+     el.scrollTop=0;
      const out=[],rect=node=>node.getBoundingClientRect();
      const fields=[...el.querySelectorAll('.wsa-filters label,.wf-paper-controls label,.wf-paper-controls [data-default-layout],.wsa-options label,.wsa-options button,.wsa-extra button,.wsa-head button')]
       .filter(node=>node.getClientRects().length);
@@ -389,4 +393,73 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
   assert.equal(await swatch(),custom);
   assert.deepEqual(errors,[]);
  });
+}
+
+for(const [engine,app,lang,width,height] of [[chromium,'accounting','ar',740,360],[webkit,'showroom','fr',480,320]]){
+  test(app+' pinned headings and accessible controls on short viewports',async t=>{
+    const {p,errors}=await open(t,engine,app,width,height,lang);
+    await p.evaluate(()=>{
+      document.documentElement.dataset.theme=document.documentElement.lang==='ar'?'light':'dark';
+      S.products[0].name='Table 0 '.repeat(20);
+      S.products[0].priceB=80;
+    });
+    async function pinned(title,scroll,control){
+      const heading=p.locator(title).first();
+      await heading.waitFor();
+      const scroller=p.locator(scroll).first();
+      await scroller.evaluate(node=>Promise.allSettled(node.getAnimations().filter(a=>a.effect.getComputedTiming().endTime<1000).map(a=>a.finished)));
+      const move=async y=>{
+        const delta=await scroller.evaluate((el,y)=>{
+          el.scrollTo({top:y,behavior:'instant'});
+          return el.scrollTop;
+        },y);
+        await settle(p);
+        return delta;
+      };
+      await move(0);
+      const start=await heading.boundingBox();
+      assert.ok(start&&start.y>=-1&&start.y+start.height<=height,title);
+      assert.ok(await move(300)>0,scroll+' should scroll');
+      const end=await heading.boundingBox();
+      assert.ok(Math.abs(end.y-start.y)<2,title+' moved '+start.y+' to '+end.y);
+      if(control)await p.locator(control).first().tap({trial:true,timeout:2000});
+    }
+    await visit(p,'create-invoice');
+    const commands=p.locator('.wf-invoice-primary-actions button:visible');
+    assert.equal(await commands.count(),3);
+    for(const button of await commands.all()){
+      assert.ok(await button.evaluate(b=>{
+        const r=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),'invoice command covered');
+    }
+    await pinned('#invFormTitle','html');
+    await visit(p,'settings');
+    await p.locator('#wf-settings-tab-appearance').tap();
+    await pinned('#wfSettingsDialogTitle','#wfSettingsDialog .wf-settings-content','#wfSettingsDialog > header button');
+    await p.locator('#wfSettingsDialog > header button').first().tap();
+    await p.locator('#wfSettingsDialog').waitFor({state:'hidden'});
+    await p.evaluate(()=>openPrintOptionsModal());
+    await pinned('#printOptionsModal .modal-title','#printOptionsModal > .modal','#printOptionsModal .modal-close');
+    await p.locator('#printOptionsModal .modal-close').tap();
+    await p.locator('#printOptionsModal.open').waitFor({state:'detached'});
+    await p.evaluate(()=>openDM('Item '.repeat(45),()=>{}));
+    await p.locator('#dmInput:focus').waitFor();
+    await pinned('#dmTitle','#deleteModal .delete-modal','#dmCancelBtn');
+    await p.locator('#dmCancelBtn').tap();
+    await visit(p,'products');
+    await p.locator('#wfProductLabelsOpen').tap();
+    await pinned('#wfProductLabels .wf-label-heading','html','#wfProductLabels .wf-label-back');
+    await p.locator('#wfProductLabels .wf-label-back').tap();
+    await p.locator('#wfProductLabels').waitFor({state:'hidden'});
+    if(app==='showroom'){
+      await p.locator('[data-product-id="p0"] .wow-options').tap();
+      const close='dialog.wow-basket-sheet header button';
+      await pinned('#wow-basket-title','dialog.wow-basket-sheet',close);
+      assert.ok((await p.locator(close).boundingBox()).width>=44);
+      await p.locator(close).tap();
+      await p.locator('dialog.wow-basket-sheet').waitFor({state:'hidden'});
+    }
+    assert.deepEqual(errors,[]);
+  });
 }

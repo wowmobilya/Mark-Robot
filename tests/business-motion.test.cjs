@@ -185,3 +185,14 @@ test('an old native caption cannot replace a later selection, even after skip or
   f.api.turnCaption(f.element,'Fallback');
   assert.equal(f.element.textContent,'Fallback');
 });
+
+test('a thenable motion provider settles without launching a duplicate native effect',async()=>{
+ let release;
+ const pending=new Promise(resolve=>{release=resolve});
+ const f=fixture('chat',()=>({then:pending.then.bind(pending),cancel(){}}));
+ const effect=f.api.play(f.element,{opacity:[.9,1]},160,[.22,1,.36,1]);
+ assert.equal(f.native.length,0);
+ release();await effect.finished;
+ assert.equal(f.timers.size,0);
+ assert.equal(f.element.style.opacity,'.87');
+});

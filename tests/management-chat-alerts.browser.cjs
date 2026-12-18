@@ -157,3 +157,28 @@ test('A revoked source cancels an in-flight save verification',async t=>{
   assert.deepEqual(await page.evaluate(()=>log.map(r=>r.action)),['chat.automation.get','chat.automation.set','chat.automation.get']);
   assert.deepEqual(errors,[]);
 });
+
+test('Owner alert actions share space and discard locally after tapping a long recipient name',async t=>{
+  const browser=await chromium.launch();
+  t.after(()=>browser.close());
+  for(const [width,height,lang] of [[320,600,'ar'],[568,320,'fr'],[1366,768,'en']]){
+    const {page,card,errors}=await openAlerts(t,chromium,width,'showroom',lang,lang==='fr'?'dark':'light',browser);
+    await page.setViewportSize({width,height});
+    await card.locator('[name=enable]').check();
+    await card.locator('[name=notify]').check();
+    const recipient=card.locator('.ca-person bdi');
+    await recipient.evaluate(node=>{node.textContent='محمد عبد الرحمن '+'Representative'.repeat(3);});
+    await recipient.tap();
+    assert.equal(await card.locator('.ca-person input').isChecked(),true);
+    const save=card.locator('[data-ca-label=save]'),discard=card.locator('[data-ca-label=discard]');
+    const primary=await save.boundingBox(),secondary=await discard.boundingBox();
+    assert.ok(primary.height>=44&&secondary.height>=44&&secondary.width>=primary.width/2);
+    assert.ok(await card.evaluate(el=>[el,el.querySelector('.ca-roster')].every(node=>node.scrollWidth<=node.clientWidth+1)));
+    if(width===1366)assert.ok(primary.y+primary.height<=height);
+    await discard.tap();
+    assert.equal(await card.locator('[name=enable]').isChecked(),false);
+    assert.deepEqual(await page.evaluate(()=>log.map(r=>r.action)),['chat.automation.get']);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});

@@ -1145,6 +1145,18 @@ test('Android ringing is handed to the call channel once per invitation and a tr
  await capture(page,'audio-active-ar-390');
  await more.click();const voice=panel.locator('.wf-voice-trigger');await voice.click();
  const sheet=page.locator('.wf-voice-sheet[open]');await capture(page,'audio-voice-options-ar-390');
+ const originalViewport=page.viewportSize();
+ await page.setViewportSize({width:568,height:320});
+ const header=await sheet.evaluate(d=>{
+  const title=d.querySelector('header'),close=title.querySelector('button');
+  d.scrollTop=0;const before=title.getBoundingClientRect().top;
+  d.scrollTop=d.scrollHeight;
+  const r=close.getBoundingClientRect();
+  return {shift:title.getBoundingClientRect().top-before,scrolled:d.scrollTop>0,
+    visible:close.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+ });
+ assert.ok(header.scrolled&&header.visible&&Math.abs(header.shift)<1,JSON.stringify(header));
+ await page.setViewportSize(originalViewport);
  await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),11);
  await voice.click();assert.equal(await sheet.getByRole('button',{name:'بنت 2 · ناعم',exact:true}).getAttribute('aria-pressed'),'true');
  await sheet.getByRole('button',{name:'صوتي الطبيعي',exact:true}).click();assert.equal(await page.evaluate(()=>voiceSelection),0);

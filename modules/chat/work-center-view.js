@@ -97,7 +97,7 @@
     const foreground=()=>current()&&doc.visibilityState!=='hidden';
     const hero=el('header',null,'wf-chat-work-hero');
     const face=el('img',null,'wf-chat-work-face');
-    face.src='/assets/mark-face.svg';face.alt='';face.width=44;face.height=44;
+    face.src=root.WOWChatBrand?.icon||'/assets/mark-face.svg';face.alt='';face.width=44;face.height=44;
     const scope=el('div');
     if(roomName){const name=el('strong',roomName);name.dir='auto';scope.append(name);}
     scope.append(el('p',t('intro')));

@@ -560,3 +560,36 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
     transform:scale(.94);
   }
 }
+
+/* Feedback is local to the pressed surface. No new transform or layout
+   context around controls, so an embedded or floating menu stays put. */
+@media screen {
+  :where(html[data-mark-app],html[data-wf-chat-app],html[data-wow-edition=management])
+    :where(button:enabled,summary,[role=button]):focus-visible {
+    outline:2px solid var(--mk-ink,var(--gold2,currentColor));
+    outline-offset:2px;
+  }
+  @supports (color:color-mix(in srgb, black 5%, transparent)) {
+    :is(button:enabled,summary,[role=button]):not([aria-disabled=true]):not(:disabled):not(.wf-sub-button,#mkWork button,.wf-chat-company-toolbar button,[data-action=voice])[data-wf-pressed] {
+      box-shadow:inset 0 0 0 24rem color-mix(in srgb,currentColor 9%,transparent);
+      transition-delay:0s;
+    }
+  }
+}
+
+/* Pressing a command never moves its hit target. Only a single decorative
+   icon responds. Custom gesture/call controls retain their own animation. */
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:is([data-mark-app],[data-wf-chat-app],[data-wow-edition=management]):not([data-wf-motion=reduced])
+  :where(#wfsa,#wfsaPreview,.wf-invoice-primary-actions,.wow-invoice-shortcuts,.wf-account-detail-buttons,.ca-actions,.wf-voice-sheet>header,.wf-collab-dialog>header)
+  button:enabled:not([aria-disabled=true])>svg:only-of-type {
+    transition:transform .16s cubic-bezier(.22,1,.36,1);
+    transform-origin:center;
+  }
+  html:is([data-mark-app],[data-wf-chat-app],[data-wow-edition=management]):not([data-wf-motion=reduced])
+  :where(#wfsa,#wfsaPreview,.wf-invoice-primary-actions,.wow-invoice-shortcuts,.wf-account-detail-buttons,.ca-actions,.wf-voice-sheet>header,.wf-collab-dialog>header)
+  button:enabled:not([aria-disabled=true],[data-step]):is(:active,[data-wf-pressed])>svg:only-of-type {
+    transform:scale(.94);
+    transition-duration:55ms;
+  }
+}

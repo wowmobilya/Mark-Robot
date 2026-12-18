@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.59",
-  "versionCode": 60,
-  "sha256": "cd776d6690dafec408e337ce443cc210251d730460c58d2894e3b35e8941671f",
-  "size": 93639445,
-  "url": "/business-updates/releases/mark-accounting-60.apk",
+  "versionName": "1.0.60",
+  "versionCode": 61,
+  "sha256": "45e7ea21d1d8c5bb10be880964d823e1fb3af83a4edb86994d503c91415e4617",
+  "size": 93647853,
+  "url": "/business-updates/releases/mark-accounting-61.apk",
   "channel": "test",
   "notes": {
-    "en": "Account statements and cashboxes now come before the briefing. On tablets, collections and products share a row when space allows.",
-    "ar": "كشف الحساب والصناديق في أعلى الرئيسية قبل الموجز. تظهر متابعة التحصيل والمنتجات جنبًا إلى جنب عندما تتّسع الشاشة.",
-    "tr": "Ekstre ve kasalar özetin üstünde. Yer varsa tahsilat ve ürünler yan yana görünür.",
-    "fr": "Le relevé et les caisses précèdent le résumé. Le suivi des paiements et les produits s’affichent côte à côte si la place le permet.",
-    "ru": "Выписка и кассы теперь над сводкой. На широких экранах платежи и товары показаны рядом."
+    "en": "Read charges, credits and balances together on your phone. Open the balance for totals. The statement rechecks saved data before sharing.",
+    "ar": "اقرأ المدين والدائن والرصيد معًا على الهاتف. اضغط الرصيد لعرض الإجماليات. يتحقق الكشف من آخر البيانات قبل المشاركة.",
+    "tr": "Borç, alacak ve bakiyeyi telefonda birlikte görün. Toplamlar için bakiyeye dokunun. Kayıtlar paylaşmadan önce yeniden kontrol edilir.",
+    "fr": "Sur téléphone, consultez débit, crédit et solde ensemble. Touchez le solde pour voir les totaux. Le relevé vérifie les données avant le partage.",
+    "ru": "Дебет, кредит и остаток видны на одном экране. Нажмите на остаток для итогов. Перед отправкой выписки данные проверяются повторно."
   }
 }

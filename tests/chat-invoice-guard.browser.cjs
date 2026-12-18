@@ -161,3 +161,24 @@ test('live refresh clears balances without dropping input focus, protects retry 
   assert.equal(await page.evaluate(()=>calls.length),4);
   assert.equal(await page.locator('.wf-chat-company').count(),0);
 });
+
+test('narrow Arabic invoice filter fits its longest label and leaves refresh reachable',async t=>{
+  const page=await setup(t,'ar');
+  await page.addStyleTag({path:path.resolve(__dirname,'../modules/chat/settings.css')});
+  await page.evaluate(()=>{
+    document.documentElement.dir='rtl';
+    calls[0].resolve({items:[{status:'paid',remaining:'-1.50',reference:'A5000',currency:'USD'}]});
+  });
+  const select=page.locator('.wf-chat-company select');
+  await select.selectOption('credit');
+  const layout=await select.evaluate(el=>{
+    const css=getComputedStyle(el),ctx=document.createElement('canvas').getContext('2d');
+    ctx.font=css.fontSize+' '+css.fontFamily;
+    const longest=Math.max(...[...el.options].map(option=>ctx.measureText(option.textContent).width));
+    const room=el.clientWidth-longest-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+    const row=el.parentElement;
+    return {room,overflow:row.scrollWidth-row.clientWidth,refresh:el.nextElementSibling.offsetHeight};
+  });
+  assert.ok(layout.room>=14&&layout.overflow<=1&&layout.refresh>=44,JSON.stringify(layout));
+  assert.equal(await page.locator('li').count(),1);
+});

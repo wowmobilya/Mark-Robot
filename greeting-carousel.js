@@ -144,7 +144,24 @@
     else try { localStorage.setItem(autoplayKey, String(enabled)); } catch (_) {}
   }
 
+  const edges = ['accounting','showroom'].includes(window.WFBusinessApp) ? [-1,1].map(step=>{
+    const button = document.createElement('button');
+    button.type='button';
+    button.className='mk-deck-arrow';
+    button.dataset.step=String(step);
+    button.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
+    button.addEventListener('click',event=>{event.stopPropagation();chooseFace(face+step);});
+    return button;
+  }) : [];
+
   function syncSelection() {
+    for(const arrow of edges){
+      const other=pageButtons[(face+Number(arrow.dataset.step)+pageButtons.length)%pageButtons.length];
+      if (arrow.parentElement!==pager) pager.append(arrow);
+      arrow.setAttribute('aria-controls',other.getAttribute('aria-controls'));
+      arrow.setAttribute('aria-label',other.getAttribute('aria-label') || '');
+      arrow.title=other.title;
+    }
     for (const [index, button] of pageButtons.entries()) {
       const current = index === face;
       const ariaCurrent = current ? 'page' : 'false';
@@ -211,6 +228,7 @@
   }
 
   function applyPreferences(prefs, resetFace) {
+    if (swipe || settling.length) resetDrag();
     const previous = faces[face];
     const ordered = prefs.order.filter(id => prefs.visible.includes(id))
       .map(id => allFaces.find(panel => panel.id === id)).filter(Boolean);
@@ -482,6 +500,7 @@
   }
 
   function flip(index = face + 1, direction = 1, automatic = false) {
+    if (swipe || settling.length) resetDrag();
     const next = (index + faces.length) % faces.length;
     if (next === face) { schedule(); return; }
     const leaving = activePanel;
@@ -523,11 +542,11 @@
     const opacity = [start.opacity, end.opacity];
     const duration=window.WFWorkspaceUI ? 120 : 165;
     const shared=window.WFNavigationMotion?.play;
-    if (shared) return shared(panel,{translate,opacity},duration,[.2,.75,.25,1]);
+    if (shared) return shared(panel,{translate,opacity},duration,[.22,1,.36,1]);
     // The standalone card can run without the navigation bundle.
     try {
       return panel.animate(translate.map((x,i)=>({translate:x,opacity:opacity[i]})),
-        {duration,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'});
+        {duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
     } catch { return {finished:Promise.resolve(),cancel(){}}; }
   }
 
@@ -576,30 +595,167 @@
     playback.focus({preventScroll:true});
     setAutoplay(!autoplayEnabled());
   });
+  // A drag is a preview. Only a committed turn selects a face, requests
+  // weather, changes the timer or exposes the new controls to assistive tech.
+  const businessDeck = ['accounting','showroom'].includes(window.WFBusinessApp);
+  const calm = () => reduced.matches || document.documentElement.dataset.wfMotion === 'reduced';
+  let settling = [];
+  function stopGlide() {
+    const current = settling;
+    settling = [];
+    for (const item of current) {
+      item.player?.cancel();
+      delete item.panel.dataset.smartLeaving;
+    }
+  }
+  function clearPreview(g) {
+    if (!g?.peer) return;
+    for (const panel of [g.base,g.peer]) {
+      panel.style.removeProperty('translate');
+      panel.style.removeProperty('scale');
+      panel.style.removeProperty('opacity');
+    }
+    delete g.peer.dataset.smartLeaving;
+    g.peer = null;
+  }
+  function resetDrag() {
+    if (swipe?.frame) cancelAnimationFrame(swipe.frame);
+    clearPreview(swipe);
+    swipe = null;
+    interacting = false;
+    stopGlide();
+  }
+  function pose(x, span) {
+    const distance = Math.min(1, Math.abs(x) / span);
+    return {translate:x+'px 0',scale:String(1-.075*distance),opacity:1-.22*distance};
+  }
+  function paintPreview(g) {
+    g.frame = 0;
+    if (g !== swipe || !g.locked || calm()) return;
+    const x = Math.max(-g.span, Math.min(g.span, g.dx));
+    const sign = Math.sign(x) || 1;
+    const step = isRtl() ? sign : -sign;
+    const peer = faces[(face + step + faces.length) % faces.length];
+    if (g.peer !== peer) {
+      clearPreview(g);
+      g.peer = peer;
+      peer.dataset.smartLeaving = '';
+    }
+    g.sign = sign;
+    g.offset = x;
+    Object.assign(g.base.style, pose(x,g.span));
+    Object.assign(peer.style, pose(x-sign*g.span,g.span));
+  }
+  function finishPreview(g, step) {
+    const {base,peer,span,sign,offset} = g;
+    clearPreview(g);
+    if (step) {
+      setAutoplay(false, false);
+      showFace((face + step + faces.length) % faces.length);
+    }
+    if (!peer || !base.animate || calm() || document.hidden) return;
+    const out = step ? base : peer;
+    out.dataset.smartLeaving = '';
+    const end = step ? sign*span : 0;
+    const group = settling = [];
+    try {
+      for (const [panel,shift] of [[base,0],[peer,-sign*span]]) {
+        const player = panel.animate([pose(offset+shift,span),pose(end+shift,span)],
+          {duration:step?185:160,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+        group.push({player,panel});
+        player.finished.catch(()=>{});
+      }
+      const done = () => {if (settling === group) stopGlide();};
+      group[0].player.finished.then(done,done);
+    } catch {
+      stopGlide();
+      delete out.dataset.smartLeaving;
+    }
+  }
+  function followPointer(event) {
+    const g = swipe;
+    if (!g || g.id !== event.pointerId || !businessDeck) return;
+    const dx = event.clientX-g.x, dy = event.clientY-g.y;
+    if (!g.locked) {
+      if (Math.max(Math.abs(dx),Math.abs(dy)) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy)*1.35 || window.getSelection()?.toString()) {
+        swipe = null;
+        suppressTapUntil = performance.now()+400;
+        return;
+      }
+      g.locked = true;
+      g.span = Math.max(1,track.clientWidth)+6;
+      cancelFlip();
+      stopGlide();
+      try { track.setPointerCapture(event.pointerId); } catch {}
+    }
+    if (event.timeStamp-g.sampleTime > 55) {
+      g.anchorX = g.lastX;
+      g.sampleTime = g.lastTime;
+    }
+    g.dx = dx;
+    g.lastX = event.clientX;
+    g.lastTime = event.timeStamp;
+    if (!g.frame && !calm()) g.frame=requestAnimationFrame(()=>paintPreview(g));
+  }
   card.addEventListener('pointerdown', event => {
     interacting = true;
     clearTimeout(timer);
-    if (!event.isPrimary) { swipe = null; return; }
+    if (!event.isPrimary) { resetDrag(); return; }
     suppressTapUntil = 0;
-    if (event.pointerType === 'touch' && track.contains(event.target) && !event.target.closest(interactive)) {
-      swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    if (faces.length < 2 || !track.contains(event.target) || event.button !== 0) return;
+    const control = event.target.closest(interactive);
+    if (control && !(businessDeck && event.pointerType !== 'mouse' && control.closest('.mk-today,.wf-robot-report'))) return;
+    if (event.pointerType === 'touch' || businessDeck) {
+      swipe = {id:event.pointerId, x:event.clientX, y:event.clientY, base:activePanel,
+        anchorX:event.clientX, lastX:event.clientX, lastTime:event.timeStamp, sampleTime:event.timeStamp};
     }
   });
   function endInteraction(event) {
     if (!event.isPrimary || !interacting) return;
-    const gesture = swipe;
+    const g = swipe;
+    if (g && g.id !== event.pointerId) return;
+    if (g?.frame) cancelAnimationFrame(g.frame);
     swipe = null;
     interacting = false;
-    if (event.type === 'pointerup' && gesture?.id === event.pointerId) {
-      const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
-      if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.5 && !window.getSelection()?.toString()) {
-        const forward = isRtl() ? dx > 0 : dx < 0;
-        suppressTapUntil = performance.now() + 450;
-        chooseFace(face + (forward ? 1 : -1));
-        return;
+    if (g) {
+      const dx = event.clientX-g.x, dy = event.clientY-g.y;
+      const speed = (event.clientX-g.anchorX)/Math.max(1,event.timeStamp-g.sampleTime);
+      const flick = g.locked && Math.abs(dx)>=20 && speed*Math.sign(dx)>.46;
+      const across = g.locked || Math.abs(dx)>Math.abs(dy)*1.5;
+      const commit = event.type === 'pointerup' && across && (Math.abs(dx)>=38 || flick)
+        && !window.getSelection()?.toString();
+      const step = (isRtl() ? dx>0 : dx<0) ? 1 : -1;
+      if (commit || g.locked) {
+        suppressTapUntil = performance.now()+450;
+        if (g.peer && (!commit || g.sign===Math.sign(dx))) finishPreview(g,commit?step:0);
+        else {
+          clearPreview(g);
+          if (commit) chooseFace(face+step);
+        }
       }
     }
     schedule();
+  }
+  if (businessDeck) {
+    track.addEventListener('pointermove',followPointer,{passive:true});
+    track.addEventListener('lostpointercapture',event=>{
+      if (swipe?.locked && event.target===track) endInteraction(event);
+    });
+    // Do not block the browser's vertical scrolling or pinch-to-zoom.
+    const interrupt = () => { resetDrag(); schedule(); };
+    window.addEventListener('blur',interrupt);
+    window.addEventListener('resize',interrupt);
+    document.addEventListener('pointerdown',event=>{
+      if (swipe && !event.isPrimary) interrupt();
+    },true);
+    track.addEventListener('click',event=>{
+      if (event.detail && performance.now()<suppressTapUntil) {
+        suppressTapUntil=0;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },true);
   }
   document.addEventListener('pointerup', endInteraction);
   document.addEventListener('pointercancel', endInteraction);
@@ -639,10 +795,11 @@
   });
   window.addEventListener('wf-robot-report-visibility', event => {
     reportOpen = Boolean(event.detail?.open);
-    if (reportOpen) cancelFlip();
+    if (reportOpen) { resetDrag(); cancelFlip(); }
     schedule();
   });
   function syncMotion() {
+    if (swipe || settling.length) resetDrag();
     if ((entrance || animation) && (reduced.matches || document.documentElement.dataset.wfMotion === 'reduced')) {
       cancelFlip();
     }
@@ -651,15 +808,13 @@
   }
   reduced.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { interacting = false; swipe = null; cancelFlip(); }
+    if (document.hidden) { resetDrag(); cancelFlip(); }
     else refreshActiveWeather();
     schedule();
   });
   new MutationObserver(() => {
     if (!dashboard.classList.contains('active')) {
-      interacting = false;
-      swipe = null;
-      cancelFlip();
+      resetDrag(); cancelFlip();
       showFace(initialFace);
     } else refreshActiveWeather();
     schedule();

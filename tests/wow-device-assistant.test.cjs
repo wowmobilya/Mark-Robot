@@ -61,6 +61,14 @@ test('task review takes only explicit candidates and short unchecked list rows w
   assert.equal(answer('Extract tasks\n'+numbered,'en').split('\n').length,11);
 });
 
+test('Syrian Arabic send requests remain review suggestions and marked prohibitions stay out',()=>{
+  const lines=['ابعتلي قياسات الطاولة اليوم','لو سمحت، ابعثلي عرض السعر','لازم راجع الفاتورة','- اتصال بالزبون'];
+  const excluded=['- لا تعتمد الطلب','• لو سمحت، لا تتصل بالزبون','١. لَا تراجع الفاتورة','- [ ] يرجى عدم إرسال العرض','* ممنوع تسليم البضاعة','- بلا ما تطبع الطلب'];
+  const result=answer(['استخرج المهام',...excluded,...lines,lines[0]].join('\n'),'ar-SY');
+  assert.deepEqual(result.split('\n').slice(1),['• ابعتلي قياسات الطاولة اليوم','• لو سمحت، ابعثلي عرض السعر','• لازم راجع الفاتورة','• اتصال بالزبون']);
+  assert.equal(answer(['استخرج المهام',...excluded].join('\n'),'ar'),answer('استخرج المهام\nتم التسليم','ar'));
+});
+
 test('extractive highlights quote complete original sentences in source order with decimal precision and no command execution',()=>{
   const lines=['Hello.','The table is 1.25 m wide.','Hello.','The table is 1.25 m wide.','We need six chairs.','Delivery is Friday at 10.','Thank you.'];
   const result=summarize(lines.join('\n'),'en');

@@ -140,9 +140,21 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   await dialog.waitFor();
   assert.equal(await dialog.locator('.wf-sub-picker select').inputValue(),'chat');
   await close.tap();await dialog.waitFor({state:'detached'});await manage.tap();
+  const groups=dialog.locator('.wf-owner-group');
+  assert.deepEqual(await groups.evaluateAll(nodes=>nodes.map(n=>n.dataset.group)),['chat','team','plan']);
+  assert.equal(await page.locator('#wfSidebarLogo').getAttribute('src'),'/management/icon-192.png');
+  assert.equal(await page.locator('#wfSidebarBrand').evaluate(n=>getComputedStyle(n,'::before').content),'none');
+  assert.equal(await dialog.locator('[data-group=team] [data-command=add]').count(),1);
+  await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
+  assert.equal(await groups.filter({visible:true}).getAttribute('data-group'),'team');
+  await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-chat]').tap();
   await dialog.locator('.wow-status-control summary').tap();
   const hours=dialog.locator('input[type=number]');
   await hours.fill('36');
+  await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
+  assert.equal(await hours.isVisible(),false);
+  await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-chat]').tap();
+  assert.equal(await hours.inputValue(),'36');
   if(safe)await safe.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
   // Simulate a shrunken viewport while the editor is focused and text is enlarged.
   await page.addStyleTag({content:'html { font-size: 125% !important }'});
@@ -162,4 +174,36 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   }
   await close.tap();
   await dialog.waitFor({state:'detached'});
+  // Both the section toolbar and the active employee header must remain reachable.
+  await manage.tap();await dialog.waitFor();
+  const slot=dialog.locator('.wf-sub-slot');
+  const checkPinned=async(view,heading)=>{
+    const bar=dialog.locator(heading);
+    await bar.waitFor();await settle();
+    if(await page.locator('#wfTouchKeyboard[open]').isVisible())await page.keyboard.press('Escape');
+    for(const [width,height] of [[320,568],[568,260],[1366,768]]){
+      await resize(width,height);
+      await slot.evaluate(el=>{el.scrollTop=0;});await settle();
+      const top=await bar.boundingBox(),outer=await close.boundingBox();
+      await slot.evaluate(el=>{el.scrollTop=el.scrollHeight;});await settle();
+      const end=await bar.boundingBox(),back=await close.boundingBox();
+      const context=JSON.stringify({view,width,height,top,end,outer,back});
+      assert.ok(await slot.evaluate(el=>el.scrollTop>0&&el.scrollWidth<=el.clientWidth+1),context);
+      assert.ok(Math.abs(top.y-end.y)<1&&Math.abs(outer.y-back.y)<1,context);
+      assert.ok(end.y>=back.y+back.height&&end.y+end.height<=height-64,context);
+      assert.ok(await bar.locator('button').first().evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),context);
+    }
+    await bar.locator('button').first().tap();
+    await dialog.locator('.wf-account-row').first().waitFor();
+  };
+  await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
+  await dialog.locator('[data-command=add]').tap();
+  await checkPinned('editor','.wf-account-editor-head');
+  await dialog.locator('.wf-account-row > button').first().tap();
+  await checkPinned('details','.wf-account-detail-head');
+  await close.tap();await dialog.locator('[data-command=add]').waitFor();
+  await close.tap();await dialog.waitFor({state:'detached'});
 });
