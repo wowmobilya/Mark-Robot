@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.66",
-  "versionCode": 67,
-  "sha256": "524e2e6f02714df8cc19f3a0f87bff362f7ad8a6b17cd9779e52e5812bc2588f",
-  "size": 96866789,
-  "url": "/business-updates/releases/mark-accounting-67.apk",
+  "versionName": "1.0.67",
+  "versionCode": 68,
+  "sha256": "48b28d9782e0262d8e6684988438467ba05056966a93a4a649ed1bcab32b5dd6",
+  "size": 97962145,
+  "url": "/business-updates/releases/mark-accounting-68.apk",
   "channel": "test",
   "notes": {
-    "en": "Join with one WOW QR. Ring up separate walk-in sales under one retail account. Pick a city and country code. Chat opens in its own app.",
-    "ar": "ادخل برمز واو واحد. سجّل كل بيعة بفاتورة مستقلة تحت «زبون عابر» للمفرق. اختر المدينة ومفتاح الهاتف، وافتح الشات من تطبيقه.",
-    "tr": "Tek WOW koduyla katılın. Geçici müşteri satışları aynı perakende hesabında ayrı faturalanır. Şehir ve alan kodu seçin. Sohbet kendi uygulamasında.",
-    "fr": "Un code WOW suffit. Facturez chaque vente au client de passage sur le même compte de détail. Choisissez la ville et l’indicatif. Chat dans son application.",
-    "ru": "Один код WOW. Отдельные счета разовых покупателей в одной розничной карточке. Выбор города и кода страны. Чат в отдельном приложении."
+    "en": "Employee photo cards, attendance, payroll filters and cycle navigation. Print proformas and statements directly. New statement settings and city suggestions for walk-in invoices.",
+    "ar": "بطاقات الموظفين بالصور، والحضور، وتصفية الرواتب والتنقل بين الدورات. طباعة البروفورما والكشوف مباشرة، وإعدادات كشف أوضح واقتراحات المدن للزبون العابر.",
+    "tr": "Fotoğraflı çalışan kartları, devam takibi, bordro filtreleri ve dönem geçişleri. Proforma ve ekstreleri doğrudan yazdırın. Yeni ekstre ayarları ve geçici müşteriye şehir önerileri.",
+    "fr": "Fiches avec photo, présence, filtres et périodes de paie. Impression directe des pro forma et relevés, réglages du relevé et suggestions de villes pour les clients de passage.",
+    "ru": "Карточки с фото, посещаемость, фильтры и периоды зарплаты. Прямая печать проформ и выписок, настройки выписки и подсказки городов для разовых покупателей."
   }
 }

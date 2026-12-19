@@ -104,7 +104,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
   };
   const operations={
    'finance.boxes':[0,2],'finance.ledger':[0,1,2],'finance.quotes':[0,1],'finance.resources':[0,1],
-   'finance.barcodes':[0],'finance.reports':[0],'payroll.attendance':[0,1],'payroll.resources':[0],
+   'finance.barcodes':[0],'finance.reports':[0],'payroll.attendance':['الحضور','حضور جماعي'],'payroll.resources':['الموظف'],
    'metals.holdings':[0,1,2],'metals.quotes':[0,1],'metals.ledger':[0,1]
   };
   let visited=0,opened=0;
@@ -116,8 +116,10 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
      await p.locator('.wf-fin-tabs button').nth(i).tap();
      await p.waitForFunction(name=>document.querySelector('[data-finance-desk]').dataset.financeTab===name,tab);
      visited++;
-     for(const index of operations[route+'.'+tab]||[]){
-      await buttons.nth(index).tap();await dialog.waitFor();
+     for(const action of operations[route+'.'+tab]||[]){
+      // Production sections open a page and can precede the attendance dialogs.
+      const trigger=typeof action==='string'?buttons.and(p.getByRole('button',{name:action,exact:true})):buttons.nth(action);
+      await trigger.tap();await dialog.waitFor();
       await p.context().setOffline(false);
       await p.evaluate(()=>connection({online:true}));
       await close();opened++;

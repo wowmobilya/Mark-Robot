@@ -8,7 +8,7 @@ const app=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),acorn=req
 const formatterAt=app.indexOf('const WF_CURRENCY_NUMBER_FORMAT=');
 assert.ok(formatterAt>=0);
 const rendering=app.slice(formatterAt,app.indexOf(';',formatterAt)+1)+'\n'+
-  ['wfEsc','wfJsArg','wfRecordAttribute','wfCollectionText','symOf','renderInvList'].map(name=>{
+  ['wfEsc','wfJsArg','wfRecordAttribute','wfCollectionText','symOf','wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfPrintText','renderInvList'].map(name=>{
   const start=app.indexOf('function '+name+'(');
   return app.slice(start,acorn.parseExpressionAt(app,start,{ecmaVersion:'latest'}).end);
 }).join('\n');

@@ -58,6 +58,9 @@
     discard:['هل تريد تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?','Kaydedilmemiş değişiklikler silinsin mi?','Abandonner les modifications ?','Отменить несохранённые изменения?']
   };
   const teamText={
+    personAdded:['تمت إضافة الموظف','Employee added','Çalışan eklendi','Employé ajouté','Сотрудник добавлен'],
+    reviewEmployee:['عرض الحساب','View account','Hesabı aç','Voir le compte','Открыть запись'],
+    inviteEmployee:['دعوة الموظف','Invite employee','Çalışanı davet et','Inviter l’employé','Пригласить сотрудника'],
     company:['تطبيقات الشركة','Company apps','Şirket uygulamaları','Applications de l’entreprise','Приложения компании'],
     myApps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
     thisPhone:['مثبّت على الهاتف','Installed on this phone','Telefonda yüklü','Installées sur ce téléphone','Установлено на телефоне'],
@@ -173,7 +176,7 @@
       if(section&&origin?.isConnected&&!doc.hidden)origin.focus?.({preventScroll:true});
     }
     async function leave(close){
-      if(orderMail?.saving())return;
+      if(orderMail?.saving()||accountDispose&&root.WFAccounts?.saving)return;
       if((close||!accountDispose)&&orderMail?.dirty()){
         orderMail.pause();
         if(!await root.WFDialog?.confirm(t('discard'))||!current()||orderMail.saving())return;
@@ -189,7 +192,7 @@
       accountDispose();accountDispose=null;slot.hidden=true;body.hidden=false;dialog.removeAttribute('data-team');
       heading.textContent=t(title);back.hidden=!section;heading.focus();orderMail?.resume();load(!!snapshot);
     }
-    function pairing(){
+    function pairing(employeeId){
       if(actor.role!=='owner'||!root.WFCompanyJoin?.mountPairing)return null;
       const person=node('select'),label=node('label','wf-sub-picker'),card=node('div','wf-sub-pair');
       const warning=node('p','wf-sub-feedback');warning.setAttribute('role','status');
@@ -198,6 +201,7 @@
           (!a.expiresAt||Date.parse(a.expiresAt)>Date.now()));
       if(management)person.add(new Option(t('pickEmployee'),''));
       for(const a of accounts())if(!management||a.role!=='owner')person.add(new Option(a.name+' · @'+a.username,a.id));
+      if(management&&employeeId&&[...person.options].some(o=>o.value===employeeId))person.value=employeeId;
       label.append(node('span','',t(management?'pickEmployee':'account')),person);
       card.dataset.sensitive='';
       const empty=management&&person.options.length===1;
@@ -325,14 +329,46 @@
       if(!accountDispose)team('pair');
       return dialog.dataset.team===destination;
     }
+    function employeeSaved(id){
+      if(!section||!valid()||!canManage()||dialog.dataset.team!=='add'||!accountDispose)return false;
+      const getEmployee=()=>client.getSnapshot().accounts?.find(a=>a.id===id&&a.id!==actor.id&&
+        a.status==='active'&&!['owner','customer'].includes(a.role));
+      const saved=getEmployee(),tools=body.querySelector('.wf-sub-team');
+      if(!saved||!tools)return false;
+      leave(false);
+      if(accountDispose||body.hidden||!current())return false;
+      body.querySelector('.wf-staff-receipt')?.remove();
+      const card=node('section','wf-staff-receipt'),info=node('div'),actions=node('div','wf-staff-next');
+      card.tabIndex=-1;info.setAttribute('role','status');
+      const name=node('bdi','',saved.name);name.dir='auto';
+      info.append(node('strong','',t('personAdded')),name,node('bdi','wf-staff-login','@'+saved.username));
+      function visit(mode){
+        if(!valid()||!canManage()||accountDispose)return;
+        const employee=getEmployee();
+        if(!employee||employee.sessionVersion!==saved.sessionVersion||employee.username!==saved.username){
+          card.remove();heading.focus();return;
+        }
+        team(mode,id);
+      }
+      if(root.WFCompanyJoin?.mountPairing&&(!saved.expiresAt||Date.parse(saved.expiresAt)>Date.now()))
+        actions.append(button('inviteEmployee','scan',()=>visit('pair')));
+      actions.append(button('reviewEmployee','users',()=>visit('users')));
+      card.append(icon('yes'),info,actions);tools.before(card);body.scrollTop=0;
+      card.focus({preventScroll:true});card.scrollIntoView({block:'nearest',behavior:'instant'});
+      root.WFNavigationMotion?.reveal?.(card);
+      return true;
+    }
     function team(mode,employeeId){
       if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
       orderMail?.pause();
       if(mode==='devices'){
         if(actor.role!=='owner')return;
         accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t,employeeId});
-      }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing():root.WFAccounts.mountCompany(slot,{employeeId});
+      }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing(employeeId):root.WFAccounts.mountCompany(slot,{
+        employeeId,onEmployeeCreated:section&&mode==='add'?employeeSaved:null
+      });
       if(!accountDispose){feedback.textContent=t('unavailable');return;}
+      body.querySelector('.wf-staff-receipt')?.remove();
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
       dialog.dataset.team=mode;heading.textContent=t(['pair','devices','alerts'].includes(mode)?mode:'users');back.hidden=false;

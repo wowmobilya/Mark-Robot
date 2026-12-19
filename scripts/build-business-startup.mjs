@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 import {parse} from 'acorn';
 
-// Compact only indentation before actual JS tokens in the signed entry.
+// Compact indentation and horizontal whitespace after separators between real JS tokens.
 // Preserve ASI, comments, directives, template strings and escaped newlines.
 function compactLoginScript(source){
   if(source.length<10000)return source;
@@ -17,7 +17,8 @@ function compactLoginScript(source){
     if(end<=start||source.charCodeAt(end-1)!==32&&source.charCodeAt(end-1)!==9)return;
     let i=end;
     while(i>boundary&&(source.charCodeAt(i-1)===32||source.charCodeAt(i-1)===9))i--;
-    if(i>boundary&&source.charCodeAt(i-1)===10){
+    const separator=i===boundary&&i>0&&',;:'.includes(source[i-1]);
+    if(separator||i>boundary&&source.charCodeAt(i-1)===10){
       parts.push(source.slice(start,i));
       start=end;
     }
@@ -173,7 +174,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=770',
+  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=772',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=760','modules/files/core.js?v=760','modules/files/device-tools.css?v=656']){

@@ -28,3 +28,29 @@ html body #mainContent .ctsc-body{min-width:0;overflow-wrap:anywhere}
 html body #mainContent :is(#addCoTypeBadge,#invTypeLabel,.co-hdr .badge) .wf-ui-icon{display:inline-flex;vertical-align:middle;margin-inline-end:3px}
 html body #mainContent :is(#addCoTypeBadge,#invTypeLabel,.co-hdr .badge) .wf-ui-icon svg{inline-size:17px;block-size:17px}
 @media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) #mainContent .client-type-step-card .ctsc-icon{transition:transform .16s ease-out}html:not([data-wf-motion=reduced]) #mainContent .client-type-step-card:active .ctsc-icon{transform:scale(.92)}}
+
+/* Invoice-only recipient. The original account inputs retain their values. */
+html body #mainContent #page-create-invoice :is(#invCountryField,#invProvinceField).wf-sale-original,
+html body #wfWalkBuyer[hidden],html body #wfWalkBuyer [hidden]{display:none!important}
+#wfWalkBuyer{grid-column:1/-1;width:100%;min-inline-size:0;box-sizing:border-box;border:1px solid var(--border);border-radius:16px;padding:12px;margin-block-start:8px;color:var(--text);background:var(--wf-invoice-soft,var(--surface))}
+#wfWalkBuyer .wf-sale-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));align-items:start;gap:12px}
+#wfWalkBuyer .wf-sale-field{min-inline-size:0;text-align:start}
+#wfWalkBuyer .wf-sale-box{display:flex;position:relative;align-items:center}
+#wfWalkBuyer .wf-sale-icon{position:absolute;inset-inline-start:11px;display:flex;pointer-events:none}
+#wfWalkBuyer .wf-sale-flag{width:25px;height:18px;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px var(--border);flex:none}
+html body #mainContent #page-create-invoice #wfWalkBuyer .fc{display:block;width:100%;box-sizing:border-box;min-height:46px;min-width:0;line-height:1.5;font-size:16px;color:var(--text);background:var(--card,var(--surface))}
+html body #mainContent #page-create-invoice #wfWalkBuyer .wf-sale-box input{padding-inline-end:43px}
+html body #mainContent #page-create-invoice #wfWalkBuyer .wf-sale-icon:not(:empty)+input{padding-inline-start:46px}
+#wfWalkBuyer .wf-sale-clear,#wfWalkBuyer .wf-sale-item{display:flex;align-items:center;min-height:44px;cursor:pointer;color:inherit;background:transparent;border:0;font:inherit}
+#wfWalkBuyer .wf-sale-clear{position:absolute;inset-inline-end:0;justify-content:center;width:44px;font-size:22px;color:var(--text2)}
+#wfWalkBuyer .wf-sale-options{border-radius:12px;overflow:auto;max-height:min(240px,35vh);overscroll-behavior:contain;margin-block-start:6px;background:var(--card,var(--surface));border:1px solid var(--border)}
+#wfWalkBuyer .wf-sale-item{width:100%;text-align:start;gap:8px;flex-wrap:wrap;padding:9px 10px;line-height:1.5;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+#wfWalkBuyer .wf-sale-item+.wf-sale-item{border-block-start:1px solid var(--border)}
+#wfWalkBuyer .wf-sale-item:where(:hover,:active,[aria-selected=true]){background:var(--wow-wash,var(--gold-light));color:var(--brand-primary,var(--accent,var(--text)))}
+#wfWalkBuyer .wf-sale-hint{font-size:13px;font-weight:500;margin-inline-start:auto;color:var(--text2)}
+#wfWalkBuyer summary{padding-block:11px;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:14px;font-weight:650;line-height:1.6;color:var(--brand-primary,var(--accent,var(--text)))}
+#wfWalkBuyer details:not([open]){margin-block-end:-8px}
+#wfWalkBuyer :is(summary,button,input):focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) #wfWalkBuyer :is(summary,.wf-sale-item){transition:color .13s,background-color .13s}
+}

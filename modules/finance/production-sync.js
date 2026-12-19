@@ -42,6 +42,34 @@
     if(q.employeeId)details[q.employeeId]=items;
     teams[key]={base,details};
   }
+  // Re-evaluate the visible employee statement inside every encrypted CAS
+  // attempt. Two tabs can submit different UUIDs against the same old balance.
+  function checkDraft(month,member,command,preview,prior){
+    const {employeeId,period,kind,day}=command;
+    const pending=prior.filter(j=>j.command.period===period&&j.state==='pending');
+    const last=pending.at(-1)?.command.commandId??member.lastCommandId??null;
+    if(Object.hasOwn(preview,'seenCommandId')&&preview.seenCommandId!==last)throw fail('CONFLICT');
+    const model=preview.row.model;
+    const once=kind==='earn'&&(model==='daily'||model==='monthly');
+    if(!once&&kind!=='void')return;
+    const rows=new Map((month.details[employeeId]||[]).map(row=>[row.id,row]));
+    const voids=new Set();
+    for(const job of pending){
+      const row=job.preview.row;
+      if(row.kind==='void')voids.add(row.targetId);
+      else if(!rows.has(row.id))rows.set(row.id,row);
+    }
+    const valid=row=>row&&!row.voided&&!voids.has(row.id);
+    if(kind==='void'){
+      const target=rows.get(command.targetId);
+      if(!valid(target)||!['earn','advance','payment'].includes(target.kind))throw fail('CONFLICT');
+    }else{
+      if(!month.details[employeeId])throw fail('OFFLINE_MISSING');
+      for(const row of rows.values()){
+        if(valid(row)&&row.kind==='earn'&&row.model===model&&(model==='monthly'||row.day===day))throw fail('CONFLICT');
+      }
+    }
+  }
   function localTeam(snapshot,q,cached){
     const month=snapshot.data.teams?.[teamKey(q)];
     if(!month)throw fail('OFFLINE_MISSING');
@@ -391,7 +419,10 @@
       const cid=command.commandId;
       if(!uid(cid)||!uid(command.version)||!preview||team&&(!uid(command.employeeId)||preview.row?.id!==cid))throw fail('INVALID_RESPONSE');
       opts.assertAuthorized?.();
+      let posted;
       await change(s=>{
+        opts.assertAuthorized?.();
+        posted=null;
         const prior=find(s,cid);
         if(prior){
           if(id(prior.command)!==id(command))throw fail('IDEMPOTENCY_MISMATCH');
@@ -405,19 +436,35 @@
           const member=base?.members.find(m=>m.id===command.employeeId);
           if(!member?.active||base.readOnly||base.leaderId!==preview.leaderId||base.scopeVersion!==preview.scopeVersion||
              terms.teamLeaderId!==base.leaderId||base.currency!==preview.currency)throw fail('CONFLICT');
-          if(month.details[command.employeeId]?.some(row=>row.id===cid))return false;
-          const previous=s.queue.filter(j=>match(j.command,command)).at(-1);
+          const saved=month.details[command.employeeId]?.find(row=>row.id===cid);
+          if(saved){
+            const amount=v=>String(v).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
+            if(saved.kind!==command.kind||saved.day!==command.day||(saved.note||'')!==(command.note||'')||
+              command.amount!=null&&amount(saved.amount)!==amount(command.amount)||
+              command.kind==='rate'&&(saved.model!==command.model||amount(saved.rate)!==amount(command.rate))||
+              command.kind==='earn'&&Number(saved.quantity)!==command.quantity||
+              command.kind==='void'&&saved.targetId!==command.targetId)throw fail('IDEMPOTENCY_MISMATCH');
+            posted={id:cid};return false;
+          }
+          const history=s.queue.filter(j=>j.kind==='teamRecord'&&match(j.command,command));
+          const previous=history.at(-1);
           if(previous?.state==='review')throw fail('CONFLICT');
+          checkDraft(month,member,command,preview,history);
           job.after=previous?.command.commandId??preview.member.lastCommandId??null;
           if(!previous&&base.version!==command.version&&job.after!==(member.lastCommandId??null))throw fail('CONFLICT');
         }else{
-          if(terms.items?.some(r=>r.id===cid))return false;
+          posted=terms.items?.find(r=>r.id===cid);
+          if(posted)return false;
           if(terms.version!==command.version)throw fail('CONFLICT');
           if(uid(terms.offlineVersion)&&Math.abs(Date.parse(terms.captureDay)-Date.parse(command.day))<=86400000)
             job.permit=terms.offlineVersion;
         }
         s.queue.push(job);
       });
+      if(posted)return posted;
+      // Other windows need the new balance even while disconnected. The
+      // submitting window already refreshes after its own save resolves.
+      try{channel?.postMessage('updated');}catch{}
       if(active)again=true;
       // A queued result means the strict storage transaction completed. A
       // timeout here is only a UI handoff; it never cancels a financial write.

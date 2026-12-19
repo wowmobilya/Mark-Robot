@@ -64,10 +64,14 @@ public final class WowDownloads {
         } catch (RuntimeException unavailable) { result.accept(null); }
     }
 
+    static boolean printGrant(Object grant) {
+        return "invoices.print".equals(grant) || "payments.print".equals(grant);
+    }
+
     // No MediaStore API requirement for a private cache file. Check both the
     // user gesture and the same live account/role at the point of handoff.
     static void captureShare(Activity host, WebView web, String grant, boolean first, Consumer<String> result) {
-        if (!"invoices.export".equals(grant) && !"payments.export".equals(grant)) {
+        if (!"invoices.export".equals(grant) && !"payments.export".equals(grant) && !printGrant(grant)) {
             result.accept(null);
             return;
         }

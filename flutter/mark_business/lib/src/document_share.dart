@@ -1,23 +1,27 @@
 part of '../mark_business.dart';
 
-// A privilege for one concrete Share button tap, never a browser-wide share
+// A privilege for one concrete Share or Print button tap, never a browser-wide share
 // permission. Install after the launch document has been replaced.
 const _shareGuard = r'''(() => {
   if (window !== top || window.__wowShareTap) return;
-  let grant, started;
+  let grant, started, printing;
   document.addEventListener('click', event => {
     if (!event.isTrusted) return;
     grant=null;
     const b=event.target.closest?.('button');
     if (!b || b.disabled || !b.getClientRects().length || document.hidden ||
         b.closest('[hidden],[inert],[data-wf-access-hidden]')) return;
-    if (b.matches('#wf13PdfOriginal,#wf13PdfReview,#wf13ExcelOriginal,#wf13ExcelReview')) grant='invoices.export';
+    printing=b.hasAttribute('data-wow-print');
+    if (printing && (!b.isConnected || b.getAttribute('aria-disabled')==='true' ||
+        b.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)) return;
+    if (printing) grant=b.dataset.wowPrint;
+    else if (b.matches('#wf13PdfOriginal,#wf13PdfReview,#wf13ExcelOriginal,#wf13ExcelReview')) grant='invoices.export';
     else if (b.matches('[data-preview=share],[data-action=shareReady],[data-action=share],[data-action=shareExcel]')) grant='payments.export';
     else grant=b.dataset.wowShare;
     started=performance.now();
   }, true);
   Object.defineProperty(window,'__wowShareTap',{value: key=>{
-    const ok=key===grant && performance.now()-started<4500;
+    const ok=key===grant && printing===key.endsWith('.print') && performance.now()-started<4500;
     grant=null;
     return ok;
   }});
@@ -31,6 +35,7 @@ bool validDocumentShare(
   required Uri origin,
   required Uri request,
   required List<dynamic> args,
+  bool printPdf = false,
 }) {
   if (!mainFrame ||
       !trusted(origin) ||
@@ -41,19 +46,36 @@ bool validDocumentShare(
   }
   final blob = args[0] as String;
   final filename = args[1] as String;
+  if (filename.length > 512) return false;
+  if (printPdf) {
+    if (args[2] != 'invoices.print' && args[2] != 'payments.print') {
+      return false;
+    }
+    if (!RegExp(
+      r'^[^/\\\x00-\x1f]+\.pdf$',
+      caseSensitive: false,
+    ).hasMatch(filename)) {
+      return false;
+    }
+  } else {
+    if (args[2] != 'invoices.export' && args[2] != 'payments.export') {
+      return false;
+    }
+    if (!RegExp(r'^.+\.(pdf|xlsx)$', caseSensitive: false).hasMatch(filename)) {
+      return false;
+    }
+  }
   return blob.startsWith('blob:https://$site/') &&
       RegExp(r'^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$')
-          .hasMatch(blob.substring('blob:https://$site/'.length)) &&
-      filename.length <= 512 &&
-      RegExp(r'^.+\.(pdf|xlsx)$', caseSensitive: false).hasMatch(filename) &&
-      (args[2] == 'invoices.export' || args[2] == 'payments.export');
+          .hasMatch(blob.substring('blob:https://$site/'.length));
 }
 
 extension _DocumentSharing on _BusinessPageState {
   Future<bool> _shareDocument(
     InAppWebViewController c,
-    JavaScriptHandlerFunctionData data,
-  ) async {
+    JavaScriptHandlerFunctionData data, {
+    bool printPdf = false,
+  }) async {
     final revision = document;
     bool active() =>
         mounted &&
@@ -70,6 +92,7 @@ extension _DocumentSharing on _BusinessPageState {
           origin: data.origin,
           request: data.requestUrl,
           args: data.args,
+          printPdf: printPdf,
         )) {
       return false;
     }

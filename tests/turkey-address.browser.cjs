@@ -79,16 +79,16 @@ test('customer and company address picker keeps native data, drafts, phone and e
   await page.fill('#coCity','Custom street');
   await page.evaluate(()=>done());assert.equal(await value('coCity'),'Custom street');
   await page.fill('#coCity','');await locate.tap();await page.evaluate(()=>done());
-  assert.equal(await value('coCity'),'Kadıköy');assert.equal(await value('coProvince'),'İstanbul');
+  assert.equal(await value('coCity'),real?'كاديكوي':'Kadıköy');assert.equal(await value('coProvince'),'İstanbul');
   assert.equal(await locate.getAttribute('data-location-action'),null);
   await page.fill('#buyerName','Client');await page.evaluate(()=>saveCo());
-  const first=await page.evaluate(()=>saved);assert.equal(first.phone,'');assert.equal(first.province,'İstanbul');
+  const first=await page.evaluate(()=>saved);assert.equal(first.phone,'');assert.equal(first.province,'İstanbul');assert.equal(first.city,'Kadıköy');
   await select('internal_wholesale');await page.fill('#coCity','cankaya');
   assert.match(await page.locator('#coCity-credit').innerText(),/OpenStreetMap/);
   assert.match(await page.locator('#addCoTypeBadge').innerText(),/جملة/);assert(await page.locator('#coName').evaluate(el=>el.required));
   assert.equal(await value('buyerName'),'');
   await page.locator('#coCity-options [role=option]').first().tap();
-  assert.equal(await value('coCity'),'Çankaya');assert.equal(await value('coProvince'),'Ankara');
+  assert.equal(await value('coCity'),real?'تشانكايا':'Çankaya');assert.equal(await value('coProvince'),'Ankara');
   await page.fill('#coShowrooms','٤۲');assert.equal(await value('coShowrooms'),'42');
   await page.fill('#coPhone','٠٥٣٢١٢٣٤٥٦٧');assert.equal(await value('coPhone'),'+90 5321234567');
   await page.fill('#coPhone','+90 ۰۵۳۲۱۲۳۴۵۶۷');assert.equal(await value('coPhone'),'+90 5321234567');
@@ -108,7 +108,19 @@ test('customer and company address picker keeps native data, drafts, phone and e
     assert.match(await page.locator('#coCity-credit').innerText(),/GeoNames/);
     assert.equal(await value('coCity'),'Par');
   }
-  await page.locator('#coCity-options .wf-address-name').filter({hasText:/^Paris$/}).first().tap();
+  await page.locator('#coCity-options .wf-address-name').filter({hasText:real?/^باريس$/:/^Paris$/}).first().tap();
+  if(real){
+    for(const [lang,display] of [['ar','باريس'],['ru','Париж'],['fr','Paris'],['en','Paris'],['tr','Paris'],['ar','باريس']]){
+      await page.evaluate(l=>{document.documentElement.lang=S.lang=l;WFTurkeyAddress.refresh();},lang);
+      assert.equal(await value('coCity'),display);
+      assert.equal(await page.evaluate(()=>WFTurkeyAddress.cityValue()),'Paris');
+    }
+    await page.fill('#coCity','Париж');
+    assert.equal(await page.locator('#coCity-options .wf-address-name').first().innerText(),'باريس');
+    await page.fill('#coCity','Private draft');
+    await page.evaluate(()=>WFTurkeyAddress.refresh());
+    assert.equal(await value('coCity'),'Private draft');
+  }
   await page.selectOption('#coCountry','DE',{force:true});await page.fill('#coCity','kingscity');
   await page.selectOption('#coCountry','NL',{force:true});await page.fill('#coCity','Manual city');
   await page.evaluate(()=>{callbacks.shift()();dropCities();});assert.equal(await value('coCity'),'Manual city');
@@ -144,7 +156,7 @@ test('customer and company address picker keeps native data, drafts, phone and e
   assert.equal(await value('stPhone'),'+49 12345678');
   await page.fill('#wfCompanyLocality','kadikoy');
   await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
-  assert.equal(await value('wfCompanyLocality'),'Kadıköy');
+  assert.equal(await value('wfCompanyLocality'),real?'Кадыкёй':'Kadıköy');
   assert.equal(await page.locator('.wf-address-fields select').last().inputValue(),'İstanbul');
   assert.match(await value('stAddress'),/^No 10, Shop, Paris, /);
   assert.equal(await page.evaluate(()=>requests),2);

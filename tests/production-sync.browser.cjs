@@ -140,6 +140,55 @@ for(const engine of [chromium,webkit])test(engine.name()+' encrypted production 
     assert.deepEqual(await again.evaluate(async()=>[(await request('summary'))._offline.pending.length,
       (await request('team',{period:'2026-12'}))._offline.pending.length]),[0,0]);
   });
+  await t.test('two offline views cannot double a day, a month or a cancellation, separate pieces stay additive',async t=>{
+    const {ctx,page}=await open(t);
+    const other=await setup(ctx);
+    await ctx.setOffline(true);
+    const write=(tab,kind,model,day,targetId)=>tab.evaluate(async({kind,model,day,targetId})=>{
+      const employeeId='370e35e0-e1a9-4259-88b6-86fe68fe6785',period='2026-12';
+      const v=await request('team',{period,employeeId}),member=v.members[0],commandId=crypto.randomUUID();
+      const args=kind==='void'?{targetId}:{quantity:1};
+      const row={id:commandId,kind,employeeId,day,rate:'2.50',model,amount:'2.50',...args};
+      try{
+        const result=await request('teamRecord',{employeeId,period,day,kind,commandId,version:v.version,note:'',...args},
+          {teamPreview:{row,member,leaderId:v.leaderId,scopeVersion:v.scopeVersion,currency:v.currency}});
+        return result.id;
+      }catch(e){return e.code;}
+    },{kind,model,day:'2026-12-'+day,targetId});
+    for(const model of ['daily','monthly','piece']){
+      const results=await Promise.all([write(page,'earn',model,'12'),write(other,'earn',model,model==='monthly'?'13':'12')]);
+      assert.equal(results.filter(x=>x==='CONFLICT').length,model==='piece'?0:1);
+      if(model==='daily'){
+        const first=results.find(x=>x!=='CONFLICT');
+        assert.notEqual(await write(page,'earn',model,'13'),'CONFLICT');
+        assert.notEqual(await write(other,'void',model,'12',first),'CONFLICT');
+        assert.equal(await write(page,'void',model,'12',first),'CONFLICT');
+        assert.notEqual(await write(page,'earn',model,'12'),'CONFLICT');
+      }
+    }
+    assert.equal(await page.evaluate(async()=>(await request('team',{period:'2026-12'}))._offline.pending.length),7);
+  });
+  await t.test('stale settlement does not use a newer balance and confirmed retries report a posted receipt',async t=>{
+    const {ctx,api,page}=await open(t);await ctx.setOffline(true);
+    const result=await page.evaluate(async()=>{
+      const period='2026-12',employeeId='370e35e0-e1a9-4259-88b6-86fe68fe6785';
+      const v=await request('team',{period,employeeId}),member=v.members[0],commandId=crypto.randomUUID();
+      const command={kind:'payment',amount:'10.00',day:'2026-12-19',period,employeeId,version:v.version,commandId,note:''};
+      const teamPreview={seenCommandId:null,row:{...command,id:commandId},member,leaderId:v.leaderId,scopeVersion:v.scopeVersion,currency:v.currency};
+      window.settle=(amount=command.amount)=>request('teamRecord',{...command,amount},{teamPreview});
+      const earlier=await enter('advance','3.50');
+      try{await settle();return 'duplicate';}catch(e){
+        teamPreview.seenCommandId=earlier.id;
+        const first=await settle();
+        return [e.code,first.queued,first.id];
+      }
+    });
+    assert.equal(result[0],'CONFLICT');assert.equal(result[1],true);
+    await ctx.setOffline(false);await page.evaluate(()=>sync.flush());
+    assert.deepEqual(await page.evaluate(()=>settle()),{id:result[2]});
+    assert.equal(await page.evaluate(()=>settle('11.00').catch(e=>e.code)),'IDEMPOTENCY_MISMATCH');
+    assert.equal(api.sent.size,2);assert.equal(api.requests.length,2);
+  });
   await t.test('lost receipt outside 30-row window replays the identical command, failed connection survives',async t=>{
     const {ctx,api,page}=await open(t);await ctx.setOffline(true);
     await page.evaluate(()=>production(2));api.cases.drop='record';await ctx.setOffline(false);

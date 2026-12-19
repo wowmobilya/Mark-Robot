@@ -423,6 +423,11 @@ class _BusinessPageState extends State<BusinessPage>
       callback: (JavaScriptHandlerFunctionData data) => _shareDocument(c, data),
     );
     c.addJavaScriptHandler(
+      handlerName: 'wowPrintDocument',
+      callback: (JavaScriptHandlerFunctionData data) =>
+          _shareDocument(c, data, printPdf: true),
+    );
+    c.addJavaScriptHandler(
       handlerName: 'businessWorkspaceChanged',
       callback: (JavaScriptHandlerFunctionData data) {
         if (c == web &&
@@ -733,7 +738,19 @@ class _BusinessPageState extends State<BusinessPage>
     }
   }
 
-  bool _locating = false;
+  Future<void> _awaitPermissionResume() async {
+    // Android may deliver a permission result just before resuming the activity.
+    if (!mounted || !background) return;
+    final resumed = Completer<void>();
+    final listener = AppLifecycleListener(onResume: resumed.complete);
+    try {
+      await resumed.future.timeout(const Duration(seconds: 2));
+    } finally {
+      listener.dispose();
+    }
+  }
+
+  bool _locating = false, _scanning = false;
   Future<GeolocationPermissionShowPromptResponse> locationPermission(
     InAppWebViewController controller,
     String origin,
@@ -761,6 +778,7 @@ class _BusinessPageState extends State<BusinessPage>
         active();
     if (!Platform.isAndroid ||
         _locating ||
+        _scanning ||
         url == null ||
         !trusted(url) ||
         (url.path.isNotEmpty && url.path != '/') ||
@@ -775,16 +793,7 @@ class _BusinessPageState extends State<BusinessPage>
           .invokeMethod<bool>('foreground')
           .timeout(const Duration(seconds: 20));
       if (allowed != true || !mounted) return answer(false);
-      // Android may deliver its result just before resuming the activity.
-      if (background) {
-        final resumed = Completer<void>();
-        final listener = AppLifecycleListener(onResume: resumed.complete);
-        try {
-          await resumed.future.timeout(const Duration(seconds: 2));
-        } finally {
-          listener.dispose();
-        }
-      }
+      await _awaitPermissionResume();
       return answer(await validTap(true));
     } catch (_) {
       return answer(false);
@@ -797,29 +806,49 @@ class _BusinessPageState extends State<BusinessPage>
     InAppWebViewController controller,
     PermissionRequest request,
   ) async {
-    final active = await controller.getUrl();
-    var grant =
-        active != null &&
-        widget.app.contains(active) &&
-        trusted(request.origin) &&
-        request.resources.length == 1 &&
-        request.resources.first == PermissionResourceType.CAMERA;
-    if (grant && Platform.isAndroid) {
-      try {
-        grant =
-            await const MethodChannel('mark/scan')
-                .invokeMethod<bool>('camera') ==
-            true;
-      } catch (_) {
-        grant = false;
-      }
-    }
-    return PermissionResponse(
+    PermissionResponse answer(bool grant) => PermissionResponse(
       resources: request.resources,
       action: grant
           ? PermissionResponseAction.GRANT
           : PermissionResponseAction.DENY,
     );
+    final page = document;
+    bool active() =>
+        foreground &&
+        !loading &&
+        !failed &&
+        !updating &&
+        !deciding &&
+        web == controller &&
+        page == document;
+    Future<bool> validPage() async {
+      if (!active()) return false;
+      final url = await controller.getUrl().timeout(const Duration(seconds: 2));
+      return active() && url != null && widget.app.contains(url);
+    }
+
+    if (_scanning ||
+        _locating ||
+        !trusted(request.origin) ||
+        request.resources.length != 1 ||
+        request.resources.first != PermissionResourceType.CAMERA) {
+      return answer(false);
+    }
+    _scanning = true;
+    try {
+      if (!await validPage()) return answer(false);
+      if (!Platform.isAndroid) return answer(true);
+      final allowed = await const MethodChannel('mark/scan')
+          .invokeMethod<bool>('camera')
+          .timeout(const Duration(seconds: 20));
+      if (allowed != true || !mounted) return answer(false);
+      await _awaitPermissionResume();
+      return answer(await validPage());
+    } catch (_) {
+      return answer(false);
+    } finally {
+      _scanning = false;
+    }
   }
 
   Future<void> openExternal(Uri url) async {

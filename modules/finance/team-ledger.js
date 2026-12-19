@@ -47,6 +47,7 @@
     void:'إلغاء الحركة|Void entry|Kaydı iptal et|Annuler l’écriture|Отменить запись',
     confirm:'تأكيد الإلغاء|Confirm void|İptali onayla|Confirmer l’annulation|Подтвердить отмену',
     cancel:'تراجع|Cancel|Vazgeç|Retour|Назад',
+    changedBalance:'تغير كشف العامل. راجع الرصيد قبل الحفظ مجددًا.|The worker’s statement changed. Check the balance before saving again.|Çalışanın hesabı değişti. Kaydetmeden önce bakiyeyi kontrol edin.|Le relevé a changé. Vérifiez le solde avant de réenregistrer.|Выписка изменилась. Проверьте остаток перед повторным сохранением.',
     duplicate:'تم تسجيل أجر هذه الفترة بالفعل.|Already posted for this period.|Bu dönem kaydedilmiş.|Cette période a déjà été enregistrée.|За этот период уже начислено.',
     invalid:'تحقّق من التاريخ والمبلغ والكمية.|Check the date, amount and quantity.|Tarih, tutar ve miktarı kontrol edin.|Vérifiez la date, le montant et la quantité.|Проверьте дату, сумму и количество.',
     retry:'إعادة المحاولة|Retry|Yeniden dene|Réessayer|Повторить',
@@ -167,7 +168,7 @@
     const amount=kind==='earn'?s.core.fixed(s.core.units(basis.rate)*BigInt(quantity)):
       target?.amount||command.amount||'0.00';
     return {leaderId:s.leaderId,currency:s.data.currency,scopeVersion:s.data.scopeVersion,
-      member:{...s.member},latestRateDay:s.data.items.find(r=>r.kind==='rate')?.day||'',targetKind:target?.kind||null,
+      seenCommandId:s.member.lastCommandId??null,member:{...s.member},latestRateDay:s.data.items.find(r=>r.kind==='rate')?.day||'',targetKind:target?.kind||null,
       row:{id,kind,employeeId,day,note,amount,model:basis.model||null,rate:basis.rate||null,
         quantity:quantity??target?.quantity??null,targetId:targetId||null,voided:false}};
   }
@@ -292,7 +293,9 @@
         pending.delete(s.session);notice=!posted?'conflict':posted.queued?'localSave':'saved';s.edit=null;
       }
       if(s.edit&&s.edit.version!==data.version&&!pending.has(s.session)){
-        s.edit=null;notice='conflict';
+        if(notice==='changedBalance'&&s.member?.active&&['advance','payment'].includes(s.edit.kind)){
+          s.edit.version=data.version;
+        }else{s.edit=null;notice='conflict';}
       }
       if(!s.member&&s.employeeId){
         s.employeeId=null;s.edit=null;pending.delete(s.session);
@@ -328,7 +331,10 @@
         pending.delete(s.session);notice=error.code==='OFFLINE_STORAGE'?'noStorage':'missing';
       }
       if(s.offline&&error?.code==='CONFLICT'&&error.local){
-        pending.delete(s.session);notice='conflict';s.dirty=true;
+        pending.delete(s.session);notice='changedBalance';s.dirty=true;
+        // Reload the statement without auto-submitting an old amount. Only a
+        // fresh user action can confirm the recalculated balance.
+        if(s.edit?.target)s.edit=null;
       }else if(['CONFLICT','INVALID_FINANCE_INPUT','IDEMPOTENCY_MISMATCH','INVALID_ATTENDANCE','INVALID_PAID_PERIOD','INVALID_CURRENCY'].includes(error?.code)){
         pending.delete(s.session);s.edit=null;notice=error.code==='CONFLICT'?'conflict':'invalid';
       }

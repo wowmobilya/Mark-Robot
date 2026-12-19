@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 53,
-  "versionName": "1.0.52",
-  "size": 17429088,
-  "sha256": "e85306be46417db9d3aa1a4fffe5b1692898cd775a83b9b5a3a19754d7f98109",
+  "versionCode": 54,
+  "versionName": "1.0.53",
+  "size": 17928800,
+  "sha256": "420e2e334ce6ca184297efd2f29f859304013a0399249a1c7914fddecc9443d7",
   "notes": {
-    "en": "Confirm your WOW invitation in Chat, then open the other permitted apps on this phone within ten minutes.",
-    "ar": "أكّد دعوة واو في الشات، ثم افتح التطبيقات الأخرى المسموحة على الهاتف نفسه خلال عشر دقائق.",
-    "tr": "WOW davetini Sohbet’te onaylayın. Diğer izinli uygulamaları on dakika içinde aynı telefonda açın.",
-    "fr": "Confirmez votre invitation WOW dans le chat, puis ouvrez les autres applications autorisées sur ce téléphone dans les dix minutes.",
-    "ru": "Подтвердите приглашение WOW в чате. В течение десяти минут откройте остальные доступные приложения на этом телефоне."
+    "en": "Team pay now checks for duplicate daily or monthly accruals across offline windows. When the balance changes, review the new amount before settlement.",
+    "ar": "تتحقق حسابات الفريق من تكرار استحقاق اليوم أو الشهر عند العمل دون اتصال في أكثر من نافذة. راجع الرصيد المحدّث قبل التسوية إذا تغيّر.",
+    "tr": "Çevrimdışı pencerelerde yinelenen günlük ve aylık hakedişler kontrol edilir. Bakiye değişirse ödeme öncesi yeni tutarı inceleyin.",
+    "fr": "Contrôle des doublons de salaire journalier et mensuel entre fenêtres hors ligne. Vérifiez le solde actualisé avant le règlement.",
+    "ru": "Проверка повторных начислений за день или месяц в разных окнах без сети. Перед расчётом проверьте изменившийся остаток."
   }
 }

@@ -612,3 +612,28 @@
   }
   #wowFillDue:focus-visible {outline:2px solid currentColor;outline-offset:1px}
 }
+
+/* The invoice menu includes a fifth row for deletion. Keep labels beside
+   the glyphs so the mobile tray can fit all rows at normal text sizes. */
+@media screen {
+  html[data-mark-app] body #mainContent #invListContainer .wow-record[data-wow-face] {
+    min-block-size:clamp(180px,100dvh - 190px,344px);
+    max-block-size:max(180px,100dvh - 190px);
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record[data-wow-face] > .inv-card-actions[data-wow-tray] {
+    container-type:normal;
+    grid-auto-rows:auto;
+    align-content:safe center;
+    overflow-y:auto!important;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record[data-wow-face] .wf-mark-invoice > button {
+    height:auto!important;
+    flex-wrap:nowrap!important;
+    padding:5px 6px!important;
+    font-size:14px!important;
+  }
+  html[data-mark-app] body #mainContent #invListContainer .wow-record[data-wow-face] > .inv-card-actions[data-wow-tray] > button[onclick^="delete"] {
+    order:10!important;
+    grid-column:1/-1!important;
+  }
+}

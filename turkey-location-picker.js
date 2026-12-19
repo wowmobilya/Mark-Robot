@@ -24,7 +24,7 @@
     path.setAttribute('d',paths[id]);svg.append(path);return svg;
   }
   const t=key=>words[key][['ar','en','tr','fr','ru'].indexOf(document.documentElement.lang.split('-')[0])]||words[key][1];
-  const name=record=>[record?.district,record?.province].filter(Boolean).join(', ');
+  const name=record=>[root.WFTurkeyCities?.districtLabel(record?.district),root.WFTurkeyCities?.provinceLabel(record?.province)].filter(Boolean).join(', ');
   function resolve(value){
     const api=root.WFTurkeyCities;
     const province=value?.province&&api?.match(value.province);
@@ -57,6 +57,8 @@
       province.options[0].textContent=t('pick');district.options[0].textContent=t('center');
       for(const select of [province,district]){
         const label=t(select.dataset.cityField);
+        const display=select===province?api.provinceLabel:api.districtLabel;
+        for(const option of select.options)if(option.value)option.textContent=display(option.value);
         select.previousElementSibling.lastElementChild.textContent=label;
         if(select.isConnected&&root.WFCountryPicker?.mount){
           menus.set(select,root.WFCountryPicker.mount(select,{label,searchLabel:t('search'),emptyLabel:t('empty'),closeLabel:t('close')}));

@@ -11,6 +11,25 @@
   if (!workspace || root.WFAccounts) return root.WFAccounts || null;
   const locales = ['ar', 'en', 'tr', 'fr', 'ru'];
   const copy = {
+    staffTitle:['إضافة موظف','Add employee','Çalışan ekle','Ajouter un employé','Добавить сотрудника'],
+    staffName:['اسم الموظف','Employee name','Çalışanın adı','Nom de l’employé','Имя сотрудника'],
+    staffSaved:['تمت إضافة الموظف','Employee added','Çalışan eklendi','Employé ajouté','Сотрудник добавлен'],
+    accountInfo:['عن الحسابات','About accounts','Hesaplar hakkında','À propos des comptes','Об учётных записях'],
+    credentials:['بيانات الدخول','Sign-in details','Giriş bilgileri','Identifiants','Данные для входа'],
+    job:['الدور والقسم','Role and department','Rol ve bölüm','Rôle et service','Роль и отдел'],
+    useLogin:['استخدم','Use','Kullan','Utiliser','Использовать'],
+    archivedLogin:['الاسم محجوز لحساب محذوف. اختر اسمًا آخر أو راجع الحسابات المحذوفة.','A deleted account holds this name. Choose another or review deleted accounts.','Bu ad silinmiş bir hesaba ait. Başka bir ad seçin veya silinen hesapları inceleyin.','Un compte supprimé utilise ce nom. Choisissez-en un autre ou vérifiez les comptes supprimés.','Имя занято удалённой записью. Выберите другое или проверьте удалённые записи.'],
+    saveUnknown:['لم يتأكد الحفظ. حدّث قائمة الموظفين قبل المحاولة مجددًا.','Save not confirmed. Refresh the team before retrying.','Kayıt doğrulanamadı. Tekrar denemeden önce ekibi yenileyin.','Enregistrement non confirmé. Actualisez l’équipe avant de réessayer.','Сохранение не подтверждено. Перед повтором обновите список.'],
+    purgeTitle:['حذف الموظف نهائيًا','Permanently delete employee','Çalışanı kalıcı olarak sil','Supprimer définitivement l’employé','Удалить сотрудника навсегда'],
+    purgeFirst:['التأكيد الأول من اثنين','Confirmation 1 of 2','Onay 1 / 2','Confirmation 1 sur 2','Подтверждение 1 из 2'],
+    purgeLast:['التأكيد الأخير','Final confirmation','Son onay','Confirmation finale','Последнее подтверждение'],
+    purgeReview:['متابعة الحذف','Continue deletion','Silmeye devam et','Continuer la suppression','Продолжить удаление'],
+    purgeWarning:['سيُحذف حساب الدخول من الخادم وتُلغى جلساته ودعواته. تبقى سجلات العمل والدفعات. لا يمكن استعادة الحساب.','The server sign-in account, sessions and invitations will be removed. Work and payment records stay. This cannot be undone.','Sunucudaki hesap, oturumlar ve davetler silinir. İş ve ödeme kayıtları kalır. Bu işlem geri alınamaz.','Le compte, les sessions et les invitations seront supprimés du serveur. Les activités et paiements seront conservés. Cette action est irréversible.','Учётная запись, сеансы и приглашения будут удалены с сервера. Работы и платежи сохранятся. Отменить удаление нельзя.'],
+    purgeAccept:['أتحمّل مسؤولية حذف هذا الحساب نهائيًا.','I accept responsibility for permanently deleting this account.','Bu hesabı kalıcı olarak silmenin sorumluluğunu kabul ediyorum.','J’assume la responsabilité de la suppression définitive de ce compte.','Я беру на себя ответственность за безвозвратное удаление этой учётной записи.'],
+    purgeType:['اكتب اسم الدخول كما يظهر للتأكيد','Type the exact login to confirm','Onaylamak için kullanıcı adını aynen yazın','Saisissez l’identifiant exact pour confirmer','Введите точный логин для подтверждения'],
+    purgeDone:['حُذف حساب الموظف نهائيًا.','Employee account permanently deleted.','Çalışan hesabı kalıcı olarak silindi.','Compte employé supprimé définitivement.','Учётная запись сотрудника удалена.'],
+    purgeProtected:['تعذّر الحذف. للحساب ارتباطات محمية. لم تُحذف سجلاته.','This account has protected links. Deletion was blocked.','Hesap korumalı kayıtlara bağlı. Silinemedi.','Compte lié à des données protégées. Suppression bloquée.','Защищённые связи. Запись не удалена.'],
+    purgeUnknown:['لم يتأكد الحذف. أعد فتح الفريق وتحقق من الحساب قبل أي محاولة أخرى.','Deletion not confirmed. Reopen the team and check the account before retrying.','Silme doğrulanamadı. Tekrar denemeden önce ekibi açıp hesabı kontrol edin.','Suppression non confirmée. Rouvrez l’équipe et vérifiez le compte avant de réessayer.','Удаление не подтверждено. Проверьте учётную запись перед повтором.'],
     permissionSearch:['ابحث عن قسم','Find a section','Bölüm ara','Rechercher une rubrique','Найти раздел'],
     grantedOnly:['المسموح فقط','Allowed only','Yalnızca izin verilenler','Autorisés uniquement','Только разрешённые'],
     noneFound:['لا توجد أقسام مطابقة','No matching sections','Eşleşen bölüm yok','Aucune rubrique correspondante','Разделы не найдены'],
@@ -213,6 +232,7 @@
     const paths = {
       users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
       lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>',
+      check:'<path d="m5 12 4 4L19 6"/>',
       plus:'<path d="M12 5v14M5 12h14"/>'
     };
     node.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + (paths[name] || paths.users) + '</svg>';
@@ -244,7 +264,36 @@
     id:account.id,name:account.name,username:account.username,role:account.role,permissions:account.permissions,
     department:account.department,note:account.note,expiresAt:account.expiresAt,status:account.status,updatedAt:account.updatedAt,sessionVersion:account.sessionVersion
   } : null);
-  let companyHost=null;
+  let companyHost=null,afterEmployee=null,recentEmployee=null;
+  const staffRole=role=>['manager','sales','carpentry','assembly','warehouse','custom'].includes(role);
+  const loginKey=value=>String(value||'').trim().normalize('NFC').toLowerCase().normalize('NFC');
+  function highlight(node){
+    if(!node||!isOpen())return;
+    node.tabIndex=-1;node.focus?.({preventScroll:true});
+    node.scrollIntoView?.({block:'nearest',behavior:'instant'});
+  }
+  function checkLogin(rejected=false){
+    const input=fields.username,box=form?.querySelector('#wfLoginFeedback');
+    if(!input||!box)return true;
+    const key=loginKey(input.value),inUse=snapshot.accounts?.find(a=>a.id!==selectedId&&loginKey(a.username)===key);
+    const invalid=key&&!/^[\p{L}\p{N}._@-]{3,64}$/u.test(key);
+    const problem=invalid?'invalidUsername':inUse?.status==='deleted'?'archivedLogin':(inUse||rejected)?'duplicate':'';
+    box.replaceChildren();box.hidden=!problem;input.setAttribute('aria-invalid',String(!!problem));
+    if(!problem)return true;
+    box.append(label('span',problem));
+    if(!invalid){
+      const occupied=new Set((snapshot.accounts||[]).map(a=>loginKey(a.username)));
+      const base=Array.from(key).slice(0,54).join('');
+      let num=2;
+      while(occupied.has(base+'_'+num))num++;
+      const next=base+'_'+num,choice=button('useLogin',()=>{
+        if(busy||fields.username!==input)return;
+        input.value=next;draft.username=next;changed();checkLogin();input.focus();
+      },false,'wfUseLogin');
+      choice.append(make('bdi','',next));box.append(choice);
+    }
+    return false;
+  }
   const isOpen = () => !!companyHost?.isConnected || page.classList.contains('active') && panel.style.display !== 'none' && (document.getElementById('wfSettingsDialog')?.open ?? true);
   const dirty = () => !!draft && (JSON.stringify(draft) !== baseline || secrets.some(input => !!input.value));
   const normalize = (role, permissions) => policy()?.normalizePermissions?.(role, permissions) || permissions || [];
@@ -295,12 +344,19 @@
     INVALID_EXPIRY:'invalidExpiry',USERNAME_EXISTS:'duplicate',ALREADY_CONFIGURED:'conflict',AUTH_REQUIRED:'locked',
     USER_LIMIT_REACHED:'deviceAccountLimit',SUBSCRIPTION_EXPIRED:'devicePlanExpired',
     PERMISSION_DENIED:'denied',ACCOUNT_NOT_FOUND:'missing',SELF_PROTECTION:'selfProtected',LAST_OWNER:'selfProtected',
+    USERNAME_TAKEN:'duplicate',IDENTITY_CONFLICT:'conflict',ACCESS_DENIED:'denied',APP_ACCESS_DENIED:'denied',
+    EMPLOYEE_AUTH_UNAVAILABLE:'purgeProtected',CONFIRMATION_REQUIRED:'conflict',
+    EMPLOYEE_PURGE_UNCONFIRMED:'purgeUnknown',SAVE_UNCONFIRMED:'saveUnknown',
     CONFLICT:'conflict',LOGIN_FAILED:'passwordIncorrect',CURRENT_PASSWORD_REQUIRED:'passwordIncorrect',INVALID_CURRENT_PASSWORD:'passwordIncorrect',CURRENT_PASSWORD_INCORRECT:'passwordIncorrect',
     INVALID_STATUS:'failed',INVALID_CHANGE:'failed',STORAGE_ERROR:'failed',CRYPTO_UNAVAILABLE:'cryptoUnavailable'
   };
   function renderFrame() {
     panel.replaceChildren();
-    const scope = make('div', 'wf-account-scope'); scope.append(symbol('lock'), label('p', 'local')); panel.append(scope);
+    const scope=make(companyHost?'details':'div','wf-account-scope');
+    if(companyHost){
+      const info=label('summary','accountInfo');info.prepend(symbol('lock'));scope.append(info);
+    }else scope.append(symbol('lock'));
+    scope.append(label('p','local'));panel.append(scope);
     notice = make('p', 'wf-account-notice'); notice.setAttribute('aria-live','polite'); panel.append(notice); noticeText();
   }
   function accountMetrics(permissions, container) {
@@ -314,11 +370,13 @@
   }
   function renderList() {
     clearEditor(); view = 'list'; confirmation = null;
+    let deviceCard;
     if(canAddDevice()){
       const card=make('section','wf-account-device-card');
       const prompt=make('div');prompt.append(label('h3','linkedDeviceTitle'),label('p','addLinkedDeviceHint','wf-account-muted'));
       const addDevice=button('addLinkedDevice',()=>openEditor(null,true),true,'wfAccountsAddDevice');addDevice.prepend(symbol('plus'));
-      card.append(prompt,addDevice);panel.append(card);
+      card.append(prompt,addDevice);
+      if(companyHost)deviceCard=card;else panel.append(card);
     }
     const toolbar = make('div', 'wf-account-toolbar');
     const search = make('input', 'fi'); search.id = 'wfAccountsSearch'; search.type = 'search'; search.autocomplete = 'off'; search.dir = 'auto'; search.value = query;
@@ -330,21 +388,23 @@
     filter.value = statusFilter;
     const searchField = make('label', 'wf-account-field'); searchField.append(label('span','search'),search);
     const filterField = make('label', 'wf-account-field'); filterField.append(label('span','status'),filter);
-    const add = button('add', () => openEditor(), true, 'wfAccountsAdd'); add.prepend(symbol('plus'));
+    const add = button(companyHost?'staffTitle':'add', () => openEditor(), true, 'wfAccountsAdd'); add.prepend(symbol('plus'));
     toolbar.append(searchField, filterField, add); panel.append(toolbar);
     const list = make('div', 'wf-account-list'); list.id = 'wfAccountsList'; list.setAttribute('role','list');
     const count = make('p','wf-account-list-count'); count.setAttribute('role','status'); count.setAttribute('aria-live','polite');
     const more = button('more', () => { listLimit += 30; draw(); }); panel.append(count,list,more);
+    if(deviceCard)panel.append(deviceCard);
     function draw() {
       const needle = query.trim().toLocaleLowerCase(lang());
       const rows = (snapshot.accounts || []).filter(account => {
         if (statusFilter === 'current' && account.status === 'deleted') return false;
         if (!['current','all'].includes(statusFilter) && statusOf(account) !== statusFilter) return false;
         return !needle || [account.name,account.username,account.department].some(value => String(value || '').toLocaleLowerCase(lang()).includes(needle));
-      }).sort((a,b) => (a.status === 'deleted') - (b.status === 'deleted') || String(a.name).localeCompare(String(b.name),lang()));
+      }).sort((a,b) => (b.id===recentEmployee)-(a.id===recentEmployee) || (a.status === 'deleted') - (b.status === 'deleted') || String(a.name).localeCompare(String(b.name),lang()));
       list.replaceChildren(); count.textContent = t('title') + ' · ' + new Intl.NumberFormat(lang(),{numberingSystem:'latn'}).format(rows.length);
       for (const account of rows.slice(0,listLimit)) {
         const row = make('article','wf-account-row'); row.setAttribute('role','listitem'); row.dataset.accountId = account.id;
+        if(recentEmployee===account.id){row.dataset.recent='true';row.tabIndex=-1;}
         const identity = make('div','wf-account-row-identity');
         const avatar = make('span','wf-account-avatar',Array.from(String(account.name || '?').trim()).slice(0,2).join('')); avatar.setAttribute('aria-hidden','true');
         const names = make('div'); const name = make('h3','',account.name); name.dir = 'auto';
@@ -364,8 +424,8 @@
       }
       more.hidden = rows.length <= listLimit;
     }
-    search.addEventListener('input',() => { query=search.value; listLimit=30; draw(); });
-    filter.addEventListener('change',() => { statusFilter=filter.value; listLimit=30; draw(); });
+    search.addEventListener('input',() => { recentEmployee=null;query=search.value; listLimit=30; draw(); });
+    filter.addEventListener('change',() => { recentEmployee=null;statusFilter=filter.value; listLimit=30; draw(); });
     draw();
   }
   function field(key, title, options = {}) {
@@ -415,7 +475,8 @@
   function openEditor(id = null, forDevice = false) {
     if (busy || !canManage() || forDevice&&!canAddDevice()) return;
     const account=id?find(id):null; if (id&&!account) { setMessage('missing',true); return; }
-    clearEditor(); message='';error=false;selectedId=id;view='edit';confirmation=null;
+    clearEditor(); message='';error=false;selectedId=id;view='edit';confirmation=null;recentEmployee=null;
+    if(companyHost)companyHost.scrollTop=0;
     addingDevice=forDevice;
     const role=account?.role || (!forDevice&&roles().some(entry=>entry.id==='sales')?'sales':'custom');
     const permissions=forDevice?['gallery.view']:presets(role);
@@ -428,20 +489,35 @@
     if (!draft) {
       draft={name:'',username:''}; baseline=JSON.stringify(draft); view='bootstrap';
     }
-    const head=make('header','wf-account-editor-head'); head.append(label('h3',bootstrap?'firstTitle':selectedId?'edit':addingDevice?'addLinkedDevice':'add'));
+    const head=make('header','wf-account-editor-head'); head.append(label('h3',bootstrap?'firstTitle':selectedId?'edit':addingDevice?'addLinkedDevice':companyHost?'staffTitle':'add'));
     if (bootstrap) head.append(label('p','firstHint','wf-account-muted'));
     else head.append(button(selectedId?'backDetails':'back',cancelEditor));
     panel.append(head); form=make('form','wf-account-editor'); form.id='wfAccountEditor'; form.autocomplete='on';
     const grid=make('div','wf-account-form-grid'); form.append(grid); panel.append(form);
     if(addingDevice)grid.append(label('p','addLinkedDeviceHint','wf-account-muted wf-account-wide'));
-    grid.append(field('name','name',{required:true,max:100,value:draft.name,autocomplete:'name'}),
+    const teamForm=!!companyHost&&!bootstrap&&!addingDevice;
+    if(teamForm){
+      form.classList.add('wf-staff-form');
+      const intro=label('h4','credentials','wf-account-wide wf-staff-caption');
+      intro.prepend(symbol('lock'));grid.append(intro);
+    }
+    grid.append(field('name',teamForm&&!selectedId?'staffName':'name',{required:true,max:100,value:draft.name,autocomplete:'name'}),
       field('username','username',{required:true,max:64,value:draft.username,autocomplete:'username',hint:'usernameHint'}));
+    if(!bootstrap){
+      const feedback=make('div','wf-login-feedback wf-account-wide');feedback.id='wfLoginFeedback';
+      feedback.setAttribute('role','status');feedback.hidden=true;grid.append(feedback);
+      fields.username.setAttribute('aria-describedby','wfAccount-usernameHint wfLoginFeedback');
+      fields.username.addEventListener('input',()=>checkLogin());
+    }
     fields.username.minLength=3; fields.username.autocapitalize='none'; fields.username.spellcheck=false;
     if (bootstrap || !selectedId) {
       grid.append(passwordField('newPassword','password'),passwordField('confirmPassword','confirmPassword'));
       grid.append(label('p','passwordHint','wf-account-muted wf-account-wide'));
     }
     if (!bootstrap) {
+      if(teamForm){
+        const job=label('h4','job','wf-account-wide wf-staff-caption');job.prepend(symbol('users'));grid.append(job);
+      }
       grid.append(field('role','role',{tag:'select',hint:'presetHint'}),field('department','department',{max:80,value:draft.department}));
       for (const role of roles()) {
         if(addingDevice&&role.id==='owner')continue;
@@ -620,7 +696,8 @@
   }
   function cancelEditor() {
     if (busy) return;
-    clearEditor(); message='';error=false;confirmation=null;
+    clearEditor(); message='';error=false;confirmation=null;afterEmployee=null;
+    if(companyHost)companyHost.scrollTop=0;
     view=selectedId&&find(selectedId)?'detail':'list';render();announce();
   }
   function checkPasswords() {
@@ -632,6 +709,7 @@
   async function saveEditor() {
     if (busy || !draft || !service || stale) { if(stale)setMessage('stale',true);return; }
     for(const key of ['name','username','department','note','expiresAt'])if(fields[key]&&Object.hasOwn(draft,key))draft[key]=fields[key].value;
+    if(view==='edit'&&!checkLogin()){fields.username.focus();fields.username.scrollIntoView?.({block:'center'});return;}
     if (form?.reportValidity && !form.reportValidity()) return;
     if (addingDevice&&!policy()?.safeHome?.(draft)) {setMessage('devicePermissionsRequired',true);return;}
     if (secrets.length&&!checkPasswords()) return;
@@ -639,18 +717,39 @@
     const operation=view,id=selectedId,username=draft.username,forDevice=addingDevice;
     const payload=operation==='edit'?{name:draft.name,username:draft.username,role:draft.role,permissions:[...draft.permissions],
       department:draft.department,note:draft.note,expiresAt:expiryISO(draft.expiresAt)}:null;
+    const isNew=operation==='edit'&&!id&&!forDevice&&staffRole(payload.role);
+    const caller=current()?.id,host=companyHost,edited=form,priorIds=isNew?new Set(snapshot.accounts.map(a=>a.id)):null;
+    let added=null;
     let password=fields.newPassword?.value || '',oldPassword=fields.currentPassword?.value || '';
     try {
-      await perform(async()=> {
+      const ok=await perform(async()=> {
         if (operation==='bootstrap') return service.bootstrapOwner({name:draft.name,username:draft.username,password});
         if (operation==='password') return id===current()?.id?service.changePassword(oldPassword,password):service.setPassword(id,password);
         return id?service.updateAccount(id,payload):service.createAccount({...payload,password});
       }, result=> {
-        const createdId=result.accounts?.find(account=>String(account.username).toLocaleLowerCase()===String(username).trim().toLocaleLowerCase())?.id;
+        const created=result.accounts?.find(a=>loginKey(a.username)===loginKey(username));
+        const createdId=created?.id;
+        if(isNew){
+          if(form!==edited||caller!==current()?.id||companyHost!==host||!canManage())return;
+          if(!createdId||priorIds.has(createdId)||!staffRole(created.role)||created.status!=='active')throw Error('SAVE_UNCONFIRMED');
+          added=createdId;recentEmployee=createdId;selectedId=null;query='';statusFilter='current';listLimit=30;
+          clearEditor();view='list';message='staffSaved';error=false;return;
+        }
         selectedId=id || createdId || result.currentAccount?.id || null;
         if(forDevice)deviceHandoffId=createdId||null;
         clearEditor();view=selectedId?'detail':'list';message=operation==='password'?'passwordSaved':'saved';error=false;
       });
+      if(ok&&added&&caller===current()?.id&&host===companyHost&&isOpen()&&canManage()){
+        const finish=afterEmployee;afterEmployee=null;
+        if(!finish?.(added)){
+          const row=panel.querySelector('[data-recent]');
+          highlight(row||notice);if(row)root.WFNavigationMotion?.reveal?.(row);
+        }
+      }else if(!ok&&edited===form&&isOpen()){
+        if(message==='duplicate'&&fields.username){
+          checkLogin(true);fields.username.focus();fields.username.scrollIntoView?.({block:'center'});
+        }else highlight(notice);
+      }
     } finally {password='';oldPassword='';clearSecrets();announce();}
   }
   function busyState(value) {
@@ -694,10 +793,15 @@
     const controls=make('div','wf-account-detail-buttons');controls.append(button('back',()=>{selectedId=null;view='list';message='';render();announce();}));
     if(account.status!=='deleted')controls.append(button('edit',()=>openEditor(account.id),true,'wfAccountEdit'));
     const employee=companyHost&&current()?.role==='owner'&&account.id!==current().id&&!['owner','customer'].includes(account.role)&&canDelete();
+    const mayPurge=canPurge(account);
     if(employee){
       const removed=account.status==='deleted';
-      const access=button(removed?'restoreStaff':'removeStaff',()=>ask(removed?'restore':'delete',account.id),false,'wfAccountEmployeeAccess');
+      const access=button(removed?'restoreStaff':'removeStaff',()=>ask(removed?'restore':mayPurge?'purge':'delete',account.id),false,'wfAccountEmployeeAccess');
       if(!removed)access.classList.add('wf-account-danger');
+      if(removed&&mayPurge){
+        const erase=button('purgeTitle',()=>ask('purge',account.id),false,'wfArchivedPurge');
+        erase.classList.add('wf-account-danger');controls.append(erase);
+      }
       controls.append(access);
     }
     head.append(identity,badge(account),controls);panel.append(head);
@@ -770,7 +874,10 @@
     }
     life.append(buttons);
     if(self)life.append(label('small','selfProtected','wf-account-muted'));
-    if(employee&&['delete','restore'].includes(confirmation?.kind))head.after(renderConfirmation(account));
+    if(confirmation?.kind==='purge'){
+      if(mayPurge&&confirmation.id===account.id&&matchesPurge(confirmation,account))head.after(renderPurge(account,confirmation));
+      else{confirmation=null;setMessage('conflict',true);}
+    }else if(employee&&['delete','restore'].includes(confirmation?.kind))head.after(renderConfirmation(account));
     else if(confirmation&&!deviceAction(confirmation.kind))life.append(renderConfirmation(account));
     if(buttons.children.length||life.querySelector('.wf-account-confirmation'))panel.append(life);
     const activity=make('section','wf-account-activity');activity.append(label('h3','activity'),label('p','activityHint','wf-account-muted'));
@@ -791,8 +898,71 @@
   }
   const deviceAction=kind=>['device','blockDevice','unblockDevice'].includes(kind);
   const confirmations={blockDevice:['blockDevice','blockDeviceHint'],unblockDevice:['unblockDevice','unblockDeviceHint'],device:['releaseDevice','releaseDeviceHint'],suspend:['suspend','suspendHint','suspended'],reactivate:['reactivate','reactivateHint','active'],revoke:['revoke','revokeHint','revoked'],delete:['remove','deleteHint','deleted'],restore:['restore','restoreHint'],sessions:['endSessions','sessionsHint']};
+  function canPurge(account){
+    return !!companyHost?.isConnected&&current()?.role==='owner'&&!!account&&account.id!==current().id&&
+      staffRole(account.role)&&canDelete()&&canManage()&&service?.purgeEmployee&&
+      root.WFAccountAccess?.appAllowed?.('management')===true&&snapshot.authenticated&&snapshot.mode==='remote';
+  }
+  function matchesPurge(intent,account){
+    return intent===confirmation&&intent.id===selectedId&&intent.id===account?.id&&intent.username===account.username&&
+      intent.owner===current()?.id&&intent.workspace===snapshot.workspaceId&&intent.revision===snapshot.revision&&
+      fingerprint(account)===intent.record;
+  }
+  function renderPurge(account,intent){
+    const last=intent.step===2;
+    const box=make('section','wf-account-confirmation wf-staff-purge');
+    box.setAttribute('aria-labelledby','wfAccountConfirmTitle');
+    const heading=make('h4','',t(last?'purgeLast':'purgeFirst')+' · '+account.name);
+    heading.id='wfAccountConfirmTitle';heading.tabIndex=-1;
+    const login=make('bdi','wf-purge-login',account.username);
+    box.append(heading,login,label('p','purgeWarning'));
+    const controls=make('div','wf-account-inline-actions');
+    const cancel=button('cancel',()=>{
+      if(busy||intent!==confirmation)return;
+      confirmation=null;render();panel.querySelector('#wfAccountEmployeeAccess')?.focus();
+    },false,'wfPurgeCancel');
+    const valid=()=>!busy&&box.isConnected&&canPurge(find(intent.id))&&matchesPurge(intent,find(intent.id));
+    const go=button(last?'purgeTitle':'purgeReview',async()=>{
+      if(!valid())return;
+      if(!last){
+        confirmation={...intent,step:2};render();
+        const field=panel.querySelector('#wfPurgeLogin');field?.focus();field?.scrollIntoView?.({block:'center'});return;
+      }
+      if(!accept.checked||!input.value||input.value!==intent.username)return;
+      const typed=input.value;
+      confirmation=null;
+      const ok=await perform(()=>service.purgeEmployee(intent.id,typed,intent.revision),result=>{
+        if(result.currentAccount?.id!==intent.owner||result.workspaceId!==intent.workspace||
+          !Array.isArray(result.accounts)||result.accounts.some(a=>a.id===intent.id))throw Error('EMPLOYEE_PURGE_UNCONFIRMED');
+        view='list';deviceInfo=null;selectedId=null;recentEmployee=null;query='';statusFilter='current';message='purgeDone';error=false;
+      });
+      if(!ok&&isOpen())render();
+      if(companyHost&&intent.owner===current()?.id){companyHost.scrollTop=0;highlight(notice);}
+    },false,'wfAccountConfirm');
+    let input,accept;
+    if(last){
+      const field=make('label','wf-account-field');
+      input=make('input','fi');input.type='text';input.id='wfPurgeLogin';input.dir='auto';input.autocomplete='off';
+      input.autocapitalize='none';input.spellcheck=false;input.setAttribute('autocorrect','off');
+      const consent=make('label','wf-purge-consent');
+      accept=make('input');accept.type='checkbox';accept.id='wfPurgeAccept';accept.autocomplete='off';
+      const validate=()=>{go.disabled=!valid()||!accept.checked||input.value!==intent.username;};
+      go.disabled=true;input.addEventListener('input',()=>{accept.checked=false;validate();});
+      accept.addEventListener('change',validate);
+      consent.append(accept,label('span','purgeAccept'));
+      field.append(label('span','purgeType'),input);box.append(field,consent);
+    }
+    go.classList.add('wf-account-danger');controls.append(cancel,go);box.append(controls);
+    return box;
+  }
   function ask(kind,id) {
-    if(busy)return;confirmation={kind,id};render();
+    if(busy)return;
+    if(kind==='purge'){
+      const account=find(id);if(!canPurge(account)||selectedId!==id)return;
+      confirmation={kind,id,username:account.username,step:1,owner:current().id,workspace:snapshot.workspaceId,
+        revision:snapshot.revision,record:fingerprint(account)};
+    }else confirmation={kind,id};
+    render();
     const title=document.getElementById('wfAccountConfirmTitle');
     if(title){title.tabIndex=-1;title.scrollIntoView?.({block:'center'});title.focus({preventScroll:true});}
     announce();
@@ -849,7 +1019,8 @@
   function onSnapshot(next) {
     const previousActor=current()?.id,previousRevision=snapshot.revision; snapshot=next?.accounts?next:service.getSnapshot();
     if(previousActor===current()?.id&&previousRevision===snapshot.revision)return;
-    if(previousActor!==current()?.id && loaded){deviceInfo=null;deviceHandoffId=null;clearEditor();confirmation=null;view='list';renderAfterOperation=true;}
+    if(confirmation?.kind==='purge'){confirmation=null;message='conflict';error=true;}
+    if(previousActor!==current()?.id && loaded){afterEmployee=null;recentEmployee=null;deviceInfo=null;deviceHandoffId=null;clearEditor();confirmation=null;view='list';renderAfterOperation=true;}
     if(dirty() && selectedId && fingerprint(find(selectedId))!==originalRecord){stale=true;setMessage('stale',true);}
     if(!busy&&!dirty()&&isOpen())render();
   }
@@ -898,22 +1069,23 @@
       return {key:'accounts:'+view+':'+(selectedId||'new'),scope:panel,save:formSave,cancel:formCancel,dirty:dirty(),busy,error,canSave:!busy&&!stale&&dirty()};
     },
     hasUnsavedChanges:()=>busy||dirty(),
+    get saving(){return busy;},
     // Standalone chat cannot navigate to the settings page. Lend the live
     // editor to the company dialog without creating a second account store.
-    mountCompany(host,{employeeId}={}){
+    mountCompany(host,{employeeId,onEmployeeCreated}={}){
       const access=root.WFAccountAccess, state=service?.getSnapshot();
       if(!host?.isConnected||companyHost||isOpen()||busy||dirty()||!loaded||
         !state?.authenticated||state.mode!=='remote'||state.currentAccount?.role==='customer'||
         !access?.can('settings.view')||!access.can('accounts.edit')||!canManage())return null;
       const anchor=document.createComment('company accounts');
       panel.before(anchor);companyHost=host;host.append(panel);panel.style.display='block';
-      snapshot=state;query='';statusFilter='current';view='list';
+      snapshot=state;query='';statusFilter='current';view='list';selectedId=null;recentEmployee=null;afterEmployee=onEmployeeCreated||null;
       const employee=employeeId&&current()?.role==='owner'&&find(employeeId);
       if(employee&&employee.id!==current().id&&!['owner','customer'].includes(employee.role))openDetails(employee.id);
       else render();
       return ()=>{
         if(companyHost!==host)return;
-        companyHost=null;joinAdmin?.dispose();joinAdmin=null;
+        companyHost=null;afterEmployee=null;recentEmployee=null;joinAdmin?.dispose();joinAdmin=null;
         clearEditor();confirmation=null;message='';error=false;deviceInfo=null;deviceHandoffId=null;
         view='list';selectedId=null;query='';panel.replaceChildren();panel.style.display='none';
         anchor.replaceWith(panel);announce();

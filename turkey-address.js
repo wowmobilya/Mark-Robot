@@ -116,6 +116,10 @@
     for(const row of all){
       if(!available.has(norm(row.province)))select.add(new Option(row.province,row.province));
     }
+    if(api.provinceLabel)for(const option of select.options){
+      const canonical=api.match(option.value)?.province;
+      if(canonical&&norm(canonical)===norm(option.value))option.textContent=api.provinceLabel(canonical,lang());
+    }
     select.setAttribute('aria-label',t('region'));
     window.WFCountryPicker?.mount(select,{label:t('region'),searchLabel:t('region'),closeLabel:t('close'),emptyLabel:t('empty')});
   }
@@ -155,16 +159,45 @@
       if(choices?.length)return choices;
       return code==='TR'?localities:(api.cities?.(code)||[]).map(name=>({name,key:norm(name)}));
     }
+    // Only translate explicit selections and exact saved names. Keep typed drafts
+    // intact through language changes and late loading of the full directory.
+    const display=row=>api.cityLabel?.(row,lang())||row.name;
+    let choice=null,savedName='',writing=false;
+    const value=()=>choice&&choice.text===input.value?choice.row.name:input.value;
+    function show(row,send=false){
+      if(!row)return;
+      choice={row,text:display(row)};
+      input.value=choice.text;
+      if(send){
+        writing=true;
+        try{notify(input);}finally{writing=false;}
+      }
+    }
+    function relabel(){
+      if(choice&&choice.text!==input.value)choice=null;
+      if(choice){
+        if(display(choice.row)!==choice.text)show(choice.row);
+      }else if(savedName&&savedName===input.value){
+        const province=getCountry()==='TR'?api.match(region.value)?.province:null;
+        const found=items.find(row=>row.name===savedName&&(!province||row.province===province));
+        if(found)show(found);
+      }
+    }
     function data(){
       const code=getCountry();
       if(lastCode!==code){
         const token=++request;
-        lastCode=code;items=options(code);
+        if(choice){input.value=value();choice=null;}
+        savedName='';lastCode=code;items=options(code);
         loading=!!code&&typeof api.loadCities==='function';
         if(loading)Promise.resolve().then(()=>api.loadCities(code)).catch(()=>false).then(loaded=>{
           if(token!==request||getCountry()!==code)return;
           loading=false;
-          if(loaded)items=options(code);
+          if(loaded){
+            items=options(code);
+            if(choice)choice.row=items.find(row=>row.name===choice.row.name&&row.province===choice.row.province&&(!choice.row.region||choice.row.region===row.region))||choice.row;
+            relabel();
+          }
           if(wanted)render(browsing,true);
         });
       }
@@ -173,7 +206,7 @@
     function choose(row){
       close();
       if(row.province)setProvince(region,row.province);
-      input.value=row.name;notify(input);close();input.focus({preventScroll:true});
+      show(row,true);close();input.focus({preventScroll:true});
     }
     function render(browse=false,refresh=false){
       const prior=refresh&&index>=0?rows[index]:null,scroll=refresh?list.scrollTop:0;
@@ -187,7 +220,12 @@
         (match&&row.province===match.province||tokens.every(word=>row.key.includes(word))));
       notice.textContent=loading?t('loading'):!rows.length?t('manual'):'';
       if(!rows.length)return;
-      if(query)rows.sort((a,b)=>Number((b.exact||b.key)===query)-Number((a.exact||a.key)===query));
+      if(query){
+        const exact=row=>(row.exact||row.key)===query||norm(display(row))===query;
+        const first=[],rest=[];
+        for(const row of rows)(exact(row)?first:rest).push(row);
+        rows=first.concat(rest);
+      }
       if(prior)index=rows.slice(0,limit).findIndex(row=>row.name===prior.name&&row.region===prior.region&&row.province===prior.province);
       const append=start=>{
         const frag=document.createDocumentFragment();
@@ -196,9 +234,11 @@
           option.id=list.id+'-'+i;option.setAttribute('role','option');option.tabIndex=-1;
           option.append(pin());
           const place=el('span','wf-address-place',option);
-          el('bdi','wf-address-name',place).textContent=row.name;
-          const caption=row.province?(row.region?'':row.province):row.region;
-          if(caption&&caption!==row.name)el('bdi','wf-address-region',place).textContent=caption;
+          const label=display(row);
+          el('bdi','wf-address-name',place).textContent=label;
+          const regionName=api.regionLabel?.(row,lang())??(row.province?(row.region?'':row.province):row.region);
+          const caption=[label!==row.name?row.name:'',regionName!==label?regionName:''].filter(Boolean).join(' · ');
+          if(caption)el('bdi','wf-address-region',place).textContent=caption;
           if(index===i){option.setAttribute('aria-selected','true');input.setAttribute('aria-activedescendant',option.id);}
           option.onclick=()=>choose(row);
         }
@@ -215,12 +255,17 @@
     }
     function infer(){
       if(getCountry()!=='TR'||region.value||!input.value.trim())return;
-      if(input===city&&S.editCoId&&S.companies.find(c=>c.id===S.editCoId)?.city===input.value)return;
-      const text=input.value.trim(),p=api.match(text)||api.district(text);
+      if(input===city&&S.editCoId&&S.companies.find(c=>c.id===S.editCoId)?.city===value())return;
+      const text=value().trim(),p=api.match(text)||api.district(text);
       if(p)setProvince(region,p.province);
     }
-    function sync(){
-      close();data();toggle.hidden=!getCountry();toggle.setAttribute('aria-label',t('browse'));
+    function sync(load=false){
+      close();
+      if(load)choice=null;
+      data();
+      if(load)savedName=input.value;
+      relabel();
+      toggle.hidden=!getCountry();toggle.setAttribute('aria-label',t('browse'));
       const title=t(getCountry()==='TR'?'district':'city');
       input.setAttribute('aria-label',title);list.setAttribute('aria-label',title);
       const label=input===city&&input.closest('.fg').querySelector('label.fl');
@@ -230,7 +275,11 @@
       }
       input.placeholder=getCountry()==='TR'?t('search'):t('type');
     }
-    input.addEventListener('input',()=>input.value.trim()?render():close());
+    input.addEventListener('input',()=>{
+      if(writing)return;
+      choice=null;savedName='';
+      if(input.value.trim())render();else close();
+    });
     input.addEventListener('change',infer);
     input.addEventListener('keydown',e=>{
       if(e.key==='Escape'&&wanted){e.stopPropagation();e.preventDefault();close();return;}
@@ -249,7 +298,11 @@
     list.addEventListener('mousedown',e=>e.preventDefault());
     host.addEventListener('focusout',e=>{if(!host.contains(e.relatedTarget))close();});
     region.addEventListener('change',close);
-    return {sync,close,infer};
+    function detected(point){
+      const row=data().find(r=>r.name===point.district&&r.province===point.province);
+      show(row||{name:point.district,province:point.province},true);close();
+    }
+    return {sync,close,infer,detected,value};
   }
   const customer=suggestions(city,province,()=>isTurkey()?'TR':country.value);
   const tools=el('div','wf-address-tools',city.closest('.fg'));
@@ -274,7 +327,7 @@
       if(generation!==request||!eligible()||!detect.getClientRects().length)return;
       if(point?.country!=='TR'||!api.match(point.province))throw Error('UNAVAILABLE');
       setProvince(province,point.province);
-      if(point.district){city.value=point.district;notify(city);customer.close();}
+      if(point.district)customer.detected(point);
       tools.hidden=false;detect.hidden=true;msg.textContent=t('review');
     }catch{if(generation===request)msg.textContent=t('failed');}
     finally{if(generation===request){delete detect.dataset.locationAction;detect.disabled=false;detect.replaceChildren(pin(),t('locate'));}}
@@ -304,7 +357,7 @@
     nation.onchange=()=>{region.value='';notify(region);sync();companyPhone(nation.value);};
     append.onclick=()=>{
       picker.infer();
-      const value=[input.value.trim(),nation.value==='TR'?region.value:'',nation.value? nation.selectedOptions[0].text.replace(/^\p{Regional_Indicator}{2}\s*/u,''):''];
+      const value=[input.value.trim(),nation.value==='TR'&&region.value?region.selectedOptions[0].text:'',nation.value? nation.selectedOptions[0].text.replace(/^\p{Regional_Indicator}{2}\s*/u,''):''];
       const text=[...new Set(value.filter(Boolean))].join(', ');
       if(!text||address.disabled||address.readOnly)return;
       if(!norm(address.value).endsWith(norm(text))){address.value=[address.value,text].filter(Boolean).join(', ');notify(address);}
@@ -322,8 +375,8 @@
   function refresh(load=false){
     by('coProvinceField').style.display=isTurkey()?'flex':'none';
     customerPhone(isTurkey()?'TR':country.value,load===true);
-    provinceMenu(province);customer.sync();changed();company?.();
+    provinceMenu(province);customer.sync(load===true);changed();company?.();
   }
-  window.WFTurkeyAddress=Object.freeze({refresh,resetCompany,infer:customer.infer,phoneValue});
+  window.WFTurkeyAddress=Object.freeze({refresh,resetCompany,infer:customer.infer,cityValue:customer.value,phoneValue});
   refresh();
 })();

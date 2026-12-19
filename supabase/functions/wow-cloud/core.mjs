@@ -5,7 +5,7 @@ import {derivePushEvents} from './push-events.mjs';
 import {normalizeSubscription,normalizeDevice,normalizeLanguage,digest,validatePushEndpoint,isUnifiedEndpoint,normalizeFcmSubscription,fcmToken} from './push-security.mjs';
 const STORES = new Set(['companies','products','invoices','payments','settings','media']);
 const ACTIONS = new Set(['auth.ownerApprovalStatus','auth.enrollOwner','auth.signIn','auth.refresh','auth.signOut','session.snapshot','session.touch',
-  'accounts.create','accounts.update','accounts.status','accounts.restore','accounts.setPassword','accounts.changePassword',
+  'accounts.create','accounts.purgeEmployee','accounts.update','accounts.status','accounts.restore','accounts.setPassword','accounts.changePassword',
   'accounts.revokeSessions','permissions.assert','activity.record','sync.pull','sync.push','sync.inspect','media.upload','media.download',
   'push.config','push.subscribe','push.unsubscribe','push.test']);
 const PUBLIC_ACTIONS = new Set(['auth.ownerApprovalStatus','auth.enrollOwner','auth.signIn','auth.refresh']);
@@ -434,6 +434,7 @@ export function createHandler(deps) {
     // New app.<manifest-id>.* handlers and cross-module operations use a trusted server namespace.
     const application=appAction.exec(action)?.[1];
     const feature=application||(
+      action==='accounts.purgeEmployee'?'management':
       /^assistant\.bot/.test(action)?'chat':
       /^(gallery\.share\.|orderSms\.)/.test(action)?'showroom':
       /^(cad\.|chat\.production\.)/.test(action)||action==='chat.send'&&own(body,'productionRef')?'accounting':
@@ -588,12 +589,36 @@ export function createHandler(deps) {
     requireValue(account.role==='owner','ACCESS_DENIED',403);
     if(action==='accounts.create') {
       const profile=normalizeProfile(body.payload,policy),pass=password(body.payload?.password),email=crypto.randomUUID()+'@wow.invalid';
+      // Archived accounts still reserve their login until an explicit purge.
+      // The database unique constraint remains authoritative for concurrent saves.
+      requireValue(!state.identity.accounts?.some(row=>row.username===profile.username),'USERNAME_TAKEN',409);
       const created=await auth.createUser({email,password:pass,email_confirm:true,user_metadata:{wow:true}});
       requireValue(typeof created?.id==='string'&&!!created.id,'SERVICE_UNAVAILABLE',503);
       try{return {ok:true,...await rpc('accounts.create',{...actor,profile,authUserId:created.id,email,expectedRevision:body.expectedRevision,expectedSessionVersion:account.sessionVersion})};}
       catch(error){try{await auth.deleteUser(created.id);}catch(_){}throw error;}
     }
     requireValue(typeof body.accountId==='string','INVALID_ACCOUNT');
+    if(action==='accounts.purgeEmployee') {
+      requireValue(account.id===actor.userId&&account.status==='active'&&Number.isSafeInteger(account.sessionVersion)&&
+        account.sessionVersion>0&&actor.userId!==body.accountId,'ACCESS_DENIED',403);
+      requireValue(Object.keys(body).every(key=>['action','accountId','confirmed','confirmUsername','expectedRevision'].includes(key))&&
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.accountId),'INVALID_REQUEST');
+      requireValue(Number.isSafeInteger(body.expectedRevision)&&body.expectedRevision>=0&&
+        state.identity.revision===body.expectedRevision,'IDENTITY_CONFLICT',409);
+      const target=state.identity.accounts.find(row=>row.id===body.accountId);
+      requireValue(!!target,'ACCOUNT_NOT_FOUND',404);
+      requireValue(['manager','sales','carpentry','assembly','warehouse','custom'].includes(target.role),'ACCESS_DENIED',403);
+      requireValue(body.confirmed===true&&typeof body.confirmUsername==='string'&&body.confirmUsername.length>0&&
+        body.confirmUsername===target.username,'CONFIRMATION_REQUIRED',403);
+      const result=await rpc(action,{...actor,accountId:target.id,confirmed:true,confirmUsername:body.confirmUsername,
+        expectedRevision:body.expectedRevision,expectedSessionVersion:account.sessionVersion});
+      requireValue(!!state.workspaceId&&result?.workspaceId===state.workspaceId&&result.identity?.currentAccount?.id===actor.userId&&
+        Number.isSafeInteger(result.identity.revision)&&result.identity.revision>body.expectedRevision&&
+        Array.isArray(result.identity.accounts)&&result.identity.accounts.some(row=>row.id===actor.userId&&row.role==='owner')&&
+        !result.identity.accounts.some(row=>row.id===target.id),
+        'EMPLOYEE_PURGE_UNCONFIRMED',503);
+      return {ok:true,workspaceId:result.workspaceId,identity:result.identity};
+    }
     if(action==='accounts.update') {
       const target=state.identity.accounts.find(row=>row.id===body.accountId);requireValue(!!target,'ACCOUNT_NOT_FOUND',404);
       requireValue(plain(body.payload)&&Object.keys(body.payload).every(key=>['name','username','role','permissions','department','note','expiresAt'].includes(key)),'INVALID_CHANGE');

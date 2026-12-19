@@ -16,10 +16,37 @@
     'تونجلي','شانلي أورفا|أورفا','أوشاك','وان|فان','يوزغات','زونغولداك','أكسراي','بايبورت','كارامان|قرمان','كرك قلعة',
     'باتمان','شرناق','بارتين','أردهان','إغدير','يالوفا','كارابوك','كيليس|كلس','عثمانية|أوسمانية','دوزجه|دوزجة'
   ];
+  // GeoNames cities500, admin1 and alternateNamesV2 (https://www.geonames.org/),
+  // CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Adapted, grouped by
+  // country and supplemented with common local spellings. Names never serve as HTML.
+  const russian='Адана|Адыяман|Афьонкарахисар|Агры|Амасья|Анкара|Анталия|Артвин|Айдын|Балыкесир|Биледжик|Бингёл|Битлис|Болу|Бурдур|Бурса|Чанаккале|Чанкыры|Чорум|Денизли|Диярбакыр|Эдирне|Элязыг|Эрзинджан|Эрзурум|Эскишехир|Газиантеп|Гиресун|Гюмюшхане|Хаккяри|Хатай|Ыспарта|Мерсин|Стамбул|Измир|Карс|Кастамону|Кайсери|Кыркларели|Кыршехир|Коджаэли|Конья|Кютахья|Малатья|Маниса|Кахраманмараш|Мардин|Мугла|Муш|Невшехир|Нигде|Орду|Ризе|Сакарья|Самсун|Сиирт|Синоп|Сивас|Текирдаг|Токат|Трабзон|Тунджели|Шанлыурфа|Ушак|Ван|Йозгат|Зонгулдак|Аксарай|Байбурт|Караман|Кырыккале|Батман|Ширнак|Бартын|Ардахан|Ыгдыр|Ялова|Карабюк|Килис|Османие|Дюздже'.split('|');
+  const districtNames=new Map(Object.entries({
+    Merkez:'المركز|Центр||Centre|Center',Kadıköy:'كاديكوي|Кадыкёй',Fatih:'الفاتح|Фатих',Çankaya:'تشانكايا|Чанкая',İnegöl:'إينغول|Инегёль',
+    Üsküdar:'أسكدار|Ускюдар',Beşiktaş:'بشكتاش|Бешикташ',Şişli:'شيشلي|Шишли',Beyoğlu:'بي أوغلو|Бейоглу',Esenyurt:'إسنيورت|Эсеньюрт',
+    Başakşehir:'باشاك شهير|Башакшехир',Beylikdüzü:'بيليك دوزو|Бейликдюзю',Bağcılar:'باغجلار|Багджылар',Avcılar:'أفجلار|Авджылар',
+    Bahçelievler:'بهتشلي إيفلر|Бахчелиэвлер',Küçükçekmece:'كوتشوك تشكمجه|Кючюкчекмедже',Pendik:'بنديك|Пендик',Ümraniye:'عمرانية|Умрание',
+    Zeytinburnu:'زيتون بورنو|Зейтинбурну',Esenler:'أسنلر|Эсенлер',Sultanbeyli:'سلطان بيلي|Султанбейли',Kartal:'كارتال|Картал',
+    Osmangazi:'عثمان غازي|Османгази',Nilüfer:'نيلوفر|Нилюфер',Yıldırım:'يلدريم|Йылдырым',Kestel:'كستل|Кестель',Gemlik:'غيمليك|Гемлик',
+    Mudanya:'مودانيا|Муданья',Şahinbey:'شاهين بيه|Шахинбей',Şehitkamil:'شهيد كامل|Шехиткамиль',Antakya:'أنطاكيا|Антакья',
+    İskenderun:'إسكندرون|Искендерун',Alanya:'ألانيا|Аланья',Bodrum:'بودروم|Бодрум',Marmaris:'مرمريس|Мармарис',İzmit:'إزميت|Измит',
+    Adapazarı:'آدابازاري|Адапазары',Keçiören:'كيتشي أورن|Кечиорен',Mamak:'ماماك|Мамак',Yenimahalle:'يني محلة|Енимахалле'
+  }));
+  const locales=['ar','ru','tr','fr','en'];
+  const language=lang=>(lang||root.document?.documentElement?.lang||'en').split('-')[0].toLowerCase();
+  function localized(name,labels,lang){
+    return labels?.split('|')[locales.indexOf(language(lang))]||name;
+  }
+  const provinceNames=new Map();
+  const provinceLabel=(name,lang)=>localized(name,provinceNames.get(name),lang);
+  const districtLabel=(name,lang)=>localized(name,districtNames.get(name),lang);
+  const cityLabel=(row,lang)=>row.province&&row.region===true?provinceLabel(row.name,lang):localized(row.name,row.labels,lang);
+  const regionLabel=(row,lang)=>row.province?(row.region?'':provinceLabel(row.province,lang)):localized(row.region||'',row.regionLabels,lang);
   const regions=new Map(),districts=new Map();
   const rows=data.provinces.map(([province,latitude,longitude,points],i)=>{
     const row=Object.freeze({province,latitude,longitude,districts:Object.freeze(points.map(p=>p[0]))});
-    for(const name of [province,String(i+1),String(i+1).padStart(2,'0'),...aliases[i].split('|')])regions.set(normalize(name),row);
+    const latin=province==='İstanbul'?'Istanbul':province==='İzmir'?'Izmir':'';
+    provinceNames.set(province,[aliases[i].split('|')[0],russian[i],'',latin,latin].join('|'));
+    for(const name of [province,russian[i],String(i+1),String(i+1).padStart(2,'0'),...aliases[i].split('|')])regions.set(normalize(name),row);
     for(const [district,lat,lon] of points){
       const key=normalize(district);
       if(!districts.has(key))districts.set(key,[]);
@@ -78,38 +105,48 @@
   }
   const codeOf=code=>String(code||'').toUpperCase().trim();
   const dial=code=>/^[A-Z]{2}$/.test(codeOf(code))?data.dial[codeOf(code)]||'':'';
-  const cities=code=>codeOf(code)==='TR'?rows.map(p=>p.province):data.countries[codeOf(code)]?.split('|')||[];
+  const initial=code=>data.countries[codeOf(code)]?.split('\n')||[];
+  const cities=code=>codeOf(code)==='TR'?rows.map(p=>p.province):initial(code).map(line=>line.split('|',1)[0]);
   const supported=new Set(Object.keys(data.countries).concat(['TR','IO','TK']));
   const countries=()=>Array.from(supported);
   const expanded=new Map(),inflight=new Map();
   const local=rows.flatMap((p,i)=>[p.province,...p.districts].map((name,index)=>({
     name,province:p.province,exact:normalize(name),region:index===0,
-    key:normalize(name)+' '+normalize(p.province)+' '+normalize(aliases[i])
+    labels:index===0?provinceNames.get(name):districtNames.get(name),
+    key:[name,p.province,aliases[i],russian[i],districtNames.get(name)].map(normalize).join(' ')
   })));
   function cityOptions(raw){
     const code=codeOf(raw);
     if(expanded.has(code))return expanded.get(code);
-    return code==='TR'?local:cities(code).map(name=>({name,key:normalize(name)}));
+    return code==='TR'?local:initial(code).map(line=>{
+      const [name,...labels]=line.split('|');
+      return {name,labels:labels.slice(0,5).join('|'),key:normalize(line),exact:normalize(name)};
+    });
   }
   async function expand(code){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),14000);
     try{
-      const response=await root.fetch('/data/cities/'+code+'.json?v=771',{credentials:'omit',redirect:'error',signal:controller.signal});
+      const response=await root.fetch('/data/cities/'+code+'.json?v=772',{credentials:'omit',redirect:'error',signal:controller.signal});
       if(!response.ok)return false;
-      const [id,areas,places]=await response.json();
+      const [id,areas,places,areaLabels=[]]=await response.json();
       if(code!==id||!Array.isArray(areas)||!Array.isArray(places)||!places.length)return false;
       const tr=code==='TR',result=tr?local.slice():[];
       const provinces=tr?areas.map(a=>match(a.replace(/ Province$/,''))):[];
-      const taken=new Set(result.map(item=>item.exact+'|'+item.province));
+      const taken=new Map(result.map((item,n)=>[item.exact+'|'+item.province,n]));
+      const areaKeys=areas.map((a,n)=>normalize(a)+' '+normalize(areaLabels[n]));
       for(let i=0;i<places.length;i++){
         if(i&&i%900===0)await new Promise(done=>setTimeout(done,0));
-        const [name,area,aliases]=places[i],exact=normalize(name);
+        const [name,area,aliases,labels]=places[i],exact=normalize(name);
         const province=provinces[area]?.province;
-        if(tr&&(!province||taken.has(exact+'|'+province)))continue;
+        if(tr&&!province)continue;
         const region=tr?false:areas[area]||'';
-        const key=exact+' '+normalize(aliases)+' '+normalize(province||region);
-        result.push({name,key,exact,region,province});
+        const key=exact+' '+normalize(aliases)+' '+normalize(labels)+' '+areaKeys[area];
+        const n=tr?taken.get(exact+'|'+province):undefined;
+        if(n!==undefined){
+          const base=result[n];
+          result[n]={...base,key:base.key+' '+key,labels:base.labels||labels};
+        }else result.push({name,key,exact,region,province,labels,regionLabels:areaLabels[area]});
       }
       if(expanded.size>=4)expanded.delete(expanded.keys().next().value);
       expanded.set(code,result);return true;
@@ -122,7 +159,7 @@
     if(!inflight.has(code))inflight.set(code,expand(code).finally(()=>inflight.delete(code)));
     return inflight.get(code);
   }
-  root.WFTurkeyCities=Object.freeze({list:()=>rows,normalize,match,district,findAt,locate,countries,dial,cities,cityOptions,loadCities});
+  root.WFTurkeyCities=Object.freeze({list:()=>rows,normalize,match,district,findAt,locate,countries,dial,cities,cityOptions,loadCities,cityLabel,regionLabel,provinceLabel,districtLabel});
   // Use the original localized choices first and fill missing destinations in the same picker.
   if(typeof WORLD_COUNTRIES!=='undefined'&&Array.isArray(WORLD_COUNTRIES)&&typeof Intl.DisplayNames==='function'){
     const present=new Set(WORLD_COUNTRIES.map(c=>c.val));

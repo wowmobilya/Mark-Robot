@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 24,
-  "versionName": "1.0.23",
-  "sha256": "31707c3d3d00896729fccbd5eb3aeaf2970796b70e0ed50f65efc18d0ecec1e2",
+  "versionCode": 25,
+  "versionName": "1.0.24",
+  "sha256": "2007226e9cc6c121781162fb3f7c9e4d100cc08bf001e2ca4012ca971086da37",
   "size": 3735995,
   "notes": {
-    "en": "Open or install apps from Company apps. Share one WOW invitation, check employee access and find permissions by name.",
-    "ar": "افتح البرامج أو نزّلها من «تطبيقات الشركة». شارك دعوة واو واحدة، وراجع حساب الموظف وأجهزته، وابحث عن الصلاحيات بالاسم.",
-    "tr": "Şirket uygulamalarından açın veya yükleyin. Tek WOW daveti paylaşın, çalışan erişimini denetleyin ve izinleri arayın.",
-    "fr": "Ouvrez ou installez les applications de l’entreprise. Partagez une invitation WOW, vérifiez les accès et recherchez les droits.",
-    "ru": "Открывайте и устанавливайте приложения компании. Делитесь одним приглашением WOW, проверяйте доступ сотрудников и находите разрешения по названию."
+    "en": "Save an employee and return to the team. Resolve a taken login. Owners can permanently remove a specific login in two steps, with an explicit acknowledgement. Work and payment history stays.",
+    "ar": "العودة للفريق بعد حفظ الموظف مع اقتراح بديل لاسم الدخول المحجوز. لصاحب الشركة حذف حساب محدد نهائيًا بتأكيدين وإقرار بالمسؤولية. تبقى سجلات العمل والدفعات.",
+    "tr": "Çalışanı kaydedip ekibe dönün. Dolu kullanıcı adları için öneri alın. Şirket sahibi hesabı iki onayla kalıcı olarak silebilir. İş ve ödeme geçmişi korunur.",
+    "fr": "Retour à l’équipe après enregistrement et proposition d’identifiant disponible. Seul le propriétaire peut supprimer définitivement le compte après deux confirmations. Les activités et paiements restent.",
+    "ru": "Возврат к команде после сохранения и подсказка при занятом логине. Владелец может удалить конкретный логин навсегда с двойным подтверждением. Работы и платежи сохраняются."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-24.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-25.apk"
 }

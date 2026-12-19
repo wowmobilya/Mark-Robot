@@ -21,7 +21,7 @@
   function actionApps(action,payload){
     if(action.startsWith('workerPiecework.'))return [payload?.app];
     if(action==='workerRewards.guide')return ['chat'];
-    if(['chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
+    if(['accounts.purgeEmployee','chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
     if(action.startsWith('app.')){
       const id=action.length<=80&&/^app\.([a-z][a-z0-9-]{0,39})\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/.exec(action)?.[1];
       return [id];
@@ -704,7 +704,7 @@
           for(const k of ['requestId','caption','category'])content.append(k,payload[k]||'');
           content.append('file',payload.file,'status');
         }else content=JSON.stringify({...payload,action});
-        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
@@ -851,6 +851,7 @@
       const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
       assertNotCancelled();
       expire();const expected=generation;
+      if(action==='accounts.purgeEmployee'&&options.purge!==purgeIntent)throw failure('CONFIRMATION_REQUIRED',403);
       if(action==='team.redeem'||action==='team.issue'&&(options.authenticated===false||!uuid(payload?.accountId)||Object.keys(payload).length!==1))
         throw failure('ACCESS_DENIED',403);
       if(options.authenticated===false){
@@ -915,7 +916,7 @@
       try{
         try{return await send(firstToken);}catch(error){
           assertNotCancelled();
-          if(error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
+          if(action==='accounts.purgeEmployee'||error?.local||error?.code!=='SESSION_EXPIRED'||!memberTag)throw error;
           checkGeneration(expected);
           if(session.access_token===firstToken)await refreshLive(expected,true);
           checkGeneration(expected);await authorize();
@@ -1206,8 +1207,53 @@
     async function refresh(){
       await ready;expire();if(!session)return ownerEntry?recoverOwner():mode==='local'?recoverLinkedOwner():recoverMember();
       const expected=generation,touched=pendingActivity;pendingActivity=false;
-      try{const value=adopt(await request(touched?'session.touch':'session.snapshot'),expected);if(touched)saveMemberActivity();enrollCopies();return value;}
+      try{const value=adopt(await request(touched?'session.touch':'session.snapshot'),expected);if(touched)saveMemberActivity();unconfirmedGeneration=-1;enrollCopies();return value;}
       catch(error){if(expected===generation){if(touched)pendingActivity=true;if(terminalAuth(error))invalidateSession(error.code);}throw error;}
+    }
+    const purgeIntent=Symbol('purgeEmployee');
+    let purging=false,unconfirmedGeneration=-1;
+    async function purgeEmployee(accountId,confirmUsername,expectedRevision){
+      const expected=generation;
+      function checkTarget(){
+        checkGeneration(expected);
+        const account=identity.currentAccount,target=identity.accounts?.find(row=>row.id===accountId);
+        if(!session||expected===signingOutGeneration||account?.role!=='owner'||account.status!=='active'||
+          !uuid(accountId)||accountId===account.id||!['manager','sales','carpentry','assembly','warehouse','custom'].includes(target?.role))
+          throw failure('ACCESS_DENIED',403);
+        if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision!==identity.revision)
+          throw failure('IDENTITY_CONFLICT',409);
+        if(!confirmUsername||typeof confirmUsername!=='string'||target.username!==confirmUsername)
+          throw failure('CONFIRMATION_REQUIRED',403);
+      }
+      const verified=state=>state?.currentAccount?.role==='owner'&&Number.isSafeInteger(state.revision)&&state.revision>expectedRevision&&
+        Array.isArray(state.accounts)&&state.accounts.some(row=>row?.id===state.currentAccount.id&&row.role==='owner')&&
+        state.accounts.every(row=>row?.id&&row.id!==accountId);
+      if(purging)throw failure('CONFLICT',409);
+      checkTarget();
+      if(unconfirmedGeneration===expected)throw failure('EMPLOYEE_PURGE_UNCONFIRMED',503);
+      purging=true;
+      try{
+        let dispatched=false;
+        const result=await request('accounts.purgeEmployee',{accountId,confirmed:true,confirmUsername,expectedRevision},
+          {purge:purgeIntent,assertAuthorized:()=>{
+            if(expected===signingOutGeneration)throw failure('AUTH_REQUIRED',401);
+            if(!dispatched){checkTarget();dispatched=true;}
+          }});
+        if(!verified(result.identity))throw failure('EMPLOYEE_PURGE_UNCONFIRMED',503);
+        const state=adopt(result,expected);
+        if(!verified(state))throw failure('EMPLOYEE_PURGE_UNCONFIRMED',503);
+        return state;
+      }catch(error){
+        if(expected!==generation||error.code==='EMPLOYEE_AUTH_UNAVAILABLE'||!temporary(error))throw error;
+        // The receipt may have been lost after commit. Only read back the owner
+        // identity. Never reissue the deletion or infer success from a local copy.
+        unconfirmedGeneration=expected;
+        let state;
+        try{state=await refresh();}catch{throw failure('EMPLOYEE_PURGE_UNCONFIRMED',503);}
+        checkGeneration(expected);
+        if(state.authenticated&&verified(state))return state;
+        throw failure('EMPLOYEE_PURGE_UNCONFIRMED',503);
+      }finally{purging=false;}
     }
     async function command(action,payload={},allowEpochChange=false){
       const expected=generation;
@@ -1355,6 +1401,7 @@
       customerRegister:input=>customerAuth('auth.customerRegister',input),
       customerRecover:input=>customerAuth('auth.customerRecover',input),
       customerVerify:input=>customerAuth('auth.customerVerify',input),
+      purgeEmployee,
       createAccount:payload=>command('accounts.create',{payload}),
       updateAccount:(accountId,payload)=>command('accounts.update',{accountId,payload,expectedRevision:identity.revision}),
       setStatus:(accountId,status,reason='')=>command('accounts.status',{accountId,status,reason,expectedRevision:identity.revision}),

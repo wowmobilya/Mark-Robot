@@ -21,6 +21,7 @@ final class DocumentShare {
     private final Activity activity;
     private final BusinessOwnerLogin owner;
     private int generation;
+    private boolean printing;
     private String grant, scope;
     private long deadline;
 
@@ -37,7 +38,7 @@ final class DocumentShare {
 
     void begin(Object argument, MethodChannel.Result result) {
         invalidate();
-        if (!"payments.export".equals(argument) && !"invoices.export".equals(argument)) {
+        if (printing || !(argument instanceof String)) {
             result.success(false);
             return;
         }
@@ -79,6 +80,23 @@ final class DocumentShare {
                 WowDownloads.Item item = WowDownloads.identify((String)name, "", bytes, Math.min(65536,bytes.length));
                 if (item == null || !(item.name.endsWith(".pdf") || item.name.endsWith(".xlsx")))
                     throw new IOException();
+                // The one-use grant determines the operation. A print permission
+                // must never allow sharing a file outside the system print UI.
+                if (WowDownloads.printGrant(key)) {
+                    if (!item.name.endsWith(".pdf")) throw new IOException();
+                    PdfPrint adapter = PdfPrint.prepare(activity.getCacheDir(), item.name, bytes,
+                            () -> printing = false);
+                    activity.runOnUiThread(() -> WowDownloads.captureShare(activity, view, key, false, current -> {
+                        if (printing || id != generation || !expected.equals(current)
+                                || view != owner.downloadView() || SystemClock.elapsedRealtime() > deadline) {
+                            result.success(false);
+                            return;
+                        }
+                        printing = adapter.open(activity);
+                        result.success(printing);
+                    }));
+                    return;
+                }
                 File directory = new File(new File(activity.getCacheDir(),"wow-share"), UUID.randomUUID().toString());
                 if (!directory.mkdirs()) throw new IOException();
                 file = new File(directory,item.name);

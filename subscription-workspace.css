@@ -613,6 +613,24 @@ html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
   #wfSubscriptionDialog .wf-sub-slot:has(.wf-account-detail-head) {scroll-padding-block-start:8rem}
 }
 
+#wfSubscriptionDialog .wf-staff-receipt {
+  grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;
+  border:1px solid color-mix(in srgb,var(--sub-accent) 48%,var(--border));border-radius:18px;
+  background:color-mix(in srgb,var(--sub-accent) 9%,var(--card));padding:12px;min-width:0
+}
+#wfSubscriptionDialog .wf-staff-receipt > .wf-sub-icon {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:white;background:#087966}
+#wfSubscriptionDialog .wf-staff-receipt [role=status] {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;overflow-wrap:anywhere}
+#wfSubscriptionDialog .wf-staff-receipt strong {flex:1 0 100%;color:var(--sub-ink);font-size:.91rem}
+#wfSubscriptionDialog .wf-staff-login {color:var(--text2);direction:ltr;font-size:.87rem}
+#wfSubscriptionDialog .wf-staff-next {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+#wfSubscriptionDialog .wf-staff-next .wf-sub-button {min-inline-size:0;min-height:44px;flex:1 1 125px;padding:8px;justify-content:center;gap:6px;overflow-wrap:anywhere}
+#wfSubscriptionDialog .wf-staff-next [data-command=inviteEmployee] {background:var(--sub-accent);color:white}
+#wfSubscriptionDialog .wf-staff-next .wf-sub-icon {color:inherit}
+#wfSubscriptionDialog .wf-account-detail-buttons:has(#wfArchivedPurge) {display:flex;flex-wrap:wrap;max-width:100%}
+#wfSubscriptionDialog .wf-account-detail-head:has(#wfArchivedPurge) {position:static;flex-wrap:wrap}
+@media(max-height:480px){
+  #wfSubscriptionDialog .wf-accounts > :is(.wf-account-editor-head,.wf-account-detail-head) {position:static}
+}
 /* Task groups keep the original controls mounted, including unsaved inputs. */
 #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;

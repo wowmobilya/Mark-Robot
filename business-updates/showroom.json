@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.62",
-  "versionCode": 63,
-  "sha256": "575ff246e40bc2372c8c2f942582247b6705cd14e9f5b0b069f07784e9b4e2cf",
-  "size": 96849121,
-  "url": "/business-updates/releases/mark-showroom-63.apk",
+  "versionName": "1.0.63",
+  "versionCode": 64,
+  "sha256": "f019038baddcb70cab1f551a11efb78903c81ba85259becf55e8e06e876ed28b",
+  "size": 97944481,
+  "url": "/business-updates/releases/mark-showroom-64.apk",
   "channel": "test",
   "notes": {
-    "en": "Use the same WOW invitation. Find customers by category, choose cities in Türkiye or abroad, and invoice a walk-in. Chat stays connected in its own app.",
-    "ar": "استخدم دعوة واو نفسها. ميّز فئة الزبون واختر مدينته في تركيا أو الخارج وسجّل فاتورة «زبون عابر». يبقى الشات متصلًا من تطبيقه.",
-    "tr": "Aynı WOW davetini kullanın. Müşterileri kategoriye göre bulun, yurt içi veya dışı şehir seçin ve geçici müşteriye fatura kesin. Sohbet ayrı uygulamada bağlı kalır.",
-    "fr": "Utilisez la même invitation WOW. Filtrez par catégorie, choisissez une ville en Turquie ou ailleurs et facturez un client de passage. Chat reste connecté dans son application.",
-    "ru": "То же приглашение WOW. Категории клиентов, города Турции и других стран, счета для разовых покупателей. Чат подключён через своё приложение."
+    "en": "Print proformas and statement PDFs. Choose country and city from two letters on each walk-in invoice. Statement settings now group layout, language and signatures.",
+    "ar": "طباعة البروفورما وملفات كشف الحساب. اكتب حرفين لاختيار الدولة والمدينة لكل فاتورة زبون عابر. تجد القالب واللغة والتوقيعات في إعدادات الكشف.",
+    "tr": "Proforma ve PDF ekstrelerini yazdırın. Geçici müşterinin ülke ve şehrini iki harfle bulun. Ekstre ayarlarında şablon, dil ve imzalar bir arada.",
+    "fr": "Impression des pro forma et relevés PDF. Recherchez le pays et la ville en deux lettres par facture. Modèle, langue et signatures regroupés.",
+    "ru": "Печать проформ и выписок PDF. Страна и город разового покупателя по двум буквам. Шаблон, язык и подписи в настройках выписки."
   }
 }
