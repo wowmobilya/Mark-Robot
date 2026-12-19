@@ -3,3 +3,24 @@
 .wf-app-dialog p{margin:0 0 1.35rem;white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;font-weight:600}
 .wf-app-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.65rem}
 .wf-app-dialog-actions button{min-block-size:44px;min-inline-size:5.5rem}
+/* Keep both choices in reach while the message scrolls. A branded sign-out
+   has its own portrait, header and layout. */
+dialog.wf-app-dialog[open]:not(.wow-sign-out){
+  display:flex;flex-direction:column;padding:clamp(14px,4vw,22px);
+  inline-size:min(28rem,calc(100% - 24px));max-block-size:calc(100dvh - 24px);
+  overscroll-behavior:contain
+}
+dialog.wf-app-dialog:not(.wow-sign-out)>p{
+  min-block-size:min(2.1em,16dvh);overflow:auto;overscroll-behavior:contain;
+  margin-block-end:clamp(10px,2.4vh,20px);scrollbar-gutter:stable
+}
+dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions{
+  flex:none;align-items:stretch;gap:10px
+}
+dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions>button{
+  min-inline-size:min(100%,5.5rem);max-inline-size:100%;min-block-size:46px;
+  block-size:auto;white-space:normal;line-height:1.35;padding:10px 12px;touch-action:manipulation
+}
+@media (max-width:480px){
+  dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions>button{flex:1 1 auto}
+}

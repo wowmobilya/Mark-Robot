@@ -242,12 +242,19 @@
       mouth.setAttribute('d',poses[next]||poses.idle);
       stateMessage.textContent=msg[next]||msg.idle;
     }
-    async function check(){
+    // Retry only the public health GET after a network handover. Never replay a sign-in.
+    let retryTimer;
+    function stopProbe(){
+      clearTimeout(retryTimer);
+      const last=controller;controller=null;last?.abort();
+    }
+    async function check(retry=false){
       if(disposed||pending||!hero.isConnected)return;
+      stopProbe();
       const url=healthUrl(endpoint);
       if(!url){change('unverified');return;}
       if(navigator.onLine===false){change('unreachable');return;}
-      controller?.abort();controller=new AbortController();const current=controller;
+      controller=new AbortController();const current=controller;
       change('checking');
       const timeout=setTimeout(()=>current.abort(),7500);
       try{
@@ -257,14 +264,22 @@
         if(data?.service!=='mark-robot')change('unverified');
         else if(response.ok&&data.ok===true)change('ready');
         else change(response.status>=500&&data.ok===false?'unavailable':'unverified');
-      }catch{if(!disposed&&!pending&&controller===current)change('unreachable');}
+      }catch{
+        if(disposed||pending||controller!==current)return;
+        change('unreachable');
+        if(!retry&&navigator.onLine!==false){
+          retryTimer=setTimeout(()=>{
+            if(controller===current&&phase==='unreachable'&&!document.hidden)void check(true);
+          },1250);
+        }
+      }
       finally{clearTimeout(timeout);}
     }
     const observer=new MutationObserver(()=>{
       if(disposed||!hero.isConnected)return;
       const working=form?.querySelector('button[type="submit"]')?.disabled===true;
       if(working){
-        if(!pending){pending=true;controller?.abort();}
+        if(!pending){pending=true;stopProbe();}
         change('verifying');
       }else if(pending){
         pending=false;
@@ -276,11 +291,14 @@
     });
     if(form)observer.observe(form,{attributes:true,subtree:true,attributeFilter:['disabled','aria-busy']});
     if(feedback)observer.observe(feedback,{childList:true,characterData:true,subtree:true});
-    const online=()=>{if(!pending)void check();},offline=()=>{controller?.abort();change('unreachable');};
+    const online=()=>{if(!pending)void check();},offline=()=>{stopProbe();if(!pending)change('unreachable');};
+    const resume=()=>{if(!document.hidden&&phase==='unreachable'&&navigator.onLine!==false)void check(true);};
+    document.addEventListener('visibilitychange',resume);
     window.addEventListener('online',online);window.addEventListener('offline',offline);
     void check();
     return {setPhase:change,dispose(){
-      disposed=true;controller?.abort();observer.disconnect();
+      disposed=true;stopProbe();observer.disconnect();
+      document.removeEventListener('visibilitychange',resume);
       removePhoneSetup?.();
       window.removeEventListener('online',online);window.removeEventListener('offline',offline);
       hero.remove();languageButton?.remove();

@@ -24,7 +24,10 @@ class BusinessHistorySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = look.reduced || MediaQuery.disableAnimationsOf(context);
-    final largeText = MediaQuery.textScalerOf(context).scale(17) > 24;
+    final scale = MediaQuery.textScalerOf(context).scale(17) / 17;
+    final compact =
+        MediaQuery.sizeOf(context).width < 392 * scale || scale > 1.4;
+    final heading = Text(_heading, style: look.type(17, 720));
     final close = look._pick(const [
       'إغلاق',
       'Close',
@@ -57,7 +60,7 @@ class BusinessHistorySheet extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          if (!largeText) ...[
+                          if (!compact) ...[
                             look.logo(46),
                             const SizedBox(width: 10),
                           ],
@@ -65,12 +68,24 @@ class BusinessHistorySheet extends StatelessWidget {
                             child: Semantics(
                               header: true,
                               namesRoute: true,
-                              child: Text(
-                                _heading,
-                                style: look.type(17, 720),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              // Reserve space for the list and keep Close reachable.
+                              // The full title and count remain readable at large scales.
+                              child:
+                                  scale > 1.4 ||
+                                      (compact &&
+                                          MediaQuery.sizeOf(context).height <
+                                              420)
+                                  ? ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxHeight:
+                                            MediaQuery.sizeOf(context).height *
+                                            .58,
+                                      ),
+                                      child: SingleChildScrollView(
+                                        child: heading,
+                                      ),
+                                    )
+                                  : heading,
                             ),
                           ),
                           IconButton(

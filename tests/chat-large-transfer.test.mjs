@@ -166,3 +166,50 @@ test('confirmed non-disappearing outgoing file opens from its own encrypted part
   assert.equal(sha(new Uint8Array(await local.arrayBuffer())),sha(new Uint8Array(await body.largeFile.arrayBuffer())));
   assert.deepEqual(f.opens,[]);again.engine.dispose();
 });
+
+test('export verifies each pull, including deletion mid-part, overlapping reads and abort',async t=>{
+  const {f,p,run,m}=await posted({keep:true});
+  t.after(()=>run.engine.dispose());
+  f.online(false);
+  const api=run.api.localChatMedia, source=await api.prepareLargeExport(m,p);
+  assert.equal(source.size,m.asset.bytes);
+  assert.equal(await api.prepareLargeExport({...m,expiresAt:new Date(Date.now()+10000).toISOString()},p),null);
+  const a=new AbortController(),b=new AbortController(),n=262144;
+  for(const [i,j] of [[1,n],[0,0],[0,n+1],[-1,1]])await assert.rejects(source.read(i,j,a.signal),{code:'INVALID_REQUEST'});
+  const read=source.read(0,n,a.signal);
+  await assert.rejects(source.read(0,n,a.signal),{code:'INVALID_REQUEST'});
+  assert.equal((await read).size,n);
+  await assert.rejects(source.read(n,n,b.signal),{code:'INVALID_REQUEST'});
+  a.abort();await assert.rejects(source.read(n,n,a.signal),{name:'AbortError'});
+  assert.equal((await source.read(0,n,b.signal)).size,n);
+  f.online(true);f.advance();await run.api.request('chat.feed',p,{refresh:true});
+  assert.equal((await source.read(n,n,b.signal)).size,n);
+  f.remove();f.advance();await run.api.request('chat.feed',p,{refresh:true});f.online(false);
+  await assert.rejects(source.read(2*n,n,b.signal),{code:'ACCESS_DENIED'});
+  assert.deepEqual(f.opens,[]);
+});
+
+test('low space resume keeps the whole transfer, including cached middle parts',async t=>{
+  const opt={}, {f,p,run,m}=await posted(opt),api=run.api.localChatMedia,ctrl=new AbortController();
+  t.after(()=>run.engine.dispose());
+  await assert.rejects(api.cacheLarge(m,p,{signal:ctrl.signal,onProgress:x=>{if(x>=3*chunk)ctrl.abort();}}),{name:'AbortError'});
+  const db=await run.db.open();
+  function all(name){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(name,'readonly'),q=tx.objectStore(name).getAll();
+      tx.oncomplete=()=>resolve(q.result);tx.onabort=()=>reject(tx.error);
+    });
+  }
+  const page=(await all('cache')).find(r=>r.action==='chat.feed');
+  const b=(await all('bindings')).find(r=>r.owner===page.owner);
+  const source={id:page.id,contentStamp:page.contentStamp||page.stamp,version:page.version};
+  const base=Store.key(b.owner,'chat-media',p.roomId,m.id,m.asset.id);
+  f.advance();
+  assert.equal(await run.db.writeCache(b,{id:Store.key('unrelated','part',0),roomId:p.roomId,
+    kind:'blob',family:'chat',largeChatPart:true,bytes:1536},{blob:new Blob([new Uint8Array(1024)])},
+    {budget:40*MiB,version:source.version,source}),'stored');
+  f.advance();await run.db.read(b,Store.key(base,'part',0),'chat',undefined,source);
+  f.advance();opt.low=true;
+  assert.equal(await api.cacheLarge(m,p),true);f.online(false);
+  assert.equal((await api.openLarge(m,p)).size,m.asset.bytes);assert.deepEqual(f.opens,[0,1,2,3]);
+});

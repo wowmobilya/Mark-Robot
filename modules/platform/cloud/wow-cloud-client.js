@@ -19,6 +19,7 @@
     ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],
     ['assistant','mark'],['server','mark']]);
   function actionApps(action,payload){
+    if(action.startsWith('workerPiecework.'))return [payload?.app];
     if(action==='workerRewards.guide')return ['chat'];
     if(['chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
     if(action.startsWith('app.')){

@@ -169,6 +169,7 @@ class BusinessStartup extends StatelessWidget {
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         spacing: 10,
+                        runSpacing: 8,
                         children: [
                           FilledButton(
                             style: FilledButton.styleFrom(
@@ -177,11 +178,22 @@ class BusinessStartup extends StatelessWidget {
                               foregroundColor: Colors.white,
                             ),
                             onPressed: retry,
-                            child: Text(l.retry),
+                            child: Text(
+                              l.retry,
+                              style: l.type(14, 670, Colors.white),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                           TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
                             onPressed: open,
-                            child: Text(l.browser, style: l.type(14, 550)),
+                            child: Text(
+                              l.browser,
+                              style: l.type(14, 550),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ],
                       ),
@@ -206,23 +218,19 @@ class BusinessExit extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).height < 480;
     final still = l.reduced || MediaQuery.disableAnimationsOf(context);
     final size = compact ? 74.0 : 118.0;
-    Widget button(bool leave) => Expanded(
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: leave ? const Color(0xffb53647) : l.accent,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(0, 50),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-        ),
-        onPressed: () => Navigator.of(context).pop(leave),
-        child: Text(
-          leave ? l.exit : l.stay,
-          style: l.type(15, leave ? 650 : 700, Colors.white),
-          textAlign: TextAlign.center,
-        ),
+    Widget button(bool leave) => FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: leave ? const Color(0xffb53647) : l.accent,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      onPressed: () => Navigator.of(context).pop(leave),
+      child: Text(
+        leave ? l.exit : l.stay,
+        style: l.type(15, leave ? 650 : 700, Colors.white),
+        textAlign: TextAlign.center,
       ),
     );
     return Directionality(
@@ -298,12 +306,43 @@ class BusinessExit extends StatelessWidget {
                       style: l.type(14, 450, l.muted),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        button(false),
-                        const SizedBox(width: 10),
-                        button(true),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        // Keep equal controls in RTL and LTR. When either label would
+                        // split, give both buttons full width without shrinking text.
+                        final width = (box.maxWidth - 10) / 2 - 14;
+                        bool fits(bool leave) {
+                          final painter = TextPainter(
+                            text: TextSpan(
+                              text: leave ? l.exit : l.stay,
+                              style: l.type(15, leave ? 650 : 700),
+                            ),
+                            textScaler: MediaQuery.textScalerOf(context),
+                            textDirection: l.direction,
+                          )..layout();
+                          final result = painter.width.ceilToDouble() <= width;
+                          painter.dispose();
+                          return result;
+                        }
+
+                        if (!fits(false) || !fits(true)) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              button(false),
+                              const SizedBox(height: 10),
+                              button(true),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: button(false)),
+                            const SizedBox(width: 10),
+                            Expanded(child: button(true)),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

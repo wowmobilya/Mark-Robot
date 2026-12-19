@@ -1,0 +1,114 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright'),path=require('node:path'),root=path.resolve(__dirname,'..');
+const seen=require('./fixtures/seen-shell-prompts.cjs');
+const output=process.env.SHOWROOM_SCREENSHOT_DIR;
+async function open(browser,width,height=740,lang='ar'){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:width<600,reducedMotion:'reduce',serviceWorkers:'block'});
+  page.setDefaultTimeout(18000);
+  await seen(page);
+  await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'light':'dark');},lang);
+  await page.route('**/*',async r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!=='https://showroom.test')return r.abort();
+    const file=path.resolve(root,'.'+decodeURIComponent(u.pathname)+(u.pathname.endsWith('/')?'index.html':''));
+    if(!file.startsWith(root+path.sep))return r.abort();
+    try{await r.fulfill({path:file});}catch{await r.fulfill({status:404,body:''});}
+  });
+  await page.goto('https://showroom.test/showroom/');
+  await page.locator('#mkWork').waitFor();
+  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+  await page.evaluate(async()=>{
+    const info={name:'طاولة قهوة قابلة للتمديد لون خشب السنديان',type:'coffee_table',priceA:123456.78,priceB:10789.52,barcode:'TW-606-88446',model:'CABINET-TW-60048772726473188678-BROWN',color:'بني غامق',dimensions:'250 × 170 × 180',costing:{unitCostUSD:65}};
+    for(let i=1;i<=3;i++)await dbPut('products',{...info,id:'test-'+i,name:i===2?'TW60048772726473188678BROWN':info.name+' '+i});
+    S.products=await dbGetAll('products');
+    showPage('products');
+  });
+  await page.locator('#prGrid .pr-card-new').first().waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  return page;
+}
+async function prices(locator,count) {
+  const rows=await locator.evaluateAll(nodes=>nodes.map(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    const fragments=Array.from(range.getClientRects()).filter(r=>r.width>0);
+    return [el.textContent, new Set(fragments.map(r=>Math.round(r.top))).size,
+      el.scrollWidth-el.clientWidth];
+  }));
+  assert.equal(rows.length,count);
+  for (const [label,lines,overflow] of rows) {
+    assert.equal(lines,1,'split price '+label);
+    assert.ok(overflow<=1,'clipped price '+label);
+  }
+}
+async function resize(page,width,height) {
+  await page.setViewportSize({width,height});
+  // WebKit can still be laying out the dialog when the new media query first matches.
+  await page.waitForFunction(([w,h])=>Math.abs(innerWidth-w)<24&&Math.abs(innerHeight-h)<24,[width,height]);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+}
+async function tap(button) {
+  await button.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  const box=await button.boundingBox();
+  assert.ok(box?.width>=44&&box.height>=44,'touch target '+await button.textContent());
+  await button.tap();
+}
+for(const engine of [chromium,webkit]) {
+  for(const lang of ['ar','en']) {
+    test('Showroom product details, quantity and cart / '+engine.name()+' '+lang,async t=>{
+      const browser=await engine.launch();
+      t.after(()=>browser.close());
+      const [start,other]=lang==='ar'?[[320,660],[820,1000]]:[[1280,840],[390,740]];
+      const page=await open(browser,...start,lang);
+      const shot=async name=>{
+        if(output)await page.screenshot({path:path.join(output,engine.name()+'-'+lang+'-'+page.viewportSize().width+'-'+name+'.png')});
+      };
+      assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+      const product=page.locator('#prGrid .pr-card-new').filter({hasText:'TW60048772726473188678BROWN'}).first();
+      const details=product.locator('.wf-product-details-toggle');
+      const sheet=page.locator('dialog.wow-basket-sheet[open]');
+      await tap(details);
+      assert.equal(await details.getAttribute('aria-expanded'),'true');
+      for(const [width,height] of [start,other]) {
+        await resize(page,width,height);
+        const tiers=product.locator('.wf-product-tiers');
+        await tiers.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+        await prices(tiers.locator(':scope > div > div:not(:first-child) > div:last-child'),9);
+        await shot('details');
+        await tap(product.locator('.wow-options'));
+        await sheet.waitFor();
+        await prices(sheet.locator('fieldset bdi'),3);
+        assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        await shot('quantity');
+        await tap(sheet.locator('header button'));
+        await sheet.waitFor({state:'detached'});
+      }
+      await resize(page,...start);
+      await tap(product.locator('.wow-options'));
+      await sheet.waitFor();
+      await resize(page,680,320);
+      await prices(sheet.locator('fieldset bdi'),3);
+      await tap(sheet.locator('fieldset button').nth(1));
+      await tap(sheet.locator('.wow-step button').last());
+      assert.equal(await sheet.locator('input').inputValue(),'2');
+      assert.match(await sheet.locator('output').textContent(),/21,579\.04/);
+      await tap(sheet.locator('fieldset button').first());
+      assert.match(await sheet.locator('output').textContent(),/246,913\.56/);
+      await shot('landscape');
+      const add=sheet.locator('.wow-add-cart');
+      const button=await add.boundingBox();
+      assert.ok(button.y+button.height<=320,'add button below the viewport');
+      await tap(add);
+      await sheet.waitFor({state:'detached'});
+      await resize(page,...start);
+      await page.evaluate(()=>showPage('cart'));
+      const cart=page.locator('#page-cart .wf-cart-summary');
+      await cart.waitFor();
+      await cart.evaluate(n=>n.scrollIntoView({block:'end',behavior:'instant'}));
+      assert.match(await cart.locator('dd.wf-cart-grand-total').textContent(),/246,913\.56/);
+      assert.ok(await cart.locator('dl').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'cart summary overflow');
+      await shot('cart');
+    });
+  }
+}

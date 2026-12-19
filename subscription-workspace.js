@@ -379,6 +379,7 @@
     }
     const rewards=root.WFWorkerRewardEntry?.launchButton();
     if(activated&&rewards)body.append(rewards);
+    if(activated&&!management)root.WFPieceworkWorker?.mount(body,stop.signal);
     doc.body.append(dialog);
     const managerAvailable=canManage();
     if(managerAvailable){
@@ -717,6 +718,7 @@
     tab.hidden=!visible||!root.WFAccountAccess.can('settings.view');
   }
   root.WFWorkerRewardEntry?.connect({session,surface,lang});
+  root.WFPieceworkWorker?.connect({session,surface,lang,shortcut});
   root.WFWorkerDevices?.watch({
     owner:()=>{
       const context=session();

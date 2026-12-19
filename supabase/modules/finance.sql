@@ -46,6 +46,8 @@ create table if not exists wow_fin.attendance(
 create unique index if not exists wow_fin_shift on wow_fin.attendance(workspace,employee,day)
  where active and kind in ('present','absent','half','late');
 create index if not exists wow_fin_att_month on wow_fin.attendance(workspace,employee,day) where active;
+create index if not exists wow_fin_self_history on wow_fin.attendance(workspace,employee,(entry->>'_pieceAccount'),day desc,id desc)
+ where active and kind='piece' and entry ? 'selfPiecework';
 create table if not exists wow_fin.slips(
  workspace uuid not null,employee uuid not null,period date not null,entry uuid not null,details jsonb not null,active boolean not null default true,
  primary key(workspace,entry),foreign key(workspace,entry) references wow_fin.journal(workspace,id));
@@ -323,9 +325,159 @@ begin
  'days',shifts::text,'hours',hrs::text,'breakdown',breakdown,'paid',false,'frozen',false,'paidAmount','0.00','remaining',greatest(0,base+additions-deductions-advances)::text);
 end $$;
 
+-- Public section labels are frozen on a work entry, not looked up from today's employee profile.
+create or replace function wow_fin.piece_labels(p jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
+begin
+ if p->>'selfPiecework' is null then return '{}'::jsonb;end if;
+ if p->>'selfPiecework' in ('cnc','paint') then return jsonb_build_object('selfPiecework',p->'selfPiecework');end if;
+ if p->>'selfPiecework'<>'custom' or jsonb_typeof(p->'sectionName') is distinct from 'string'
+    or jsonb_typeof(p->'unitName') is distinct from 'string' or length(btrim(p->>'sectionName')) not between 1 and 80
+    or length(btrim(p->>'unitName')) not between 1 and 40 or (p->>'sectionName') ~ '[[:cntrl:]]' or (p->>'unitName') ~ '[[:cntrl:]]'
+ then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ return jsonb_build_object('selfPiecework','custom','sectionName',btrim(p->>'sectionName'),'unitName',btrim(p->>'unitName'));
+end $$;
+
+-- A piecework grant permits a small model picker only. Never project the
+-- product payload, costing rows, model files, descriptions or pricing.
+create or replace function wow_fin.piece_product_live(pid jsonb,p jsonb) returns boolean
+language sql immutable set search_path='' as $$
+ select case jsonb_typeof(pid)
+   when 'string' then length(pid#>>'{}') between 1 and 180 and btrim(pid#>>'{}')=pid#>>'{}' and pid#>>'{}' !~ '[[:cntrl:]]'
+   when 'number' then pid#>>'{}' ~ '^-?[0-9]+$' and abs((pid#>>'{}')::numeric)<=9007199254740991
+   else false end
+  and jsonb_typeof(p->'name')='string' and btrim(p->>'name')<>'' and p->>'name' !~ '[[:cntrl:]]'
+  and coalesce(p->>'active','true')<>'false' and coalesce(p->>'archived','false')<>'true'
+  and coalesce(p->>'deleted','false')<>'true' and coalesce(p->>'isDeleted','false')<>'true'
+  and coalesce(p->>'status','') not in ('archived','deleted','inactive')
+$$;
+
+create or replace function wow_fin.piece_product(w uuid,pid jsonb) returns jsonb
+language plpgsql stable set search_path='' as $$
+declare prod public.wow_records; materials jsonb; img text; picture text; header bytea; tag uuid;
+begin
+ select r.* into prod from public.wow_records r where r.workspace_id=w and r.store='products'
+  and r.record_id=pid and r.deleted_at is null and wow_fin.piece_product_live(r.record_id,r.payload);
+ if prod.record_id is null then raise exception using message='CONFLICT';end if;
+ select coalesce(jsonb_agg(q.label order by q.seq),'[]'::jsonb) into materials from (
+  select btrim(left(btrim(v->>'name'),120)) label,min(ord) seq from jsonb_array_elements(
+   case when jsonb_typeof(prod.payload#>'{costing,materials}')='array' then prod.payload#>'{costing,materials}' else '[]'::jsonb end
+  ) with ordinality t(v,ord) where jsonb_typeof(v->'name')='string' and btrim(v->>'name')<>'' and v->>'name' !~ '[[:cntrl:]]'
+  group by 1 order by 2 limit 100) q;
+ img=coalesce(nullif(prod.payload->>'image',''),prod.payload->>'imageUrl');
+ if left(img,8)='wfmedia:' and length(img) between 9 and 188 then
+  select r.payload->>'storagePath' into picture from public.wow_media_links l join public.wow_records r
+   on r.workspace_id=l.workspace_id and r.store='media' and r.deleted_at is null and r.record_id#>>'{}'=l.media_key
+   where l.workspace_id=w and l.store='products' and l.record_id=pid and l.media_key=substr(img,9)
+    and r.payload->>'kind'='image' and jsonb_typeof(r.payload->'size')='number'
+    and r.payload->>'size' ~ '^[1-9][0-9]{0,6}$' and r.payload->'size'<='8388608'::jsonb
+    and r.payload->>'storagePath' ~ ('^'||w::text||'/'||encode(sha256(convert_to(r.record_id::text,'UTF8')),'hex')||'/[a-f0-9]{64}[.]'||
+     case r.payload->>'contentType' when 'image/jpeg' then 'jpg' when 'image/png' then 'png' when 'image/webp' then 'webp' end||'$');
+  if picture is not null and to_regclass('public.wow_gallery_assets') is not null then
+   if exists(select from public.wow_gallery_assets g where g.path=picture and (g.lifecycle<>'active' or not g.ready)) then picture=null;end if;
+  end if;
+ elsif octet_length(img)<=524288 and img ~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]{16,}={0,2}$'
+    and length(split_part(img,',',2))%4=0 then
+  header=decode(left(split_part(img,',',2),16),'base64');
+  if (img like 'data:image/jpeg;%' and substr(header,1,3)=decode('ffd8ff','hex'))
+   or (img like 'data:image/png;%' and substr(header,1,8)=decode('89504e470d0a1a0a','hex'))
+   or (img like 'data:image/webp;%' and substr(header,1,4)=decode('52494646','hex') and substr(header,9,4)=decode('57454250','hex'))
+  then picture=img;end if;
+ end if;
+ tag=wow_fin.derived(jsonb_build_array(w,pid,prod.revision,picture)::text);
+ return jsonb_build_object('id',pid,'name',btrim(left(btrim(prod.payload->>'name'),180)),'workspaceId',w,
+    'image',picture,'materials',materials,'productVersion',tag);
+end $$;
+
+create or replace function wow_fin.section_fields(p jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
+declare f jsonb=p->'fields'; e jsonb; labels text[]='{}'; norm text;
+begin
+ if f is null then return jsonb_build_object('model','auto','photo',true,
+   'materials',case when p->>'selfPiecework'='paint' then 'required' else 'hidden' end,'note','optional','extra','[]'::jsonb);end if;
+ if jsonb_typeof(f) is distinct from 'object' or coalesce(f->>'model','') not in ('auto','hidden','optional','required')
+   or coalesce(f->>'materials','') not in ('hidden','optional','required') or coalesce(f->>'note','') not in ('hidden','optional','required')
+   or jsonb_typeof(f->'photo') is distinct from 'boolean' or (f->>'model'='hidden' and f->>'photo'='true')
+   or jsonb_typeof(f->'extra') is distinct from 'array' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ if f-array['model','materials','note','photo','extra']<>'{}' or jsonb_array_length(f->'extra')>8
+   then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ for e in select value from jsonb_array_elements(f->'extra') loop
+  norm=lower(regexp_replace(e->>'label','[[:space:]]+','','g'));
+  if jsonb_typeof(e->'label') is distinct from 'string' or length(e->>'label') not between 1 and 60 or e->>'label'<>btrim(e->>'label')
+   or e->>'label' ~ '[[:cntrl:]]' or norm='' or norm=any(labels) or coalesce(e->>'type','') not in ('number','text')
+   or jsonb_typeof(e->'required') is distinct from 'boolean' or e-array['label','type','required']<>'{}'
+   then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  labels=array_append(labels,norm);
+ end loop;
+ return f;
+end $$;
+
+create or replace function wow_fin.section_answers(fields jsonb,args jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
+declare e jsonb; answer jsonb; val text; out_values jsonb='[]'; submitted jsonb=coalesce(args->'extraValues','[]'::jsonb);
+begin
+ if jsonb_typeof(submitted) is distinct from 'array' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ if jsonb_array_length(submitted)>8 then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ for e in select value from jsonb_array_elements(fields->'extra') loop
+  select v into answer from jsonb_array_elements(submitted) v where v->'label'=e->'label';
+  if answer is null and e->>'required'='false' then continue;end if;
+  val=btrim(answer->>'value');
+  if jsonb_typeof(answer->'value') is distinct from 'string' or length(val) not between 1 and 240
+    or val ~ '^[[:space:]]*$' or answer-array['label','value']<>'{}'
+    or (e->>'type'='number' and val !~ '^(0|[1-9][0-9]{0,11})([.][0-9]{1,3})?$')
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  out_values=out_values||jsonb_build_array(jsonb_build_object('label',e->'label','type',e->'type','value',val));
+ end loop;
+ if jsonb_array_length(submitted)<>jsonb_array_length(out_values) then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ return case when out_values='[]' then '{}'::jsonb else jsonb_build_object('extraValues',out_values) end;
+end $$;
+
+-- Old entries may have no model or consumption list. Corrections must use
+-- the original model and per-piece quantities, even if the model was removed.
+create or replace function wow_fin.work_details(p jsonb,qty integer) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare details jsonb='{}'; item jsonb; used jsonb='[]'; names text[]='{}'; label text; normalized text; kg text;
+begin
+ if p ?| array['productId','productName','productVersion','materials'] then
+  if wow_fin.piece_product_live(p->'productId',jsonb_build_object('name',p->'productName')) is not true
+    or length(p->>'productName')>180 or coalesce(p->>'productVersion','') !~ '^[a-f0-9]{8}-[a-f0-9]{4}-5[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$'
+    or jsonb_typeof(p->'materials') is distinct from 'array' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  if jsonb_array_length(p->'materials')>100 or exists(select from jsonb_array_elements(p->'materials') m
+    where jsonb_typeof(m)<>'string' or length(btrim(m#>>'{}')) not between 1 and 120 or m#>>'{}' ~ '[[:cntrl:]]')
+  then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  details=jsonb_build_object('productId',p->'productId','productName',p->'productName','productVersion',p->'productVersion','materials',p->'materials');
+ end if;
+ if p ? 'materialsUsed' then
+  if jsonb_typeof(p->'materialsUsed') is distinct from 'array'
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  if jsonb_array_length(p->'materialsUsed') not between 1 and 30 then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  for item in select value from jsonb_array_elements(p->'materialsUsed') loop
+   label=btrim(item->>'name');kg=item->>'kgPerPiece';
+   normalized=lower(regexp_replace(label,'[[:space:]]+','','g'));
+   if jsonb_typeof(item) is distinct from 'object' or jsonb_typeof(item->'name') is distinct from 'string'
+     or length(label) not between 1 and 120 or label ~ '[[:cntrl:]]' or normalized='' or normalized=any(names)
+     or jsonb_typeof(item->'kgPerPiece') is distinct from 'string' or kg !~ '^(0|[1-9][0-9]{0,5})([.][0-9]{1,3})?$'
+     or kg !~ '[1-9]' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   names=array_append(names,normalized);
+   used=used||jsonb_build_array(jsonb_build_object('name',label,'kgPerPiece',kg,'totalKg',(kg::numeric*qty)::text));
+  end loop;
+  details=details||jsonb_build_object('materialsUsed',used);
+ end if;
+ if p ? 'extraValues' then
+  if jsonb_typeof(p->'extraValues') is distinct from 'array' or jsonb_array_length(p->'extraValues')>8 then
+   raise exception using message='INVALID_FINANCE_INPUT';end if;
+  for item in select value from jsonb_array_elements(p->'extraValues') loop
+   if jsonb_typeof(item->'label') is distinct from 'string' or length(item->>'label') not between 1 and 60
+     or coalesce(item->>'type','') not in ('text','number') or jsonb_typeof(item->'value') is distinct from 'string'
+     or length(item->>'value') not between 1 and 240 or item-array['label','type','value']<>'{}'
+     or (item->>'type'='number' and item->>'value' !~ '^(0|[1-9][0-9]{0,11})([.][0-9]{1,3})?$')
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  end loop;
+  details=details||jsonb_build_object('extraValues',p->'extraValues');
+ end if;
+ return details;
+end $$;
+
 create or replace function wow_fin.attend(w uuid,u uuid,command uuid,r jsonb,remove_row boolean default false) returns void language plpgsql set search_path='' as $$
 declare key uuid=(r->>'id')::uuid;old wow_fin.attendance;emp uuid;d date;k text;prof jsonb;val numeric=0;nominal numeric;
- hrs numeric;late numeric;qty numeric;rate numeric;cash text;advance uuid;shift boolean;period_key date;piece_rate numeric;
+ hrs numeric;late numeric;qty numeric;rate numeric;cash text;advance uuid;shift boolean;period_key date;piece_rate numeric;work jsonb;
 begin
  select * into old from wow_fin.attendance a where a.workspace=w and a.id=key;
  if coalesce(old.version,0)<>(r->>'version')::int or old.active=false or (remove_row and old.id is null) then raise exception using message='CONFLICT';end if;
@@ -333,6 +485,37 @@ begin
  else emp=(r->>'employee')::uuid;d=(r->>'day')::date;k=r->>'kind';end if;
  if old.id is not null and (old.employee<>emp or old.day<>d) then raise exception using message='INVALID_ATTENDANCE';end if;
  select profile into prof from wow_fin.resources where workspace=w and kind='employee' and id=emp;
+ -- Only a leader's own complete work form creates a team piece. The public
+ -- attendance path cannot supply these tags, including when converting a shift.
+ if not remove_row then
+  if old.kind='piece' then
+   r=r-'teamLeaderId';
+   if old.entry ? 'teamLeaderId' then r=r||jsonb_build_object('teamLeaderId',old.entry->'teamLeaderId');end if;
+  elsif k='piece' and prof ? 'teamLeaderId' then
+   if prof->'teamLeaderId' is distinct from to_jsonb(emp) or r->'teamLeaderId' is distinct from to_jsonb(emp)
+      or not r ? 'selfPiecework' or old.id is not null then raise exception using message='ACCESS_DENIED';end if;
+  elsif r ? 'teamLeaderId' then raise exception using message='INVALID_ATTENDANCE';end if;
+ end if;
+ if not remove_row and (old.entry ? 'selfPiecework' or r ? 'selfPiecework') then
+  if k is distinct from 'piece' or coalesce(r->>'quantity','') !~ '^[1-9][0-9]{0,5}([.]0{1,3})?$' then
+   raise exception using message='INVALID_ATTENDANCE';end if;
+  if old.id is not null then
+   if not (old.entry ? 'selfPiecework') or (r->>'unit' is not null and (r->>'unit')::numeric<>(old.entry->>'unit')::numeric)
+   then raise exception using message='INVALID_ATTENDANCE';end if;
+   r=(r-array['sectionName','unitName','selfPiecework','productId','productName','productVersion','materials','materialsUsed','extraValues'])
+    ||wow_fin.piece_labels(old.entry)||wow_fin.work_details(old.entry,(r->>'quantity')::numeric::int)
+    ||jsonb_build_object('_pieceAccount',old.entry->'_pieceAccount');
+  else
+   if prof->>'selfPiecework' is null or wow_fin.piece_labels(r)<>wow_fin.piece_labels(prof)
+     or prof->>'rewardAccountId' is null or prof->>'model' is distinct from 'piece'
+     or (r->>'unit')::numeric is distinct from (prof->>'rate')::numeric
+     or (u::text<>prof->>'rewardAccountId' and current_setting('wow_fin.importing',true) is distinct from 'yes')
+   then raise exception using message='ACCESS_DENIED';end if;
+   work=wow_fin.work_details(r,(r->>'quantity')::numeric::int);
+   if work->'materialsUsed' is distinct from r->'materialsUsed' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   r=r||work||jsonb_build_object('_pieceAccount',prof->'rewardAccountId');
+  end if;
+ end if;
  period_key=date_trunc('month',d)::date;
  if d<wow_fin.cycle_start(period_key,coalesce((prof->>'cycleDay')::int,1)) then period_key=(period_key-interval '1 month')::date;end if;
  if exists(select from wow_fin.slips s where s.workspace=w and s.employee=emp and s.period=period_key and s.active) then
@@ -404,6 +587,8 @@ begin
    and position(lower(coalesce(b->>'search','')) in lower(r.profile::text))>0 order by r.profile->>'name',r.id limit page_size offset page_start;
  elsif tab='resources' then
   return query select visible.profile||jsonb_build_object('id',r.id,'kind',r.kind,'version',r.version)||
+   case when r.kind='employee' and r.profile ? 'selfPiecework' then jsonb_build_object('fields',wow_fin.section_fields(r.profile))
+    else '{}'::jsonb end||
    case when r.kind='employee' then jsonb_build_object('cycleDay',coalesce((r.profile->>'cycleDay')::int,1),
     'cycleLocked',exists(select from wow_fin.slips sl where sl.workspace=w and sl.employee=r.id)) else '{}'::jsonb end
    from wow_fin.resources r cross join lateral (select case when ctx->'account'->>'role'='owner' then r.profile
@@ -483,7 +668,7 @@ begin
     'at',q.observed,'source',q.source,'method',q.method,'stale',q.observed<now()-interval '3 days') order by q.counter) items
    from (select distinct on(q.counter) q.* from wow_fin.quotes q where q.workspace=w and q.base=m order by q.counter,q.observed desc,q.recorded desc,q.id) q) val order by m limit page_size offset page_start;
  elsif tab='attendance' then
-  return query select a.entry||jsonb_build_object('id',a.id,'version',a.version,'name',r.profile->>'name') from wow_fin.attendance a join wow_fin.resources r on r.workspace=w and r.kind='employee' and r.id=a.employee
+  return query select (a.entry-'_pieceAccount')||jsonb_build_object('id',a.id,'version',a.version,'name',r.profile->>'name') from wow_fin.attendance a join wow_fin.resources r on r.workspace=w and r.kind='employee' and r.id=a.employee
   where a.workspace=w and a.active and (b->>'employee' is null or a.employee=(b->>'employee')::uuid)
   and (b->>'period' is null or (a.day>=wow_fin.cycle_start(month_day,coalesce((r.profile->>'cycleDay')::int,1))
    and a.day<wow_fin.cycle_start((month_day+interval '1 month')::date,coalesce((r.profile->>'cycleDay')::int,1))))
@@ -517,6 +702,147 @@ begin
   left join wow_fin.resources r on r.workspace=w and r.kind='employee' and r.profile->>'rewardAccountId'=q.item->>'accountId');
 end $$;
 
+-- A manager doing this work cannot edit their own payroll or use a
+-- teammate's payroll to circumvent the single-payee rule. Former workers
+-- stay excluded from corrections to their own historical employment.
+create or replace function wow_fin.own_piecework(w uuid,u uuid,emp uuid) returns boolean
+language sql stable set search_path='' as $$
+ select exists(select from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.id=emp
+   and r.profile ? 'selfPiecework' and r.profile->>'rewardAccountId'=u::text)
+ or exists(select from wow_fin.resources r join wow_fin.resources actor
+   on actor.workspace=r.workspace and actor.kind='employee'
+    and actor.profile->>'teamLeaderId'=r.profile->>'teamLeaderId'
+   where r.workspace=w and r.kind='employee' and r.id=emp and actor.profile->>'rewardAccountId'=u::text)
+ or exists(select from wow_fin.attendance a where a.workspace=w and a.employee=emp
+   and a.kind='piece' and a.entry ? 'selfPiecework' and a.entry->>'_pieceAccount'=u::text)
+$$;
+
+create or replace function wow_fin.worker_item(p jsonb) returns jsonb language sql immutable set search_path='' as $$
+ select wow_fin.piece_labels(p)||wow_fin.work_details(p,(p->>'quantity')::numeric::int)
+  ||case when p ? 'teamLeaderId' then jsonb_build_object('teamLeaderId',p->'teamLeaderId') else '{}'::jsonb end
+  ||jsonb_build_object('id',p->'id','day',p->'day','quantity',p->'quantity',
+    'unit',p->'unit','value',p->'value','currency',p->'currency','note',p->'note')
+$$;
+
+-- Separate worker calls from the payroll list/edit grants. Reuse attendance, its
+-- period lock, the canonical archive format, and the workspace command receipt.
+create or replace function wow_fin.worker_piecework(act text,p jsonb) returns jsonb
+language plpgsql set search_path='' as $$
+declare
+ u uuid=(p->>'userId')::uuid; sid uuid=(p->>'sessionId')::uuid; writing boolean=act='workerPiecework.record';
+ ctx jsonb; w uuid; emp wow_fin.resources; prof jsonb; ticket uuid; command uuid; row_data jsonb; answer jsonb;
+ previous wow_fin.receipts; args jsonb=p-array['userId','sessionId','app','commandId']; history jsonb;
+ fields jsonb; available boolean; needs_product boolean; selected jsonb; picker jsonb; search_term text; start_at int;
+begin
+ ctx=public.wow_actor(u,sid,null,writing,writing);
+ w=(ctx->>'workspaceId')::uuid;
+ if coalesce(p->>'app','') not in ('chat','accounting','showroom','mark')
+    or to_regprocedure('wow_apps.permitted(uuid,text)') is null then raise exception using message='ACCESS_DENIED';end if;
+ if not wow_apps.permitted(u,p->>'app') then raise exception using message='ACCESS_DENIED';end if;
+ if (not writing and p ? 'commandId') or (act='workerPiecework.summary' and args<>'{}'::jsonb)
+  then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ select * into emp from wow_fin.resources e where e.workspace=w and e.kind='employee' and e.profile->>'rewardAccountId'=u::text;
+ prof=emp.profile;
+ if emp.id is null or prof->>'selfPiecework' is null or prof->>'model' is distinct from 'piece'
+   or (prof ? 'teamLeaderId' and prof->'teamLeaderId' is distinct from to_jsonb(emp.id))
+   or prof->>'active' is distinct from 'true' or prof->>'status' is distinct from 'active'
+   or coalesce((prof->>'start')::date,current_date)>current_date+1
+   or not wow_fin.reward_account_active(w,u) or coalesce(wow_fin.num(prof->>'rate'),0)<=0 then
+  if act<>'workerPiecework.summary' then raise exception using message='ACCESS_DENIED';end if;
+  return '{"enabled":false}'::jsonb;
+ end if;
+ fields=wow_fin.section_fields(prof);
+ if act in ('workerPiecework.product','workerPiecework.products') and fields->>'model'='hidden' then
+  raise exception using message='ACCESS_DENIED';end if;
+ if act='workerPiecework.products' then
+  search_term=lower(btrim(coalesce(args->>'search','')));start_at=coalesce((args->>'offset')::int,0);
+  if args-array['search','offset']<>'{}' or length(search_term)>100 or start_at not between 0 and 10000000
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id',q.record_id,'name',q.label,'barcode',q.code) order by q.is_exact desc,q.record_id),'[]'::jsonb)
+   into picker from (
+    select r.record_id,t.label,t.code,(search_term<>'' and lower(t.code)=search_term) as is_exact from public.wow_records r cross join lateral (
+     select btrim(left(btrim(r.payload->>'name'),180)) label,
+       case when jsonb_typeof(r.payload->'barcode') in ('number','string') and r.payload->>'barcode' !~ '[[:cntrl:]]'
+        then left(btrim(r.payload->>'barcode'),180) else '' end code) t
+    where r.workspace_id=w and r.store='products' and r.deleted_at is null and wow_fin.piece_product_live(r.record_id,r.payload)
+     and (search_term='' or position(search_term in lower(t.label))>0 or position(search_term in lower(t.code))>0)
+    order by is_exact desc,r.record_id limit 26 offset start_at) q;
+  return jsonb_build_object('items',case when jsonb_array_length(picker)>25 then picker-25 else picker end,
+    'more',jsonb_array_length(picker)>25);
+ elsif act='workerPiecework.product' then
+  if args-'productId'<>'{}' or not args ? 'productId' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  selected=wow_fin.piece_product(w,args->'productId');
+  if fields->>'photo'='false' then selected=selected||'{"image":null}';end if;
+  if fields->>'materials'='hidden' then selected=selected||'{"materials":[]}';end if;
+  return selected;
+ end if;
+ ticket=wow_fin.derived(jsonb_build_array(w,u,emp.id,emp.version,prof->'currency',prof->'rate',wow_fin.piece_labels(prof),fields)::text);
+ available=fields->>'model'<>'hidden' and exists(select from public.wow_records r where r.workspace_id=w and r.store='products'
+  and r.deleted_at is null and wow_fin.piece_product_live(r.record_id,r.payload));
+ needs_product=fields->>'model'='required' or (fields->>'model'='auto' and available);
+ if not writing then
+  select coalesce(jsonb_agg(wow_fin.worker_item(q.entry) order by q.day desc,q.seq desc),'[]'::jsonb) into history from (
+   select a.day,r.seq,a.entry from wow_fin.attendance a join wow_fin.receipts r on r.workspace=a.workspace and r.id=a.id
+   where a.workspace=w and a.employee=emp.id and a.active and a.kind='piece'
+     and a.entry ? 'selfPiecework' and a.entry->>'_pieceAccount'=u::text
+   order by a.day desc,r.seq desc limit 30) q;
+  return wow_fin.piece_labels(prof)||
+    case when prof ? 'teamLeaderId' then jsonb_build_object('teamLeaderId',emp.id,'teamSize',
+     (select count(*) from wow_fin.resources e where e.workspace=w and e.kind='employee'
+       and e.profile->>'teamLeaderId'=emp.id::text and e.profile @> wow_fin.piece_labels(prof)
+       and e.profile->>'active'='true' and e.profile->>'status'='active'
+       and wow_fin.reward_account_active(w,(e.profile->>'rewardAccountId')::uuid))) else '{}'::jsonb end
+    ||jsonb_build_object('enabled',true,'version',ticket,'rate',prof->>'rate',
+    'fields',fields,'productsAvailable',available,'productRequired',needs_product,
+    'currency',prof->>'currency','items',history);
+ end if;
+ command=(p->>'commandId')::uuid;
+ if command is null or args-array['day','quantity','note','version','productId','productVersion','materialsUsed','extraValues']<>'{}'::jsonb
+    or jsonb_typeof(args->'quantity') is distinct from 'number' or args->>'quantity' !~ '^[1-9][0-9]{0,5}$'
+    or coalesce(args->>'day','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+    or jsonb_typeof(args->'note') is distinct from 'string' or length(args->>'note')>500
+    or jsonb_typeof(args->'version') is distinct from 'string' then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ select * into previous from wow_fin.receipts r where r.workspace=w and r.id=command;
+ if previous.id is not null then
+  if previous.actor<>u or previous.action<>'payroll.attendance' or previous.result->'pieceworkRequest' is distinct from args
+    or previous.request#>>'{rows,0,employee}' is distinct from emp.id::text then raise exception using message='IDEMPOTENCY_MISMATCH';end if;
+  return previous.result->'item';
+ end if;
+ if args->>'version' is distinct from ticket::text then raise exception using message='CONFLICT';end if;
+ if abs((args->>'day')::date-(now() at time zone 'UTC')::date)>1 then
+  raise exception using message='INVALID_ATTENDANCE';end if;
+ if (fields->>'note'='required' and args->>'note' ~ '^[[:space:]]*$')
+    or (fields->>'note'='hidden' and args->>'note'<>'')
+    or (fields->>'materials'='required' and not args ? 'materialsUsed')
+    or (fields->>'materials'='hidden' and args ? 'materialsUsed')
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ row_data=wow_fin.piece_labels(prof)||jsonb_build_object('id',command,'employee',emp.id,'version',0,'kind','piece',
+  'day',args->>'day','quantity',args->>'quantity','unit',prof->>'rate','note',args->>'note',
+  'hours','0','lateHours','0','amount',null,'box',null)||wow_fin.section_answers(fields,args);
+ if prof ? 'teamLeaderId' then row_data=row_data||jsonb_build_object('teamLeaderId',emp.id);end if;
+ if args ?| array['productId','productVersion'] then
+  if fields->>'model'='hidden' then raise exception using message='ACCESS_DENIED';end if;
+  selected=wow_fin.piece_product(w,args->'productId');
+  if args->'productVersion' is distinct from selected->'productVersion' then raise exception using message='CONFLICT';end if;
+  row_data=row_data||jsonb_build_object('productId',selected->'id','productName',selected->'name','productVersion',selected->'productVersion',
+    'materials',case when fields->>'materials'='hidden' then '[]'::jsonb else selected->'materials' end);
+ elsif needs_product then raise exception using message='CONFLICT';end if;
+ if args ? 'materialsUsed' then
+  row_data=row_data||wow_fin.work_details(jsonb_build_object('materialsUsed',args->'materialsUsed'),(args->>'quantity')::int);
+  if exists(select from jsonb_array_elements(args->'materialsUsed') m where m-array['name','kgPerPiece']<>'{}')
+   then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ end if;
+ perform wow_fin.attend(w,u,command,row_data);
+ select wow_fin.worker_item(a.entry)
+  into answer from wow_fin.attendance a where a.workspace=w and a.id=command;
+ insert into wow_fin.receipts(workspace,id,scope,action,request,result,actor)
+  values(w,command,'payroll','payroll.attendance',jsonb_build_object('rows',jsonb_build_array(row_data)),
+   jsonb_build_object('count',1,'pieceworkRequest',args,'item',answer),u);
+ insert into public.wow_audit(workspace_id,actor_id,target_type,target_id,action,details)
+  values(w,u,'payroll',command::text,act,'{"module":"payroll"}'::jsonb);
+ return answer;
+end $$;
+
 create or replace function public.wow_finance_service(p_action text,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 #variable_conflict use_variable
@@ -527,9 +853,11 @@ declare
  input jsonb=p_data-array['userId','sessionId','commandId'];old wow_fin.receipts;res jsonb;rows jsonb;row jsonb;profile jsonb;current_resource wow_fin.resources;
  cur text;dst text;kind text;kid uuid;entry uuid;rev uuid;d date;val numeric;converted numeric;quote wow_fin.quotes;orig wow_fin.journal;cash text;
  gm numeric;rate numeric;observed timestamptz;source text;unit text;method text;raw_rate numeric;employee uuid;per date;sal jsonb;
- reward_account uuid;reward_usd bigint;
+ reward_account uuid;reward_usd bigint;leader uuid;section_template jsonb;
  n int;lim int;high bigint;hist wow_fin.legacy_rows;st wow_fin.imports;sz int;fx wow_fin.quotes;att wow_fin.attachments;details jsonb;observation jsonb;count_new int=0;count_existing int=0;scope_cmd text;
 begin
+ if p_action in ('workerPiecework.summary','workerPiecework.record','workerPiecework.products','workerPiecework.product')
+   then return wow_fin.worker_piecework(p_action,p_data);end if;
  /* wow_apps.guard */ if to_regnamespace('wow_apps') is not null then perform wow_apps.require_access(uid,'accounting');end if;
  if s not in ('finance','payroll','metals') then raise exception using message='INVALID_FINANCE_ACTION';end if;
  if act in ('finance.archive','finance.restore','finance.restore.stage','finance.attach','finance.attachment') then s=p_data->>'scope';end if;
@@ -538,7 +866,8 @@ begin
  w=(ctx->>'workspaceId')::uuid;
  cap=case when is_read then 'view' when act like '%.reverse' or act='payroll.remove' then 'delete' else 'edit' end;
  if not wow_fin.can(ctx,s||'.'||cap) then raise exception using message='ACCESS_DENIED';end if;
- if act='payroll.employee' and (p_data->'profile') ? 'rewardAccountId' and ctx->'account'->>'role' is distinct from 'owner' then
+ if (act in ('payroll.removeSection','payroll.sectionFields') or (act='payroll.employee' and (p_data->'profile') ?| array['rewardAccountId','selfPiecework','sectionName','unitName']))
+   and ctx->'account'->>'role' is distinct from 'owner' then
   raise exception using message='ACCESS_DENIED';end if;
  if (act in ('finance.archive','finance.restore','finance.restore.stage','metals.opening') or act like '%.legacy.%') and ctx->'account'->>'role'<>'owner' then raise exception using message='ACCESS_DENIED';end if;
  if act='finance.restore.stage' then
@@ -584,6 +913,11 @@ begin
     ||case when s='payroll' and wow_fin.can(ctx,'payroll.edit') and (p_data->>'tab'='slips' or
       (p_data->>'tab'='resources' and ctx->'account'->>'role'='owner' and coalesce((p_data->>'offset')::int,0)=0))
       then jsonb_build_object('rewardRequests',wow_fin.reward_requests(w)) else '{}'::jsonb end
+    ||case when s='payroll' and p_data->>'tab'='resources' and ctx->'account'->>'role'='owner' and coalesce((p_data->>'offset')::int,0)=0
+      then jsonb_build_object('pieceworkAccounts',(select coalesce(jsonb_agg(jsonb_build_object('accountId',a.id,'name',a.name,'employee',r.id)
+        order by a.name,a.id),'[]'::jsonb) from public.wow_accounts a left join wow_fin.resources r on r.workspace=w
+        and r.kind='employee' and r.profile->>'rewardAccountId'=a.id::text
+        where a.workspace_id=w and wow_fin.reward_account_active(w,a.id))) else '{}'::jsonb end
     ||case when p_data->>'tab'='boxes' then '{"isoCash":true}'::jsonb else '{}'::jsonb end;
  end if;
  if command is null then raise exception using message='INVALID_COMMAND_ID';end if;
@@ -620,6 +954,7 @@ begin
   select * into current_resource from wow_fin.resources r where r.workspace=w and r.kind=kind and r.id=kid;
   if coalesce(current_resource.version,0)<>(p_data->>'version')::int then raise exception using message='CONFLICT';end if;
   if kind='employee' then
+   if wow_fin.own_piecework(w,uid,kid) then raise exception using message='ACCESS_DENIED';end if;
    if profile ? 'rewardAccountId' then
     reward_account=(profile->>'rewardAccountId')::uuid;
     if reward_account is null then profile=profile-'rewardAccountId';
@@ -631,6 +966,30 @@ begin
     end if;
    elsif current_resource.profile->>'rewardAccountId' is not null then
     profile=profile||jsonb_build_object('rewardAccountId',current_resource.profile->'rewardAccountId');
+   end if;
+   -- A legacy client must neither revoke an existing grant accidentally nor
+   -- transfer it to a newly linked account.
+   details=case when profile ? 'selfPiecework' then wow_fin.piece_labels(profile)
+    when profile->>'rewardAccountId'=current_resource.profile->>'rewardAccountId' then wow_fin.piece_labels(current_resource.profile)
+    else '{}'::jsonb end;
+   if current_resource.profile->>'teamLeaderId'=kid::text and
+     (coalesce((profile->>'start')::date,current_date)>current_date+1 or details<>wow_fin.piece_labels(current_resource.profile) or profile->'rewardAccountId' is distinct from current_resource.profile->'rewardAccountId'
+      or profile->>'active' is distinct from 'true' or profile->>'status' is distinct from 'active'
+      or profile->>'model' is distinct from 'piece' or coalesce(wow_fin.num(profile->>'rate'),0)<=0)
+     and exists(select from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.id<>kid
+        and r.profile->>'teamLeaderId'=kid::text) then raise exception using message='CONFLICT';end if;
+   profile=(profile-array['selfPiecework','sectionName','unitName','fields','teamLeaderId'])||details;
+   if profile ? 'selfPiecework' then
+    -- Only the owner's atomic section operation can set fields. Joining the
+    -- section (including an older client save) inherits its current template.
+    select r.profile into section_template from wow_fin.resources r
+      where r.workspace=w and r.kind='employee' and r.profile @> details order by r.id limit 1;
+    profile=profile||jsonb_build_object('fields',wow_fin.section_fields(coalesce(section_template,profile)));
+    if section_template ? 'teamLeaderId' then
+     profile=profile||jsonb_build_object('teamLeaderId',section_template->'teamLeaderId');
+    end if;
+    if profile->>'model' is distinct from 'piece' or coalesce(wow_fin.num(profile->>'rate'),0)<=0
+      or profile->>'rewardAccountId' is null then raise exception using message='INVALID_EMPLOYEE';end if;
    end if;
    if profile ? 'cycleDay' and (jsonb_typeof(profile->'cycleDay')<>'number' or profile->>'cycleDay' !~ '^([1-9]|[12][0-9]|3[01])$') then
     raise exception using message='INVALID_CYCLE_DAY';end if;
@@ -721,14 +1080,51 @@ begin
   val=round(gm*quote.rate*rate,2);if val<=0 then raise exception using message='INVALID_POSTING';end if;
   perform wow_fin.post(w,uid,command,s,kind,d,input||jsonb_build_object('rate',quote.rate::text,'source',quote.source,'observed',quote.observed,'priceCurrency',quote.counter,'fxRate',rate::text,'fxSource',fx.source),jsonb_build_array(jsonb_build_object('box',cash,
   'amount',case when kind='buy' then -val else val end)),quote.base,case when kind='buy' then gm else -gm end);res=jsonb_build_object('id',command,'total',val::text);
+ elsif act in ('payroll.removeSection','payroll.sectionFields') then
+  details=wow_fin.piece_labels(p_data);
+  if details='{}'::jsonb or jsonb_typeof(p_data->'employees') is distinct from 'array'
+     or jsonb_array_length(p_data->'employees') not between 1 and 2000 then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  select jsonb_agg(v order by v->>'id') into rows from jsonb_array_elements(p_data->'employees') v;
+  if rows is distinct from (select jsonb_agg(jsonb_build_object('id',r.id,'version',r.version) order by r.id::text)
+    from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.profile @> details) then
+   raise exception using message='CONFLICT';end if;
+  if act='payroll.sectionFields' then
+   if not (p_data ? 'fields') then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   row=wow_fin.section_fields(p_data);
+   if p_data ? 'teamLeaderId' then
+    leader=(p_data->>'teamLeaderId')::uuid;
+    if leader is not null and not exists(select from wow_fin.resources e where e.workspace=w and e.kind='employee'
+      and e.id=leader and coalesce((e.profile->>'start')::date,current_date)<=current_date+1 and e.profile @> details and e.profile->>'active'='true' and e.profile->>'status'='active'
+      and e.profile->>'model'='piece' and wow_fin.num(e.profile->>'rate')>0
+      and wow_fin.reward_account_active(w,(e.profile->>'rewardAccountId')::uuid)) then raise exception using message='INVALID_EMPLOYEE';end if;
+   end if;
+   update wow_fin.resources r set profile=(case when not p_data ? 'teamLeaderId' then r.profile
+     when leader is null then r.profile-'teamLeaderId' else r.profile||jsonb_build_object('teamLeaderId',leader) end)
+      ||jsonb_build_object('fields',row),version=r.version+1
+     where r.workspace=w and r.kind='employee' and r.profile @> details;
+  else
+   update wow_fin.resources r set profile=r.profile-array['selfPiecework','sectionName','unitName','fields','teamLeaderId'],version=r.version+1
+     where r.workspace=w and r.kind='employee' and r.profile @> details;
+  end if;
+  res=jsonb_build_object('count',jsonb_array_length(rows));
  elsif act='payroll.attendance' then
-  for row in select value from jsonb_array_elements(p_data->'rows') loop perform wow_fin.attend(w,uid,command,row);end loop;res=jsonb_build_object('count',jsonb_array_length(p_data->'rows'));
- elsif act='payroll.remove' then perform wow_fin.attend(w,uid,command,p_data,true);res=jsonb_build_object('id',p_data->>'id');
+  for row in select value from jsonb_array_elements(p_data->'rows') loop
+   if wow_fin.own_piecework(w,uid,(row->>'employee')::uuid)
+     or (row ?| array['selfPiecework','teamLeaderId'] and current_setting('wow_fin.importing',true) is distinct from 'yes')
+     then raise exception using message='ACCESS_DENIED';end if;
+   perform wow_fin.attend(w,uid,command,row);
+  end loop;res=jsonb_build_object('count',jsonb_array_length(p_data->'rows'));
+ elsif act='payroll.remove' then
+  if exists(select from wow_fin.attendance a where a.workspace=w and a.id=(p_data->>'id')::uuid
+     and wow_fin.own_piecework(w,uid,a.employee)) then raise exception using message='ACCESS_DENIED';end if;
+  perform wow_fin.attend(w,uid,command,p_data,true);res=jsonb_build_object('id',p_data->>'id');
  elsif act='payroll.pay' then
   per=((p_data->>'period')||'-01')::date;d=(p_data->>'day')::date;rows='[]'::jsonb;
   if d<per then raise exception using message='INVALID_PAY_DATE';end if;
   for row in select value from jsonb_array_elements(p_data->'employees') loop
-   employee=(row->>'employee')::uuid;cash=row->>'box';sal=wow_fin.salary(w,employee,per);
+   employee=(row->>'employee')::uuid;
+   if wow_fin.own_piecework(w,uid,employee) then raise exception using message='ACCESS_DENIED';end if;
+   cash=row->>'box';sal=wow_fin.salary(w,employee,per);
    -- Old clients previewed only calendar months. A queued payment must match
    -- the previewed interval as well as its amount, even for fixed salaries.
    if coalesce((row->>'cycleDay')::int,1)<>(sal->>'cycleDay')::int then raise exception using message='CONFLICT';end if;
@@ -770,6 +1166,8 @@ begin
  elsif act in ('finance.reverse','payroll.reverse','metals.reverse') then
   kid=(p_data->>'id')::uuid;
   if s='payroll' and exists(select from wow_fin.attendance a where a.workspace=w and a.advance_entry=kid and a.active) then raise exception using message='INVALID_ATTENDANCE_REVERSAL';end if;
+  if s='payroll' and exists(select from wow_fin.journal j where j.workspace=w and j.id=kid and j.scope='payroll'
+    and wow_fin.own_piecework(w,uid,(j.detail->>'employee')::uuid)) then raise exception using message='ACCESS_DENIED';end if;
   perform wow_fin.reverse_entry(w,uid,command,kid,s,(p_data->>'day')::date,p_data->>'reason');res=jsonb_build_object('id',command);
  elsif act='finance.restore' then
   if p_data->>'workspace'<>w::text then raise exception using message='INVALID_ARCHIVE_WORKSPACE';end if;

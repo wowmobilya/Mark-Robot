@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 19,
-  "versionName": "1.0.18",
-  "sha256": "2cb36a174adf1d024c905594cbfa4e6b6c760a1f4489f9738e5c3adf829a18ad",
-  "size": 967346,
+  "versionCode": 20,
+  "versionName": "1.0.19",
+  "sha256": "d3ccc41ca791637db3f0aaa712fdde2877f96962728ed7c223a40352a145f3a2",
+  "size": 975538,
   "releaseNotes": {
-    "ar": "اختر التصغير إلى الخلفية أو الخروج من زر الرجوع في الرئيسية. راجع قيود البطارية وتنبيهات الحساب من «العمل في الخلفية». اختر أذونات الهاتف قبل الدخول أو أجّلها.",
-    "en": "Use Back on Home to minimize or exit. Review battery limits and account alerts in Background activity. Choose phone permissions before signing in or skip them.",
-    "tr": "Ana ekranda geri tuşuyla uygulamayı küçültün veya kapatın. Arka planda çalışma bölümünde pil kısıtlamalarını ve hesap uyarılarını inceleyin. Girişten önce izinleri seçin veya erteleyin.",
-    "fr": "Utilisez Retour à l’accueil pour réduire ou fermer. Consultez les restrictions de batterie et les alertes du compte dans Activité en arrière-plan. Choisissez les autorisations avant la connexion ou plus tard.",
-    "ru": "На главном экране нажмите «Назад», чтобы свернуть или закрыть приложение. В разделе «Работа в фоне» проверьте ограничения батареи и оповещения. Выберите разрешения перед входом или отложите выбор."
+    "ar": "عند غياب المتصفح تفتح اللوحة داخل التطبيق عبر Android System WebView. أعد المحاولة بعد عودة الإنترنت. تسجيل الدخول داخل التطبيق مستقل عن جلسة المتصفح.",
+    "en": "If no browser is available, open the dashboard inside the app using Android System WebView. Retry after reconnecting. The in-app sign-in is separate from the browser session.",
+    "tr": "Tarayıcı yoksa panel Android System WebView ile uygulamada açılır. Bağlantı geri geldiğinde tekrar deneyin. Uygulamadaki oturum tarayıcıdan bağımsızdır.",
+    "fr": "Sans navigateur, le tableau de bord s’ouvre dans l’application via Android System WebView. Réessayez une fois reconnecté. La session est distincte de celle du navigateur.",
+    "ru": "Если браузер недоступен, панель открывается в приложении через Android System WebView. Повторите попытку при восстановлении сети. Вход в приложении и браузере выполняется отдельно."
   }
 }

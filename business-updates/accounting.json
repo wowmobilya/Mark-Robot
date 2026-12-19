@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.62",
-  "versionCode": 63,
-  "sha256": "49fb7e2d26002a57391cea176bbae9799d7ab9a6e0c8efeba2b30412cd9d07ac",
-  "size": 93673085,
-  "url": "/business-updates/releases/mark-accounting-63.apk",
+  "versionName": "1.0.63",
+  "versionCode": 64,
+  "sha256": "ac0534df177c0c31896d3868b11e365fb3b5bf3b01d8ccfef881d551ab534d0b",
+  "size": 93797397,
+  "url": "/business-updates/releases/mark-accounting-64.apk",
   "channel": "test",
   "notes": {
-    "en": "Use your employee account in Accounting, Showroom and Chat on the same phone. Each permitted app keeps its own session. Update all three apps.",
-    "ar": "افتح المحاسبة والمعرض والشات بحساب الموظف نفسه على هاتف واحد. لكل تطبيق مسموح جلسة مستقلة. حدّث التطبيقات الثلاثة.",
-    "tr": "Aynı telefonda Muhasebe, Mağaza ve Sohbet için tek çalışan hesabı kullanın. Her izinli uygulamanın oturumu ayrıdır. Üçünü de güncelleyin.",
-    "fr": "Utilisez votre compte employé pour la comptabilité, le showroom et le chat sur le même téléphone. Chaque appli autorisée garde sa session. Mettez à jour les trois applis.",
-    "ru": "Войдите в бухгалтерию, салон и чат на одном телефоне с одним аккаунтом сотрудника. У каждого разрешённого приложения отдельный сеанс. Обновите все три приложения."
+    "en": "Set a rate per CNC sheet or painted piece. Choose section fields, review materials per model and credit team output to the lead. Clearer payment options and dates. Find models by name or scan the barcode.",
+    "ar": "حدّد أجر اللوح أو القطعة وحقول كل قسم. راجع أسماء العمال واستهلاك المواد لكل موديل، وعيّن رئيسًا تُسجّل له مستحقات الفريق كاملة. تمييز أوضح لطريقة الاستلام والتواريخ. ابحث باسم الموديل أو امسح الباركود.",
+    "tr": "CNC levhası veya boyanan parça başına ücret belirleyin. Bölüm alanlarını seçin, modelin malzeme tüketimini izleyin. Ekibin kazancı ekip liderine yazılır. Ödeme ve tarihler daha net. Modeli adla arayın veya barkodu tarayın.",
+    "fr": "Fixez le tarif par panneau CNC ou pièce peinte et les champs de chaque section. Suivez la consommation par modèle et attribuez le gain de l’équipe à son chef. Paiements et dates plus lisibles. Recherchez le modèle par nom ou scannez le code-barres.",
+    "ru": "Настройте тариф за лист ЧПУ или окрашенную деталь и поля участка. Проверяйте состав бригады и расход по моделям. За всю бригаду начисление получает бригадир. Даты и способы оплаты стали заметнее. Ищите модель по названию или штрихкоду."
   }
 }

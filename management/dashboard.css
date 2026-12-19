@@ -235,3 +235,4 @@
     transition:transform 140ms ease-out;
   }
 }
+@media screen{@container brief (max-width: 420px){html[data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true]){flex-wrap:wrap;justify-content:flex-end}html[data-owner-view=apps] #mkWork .wf-owner-brand:has(strong[aria-expanded=true]){flex-basis:100%}}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip):not([hidden]){display:flex;flex-wrap:wrap}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip)>button{flex:1 0 max-content;max-inline-size:100%;box-sizing:border-box}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,50% - 4px)),1fr))}}

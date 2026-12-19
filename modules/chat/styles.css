@@ -286,8 +286,9 @@ dialog.wf-chat-model-dialog{width:min(72rem,96vw);max-width:96vw;max-height:94dv
 #page-chat .wf-chat-unread-marker {flex:none;display:flex;align-items:center;gap:.65rem;margin:.6rem 0 .25rem;color:var(--text);font-size:.78rem;font-weight:700}
 #page-chat .wf-chat-unread-marker::before,#page-chat .wf-chat-unread-marker::after {content:"";flex:1;height:1px;background:var(--brand-primary);opacity:.45}
 #page-chat .wf-chat-paging {position:absolute;inset-block-end:.4rem;inset-inline-end:.6rem;max-width:95%;justify-content:flex-end;gap:.25rem;padding:0;border:0}
-#page-chat .wf-chat-thread:has(.wf-chat-paging button:not(.wf-chat-latest)) .wf-chat-feed {padding-block-end:3rem}
-#page-chat .wf-chat-paging .wf-chat-latest {background:var(--card);box-shadow:var(--shadow)}
+#page-chat .wf-chat-thread:has(.wf-chat-paging button:not(.wf-chat-latest,.wf-chat-return)) .wf-chat-feed {padding-block-end:3rem}
+#page-chat .wf-chat-paging :is(.wf-chat-latest,.wf-chat-return) {background:var(--card);box-shadow:var(--shadow)}
+#page-chat .wf-chat-paging .wf-chat-return:dir(ltr) svg {transform:scaleX(-1)}
 #page-chat .wf-chat-paging:not(:has(button:not([hidden]))) {display:none}
 #page-chat .wf-chat-paging button {font-size:.78rem;min-height:32px;border-radius:1rem}
 #page-chat .wf-chat-send-tools {flex-wrap:nowrap;align-items:flex-end;gap:.35rem}
@@ -990,8 +991,8 @@ html:not([data-theme=dark]) #page-chat .wf-chat-thread:has(.wf-chat-feed[data-wa
 /* The chat controller owns the interruptible room transition. */
 #page-chat .wf-chat-feed{touch-action:pan-y pinch-zoom}
 #page-chat .wf-chat-paging .wf-chat-latest[hidden] {display:none}
-#page-chat .wf-chat-paging .wf-chat-latest:not([hidden]) {position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;padding:0}
-#page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.35rem;inset-inline-end:-.25rem;padding:0 .35rem;min-width:1.15rem;border-radius:1rem;background:var(--primary);color:var(--on-primary,#fff);font-size:.75rem}
+#page-chat .wf-chat-paging :is(.wf-chat-latest,.wf-chat-return):not([hidden]) {position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;padding:0}
+#page-chat .wf-chat-latest-count {position:absolute;inset-block-start:-.45rem;inset-inline-end:-.25rem;display:grid;place-items:center;padding:0 .35rem;min-width:1.25rem;min-height:1.25rem;border-radius:1rem;background:var(--chat-primary);color:var(--chat-primary-ink);box-shadow:0 0 0 2px var(--card);font-size:.75rem;font-weight:700;line-height:1;pointer-events:none}
 
 .wf-chat-menu-actions button {min-height:44px}
 
@@ -1209,3 +1210,81 @@ html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inl
 }
 
 html:is([data-wf-chat-app],[data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management]) {--wow-thread-paper:url("/chat/wow-faces.svg?v=610")}
+
+/* Same color pairs as the business apps, limited to standalone WOW Chat.
+   Removing the preference restores the original neutral chat palette. */
+html[data-wf-chat-app][data-wow-chat-tone=cad],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=cad] {
+  --tone-fill:#445e77;--tone-ink:#384d60;--tone-night:#ccdae9;--tone-soft:#e8edf3;--tone-dim:#263441;
+}
+html[data-wf-chat-app][data-wow-chat-tone=teal],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=teal] {
+  --tone-fill:#0b756e;--tone-ink:#09655f;--tone-night:#8fe1df;--tone-soft:#e4f4f1;--tone-dim:#153d3c;
+}
+html[data-wf-chat-app][data-wow-chat-tone=management],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=management] {
+  --tone-fill:#a3593d;--tone-ink:#80442f;--tone-night:#f2bda3;--tone-soft:#f8ebe4;--tone-dim:#40302a;
+}
+html[data-wf-chat-app][data-wow-chat-tone=ocean],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=ocean] {
+  --tone-fill:#3e7c95;--tone-ink:#2b647b;--tone-night:#afe0ee;--tone-soft:#eaf2f6;--tone-dim:#233c49;
+}
+html[data-wf-chat-app][data-wow-chat-tone=cobalt],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=cobalt] {
+  --tone-fill:#285a9d;--tone-ink:#244d83;--tone-night:#b4d4ff;--tone-soft:#e7f0ff;--tone-dim:#203553;
+}
+html[data-wf-chat-app][data-wow-chat-tone=forest],html[data-wf-chat-app] .wow-tone-options [data-wow-chat-tone=forest] {
+  --tone-fill:#32634c;--tone-ink:#255540;--tone-night:#aae3c0;--tone-soft:#e7f3ea;--tone-dim:#203a31;
+}
+html[data-wf-chat-app][data-wow-chat-tone] {
+  --wow-primary:var(--tone-fill);--wow-brand-ink:var(--tone-ink);
+  --mark-chat-accent:var(--wow-brand-ink);--mark-chat-soft:var(--tone-soft);
+  --mark-chat-outgoing:color-mix(in srgb,var(--tone-fill) 9%,var(--mark-chat-soft));
+}
+html[data-wf-chat-app][data-wow-chat-tone][data-theme=dark] {
+  --wow-brand-ink:var(--tone-night);--mark-chat-soft:var(--tone-dim);
+}
+html[data-wf-chat-app][data-wow-chat-tone] #page-chat .wf-chat-dock[data-active] {--wow-tab-ink:var(--mark-chat-accent)}
+html[data-wf-chat-app][data-wow-chat-tone] .wf-calling-button.wf-calling-accept {--wow-primary:#09746e}
+html[data-wf-chat-app] .wow-tone-preview {
+  display:flex;gap:10px;align-items:center;justify-content:flex-end;border-radius:20px;padding:22px 16px;
+  border:1px solid var(--settings-line);background:var(--card);color:var(--text);
+}
+html[data-wf-chat-app] .wow-tone-preview span:first-child {
+  background:var(--chat-outgoing);padding:11px 16px;border-radius:17px;border-start-end-radius:5px;
+  line-height:1.5;overflow-wrap:anywhere;
+}
+html[data-wf-chat-app] .wow-tone-preview span:last-child {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;
+  background:var(--chat-primary);color:var(--chat-primary-ink);
+}
+html[data-wf-chat-app] .wow-tone-options {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+html[data-wf-chat-app] .wow-tone-options label {
+  position:relative;display:flex;align-items:center;gap:9px;cursor:pointer;min-block-size:54px;
+  padding:9px 12px;border-radius:16px;border:1px solid var(--settings-line);background:var(--card);
+  font-size:.9rem;font-weight:600;line-height:1.5;overflow-wrap:anywhere;touch-action:manipulation;
+}
+html[data-wf-chat-app] .wow-tone-options label:first-child {grid-column:1/-1;--tone-fill:#09746e}
+html[data-wf-chat-app] #page-chat .wow-tone-options label input[type=radio] {
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer;
+}
+html[data-wf-chat-app] .wow-tone-dot {
+  width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;
+  background:var(--tone-fill);color:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 20%,transparent);
+}
+html[data-wf-chat-app] .wow-tone-options label:first-child .wow-tone-dot {
+  background:linear-gradient(135deg,#09746e 50%,#434856 50%);
+}
+html[data-wf-chat-app] .wow-tone-options label:has(input:checked) {
+  background:var(--mark-chat-soft);color:var(--mark-chat-accent);border-color:currentColor;
+}
+html[data-wf-chat-app] .wow-tone-options input:checked+.wow-tone-dot::after {content:"✓";font:800 16px/1 system-ui}
+html[data-wf-chat-app] .wow-tone-options label:has(input:focus-visible) {outline:2px solid var(--mark-chat-accent);outline-offset:3px}
+html[data-wf-chat-app] .wow-tone-status {margin:0;text-align:center;color:var(--text2);font-size:.9rem}
+@media(max-width:355px){
+  html[data-wf-chat-app] .wow-tone-options {grid-template-columns:minmax(0,1fr);gap:7px}
+}
+@media(min-width:600px){
+  html[data-wf-chat-app] .wow-tone-options {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:no-preference){
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-tone-dot {transition:transform .14s var(--wow-move,ease-out)}
+  html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-tone-options label:active .wow-tone-dot {transform:scale(.9)}
+}

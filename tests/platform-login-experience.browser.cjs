@@ -69,6 +69,13 @@ test('server login animation uses real health, frameless robot and preserves for
   assert.equal(await page.locator('.platform-login input').first().inputValue(),'native-founder');
   if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'admin-native-keyboard.png')});
   await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,value:844});visualViewport.dispatchEvent(new Event('resize'));document.activeElement.blur();});
+  const beforeRetry=requests;
+  state='unreachable';
+  await page.evaluate(()=>dispatchEvent(new Event('online')));
+  await experience.getByText('لا يمكن الوصول إلى السيرفر').waitFor();
+  state='ready';
+  await experience.getByText('السيرفر يستجيب').waitFor({timeout:6000});
+  assert.equal(requests,beforeRetry+2);
   state='unreachable';
   await page.evaluate(()=>dispatchEvent(new Event('online')));
   await experience.getByText('لا يمكن الوصول إلى السيرفر').waitFor();
@@ -80,7 +87,10 @@ test('server login animation uses real health, frameless robot and preserves for
    document.querySelector('.platform-login button').disabled=false;
   });
   await experience.getByText('راجع رسالة تسجيل الدخول أدناه').waitFor();
+  const beforeDispose=requests;
   await page.evaluate(()=>window.experience.dispose());
+  await page.waitForTimeout(1400);
+  assert.equal(requests,beforeDispose,'no queued health check after sign-in or closing the panel');
   assert.equal(await page.locator('.platform-auth-experience').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('platform-auth-screen')),false);
  }finally{await browser.close();}

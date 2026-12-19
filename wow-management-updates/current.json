@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 22,
-  "versionName": "1.0.21",
-  "sha256": "dd052cec060dda0deee938d6ff30b240ce9bdd6a1caaae80d415ddb7bce6c4b3",
+  "versionCode": 23,
+  "versionName": "1.0.22",
+  "sha256": "5b0b843e56338a1a58b4d2c0667b7ecb201950175b417d64eb387a8185c1f997",
   "size": 3735995,
   "notes": {
-    "en": "Company owners can save the employee QR as a PNG, copy the private link or share an invitation through the phone’s share menu. Only permitted apps are included.",
-    "ar": "احفظ رمز دعوة الموظف كصورة PNG، أو انسخ الرابط الخاص، أو شاركه من قائمة الهاتف. تشمل الدعوة التطبيقات المسموح بها فقط.",
-    "tr": "Şirket sahibi çalışan davetinin QR kodunu PNG olarak kaydedebilir, özel bağlantıyı kopyalayabilir veya telefonun paylaşım menüsünden gönderebilir. Yalnızca izinli uygulamalar dahildir.",
-    "fr": "Enregistrez le QR de l’invitation au format PNG, copiez le lien privé ou utilisez le menu de partage du téléphone. Seules les applis autorisées sont incluses.",
-    "ru": "Сохраните QR-код приглашения в PNG, скопируйте личную ссылку или отправьте её через меню телефона. Включены только разрешённые приложения."
+    "en": "Company names and account controls have more room. Subscription and employee actions keep words together, even with larger text.",
+    "ar": "مساحة أوسع لاسم الشركة وأزرار الحساب. تبقى كلمات الاشتراك وإجراءات الموظفين متّصلة عند تكبير النص.",
+    "tr": "Şirket adı ve hesap düğmeleri için daha fazla alan var. Abonelik ve personel işlemlerinde büyük yazılarda bile kelimeler bölünmez.",
+    "fr": "Le nom de l’entreprise et les commandes du compte ont plus de place. Les mots des actions d’abonnement et du personnel restent entiers même avec une police agrandie.",
+    "ru": "Для названия компании и кнопок учётной записи стало больше места. На кнопках подписки и сотрудников слова не разрываются при увеличении шрифта."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-22.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-23.apk"
 }

@@ -1,0 +1,44 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright');
+for(const engine of [chromium,webkit])test(engine.name()+' production scanner reads a CODE128 photo locally and discards late camera work',async t=>{
+ const browser=await engine.launch();t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:320,height:560}});
+ const requests=[],errors=[];
+ page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<html dir=rtl><body><dialog id="wfPieceworkPicker"><button id="start" type="button">مسح</button></dialog></body></html>');
+ for(const name of ['worker','scan'])await page.addStyleTag({path:'modules/finance/piecework-'+name+'.css'});
+ for(const path of ['vendor/JsBarcode.code128.min.js','vendor/zxing-browser.min.js','modules/finance/piecework-scan.js'])await page.addScriptTag({path});
+ const png=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');
+   JsBarcode(canvas,'CNC-00882',{format:'CODE128',width:3,height:120,margin:20,displayValue:false});
+   window.h=document.querySelector('dialog');h.showModal();window.answers=[];window.stopped=0;
+   window.arm=()=>WFPieceworkScan.open({host:h,lang:'ar',onRead:code=>answers.push(code)});
+   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{throw Error('denied');}}});
+   arm();return canvas.toDataURL().split(',')[1];
+ });
+ const panel=page.locator('.pw-scan-panel');
+ await panel.getByText(/تعذّر/).waitFor({timeout:4000});
+ assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+ await panel.locator('input').setInputFiles({name:'cnc.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ await panel.waitFor({state:'detached',timeout:4500});
+ assert.deepEqual(await page.evaluate(()=>answers),['CNC-00882']);
+ await page.evaluate(async()=>{
+   navigator.mediaDevices.getUserMedia=()=>new Promise(r=>window.resolveCamera=r);
+   const stream={getTracks:()=>[{stop(){stopped++;}}]};
+   arm();WFPieceworkScan.close();resolveCamera(stream);await Promise.resolve();
+   Object.defineProperty(HTMLVideoElement.prototype,'srcObject',{configurable:true,set(){}});
+   HTMLVideoElement.prototype.play=async()=>{};
+   navigator.mediaDevices.getUserMedia=async()=>stream;
+   window.BarcodeDetector=class{detect(){return new Promise(r=>window.detectNext=r);}};
+   arm();
+ });
+ await page.waitForFunction(()=>!!window.detectNext);
+ await page.evaluate(()=>{detectNext([{rawValue:'https://example.invalid/join'}]);delete window.detectNext;});
+ await page.waitForFunction(()=>!!window.detectNext);
+ await page.evaluate(()=>{h.remove();detectNext([{rawValue:'IGNORE'}]);});
+ await page.waitForFunction(()=>stopped===2);
+ assert.deepEqual(await page.evaluate(()=>answers),['CNC-00882']);
+ assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+});

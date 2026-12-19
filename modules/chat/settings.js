@@ -40,7 +40,7 @@
           const subscription=root.WFSubscriptionWorkspace?.chatItem();
           if(subscription)items.unshift(subscription);
         }
-        for(const item of items){
+        const makeRow=item=>{
           const row=el('button',null,'wf-chat-settings-row');row.type='button';row.dataset.setting=item.id;
           const mark=el('span',null,'wf-chat-settings-symbol');
           if(item.id==='language'&&root.WOWLanguage)mark.append(root.WOWLanguage.flag());
@@ -52,7 +52,29 @@
             if(!page||disposed)return;
             openingItem=item.id;
             try{item.onSelect();}finally{openingItem='';}
-          };list.append(row);
+          };return row;
+        };
+        for(const item of items)list.append(makeRow(item));
+        if(root.WFMarkChatApp&&items.some(item=>item.id==='chats')){
+          // The worker summary may arrive after this page is already open.
+          const refreshEntry=()=>{
+            const previous=list.querySelector('[data-setting="piecework"]');
+            const item=root.WFPieceworkWorker?.chatItem();
+            if(!item){
+              if(previous===doc.activeElement)(previous.nextElementSibling||backButton).focus({preventScroll:true});
+              previous?.remove();
+            }else if(previous){
+              previous.querySelector('strong').textContent=item.title;
+              previous.querySelector('small').textContent=item.description;
+            }else{
+              const top=content.scrollTop;
+              list.prepend(makeRow(item));
+              if(top>0)content.scrollTop=top;
+            }
+          };
+          root.addEventListener('wf-piecework-changed',refreshEntry);
+          cleanupHome=()=>root.removeEventListener('wf-piecework-changed',refreshEntry);
+          refreshEntry();
         }
         section.append(list);content.append(section);
       }

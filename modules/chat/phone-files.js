@@ -56,14 +56,21 @@
     if (!current || current.id !== id || !current.ios || current.payload) return;
     current.finish(folder);
   }
-  function save({ event, blob, name, dialog, host, allowed, signal }) {
+  function canStream() {
+    return !!root.WFMarkChatApp &&
+      typeof root.WowChatDownloads?.postMessage === 'function' &&
+      /\bWowPartExport\/1\b/.test(root.navigator?.userAgent || '');
+  }
+  function save({ event, blob, source, name, dialog, host, allowed, signal }) {
     const android = root.WowChatDownloads,
       ios = !android && root.WOWChatExport;
     if (!root.WFMarkChatApp || typeof (android || ios)?.postMessage !== 'function') return false;
+    if (source && !canStream()) return false;
     if (
       !event?.isTrusted ||
       current ||
       !dialog.contains(event.currentTarget) ||
+      (source && (!dialog.open || !dialog.isConnected)) ||
       document.hidden ||
       !allowed() ||
       signal.aborted
@@ -78,15 +85,17 @@
       status.setAttribute('role', 'status');
       host.append(status);
     }
-    const stream = android && /\bWowPartExport\/1\b/.test(root.navigator?.userAgent || '') && blob?.size > 1024 * 1024;
-    if (!stream && blob?.size > 18 * 1024 * 1024) return false;
-    if (!blob?.size) {
+    const size = (source || blob)?.size;
+    const stream = !!source || (canStream() && size > 1024 * 1024);
+    if (!stream && size > 18 * 1024 * 1024) return false;
+    if (!Number.isSafeInteger(size) || size <= 0 || (source && (blob || typeof source.read !== 'function'))) {
       status.textContent = labels[2];
       return true;
     }
     const id = Array.from(root.crypto.getRandomValues(new Uint8Array(16)), (n) =>
       n.toString(16).padStart(2, '0'),
     ).join('');
+    const transfer = source ? new AbortController() : null;
     const button = event.currentTarget,
       reader = new FileReader();
     const live = () =>
@@ -95,25 +104,28 @@
       !document.hidden &&
       !signal.aborted &&
       dialog.isConnected &&
+      (!transfer || (dialog.open && !transfer.signal.aborted)) &&
       allowed();
-    let sent = 0;
+    let sent = 0, pending = false;
     const cancel = () => finish(false, true);
     let timer = setTimeout(() => finish(null), 30000);
     function finish(folder, silent = false) {
       if (current?.id !== id) return;
-      if (stream && !folders.has(folder)) {
-        try { android.postMessage(JSON.stringify({id, cancel:true})); } catch {}
-      }
       const visible = !silent && live();
       current.payload = null;
       current = null;
       clearTimeout(timer);
       signal.removeEventListener('abort', cancel);
+      dialog.removeEventListener('close', cancel);
       document.removeEventListener('visibilitychange', checkVisibility);
       if (android && android.onmessage === reply) android.onmessage = null;
-      delete dialog.dataset.wowDownload;
+      if (dialog.dataset.wowDownload === id) delete dialog.dataset.wowDownload;
       if (reader.readyState === 1) reader.abort();
       button.disabled = false;
+      if (stream && !folders.has(folder)) {
+        try { android.postMessage(JSON.stringify({id, cancel:true})); } catch {}
+      }
+      transfer?.abort();
       if (!visible) {
         status.remove();
         return;
@@ -130,7 +142,8 @@
     function checkVisibility() {
       if (document.hidden) cancel();
     }
-    function reply(event) {
+    async function reply(event) {
+      if (current?.id !== id) return;
       let message;
       try {
         message = JSON.parse(event.data);
@@ -138,24 +151,32 @@
         return;
       }
       if (message?.id !== id) return;
+      if (stream && !live()) return cancel();
       if (stream && Object.hasOwn(message,'next')) {
-        if (!live()) return cancel();
-        const expected = Math.min(256 * 1024, blob.size - sent);
-        if (expected <= 0 || message.next !== sent || message.length !== expected || reader.readyState === 1)
+        const expected = Math.min(256 * 1024, size - sent);
+        if (expected <= 0 || message.next !== sent || message.length !== expected || pending)
           return finish(false);
+        // Reserve this slot across both the cache read and FileReader conversion.
+        pending = true;
         clearTimeout(timer);
         timer = setTimeout(() => finish(null), 30000);
-        status.textContent = labels[0] + ' ' + Math.floor(sent * 100 / blob.size) + '%';
-        try { reader.readAsDataURL(blob.slice(sent, sent + expected)); } catch { finish(false); }
+        status.textContent = labels[0] + ' ' + Math.floor(sent * 100 / size) + '%';
+        try {
+          const part = source ? await source.read(sent, expected, transfer.signal) : blob.slice(sent, sent + expected);
+          if (!live()) return cancel();
+          if (!(part instanceof Blob) || part.size !== expected) return finish(false);
+          reader.readAsDataURL(part);
+        } catch { finish(false); }
         return;
       }
-      finish(message.ok === true && (!stream || sent === blob.size) ? message.folder : false);
+      finish(message.ok === true && (!stream || sent === size) ? message.folder : false);
     }
     current = { id, live, finish, ios: !!ios, payload: null };
     dialog.dataset.wowDownload = id;
     button.disabled = true;
     status.textContent = labels[0];
     signal.addEventListener('abort', cancel, { once: true });
+    if (transfer) dialog.addEventListener('close', cancel, { once: true });
     document.addEventListener('visibilitychange', checkVisibility);
     reader.onerror = () => finish(false);
     reader.onload = () => {
@@ -167,7 +188,8 @@
         const bytes = String(reader.result).split(',')[1];
         if (stream) {
           const offset = sent;
-          sent += Math.min(256 * 1024, blob.size - offset);
+          sent += Math.min(256 * 1024, size - offset);
+          pending = false;
           android.postMessage(JSON.stringify({ id, offset, bytes }));
           return;
         }
@@ -186,14 +208,14 @@
     try {
       if (stream) {
         android.onmessage = reply;
-        android.postMessage(JSON.stringify({id, name, type:blob.type || 'application/octet-stream', size:blob.size, stream:true}));
+        android.postMessage(JSON.stringify({id, name, type:(source || blob).type || 'application/octet-stream', size, stream:true}));
       } else reader.readAsDataURL(blob);
     } catch {
       finish(false);
     }
     return true;
   }
-  root.WOWChatPhoneFiles = Object.freeze({ save });
+  root.WOWChatPhoneFiles = Object.freeze({ save, canStream });
   root.WOWChatTakeExport = take;
   root.WOWChatExportDone = done;
 })(globalThis);

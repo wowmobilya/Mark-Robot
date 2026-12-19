@@ -45,6 +45,104 @@ const version=v=>integer(v??0,0,2147483646);
 const currency=v=>choice(v,currencies);
 const metal=v=>choice(v,['gold','silver']);
 const checkedBool=v=>{if(typeof v!=='boolean')fail();return v;};
+function pieceSection(input,optional=false) {
+  const type=input.selfPiecework;
+  if(optional && type===null)return {selfPiecework:null};
+  const selfPiecework=choice(type,['cnc','paint','custom']);
+  if(type!=='custom')return {selfPiecework};
+  return {selfPiecework,sectionName:text(input.sectionName,80,true),unitName:text(input.unitName,40,true)};
+}
+function employeeWork(p) {
+  if(!Object.hasOwn(p,'selfPiecework'))return {};
+  const section=pieceSection(p,true);
+  if(section.selfPiecework!==null){
+    choice(p.model,['piece']);
+    decimal(p.rate,2,false);
+  }
+  return section;
+}
+function allowedKeys(value,keys) {
+  if(!plain(value)||Object.keys(value).some(k=>!keys.includes(k)))fail();
+}
+function fieldLabel(value,max) {
+  const name=text(value,max,true);
+  if(/[\u0000-\u001f\u007f]/u.test(name))fail();
+  return name;
+}
+function distinctLabels(lines,key) {
+  const keys=new Set(lines.map(x=>x[key].toLowerCase().replace(/\s/gu,'')));
+  if(keys.size!==lines.length)fail();
+  return lines;
+}
+const display=value=>choice(value,['required','optional','hidden']);
+function sectionFields(v) {
+  allowedKeys(v,['model','photo','materials','note','extra']);
+  if(v.model==='hidden'&&v.photo!==false)fail();
+  return {model:v.model==='auto'?'auto':display(v.model),photo:checkedBool(v.photo),materials:display(v.materials),note:display(v.note),
+    extra:distinctLabels(array(v.extra,8,f=>{
+      allowedKeys(f,['label','type','required']);
+      return {label:fieldLabel(f.label,60),type:choice(f.type,['text','number']),required:checkedBool(f.required)};
+    }),'label')};
+}
+function sectionMembers(b) {
+  return {...pieceSection(b),employees:distinct(array(b.employees,2000,e=>{
+    if(!plain(e))fail();
+    return {id:id(e.id),version:integer(e.version,1,2147483646)};
+  },1),'id')};
+}
+function workDetails(b,archive=false) {
+  const data={};
+  if(Object.hasOwn(b,'productId')||Object.hasOwn(b,'productVersion')){
+    data.productId=typedId(b.productId);
+    data.productVersion=id(b.productVersion);
+    if(archive){
+      data.productName=text(b.productName,180,true);
+      if(Object.hasOwn(b,'materials'))data.materials=array(b.materials,100,s=>text(s,120,true));
+    }
+  }
+  if(Object.hasOwn(b,'materialsUsed'))data.materialsUsed=distinctLabels(array(b.materialsUsed,30,m=>{
+    allowedKeys(m,archive?['name','kgPerPiece','totalKg']:['name','kgPerPiece']);
+    const name=fieldLabel(m.name,120);
+    const kgPerPiece=decimal(m.kgPerPiece,3,false);
+    if(kgPerPiece.split('.')[0].length>6)fail();
+    if(!archive)return {name,kgPerPiece};
+    if(typeof m.totalKg!=='string'||!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,3})?$/.test(m.totalKg))fail();
+    return {name,kgPerPiece,totalKg:m.totalKg};
+  },1),'name');
+  if(Object.hasOwn(b,'extraValues'))data.extraValues=distinctLabels(array(b.extraValues,8,v=>{
+    allowedKeys(v,archive?['label','value','type']:['label','value']);
+    return {label:fieldLabel(v.label,60),value:text(v.value,240,true),...(archive?{type:choice(v.type,['text','number'])}:{})};
+  },1),'label');
+  return data;
+}
+const workerFields={
+  summary:[],products:['offset','search'],product:['productId'],
+  record:['commandId','day','quantity','version','note','productId','productVersion','materialsUsed','extraValues']
+};
+function workRequest(mode,body) {
+  allowedKeys(body,['action','app',...workerFields[mode]]);
+  const app=choice(body.app,['accounting','chat','showroom','mark']);
+  if(mode==='products')return {app,search:text(body.search,100),offset:integer(body.offset??0,0,10000000)};
+  if(mode==='product')return {app,productId:typedId(body.productId)};
+  if(mode==='record')return {app,commandId:id(body.commandId),version:id(body.version),
+    day:day(body.day),quantity:integer(body.quantity,1,999999),note:text(body.note,500),...workDetails(body)};
+  return {app};
+}
+async function workerProduct(data,storage) {
+  const result={id:typedId(data.id),name:text(data.name,180,true),productVersion:id(data.productVersion),
+    materials:array(data.materials??[],100,s=>text(s,120,true)),image:null};
+  const {image,workspaceId}=data;
+  if(typeof image!=='string'||!image)return result;
+  if(image.startsWith('data:')){
+    if(image.length<=699100&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))result.image=image;
+    return result;
+  }
+  // Only a media path resolved by SQL from this product can reach the signer.
+  if(!storage?.ownsWorkspaceObject(workspaceId,image)||
+    !/^[0-9a-f-]{36}\/[a-f0-9]{64}\/[a-f0-9]{64}\.(?:png|jpe?g|webp)$/.test(image))return result;
+  try{result.image=await storage.sign(image,60);}catch{/* A photo failure must not block a production entry. */}
+  return result;
+}
 function resource(b,employee=false) {
   const kind=employee?'employee':choice(b.kind,kinds.slice(0,4));
   const p=b.profile;if(!plain(p))fail();
@@ -65,7 +163,7 @@ function resource(b,employee=false) {
   }
   if(kind==='vendor'||employee)Object.assign(profile,{phone:text(p.phone,50),phone2:text(p.phone2,50),email:text(p.email,254),notes:text(p.notes,1000)});
   if(kind==='vendor')Object.assign(profile,{company:text(p.company,150),city:text(p.city,120),address:text(p.address,300),taxNumber:text(p.taxNumber,100)});
-  if(employee)Object.assign(profile,{position:text(p.position,100),department:text(p.department,100),start:optional(p.start,day),
+  if(employee)Object.assign(profile,{...employeeWork(p),position:text(p.position,100),department:text(p.department,100),start:optional(p.start,day),
     // Missing on older clients and archived commands. Preserve the stored day in SQL.
     ...(Object.hasOwn(p,'cycleDay')?{cycleDay:integer(p.cycleDay,1,31)}:{}),
     ...(Object.hasOwn(p,'rewardAccountId')?{rewardAccountId:p.rewardAccountId===null?null:id(p.rewardAccountId)}:{}),
@@ -123,6 +221,15 @@ const validators={
   'finance.transfer':b=>({fromBox:box(b.fromBox),toBox:box(b.toBox),amount:decimal(b.amount,2,false),quote:optional(b.quote,id),
     day:day(b.day),reference:text(b.reference,140),note:text(b.note,1000)}),
   'payroll.employee':b=>resource(b,true),
+  'payroll.removeSection':sectionMembers,
+  'payroll.sectionFields':b=>{
+    const section={...sectionMembers(b),fields:sectionFields(b.fields)};
+    if(Object.hasOwn(b,'teamLeaderId')){
+      section.teamLeaderId=b.teamLeaderId===null?null:id(b.teamLeaderId);
+      if(section.teamLeaderId&&!section.employees.some(e=>e.id===section.teamLeaderId))fail();
+    }
+    return section;
+  },
   'payroll.attendance':b=>({rows:distinct(array(b.rows,200,attendanceRow,1),'id')}),
   'payroll.remove':b=>({id:id(b.id),version:version(b.version)}),
   'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>({
@@ -177,7 +284,7 @@ function observation(value,pair) {
   if(Date.parse(at)>Date.now()+300000)fail('INVALID_QUOTE');
   return {raw,at,unit,source};
 }
-export function createFinanceActions({moduleRpc,quoteProvider}) {
+export function createFinanceActions({moduleRpc,quoteProvider,storage}) {
   const invoke=(a,b,actor)=>moduleRpc('wow_finance_service',a,{...b,userId:actor.userId,sessionId:actor.sessionId});
   const result=Object.fromEntries(Object.keys(validators).map(action=>[action,async({body,actor})=>{
     const data=validateFinanceAction(action,body);
@@ -193,10 +300,31 @@ export function createFinanceActions({moduleRpc,quoteProvider}) {
       ?{...response,currencyCodes:currencies}:response,body);
     return response;
   }]));
+  for(const mode of Object.keys(workerFields)){
+    const action='workerPiecework.'+mode;
+    result[action]=async({body,actor})=>{
+      const data=workRequest(mode,body);
+      const response=await invoke(action,data,actor);
+      if(mode==='product')return workerProduct(response,storage);
+      if(mode==='products')return {more:checkedBool(response.more),
+        items:array(response.items,25,p=>({id:typedId(p.id),name:text(p.name,180,true),barcode:text(p.barcode,180)}))};
+      return response;
+    };
+  }
   function importCommands(b) {
     const commands=array(b.commands,400,c=>{
       if(!plain(c)||reads.has(c.action)||c.action==='finance.attach'&&b.scope==='metals')fail();
       const data=validateFinanceAction(c.action,c.data);
+      if(c.action==='payroll.attendance')data.rows.forEach((entry,i)=>{
+        // A worker receipt in an owner archive includes a server-selected section.
+        // SQL checks it against the active employee profile at this point in replay.
+        const row=c.data.rows[i];
+        if(Object.hasOwn(row,'selfPiecework'))Object.assign(entry,pieceSection(row),workDetails(row,true));
+        if(Object.hasOwn(row,'teamLeaderId')){
+          if(entry.kind!=='piece'||entry.employee!==id(row.teamLeaderId))fail();
+          entry.teamLeaderId=entry.employee;
+        }
+      });
       if(c.action.endsWith('.quote.live'))data.observation=observation(c.data.observation,data);
       return {action:c.action,data};
     },1);

@@ -153,14 +153,18 @@ test('offline save resumes at the missing part and reopens after remount without
 test('a feed redraw keeps keyboard focus on the same file and same transfer action',async t=>{
   const p=await setup(t,360,'ar');
   for(const selector of [action,'.wf-chat-transfer-file']){
-    const result=await p.locator('[data-msg="64"] '+selector).evaluate(button=>{
+    // Resolve and focus in the same task. An async feed refresh can detach a
+    // Playwright handle between lookup and evaluate, before the test even starts.
+    const result=await p.evaluate(selector=>{
+      const button=document.querySelector('[data-msg="64"] '+selector);
       button.focus({preventScroll:true});
+      if(document.activeElement!==button)throw Error('Initial focus failed: '+selector);
       // Revalidate unchanged rights to synchronously rebuild all message nodes.
       dispatchEvent(new Event('wf-account-access-change'));
       const next=document.activeElement;
       return [!button.isConnected,next.closest('[data-msg]')?.dataset.msg,
         next.classList.contains('wf-chat-offline-action')?'save':'open'];
-    });
+    },selector);
     assert.deepEqual(result,[true,'64',selector===action?'save':'open']);
     // Using locator.press would refocus a replacement node and mask the bug.
     await p.keyboard.press('Enter');

@@ -138,3 +138,38 @@
     .wf-calendar-list li {grid-template-columns:minmax(0,1fr);gap:.4rem}
   }
 }
+/* The selected holiday and today's civil date have separate semantics. */
+#page-holidays .wf-calendar-list li[data-holiday-target] {
+  background:var(--wf-cal-wash);border-color:var(--wf-cal-accent);
+  box-shadow:inset 0 0 0 1px var(--wf-cal-accent);scroll-margin-block:4rem;
+}
+#page-holidays .wf-calendar-list li[data-holiday-target] time {font-weight:750}
+@media(max-width:400px) {
+  #page-holidays .wf-calendar-list li[data-holiday-target] {grid-template-columns:minmax(0,1fr);gap:.4rem}
+}
+
+/* Keep the selected civil date and its relative label together, including at year boundaries. */
+@media screen {
+  #page-holidays .wf-calendar-target-date {
+    display:flex;flex-wrap:wrap;gap:.35rem .65rem;align-items:center;min-inline-size:0;
+  }
+  #page-holidays .wf-calendar-target-year {
+    display:inline-block;font-weight:800;font-variant-numeric:tabular-nums;
+    border-block-end:2px solid var(--wf-cal-accent);line-height:1.15;
+  }
+  #page-holidays .wf-calendar-target-when {
+    box-sizing:border-box;max-inline-size:100%;padding:.18rem .62rem;
+    border:1px solid var(--wf-cal-line);border-radius:999px;
+    background:var(--wf-cal-paper);color:var(--wf-cal-ink);
+    font-size:.8rem;font-weight:700;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  }
+  @media (max-width:640px) {
+    #page-holidays .wf-calendar-list li[data-holiday-target] {grid-template-columns:minmax(0,1fr)}
+    #page-holidays .wf-calendar-target-date {justify-content:space-between}
+  }
+}
+@media screen {
+  html[data-mark-app] #mkWork #wfTurkeyCalendar .wf-calendar-next-details small[data-next-year] {
+    display:inline;font-variant-numeric:tabular-nums;
+  }
+}

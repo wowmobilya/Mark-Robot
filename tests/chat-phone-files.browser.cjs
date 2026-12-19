@@ -40,7 +40,9 @@ async function fixture(t, os, { streaming = false } = {}) {
       if (
         !WOWChatPhoneFiles.save({
           event,
-          blob: window.exportBlob || new Blob(['fixture'], { type: 'application/pdf' }),
+          ...(window.exportSource
+            ? { source: window.exportSource }
+            : { blob: window.exportBlob || new Blob(['fixture'], { type: 'application/pdf' }) }),
           name: 'خزانة.pdf',
           host: dialog,
           dialog,
@@ -56,6 +58,148 @@ async function fixture(t, os, { streaming = false } = {}) {
 
 const partBytes = 256 * 1024;
 const exportBytes = 19 * 1024 * 1024 + 137;
+async function cacheFixture(t, size = partBytes + 137) {
+  const page = await fixture(t, 'android', { streaming: true });
+  await page.evaluate(({ size, partBytes }) => {
+    window.reads = [];
+    window.signals = [];
+    window.exportSource = {
+      size, type: 'application/pdf',
+      async read(offset, length, signal) {
+        reads.push({ offset, length });
+        signals.push(signal);
+        if (window.deferRead) await new Promise(resolve => { window.resume = resolve; });
+        if (window.failRead) throw Error('cache unavailable');
+        return new Blob([new Uint8Array(length + (window.delta || 0)).fill(offset ? 97 : 65)]);
+      },
+    };
+    window.send = data => WowChatDownloads.onmessage({ data: JSON.stringify({ id: records[0].id, ...data }) });
+    window.pull = (next = 0) => send({ next, length: Math.min(partBytes, size - next) });
+    WowChatDownloads.postMessage = raw => {
+      const message = JSON.parse(raw);
+      if (message.bytes) {
+        const bytes = atob(message.bytes);
+        message.bytes = { length: bytes.length, first: bytes[0], last: bytes.at(-1) };
+      }
+      records.push(message);
+    };
+  }, { size, partBytes });
+  return page;
+}
+
+test('Android reads cached slices only on demand, reports progress and waits for the receipt', async (t) => {
+  const page = await cacheFixture(t);
+  assert(await page.evaluate(() => WOWChatPhoneFiles.canStream()));
+  await page.locator('button').evaluate(b => b.click());
+  assert.deepEqual(await page.evaluate(() => records), []);
+  await page.locator('button').tap();
+  const [header] = await page.evaluate(() => records);
+  assert.deepEqual(header, {
+    id: header.id, stream: true, size: partBytes + 137, name: 'خزانة.pdf', type: 'application/pdf',
+  });
+  await page.evaluate(() => send({ id: 'wrong', next: 0, length: 1 }));
+  assert.deepEqual(await page.evaluate(() => reads), []);
+  await page.evaluate(() => pull());
+  await page.waitForFunction(() => records.length === 2);
+  await page.evaluate(offset => pull(offset), partBytes);
+  await page.waitForFunction(() => records.length === 3);
+  assert.match(await page.locator('[data-wow-saved]').textContent(), /99%/);
+  assert.deepEqual(await page.evaluate(() => reads), [{ offset: 0, length: partBytes }, { offset: partBytes, length: 137 }]);
+  assert.deepEqual(await page.evaluate(() => records.slice(1)), [
+    { id: header.id, offset: 0, bytes: { length: partBytes, first: 'A', last: 'A' } },
+    { id: header.id, offset: partBytes, bytes: { length: 137, first: 'a', last: 'a' } },
+  ]);
+  assert(await page.locator('button').isDisabled());
+  assert.equal(await page.locator('bdi').count(), 0);
+  assert(await page.evaluate(() => signals[0] === signals[1] && !signals[0].aborted));
+  await page.evaluate(() => send({ ok: true, folder: 'Documents' }));
+  assert(await page.evaluate(() => signals[0].aborted));
+  assert.equal(await page.locator('bdi').textContent(), 'WOW CHAT / Documents');
+  assert(await page.locator('button').isEnabled());
+});
+
+test('a synthetic cache above 4 GiB reads just the requested slice and cancels on invalid offsets', async (t) => {
+  const huge = 2 ** 32 + 17;
+  const page = await cacheFixture(t, huge);
+  await page.locator('button').tap();
+  assert.equal(await page.evaluate(() => records[0].size), huge);
+  await page.evaluate(() => pull());
+  await page.waitForFunction(() => records.length === 2);
+  await page.evaluate(() => pull(2 ** 32));
+  assert.deepEqual(await page.evaluate(() => reads), [{ offset: 0, length: partBytes }]);
+  assert(await page.evaluate(() => signals[0].aborted && records[2].cancel && records.length === 3));
+});
+
+for (const reason of ['duplicate', 'abort', 'close', 'revoked', 'early receipt']) {
+  test('pending cache reads cannot leak after ' + reason, async (t) => {
+    const page = await cacheFixture(t);
+    await page.locator('button').tap();
+    await page.evaluate(reason => {
+      window.deferRead = true;
+      window.oldReply = WowChatDownloads.onmessage;
+      window.inflight = pull();
+      if (reason === 'duplicate') pull();
+      if (reason === 'abort') controller.abort();
+      if (reason === 'close') document.querySelector('dialog').close();
+      if (reason === 'early receipt') send({ ok: true, folder: 'Documents' });
+      if (reason === 'revoked') {
+        window.valid = false;
+        resume();
+      }
+    }, reason);
+    await page.waitForFunction(() => signals[0].aborted);
+    assert(await page.locator('button').isEnabled());
+    assert.equal(await page.locator('bdi').count(), 0);
+    assert(await page.evaluate(() => reads.length === 1 && records.length === 2 && records[1].cancel));
+    await page.evaluate(() => {
+      window.controller = new AbortController();
+      window.valid = true;
+      const dialog = document.querySelector('dialog');
+      if (!dialog.open) dialog.showModal();
+    });
+    await page.locator('button').tap();
+    await page.evaluate(async () => {
+      resume();
+      await inflight;
+      oldReply({ data: JSON.stringify({ id: records[0].id, next: 0, length: reads[0].length }) });
+    });
+    assert(await page.evaluate(() => records.length === 3 && records[2].id !== records[0].id &&
+      document.querySelector('dialog').dataset.wowDownload === records[2].id && reads.length === 1));
+    assert(await page.locator('button').isDisabled());
+    await page.evaluate(() => controller.abort());
+  });
+}
+
+test('invalid cache slices and read failures release the transfer without sending bytes', async (t) => {
+  const page = await cacheFixture(t, 17);
+  for (const delta of [-1, 1, 0]) {
+    await page.evaluate(delta => {
+      records.length = 0;
+      window.delta = delta;
+      window.failRead = !delta;
+    }, delta);
+    await page.locator('button').tap();
+    await page.evaluate(() => pull());
+    assert(await page.evaluate(() => signals.at(-1).aborted && records.length === 2 && records[1].cancel));
+    assert(await page.locator('button').isEnabled());
+  }
+});
+
+test('cached streams require a supported native Android bridge and a valid source', async (t) => {
+  for (const os of ['android', 'ios', 'web']) {
+    const page = await fixture(t, os, { streaming: os !== 'android' });
+    assert.equal(await page.evaluate(() => WOWChatPhoneFiles.canStream()), false);
+    await page.evaluate(() => { window.exportSource = { size: 4, read() { records.push('unexpected'); } }; });
+    await page.locator('button').tap();
+    assert.deepEqual(await page.evaluate(() => records), ['browser']);
+  }
+  const page = await cacheFixture(t, 2 ** 53);
+  await page.locator('button').tap();
+  assert.deepEqual(await page.evaluate(() => records), []);
+  await page.evaluate(() => { window.WFMarkChatApp = false; });
+  assert.equal(await page.evaluate(() => WOWChatPhoneFiles.canStream()), false);
+});
+
 async function streamFixture(t, streaming = true) {
   const page = await fixture(t, 'android', { streaming });
   await page.evaluate(({ partBytes, exportBytes }) => {

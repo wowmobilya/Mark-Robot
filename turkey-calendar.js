@@ -107,9 +107,12 @@
     const tag = String(value || (typeof document === 'undefined' ? 'en' : document.documentElement.lang) || 'ar').toLowerCase().split('-')[0];
     return Object.hasOwn(words, tag) ? tag : 'en';
   }
-  function dateText(serial, locale, full = false) {
+  function dateFormatter(locale, full) {
     return new Intl.DateTimeFormat(locale, {numberingSystem:'latn',timeZone:'UTC', calendar:'gregory', month:'long', day:'numeric',
-      ...(full ? {weekday:'long', year:'numeric'} : {weekday:'short'})}).format(serial * dayMs);
+      ...(full ? {weekday:'long', year:'numeric'} : {weekday:'short'})});
+  }
+  function dateText(serial, locale, full = false) {
+    return dateFormatter(locale, full).format(serial * dayMs);
   }
   function eventName(event, locale) {
     const copy = words[locale];
@@ -135,9 +138,10 @@
       const relative = relativeTime.format(value, unit);
       return {current, today:events.join(' / '), next:relative, upcoming:{relative}};
     }
-    const nextHasEids = state.verifiedReligiousDates && festivals[Number(state.next.date.slice(0, 4))];
+    const nextYear = Number(state.next.date.slice(0, 4));
+    const nextHasEids = state.verifiedReligiousDates && festivals[nextYear];
     const upcoming = {label:nextHasEids ? copy.next : copy.listed, name:dayName(state.next, locale),
-      date:dateText(state.next.serial, locale), relative:relativeTime.format(state.daysUntil, 'day')};
+      date:dateText(state.next.serial, locale, nextYear !== state.year), relative:relativeTime.format(state.daysUntil, 'day')};
     const next = [upcoming.label, upcoming.name, upcoming.date, upcoming.relative].join(' · ');
     return {current, today:events.join(' / '), next, upcoming};
   }
@@ -229,7 +233,7 @@
   };
   const preference = 'wf.holidays.country.v1', cache = new Map();
   let button, dateLine, todayLine, nextName, nextDetails, nextCountdown, timer, observer, entry, view;
-  let lastState = '';
+  let lastState = '', cardDate = '', requestedDate = '';
   function savedCountry() {
     try {
       const value = localStorage.getItem(preference);
@@ -239,7 +243,7 @@
   }
   function setCountry(value) {
     if (value !== 'device' && !countries.has(value)) return;
-    view.countryChoice = value;
+    view.countryChoice = value; view.targetDate = ''; view.signature = '';
     try { localStorage.setItem(preference, value); } catch (_) { /* Keep the choice for this visit. */ }
     drawPage();
   }
@@ -256,8 +260,22 @@
   function drawRows(rows, today, locale) {
     const {element} = window.WFDeviceUI, copy = words[locale], labels = pageCopy[locale];
     view.list.replaceChildren(...rows.map(row => {
-      const item = element('li'), label = element('time', '', dateText(row.serial, locale));
+      const item = element('li'), label = element('time');
+      let stamp = label;
       label.dateTime = row.date;
+      if (row.date === view.targetDate) {
+        item.dataset.holidayTarget = row.date;
+        stamp = element('div', 'wf-calendar-target-date');
+        // Keep the locale's punctuation and field order, with the year spoken only once.
+        for (const part of dateFormatter(locale, true).formatToParts(row.serial * dayMs)) {
+          label.append(part.type === 'year' ? element('bdi', 'wf-calendar-target-year', part.value) : part.value);
+        }
+        stamp.append(label);
+        if (today != null) {
+          const formatter = new Intl.RelativeTimeFormat(locale, {numberingSystem:'latn', numeric:'auto'});
+          stamp.append(element('bdi', 'wf-calendar-target-when', formatter.format(row.serial - today, 'day')));
+        }
+      } else label.textContent = dateText(row.serial, locale);
       if (row.serial === today) item.setAttribute('aria-current', 'date');
       if (today != null) item.dataset.period = row.serial < today ? 'past' : row.serial === today ? 'today' : 'upcoming';
       const names = element('div', 'wf-calendar-events');
@@ -280,9 +298,20 @@
         entry.append(icon, details);
         names.append(entry);
       }
-      item.append(label, names);
+      item.append(stamp, names);
       return item;
     }));
+    const target = view.list.querySelector('li[data-holiday-target]');
+    if (target && view.revealDate === view.targetDate) {
+      view.revealDate = '';
+      requestAnimationFrame(() => {
+        if (!target.isConnected || !entry.page.classList.contains('active') || view.settings.open ||
+            target.dataset.holidayTarget !== view.targetDate) return;
+        const bounds = target.getBoundingClientRect();
+        if (bounds.top < 64 || bounds.bottom > (window.visualViewport?.height || innerHeight) - 64)
+          target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      });
+    }
   }
   function setStatus(message, retry = false) {
     view.status.hidden = !message;
@@ -393,21 +422,29 @@
       year.addEventListener('change', () => {
         const value = Number(year.value);
         if (Number.isInteger(value) && value >= 2020 && value <= Math.max(2036,at().year + 1)) {
+          view.targetDate = view.revealDate = ''; view.signature = '';
           view.selectedYear = value; drawPage();
         }
       });
       device.addEventListener('click', () => setCountry('device'));
       retry.addEventListener('click', () => drawPage(true));
     }
-    if (!view.active) {
-      view.active = true; view.selectedYear = at().year; view.countryChoice = savedCountry();
+    if (!view.active || requestedDate) {
+      view.active = true; view.countryChoice = savedCountry();
+      view.targetDate = view.revealDate = requestedDate;
+      view.selectedYear = requestedDate ? Number(requestedDate.slice(0,4)) : at().year;
+      view.signature = '';
       view.settings.open = false;
     }
     drawPage();
   }
   function open() {
     if (!entry) return;
-    window.WFOperations.open('holidays');
+    // The dashboard may be counting down to January of the following year.
+    // Keep the target scoped to this activation, leaving ordinary navigation independent.
+    requestedDate = cardDate;
+    try { window.WFOperations.open('holidays'); }
+    finally { requestedDate = ''; }
     if (entry.page.classList.contains('active')) entry.title.focus({preventScroll:true});
   }
   function refresh() {
@@ -418,6 +455,7 @@
     if (signature !== lastState) {
       lastState = signature;
       const text = summary(state, locale);
+      cardDate = state.today?.date || state.next.date;
       dateLine.textContent = text.current;
       dateLine.dateTime = state.date;
       todayLine.textContent = text.today;
@@ -425,7 +463,9 @@
       const {name, label, date, relative} = text.upcoming;
       nextName.textContent = name || '';
       nextName.hidden = !name;
-      nextDetails.textContent = date ? label + ' · ' + date : '';
+      const crossesYear = Boolean(date && state.next && Number(state.next.date.slice(0, 4)) !== state.year);
+      nextDetails.toggleAttribute('data-next-year', crossesYear);
+      nextDetails.textContent = crossesYear ? date : (date ? label + ' · ' + date : '');
       nextDetails.hidden = !date;
       nextCountdown.textContent = relative;
       button.title = copy.calendar;
