@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
 const base=path.resolve(__dirname,'..');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png'};
 // Full Chromium's PWA domain creates real profile installations and launches them by
 // their saved manifest IDs. The lightweight headless shell only exposes parsed metadata.
 async function verifyInstalledLaunches(origin,admin,headed){
@@ -135,7 +135,9 @@ test('Mark Robot, Mark Admin and WOW CHAT have separate native identities and of
     assert.equal(await first.locator('meta[name=apple-mobile-web-app-title]').getAttribute('content'),localized);
     assert.deepEqual(chatManifest.errors,[]);assert.equal(chatManifest.manifest.id,chat);assert.equal(chatManifest.manifest.startUrl,chat);assert.equal(chatManifest.manifest.scope,chat);
     assert.equal(await first.locator('iframe[src="/"]').count(),0);assert.equal(await first.locator('#page-dashboard').isVisible(),false);
-    await first.evaluate(()=>navigator.serviceWorker.ready);await first.waitForFunction(()=>navigator.serviceWorker.controller);
+    // Fail promptly on a missed registration rather than stalling the whole fixture job.
+    await first.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration('/')),{},{timeout:30000});
+    await first.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:90000});
     await first.close();await context.setOffline(true);
     const offline=await context.newPage(),start=performance.now();await offline.goto(chat,{waitUntil:'domcontentloaded'});await offline.waitForFunction(()=>document.documentElement.hasAttribute('data-wf-chat-app')&&!!document.getElementById('page-chat'));
     t.diagnostic('Controlled offline new tab to parsed chat shell on loopback: '+Math.round(performance.now()-start)+' ms');

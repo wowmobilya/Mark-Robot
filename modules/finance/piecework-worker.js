@@ -450,6 +450,7 @@
   // Same navigation pattern as the owner section. Keep the previous surface mounted.
   function close(restore=false){
     if(!page)return;
+    root.WFTeamLedger?.close();
     root.WFPieceworkScan?.close?.();
     picker?.();
     const {origin,parked,account,sessionKey,stop,token}=route;
@@ -574,6 +575,7 @@
       }
       if(data.enabled!==true||!validFields(data)||!validSection(data)||!uuid(data.version)||!money(data.rate)||
           !Array.isArray(data.items)||data.items.length>30||!data.items.every(validRow))throw Error('INVALID_RESPONSE');
+      if(s.data?.teamLeaderId&&s.data.teamLeaderId!==data.teamLeaderId)root.WFTeamLedger?.close();
       s.error=false;
       if(s.data&&(data.version!==s.data.version||data.productsAvailable!==s.data.productsAvailable||
           JSON.stringify(s.data.fields)!==JSON.stringify(data.fields))){
@@ -743,6 +745,17 @@
     if(uuid(data.teamLeaderId)){
       const team=node('div','team');
       team.append(leaderBadge(data.teamSize));
+      const ledger=root.WFTeamLedger;
+      if(ledger&&s.data.teamLeaderId===data.teamLeaderId){
+        const entry=node('button',null,ledger.title(options.lang()));
+        entry.className='tl-entry';
+        const glyph=node('span');glyph.setAttribute('aria-hidden','true');glyph.dataset.emoji='👥';entry.prepend(glyph);
+        entry.disabled=!allowed(s)||s.reading;
+        entry.onclick=()=>ledger.open({lang:options.lang(),leaderId:data.teamLeaderId,readOnly:false,origin:entry,sessionScope:s,signal:s.stop.signal,
+          isCurrent:()=>current(s)&&allowed(s)&&s.data?.teamLeaderId===data.teamLeaderId&&page?.isConnected,
+          request:(action,body,opts)=>s.client.request(action,{...body,app:options.surface},opts)});
+        team.append(entry);
+      }
       form.append(team);
     }
     form.prepend(workerBadge(session().actor));

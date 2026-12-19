@@ -43,7 +43,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
    {...entry,id:ids[11],employee:ids[3],name:'رنا',selfPiecework:'custom',sectionName:'قسم سابق',unitName:'خزانة',teamLeaderId:ids[3],
     materialsUsed:[{name:'لاصق',kgPerPiece:'0.05',totalKg:'0.15'}]},paint,
    {...paint,id:ids[16],materialsUsed:Array.from({length:30},(_,i)=>({name:'مادة '+(i+1),kgPerPiece:'999999.999',totalKg:'2999999.997'}))}]};
-  window.writes=[];
+  window.writes=[];window.teamQueries=[];
   window.enter=async({tab,lang,role,legacy})=>{
    window.handle?.dispose();
    history.replaceState({page:'payroll'},'','#payroll');
@@ -51,7 +51,12 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
    document.querySelectorAll('.page.active').forEach(e=>e.classList.remove('active'));
    area.dir=document.body.dir=document.documentElement.dir=lang==='ar'?'rtl':'ltr';area.classList.add('active');
    window.role=role;
-   const api={getSession:()=>({role:window.role,userId:ids[12]}),can:op=>window.role!=='viewer'||op==='payroll.view',request:async(action,data)=>{
+   const api={getSession:()=>({role:window.role,userId:ids[12],workspaceId:ids[11],sessionVersion:window.sessionRev||1}),can:op=>window.role!=='viewer'||op==='payroll.view',request:async(action,data)=>{
+    if(action==='workerPiecework.team'){
+     teamQueries.push(data);
+     return {leaderId:ids[3],leaderName:'رنا',period:data.period,currency:'USD',production:'9000',readOnly:true,version:ids[9],
+      members:[{id:ids[17],name:'فادي',active:true,model:'monthly',rate:'1000',earned:'1000',paid:'400',balance:'600'}],items:[]};
+    }
     if(action==='payroll.list'){
      const items=structuredClone(rows[data.tab]||[]);
      return {items,currencyCodes:['SAR'],...(!legacy&&data.tab==='resources'?{pieceworkAccounts:accounts}:{})};
@@ -111,6 +116,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  await sections.tap();assert.equal(await dlg.locator('[data-section]').count(),3);
  assert.equal(await list.locator('header [data-production-back] svg,.wf-fin-section-search svg').count(),2);
  assert.equal(await card('custom').locator('.wf-fin-initial[aria-hidden=true]').count(),3);
+ const accountsButton=list.locator('[data-team-accounts]');
+ assert.equal(await accountsButton.count(),1);assert.equal(await accountsButton.innerText(),'حسابات الفريق');
+ assert.equal(await card('custom').locator('[data-team-accounts]').count(),1);
  assert.equal(await p.locator('dialog[open]').count(),0);
  const search=list.locator('[type=search]');assert.doesNotMatch(await list.innerText(),/أضف الأقسام/);
  await list.locator('header .wf-fin-guide button').tap();assert.match(await list.innerText(),/أضف الأقسام/);
@@ -118,12 +126,63 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  for(const query of ['تجميع','رَنَا','فادي']){
   await search.fill(query);assert.equal(await list.locator('[data-section]:visible').count(),1);assert(await card('custom').isVisible());
  }
+ await snap('team-filtered');
+ await p.evaluate(()=>{
+  window.originalLedger=window.WFTeamLedger;
+  window.WFTeamLedger={open(options){window.ownerOptions=options;}};
+ });
+ const beforeLedger=await p.evaluate(()=>writes.length);
+ await accountsButton.focus();await p.keyboard.press('Enter');
+ const checkLedger=async app=>{
+  const payload=await p.evaluate(async employeeId=>{
+   const {ownerOptions:opts}=window;
+   const body={period:'2026-12',employeeId,leaderId:employeeId,app:'chat'};
+   await opts.request('workerPiecework.team',body);
+   const blocked=action=>opts.request(action,body).then(()=>false,e=>e.message==='ACCESS_DENIED');
+   const writeBlocked=await blocked('workerPiecework.payment');
+   window.role='editor';const restricted=await blocked('workerPiecework.team');window.role='owner';
+   window.sessionRev=2;const stale=await blocked('workerPiecework.team');window.sessionRev=1;
+   return {readOnly:opts.readOnly,origin:opts.origin===document.querySelector('[data-team-accounts]'),leaderId:opts.leaderId,
+    lang:opts.lang,request:teamQueries.at(-1),writeBlocked,restricted,stale};
+  },uuid(18));
+  assert.deepEqual(payload,{readOnly:true,origin:true,leaderId:uuid(4),lang:'ar',
+   request:{app,employeeId:uuid(18),leaderId:uuid(4),period:'2026-12'},writeBlocked:true,restricted:true,stale:true});
+  assert.equal(await p.evaluate(()=>writes.length),beforeLedger);
+ };
+ await checkLedger('accounting');assert.equal(await search.inputValue(),'فادي');
+ assert(await accountsButton.evaluate(el=>el===document.activeElement));
  await search.fill('zzzz');assert.equal(await list.locator('[data-section]:visible').count(),0);
  await search.fill('cnc');await card('cnc').locator('button').first().tap();await settingsPage.waitFor();
+ assert(await p.evaluate(()=>ownerOptions.signal.aborted&&!ownerOptions.isCurrent()));
  assert.equal(await p.locator('dialog[open]').count(),0);
  await p.goBack();await list.waitFor();assert.equal(await search.inputValue(),'cnc');
  await p.goForward();await settingsPage.waitFor();await p.keyboard.press('Escape');await list.waitFor();
  await list.locator('[data-production-back]').tap();await sections.waitFor();assert(!(await page.isVisible()));
+ await p.evaluate(()=>{document.documentElement.dataset.markApp='mark';});
+ await openList();await search.fill('فادي');await accountsButton.tap();await checkLedger('mark');
+ await p.evaluate(()=>{window.handle.dispose();document.documentElement.dataset.markApp='accounting';window.WFTeamLedger=window.originalLedger;});
+ assert(await p.evaluate(()=>ownerOptions.signal.aborted&&!ownerOptions.isCurrent()));
+ assert.equal(await p.evaluate(()=>teamQueries.length),2);
+ if(!await p.evaluate(()=>!!window.WFTeamLedger))await p.addScriptTag({path:path.join(root,'modules/finance/team-ledger.js')});
+ if(!await p.locator('link[href*="team-ledger.css"]').count())await p.addStyleTag({path:path.join(root,'modules/finance/team-ledger.css')});
+ await enter();
+ await openList();await search.fill('فادي');
+ const ledger=p.locator('#wfTeamLedger');
+ await accountsButton.tap();await ledger.locator('.tl-member').waitFor();
+ assert(await p.locator('#page-payroll').evaluate(el=>el.inert));
+ await ledger.locator('.tl-member').tap();await p.locator('#wfTeamLedger[data-detail=true]').waitFor();
+ assert.equal(await ledger.locator('.tl-form,.tl-actions,.tl-card button').count(),0);
+ assert.equal(await p.evaluate(()=>teamQueries.at(-1).employeeId),uuid(18));
+ assert.equal(await p.evaluate(()=>teamQueries.at(-1).leaderId),uuid(4));
+ if(process.env.PIECE_PREVIEW)await p.screenshot({path:path.join(process.env.PIECE_PREVIEW,engine.name()+'-team-ledger.png')});
+ await p.keyboard.press('Escape');await p.locator('#wfTeamLedger[data-detail=false]').waitFor();
+ await p.goBack();await ledger.waitFor({state:'detached'});
+ assert.equal(await search.inputValue(),'فادي');assert(await accountsButton.evaluate(el=>el===document.activeElement));
+ assert.equal(await p.evaluate(()=>writes.length),beforeLedger);
+ await accountsButton.tap();await ledger.locator('.tl-member').waitFor();
+ await p.evaluate(()=>{window.role='editor';window.dispatchEvent(new Event('wf-cloud-session-change'));});
+ await ledger.waitFor({state:'detached'});assert(await p.locator('#page-payroll').evaluate(el=>!el.inert));
+ await enter();
  await openList();assert(await p.locator('#page-payroll > header').isHidden());
  assert(await p.evaluate(()=>!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))));
  await sections.waitFor();assert(await p.locator('#page-payroll > header').isVisible());
@@ -195,7 +254,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  await p.evaluate(()=>{window.role='editor';});await submit.tap();
  await dlg.locator('[role=alert]').waitFor();assert.equal(await p.evaluate(()=>writes.length),count);
  await p.keyboard.press('Escape');
- await enter('editor');assert.equal(await sections.count(),0);await edit(1);assert.equal(await section.count(),0);
+ await enter('editor');assert.equal(await sections.count(),0);assert.equal(await accountsButton.count(),0);await edit(1);assert.equal(await section.count(),0);
  const restricted=(await send()).data.profile;
  for(const key of ['rewardAccountId','sectionName','unitName','selfPiecework','fields'])assert(!Object.hasOwn(restricted,key));
  await enter('owner','resources','ar',true);await edit();assert.equal(await section.count(),0);await p.keyboard.press('Escape');

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.63",
-  "versionCode": 64,
-  "sha256": "ac0534df177c0c31896d3868b11e365fb3b5bf3b01d8ccfef881d551ab534d0b",
-  "size": 93797397,
-  "url": "/business-updates/releases/mark-accounting-64.apk",
+  "versionName": "1.0.64",
+  "versionCode": 65,
+  "sha256": "3fd609bb54c839c39f9151fc10f835aef6c01e0092833027b9fd4a94ac6bdb01",
+  "size": 93816545,
+  "url": "/business-updates/releases/mark-accounting-65.apk",
   "channel": "test",
   "notes": {
-    "en": "Set a rate per CNC sheet or painted piece. Choose section fields, review materials per model and credit team output to the lead. Clearer payment options and dates. Find models by name or scan the barcode.",
-    "ar": "حدّد أجر اللوح أو القطعة وحقول كل قسم. راجع أسماء العمال واستهلاك المواد لكل موديل، وعيّن رئيسًا تُسجّل له مستحقات الفريق كاملة. تمييز أوضح لطريقة الاستلام والتواريخ. ابحث باسم الموديل أو امسح الباركود.",
-    "tr": "CNC levhası veya boyanan parça başına ücret belirleyin. Bölüm alanlarını seçin, modelin malzeme tüketimini izleyin. Ekibin kazancı ekip liderine yazılır. Ödeme ve tarihler daha net. Modeli adla arayın veya barkodu tarayın.",
-    "fr": "Fixez le tarif par panneau CNC ou pièce peinte et les champs de chaque section. Suivez la consommation par modèle et attribuez le gain de l’équipe à son chef. Paiements et dates plus lisibles. Recherchez le modèle par nom ou scannez le code-barres.",
-    "ru": "Настройте тариф за лист ЧПУ или окрашенную деталь и поля участка. Проверяйте состав бригады и расход по моделям. За всю бригаду начисление получает бригадир. Даты и способы оплаты стали заметнее. Ищите модель по названию или штрихкоду."
+    "en": "Review each leader’s team account by month. See wages, payments and advances per worker, with no second charge to company cash.",
+    "ar": "راجع حساب كل فريق حسب الشهر. تظهر أجور العمال ودفعاتهم وسلفهم من مستحقات الرئيس دون خصم إضافي من صندوق الشركة.",
+    "tr": "Her ekip liderinin hesabını aylık inceleyin. Çalışan ücretleri, ödemeler ve avanslar şirket kasasından tekrar düşülmez.",
+    "fr": "Consultez le compte mensuel de chaque équipe. Les salaires, versements et avances restent à la charge du chef, sans second débit de la caisse.",
+    "ru": "Просматривайте счёт команды за месяц. Зарплата, выплаты и авансы работников учитываются у бригадира без повторного списания из кассы."
   }
 }

@@ -391,6 +391,162 @@ begin
     or public.wow_finance_service('workerPiecework.record',work)<>reply
     or (wow_fin.salary(w,emp2,date_trunc('month',today)::date)->>'net')::numeric<>0
     then raise exception 'TEAM_WAGE %',reply;end if;
+  -- A company employee/client cannot write the private ledger directly,
+  -- obtain a coworker's statement or include these payments in company cash.
+  declare
+   month_start date=date_trunc('month',today)::date;
+   query jsonb=member||jsonb_build_object('period',to_char(today,'YYYY-MM'),'employeeId',emp2);
+   review jsonb=query||admin||jsonb_build_object('leaderId',emp,'app','accounting');
+   prev_query jsonb=query||jsonb_build_object('period',to_char(month_start-1,'YYYY-MM'));
+   read_op text='workerPiecework.team';write_op text='workerPiecework.teamRecord';
+   state jsonb;req jsonb;baseline jsonb;variant jsonb;earn_id uuid;adv_id uuid;payment_id uuid;initial_ticket jsonb;
+   before_cash numeric=wow_fin.balance(w,'main:USD');before_leader jsonb=wow_fin.salary(w,emp,month_start);
+   before_worker jsonb=wow_fin.salary(w,emp2,month_start);
+   before_counts bigint[] =array[(select count(*) from wow_fin.receipts),(select count(*) from wow_fin.attendance),
+     (select count(*) from wow_fin.slips),(select count(*) from wow_fin.journal),(select count(*) from wow_fin.legs)];
+  begin
+   if not (select relrowsecurity from pg_class where oid='wow_fin.team_ledger'::regclass)
+    or has_table_privilege('anon','wow_fin.team_ledger','select') or has_table_privilege('authenticated','wow_fin.team_ledger','insert')
+    or has_function_privilege('authenticated','wow_fin.team_payroll(text,jsonb)','execute') then raise exception 'TEAM_DIRECT_GRANT';end if;
+   state=public.wow_finance_service(read_op,query);
+   if not state @> '{"readOnly":false,"production":"15.75","members":[{"active":true,"rate":null,"model":null,"balance":"0.00"}],"items":[]}'
+    or jsonb_array_length(state->'members')<>1 or state#>>'{members,0,id}'<>emp2::text
+    or state::text like '%'||editor::text||'%' or state::text like '%5.25%'
+    or public.wow_finance_service(read_op,review)->>'readOnly'<>'true' then raise exception 'UNSAFE_TEAM %',state;end if;
+   for variant in select value from jsonb_array_elements(jsonb_build_array(query||manager,query||admin,
+      query||jsonb_build_object('leaderId',emp),query||'{"app":"mark"}',query||jsonb_build_object('employeeId',emp),
+      query||jsonb_build_object('employeeId',gen_random_uuid()),review||jsonb_build_object('leaderId',emp2))) loop
+    begin perform public.wow_finance_service(read_op,variant);raise exception 'UNAUTHORIZED_TEAM_READ %',variant;
+    exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
+   end loop;
+   begin perform public.wow_finance_service(read_op,query||jsonb_build_object('sessionId',es));raise exception 'WRONG_SESSION';
+   exception when others then if sqlerrm<>'AUTH_REQUIRED' then raise;end if;end;
+   baseline=query||jsonb_build_object('day',today,'note','','commandId',gen_random_uuid(),'version',state->'version');
+   req=baseline||'{"kind":"rate","model":"piece","rate":"2.01"}';
+   foreach variant in array array[req||admin||jsonb_build_object('leaderId',emp),req||manager,
+    req||jsonb_build_object('employeeId',emp),req||jsonb_build_object('employeeId',gen_random_uuid())] loop
+    begin perform public.wow_finance_service(write_op,variant);raise exception 'TEAM_WRITE_BYPASS';
+    exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
+   end loop;
+   for variant in select value from jsonb_array_elements(jsonb_build_array(req||'{"rate":"0"}',req||'{"rate":"1.234"}',
+    req||'{"rate":"10000000000"}',req||'{"rate":1}',req||'{"model":"hourly"}',req||'{"amount":"7"}',
+    req||jsonb_build_object('day',month_start-1),req||jsonb_build_object('day',today+2,'period',to_char(today+2,'YYYY-MM')),
+    req||jsonb_build_object('note',repeat('x',501)),baseline||'{"kind":"earn","quantity":2}',baseline||'{"kind":"payment","amount":"-1"}'
+    )) loop
+    begin perform public.wow_finance_service(write_op,variant);raise exception 'TEAM_BAD_PAYLOAD %',variant;
+    exception when others then if sqlerrm<>'INVALID_FINANCE_INPUT' then raise;end if;end;
+   end loop;
+   initial_ticket=state->'version';
+   begin
+    perform public.wow_finance_service('payroll.attendance',admin||jsonb_build_object('commandId',gen_random_uuid(),
+     'rows',jsonb_build_array(jsonb_build_object('id',work->'commandId','employee',emp,'kind','piece','day',today,
+          'quantity','4','unit','5.25','version',1))));
+    if public.wow_finance_service(read_op,query)->>'production'<>'21.00' then raise exception 'TEAM_PRODUCTION_CHANGE';end if;
+    begin perform public.wow_finance_service(write_op,req);raise exception 'TEAM_STALE_PRODUCTION';
+    exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+    raise exception using errcode='ZF776',message='rollback changed production';
+   exception when sqlstate 'ZF776' then null;end;
+   req=prev_query||jsonb_build_object('day',month_start-1,'note','','commandId',gen_random_uuid(),
+     'version',public.wow_finance_service(read_op,prev_query)->'version')||'{"kind":"rate","model":"daily","rate":"8.50"}';
+   if public.wow_finance_service(write_op,req)<>jsonb_build_object('id',req->'commandId')
+     or public.wow_finance_service(write_op,req)<>jsonb_build_object('id',req->'commandId') then raise exception 'TEAM_RETRY';end if;
+   begin perform public.wow_finance_service(write_op,req||'{"rate":"2"}');raise exception 'TEAM_RETRY_ALTERED';
+   exception when others then if sqlerrm<>'IDEMPOTENCY_MISMATCH' then raise;end if;end;
+   begin perform public.wow_finance_service(write_op,baseline||'{"kind":"earn","quantity":1}');raise exception 'TEAM_STALE';
+   exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+   state=public.wow_finance_service(read_op,query);
+   if state->'version'=initial_ticket or not state @> '{"members":[{"model":"daily","rate":"8.50","openingModel":"daily","openingRate":"8.50"}],"items":[]}'
+    then raise exception 'TEAM_OPENING %',state;end if;
+   for variant in select value from jsonb_array_elements('[
+    {"kind":"earn","quantity":1},{"kind":"rate","model":"monthly","rate":"90.00"},{"kind":"earn","quantity":1},
+    {"kind":"rate","model":"piece","rate":"2.01"},{"kind":"earn","quantity":3},{"kind":"payment","amount":"2.00"},
+    {"kind":"advance","amount":"105.00"}]') loop
+    state=public.wow_finance_service(read_op,query);
+    req=baseline||variant||jsonb_build_object('version',state->'version','commandId',gen_random_uuid());
+    perform public.wow_finance_service(write_op,req);
+    perform public.wow_finance_service(write_op,req);
+    if variant->>'kind'='earn' and variant->>'quantity'='1' then
+     req=req||jsonb_build_object('version',public.wow_finance_service(read_op,query)->'version','commandId',gen_random_uuid());
+     begin perform public.wow_finance_service(write_op,req);raise exception 'TEAM_DUPLICATE_EARNING';
+     exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+     begin perform public.wow_finance_service(write_op,req||'{"quantity":2}');raise exception 'TEAM_MULTIPLE_DAYS';
+     exception when others then if sqlerrm<>'INVALID_FINANCE_INPUT' then raise;end if;end;
+    elsif variant->>'kind'='earn' then earn_id=(req->>'commandId')::uuid;
+    elsif variant->>'kind'='payment' then payment_id=(req->>'commandId')::uuid;
+    elsif variant->>'kind'='advance' then adv_id=(req->>'commandId')::uuid;end if;
+   end loop;
+   state=public.wow_finance_service(read_op,query);
+   if not state @> '{"members":[{"rate":"2.01","earned":"104.53","paid":"107.00","balance":"-2.47"}],"items":[{"kind":"earn","model":"piece","quantity":3,"rate":"2.01","amount":"6.03"}]}'
+    or state#>>'{items,0,id}'<>adv_id::text or jsonb_array_length(state->'items')<>7
+    or public.wow_finance_service(read_op,query-'employeeId')->'items'<>'[]'::jsonb
+    or public.wow_finance_service(read_op,review)->'items'<>state->'items' then raise exception 'TEAM_TOTALS %',state;end if;
+   foreach variant in array array['{"quantity":0}'::jsonb,'{"quantity":1.5}','{"quantity":1000000}',
+    '{"quantity":1,"amount":"200"}','{"quantity":1,"rate":"5"}'] loop
+    begin perform public.wow_finance_service(write_op,baseline||'{"kind":"earn"}'||variant||jsonb_build_object('version',state->'version'));
+     raise exception 'BAD_TEAM_EARN';
+    exception when others then if sqlerrm<>'INVALID_FINANCE_INPUT' then raise;end if;end;
+   end loop;
+   begin perform public.wow_finance_service(write_op,baseline||jsonb_build_object('version',state->'version',
+    'kind','void','targetId',state#>'{items,3,id}'));raise exception 'TEAM_VOID_RATE';
+   exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+   begin perform public.wow_finance_service(write_op,prev_query||jsonb_build_object('version',public.wow_finance_service(read_op,prev_query)->'version',
+     'commandId',gen_random_uuid(),'day',month_start-1,'kind','void','targetId',payment_id,'note','wrong month'));raise exception 'TEAM_VOID_MONTH';
+   exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+   foreach variant in array array[to_jsonb(adv_id),to_jsonb(payment_id),to_jsonb(earn_id)] loop
+    req=baseline||jsonb_build_object('version',state->'version','commandId',gen_random_uuid(),'kind','void','targetId',variant,'note','fix');
+    perform public.wow_finance_service(write_op,req);
+    state=public.wow_finance_service(read_op,query);
+    if state#>'{items,0,targetId}'<>variant or not state->'items' @> jsonb_build_array(jsonb_build_object('id',variant,'voided',true))
+      then raise exception 'TEAM_VOID_HISTORY';end if;
+    begin perform public.wow_finance_service(write_op,req||jsonb_build_object('version',state->'version','commandId',gen_random_uuid()));
+      raise exception 'TEAM_DOUBLE_VOID';
+    exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+   end loop;
+   if not state @> '{"members":[{"balance":"98.50","paid":"0.00","earned":"98.50"}]}' or jsonb_array_length(state->'items')<>10
+    or before_cash<>wow_fin.balance(w,'main:USD') or before_leader<>wow_fin.salary(w,emp,month_start)
+    or before_worker<>wow_fin.salary(w,emp2,month_start)
+    or before_counts<>array[(select count(*) from wow_fin.receipts),(select count(*) from wow_fin.attendance),
+     (select count(*) from wow_fin.slips),(select count(*) from wow_fin.journal),(select count(*) from wow_fin.legs)]
+     then raise exception 'TEAM_COMPANY_EFFECT %',state;end if;
+   begin
+    update public.wow_accounts set status='suspended' where id=editor;
+    if public.wow_finance_service(read_op,query)#>>'{members,0,active}'<>'false' then raise exception 'DISABLED_WORKER';end if;
+    begin perform public.wow_finance_service(write_op,req);raise exception 'DISABLED_TEAM_RETRY';
+    exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
+    raise exception using errcode='ZF773',message='rollback disabled account';
+   exception when sqlstate 'ZF773' then null;end;
+   begin
+    perform public.wow_finance_service('payroll.employee',admin||jsonb_build_object('id',emp2,'version',2,'kind','employee',
+     'commandId',gen_random_uuid(),'profile',profile||'{"selfPiecework":"paint"}'));
+    if public.wow_finance_service(read_op,query-'employeeId')->'members'<>'[]'::jsonb
+      or not public.wow_finance_service(read_op,review) @> '{"members":[{"active":false,"balance":"98.50"}]}'
+      then raise exception 'TEAM_MOVED_HISTORY';end if;
+    begin perform public.wow_finance_service(write_op,req);raise exception 'TEAM_MOVED_RETRY';
+    exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
+    perform public.wow_finance_service('payroll.employee',admin||jsonb_build_object('id',emp2,'version',3,'kind','employee',
+     'commandId',gen_random_uuid(),'profile',profile||custom));
+    if public.wow_finance_service(read_op,query)->'version'=state->'version' then raise exception 'UNCHANGED_TEAM_VERSION';end if;
+    begin perform public.wow_finance_service(write_op,baseline||jsonb_build_object('commandId',gen_random_uuid(),
+      'version',state->'version','kind','payment','amount','98.50'));raise exception 'TEAM_CHANGED_RATE_WINDOW';
+    exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+    raise exception using errcode='ZF774',message='rollback worker transfer';
+   exception when sqlstate 'ZF774' then null;end;
+   declare replacement uuid=gen_random_uuid();fresh jsonb;begin
+    insert into auth.users(id) values(replacement);
+    insert into public.wow_accounts(id,workspace_id,login_email,username,name,role,permissions) values
+      (replacement,w,replacement||'@wow.invalid','piece.replacement','New member','carpentry','{}');
+    perform public.wow_finance_service('payroll.employee',admin||jsonb_build_object('id',emp2,'version',2,'kind','employee',
+      'commandId',gen_random_uuid(),'profile',profile||custom||jsonb_build_object('rewardAccountId',replacement)));
+    fresh=public.wow_finance_service(read_op,query);
+    if not fresh @> '{"members":[{"balance":"0.00","rate":null,"openingRate":null}],"items":[]}' then raise exception 'RELINKED_MEMBER_HISTORY';end if;
+    begin perform public.wow_finance_service(write_op,req);raise exception 'RELINKED_MEMBER_RETRY';
+    exception when others then if sqlerrm<>'IDEMPOTENCY_MISMATCH' then raise;end if;end;
+    begin perform public.wow_finance_service(write_op,baseline||jsonb_build_object('commandId',gen_random_uuid(),
+      'version',fresh->'version','kind','void','targetId',state#>'{items,8,id}'));raise exception 'RELINKED_MEMBER_VOID';
+    exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+    raise exception using errcode='ZF775',message='rollback reassignment';
+   exception when sqlstate 'ZF775' then null;end;
+  end;
   edit=jsonb_build_object('id',work->'commandId','employee',emp,'kind','piece','day',today,'quantity','80','unit','5.25','version',1);
   begin perform public.wow_finance_service('payroll.attendance',manager||jsonb_build_object('commandId',gen_random_uuid(),'rows',jsonb_build_array(edit)));
    raise exception 'TEAMMATE_QUANTITY_BYPASS';
@@ -419,6 +575,13 @@ begin
   ticket=public.wow_finance_service('workerPiecework.summary',manager||'{"app":"chat"}');
   if ticket->'teamLeaderId' is distinct from to_jsonb(emp2) or ticket->>'rate'<>'7.00' or ticket->'items'<>'[]'
    or public.wow_finance_service('workerPiecework.summary',member)<>'{"enabled":false}' then raise exception 'HANDOVER %',ticket;end if;
+  begin perform public.wow_finance_service('workerPiecework.team',member||jsonb_build_object('period',to_char(today,'YYYY-MM')));
+    raise exception 'FORMER_LEADER_READ';
+  exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
+  if not public.wow_finance_service('workerPiecework.team',admin||jsonb_build_object('app','accounting','period',to_char(today,'YYYY-MM'),
+    'leaderId',emp,'employeeId',emp2)) @> '{"readOnly":true,"members":[{"active":false,"balance":"98.50"}]}'
+    or not public.wow_finance_service('workerPiecework.team',manager||jsonb_build_object('app','chat','period',to_char(today,'YYYY-MM')))
+      @> '{"members":[{"rate":null,"balance":"0.00"}]}' then raise exception 'LEADER_TRANSFER_LEDGER';end if;
   begin perform public.wow_finance_service('workerPiecework.record',work||jsonb_build_object('commandId',gen_random_uuid()));raise exception 'OLD_LEADER';
   exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;
   edit=jsonb_build_object('id',work->'commandId','employee',emp,'kind','piece','day',today,'quantity','8','unit','5.25','version',1);

@@ -48,6 +48,23 @@ create unique index if not exists wow_fin_shift on wow_fin.attendance(workspace,
 create index if not exists wow_fin_att_month on wow_fin.attendance(workspace,employee,day) where active;
 create index if not exists wow_fin_self_history on wow_fin.attendance(workspace,employee,(entry->>'_pieceAccount'),day desc,id desc)
  where active and kind='piece' and entry ? 'selfPiecework';
+-- Private, append-only account between a leader and their team. These are
+-- never company movements, payroll receipts, or replayable archive commands.
+create table if not exists wow_fin.team_ledger(
+ seq bigint generated always as identity, workspace uuid not null references public.wow_workspaces(id),
+ id uuid not null, leader uuid not null, employee uuid not null check(employee<>leader),
+ actor uuid not null references public.wow_accounts(id), beneficiary uuid not null check(beneficiary<>actor),
+ leader_name text not null, employee_name text not null, section jsonb not null, currency text not null check(wow_fin.cash_currency(currency)),
+ day date not null, kind text not null check(kind in ('rate','earn','payment','advance','void')),
+ model text check(model in ('monthly','daily','piece')), rate numeric(12,2) check(rate>0),
+ quantity int check(quantity between 1 and 999999), amount numeric(18,2) not null check(amount>=0),
+ target uuid, request jsonb not null, created_at timestamptz not null default now(),
+ primary key(workspace,id), unique(workspace,target), foreign key(workspace,target) references wow_fin.team_ledger(workspace,id),
+ check((kind='void')=(target is not null)),check((kind='rate')=(amount=0)));
+create index if not exists wow_fin_team_month on wow_fin.team_ledger(workspace,leader,day desc,seq desc);
+create index if not exists wow_fin_team_latest on wow_fin.team_ledger(workspace,leader,seq desc);
+create index if not exists wow_fin_team_prices on wow_fin.team_ledger(workspace,leader,employee,day desc,seq desc) where kind='rate';
+
 create table if not exists wow_fin.slips(
  workspace uuid not null,employee uuid not null,period date not null,entry uuid not null,details jsonb not null,active boolean not null default true,
  primary key(workspace,entry),foreign key(workspace,entry) references wow_fin.journal(workspace,id));
@@ -843,6 +860,175 @@ begin
  return answer;
 end $$;
 
+-- One workspace lock protects roster changes, price selection, duplicate
+-- checks and reversals. The owner's archive is independent of current grants.
+create or replace function wow_fin.team_payroll(act text,p jsonb) returns jsonb
+language plpgsql set search_path='' as $$
+declare
+ u uuid=(p->>'userId')::uuid; sid uuid=(p->>'sessionId')::uuid; writing boolean=act='workerPiecework.teamRecord';
+ ctx jsonb; w uuid; reviewing boolean; boss wow_fin.resources; section_key jsonb; cur text; assigned boolean;
+ first_day date=wow_fin.day((p->>'period')||'-01'); next_month date; today date=(now() at time zone 'UTC')::date;
+ roster jsonb='{}'; person jsonb; emp uuid=(p->>'employeeId')::uuid; acct uuid; ticket uuid; latest bigint;
+ command uuid=(p->>'commandId')::uuid; args jsonb=p-array['userId','sessionId','app','commandId']; previous wow_fin.team_ledger;
+ d date=wow_fin.day(p->>'day'); k text=p->>'kind'; mode text; price numeric; qty int; val numeric=0; reversed uuid;
+ members jsonb; items jsonb; production numeric; lead_name text;
+begin
+ ctx=public.wow_actor(u,sid,null,writing,writing);
+ w=(ctx->>'workspaceId')::uuid;
+ reviewing=ctx#>>'{account,role}'='owner';
+ if coalesce(p->>'app','') not in ('chat','accounting','showroom','mark')
+    or to_regprocedure('wow_apps.permitted(uuid,text)') is null then raise exception using message='ACCESS_DENIED';end if;
+ if wow_apps.permitted(u,p->>'app') is not true or (reviewing and (writing or p->>'leaderId' is null))
+   or (not reviewing and p->>'leaderId' is not null) then raise exception using message='ACCESS_DENIED';end if;
+ if first_day is null or first_day<date '1900-01-01' or length(p->>'period')<>7
+   or (not writing and (command is not null or args-array['period','leaderId','employeeId']<>'{}'::jsonb))
+   then raise exception using message='INVALID_FINANCE_INPUT';end if;
+ next_month=(first_day+interval '1 month')::date;
+ if reviewing then
+  select * into boss from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.id=(p->>'leaderId')::uuid;
+ else
+  select * into boss from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.profile->>'rewardAccountId'=u::text;
+ end if;
+ section_key=wow_fin.piece_labels(boss.profile);
+ assigned=coalesce(boss.profile->>'teamLeaderId'=boss.id::text and section_key<>'{}'::jsonb,false);
+ if boss.id is null or (not reviewing and (not assigned or boss.profile->>'model' is distinct from 'piece'
+   or boss.profile->>'active' is distinct from 'true' or boss.profile->>'status' is distinct from 'active'
+   or (boss.profile->>'start')::date>today+1 or not wow_fin.reward_account_active(w,u)
+   or coalesce(wow_fin.num(boss.profile->>'rate'),0)<=0)) then raise exception using message='ACCESS_DENIED';end if;
+ cur=boss.profile->>'currency';lead_name=boss.profile->>'name';
+ if reviewing then
+  -- If the leader was moved, the old month retains its own currency and names.
+  select l.currency,l.leader_name into cur,lead_name from wow_fin.team_ledger l
+    where l.workspace=w and l.leader=boss.id and l.day>=first_day and l.day<next_month order by l.day desc,l.seq desc limit 1;
+  if not found then
+   if not assigned and not exists(select from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id)
+    and not exists(select from wow_fin.attendance a where a.workspace=w and a.employee=boss.id and a.entry->>'teamLeaderId'=boss.id::text)
+    then raise exception using message='ACCESS_DENIED';end if;
+   cur=boss.profile->>'currency';lead_name=boss.profile->>'name';
+  end if;
+ end if;
+ if assigned and cur=boss.profile->>'currency' then
+  select coalesce(jsonb_object_agg(r.id,jsonb_build_object('name',r.profile->>'name','version',r.version,
+   'account',r.profile->>'rewardAccountId','start',r.profile->>'start','active',coalesce(
+     r.profile->>'active'='true' and r.profile->>'status'='active' and r.profile->>'model'='piece'
+     and coalesce((r.profile->>'start')::date,today)<=today+1
+     and wow_fin.reward_account_active(w,(r.profile->>'rewardAccountId')::uuid),false))),'{}'::jsonb)
+   into roster from wow_fin.resources r where r.workspace=w and r.kind='employee' and r.id<>boss.id
+     and r.profile->>'teamLeaderId'=boss.id::text and r.profile @> section_key;
+ end if;
+ select l.seq into latest from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id order by l.seq desc limit 1;
+ select coalesce(sum((a.entry->>'value')::numeric),0.00) into production from wow_fin.attendance a where a.workspace=w
+   and a.employee=boss.id and a.day>=first_day and a.day<next_month and a.active and a.kind='piece'
+   and a.entry->>'teamLeaderId'=boss.id::text and a.entry->>'currency'=cur
+   and (reviewing or (a.entry->>'_pieceAccount'=u::text and a.entry @> section_key));
+ ticket=wow_fin.derived(jsonb_build_array(w,boss.id,boss.version,p->>'period',roster,latest,production)::text);
+ if writing then
+  person=roster->emp::text;
+  acct=(person->>'account')::uuid;
+  if acct is null or acct=u or person->>'active' is distinct from 'true' then raise exception using message='ACCESS_DENIED';end if;
+  if command is null or coalesce(k,'') not in ('rate','earn','payment','advance','void')
+    or args-array['period','employeeId','version','day','note','kind']-
+      (case k when 'rate' then array['model','rate'] when 'earn' then array['quantity']
+       when 'void' then array['targetId'] else array['amount'] end)<>'{}'::jsonb
+    or jsonb_typeof(p->'note') is distinct from 'string' or length(p->>'note')>500
+    or d is null or length(p->>'day')<>10 or d<first_day or d>=next_month or d>today+1
+    or d<(person->>'start')::date or d<(boss.profile->>'start')::date
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+  -- Check idempotency after current authorization but before the version:
+  -- the original write necessarily changed that version.
+  select * into previous from wow_fin.team_ledger l where l.workspace=w and l.id=command;
+  if found then
+   if previous.actor<>u or previous.leader<>boss.id or previous.beneficiary<>acct
+     or previous.section<>section_key or previous.currency<>cur or previous.request<>args
+    then raise exception using message='IDEMPOTENCY_MISMATCH';end if;
+   return jsonb_build_object('id',command);
+  end if;
+  if p->>'version' is distinct from ticket::text then raise exception using message='CONFLICT';end if;
+  if exists(select from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id and l.day>=first_day
+    and l.day<next_month and l.currency<>cur) then raise exception using message='INVALID_CURRENCY';end if;
+  if k in ('rate','payment','advance') then
+   if jsonb_typeof(case when k='rate' then p->'rate' else p->'amount' end) is distinct from 'string'
+     or coalesce(p->>'rate',p->>'amount','') !~ '^(0|[1-9][0-9]{0,9})([.][0-9]{1,2})?$'
+    then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   val=coalesce(p->>'rate',p->>'amount')::numeric;
+   if val<=0 then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   if k='rate' then
+    mode=p->>'model';price=val;val=0;
+    if coalesce(mode,'') not in ('monthly','daily','piece') then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   end if;
+  elsif k='earn' then
+   select l.model,l.rate into mode,price from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id
+    and l.employee=emp and l.kind='rate' and l.actor=u and l.beneficiary=acct and l.currency=cur and l.section=section_key
+    and l.day<=d order by l.day desc,l.seq desc limit 1;
+   if price is null or jsonb_typeof(p->'quantity') is distinct from 'number' or p->>'quantity' !~ '^[1-9][0-9]{0,5}$'
+    or (mode<>'piece' and p->>'quantity'<>'1') then raise exception using message='INVALID_FINANCE_INPUT';end if;
+   qty=(p->>'quantity')::int;val=qty*price;
+   if mode in ('monthly','daily') and exists(select from wow_fin.team_ledger l
+     where l.workspace=w and l.leader=boss.id and l.employee=emp and l.kind='earn' and l.model=mode
+      and l.day>=first_day and l.day<next_month and (mode='monthly' or l.day=d)
+      and not exists(select from wow_fin.team_ledger x where x.workspace=w and x.target=l.id))
+     then raise exception using message='CONFLICT';end if;
+  else
+   select * into previous from wow_fin.team_ledger l where l.workspace=w and l.id=(p->>'targetId')::uuid
+    and l.leader=boss.id and l.employee=emp and l.actor=u and l.beneficiary=acct and l.currency=cur and l.section=section_key
+    and l.day>=first_day and l.day<next_month and l.kind in ('earn','payment','advance');
+   if not found or exists(select from wow_fin.team_ledger x where x.workspace=w and x.target=previous.id)
+    then raise exception using message='CONFLICT';end if;
+   reversed=previous.id;val=previous.amount;mode=previous.model;price=previous.rate;qty=previous.quantity;
+  end if;
+  insert into wow_fin.team_ledger(workspace,id,leader,employee,actor,beneficiary,leader_name,employee_name,
+    section,currency,day,kind,model,rate,quantity,amount,target,request)
+   values(w,command,boss.id,emp,u,acct,lead_name,person->>'name',section_key,cur,d,k,mode,price,qty,val,reversed,args);
+  return jsonb_build_object('id',command);
+ end if;
+ -- Keep a former member's account visible to the owner only. A newly
+ -- linked account cannot inherit the former worker's rate or statement.
+ with movements as (
+  select l.employee,l.beneficiary,l.employee_name,l.actor,l.section,l.seq,l.id,l.day,l.kind,l.model,l.rate,
+    l.quantity,l.amount,l.target,l.request->'note' as note,x.id is not null as cancelled from wow_fin.team_ledger l
+   left join wow_fin.team_ledger x on x.workspace=l.workspace and x.target=l.id
+   where l.workspace=w and l.leader=boss.id and l.currency=cur and l.day>=first_day and l.day<next_month
+     and (reviewing or (l.actor=u and l.section=section_key and roster->l.employee::text->>'account'=l.beneficiary::text))
+ ), totals as (
+  select m.employee,coalesce(sum(m.amount) filter(where not m.cancelled and m.kind='earn'),0.00) earned,
+    coalesce(sum(m.amount) filter(where not m.cancelled and m.kind in ('payment','advance')),0.00) paid
+   from movements m group by m.employee
+ ), people as (
+  select a.key::uuid as id,a.value as info from jsonb_each(roster) a
+  union all
+  select m.employee,jsonb_build_object('name',m.employee_name,'active',false,
+     'section',m.section,'account',m.beneficiary,'actor',m.actor)
+   from (select distinct on (b.employee) * from movements b where reviewing and not (roster ? b.employee::text)
+    order by b.employee,b.day desc,b.seq desc) m
+ ), summary as (
+  select a.id,a.info->>'name' as name,jsonb_build_object('id',a.id,'name',a.info->>'name','active',a.info->'active',
+   'model',price.model,'rate',price.rate::text,'openingModel',opening.model,'openingRate',opening.rate::text,
+   'earned',coalesce(t.earned,0.00)::text,'paid',coalesce(t.paid,0.00)::text,
+   'balance',(coalesce(t.earned,0.00)-coalesce(t.paid,0.00))::text) as info
+   from people a left join totals t on t.employee=a.id
+   left join lateral (
+    select l.model,l.rate from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id and l.employee=a.id
+     and l.actor=coalesce(a.info->>'actor',boss.profile->>'rewardAccountId')::uuid and l.beneficiary=(a.info->>'account')::uuid
+     and l.currency=cur and l.section=coalesce(a.info->'section',section_key) and l.kind='rate' and l.day<next_month
+     order by l.day desc,l.seq desc limit 1) price on true
+   left join lateral (
+    select l.model,l.rate from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id and l.employee=a.id
+     and l.actor=coalesce(a.info->>'actor',boss.profile->>'rewardAccountId')::uuid and l.beneficiary=(a.info->>'account')::uuid
+     and l.currency=cur and l.section=coalesce(a.info->'section',section_key) and l.kind='rate' and l.day<first_day
+     order by l.day desc,l.seq desc limit 1) opening on true
+ )
+ select coalesce(jsonb_agg(s.info order by s.name,s.id),'[]'::jsonb),
+   coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'employeeId',m.employee,'kind',m.kind,'model',m.model,
+    'rate',m.rate::text,'quantity',m.quantity,'amount',m.amount::text,'day',m.day,'note',m.note,'voided',m.cancelled)
+    ||case when m.target is not null then jsonb_build_object('targetId',m.target) else '{}'::jsonb end
+    order by m.day desc,m.seq desc) from movements m where m.employee=emp),'[]'::jsonb)
+   into members,items from summary s;
+ if emp is not null and not (members @> jsonb_build_array(jsonb_build_object('id',emp)))
+  then raise exception using message='ACCESS_DENIED';end if;
+ return jsonb_build_object('leaderId',boss.id,'leaderName',lead_name,'currency',cur,'period',p->>'period',
+   'version',ticket,'readOnly',reviewing,'production',production::text,'members',members,'items',items);
+end $$;
+
 create or replace function public.wow_finance_service(p_action text,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 #variable_conflict use_variable
@@ -856,6 +1042,7 @@ declare
  reward_account uuid;reward_usd bigint;leader uuid;section_template jsonb;
  n int;lim int;high bigint;hist wow_fin.legacy_rows;st wow_fin.imports;sz int;fx wow_fin.quotes;att wow_fin.attachments;details jsonb;observation jsonb;count_new int=0;count_existing int=0;scope_cmd text;
 begin
+ if p_action in ('workerPiecework.team','workerPiecework.teamRecord') then return wow_fin.team_payroll(p_action,p_data);end if;
  if p_action in ('workerPiecework.summary','workerPiecework.record','workerPiecework.products','workerPiecework.product')
    then return wow_fin.worker_piecework(p_action,p_data);end if;
  /* wow_apps.guard */ if to_regnamespace('wow_apps') is not null then perform wow_apps.require_access(uid,'accounting');end if;
@@ -1006,7 +1193,10 @@ begin
   if kind='box' and current_resource.id is not null and (current_resource.profile->>'currency'<>profile->>'currency' or (p_data->>'opening')::numeric<>0) then raise exception using message='INVALID_OPENING_BALANCE';end if;
   if kind='box' and not (profile->>'active')::boolean and wow_fin.balance(w,kid::text)<>0 then raise exception using message='INVALID_CASHBOX_BALANCE';end if;
   if kind='employee' and current_resource.id is not null and current_resource.profile->>'currency'<>profile->>'currency' and
-   (exists(select from wow_fin.attendance a where a.workspace=w and a.employee=kid) or exists(select from wow_fin.slips l where l.workspace=w and l.employee=kid)) then
+   (exists(select from wow_fin.attendance a where a.workspace=w and a.employee=kid) or exists(select from wow_fin.slips l where l.workspace=w and l.employee=kid)
+    or (current_resource.profile->>'teamLeaderId'=kid::text and exists(select from wow_fin.team_ledger l
+       where l.workspace=w and l.leader=kid and l.section=wow_fin.piece_labels(current_resource.profile)
+       and l.currency=current_resource.profile->>'currency' and l.actor::text=current_resource.profile->>'rewardAccountId'))) then
    raise exception using message='INVALID_CURRENCY';end if;
   if kind='employee' and profile->>'box' is not null and wow_fin.box_currency(w,profile->>'box')<>profile->>'currency' then raise exception using message='INVALID_CURRENCY';end if;
   if kind='employee' and profile->>'avatar' is not null and not exists(select from wow_fin.attachments a where a.workspace=w and a.id=(profile->>'avatar')::uuid and a.scope='payroll' and a.mime like 'image/%') then raise exception using message='INVALID_ATTACHMENT';end if;

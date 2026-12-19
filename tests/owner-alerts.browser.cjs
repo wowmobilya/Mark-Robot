@@ -111,9 +111,18 @@ test('admin service worker routes owner approval and company requests to separat
     for(const value of [{...request,params:{requestId:'bad'}},{...request,validUntil:'2000-01-01T00:00:00Z'},request,request]){
       await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId,data:JSON.stringify(value)});
     }
-    await page.waitForFunction(async tag=>(await (await navigator.serviceWorker.ready).getNotifications({tag})).length===1,'wow-admin-request/'+id);
+    // Duplicate delivery replaces a notification with the same tag. Use
+    // the very same worker snapshot for the count, payload and click.
     const reqNotice=await worker.evaluate(async id=>{
-      const [notification]=await self.registration.getNotifications({tag:'wow-admin-request/'+id});
+      const tag='wow-admin-request/'+id,until=performance.now()+6000;
+      let notification;
+      do{
+        const entries=await self.registration.getNotifications({tag});
+        if(entries.length>1)throw Error('Duplicate request notifications');
+        if(entries.length===1){notification=entries[0];break;}
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }while(performance.now()<until);
+      if(!notification)throw Error('Request notification was not displayed');
       const click=new Event('notificationclick');click.notification=notification;
       let handled;click.waitUntil=promise=>{handled=promise;};self.dispatchEvent(click);await handled;
       return [notification.data,notification.body];

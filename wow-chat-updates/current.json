@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 50,
-  "versionName": "1.0.49",
-  "size": 16208480,
-  "sha256": "daee29d20b944eaed1a09070d99ab3a9583c279587bb88f034edf1b659033f7d",
+  "versionCode": 51,
+  "versionName": "1.0.50",
+  "size": 16269920,
+  "sha256": "de1f42921dd08b7310c4786de8ba68086de43b4d0ec5001637a832dbf5672ca6",
   "notes": {
-    "en": "Choose a chat color in Settings. Calls have clearer controls, and you can jump back to a reply after viewing the original. Android saves large cached documents in small batches. Select the model and enter material use in kg per piece. A team lead records the whole team’s output. Find models by name or scan the barcode.",
-    "ar": "اختر لون واو شات من الإعدادات. أصبحت أزرار المكالمات أوضح، ويمكنك الرجوع إلى الرد بعد قراءة الرسالة الأصلية. يحفظ أندرويد المستندات الكبيرة المخزّنة على الجهاز على دفعات صغيرة. اختر الموديل وسجّل استهلاك المادة بالكيلو لكل قطعة. رئيس الفريق يسجّل إنتاج الفريق كاملًا. ابحث باسم الموديل أو امسح الباركود.",
-    "tr": "Ayarlardan sohbet rengini seçin. Arama düğmeleri daha belirgin. Asıl mesajı okuduktan sonra yanıta dönebilirsiniz. Android önbellekteki büyük belgeleri küçük parçalar halinde kaydeder. Modeli ve parça başına malzeme tüketimini kg olarak girin. Ekip üretimini lider kaydeder. Modeli adla arayın veya barkodu tarayın.",
-    "fr": "Choisissez une couleur dans les réglages. Les commandes d’appel sont plus lisibles. Revenez à la réponse après avoir lu le message cité. Android enregistre les gros documents en cache par petits blocs. Choisissez le modèle et saisissez la consommation en kg par pièce. Le chef enregistre la production de son équipe. Recherchez le modèle par nom ou scannez le code-barres.",
-    "ru": "Выберите цвет чата в настройках. Кнопки звонков стали заметнее. Из цитаты можно вернуться к ответу. Android сохраняет крупные документы из кеша небольшими частями. Укажите модель и расход материалов в кг на деталь. Бригадир записывает выработку всей бригады. Ищите модель по названию или штрихкоду."
+    "en": "Filter the team by unpaid balance or advances. Preview a payment or fill in the remaining amount before saving. Use quick dates to review wages by month.",
+    "ar": "صفِّ العمال حسب الرصيد أو الدفع الزائد. عاين الرصيد بعد الدفعة أو املأ كامل المتبقي قبل الحفظ، وتنقّل بين الأشهر باختصارات التاريخ.",
+    "tr": "Çalışanları kalan bakiye veya fazla ödemeye göre süzün. Kaydetmeden önce ödeme sonrası bakiyeyi görün ya da kalan tutarı doldurun. Tarih kısayollarıyla ayları inceleyin.",
+    "fr": "Filtrez les ouvriers par solde dû ou trop versé. Prévisualisez le solde ou saisissez le reste en un geste. Consultez chaque mois avec les raccourcis de date.",
+    "ru": "Отберите работников с остатком или переплатой. Проверьте баланс после выплаты или подставьте всю сумму долга до сохранения. Используйте быстрый выбор даты и месяца."
   }
 }

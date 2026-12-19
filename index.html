@@ -6611,6 +6611,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <link rel="stylesheet" href="accounts-settings.css?v=2">
 <link rel="stylesheet" href="subscription-entry.css?v=716">
 <link rel="stylesheet" href="member-apps.css?v=685">
+<link rel="stylesheet" href="modules/finance/team-ledger.css?v=769">
 <link rel="stylesheet" href="modules/finance/piecework-worker.css?v=768">
 <link rel="stylesheet" href="modules/finance/piecework-scan.css?v=768">
 <link rel="stylesheet" href="subscription-workspace.css?v=764">
@@ -6636,7 +6637,8 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="cart-page.js?v=760" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
-<script src="modules/finance/piecework-worker.js?v=768" defer></script>
+<script src="modules/finance/team-ledger.js?v=769" defer></script>
+<script src="modules/finance/piecework-worker.js?v=769" defer></script>
 <script src="operations-workspace.js?v=764" defer></script>
 <link rel="stylesheet" href="workflow-workspace.css?v=271">
 <script src="workflow-core.js?v=270" defer></script>
@@ -6670,7 +6672,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=703">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=768" defer></script>
+<script src="install-guide.js?v=769" defer></script>
 <script src="app-permissions.js?v=723" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
@@ -6854,8 +6856,8 @@ if(window.WFAndroidEdition?.management){
 <script src="modules/communications/whatsapp.js?v=738" defer></script>
 <script src="modules/communications/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/communications/styles.css?v=1">
-<script src="modules/finance/entry.js?v=768" defer></script>
-<link rel="stylesheet" href="modules/finance/styles.css?v=768">
+<script src="modules/finance/entry.js?v=769" defer></script>
+<link rel="stylesheet" href="modules/finance/styles.css?v=769">
 <script src="modules/server/core.js?v=1" defer></script>
 <script src="modules/server/workspace.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/server/styles.css?v=1">
@@ -6892,9 +6894,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=754" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=768" defer data-release="768"></script>
+<script src="app-updates.js?v=769" defer data-release="769"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=768" defer data-surface="main" data-release="768"></script>
+<script src="release-notes-browser.js?v=769" defer data-surface="main" data-release="769"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="settings-responsive.css?v=6">
@@ -14348,6 +14350,7 @@ function wfPageUrl(id){
 }
 function getCurrentPage(){const active=document.querySelector('.page.active');return active?active.id.replace('page-',''):'dashboard';}
 window.addEventListener('popstate',(e)=>{
+  if(window.WFTeamLedger?.handleHistory?.(e))return;
   if(window.WFPieceworkWorker?.handleHistory?.(e))return;
   if(window.WFMarkChatApp){showPage('chat',false);return;}
   if(window.WFOperations?.handleHistory(e))return;

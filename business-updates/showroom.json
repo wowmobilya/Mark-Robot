@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.59",
-  "versionCode": 60,
-  "sha256": "29038fd8fde68d78bbc78af5479e9708e0c545bde8e95f3857ad125ce9afe3a7",
-  "size": 93779729,
-  "url": "/business-updates/releases/mark-showroom-60.apk",
+  "versionName": "1.0.60",
+  "versionCode": 61,
+  "sha256": "2b48a97fd957d7a6473013143a62ebe600be64c42ae6ea4d81d3012c8b69bd96",
+  "size": 93798877,
+  "url": "/business-updates/releases/mark-showroom-61.apk",
   "channel": "test",
   "notes": {
-    "en": "Long prices and totals have more room in product details and the cart. Large text fits better in alerts and the exit window. Select the model and enter material use in kg per piece. A team lead records the whole team’s output. Find models by name or scan the barcode.",
-    "ar": "تظهر الأسعار الطويلة والإجماليات بوضوح أكبر في تفاصيل المنتج والسلة، وتتّسع نافذتا التنبيهات والخروج للخط الكبير. اختر الموديل وسجّل استهلاك المادة بالكيلو لكل قطعة. رئيس الفريق يسجّل إنتاج الفريق كاملًا. ابحث باسم الموديل أو امسح الباركود.",
-    "tr": "Ürün ayrıntılarında ve sepette uzun tutarlar için daha fazla alan var. Bildirim ve çıkış pencereleri büyük yazıya uyum sağlar. Modeli ve parça başına malzeme tüketimini kg olarak girin. Ekip üretimini lider kaydeder. Modeli adla arayın veya barkodu tarayın.",
-    "fr": "Les prix et totaux disposent de plus de place dans les fiches et le panier. Les alertes et la fenêtre de sortie s’adaptent aux grands caractères. Choisissez le modèle et saisissez la consommation en kg par pièce. Le chef enregistre la production de son équipe. Recherchez le modèle par nom ou scannez le code-barres.",
-    "ru": "Для длинных цен и итогов в карточке товара и корзине стало больше места. Окна уведомлений и выхода лучше подходят для крупного шрифта. Укажите модель и расход материалов в кг на деталь. Бригадир записывает выработку всей бригады. Ищите модель по названию или штрихкоду."
+    "en": "Section leaders can set monthly, daily or piece rates for each worker and review the balance after payments.",
+    "ar": "يحدّد رئيس القسم لكل عامل راتبًا شهريًا أو أجرًا يوميًا أو بالقطعة، ويتابع المتبقي بعد الدفعات.",
+    "tr": "Bölüm sorumlusu çalışan başına aylık, günlük veya parça başı ücret belirleyebilir ve ödemelerden sonra bakiyeyi görebilir.",
+    "fr": "Le responsable fixe une rémunération mensuelle, journalière ou à la pièce pour chaque ouvrier et suit le solde après paiement.",
+    "ru": "Руководитель назначает каждому работнику оклад, дневную ставку или сдельную оплату и видит остаток после выплат."
   }
 }

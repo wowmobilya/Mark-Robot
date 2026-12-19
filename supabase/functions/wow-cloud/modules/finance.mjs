@@ -115,13 +115,31 @@ function workDetails(b,archive=false) {
   },1),'label');
   return data;
 }
+const teamCommon=['period','commandId','employeeId','version','kind','day','note'];
+const teamExtra={rate:['model','rate'],earn:['quantity'],payment:['amount'],advance:['amount'],void:['targetId']};
+function teamRecord(app,b) {
+  const kind=choice(b.kind,Object.keys(teamExtra));
+  allowedKeys(b,['action','app',...teamCommon,...teamExtra[kind]]);
+  const item={app,period:period(b.period),commandId:id(b.commandId),employeeId:id(b.employeeId),
+    version:id(b.version),kind,day:day(b.day),note:text(b.note,500)};
+  if(item.period!==item.day.slice(0,7))fail();
+  if(kind==='rate')return {...item,model:choice(b.model,['monthly','daily','piece']),rate:decimal(b.rate,2,false)};
+  if(kind==='earn')return {...item,quantity:integer(b.quantity,1,999999)};
+  if(kind==='void')return {...item,targetId:id(b.targetId)};
+  return {...item,amount:decimal(b.amount,2,false)};
+}
 const workerFields={
+  team:['period','leaderId','employeeId'],teamRecord:[...teamCommon,...Object.values(teamExtra).flat()],
   summary:[],products:['offset','search'],product:['productId'],
   record:['commandId','day','quantity','version','note','productId','productVersion','materialsUsed','extraValues']
 };
 function workRequest(mode,body) {
   allowedKeys(body,['action','app',...workerFields[mode]]);
   const app=choice(body.app,['accounting','chat','showroom','mark']);
+  if(mode==='team')return {app,period:period(body.period),
+    ...(Object.hasOwn(body,'leaderId')?{leaderId:id(body.leaderId)}:{}),
+    ...(Object.hasOwn(body,'employeeId')?{employeeId:id(body.employeeId)}:{})};
+  if(mode==='teamRecord')return teamRecord(app,body);
   if(mode==='products')return {app,search:text(body.search,100),offset:integer(body.offset??0,0,10000000)};
   if(mode==='product')return {app,productId:typedId(body.productId)};
   if(mode==='record')return {app,commandId:id(body.commandId),version:id(body.version),
