@@ -78,7 +78,9 @@
       status.setAttribute('role', 'status');
       host.append(status);
     }
-    if (!blob?.size || blob.size > 18 * 1024 * 1024) {
+    const stream = android && /\bWowPartExport\/1\b/.test(root.navigator?.userAgent || '') && blob?.size > 1024 * 1024;
+    if (!stream && blob?.size > 18 * 1024 * 1024) return false;
+    if (!blob?.size) {
       status.textContent = labels[2];
       return true;
     }
@@ -94,10 +96,14 @@
       !signal.aborted &&
       dialog.isConnected &&
       allowed();
+    let sent = 0;
     const cancel = () => finish(false, true);
-    const timer = setTimeout(() => finish(null), 30000);
+    let timer = setTimeout(() => finish(null), 30000);
     function finish(folder, silent = false) {
       if (current?.id !== id) return;
+      if (stream && !folders.has(folder)) {
+        try { android.postMessage(JSON.stringify({id, cancel:true})); } catch {}
+      }
       const visible = !silent && live();
       current.payload = null;
       current = null;
@@ -131,7 +137,19 @@
       } catch {
         return;
       }
-      if (message?.id === id) finish(message.ok === true ? message.folder : false);
+      if (message?.id !== id) return;
+      if (stream && Object.hasOwn(message,'next')) {
+        if (!live()) return cancel();
+        const expected = Math.min(256 * 1024, blob.size - sent);
+        if (expected <= 0 || message.next !== sent || message.length !== expected || reader.readyState === 1)
+          return finish(false);
+        clearTimeout(timer);
+        timer = setTimeout(() => finish(null), 30000);
+        status.textContent = labels[0] + ' ' + Math.floor(sent * 100 / blob.size) + '%';
+        try { reader.readAsDataURL(blob.slice(sent, sent + expected)); } catch { finish(false); }
+        return;
+      }
+      finish(message.ok === true && (!stream || sent === blob.size) ? message.folder : false);
     }
     current = { id, live, finish, ios: !!ios, payload: null };
     dialog.dataset.wowDownload = id;
@@ -147,6 +165,12 @@
       }
       try {
         const bytes = String(reader.result).split(',')[1];
+        if (stream) {
+          const offset = sent;
+          sent += Math.min(256 * 1024, blob.size - offset);
+          android.postMessage(JSON.stringify({ id, offset, bytes }));
+          return;
+        }
         const payload = { name, type: blob.type || 'application/octet-stream', bytes };
         if (android) {
           android.onmessage = reply;
@@ -160,7 +184,10 @@
       }
     };
     try {
-      reader.readAsDataURL(blob);
+      if (stream) {
+        android.onmessage = reply;
+        android.postMessage(JSON.stringify({id, name, type:blob.type || 'application/octet-stream', size:blob.size, stream:true}));
+      } else reader.readAsDataURL(blob);
     } catch {
       finish(false);
     }

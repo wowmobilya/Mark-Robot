@@ -98,6 +98,7 @@ export function privateActions(scope,moduleRpc,storage){
   }
   async function sign(actor,action,data){
     const handle=await rpc(actor,action,data);
+    if(handle?.multipart===true)throw failure('INVALID_MEDIA',422);
     const ttl=integer(handle.ttl,1,action==='share'?300:60);
     const objectScope=scope==='chat'&&action==='asset.open'&&handle.source==='files'?'files':scope;
     const path=safeObject(handle.path,objectScope),url=new URL(await storage.sign(path,ttl));

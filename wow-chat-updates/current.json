@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 47,
-  "versionName": "1.0.46",
-  "size": 15905376,
-  "sha256": "ebe5eee68252c00e2312f1463daae62531d845669c8dfc0db726f9a0b9dd076d",
+  "versionCode": 48,
+  "versionName": "1.0.47",
+  "size": 16036448,
+  "sha256": "38b05d0aead856f24671566c3e5be162f85c8f2787577a08df92e4c12f263364",
   "notes": {
-    "en": "Keep your place as chats update. Choose when to download photos, videos, audio and PDFs under Storage and saved copies.",
-    "ar": "احتفظ بموضعك أثناء تحديث المحادثات. اختر متى تُنزّل الصور والفيديو والصوت وملفات PDF من إعدادات التخزين والنسخ المحفوظة.",
-    "tr": "Sohbetler güncellenirken yeriniz korunur. Depolama ve kayıtlı kopyalarda fotoğraf, video, ses ve PDF indirme zamanını seçin.",
-    "fr": "Gardez votre place lors des mises à jour. Dans Stockage et copies enregistrées, choisissez quand télécharger photos, vidéos, sons et PDF.",
-    "ru": "При обновлении чатов сохраняется позиция в списке. В настройках хранилища выберите, когда загружать фото, видео, аудио и PDF."
+    "en": "Attach large files offline and follow their progress. Transfers resume when you reconnect. Open saved files without downloading again, subject to available space and access.",
+    "ar": "أرفق الملفات الكبيرة دون إنترنت وتابع تقدّمها. يُستأنف النقل عند عودة الاتصال، وتفتح الملفات المحفوظة دون تنزيل جديد حسب المساحة والصلاحيات.",
+    "tr": "Büyük dosyaları çevrimdışıyken ekleyin ve ilerlemeyi izleyin. Bağlantı geri geldiğinde aktarım sürer. Alan ve izinler elverdiğinde kayıtlı dosyalar yeniden indirilmeden açılır.",
+    "fr": "Joignez de gros fichiers hors ligne et suivez leur progression. Le transfert reprend à la reconnexion. Rouvrez les fichiers enregistrés sans les retélécharger, selon l’espace et les droits disponibles.",
+    "ru": "Прикрепляйте большие файлы без сети и следите за ходом передачи. Она возобновится при подключении. При наличии места и прав доступа сохранённые файлы открываются без повторной загрузки."
   }
 }

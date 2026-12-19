@@ -171,6 +171,44 @@ dialog.wf-chat-model-dialog{width:min(72rem,96vw);max-width:96vw;max-height:94dv
 #page-chat .wf-chat-file-audio{border-inline-start:3px solid #3f7c94}
 #page-chat .wf-chat-file-video{border-inline-start:3px solid #407fa7}
 #page-chat .wf-chat-file-image{border-inline-start:3px solid #a18a44}
+#page-chat .wf-chat-transfer-file {
+ display:inline-grid;grid-template-columns:auto minmax(0,1fr);gap:.7rem;
+ min-inline-size:0;min-block-size:56px;touch-action:manipulation;
+}
+#page-chat .wf-chat-transfer-file svg {
+ box-sizing:border-box;inline-size:36px;block-size:36px;padding:7px;border-radius:50%;
+ color:var(--mark-chat-accent,var(--collab-accent));background:color-mix(in srgb,currentColor 10%,transparent);
+}
+#page-chat .wf-chat-transfer-file>span {display:grid;gap:.12rem;min-width:0}
+#page-chat .wf-chat-transfer-file>span>bdi {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+#page-chat .wf-chat-transfer-file>span>small {font-size:.8rem;font-weight:500;color:inherit}
+#page-chat .wf-chat-transfer-summary {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem;align-items:center;
+ padding-block:.3rem;font-size:.84rem;font-weight:600;
+}
+#page-chat .wf-chat-transfer-summary bdi:first-of-type {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-chat .wf-chat-transfer-summary bdi:last-child {font-size:.77rem;font-weight:500}
+#page-chat .wf-chat-transfer {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .65rem;align-items:center;
+ inline-size:min(100%,18rem);min-inline-size:min(100%,11rem);padding-block:.35rem;
+ font-size:.8rem;font-weight:550;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#page-chat .wf-chat-transfer progress {
+ grid-column:1/-1;inline-size:100%;block-size:6px;border:0;border-radius:6px;overflow:hidden;
+ accent-color:var(--mark-chat-action,var(--collab-accent));background:color-mix(in srgb,currentColor 15%,transparent);
+}
+#page-chat .wf-chat-transfer progress::-webkit-progress-bar {background:transparent}
+#page-chat .wf-chat-transfer progress::-webkit-progress-value {background:var(--mark-chat-action,var(--collab-accent));border-radius:6px}
+@media (prefers-reduced-motion:no-preference) {
+ #page-chat .wf-chat-transfer progress::-webkit-progress-value {transition:width 120ms ease-out}
+}
+#page-chat .wf-chat-transfer-dialog header h3 {min-width:0;overflow-wrap:anywhere}
+#page-chat .wf-chat-transfer-loading {display:grid;justify-items:center;align-content:center;gap:.75rem;cursor:auto}
+#page-chat .wf-chat-photo-stage .wf-chat-transfer-loading {position:absolute;inset:0 10%;color:#fff}
+#page-chat .wf-chat-transfer-loading button {min-block-size:44px;min-inline-size:5rem;touch-action:manipulation}
+#page-chat .wf-chat-draft-info>small[role=alert],#page-chat .wf-chat-online-only {flex-basis:100%;font-size:.84rem;overflow-wrap:anywhere;color:inherit}
+#page-chat .wf-chat-photo-tools .wf-chat-online-only {order:-1;text-align:center;color:#fff}
+#page-chat :is(.wf-chat-transfer-loading button,.wf-chat-transfer-file):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 #page-chat .wf-chat-record-time{font-variant-numeric:tabular-nums}
 #page-chat .wf-chat-send-tools button[aria-label="إرسال الرسالة الصوتية"],
 #page-chat .wf-chat-send-tools button[aria-label="Send voice note"]{

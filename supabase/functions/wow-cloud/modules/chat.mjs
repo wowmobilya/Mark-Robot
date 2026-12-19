@@ -1,5 +1,6 @@
-import {arrayOf,bool,choice,demand,integer,name,privateActions,short,uuid} from './files.mjs';
+import {arrayOf,bool,choice,context,demand,integer,name,privateActions,short,uuid} from './files.mjs';
 import {createProductionActions,normalizeProductionRef} from './chat-production.mjs';
+import {chatParts} from './chat-parts.mjs';
 import {projectDelta} from './delta.mjs';
 
 const bigint=(value,allowZero=false)=>{
@@ -64,6 +65,7 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
   const message=b=>({...room(b),messageId:id(b.messageId)});
   const group=b=>({name:name(b.name,100),description:short(b.description??'',500,true),emoji:emoji(b.emoji),...(b.groupType===undefined?{}:{groupType:choice(b.groupType,['general','manufacturing'])})});
   const handlers={
+    ...chatParts({moduleRpc,storage}),
     init:async(a)=>{
       const profile=await rpc(a,'init');
       const cleanup=collect(a).catch(()=>{});
@@ -88,7 +90,9 @@ export function createChatActions({moduleRpc,storage,voiceTurn={},fetchImpl=fetc
         return rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text,240),poll:true,draftRevision:null});
       }
       if(production)demand(!Object.hasOwn(b,'fileId')&&!Object.hasOwn(b,'assetId'));
-      return rpc(a,'send',{...room(b),requestId:uuid(b.requestId),text:short(b.text??'',8000,true),messageId:optional(b.replyId,id),assetId:optional(b.assetId,uuid),...draftGuard(b),...chosenMentions(b),...(b.fileId?{fileId:uuid(b.fileId)}:{}),...(production?{productionRef:normalizeProductionRef(b.productionRef)}:{})});
+      const data={...room(b),requestId:uuid(b.requestId),text:short(b.text??'',8000,true),messageId:optional(b.replyId,id),assetId:optional(b.assetId,uuid),...draftGuard(b),...chosenMentions(b),...(b.fileId?{fileId:uuid(b.fileId)}:{}),...(production?{productionRef:normalizeProductionRef(b.productionRef)}:{})};
+      if(b.multipart===true&&data.assetId)return moduleRpc('wow_chat_parts_service','send',{...data,...context(a)});
+      return rpc(a,'send',data);
     },
     sendFile:async(a,b)=>{
       demand(!Object.hasOwn(b,'productionRef'));

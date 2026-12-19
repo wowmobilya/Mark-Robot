@@ -183,9 +183,21 @@
       },guard);
     }
     const owned = (store,owner) => request(store.index('owner').getAll(owner));
-    function dropCache(s,row) { s.cache.delete(row.id); s.content.delete(row.id); }
-    function dropJob(s,row) { s.jobs.delete(row.id); s.payload.delete(row.id); }
-    async function quarantine(s,owner,reason) {
+    // A compound key cannot collide with a string principal. Update this
+    // estimate in the same transaction as the chunks. Rebuild on eviction
+    // or invalidation, not on every 4 MiB write in an open download.
+    const chatUsageKey=['large-chat-cache-bytes'];
+    function dropCache(s,row) {
+      if(row.sentStage)deleteParts(s,row,row.sentStage);
+      if(row.largeChatPart&&!s.usageInvalidated){
+        s.bindings.delete(chatUsageKey);s.usageInvalidated=true;
+      }
+      s.cache.delete(row.id);s.content.delete(row.id);
+    }
+    function dropJob(s,row) { deleteParts(s,row,row.chatStage);s.jobs.delete(row.id); s.payload.delete(row.id); }
+    async function quarantine(s,live,reason) {
+      const owner=live.owner;
+      removeStages(s,live,()=>true);
       for (const row of await owned(s.cache,owner)) dropCache(s,row);
       for (const row of await owned(s.composers,owner)) s.composers.delete(row.id);
       for (const row of await owned(s.jobs,owner)) {
@@ -197,6 +209,7 @@
     async function bind(identity,guard) {
       return tx(privateStores,'readwrite',async s => {
         const old = await request(s.bindings.get(identity.owner));
+        if(old)removeStages(s,old,staleStage);
         if (identity.offlineVerified) {
           if (!old || old.frozen || old.seal!==identity.grantSeal || old.scope!==identity.scope || !old.grantSlot) throw failure('ACCESS_REVALIDATION_REQUIRED',403);
           return {owner:old.owner,scope:old.scope,seal:old.seal};
@@ -209,7 +222,7 @@
           if (old.verifiedAt < identity.verifiedAt) s.bindings.put({...old,verifiedAt:identity.verifiedAt});
           return {owner:old.owner,scope:old.scope,seal:old.seal};
         }
-        if (old) {await quarantine(s,identity.owner,'ACCESS_CHANGED');await removeGrant(s,old);}
+        if (old) {await quarantine(s,old,'ACCESS_CHANGED');await removeGrant(s,old);}
         const next = {owner:identity.owner,scope:identity.scope,seal:uuid(),cloudVersion:identity.cloudVersion,
           localVersion:identity.localVersion,verifiedAt:identity.verifiedAt,seq:old?.seq||0,versions:{},frozen:false};
         s.bindings.put(next);
@@ -220,7 +233,7 @@
       return tx(privateStores,'readwrite',async s => {
         const live = await request(s.bindings.get(b.owner));
         if (!live || live.seal !== b.seal) return;
-        await quarantine(s,b.owner,reason);await removeGrant(s,live);
+        await quarantine(s,live,reason);await removeGrant(s,live);
         s.bindings.put({...live,seal:uuid(),frozen:true,frozenAt:Math.max(now(),live.verifiedAt)});
       });
     }
@@ -258,40 +271,89 @@
         const row=await request(s.grantState.get(slot));if (!row) return false;
         const b=await request(s.bindings.get(row.owner));
         if (!b || b.seal!==row.seal) return false;
-        await quarantine(s,b.owner,reason);await removeGrant(s,b);
+        await quarantine(s,b,reason);await removeGrant(s,b);
         s.bindings.put({...b,seal:uuid(),frozen:true,frozenAt:Math.max(now(),b.verifiedAt)});
         return true;
       },guard);
     }
-    async function currentPage(s,live,source) {
+    const roomDraft=row=>row.status==='pending'||(row.chatStage&&['failed','conflict'].includes(row.status));
+    async function currentPage(s,live,source,chatRoom) {
       const page=await request(s.cache.get(source.id));
       return page?.seal===live.seal && page.owner===live.owner && page.kind==='page' &&
+        (!chatRoom || (page.action==='chat.feed' && page.roomId===chatRoom)) &&
         page.version===(live.versions[page.family]||0) && (page.contentStamp||page.stamp)===source.contentStamp;
+    }
+    // Sent files reuse their sealed parts. A keyed binding authenticates the
+    // destination (account + room + message + asset) and the original stage.
+    const sentProof=(b,id,roomId,stage)=>opaqueId('sent-stage',key(b.owner,b.seal,id,roomId,stage.id,stage.count,stage.bytes));
+    function partRef(logicalId) {
+      if(typeof logicalId!=='string'||!logicalId.includes(',"part",'))return null;
+      try {
+        const [base,kind,index]=JSON.parse(logicalId);
+        if(kind==='part'&&Number.isSafeInteger(index)&&index>=0&&logicalId===key(base,kind,index))return {base,index};
+      }catch(_){}
+      return null;
     }
     async function read(b,logicalId,family,guard,source) {
       await open();const id=await opaqueId('cache',logicalId);
-      const item=await scoped(b,['cache','content'],'readwrite',async (s,live) => {
-        const row = await request(s.cache.get(id)), version = live.versions[family] || 0;
+      const ref=family==='chat'&&partRef(logicalId);
+      const sentId=ref&&await opaqueId('sent-chat',ref.base);
+      const stores=ref?['cache','content','payload']:['cache','content'];
+      const item=await scoped(b,stores,'readwrite',async (s,live) => {
+        const version=live.versions[family]||0;
+        let row=await request(s.cache.get(id));
+        if(!row&&ref)row=await request(s.cache.get(sentId));
+        // A missing part may itself be the result of revocation during a download.
+        if ((row?.largeChatPart&&!source)||(source&&!await currentPage(s,live,source,row?.largeChatPart&&row.roomId)))
+          return {version,sourceChanged:true};
         if (row?.seal !== b.seal) return {version};
-        const value = await request(s.content.get(id));
+        const stage=row.sentStage;
+        if(stage&&(!source||!row.largeChatPart||row.id!==sentId||ref.index>=stage.count))return {version};
+        const part=stage&&partKey(b,stage.id,ref.index);
+        const value=await request(part?s.payload.get(part):s.content.get(id));
         if (!value) return {version};
         if (now() - row.touched > 30000) s.cache.put({...row,touched:now()});
-        return {version,row,value:value.value};
+        return {version,row,value:value.value,part};
       },guard);
       if (!item.row) return item;
-      const value=await openValue('cache',b,id,item.value);
+      const {row,part}=item;
+      if(part&&row.proof!==await sentProof(b,sentId,row.roomId,row.sentStage))throw failure('DEVICE_STORAGE_UNAVAILABLE');
+      const value=part?await openValue('chat-part',b,key(row.roomId,part),item.value):await openValue('cache',b,id,item.value);
       // Decryption yields. Recheck that no other tab revoked this row meanwhile.
       return scoped(b,['cache'],'readonly',async(s,live)=>{
-        const current=await request(s.cache.get(id));
+        const current=await request(s.cache.get(row.id));
         const version=live.versions[family]||0;
-        if(source&&!await currentPage(s,live,source))return {version,sourceChanged:true};
+        if(source&&!await currentPage(s,live,source,current?.largeChatPart&&current.roomId))
+          return {version,sourceChanged:true};
         return current?.stamp===item.row.stamp ? {version,row:current,value} : {version};
       },guard);
+    }
+    function cacheBytes(rows,largeChatPart) {
+      return rows.reduce((sum,row)=>sum+(!!row.largeChatPart===largeChatPart?row.bytes:0),0);
+    }
+    async function reserveChatBytes(s,record,old,budget) {
+      const change=record.bytes-(old?.bytes||0);
+      let total=(await request(s.bindings.get(chatUsageKey)))?.bytes+change;
+      if(!Number.isSafeInteger(total)||total<record.bytes||total>budget){
+        const chunks=(await request(s.cache.getAll())).filter(row=>row.largeChatPart&&row.id!==record.id);
+        total=record.bytes+cacheBytes(chunks,true);
+        if(total>budget){
+          chunks.sort((a,b)=>a.touched-b.touched);
+          for(const row of chunks){
+            if(total<=budget)break;
+            dropCache(s,row);total-=row.bytes;
+          }
+        }
+      }
+      s.bindings.put({owner:chatUsageKey,bytes:total});
     }
     // Eviction sees only size/time metadata for the entire origin. Queued payloads are never candidates.
     async function writeCache(b,record,value,{budget,version,previous,rooms,changedRooms,unchanged,source,onStored,preview},guard) {
       await open();
       const id=await opaqueId('cache',record.id);
+      const large=record.largeChatPart===true;
+      if(large&&(!source||!record.roomId||record.family!=='chat'||record.kind!=='blob'||rooms||changedRooms?.length||
+          !Number.isSafeInteger(record.bytes)||record.bytes<value?.blob?.size))return 'omitted';
       record={...record,id};
       // Keep encryption overhead in the eviction budget, while sizing a media file by its actual contents.
       const withinLimit=record.kind==='blob'?value?.blob instanceof Blob&&value.blob.size<=max.blobBytes:record.bytes<=max.pageBytes;
@@ -299,16 +361,29 @@
       const reuse=unchanged&&record.kind==='page'&&previous;
       const sealed=fits&&!reuse?await sealValue('cache',b,id,value):null;
       let committed;
-      const status=await scoped(b,['cache','content','jobs','composers'],'readwrite',async (s,live) => {
+      const stores=large?['cache','content']:['cache','content','jobs','composers'];
+      if(rooms||large)stores.push('payload');
+      const status=await scoped(b,stores,'readwrite',async (s,live) => {
         if ((live.versions[record.family]||0) !== version) return 'changed';
-        if (source&&!await currentPage(s,live,source)) return 'changed';
+        if (source&&!await currentPage(s,live,source,large&&record.roomId)) return 'changed';
         const old = await request(s.cache.get(record.id));
         if ((old?.stamp||null) !== (previous||null)) return 'raced';
+        if (old&&!!old.largeChatPart!==large)return 'raced';
+        if(large){
+          if(!fits)return 'omitted';
+          await reserveChatBytes(s,record,old,budget);
+          s.content.put({id:record.id,value:sealed});
+          committed={...record,owner:b.owner,seal:b.seal,version,stamp:uuid(),touched:now()};
+          s.cache.put(committed);
+          return 'stored';
+        }
         let rows = await request(s.cache.getAll());
         if (rooms) {
+          removeStages(s,live,stage=>!rooms.has(stage.roomId));
           const removed = rows.filter(row => row.owner===b.owner && row.roomId && !rooms.has(row.roomId));
           for (const row of removed) dropCache(s,row);
-          rows = rows.filter(row => !removed.includes(row));
+          const removedIds=new Set(removed.map(row=>row.id));
+          rows = rows.filter(row => !removedIds.has(row.id));
           const roster=JSON.stringify([...rooms].sort());
           let revoked=!!removed.length || live.roomRoster!==roster;
           if (live.roomRoster!==roster) {
@@ -316,7 +391,7 @@
           }
           live.roomRoster=roster;
           for (const row of await owned(s.jobs,b.owner)) {
-            if (row.status === 'pending' && row.rooms?.some(id => !rooms.has(id))) {
+            if (roomDraft(row) && row.rooms?.some(id => !rooms.has(id))) {
               s.jobs.put({...row,status:'quarantined',lease:null,errorCode:'ROOM_ACCESS_CHANGED'}); revoked = true;
             }
           }
@@ -345,7 +420,9 @@
           if (old) dropCache(s,old);
           return 'omitted';
         }
-        const others = rows.filter(row => row.id!==record.id);
+        // Ordinary page/preview limits never evict explicitly opened large
+        // chat files. Membership and message invalidation still cover both.
+        const others = rows.filter(row => !row.largeChatPart&&row.id!==record.id);
         let used = record.bytes + others.reduce((n,row) => n+row.bytes,0), count=others.length+1;
         if (used>budget||count>max.cacheEntries) {
           // Optional photos and previews must not evict offline pages, including
@@ -411,7 +488,7 @@
       return {fileName:'saved-'+id+'.mrc',blob:new Blob(['MRC1',sealed.iv,sealed.ciphertext],{type:'application/octet-stream'}),count:entries.length,assertCurrent:check};
     }
     function evict(b,guard) {
-      return scoped(b,['cache','content'],'readwrite',async s => {
+      return scoped(b,['cache','content','payload'],'readwrite',async s => {
         // Reclaim only this principal's clean data after a real browser quota error.
         for (const row of await owned(s.cache,b.owner)) dropCache(s,row);
       },guard);
@@ -427,7 +504,7 @@
       }
     }
     function dirty(b,family,details,guard) {
-      return scoped(b,['cache','content'],'readwrite',(s,live)=>invalidate(s,live,family,details),guard);
+      return scoped(b,['cache','content','payload'],'readwrite',(s,live)=>invalidate(s,live,family,details),guard);
     }
     async function removeRoom(b,roomId,guard) {
       // Prepare a redacted inbox outside the transaction so other rooms remain available offline.
@@ -446,7 +523,8 @@
         }catch(_){/* Drop an unreadable inbox during revocation. */}
       }
       const id=await composerId(b,roomId);
-      await scoped(b,['cache','content','jobs','composers'],'readwrite',async(s,live)=>{
+      await scoped(b,['cache','content','jobs','composers','payload'],'readwrite',async(s,live)=>{
+        removeStages(s,live,stage=>stage.roomId===roomId);
         const previous=live.versions.chat||0,version=previous+1;
         live.roomRoster=JSON.stringify(JSON.parse(live.roomRoster||'[]').filter(id=>id!==roomId));
         live.versions.chat=version;s.bindings.put(live);s.composers.delete(id);
@@ -461,7 +539,7 @@
           }else if(next!==row.version)s.cache.put({...row,version:next});
         }
         for(const row of await owned(s.jobs,b.owner)){
-          if(row.status==='pending'&&row.rooms?.includes(roomId))s.jobs.put({...row,status:'quarantined',lease:null,errorCode:'ROOM_ACCESS_CHANGED'});
+          if(roomDraft(row)&&row.rooms?.includes(roomId))s.jobs.put({...row,status:'quarantined',lease:null,errorCode:'ROOM_ACCESS_CHANGED'});
         }
       },guard);
     }
@@ -495,13 +573,149 @@
       await open();const row=await sealComposer(b,roomId,stamp,value);
       return scoped(b,['composers'],'readwrite',(s,live)=>replaceComposer(s,live,row,previous),guard);
     }
+    // Use compound keys in the existing payload store. Scalar job keys and
+    // previously queued v4 commands retain their exact format. Only a compact
+    // staging record is visible during a save, never an incomplete outbox job.
+    const partBytes=4*MiB, stageLifetime=60*60*1000;
+    const partKey=(b,id,index)=>['chat-part',b.owner,b.seal,id,index];
+    function deleteParts(s,b,stage) {
+      if(!stage)return;
+      const range=options.IDBKeyRange||root.IDBKeyRange;
+      if(range)s.payload.delete(range.bound(partKey(b,stage.id,0),partKey(b,stage.id,Number.MAX_SAFE_INTEGER)));
+      else for(let i=0;i<stage.count;i++)s.payload.delete(partKey(b,stage.id,i));
+    }
+    function removeStages(s,live,match) {
+      if(!live.chatStages)return;
+      const remaining=live.chatStages.filter(stage=>{
+        if(!match(stage))return true;
+        deleteParts(s,live,stage);return false;
+      });
+      if(remaining.length===live.chatStages.length)return;
+      if(remaining.length)live.chatStages=remaining;
+      else delete live.chatStages;
+      s.bindings.put(live);
+    }
+    function dropChatStage(b,id,guard) {
+      return scoped(b,['payload'],'readwrite',(s,live)=>removeStages(s,live,stage=>stage.id===id),guard);
+    }
+    const staleStage=stage=>stage.updatedAt<=now()-stageLifetime;
+    // Fingerprints on disk are keyed. Never write the original digest outside
+    // the sealed command. The server hashes the same ordered raw part digests.
+    const proof=(b,roomId,transfer)=>opaqueId('chat-stage',key(b.owner,b.seal,roomId,transfer.id,transfer.bytes,transfer.digest));
+    async function stageChatFile(b,roomId,file,guard,onProgress) {
+      if(!(file instanceof Blob)||!Number.isSafeInteger(file.size)||file.size<=8*MiB||!roomId)throw failure('INVALID_MEDIA',422);
+      const id=uuid(),bytes=file.size,count=Math.ceil(bytes/partBytes);
+      await scoped(b,['payload'],'readwrite',(s,live)=>{
+        if(live.roomRoster)checkRoom(live,roomId);
+        removeStages(s,live,staleStage);
+        const stages=live.chatStages||[];
+        if(stages.length>=max.queueEntries)throw failure('DEVICE_QUEUE_FULL');
+        stages.push({id,roomId,count:0,updatedAt:now()});
+        live.chatStages=stages;s.bindings.put(live);
+      },guard);
+      try {
+        const hashes=new Uint8Array(count*32);
+        let transfer;
+        for(let index=0;index<count;index++){
+          guard?.();
+          const offset=index*partBytes,end=Math.min(bytes,offset+partBytes);
+          const data=await file.slice(offset,end).arrayBuffer();
+          if(data.byteLength!==end-offset)throw failure('DEVICE_DRAFT_DAMAGED');
+          const part=partKey(b,id,index);
+          const [hash,value]=await Promise.all([
+            crypto.subtle.digest('SHA-256',data),
+            sealValue('chat-part',b,key(roomId,part),{blob:new Blob([data])})
+          ]);
+          hashes.set(new Uint8Array(hash),index*32);
+          let stamp;
+          if(index===count-1){
+            const digest=await crypto.subtle.digest('SHA-256',hashes);
+            transfer={id,bytes,digest:Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')};
+            stamp=await proof(b,roomId,transfer);
+          }
+          await scoped(b,['payload'],'readwrite',(s,live)=>{
+            if(live.roomRoster)checkRoom(live,roomId);
+            const stage=live.chatStages?.find(item=>item.id===id);
+            if(!stage||stage.count!==index)throw failure('DRAFT_UNAVAILABLE');
+            s.payload.add({id:part,value});
+            stage.count++;stage.updatedAt=now();
+            if(stamp)stage.proof=stamp;
+            s.bindings.put(live);
+          },guard);
+          onProgress?.(end,bytes);
+        }
+        guard?.();
+        return transfer;
+      }catch(error){
+        // A cancelled view cannot supply its old guard. Its seal still has to
+        // match, and admitted parts are no longer on this staging list.
+        await dropChatStage(b,id).catch(()=>{});
+        throw storageError(error);
+      }
+    }
+    function adoptStage(live,draft,fields,transfer,stamp) {
+      const stage=live.chatStages?.find(item=>item.id===transfer.id);
+      if(!stage||stage.proof!==stamp||stage.count!==Math.ceil(transfer.bytes/partBytes)||
+          draft.action!=='chat.sendFile'||draft.family!=='chat'||fields.roomId!==stage.roomId||
+          draft.rooms?.length!==1||draft.rooms[0]!==stage.roomId)throw failure('DRAFT_UNAVAILABLE');
+      live.chatStages.splice(live.chatStages.indexOf(stage),1);
+      if(!live.chatStages.length)delete live.chatStages;
+      return {id:stage.id,count:stage.count,bytes:transfer.bytes};
+    }
+    async function readPart(b,claim,index,leaseMs,guard,recovery) {
+      const roomId=claim.rooms?.[0],stage=claim.chatStage;
+      if(!stage||!Number.isSafeInteger(index)||index<0||index>=stage.count)throw failure('DEVICE_DRAFT_DAMAGED');
+      const part=partKey(b,stage.id,index);
+      const check=async(s,live)=>{
+        if(live.roomRoster)checkRoom(live,roomId);
+        const row=await request(s.jobs.get(claim.id));
+        if(!row||row.owner!==b.owner||row.seal!==b.seal||row.action!=='chat.sendFile'||
+            row.rooms?.[0]!==roomId||row.chatStage?.id!==stage.id||row.chatStage.bytes!==stage.bytes)
+          throw failure('DRAFT_UNAVAILABLE');
+        if(recovery){
+          if(!['failed','conflict'].includes(row.status))throw failure('DRAFT_UNAVAILABLE');
+        }else if(row.status!=='pending'||!row.lease||row.lease.token!==claim.lease?.token||row.lease.until<=now()){
+          throw failure('LEASE_LOST',503);
+        }
+        return row;
+      };
+      const value=await scoped(b,['jobs','payload'],recovery?'readonly':'readwrite',async(s,live)=>{
+        const row=await check(s,live);
+        if(!recovery){
+          row.lease.until=now()+leaseMs;
+          s.jobs.put(row);
+        }
+        return (await request(s.payload.get(part)))?.value;
+      },guard);
+      if(!value)throw failure('DEVICE_DRAFT_DAMAGED');
+      const {blob}=await openValue('chat-part',b,key(roomId,part),value);
+      if(blob?.size!==Math.min(partBytes,stage.bytes-index*partBytes))throw failure('DEVICE_DRAFT_DAMAGED');
+      await scoped(b,['jobs'],'readonly',check,guard);
+      return blob;
+    }
+    function readChatPart(b,claim,index,leaseMs,guard) {
+      return readPart(b,claim,index,leaseMs,guard,false);
+    }
+    // Only an explicit recovery request may reassemble a failed attachment.
+    // Listing pending messages and reading their captions stay metadata-only.
+    async function draftChatBlob(b,id,guard) {
+      const {row,payload}=await draft(b,id,guard);
+      if(!row.chatStage||row.seal!==b.seal||!['failed','conflict'].includes(row.status)||
+         payload.transfer?.id!==row.chatStage.id||payload.transfer.bytes!==row.chatStage.bytes)
+        throw failure('DRAFT_UNAVAILABLE');
+      const parts=[];
+      for(let i=0;i<row.chatStage.count;i++)parts.push(await readPart(b,row,i,0,guard,true));
+      return new Blob(parts,{type:payload.fields.mime});
+    }
     async function enqueue(b,draft,payload,budget,guard,consume) {
       await open();
-      const id=uuid();
-      const [protectedPayload,fingerprint,fileName,marker]=await Promise.all([
-        sealValue('command',b,id,payload),opaqueId('fingerprint',draft.fingerprint),
+      const id=uuid(),transfer=payload.transfer;
+      const identity=transfer?key(draft.fingerprint,transfer.bytes,transfer.digest):draft.fingerprint;
+      const [protectedPayload,fingerprint,fileName,marker,stamp]=await Promise.all([
+        sealValue('command',b,id,payload),opaqueId('fingerprint',identity),
         draft.fileName?sealValue('filename',b,id,draft.fileName):null,
-        consume?sealComposer(b,payload.fields.roomId,draft.commandKey,{kind:'sent',revision:payload.fields.draftRevision??null}):null
+        consume?sealComposer(b,payload.fields.roomId,draft.commandKey,{kind:'sent',revision:payload.fields.draftRevision??null}):null,
+        transfer?proof(b,payload.fields.roomId,transfer):null
       ]);
       draft={...draft,fingerprint,fileName};
       const stored=await scoped(b,marker?['jobs','payload','composers']:['jobs','payload'],'readwrite',async (s,live) => {
@@ -520,6 +734,7 @@
         for (const [i,row] of receipts.entries()) if (i>=max.receipts-1 || now()-row.finishedAt>max.receiptAge) dropJob(s,row);
         const row = {...draft,id,sealed:true,owner:b.owner,scope:b.scope,seal:b.seal,intent,
           ordinal:++live.seq,createdAt:now(),attempts:0,nextAt:0,lease:null,status:'pending'};
+        if(transfer)row.chatStage=adoptStage(live,draft,payload.fields,transfer,stamp);
         if(marker) await replaceComposer(s,live,marker,consume.previous);
         s.bindings.put(live); s.jobs.add(row); s.payload.add({id:row.id,value:protectedPayload});
         return row;
@@ -560,10 +775,17 @@
         dropJob(s,row);
       },guard);
     }
-    async function claim(b,leaseMs,guard) {
+    async function claim(b,leaseMs,guard,textOnly=false) {
       const item=await scoped(b,['jobs','payload'],'readwrite',async s=>{
-        const row=(await owned(s.jobs,b.owner)).filter(item=>item.seal===b.seal && item.status==='pending')
-          .sort((a,c)=>a.ordinal-c.ordinal)[0];
+        const pending=(await owned(s.jobs,b.owner)).filter(item=>item.seal===b.seal && item.status==='pending')
+          .sort((a,c)=>a.ordinal-c.ordinal);
+        let row=pending[0];
+        // Only independent text can pass a multipart attachment. All ordinary
+        // commands, file dependencies and the text lane itself retain FIFO.
+        if(textOnly){
+          if(!row?.chatStage)return {};
+          row=pending.find(r=>r.action==='chat.send'&&r.origin==='chat.view'&&r.plainText===true&&!r.poll);
+        }
         if (!row) return {};
         const due=Math.max(row.nextAt,row.lease?.until||0);
         if (due>now()) return {due};
@@ -575,17 +797,43 @@
       },guard);
       if (item.row) {
         item.payload=await openValue('command',item.row,item.row.id,item.payload);
+        if(item.payload.transfer?.id!==item.row.chatStage?.id||item.payload.transfer?.bytes!==item.row.chatStage?.bytes)
+          throw failure('DEVICE_DRAFT_DAMAGED');
         await assert(b,guard);
       }
       return item;
     }
-    async function settle(b,claim,outcome,guard) {
+    async function sentManifest(b,claim,outcome,target) {
+      const stage=claim.chatStage,receipt=outcome.result;
+      if(!target||!stage||claim.action!=='chat.sendFile'||outcome.status!=='posted'||!receipt?.id||
+          receipt.expiresAt||receipt.deleted||receipt.queued||!Number.isSafeInteger(target.budget))return null;
+      const roomId=claim.rooms[0],bytes=stage.bytes+stage.count*512;
+      if(bytes>target.budget||stage.count!==Math.ceil(stage.bytes/partBytes))return null;
+      const asset=JSON.parse(target.id)?.[4];
+      if(typeof asset!=='string'||!asset||target.id!==key(b.owner,'chat-media',roomId,String(receipt.id),asset)||
+          (receipt.keepAssetId&&receipt.keepAssetId!==asset)||(receipt.asset?.id&&receipt.asset.id!==asset))return null;
+      const id=await opaqueId('sent-chat',target.id);
+      return {id,roomId,kind:'blob',family:'chat',owner:b.owner,seal:b.seal,largeChatPart:true,
+        sentStage:stage,proof:await sentProof(b,id,roomId,stage),bytes,stamp:uuid(),touched:now(),cachedAt:now()};
+    }
+    async function settle(b,claim,outcome,guard,target) {
+      const manifest=target&&await sentManifest(b,claim,outcome,target).catch(()=>null);
       if (outcome.result!=null) outcome={...outcome,result:await sealValue('receipt',b,claim.id,outcome.result)};
-      const updated=await scoped(b,['jobs','payload','cache','content'],'readwrite',async (s,live)=>{
+      const commit=keep=>scoped(b,['jobs','payload','cache','content'],'readwrite',async (s,live)=>{
         const row=await request(s.jobs.get(claim.id));
-        if (row?.status!=='pending' || row.lease?.token!==claim.lease.token) return null;
+        if (row?.status!=='pending'||row.owner!==b.owner||row.seal!==b.seal||row.lease?.token!==claim.lease.token) return null;
         const next={...row,...outcome,attempts:row.attempts+1,lease:null};
         if (outcome.status==='posted') {
+          // Hand ownership of the ciphertext to one cache index entry in
+          // the receipt transaction. No copying, and no per-part write loop.
+          if(keep&&row.rooms?.[0]===manifest.roomId&&row.chatStage?.id===manifest.sentStage.id&&
+              row.chatStage.count===manifest.sentStage.count&&row.chatStage.bytes===manifest.sentStage.bytes&&
+              !await request(s.cache.get(manifest.id))){
+            if(live.roomRoster)checkRoom(live,manifest.roomId);
+            await reserveChatBytes(s,manifest,null,target.budget);
+            s.cache.add(manifest);
+          }else deleteParts(s,row,row.chatStage);
+          delete next.chatStage;
           s.payload.delete(row.id);
           next.bytes=0; next.finishedAt=now();
           const receipts=(await request(s.jobs.getAll())).filter(r=>r.status==='posted').sort((a,c)=>c.finishedAt-a.finishedAt);
@@ -595,12 +843,21 @@
         s.jobs.put(next);
         return next;
       },guard);
+      let updated;
+      try{updated=await commit(!!manifest);}
+      catch(error){
+        // Cache admission is optional. An aborted write leaves the pending
+        // command intact and the receipt can retire it without any cache copy.
+        if(!manifest||!['DEVICE_STORAGE_FULL','DEVICE_STORAGE_UNAVAILABLE'].includes(error.code))throw error;
+        updated=await commit(false);
+      }
       return restoreJob(updated,b,guard);
     }
     const assert=(b,guard)=>scoped(b,[],'readonly',()=>true,guard);
     const version=(b,family,guard)=>scoped(b,[],'readonly',(_,live)=>live.versions[family]||0,guard);
-    const cacheUsage=()=>tx(['cache'],'readonly',async s=>(await request(s.cache.getAll())).reduce((n,row)=>n+row.bytes,0));
-    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,cacheUsage,mirrorKey,mirrorSnapshot,evict,dirty,removeRoom,composer,putComposer,enqueue,list,job,draft,discard,claim,settle,limits:max});
+    const cacheUsage=(largeChatPart=false)=>tx(['cache'],'readonly',async s=>cacheBytes(await request(s.cache.getAll()),largeChatPart));
+    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,cacheUsage,mirrorKey,mirrorSnapshot,evict,dirty,removeRoom,composer,putComposer,enqueue,list,job,draft,discard,claim,settle,
+      stageChatFile,dropChatStage,readChatPart,draftChatBlob,limits:max});
   }
   return Object.freeze({create,limits,key,failure});
 });
