@@ -47,6 +47,7 @@ test('visual workflows enforce trusted capture, tenant permissions and exact mat
    const path=new URL(url).pathname;
    if(path==='/auth/v1/user')return Response.json({id:tokens.get(opt.headers.authorization.replace(/^Bearer /,'')),is_anonymous:false});
    const b=JSON.parse(opt.body),queries={
+    '/rest/v1/rpc/wow_books_scope':['select public.wow_books_scope($1,$2) v',[b.p_user,b.p_session]],
     '/rest/v1/rpc/wow_workflow_service':['select public.wow_workflow_service($1,$2,$3,$4::jsonb) v',[b.p_user,b.p_session,b.p_action,JSON.stringify(b.p_data)]],
     '/rest/v1/rpc/wow_workflow_jobs':['select public.wow_workflow_jobs($1,$2) v',[b.p_workspace,b.p_id]],
     '/rest/v1/rpc/wow_workflow_ready':['select public.wow_workflow_ready($1,$2,$3,$4::jsonb,$5::jsonb) v',[b.p_workspace,b.p_id,b.p_revision,b.p_materials&&JSON.stringify(b.p_materials),b.p_path&&JSON.stringify(b.p_path)]]

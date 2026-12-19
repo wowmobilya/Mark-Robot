@@ -51,6 +51,10 @@ test('authenticated app and founder label actions share live tenant policy, budg
       const id=actors.get(options.headers.authorization?.replace(/^Bearer /,''));
       return id?Response.json({id,is_anonymous:false}):Response.json({message:'invalid'},{status:401});
     }
+    if(url.pathname==='/rest/v1/rpc/wow_books_scope'){
+      const body=JSON.parse(options.body);
+      return Response.json((await db.query('select public.wow_books_scope($1,$2) as value',[body.p_user,body.p_session])).rows[0].value);
+    }
     assert.equal(url.pathname,'/rest/v1/rpc/wow_label_service');const body=JSON.parse(options.body);
     sqlCalls.push({action:body.p_action,data:body.p_data});
     try{return Response.json((await db.query('select public.wow_label_service($1,$2,$3,$4::jsonb) v',

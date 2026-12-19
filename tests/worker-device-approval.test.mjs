@@ -13,10 +13,12 @@ test('worker device approval preserves application grants, company boundaries an
   // Reapply in release order to exercise the real chain of wrappers.
   const service = () => result("select pg_get_functiondef('public.wow_service(text,jsonb)'::regprocedure) as value");
   const restore = 'modules/team-entry-status.sql', purge = 'modules/employee-purge.sql';
-  let installed;
+  const team = () => result("select pg_get_functiondef('public.wow_team_entry(text,jsonb)'::regprocedure) as value");
+  let installed, teamAtRestore;
   for (let pass = 0; pass < 2; pass++) {
     for (const migration of migrations) {
       await db.exec(await file(migration));
+      if (migration === restore) teamAtRestore = await team();
       if (pass && migration === restore) assert.equal(await service(), installed);
     }
     const definition = await service();
@@ -139,6 +141,16 @@ test('worker device approval preserves application grants, company boundaries an
   assert.deepEqual(pushes.rows, [{session_id:worker.sessionId}]);
   await db.query("update wow_sessions set started_at=now()-interval '9 hours' where session_id=$1", [worker.sessionId]);
   assert.equal((await renew(worker)).identity.currentAccount.id, accountId);
+
+  // The later company migration scopes the team name. An out-of-order
+  // restore must refuse it, without concealing the service guard test below.
+  const scopedTeam = await team();
+  assert.match(scopedTeam, /wow_books[.]visibility/);
+  await assert.rejects(db.exec(await file(restore)), /TEAM_STATUS_UNEXPECTED_DEFINITION/);
+  await db.exec('rollback');
+  assert.equal(await team(), scopedTeam);
+  // Reproduce the earlier team RPC in this isolated test database only.
+  await db.exec(teamAtRestore);
 
   // A real hook embedded in an unrecognized function must not pass replay.
   const changed = installed.replace("key_text='suspended';", "key_text='suspended'; /* fixture drift */");

@@ -59,6 +59,7 @@ async function fixture(t){
     if(url.pathname==='/auth/v1/verify'){
       assert.equal(body.type,'recovery');return Response.json({access_token:token(owner),user:{id:owner.userId}});
     }
+    if(url.pathname==='/rest/v1/rpc/wow_books_scope')return Response.json((await db.query('select public.wow_books_scope($1,$2) as value',[body.p_user,body.p_session])).rows[0].value);
     if(url.pathname==='/rest/v1/rpc/wow_password_recovery_consume'){
       try{return Response.json((await db.query('select wow_password_recovery_consume($1,$2,$3) result',[body.p_request,body.p_owner,body.p_email])).rows[0].result);}
       catch(error){return Response.json({code:error.code,message:error.message},{status:400});}

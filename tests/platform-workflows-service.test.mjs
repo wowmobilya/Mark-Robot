@@ -36,7 +36,8 @@ test('founder manufacturing runs through the actual Edge and PostgreSQL boundary
   const path=new URL(raw).pathname;
   if(path==='/auth/v1/user')return Response.json({id:tokens.get(options.headers.authorization.replace(/^Bearer /,'')),is_anonymous:false});
   const body=JSON.parse(options.body);let sql,params;
-  if(path==='/rest/v1/rpc/wow_platform_require'){sql='select wow_platform_require($1,$2) result';params=[body.p_user,body.p_session];}
+  if(path==='/rest/v1/rpc/wow_books_scope'){sql='select public.wow_books_scope($1,$2) result';params=[body.p_user,body.p_session];}
+  else if(path==='/rest/v1/rpc/wow_platform_require'){sql='select wow_platform_require($1,$2) result';params=[body.p_user,body.p_session];}
   else if(path==='/rest/v1/rpc/wow_platform_workflow_service'){
    if(beforeTarget){const action=beforeTarget;beforeTarget=null;await action();}
    sql='select wow_platform_workflow_service($1,$2,$3,$4,$5::jsonb) result';params=[body.p_user,body.p_session,body.p_workspace,body.p_action,JSON.stringify(body.p_data)];
