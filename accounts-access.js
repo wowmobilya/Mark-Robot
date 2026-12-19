@@ -924,16 +924,16 @@
   }
   // This is a passive signal, separate from a rejected sign-in or server error.
   // Connectivity events never submit credentials or replace a pending action.
-  function chatConnectionChanged(){
-    if(!remoteMode||!root.WFMarkChatApp||!lockSurface||lockSurface.hidden||loginForm.hidden||loginBusy)return;
+  const trackConnection=sharedEntry||management;
+  function entryConnectionChanged(){
+    if(!remoteMode||!lockSurface||lockSurface.hidden||loginForm.hidden||loginBusy)return;
     if(root.navigator?.onLine===false){
       if(!statusKey&&!status.textContent)feedback('chatOffline');
     }else if(statusKey==='chatOffline')feedback();
   }
-  if(root.WFMarkChatApp){
-    root.addEventListener('offline',chatConnectionChanged);
-    root.addEventListener('online',chatConnectionChanged);
-    root.addEventListener('pageshow',chatConnectionChanged);
+  if(trackConnection){
+    for(const event of ['offline','online','pageshow','focus'])root.addEventListener(event,entryConnectionChanged);
+    doc.addEventListener('visibilitychange',entryConnectionChanged);
   }
   function showLogin(error){
     const arriving=!lockSurface||lockSurface.hidden;
@@ -948,7 +948,7 @@
       else if(snapshot().lastError==='OWNER_ACTIVATION_FAILED'){feedback('codeFailed','error');pose('error');}
       else{
         const offline=remoteMode&&root.navigator?.onLine===false;
-        feedback(offline?(root.WFMarkChatApp?'chatOffline':'network'):'');pose('idle');
+        feedback(offline?(trackConnection?'chatOffline':'network'):'');pose('idle');
       }
       const openJoin=lockSurface.querySelector('.wf-company-join-applicant[open] > summary');
       if(openJoin){

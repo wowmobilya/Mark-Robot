@@ -16,6 +16,10 @@ for(const engine of [chromium,webkit])test('companies in the signed app shell ·
   const calls=[],issues=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
   await require('./fixtures/seen-shell-prompts.cjs')(page);
   await page.addInitScript(()=>{localStorage.setItem('wf_lang','ar');localStorage.setItem('wf_theme','light');});
+  if(management)await page.addInitScript(()=>{
+    window.fixtureOnline=false;
+    Object.defineProperty(navigator,'onLine',{get:()=>window.fixtureOnline,configurable:true});
+  });
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.protocol==='blob:')return route.continue();
@@ -52,7 +56,25 @@ for(const engine of [chromium,webkit])test('companies in the signed app shell ·
   const capture=async suffix=>{if(process.env.BOOK_SHOTS)await page.screenshot({path:path.join(process.env.BOOK_SHOTS,engine.name()+'-'+mode+'-'+suffix+'.png')}).catch(()=>{});};
   try{
    await page.goto(origin+(management?'/':'/accounting/')+'?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
-   await page.locator('#wfAccountLoginUsername').fill('fixture_login');await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
+   const user=page.locator('#wfAccountLoginUsername');
+   await user.waitFor();
+   if(management){
+    const status=page.locator('#wfAccountLoginStatus');
+    const connection=(online,event=online?'online':'offline')=>page.evaluate(([on,type])=>{
+      window.fixtureOnline=on;window.dispatchEvent(new Event(type));
+    },[online,event]);
+    assert.match(await status.textContent(),/غير متصل/);
+    await user.fill('fixture_login');await connection(true);
+    assert.equal(await status.textContent(),'');
+    await connection(false);assert.match(await status.textContent(),/غير متصل/);
+    await connection(true,'pageshow');assert.equal(await status.textContent(),'');
+    assert.equal(await user.inputValue(),'fixture_login');
+    await page.locator('#wfAccountLoginForm [type=submit]').tap();
+    const error=await status.textContent();assert.ok(error);assert.equal(await status.getAttribute('data-tone'),'error');
+    await connection(false);await connection(true);assert.equal(await status.textContent(),error);
+    assert(!calls.includes('auth.signIn'));
+   }else await user.fill('fixture_login');
+   await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
    await page.locator('#wfAccountLoginForm [type=submit]').tap();await page.locator('html[data-wf-account-state=ready]').waitFor();
    if(mode==='first'){await page.waitForTimeout(600);assert.equal(await page.locator('.wf-books-launch').count(),0);assert(!calls.includes('books.read'));return;}
    if(primary){
