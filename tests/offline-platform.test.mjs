@@ -4,7 +4,7 @@ import {webcrypto,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import {IDBFactory,IDBObjectStore} from 'fake-indexeddb';
-import {projectDelta} from '../supabase/functions/wow-cloud/modules/delta.mjs';
+import {projectDelta,projectPage} from '../supabase/functions/wow-cloud/modules/delta.mjs';
 import {createFilesActions} from '../supabase/functions/wow-cloud/modules/files.mjs';
 import {createProviderTestDatabase} from '../supabase/testing/provider-fixtures.mjs';
 const require=createRequire(import.meta.url),Store=require('../modules/platform/offline/store.js'),Transport=require('../modules/platform/offline/transport.js');
@@ -17,7 +17,7 @@ function harness(options={}) {
   let count=0,id=options.id||defaultId(),online=options.online??true,visible=true;
   let allowed=()=>true,handler=options.remote||(()=>({ok:true})),persistCalls=0;
   const store=options.store||Store.create({indexedDB:factory,now:()=>clock.ms,limits:options.limits,uuid:uu});
-  const manager={estimate:async()=>({quota:options.quota??8*1024**3}),persisted:async()=>false,persist:async()=>{persistCalls++;return true;}};
+  const manager={estimate:async()=>({quota:options.quota??8*1024**3,usage:options.usage}),persisted:async()=>false,persist:async()=>{persistCalls++;return true;}};
   const engine=Transport.create({identity:()=>id,can:p=>allowed(p),remote:async(action,p,guard)=>{
     guard();calls.push({action,p:structuredClone(p)});return handler(action,p);
   },store,crypto:webcrypto,storageManager:manager,channel:null,now:()=>clock.ms,random:()=>0.5,isOnline:()=>online,isVisible:()=>visible,
@@ -197,6 +197,101 @@ test('cached room removal clears its pages, quarantines forwards and fails close
   h.setOnline(false);hold.release();await assert.rejects(priorRead,{code:'OFFLINE_NOT_CACHED'});
   await assert.rejects(v.request('chat.feed',{roomId}),{code:'OFFLINE_NOT_CACHED'});
   assert.equal((await v.listOutbox()).find(x=>x.queueId===cmd.queueId).status,'quarantined');h.engine.dispose();
+});
+
+test('gallery photos require a sealed page, exact typed product, current signed proof and verified bytes across restarts',async()=>{
+  const h=harness(),view=h.view('gallery.view'),ref={productId:7},blob=new Blob(['private image'],{type:'image/webp'});
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const item={...ref,hasImage:true,imageDigest:digest};
+  h.remote((a,p)=>a==='gallery.image'?{url:'https://example.invalid/photo?token=private',digest}:projectPage({items:[item]},p));
+  const page=await view.request('gallery.snapshot');
+  assert.equal(h.calls[0].p._pageBlocks,1);
+  assert.equal(await view.localGalleryMedia.put(ref,digest,blob),false);
+  await view.request('gallery.image',ref);
+  assert.equal(await view.localGalleryMedia.put(ref,digest,new Blob(['incorrect'],{type:blob.type})),false);
+  assert.equal(await view.localGalleryMedia.put(ref,digest,blob),true);
+  assert.equal(await view.localGalleryMedia.put(ref,digest,blob),false,'consumed proof');
+  page.items[0].productId='7';
+  assert.equal(await view.localGalleryMedia.get({productId:'7'},digest),null);
+  assert.equal(await view.localGalleryMedia.get(ref,'0'.repeat(64)),null);
+  assert.doesNotMatch(JSON.stringify(await rows(h.store,'cache')),new RegExp(digest+'|token=|private image'));
+  const other=harness({factory:h.factory,clock:h.clock,online:false}),offline=other.view('gallery.view');
+  assert.equal(await offline.localGalleryMedia.get(ref,digest),null,'the digest alone never authorizes an image');
+  await offline.request('gallery.snapshot');
+  assert.equal(await (await offline.localGalleryMedia.get(ref,digest)).text(),'private image');
+  assert.equal(other.calls.length,0);
+  await view.request('gallery.image',ref);h.advance(60001);
+  assert.equal(await view.localGalleryMedia.put(ref,digest,blob),false,'expired proof');
+  h.remote((_a,p)=>projectPage({items:[{...item,imageDigest:'0'.repeat(64)}]},p));
+  await view.request('gallery.snapshot',{},{refresh:true});
+  assert.equal(await offline.localGalleryMedia.get(ref,digest),null,'cross-tab replacement retires the source');
+  assert.equal(await view.localGalleryMedia.get(ref,digest),null);
+  other.engine.dispose();h.engine.dispose();
+});
+
+test('order photos require matching order membership and live route permissions; quota cannot evict the authorizing page',async()=>{
+  const blob=new Blob(['order picture'],{type:'image/png'}),ref={productId:'7',orderId:uu()};
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  for(const cacheEntries of [1,2]){
+    const h=harness({limits:{cacheEntries}}),view=h.view('myorders.view');
+    h.remote(a=>a==='gallery.image'?{url:'signed',digest}:{items:[{id:ref.orderId,items:[{productId:'7',hasImage:true,imageDigest:digest}]}]});
+    await view.request('gallery.personal');await view.request('gallery.image',ref);
+    assert.equal(await view.localGalleryMedia.put(ref,digest,blob),cacheEntries===2);
+    assert.equal(await view.localGalleryMedia.get({...ref,orderId:uu()},digest),null);
+    assert.equal(await view.localGalleryMedia.get({productId:'7'},digest),null);
+    h.setOnline(false);assert.equal((await view.request('gallery.personal')).items.length,1);
+    assert.equal(!!await view.localGalleryMedia.get(ref,digest),cacheEntries===2);
+    h.setAllowed(k=>k!=='myorders.view');
+    await assert.rejects(view.localGalleryMedia.get(ref,digest),{code:'AUTH_REQUIRED'});
+    h.engine.dispose();
+  }
+});
+
+test('unchanged block pages refresh freshness without rewriting ciphertext and a subsequent modified block persists offline',async()=>{
+  const h=harness(),api=h.view('finance.view'),items=Array.from({length:96},(_,i)=>({id:i,name:'n'.repeat(120),value:i}));
+  let last;
+  h.remote(async(_,p)=>last=await projectPage({items,hasMore:false},p));
+  const params={tab:'boxes',limit:100};
+  await api.request('finance.list',params);
+  const [first]=await rows(h.store,'content');
+  h.advance(20000);await api.request('finance.list',params);
+  assert.equal(last._delta.unchanged,true);
+  assert.deepEqual((await rows(h.store,'content'))[0],first);
+  assert.equal((await rows(h.store,'cache'))[0].cachedAt,h.clock.ms);
+  items[14].value=12345;
+  await api.request('finance.list',params,{refresh:true});
+  assert.deepEqual(Object.keys(last._delta.changed),['1']);
+  assert.notDeepEqual((await rows(h.store,'content'))[0],first);
+  h.setOnline(false);assert.deepEqual((await api.request('finance.list',params)).items,items);
+  h.engine.dispose();
+});
+
+test('quota-aware cache admits pages above 1 MiB when space permits and reserves space for queued writes',async()=>{
+  const quota=1024**3,body={items:[{description:'x'.repeat(1100000)}]};
+  for(const usage of [0,quota-100000]){
+    const h=harness({quota,usage,remote:()=>body}),view=h.view('gallery.view');
+    assert.equal((await view.request('gallery.snapshot'))._sync.source,'server');
+    assert.equal((await rows(h.store,'content')).length,usage===0?1:0);
+    h.engine.dispose();
+  }
+});
+
+test('file preview authorization stays separate from download proof, with export authority required at both steps',async()=>{
+  const h=harness(),v=h.view('files.view'),fileId=uu(),blob=new Blob(['private body'],{type:'image/png'});
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const local={blob,fileName:'one.png',contentType:blob.type,digest};
+  h.remote(()=>({url:'signed',name:local.fileName,mime:blob.type,digest,expiresAt:new Date(h.clock.ms+60000).toISOString()}));
+  h.setAllowed(k=>k!=='files.export');await v.request('files.open',{fileId,download:false});
+  await assert.rejects(v.localFiles.putPreview(fileId,local),{code:'AUTH_REQUIRED'});
+  h.setAllowed(()=>true);await assert.rejects(v.localFiles.putPreview(fileId,local),{code:'DOWNLOAD_PROOF_REQUIRED'});
+  await v.request('files.open',{fileId,download:false});
+  await assert.rejects(v.localFiles.put(fileId,local,true),{code:'DOWNLOAD_PROOF_REQUIRED'});
+  await v.localFiles.putPreview(fileId,local);
+  await assert.rejects(v.localFiles.putPreview(fileId,local),{code:'DOWNLOAD_PROOF_REQUIRED'});
+  assert.equal(await (await v.localFiles.get(fileId)).blob.text(),'private body');
+  h.setAllowed(k=>k!=='files.export');
+  assert.equal(await v.localFiles.get(fileId),null,'saved previews require current export access');
+  h.engine.dispose();
 });
 
 test('confirmed downloads alone cache matching bytes; LRU evicts clean data across pages and raw uploads survive eviction',async()=>{
@@ -736,6 +831,93 @@ test('opened chat media uses encrypted room-bound bytes with a live delivery pro
  assert.equal(await v.localChatMedia.get({...rowsInRoom[0],roomId:uu()},chat),null);
  assert.doesNotMatch(JSON.stringify(await rows(h.store,'content')),/synthetic-private|token=secret/);
  h.setAllowed(p=>p!=='chat.view');await assert.rejects(v.localChatMedia.get(rowsInRoom[0],chat));h.engine.dispose();
+});
+
+test('opened media follows an authorized history page across pagination and an offline restart with one feed lookup per page',async()=>{
+  const h=harness(),v=h.view('chat.view'),roomId=uu(),params={roomId},older={roomId,before:'8'};
+  const blob=new Blob(['private picture'],{type:'image/png'});
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const msg={roomId,id:'7',asset:{id:uu(),kind:'image',mime:blob.type,bytes:blob.size}};
+  let latest=[msg];
+  h.remote((a,p)=>a==='chat.feed'?{messages:p.before?[msg]:latest,more:!p.before}:
+    {url:'signed',mime:blob.type,digest,expiresAt:new Date(h.clock.ms+60000).toISOString()});
+  await v.request('chat.feed',params);
+  await v.request('chat.asset',{roomId,messageId:msg.id,purpose:'wallpaper'});
+  await v.localChatMedia.put(msg,params,blob);
+  assert.equal(await v.localChatMedia.get(msg,params),null,'a wallpaper grant cannot authorize a message');
+  await v.request('chat.asset',{roomId,messageId:msg.id});
+  await v.localChatMedia.put(msg,params,blob);
+  latest=[{roomId,id:'8',text:'new message'}];
+  await v.request('chat.feed',params,{refresh:true});
+  assert.equal(await v.localChatMedia.get(msg,params),null,'rolled-off media needs a current history page');
+  await v.request('chat.feed',older);
+  assert.equal(await (await v.localChatMedia.get(msg,older)).text(),'private picture');
+  v.dispose();h.engine.dispose();
+  let pageReads=0;
+  const store=Store.create({indexedDB:h.factory,now:()=>h.clock.ms,uuid:uu});
+  const other=harness({factory:h.factory,clock:h.clock,online:false,store:{...store,read(...args){
+    if(JSON.parse(args[1])[1]==='page')pageReads++;
+    return store.read(...args);
+  }}});
+  const reopened=other.view('chat.view');
+  const copies=await Promise.all(Array.from({length:8},()=>reopened.localChatMedia.get(msg,older)));
+  assert.ok(copies.every(copy=>copy?.size===blob.size));
+  assert.equal(pageReads,1);assert.equal(other.calls.length,0);
+  assert.equal(await reopened.localChatMedia.get({...msg,asset:{...msg.asset,id:uu()}},older),null);
+  assert.equal(await reopened.localChatMedia.get(msg,params),null);
+  other.engine.dispose();
+});
+
+test('a roster refresh retains unrelated authorized media, while a message edit, expiry or roster removal retires its copy',async()=>{
+  const h=harness(),v=h.view('chat.view'),roomId=uu(),other=uu(),params={roomId};
+  const blob=new Blob(['voice note'],{type:'audio/wav'});
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const msg={roomId,id:'42',text:'first',asset:{id:uu(),kind:'audio',mime:blob.type,bytes:blob.size}};
+  let current=msg,rooms=[{id:roomId},{id:other}];
+  h.remote(a=>a==='chat.rooms'?{rooms}:a==='chat.feed'?{messages:[current],more:false}:
+    {url:'signed',mime:blob.type,digest,expiresAt:new Date(h.clock.ms+60000).toISOString()});
+  await v.request('chat.rooms');await v.request('chat.feed',params);
+  await v.request('chat.asset',{roomId,messageId:msg.id});await v.localChatMedia.put(msg,params,blob);
+  rooms=[{id:roomId}];await v.request('chat.rooms',{},{refresh:true});
+  assert.equal(await (await v.localChatMedia.get(msg,params)).text(),'voice note');
+  await v.request('chat.react',{roomId,messageId:msg.id,emoji:'👍'});
+  assert.equal(await v.localChatMedia.get(msg,params),null,'an invalidated feed cannot authorize playback');
+  await v.request('chat.feed',params,{refresh:true});
+  assert.equal(await (await v.localChatMedia.get(msg,params)).text(),'voice note');
+  assert.equal(h.calls.filter(call=>call.action==='chat.asset').length,1,'revalidating the feed reuses the authorized bytes');
+  current={...msg,text:'revised',editedAt:'2026-12-19T09:00:00Z'};
+  await v.request('chat.feed',params,{refresh:true});
+  assert.equal(await v.localChatMedia.get(msg,params),null);
+  assert.equal(await v.localChatMedia.get(current,params),null,'an edit must not inherit the preceding proof');
+  await v.request('chat.asset',{roomId,messageId:msg.id});await v.localChatMedia.put(current,params,blob);
+  assert.equal(await (await v.localChatMedia.get(current,params)).text(),'voice note');
+  const edited=current;current={...current,expiresAt:'2030-01-01T00:00:00Z'};
+  await v.request('chat.feed',params,{refresh:true});
+  assert.equal(await v.localChatMedia.get(edited,params),null);
+  assert.equal(await v.localChatMedia.get(current,params),null);
+  rooms=[];await v.request('chat.rooms',{},{refresh:true});
+  assert.equal((await rows(h.store,'cache')).filter(row=>row.roomId===roomId).length,0);
+  h.engine.dispose();
+});
+
+test('a sibling tab invalidating a saved feed while an asset is opening prevents stale playback',async()=>{
+  const factory=new IDBFactory(),clock={ms:2000},opening=pause(),resume=pause();
+  const store=Store.create({indexedDB:factory,now:()=>clock.ms,uuid:uu});
+  const h=harness({clock,factory,store:{...store,async read(...args){
+    if(JSON.parse(args[1])[1]==='chat-media'){opening.release();await resume.promise;}
+    return store.read(...args);
+  }}}),v=h.view('chat.view'),roomId=uu(),params={roomId};
+  const blob=new Blob(['hidden video'],{type:'video/mp4'});
+  const digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',await blob.arrayBuffer())).toString('hex');
+  const msg={roomId,id:'17',asset:{id:uu(),kind:'video',mime:blob.type,bytes:blob.size}};
+  h.remote(a=>a==='chat.feed'?{messages:[msg]}:{url:'signed',mime:blob.type,digest,expiresAt:new Date(clock.ms+60000).toISOString()});
+  await v.request('chat.feed',params);await v.request('chat.asset',{roomId,messageId:msg.id});
+  await v.localChatMedia.put(msg,params,blob);
+  const reading=v.localChatMedia.get(msg,params);await opening.promise;
+  const other=harness({clock,factory,remote:()=>({messages:[],more:false})});
+  await other.view('chat.view').request('chat.feed',params,{refresh:true});
+  resume.release();assert.equal(await reading,null);
+  h.engine.dispose();other.engine.dispose();
 });
 
 test('the full 8 MiB private chat attachment fits the file limit including encryption overhead in the cache budget',async()=>{

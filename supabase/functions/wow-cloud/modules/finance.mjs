@@ -1,4 +1,5 @@
 // Public requests carry exact decimal strings. PostgreSQL owns balances, payroll and rounding.
+import {projectPage} from './delta.mjs';
 const UUID = /^[a-f\d]{8}-[a-f\d]{4}-[1-8][a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 // SIX ISO 4217 List One, 2026-09-17. Exclude funds, test, accounting units and metal codes.
 // The shared cash screen still recognizes only the four existing main accounts.
@@ -188,8 +189,8 @@ export function createFinanceActions({moduleRpc,quoteProvider}) {
     }
     const response=await invoke(action,data,actor);
     // Offer new accounts only when both the ledger and this Edge validator support them.
-    if(action.endsWith('.list')&&data.tab==='boxes'&&response?.isoCash===true)
-      return {...response,currencyCodes:currencies};
+    if(action.endsWith('.list'))return projectPage(data.tab==='boxes'&&response?.isoCash===true
+      ?{...response,currencyCodes:currencies}:response,body);
     return response;
   }]));
   function importCommands(b) {

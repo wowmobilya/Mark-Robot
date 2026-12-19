@@ -136,14 +136,24 @@
     }
     submit.type='submit';hours.oninput=refresh;
     search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
-    search.oninput=()=>{
+    const labels=new WeakMap();
+    let searchTimer;
+    const filterMembers=()=>{
       const term=search.value.trim().toLocaleLowerCase(language);
       let found=false;
       for(const row of list.children){
-        row.hidden=!row.firstChild.textContent.toLocaleLowerCase(language).includes(term);
-        if(!row.hidden)found=true;
+        const hide=!labels.get(row).includes(term);
+        if(row.hidden!==hide)row.hidden=hide;
+        if(!hide)found=true;
       }
       none.hidden=found;
+    };
+    signal.addEventListener('abort',()=>clearTimeout(searchTimer),{once:true});
+    search.oninput=event=>{
+      clearTimeout(searchTimer);
+      if(event?.isComposing)return;
+      if(event&&search.value&&list.children.length>=80)searchTimer=setTimeout(filterMembers,100);
+      else filterMembers();
     };
     form.append(duration,presets,submit);panel.append(form,editorMessage,title,hint,limited,search,list,none);
     panel.hidden=true;
@@ -198,6 +208,7 @@
             return settings.enabled;
           },'editor');
         };
+        labels.set(row,name.textContent.toLocaleLowerCase(language));
         row.append(name,mode);list.append(row);
       }
       pendingMembers=null;search.oninput();

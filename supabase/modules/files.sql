@@ -22,6 +22,8 @@ create table if not exists wow_collab.files (
   unique(owner_id,request_id), foreign key(folder_id,owner_id) references wow_collab.folders(id,owner_id)
 );
 create index if not exists files_owner_list on wow_collab.files(owner_id,state,created_at desc,id);
+-- Active archive pages are scoped by both tenant and owner, newest first.
+create index if not exists files_ready_page on wow_collab.files(workspace_id,owner_id,archived,created_at desc,id) where state='ready';
 create index if not exists files_workspace_quota on wow_collab.files(workspace_id,state);
 alter table wow_collab.files add column if not exists upload_until timestamptz;
 alter table wow_collab.folders enable row level security;
@@ -64,19 +66,22 @@ begin
   select coalesce(sum(f.bytes),0) into owner_used from wow_collab.files f where f.owner_id=uid and f.state in ('pending','ready','trash');
   select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'name',d.name) order by lower(d.name),d.id),'[]') into flds from wow_collab.folders d where d.owner_id=uid;
   with matches as materialized (
-   select f.* from wow_collab.files f where f.owner_id=uid and f.workspace_id=wid and f.state='ready'
+   select f.id,f.name,f.bytes,f.created_at from wow_collab.files f where f.owner_id=uid and f.workspace_id=wid and f.state='ready'
     and (f.archived=coalesce((p_data->>'archived')::boolean,false)) and (folder is null or f.folder_id=folder)
     and (not coalesce((p_data->>'unfiled')::boolean,false) or f.folder_id is null)
-    and (p_data->>'kind' is null or f.kind=p_data->>'kind') and strpos(lower(f.name),lower(term))>0
+    and (p_data->>'kind' is null or f.kind=p_data->>'kind') and (term='' or strpos(lower(f.name),lower(term))>0)
   ), ordered as (
-   select m.id,row_number() over(order by
+   select m.id,m.name,m.bytes,m.created_at from matches m order by
     case when sorting='name' then lower(m.name) end,case when sorting='nameDesc' then lower(m.name) end desc,
     case when sorting='small' then m.bytes end,case when sorting='large' then m.bytes end desc,
-    case when sorting='old' then m.created_at end,m.created_at desc,m.id) as rn from matches m
+    case when sorting='old' then m.created_at end,m.created_at desc,m.id
+    limit 60 offset greatest(0,coalesce((p_data->>'offset')::int,0))
   )
-  select jsonb_build_object('files',coalesce((select jsonb_agg(wow_collab.file_json(f) order by o.rn)
-   from ordered o join wow_collab.files f on f.id=o.id where o.rn>coalesce((p_data->>'offset')::int,0)
-     and o.rn<=coalesce((p_data->>'offset')::int,0)+60),'[]'),'count',(select count(*) from matches),
+  select jsonb_build_object('files',coalesce((select jsonb_agg(wow_collab.file_json(f) order by
+    case when sorting='name' then lower(o.name) end,case when sorting='nameDesc' then lower(o.name) end desc,
+    case when sorting='small' then o.bytes end,case when sorting='large' then o.bytes end desc,
+    case when sorting='old' then o.created_at end,o.created_at desc,o.id)
+   from ordered o join wow_collab.files f on f.id=o.id),'[]'),'count',(select count(*) from matches),
    'folders',flds,'used',owner_used,'quota',268435456) into result;
   return result;
  end if;

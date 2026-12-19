@@ -43,6 +43,13 @@ begin
  perform public.wow_gallery_service('gallery.stock',owner_actor||cmd);
  res=public.wow_gallery_service('gallery.snapshot',buyer_actor);
  if jsonb_array_length(res->'items')<>1 or res::text like '%private%' or res->'items'->0->>'priceMinor'<>'3024' then raise exception 'TEST_CATALOG_PROJECTION';end if;
+ insert into public.wow_records(workspace_id,store,record_id,payload,revision,updated_by)
+ values(wid,'media','"fixture"',jsonb_build_object('id','fixture','storagePath',wid||'/images/'||repeat('a',64)||'.png'),1,owner_id);
+ update public.wow_records set payload=payload||'{"image":"wfmedia:fixture"}' where workspace_id=wid and store='products' and record_id='1';
+ res=public.wow_gallery_service('gallery.snapshot',buyer_actor);
+ if res#>>'{items,0,imageDigest}' is distinct from repeat('a',64) or res::text like '%/images/%' then raise exception 'TEST_SCOPED_MEDIA_HASH';end if;
+ update public.wow_records set payload=payload-'image' where workspace_id=wid and store='products' and record_id='1';
+ delete from public.wow_records where workspace_id=wid and store='media' and record_id='"fixture"';
  if res#>'{items,0,dims,0,specs}' is distinct from '{"depth":1.25}'::jsonb then raise exception 'TEST_PIECE_FIELD_VISIBILITY';end if;
  begin perform public.wow_gallery_service('gallery.snapshot',buyer_actor||'{"manage":true}');raise exception 'FAIL';
  exception when others then if sqlerrm<>'ACCESS_DENIED' then raise;end if;end;

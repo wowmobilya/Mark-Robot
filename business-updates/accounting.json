@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.60",
-  "versionCode": 61,
-  "sha256": "45e7ea21d1d8c5bb10be880964d823e1fb3af83a4edb86994d503c91415e4617",
-  "size": 93647853,
-  "url": "/business-updates/releases/mark-accounting-61.apk",
+  "versionName": "1.0.61",
+  "versionCode": 62,
+  "sha256": "7afc98c341c6c7397b8e576bacbf148eced03fa9639af466e0d2c24af09c4fd7",
+  "size": 93648777,
+  "url": "/business-updates/releases/mark-accounting-62.apk",
   "channel": "test",
   "notes": {
-    "en": "Read charges, credits and balances together on your phone. Open the balance for totals. The statement rechecks saved data before sharing.",
-    "ar": "اقرأ المدين والدائن والرصيد معًا على الهاتف. اضغط الرصيد لعرض الإجماليات. يتحقق الكشف من آخر البيانات قبل المشاركة.",
-    "tr": "Borç, alacak ve bakiyeyi telefonda birlikte görün. Toplamlar için bakiyeye dokunun. Kayıtlar paylaşmadan önce yeniden kontrol edilir.",
-    "fr": "Sur téléphone, consultez débit, crédit et solde ensemble. Touchez le solde pour voir les totaux. Le relevé vérifie les données avant le partage.",
-    "ru": "Дебет, кредит и остаток видны на одном экране. Нажмите на остаток для итогов. Перед отправкой выписки данные проверяются повторно."
+    "en": "Reports reuse their first page. A saved page shows its date, and eligible file previews stay on the device.",
+    "ar": "تفتح التقارير دون إعادة طلب الصفحة الأولى. يظهر تاريخ البيانات المحفوظة، وتبقى معاينات الملفات المسموح بها على الجهاز.",
+    "tr": "Raporlarda ilk sayfa yeniden istenmez. Kayıtlı verilerin tarihi görünür. İzin verilen dosya önizlemeleri cihazda kalır.",
+    "fr": "Les rapports réutilisent la première page. La date des données conservées apparaît et les aperçus autorisés restent sur l’appareil.",
+    "ru": "Отчёты используют уже загруженную первую страницу. Видна дата сохранённых данных. Разрешённые предпросмотры файлов остаются на устройстве."
   }
 }

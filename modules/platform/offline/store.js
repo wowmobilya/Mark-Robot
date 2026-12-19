@@ -8,8 +8,8 @@
 })(typeof window === 'object' ? window : globalThis, function(root) {
   'use strict';
   const MiB = 1024 * 1024;
-  const limits = Object.freeze({cacheBytes:32*MiB, queueBytes:32*MiB, pageBytes:1024*1024, blobBytes:8*MiB,
-    commandBytes:12*MiB, cacheEntries:180, queueEntries:160, receipts:100, receiptBytes:48*1024, receiptAge:7*86400000});
+  const limits = Object.freeze({cacheBytes:256*MiB, queueBytes:32*MiB, pageBytes:4*MiB, blobBytes:8*MiB,
+    commandBytes:12*MiB, cacheEntries:1024, queueEntries:160, receipts:100, receiptBytes:48*1024, receiptAge:7*86400000});
   const failure = (code,status=0) => Object.assign(Error(code), {code,status,local:true});
   const key = (...parts) => JSON.stringify(parts);
   const request = req => new Promise((resolve,reject) => {
@@ -263,7 +263,12 @@
         return true;
       },guard);
     }
-    async function read(b,logicalId,family,guard) {
+    async function currentPage(s,live,source) {
+      const page=await request(s.cache.get(source.id));
+      return page?.seal===live.seal && page.owner===live.owner && page.kind==='page' &&
+        page.version===(live.versions[page.family]||0) && (page.contentStamp||page.stamp)===source.contentStamp;
+    }
+    async function read(b,logicalId,family,guard,source) {
       await open();const id=await opaqueId('cache',logicalId);
       const item=await scoped(b,['cache','content'],'readwrite',async (s,live) => {
         const row = await request(s.cache.get(id)), version = live.versions[family] || 0;
@@ -278,20 +283,25 @@
       // Decryption yields. Recheck that no other tab revoked this row meanwhile.
       return scoped(b,['cache'],'readonly',async(s,live)=>{
         const current=await request(s.cache.get(id));
-        return current?.stamp===item.row.stamp ? {...item,value} : {version:live.versions[family]||0};
+        const version=live.versions[family]||0;
+        if(source&&!await currentPage(s,live,source))return {version,sourceChanged:true};
+        return current?.stamp===item.row.stamp ? {version,row:current,value} : {version};
       },guard);
     }
     // Eviction sees only size/time metadata for the entire origin. Queued payloads are never candidates.
-    async function writeCache(b,record,value,{budget,version,previous,rooms,changedRooms},guard) {
+    async function writeCache(b,record,value,{budget,version,previous,rooms,changedRooms,unchanged,source,onStored,preview},guard) {
       await open();
       const id=await opaqueId('cache',record.id);
       record={...record,id};
       // Keep encryption overhead in the eviction budget, while sizing a media file by its actual contents.
       const withinLimit=record.kind==='blob'?value?.blob instanceof Blob&&value.blob.size<=max.blobBytes:record.bytes<=max.pageBytes;
-      const sealed=value&&record.bytes<=budget&&withinLimit
-        ?await sealValue('cache',b,id,value):null;
-      return scoped(b,['cache','content','jobs','composers'],'readwrite',async (s,live) => {
+      const fits=value&&record.bytes<=budget&&withinLimit;
+      const reuse=unchanged&&record.kind==='page'&&previous;
+      const sealed=fits&&!reuse?await sealValue('cache',b,id,value):null;
+      let committed;
+      const status=await scoped(b,['cache','content','jobs','composers'],'readwrite',async (s,live) => {
         if ((live.versions[record.family]||0) !== version) return 'changed';
+        if (source&&!await currentPage(s,live,source)) return 'changed';
         const old = await request(s.cache.get(record.id));
         if ((old?.stamp||null) !== (previous||null)) return 'raced';
         let rows = await request(s.cache.getAll());
@@ -322,20 +332,41 @@
           // In-flight responses based on the old version must revalidate too.
           live.versions.chat=(live.versions.chat||0)+1;s.bindings.put(live);
         }
-        if (!sealed) {
+        // A confirmed roster change or a correction in one conversation only
+        // retires its affected pages above. Carry forward still-current feeds
+        // from other rooms. Never promote pages invalidated by an earlier write.
+        if(record.family==='chat'&&(live.versions.chat||0)!==version){
+          for(const row of rows){
+            if(row.id!==record.id&&row.owner===b.owner&&row.seal===b.seal&&row.action==='chat.feed'&&
+              row.roomId&&row.version===version)s.cache.put({...row,version:live.versions.chat});
+          }
+        }
+        if (!fits) {
           if (old) dropCache(s,old);
           return 'omitted';
         }
-        const others = rows.filter(row => row.id!==record.id).sort((a,c) => a.touched-c.touched);
+        const others = rows.filter(row => row.id!==record.id);
         let used = record.bytes + others.reduce((n,row) => n+row.bytes,0), count=others.length+1;
-        for (const row of others) {
-          if (used<=budget && count<=max.cacheEntries) break;
-          dropCache(s,row); used-=row.bytes; count--;
+        if (used>budget||count>max.cacheEntries) {
+          // Optional photos and previews must not evict offline pages, including
+          // the catalog that authorizes the photo.
+          const victims=source||preview?others.filter(row=>row.kind==='blob'):others;
+          victims.sort((a,c)=>a.touched-c.touched);
+          let end=0;
+          while (used>budget||count>max.cacheEntries) {
+            if (end===victims.length) return 'omitted';
+            used-=victims[end++].bytes;count--;
+          }
+          for (let i=0;i<end;i++) dropCache(s,victims[i]);
         }
-        s.content.put({id:record.id,value:sealed});
-        s.cache.put({...record,owner:b.owner,seal:b.seal,version:live.versions[record.family]||0,stamp:uuid(),touched:now()});
+        if (!reuse) s.content.put({id:record.id,value:sealed});
+        committed={...record,owner:b.owner,seal:b.seal,version:live.versions[record.family]||0,stamp:uuid(),touched:now()};
+        if (reuse) committed.contentStamp=old.contentStamp||old.stamp;
+        s.cache.put(committed);
         return 'stored';
       },guard);
+      if (committed) onStored?.(committed);
+      return status;
     }
     async function mirrorKey(b,guard){
       await open();await assert(b,guard);
@@ -568,7 +599,8 @@
     }
     const assert=(b,guard)=>scoped(b,[],'readonly',()=>true,guard);
     const version=(b,family,guard)=>scoped(b,[],'readonly',(_,live)=>live.versions[family]||0,guard);
-    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,mirrorKey,mirrorSnapshot,evict,dirty,removeRoom,composer,putComposer,enqueue,list,job,draft,discard,claim,settle,limits:max});
+    const cacheUsage=()=>tx(['cache'],'readonly',async s=>(await request(s.cache.getAll())).reduce((n,row)=>n+row.bytes,0));
+    return Object.freeze({open,bind,revoke,device,saveGrant,savedGrant,revokeSlot,assert,version,read,writeCache,cacheUsage,mirrorKey,mirrorSnapshot,evict,dirty,removeRoom,composer,putComposer,enqueue,list,job,draft,discard,claim,settle,limits:max});
   }
   return Object.freeze({create,limits,key,failure});
 });

@@ -116,15 +116,21 @@ export function privateActions(scope,moduleRpc,storage){
   return {rpc,upload,sign,collect};
 }
 
-export function createFilesActions({moduleRpc,storage}){
+export function createFilesActions({moduleRpc,storage,background=globalThis.EdgeRuntime?.waitUntil?.bind(globalThis.EdgeRuntime)}){
   const {rpc,upload,sign,collect}=privateActions('files',moduleRpc,storage);
+  async function cleanup(actor){
+    // Tombstones are durable. A later pass can resume if the storage service is unavailable.
+    const task=collect(actor).catch(()=>{});
+    if(background)try{background(task);return;}catch{}
+    await task;
+  }
   const nullable=v=>v==null?null:uuid(v),ids=v=>arrayOf(v,uuid);
   const handlers={
     list:async(actor,b)=>{
       const result=await rpc(actor,'list',{query:short(b.query??'',160,true),sort:choice(b.sort??'new',['new','old','name','nameDesc','large','small']),
         kind:b.kind==null?null:choice(b.kind,['image','video','audio','pdf','document','archive','other']),folderId:nullable(b.folderId),
         archived:bool(b.archived??false),unfiled:bool(b.unfiled??false),offset:integer(b.offset??0,0,2500)});
-      if((b.offset??0)===0&&b.cleanup===true)await collect(actor).catch(()=>{});return projectDelta(result,'files',b._known);
+      if((b.offset??0)===0&&b.cleanup===true)await cleanup(actor);return projectDelta(result,'files',b._known);
     },
     'folder.create':(actor,b)=>rpc(actor,'folder.create',{name:name(b.name,100)}),
     'folder.rename':(actor,b)=>rpc(actor,'folder.rename',{folderId:uuid(b.folderId),name:name(b.name,100)}),
@@ -135,7 +141,7 @@ export function createFilesActions({moduleRpc,storage}){
     rename:(actor,b)=>rpc(actor,'rename',{fileId:uuid(b.fileId),name:name(b.name)}),
     move:(actor,b)=>rpc(actor,'move',{ids:ids(b.ids),folderId:nullable(b.folderId)}),
     archive:(actor,b)=>rpc(actor,'archive',{ids:ids(b.ids),archived:bool(b.archived)}),
-    delete:async(actor,b)=>{const result=await rpc(actor,'delete',{ids:ids(b.ids)});await collect(actor).catch(()=>{});return result;}
+    delete:async(actor,b)=>{const result=await rpc(actor,'delete',{ids:ids(b.ids)});await cleanup(actor);return result;}
   };
   return Object.fromEntries(Object.entries(handlers).map(([action,run])=>['files.'+action,({actor,body})=>run(actor,body)]));
 }

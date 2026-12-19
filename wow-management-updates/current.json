@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 20,
-  "versionName": "1.0.19",
-  "sha256": "5a6776e31791cab68bb95973cc51d17f48375352259c2371bb6ab576e8126f63",
+  "versionCode": 21,
+  "versionName": "1.0.20",
+  "sha256": "9ac1cb68fd0e6a00c6f925ec38ed7ce9db0617bd7aadcb3945e5db73090009a1",
   "size": 3735995,
   "notes": {
-    "en": "The account heading and back button remain visible while editing permissions. Alert recipients and save controls are easier to find.",
-    "ar": "يبقى عنوان الحساب وزر العودة ظاهرين أثناء تعديل الصلاحيات. أصبح اختيار مستلمي التنبيهات والوصول إلى الحفظ والتراجع أسهل.",
-    "tr": "İzinleri düzenlerken hesap başlığı ve geri düğmesi görünür kalır. Bildirim alıcılarını seçmek, kaydetmek ve geri almak daha kolay.",
-    "fr": "Le titre du compte et le bouton de retour restent visibles pendant le réglage des droits. Le choix des destinataires et les commandes d’enregistrement sont plus accessibles.",
-    "ru": "При настройке прав заголовок и кнопка возврата остаются видны. Проще выбрать получателей уведомлений, сохранить или отменить изменения."
+    "en": "Search large member lists more smoothly when setting who can view or post status updates.",
+    "ar": "بحث أكثر سلاسة في قوائم الأعضاء الكبيرة عند تحديد من يمكنه مشاهدة الحالات أو نشرها.",
+    "tr": "Durumları kimlerin görebileceğini veya paylaşabileceğini seçerken kalabalık üye listelerinde daha rahat arama yapın.",
+    "fr": "La recherche est plus fluide dans les longues listes de membres pour choisir qui peut voir ou publier les statuts.",
+    "ru": "Поиск в длинных списках участников стал плавнее при выборе тех, кто может смотреть и публиковать статусы."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-20.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-21.apk"
 }

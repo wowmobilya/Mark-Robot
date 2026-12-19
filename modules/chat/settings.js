@@ -98,5 +98,140 @@
       else home();
     },dispose});
   }
-  root.WFChatSettings=Object.freeze({create});
+  const mediaCopy={
+    title:['Media auto-download','التنزيل التلقائي للوسائط','Otomatik medya indirme','Téléchargement automatique','Автозагрузка медиа'],
+    summary:['Photos, video, audio and PDF','الصور والفيديو والصوت وملفات PDF','Fotoğraf, video, ses ve PDF','Photos, vidéos, audio et PDF','Фото, видео, аудио и PDF'],
+    preview:['Preview only','معاينة فقط','Yalnızca önizleme','Aperçu uniquement','Только предпросмотр'],
+    manual:['On tap','عند الضغط','Dokununca','Au toucher','По нажатию'],
+    wifi:['Wi-Fi only','واي فاي فقط','Yalnızca Wi-Fi','Wi-Fi uniquement','Только Wi-Fi'],
+    always:['Wi-Fi and mobile data','الواي فاي وبيانات الهاتف','Wi-Fi ve mobil veri','Wi-Fi et données mobiles','Wi-Fi и мобильная сеть'],
+    detail:[
+      'Visible messages only. Up to 2 MiB each and 8 MiB per chat session. Data Saver pauses automatic downloads. If Wi-Fi cannot be verified, tap to open.',
+      'للرسائل الظاهرة فقط. حتى ٢ ميبي بايت للملف و٨ ميبي بايت لجلسة الدردشة. يوقف توفير البيانات التنزيل التلقائي. عند تعذّر تأكيد الواي فاي اضغط لفتح الملف.',
+      'Yalnızca görünür mesajlar. Dosya başına 2 MiB, oturum başına 8 MiB. Veri tasarrufu otomatik indirmeyi duraklatır. Wi-Fi doğrulanamazsa açmak için dokunun.',
+      'Messages visibles uniquement. 2 Mio par fichier, 8 Mio par session. L’économiseur de données interrompt les téléchargements automatiques. Si le Wi-Fi est inconnu, touchez pour ouvrir.',
+      'Только видимые сообщения. До 2 МиБ на файл и 8 МиБ на сеанс. Экономия трафика приостанавливает загрузку. Если Wi-Fi не подтверждён, нажмите для открытия.'
+    ],
+    temporary:['Settings apply for this session only.','تسري الخيارات لهذه الجلسة فقط.','Ayarlar yalnızca bu oturum için geçerli.','Réglages valables pour cette session uniquement.','Настройки действуют только в этом сеансе.']
+  };
+  const safeTypes={
+    image:['image/jpeg','image/png','image/webp','image/avif','image/gif'],
+    video:['video/mp4','video/webm','video/quicktime'],
+    audio:['audio/mpeg','audio/mp4','audio/ogg','audio/webm','audio/wav','audio/aac'],
+    pdf:['application/pdf']
+  };
+  function media({api,storageKey,lang,t,active,main,signal,visible,query,load,redraw}){
+    const C=root.WFFileCore,copy=C.translator(mediaCopy,lang);
+    const modes={image:'preview',video:'preview',audio:'manual',pdf:'manual'};
+    const choices=kind=>['image','video'].includes(kind)?['preview','manual','wifi','always']:['manual','wifi','always'];
+    const ready=storageKey.then(key=>{
+      if(!key||!active())return null;
+      const name='wow_media_v1_'+key;
+      try{
+        const saved=JSON.parse(root.localStorage.getItem(name));
+        for(const kind of Object.keys(modes))if(choices(kind).includes(saved?.[kind]))modes[kind]=saved[kind];
+      }catch{/* A missing local preference never enables downloads. */}
+      return name;
+    });
+    function settings(host){
+      const body=C.el('details',null,'wf-chat-media-settings');
+      body.append(C.el('summary',copy('title')),C.el('p',copy('summary'),'wf-chat-media-note'));host.prepend(body);
+      ready.then(name=>{
+        if(!active()||!body.isConnected)return;
+        const fields=C.el('div',null,'wf-chat-media-options'),note=C.el('p',null,'wf-chat-media-note');
+        note.setAttribute('role','status');
+        for(const kind of Object.keys(modes)){
+          const select=C.options(choices(kind).map(mode=>[mode,copy(mode)]),modes[kind]);
+          select.dataset.mediaChoice=kind;
+          select.onchange=()=>{
+            if(!active()||!select.isConnected||!choices(kind).includes(select.value))return;
+            modes[kind]=select.value;changed=true;stop();
+            try{
+              if(name)root.localStorage.setItem(name,JSON.stringify(modes));
+              note.textContent=name?'':copy('temporary');
+            }catch{note.textContent=copy('temporary');}
+          };
+          fields.append(C.field(kind==='pdf'?'PDF':t(kind),select));
+        }
+        body.append(fields,C.el('p',copy('detail'),'wf-chat-media-note'),note);
+      });
+    }
+    let remaining=8*1024*1024,changed=false;
+    const jobs=new Map(),running=new Map(),attempted=new Set();
+    const connection=root.navigator.connection;
+    const usable=job=>active()&&!main.inert&&!document.hidden&&job.target.isConnected&&job.shown&&visible(job.message);
+    const allowed=({asset,expiresAt,deleted})=>{
+      const mode=modes[asset.kind];
+      return !expiresAt&&!deleted&&asset.source!=='files'&&safeTypes[asset.kind]?.includes(asset.mime)&&
+        Number.isSafeInteger(asset.bytes)&&asset.bytes>0&&asset.bytes<=2*1024*1024&&
+        root.navigator.onLine!==false&&!api.getSession()?.offlineVerified&&!api.isRevalidating?.()&&!connection?.saveData&&
+        (mode==='always'||mode==='wifi'&&connection?.type==='wifi');
+    };
+    const token=m=>JSON.stringify([m.roomId,m.id,m.asset.id]);
+    async function transfer(job){
+      const {message:m,controller}=job,params=query(),id=token(m);
+      const current=()=>!controller.signal.aborted&&usable(job)&&JSON.stringify(params)===JSON.stringify(query());
+      const saved=await api.localChatMedia.get(m,params);
+      if(!current())return;
+      if(saved instanceof Blob&&saved.size)return saved;
+      if(!allowed(m)||attempted.has(id)||m.asset.bytes>remaining||attempted.size>=48)return;
+      // Require the same message on the authorized offline page before spending bytes.
+      const page=await api.readCached('chat.feed',params);
+      if(!current()||!allowed(m)||m.asset.bytes>remaining||attempted.size>=48||
+        !page?.messages?.some(row=>row.roomId===m.roomId&&row.id===m.id&&row.asset?.id===m.asset.id&&!row.deleted&&!row.expiresAt))return;
+      remaining-=m.asset.bytes;attempted.add(id);
+      const blob=await load(m,controller.signal,()=>current()&&allowed(m));
+      if(!blob||!current()||!allowed(m))return;
+      await api.localChatMedia.put(m,params,blob);
+      // The encrypted store verifies the signed digest. Only show the confirmed copy.
+      if(current())return api.localChatMedia.get(m,params);
+    }
+    function pump(){
+      for(const job of jobs.values()){
+        if(running.size>=2)return;
+        if(job.done||!usable(job))continue;
+        const id=token(job.message);if(running.has(id))continue;
+        job.done=true;job.controller=new AbortController();
+        const task=transfer(job).catch(()=>null);
+        running.set(id,task);
+        task.then(blob=>{if(blob&&usable(job)&&!job.controller.signal.aborted)job.show?.(blob);})
+          .finally(()=>{running.delete(id);pump();});
+      }
+    }
+    function stop(){
+      for(const job of jobs.values()){
+        if(job.controller&&!job.controller.signal.aborted)job.controller.abort();
+        job.done=false;
+      }
+    }
+    const observer=root.IntersectionObserver&&new root.IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const job=jobs.get(entry.target);if(!job)continue;
+        job.shown=entry.isIntersecting&&entry.intersectionRatio>0;
+        if(!job.shown&&job.controller&&!job.controller.signal.aborted){job.controller.abort();job.done=false;}
+      }
+      pump();
+    });
+    function reset(){observer?.disconnect();stop();jobs.clear();}
+    function resume(){
+      stop();
+      if(main.inert||document.hidden||!active())return;
+      if(changed){changed=false;redraw();}else pump();
+    }
+    const cover=new MutationObserver(resume);cover.observe(main,{attributes:true,attributeFilter:['inert']});
+    document.addEventListener('visibilitychange',resume,{signal});
+    root.addEventListener('offline',resume,{signal});root.addEventListener('online',resume,{signal});
+    root.addEventListener('pagehide',stop,{signal});connection?.addEventListener?.('change',resume,{signal});
+    signal.addEventListener('abort',()=>{cover.disconnect();reset();},{once:true});
+    async function watch(target,message,show,preview){
+      await ready;
+      if(!active()||!target.isConnected)return;
+      const mode=modes[message.asset.kind];
+      if(mode==='preview'){preview?.();return;}
+      if(!observer||!Object.hasOwn(modes,message.asset.kind)||message.expiresAt||mode==='manual'&&!show)return;
+      jobs.set(target,{target,message,show});observer.observe(target);
+    }
+    return {settings,watch,reset,pending:m=>running.get(token(m))};
+  }
+  root.WFChatSettings=Object.freeze({create,media});
 })(globalThis);

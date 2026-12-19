@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const fs=require('node:fs'),path=require('node:path'),policy=require('../accounts-policy.js');
 const source=name=>fs.readFileSync(path.join(__dirname,'../modules',name),'utf8');
 
-async function prepare({app,chat=false,mode='remote',linkedOwner=false,allowed=true,hidden=false,stopAfter=Infinity}={}){
+async function prepare({app,chat=false,mode='remote',linkedOwner=false,allowed=true,hidden=false,stopAfter=Infinity,advance=false}={}){
   const calls=[],events={},tasks=new Set();
   const account={id:'fixture',role:'owner',status:'active',sessionVersion:1};
   const state={authenticated:true,mode,linkedOwner,workspaceId:'workspace',userId:account.id,
@@ -21,7 +21,8 @@ async function prepare({app,chat=false,mode='remote',linkedOwner=false,allowed=t
         return {items:Array(100).fill({}),hasMore:true,more:true};
       }};
     }})}};
-  const context=vm.createContext({window:root,queueMicrotask,clearTimeout:fn=>tasks.delete(fn),
+  let time=1000;
+  const context=vm.createContext({window:root,Date:class extends Date{static now(){return time;}},queueMicrotask,clearTimeout:fn=>tasks.delete(fn),
     setTimeout(fn,ms){if(ms===120)queueMicrotask(fn);else tasks.add(fn);return fn;}});
   vm.runInContext(source('business-apps/routes.js'),context);
   vm.runInContext(source('platform/registry.js'),context);
@@ -30,6 +31,7 @@ async function prepare({app,chat=false,mode='remote',linkedOwner=false,allowed=t
     for(const next of [...tasks]){tasks.delete(next);await next();}
   };
   await visit();await visit();
+  if(advance)for(let i=0;i<9;i++){time+=300001;await visit();}
   return calls;
 }
 
@@ -54,4 +56,11 @@ test('preparation respects app boundaries, page visibility and changes of sessio
   assert.equal(restarted[0].offset,0);
   assert.equal(restarted[1].offset,0);
   assert.equal(restarted.length,1+(await prepare()).length);
+});
+test('background paging rotates the budget and resumes beyond the first 500 rows',async()=>{
+  const calls=await prepare({advance:true});
+  assert(calls.every(r=>r.authorized));
+  assert(calls.some(r=>r.tab==='boxes'&&r.offset===500));
+  assert(calls.some(r=>r.action==='gallery.personal'&&r.offset>0));
+  assert(calls.filter(r=>r.offset>0).length<=120);
 });

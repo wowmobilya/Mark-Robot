@@ -716,3 +716,24 @@ test('business update resumes only a completed copy of the same authorized revis
   await assert.rejects(fresh.start(options),{code:'NETWORK'});
   assert.equal(fresh.canWriteLocally(),false);fresh.stop();
 });
+
+test('parallel image hydration has three slots and a failed read cannot commit part of a page',async()=>{
+  let peak=0,active=0,rejectFirst=true;
+  const h=harness({},{fetch:async url=>{
+    active++;peak=Math.max(peak,active);
+    try{
+      await new Promise(resolve=>setTimeout(resolve,8));
+      if(rejectFirst&&url.endsWith('0.png'))throw new TypeError('network');
+      return {ok:true,blob:async()=>new Blob([url.at(-5)],{type:'image/png'})};
+    }finally{active--;}
+  }});
+  await h.engine.start({seedExisting:false});
+  for(let i=0;i<7;i++)h.remote.put('media','m'+i,{id:'m'+i,storagePath:'work/'+i+'.png'});
+  await h.engine.syncNow();
+  assert.equal(peak,3);assert.equal(active,0);assert.equal(h.commits.length,0);
+  for(let i=0;i<7;i++)assert.equal(h.get('media','m'+i),undefined);
+  rejectFirst=false;await h.engine.syncNow();
+  assert.equal(peak,3);
+  for(let i=0;i<7;i++)assert.equal(h.get('media','m'+i).data,'data:image/png;base64,'+btoa(String(i)));
+  h.engine.stop();
+});

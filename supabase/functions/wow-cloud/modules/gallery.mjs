@@ -1,3 +1,4 @@
+import {projectPage} from './delta.mjs';
 const ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const KEY = /^[A-Za-z0-9_-]{1,70}$/;
 const STATUS = ['pending', 'manufacturing', 'ready', 'delivered', 'cancelled'];
@@ -139,8 +140,10 @@ export function createGalleryActions({moduleRpc,storage}) {
   }
   const actions=Object.fromEntries(Object.keys(validators).map(action=>[action,async({body,actor})=>{
     const result=await rpc(action,validateGalleryAction(action,body),actor);
-    if (action!=='gallery.image') return result;
-    return {url:result.path ? await storage.sign(result.path,90) : null};
+    if (action!=='gallery.image') return reads.has(action)?projectPage(result,body):result;
+    const digest=result.digest||result.path?.match(/\/([a-f0-9]{64})\.[a-z0-9]+$/)?.[1];
+    return {url:result.path ? await storage.sign(result.path,90) : null,
+      ...(/^[a-f0-9]{64}$/.test(digest||'')?{digest}:{})};
   }]));
   actions['gallery.image.upload']=async({body,actor})=>{
     const purpose=choice(body.purpose,['presentation','print']),commandId=uuid(body.commandId);

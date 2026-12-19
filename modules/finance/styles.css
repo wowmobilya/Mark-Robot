@@ -37,3 +37,9 @@
  .wf-fin[data-finance-desk] .wf-fin-row-actions > :is(input,button),.wf-fin-disclose {scroll-margin-block:110px 78px}
  @container (max-width:600px){.wf-fin[data-finance-desk] .wf-fin-row-actions input[type=checkbox]{order:-1}}
 }
+
+.wf-fin-body[aria-busy=true]:empty::before{
+  content:"";display:block;min-block-size:12rem;border-radius:var(--ops-radius,12px);
+  background:repeating-linear-gradient(to bottom,var(--business-soft,var(--border,#dfe7e9)) 0 2.45rem,transparent 2.45rem 3.1rem);
+  pointer-events:none
+}

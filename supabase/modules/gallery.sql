@@ -147,30 +147,35 @@ create or replace function public.wow_gallery_media_path(wid uuid,pid jsonb) ret
 language sql stable set search_path='' as $$
  select m.payload->>'storagePath' from public.wow_records p join public.wow_records m
  on m.workspace_id=p.workspace_id and m.store='media' and m.deleted_at is null
- and p.payload->>'image' = 'wfmedia:'||(m.record_id#>>'{}')
+ and p.payload->>'image' like 'wfmedia:%' and (m.record_id#>>'{}')=substr(p.payload->>'image',9)
  where p.workspace_id=wid and p.store='products' and p.record_id=pid and p.deleted_at is null
  and not exists(select from public.wow_gallery_assets a where a.path=m.payload->>'storagePath' and (a.lifecycle<>'active' or not a.ready))
 $$;
-create or replace function public.wow_gallery_quote(wid uuid,pid jsonb) returns jsonb
-language sql stable set search_path='' as $$
- select jsonb_build_object('productId',p.record_id,'name',left(coalesce(p.payload->>'name',''),180),
- 'collection',coalesce(nullif(g.collection,''),left(p.payload->>'type',80),'other'),'badge',coalesce(g.badge,''),
- 'priceMinor',coalesce(g.price_minor,case when coalesce(p.payload->>'priceA',p.payload->>'priceUSD','') ~ '^[0-9]{1,10}([.][0-9]{1,12})?$'
-  then case when round(coalesce(p.payload->>'priceA',p.payload->>'priceUSD')::numeric*100) <=99999999999
-            then round(coalesce(p.payload->>'priceA',p.payload->>'priceUSD')::numeric*100)::bigint end end),
+-- Keep one projection for the batched, authorized catalog and single-product checkout.
+create or replace function public.wow_gallery_quote_fields(pid jsonb,payload jsonb,g public.wow_gallery_listings,fields jsonb) returns jsonb
+language sql immutable set search_path='' as $$
+ select jsonb_build_object('productId',pid,'name',left(coalesce(payload->>'name',''),180),
+ 'collection',coalesce(nullif(g.collection,''),left(payload->>'type',80),'other'),'badge',coalesce(g.badge,''),
+ 'priceMinor',coalesce(g.price_minor,case when coalesce(payload->>'priceA',payload->>'priceUSD','') ~ '^[0-9]{1,10}([.][0-9]{1,12})?$'
+  then case when round(coalesce(payload->>'priceA',payload->>'priceUSD')::numeric*100) <=99999999999
+            then round(coalesce(payload->>'priceA',payload->>'priceUSD')::numeric*100)::bigint end end),
  'currency',case when g.price_minor is null then 'USD' else g.currency end,
  'customPrice',g.price_minor is not null,'published',coalesce(g.published,false),'stock',coalesce(g.stock,0),'version',coalesce(g.version,0),'specs',coalesce(g.specs,'{}'::jsonb),
- 'hasImage',p.payload->>'image' like 'wfmedia:%',
+ 'hasImage',payload->>'image' like 'wfmedia:%',
  'dims',coalesce((select jsonb_agg(jsonb_build_object('name',left(coalesce(x->>'name',x->>'label',''),80),
  'l',left(x->>'l',24),'w',left(x->>'w',24),'h',left(x->>'h',24),'weight',left(coalesce(x->>'weight',x->>'kg'),24),
  'specs',coalesce((select jsonb_object_agg(f->>'id',x->'specs'->(f->>'id'))
-   from jsonb_array_elements(presentation.value->'fields') f
+   from jsonb_array_elements(fields) f
    where f->'visible'='true' and jsonb_typeof(x->'specs'->(f->>'id'))='number'),'{}'::jsonb)) order by n)
- from jsonb_array_elements(case when jsonb_typeof(p.payload->'dims')='array' and p.payload->'dims'<>'[]' then p.payload->'dims'
-   when coalesce(p.payload->>'dimL',p.payload->>'dimW',p.payload->>'dimH') is not null
-   then jsonb_build_array(jsonb_build_object('l',p.payload->'dimL','w',p.payload->'dimW','h',p.payload->'dimH'))
+ from jsonb_array_elements(case when jsonb_typeof(payload->'dims')='array' and payload->'dims'<>'[]' then payload->'dims'
+   when coalesce(payload->>'dimL',payload->>'dimW',payload->>'dimH') is not null
+   then jsonb_build_array(jsonb_build_object('l',payload->'dimL','w',payload->'dimW','h',payload->'dimH'))
    else '[]' end) with ordinality d(x,n) where n<=50),'[]'::jsonb),
- 'weight',left(coalesce(p.payload->>'totalWeight',p.payload->>'weight',''),24))
+ 'weight',left(coalesce(payload->>'totalWeight',payload->>'weight',''),24))
+$$;
+create or replace function public.wow_gallery_quote(wid uuid,pid jsonb) returns jsonb
+language sql stable set search_path='' as $$
+ select public.wow_gallery_quote_fields(p.record_id,p.payload,g,presentation.value->'fields')
  from public.wow_records p left join public.wow_gallery_listings g on g.workspace_id=p.workspace_id and g.product_id=p.record_id
  left join public.wow_gallery_presentation presentation on presentation.workspace_id=p.workspace_id
  where p.workspace_id=wid and p.store='products' and p.record_id=pid and p.deleted_at is null
@@ -180,7 +185,8 @@ language sql stable set search_path='' as $$
  select jsonb_build_object('id',o.id,'number',o.number,'customer',o.customer_name,'status',o.status,'note',o.note,'customerNote',o.customer_note,
  'createdAt',o.created_at,'updatedAt',o.updated_at,'deliveredAt',o.delivered_at,'version',o.version,
  'items',coalesce((select jsonb_agg(jsonb_build_object('productId',l.product_id,'name',l.name,'collection',l.collection,'priceMinor',l.price_minor,
- 'currency',l.currency,'quantity',l.quantity,'hasImage',l.image_path is not null)||
+ 'currency',l.currency,'quantity',l.quantity,'hasImage',l.image_path is not null,
+ 'imageDigest',substring(l.image_path from '/([a-f0-9]{64})[.][a-z0-9]+$'))||
  case when own_view then jsonb_build_object('sold',(select coalesce(sum(s.quantity),0) from public.wow_gallery_sales s
  where s.order_id=l.order_id and s.product_id=l.product_id and s.reversed_at is null),'retailMinor',l.retail_minor,'showBase',l.show_base,
  'showRetail',l.show_retail,'showInPrint',l.show_in_print,'hidden',l.hidden,'preferenceVersion',l.preference_version) else '{}'::jsonb end
@@ -257,9 +263,20 @@ begin
        'slides',coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(settings->'slides') with ordinality x(v,n) where v->'visible'='true'),'[]'::jsonb),
        'fields',coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(settings->'fields') with ordinality x(v,n) where v->'visible'='true'),'[]'::jsonb));
    end if;
-   select jsonb_agg(public.wow_gallery_quote(wid,k.record_id) order by k.record_id) into items from
-   (select p.record_id from public.wow_records p left join public.wow_gallery_listings g on g.workspace_id=p.workspace_id and g.product_id=p.record_id
-    where p.workspace_id=wid and p.store='products' and p.deleted_at is null and (manage or g.published) order by p.record_id limit lim+1 offset start_row) k;
+   -- Page before touching media. The existing unique workspace/media key supports this join.
+   -- Only the content hash leaves SQL, never a storage path or a signed link.
+   with page as (
+     select p.record_id,p.payload,g as listing
+       from public.wow_records p left join public.wow_gallery_listings g on g.workspace_id=p.workspace_id and g.product_id=p.record_id
+       where p.workspace_id=wid and p.store='products' and p.deleted_at is null and (manage or g.published)
+       order by p.record_id limit lim+1 offset start_row
+   )
+   select jsonb_agg(public.wow_gallery_quote_fields(k.record_id,k.payload,k.listing,settings->'fields') ||
+     jsonb_build_object('imageDigest',substring(m.payload->>'storagePath' from '/([a-f0-9]{64})[.][a-z0-9]+$'))
+     order by k.record_id) into items
+   from page k left join public.wow_records m on m.workspace_id=wid and m.store='media' and m.deleted_at is null
+    and k.payload->>'image' like 'wfmedia:%' and (m.record_id#>>'{}')=substr(k.payload->>'image',9)
+    and not exists(select from public.wow_gallery_assets a where a.path=m.payload->>'storagePath' and (a.lifecycle<>'active' or not a.ready));
    if not manage then
      select jsonb_agg(v||jsonb_build_object('specs',coalesce((select jsonb_object_agg(spec.key,spec.value) from jsonb_each(v->'specs') spec
        where exists(select 1 from jsonb_array_elements(settings->'fields') f where f->>'id'=spec.key)),'{}'::jsonb)) order by n)
@@ -306,7 +323,7 @@ begin
      if asset.purpose='print' or public.wow_gallery_can(ctx,'gallery.edit') then
        update public.wow_gallery_assets set touched_at=now() where id=asset.id and coalesce(touched_at,created_at)<now()-interval '1 day';
      end if;
-     return jsonb_build_object('path',asset.path);
+     return jsonb_build_object('path',asset.path,'digest',asset.digest);
    end if;
    pid=p_data->'productId';
    if p_data->>'orderId' is not null then
@@ -480,6 +497,7 @@ do $$ declare n text;begin
 end $$;
 revoke all on function public.wow_gallery_notice_payload(uuid,uuid), public.wow_gallery_enqueue_notice(uuid,uuid,text,jsonb,bigint,uuid,jsonb,uuid,text),
  public.wow_gallery_object_path(uuid,uuid,uuid,text),public.wow_gallery_image_ids(jsonb),
+ public.wow_gallery_quote_fields(jsonb,jsonb,public.wow_gallery_listings,jsonb),
  public.wow_gallery_can(jsonb,text),public.wow_gallery_media_path(uuid,jsonb),public.wow_gallery_quote(uuid,jsonb),
  public.wow_gallery_order_json(public.wow_gallery_orders,boolean,boolean),public.wow_gallery_page(jsonb,integer),public.wow_gallery_service(text,jsonb) from public,anon,authenticated;
 grant execute on function public.wow_gallery_service(text,jsonb),public.wow_gallery_notice_payload(uuid,uuid) to service_role;

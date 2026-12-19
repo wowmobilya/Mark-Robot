@@ -1,6 +1,18 @@
 .wfg-workspace { color:var(--text);min-width:0; }
 .wfg-body,.wfg-product-info,.wfg-order,.wfg-studio-card,.wfg-dialog-body,.wfg-form,.wfg-brand-form,.wfg-doc-preview,.wfg-sale,.wfg-collection-info {display:grid;gap:.7rem;min-width:0}
 .wfg-body {gap:1rem}
+.wfg-skeleton .wfg-product-placeholder {
+  border:1px solid var(--border);border-radius:var(--r-lg,16px);padding:0;overflow:hidden;
+  background:var(--card);min-inline-size:0;
+}
+.wfg-product-placeholder::before,.wfg-product-placeholder::after {
+  content:"";display:block;background:var(--business-soft,var(--bg));
+}
+.wfg-product-placeholder::before {block-size:clamp(9rem,24vw,15rem)}
+.wfg-product-placeholder::after {
+  margin:1rem 1rem 3rem;block-size:.9rem;inline-size:65%;border-radius:var(--r-md,10px);
+  box-shadow:0 1.6rem 0 var(--business-soft,var(--bg));
+}
 .wfg-workspace :is(h3,h4,p,ul,pre),.wfg-dialog :is(h3,h4,p,pre){margin:0}
 .wfg-workspace :is(h3,h4),.wfg-dialog :is(h3,h4){color:var(--text);overflow-wrap:anywhere}
 .wfg-filters,.wfg-actions,.wfg-tabs,.wfg-stats,.wfg-card-head,.wfg-brand,.wfg-holding-head,.wfg-dialog-head {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}

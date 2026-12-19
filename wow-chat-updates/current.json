@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 46,
-  "versionName": "1.0.45",
-  "size": 15929952,
-  "sha256": "d664a9d96fae137527abcd563ff37dad9c9e82c7d0a5bc3f0453585e4fcb3cc3",
+  "versionCode": 47,
+  "versionName": "1.0.46",
+  "size": 15905376,
+  "sha256": "ebe5eee68252c00e2312f1463daae62531d845669c8dfc0db726f9a0b9dd076d",
   "notes": {
-    "en": "Larger back and private chat buttons. The new chat and voice settings headers stay visible as you scroll. Invoice filters have more room.",
-    "ar": "مساحة لمس أكبر للرجوع والمحادثة الخاصة. يبقى عنوان المحادثة الجديدة وإعدادات الصوت ظاهرًا عند التمرير، مع مساحة أوسع لتصفية الفواتير.",
-    "tr": "Geri ve özel sohbet düğmeleri büyüdü. Yeni sohbet ve ses ayarları başlıkları kaydırırken görünür kalır. Fatura filtreleri için daha fazla alan var.",
-    "fr": "Les boutons de retour et de discussion privée sont plus grands. Les en-têtes de nouvelle discussion et des réglages audio restent visibles. Les filtres de factures ont plus de place.",
-    "ru": "Крупнее кнопки возврата и личного чата. При прокрутке видны заголовки нового чата и настроек звука. Больше места для фильтров счетов."
+    "en": "Keep your place as chats update. Choose when to download photos, videos, audio and PDFs under Storage and saved copies.",
+    "ar": "احتفظ بموضعك أثناء تحديث المحادثات. اختر متى تُنزّل الصور والفيديو والصوت وملفات PDF من إعدادات التخزين والنسخ المحفوظة.",
+    "tr": "Sohbetler güncellenirken yeriniz korunur. Depolama ve kayıtlı kopyalarda fotoğraf, video, ses ve PDF indirme zamanını seçin.",
+    "fr": "Gardez votre place lors des mises à jour. Dans Stockage et copies enregistrées, choisissez quand télécharger photos, vidéos, sons et PDF.",
+    "ru": "При обновлении чатов сохраняется позиция в списке. В настройках хранилища выберите, когда загружать фото, видео, аудио и PDF."
   }
 }

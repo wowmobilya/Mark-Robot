@@ -83,6 +83,7 @@ async function fixture(t, scenario, language='ar', host='chat') {
       ];
     }
     if (scenario === 'roster') model.rooms.push(group('Stable'), group('Removed'));
+    if(scenario==='long')model.rooms=Array.from({length:180},(_,i)=>({...group('Room '+i),avatar:crypto.randomUUID()}));
     if (scenario === 'avatar') model.rooms[0].avatar = crypto.randomUUID();
     if (scenario === 'peer'||scenario==='call-picture') model.rooms = [{
       id: crypto.randomUUID(), kind: 'direct', unread: 0,
@@ -369,4 +370,25 @@ test('a confirmed native binding receives only a cropped direct contact thumbnai
   assert.deepEqual(photo,[['image','name','room'],true,'Contact',192,192]);
   await page.evaluate(()=>{inbox.rooms[0].peer.avatar=null;inbox.reconnect();});
   await page.waitForFunction(()=>inbox.sent.some(row=>row.image===''));
+});
+
+test('long inbox requests nearby faces and keeps the visible row in place during a live reorder',async t=>{
+  const page=await fixture(t,'long');
+  await page.waitForFunction(()=>inbox.avatars.length>=2);
+  assert(await page.evaluate(()=>inbox.avatars.length<30));
+  const point=await page.evaluate(()=>{
+    const list=document.querySelector('.wf-chat-rooms');
+    list.scrollTop=3000;
+    const r=list.getBoundingClientRect();
+    const held=Array.from(list.querySelectorAll('[data-room-id]')).find(btn=>btn.getBoundingClientRect().top>=r.top+10);
+    inbox.rooms.unshift(inbox.rooms.pop());
+    inbox.rooms[0].unread=5;
+    inbox.reconnect();
+    return {id:held.dataset.roomId,y:held.getBoundingClientRect().top};
+  });
+  await page.locator('.wf-chat-badge').filter({hasText:'5'}).first().waitFor({state:'attached'});
+  const held=page.locator('[data-room-id="'+point.id+'"]');
+  assert(Math.abs(await held.evaluate(btn=>btn.getBoundingClientRect().top)-point.y)<2);
+  await held.locator('img[src]').first().waitFor({state:'attached'});
+  assert(await page.evaluate(()=>inbox.avatars.length<60));
 });
