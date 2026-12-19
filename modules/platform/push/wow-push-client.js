@@ -437,12 +437,17 @@
     return answer.expiresAtMs>Date.now() && same(answer.identity,accountIdentity())
       && answer.bindingId===device.binding?.bindingId && device.binding?.active===true;
   }
+  function separateCompanyOpen(){
+    return !!doc?.documentElement?.dataset?.wfBooks||['second','none'].includes(access?.service?.getSnapshot?.()?.currentAccount?.bookAccess);
+  }
   async function openNativeEvent(eventId) {
+    if(separateCompanyOpen())return false;
     if(!nativePort || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(eventId))return false;
     const identity=accountIdentity(),binding=device.binding,run=generation;
     if(!identity||!binding?.native||!binding.active||!same(binding,identity))return false;
     if(identity.owner && (doc.hidden || access?.isRevalidating?.()))return false;
     const response=await nativeCall('notice',{eventId,bindingId:binding.bindingId});
+    if(separateCompanyOpen())return false;
     guard(run,identity);
     const notice=response.notice;
     if(!notice||notice.eventId!==eventId||notice.bindingId!==binding.bindingId||
@@ -509,7 +514,8 @@
     if(!root.location?.href || !root.WFModules?.open || doc.readyState==='loading')return;
     const url=new URL(root.location.href), eventId=url.searchParams.get('wf-notice');
     if(!eventId || !device.binding?.active)return;
-    if(await openNativeEvent(eventId)||await openSelected(eventId,device.binding?.deviceId)){
+    if(separateCompanyOpen())return false;
+    if(await openNativeEvent(eventId)||(!separateCompanyOpen()&&await openSelected(eventId,device.binding?.deviceId))){
       const current=new URL(root.location.href);
       if(current.searchParams.get('wf-notice')!==eventId)return;
       current.searchParams.delete('wf-notice');

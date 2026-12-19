@@ -28,6 +28,7 @@ import {createGalleryActions} from './modules/gallery.mjs';
 import {createChatProformaActions} from './modules/chat-proforma.mjs';
 import {createChatActions,turnConfiguration} from './modules/chat.mjs';
 import {createFilesActions} from './modules/files.mjs';
+import {createBookActions} from './modules/company-books.mjs';
 import {createFinanceActions} from './modules/finance.mjs';
 import {createQuoteProvider} from './modules/quote-provider.mjs';
 import {createOperationsActions} from './modules/operations.mjs';
@@ -114,6 +115,7 @@ const relayActions=createRelayActions({...remote,managed:relay.managed,coturn:Bo
   analyticsToken:Deno.env.get('WOW_CF_ANALYTICS_TOKEN')});
 const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote),...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...customerAutomation.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...withContactRelay(createFounderContactActions(remote),{voiceTurn,relayEnabled:remote.relayEnabled}),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createChatProformaActions(remote),...createFilesActions(remote),
   ...customerAuth.actions,...ownerActivation.actions,...createPublicShareActions(publicShareOptions),...communications.actions,
+  ...createBookActions(remote),
   ...createFinanceActions({...remote,quoteProvider:createQuoteProvider({goldApiKey:Deno.env.get('GOLDAPI_KEY')})}),
   ...createOperationsActions({...remote,configuration:{aiConfigured:assistantProvider.configured===true}}),...createOperationsReportAction({...remote,readHostResources:createHostResourceReader({
     projectUrl:Deno.env.get('SUPABASE_URL'),secretKey:secretKeys.default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')

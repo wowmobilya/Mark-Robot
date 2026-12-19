@@ -430,6 +430,12 @@ export function createHandler(deps) {
     }
     const token=(request.headers.get('authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1];
     const actor=await verifyToken(token);
+    // A restricted account can open its isolated ledger and manage its session.
+    // Check using the verified principal. Never accept a tenant or role from the body.
+    if(deps.booksScope&&!['session.snapshot','session.touch','auth.signOut'].includes(action)&&!action.startsWith('books.')){
+      const scope=await deps.booksScope(actor);
+      requireValue(scope?.restricted===false,'ACCESS_DENIED',403);
+    }
     // High-volume chat, gallery, workflow, finance and sync RPCs enforce access in SQL.
     // New app.<manifest-id>.* handlers and cross-module operations use a trusted server namespace.
     const application=appAction.exec(action)?.[1];

@@ -126,6 +126,7 @@
     const access=root.WFAccountAccess,client=access?.service;
     if(!access?.isRemote?.()||html.dataset.wfAccountState!=='ready'||!client?.request)return null;
     const state=client.getSnapshot(),actor=state.currentAccount;
+    if(actor?.bookAccess==='second'||actor?.bookAccess==='none')return null;
     if(!(state.authenticated||worker===true&&state.offlineVerified&&root.WFProductionSync)||state.mode!=='remote'||!state.workspaceId||!actor?.id||state.userId!==actor.id||
       actor.status!=='active'||!actor.role||actor.role==='customer')return null;
     if(management&&(actor.role!=='owner'||state.offlineVerified||root.navigator.onLine===false))return null;

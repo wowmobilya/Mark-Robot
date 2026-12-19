@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.70",
-  "versionCode": 71,
-  "sha256": "b1f2e5960ed9bbb258ace4f21a450303384ebfd51f17ebf3a453f68fd6b26db3",
-  "size": 98065145,
-  "url": "/business-updates/releases/mark-accounting-71.apk",
+  "versionName": "1.0.71",
+  "versionCode": 72,
+  "sha256": "a88b22ec9c8e33aeff62565b52d18e9ea0c109d15bf14e457b76765f17cf2ca3",
+  "size": 98084621,
+  "url": "/business-updates/releases/mark-accounting-72.apk",
   "channel": "test",
   "notes": {
-    "en": "Open an existing DXF on your device and enter actual CNC sheet counts by model. Employee page, fairs, compact dates and 75 Arabic WOW Robot tools.",
-    "ar": "افتح مخطط DXF الجاهز على جهازك وسجّل عدد ألواح CNC الفعلي لكل موديل. صفحة للموظف ومواعيد المعارض وتقويم مدمج و٧٥ أداة عربية.",
-    "tr": "Cihazınızda DXF açın, modele göre gerçek CNC levha sayısını girin. Çalışan sayfası, fuarlar, takvim ve 75 Arapça araç.",
-    "fr": "Ouvrez un DXF sur votre appareil et saisissez le nombre réel de panneaux par modèle. Fiche employé, salons, calendrier et 75 outils en arabe.",
-    "ru": "Просмотр DXF на устройстве и ввод числа листов для каждой модели. Сотрудники, выставки, календарь и 75 инструментов на арабском."
+    "en": "Separate cashboxes, sales, purchases and in-app notifications. Review both sides of each transfer or paid trade before confirming.",
+    "ar": "صناديق ومبيعات ومشتريات وإشعارات مستقلة داخل التطبيق. راجع طرفي الحوالة أو البيع النقدي بين الشركتين قبل التأكيد.",
+    "tr": "Ayrı kasalar, satışlar, alımlar ve uygulama içi bildirimler. Transferlerin veya peşin işlemlerin iki tarafını da onaydan önce inceleyin.",
+    "fr": "Caisses, ventes, achats et notifications séparés dans l’application. Vérifiez les deux côtés du virement ou de la vente au comptant avant de confirmer.",
+    "ru": "Раздельные кассы, продажи, покупки и уведомления в приложении. Проверяйте обе стороны перевода или сделки с оплатой перед подтверждением."
   }
 }

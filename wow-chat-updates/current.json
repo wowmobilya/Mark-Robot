@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 57,
-  "versionName": "1.0.56",
-  "size": 18809440,
-  "sha256": "691ca8696b3030b25aca207bc892bb2cf765d23e79a33e7dccb7ca3d510f5f4c",
+  "versionCode": 58,
+  "versionName": "1.0.57",
+  "size": 18862688,
+  "sha256": "ddbfbf04896f8d8f15bf5b0e41f3090593f37ebed14650abbc17351704f44231",
   "notes": {
-    "en": "CNC workers can open DXF locally and enter the sheet count by model. Animated emoji strip, fair countdowns and 75 Arabic drafts to review and copy.",
-    "ar": "لعامل CNC فتح ملف DXF على الجهاز وتسجيل عدد الألواح لكل موديل. شريط رموز متحركة وعدّاد معارض و٧٥ مسوّدة عربية للمراجعة والنسخ.",
-    "tr": "CNC çalışanları DXF açıp modele göre levha sayısını girer. Hareketli emoji, fuar sayacı ve 75 Arapça taslak.",
-    "fr": "Ouverture locale des DXF et saisie du nombre de panneaux par modèle. Émojis animés, décompte des salons et 75 brouillons en arabe.",
-    "ru": "Просмотр DXF и ввод количества листов по моделям. Анимированные эмодзи, выставки и 75 шаблонов на арабском."
+    "en": "Chat respects updated access. Second-company-only accounts stay in Accounting and receive no primary worker workspace.",
+    "ar": "يتحقق الشات من صلاحيات الشركة عند الدخول. يبقى حساب الشركة الثانية فقط ضمن المحاسبة ولا يفتح مساحة عمال الأولى.",
+    "tr": "Sohbet güncel erişimi denetler. Yalnızca ikinci şirket hesapları Muhasebe’de kalır.",
+    "fr": "Le chat respecte les droits d’accès. Les comptes limités à la deuxième société restent dans Comptabilité.",
+    "ru": "Чат учитывает новые права. Пользователи только второй компании работают в приложении учёта."
   }
 }

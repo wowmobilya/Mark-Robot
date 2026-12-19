@@ -19,6 +19,7 @@
     ['finance','accounting'],['payroll','accounting'],['metals','accounting'],['manufacturing','accounting'],['costs','accounting'],['materials','accounting'],['purchasing','accounting'],
     ['assistant','mark'],['server','mark']]);
   function actionApps(action,payload){
+    if(action.startsWith('books.'))return payload?.manageOnly===true?['management','accounting']:['accounting'];
     if(action.startsWith('workerPiecework.'))return [payload?.app];
     if(action==='workerRewards.guide')return ['chat'];
     if(['accounts.purgeEmployee','chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
@@ -287,7 +288,8 @@
     }
     // Only a positive server list can enable a partially scoped cold start.
     const scopeOf=s=>bundledApps.filter(id=>permits(s,id));
-    const copyBlocked=()=>!scopeOf(identity).length||(!identity.allowedApps&&scopeOf(identity).length!==bundledApps.length);
+    const isolatedAccount=()=>['second','none'].includes(identity.currentAccount?.bookAccess);
+    const copyBlocked=()=>isolatedAccount()||!scopeOf(identity).length||(!identity.allowedApps&&scopeOf(identity).length!==bundledApps.length);
     function guardCopy(expected,d,live){
       checkGeneration(expected);
       const latest=rememberedScope();
@@ -874,6 +876,8 @@
           throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
         if(action.startsWith('app.')&&Object.hasOwn(payload||{},'appId')&&payload.appId!==apps[0])
           throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
+        if(isolatedAccount()&&!action.startsWith('books.')&&!['session.snapshot','session.touch','auth.signOut'].includes(action))
+          throw Object.assign(failure(action.endsWith('.catchup')?'RECOVERY_DENIED':'ACCESS_DENIED',403),{local:true});
         const allowed=app=>permits(identity,app);
         if(!apps.every(id=>id==='@business'?businessApps.some(allowed):id==='@files'?bundledApps.some(allowed):allowed(id)))
           throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
@@ -1025,7 +1029,7 @@
       const routes={chat:['chat'],showroom:['companies','products','invoices','gallery','cart','select-client-type'],
         accounting:['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','server-admin']};
       return uuid(account.id)&&!['owner','customer'].includes(account.role)&&Array.isArray(view.allowedApps)&&permits(view,target)&&
-        routes[target].some(route=>copyPolicy?.canRoute?.(account,route)===true);
+        (target==='accounting'&&['second','both'].includes(account.bookAccess)||!['none','second'].includes(account.bookAccess)&&routes[target].some(route=>copyPolicy?.canRoute?.(account,route)===true));
     }
     function emptyLogin(teamOnly=false){
       const element=id=>root.document.getElementById?.('wfAccount'+id);

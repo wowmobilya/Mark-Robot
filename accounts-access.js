@@ -290,12 +290,20 @@
     ['showroom',['companies','products','invoices','gallery','cart','select-client-type']],
     ['accounting',['finance','cashboxes','manufacturing','product-costs','reports','workflows','purchase-planner','payroll','metals','material-library','cost-analysis','server-admin']]
   ]);
+  const separateLedger=a=>a?.bookAccess==='second'||a?.bookAccess==='none';
+  function ledgerLanding(){
+    const a=snapshot().currentAccount;
+    return remoteMode&&surface==='accounting'&&(separateLedger(a)||a?.bookAccess==='both'&&!entryRoutes.get('accounting').some(route=>policy.canRoute(a,route)));
+  }
   function hasEntryRoute(app,account){
+    if(account?.bookAccess==='both'&&app==='accounting')return true;
+    if(separateLedger(account))return app==='accounting'&&account.bookAccess==='second';
     const routes=entryRoutes.get(app);
     return !routes||routes.some(route=>policy.canRoute(account,route));
   }
   function canStartSession(state){
     const account=state.currentAccount;
+    if(remoteMode&&['second','both'].includes(account?.bookAccess)&&surface==='accounting'&&state.authenticated&&appAllowed(surface,state))return true;
     // An employee without any module grants can still reach the restricted
     // dialog. beforeInit waits at that dialog until the server allows entry.
     return !!policy.safeHome(account)||!!(remoteMode&&state.authenticated&&entryRoutes.has(surface)&&
@@ -332,6 +340,7 @@
     return app==='business'?hasBusiness(state):!app||appAllowed(app,state);
   }
   function inScope(state,key){
+    if(separateLedger(state.currentAccount))return false;
     if(!appAllowed(surface,state))return false;
     if(management&&(key==='@edition:blocked'||/^(?:assistant|server|cad|designer)\./.test(key)))return false;
     if(typeof key!=='string')return true;
@@ -1000,10 +1009,11 @@
     if(management&&['offline','error'].includes(state.connection))needsVerification=true;
     if(management&&state.connection==='online'&&state.authenticated&&root.navigator?.onLine!==false&&state.lastVerifiedAt>lastSnapshot?.lastVerifiedAt)needsVerification=false;
     const previous=lastSnapshot;lastSnapshot=state;refreshFounder(state);
+    if(booted&&!explicitLockPending&&previous?.currentAccount&&state.currentAccount&&separateLedger(previous.currentAccount)!==separateLedger(state.currentAccount)){invalidate();return;}
     if(booted&&state.configured&&!state.currentAccount){if(!explicitLockPending)invalidate();return;}
     if(previous?.currentAccount&&state.currentAccount&&booted&&
       (previous.currentAccount.id!==state.currentAccount.id||remoteMode&&previous.workspaceId!==state.workspaceId)){invalidate();return;}
-    const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.permissions?.join('|'),scopeKey(state)].join(':');
+    const account=state.currentAccount,key=[state.configured,account?.id,account?.sessionVersion,account?.updatedAt,account?.role,account?.bookAccess,account?.permissions?.join('|'),scopeKey(state)].join(':');
     if(booted&&management&&previous?.authenticated&&state.authenticated&&
       appAllowed(surface,state)&&hasBusiness(previous)!==hasBusiness(state)&&!explicitLockPending){invalidate();return;}
     if(booted&&key!==lastUIKey&&!explicitLockPending)checkApp(state);
@@ -1219,9 +1229,9 @@
     const account=assert('invoices.edit');
     return dataPolicy.captureTrustedInvoiceCosts(account,latest,next,products,root.WFCostCore);
   }
-  function projectRead(store,value){const state=snapshot();if(checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');return state.configured?dataPolicy.projectRead(state.currentAccount,store,value):value;}
+  function projectRead(store,value){const state=snapshot();if(separateLedger(state.currentAccount)||checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');return state.configured?dataPolicy.projectRead(state.currentAccount,store,value):value;}
   function projectKeys(store,value){
-    const state=snapshot();if(checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');
+    const state=snapshot();if(separateLedger(state.currentAccount)||checking||resumeChecking||explicitLockPending||!appAllowed(surface,state)||state.configured&&!state.currentAccount)throw new Error('ACCESS_DENIED');
     if(!state.configured||state.currentAccount.role==='owner')return value;
     const keys=Array.isArray(value)?value:[];
     if(store==='settings')return keys.filter(key=>String(key).startsWith('cashbox-entry/')&&can('payments.view'));
@@ -1370,7 +1380,7 @@
   }catch(error){ready=Promise.reject(error);}
   // Keep a rejected initialization visible without turning it into a new owner setup.
   ready.catch(error=>{if(!remoteMode)root.WFCloud?.lockLocalAccess?.();showLogin(error);});
-  root.WFAccountAccess={ready,service,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
+  root.WFAccountAccess={ready,service,ledgerLanding,isRevalidating:()=>resumeChecking,whenRevalidated:()=>resumeVerification||Promise.resolve(),beforeInit,can,canRoute,allow,assert,initialRoute,requestLock,prepareWrites,assertCurrentSession,finalizeWrite,needsInvoiceCosts,captureInvoiceCosts,projectRead,projectKeys,cartKey,actor,recordCommit,requiredForElement,
     appAllowed:app=>appAllowed(app,snapshot()),hasAccounts:()=>snapshot().configured,isRemote:()=>remoteMode,refresh:fresh,syncRecordControls,syncControls:scheduleControls};
   if(earlySurface)root.WFAccountAccess.prepareBusinessEntry=prepareBusinessEntry;
   if(channel)channel.onmessage=()=>fresh().catch(()=>{if(booted)invalidate();});

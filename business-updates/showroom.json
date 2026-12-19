@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.66",
-  "versionCode": 67,
-  "sha256": "7db051b01aa679122d33c13158274b232794c890ed2e95248bed1f675b712aaf",
-  "size": 98047481,
-  "url": "/business-updates/releases/mark-showroom-67.apk",
+  "versionName": "1.0.67",
+  "versionCode": 68,
+  "sha256": "5a90e46f339448b9457ad9b5a9cdc997a42ec16d9e8bb33fb02aa1d867a6a39b",
+  "size": 98066957,
+  "url": "/business-updates/releases/mark-showroom-68.apk",
   "channel": "test",
   "notes": {
-    "en": "Read CNC drawings locally from DXF and enter actual sheets per model. Search fairs, swipe dates and use 75 Arabic tools for quotes and dimensions.",
-    "ar": "عاين مخطط DXF محليًا وسجّل عدد الألواح الفعلي لكل موديل. بحث المعارض وتقويم بالسحب و٧٥ أداة عربية للمقاسات وعروض الأسعار.",
-    "tr": "DXF çizimlerini cihazda inceleyin ve modele göre levha sayısını girin. Fuar arama, kaydırmalı takvim ve 75 Arapça araç.",
-    "fr": "Consultez le DXF en local et saisissez les panneaux utilisés par modèle. Recherche de salons, calendrier tactile et 75 outils en arabe.",
-    "ru": "Локальный просмотр DXF и ввод числа листов по моделям. Поиск выставок, календарь с жестами и 75 инструментов на арабском."
+    "en": "Account changes now keep showroom data and notification history separate from accounts limited to the second company.",
+    "ar": "عزل بيانات المعرض وسجل تنبيهاته عن الحسابات المخصّصة للشركة الثانية عند تبديل الصلاحيات.",
+    "tr": "Yalnızca ikinci şirkete yetkili hesaplar galeri bilgilerine veya bildirim geçmişine erişemez.",
+    "fr": "Les comptes limités à la deuxième société ne voient ni les données ni les alertes du showroom.",
+    "ru": "Данные и уведомления салона скрыты от пользователей с доступом только ко второй компании."
   }
 }

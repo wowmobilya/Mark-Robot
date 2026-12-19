@@ -5,34 +5,51 @@ part of '../mark_business.dart';
 const _installNoticeSignal = r'''(() => {
   if (top !== self || window.__wowNoticeSignal) return;
   let state = '', timer;
-  const signal = (force=false) => {
+  const check=()=>window.flutter_inappwebview?.callHandler('businessCheckNotices').catch(()=>{});
+  const signal = (force=false,booksChanged=false) => {
     const s=window.WFCloud?.getSnapshot?.();
     const next=JSON.stringify([s?.userId,s?.workspaceId,s?.authGeneration,
-      s?.authenticated,s?.allowedApps,s?.connection,document.documentElement.dataset.wfAccountState]);
+      s?.authenticated,s?.allowedApps,s?.connection,s?.currentAccount?.bookAccess,
+      document.documentElement.dataset.wfAccountState,document.documentElement.dataset.wfBooks]);
     if(!force && state===next)return;
     state=next;
     clearTimeout(timer);
-    timer=setTimeout(()=>window.flutter_inappwebview?.callHandler('businessCheckNotices').catch(()=>{}),180);
+    if(booksChanged)check();
+    else timer=setTimeout(check,180);
   };
   window.__wowNoticeSignal=true;
   addEventListener('online',()=>signal(true));
   addEventListener('wf-cloud-session-change',()=>signal());
-  new MutationObserver(()=>signal()).observe(document.documentElement,
-    {attributes:true,attributeFilter:['data-wf-account-state']});
+  new MutationObserver(records=>{
+    const switched=records.some(r=>r.attributeName==='data-wf-books');
+    if(switched){
+      // Discard an unfinished read even on a rapid switch back to the same user.
+      window.__wowNoticeRead?.abort();
+      window.__wowNoticeRead=undefined;
+    }
+    signal(switched,switched);
+  }).observe(document.documentElement,
+    {attributes:true,attributeFilter:['data-wf-account-state','data-wf-books']});
   signal();
 })()''';
 
 const _noticePage = r'''
+if(document.documentElement.dataset.wfBooks!==undefined)return {scope:''};
 const api=window.WFCloud;
 if(top!==self||!api?.getSnapshot)return {retry:true};
-const s=api.getSnapshot();
+const s={...api.getSnapshot()};
 if (!s.authenticated||!s.workspaceId||!s.userId) {
   return s.offlineVerified?{wait:true}:{scope:''};
 }
+if(['second','none'].includes(s.currentAccount?.bookAccess))return {scope:''};
 if(Array.isArray(s.allowedApps)&&!s.allowedApps.includes(app))return {scope:''};
+const read=window.__wowNoticeRead??=new AbortController();
+const inactive=()=>document.documentElement.dataset.wfBooks!==undefined?{scope:''}:
+  read.signal.aborted?{wait:true}:{retry:true};
 const current=()=>{
+  if(read.signal.aborted||document.documentElement.dataset.wfBooks!==undefined)return false;
   const t=api.getSnapshot();
-  return t.authenticated&&t.userId===s.userId&&t.workspaceId===s.workspaceId&&
+  return !['second','none'].includes(t.currentAccount?.bookAccess)&&t.authenticated&&t.userId===s.userId&&t.workspaceId===s.workspaceId&&
     t.authGeneration===s.authGeneration&&t.sessionVersion===s.sessionVersion&&
     !document.hidden&&document.documentElement.dataset.wfAccountState==='ready'&&
     !window.WFAccountAccess?.isRevalidating?.()&&
@@ -42,16 +59,17 @@ if (!current()||!navigator.onLine) return {retry:true};
 const scope=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode([app,s.workspaceId,s.userId].join('/')))),
   x=>x.toString(16).padStart(2,'0')).join('');
-if(!current())return {retry:true};
+if(!current())return inactive();
 window.__wowNoticeCurrent=()=>current()?scope:'';
 if(probe)return {scope};
 if(scope!==expected)return {retry:true};
 try {
   const p=await api.request('app.'+app+'.catchup',{language,after,history:true},
-    {assertAuthorized:()=>{if(!current())throw Error('inactive')}});
-  if(!current())return {retry:true};
+    {signal:read.signal,assertAuthorized:()=>{if(!current())throw Error('inactive')}});
+  if(!current())return inactive();
   return {scope,items:p.items,next:p.next,more:p.more};
 } catch(error) {
+  if(!current())return inactive();
   return error?.code==='RECOVERY_DENIED'||error?.code==='APP_ACCESS_DENIED'?
     {scope:''}:{retry:true};
 }
@@ -88,6 +106,13 @@ class _BusinessAlerts {
       });
       WidgetsBinding.instance.scheduleFrame();
     }
+  }
+
+  Future<void> _checkSheet() async {
+    final route = _sheet;
+    if (route == null) return;
+    final current = await host.evaluate('window.__wowNoticeCurrent?.()');
+    if (_sheet == route && (!_ready || current != _visibleScope)) _close();
   }
 
   Future<bool> _show(
@@ -143,9 +168,10 @@ class _BusinessAlerts {
       ),
       _close,
     );
-    _guard = Timer.periodic(const Duration(seconds: 1), (_) async {
-      final current = await host.evaluate('window.__wowNoticeCurrent?.()');
-      if (_sheet == route && (!valid() || current != scope)) _close();
+    _guard = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_sheet != route) return;
+      if (!valid()) return _close();
+      unawaited(_checkSheet());
     });
     await WidgetsBinding.instance.endOfFrame;
     return valid() && route.isCurrent && _sheet == route;
@@ -160,6 +186,8 @@ class _BusinessAlerts {
 
   void request([int retry = 0]) {
     if (!_ready) return;
+    // Recheck the visible sheet before waiting for the recovery debounce.
+    if (retry == 0 && _sheet != null) unawaited(_checkSheet());
     _timer?.cancel();
     _timer = Timer(
       Duration(

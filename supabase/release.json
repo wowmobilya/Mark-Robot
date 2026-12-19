@@ -110,7 +110,9 @@
     "modules/chat-capacity-767.sql",
     "modules/employee-phone-767.sql",
     "modules/team-entry-status.sql",
-    "modules/employee-purge.sql"
+    "modules/employee-purge.sql",
+    "modules/company-books.sql",
+    "modules/company-book-notifications.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

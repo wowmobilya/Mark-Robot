@@ -82,7 +82,7 @@
   }
   html[data-owner-view=apps] #page-dashboard #mkWork.mk-board {grid-template-columns:minmax(0,1fr);max-width:1020px;align-content:start}
   html[data-owner-view=apps] #page-dashboard #mkWork .mk-brief {grid-column:1/-1;gap:14px}
-  html[data-owner-view=apps] #page-dashboard.active #wfHomeLayout>:not(#mkWork),
+  html[data-owner-view=apps] #page-dashboard.active #wfHomeLayout>:not(#mkWork,.wf-books-launch),
   html[data-owner-view=apps] body:has(#page-dashboard.active) :is(#wowHomeDock,#wfHomeDock),
   html[data-owner-view=apps] #mkWork>.mk-work,
   html[data-owner-view=apps] #mkWork .mk-identity>:not(.mk-workspace-picker),

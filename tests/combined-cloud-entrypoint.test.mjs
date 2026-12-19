@@ -33,7 +33,7 @@ test('the complete repeatable release installs and the production Edge entrypoin
  const base='https://'+release.projectRef+'.supabase.co';
  const env={SUPABASE_URL:base,SUPABASE_SERVICE_ROLE_KEY:'local-fixture-service',WOW_ALLOWED_ORIGINS:release.productionOrigin};
  globalThis.Deno={env:{get:key=>env[key]},serve:handler=>{serve=handler;}};
- const allowed=new Set(['wow_service','wow_device_session','wow_gallery_service','wow_files_service','wow_chat_service','wow_finance_service','wow_operations_service','wow_assistant_service','wow_customer_auth_service','wow_public_share_service','wow_communications_service']);
+ const allowed=new Set(['wow_book_alerts_service','wow_books_service','wow_service','wow_device_session','wow_gallery_service','wow_files_service','wow_chat_service','wow_finance_service','wow_operations_service','wow_assistant_service','wow_customer_auth_service','wow_public_share_service','wow_communications_service']);
  globalThis.fetch=async(url,options)=>{
   calls++;assert.equal(new URL(url).origin,base,'provider fixtures never make an external request');
   const path=new URL(url).pathname;
@@ -51,6 +51,11 @@ test('the complete repeatable release installs and the production Edge entrypoin
   }
   const fn=path.split('/').at(-1);
   try{
+   if(fn==='wow_books_scope'){
+    const b=JSON.parse(options.body);
+    assert.equal(options.headers.authorization,'Bearer local-fixture-service');
+    return Response.json((await db.query('select public.wow_books_scope($1,$2) v',[b.p_user,b.p_session])).rows[0].v);
+   }
    if(fn==='wow_app_require'||fn==='wow_platform_apps'){
     const b=JSON.parse(options.body);
     assert.equal(options.headers.authorization,'Bearer local-fixture-service');
@@ -77,9 +82,23 @@ test('the complete repeatable release installs and the production Edge entrypoin
  let jwt='header.'+Buffer.from(JSON.stringify({session_id:sid})).toString('base64url')+'.signature';
  const call=(action,body={},authenticated=true)=>serve(new Request(base+'/functions/v1/wow-cloud',{method:'POST',headers:{'content-type':'application/json',origin:release.productionOrigin,...(authenticated?{authorization:'Bearer '+jwt}:{})},body:JSON.stringify({action,...body})}));
  assert.equal((await serve(new Request(base+'/functions/v1/wow-cloud/health'))).status,503,'a project without a heartbeat is not ready');
- for(const action of ['gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','assistant.botStatus','assistant.botReply','assistant.botTranscribe','operations.snapshot','offline.ownerGrant','offline.memberGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
+ for(const action of ['books.read','books.grant','books.transfer','gallery.snapshot','chat.rooms','files.list','finance.list','payroll.list','metals.list','assistant.status','assistant.botStatus','assistant.botReply','assistant.botTranscribe','operations.snapshot','offline.ownerGrant','offline.memberGrant','customerAuth.snapshot','gallery.share.status','communications.status','auth.ownerActivationLink']){
   const count=calls;assert.equal((await call(action,{},false)).status,401,action);assert.equal(calls,count,'unauthenticated input never reaches provider services');
  }
+ const blank=await call('books.read',{});assert.equal(blank.status,200);assert.equal((await blank.json()).company,null);
+ await db.query("insert into wow_apps.access(workspace_id,app_id,enabled,blocked_roles,revision,changed_at) values($1,'management',true,'{}',1,now())",[w]);
+ const cmd=randomUUID(),input={commandId:cmd,name:'WOW SEHPA',logo:'',hidden:false,manageOnly:true};
+ const first=await call('books.create',input);assert.equal(first.status,200);
+ const fresh=await first.json();assert.equal(fresh.company.name,input.name);assert.deepEqual(fresh.boxes,[]);assert.deepEqual(fresh.entries,[]);
+ assert.equal((await (await call('books.create',input)).json()).company.id,fresh.company.id);
+ const alerts=await (await call('books.alerts',{})).json();
+ assert.equal(alerts.companyId,fresh.company.id);assert.equal(alerts.unread,1);assert.equal(alerts.items.length,1);
+ assert.equal((await (await call('books.seen',{through:alerts.latest})).json()).unread,0);
+ assert.equal((await (await call('books.mute',{muted:true})).json()).muted,true);
+ assert.equal((await (await call('books.alerts',{after:alerts.latest})).json()).items.length,0);
+ for(const [action,data] of [['books.mute',{muted:'yes'}],['books.seen',{through:1}],['books.badge',{manageOnly:true}],['books.alerts',{companyId:randomUUID()}]])assert.equal((await call(action,data)).status,422);
+ assert.equal((await call('books.read',{workspaceId:randomUUID()})).status,422);
+ assert.equal((await call('books.purchase',{box:randomUUID(),amount:'-5',day:'2026-12-20',commandId:randomUUID()})).status,422);
  for(const [action,body] of [['gallery.snapshot',{}],['chat.init',{}],['files.list',{}],['finance.list',{tab:'boxes'}],['payroll.list',{tab:'resources'}],['metals.list',{tab:'holdings'}],['assistant.status',{}],['operations.check',{}],['customerAuth.snapshot',{}],['gallery.share.status',{}],['communications.status',{}]]){
   const response=await call(action,body),value=await response.json();assert.equal(response.status,200,action+': '+JSON.stringify(value));
   assert.equal(value.ok,true);if(action==='assistant.status')assert.equal(value.provider.configured,false,'absence of provider secrets stays explicit');

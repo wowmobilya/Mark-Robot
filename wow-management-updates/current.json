@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 28,
-  "versionName": "1.0.27",
-  "sha256": "a7560fd4ba33b1a4496b964e44a30bb5d6ad403434c52704a6f52b995939f808",
-  "size": 3735995,
+  "versionCode": 29,
+  "versionName": "1.0.28",
+  "sha256": "c53b9c825d9b1261ef6f04bde61ac31b1a8446f4813bb41021d492b869a75590",
+  "size": 3752379,
   "notes": {
-    "en": "Launch controls fit small phones. Employee access on one page, furniture fair countdowns and 75 Arabic planning tools in WOW Robot.",
-    "ar": "رتّبنا أزرار الفتح للهواتف الصغيرة. إضافة الموظف في صفحة واحدة وعدّاد معارض الأثاث و٧٥ أداة عربية لتخطيط الفريق في واو روبوت.",
-    "tr": "Küçük ekranlara uygun düğmeler. Tek sayfada çalışan ekleme, mobilya fuarı sayacı ve 75 Arapça planlama aracı.",
-    "fr": "Boutons adaptés aux petits écrans, accès employé sur une page, décompte des salons et 75 outils en arabe.",
-    "ru": "Кнопки для небольших экранов, доступ сотрудника на одной странице, отсчёт до выставок и 75 инструментов на арабском."
+    "en": "Open Manage companies to create a blank company, change its logo or name, hide it and set employee access and transfer rights.",
+    "ar": "افتح إدارة الشركات لإنشاء شركة فارغة وتعديل اسمها وشعارها وإخفائها، وحدّد لكل موظف صلاحيات الدخول والتسجيل والحوالات.",
+    "tr": "Şirket yönetiminden boş bir şirket oluşturun. Adı, logoyu, görünürlüğü ve çalışanların kayıt ve transfer yetkilerini yönetin.",
+    "fr": "Créez une société vide. Gérez le nom, le logo, la visibilité et les droits de saisie et de transfert de chacun.",
+    "ru": "Создайте пустую компанию. Настройте название, логотип, видимость и права сотрудников на записи и переводы."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-28.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-29.apk"
 }
