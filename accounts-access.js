@@ -260,12 +260,16 @@
   function snapshot(){return service?.getSnapshot()||lastSnapshot||{configured:true,currentAccount:null,revision:0};}
   const management=root.WFAndroidEdition?.management===true;
   const surface=management?'management':root.WFMarkChatApp?'chat':root.WFBusinessApp||'mark';
+  // Keep the account's independent Chat grant, but never open its page
+  // inside Accounting or Sales, including restored offline routes.
+  const separateChat=surface==='accounting'||surface==='showroom';
   // Standalone apps must not open a design workspace, even for the owner
   // or while restoring a route saved by an older offline installation.
   const mainDesign=surface==='mark';
   const designRoutes=new Set(['cad','mark-designer','mark-designer-collection','smart-studio']);
   const inEdition=route=>{
     const page=String(route).replace(/^#/,'');
+    if(separateChat&&page==='chat')return false;
     if(!mainDesign&&designRoutes.has(page))return false;
     return !management||page!=='chat'&&root.WFBusinessRoutes?.directory(page)===true;
   };
@@ -1033,7 +1037,7 @@
     if(service?.takeApprovalNotice?.())celebrateActivation();
   }
   function initialRoute(requested){
-    const state=snapshot();if(!state.configured)return requested||'dashboard';
+    const state=snapshot();if(!state.configured)return separateChat&&!inEdition(requested)?'dashboard':requested||'dashboard';
     if(canRoute(requested))return requested;
     const preferred=policy.safeHome(state.currentAccount);
     if(canRoute(preferred))return preferred;
@@ -1087,10 +1091,11 @@
     '#wfCartNav,#qblCartFab':'invoices.edit'
   };
   function requiredForElement(element){
-    if(management){
+    if(management||separateChat){
       const route=element.dataset?.page||element.dataset?.wfModuleRoute||element.dataset?.quickRoute||
         element.getAttribute?.('onclick')?.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
-      if(route&&!routeAllowed(snapshot(),route.replace(/^#/,'')))return '@edition:blocked';
+      if(separateChat&&(route==='chat'||route==='#chat'||element.getAttribute?.('href')==='#chat'))return '@route:chat';
+      if(management&&route&&!routeAllowed(snapshot(),route.replace(/^#/,'')))return '@edition:blocked';
     }
     const explicit=element.dataset?.wfPermission;if(explicit)return explicit;
     if(element.id==='headerSettingsBtn'&&!can('settings.view')&&can('@personal:device'))return '@personal:device';
@@ -1140,7 +1145,7 @@
   }
   function syncControls(){
     controlsQueued=false;if(checking||resumeChecking)return;
-    const selectors=[...(management?['[data-wf-module-route]','[data-quick-route]']:[]),'[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
+    const selectors=[...(management||separateChat?['[data-wf-module-route]','[data-quick-route]']:[]),...(separateChat?['a[href="#chat"]']:[]),'[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
     doc.querySelectorAll(selectors).forEach(applyControl);
     for(const group of doc.querySelectorAll('.wf-destination,.wf-destination-row')){
       const trigger=group.querySelector('[data-page]');setPermissionHidden(group,!!trigger?.hasAttribute('data-wf-access-hidden'));

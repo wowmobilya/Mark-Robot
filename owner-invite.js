@@ -97,7 +97,10 @@
     // the data URI and never expose it in an HTTP query or a download URL.
     return 'intent:'+links.app.slice('https:'.length)+'#Intent;scheme=https;package=tr.com.wowfurniture.markrobot;S.browser_fallback_url='+encodeURIComponent(links.web)+';end';
   }
-  if(typeof module==='object'&&module.exports){module.exports={classify,companyLink,parse,invitationLinks,androidIntent};return;}
+  function isTeamInvitation(value){
+    return typeof value==='string'&&/^https:\/\/(?:apps\.wowfurniture\.com\.tr\/team|markrobot\.wowfurniture\.com\.tr\/wow\/team)\/#[a-f0-9]{64}$/.test(value);
+  }
+  if(typeof module==='object'&&module.exports){module.exports={classify,companyLink,parse,invitationLinks,androidIntent,isTeamInvitation};return;}
 
   // Each purpose has a heading, caption, paste label, submit action, explanation and switch action.
   const copy={
@@ -354,7 +357,7 @@
       if(disposed||!details.isConnected||!details.open)return;
       active();endCamera();input.value='';pending=null;message=detected='';
       const invite=raw.trim();
-      if(/^https:\/\/markrobot\.wowfurniture\.com\.tr\/wow\/team\/#[a-f0-9]{64}$/.test(invite)&&
+      if(isTeamInvitation(invite)&&
           (root.WFMarkChatApp===true||['accounting','showroom'].includes(root.WFBusinessApp))&&
           typeof root.WowOwnerLogin?.postMessage==='function'){
         try{root.WowOwnerLogin.postMessage('scan:'+invite);details.open=false;}catch(_){error('invalid');}

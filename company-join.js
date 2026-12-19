@@ -226,14 +226,28 @@
   imageError:['تعذر حفظ الصورة. انسخ الرابط أو حاول ثانية.','Could not save the image. Copy the link or retry.','Resim kaydedilemedi. Bağlantıyı kopyalayın veya yeniden deneyin.','Échec de l’enregistrement. Copiez le lien ou réessayez.','Не удалось сохранить. Скопируйте ссылку или повторите попытку.'],
   ready:['ثبّت التطبيقات المسموحة على هاتف الموظف قبل إنشاء الرمز.','Install the permitted apps on the employee’s phone before creating the code.','Kodu oluşturmadan önce izin verilen uygulamaları çalışanın telefonuna yükleyin.','Installez les applications autorisées sur le téléphone de l’employé avant de créer le code.','Перед созданием кода установите разрешённые приложения на телефон сотрудника.'],
   scan:['امسح الرمز مرة واحدة على هاتف أندرويد الخاص بالموظف.','Scan once with the employee’s Android phone.','Çalışanın Android telefonuyla bir kez tarayın.','Scannez une fois avec le téléphone Android de l’employé.','Один раз отсканируйте код на Android-телефоне сотрудника.'],
+  shared:['رمز واحد للتطبيقات المبيّنة.','One code for the apps shown.','Listelenen uygulamalar için tek kod.','Un seul code pour les applications indiquées.','Один код для указанных приложений.'],
   link:['افتح الرابط على هاتف أندرويد.','Open the link on an Android phone.','Bağlantıyı Android telefonda açın.','Ouvrez le lien sur un téléphone Android.','Откройте ссылку на телефоне Android.'],
   next:['ثم افتح كل تطبيق آخر من القائمة على الهاتف نفسه وأكّد الدخول خلال 10 دقائق.','Then open each remaining app listed here on the same phone and confirm within 10 minutes.','Ardından listedeki diğer uygulamaları aynı telefonda tek tek açıp 10 dakika içinde onaylayın.','Puis ouvrez chaque autre application indiquée sur le même téléphone et confirmez sous 10 minutes.','Затем на том же телефоне откройте остальные приложения из списка и подтвердите вход в каждом в течение 10 минут.'],
   private:['دعوتك خاصة، لا تُعد إرسالها.','Keep this invitation private. Do not forward it.','Davet size özeldir. Başkasına iletmeyin.','Cette invitation est personnelle. Ne la transférez pas.','Это личное приглашение. Не пересылайте его.'],
   apps:['التطبيقات المسموحة','Permitted apps','İzin verilen uygulamalar','Applications autorisées','Разрешённые приложения'],
   AUTH_REQUIRED:['سجّل الدخول مجددًا بحساب المالك.','Sign in again as the owner.','Sahip hesabıyla yeniden giriş yapın.','Reconnectez-vous avec le compte du propriétaire.','Войдите снова как владелец.'],
-  ACCESS_DENIED:['تحقّق من حساب المالك وحالة حساب الموظف وأجهزته.','Check the owner account, employee status and linked devices.','Sahip hesabını, çalışan durumunu ve bağlı cihazları kontrol edin.','Vérifiez le compte du propriétaire, le statut de l’employé et ses appareils.','Проверьте аккаунт владельца, статус сотрудника и привязанные устройства.'],
+  ACCESS_DENIED:['رُفض إصدار الدعوة. أعد فتح حساب الموظف من إدارة الشركة لتحديث بياناته وصلاحياته.','Invitation denied. Reopen the employee details in company management to refresh employee status and permissions.','Davet reddedildi. Durumu ve izinleri yenilemek için şirket yönetiminde çalışanın hesabını yeniden açın.','Invitation refusée. Rouvrez la fiche de l’employé dans la gestion de l’entreprise pour actualiser son statut et ses droits.','В приглашении отказано. Заново откройте карточку сотрудника в управлении компанией, чтобы обновить статус и права.'],
+  OWNER_REQUIRED:['يُصدر مالك الشركة فقط دعوات الموظفين. سجّل الدخول بحساب المالك.','Only the company owner can issue invitations. Sign in as the owner.','Yalnızca şirket sahibi davet oluşturabilir. Sahip hesabıyla giriş yapın.','Seul le propriétaire peut créer une invitation. Connectez-vous avec son compte.','Создать приглашение может только владелец компании. Войдите как владелец.'],
+  SESSION_REVOKED:['انتهت جلسة المالك. سجّل الدخول مجددًا قبل إصدار الدعوة.','The owner session ended. Sign in again before issuing an invitation.','Sahip oturumu sona erdi. Davet oluşturmadan önce tekrar giriş yapın.','La session du propriétaire a pris fin. Reconnectez-vous avant de créer une invitation.','Сеанс владельца завершён. Войдите снова перед созданием приглашения.'],
+  EMPLOYEE_INACTIVE:['حساب الموظف غير نشط. راجع حالته في تفاصيل الحساب قبل إصدار الدعوة.','Employee account inactive. Review its status in account details before issuing an invitation.','Çalışan hesabı etkin değil. Davet oluşturmadan önce hesap durumunu inceleyin.','Compte employé inactif. Vérifiez son statut dans sa fiche avant de créer une invitation.','Аккаунт сотрудника неактивен. Проверьте его статус в карточке перед созданием приглашения.'],
+  EMPLOYEE_EXPIRED:['انتهت صلاحية حساب الموظف. راجع تاريخ الانتهاء في تفاصيل الحساب.','Employee account expired. Check the expiry date in account details.','Çalışan hesabının süresi doldu. Hesap ayrıntılarından bitiş tarihini kontrol edin.','Le compte de l’employé a expiré. Vérifiez la date d’expiration dans sa fiche.','Срок действия аккаунта сотрудника истёк. Проверьте дату окончания в карточке.'],
+  EMPLOYEE_AUTH_UNAVAILABLE:['تعذّر التحقّق من بيانات دخول الموظف. راجع حسابه أو تواصل مع الدعم إن استمر الخطأ.','Employee sign-in could not be verified. Review the account or contact support if this continues.','Çalışanın giriş bilgileri doğrulanamadı. Hesabı inceleyin. Sorun sürerse destekle iletişime geçin.','Impossible de vérifier les identifiants de l’employé. Vérifiez sa fiche. Si le problème persiste, contactez le support.','Не удалось проверить данные входа сотрудника. Проверьте аккаунт. Если ошибка повторится, обратитесь в поддержку.'],
+  MANAGEMENT_APP_REQUIRED:['افتح تطبيق إدارة الشركة بحساب المالك لإصدار الدعوة.','Open the Management app as the owner to create an invitation.','Davet oluşturmak için Yönetim uygulamasını sahip hesabıyla açın.','Ouvrez l’application de gestion avec le compte du propriétaire pour créer une invitation.','Для создания приглашения откройте приложение управления как владелец.'],
   APP_ACCESS_DENIED:['راجع التطبيقات المسموحة للمالك والموظف وصلاحيات دور الموظف.','Check which apps both accounts can access and the employee’s role permissions.','İki hesabın uygulama izinlerini ve çalışanın rolünü kontrol edin.','Vérifiez les applications accessibles aux deux comptes et les droits du rôle de l’employé.','Проверьте доступ обоих аккаунтов к приложениям и права роли сотрудника.'],
-  DEVICE_BLOCKED:['الجهاز محظور. راجع أجهزة الموظف قبل إعادة المحاولة.','Device blocked. Review employee devices before trying again.','Cihaz engelli. Tekrar denemeden önce çalışanın cihazlarını kontrol edin.','Appareil bloqué. Vérifiez les appareils de l’employé avant de réessayer.','Устройство заблокировано. Проверьте устройства сотрудника и повторите попытку.'],
+  DEVICE_BLOCKED:['جهاز المالك محظور. تواصل مع الإدارة لمراجعة الجهاز.','Owner device blocked. Contact an administrator to review this device.','Sahip cihazı engelli. Bu cihazı incelemesi için yöneticiyle iletişime geçin.','Appareil du propriétaire bloqué. Contactez un administrateur pour vérifier cet appareil.','Устройство владельца заблокировано. Обратитесь к администратору для проверки устройства.'],
+  EMPLOYEE_DEVICE_BLOCKED:['جهاز الموظف محظور. اختر «عرض الجهاز المرتبط» من تفاصيل حسابه لمراجعة الحظر.','Employee device blocked. Choose “View linked device” in account details to review the block.','Çalışanın cihazı engelli. Hesap ayrıntılarında “Bağlı cihazı göster” seçeneğiyle engeli inceleyin.','Appareil de l’employé bloqué. Choisissez « Voir l’appareil associé » dans sa fiche pour vérifier le blocage.','Устройство сотрудника заблокировано. Для проверки выберите «Показать устройство» в карточке сотрудника.'],
+  details:['تفاصيل حساب الموظف','Employee account details','Çalışan hesabı ayrıntıları','Fiche de l’employé','Карточка сотрудника'],
+  devices:['أجهزة العاملين','Employee devices','Çalışan cihazları','Appareils des employés','Устройства сотрудников'],
+  checking:['جارٍ التحقّق من جلسة المالك. أعد المحاولة بعد لحظات.','Checking the owner session. Try again in a moment.','Sahip oturumu kontrol ediliyor. Biraz sonra tekrar deneyin.','Vérification de la session du propriétaire. Réessayez dans un instant.','Идёт проверка сеанса владельца. Повторите попытку чуть позже.'],
+  creating:['جارٍ إنشاء الدعوة…','Creating invitation…','Davet oluşturuluyor…','Création de l’invitation…','Создаём приглашение…'],
+  NETWORK:['انقطع الاتصال قبل تأكيد إصدار الدعوة. بعد عودة الاتصال، أنشئ رمزًا جديدًا عند الحاجة.','Connection lost before confirmation. Once online, create a new code only if needed.','Onay alınmadan bağlantı kesildi. Yeniden bağlanınca gerekirse yeni kod oluşturun.','Connexion interrompue avant confirmation. Une fois en ligne, créez un nouveau code si nécessaire.','Связь прервалась до подтверждения. После подключения при необходимости создайте новый код.'],
+  reviewPending:['تعذّر فتح المراجعة. أكمل أي تعديلات مفتوحة ثم أعد المحاولة.','Could not open review. Finish any pending changes and try again.','İnceleme açılamadı. Bekleyen değişiklikleri tamamlayıp tekrar deneyin.','Impossible d’ouvrir la fiche. Terminez les modifications en cours et réessayez.','Не удалось открыть проверку. Завершите текущие изменения и повторите попытку.'],
   DEVICE_SINGLE_ONLY:['هذا الحساب مقيّد بجهاز واحد. راجع سياسة أجهزة الموظف.','This account is limited to one device. Review the employee’s device policy.','Bu hesap tek cihazla sınırlı. Çalışanın cihaz politikasını kontrol edin.','Ce compte est limité à un appareil. Vérifiez la règle d’accès de l’employé.','Для аккаунта разрешено одно устройство. Проверьте правила доступа сотрудника.'],
   DEVICE_LIMIT_REACHED:['بلغت حد الأجهزة. راجع الأجهزة المرتبطة وحد الاشتراك.','Device limit reached. Review linked devices and the plan limit.','Cihaz sınırına ulaşıldı. Bağlı cihazları ve paket sınırını kontrol edin.','Limite atteinte. Vérifiez les appareils associés et la limite de l’abonnement.','Достигнут лимит устройств. Проверьте привязанные устройства и тариф.'],
   SUBSCRIPTION_EXPIRED:['انتهى الاشتراك. راجع اشتراك الشركة قبل إصدار الدعوة.','Subscription expired. Check the company plan before issuing an invitation.','Abonelik sona erdi. Davet oluşturmadan önce şirket aboneliğini kontrol edin.','Abonnement expiré. Vérifiez l’abonnement avant de créer une invitation.','Подписка истекла. Проверьте подписку компании перед выдачей приглашения.'],
@@ -279,7 +293,20 @@
   }
   path.setAttribute('fill','#10272b');path.setAttribute('d',parts.join(''));svg.replaceChildren(path);
  }
- function mountTeamCard({container,client,account,lang,issueNow}){
+ // A card can be remounted while the result is in transit. Keep only an
+ // in-flight key, never a shared QR, token, promise or cached credential.
+ const pendingTeamIssues=new Set();
+ async function loadTeamQr(){
+  let timeout;
+  try{
+   // Start the local encoder alongside verification. A stalled loader must
+   // not prevent copying the already issued invitation.
+   return await Promise.race([root.WFOwnerInvite.loadQrTools(),
+    new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),3000);})]);
+  }catch{return null;}
+  finally{clearTimeout(timeout);}
+ }
+ function mountTeamCard({container,client,account,lang,issueNow,reviewEmployee}){
   const t=teamWords[lang]||teamWords.en,w=words[lang]||words.en;
   const box=node('section'),body=node('div'),feedback=node('p'),issue=btn(t[0],generate);
   const appNames={chat:t[8],showroom:t[9],accounting:t[10]};
@@ -299,10 +326,11 @@
   box.className='wf-team-card';box.dir=lang==='ar'?'rtl':'ltr';box.lang=lang;
   feedback.setAttribute('role','status');body.className='wf-team-body';
   issue.className='wf-team-issue';box.append(body,feedback,issue);container.append(box);
-  let serial=0,timer,unsubscribe;
+  const pendingKey=JSON.stringify([client.getSnapshot().workspaceId,account.id]);
+  let serial=0,timer,unsubscribe,issuing=false;
   const lifecycle=new AbortController();
   function reset(message=''){
-   ++serial;clearTimeout(timer);body.replaceChildren();feedback.textContent=message;issue.hidden=false;issue.disabled=false;
+   ++serial;clearTimeout(timer);body.replaceChildren();feedback.textContent=message;issue.hidden=false;issue.disabled=issuing;
   }
   function dispose(){
    reset();lifecycle.abort();observer.disconnect();unsubscribe?.();box.remove();
@@ -318,29 +346,52 @@
   root.addEventListener('wf-account-access-change',authorized,{signal:lifecycle.signal});
   root.addEventListener('pagehide',dispose,{signal:lifecycle.signal});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset();},{signal:lifecycle.signal});
+  function ready(){
+   if(root.WFAccountAccess?.isRevalidating?.()){reset(help('checking'));return false;}
+   if(root.navigator.onLine===false||client.getSnapshot().offlineVerified){reset((hints[lang]||hints.en)[5]);return false;}
+   return true;
+  }
+  function explain(code){
+   reset(typeof code==='string'&&/^[A-Z_]+$/.test(code)&&Object.hasOwn(teamHelp,code)?help(code):w[27]);
+   const kind=['DEVICE_SINGLE_ONLY','DEVICE_LIMIT_REACHED'].includes(code)?'devices':
+    ['EMPLOYEE_DEVICE_BLOCKED','EMPLOYEE_INACTIVE','EMPLOYEE_EXPIRED','EMPLOYEE_AUTH_UNAVAILABLE','APP_ACCESS_DENIED','ACCESS_DENIED'].includes(code)?'details':null;
+   if(!kind||!reviewEmployee)return;
+   const id=serial;
+   const review=btn(help(kind),e=>{
+    if(!e.isTrusted||doc.hidden||id!==serial||!authorized()||!ready())return;
+    if(!reviewEmployee(kind))feedback.textContent=help('reviewPending');
+   });
+   review.classList.add('wf-team-review');
+   body.append(review);
+  }
   async function generate(event){
-   if((event&&!event.isTrusted)||issue.disabled||issue.hidden||doc.hidden||!authorized()||root.WFAccountAccess?.isRevalidating?.())return;
-   reset();issue.disabled=true;
+   if((event&&!event.isTrusted)||issuing||issue.disabled||issue.hidden||doc.hidden||!authorized()||!ready())return;
+   if(pendingTeamIssues.has(pendingKey)){reset(help('TEAM_BUSY'));return;}
+   pendingTeamIssues.add(pendingKey);issuing=true;
+   reset(help('creating'));issue.setAttribute('aria-busy','true');
    const id=serial,start=Date.now(),mono=performance.now();
    const remaining=()=>120000-Math.max(Date.now()-start,performance.now()-mono);
    function active(){
     if(id!==serial||!authorized())return false;
-    if(doc.hidden||remaining()<=0||root.WFAccountAccess?.isRevalidating?.()){reset(t[6]);return false;}
+    if(doc.hidden||remaining()<=0){reset(t[6]);return false;}
+    if(root.WFAccountAccess?.isRevalidating?.()){reset(help('checking'));return false;}
     return true;
    }
    const gesture=e=>e.isTrusted&&active();
    try{
+    const qrTools=root.ZXingBrowser||loadTeamQr();
     const value=await client.issueTeamPairing(account.id);
     if(!active())return;
     const {tokenHash,companyName,workspaceId,apps}=value;
     if(!/^[a-f0-9]{64}$/.test(tokenHash)||typeof tokenHash!=='string'||workspaceId!==client.getSnapshot().workspaceId||
        typeof companyName!=='string'||!clean(companyName)||!Array.isArray(apps)||!apps.length||new Set(apps).size!==apps.length||
        !apps.every(a=>typeof a==='string'&&Object.hasOwn(appNames,a)))throw Error();
-    const url='https://markrobot.wowfurniture.com.tr/wow/team/#'+tokenHash;
+    const url='https://apps.wowfurniture.com.tr/team/#'+tokenHash;
     const company=clean(companyName),name=clean(account.name),handle='@'+clean(account.username);
-    const steps=apps.length>1?t[1]+' '+help('next'):t[1];
+    const steps=apps.length>1?help('shared')+' '+t[1]+' '+help('next'):t[1];
     const text=['WOW · '+company,name+'  '+handle,apps.map(a=>appNames[a]).join(' · '),help('link')+' '+steps,help('private'),url].join('\n');
-    const heading=node('header'),clock=node('time'),brand=node('strong','WOW'),person=node('div'),tags=node('div');
+    const heading=node('header'),clock=node('time'),brand=node('img'),person=node('div'),tags=node('div');
+    brand.alt='WOW Furniture';brand.src='/assets/wow-furniture-logo.svg';brand.className='wf-team-logo';
     brand.dir='ltr';clock.dir='ltr';clock.setAttribute('role','timer');clock.setAttribute('aria-label',t[11]);
     heading.append(brand,node('bdi',company),clock);
     person.className='wf-team-person';person.append(node('bdi',name),node('bdi',handle));person.lastChild.dir='ltr';
@@ -350,7 +401,7 @@
     }
     const code=node('div');code.className='wf-team-qr';
     try{
-     const z=root.ZXingBrowser||await root.WFOwnerInvite.loadQrTools();
+     const z=root.ZXingBrowser||await qrTools;
      if(!active())return;
      const svg=new z.BrowserQRCodeSvgWriter().write(url,660,660,new Map([[0,'M']]));
      svg.setAttribute('role','img');svg.setAttribute('aria-label',t[2]);styleTeamCode(svg);
@@ -406,7 +457,13 @@
        ctx.drawImage(image,40,40,660,660);
        ctx.fillStyle='#09746e';ctx.fillRect(0,740,740,86);
        ctx.fillStyle='#fff';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-       ctx.fillText('WOW  ·  '+company,370,783,660);
+       if(brand.complete&&brand.naturalWidth){
+        const imprint=node('canvas');imprint.width=156;imprint.height=60;
+        const ink=imprint.getContext('2d');ink.drawImage(brand,0,0,156,60);
+        ink.globalCompositeOperation='source-in';ink.fillStyle='#fff';ink.fillRect(0,0,156,60);
+        ctx.drawImage(imprint,32,753);
+        ctx.fillText(company,458,783,476);
+       }else ctx.fillText(company,370,783,660);
        const type='image/png',file='WOW-Team-QR.png';
        if(root.MarkDeviceFiles?.postMessage){
         const bytes=canvas.toDataURL(type).split(',')[1];
@@ -425,21 +482,25 @@
     }
     actions.append(copy);
     const privacy=node('small',t[7]);privacy.prepend(teamIcon('lock'));
-    body.append(heading,person,tags,code,node('p',help(code.hidden?'link':'scan')+' '+steps),actions,manual,privacy);
-    issue.hidden=true;tick();
+    const guide=node('p');guide.className='wf-team-steps';
+    guide.append(node('span',help(code.hidden?'link':'scan')+' '+t[1]));
+    if(apps.length>1)guide.append(node('span',help('next')));
+    body.append(heading,person,tags,code,guide,actions,manual,privacy);
+    feedback.textContent='';issue.hidden=true;tick();
     if(event)actions.firstChild.focus({preventScroll:true});
    }catch(error){
     if(!active())return;
-    const code=error?.code;
-    if(code==='NETWORK')reset((hints[lang]||hints.en)[5]);
-    else reset(typeof code==='string'&&/^[A-Z_]+$/.test(code)&&Object.hasOwn(teamHelp,code)?help(code):w[27]);
+    explain(error?.code);
+   }finally{
+    pendingTeamIssues.delete(pendingKey);issuing=false;
+    issue.removeAttribute('aria-busy');issue.disabled=false;
    }
   }
   if(issueNow)generate();else feedback.textContent=help('ready');
  }
- function mountPairing({container,client,account,lang,issueNow=false}){
+ function mountPairing({container,client,account,lang,issueNow=false,reviewEmployee}){
   if(root.WFAndroidEdition?.management===true&&account.role!=='owner'&&account.role!=='customer'&&client.issueTeamPairing)
-   return mountTeamCard({container,client,account,lang,issueNow});
+   return mountTeamCard({container,client,account,lang,issueNow,reviewEmployee});
   const labels={
    ar:['إصدار رمز دخول للجهاز','امسح الرمز بكاميرا الجهاز الجديد خلال دقيقتين لتسجيل الدخول باسم','انتهت صلاحية الرمز. أصدر رمزًا جديدًا.'],
    en:['Create device sign-in QR','Scan with the new device camera within two minutes to sign in as','This code expired. Create a new code.'],

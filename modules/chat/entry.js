@@ -2,6 +2,12 @@
 (function(root){
   'use strict';
   const doc=root.document;if(!doc||root.WFChatEntry||root.WFAndroidEdition?.management)return;
+  // Shared accounts and notifications stay connected. Conversations belong
+  // to the standalone app, so do not attach a launcher to either business app.
+  if(['accounting','showroom'].includes(root.WFBusinessApp)){
+    doc.getElementById('wfMarkChatButton')?.remove();
+    return;
+  }
   const languages=['ar','en','tr','fr','ru'],copy={
     title:['مارك شات','Mark Chat','Mark Chat','Mark Chat','Марк Чат'],
     messages:['رسائل جديدة','New messages','Yeni mesajlar','Nouveaux messages','Новые сообщения'],

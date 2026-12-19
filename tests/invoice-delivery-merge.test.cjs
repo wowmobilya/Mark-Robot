@@ -6,9 +6,11 @@ const path = require('node:path');
 const core = require('../invoice-archive-core.js');
 const costing = require('../product-cost-core.js');
 const source = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').replaceAll('\r\n','\n');
-const delivery = source.slice(source.indexOf('let _deliverModalCallback'),source.indexOf("document.addEventListener('DOMContentLoaded'",source.indexOf('function unarchiveInv')));
+const categories = source.slice(source.indexOf('function wfCompanyCategory('),source.indexOf('function wfSelectedCategory('));
+const labels = {en:{t_ext:'External',t_int_whl:'Internal Wholesale',t_int_retail:'Internal Retail'}};
+const delivery = categories+source.slice(source.indexOf('let _deliverModalCallback'),source.indexOf("document.addEventListener('DOMContentLoaded'",source.indexOf('function unarchiveInv')));
 const pos = source.indexOf('const list=[...S.invoices].reverse().filter(inv=>',source.indexOf('function renderInvList'));
-const listFilter = source.slice(pos, source.indexOf('if(!list.length)', pos));
+const listFilter = categories+source.slice(source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList(")),source.indexOf("  S.invoices.forEach(inv=>",source.indexOf("const wfCompanyIndex=",source.indexOf("function renderInvList("))))+source.slice(pos, source.indexOf('if(!list.length)', pos));
 
 function fixture() {
   const id = 'W-170';
@@ -28,7 +30,7 @@ function fixture() {
   const modal=element(),box=element(),confirm=element();
   const nodes={deliverModal:modal,deliverModalBox:box,deliverModalConfirmBtn:confirm};
   const context = {
-    S:state, document:{getElementById:id=>nodes[id]||null},
+    S:state, TR:labels, document:{getElementById:id=>nodes[id]||null},
     showToast:message=>events.push(message), renderInvList:()=>events.push('list'), updateDash:()=>events.push('dashboard'),
     WFInvoiceArchiveCore:core,
     WFCosting:{captureInvoiceCosts:(invoice,at)=>costing.captureInvoiceCosts(invoice,state.products,at)},
@@ -139,7 +141,7 @@ test('repeated delivery preserves original dates and a legacy restore preserves 
 test('legacy invoice list search tolerates missing invoice numbers and numeric customer and invoice labels', () => {
   const list=(rows,search,invTabFilter='all',invClientFilter='',businessMatch=undefined)=>{
     const container={dataset:{}};
-    const context={S:{invoices:rows,invTabFilter,invClientFilter},search,businessMatch,container};
+    const context={TR:labels,S:{companies:[],lang:"en",invoices:rows,invTabFilter,invClientFilter},search,businessMatch,container};
     const ids=Array.from(vm.runInNewContext(listFilter+'list.map(row=>row.id);',context));
     assert.equal(container.dataset.wowMatches,businessMatch?String(ids.length):undefined);
     return ids;

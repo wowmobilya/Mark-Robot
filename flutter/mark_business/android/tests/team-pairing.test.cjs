@@ -47,11 +47,14 @@ test('Actual Android invitation parser and one-shot store under synthetic packag
     public static void main(String[] args) throws Exception {
       Context c=new Context();String t=nonce(),p=nonce();
       check(t.length()==64 && !t.equals(p));
-      check(token(PREFIX+t).equals(t));
-      for(String bad:new String[]{null,PREFIX+"",PREFIX+t+"?",PREFIX+t+"#x",
-          PREFIX.replace("https:","http:")+t,PREFIX.replace(".com.tr",".com.tr.bad.test")+t,
-          PREFIX.replace("/team/","/team/%2e/")+t,PREFIX+"F".repeat(64),PREFIX+"0".repeat(63)}){
-        check(token(bad)==null);
+      for(String prefix:new String[]{"https://apps.wowfurniture.com.tr/team/#","https://markrobot.wowfurniture.com.tr/wow/team/#"}){
+        check(t.equals(token(prefix+t)));
+        for(String bad:new String[]{null,prefix,prefix+t+"?",prefix+t+"#x",prefix.replace("#","?x#")+t,
+            prefix.replace("https:","http:")+t,prefix.replace(".com.tr",".com.tr.bad.test")+t,
+            prefix.replace("/team/","/team/%2e/")+t,prefix+"F".repeat(64),prefix+"0".repeat(63),
+            "https://apps.wowfurniture.com.tr/wow/team/#"+t,"https://markrobot.wowfurniture.com.tr/team/#"+t}){
+          check(token(bad)==null);
+        }
       }
       check(WowOwnerDiscovery.minimum("tr.com.wowfurniture.wowchat")==28);
       check(WowOwnerDiscovery.minimum("tr.com.wowfurniture.markaccounting")==41);

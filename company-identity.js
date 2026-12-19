@@ -306,7 +306,7 @@
     const values = {};
     for (const key of fields[scope] || []) {
       const field = byId(idOf(key));
-      if (field) values[key] = field.value;
+      if (field) values[key] = key==='phone' ? (window.WFTurkeyAddress?.phoneValue(field) ?? field.value) : field.value;
     }
     return values;
   }

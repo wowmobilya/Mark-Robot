@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const common=['dashboard','companies','invoices','payment-management','invoice-archive','products','exchange','settings',
-    'global-search','notifications','chat','communications','files','daily-tasks','prayer-times','weather-day',
+    'global-search','notifications','communications','files','daily-tasks','prayer-times','weather-day',
     'wfAccountStatementNav','wfShowroomCardsNav'];
   const showroom=new Set([...common,'add-company','select-client-type','select-invoice-type','create-invoice','cart','quick-barcode',
     'gallery','gallery-orders','my-orders','gallery-studio','package-labels','print-history']);
@@ -31,6 +31,7 @@
     if(!app)return true;
     const routes=directories.get(app);
     if(!routes)return false;
+    if(!route&&String(id).replace(/^#/,'')==='chat')return false;
     if(!route&&!['wfShowroomCardsNav','wfAccountStatementNav'].includes(id))return true;
     return routes.has(route||id);
   };

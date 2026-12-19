@@ -84,6 +84,8 @@
   const locale = () => locales.includes(operations.locale()) ? operations.locale() : 'en';
   const words = () => copy[locale()];
   const invoices = () => operations.state()?.invoices || [];
+  const categoryLabel = (row,index) => root.wfCategoryLabel?.(root.wfInvoiceCategory?.(row,index),locale());
+  const caption = (row,index) => [row.invNo,row.companyName,categoryLabel(row,index)].filter(Boolean).join(' · ');
   const find = id => invoices().find(row => row?.id != null && String(row.id) === String(id));
   const perPage = 24;
   let filters = {query:'',year:'',month:'',sort:'newest'};
@@ -237,7 +239,7 @@
       const archiving = pending.action === 'archive';
       const title = make('h2','',archiving ? L.askArchive : L.askRestore);
       title.tabIndex = -1;
-      const summary = make('bdi','wf-archive-ref',row ? [row.invNo,row.companyName].filter(Boolean).join(' · ') || L.numberMissing : L.missing);
+      const summary = make('bdi','wf-archive-ref',row ? caption(row) || L.numberMissing : L.missing);
       const details = make('p','',archiving ? L.detailArchive : L.detailRestore);
       const buttons = make('div','wf-archive-actions');
       const confirm = button(busy ? L.saving : archiving ? L.archive : L.restore, confirmChange, true, undefined, 'archives.edit');
@@ -248,8 +250,9 @@
       prompt.append(title,summary,details,buttons);
     } else if (choosing) {
       const active = invoices().filter(row => row?.id != null && !row.archived).slice().reverse();
+      const companies = new Map((operations.state()?.companies||[]).map(c=>[String(c.id),c]));
       if (active.length) {
-        const picker = select([['',L.select], ...active.map((row,i) => [String(i),[row.invNo,row.companyName].filter(Boolean).join(' · ') || L.numberMissing])], '');
+        const picker = select([['',L.select], ...active.map((row,i) => [String(i),caption(row,companies) || L.numberMissing])], '');
         picker.addEventListener('change', () => {
           if (picker.value !== '') requestChange(active[Number(picker.value)].id, 'archive');
         });
@@ -310,7 +313,7 @@
     const element = make('article','wf-archive-card');
     const header = make('header','wf-archive-card-head');
     const identity = make('div','wf-archive-identity');
-    identity.append(make('h3','',row.invNo || L.numberMissing),make('bdi','',row.companyName || L.clientMissing));
+    identity.append(make('h3','',row.invNo || L.numberMissing),make('bdi','',[row.companyName || L.clientMissing,categoryLabel(row)].filter(Boolean).join(' · ')));
     identity.dir = 'auto';
     const amount = core.amounts(row);
     const total = make('div','wf-archive-amount');
@@ -340,7 +343,8 @@
   function renderResults() {
     if (!results) return;
     const L = words();
-    const rows = core.filter(invoices(),filters);
+    const companies = filters.query ? new Map((operations.state()?.companies||[]).map(c=>[String(c.id),c])) : null;
+    const rows = core.filter(invoices(),{...filters,categoryLabel:row=>categoryLabel(row,companies)});
     const totals = core.totals(rows);
     numbers.replaceChildren(metric(L.count,totals.count.toLocaleString(locale(),{numberingSystem:'latn'}),'archive'), metric(L.total,money(totals.usd,'USD'),'cost'));
     status.textContent = L.count + ' · ' + totals.count.toLocaleString(locale(),{numberingSystem:'latn'});

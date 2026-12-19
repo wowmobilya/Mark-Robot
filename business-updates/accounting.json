@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.65",
-  "versionCode": 66,
-  "sha256": "577c294a8142f0f6f55eb0c3d009e445b3cb13314eb0e3a978b58f5466ffc5a8",
-  "size": 93830569,
-  "url": "/business-updates/releases/mark-accounting-66.apk",
+  "versionName": "1.0.66",
+  "versionCode": 67,
+  "sha256": "524e2e6f02714df8cc19f3a0f87bff362f7ad8a6b17cd9779e52e5812bc2588f",
+  "size": 96866789,
+  "url": "/business-updates/releases/mark-accounting-67.apk",
   "channel": "test",
   "notes": {
-    "en": "Use saved team statements offline. Rates, earnings, payments and advances sync on reconnect. Conflicts stay available for review.",
-    "ar": "راجع الكشوف المحفوظة دون اتصال. تتزامن الأجور والمستحقات والدفعات والسلف عند عودة الشبكة، وتبقى الحركات المتعارضة للمراجعة.",
-    "tr": "Kayıtlı ekip hesaplarını çevrimdışı açın. Ücretler, hakedişler, ödemeler ve avanslar bağlantı gelince eşitlenir. Çakışmalar incelemeye ayrılır.",
-    "fr": "Consultez les relevés enregistrés hors ligne. Les salaires, versements et avances se synchronisent à la reconnexion. Les conflits restent à vérifier.",
-    "ru": "Открывайте сохранённые выписки без сети. Ставки, начисления, выплаты и авансы синхронизируются после подключения. Конфликты остаются на проверке."
+    "en": "Join with one WOW QR. Ring up separate walk-in sales under one retail account. Pick a city and country code. Chat opens in its own app.",
+    "ar": "ادخل برمز واو واحد. سجّل كل بيعة بفاتورة مستقلة تحت «زبون عابر» للمفرق. اختر المدينة ومفتاح الهاتف، وافتح الشات من تطبيقه.",
+    "tr": "Tek WOW koduyla katılın. Geçici müşteri satışları aynı perakende hesabında ayrı faturalanır. Şehir ve alan kodu seçin. Sohbet kendi uygulamasında.",
+    "fr": "Un code WOW suffit. Facturez chaque vente au client de passage sur le même compte de détail. Choisissez la ville et l’indicatif. Chat dans son application.",
+    "ru": "Один код WOW. Отдельные счета разовых покупателей в одной розничной карточке. Выбор города и кода страны. Чат в отдельном приложении."
   }
 }

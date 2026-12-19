@@ -286,8 +286,65 @@
   const detail = window.WFOperations?.register({
     id:'weather-day',parent:'dashboard',
     title:Object.fromEntries(Object.entries(dayWords).map(([lang,values])=>[lang,values[0]])),
-    onEnter(){drawDay();if(!forecast)refreshWeather();},onLanguage:drawDay
+    onEnter(){drawDay();refreshWeather();},onLanguage:drawDay
   });
+  const places=window.WFTurkeyLocationPicker;
+  const cityButton=document.createElement('button');
+  cityButton.className='wf-weather-city';cityButton.type='button';
+  cityButton.setAttribute('aria-controls','page-weather-day');
+  cityButton.onclick=event=>{
+    event.stopPropagation();
+    window.WFOperations?.open('weather-day');
+    if(detail?.page.classList.contains('active'))detail.title?.focus({preventScroll:true});
+  };
+  let picker,city,weatherOwner,weatherRequest,autoChecked=false;
+  function ownerKey(){
+    const access=window.WFAccountAccess,actor=access?.actor?.();
+    if(['checking','locked'].includes(document.documentElement.dataset.wfAccountState)||access?.hasAccounts?.()&&!actor)return '';
+    return 'wf.weather.city.v1.'+JSON.stringify([window.WFCloud?.getSnapshot?.().workspaceId||'',actor?.id||'']);
+  }
+  function clearCityForecast(){
+    weatherRequest?.abort();weatherRequest=null;loading=failed=false;
+    forecast=null;fetched=retryAfter=0;selectedDate=undefined;
+  }
+  function configureCity(){
+    if(!places||!window.WFTurkeyCities)return;
+    const key=ownerKey();
+    if(key===weatherOwner)return;
+    weatherOwner=key;picker?.cancel();picker?.host.remove();picker=city=null;autoChecked=false;
+    clearCityForecast();
+    if(!key)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem(key));
+      city=places.resolve(saved);autoChecked=!!city&&!saved.auto;
+    }catch{}
+    picker=places.create({initial:city,active:()=>ownerKey()===key&&
+      (detail?.page.classList.contains('active')||dashboard.classList.contains('active')&&activePanel===weatherPanel),
+      onSelect(point,auto){
+        if(ownerKey()!==key)return;
+        autoChecked=true;
+        // Store names, never the device's coordinates. Re-resolve using the
+        // bundled catalog before any weather request, including after reload.
+        try{localStorage.setItem(key,JSON.stringify({province:point.province,district:point.district,auto}));}catch{}
+        if(city?.province===point.province&&city?.district===point.district&&forecast)return;
+        city=point;clearCityForecast();refreshWeather();
+      }});
+  }
+  function updateDayContent(content){
+    if(!picker){detail.body.replaceChildren(content);return;}
+    if(picker.host.parentNode!==detail.body)detail.body.replaceChildren(picker.host);
+    picker.translate();
+    if(picker.host.nextSibling)picker.host.nextSibling.replaceWith(content);
+    else detail.body.append(content);
+  }
+  configureCity();
+  function updateWeatherOwner(){
+    if(!places||weatherOwner===ownerKey())return;
+    configureCity();render();
+    if(detail?.page.classList.contains('active'))refreshWeather();
+    else refreshActiveWeather();
+  }
+  window.addEventListener('wf-account-access-change',updateWeatherOwner);
   const hourWords={
     ar:['التوقعات كل ثلاث ساعات','احتمال الهطول','يبلغ احتمال الهطول ذروته ({p}) خلال الساعة المنتهية عند {t}.','التوقعات بالساعة غير متاحة لهذا اليوم.'],
     tr:['Üç saatlik tahmin','Yağış olasılığı','En yüksek yağış olasılığı saat {t} itibarıyla sona eren bir saat için {p}.','Bu gün için saatlik tahmin yok.'],
@@ -335,7 +392,7 @@
     if(!detail?.page.classList.contains('active'))return;
     const locale=(document.documentElement.lang||'ar').split('-')[0], labels=dayWords[locale]||dayWords.en;
     const [place,,pending,unavailable,,unit]=words[locale]||words.en;
-    if(!forecast){detail.body.textContent=failed?unavailable:pending;return;}
+    if(!forecast){updateDayContent(document.createTextNode(failed?unavailable:pending));return;}
     const daily=forecast.daily,i=Math.max(0,daily.time.indexOf(selectedDate)),date=daily.time[i];
     const format=new Intl.NumberFormat(locale,{numberingSystem:'latn',maximumFractionDigits:1});
     const dateLabel=new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'full',timeZone:'Europe/Istanbul'}).format(dateForDay(date));
@@ -344,7 +401,7 @@
     const create=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
     const panel=create('article');panel.className='wf-weather-detail';
     const heading=create('header'), headingText=create('div');
-    headingText.append(create('small',place),create('h2',dateLabel));
+    headingText.append(create('small',city?places.name(city):place),create('h2',dateLabel));
     heading.append(weatherIcon(type),headingText);
     const description=[conditions.conditions[code],mm?labels[10].replace('{mm}',format.format(mm)+' '+unit):labels[11],failed?conditions.stale:''].filter(Boolean).join(' · ');
     const metrics=create('dl');
@@ -360,14 +417,18 @@
       if(Number.isFinite(+wallTime))metric(labels[index],new Intl.DateTimeFormat(locale,{numberingSystem:'latn',hour:'numeric',minute:'2-digit',timeZone:'UTC'}).format(wallTime));
     }
     panel.append(heading,create('p',description),metrics,hourlySection(create,locale,date,conditions),weatherCredit.cloneNode(true));
-    detail.body.replaceChildren(panel);
+    updateDayContent(panel);
   }
   function render() {
     const locale = (document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
     const [place, , pending, unavailable, brand, unit] = words[locale] || words.en;
     const labels = weatherWords[locale] || weatherWords.en;
     drawDay();
-    weatherTitle.textContent = place;
+    if(picker&&detail){
+      cityButton.textContent=city?places.name(city):place;
+      cityButton.title=cityButton.textContent;
+      if(cityButton.parentElement!==weatherTitle)weatherTitle.replaceChildren(cityButton);
+    }else weatherTitle.textContent = place;
     logoTitle.textContent = window.WFAppIdentity?.current?.()?.name || brand;
     weatherPanel.dataset.weatherState = forecast ? 'ready' : failed ? 'unavailable' : 'loading';
     weatherFoot.hidden = !forecast;
@@ -420,12 +481,27 @@
   }
 
   async function refreshWeather() {
+    configureCity();
+    if(weatherOwner==='')return;
+    if(picker&&!autoChecked){
+      autoChecked=true;
+      const current=picker;
+      await current.auto();
+      if(current!==picker||weatherOwner!==ownerKey())return;
+    }
     const now = Date.now();
     if (loading || now < retryAfter || now - fetched < 20 * 60 * 1000) return;
     loading = true;
     render();
+    const request=weatherRequest=new AbortController();
+    const timeout=setTimeout(()=>request.abort(),8000);
     try {
-      const response = await fetch(endpoint, {signal: AbortSignal.timeout(8000)});
+      const url=new URL(endpoint);
+      if(city){
+        url.searchParams.set('latitude',city.latitude);
+        url.searchParams.set('longitude',city.longitude);
+      }
+      const response = await fetch(url.href, {signal:request.signal});
       if (!response.ok) throw new Error('Weather unavailable');
       const data = await response.json();
       if (!Number.isFinite(data.current?.temperature_2m) || !Array.isArray(data.daily?.time) || data.daily.time.length !== 7 ||
@@ -433,15 +509,17 @@
           !['rain_sum', 'showers_sum'].every(key => Array.isArray(data.daily[key]) && data.daily[key].length === 7 && data.daily[key].every(value=>Number.isFinite(value) && value >= 0))) {
         throw new Error('Incomplete forecast');
       }
+      if(request!==weatherRequest)return;
       forecast = data;
       fetched = Date.now();
       failed = false;
     } catch (_) {
+      if(request!==weatherRequest)return;
       failed = true;
       retryAfter = Date.now() + 5 * 60 * 1000;
     } finally {
-      loading = false;
-      render();
+      clearTimeout(timeout);
+      if(request===weatherRequest){weatherRequest=null;loading=false;render();}
     }
   }
 
@@ -820,6 +898,7 @@
     schedule();
   }).observe(dashboard, {attributes:true, attributeFilter:['class']});
   new MutationObserver(records => {
+    if(records.some(record=>record.attributeName==='data-wf-account-state'))updateWeatherOwner();
     if (records.some(record => record.attributeName === 'lang')) render();
     startEntrance();
     syncMotion();

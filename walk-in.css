@@ -1,0 +1,30 @@
+#wfWalkInStart[hidden],#wfWalkIn[hidden]{display:none!important}
+#wfWalkInStart .ctsc-icon,#wfWalkIn svg{color:var(--accent,var(--primary,#16766a))}
+#wfWalkInStart .ctsc-icon{display:grid;place-items:center}
+#wfWalkInStart .ctsc-title,#wfWalkIn span{white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+#wfWalkIn{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;min-height:44px;margin-top:7px;padding:7px 9px;border-radius:14px;color:var(--text);font:inherit;font-size:.88rem;font-weight:650;background:var(--surface);border:1px solid var(--border);cursor:pointer}
+#wfWalkIn svg{flex:0 0 20px}
+#wfWalkIn[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;background:color-mix(in srgb,currentColor 9%,transparent)}
+#wfWalkIn[aria-pressed=true]::after{content:"✓";font-weight:800}
+#wfWalkIn:focus-visible,#wfWalkInStart:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+html:not([data-wf-motion=reduced]) #wfWalkIn{transition:transform .13s ease-out,background-color .13s}
+html:not([data-wf-motion=reduced]) #wfWalkIn:active{transform:scale(.98)}
+}
+
+/* The category shape and name remain visible without relying on the tint. */
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) .client-type-step-card{--type-hue:var(--wow-text,var(--text));--type-wash:var(--wow-wash,var(--gold-light));text-align:start}
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) [onclick*="internal_retail"]{--type-hue:#09756a;--type-wash:#dff4ed}
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) [onclick*="internal_wholesale"]{--type-hue:#895526;--type-wash:#f7ebdc}
+html body #mainContent #page-select-invoice-type #wfWalkInStart{--type-hue:#126390;--type-wash:#dceffb}
+html[data-theme=dark] body #mainContent :is(#page-select-invoice-type,#page-select-client-type) [onclick*="internal_retail"]{--type-hue:#92e8d8;--type-wash:#193c37}
+html[data-theme=dark] body #mainContent :is(#page-select-invoice-type,#page-select-client-type) [onclick*="internal_wholesale"]{--type-hue:#f7ca91;--type-wash:#463523}
+html[data-theme=dark] body #mainContent #page-select-invoice-type #wfWalkInStart{--type-hue:#a7dbff;--type-wash:#18384d}
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) .client-type-step-card .ctsc-icon{color:var(--type-hue)!important;background:var(--type-wash)!important;flex:none}
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) .ctsc-icon svg{inline-size:27px!important;block-size:27px!important;color:inherit!important;stroke-width:1.85}
+html body #mainContent :is(#page-select-invoice-type,#page-select-client-type) .ctsc-arrow{inline-size:12px;block-size:12px;font-size:0!important;border-block-start:2px solid currentColor;border-inline-end:2px solid currentColor;rotate:45deg;opacity:.68;margin-inline-end:4px}
+html[dir=rtl] body #mainContent :is(#page-select-invoice-type,#page-select-client-type) .ctsc-arrow{rotate:-45deg}
+html body #mainContent .ctsc-body{min-width:0;overflow-wrap:anywhere}
+html body #mainContent :is(#addCoTypeBadge,#invTypeLabel,.co-hdr .badge) .wf-ui-icon{display:inline-flex;vertical-align:middle;margin-inline-end:3px}
+html body #mainContent :is(#addCoTypeBadge,#invTypeLabel,.co-hdr .badge) .wf-ui-icon svg{inline-size:17px;block-size:17px}
+@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) #mainContent .client-type-step-card .ctsc-icon{transition:transform .16s ease-out}html:not([data-wf-motion=reduced]) #mainContent .client-type-step-card:active .ctsc-icon{transform:scale(.92)}}

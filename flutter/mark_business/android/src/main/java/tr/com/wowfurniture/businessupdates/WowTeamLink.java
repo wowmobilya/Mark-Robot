@@ -39,7 +39,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** An approved, short-lived employee invitation. No session or account data crosses packages. */
 public final class WowTeamLink extends ContentProvider {
-    private static final String PREFIX = "https://markrobot.wowfurniture.com.tr/wow/team/#";
+    private static final String PREFIX = "https://apps.wowfurniture.com.tr/team/#";
+    private static final String LEGACY_PREFIX = "https://markrobot.wowfurniture.com.tr/wow/team/#";
     private static final String METHOD = "acceptTeamLink";
     private static final String LOOKUP = "knownTeamPhone";
     private static final String PHONE_READ = "readEmployeePhone", PHONE_CREATE = "createEmployeePhone";
@@ -60,8 +61,10 @@ public final class WowTeamLink extends ContentProvider {
     }
 
     private static String token(String url) {
-        if (url == null || url.length() != PREFIX.length() + 64 || !url.startsWith(PREFIX)) return null;
-        String value = url.substring(PREFIX.length());
+        if (url == null) return null;
+        String prefix = url.startsWith(PREFIX) ? PREFIX : LEGACY_PREFIX;
+        if (url.length() != prefix.length() + 64 || !url.startsWith(prefix)) return null;
+        String value = url.substring(prefix.length());
         return hex(value) ? value : null;
     }
 

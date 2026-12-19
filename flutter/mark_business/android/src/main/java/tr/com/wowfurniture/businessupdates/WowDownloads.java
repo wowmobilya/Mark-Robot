@@ -146,7 +146,7 @@ public final class WowDownloads {
         }
         if (ext.matches("csv|tsv|txt") && mime.matches("text/(plain|csv|tab-separated-values)|application/(octet-stream|vnd.ms-excel)")
                 && !h.contains("\0") && !h.startsWith("MZ") && !h.startsWith("\177ELF") && !h.startsWith("PK\003\004")
-                && !h.contains("/wow/team/#") && !h.contains("#wf-device-pair=") && !h.contains("access_token")
+                && !h.contains("/team/#") && !h.contains("#wf-device-pair=") && !h.contains("access_token")
                 && !h.contains("refresh_token") && !h.contains("tokenHash"))
             return new Item(stem, ext, ext.equals("csv") ? "text/csv" : ext.equals("tsv") ? "text/tab-separated-values" : "text/plain");
         return null;

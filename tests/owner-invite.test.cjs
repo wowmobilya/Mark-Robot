@@ -1,7 +1,19 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parse}=require('../owner-invite');
+const {parse,isTeamInvitation}=require('../owner-invite');
 const {randomUUID,randomBytes}=require('node:crypto');
+test('native team scanner accepts only the two exact HTTPS invitation routes',()=>{
+  const token=randomBytes(32).toString('hex');
+  for(const prefix of ['https://apps.wowfurniture.com.tr/team/#','https://markrobot.wowfurniture.com.tr/wow/team/#']){
+    const link=prefix+token;
+    assert.equal(isTeamInvitation(link),true);
+    for(const invalid of [null,link+'a',link.slice(0,-1),prefix+'F'.repeat(64),link+'#',link+'\n',
+      link.replace('https:','http:'),link.replace('.tr/','.tr.invalid/'),link.replace('.tr/','.tr:443/'),
+      link.replace('/team/','/team/%2e/'),link.replace('#','?app=chat#'),
+      'https://markrobot.wowfurniture.com.tr/team/#'+token,'https://apps.wowfurniture.com.tr/wow/team/#'+token])
+      assert.equal(isTeamInvitation(invalid),false);
+  }
+});
 test('owner scanner only opens canonical WOW owner invitations under the current installation',()=>{
   const base='https://wow.example/Mark-Robot/',id=randomUUID(),hash='#invite='+randomBytes(32).toString('hex');
   const link=base+'platform/?setup='+id+hash;

@@ -142,6 +142,24 @@ html[dir=rtl] #wfPrayer .wf-prayer-progress>span{transform-origin:right center}
 .wf-prayer-place{padding:.7rem .85rem;border:1px solid var(--border);border-radius:13px}
 .wf-prayer-place summary{font-weight:700;cursor:pointer;min-block-size:30px;line-height:30px}
 .wf-prayer-place[open]>*+*{margin-block-start:.7rem}
+.wf-tr-place{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:end;gap:.65rem;min-inline-size:0}
+.wf-tr-place label{display:grid;gap:.3rem;color:var(--text2);font-size:.9rem;min-inline-size:0}
+.wf-tr-place :is(select,button){box-sizing:border-box;min-inline-size:0;inline-size:100%;min-block-size:46px;font:inherit;background:var(--card);color:var(--text);padding:.55rem .65rem;border-radius:var(--ui-control,12px);border:1px solid var(--border);touch-action:manipulation}
+.wf-tr-place [data-wow-city-locate],.wf-tr-place label>span{display:flex;align-items:center;gap:.45rem;font-weight:650}
+.wf-tr-place svg{width:1.18rem;height:1.18rem;flex:none;color:var(--prayer-accent,var(--ui-accent));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wf-tr-place .wf-country-picker-flag{display:none}
+.wf-tr-place [data-wow-city-locate]{justify-content:center;color:var(--prayer-accent,var(--ui-accent));cursor:pointer;background:color-mix(in srgb,currentColor 7%,var(--card))}
+.wf-tr-place :disabled{opacity:.65}
+.wf-tr-place :focus-visible,.wf-weather-city:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}
+.wf-tr-place small{grid-column:1/-1;color:var(--text2);overflow-wrap:anywhere}
+.wf-tr-place small:empty{display:none}
+#page-weather-day .wf-tr-place{max-inline-size:48rem;margin:0 auto .85rem;padding:.8rem;background:var(--card);border:1px solid var(--border);border-radius:16px}
+#wfWeatherTitle .wf-weather-city{padding:0;min-block-size:44px;max-inline-size:100%;text-align:start;color:inherit;background:none;font:inherit;border:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.wf-weather-city::after{content:'⌄';padding-inline-start:.4rem;color:var(--ui-accent)}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) .wf-tr-place button{transition:filter .15s ease}
+ .wf-tr-place button:active{filter:brightness(.92)}
+}
 .wf-prayer-cities,.wf-prayer-settings footer{display:flex;flex-wrap:wrap;gap:.4rem}
 .wf-prayer-cities button,.wf-prayer-settings .wf-prayer-locate,.wf-prayer-listen,.wf-prayer-settings .wf-prayer-listen-now,.wf-prayer-notify{justify-self:start;color:var(--prayer-accent);font-weight:650}
 .wf-prayer-refs small{display:block}

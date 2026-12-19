@@ -7,6 +7,10 @@ const vm = require('node:vm');
 const acorn = require('acorn');
 const walk = require('acorn-walk');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const translationStart = html.indexOf('const TR={');
+const translationEnd = html.indexOf('const t=k=>', translationStart);
+assert.ok(translationStart >= 0 && translationEnd > translationStart, 'locate the five production language tables');
+const TR = vm.runInNewContext(html.slice(translationStart, translationEnd) + '\nTR');
 const functions = new Map();
 for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
   if (!match[1].trim()) continue;
@@ -42,7 +46,7 @@ function fixture(names, state = {}) {
   const nodes = new Map();
   const get = id => {if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
   const words = new Proxy({}, {get:(_,key)=>key==='type_labels'?{}:String(key)});
-  const context = vm.createContext({console, URL, Intl, structuredClone,
+  const context = vm.createContext({console, URL, Intl, structuredClone, TR,
     document:{getElementById:get,querySelectorAll:()=>[],createElement:node},
     S:{lang:'en',companies:[],products:[],invoices:[],payments:[],settings:{},coTabFilter:'all',prTabFilter:'all',invTabFilter:'all',invType:'external',invTier:'A',invCurrency:'USD',usdTry:40,usdEur:.92,...state},
     TYPE_ICONS:{other:'📦'},COUNTRY_NAMES:{},PAY_METHOD_LABELS:{en:{}},RECEIPT_TYPE_LABELS:{en:{}},QBL_TEXTS:{en:words,ar:words},QBL_CART_TEXTS:{en:words,ar:words},DIM_TEXTS:{en:words,ar:words},PR_DIM_LABELS:{en:words},QBL:{pendingQty:1},QBL_CART:{items:[]},PDF_TR:{en:words,ar:words,tr:words,fr:words,ru:words},FURNITURE_COLORS:{en:[]},DESC_DATA:{en:[]},
@@ -56,6 +60,10 @@ function fixture(names, state = {}) {
     event:{stopPropagation(){}},__wfXss:0
   });
   context.window=context;
+  for (const name of ['wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfCategoryName','wfSelectedCategory','onCoSelect']) {
+    assert.ok(functions.has(name), 'missing source function ' + name);
+    vm.runInContext(functions.get(name), context);
+  }
   for (const name of ['wfEsc','wfJsArg','wfImageSource','normalizeImageSrc','wfCompanyLogo','renderSafeImg','wfRecordAttribute','symOf','usdToTry','usdToEur','toDisplayAmt','fmtCurr','wfCollectionText',...names]) {
     if(functions.has(name))vm.runInContext(functions.get(name),context);
   }

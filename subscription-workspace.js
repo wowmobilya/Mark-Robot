@@ -57,10 +57,30 @@
     slow:['طلبات كثيرة. أعد المحاولة لاحقًا.','Too many requests. Please try again later.','Çok fazla istek. Daha sonra tekrar deneyin.','Trop de demandes. Réessayez plus tard.','Слишком много заявок. Повторите позже.'],
     discard:['هل تريد تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?','Kaydedilmemiş değişiklikler silinsin mi?','Abandonner les modifications ?','Отменить несохранённые изменения?']
   };
-  const t=key=>words[key][languages.indexOf(lang())];
+  const teamText={
+    company:['تطبيقات الشركة','Company apps','Şirket uygulamaları','Applications de l’entreprise','Приложения компании'],
+    myApps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
+    thisPhone:['مثبّت على الهاتف','Installed on this phone','Telefonda yüklü','Installées sur ce téléphone','Установлено на телефоне'],
+    installed:['مثبّت','Installed','Yüklü','Installée','Установлено'],
+    phoneMissing:['غير مثبّت','Not installed','Yüklü değil','Non installée','Не установлено'],
+    untrusted:['تعذّر التحقّق من النسخة','Could not verify this copy','Sürüm doğrulanamadı','Version non vérifiée','Не удалось проверить версию'],
+    downloadApp:['تنزيل','Download','İndir','Télécharger','Скачать'],
+    openApp:['فتح','Open','Aç','Ouvrir','Открыть'],
+    checkApps:['التحقق من التطبيقات','Check apps','Uygulamaları denetle','Vérifier les applications','Проверить приложения'],
+    checkFailed:['تعذّر التحقق. اضغط زر التحديث.','Could not check. Tap refresh.','Kontrol edilemedi. Yenileyin.','Échec de vérification. Actualisez.','Ошибка проверки. Обновите список.'],
+    tryAgainApp:['تعذّر الفتح. أعد المحاولة.','Could not open. Try again.','Açılamadı. Tekrar deneyin.','Ouverture impossible. Réessayez.','Не удалось открыть. Повторите попытку.'],
+    setupHelp:['اضغط «تنزيل» ثم ثبّت التطبيق. عند عودتك سيظهر زر «فتح».','Tap Download and install the app. When you return, tap Open.','İndir’e dokunup yükleyin. Dönünce Aç’a dokunun.','Touchez Télécharger et installez l’application. À votre retour, touchez Ouvrir.','Нажмите «Скачать» и установите приложение. Вернувшись, нажмите «Открыть».'],
+    pair:['رمز دخول الموظف','Employee sign-in QR','Çalışan giriş kodu','QR de connexion employé','QR-код сотрудника'],
+    pickEmployee:['اختر الموظف','Choose an employee','Çalışanı seçin','Choisir un employé','Выберите сотрудника'],
+    noStaff:['أضف موظفًا نشطًا أولًا.','Add an active employee first.','Önce etkin bir çalışan ekleyin.','Ajoutez un employé actif.','Сначала добавьте активного сотрудника.'],
+    oneCode:['أنشئ رمز الموظف، ثم اطلب منه مسحه مرة واحدة بهاتفه أو فتح رابط واو.','Create a QR. The employee scans it once on their phone or opens the WOW link.','QR oluşturun. Çalışan kodu bir kez tarar veya WOW bağlantısını açar.','Créez le QR. L’employé le scanne une fois ou ouvre le lien WOW.','Создайте QR-код. Сотрудник сканирует его один раз или открывает ссылку WOW.']
+  };
+  const t=key=>(management&&teamText[key]||words[key])[languages.indexOf(lang())];
   const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(globalThis.WOWChatBrand?.standalone?(lang()==='ar'?'واو روبوت':'WOW Robot'):(lang()==='ar'?'مارك روبوت':'Mark Robot')):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
+    install:'M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3',
+    openApp:'M14 4h6v6m0-6L10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4',
     mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 6 9-6',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
     background:'M7 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3M15 6h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M22 10v4M12 5l-4 7h5l-4 7',
@@ -113,6 +133,7 @@
   let live=null;
   function open(app=surface,showDevices=false){
     const context=session();
+    const companyHome=management&&app===surface&&!showDevices;
     const activated=!management||root.WFAccountAccess.appAllowed(surface);
     // Before activation the owner can only review or request this package.
     const choices=activated?applications:[surface];
@@ -175,10 +196,14 @@
       const accounts=()=>[actor,...(client.getSnapshot().accounts||[]).filter(a=>a.id!==actor.id)]
         .filter(a=>a.status==='active'&&a.role!=='customer'&&(a.role!=='owner'||a.id===actor.id)&&
           (!a.expiresAt||Date.parse(a.expiresAt)>Date.now()));
-      for(const a of accounts())person.add(new Option(a.name+' · @'+a.username,a.id));
-      label.append(node('span','',t('account')),person);
+      if(management)person.add(new Option(t('pickEmployee'),''));
+      for(const a of accounts())if(!management||a.role!=='owner')person.add(new Option(a.name+' · @'+a.username,a.id));
+      label.append(node('span','',t(management?'pickEmployee':'account')),person);
       card.dataset.sensitive='';
-      slot.append(label,node('p','wf-sub-guide',t('guide')),card,warning);
+      const empty=management&&person.options.length===1;
+      person.disabled=empty;
+      slot.append(label,node('p','wf-sub-guide',t(empty?'noStaff':management?'oneCode':'guide')),card,warning);
+      if(empty)slot.append(button('add','add',()=>{leave(false);team('add');}));
       const lifetime=new AbortController();
       function choose(){
         card.replaceChildren();warning.textContent='';
@@ -214,7 +239,8 @@
             throw error;
           }
         }};
-        root.WFCompanyJoin.mountPairing({container:mount,client:pairingClient,account,lang:lang()});
+        root.WFCompanyJoin.mountPairing({container:mount,client:pairingClient,account,lang:lang(),
+          reviewEmployee:kind=>stillSelected()&&reviewInvitation(kind,account.id)});
       }
       person.onchange=choose;choose();
       doc.addEventListener('visibilitychange',()=>{if(doc.hidden)choose();},{signal:lifetime.signal});
@@ -286,13 +312,26 @@
       }
       return ()=>{d.open=false;d.dispatchEvent(new Event('close'));frame.remove();};
     }
-    function team(mode){
+    // Only a deliberate action on the failed invitation can leave its picker.
+    // Push notifications still use reviewDevices and never interrupt a draft.
+    function reviewInvitation(kind,employeeId){
+      if(!section||!valid()||!canManage()||actor.role!=='owner'||!accountDispose||
+         dialog.dataset.team!=='pair'||!['devices','details'].includes(kind)||writing||review||
+         orderMail?.dirty()||orderMail?.saving()||root.WFAccounts.hasUnsavedChanges()||
+         (kind==='devices'&&!root.WFWorkerDevices?.available()))return false;
+      const destination=kind==='devices'?'devices':'users';
+      accountDispose();accountDispose=null;
+      team(destination,employeeId);
+      if(!accountDispose)team('pair');
+      return dialog.dataset.team===destination;
+    }
+    function team(mode,employeeId){
       if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
       orderMail?.pause();
       if(mode==='devices'){
         if(actor.role!=='owner')return;
-        accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t});
-      }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing():root.WFAccounts.mountCompany(slot);
+        accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t,employeeId});
+      }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing():root.WFAccounts.mountCompany(slot,{employeeId});
       if(!accountDispose){feedback.textContent=t('unavailable');return;}
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
@@ -561,6 +600,81 @@
         current:allowed,request:(action,params,guard)=>client.request(action,{...params,workspaceId},{signal:stop.signal,
           assertAuthorized:()=>assertAuthorizedForOwner(()=>allowed()&&!body.hidden&&(!guard||guard()))})});
     }
+    let refreshPhone;
+    function phoneApps(port){
+      const panel=node('div','wf-phone-apps'),rows=new Map(),note=node('p','wf-phone-feedback');
+      const summary=node('div','wf-phone-summary'),count=node('bdi','','—');
+      const logo=node('img','wf-phone-brand'),total=node('div','wf-phone-total'),progress=node('progress');
+      logo.src='/assets/wow-furniture-logo.svg';logo.alt='WOW FURNITURE';
+      logo.width=94;logo.height=44;
+      total.setAttribute('role','status');total.setAttribute('aria-atomic','true');
+      progress.hidden=true;progress.setAttribute('aria-hidden','true');
+      total.append(node('strong','',t('thisPhone')),count,progress);
+      const check=button('checkApps','refresh',e=>{if(e.isTrusted)refreshPhone();},true);
+      note.setAttribute('role','status');count.dir='ltr';
+      summary.append(logo,total,check);panel.append(summary);
+      let responseTimer,pending='',attempts=0;
+      const active=()=>!stop.signal.aborted&&valid()&&!doc.hidden&&!body.hidden&&
+        !panel.parentElement?.hidden&&session()?.actor.role==='owner'&&canManage();
+      function finish(message){
+        clearTimeout(responseTimer);pending='';check.disabled=false;
+        for(const entry of rows.values())entry.action.disabled=!entry.command;
+        note.textContent=message;note.hidden=!message;
+      }
+      function send(command){
+        if(!active()||pending)return;
+        pending=command;check.disabled=true;
+        for(const entry of rows.values())entry.action.disabled=true;
+        responseTimer=setTimeout(()=>{
+          if(command==='status'&&attempts++<1&&active()){pending='';send('status');return;}
+          finish(t(command==='status'?'checkFailed':'tryAgainApp'));
+        },2200);
+        try{port.postMessage(command);}catch{finish(t('checkFailed'));}
+      }
+      for(const id of ['chat','accounting','showroom']){
+        const row=node('div','wf-phone-row'),img=node('img'),info=node('div'),state=node('small','', '…');
+        row.dataset.phoneApp=id;img.alt='';img.src=logos[id];info.append(node('strong','',t(id)),state);
+        const action=node('button','wf-sub-button');action.type='button';action.hidden=true;
+        action.onclick=event=>{
+          const command=rows.get(id).command;
+          if(event.isTrusted&&command&&!action.disabled)send(command+':'+id);
+        };
+        row.append(img,info,action);panel.append(row);rows.set(id,{row,state,action,command:''});
+      }
+      panel.append(note);body.append(panel);
+      const receive=event=>{
+        if(!pending||!active())return;
+        let data;try{data=JSON.parse(event.data);}catch{return;}
+        if(data?.action!=='status'){
+          if(data&&pending===data.action+':'+data.app)finish(data.ok===true?'':t('tryAgainApp'));
+          return;
+        }
+        if(pending!=='status'||!applications.every(id=>['installed','missing','untrusted'].includes(data.apps?.[id])))return;
+        let installed=0,missing=0;
+        for(const [id,entry] of rows){
+          const status=data.apps[id],ready=status==='installed';
+          if(ready)installed++;if(status==='missing')missing++;
+          const name=t(ready?'openApp':'downloadApp');
+          entry.row.dataset.status=status;entry.state.textContent=t(status==='missing'?'phoneMissing':status);
+          entry.command=ready?'open':status==='missing'?'download':'';
+          entry.action.hidden=!entry.command;
+          entry.action.setAttribute('aria-label',name+' · '+t(id));
+          entry.action.replaceChildren(icon(ready?'openApp':'install'),node('span','',name));
+        }
+        count.textContent=installed+' / '+rows.size;
+        progress.max=rows.size;progress.value=installed;progress.hidden=false;
+        finish(missing?t('setupHelp'):'');
+      };
+      port.onmessage=receive;
+      refreshPhone=()=>{
+        if(!active())return;
+        clearTimeout(responseTimer);pending='';attempts=0;send('status');
+      };
+      stop.signal.addEventListener('abort',()=>{
+        clearTimeout(responseTimer);if(port.onmessage===receive)port.onmessage=null;
+      },{once:true});
+      return panel;
+    }
     if(enhanced){
       const mail=body.querySelector('.wf-order-mail');
       if(mail)body.append(mail);
@@ -589,6 +703,7 @@
           if(!active||!active.hidden&&interactive)return;
           for(const item of sections.children)item.hidden=item!==active;
           for(const jump of links.children)jump.setAttribute('aria-pressed',String(jump.getAttribute('aria-controls')===active.id));
+          if(active.dataset.group==='apps')refreshPhone?.();
           if(active.dataset.group==='chat'||active.dataset.group==='team'){
             showStatus?.();
             placeTeamRewards();
@@ -601,13 +716,17 @@
         const place=(key,shortLabel,title,glyph,items)=>{
           const entries=items.filter(item=>item&&item.parentElement===body);
           if(!entries.length)return;
-          const group=node('section','wf-owner-group'),caption=node('h3');
+          const group=node('section','wf-owner-group');
           group.dataset.group=key;
           group.id='wfOwnerGroup-'+key;
-          caption.id=group.id+'-name';
-          caption.append(icon(glyph),node('span','',title));
-          group.setAttribute('aria-labelledby',caption.id);
-          group.append(caption,...entries);
+          if(title){
+            const caption=node('h3');
+            caption.id=group.id+'-name';
+            caption.append(icon(glyph),node('span','',title));
+            group.setAttribute('aria-labelledby',caption.id);
+            group.append(caption);
+          }else group.setAttribute('aria-label',shortLabel);
+          group.append(...entries);
           sections.append(group);
           const jump=node('button');
           jump.type='button';
@@ -619,6 +738,11 @@
           };
           links.append(jump);
         };
+        const port=root.WowManagementAppsPort;
+        if(typeof port?.postMessage==='function'&&canManage()){
+          links.classList.add('wf-with-phone');
+          place('apps',t('myApps'),null,'install',[phoneApps(port)]);
+        }
         const chatGroup=()=>place('chat',t('chat'),t('conversation'),'messages',[alertButton,status,auto]);
         chatGroup();
         if(team){
@@ -628,7 +752,7 @@
         place('plan',t('planLink'),t('accessPlan'),'card',[plan,mail]);
         identity.after(links,sections);
         placeTeamRewards();
-        selectGroup(app==='chat'?'chat':'plan',false);
+        selectGroup(companyHome&&refreshPhone?'apps':app==='chat'?'chat':'plan',false);
       }
     }
     root.WFTurn?.enter?.(dialog);
@@ -636,6 +760,7 @@
     const resume=async()=>{
       if(doc.hidden){orderMail?.pause();clearTimeout(timer);return;}
       await root.WFAccountAccess.whenRevalidated?.();
+      refreshPhone?.();
       if(valid()&&!accountDispose)orderMail?.resume();
       if(valid()&&!writing&&!request&&!review&&!accountDispose)load(!!snapshot);
     };

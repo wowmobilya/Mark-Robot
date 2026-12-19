@@ -135,6 +135,7 @@ for(const app of ['showroom','accounting','chat'])test(app+' accepts a confirmed
   const snapshot=await f.client.ready;
   assert.equal(snapshot.authenticated,true);assert.equal(snapshot.role,'custom');assert.equal(snapshot.workspaceId,workspaceId);
   const call=f.calls[0];assert.equal(call.endpoint,teamEndpoint);assert.equal(call.request.headers.Authorization,undefined);
+  assert.equal(call.request.headers['X-Wow-Team-App'],app);
   assert.deepEqual(call.body,{action:'team.redeem',app,tokenHash:team.tokenHash,phone:team.phone,installationProof:'a'.repeat(64)});
   assert.equal(call.request.redirect,'error');assert.equal(f.local.values().includes(app+'Refresh'),true);
   for(const secret of [team.tokenHash,team.phone])assert.equal(f.local.values().includes(secret),false);
@@ -151,9 +152,23 @@ test('only an authenticated owner can issue a team link, through the dedicated e
   assert.deepEqual(JSON.parse(JSON.stringify(await f.client.issueTeamPairing(other))),{ok:true,...response});
   const call=f.calls.at(-1);
   assert.deepEqual(call.body,{action:'team.issue',accountId:other});assert.equal(call.endpoint,teamEndpoint);
+  assert.equal(call.request.headers['X-Wow-Team-App'],'management');
+  assert.equal(f.calls[0].request.headers['X-Wow-Team-App'],undefined);
   assert.equal(call.request.headers.Authorization,'Bearer managementAccess');
   const staff=fixture('management');staff.identity.currentAccount.role='manager';await staff.login();
   await assert.rejects(staff.client.issueTeamPairing(other));assert.deepEqual(staff.actions(),['auth.signIn']);
+});
+test('a rejected employee does not sign out the owner and a conflicting app cannot issue',async()=>{
+  for(const code of ['EMPLOYEE_DEVICE_BLOCKED','EMPLOYEE_EXPIRED','EMPLOYEE_INACTIVE','EMPLOYEE_AUTH_UNAVAILABLE']){
+    const f=fixture('management',{handle:action=>action==='team.issue'?{error:{code}}:undefined});
+    await f.login();
+    await assert.rejects(f.client.issueTeamPairing(other),{code});
+    assert.equal(f.client.getSnapshot().authenticated,true);
+    assert.deepEqual(f.actions(),['auth.signIn','team.issue']);
+    f.scope.navigator.userAgent+=' WowChatAndroid/1';
+    await assert.rejects(f.client.issueTeamPairing(other),{code:'MANAGEMENT_APP_REQUIRED'});
+    assert.deepEqual(f.actions(),['auth.signIn','team.issue']);
+  }
 });
 test('team login rejects owners, customers, disabled employees, unpermitted apps and missing route grants',async()=>{
   for(const change of [i=>i.currentAccount.role='owner',i=>i.currentAccount.role='customer',i=>i.currentAccount.status='suspended',

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 52,
-  "versionName": "1.0.51",
-  "size": 16269920,
-  "sha256": "b3b15c9e9f3ff9301e6c5feac52cd6a0ad5e782b552c1f2f1a921855958eceed",
+  "versionCode": 53,
+  "versionName": "1.0.52",
+  "size": 17429088,
+  "sha256": "e85306be46417db9d3aa1a4fffe5b1692898cd775a83b9b5a3a19754d7f98109",
   "notes": {
-    "en": "Save production and team payments on this device, even offline. Pending entries sync automatically using the same receipt ID after an interruption.",
-    "ar": "احفظ الإنتاج ودفعات الفريق على الجهاز حتى دون إنترنت. تتزامن الحركات المعلّقة تلقائيًا بنفس رقم الحركة عند استعادة الاتصال.",
-    "tr": "Üretimi ve ekip ödemelerini çevrimdışı kaydedin. Kesintiden sonra bekleyen kayıtlar aynı işlem numarasıyla otomatik eşitlenir.",
-    "fr": "Enregistrez la production et les paiements hors ligne. Les opérations en attente reprennent automatiquement avec le même identifiant.",
-    "ru": "Записывайте выпуск и выплаты бригаде на устройстве без сети. После подключения записи отправляются автоматически с тем же номером операции."
+    "en": "Confirm your WOW invitation in Chat, then open the other permitted apps on this phone within ten minutes.",
+    "ar": "أكّد دعوة واو في الشات، ثم افتح التطبيقات الأخرى المسموحة على الهاتف نفسه خلال عشر دقائق.",
+    "tr": "WOW davetini Sohbet’te onaylayın. Diğer izinli uygulamaları on dakika içinde aynı telefonda açın.",
+    "fr": "Confirmez votre invitation WOW dans le chat, puis ouvrez les autres applications autorisées sur ce téléphone dans les dix minutes.",
+    "ru": "Подтвердите приглашение WOW в чате. В течение десяти минут откройте остальные доступные приложения на этом телефоне."
   }
 }

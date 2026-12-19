@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.61",
-  "versionCode": 62,
-  "sha256": "33237690bac02940647d5734e4951cd1cbbc4bad84e3903f3d3fdd3ebd700ca4",
-  "size": 93812901,
-  "url": "/business-updates/releases/mark-showroom-62.apk",
+  "versionName": "1.0.62",
+  "versionCode": 63,
+  "sha256": "575ff246e40bc2372c8c2f942582247b6705cd14e9f5b0b069f07784e9b4e2cf",
+  "size": 96849121,
+  "url": "/business-updates/releases/mark-showroom-63.apk",
   "channel": "test",
   "notes": {
-    "en": "Prepare models while online, then record production and material use offline. The app sends saved entries when the connection returns.",
-    "ar": "جهّز الموديلات أثناء الاتصال، ثم سجّل الإنتاج واستهلاك المواد دون شبكة. يرسل التطبيق الحركات المحفوظة عند عودة الاتصال.",
-    "tr": "Modelleri önceden indirin, üretimi ve malzeme tüketimini çevrimdışı kaydedin. Bağlantı geri gelince kayıtlar gönderilir.",
-    "fr": "Préparez les modèles en ligne, puis saisissez la production et les matières utilisées hors ligne. Les données sont envoyées à la reconnexion.",
-    "ru": "Загрузите модели заранее и записывайте выпуск и расход материалов без сети. Приложение отправит данные при подключении."
+    "en": "Use the same WOW invitation. Find customers by category, choose cities in Türkiye or abroad, and invoice a walk-in. Chat stays connected in its own app.",
+    "ar": "استخدم دعوة واو نفسها. ميّز فئة الزبون واختر مدينته في تركيا أو الخارج وسجّل فاتورة «زبون عابر». يبقى الشات متصلًا من تطبيقه.",
+    "tr": "Aynı WOW davetini kullanın. Müşterileri kategoriye göre bulun, yurt içi veya dışı şehir seçin ve geçici müşteriye fatura kesin. Sohbet ayrı uygulamada bağlı kalır.",
+    "fr": "Utilisez la même invitation WOW. Filtrez par catégorie, choisissez une ville en Turquie ou ailleurs et facturez un client de passage. Chat reste connecté dans son application.",
+    "ru": "То же приглашение WOW. Категории клиентов, города Турции и других стран, счета для разовых покупателей. Чат подключён через своё приложение."
   }
 }

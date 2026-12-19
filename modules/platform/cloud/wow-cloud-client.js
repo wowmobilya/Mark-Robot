@@ -183,6 +183,18 @@
       return app&&root.WFBusinessApp===app&&!root.WFMarkChatApp&&/\bAndroidBusiness\/1\b/.test(ua)?app:null;
     };
     const target=nativeTarget(),manualOnly='wf_wow_manual_login_v1:'+JSON.stringify([config.endpoint,target]);
+    // WebView may use its default HTTP User-Agent even though the document
+    // has the app's configured marker. Bind the hint to the trusted top frame.
+    function teamSurface(action,payload){
+      const ua=root.navigator?.userAgent||'';
+      const markers=ua.match(/\b(?:WowManagementAndroid|WowFullAndroid|WowChatAndroid|AndroidBusiness)\//g)||[];
+      if(markers.length!==1)return null;
+      if(action==='team.issue'){
+        return nativePage()&&root.WFAndroidEdition?.management===true&&!root.WFMarkChatApp&&!root.WFBusinessApp&&
+          /\bWowManagementAndroid\/1\b/.test(ua)?'management':null;
+      }
+      return target&&target===payload.app&&nativeTarget()===target?target:null;
+    }
     // The three signed Android apps may identify one phone. Their access and
     // refresh tokens, local stores and passwords never travel through this port.
     let pendingPhone;
@@ -665,6 +677,11 @@
         checkGeneration(sentGeneration);payload={...payload,installationProof:proof};
       }
       const headers={'Content-Type':'application/json',apikey:config.publishableKey};if(token)headers.Authorization='Bearer '+token;
+      if(action==='team.issue'||action==='team.redeem'){
+        const surface=teamSurface(action,payload);
+        if(!surface)throw Object.assign(failure(action==='team.issue'?'MANAGEMENT_APP_REQUIRED':'ACCESS_DENIED',403),{local:true});
+        headers['X-Wow-Team-App']=surface;
+      }
       if(signal?.aborted)throw requestCancelled();
       const controller=typeof root.AbortController==='function'?new root.AbortController():null;
       const abort=()=>controller?.abort(signal.reason);

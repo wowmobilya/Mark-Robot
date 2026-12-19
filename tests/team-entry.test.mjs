@@ -14,9 +14,13 @@ const all=['chat.view','finance.view','gallery.view'];
 test('team invitation through the complete release schema',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
   const manifest=JSON.parse(await read('release.json'));
+  const status='modules/team-entry-status.sql';
   assert.ok(manifest.migrations.includes('modules/team-entry.sql'));
-  for(const file of manifest.migrations.slice(1))await db.exec(await read(file));
-  await db.exec(await read('modules/team-entry.sql'));
+  assert.ok(manifest.migrations.indexOf(status)>manifest.migrations.indexOf('modules/employee-phone-767.sql'));
+  for(const file of manifest.migrations.slice(1)){
+    await db.exec(await read(file));
+    if(file===status)await db.exec(await read(file));
+  }
   const run=async(sql,...params)=>(await db.query(sql,params)).rows[0];
   const team=async(action,data)=>(await run('select public.wow_team_entry($1,$2::jsonb) result',action,JSON.stringify(data))).result;
   const device=async(action,data)=>(await run('select public.wow_device_session($1,$2::jsonb) result',action,JSON.stringify(data))).result;
@@ -135,15 +139,97 @@ test('team invitation through the complete release schema',async t=>{
   await t.test('owner only, same company only, active employees and applicable route grants only',async()=>{
     const foreign=await account('custom',all,elsewhere),customer=await account('customer',['chat.view']);
     const staff=await session(await account());await device('session.open',staff);
-    await assert.rejects(issue(employee,staff),/ACCESS_DENIED/);
-    for(const id of [foreign,customer,owner.userId])await assert.rejects(issue(id),/ACCESS_DENIED/);
+    await assert.rejects(issue(employee,staff),/OWNER_REQUIRED/);
+    await run("update wow_accounts set status='suspended' where id in ($1,$2)",foreign,customer);
+    for(const id of [foreign,customer,owner.userId,uuid()])await assert.rejects(issue(id),/^error: ACCESS_DENIED$/);
     const chatOnly=await account('custom',['chat.view']),noRoutes=await account('custom',[]);
     await assert.rejects(issue(noRoutes),/APP_ACCESS_DENIED/);
     const invite=await issue(chatOnly);assert.deepEqual(invite.apps,['chat']);
     await assert.rejects(team('claim',bind(invite,'accounting')),/ACCESS_DENIED/);
     await run("update wow_accounts set status='suspended' where id=$1",chatOnly);
     await assert.rejects(team('claim',bind(invite)),/ACCESS_DENIED/);
-    await assert.rejects(issue(chatOnly),/ACCESS_DENIED/);
+    await assert.rejects(issue(chatOnly),/EMPLOYEE_INACTIVE/);
+    await run("update wow_accounts set status='active',expires_at=now()-interval '1 second' where id=$1",chatOnly);
+    await assert.rejects(issue(chatOnly),/EMPLOYEE_EXPIRED/);
+    await assert.rejects(team('claim',bind(invite)),/ACCESS_DENIED/);
+    await run("update wow_accounts set expires_at=null where id=$1",chatOnly);
+    await assert.rejects(team('claim',bind(invite)),/ACCESS_DENIED/);
+    assert.deepEqual((await issue(chatOnly)).apps,['chat']);
+  });
+  await t.test('verified Auth spelling is canonical, other identity failures are private to the owner',async()=>{
+    const id=await account();
+    const {email}=await run("update auth.users set email=upper(email) where id=$1 returning email",id);
+    const invite=await issue(id),claim=await team('claim',bind(invite));
+    assert.equal(claim.email,email);assert.equal(claim.userId,id);
+    const open={...bind(invite),claimId:claim.claimId,...await session(id)};
+    for(const change of ["email='other@fixture.invalid'","banned_until=now()+interval '1 day'","deleted_at=now()","is_anonymous=true","email_confirmed_at=null"]){
+      await run('update auth.users set '+change+' where id=$1',id);
+      await assert.rejects(issue(id),/EMPLOYEE_AUTH_UNAVAILABLE/);
+      await assert.rejects(team('claim',bind(invite)),/ACCESS_DENIED/);
+      await assert.rejects(team('open',open),/ACCESS_DENIED/);
+      await run('update auth.users set email=$2,banned_until=null,deleted_at=null,is_anonymous=false,email_confirmed_at=now() where id=$1',id,email);
+    }
+    assert.equal((await team('open',open)).identity.currentAccount.id,id);
+  });
+  await t.test('blocked devices require owner action, reissue keeps a single phone and revokes stale grants',async()=>{
+    const id=await account(),employeePhoneHash=hex(),before=await count();
+    const control=(action,extra={})=>run('select public.wow_manage_devices($1,$2,$3,$4::jsonb)',owner.userId,owner.sessionId,
+      'accounts.'+action,JSON.stringify({accountId:id,workspaceId,confirmed:true,...extra}));
+    const initial=await issue(id),first={...await prepare(initial,'chat'),employeePhoneHash};
+    await team('open',first);
+    await team('open',{...await prepare(initial,'accounting'),employeePhoneHash});
+    assert.equal(await count(),before+1);
+    const pending=await prepare(initial,'showroom');
+    await control('deviceStatus',{blocked:true});
+    await assert.rejects(issue(id),/EMPLOYEE_DEVICE_BLOCKED/);
+    await assert.rejects(team('open',pending),/ACCESS_DENIED/);
+    await assert.rejects(control('releaseDevice'),/DEVICE_BLOCKED/);
+    await control('deviceStatus',{blocked:false});
+    await assert.rejects(team('open',pending),/ACCESS_DENIED/);
+    await assert.rejects(device('session.snapshot',first),/SESSION_REVOKED/);
+    const next=await issue(id);
+    await team('open',{...await prepare(next,'chat'),employeePhoneHash});
+    assert.equal(await count(),before+1);
+    await control('releaseDevice');
+    assert.equal(await count(),before);
+    await assert.rejects(team('claim',bind(next,'showroom')),/ACCESS_DENIED/);
+    await team('open',{...await prepare(await issue(id),'chat'),employeePhoneHash:hex()});
+    assert.equal(await count(),before+1);
+  });
+  await t.test('owner deletion retires both QR types, restore needs explicit reactivation and keeps device policy',async()=>{
+    const id=await account(),actor=await session(id),other=await session(await account());
+    await device('session.open',actor);await device('session.open',other);
+    const change=async(action,data={},caller=owner,target=id)=>(await run('select public.wow_service($1,$2::jsonb) result',
+      'accounts.'+action,JSON.stringify({userId:caller.userId,sessionId:caller.sessionId,accountId:target,...data}))).result;
+    const row=()=>run('select status,deleted_at,session_version from public.wow_accounts where id=$1',id);
+    const check=(data,status)=>assert.equal(data.identity.accounts.find(a=>a.id===id)?.status,status);
+    await run("insert into wow_worker_access.policies(account_id,workspace_id,mode) values($1,$2,'approval')",id,workspaceId);
+    const invitation=await issue(id),pending=await prepare(invitation,'chat'),pair=hex();
+    await run("select public.wow_device_pairing('issue',$1::jsonb)",JSON.stringify({...owner,accountId:id,digest:pair}));
+    await assert.rejects(change('restore'),/INVALID_STATUS/);
+    await assert.rejects(change('status',{status:'deleted'},other),/ACCESS_DENIED/);
+    await assert.rejects(change('status',{status:'deleted'},owner,await account('custom',all,elsewhere)),/ACCOUNT_NOT_FOUND/);
+    const deleted=await change('status',{status:'deleted',reason:'Closed'});
+    check(deleted,'deleted');const prior=await row();assert.ok(prior.deleted_at);
+    assert.equal(await run('select 1 from public.wow_pairing_codes where account_id=$1',id),undefined);
+    await assert.rejects(team('open',pending),/ACCESS_DENIED/);
+    await assert.rejects(change('status',{status:'active'}),/INVALID_STATUS/);
+    await assert.rejects(change('restore',{},other),/ACCESS_DENIED/);
+    await assert.rejects(change('restore',{expectedRevision:deleted.identity.revision-1}),/IDENTITY_CONFLICT/);
+    assert.deepEqual(await row(),prior);
+    const restored=await change('restore',{expectedRevision:deleted.identity.revision});
+    check(restored,'suspended');
+    assert.deepEqual(await row(),{status:'suspended',deleted_at:null,session_version:prior.session_version+1});
+    await assert.rejects(change('restore'),/INVALID_STATUS/);
+    await assert.rejects(issue(id),/EMPLOYEE_INACTIVE/);
+    check(await change('status',{status:'active'}),'active');
+    await assert.rejects(team('claim',bind(invitation)),/ACCESS_DENIED/);
+    await assert.rejects(device('session.snapshot',actor),/SESSION_REVOKED/);
+    assert.deepEqual((await issue(id)).apps,apps);
+    assert.deepEqual(await run('select mode,digest from wow_worker_access.policies join public.wow_account_installations using(account_id) where account_id=$1',id),
+      {mode:'approval',digest:actor.installationHash});
+    assert.deepEqual((await db.query("select action from public.wow_audit where actor_id=$1 and target_id=$2 and action like 'accounts.%' order by id",[owner.userId,id])).rows,
+      [{action:'accounts.status'},{action:'accounts.restore'},{action:'accounts.status'}]);
   });
   await t.test('an owner, founder or workspace restriction cannot be bypassed between claim and open',async()=>{
     const req=await prepare(await issue(),'accounting');
@@ -162,7 +248,7 @@ test('team invitation through the complete release schema',async t=>{
     const id=await account(),invite=await issue(id),req=await prepare(invite,'chat');
     await run('update auth.users set email_confirmed_at=null where id=$1',id);
     await assert.rejects(team('open',req),/ACCESS_DENIED/);
-    await assert.rejects(issue(id),/ACCESS_DENIED/);
+    await assert.rejects(issue(id),/EMPLOYEE_AUTH_UNAVAILABLE/);
     await run('update auth.users set email_confirmed_at=now() where id=$1',id);
     await run('update wow_accounts set session_version=session_version+1 where id=$1',owner.userId);
     await run('update wow_sessions set session_version=session_version+1 where session_id=$1',owner.sessionId);

@@ -138,6 +138,24 @@ test('a limited or malformed app policy retires the shared local grant before an
     assert.equal(retired.length,1);assert.equal(reads,0);assert.equal(grant.active(),null);assert.equal(grant.canResumeAfterReload(),false);
   }
 });
+test('Accounting and Showroom omit Chat even if a shared account grants it, keeping communications and other editions intact',()=>{
+  const source=fs.readFileSync(require.resolve('../modules/business-apps/routes.js'),'utf8');
+  for(const app of ['accounting','showroom','chat','mark','management']){
+    const business=['accounting','showroom'].includes(app);
+    const window={WFBusinessApp:business?app:undefined,WFMarkChatApp:app==='chat',WFAndroidEdition:{management:app==='management'},
+      WFAccountAccess:{canRoute:()=>true,appAllowed:()=>true}};
+    vm.runInNewContext(source,{window,URL,URLSearchParams});
+    const routes=window.WFBusinessRoutes;
+    assert.equal(routes.directory('chat'),!business,app);
+    assert.equal(routes.directory('communications'),true,app);
+    assert.equal(routes.initial('chat'),business?'dashboard':'chat',app);
+    if(business){
+      assert.equal(routes.directory(null,'chat'),false);
+      assert.equal(routes.directory('#chat'),false);
+      assert.equal(routes.initial('#chat'),'dashboard');
+    }
+  }
+});
 test('new launch IDs do not inherit the accounting directory and verified workspace wins over the query string',async()=>{
   const source=fs.readFileSync(require.resolve('../modules/business-apps/routes.js'),'utf8');
   const script=fs.readFileSync(require.resolve('../modules/platform/cloud/wow-cloud-client.js'),'utf8');

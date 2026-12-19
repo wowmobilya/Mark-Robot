@@ -11,6 +11,12 @@
   if (!workspace || root.WFAccounts) return root.WFAccounts || null;
   const locales = ['ar', 'en', 'tr', 'fr', 'ru'];
   const copy = {
+    permissionSearch:['ابحث عن قسم','Find a section','Bölüm ara','Rechercher une rubrique','Найти раздел'],
+    grantedOnly:['المسموح فقط','Allowed only','Yalnızca izin verilenler','Autorisés uniquement','Только разрешённые'],
+    noneFound:['لا توجد أقسام مطابقة','No matching sections','Eşleşen bölüm yok','Aucune rubrique correspondante','Разделы не найдены'],
+    permissionStart:['اختر الدور، ثم فعّل «العرض» لفتح القسم واختر ما يستطيع الموظف فعله فيه. تتغيّر صلاحياته عند الحفظ.','Choose a role. Turn on View to open a section, then choose what the employee can do there. Changes apply when you save.','Rol seçin. Bölümü açmak için görüntülemeyi etkinleştirin, sonra işlemleri seçin. Kaydedince uygulanır.','Choisissez un rôle. Activez la lecture pour ouvrir une rubrique, puis choisissez les actions possibles. Enregistrez pour appliquer.','Выберите роль. Включите просмотр раздела и отметьте доступные действия. Изменения вступят в силу после сохранения.'],
+    removeStaff:['حذف الموظف','Remove employee','Çalışanı sil','Retirer l’employé','Удалить сотрудника'],
+    restoreStaff:['استعادة الموظف','Restore employee','Çalışanı geri getir','Rétablir l’employé','Восстановить сотрудника'],
     chatRights:['ما الذي تتيحه الأذونات في واو شات؟','What do these permissions allow in WOW Chat?','Bu izinler WOW Sohbet’te ne sağlar?','Que permettent ces droits dans WOW Chat ?','Что разрешают эти права в WOW Чате?'],
     chatRightsHint:['معاينة لأذونات العرض فقط. يتطلب الاستخدام حسابًا نشطًا وسماحًا بدخول واو شات.','Preview of view permissions only. An active account and access to WOW Chat are also required.','Yalnızca görüntüleme izinlerini gösterir. Etkin hesap ve WOW Sohbet erişimi de gerekir.','Aperçu des droits de lecture. Un compte actif et l’accès à WOW Chat restent nécessaires.','Показаны права на просмотр. Также нужны активная учётная запись и доступ к WOW Чату.'],
     chatInvoices:['تقرير الفواتير','Invoice report','Fatura raporu','Rapport des factures','Отчёт по счетам'],
@@ -445,7 +451,7 @@
       if (selectedId===current()?.id && draft.role==='owner') fields.role.disabled=true;
       grid.append(field('expiresAt','expiry',{type:'date',value:draft.expiresAt,hint:'expiryHint'}),field('note','note',{tag:'textarea',max:1000,value:draft.note}));
       fields.expiresAt.disabled=draft.role==='owner';
-      const permissions=make('section','wf-account-permissions'); permissions.append(label('h3','permissions'),label('p','permissionsHint','wf-account-muted'));
+      const permissions=make('section','wf-account-permissions'); permissions.append(label('h3','permissions'),label('p',companyHost?'permissionStart':'permissionsHint','wf-account-muted'));
       if(companyHost&&current()?.role==='owner'&&find(selectedId)?.role!=='customer'){
         const choice=make('div','wf-account-device-card');
         const keys=['chat.view','products.view','tasks.view'];
@@ -463,7 +469,17 @@
         sync();
       }
       customLabel=label('p','customized','wf-account-customized'); permissions.append(customLabel);
-      permissionGrid=make('div','wf-account-permission-grid'); permissions.append(permissionGrid);
+      permissionGrid=make('div','wf-account-permission-grid');
+      const tools=make('div','wf-account-permission-tools');
+      const search=make('input','fi');search.type='search';search.id='wfPermissionSearch';search.autocomplete='off';
+      const toggle=button('grantedOnly',()=>{
+        toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));
+        filterPermissions();
+      },false,'wfPermissionGranted');
+      toggle.setAttribute('aria-pressed','false');
+      search.addEventListener('input',filterPermissions);
+      search.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+      tools.append(search,toggle);permissions.append(tools,permissionGrid);
       preview=make('section','wf-account-preview'); form.append(permissions,preview);
       fields.role.addEventListener('change',() => {
         draft.role=fields.role.value; draft.permissions=normalize(draft.role,presets(draft.role));
@@ -478,6 +494,19 @@
     editorFooter(bootstrap?'createOwner':addingDevice?'prepareDevice':'save');
   }
   function changed() { if (message && !stale) { message='';error=false;noticeText(); } announce(); }
+  function filterPermissions() {
+    if(!permissionGrid||!draft)return;
+    const search=form.querySelector('#wfPermissionSearch'),toggle=form.querySelector('#wfPermissionGranted');
+    search.placeholder=t('permissionSearch');search.setAttribute('aria-label',search.placeholder);
+    const term=search.value.trim().toLocaleLowerCase(lang()),allowed=toggle.getAttribute('aria-pressed')==='true';
+    let count=0;
+    for(const row of permissionGrid.querySelectorAll('.wf-account-permission-row')){
+      row.hidden=(allowed&&!draft.permissions.includes(row.dataset.section+'.view'))||
+        !row.querySelector('.wf-account-permission-name').textContent.toLocaleLowerCase(lang()).includes(term);
+      if(!row.hidden)count++;
+    }
+    permissionGrid.querySelector('.wf-account-filter-empty').hidden=count!==0;
+  }
   function drawPermissions() {
     if (!permissionGrid || !draft) return;
     permissionGrid.replaceChildren();
@@ -513,6 +542,8 @@
       }
       permissionGrid.append(row);
     }
+    const empty=label('p','noneFound','wf-account-filter-empty wf-account-muted');
+    empty.setAttribute('role','status');permissionGrid.append(empty);filterPermissions();
   }
   // Explain the read permissions checked by the Chat work center. This is a
   // draft projection only. Application restrictions and session checks still apply.
@@ -662,6 +693,13 @@
     const identity=make('div'); const name=make('h3','',account.name);name.dir='auto';identity.append(name,make('bdi','wf-account-username',account.username));
     const controls=make('div','wf-account-detail-buttons');controls.append(button('back',()=>{selectedId=null;view='list';message='';render();announce();}));
     if(account.status!=='deleted')controls.append(button('edit',()=>openEditor(account.id),true,'wfAccountEdit'));
+    const employee=companyHost&&current()?.role==='owner'&&account.id!==current().id&&!['owner','customer'].includes(account.role)&&canDelete();
+    if(employee){
+      const removed=account.status==='deleted';
+      const access=button(removed?'restoreStaff':'removeStaff',()=>ask(removed?'restore':'delete',account.id),false,'wfAccountEmployeeAccess');
+      if(!removed)access.classList.add('wf-account-danger');
+      controls.append(access);
+    }
     head.append(identity,badge(account),controls);panel.append(head);
     const details=make('section','wf-account-details');details.append(label('h3','overview'));
     const facts=make('dl','wf-account-facts');
@@ -718,7 +756,7 @@
     panel.append(sessions);
     const life=make('section','wf-account-lifecycle');life.append(label('h3','lifecycle'));
     const buttons=make('div','wf-account-inline-actions'),self=account.id===current()?.id;
-    if(account.status==='deleted')buttons.append(button('restore',()=>ask('restore',account.id)));
+    if(account.status==='deleted'){if(!employee)buttons.append(button('restore',()=>ask('restore',account.id)));}
     else {
       if(account.status==='active'){
         const suspend=button('suspend',()=>ask('suspend',account.id));suspend.disabled=self;buttons.append(suspend);
@@ -726,11 +764,15 @@
       if(account.status!=='revoked'){
         const revoke=button('revoke',()=>ask('revoke',account.id));revoke.disabled=self;buttons.append(revoke);
       }
-      const remove=button('remove',()=>ask('delete',account.id));remove.classList.add('wf-account-danger');remove.disabled=self||!canDelete();buttons.append(remove);
+      if(!employee){
+        const remove=button('remove',()=>ask('delete',account.id));remove.classList.add('wf-account-danger');remove.disabled=self||!canDelete();buttons.append(remove);
+      }
     }
     life.append(buttons);
     if(self)life.append(label('small','selfProtected','wf-account-muted'));
-    if(confirmation&&!deviceAction(confirmation.kind))life.append(renderConfirmation(account));panel.append(life);
+    if(employee&&['delete','restore'].includes(confirmation?.kind))head.after(renderConfirmation(account));
+    else if(confirmation&&!deviceAction(confirmation.kind))life.append(renderConfirmation(account));
+    if(buttons.children.length||life.querySelector('.wf-account-confirmation'))panel.append(life);
     const activity=make('section','wf-account-activity');activity.append(label('h3','activity'),label('p','activityHint','wf-account-muted'));
     const events=(snapshot.audit||[]).filter(entry=>entry.targetId===account.id||entry.actorId===account.id).slice(-500).reverse();
     const list=make('ol','wf-account-events');
@@ -749,7 +791,12 @@
   }
   const deviceAction=kind=>['device','blockDevice','unblockDevice'].includes(kind);
   const confirmations={blockDevice:['blockDevice','blockDeviceHint'],unblockDevice:['unblockDevice','unblockDeviceHint'],device:['releaseDevice','releaseDeviceHint'],suspend:['suspend','suspendHint','suspended'],reactivate:['reactivate','reactivateHint','active'],revoke:['revoke','revokeHint','revoked'],delete:['remove','deleteHint','deleted'],restore:['restore','restoreHint'],sessions:['endSessions','sessionsHint']};
-  function ask(kind,id) {if(busy)return;confirmation={kind,id};render();document.getElementById('wfAccountConfirm')?.focus({preventScroll:true});announce();}
+  function ask(kind,id) {
+    if(busy)return;confirmation={kind,id};render();
+    const title=document.getElementById('wfAccountConfirmTitle');
+    if(title){title.tabIndex=-1;title.scrollIntoView?.({block:'center'});title.focus({preventScroll:true});}
+    announce();
+  }
   function renderConfirmation(account) {
     const box=make('section','wf-account-confirmation');box.setAttribute('aria-labelledby','wfAccountConfirmTitle');
     const config=confirmations[confirmation.kind];const heading=make('h4','',t(config[0])+' · '+account.name);heading.id='wfAccountConfirmTitle';
@@ -853,14 +900,17 @@
     hasUnsavedChanges:()=>busy||dirty(),
     // Standalone chat cannot navigate to the settings page. Lend the live
     // editor to the company dialog without creating a second account store.
-    mountCompany(host){
+    mountCompany(host,{employeeId}={}){
       const access=root.WFAccountAccess, state=service?.getSnapshot();
       if(!host?.isConnected||companyHost||isOpen()||busy||dirty()||!loaded||
         !state?.authenticated||state.mode!=='remote'||state.currentAccount?.role==='customer'||
         !access?.can('settings.view')||!access.can('accounts.edit')||!canManage())return null;
       const anchor=document.createComment('company accounts');
       panel.before(anchor);companyHost=host;host.append(panel);panel.style.display='block';
-      snapshot=state;query='';statusFilter='current';view='list';render();
+      snapshot=state;query='';statusFilter='current';view='list';
+      const employee=employeeId&&current()?.role==='owner'&&find(employeeId);
+      if(employee&&employee.id!==current().id&&!['owner','customer'].includes(employee.role))openDetails(employee.id);
+      else render();
       return ()=>{
         if(companyHost!==host)return;
         companyHost=null;joinAdmin?.dispose();joinAdmin=null;

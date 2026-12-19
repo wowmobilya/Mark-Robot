@@ -104,12 +104,12 @@
     return statement.day(row?.archivedAt);
   }
 
-  function filter(rows, {query, year, month, sort = 'newest'} = {}) {
+  function filter(rows, {query, year, month, sort = 'newest', categoryLabel} = {}) {
     const search = normalize(query);
     const result = [];
     for (const row of rows || []) {
       if (!row?.archived) continue;
-      if (search && ![row.invNo, row.companyName, row.buyerName].some(field => normalize(field).includes(search))) continue;
+      if (search && ![row.invNo, row.companyName, row.buyerName, categoryLabel?.(row)].some(field => normalize(field).includes(search))) continue;
       const day = archiveDay(row);
       if (year && day?.slice(0, 4) !== String(year)) continue;
       if (month && day?.slice(5, 7) !== String(month).padStart(2, '0')) continue;

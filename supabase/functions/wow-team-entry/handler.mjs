@@ -10,7 +10,9 @@ const isToken=value=>typeof value==='string'&&value.length<=16384&&/^[\w-]+\.[\w
 const digest=async value=>toHex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
 const toHex=bytes=>Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const issuerOnly=new Set(['OWNER_REQUIRED','EMPLOYEE_INACTIVE','EMPLOYEE_EXPIRED','EMPLOYEE_AUTH_UNAVAILABLE','EMPLOYEE_DEVICE_BLOCKED','SESSION_REVOKED','SESSION_EXPIRED','ACCOUNT_UNAVAILABLE']);
 const statuses=new Map([
+  ...Array.from(issuerOnly,code=>[code,403]),['MANAGEMENT_APP_REQUIRED',403],
   ['AUTH_REQUIRED',401],['ACCESS_DENIED',403],['APP_ACCESS_DENIED',403],['DEVICE_BLOCKED',403],
   ['DEVICE_SINGLE_ONLY',403],['SUBSCRIPTION_EXPIRED',403],['DEVICE_LIMIT_REACHED',409],['CONFLICT',409],
   ['TEAM_BUSY',409],['RATE_LIMITED',429],['SERVICE_UNAVAILABLE',503],['INVALID_REQUEST',400],
@@ -54,6 +56,14 @@ function matchingUser(value,claim){
 function nativeRequest(request,app){
   // A surface consistency check only. The UA cannot prove installation identity.
   const ua=request.headers.get('user-agent')||'';
+  const surface=request.headers.get('x-wow-team-app');
+  if(surface!==null&&surface!==app)return false;
+  const markers=ua.match(/\b(?:WowManagementAndroid|WowFullAndroid|WowChatAndroid|AndroidBusiness)\//g)||[];
+  // Some Android WebViews omit the embedder suffix on cross-origin fetches.
+  // Require both the client hint and an Android WebView in this case. Never
+  // override a conflicting marker, or change any Auth or device checks.
+  if(!markers.length)return surface===app&&/\bAndroid\b/.test(ua)&&/\bwv\b/.test(ua)&&/\bChrome\/\d+/.test(ua);
+  if(markers.length!==1)return false;
   const chat=/\bWowChatAndroid\/1\b/.test(ua),business=/\bAndroidBusiness\/1\b/.test(ua);
   if(app==='management')return /\bWowManagementAndroid\/1\b/.test(ua)&&
     !/\b(?:WowChatAndroid|AndroidBusiness|WowFullAndroid)\//.test(ua);
@@ -73,7 +83,7 @@ export function createTeamEntry({url,apikey,serviceKey,fetcher=fetch,sleep=wait}
       requireValue(request.headers.get('origin')===origin,'ORIGIN_DENIED');
       headers['access-control-allow-origin']=origin;
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
-        'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type','access-control-max-age':'600'}});
+        'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-wow-team-app','access-control-max-age':'600'}});
       requireValue(request.method==='POST','METHOD_NOT_ALLOWED');
       const body=await readBody(request),signal=AbortSignal.timeout(9000);
       async function call(path,{data,token,service=false,cleanup=false}={}){
@@ -86,7 +96,15 @@ export function createTeamEntry({url,apikey,serviceKey,fetcher=fetch,sleep=wait}
         const value=await result.json().catch(()=>null);
         if(!result.ok){
           if(result.status===429)throw new Rejection('RATE_LIMITED');
-          if(path==='/rest/v1/rpc/wow_team_entry'&&value?.code==='P0001'&&statuses.has(value.message))throw new Rejection(value.message);
+          if(path==='/rest/v1/rpc/wow_team_entry'){
+            if(value?.code==='P0001'){
+              if(data.p_action!=='issue'&&issuerOnly.has(value.message))throw new Rejection('ACCESS_DENIED');
+              if(statuses.has(value.message))throw new Rejection(value.message);
+              throw new Rejection('ACCESS_DENIED');
+            }
+            // Provider routing and RPC grants are service configuration issues.
+            throw new Rejection('SERVICE_UNAVAILABLE');
+          }
           if(token&&[400,401,403].includes(result.status))throw new Rejection('AUTH_REQUIRED');
           if([400,401,403,404,422].includes(result.status))throw new Rejection('ACCESS_DENIED');
           throw new Rejection('SERVICE_UNAVAILABLE');
@@ -101,7 +119,7 @@ export function createTeamEntry({url,apikey,serviceKey,fetcher=fetch,sleep=wait}
       };
       if(body.action==='team.issue'){
         requireValue(exact(body,['action','accountId'])&&uuid(body.accountId),'INVALID_REQUEST');
-        requireValue(nativeRequest(request,'management'));
+        requireValue(nativeRequest(request,'management'),'MANAGEMENT_APP_REQUIRED');
         const token=/^Bearer ([^\s]+)$/i.exec(request.headers.get('authorization')||'')?.[1];
         const {userId,sessionId}=verifiedClaims(await getUser(token),token);
         requireValue(userId!==body.accountId);

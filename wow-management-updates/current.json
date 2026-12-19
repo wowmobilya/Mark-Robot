@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 23,
-  "versionName": "1.0.22",
-  "sha256": "5b0b843e56338a1a58b4d2c0667b7ecb201950175b417d64eb387a8185c1f997",
+  "versionCode": 24,
+  "versionName": "1.0.23",
+  "sha256": "31707c3d3d00896729fccbd5eb3aeaf2970796b70e0ed50f65efc18d0ecec1e2",
   "size": 3735995,
   "notes": {
-    "en": "Company names and account controls have more room. Subscription and employee actions keep words together, even with larger text.",
-    "ar": "مساحة أوسع لاسم الشركة وأزرار الحساب. تبقى كلمات الاشتراك وإجراءات الموظفين متّصلة عند تكبير النص.",
-    "tr": "Şirket adı ve hesap düğmeleri için daha fazla alan var. Abonelik ve personel işlemlerinde büyük yazılarda bile kelimeler bölünmez.",
-    "fr": "Le nom de l’entreprise et les commandes du compte ont plus de place. Les mots des actions d’abonnement et du personnel restent entiers même avec une police agrandie.",
-    "ru": "Для названия компании и кнопок учётной записи стало больше места. На кнопках подписки и сотрудников слова не разрываются при увеличении шрифта."
+    "en": "Open or install apps from Company apps. Share one WOW invitation, check employee access and find permissions by name.",
+    "ar": "افتح البرامج أو نزّلها من «تطبيقات الشركة». شارك دعوة واو واحدة، وراجع حساب الموظف وأجهزته، وابحث عن الصلاحيات بالاسم.",
+    "tr": "Şirket uygulamalarından açın veya yükleyin. Tek WOW daveti paylaşın, çalışan erişimini denetleyin ve izinleri arayın.",
+    "fr": "Ouvrez ou installez les applications de l’entreprise. Partagez une invitation WOW, vérifiez les accès et recherchez les droits.",
+    "ru": "Открывайте и устанавливайте приложения компании. Делитесь одним приглашением WOW, проверяйте доступ сотрудников и находите разрешения по названию."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-23.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-24.apk"
 }

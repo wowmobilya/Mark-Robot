@@ -8,6 +8,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   page.setDefaultTimeout(4500);
   let requests=0;
   await page.route('**/*',route=>{
+   if(route.request().url()==='https://company.test/assets/wow-furniture-logo.svg')return route.fulfill({path:local('assets/wow-furniture-logo.svg')});
    if(route.request().isNavigationRequest())return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><main class="wf-accounts"></main>'});
    requests++;return route.abort();
   });
@@ -22,11 +23,11 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
    window.state={authenticated:true,workspaceId:crypto.randomUUID(),currentAccount:{id:crypto.randomUUID(),role:'owner',status:'active'},accounts:[member]};
    const tokenHash='ab'.repeat(32);
    window.fixture={workspaceId:state.workspaceId,companyName:'WOW Furniture',tokenHash,apps:['chat','accounting','showroom']};
-   window.expected='https://markrobot.wowfurniture.com.tr/wow/team/#'+tokenHash;
+   window.expected='https://apps.wowfurniture.com.tr/team/#'+tokenHash;
    window.shares=[];window.MarkDeviceFiles={postMessage:data=>shares.push(JSON.parse(data))};
-   window.listeners=new Set();
+   window.listeners=new Set();window.attempts=0;
    const client={getSnapshot:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},
-    async issueTeamPairing(id){if(id!==member.id)throw Error();if(window.rejectCode)throw Object.assign(Error('private details'),{code:window.rejectCode});if(window.slow)await new Promise(r=>window.done=r);return fixture;}};
+    async issueTeamPairing(id){attempts++;if(id!==member.id)throw Error();if(window.rejectCode)throw Object.assign(Error('private details'),{code:window.rejectCode});if(window.slow)await new Promise(r=>window.done=r);return fixture;}};
    window.mount=(lang='ar',issueNow=false)=>{
     main.replaceChildren();document.documentElement.dir=lang==='ar'?'rtl':'ltr';member.name=lang==='ar'?'ليان أحمد':'Layan Ahmed';
     WFCompanyJoin.mountPairing({container:main,client,account:member,lang,issueNow});
@@ -37,6 +38,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   const message=page.locator('.wf-team-card [role=status]');
   assert.match(await message.innerText(),/ثبّت/);
   assert.equal(await code.count(),0);await issue.tap();await code.waitFor();
+  await page.locator('img.wf-team-logo').evaluate(logo=>logo.decode());
   assert(await code.evaluate(async svg=>{
    const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await image.decode();
    const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
@@ -47,7 +49,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   await actions.first().evaluate(b=>b.click());assert.equal(await page.evaluate(()=>shares.length),0);
   await actions.first().tap();
   assert(await page.evaluate(()=>shares.length===1&&shares[0].action==='text'&&[expected,'ليان أحمد','@layan','WOW Furniture','المحاسبة','المعرض','الدردشة'].every(s=>shares[0].text.includes(s))));
-  assert(await page.evaluate(()=>['دقيقتين','الهاتف نفسه','10 دقائق','خاص','أندرويد'].every(s=>shares[0].text.includes(s))&&shares[0].text.endsWith(expected)));
+  assert(await page.evaluate(()=>['رمز واحد','دقيقتين','الهاتف نفسه','10 دقائق','خاص','أندرويد'].every(s=>shares[0].text.includes(s))&&shares[0].text.endsWith(expected)));
   assert.equal(await actions.count(),3);
   const save=actions.nth(1);
   await save.evaluate(b=>b.click());assert.equal(await page.evaluate(()=>shares.length),1);
@@ -98,8 +100,10 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   await page.evaluate(()=>{slow=true;mount('en',true);state.authGeneration=2;listeners.forEach(fn=>fn());slow=false;done();});
   assert.equal(await actions.count(),0);
   const expectedErrors={APP_ACCESS_DENIED:'access',DEVICE_SINGLE_ONLY:'one device',DEVICE_LIMIT_REACHED:'limit',DEVICE_BLOCKED:'blocked',
+   OWNER_REQUIRED:'Only the company owner',SESSION_REVOKED:'owner session ended',EMPLOYEE_DEVICE_BLOCKED:'View linked device',
+   EMPLOYEE_INACTIVE:'inactive',EMPLOYEE_EXPIRED:'expiry date',EMPLOYEE_AUTH_UNAVAILABLE:'verified',MANAGEMENT_APP_REQUIRED:'Management app',
    AUTH_REQUIRED:'owner',ACCESS_DENIED:'employee status',SUBSCRIPTION_EXPIRED:'expired',RATE_LIMITED:'Wait',TEAM_BUSY:'in progress',
-   CONFLICT:'pairing',SERVICE_UNAVAILABLE:'later',NETWORK:'Offline',UNKNOWN:'Check your connection'};
+   CONFLICT:'pairing',SERVICE_UNAVAILABLE:'later',NETWORK:'before confirmation',UNKNOWN:'Check your connection'};
   const errors=await page.evaluate(async list=>{
    const result={};
    for(const code of list){
@@ -113,6 +117,30 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   for(const [code,part] of Object.entries(expectedErrors)){
    assert.ok(errors[code].includes(part),code);assert.ok(!errors[code].includes('private details'));
   }
+  const before=await page.evaluate(()=>{window.WFAccountAccess={isRevalidating:()=>true};mount('en',true);return attempts;});
+  assert.match(await message.innerText(),/Checking the owner session/);
+  await page.evaluate(()=>{delete window.WFAccountAccess;});
+  await page.context().setOffline(true);
+  await issue.tap();assert.match(await message.innerText(),/Offline/);
+  await page.context().setOffline(false);
+  assert.equal(await page.evaluate(()=>attempts),before);
+  await page.evaluate(()=>{slow=true;});
+  await issue.press('Enter');assert.equal(await issue.getAttribute('aria-busy'),'true');
+  assert.equal(await issue.isDisabled(),true);
+  await page.evaluate(()=>{mount('en',true);});
+  assert.match(await message.innerText(),/in progress/);
+  await issue.tap();
+  await page.evaluate(()=>{slow=false;done();});
+  assert.equal(await page.evaluate(()=>attempts),before+1);assert.equal(await code.count(),0);
+  await issue.tap();await code.waitFor();
+  assert.equal(await page.evaluate(()=>attempts),before+2);
+  for(const [width,lang,theme] of [[320,'ar','dark'],[390,'fr','light'],[768,'ru','dark'],[1024,'tr','light'],[1280,'en','dark']]){
+   await page.setViewportSize({width,height:720});
+   await page.evaluate(([lang,theme])=>{document.documentElement.dataset.theme=theme;window.rejectCode='EMPLOYEE_DEVICE_BLOCKED';mount(lang,true);},[lang,theme]);
+   assert.match(await message.innerText(),({ar:/محظور/,fr:/bloqué/,ru:/заблокировано/,tr:/engelli/,en:/blocked/})[lang]);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!document.body.innerText.includes('private details')));
+  }
+  await page.evaluate(()=>{delete window.rejectCode;});
   await page.evaluate(()=>{fixture.apps=['unknown'];mount('en',true);});
   assert.equal(await code.count(),0);
   await page.evaluate(()=>{delete window.MarkDeviceFiles;fixture.apps=['chat'];Object.defineProperty(navigator,'share',{configurable:true,value:async data=>shares.push(data)});mount('en',true);});

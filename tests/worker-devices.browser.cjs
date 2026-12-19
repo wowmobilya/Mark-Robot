@@ -31,9 +31,12 @@ for(const [engine,app,width,lang,role] of [
   page.on('pageerror',error=>errors.push(error.message));
   const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role,name:'Fixture Employee',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
-  const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['mark',app]};
+  const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:management?['management','accounting','chat']:['mark',app]};
   const employee={accountId:'1717cbbb-2922-423a-bdeb-7c3eddfd7c40',name:'Worker',username:'fixture_staff',
     mode:'approval',primaryBound:true,pairedCount:1};
+  const invitations=[],accountOperations=[];
+  if(management)identity.accounts.push({id:employee.accountId,role:'sales',status:'active',sessionVersion:1,
+    name:employee.name,username:employee.username,permissions:['chat.view']});
   const roster=[employee];
   if(['ar','en','tr'].includes(lang))for(let i=1;i<=8;i++)roster.push({...employee,
     accountId:'1717cbbb-2922-423a-bdeb-7c3eddfd7c4'+i,name:i===1?'سَـعيد أحمد':'Worker '+i,
@@ -45,11 +48,25 @@ for(const [engine,app,width,lang,role] of [
     if(u.origin!==origin)return route.abort();
     if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})});
+    if(management&&u.pathname==='/wow-chat-status')
+      return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,members:[]}});
+    if(management&&u.pathname==='/wow-team-entry'){
+      const data=req.postDataJSON();invitations.push(data);
+      assert.equal(req.headers().authorization,'Bearer fixture');
+      assert.deepEqual(data,{action:'team.issue',accountId:employee.accountId});
+      if(invitations.length===3)return route.fulfill({json:{ok:true,workspaceId,companyName:'Fixture',
+        tokenHash:'ab'.repeat(32),apps:['chat','accounting']}});
+      return route.fulfill({status:403,json:{ok:false,error:{code:invitations.length===1?'EMPLOYEE_DEVICE_BLOCKED':'DEVICE_SINGLE_ONLY'}}});
+    }
     if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const data=req.postDataJSON(),{action}=data;
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
       if(action==='sync.pull')return route.fulfill({json:{ok:true,workspaceId,changes:[],cursor:0,hasMore:false}});
+      if(management&&action.startsWith('accounts.')){
+        accountOperations.push(action);
+        return route.fulfill({json:{ok:true,devices:[{accountId:employee.accountId,blocked:true,boundAt:new Date().toISOString()}]}});
+      }
       if(action==='workerDevices.list'){
         reads.push(data);
         assert.equal(req.headers().authorization,'Bearer fixture');
@@ -258,6 +275,74 @@ for(const [engine,app,width,lang,role] of [
     if(management){
       await dialog.waitFor({state:'detached'});
       assert.deepEqual(hiddenReads,[],'A device approval must not fetch unrelated status settings');
+      await page.evaluate(()=>WFSubscriptionWorkspace.open());
+      await dialog.locator('.wf-sub-plan').waitFor({state:'attached'});
+      roster.reverse();
+      await activate(dialog.locator('[aria-controls=wfOwnerGroup-team]'));
+      for(const kind of ['details','devices']){
+        await activate(dialog.locator('[data-command=pair]'));
+        assert.equal(await dialog.locator('.wf-sub-slot .wf-sub-picker select').inputValue(),'');
+        assert.equal(await dialog.locator('.wf-team-issue').count(),0);
+        await dialog.locator('.wf-sub-slot .wf-sub-picker select').selectOption(employee.accountId);
+        await activate(dialog.locator('.wf-team-issue'));
+        const review=dialog.locator('.wf-team-review');
+        await review.waitFor();
+        assert.ok(await review.evaluate(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1));
+        assert.ok(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.match(await dialog.locator('.wf-team-card [role=status]').innerText(),kind==='details'?/محظور/:/واحد/);
+        await review.evaluate(button=>button.click());
+        assert.equal(await dialog.getAttribute('data-team'),'pair');
+        await activate(review);
+        if(kind==='details'){
+          await dialog.locator('#wfAccountViewDevice').waitFor();
+          assert.match(await dialog.locator('.wf-account-detail-head').innerText(),/fixture_staff/);
+          await activate(dialog.locator('#wfAccountEmployeeAccess'));
+          assert.match(await dialog.locator('#wfAccountConfirmTitle').innerText(),new RegExp(employee.name));
+          assert.deepEqual(accountOperations,[]);
+          await activate(dialog.locator('.wf-account-confirmation button:not(#wfAccountConfirm)').first());
+          await activate(dialog.locator('#wfAccountViewDevice'));
+          await dialog.locator('#wfAccountDeviceStatus').waitFor();
+          assert.deepEqual(accountOperations,['accounts.devices']);
+        }else{
+          const picker=dialog.locator('[data-device-worker]');
+          await picker.waitFor();
+          assert.equal(await picker.inputValue(),employee.accountId);
+          const absent=roster.pop();
+          await page.evaluate(()=>WFWorkerDevices.refresh());
+          await page.waitForFunction(()=>document.querySelector('[data-device-worker]')?.value==='');
+          assert.equal(await action('save').count(),0);
+          roster.push(absent);
+        }
+        await activate(dialog.locator('[data-command=back]'));
+      }
+      assert.equal(invitations.length,2);
+      await activate(dialog.locator('[data-command=pair]'));
+      await dialog.locator('.wf-sub-slot .wf-sub-picker select').selectOption(employee.accountId);
+      await activate(dialog.locator('.wf-team-issue'));
+      await dialog.locator('.wf-team-qr svg').waitFor();
+      assert.equal(await dialog.locator('.wf-team-apps span').count(),2);
+      await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.inviteCopy=text;}}}));
+      await activate(dialog.locator('.wf-team-actions button').last());
+      assert.equal(await page.evaluate(()=>window.inviteCopy),'https://apps.wowfurniture.com.tr/team/#'+'ab'.repeat(32));
+      assert.equal(invitations.length,3);
+      await activate(dialog.locator('[data-command=back]'));
+      await activate(dialog.locator('[data-command=add]'));
+      await dialog.locator('#wfAccount-role').selectOption('custom');
+      await activate(dialog.locator('#wfAccountViewApps'));
+      await activate(dialog.locator('#wfPermissionGranted'));
+      const rows=dialog.locator('.wf-account-permission-row:visible');
+      assert.equal(await rows.count(),3);
+      const search=dialog.locator('#wfPermissionSearch');
+      await search.fill('zzzz');
+      assert.equal(await rows.count(),0);
+      await dialog.locator('.wf-account-filter-empty').waitFor();
+      await search.press('Enter');
+      await search.fill('');
+      assert.equal(await rows.count(),3);
+      assert.deepEqual(await dialog.locator('input[data-permission]:checked').evaluateAll(els=>els.map(e=>e.dataset.permission).sort()),['chat.view','products.view','tasks.view']);
+      assert.ok(await dialog.locator('.wf-sub-slot').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      if(process.env.WORKER_PREVIEW)await capture('permissions');
+      assert.equal(writes.length,2,'Invitation review must never approve or change device policy');
       assert.deepEqual(errors,[]);return;
     }
     await dialog.getByText('Fixture',{exact:true}).waitFor();

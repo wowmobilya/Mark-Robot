@@ -20,29 +20,49 @@ part 'src/history_sheet.dart';
 const site = 'markrobot.wowfurniture.com.tr';
 
 // Android's WebView geolocation callback supplies only the origin. Bind it to
-// a real click in the active tools dialog, not merely a script on that origin.
+// a real click in the active tools dialog or on the visible city picker.
 // No account details or coordinates cross the Flutter channel.
 const _locationGuard = r'''(() => {
   if (window !== top || window.__wowLocationTap) return;
-  let button, started, claimed;
-  const valid = b => b && !document.hidden &&
-    document.documentElement.dataset.wfAccountState === 'ready' &&
-    !window.WFAccountAccess?.isRevalidating?.() &&
-    b.closest('dialog#mark-device-panel[open]') && b.getClientRects().length > 0;
+  const citySelector = 'button[data-wow-city-locate]';
+  const toolSelector = 'button[data-device-action="location"]';
+  let button, started, claimed, city, scope;
+  const account = () => {
+    const s = window.WFAccountAccess?.service?.getSnapshot?.();
+    return JSON.stringify([s?.workspaceId, s?.userId, s?.authGeneration]);
+  };
+  const valid = (b, isCity) => {
+    if (!b?.isConnected || document.hidden ||
+        document.documentElement.dataset.wfAccountState !== 'ready' ||
+        window.WFAccountAccess?.isRevalidating?.() || !b.getClientRects().length) return false;
+    if (!isCity) return b.matches(toolSelector) && !!b.closest('dialog#mark-device-panel[open]');
+    if (!b.matches(citySelector) || b.closest('[hidden],[inert]')) return false;
+    const style = getComputedStyle(b);
+    return style.visibility === 'visible' && style.opacity !== '0' &&
+      b.checkVisibility?.({checkOpacity: true, checkVisibilityCSS: true}) !== false;
+  };
   document.addEventListener('click', event => {
-    const b = event.target.closest?.('button[data-device-action="location"]');
-    if (!event.isTrusted || !valid(b) || b.disabled) return;
+    if (!event.isTrusted) return;
+    const b = event.target.closest?.(toolSelector + ',' + citySelector);
+    const isCity = b?.matches(citySelector);
+    if (!valid(b, isCity) || b.disabled) return;
     button = b;
+    city = isCity;
+    scope = city ? account() : null;
     started = performance.now();
     claimed = false;
   }, true);
   document.addEventListener('close', event => {
-    if (event.target.id === 'mark-device-panel') button = null;
+    if (event.target.id === 'mark-device-panel' || event.target.contains?.(button)) button = null;
   }, true);
   Object.defineProperty(window, '__wowLocationTap', {value: (app, finish) => {
-    if (document.documentElement.dataset.markApp !== app || !valid(button) ||
-        !button.disabled || claimed !== finish ||
-        performance.now() - started > (finish ? 20000 : 3000)) return false;
+    if (document.documentElement.dataset.markApp !== app || !valid(button, city) ||
+        !button.disabled || claimed !== finish || (city &&
+          (button.dataset.locationAction !== 'capture' || account() !== scope)) ||
+        performance.now() - started > (finish ? 20000 : 3000)) {
+      button = null;
+      return false;
+    }
     if (finish) button = null;
     else claimed = true;
     return true;

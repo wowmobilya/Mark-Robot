@@ -12,7 +12,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   page.setDefaultTimeout(12000);
   await require('./fixtures/seen-shell-prompts.cjs')(page);
   const actor={id:'49d48a70-2922-423a-bdeb-7c3eddfd7c40',role:'owner',
-    name:'مؤسسة الجيل الجديد للصناعات الخشبية والتصميم الداخلي للمكاتب والمنازل',username:'fixture_login',status:'active',sessionVersion:1,
+    name:process.env.WORKER_PREVIEW&&lang==='ar'&&engine===chromium?'واو للأثاث':'مؤسسة الجيل الجديد للصناعات الخشبية والتصميم الداخلي والتجارة الدولية',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
   await page.route('**/*',async route=>{
@@ -34,6 +34,16 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
     try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''}).catch(()=>{});}
   });
   await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'dark':'light');},lang);
+  await page.addInitScript(()=>{
+    window.phoneCalls=[];
+    window.phoneApps={chat:'installed',accounting:'missing',showroom:'missing'};
+    window.WowManagementAppsPort={postMessage(message){
+      window.phoneCalls.push(message);
+      const [action,app]=message.split(':');
+      const response=action==='status'?{action,apps:window.phoneApps}:{action,app,ok:true};
+      queueMicrotask(()=>this.onmessage?.({data:JSON.stringify(response)}));
+    }};
+  });
   await page.goto(origin+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
   await page.locator('#wfAccountLoginUsername').fill('fixture_login');
   await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
@@ -41,6 +51,9 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   await page.locator('html[data-owner-view=apps] #wfCompanyApps').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   const title=page.locator('#mkWork .wf-owner-brand strong');
+  if(actor.name==='واو للأثاث'){
+    assert.equal((await title.innerText()).trim(),actor.name);
+  }else{
   await page.locator('#mkWork .wf-owner-brand strong[aria-expanded=false]').waitFor();
   await title.tap();
   assert.equal(await title.getAttribute('aria-expanded'),'true');
@@ -51,6 +64,45 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   }),'expanded company name uses the row without overlaying shortcuts');
   await title.tap();
   assert.equal(await title.getAttribute('aria-expanded'),'false');
+  }
+  await page.locator('#wfCompanyApps').tap();
+  const phone=page.locator('#wfOwnerGroup-apps');
+  const appButton=id=>phone.locator('[data-phone-app='+id+'] button');
+  await appButton('chat').waitFor();
+  const brand=phone.locator('.wf-phone-brand'),progress=phone.locator('progress');
+  await brand.evaluate(el=>el.decode());
+  assert.equal(await brand.getAttribute('src'),'/assets/wow-furniture-logo.svg');
+  assert.equal(await phone.locator('h3').count(),0);
+  assert.equal(await phone.locator('.wf-phone-total bdi').innerText(),'1 / 3');
+  assert.deepEqual(await progress.evaluate(el=>[el.value,el.max]),[1,3]);
+  for(const width of [320,768,1280]){
+    await page.setViewportSize({width,height:820});
+    assert.ok(await phone.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
+      [...el.querySelectorAll('button')].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)));
+  }
+  await page.setViewportSize({width:320,height:568});
+  assert.equal(await phone.locator('[data-status=missing]').count(),2);
+  await appButton('accounting').evaluate(b=>b.click());
+  assert.deepEqual(await page.evaluate(()=>phoneCalls),['status']);
+  if(process.env.WORKER_PREVIEW&&lang==='ar'&&engine===chromium){
+    await page.setViewportSize({width:390,height:860});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:path.join(process.env.WORKER_PREVIEW,'company-apps.png')});
+    await page.setViewportSize({width:320,height:568});
+  }
+  await appButton('accounting').tap();
+  assert.equal(await page.evaluate(()=>phoneCalls.at(-1)),'download:accounting');
+  await page.evaluate(()=>{phoneApps.accounting='installed';phoneApps.showroom='untrusted';document.dispatchEvent(new Event('visibilitychange'));});
+  await phone.locator('[data-phone-app=accounting][data-status=installed]').waitFor();
+  assert.equal(await phone.locator('.wf-phone-total bdi').innerText(),'2 / 3');
+  assert.deepEqual(await progress.evaluate(el=>[el.value,el.max]),[2,3]);
+  assert.equal(await appButton('showroom').isVisible(),false);
+  await appButton('accounting').tap();
+  assert.equal(await page.evaluate(()=>phoneCalls.at(-1)),'open:accounting');
+  assert.ok(await phone.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.locator('#wfSubscriptionDialog .wf-sub-head [data-command=back]').tap();
+  await phone.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>WowManagementAppsPort.onmessage),null);
   await page.locator('[data-manage=chat]').tap();
   const section=page.locator('#wfSubscriptionDialog[open][data-app-manager]');
   await section.waitFor();
@@ -77,7 +129,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
       return issues;
     })),[]);
   }
-  await completeLabels('.wf-owner-jumps',3);
+  await completeLabels('.wf-owner-jumps',4);
   await section.locator('[aria-controls=wfOwnerGroup-team]').tap();
   await completeLabels('#wfOwnerGroup-team .wf-sub-team',4);
   await section.locator('[aria-controls=wfOwnerGroup-plan]').tap();

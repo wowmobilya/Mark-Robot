@@ -309,7 +309,7 @@
       if(!inv||!validPreview())return [];
       const labels=lang(), rows=[];
       const add=(key,value)=>{if(value!==undefined&&value!==null&&String(value).trim())rows.push([key,labels[key],String(value)]);};
-      add('reference',inv.invNo);add('customer',inv.companyName);
+      add('reference',inv.invNo);add('customer',window.wfCategoryName?.(inv.companyName,window.wfInvoiceCategory?.(inv),locale())||inv.companyName);
       if(Array.isArray(inv.items))add('lines',new Intl.NumberFormat(locale(),{numberingSystem:'latn'}).format(inv.items.length));
       const currency=['USD','EUR','TRY'].includes(inv.currency)?inv.currency:inv.currency?null:'USD';
       const state=typeof S==='undefined'?{}:S;

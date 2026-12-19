@@ -62,6 +62,36 @@ test('team.issue validates Auth and derives actor credentials from the verified 
   assert.equal(f.calls[1].headers.apikey,serviceKey);
   assert.equal(f.calls[1].headers.authorization,undefined);
 });
+test('WebView with a default HTTP UA requires the matching app header, not just an Android browser',async()=>{
+  const ua='Mozilla/5.0 (Linux; Android 16; K; wv) AppleWebKit/537.36 Version/4.0 Chrome/159.0.0.0 Mobile Safari/537.36';
+  const f=fixture(),header='x-wow-team-app';
+  assert.match((await f.send(null,{},'OPTIONS')).headers.get('access-control-allow-headers'),/x-wow-team-app/i);
+  assert.equal((await f.send(issue,{'user-agent':ua,authorization:bearer})).body.error.code,'MANAGEMENT_APP_REQUIRED');
+  for(const [agent,hint] of [[ua,'chat'],[ua.replace('; wv',''),'management'],[ua+' WowFullAndroid/1','management'],
+    [ua+' AndroidBusiness/1','management'],[ua+' WowManagementAndroid/1','accounting'],[ua,'management, chat']]){
+    assert.equal((await f.send(issue,{'user-agent':agent,[header]:hint,authorization:bearer})).status,403);
+  }
+  assert.equal((await f.send(redeem,{'user-agent':ua,[header]:'accounting'})).status,403);
+  assert.equal((await f.send(issue,{'user-agent':ua,[header]:'management'})).status,401);
+  assert.deepEqual(f.actions(),[]);
+  assert.equal((await f.send(issue,{'user-agent':ua,[header]:'management',authorization:bearer})).status,200);
+  assert.deepEqual(f.actions(),[auth,'issue']);
+  for(const app of ['accounting','showroom','chat']){
+    const g=fixture();
+    assert.equal((await g.send({...redeem,app},{'user-agent':ua,[header]:app})).status,200);
+    assert.deepEqual(g.actions(),['claim',lookup,generate,verify,auth,'open']);
+  }
+});
+test('scoped owner guidance and provider errors never disclose employee details to a redeemer',async()=>{
+  for(const message of ['OWNER_REQUIRED','EMPLOYEE_DEVICE_BLOCKED','EMPLOYEE_INACTIVE','EMPLOYEE_EXPIRED','EMPLOYEE_AUTH_UNAVAILABLE','SESSION_REVOKED']){
+    const f=fixture(k=>['issue','claim'].includes(k)?Response.json({code:'P0001',message,details:email},{status:400}):undefined);
+    assert.deepEqual((await f.send(issue,{authorization:bearer})).body,{ok:false,error:{code:message,message}});
+    assert.equal((await f.send()).body.error.code,'ACCESS_DENIED');
+  }
+  const f=fixture(k=>k==='issue'?Response.json({code:'PGRST202',message:email},{status:404}):undefined);
+  assert.equal((await f.send(issue,{authorization:bearer})).body.error.code,'SERVICE_UNAVAILABLE');
+  assert.deepEqual(f.actions(),[auth,'issue']);
+});
 test('issue rejects missing, anonymous, expired or mismatched credentials and never trusts a supplied actor',async()=>{
   for(const [header,custom] of [[{},undefined],[{authorization:bearer},{id:owner,is_anonymous:true}],
     [{authorization:bearer},{id:employee}],[{authorization:'Bearer '+token(owner,{exp:1})},{id:owner}],

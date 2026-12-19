@@ -2,7 +2,8 @@ package tr.com.wowfurniture.businessupdates;
 
 final class BusinessLoginPolicy {
     static final String ORIGIN = "https://markrobot.wowfurniture.com.tr";
-    private static final String SCAN = "scan:" + ORIGIN + "/wow/team/#";
+    private static final String SCAN = "scan:https://apps.wowfurniture.com.tr/team/#";
+    private static final String LEGACY_SCAN = "scan:" + ORIGIN + "/wow/team/#";
     private final String entry;
 
     BusinessLoginPolicy(String packageName) {
@@ -26,7 +27,9 @@ final class BusinessLoginPolicy {
     }
 
     static boolean validScan(String request) {
-        return request != null && request.length() == SCAN.length() + 64 && request.startsWith(SCAN)
-                && request.substring(SCAN.length()).matches("[0-9a-f]{64}");
+        if (request == null) return false;
+        String prefix = request.startsWith(SCAN) ? SCAN : LEGACY_SCAN;
+        return request.length() == prefix.length() + 64 && request.startsWith(prefix)
+                && request.substring(prefix.length()).matches("[0-9a-f]{64}");
     }
 }

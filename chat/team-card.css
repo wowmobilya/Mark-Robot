@@ -13,7 +13,11 @@
 .wf-team-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .wf-team-card :is([hidden],div:empty,p:empty){display:none!important}
 .wf-team-body header{display:flex;align-items:center;gap:9px;padding-block-end:11px;border-block-end:1px solid var(--team-line)}
-.wf-team-body header strong{letter-spacing:-.055em;color:var(--team-ink);font:800 22px/1.2 "WOW Manrope",system-ui,sans-serif}
+.wf-team-logo{display:block;flex:none;width:clamp(60px,24cqi,96px);height:auto;aspect-ratio:1692/660;object-fit:contain;background:transparent;border:0;padding:3px;box-sizing:content-box}
+[data-theme=dark] .wf-team-logo{filter:brightness(0) invert(1)}
+.wf-team-body .wf-team-steps{display:grid;gap:8px;counter-reset:step;text-align:start;font-size:13px;line-height:1.7}
+.wf-team-steps span{display:flex;align-items:baseline;gap:8px}
+.wf-team-steps span::before{counter-increment:step;content:counter(step);display:grid;place-items:center;flex:0 0 22px;block-size:22px;border-radius:50%;color:var(--team-ink);background:var(--team-panel);font-size:12px;font-weight:750}
 .wf-team-body header bdi{flex:1;min-inline-size:0;font-weight:700;text-align:start}
 .wf-team-body time{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 9px;
  font-variant-numeric:tabular-nums;font-weight:750;border-radius:20px;color:var(--team-ink);background:var(--card,#fff)}

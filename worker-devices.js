@@ -177,7 +177,7 @@
     signal.addEventListener('abort',unsubscribe,{once:true});paint();
     return paint;
   }
-  function mount({slot,client,key,icon,button,t}){
+  function mount({slot,client,key,icon,button,t,employeeId}){
     if(!available()||owner()?.key!==key)return null;
     const stop=new AbortController();
     const current=()=>!stop.signal.aborted&&root.navigator.onLine!==false&&owner()?.key===key&&slot.isConnected;
@@ -202,7 +202,7 @@
     review.hidden=true;panel.append(tools,feedback,main,review);slot.append(panel);
     active=panel;refresh();
     const updateNotifications=notifications(queue,current,stop.signal);
-    let reading,writing=false,timer,selected,draft,queued=false,nextPoll=0,resuming=false;
+    let reading,writing=false,timer,selected=employeeId,draft,queued=false,nextPoll=0,resuming=false;
     let requestSignature='',workerSignature='',query='';
     function cancelRead(){
       reading?.abort();reading=null;reload.disabled=false;
@@ -324,7 +324,9 @@
       heading.id='wfWorkerPickerTitle';settings.append(heading);
       const labelEl=node('div','wf-sub-picker');
       labelEl.append(picker);picker.dataset.deviceWorker='';picker.setAttribute('aria-labelledby',heading.id);
-      for(const row of workers)picker.add(new Option(row.name+' · @'+row.username,row.accountId,false,row.accountId===selected));
+      for(const row of workers)picker.add(new Option(row.name+' · @'+row.username,row.accountId));
+      // A missing target must not silently select a different worker's policy.
+      if(selected!==undefined)picker.value=selected;
       const form=node('div','wf-worker-policy');
       function choose(){
         selected=picker.value;

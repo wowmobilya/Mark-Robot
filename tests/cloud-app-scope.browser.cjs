@@ -19,7 +19,8 @@ for(const [engine,width] of [[chromium,360],[webkit,820]])test('future applicati
   async function open(app){
     await page.goto(origin+(app?'/'+app:'')+'/?wf-cloud=employee&workspace='+workspaceId);
     await page.evaluate(({origin,workspaceId,app})=>{
-      if(app)window.WFBusinessApp=app;
+      if(app==='chat')window.WFMarkChatApp=true;
+      else if(app)window.WFBusinessApp=app;
       window.WOW_CLOUD_CONFIG={enabled:true,endpoint:origin+'/cloud',publishableKey:'fixture',productionOrigin:origin,workspaceId};
     },{origin,workspaceId,app});
     const src=file=>path.resolve(__dirname,'..',file);
@@ -68,5 +69,31 @@ for(const [engine,width] of [[chromium,360],[webkit,820]])test('future applicati
   role='carpentry';allowedApps=['mark'];await open('');
   await page.waitForFunction(()=>window.started);
   assert.equal(await page.evaluate(()=>WFAccountAccess.initialRoute('manufacturing')),'daily-tasks');
+  role='owner';allowedApps=['mark','chat','showroom','accounting'];
+  for(const app of ['accounting','showroom','chat','']){
+    await open(app);await page.waitForFunction(()=>window.started);
+    const business=app==='accounting'||app==='showroom';
+    const result=await page.evaluate(async()=>{
+      const access=WFAccountAccess;
+      const controls=document.createElement('nav');
+      controls.innerHTML='<button data-page="chat" data-wf-permission="chat.view"></button>'+
+        '<button data-wf-module-route="chat"></button><button data-quick-route="#chat"></button>'+
+        '<button onclick="showPage(\'chat\')"></button><a href="#chat">chat</a>';
+      document.body.append(controls);
+      let clicks=0;
+      controls.addEventListener('click',event=>{clicks++;event.preventDefault();},true);
+      window.showPage=()=>{};
+      access.syncControls();await new Promise(requestAnimationFrame);
+      for(const item of controls.children)item.click();
+      return {grant:access.appAllowed('chat'),right:access.can('chat.view'),route:access.canRoute('chat'),
+        hash:access.canRoute('#chat'),start:access.initialRoute('chat'),hashStart:access.initialRoute('#chat'),
+        hidden:[...controls.children].filter(item=>getComputedStyle(item).display==='none').length,clicks};
+    });
+    assert.equal(result.grant,true);assert.equal(result.right,true);
+    assert.equal(result.route,!business,app);assert.equal(result.hash,!business,app);
+    assert.equal(result.start,business?'dashboard':'chat',app);
+    assert.equal(result.hashStart,business?'dashboard':'#chat',app);
+    assert.equal(result.hidden,business?5:0,app);assert.equal(result.clicks,business?0:5,app);
+  }
   assert.deepEqual(errors,[]);
 });

@@ -14,15 +14,18 @@
  const normalizedValues=values=>[...new Set(values.map(normalizeSearch).filter(Boolean))].map(text=>({text,compact:compact(text)}));
  function buildSearchIndex(state){
   const index=[];
+  const companies=new Map((Array.isArray(state?.companies)?state.companies:[]).filter(c=>c?.id!=null).map(c=>[String(c.id),c]));
   for(const kind of kinds)for(const row of Array.isArray(state?.[kind])?state[kind]:[]){
    if(!row||row.id==null)continue;
    const title=string(kind==='invoices'?row.invNo||row.name:row.name||row.buyerName);
    const details=kind==='companies'?[row.buyerName,row.phone,row.email,row.city,row.country]:kind==='products'?[row.barcode,row.hsCode,row.color]:[row.companyName,row.buyerName,row.regDate||row.date];
+   const category=kind==='products'?'':root.wfCategoryLabel?.(kind==='invoices'?root.wfInvoiceCategory?.(row,companies):root.wfCompanyCategory?.(row));
+   if(category)details.splice(1,0,category);
    const name=normalizedValues(kind==='invoices'?[row.companyName,row.buyerName,row.name]:[title,row.buyerName]);
    const reference=normalizedValues([row.id,kind==='invoices'?row.invNo:row.barcode,row.hsCode]);
    const contact=normalizedValues(kind==='companies'?[row.phone,row.email]:[]);
    const location=normalizedValues(kind==='companies'?[row.city,row.country]:[]);
-   const any=[...name,...reference,...contact,...location,...normalizedValues([row.type,kind==='invoices'?row.regDate||row.date:row.color])];
+   const any=[...name,...reference,...contact,...location,...normalizedValues([category,row.type,kind==='invoices'?row.regDate||row.date:row.color])];
    const referenceValue=string(kind==='products'?row.barcode:kind==='invoices'?row.invNo:'').trim();
    index.push(Object.freeze({kind,id:row.id,title,details:details.map(string).filter(Boolean),archived:kind==='invoices'&&!!row.archived,
     fields:{any,name,reference,contact,location},nameWords:[...new Set(name.flatMap(value=>value.text.split(' ')))],referenceValue}));
@@ -291,7 +294,7 @@
   index=indexScope?buildSearchIndex(permitted):[];lastAccess=accessStamp();
   renderSaved();render();
  }
- function translate(){for(const [node,key]of bound)node.textContent=text(key);input.placeholder=text('placeholder');filterBar.setAttribute('aria-label',text('search'));renderSaved();render();}
+ function translate(){for(const [node,key]of bound)node.textContent=text(key);input.placeholder=text('placeholder');filterBar.setAttribute('aria-label',text('search'));if(indexScope)refresh();else{renderSaved();render();}}
  shell=ops.register({id:route,parent:'dashboard',title:titles('title'),subtitle:titles('subtitle'),onEnter:refresh,onLanguage:translate});
  shell.actions.append(button('refresh',refresh,true));
  const search=make('section','wf-ops-card wf-global-search-box'),field=make('label','wf-global-search-field');
