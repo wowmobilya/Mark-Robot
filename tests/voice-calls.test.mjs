@@ -133,7 +133,8 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert(channelAsset,"load the realtime call transport");
  assert(sw.includes("'./"+channelAsset+"'"),"precache the exact call transport used by the page");
  const pageRelease=/<script\b[^>]*src="app-updates\.js[^"]*"[^>]*data-release="(\d+)"/.exec(html)?.[1];
- const workerRelease=/\bconst CACHE_NAME\s*=\s*'wow-furniture-v(\d+)-cloud'/.exec(sw)?.[1];
+ // A shell-only hotfix uses a separate cache while keeping the same numeric release.
+ const workerRelease=/\bconst CACHE_NAME\s*=\s*'wow-furniture-v(\d+)-cloud(?:-[a-z0-9]+)*'/.exec(sw)?.[1];
  assert(pageRelease&&Number(pageRelease)>=240,'retain the voice-call release baseline');
  assert.equal(pageRelease,workerRelease,'page and worker releases must match');
  // Compiled and editable builds use different local identifiers. Verify that
