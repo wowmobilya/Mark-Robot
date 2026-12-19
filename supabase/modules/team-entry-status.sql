@@ -88,6 +88,9 @@ begin
  end if;
  select md5(replace(prosrc,chr(13),'')) into body_hash from pg_proc where oid=signature;
  if body_hash in ('a09247c40e5dc65d93ce99685e96b4fa','dcc3c573769426959595bfeb57d93787') then return;end if;
+ -- Both verified restore variants after employee-purge.sql has installed
+ -- its owner-only dispatch. Replaying the release must leave that hook intact.
+ if body_hash in ('acd76c97608441418219dbfbc2a87bf6','12e1d4fe3fb5accaef2893d9cd7a6d76') then return;end if;
  src:=pg_get_functiondef(signature);
  revised:=replace(revised,chr(13),'');
  if strpos(src,E'\r\n')>0 then revised:=replace(revised,E'\n',E'\r\n');end if;

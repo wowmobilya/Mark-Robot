@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 54,
-  "versionName": "1.0.53",
-  "size": 17928800,
-  "sha256": "420e2e334ce6ca184297efd2f29f859304013a0399249a1c7914fddecc9443d7",
+  "versionCode": 55,
+  "versionName": "1.0.54",
+  "size": 17986144,
+  "sha256": "abcfcca82b7401d715350dd5441f507327aed275fdfb093be2f3331f7915c247",
   "notes": {
-    "en": "Team pay now checks for duplicate daily or monthly accruals across offline windows. When the balance changes, review the new amount before settlement.",
-    "ar": "تتحقق حسابات الفريق من تكرار استحقاق اليوم أو الشهر عند العمل دون اتصال في أكثر من نافذة. راجع الرصيد المحدّث قبل التسوية إذا تغيّر.",
-    "tr": "Çevrimdışı pencerelerde yinelenen günlük ve aylık hakedişler kontrol edilir. Bakiye değişirse ödeme öncesi yeni tutarı inceleyin.",
-    "fr": "Contrôle des doublons de salaire journalier et mensuel entre fenêtres hors ligne. Vérifiez le solde actualisé avant le règlement.",
-    "ru": "Проверка повторных начислений за день или месяц в разных окнах без сети. Перед расчётом проверьте изменившийся остаток."
+    "en": "Updated offline workspace and employee access screens shared across company apps.",
+    "ar": "تحديث ملفات العمل دون اتصال وشاشات وصول الموظف المشتركة بين تطبيقات الشركة.",
+    "tr": "Çevrimdışı çalışma dosyaları ve ortak çalışan erişim ekranları güncellendi.",
+    "fr": "Espace hors ligne et écrans d’accès des employés communs aux applications mis à jour.",
+    "ru": "Обновлены автономные ресурсы и общие экраны доступа сотрудников."
   }
 }

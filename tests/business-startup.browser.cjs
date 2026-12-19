@@ -12,7 +12,7 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..'),false,lazy),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=760']);
-  for(const file of ['modules/finance/workspace.js?v=772',
+  for(const file of ['modules/finance/workspace.js?v=773',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(lazy.size>500);
@@ -178,7 +178,8 @@ for(const engine of [chromium,webkit]){
     const page=await browser.newPage({serviceWorkers:'block',isMobile:true,hasTouch:true,
       viewport:{width:360,height:740},locale:'en',reducedMotion:'reduce'});
     const errors=[];
-    page.on('pageerror',err=>errors.push(err.message));
+    let phase='initial entry';
+    page.on('pageerror',err=>errors.push({phase,name:err.name,message:err.message}));
     // Playwright's virtual clock masks the navigation timing entry used by
     // the reload guard. Observe the requested delay and let the real timer fire.
     await page.addInitScript(()=>{
@@ -215,12 +216,27 @@ for(const engine of [chromium,webkit]){
     });
     const user=page.locator('#wfAccountLoginUsername'),cover=page.locator('#wfStartupCover');
     const title=cover.locator('#wfStartupTitle'),retry=cover.locator('#wfStartupRetry');
+    // Business entry mounts before the full shell has settled. A visible
+    // username alone is not a completed lock layout. Wait for its scheduled
+    // controls to paint before replacing this document or signing in.
+    async function lockedEntry(){
+      await user.waitFor();
+      await cover.waitFor({state:'hidden'});
+      await page.waitForLoadState('load');
+      await page.evaluate(async()=>{
+        await window.WFAccountAccess.ready;
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      });
+      assert.equal(await page.locator('html').getAttribute('data-wf-account-state'),'locked');
+    }
     await page.goto(origin+'/accounting/');
-    await user.waitFor();
+    await lockedEntry();
     await page.evaluate(()=>{
       localStorage.setItem('wf_lang','en');
       sessionStorage.setItem('wf_app_update_reload_v1',JSON.stringify({key:'from-release:720',at:Date.now()}));
     });
+    phase='reload';
     hold=true;
     const blocked=page.waitForRequest(req=>new URL(req.url()).pathname==='/accounts-access.js');
     await page.reload({waitUntil:'commit'});
@@ -236,10 +252,10 @@ for(const engine of [chromium,webkit]){
     assert.equal(await retry.textContent(),'Try again');
     assert.equal(await retry.isEnabled(),true);
     assert.equal(await page.locator('#page-dashboard.active').isVisible(),false);
+    phase='deferred entry';
     release();
-    await user.waitFor();
-    await cover.waitFor({state:'hidden'});
-    assert.equal(await page.locator('html').getAttribute('data-wf-account-state'),'locked');
+    await lockedEntry();
+    phase='sign in';
     await user.fill('fixture_ok');
     await page.locator('#wfAccountLoginPassword').fill('fixture-only');
     await page.locator('#wfAccountLoginForm [type=submit]').tap();

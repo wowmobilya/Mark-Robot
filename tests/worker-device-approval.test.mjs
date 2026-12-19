@@ -11,8 +11,19 @@ test('worker device approval preserves application grants, company boundaries an
   const migrations = JSON.parse(await file('release.json')).migrations.slice(1);
   // The pairing and installation migrations both define wow_device_session.
   // Reapply in release order to exercise the real chain of wrappers.
+  const service = () => result("select pg_get_functiondef('public.wow_service(text,jsonb)'::regprocedure) as value");
+  const restore = 'modules/team-entry-status.sql', purge = 'modules/employee-purge.sql';
+  let installed;
   for (let pass = 0; pass < 2; pass++) {
-    for (const migration of migrations) await db.exec(await file(migration));
+    for (const migration of migrations) {
+      await db.exec(await file(migration));
+      if (pass && migration === restore) assert.equal(await service(), installed);
+    }
+    const definition = await service();
+    assert.equal(definition.split("if p_action='accounts.purgeEmployee'").length, 2);
+    assert.match(definition, /key_text='suspended';/);
+    if (pass) assert.equal(definition, installed);
+    installed = definition;
   }
 
   async function result(sql, params) {
@@ -128,4 +139,13 @@ test('worker device approval preserves application grants, company boundaries an
   assert.deepEqual(pushes.rows, [{session_id:worker.sessionId}]);
   await db.query("update wow_sessions set started_at=now()-interval '9 hours' where session_id=$1", [worker.sessionId]);
   assert.equal((await renew(worker)).identity.currentAccount.id, accountId);
+
+  // A real hook embedded in an unrecognized function must not pass replay.
+  const changed = installed.replace("key_text='suspended';", "key_text='suspended'; /* fixture drift */");
+  await db.exec(changed);
+  for (const [migration, error] of [[restore, /EMPLOYEE_RESTORE_UNEXPECTED_DEFINITION/], [purge, /UNEXPECTED_EMPLOYEE_SERVICE/]]) {
+    await assert.rejects(db.exec(await file(migration)), error);
+    await db.exec('rollback');
+    assert.equal(await service(), changed);
+  }
 });

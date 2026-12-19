@@ -206,6 +206,31 @@ function attendanceRow(r) {
     hours:decimal(r.hours??'0',2),lateHours:decimal(r.lateHours??'0',2),quantity:decimal(r.quantity??'0',3),
     unit:optional(r.unit,v=>decimal(v,4)),amount:optional(r.amount,v=>decimal(v)),box:optional(r.box,box),note:text(r.note,500)};
 }
+function holdBalance(v) {
+  // Outstanding holds span multiple cycles. A single payout must fit a journal leg.
+  if(typeof v!=='string'||!/^(0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(v)||!/[1-9]/.test(v))fail();
+  return v;
+}
+function salaryHold(b) {
+  if(Object.hasOwn(b,'box'))fail();
+  const result={employee:id(b.employee),period:period(b.period),cycleDay:integer(b.cycleDay,1,31),
+    currency:currency(b.currency),expected:decimal(b.expected,2,false),amount:decimal(b.amount,2,false),
+    day:day(b.day),note:text(b.note,500)};
+  const units=(v,scale)=>{const [i,f='']=v.split('.');return BigInt(i+f.padEnd(scale,'0'));};
+  const cents=units(result.amount,2);
+  if(cents>units(result.expected,2))fail();
+  if(b.days!=null||b.dailyRate!=null){
+    result.days=decimal(b.days,2,false);result.dailyRate=decimal(b.dailyRate,4,false);
+    const days=units(result.days,2);
+    if(days>3100n||(days*units(result.dailyRate,4)+5000n)/10000n!==cents)fail();
+  }
+  return result;
+}
+function releaseHold(b) {
+  if(b.confirmed!==true||Object.hasOwn(b,'amount'))fail();
+  return {employee:id(b.employee),heldVersion:id(b.heldVersion),expected:holdBalance(b.expected),box:box(b.box),
+    day:day(b.day),note:text(b.note,500),reason:choice(b.reason,['resigned','terminated','other']),confirmed:true};
+}
 function quote(b) {
   const base=choice(b.base,[...currencies,'gold','silver']),counter=currency(b.counter);if(base===counter)fail();
   return {base,counter};
@@ -250,6 +275,8 @@ const validators={
   },
   'payroll.attendance':b=>({rows:distinct(array(b.rows,200,attendanceRow,1),'id')}),
   'payroll.remove':b=>({id:id(b.id),version:version(b.version)}),
+  'payroll.hold':salaryHold,
+  'payroll.releaseHold':releaseHold,
   'payroll.pay':b=>({period:period(b.period),day:day(b.day),note:text(b.note,500),employees:distinct(array(b.employees,200,e=>({
     ...(Object.hasOwn(e,'cycleDay')?{cycleDay:integer(e.cycleDay,1,31)}:{}),
     ...(Object.hasOwn(e,'rewardClaimId')||Object.hasOwn(e,'rewardUsd')?

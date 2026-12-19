@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.67",
-  "versionCode": 68,
-  "sha256": "48b28d9782e0262d8e6684988438467ba05056966a93a4a649ed1bcab32b5dd6",
-  "size": 97962145,
-  "url": "/business-updates/releases/mark-accounting-68.apk",
+  "versionName": "1.0.68",
+  "versionCode": 69,
+  "sha256": "7d8eb72486c11dd62cfd8860fd28c170ebc22c4f341284a8fe0c7e428c18ff82",
+  "size": 97979069,
+  "url": "/business-updates/releases/mark-accounting-69.apk",
   "channel": "test",
   "notes": {
-    "en": "Employee photo cards, attendance, payroll filters and cycle navigation. Print proformas and statements directly. New statement settings and city suggestions for walk-in invoices.",
-    "ar": "بطاقات الموظفين بالصور، والحضور، وتصفية الرواتب والتنقل بين الدورات. طباعة البروفورما والكشوف مباشرة، وإعدادات كشف أوضح واقتراحات المدن للزبون العابر.",
-    "tr": "Fotoğraflı çalışan kartları, devam takibi, bordro filtreleri ve dönem geçişleri. Proforma ve ekstreleri doğrudan yazdırın. Yeni ekstre ayarları ve geçici müşteriye şehir önerileri.",
-    "fr": "Fiches avec photo, présence, filtres et périodes de paie. Impression directe des pro forma et relevés, réglages du relevé et suggestions de villes pour les clients de passage.",
-    "ru": "Карточки с фото, посещаемость, фильтры и периоды зарплаты. Прямая печать проформ и выписок, настройки выписки и подсказки городов для разовых покупателей."
+    "en": "Record advances, reserve an amount or days of pay and confirm the final payout from the employee card. Clearer selections and statement settings. Search longer lists and spot your selection. Choose the month and year before confirming the date.",
+    "ar": "سجّل سلفة من بطاقة الموظف أو احجز مبلغًا أو أجر أيام، وراجع الأمانات عند الاستقالة أو إنهاء الخدمة قبل تأكيد الصرف. تحديد أوضح وإعدادات محسّنة لكشف الحساب. ابحث في القوائم الطويلة وتعرّف إلى اختيارك بعلامة واضحة. اختر السنة والشهر ثم أكّد التاريخ.",
+    "tr": "Çalışan kartında avans kaydı, tutar veya gün üzerinden emanet ve işten ayrılırken onaylı ödeme. Seçimler ve ekstre ayarları daha net. Uzun listelerde arama yapın ve seçiminizi görün. Tarihi onaylamadan önce yıl ve ayı seçin.",
+    "fr": "Enregistrez les avances, réservez une somme ou des jours de salaire et confirmez le versement au départ. Sélection et réglages du relevé plus clairs. Recherchez dans les longues listes et repérez votre choix. Choisissez le mois et l’année avant de valider la date.",
+    "ru": "В карточке сотрудника можно выдать аванс, отложить сумму или оплату за дни и подтвердить выплату при увольнении. Уточнены настройки выписки. Поиск по длинным спискам и отметка выбранного варианта. Выберите год и месяц и подтвердите дату."
   }
 }

@@ -145,7 +145,10 @@ begin
    if has_function_privilege('anon',sig,'EXECUTE') or has_function_privilege('authenticated',sig,'EXECUTE') or
       (sig='public.wow_service(text,jsonb)'::regprocedure and not has_function_privilege('service_role',sig,'EXECUTE')) then raise exception 'UNEXPECTED_EMPLOYEE_GRANTS';end if;
    select pg_get_functiondef(sig),md5(replace(prosrc,chr(13),'')) into src,old_hash from pg_proc where oid=sig;
-   if strpos(replace(src,chr(13),''),after_text)>0 then continue;end if;
+   -- A matching fragment alone cannot authorize a changed RPC. Check the
+   -- complete installed identity or service variant, independent of CRLF.
+   if old_hash in ('5d0cb9a5984028387ff3fe1ada023f73','acd76c97608441418219dbfbc2a87bf6','12e1d4fe3fb5accaef2893d9cd7a6d76')
+      and strpos(replace(src,chr(13),''),replace(after_text,chr(13),''))>0 then continue;end if;
    if old_hash not in ('ee9a7e8cbe1883a2d2b2349c0dd97957','a09247c40e5dc65d93ce99685e96b4fa','dcc3c573769426959595bfeb57d93787')
       or length(src)-length(replace(src,before_text,''))<>length(before_text)
       then raise exception 'UNEXPECTED_EMPLOYEE_SERVICE';end if;

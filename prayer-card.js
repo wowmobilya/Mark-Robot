@@ -15,6 +15,7 @@
   const soundsAt=(mode,key)=>audibleMode(mode)&&(mode!=='cairo'||key==='fajr');
   const langs=['ar','en','tr','fr','ru'];
   const copy={
+    accountNeeded:['سجّل الدخول لعرض المواقيت وحفظ إعداداتك على هذا الجهاز.','Sign in to see prayer times and save preferences on this device.','Vakitleri görmek ve ayarları bu cihazda saklamak için giriş yapın.','Connectez-vous pour afficher les horaires et enregistrer vos préférences sur cet appareil.','Войдите, чтобы посмотреть время молитв и сохранить настройки на этом устройстве.'],
     angles:["الفجر / العشاء", "Fajr / Isha", "İmsak / Yatsı", "Fajr / Isha", "Фаджр / Иша"],
     makkahInterval:["العشاء بعد المغرب بـ 90 دقيقة، وبـ 120 دقيقة في رمضان", "Isha is 90 minutes after Maghrib, or 120 in Ramadan", "Yatsı akşamdan 90, Ramazan’da 120 dakika sonra", "Isha a lieu 90 minutes après Maghrib, ou 120 pendant le ramadan", "Иша через 90 минут после Магриба, в Рамадан — через 120"],
     attribution:["مصدر التسجيل وترخيصه", "Recording source and licence", "Kayıt kaynağı ve lisansı", "Source et licence de l’enregistrement", "Источник и лицензия записи"],
@@ -383,7 +384,15 @@
       prayerPage.title.focus({preventScroll:true});
   }
   function settings(){
-    if(!scope||storeId()!==scope||modal)return;
+    if(modal||!prayerPage)return;
+    const empty=prayerPage.body.querySelector('[data-prayer-sign-in]');
+    if(!scope||storeId()!==scope){
+      const note=empty||el('p');note.setAttribute('role','status');note.className='wf-prayer-setup';
+      note.dataset.prayerSignIn='';note.textContent=t('accountNeeded');
+      if(!empty)prayerPage.body.append(note);
+      return;
+    }
+    empty?.remove();
     const owner=scope,dialog=el('section');dialog.className='wf-prayer-settings';
     const active=()=>panel===modal&&prayerPage.page.classList.contains('active')&&storeId()===owner;
     const panel={close:cleanup};

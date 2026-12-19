@@ -74,6 +74,20 @@ for(const [width,lang] of [[320,'ar'],[820,'fr'],[1366,'en']]){
       // its workspace is still hidden. Wait for the standalone view itself.
       await view.waitFor({state:'visible'});
       assert.ok(await view.isVisible());
+      if(width===320){
+        // The account gate hides the ancestor. Even a single transition frame
+        // would keep a previously unlocked control visible after that change.
+        const visibility=await view.evaluate(button=>{
+          const main=button.closest('#mainContent');
+          const before=main.style.visibility;
+          const read=()=>getComputedStyle(button).visibility;
+          const states=[read()];
+          try{main.style.visibility='hidden';states.push(read());}
+          finally{main.style.visibility=before;}
+          return [...states,read()];
+        });
+        assert.deepEqual(visibility,['visible','hidden','visible']);
+      }
       assert.equal(await view.getAttribute('aria-controls'),'mkBriefCard');
       assert.equal(await view.getAttribute('aria-expanded'),'true');
       assert.equal((await view.textContent()).trim(),lang==='ar'?'تركيز':'Focus');

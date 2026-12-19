@@ -185,6 +185,9 @@
     html body #mainContent #page-create-invoice.wf-invoice-workspace :is(.fc,.il-inp,.qty-inp) {font-size:16px!important;}
     html body #mainContent #page-create-invoice.wf-invoice-workspace .wf-invoice-totals {padding:12px;}
   }
+  @media (max-width:540px) {
+    html body #mainContent #page-create-invoice.wf-invoice-workspace #wfInvoiceEssentials :is(.wf-invoice-field-invCurrency,.wf-invoice-field-invNumDisplay) {grid-column:1/-1;min-inline-size:0;}
+  }
   @media (max-width:380px) {
     html body #mainContent #page-create-invoice.wf-invoice-workspace :is(.wf-invoice-field-invRegDate,.wf-invoice-field-invLoadDate) {grid-column:1/-1;}
     html body #mainContent #page-create-invoice.wf-invoice-workspace .ps-item {grid-template-columns:36px minmax(0,1fr) auto 24px;gap:6px;padding:8px;}

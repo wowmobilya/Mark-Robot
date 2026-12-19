@@ -107,7 +107,9 @@ test('Arabic narrow tools wrap, honor reduced motion and reject a stale draft va
   assert.equal(await draft.inputValue(),'تعديل متزامن');
   assert.match(await page.getByRole('status').innerText(),/تغيّرت المسودة/);
   await page.keyboard.press('Escape');
-  await dialog.waitFor({state:'detached'});
+  // Escape hides the dialog from the accessibility tree before its native
+  // close handler removes it. Wait for DOM removal before testing disposal.
+  await page.locator('dialog').waitFor({state:'detached'});
   await page.evaluate(()=>fixture.tools.dispose());
   await draft.focus();
   await draft.press('Control+Shift+E');

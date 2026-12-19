@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.63",
-  "versionCode": 64,
-  "sha256": "f019038baddcb70cab1f551a11efb78903c81ba85259becf55e8e06e876ed28b",
-  "size": 97944481,
-  "url": "/business-updates/releases/mark-showroom-64.apk",
+  "versionName": "1.0.64",
+  "versionCode": 65,
+  "sha256": "84b462240c650e6d0ee95656836ec14ddcb44ff84bab288b27cac0bd0beb0127",
+  "size": 97961401,
+  "url": "/business-updates/releases/mark-showroom-65.apk",
   "channel": "test",
   "notes": {
-    "en": "Print proformas and statement PDFs. Choose country and city from two letters on each walk-in invoice. Statement settings now group layout, language and signatures.",
-    "ar": "طباعة البروفورما وملفات كشف الحساب. اكتب حرفين لاختيار الدولة والمدينة لكل فاتورة زبون عابر. تجد القالب واللغة والتوقيعات في إعدادات الكشف.",
-    "tr": "Proforma ve PDF ekstrelerini yazdırın. Geçici müşterinin ülke ve şehrini iki harfle bulun. Ekstre ayarlarında şablon, dil ve imzalar bir arada.",
-    "fr": "Impression des pro forma et relevés PDF. Recherchez le pays et la ville en deux lettres par facture. Modèle, langue et signatures regroupés.",
-    "ru": "Печать проформ и выписок PDF. Страна и город разового покупателя по двум буквам. Шаблон, язык и подписи в настройках выписки."
+    "en": "Clearer statement choices, print preview and a steadier workspace when reduced motion is on. Search longer lists and spot your selection. Choose the month and year before confirming the date.",
+    "ar": "علامة واضحة للقالب المختار في كشف الحساب، ومعاينة للطباعة وثبات أفضل عند تقليل الحركة. ابحث في القوائم الطويلة وتعرّف إلى اختيارك بعلامة واضحة. اختر السنة والشهر ثم أكّد التاريخ.",
+    "tr": "Ekstre şablonları artık daha net. Baskı önizlemesi ve azaltılmış hareket görünümü iyileştirildi. Uzun listelerde arama yapın ve seçiminizi görün. Tarihi onaylamadan önce yıl ve ayı seçin.",
+    "fr": "Modèle de relevé mieux identifié, aperçu avant impression et affichage plus stable en mouvement réduit. Recherchez dans les longues listes et repérez votre choix. Choisissez le mois et l’année avant de valider la date.",
+    "ru": "Чёткая отметка шаблона выписки, предпросмотр печати и стабильный интерфейс при уменьшении движения. Поиск по длинным спискам и отметка выбранного варианта. Выберите год и месяц и подтвердите дату."
   }
 }

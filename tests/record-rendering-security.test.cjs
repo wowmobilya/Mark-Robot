@@ -60,7 +60,7 @@ function fixture(names, state = {}) {
     event:{stopPropagation(){}},__wfXss:0
   });
   context.window=context;
-  for (const name of ['wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfCategoryName','wfSelectedCategory','onCoSelect']) {
+  for (const name of ['wfPrintText','wfCompanyCategory','wfInvoiceCategory','wfCategoryLabel','wfCategoryName','wfSelectedCategory','onCoSelect']) {
     assert.ok(functions.has(name), 'missing source function ' + name);
     vm.runInContext(functions.get(name), context);
   }

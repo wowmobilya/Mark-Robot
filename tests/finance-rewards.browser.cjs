@@ -99,7 +99,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
  assert.doesNotMatch(await p.locator('.wf-fin-table thead').textContent(),/USD/);
  assert.doesNotMatch(await p.locator('.wf-fin').innerText(),/طلب سليم/);
  await enter('editor');assert.equal(await cards.count(),2);assert.equal(await link.count(),0);
- await p.locator('.wf-fin-actions').getByText(C.t('ar','hideAmounts'),{exact:true}).tap();
+ await p.locator('.wf-fin-actions').getByRole('button',{name:C.t('ar','hideAmounts'),exact:true}).tap();
  assert.doesNotMatch(await cards.first().innerText(),/USD|500|٥٠٠/);
  await enter();await pay.tap();
  const amount=dlg.locator('[name=amount]'),day=dlg.locator('[name=day]');
@@ -126,7 +126,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
   URL.createObjectURL=blob=>{blob.text().then(text=>window.exported=text);return 'blob:fixture';};
   HTMLAnchorElement.prototype.click=()=>{};
  });
- const action=label=>p.locator('.wf-fin-actions').getByText(label,{exact:true}).tap();
+ const action=label=>p.locator('.wf-fin-actions').getByRole('button',{name:label,exact:true}).tap();
  for(const masked of [false,true]){
   if(masked)await action(C.t('en','hideAmounts'));
   const totals=await p.locator('.wf-fin-summary').innerText();

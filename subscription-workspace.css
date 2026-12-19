@@ -628,8 +628,13 @@ html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[open] {
 #wfSubscriptionDialog .wf-staff-next .wf-sub-icon {color:inherit}
 #wfSubscriptionDialog .wf-account-detail-buttons:has(#wfArchivedPurge) {display:flex;flex-wrap:wrap;max-width:100%}
 #wfSubscriptionDialog .wf-account-detail-head:has(#wfArchivedPurge) {position:static;flex-wrap:wrap}
-@media(max-height:480px){
+/* Keep Back pinned during landscape entry and keyboard resize. Only allow
+   a tall heading to scroll away when it leaves no usable field area. */
+@media (max-height:219px) {
   #wfSubscriptionDialog .wf-accounts > :is(.wf-account-editor-head,.wf-account-detail-head) {position:static}
+}
+@media (max-width:480px) and (max-height:299px) {
+  #wfSubscriptionDialog .wf-accounts > .wf-account-detail-head {position:static}
 }
 /* Task groups keep the original controls mounted, including unsaved inputs. */
 #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps {

@@ -1,0 +1,98 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {chromium,webkit}=require('playwright');
+const seen=require('./fixtures/seen-shell-prompts.cjs');
+const base=path.resolve(__dirname,'..');
+for(const browserType of [chromium,webkit])test(browserType.name()+' calendar commits exactly once, including year-end, leap days and pay periods',async t=>{
+  const browser=await browserType.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:730},hasTouch:true,isMobile:true,locale:'ar',timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'});
+  page.setDefaultTimeout(18000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const origin='https://dates.invalid';
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',body:'window.WOW_CLOUD_CONFIG={enabled:false};'});
+    const file=path.resolve(base,'.'+decodeURIComponent(url.pathname)+(url.pathname.endsWith('/')?'index.html':''));
+    if(!file.startsWith(base+path.sep))return route.abort();
+    try{await route.fulfill({path:file});}catch{await route.fulfill({status:404,body:''});}
+  });
+  await seen(page);
+  await page.clock.setFixedTime(new Date('2026-12-31T21:15:00Z'));
+  await page.goto(origin+'/accounting/');
+  await page.locator('#mkWork').waitFor();
+  await page.locator('#wfStartupCover').waitFor({state:'hidden'});
+  await page.evaluate(()=>WFAccountAccess.service.bootstrapOwner({name:'Demo',username:'date_test_owner',password:'Local-Test-Date-768'}));
+  await page.locator('#wfHomeQuickTools').waitFor();
+  await page.evaluate(()=>{
+    setLang('ar');
+    S.companies=[{id:'c',name:'شركة تجريبية',type:'external'}];
+    S.invoices=[{id:'inv',companyId:'c',companyName:S.companies[0].name,companyType:'external',invNo:'REF1',currency:'USD',grandTotal:70,items:[]}];
+    openPaymentMgmt('inv');
+  });
+  const date=page.locator('#pmNewDate'),time=page.locator('#pmNewDatePreview');
+  const quick=page.locator('#page-payment-management .wf-date-context button');
+  await time.waitFor();
+  assert.equal(await date.inputValue(),'2027-01-01');
+  await page.locator('#pmNewAmt').fill('50');
+  await page.locator('#pmNewNote').fill('مرجع');
+  const dlg=page.locator('#wfDateChooser');
+  const snap=async name=>{
+    if(process.env.WOW_CALENDAR_SHOTS)await page.screenshot({path:path.join(process.env.WOW_CALENDAR_SHOTS,browserType.name()+'-cal-'+name+'.png'),animations:'disabled'});
+    assert.equal(await dlg.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().bottom<=innerHeight+1),true);
+  };
+  page.setDefaultTimeout(4000);
+  await date.tap();await dlg.waitFor();
+  assert.equal(await dlg.locator('.wd-year').innerText(),'2027');
+  await snap('january');
+  await dlg.locator('.wd-prev').tap();
+  await dlg.locator('[data-day="2026-12-31"]').tap();
+  assert.equal(await date.inputValue(),'2027-01-01');
+  await dlg.locator('.wd-apply').tap();
+  assert.equal(await date.inputValue(),'2026-12-31');
+  assert.match(await time.textContent(),/2026/);
+  assert.equal(await page.locator('#pmNewAmt').inputValue(),'50');
+  assert.equal(await page.locator('#pmNewNote').inputValue(),'مرجع');
+  await date.tap();
+  await dlg.locator('.wd-year').tap();await snap('years');
+  await dlg.getByRole('button',{name:'2028',exact:true}).tap();
+  await snap('months');
+  await dlg.locator('.wd-cell').nth(1).tap();
+  await dlg.locator('[data-day="2028-02-29"]').tap();
+  await snap('leap');
+  await page.keyboard.press('Escape');
+  assert.equal(await date.inputValue(),'2026-12-31');
+  await date.evaluate(el=>{el.min='2026-12-25';el.max='2027-01-04';el.required=true;});
+  await date.tap();
+  assert(await dlg.locator('[data-day="2026-12-24"]').isDisabled());
+  assert(await dlg.locator('.wd-prev').isDisabled());
+  assert(await dlg.locator('.wd-clear').isHidden());
+  await dlg.locator('.wd-next').tap();
+  assert(await dlg.locator('.wd-next').isDisabled());
+  await dlg.locator('.wd-close').tap();
+  await page.evaluate(()=>{
+   const field=document.createElement('input');field.type='month';field.id='testPeriod';field.className='fc';
+   field.value='2026-12';field.min='2026-11';field.max='2027-03';document.querySelector('#pmNewDate').after(field);
+   window.emitted=[];for(const type of ['input','change'])field.addEventListener(type,()=>emitted.push(type));
+  });
+  const period=page.locator('#testPeriod');
+  if(await period.evaluate(el=>el.type==='month')){
+   await period.tap();
+   await dlg.locator('.wd-next').tap();
+   assert(await dlg.locator('.wd-cell').nth(3).isDisabled());
+   await dlg.locator('.wd-cell').first().tap();await dlg.locator('.wd-apply').tap();
+   assert.equal(await period.inputValue(),'2027-01');assert.deepEqual(await page.evaluate(()=>emitted),['input','change']);
+  }
+  await page.setViewportSize({width:740,height:320});
+  await date.press('Alt+ArrowDown');await snap('landscape');
+  await dlg.locator('.wd-close').tap();
+  await page.evaluate(()=>{document.documentElement.dataset.theme='dark';});
+  await page.setViewportSize({width:390,height:812});
+  await date.tap();await snap('dark');await dlg.locator('.wd-close').tap();
+  assert.deepEqual(errors,[]);
+});

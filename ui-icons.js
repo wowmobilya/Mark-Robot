@@ -41,6 +41,8 @@ const businessCells=['.co-hdr .badge','.co-card .co-info','.co-fin-lbl','.co-tog
  '.inv-card-meta-row > .meta-icon','.inv-card-meta-row > span:not([class])','.inv-card-currency-tag',
  '.inv-card-pay-footer > span','.inv-delivery-badge > span:first-child','.inv-deliver-btn',
  '#pmReceiptTypeGrid .pm-receipt-type > div:first-child','#pmSmartNotePreview > span:first-child','#payMgmtCurrBadge',
+ '#coLogoPrev > div:first-child','#qblStatus','#qblRescanLbl','#qblTierCard > div:first-child > div:first-child > span:first-child',
+ '.wf-package-stock-icon','#wfPackageProfileDialog .wf-package-family-icon',
  '.wf-product-details-toggle > span:first-child','.wf-product-details .pr-detail-label'].join(',');
 const selector=['#addCoTypeBadge','#invTypeLabel','#sidebar .nav-icon','.bnav-icon','#bnavCircleIcon','.stat-icon','.tip-card-icon','.empty .ei','.ai-badge [data-wf-ui]','#greetingTimeIcon','.curr-flag','.curr-refresh','#qblFinalImg div','#qblFinalDetails span:first-child','.qbl-cart-item-img','.ctsc-icon','label.fl','label.fl [data-wf-ui]','.wf-restore-icon','.card-title','.co-toolbar-title','.sct-sticky-title h1','.sct-sticky-title h2','#qblPageTitle','#wfLanguageTab','#page-settings .tab-btn','#wf-settings-tab-product-categories > span:first-child','#page-settings h2','section.page button','nav button','.modal-ov button','.wf-restore-ov button','.delete-modal-ov button','.co-card-actions button','.pr-card-new-actions button','.inv-card-actions button','.pay-item-del','#qblCartList button','#qblDdList button','#prSelectorList button','#pmGrid button','#page-quick-barcode .qbl-dd-img','#page-quick-barcode .qbl-cart-item-img','#page-select-invoice-type .client-type-icon','.client-type-step-icon','.co-stat-pill .csp-icon','.wf-share-head-icon','.wf-bg-icon','.wf13-format-icon:not(.pdf):not(.xls)','[data-i18n]'].join(',');
 const excluded='#prGrid,#coGrid,#invListContainer,#prSelectorList,#dashRecentInv,#qblDdList,#qblCartList,#pdfModal,#wfsa,.co-card,.pr-card-new,.inv-card,.qbl-cart-item';
@@ -70,6 +72,12 @@ function decorate(el){
   }shell.setAttribute('data-wf-ui-icon',iconName);
   const original=document.createElement('span');original.className='wf-ui-icon-original';original.textContent=key;shell.append(original);
   if(!Object.hasOwn(icons,iconName))continue;
+  // The translated rescan caption repeats the fixed button's scan symbol.
+  if(businessUI&&el.id==='qblRescanLbl'&&iconName==='scan-barcode'&&el.parentElement?.querySelector(':scope > [data-wf-ui-icon="scan-barcode"]')){
+   original.setAttribute('aria-hidden','true');
+   node.before(document.createTextNode(leading),original);node.nodeValue=rest.slice(key.length);
+   continue;
+  }
   if(businessUI&&el.matches(businessCells))shell.setAttribute('aria-hidden','true');
   shell.insertAdjacentHTML('beforeend',icons[iconName]);
   node.before(document.createTextNode(leading),shell);node.nodeValue=rest.slice(key.length);
@@ -137,7 +145,25 @@ function refreshBusinessIcons(scope){
  if(active&&circle&&circle.firstElementChild?.outerHTML!==active.outerHTML)circle.replaceChildren(active.cloneNode(true));
 }
 const fixedControls=selector+(businessUI?','+businessCells:'')+',#ccIcon,.curr-calc-rate-pill,.curr-calc-close,.curr-calc-footer button,.co-empty-state .ei,.co-empty-state button,.empty button,.wf-insight-head>span,#rateTime,.qbl-sticky-cart-icon,#qblFinalImgIcon,.wf-data-hero>div>div:first-child';
+// The print desk mounts lazily and places its picker outside the page.
+const paperHosts=new WeakSet();
+function watchPaperIcons(){
+ const host=document.querySelector('#page-package-labels .wf-ops-body');
+ if(!host||paperHosts.has(host))return;
+ paperHosts.add(host);
+ const mount=()=>{
+  const stock=host.querySelector('.wf-package-stock-icon');
+  if(!stock||paperHosts.has(stock))return;
+  paperHosts.add(stock);
+  decorate(stock);
+  new MutationObserver(()=>decorate(stock)).observe(stock,{childList:true});
+  document.querySelectorAll('#wfPackageProfileDialog .wf-package-family-icon').forEach(decorate);
+ };
+ new MutationObserver(mount).observe(host,{childList:true});
+ mount();
+}
 function refresh(scope=document){
+ if(businessUI&&(scope===document||scope.id==='page-package-labels'))watchPaperIcons();
  if(scope!==document && scope.matches(fixedControls))decorate(scope);
  scope.querySelectorAll(fixedControls).forEach(decorate);
  refreshBusinessIcons(scope);
@@ -187,6 +213,10 @@ for(const name of ['applyTr','setLang','showPage','switchTab','toggleTheme','upd
   }else schedule();
   return result;
  };
+}
+if(businessUI)for(const id of ['qblStatus','qblRescanLbl','coLogoPrev']){
+ const el=document.getElementById(id);
+ if(el)new MutationObserver(()=>schedule(el)).observe(el,{childList:true});
 }
 for(const id of ['addCoTypeBadge','invTypeLabel','bnavCircleIcon','greetingTimeIcon','themeBtn']){
  const el=document.getElementById(id);if(el)new MutationObserver(()=>schedule(el)).observe(el,{childList:true});

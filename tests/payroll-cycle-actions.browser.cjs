@@ -5,8 +5,12 @@ const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 const seen=require('./fixtures/seen-shell-prompts.cjs');
 const root=path.resolve(__dirname,'..');
+const C=require('../modules/finance/core.js');
+const payrollTool=(page,key)=>page.locator('#page-payroll .wf-fin-actions').getByRole('button',{
+  name:key==='printPDF'?'طباعة أو حفظ PDF':C.t('ar',key),exact:true
+});
 
-async function loadPayroll(page){
+async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
   // Real shell, CSS and workspace. Every request stays inside the fixture.
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -30,7 +34,7 @@ async function loadPayroll(page){
     window.WFFinanceEntry={provide(mount){window.mountPayroll=mount;}};
   });
   await page.addScriptTag({path:path.join(root,'modules/finance/workspace.js')});
-  return page.evaluate(async()=>{
+  return page.evaluate(async ({advanceFixture,holdFixture})=>{
     const employees=[
       ['نور علي','USD','125.75','25.50','100.25'],
       ['نور سعد','TRY','650','610.25','39.75'],
@@ -40,17 +44,31 @@ async function loadPayroll(page){
       ['نور إياد','TRY','62','62','0',{paid:true}],
       ['نور محمد','USD','4.75','0','4.75'],
     ];
+    if(advanceFixture||holdFixture){
+      // A first payment freezes an otherwise payable slip. Exercise genuinely
+      // open USD/TRY cycles separately from partial and closed payments.
+      employees[0]=['نور علي','USD','100.25','0','100.25',{base:'107.75',advances:'7.50'}];
+      employees[1]=['نور سعد','TRY','39.75','0','39.75'];
+      employees[4]=['زيد منصور','USD','333.33','10.00','323.33',{frozen:true}];
+      employees[6]=['نور محمد','USD','4.75','1.00','3.75'];
+    }
     const boxes=['USD','TRY'].map(currency=>({id:'main:'+currency,currency,system:true,balance:'5000'}));
     const resources=employees.map(([name,currency],i)=>({
       id:'00000000-0000-4000-8000-00000000000'+(i+1),kind:'employee',name,currency,
       box:'main:'+currency,model:'monthly',rate:'50',cycleDay:10,status:'active'
     }));
+    if(holdFixture){
+      const held={heldTotal:'47.90',heldVersion:'00000000-0000-4000-8000-000000000099',heldThrough:'2027-01-02'};
+      Object.assign(resources[4],held,{active:false,status:'terminated'});
+      employees[4]=['زيد منصور','USD','333.33','313.33','0',{...held,held:'20',frozen:true,eligible:false}];
+    }
     const slips=({employee,period})=>{
       const {from,to}=WFFinanceCore.payCycle(period,10);
       return employees.map(([name,currency,net,paidAmount,remaining,extra],i)=>({
         employee:resources[i].id,name,currency,period,cycleDay:10,cycleFrom:from,cycleTo:to,
         model:'monthly',eligible:true,paid:false,base:net,additions:'0',advances:'0',
-        deductions:'0',net,paidAmount,remaining,breakdown:{},...extra
+        deductions:'0',net,paidAmount,remaining,breakdown:{},
+        ...(holdFixture?{held:'0',heldTotal:'0',released:'0'}:{}),...extra
       })).filter(row=>!employee||row.employee===employee);
     };
     window.reads=[];window.writes=[];window.denied='';window.photoReads=[];
@@ -65,6 +83,9 @@ async function loadPayroll(page){
         return {file:files.get(data.id)};
       }
       writes.push({action,data});
+      if(advanceFixture&&action==='payroll.attendance'){
+        await new Promise(resolve=>{window.releaseAdvance=resolve;});
+      }
       if(action==='finance.attach'){
         files.set(data.commandId,data.file);
         return {id:data.commandId};
@@ -82,7 +103,7 @@ async function loadPayroll(page){
     area.classList.add('active');
     await mountPayroll({api,container:area.querySelector('.wf-ops-body'),lang:'ar',route:'payroll',params:{tab:'slips'}});
     return resources.map(e=>e.id);
-  });
+  },{advanceFixture,holdFixture});
 }
 
 for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles, local filters and scoped batch payments',async t=>{
@@ -167,11 +188,14 @@ for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles
     assert.deepEqual(await dialogWorkers(),[ids[0],ids[1]]);
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
-    await act(page.locator('[data-pay-tool="hideAmounts"]'));
+    const hide=payrollTool(page,'hideAmounts');
+    assert.ok(await hide.locator(width>700?'.wf-fin-tool-long':'.wf-fin-tool-label').isVisible());
+    assert.ok(await hide.locator(width>700?'.wf-fin-tool-label':'.wf-fin-tool-long').isHidden());
+    await act(hide);
     assert.doesNotMatch(await page.locator('.wf-fin-checked').innerText(),/USD|TRY|100\.25|39\.75/);
     assert.equal(await page.locator('.wf-fin-summary strong').count(),0);
     assert.doesNotMatch(await page.locator('.wf-fin-body').innerText(),/100\.25|39\.75/);
-    await act(page.locator('[data-pay-tool="showAmounts"]'));
+    await act(payrollTool(page,'showAmounts'));
     await act(due);
     assert.equal(await due.getAttribute('aria-pressed'),'false');
     assert.ok(await selected.isDisabled());
@@ -218,6 +242,364 @@ for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles
     assert.deepEqual(errors,[]);
     await page.close();
   }
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' RTL payroll selection remains visible and keyboard accessible on a narrow phone',async t=>{
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,
+    locale:'ar',timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await loadPayroll(page);
+  const desk=page.locator('#page-payroll .wf-fin[data-finance-desk]');
+  const rows=desk.locator('.wf-fin-body tbody tr:visible');
+  const row=rows.filter({hasText:'نور علي'});
+  const check=row.locator('.wf-fin-row-actions > input.wf-fin-pay-check[type=checkbox]');
+  const mark=row.locator('td[data-wage-state=due] > .wf-fin-selection-mark');
+  const selected=desk.locator('[data-pay-batch=selected]');
+  const tool=key=>payrollTool(page,key);
+  const center=control=>control.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  async function state(checked){
+    assert.equal(await check.isChecked(),checked);
+    // Check visual feedback once the browser has painted the native state.
+    // A tick has two painted edges while the empty box has a full outline.
+    await page.waitForFunction(({el,checked})=>{
+      const css=getComputedStyle(el,'::before');
+      return css.content!=='none'&&parseFloat(css.width)>0&&parseFloat(css.height)>0&&parseFloat(css.borderBottomWidth)>0&&
+        (checked?parseFloat(css.borderTopWidth)===0&&css.transform!=='none':parseFloat(css.borderTopWidth)>0&&css.transform==='none');
+    },{el:await check.elementHandle(),checked},{timeout:700});
+    assert.equal(await row.getAttribute('data-pay-selected'),String(checked));
+    assert.equal(await row.evaluate(el=>el.classList.contains('is-pay-selected')),checked);
+    assert.equal(await selected.isEnabled(),checked);
+    assert.equal(await mark.isVisible(),checked);
+    assert.equal(await rows.locator('.wf-fin-selection-mark:visible').count(),Number(checked));
+    if(checked){
+      assert.match(await mark.innerText(),/[ء-ي]/);
+      assert.ok(await mark.locator('svg[aria-hidden=true]').isVisible());
+      assert.equal(await desk.locator('.wf-fin-checked bdi').count(),1);
+    }else assert.equal(await desk.locator('.wf-fin-checked bdi').count(),0);
+  }
+  async function target(control,width){
+    const box=await control.boundingBox();
+    assert.ok(box&&box.width>=44&&box.height>=44&&box.x>=-1&&box.x+box.width<=width+1,
+      width+'px touch target '+control+' '+JSON.stringify(box));
+  }
+  for(const [width,theme] of [[320,'dark'],[360,'light']]){
+    await page.setViewportSize({width,height:740});
+    await page.evaluate(mode=>{document.documentElement.dataset.theme=mode;},theme);
+    const shot=async state=>{
+      if(process.env.WOW_PAYROLL_SHOTS)await page.screenshot({animations:'disabled',
+        path:path.join(process.env.WOW_PAYROLL_SHOTS,[engine.name(),'salary',width,theme,state].join('-')+'.png')});
+    };
+    assert.equal(await desk.evaluate(el=>getComputedStyle(el).direction),'rtl');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+    await state(false);
+    assert.match(await check.getAttribute('aria-label'),/نور علي/);
+    const style=()=>row.evaluate(el=>getComputedStyle(el).backgroundColor);
+    const clear=await style();
+    await center(desk.locator('.wf-fin-actions'));
+    await shot('tools');
+    for(const key of ['refresh','hideAmounts','printPDF','csv']){
+      const button=tool(key);
+      await target(button,width);
+      assert.equal(await button.getAttribute('data-pay-tool'),key);
+      assert.ok(await button.locator('.wf-fin-tool-long').isHidden());
+      assert.match(await button.getAttribute('aria-label'),/[ء-ي]/);
+      assert.equal(await button.getAttribute('aria-label'),await button.getAttribute('title'));
+      const caption=button.locator('.wf-fin-tool-label');
+      assert.ok(await caption.isVisible(),key+' caption');
+      assert.match(await caption.innerText(),/[ء-ي]/);
+      assert.ok(await caption.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=11&&el.scrollWidth<=el.clientWidth+1));
+      assert.ok(await button.locator('svg[aria-hidden=true]').isVisible(),key+' icon');
+    }
+    for(const button of [selected,desk.locator('[data-pay-batch=all]'),row.locator('[data-pay-action=slip]'),row.locator('[data-pay-action=pay]')]){
+      await target(button,width);
+      assert.ok(await button.locator('svg[aria-hidden=true]').isVisible(),String(button));
+    }
+    for(const wage of ['due','paid','none']){
+      const label=rows.locator('td[data-wage-state='+wage+'] > .wf-fin-wage-label').first();
+      assert.match(await label.innerText(),/[ء-ي]/);
+      assert.ok(await label.locator('svg[aria-hidden=true]').isVisible());
+    }
+    await target(check,width);
+    await center(row);
+    await shot('unchecked');
+    await check.focus();
+    await page.keyboard.press('Space');
+    await state(true);
+    assert.notEqual(await style(),clear,'selected card needs a distinct surface');
+    assert.ok(await check.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return document.activeElement===el&&el.matches(':focus-visible')&&css.outlineStyle!=='none'&&parseFloat(css.outlineWidth)>=2;
+    }),'Space preserves visible keyboard focus');
+    await center(row);
+    await shot('checked');
+    await page.keyboard.press('Space');
+    await state(false);
+    assert.ok(await check.evaluate(el=>document.activeElement===el));
+    await check.tap();
+    await state(true);
+    await tool('hideAmounts').tap();
+    await tool('showAmounts').waitFor();
+    assert.equal(await check.isChecked(),true);
+    assert.ok(await mark.isVisible());
+    assert.equal(await desk.locator('.wf-fin-checked bdi').count(),0);
+    await tool('showAmounts').tap();
+    await state(true);
+    assert.equal(await rows.locator('input:checked').count(),1);
+    assert.ok(await row.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1));
+    await check.tap();
+    await state(false);
+    assert.equal(await page.evaluate(()=>writes.length),0);
+  }
+  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' salary advance from a card uses the employee cycle and one matching cashbox',async t=>{
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:740},hasTouch:true,isMobile:true,
+    locale:'ar',timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const ids=await loadPayroll(page,{advanceFixture:true});
+  const rows=page.locator('#page-payroll .wf-fin-body tbody tr:visible');
+  const advance=name=>rows.filter({hasText:name}).locator('[data-pay-action=advance]');
+  const dialog=page.locator('.wf-fin-dialog:visible');
+  const preview=dialog.locator('[data-advance-preview]');
+  const field=name=>dialog.locator('[name='+name+']');
+  const amount=field('amount'),day=field('day'),box=field('box'),submit=dialog.locator('[type=submit]');
+  const capture=async label=>{
+    if(process.env.WOW_PAYROLL_SHOTS)await page.screenshot({animations:'disabled',
+      path:path.join(process.env.WOW_PAYROLL_SHOTS,engine.name()+'-advance-'+label+'.png')});
+  };
+  async function open(name,currency){
+    const button=advance(name);
+    await button.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const bounds=await button.boundingBox();
+    assert.ok(bounds&&bounds.width>=44&&bounds.height>=44&&bounds.x>=-1&&bounds.x+bounds.width<=page.viewportSize().width+1);
+    assert.ok(await button.locator('svg[aria-hidden=true]').isVisible());
+    await button.tap();
+    await page.locator('[data-pay-advance]:visible').waitFor();
+    assert.match(await dialog.innerText(),new RegExp(name));
+    assert.equal(await dialog.locator('select[name=employee]:enabled').count(),0);
+    assert.equal(await day.inputValue(),'2027-01-05');
+    assert.equal(await day.getAttribute('min'),'2026-12-10');
+    assert.ok(await day.getAttribute('max')<='2027-01-09'&&await day.getAttribute('max')>='2027-01-05');
+    assert.equal(await amount.getAttribute('inputmode'),'decimal');
+    assert.deepEqual(await box.locator('option:enabled').evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean)),['main:'+currency]);
+    await box.selectOption('main:'+currency);
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).direction==='rtl'));
+  }
+  async function cancel(){
+    await dialog.locator('header button').tap();
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>writes.length),0);
+  }
+  for(const name of ['نور عادل','زيد منصور','نور إياد','نور محمد']){
+    const button=advance(name);
+    assert.ok(!await button.isVisible()||await button.isDisabled(),name+' has a locked or ineligible cycle');
+  }
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  await open('نور سعد','TRY');
+  await amount.fill('10.25');
+  assert.match(await preview.innerText(),/29[.,]5/);
+  assert.match(await preview.innerText(),/TRY/);
+  await capture('320-dark-try');
+  await cancel();
+  await payrollTool(page,'hideAmounts').tap();
+  await open('نور علي','USD');
+  await amount.fill('12.15');
+  assert.match(await preview.innerText(),/•{4}/);
+  assert.doesNotMatch(await dialog.innerText(),/100[.,]25|88[.,]1|7[.,]5|19[.,]65|5000|5,000/);
+  await capture('320-dark-masked');
+  await cancel();
+  await payrollTool(page,'showAmounts').tap();
+  await page.setViewportSize({width:360,height:740});
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');
+  await open('نور علي','USD');
+  await amount.fill('120.00');
+  assert.match(await preview.innerText(),/19[.,]75/);
+  await capture('360-light-deficit');
+  await amount.fill('١٢٫١٥');
+  assert.equal(await amount.inputValue(),'12.15');
+  await field('note').fill('سلفة الورشة');
+  const text=await preview.innerText();
+  assert.match(text,/7[.,]5/);
+  assert.match(text,/88[.,]1/);
+  assert.match(text,/USD/);
+  assert.doesNotMatch(text,/TRY/);
+  await capture('360-light-usd');
+  await submit.tap();
+  await page.waitForFunction(()=>typeof window.releaseAdvance==='function');
+  assert.ok(await submit.isDisabled());
+  await submit.evaluate(el=>{el.click();el.form.requestSubmit();});
+  assert.equal(await page.evaluate(()=>writes.length),1,'second submission is ignored while saving');
+  await page.evaluate(()=>window.releaseAdvance());
+  await dialog.waitFor({state:'hidden'});
+  const writes=await page.evaluate(()=>window.writes);
+  assert.deepEqual(writes.map(w=>w.action),['payroll.attendance']);
+  const {validateFinanceAction}=await import('../supabase/functions/wow-cloud/modules/finance.mjs');
+  assert.doesNotThrow(()=>validateFinanceAction(writes[0].action,writes[0].data));
+  assert.equal(writes[0].data.rows.length,1);
+  const entry=writes[0].data.rows[0];
+  assert.deepEqual([entry.employee,entry.kind,entry.day,entry.amount,entry.box,entry.note],
+    [ids[0],'advance','2027-01-05','12.15','main:USD','سلفة الورشة']);
+  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' salary holds from a card support fixed amounts, manual day rates and confirmed release',async t=>{
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:740},hasTouch:true,isMobile:true,
+    locale:'ar',timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const ids=await loadPayroll(page,{holdFixture:true});
+  const rows=page.locator('#page-payroll .wf-fin-body tbody tr:visible');
+  const row=name=>rows.filter({hasText:name});
+  const button=(name,action)=>row(name).locator('[data-pay-action='+action+']');
+  const dialog=page.locator('.wf-fin-dialog:visible');
+  const form=dialog.locator('form[data-pay-entry]');
+  const field=name=>form.locator('[name='+name+']');
+  const preview=form.locator('[data-hold-preview]');
+  const confirm=field('confirmed'),submit=form.locator('[type=submit]');
+  const valid=()=>form.evaluate(el=>el.checkValidity());
+  const capture=async label=>{
+    if(process.env.WOW_PAYROLL_SHOTS)await page.screenshot({animations:'disabled',
+      path:path.join(process.env.WOW_PAYROLL_SHOTS,engine.name()+'-hold-'+label+'.png')});
+  };
+  async function open(name,mode='hold'){
+    const action=button(name,mode);
+    await action.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const size=await action.boundingBox();
+    assert.ok(size&&size.width>=44&&size.height>=44&&size.x>=-1&&size.x+size.width<=page.viewportSize().width+1);
+    assert.ok(await action.locator('svg[aria-hidden=true]').isVisible());
+    await action.tap();
+    await form.waitFor();
+    assert.equal(await form.getAttribute('data-pay-entry'),mode);
+    assert.match(await form.innerText(),new RegExp(name));
+    assert.ok(await dialog.locator('header button').evaluate(el=>{
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      const lines=new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
+      return lines.size===1&&el.scrollWidth<=el.clientWidth+1;
+    }),'Arabic close label fits one line');
+    assert.equal(await field('day').inputValue(),'2027-01-05');
+    assert.equal(await field('day').getAttribute('max'),'2027-01-05');
+    assert.equal(await field('day').getAttribute('min'),mode==='hold'?'2026-12-10':'2027-01-02');
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&getComputedStyle(el).direction==='rtl'));
+    if(mode==='hold')assert.equal(await field('box').count(),0);
+  }
+  async function save(action,employee){
+    assert.ok(await valid());
+    await submit.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+    assert.ok(await submit.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.height>=44&&r.y>=0&&r.bottom<=innerHeight+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }));
+    const count=await page.evaluate(()=>writes.length);
+    await submit.tap();
+    await dialog.waitFor({state:'hidden'});
+    const posted=await page.evaluate(()=>window.writes);
+    assert.equal(posted.length,count+1);
+    const last=posted.at(-1);
+    assert.equal(last.action,action);
+    assert.equal(last.data.employee,employee);
+    const {validateFinanceAction}=await import('../supabase/functions/wow-cloud/modules/finance.mjs');
+    return validateFinanceAction(last.action,last.data);
+  }
+  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+  const former='زيد منصور';
+  assert.equal(await button(former,'hold').count(),0);
+  assert.equal(await button(former,'advance').count(),0);
+  assert.equal(await button('نور إياد','hold').count(),0);
+  assert.equal(await button('نور علي','releaseHold').count(),0);
+  assert.match(await row(former).innerText(),/47[.,]9/);
+  await payrollTool(page,'hideAmounts').tap();
+  assert.equal(await button(former,'releaseHold').count(),0);
+  assert.doesNotMatch(await row(former).innerText(),/47[.,]9/);
+  await open('نور علي');
+  await field('amount').fill('12.25');
+  assert.match(await preview.innerText(),/•{4}/);
+  assert.doesNotMatch(await dialog.innerText(),/100[.,]25|88[.,]00/);
+  await dialog.locator('header button').tap();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>writes.length),0);
+  await payrollTool(page,'showAmounts').tap();
+  await row('نور علي').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await capture('320-dark-card');
+  await open('نور علي');
+  assert.ok(await field('days').isDisabled()&&await field('dailyRate').isDisabled());
+  await field('amount').fill('100.26');
+  assert.equal(await valid(),false);
+  await submit.tap();
+  assert.equal(await page.evaluate(()=>writes.length),0);
+  assert.ok(await form.locator('[data-hold-preview][data-warning]').isVisible());
+  await field('amount').fill('١٢٫٥٠');
+  assert.match(await preview.innerText(),/87[.,]75/);
+  await capture('320-dark-amount');
+  const fixed=await save('payroll.hold',ids[0]);
+  assert.deepEqual([fixed.period,fixed.cycleDay,fixed.amount,fixed.expected,fixed.currency],['2026-12',10,'12.50','100.25','USD']);
+  assert.equal('days' in fixed||'dailyRate' in fixed||'box' in fixed,false);
+  await page.setViewportSize({width:360,height:740});
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');
+  await open('نور سعد');
+  await field('amount').fill('7.25');
+  await field('heldMode').selectOption('heldDays');
+  assert.ok(await field('amount').isDisabled());
+  assert.equal(await field('dailyRate').inputValue(),'');
+  await field('days').fill('31.01');
+  await field('dailyRate').fill('0.75');
+  assert.equal(await valid(),false);
+  await field('days').fill('١٫٢٥');
+  await field('dailyRate').fill('12,1500');
+  assert.match(await preview.innerText(),/15[.,]19/);
+  assert.match(await preview.innerText(),/24[.,]56/);
+  assert.match(await preview.innerText(),/TRY/);
+  await capture('360-light-days');
+  await submit.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+  await capture('360-light-days-total');
+  const days=await save('payroll.hold',ids[1]);
+  assert.deepEqual([days.days,days.dailyRate,days.amount,days.expected,days.currency],['1.25','12.1500','15.19','39.75','TRY']);
+  await button(former,'releaseHold').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await capture('360-light-card');
+  await open(former,'releaseHold');
+  assert.equal(await field('amount').count(),0);
+  assert.match(await form.locator('[data-release-preview]').innerText(),/47[.,]9/);
+  assert.deepEqual(await field('box').locator('option:enabled').evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean)),['main:USD']);
+  assert.equal(await field('reason').inputValue(),'');
+  const consentLabel=await confirm.locator('xpath=..').innerText();
+  assert.match(consentLabel,/زيد منصور/);
+  assert.match(consentLabel,/47[.,]9/);
+  assert.match(consentLabel,/USD/);
+  assert.equal(await confirm.isChecked(),false);
+  assert.equal(await valid(),false);
+  await field('reason').selectOption('resigned');
+  assert.equal(await valid(),false);
+  await submit.tap();
+  assert.equal(await page.evaluate(()=>writes.length),2);
+  await confirm.tap();
+  assert.ok(await valid());
+  await field('reason').selectOption('terminated');
+  assert.equal(await confirm.isChecked(),false);
+  await confirm.tap();
+  await field('day').fill('2027-01-04');
+  assert.equal(await confirm.isChecked(),false);
+  await field('note').fill('تسوية نهائية');
+  assert.equal(await valid(),false);
+  await confirm.tap();
+  await submit.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+  await capture('360-light-release');
+  const paid=await save('payroll.releaseHold',ids[4]);
+  assert.deepEqual([paid.expected,paid.heldVersion,paid.box,paid.reason,paid.confirmed,paid.day,paid.note],
+    ['47.90','00000000-0000-4000-8000-000000000099','main:USD','terminated',true,'2027-01-04','تسوية نهائية']);
+  assert.deepEqual(await page.evaluate(()=>writes.map(w=>w.action)),['payroll.hold','payroll.hold','payroll.releaseHold']);
+  assert.deepEqual(errors,[]);
 });
 
 for(const engine of [chromium,webkit])test(engine.name()+' employee profile keeps payroll context and private photo edits',async t=>{

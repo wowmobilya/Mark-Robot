@@ -869,26 +869,26 @@ const COPY={
     "fr": "COLIS",
     "ru": "УПАКОВКИ"
   },
-  "💵 USD — Dollar": {
-    "en": "💵 USD — Dollar",
-    "ar": "💵 USD — دولار",
-    "tr": "💵 USD — Dolar",
-    "fr": "💵 USD — Dollar",
-    "ru": "💵 USD — Доллар"
+  "USD — Dollar": {
+    "en": "USD — Dollar",
+    "ar": "USD — دولار",
+    "tr": "USD — Dolar",
+    "fr": "USD — Dollar",
+    "ru": "USD — Доллар"
   },
-  "💶 EUR — Euro": {
-    "en": "💶 EUR — Euro",
-    "ar": "💶 EUR — يورو",
-    "tr": "💶 EUR — Avro",
-    "fr": "💶 EUR — Euro",
-    "ru": "💶 EUR — Евро"
+  "EUR — Euro": {
+    "en": "EUR — Euro",
+    "ar": "EUR — يورو",
+    "tr": "EUR — Avro",
+    "fr": "EUR — Euro",
+    "ru": "EUR — Евро"
   },
-  "🇹🇷 TRY — Türk Lirası": {
-    "en": "🇹🇷 TRY — Türk Lirası",
-    "ar": "🇹🇷 TRY — ليرة تركية",
-    "tr": "🇹🇷 TRY — Türk Lirası",
-    "fr": "🇹🇷 TRY — Livre turque",
-    "ru": "🇹🇷 TRY — Турецкая лира"
+  "TRY — Türk Lirası": {
+    "en": "TRY — Türk Lirası",
+    "ar": "TRY — ليرة تركية",
+    "tr": "TRY — Türk Lirası",
+    "fr": "TRY — Livre turque",
+    "ru": "TRY — Турецкая лира"
   },
   "Currency differs from invoice": {
     "en": "Currency differs from invoice",
@@ -6511,26 +6511,26 @@ const COPY={
     "fr": "Choisissez les devises affichées dans la section des taux de change du PDF. Les autres seront masquées.",
     "ru": "Выберите валюты для раздела курсов в PDF. Невыбранные валюты будут скрыты."
   },
-  "💵 US Dollar — USD": {
-    "en": "💵 US Dollar — USD",
-    "ar": "💵 دولار أمريكي — USD",
-    "tr": "💵 Amerikan Doları — USD",
-    "fr": "💵 Dollar américain — USD",
-    "ru": "💵 Доллар США — USD"
+  "US Dollar — USD": {
+    "en": "US Dollar — USD",
+    "ar": "دولار أمريكي — USD",
+    "tr": "Amerikan Doları — USD",
+    "fr": "Dollar américain — USD",
+    "ru": "Доллар США — USD"
   },
-  "💶 Euro — EUR": {
-    "en": "💶 Euro — EUR",
-    "ar": "💶 يورو أوروبي — EUR",
-    "tr": "💶 Avro — EUR",
-    "fr": "💶 Euro — EUR",
-    "ru": "💶 Евро — EUR"
+  "Euro — EUR": {
+    "en": "Euro — EUR",
+    "ar": "يورو أوروبي — EUR",
+    "tr": "Avro — EUR",
+    "fr": "Euro — EUR",
+    "ru": "Евро — EUR"
   },
-  "🇹🇷 Turkish Lira — TRY": {
-    "en": "🇹🇷 Turkish Lira — TRY",
-    "ar": "🇹🇷 ليرة تركية — TRY",
-    "tr": "🇹🇷 Türk Lirası — TRY",
-    "fr": "🇹🇷 Livre turque — TRY",
-    "ru": "🇹🇷 Турецкая лира — TRY"
+  "Turkish Lira — TRY": {
+    "en": "Turkish Lira — TRY",
+    "ar": "ليرة تركية — TRY",
+    "tr": "Türk Lirası — TRY",
+    "fr": "Livre turque — TRY",
+    "ru": "Турецкая лира — TRY"
   },
   "Immediate Delivery": {
     "en": "Immediate Delivery",
