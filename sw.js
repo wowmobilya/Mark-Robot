@@ -1,11 +1,11 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v765-cloud';
+const CACHE_NAME = 'wow-furniture-v765-cloud-management';
 const urlsToCache = [
   './digits.css?v=760',
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=719', './modules/business-apps/navigation.css?v=752',
-  './management/status-settings.js?v=765', './management/status-settings.js?v=736',
+  './management/status-settings.js?v=765.1', './management/status-settings.js?v=736',
   './chat/team-card.css?v=727', './modules/communications/customer-automation.js?v=738', './modules/communications/customer-automation.css?v=738', './subscription-workspace.js?v=764', './subscription-workspace.js?v=763', './subscription-workspace.js?v=762', './subscription-workspace.js?v=760', './subscription-workspace.css?v=764', './subscription-workspace.css?v=763', './subscription-workspace.css?v=736',
   './modules/platform/cloud/wow-cloud-client.js?v=760', './modules/chat/status-transport.js?v=728', './modules/chat/status.js?v=763', './modules/chat/status.js?v=760', './modules/chat/status.css?v=738',
   './worker-rewards.js?v=760', './worker-rewards.css?v=738', './modules/chat/settings.js?v=765', './modules/chat/settings.js?v=757',

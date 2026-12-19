@@ -136,13 +136,13 @@
     }
     submit.type='submit';hours.oninput=refresh;
     search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
-    const labels=new WeakMap();
+    const memberSearchNames=new WeakMap();
     let searchTimer;
     const filterMembers=()=>{
       const term=search.value.trim().toLocaleLowerCase(language);
       let found=false;
       for(const row of list.children){
-        const hide=!labels.get(row).includes(term);
+        const hide=!memberSearchNames.get(row).includes(term);
         if(row.hidden!==hide)row.hidden=hide;
         if(!hide)found=true;
       }
@@ -208,7 +208,7 @@
             return settings.enabled;
           },'editor');
         };
-        labels.set(row,name.textContent.toLocaleLowerCase(language));
+        memberSearchNames.set(row,name.textContent.toLocaleLowerCase(language));
         row.append(name,mode);list.append(row);
       }
       pendingMembers=null;search.oninput();

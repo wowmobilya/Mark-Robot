@@ -21,7 +21,9 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     if(u.pathname.endsWith('/wow-cloud-config.js'))return route.fulfill({contentType:'text/javascript',
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,productionOrigin:origin,endpoint:origin+'/wow-cloud',workspaceId,publishableKey:'fixture'})});
     if(u.pathname==='/wow-chat-status')return route.fulfill({json:{ok:true,enabled:true,staffPost:true,hours:24,
-      members:[{id:'1717cbbb-2922-423a-bdeb-7c3eddfd7c40',name:'Name'.repeat(12),canView:true,canPost:true,canEdit:true}]}});
+      members:Array.from({length:84},(_,i)=>({
+        id:'1717cbbb-2922-423a-bdeb-'+String(i+1).padStart(12,'0'),
+        name:i===83?'آخر عضو':('Name'.repeat(12)+' '+i),canView:true,canPost:true,canEdit:true}))}});
     if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const {action}=req.postDataJSON();
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
@@ -150,6 +152,14 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-chat]').tap();
   await dialog.locator('.wow-status-control summary').tap();
   const hours=dialog.locator('input[type=number]');
+  const memberSearch=dialog.locator('.wsc-panel input[type=search]');
+  await memberSearch.fill('Name');
+  await memberSearch.fill('آخر');
+  const shown=dialog.locator('.wsc-person:visible');
+  await page.waitForFunction(()=>document.querySelectorAll('.wsc-person:not([hidden])').length===1);
+  assert.equal(await shown.locator('bdi').textContent(),'آخر عضو');
+  await memberSearch.fill('');
+  assert.equal(await shown.count(),84);
   await hours.fill('36');
   await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
   assert.equal(await hours.isVisible(),false);
