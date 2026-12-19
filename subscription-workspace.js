@@ -94,15 +94,15 @@
     else el.append(node('span','',t(key)));
     return el;
   }
-  function session(){
+  function session(worker=false){
     const access=root.WFAccountAccess,client=access?.service;
     if(!access?.isRemote?.()||html.dataset.wfAccountState!=='ready'||!client?.request)return null;
     const state=client.getSnapshot(),actor=state.currentAccount;
-    if(!state.authenticated||state.mode!=='remote'||!state.workspaceId||!actor?.id||state.userId!==actor.id||
+    if(!(state.authenticated||worker===true&&state.offlineVerified&&root.WFProductionSync)||state.mode!=='remote'||!state.workspaceId||!actor?.id||state.userId!==actor.id||
       actor.status!=='active'||!actor.role||actor.role==='customer')return null;
     if(management&&(actor.role!=='owner'||state.offlineVerified||root.navigator.onLine===false))return null;
     return {client,actor,workspaceId:state.workspaceId,
-      key:JSON.stringify([state.workspaceId,actor.id,actor.role,actor.sessionVersion,state.authGeneration])};
+      key:JSON.stringify([state.workspaceId,actor.id,actor.role,actor.sessionVersion,worker===true?actor.offlineApps:state.authGeneration])};
   }
   function canManage(){
     const access=root.WFAccountAccess;
@@ -718,7 +718,7 @@
     tab.hidden=!visible||!root.WFAccountAccess.can('settings.view');
   }
   root.WFWorkerRewardEntry?.connect({session,surface,lang});
-  root.WFPieceworkWorker?.connect({session,surface,lang,shortcut});
+  root.WFPieceworkWorker?.connect({session:()=>session(true),surface,lang,shortcut});
   root.WFWorkerDevices?.watch({
     owner:()=>{
       const context=session();

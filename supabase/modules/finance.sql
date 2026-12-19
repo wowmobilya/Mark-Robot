@@ -50,6 +50,13 @@ create index if not exists wow_fin_self_history on wow_fin.attendance(workspace,
  where active and kind='piece' and entry ? 'selfPiecework';
 -- Private, append-only account between a leader and their team. These are
 -- never company movements, payroll receipts, or replayable archive commands.
+-- A day permit authenticates the original capture window, not the current
+-- price or permission. Both are still verified before posting a delayed row.
+create table if not exists wow_fin.capture_windows(
+ workspace uuid not null references public.wow_workspaces(id) on delete cascade,
+ actor uuid not null references public.wow_accounts(id) on delete cascade,
+ price_version uuid not null, capture_day date not null, permit uuid not null default gen_random_uuid(),
+ primary key(workspace,actor,price_version,capture_day));
 create table if not exists wow_fin.team_ledger(
  seq bigint generated always as identity, workspace uuid not null references public.wow_workspaces(id),
  id uuid not null, leader uuid not null, employee uuid not null check(employee<>leader),
@@ -62,6 +69,7 @@ create table if not exists wow_fin.team_ledger(
  primary key(workspace,id), unique(workspace,target), foreign key(workspace,target) references wow_fin.team_ledger(workspace,id),
  check((kind='void')=(target is not null)),check((kind='rate')=(amount=0)));
 create index if not exists wow_fin_team_month on wow_fin.team_ledger(workspace,leader,day desc,seq desc);
+create index if not exists wow_fin_team_person_seq on wow_fin.team_ledger(workspace,leader,employee,seq desc);
 create index if not exists wow_fin_team_latest on wow_fin.team_ledger(workspace,leader,seq desc);
 create index if not exists wow_fin_team_prices on wow_fin.team_ledger(workspace,leader,employee,day desc,seq desc) where kind='rate';
 
@@ -749,6 +757,7 @@ declare
  u uuid=(p->>'userId')::uuid; sid uuid=(p->>'sessionId')::uuid; writing boolean=act='workerPiecework.record';
  ctx jsonb; w uuid; emp wow_fin.resources; prof jsonb; ticket uuid; command uuid; row_data jsonb; answer jsonb;
  previous wow_fin.receipts; args jsonb=p-array['userId','sessionId','app','commandId']; history jsonb;
+ capture_day_utc date=(now() at time zone 'UTC')::date; permit_id uuid; capture_date date;
  fields jsonb; available boolean; needs_product boolean; selected jsonb; picker jsonb; search_term text; start_at int;
 begin
  ctx=public.wow_actor(u,sid,null,writing,writing);
@@ -803,7 +812,15 @@ begin
    where a.workspace=w and a.employee=emp.id and a.active and a.kind='piece'
      and a.entry ? 'selfPiecework' and a.entry->>'_pieceAccount'=u::text
    order by a.day desc,r.seq desc limit 30) q;
-  return wow_fin.piece_labels(prof)||
+  select c.permit into permit_id from wow_fin.capture_windows c where c.workspace=w and c.actor=u
+    and c.price_version=ticket and c.capture_day=capture_day_utc;
+  if permit_id is null then
+   insert into wow_fin.capture_windows(workspace,actor,price_version,capture_day) values(w,u,ticket,capture_day_utc)
+     on conflict do nothing;
+   select c.permit into permit_id from wow_fin.capture_windows c where c.workspace=w and c.actor=u
+     and c.price_version=ticket and c.capture_day=capture_day_utc;
+  end if;
+  return jsonb_build_object('offlineVersion',permit_id,'captureDay',capture_day_utc)||wow_fin.piece_labels(prof)||
     case when prof ? 'teamLeaderId' then jsonb_build_object('teamLeaderId',emp.id,'teamSize',
      (select count(*) from wow_fin.resources e where e.workspace=w and e.kind='employee'
        and e.profile->>'teamLeaderId'=emp.id::text and e.profile @> wow_fin.piece_labels(prof)
@@ -825,8 +842,13 @@ begin
     or previous.request#>>'{rows,0,employee}' is distinct from emp.id::text then raise exception using message='IDEMPOTENCY_MISMATCH';end if;
   return previous.result->'item';
  end if;
- if args->>'version' is distinct from ticket::text then raise exception using message='CONFLICT';end if;
- if abs((args->>'day')::date-(now() at time zone 'UTC')::date)>1 then
+ capture_date=(args->>'day')::date;
+ if args->>'version' is distinct from ticket::text then
+  if not exists(select from wow_fin.capture_windows c where c.workspace=w and c.actor=u and c.price_version=ticket
+    and c.capture_day between capture_date-1 and capture_date+1 and c.permit::text=args->>'version')
+    then raise exception using message='CONFLICT';end if;
+ elsif capture_date<capture_day_utc-1 then raise exception using message='INVALID_ATTENDANCE';end if;
+ if capture_date>capture_day_utc+1 or capture_date<(prof->>'start')::date then
   raise exception using message='INVALID_ATTENDANCE';end if;
  if (fields->>'note'='required' and args->>'note' ~ '^[[:space:]]*$')
     or (fields->>'note'='hidden' and args->>'note'<>'')
@@ -871,7 +893,7 @@ declare
  roster jsonb='{}'; person jsonb; emp uuid=(p->>'employeeId')::uuid; acct uuid; ticket uuid; latest bigint;
  command uuid=(p->>'commandId')::uuid; args jsonb=p-array['userId','sessionId','app','commandId']; previous wow_fin.team_ledger;
  d date=wow_fin.day(p->>'day'); k text=p->>'kind'; mode text; price numeric; qty int; val numeric=0; reversed uuid;
- members jsonb; items jsonb; production numeric; lead_name text;
+ members jsonb; items jsonb; offline_items jsonb; production numeric; lead_name text;
 begin
  ctx=public.wow_actor(u,sid,null,writing,writing);
  w=(ctx->>'workspaceId')::uuid;
@@ -1003,6 +1025,9 @@ begin
  ), summary as (
   select a.id,a.info->>'name' as name,jsonb_build_object('id',a.id,'name',a.info->>'name','active',a.info->'active',
    'model',price.model,'rate',price.rate::text,'openingModel',opening.model,'openingRate',opening.rate::text,
+   'lastCommandId',(select l.id from wow_fin.team_ledger l where l.workspace=w and l.leader=boss.id and l.employee=a.id
+     and l.beneficiary=(a.info->>'account')::uuid and l.actor=coalesce(a.info->>'actor',boss.profile->>'rewardAccountId')::uuid
+     and l.currency=cur and l.section=coalesce(a.info->'section',section_key) order by l.seq desc limit 1),
    'earned',coalesce(t.earned,0.00)::text,'paid',coalesce(t.paid,0.00)::text,
    'balance',(coalesce(t.earned,0.00)-coalesce(t.paid,0.00))::text) as info
    from people a left join totals t on t.employee=a.id
@@ -1022,11 +1047,17 @@ begin
     'rate',m.rate::text,'quantity',m.quantity,'amount',m.amount::text,'day',m.day,'note',m.note,'voided',m.cancelled)
     ||case when m.target is not null then jsonb_build_object('targetId',m.target) else '{}'::jsonb end
     order by m.day desc,m.seq desc) from movements m where m.employee=emp),'[]'::jsonb)
-   into members,items from summary s;
+   ,case when emp is null and (select count(*) from movements)<=1000 then
+     coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'employeeId',m.employee,'kind',m.kind,'model',m.model,
+       'rate',m.rate::text,'quantity',m.quantity,'amount',m.amount::text,'day',m.day,'note',m.note,'voided',m.cancelled)
+       ||case when m.target is not null then jsonb_build_object('targetId',m.target) else '{}'::jsonb end
+       order by m.day desc,m.seq desc) from movements m),'[]'::jsonb) end
+   into members,items,offline_items from summary s;
  if emp is not null and not (members @> jsonb_build_array(jsonb_build_object('id',emp)))
   then raise exception using message='ACCESS_DENIED';end if;
  return jsonb_build_object('leaderId',boss.id,'leaderName',lead_name,'currency',cur,'period',p->>'period',
-   'version',ticket,'readOnly',reviewing,'production',production::text,'members',members,'items',items);
+   'scopeVersion',wow_fin.derived(jsonb_build_array(w,boss.id,boss.version,section_key,cur,roster)::text),
+   'offlineItems',offline_items,'version',ticket,'readOnly',reviewing,'production',production::text,'members',members,'items',items);
 end $$;
 
 create or replace function public.wow_finance_service(p_action text,p_data jsonb) returns jsonb

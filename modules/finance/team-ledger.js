@@ -1,4 +1,4 @@
-/* Team leader's private wage book. All checks, calculations and writes are scoped by the finance service. */
+/* Team leader's private wage book. Local previews never replace server-side checks or posted balances. */
 (function(root){
   'use strict';
   const doc=root.document;
@@ -52,7 +52,20 @@
     retry:'إعادة المحاولة|Retry|Yeniden dene|Réessayer|Повторить',
     unknown:'لم يصل تأكيد الحفظ.|Save not confirmed.|Kayıt doğrulanamadı.|Enregistrement non confirmé.|Сохранение не подтверждено.',
     pending:'جارٍ الحفظ…|Saving…|Kaydediliyor…|Enregistrement…|Сохранение…',
-    offline:'انقطع الاتصال|Offline|Çevrimdışı|Hors ligne|Нет соединения'
+    offline:'انقطع الاتصال|Offline|Çevrimdışı|Hors ligne|Нет соединения',
+    cached:'نسخة الجهاز|Device copy|Cihaz kopyası|Copie locale|Копия на устройстве',
+    missing:'لم تُحفظ بيانات هذا الشهر على الجهاز. افتحه عند الاتصال.|Open this month online to save a copy on this device.|Cihaza kaydetmek için bu ayı çevrimiçi açın.|Ouvrez ce mois en ligne pour le conserver sur cet appareil.|Откройте этот месяц при подключении, чтобы сохранить копию.',
+    incomplete:'كشف الحساب غير مكتمل. اتصل لتحميل الحركات.|Incomplete history. Connect to load entries.|Geçmiş eksik. Kayıtları yüklemek için bağlanın.|Historique incomplet. Connectez-vous pour le charger.|История неполная. Подключитесь для загрузки.',
+    noStorage:'تعذّر الحفظ على الجهاز. تحقق من المساحة وأعد المحاولة.|Cannot save on this device. Check storage and retry.|Cihaza kaydedilemedi. Boş alanı kontrol edip tekrar deneyin.|Échec de l’enregistrement local. Vérifiez l’espace disponible et réessayez.|Не удалось сохранить. Проверьте свободное место и повторите.',
+    localSave:'حُفظ على الجهاز|Saved on device|Cihaza kaydedildi|Enregistré sur cet appareil|Сохранено на устройстве',
+    waiting:'بانتظار المزامنة|Pending sync|Eşitleme bekliyor|En attente de synchronisation|Ожидает синхронизации',
+    pendingProduction:'إنتاج بانتظار التأكيد · خارج الإجمالي|Production awaiting confirmation · excluded from totals|Onay bekleyen üretim · toplama dahil değil|Production à confirmer · hors totaux|Выработка ожидает подтверждения · вне итогов',
+    sync:'مزامنة الآن|Sync now|Şimdi eşitle|Synchroniser|Синхронизировать',
+    review:'بحاجة لمراجعة|Needs review|İnceleme gerekli|À vérifier|На проверке',
+    reviewInfo:'هذه الحركات محفوظة على الجهاز ولا تدخل في الإجمالي. راجع الكشف قبل إعادة تسجيلها.|These entries are saved locally and excluded from totals. Check the statement before entering them again.|Bu kayıtlar cihazda saklanır ve toplama dahil değildir. Yeniden girmeden önce hesap özetini kontrol edin.|Ces écritures locales sont exclues des totaux. Vérifiez le relevé avant de les ressaisir.|Эти локальные записи не входят в итоги. Проверьте выписку перед повторным вводом.',
+    localInfo:'الأرصدة تشمل الحركات التي تنتظر المزامنة. تُرسل تلقائيًا عند عودة الاتصال.|Balances include pending entries. They sync automatically when you reconnect.|Bakiyelere bekleyen kayıtlar dahildir. Bağlantı geri gelince otomatik eşitlenir.|Les soldes incluent les écritures en attente, synchronisées automatiquement au retour de la connexion.|Остатки учитывают ожидающие записи. Синхронизация начнётся после подключения.',
+    discard:'إزالة النسخة المحلية|Remove local entry|Yerel kaydı kaldır|Retirer la copie locale|Убрать локальную запись',
+    removeConfirm:'تأكيد الإزالة|Confirm removal|Kaldırmayı onayla|Confirmer le retrait|Подтвердить удаление'
   };
   const local=(lang,id)=>text[id]?.split('|')[languages.indexOf(lang)]??root.WFFinanceCore?.t(lang,id)??id;
   const t=(s,id)=>local(s.lang,id);
@@ -131,7 +144,7 @@
   function current(s){
     return active===s&&!s.stop.signal.aborted&&!s.options.signal?.aborted&&s.options.isCurrent();
   }
-  function allowed(s){return current(s)&&!doc.hidden&&root.navigator.onLine!==false;}
+  function allowed(s){return current(s)&&!doc.hidden&&(!!s.offline||root.navigator.onLine!==false);}
   function validate(s,data){
     const rate=v=>v.model==null&&v.rate==null||models.includes(v.model)&&decimal(v.rate)&&s.core.units(v.rate)>0n;
     if(!data||data.readOnly!==s.readOnly||data.period!==s.period||!uuid(data.version)||!uuid(data.leaderId)||
@@ -145,32 +158,119 @@
       throw Error('INVALID_RESPONSE');
     }
   }
+  // Store the exact basis the leader saw with the outbox command. This metadata
+  // is local only. A later price change must never rewrite earlier earnings.
+  function preview(s,command){
+    const {kind,commandId:id,day,quantity,employeeId,note,targetId}=command;
+    const target=kind==='void'?s.data.items.find(r=>r.id===targetId&&!r.voided):null;
+    const basis=kind==='earn'?effective(s,day):target||command;
+    const amount=kind==='earn'?s.core.fixed(s.core.units(basis.rate)*BigInt(quantity)):
+      target?.amount||command.amount||'0.00';
+    return {leaderId:s.leaderId,currency:s.data.currency,scopeVersion:s.data.scopeVersion,
+      member:{...s.member},latestRateDay:s.data.items.find(r=>r.kind==='rate')?.day||'',targetKind:target?.kind||null,
+      row:{id,kind,employeeId,day,note,amount,model:basis.model||null,rate:basis.rate||null,
+        quantity:quantity??target?.quantity??null,targetId:targetId||null,voided:false}};
+  }
+  function project(s,base){
+    s.waiting=new Map();s.review=[];
+    if(s.readOnly||!s.offline||!base._offline?.pending?.length)return base;
+    // Work on copies only. Reopening the same cached month must be idempotent.
+    const data={...base,members:base.members.map(m=>({...m})),items:base.items.map(r=>({...r}))};
+    const members=new Map(data.members.map(m=>[m.id,m])),rows=new Map(data.items.map(r=>[r.id,r]));
+    const seen=new Set(rows.keys()),added=[];
+    const {fixed,units}=s.core;
+    for(const job of base._offline.pending){
+      const {command,preview:p,state}=job,row=p?.row,m=members.get(row?.employeeId);
+      if(!row||p.leaderId!==base.leaderId||command?.period!==s.period||command.commandId!==row.id||
+        command.employeeId!==row.employeeId||seen.has(row.id))continue;
+      seen.add(row.id);
+      if(state==='review'||!m?.active||p.currency!==data.currency||p.scopeVersion!==data.scopeVersion){
+        s.review.push(job);continue;
+      }
+      if(state!=='pending')continue;
+      const reversal=row.kind==='void',target=reversal?rows.get(row.targetId):null;
+      const affected=reversal?target?.kind||p.targetKind:row.kind;
+      if(reversal&&(!affected||target?.voided)){
+        s.review.push(job);continue;
+      }
+      if(affected==='rate'){
+        // Newest date wins. Within one day the latest submitted rate wins.
+        if(!p.latestRateDay||row.day>=p.latestRateDay){m.model=row.model;m.rate=row.rate;}
+      }else{
+        const field=affected==='earn'?'earned':'paid';
+        m[field]=fixed(units(m[field])+(reversal?-1n:1n)*units(row.amount));
+        m.balance=fixed(units(m.earned)-units(m.paid));
+      }
+      s.waiting.set(m.id,(s.waiting.get(m.id)||0)+1);
+      // A background upload can finish while a new form is open. Bind the
+      // next command to this visible predecessor even after it leaves the queue.
+      m.lastCommandId=row.id;
+      if(row.employeeId===s.employeeId){
+        if(target)target.voided=true;
+        const item={...row,queued:true};
+        added.push(item);rows.set(row.id,item);
+      }
+    }
+    // SQL orders by day DESC, sequence DESC. Preserve original server
+    // ordering, then give later queued commands precedence on the same day.
+    if(added.length)data.items=added.reverse().concat(data.items).sort((a,b)=>a.day===b.day?0:a.day>b.day?-1:1);
+    return data;
+  }
   function transport(s,name,body,signal){
     const assertAuthorized=()=>{
       if(signal.aborted||!allowed(s)||s.readOnly&&name!=='team')throw Error('STALE_CONTEXT');
     };
     assertAuthorized();
-    return s.options.request('workerPiecework.'+name,body,{signal,authenticated:true,assertAuthorized});
+    const opts={signal,authenticated:true,assertAuthorized};
+    if(s.offline&&name==='teamRecord')opts.teamPreview=preview(s,body);
+    return (s.offline||s.options).request('workerPiecework.'+name,body,opts);
   }
   function denied(error){
     return [401,403].includes(error?.status)||['ACCESS_DENIED','INVALID_EMPLOYEE','APP_ACCESS_DENIED','AUTH_REQUIRED','SESSION_REVOKED'].includes(error?.code);
   }
   function report(s,kind,act){
     s.stopEmoji?.();s.stopEmoji=null;
-    s.status.replaceChildren();s.status.hidden=!kind;
+    s.status.replaceChildren();
+    const waiting=s.waiting?.size&&s.data?[...s.waiting.values()].reduce((a,b)=>a+b,0):0;
+    const review=s.data&&s.review?.length;
+    const cached=s.data&&s.offline&&(s.data._offline?.cached||navigator.onLine===false);
+    if(cached&&!kind)kind='cached';
+    s.status.hidden=!kind&&!waiting&&!review;
     if(kind==='saved'){
       const ok=symbol('settled');s.status.append(ok);
       s.stopEmoji=root.WFAnimatedEmoji?.play?.(ok,'👍',{overlay:true});
     }
     if(kind)s.status.append(el('span',null,t(s,kind)));
     if(act)s.status.append(button(s,'retry',act));
+    if(waiting){
+      s.status.append(el('span','tag',t(s,'waiting')+' · '+waiting));
+      if(!s.edit&&!s.writing&&navigator.onLine!==false){
+        const sync=button(s,'sync',async()=>{
+          if(!allowed(s)||s.writing||s.edit||sync.disabled)return;
+          sync.disabled=true;
+          try{await s.offline.flush();}catch(error){
+            if(active===s&&denied(error))close(false);
+            else if(current(s))sync.disabled=false;
+            return;
+          }
+          if(current(s)&&sync.isConnected)s.refresh();
+        });
+        s.status.append(sync);
+      }
+    }
+    if(review){
+      const link=button(s,'review',()=>s.body.querySelector('.tl-reviewPanel')?.focus(),'review');
+      link.append(el('bdi',null,String(review)));
+      s.status.append(link);
+    }
     s.status.dataset.state=kind||'';
   }
   async function read(s,notice=''){
     if(active!==s||s.writing)return;
-    if(!allowed(s)){if(!doc.hidden&&root.navigator.onLine!==false)close(false);return;}
+    if(!allowed(s)){if(!doc.hidden&&(s.offline||root.navigator.onLine!==false))close(false);return;}
     s.reader?.abort();
     const reader=s.reader=new AbortController(),signal=reader.signal;
+    clearTimeout(s.timer);s.timer=null;s.dirty=false;
     s.body.replaceChildren();s.data=null;s.member=null;
     report(s,'loading');
     try{
@@ -178,15 +278,18 @@
       const query={period:s.period};
       if(s.readOnly)query.leaderId=s.leaderId;
       if(s.employeeId)query.employeeId=s.employeeId;
-      const data=await transport(s,'team',query,signal);
+      const base=await transport(s,'team',query,signal);
       if(signal.aborted||active!==s)return;
       if(!current(s)){if(!doc.hidden)close(false);return;}
-      validate(s,data);
+      validate(s,base);
+      const data=project(s,base);
+      if(data!==base)validate(s,data);
       s.data=data;s.leaderId=data.leaderId;
       s.member=data.members.find(m=>m.id===s.employeeId);
       const last=pending.get(s.session);
-      if(last&&data.items.some(r=>r.id===last.commandId)){
-        pending.delete(s.session);notice='saved';s.edit=null;
+      const posted=last&&data.items.find(r=>r.id===last.commandId);
+      if(posted||last&&s.review.some(job=>job.command.commandId===last.commandId)){
+        pending.delete(s.session);notice=!posted?'conflict':posted.queued?'localSave':'saved';s.edit=null;
       }
       if(s.edit&&s.edit.version!==data.version&&!pending.has(s.session)){
         s.edit=null;notice='conflict';
@@ -197,9 +300,13 @@
       draw(s,notice);
     }catch(error){
       if(signal.aborted||active!==s)return;
-      if(denied(error)||!current(s)&&!doc.hidden&&navigator.onLine!==false){close(false);return;}
-      report(s,navigator.onLine===false?'offline':'failed',()=>read(s));
-    }finally{if(s.reader===reader)s.reader=null;}
+      if(denied(error)||!current(s)&&!doc.hidden&&(s.offline||navigator.onLine!==false)){close(false);return;}
+      if(s.offline&&s.core)calendar(s);
+      report(s,error?.code==='OFFLINE_MISSING'?'missing':error?.code==='OFFLINE_STORAGE'?'noStorage':
+        navigator.onLine===false?'offline':'failed',()=>read(s));
+    }finally{
+      if(s.reader===reader){s.reader=null;if(s.dirty)s.refresh();}
+    }
   }
   async function send(s,command){
     if(s.readOnly||s.writing||!allowed(s)||s.reader||!s.member?.active||s.member.id!==command.employeeId||
@@ -213,17 +320,23 @@
       const receipt=await transport(s,'teamRecord',command,s.stop.signal);
       if(!current(s))return;
       if(receipt?.id!==command.commandId)throw Error('INVALID_RECEIPT');
-      pending.delete(s.session);s.edit=null;notice='saved';
+      pending.delete(s.session);s.edit=null;notice=receipt.queued?'localSave':'saved';
     }catch(error){
       if(active!==s)return;
       if(denied(error)){pending.delete(s.session);close(false);return;}
-      if(['CONFLICT','INVALID_FINANCE_INPUT','IDEMPOTENCY_MISMATCH','INVALID_ATTENDANCE','INVALID_PAID_PERIOD','INVALID_CURRENCY'].includes(error?.code)){
+      if(error?.code==='OFFLINE_STORAGE'||error?.code==='OFFLINE_MISSING'){
+        pending.delete(s.session);notice=error.code==='OFFLINE_STORAGE'?'noStorage':'missing';
+      }
+      if(s.offline&&error?.code==='CONFLICT'&&error.local){
+        pending.delete(s.session);notice='conflict';s.dirty=true;
+      }else if(['CONFLICT','INVALID_FINANCE_INPUT','IDEMPOTENCY_MISMATCH','INVALID_ATTENDANCE','INVALID_PAID_PERIOD','INVALID_CURRENCY'].includes(error?.code)){
         pending.delete(s.session);s.edit=null;notice=error.code==='CONFLICT'?'conflict':'invalid';
       }
     }finally{
       if(active===s){
         s.writing=false;s.body.inert=false;
-        if(allowed(s))read(s,notice);
+        if(s.edit&&['noStorage','missing','conflict'].includes(notice)&&current(s))report(s,notice);
+        else if(allowed(s))read(s,notice);
         else if(navigator.onLine===false)report(s,'offline');
         else if(!doc.hidden)close(false);
       }
@@ -253,7 +366,25 @@
       if(accrual>sent)owed+=accrual-sent;else extra+=sent-accrual;
     }
     const production=s.core.units(data.production);
-    block.append(head,stats(s,[['costs',earned],['paid',paid],['netWages',production-earned],['netPayments',production-paid]]));
+    block.append(head);
+    if(!s.readOnly&&data._offline?.productionPending?.length){
+      // An unacknowledged production command may already be reflected by
+      // the server. Never add its preview to the confirmed leader balance.
+      let total=0n;
+      const seen=new Set();
+      for(const {command,preview:p} of data._offline.productionPending){
+        if(!p||p.teamLeaderId!==data.leaderId||p.currency!==data.currency||!decimal(p.rate)||
+          !uuid(command?.commandId)||seen.has(command.commandId)||!command.day?.startsWith(s.period+'-')||
+          !Number.isSafeInteger(command.quantity)||command.quantity<1)continue;
+        seen.add(command.commandId);total+=s.core.units(p.rate)*BigInt(command.quantity);
+      }
+      if(total>0n){
+        const extraLine=el('div','line');extraLine.classList.add('tl-projection');
+        extraLine.append(el('span',null,t(s,'pendingProduction')),el('bdi','amount',money(s,s.core.fixed(total))));
+        block.append(extraLine);
+      }
+    }
+    block.append(stats(s,[['costs',earned],['paid',paid],['netWages',production-earned],['netPayments',production-paid]]));
     if(earned>0n||extra>0n){
       const meter=el('div','coverage'),line=el('div','line');
       if(earned>0n){
@@ -279,6 +410,7 @@
     const rate=m.model?t(s,m.model)+' · '+money(s,m.rate):t(s,'noRate');
     const value=s.core.units(m.balance),excess=value<0n;
     details.append(el('small',null,t(s,excess?'excess':'remaining')),el('bdi',null,money(s,s.core.fixed(excess?-value:value))));
+    if(s.waiting.has(m.id))details.append(el('small','tag',t(s,'waiting')+' · '+s.waiting.get(m.id)));
     if(excess)details.classList.add('tl-negative');
     btn._memberId=m.id;
     btn.append(identity(m.name,m.active?rate:t(s,'inactive')),details,icon('next'));
@@ -330,11 +462,55 @@
     search.oninput=()=>{s.query=search.value;s.limit=30;filter();};
     filter();pane.append(head,field,group,list,empty,more);return pane;
   }
+  function reviews(s){
+    const panel=el('section','reviewPanel');
+    panel.tabIndex=-1;panel.dataset.markMotion='card';
+    panel.append(el('h3',null,t(s,'review')),el('p',null,t(s,'reviewInfo')));
+    const more=button(s,'more',()=>append());
+    let cursor=0;
+    function append(){
+      const end=Math.min(s.review.length,cursor+20);
+      while(cursor<end)panel.insertBefore(reviewCard(s,s.review[cursor++]),more);
+      more.hidden=cursor===s.review.length;
+    }
+    panel.append(more);append();
+    return panel;
+  }
+  function reviewCard(s,job){
+    const {member,currency,row}=job.preview;
+    const card=el('article','reviewCard'),line=el('div','line'),meta=el('div','line');
+    const amount=row.kind==='rate'?row.rate:row.amount;
+    line.append(el('bdi',null,member.name),el('strong',null,t(s,row.kind)));
+    meta.append(el('time',null,date(s,row.day)),el('bdi','amount',s.core.amount(amount,s.lang)+' '+currency));
+    card.append(line,meta);
+    if(row.model)card.append(el('small',null,t(s,row.model)+(row.quantity?' × '+row.quantity:'')));
+    if(row.note){const note=el('p',null,row.note);note.dir='auto';card.append(note);}
+    if(job.state==='review'&&!s.edit){
+      const actions=el('div','choices');
+      const remove=button(s,'discard',()=>{
+        actions.replaceChildren(button(s,'cancel',()=>{actions.replaceChildren(remove);remove.focus();}),confirm);
+        actions.firstChild.focus();
+      },'discard');
+      const confirm=button(s,'removeConfirm',async()=>{
+        if(!allowed(s)||s.edit||s.writing||!card.isConnected)return;
+        s.writing=true;s.body.inert=true;
+        let removed=false;
+        try{removed=await s.offline.discard(row.id);}catch(error){if(active===s&&denied(error))close(false);}
+        finally{
+          s.writing=false;s.body.inert=false;
+          if(current(s))read(s,removed?'':'failed');
+        }
+      },'danger');
+      actions.append(remove);card.append(actions);
+    }
+    return card;
+  }
   function statement(s){
     const pane=el('section','statement'),heading=el('h3',null,t(s,'history'));
     heading.prepend(icon('history'));pane.append(heading);
     const list=el('ol'),items=s.data.items;
-    if(!items.length){pane.append(el('p','empty',t(s,'empty')));return pane;}
+    if(s.data._offline?.partial)pane.append(el('p','empty',t(s,'incomplete')));
+    else if(!items.length){pane.append(el('p','empty',t(s,'empty')));return pane;}
     const more=button(s,'more',appendNext);
     let index=0;
     function appendNext(){
@@ -346,6 +522,7 @@
         label.prepend(icon(item.kind));
         const day=el('time',null,date(s,item.day));day.dateTime=item.day;
         head.append(label,day);row.append(head);
+        if(item.queued)row.append(el('span','tag',t(s,'waiting')));
         if(models.includes(item.model)&&decimal(item.rate)){
           const basis=el('span',null,t(s,item.model)+' · ');
           const calculation=el('bdi',null,(item.kind==='earn'&&item.model==='piece'?
@@ -523,13 +700,13 @@
       if(last.quantity)summary.append(el('bdi',null,'× '+last.quantity));
       card.append(summary);
       if(member.active)card.append(button(s,'retry',()=>send(s,last),'primary'));
-    }else if(!s.readOnly&&member.active){
+    }else if(!s.readOnly&&member.active&&(!s.review.some(job=>job.command.employeeId===member.id)||s.edit)){
       if(s.edit)card.append(form(s));
       else{
         const actions=el('div','actions');
         for(const kind of ['rate','earn','payment','advance']){
           const action=button(s,kind,()=>edit(s,kind),'action');action.dataset.action=kind;
-          if(kind==='earn')action.disabled=!member.model;
+          if(kind==='earn')action.disabled=!member.model||!!s.data._offline?.partial;
           if(kind===(member.model?'earn':'rate'))action.classList.add('tl-primary');
           actions.append(action);
         }
@@ -538,10 +715,7 @@
     }
     pane.append(card,statement(s));return pane;
   }
-  function draw(s,notice=''){
-    if(!s.data||!current(s))return;
-    report(s,pending.has(s.session)?'unknown':notice);
-    s.page.dataset.detail=String(!!s.member);
+  function calendar(s){
     s.month.textContent=date(s,s.period,true);
     s.pick.value=s.period;s.pick.max=s.core.day().slice(0,7);
     s.pick.disabled=!!pending.has(s.session)||!!s.edit;
@@ -549,11 +723,18 @@
     s.periodBar.hidden=!!s.edit;
     s.next.disabled=s.period>=s.core.day().slice(0,7)||pending.has(s.session);
     s.prev.disabled=s.period<='1900-01'||pending.has(s.session);
+  }
+  function draw(s,notice=''){
+    if(!s.data||!current(s))return;
+    report(s,pending.has(s.session)?'unknown':notice);
+    s.page.dataset.detail=String(!!s.member);
+    calendar(s);
     const columns=el('div','columns');
     columns.append(roster(s));
     if(s.member)columns.append(detail(s));
     s.body.replaceChildren(summary(s),columns);
-    s.body.scrollTop=s.member?0:s.listTop;
+    if(s.review.length)s.body.prepend(reviews(s));
+    s.body.scrollTop=s.scrollTop??(s.member?0:s.listTop);s.scrollTop=null;
     if(s.focusDetail&&s.member){
       const panel=s.body.querySelector('.tl-form,.tl-card');
       panel.tabIndex=-1;panel.focus({preventScroll:true});
@@ -565,7 +746,7 @@
     s.focusDetail=s.focusMember=null;
   }
   function shift(s,delta){
-    if(s.writing||s.reader||!s.data||pending.has(s.session)||!allowed(s))return;
+    if(s.writing||s.reader||!s.core||!s.data&&!s.offline||pending.has(s.session)||!allowed(s))return;
     const [year,month]=s.period.split('-').map(Number);
     const next=s.core.day(new Date(year,month-1+delta,1)).slice(0,7);
     if(next>s.core.day().slice(0,7)||next<'1900-01')return;
@@ -581,12 +762,13 @@
     if(show){
       s.guide.append(el('p',null,t(s,'info')));
       if(!s.readOnly)s.guide.append(el('p',null,t(s,'steps')));
+      if(s.offline&&!s.readOnly)s.guide.append(el('p',null,t(s,'localInfo')));
     }else s.help.focus({preventScroll:true});
   }
   function stepUp(s){
     if(!s.guide.hidden){toggle(s,false);return;}
     if(s.writing||pending.has(s.session)){close(true);return;}
-    if(s.edit){s.edit=null;s.focusDetail=true;draw(s);return;}
+    if(s.edit){s.edit=null;s.focusDetail=true;if(s.dirty)read(s);else draw(s);return;}
     if(s.employeeId){
       s.focusMember=s.employeeId;s.employeeId=null;s.edit=null;
       if(s.data&&!s.reader) {s.member=null;draw(s);}
@@ -619,7 +801,7 @@
     const s=active;
     if(!s)return;
     const focus=restore&&!doc.hidden&&current(s);
-    active=null;s.reader?.abort();s.stop.abort();s.page.remove();
+    active=null;clearTimeout(s.timer);s.reader?.abort();s.stop.abort();s.page.remove();
     for(const node of s.parked)node.removeAttribute('inert');
     delete doc.documentElement.dataset.teamLedger;
     if(root.history.state?.wfTeamLedger===s.token){
@@ -639,6 +821,7 @@
     const last=pending.get(session);
     const now=new Date(),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
     const s=active={page,options,lang,stop,session,token:root.crypto.randomUUID(),readOnly:options.readOnly,
+      offline:options.offline,
       leaderId:options.leaderId,employeeId:last?.employeeId,period:last?.period||month,listTop:0,query:''};
     s.parked=[...doc.querySelectorAll('#wfPiecework,#mainContent,.page.active,#mkWork,.navbar,.wf-chat-dock,.wf-worker-notice')]
       .filter(host=>!host.closest('[inert]'));
@@ -677,17 +860,39 @@
     doc.documentElement.dataset.teamLedger='open';doc.body.append(page);
     push(s);root.WFTurn?.enter?.(page);title.focus({preventScroll:true});
     options.signal?.addEventListener('abort',()=>close(false),{once:true,signal});
-    const sync=()=>{
-      if(!options.isCurrent()&&!doc.hidden&&navigator.onLine!==false){close(false);return;}
-      if(!doc.hidden&&navigator.onLine!==false&&!s.writing&&!s.reader)read(s);
+    const sync=s.refresh=()=>{
+      if(active!==s||doc.hidden)return;
+      if(!options.isCurrent()&&(s.offline||navigator.onLine!==false)){close(false);return;}
+      if(s.offline&&(s.writing||s.edit||s.reader)){s.dirty=true;return;}
+      if(allowed(s)&&!s.writing&&!s.reader){
+        if(s.data)s.scrollTop=s.body.scrollTop;
+        read(s);
+      }
     };
     const check=()=>{if(!options.isCurrent())close(false);};
     for(const event of ['wf-cloud-session-change','wf-account-access-change'])root.addEventListener(event,check,{signal});
     root.addEventListener('pagehide',()=>close(false),{signal});
-    root.addEventListener('offline',()=>{s.reader?.abort();s.body.inert=true;report(s,'offline');},{signal});
-    root.addEventListener('online',()=>{s.body.inert=false;sync();},{signal});
+    if(s.offline){
+      // Several queued receipts can arrive together. Coalesce the rebuild,
+      // and keep a focused amount/date field intact until the user finishes.
+      const unsubscribe=s.offline.subscribe(()=>{
+        if(active!==s||s.timer)return;
+        if(s.writing||s.reader||s.edit){s.dirty=true;return;}
+        s.timer=setTimeout(()=>{s.timer=null;sync();},180);
+      });
+      signal.addEventListener('abort',()=>unsubscribe(),{once:true});
+    }
+    root.addEventListener('offline',()=>{
+      if(s.offline){
+        if(!s.writing&&s.data&&s.status.dataset.state!=='noStorage')report(s,'cached');
+        else if(!s.writing&&!s.reader)sync();
+        return;
+      }
+      s.reader?.abort();s.body.inert=true;report(s,'offline');
+    },{signal});
+    root.addEventListener('online',()=>{if(!s.writing)s.body.inert=false;sync();},{signal});
     doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)sync();},{signal});
-    if(navigator.onLine===false)report(s,'offline');else read(s);
+    if(!s.offline&&navigator.onLine===false)report(s,'offline');else read(s);
     return true;
   }
   root.addEventListener('popstate',handleHistory,true);

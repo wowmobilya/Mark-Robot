@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.64",
-  "versionCode": 65,
-  "sha256": "3fd609bb54c839c39f9151fc10f835aef6c01e0092833027b9fd4a94ac6bdb01",
-  "size": 93816545,
-  "url": "/business-updates/releases/mark-accounting-65.apk",
+  "versionName": "1.0.65",
+  "versionCode": 66,
+  "sha256": "577c294a8142f0f6f55eb0c3d009e445b3cb13314eb0e3a978b58f5466ffc5a8",
+  "size": 93830569,
+  "url": "/business-updates/releases/mark-accounting-66.apk",
   "channel": "test",
   "notes": {
-    "en": "Review each leader’s team account by month. See wages, payments and advances per worker, with no second charge to company cash.",
-    "ar": "راجع حساب كل فريق حسب الشهر. تظهر أجور العمال ودفعاتهم وسلفهم من مستحقات الرئيس دون خصم إضافي من صندوق الشركة.",
-    "tr": "Her ekip liderinin hesabını aylık inceleyin. Çalışan ücretleri, ödemeler ve avanslar şirket kasasından tekrar düşülmez.",
-    "fr": "Consultez le compte mensuel de chaque équipe. Les salaires, versements et avances restent à la charge du chef, sans second débit de la caisse.",
-    "ru": "Просматривайте счёт команды за месяц. Зарплата, выплаты и авансы работников учитываются у бригадира без повторного списания из кассы."
+    "en": "Use saved team statements offline. Rates, earnings, payments and advances sync on reconnect. Conflicts stay available for review.",
+    "ar": "راجع الكشوف المحفوظة دون اتصال. تتزامن الأجور والمستحقات والدفعات والسلف عند عودة الشبكة، وتبقى الحركات المتعارضة للمراجعة.",
+    "tr": "Kayıtlı ekip hesaplarını çevrimdışı açın. Ücretler, hakedişler, ödemeler ve avanslar bağlantı gelince eşitlenir. Çakışmalar incelemeye ayrılır.",
+    "fr": "Consultez les relevés enregistrés hors ligne. Les salaires, versements et avances se synchronisent à la reconnexion. Les conflits restent à vérifier.",
+    "ru": "Открывайте сохранённые выписки без сети. Ставки, начисления, выплаты и авансы синхронизируются после подключения. Конфликты остаются на проверке."
   }
 }

@@ -192,6 +192,22 @@ begin
  then raise exception 'UNSAFE_SUMMARY %',ticket;end if;
  post=member||jsonb_build_object('commandId',cmd,'day',today,'quantity',3,'version',ticket->'version','note','batch');
  if not ticket @> '{"fields":{"model":"auto"},"productsAvailable":false,"productRequired":false}' then raise exception 'DEFAULT_MODEL';end if;
+ if not (select relrowsecurity from pg_class where oid='wow_fin.capture_windows'::regclass)
+    or has_table_privilege('anon','wow_fin.capture_windows','select')
+    or has_table_privilege('authenticated','wow_fin.capture_windows','insert') or ticket->>'offlineVersion' is null
+    or ticket->'offlineVersion' is distinct from public.wow_finance_service('workerPiecework.summary',member)->'offlineVersion'
+    then raise exception 'CAPTURE_SCOPE';end if;
+ begin
+  bad=post||jsonb_build_object('day',today-4,'version',ticket->'offlineVersion');
+  begin perform public.wow_finance_service('workerPiecework.record',bad);raise exception 'OUTSIDE_PERMIT';
+  exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+  update wow_fin.capture_windows set capture_day=today-4 where workspace=w and actor=staff;
+  v=public.wow_finance_service('workerPiecework.record',bad);
+  if v is distinct from public.wow_finance_service('workerPiecework.record',bad)
+   or v->>'day'<>(today-4)::text or (select count(*) from wow_fin.attendance where workspace=w and id=cmd)<>1
+   then raise exception 'OFFLINE_REPLAY';end if;
+  raise exception using errcode='ZF770',message='rollback delayed capture';
+ exception when sqlstate 'ZF770' then null;end;
  -- The owner's explicit requirement survives removal of the last model.
  begin
   config=jsonb_set(ticket->'fields','{model}','"required"');
@@ -465,6 +481,11 @@ begin
     req=baseline||variant||jsonb_build_object('version',state->'version','commandId',gen_random_uuid());
     perform public.wow_finance_service(write_op,req);
     perform public.wow_finance_service(write_op,req);
+    v=public.wow_finance_service(read_op,query);
+    if v->'scopeVersion' is null or v->'scopeVersion' is distinct from state->'scopeVersion'
+      or v#>'{members,0,lastCommandId}' is distinct from req->'commandId'
+      or not public.wow_finance_service(read_op,query-'employeeId')->'offlineItems' @>
+        jsonb_build_array(jsonb_build_object('id',req->'commandId','employeeId',emp2)) then raise exception 'TEAM_OFFLINE_BASE';end if;
     if variant->>'kind'='earn' and variant->>'quantity'='1' then
      req=req||jsonb_build_object('version',public.wow_finance_service(read_op,query)->'version','commandId',gen_random_uuid());
      begin perform public.wow_finance_service(write_op,req);raise exception 'TEAM_DUPLICATE_EARNING';

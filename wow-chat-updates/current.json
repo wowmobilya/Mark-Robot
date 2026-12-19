@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 51,
-  "versionName": "1.0.50",
+  "versionCode": 52,
+  "versionName": "1.0.51",
   "size": 16269920,
-  "sha256": "de1f42921dd08b7310c4786de8ba68086de43b4d0ec5001637a832dbf5672ca6",
+  "sha256": "b3b15c9e9f3ff9301e6c5feac52cd6a0ad5e782b552c1f2f1a921855958eceed",
   "notes": {
-    "en": "Filter the team by unpaid balance or advances. Preview a payment or fill in the remaining amount before saving. Use quick dates to review wages by month.",
-    "ar": "صفِّ العمال حسب الرصيد أو الدفع الزائد. عاين الرصيد بعد الدفعة أو املأ كامل المتبقي قبل الحفظ، وتنقّل بين الأشهر باختصارات التاريخ.",
-    "tr": "Çalışanları kalan bakiye veya fazla ödemeye göre süzün. Kaydetmeden önce ödeme sonrası bakiyeyi görün ya da kalan tutarı doldurun. Tarih kısayollarıyla ayları inceleyin.",
-    "fr": "Filtrez les ouvriers par solde dû ou trop versé. Prévisualisez le solde ou saisissez le reste en un geste. Consultez chaque mois avec les raccourcis de date.",
-    "ru": "Отберите работников с остатком или переплатой. Проверьте баланс после выплаты или подставьте всю сумму долга до сохранения. Используйте быстрый выбор даты и месяца."
+    "en": "Save production and team payments on this device, even offline. Pending entries sync automatically using the same receipt ID after an interruption.",
+    "ar": "احفظ الإنتاج ودفعات الفريق على الجهاز حتى دون إنترنت. تتزامن الحركات المعلّقة تلقائيًا بنفس رقم الحركة عند استعادة الاتصال.",
+    "tr": "Üretimi ve ekip ödemelerini çevrimdışı kaydedin. Kesintiden sonra bekleyen kayıtlar aynı işlem numarasıyla otomatik eşitlenir.",
+    "fr": "Enregistrez la production et les paiements hors ligne. Les opérations en attente reprennent automatiquement avec le même identifiant.",
+    "ru": "Записывайте выпуск и выплаты бригаде на устройстве без сети. После подключения записи отправляются автоматически с тем же номером операции."
   }
 }

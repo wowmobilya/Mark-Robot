@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.60",
-  "versionCode": 61,
-  "sha256": "2b48a97fd957d7a6473013143a62ebe600be64c42ae6ea4d81d3012c8b69bd96",
-  "size": 93798877,
-  "url": "/business-updates/releases/mark-showroom-61.apk",
+  "versionName": "1.0.61",
+  "versionCode": 62,
+  "sha256": "33237690bac02940647d5734e4951cd1cbbc4bad84e3903f3d3fdd3ebd700ca4",
+  "size": 93812901,
+  "url": "/business-updates/releases/mark-showroom-62.apk",
   "channel": "test",
   "notes": {
-    "en": "Section leaders can set monthly, daily or piece rates for each worker and review the balance after payments.",
-    "ar": "يحدّد رئيس القسم لكل عامل راتبًا شهريًا أو أجرًا يوميًا أو بالقطعة، ويتابع المتبقي بعد الدفعات.",
-    "tr": "Bölüm sorumlusu çalışan başına aylık, günlük veya parça başı ücret belirleyebilir ve ödemelerden sonra bakiyeyi görebilir.",
-    "fr": "Le responsable fixe une rémunération mensuelle, journalière ou à la pièce pour chaque ouvrier et suit le solde après paiement.",
-    "ru": "Руководитель назначает каждому работнику оклад, дневную ставку или сдельную оплату и видит остаток после выплат."
+    "en": "Prepare models while online, then record production and material use offline. The app sends saved entries when the connection returns.",
+    "ar": "جهّز الموديلات أثناء الاتصال، ثم سجّل الإنتاج واستهلاك المواد دون شبكة. يرسل التطبيق الحركات المحفوظة عند عودة الاتصال.",
+    "tr": "Modelleri önceden indirin, üretimi ve malzeme tüketimini çevrimdışı kaydedin. Bağlantı geri gelince kayıtlar gönderilir.",
+    "fr": "Préparez les modèles en ligne, puis saisissez la production et les matières utilisées hors ligne. Les données sont envoyées à la reconnexion.",
+    "ru": "Загрузите модели заранее и записывайте выпуск и расход материалов без сети. Приложение отправит данные при подключении."
   }
 }
