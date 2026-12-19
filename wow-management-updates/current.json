@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 21,
-  "versionName": "1.0.20",
-  "sha256": "9ac1cb68fd0e6a00c6f925ec38ed7ce9db0617bd7aadcb3945e5db73090009a1",
+  "versionCode": 22,
+  "versionName": "1.0.21",
+  "sha256": "dd052cec060dda0deee938d6ff30b240ce9bdd6a1caaae80d415ddb7bce6c4b3",
   "size": 3735995,
   "notes": {
-    "en": "Search large member lists more smoothly when setting who can view or post status updates.",
-    "ar": "بحث أكثر سلاسة في قوائم الأعضاء الكبيرة عند تحديد من يمكنه مشاهدة الحالات أو نشرها.",
-    "tr": "Durumları kimlerin görebileceğini veya paylaşabileceğini seçerken kalabalık üye listelerinde daha rahat arama yapın.",
-    "fr": "La recherche est plus fluide dans les longues listes de membres pour choisir qui peut voir ou publier les statuts.",
-    "ru": "Поиск в длинных списках участников стал плавнее при выборе тех, кто может смотреть и публиковать статусы."
+    "en": "Company owners can save the employee QR as a PNG, copy the private link or share an invitation through the phone’s share menu. Only permitted apps are included.",
+    "ar": "احفظ رمز دعوة الموظف كصورة PNG، أو انسخ الرابط الخاص، أو شاركه من قائمة الهاتف. تشمل الدعوة التطبيقات المسموح بها فقط.",
+    "tr": "Şirket sahibi çalışan davetinin QR kodunu PNG olarak kaydedebilir, özel bağlantıyı kopyalayabilir veya telefonun paylaşım menüsünden gönderebilir. Yalnızca izinli uygulamalar dahildir.",
+    "fr": "Enregistrez le QR de l’invitation au format PNG, copiez le lien privé ou utilisez le menu de partage du téléphone. Seules les applis autorisées sont incluses.",
+    "ru": "Сохраните QR-код приглашения в PNG, скопируйте личную ссылку или отправьте её через меню телефона. Включены только разрешённые приложения."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-21.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-22.apk"
 }

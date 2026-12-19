@@ -182,6 +182,29 @@
       return app&&root.WFBusinessApp===app&&!root.WFMarkChatApp&&/\bAndroidBusiness\/1\b/.test(ua)?app:null;
     };
     const target=nativeTarget(),manualOnly='wf_wow_manual_login_v1:'+JSON.stringify([config.endpoint,target]);
+    // The three signed Android apps may identify one phone. Their access and
+    // refresh tokens, local stores and passwords never travel through this port.
+    let pendingPhone;
+    function readEmployeePhone(){
+      if(!target||nativeTarget()!==target||!root.WowEmployeePhone?.postMessage)return Promise.resolve('');
+      if(pendingPhone)return pendingPhone;
+      const bridge=root.WowEmployeePhone;
+      const job=new Promise(resolve=>{
+        let timer,settled=false;
+        const done=(value='')=>{
+          if(settled)return;
+          settled=true;clearTimeout(timer);
+          try{if(bridge.onmessage===reply)bridge.onmessage=null;}catch{}
+          resolve(value);
+        };
+        const reply=event=>done(root.WowEmployeePhone===bridge&&nativeTarget()===target&&typeof event?.data==='string'&&
+          /^[0-9a-f]{64}$/.test(event.data)?event.data:'');
+        try{timer=setTimeout(done,3000);bridge.onmessage=reply;bridge.postMessage('phone');}
+        catch{done();}
+      });
+      pendingPhone=job.finally(()=>{pendingPhone=null;});
+      return pendingPhone;
+    }
     function requireManualLogin(value='1'){
       if(target)try{root.localStorage.setItem(manualOnly,value);}catch{}
     }
@@ -627,7 +650,12 @@
       const installation=options.installation||root.WFInstallation;
       if(checkPairing&&!installation)throw failure('DEVICE_PROOF_REQUIRED',403);
       if(['auth.signIn','auth.enrollOwner','auth.refresh','auth.activateOwner','auth.devicePair','team.redeem'].includes(action)&&installation){
-        const proof=await installation.proof();
+        const shared=target&&!payload.founderOnly&&['auth.signIn','auth.refresh','team.redeem'].includes(action);
+        const needsPhone=shared&&action==='team.redeem'&&typeof root.WowEmployeePhone?.postMessage==='function';
+        const [proof,employeePhone]=await Promise.all([installation.proof(),shared?readEmployeePhone():'']);
+        // Do not spend a one-time grant when the upgraded native phone store is busy.
+        if(needsPhone&&(!employeePhone||employeePhone===proof))throw failure('DEVICE_PROOF_REQUIRED',503);
+        if(employeePhone&&employeePhone!==proof)payload={...payload,employeePhone};
         if(checkPairing){
           if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof))throw failure('DEVICE_PROOF_REQUIRED',403);
           checkPairing();

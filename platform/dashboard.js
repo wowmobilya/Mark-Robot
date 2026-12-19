@@ -569,9 +569,70 @@
     const bytes=Number(whole+fraction.slice(0,places).padEnd(places,'0'));
     if(byteCount(bytes))return bytes;
   }
-  function companyStorage(host,data,save){
-    const w=storageCopy(),policy=data.storageControls,used=data.usedBytes,current=data.effectiveStorageBytes;
-    const capacity=n=>n===null?sale(6):storageText(n);
+  const chatCapacityWords={
+    "ar": [
+      "تخزين واو شات",
+      "دون حد خاص",
+      "تعديل حد الشات",
+      "إزالة حد الشات",
+      "يشمل مرفقات المحادثات والصور الشخصية والخلفيات والرفع الجاري لهذه الشركة.",
+      "يتوقف قبول مرفقات جديدة، وتبقى الملفات السابقة والرسائل النصية متاحة.",
+      "حُفظ حد واو شات.",
+      "أدخل صفرًا لإيقاف المرفقات الجديدة. تبقى سعة الشركة ومزوّد الخدمة سارية."
+    ],
+    "en": [
+      "WOW Chat storage",
+      "No chat limit",
+      "Adjust chat limit",
+      "Remove chat limit",
+      "Includes attachments, avatars, wallpapers and uploads in progress for this company.",
+      "New attachments will pause. Existing files and text messages remain available.",
+      "WOW Chat limit saved.",
+      "Enter zero to stop new attachments. Company and provider limits still apply."
+    ],
+    "tr": [
+      "WOW Sohbet depolaması",
+      "Sohbete özel sınır yok",
+      "Sohbet sınırını düzenle",
+      "Sohbet sınırını kaldır",
+      "Şirketin ekleri, profil resimleri, duvar kağıtları ve devam eden yüklemeleri dahildir.",
+      "Yeni ekler durdurulur. Mevcut dosyalar ve metin mesajları kullanılabilir.",
+      "WOW Sohbet sınırı kaydedildi.",
+      "Yeni ekleri durdurmak için sıfır girin. Şirket ve sağlayıcı sınırları geçerlidir."
+    ],
+    "fr": [
+      "Stockage WOW Chat",
+      "Sans plafond dédié",
+      "Modifier le plafond du chat",
+      "Retirer le plafond du chat",
+      "Comprend les pièces jointes, avatars, fonds d’écran et envois en cours de cette société.",
+      "Les nouvelles pièces jointes seront suspendues. Les fichiers existants et les messages texte restent accessibles.",
+      "Plafond WOW Chat enregistré.",
+      "Saisissez zéro pour suspendre les nouvelles pièces jointes. Les limites de la société et du fournisseur restent applicables."
+    ],
+    "ru": [
+      "Хранилище WOW Чата",
+      "Без лимита чата",
+      "Изменить лимит чата",
+      "Убрать лимит чата",
+      "Учитываются вложения, аватары, обои и текущие загрузки этой компании.",
+      "Новые вложения будут приостановлены. Файлы и текстовые сообщения останутся доступны.",
+      "Лимит WOW Чата сохранён.",
+      "Введите ноль, чтобы остановить новые вложения. Лимиты компании и провайдера сохраняются."
+    ]
+  };
+  function chatStorageReady(data){
+    const cap=data?.chatStorageControls;
+    return !!cap&&byteCount(data.chatUsedBytes)&&byteCount(cap.version)&&(cap.storageBytes===null||byteCount(cap.storageBytes));
+  }
+  function companyStorage(host,data,save,chat=false){
+    const w=storageCopy().slice(),policy=chat?{...data.chatStorageControls,planStorageBytes:null}:data.storageControls;
+    const used=chat?data.chatUsedBytes:data.usedBytes,current=chat?policy.storageBytes:data.effectiveStorageBytes;
+    if(chat){
+      const fields=chatCapacityWords[lang.value]||chatCapacityWords.en;
+      [0,1,3,6,7,10,14,22].forEach((key,i)=>{w[key]=fields[i];});
+    }
+    const capacity=n=>n===null?(chat?w[1]:sale(6)):storageText(n);
     const remaining=n=>n===null?null:Math.max(0,n-used);
     const button=(caption,cls)=>{const b=el('button',caption);b.type='button';b.className=cls;return b;};
     const row=(title,value)=>{const r=el('div');r.append(el('small',title),el('bdi',value));return r;};
@@ -588,7 +649,7 @@
     const alert=el('p');alert.className='storage-alert';
     if(current!==null&&used>=current)alert.textContent=(used>current?w[19]+' '+storageText(used-current)+' · ':'')+w[10];
     const toggle=button(w[3],'storage-toggle'),form=el('form'),note=el('p');
-    form.id='company-storage-form';form.hidden=true;note.setAttribute('role','status');
+    form.id=chat?'chat-storage-form':'company-storage-form';form.hidden=true;note.setAttribute('role','status');
     toggle.setAttribute('aria-controls',form.id);toggle.setAttribute('aria-expanded','false');
     host.replaceChildren(top,stats,meter,alert,toggle,form,note);
     const inputs=el('div'),unitLabel=el('label',sale(2)),unit=el('select');
@@ -596,8 +657,8 @@
     const amount=namedField(inputs,w[5]);amount.inputMode='decimal';amount.maxLength=26;amount.dir='ltr';amount.autocomplete='off';
     unit.dir='ltr';for(const u of Object.keys(storageUnits))unit.append(el('option',u));
     unitLabel.append(unit);inputs.append(unitLabel);
-    const presets=el('div'),reset=button(w[6]+' · ','storage-reset');
-    reset.append(el('bdi',capacity(policy.planStorageBytes)));
+    const presets=el('div'),reset=button(chat?w[6]:w[6]+' · ','storage-reset');
+    if(!chat)reset.append(el('bdi',capacity(policy.planStorageBytes)));
     presets.className='storage-presets';
     for(const n of [1,5,10,50]){
       const preset=button(n+' GB','storage-preset');preset.dir='ltr';
@@ -637,7 +698,7 @@
     form.onsubmit=event=>{
       event.preventDefault();
       if(form.hidden||submit.disabled||target===undefined||target===policy.storageBytes||(!confirm.hidden&&!accept.checked))return;
-      save({storageBytes:target,planStorageBytes:policy.planStorageBytes,version:policy.version},note);
+      save({storageBytes:target,...(chat?{}:{planStorageBytes:policy.planStorageBytes}),version:policy.version},note,chat);
     };
     return toggle;
   }
@@ -736,35 +797,40 @@
     const note=el('p'),body=el('div');
     panel.className='platform-company-usage';body.className='platform-subscription';
     reload.type='button';note.setAttribute('role','status');head.append(title,reload);
-    const storage=el('div'),w=storageCopy();storage.className='company-storage';
-    panel.append(head,note,storage,el('p',addon(9)),el('p',addon(4)),body,memberUsage(workspaceId,words));host.replaceChildren(panel);
+    const storage=el('div'),chatStorage=el('div'),w=storageCopy();storage.className='company-storage';
+    chatStorage.className='chat-storage';
+    panel.append(head,note,storage,chatStorage,el('p',addon(9)),el('p',addon(4)),body,memberUsage(workspaceId,words));host.replaceChildren(panel);
     const copy=companyCallCopy[lang.value]||companyCallCopy.en,progress=new Map();
     let alive=true,dirty=false,saving=false,reading=false;
     const active=()=>alive&&panel.isConnected;
-    const editingStorage=()=>Boolean(storage.querySelector('form:not([hidden])'));
-    async function saveStorage(storageControls,message){
+    const editingStorage=()=>[storage,chatStorage].some(host=>host.querySelector('form:not([hidden])'));
+    async function saveStorage(storageControls,message,chat){
+      const host=chat?chatStorage:storage,key=chat?'chatStorageControls':'storageControls';
       if(!active()||saving||reading||storage.inert)return;
-      saving=reload.disabled=storage.inert=body.inert=true;message.textContent=w[13];
+      saving=reload.disabled=chatStorage.inert=storage.inert=body.inert=true;message.textContent=w[13];
       try{
-        const receipt=await request('limits.set',{workspaceId,storageControls},active);
+        const receipt=await request('limits.set',{workspaceId,[key]:storageControls},active);
         if(!active())return;
-        const saved=receipt?.storageControls;
-        if(receipt?.workspaceId!==workspaceId||!storageReady(receipt)||saved.version<=storageControls.version
+        const saved=receipt?.[key];
+        if(receipt?.workspaceId!==workspaceId||!(chat?chatStorageReady:storageReady)(receipt)||saved.version!==storageControls.version+1
           ||saved.storageBytes!==storageControls.storageBytes||saved.planStorageBytes!==storageControls.planStorageBytes)throw failure(2);
-        const toggle=companyStorage(storage,receipt,saveStorage);
-        storage.inert=false;storage.querySelector('[role=status]').textContent=w[14];toggle.focus({preventScroll:true});
+        const toggle=companyStorage(host,receipt,saveStorage,chat);
+        chatStorage.inert=storage.inert=false;host.querySelector('[role=status]').textContent=chat?(chatCapacityWords[lang.value]||chatCapacityWords.en)[6]:w[14];toggle.focus({preventScroll:true});
       }catch(error){
         if(!active())return;
         const denied=['ACCESS_DENIED','FORBIDDEN'].includes(error?.code)||error?.publicCode==='HTTP 403';
         // A lost reply may hide a successful write. Require a new read, never replay.
-        storage.replaceChildren(el('p',denied?w[18]:error?.code==='CONFLICT'?w[16]:w[17]));
-        storage.firstChild.setAttribute('role','alert');storage.firstChild.tabIndex=-1;storage.inert=false;storage.firstChild.focus();
-      }finally{saving=reload.disabled=storage.inert=body.inert=false;}
+        if(denied)(chat?storage:chatStorage).replaceChildren();
+        host.replaceChildren(el('p',denied?w[18]:error?.code==='CONFLICT'?w[16]:w[17]));
+        host.firstChild.setAttribute('role','alert');host.firstChild.tabIndex=-1;chatStorage.inert=storage.inert=false;host.firstChild.focus();
+      }finally{saving=reload.disabled=chatStorage.inert=storage.inert=body.inert=false;}
     }
     function render(data,preserveStorage=false){
       if(!preserveStorage||!editingStorage()){
         if(storageReady(data))companyStorage(storage,data,saveStorage);
         else storage.replaceChildren(el('p',w[20]));
+        if(chatStorageReady(data))companyStorage(chatStorage,data,saveStorage,true);
+        else chatStorage.replaceChildren();
       }
       dirty=false;
       const policy=data.callControls;
@@ -799,7 +865,7 @@
       form.onsubmit=async event=>{
         event.preventDefault();if(saving||reading||!dirty||!form.reportValidity())return;
         const callControls={version:policy.version,enabled:enabled.checked,voiceMinutes:capValue(voice),videoMinutes:capValue(video)};
-        saving=true;note.textContent=copy[6];reload.disabled=storage.inert=true;
+        saving=true;note.textContent=copy[6];reload.disabled=chatStorage.inert=storage.inert=true;
         for(const input of form.elements)input.disabled=true;
         try{
           const updated=await request('limits.set',{workspaceId,callControls});
@@ -809,12 +875,12 @@
           if(active()){render(updated,true);note.textContent=copy[7];}
         }catch{
           if(active()){dirty=true;note.textContent=copy[8];}
-        }finally{saving=false;reload.disabled=storage.inert=false;}
+        }finally{saving=false;reload.disabled=chatStorage.inert=storage.inert=false;}
       };
     }
     async function read(automatic=false){
       if(!active()||reading||saving||(automatic&&(document.hidden||dirty||editingStorage()||panel.contains(document.activeElement))))return;
-      reading=true;reload.disabled=storage.inert=true;
+      reading=true;reload.disabled=chatStorage.inert=storage.inert=true;
       const previous=body.querySelector('form');
       if(previous)previous.inert=true;
       if(!automatic)note.textContent=words[8];
@@ -825,10 +891,10 @@
       }catch(error){
         if(active()){
           const denied=['ACCESS_DENIED','FORBIDDEN'].includes(error?.code)||error?.publicCode==='HTTP 403';
-          if(denied){storage.replaceChildren();body.replaceChildren();}
+          if(denied){storage.replaceChildren();chatStorage.replaceChildren();body.replaceChildren();}
           note.textContent=denied?w[18]:words[9];
         }
-      }finally{reading=false;reload.disabled=storage.inert=false;if(previous)previous.inert=false;}
+      }finally{reading=false;reload.disabled=chatStorage.inert=storage.inert=false;if(previous)previous.inert=false;}
     }
     reload.onclick=()=>read();read();
     const timer=setInterval(()=>read(true),60000);

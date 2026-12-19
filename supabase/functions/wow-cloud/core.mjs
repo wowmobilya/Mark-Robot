@@ -233,6 +233,9 @@ export function createHandler(deps) {
     if(deps.deviceSession){
       const installationHash=/^[0-9a-f]{64}$/.test(input.installationProof||'')?await sha256(actor.userId+':'+input.installationProof):null;
       const data={...actor,installationHash,founderOnly:input.founderOnly===true,...(input.activationWorkspace?{activationWorkspace:input.activationWorkspace}:{}),...(expectedSessionVersion===undefined?{}:{expectedSessionVersion}),...(pairingDigest?{pairingDigest}:{})};
+      if((passwordRequest||renew)&&!input.founderOnly&&installationHash&&typeof input.employeePhone==='string'&&
+         /^[a-f0-9]{64}$/.test(input.employeePhone)&&input.employeePhone!==input.installationProof)
+        data.employeePhoneHash=await sha256(actor.userId+':employee-phone:'+input.employeePhone);
       // Only the password flow supplies this argument, after provider verification.
       if(passwordRequest){data.workerPasswordLogin=true;data.deviceLabel=deviceHint(passwordRequest);}
       try{
@@ -408,7 +411,7 @@ export function createHandler(deps) {
       if(!login.email || session.user?.id && session.user.id!==login.userId) throw failure('AUTH_REQUIRED',401);
       let result;
       try{
-        result=await authenticatedResult(session,true,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,expectedLoginVersion,false,request);
+        result=await authenticatedResult(session,true,{installationProof:body.installationProof,employeePhone:body.employeePhone,founderOnly:body.founderOnly===true},undefined,expectedLoginVersion,false,request);
       }catch(error){
         // A pending or denied device is not a failed password attempt.
         if(['DEVICE_APPROVAL_PENDING','DEVICE_SINGLE_ONLY','DEVICE_REQUEST_REJECTED'].includes(error?.code))
@@ -423,7 +426,7 @@ export function createHandler(deps) {
       let session;try{session=await auth.refresh(body.refreshToken);}catch(error){if(error?.status>=500||error?.status===429)throw error;throw failure('AUTH_REQUIRED',401);}
       // Only this freshly provider-verified path may renew an expired device window.
       // No browser identity, epoch, activation or pairing claims reach the renewal RPC.
-      return authenticatedResult(session,false,{installationProof:body.installationProof,founderOnly:body.founderOnly===true},undefined,undefined,true);
+      return authenticatedResult(session,false,{installationProof:body.installationProof,employeePhone:body.employeePhone,founderOnly:body.founderOnly===true},undefined,undefined,true);
     }
     const token=(request.headers.get('authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1];
     const actor=await verifyToken(token);

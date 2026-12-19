@@ -48,6 +48,18 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   await actions.first().tap();
   assert(await page.evaluate(()=>shares.length===1&&shares[0].action==='text'&&[expected,'ليان أحمد','@layan','WOW Furniture','المحاسبة','المعرض','الدردشة'].every(s=>shares[0].text.includes(s))));
   assert(await page.evaluate(()=>['دقيقتين','الهاتف نفسه','10 دقائق','خاص','أندرويد'].every(s=>shares[0].text.includes(s))&&shares[0].text.endsWith(expected)));
+  assert.equal(await actions.count(),3);
+  const save=actions.nth(1);
+  await save.evaluate(b=>b.click());assert.equal(await page.evaluate(()=>shares.length),1);
+  await save.tap();await page.waitForFunction(()=>shares.length===2);
+  assert(await page.evaluate(async()=>{
+   const {action,name,type,bytes}=shares.pop();
+   if(action!=='save'||name!=='WOW-Team-QR.png'||type!=='image/png')return false;
+   const image=new Image();image.src='data:image/png;base64,'+bytes;await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+   canvas.getContext('2d').drawImage(image,0,0);
+   return new ZXingBrowser.BrowserQRCodeReader().decodeFromCanvas(canvas).getText()===expected;
+  }));
   await page.evaluate(()=>document.fonts.ready);
   for(const [width,height,lang,theme] of [[390,844,'ar','light'],[320,568,'fr','dark'],[768,1024,'tr','light'],[1280,800,'en','dark'],[390,844,'ru','dark']]){
    await page.setViewportSize({width,height});await page.evaluate(([lang,theme])=>{document.documentElement.dataset.theme=theme;mount(lang,true);},[lang,theme]);
@@ -104,6 +116,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Management employee s
   await page.evaluate(()=>{fixture.apps=['unknown'];mount('en',true);});
   assert.equal(await code.count(),0);
   await page.evaluate(()=>{delete window.MarkDeviceFiles;fixture.apps=['chat'];Object.defineProperty(navigator,'share',{configurable:true,value:async data=>shares.push(data)});mount('en',true);});
+  const png=page.waitForEvent('download');await save.tap();assert.equal((await png).suggestedFilename(),'WOW-Team-QR.png');
   await actions.first().press('Enter');assert(await page.evaluate(()=>shares.length===2&&shares[1].text.endsWith(expected)&&!shares[1].text.includes('Showroom')));
   assert.ok(await page.evaluate(()=>shares[1].text.includes('2 minutes')&&!shares[1].text.includes('10 minutes')));
   assert.doesNotMatch(await page.locator('.wf-team-body p').innerText(),/10 minutes/);

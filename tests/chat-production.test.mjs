@@ -19,10 +19,13 @@ function invoice(id=7,ticketId='work-7',number='BENCH-07'){
 test('release schema rechecks live manufacturing participants, typed tickets and per-line state on every disclosure',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
   const manifest=JSON.parse(await read('release.json'));
-  for(const name of manifest.migrations.slice(1).filter(p=>!['modules/chat-business.sql','modules/chat-production.sql','modules/chat-draft-handoff.sql'].includes(p)))await db.exec(await read(name));
+  // Exercise the historical upgrade twice before applying the later quota replacement.
+  const capacity='modules/chat-capacity-767.sql';
+  for(const name of manifest.migrations.slice(1).filter(p=>p!==capacity&&!['modules/chat-business.sql','modules/chat-production.sql','modules/chat-draft-handoff.sql'].includes(p)))await db.exec(await read(name));
   await db.exec(await read('modules/chat-business.sql'));
   const migration=await read('modules/chat-production.sql');await db.exec(migration);await db.exec(migration);
   await db.exec(await read('modules/chat-draft-handoff.sql'));
+  await db.exec(await read(capacity));
   const q=async(sql,args=[])=>(await db.query(sql,args)).rows;
   const rpc=async(fn,action,data)=>(await q('select public.'+fn+'($1,$2::jsonb) as result',[action,JSON.stringify(data)]))[0].result;
   const wid=uuid(),other=uuid();await q("insert into public.wow_workspaces(id,name) values($1,'Test shop'),($2,'Other test shop')",[wid,other]);

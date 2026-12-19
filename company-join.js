@@ -222,6 +222,8 @@
  // The visible timer covers the first sign-in only. The server grants a separate
  // window for the remaining apps after that sign-in succeeds on the employee phone.
  const teamHelp={
+  image:['حفظ صورة QR','Save QR image','QR resmini kaydet','Enregistrer le QR','Сохранить QR'],
+  imageError:['تعذر حفظ الصورة. انسخ الرابط أو حاول ثانية.','Could not save the image. Copy the link or retry.','Resim kaydedilemedi. Bağlantıyı kopyalayın veya yeniden deneyin.','Échec de l’enregistrement. Copiez le lien ou réessayez.','Не удалось сохранить. Скопируйте ссылку или повторите попытку.'],
   ready:['ثبّت التطبيقات المسموحة على هاتف الموظف قبل إنشاء الرمز.','Install the permitted apps on the employee’s phone before creating the code.','Kodu oluşturmadan önce izin verilen uygulamaları çalışanın telefonuna yükleyin.','Installez les applications autorisées sur le téléphone de l’employé avant de créer le code.','Перед созданием кода установите разрешённые приложения на телефон сотрудника.'],
   scan:['امسح الرمز مرة واحدة على هاتف أندرويد الخاص بالموظف.','Scan once with the employee’s Android phone.','Çalışanın Android telefonuyla bir kez tarayın.','Scannez une fois avec le téléphone Android de l’employé.','Один раз отсканируйте код на Android-телефоне сотрудника.'],
   link:['افتح الرابط على هاتف أندرويد.','Open the link on an Android phone.','Bağlantıyı Android telefonda açın.','Ouvrez le lien sur un téléphone Android.','Откройте ссылку на телефоне Android.'],
@@ -388,7 +390,40 @@
      }
     });
     share.prepend(teamIcon('share'));download.prepend(teamIcon('save'));copy.prepend(teamIcon('copy'));
-    actions.append(root.MarkDeviceFiles?.postMessage||root.navigator.share?share:download,copy);
+    actions.append(root.MarkDeviceFiles?.postMessage||root.navigator.share?share:download);
+    if(!code.hidden){
+     const save=btn(help('image'),async e=>{
+      if(!gesture(e)||save.disabled)return;
+      save.disabled=true;feedback.textContent='';
+      try{
+       const image=new Image(),svg=code.querySelector('svg');
+       image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+       await image.decode();
+       if(!active())return;
+       const canvas=node('canvas');canvas.width=740;canvas.height=826;
+       const ctx=canvas.getContext('2d');
+       ctx.fillStyle='#fff';ctx.fillRect(0,0,740,826);
+       ctx.drawImage(image,40,40,660,660);
+       ctx.fillStyle='#09746e';ctx.fillRect(0,740,740,86);
+       ctx.fillStyle='#fff';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+       ctx.fillText('WOW  ·  '+company,370,783,660);
+       const type='image/png',file='WOW-Team-QR.png';
+       if(root.MarkDeviceFiles?.postMessage){
+        const bytes=canvas.toDataURL(type).split(',')[1];
+        if(!bytes)throw Error();
+        if(active())root.MarkDeviceFiles.postMessage(JSON.stringify({action:'save',type,name:file,bytes}));
+       }else{
+        const png=await new Promise(resolve=>canvas.toBlob(resolve,type));
+        if(!active())return;
+        const a=node('a'),src=URL.createObjectURL(png);
+        try{a.href=src;a.download=file;a.click();}finally{setTimeout(()=>URL.revokeObjectURL(src),1000);}
+       }
+      }catch{if(active())feedback.textContent=help('imageError');}
+      finally{if(active())save.disabled=false;}
+     });
+     save.prepend(teamIcon('save'));actions.append(save);
+    }
+    actions.append(copy);
     const privacy=node('small',t[7]);privacy.prepend(teamIcon('lock'));
     body.append(heading,person,tags,code,node('p',help(code.hidden?'link':'scan')+' '+steps),actions,manual,privacy);
     issue.hidden=true;tick();

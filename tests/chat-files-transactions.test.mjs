@@ -191,9 +191,12 @@ test('full release keeps exact picked handles and lets authorized managers retir
   const read=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
   const handoff='modules/chat-draft-handoff.sql',upgrades=['modules/chat-business.sql','modules/chat-production.sql'];
   const manifest=JSON.parse(await read('release.json'));
-  for(const path of manifest.migrations.slice(1).filter(path=>!upgrades.includes(path)&&path!==handoff))await db.exec(await read(path));
+  // Exercise the historical upgrade twice before applying the later quota replacement.
+  const capacity='modules/chat-capacity-767.sql';
+  for(const path of manifest.migrations.slice(1).filter(path=>path!==capacity&&!upgrades.includes(path)&&path!==handoff))await db.exec(await read(path));
   for(let pass=0;pass<2;pass++)for(const path of upgrades)await db.exec(await read(path));
   await db.exec(await read(handoff));
+  await db.exec(await read(capacity));
   const query=async(sql,args=[])=>(await db.query(sql,args)).rows;
   const [installed]=await query(`select
     pg_get_functiondef('public.wow_chat_service(text,jsonb)'::regprocedure) like '%wow_storage_company.object_present(wow_collab.asset_path(b))%' storage,

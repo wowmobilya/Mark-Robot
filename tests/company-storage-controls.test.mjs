@@ -9,7 +9,13 @@ test('founder storage controls isolate reservations, preserve billing, and inher
  t.after(()=>db.close());
  const read=f=>readFile(new URL('../supabase/'+f,import.meta.url),'utf8');
  const manifest=JSON.parse(await read('release.json'));
- for(const file of manifest.migrations.slice(1))await db.exec(await read(file));
+ // Exercise the historical installer on its supported schema. Release 767
+ // retires the chat quota fragment this installer intentionally checks.
+ const chatCapacity='modules/chat-capacity-767.sql';
+ for(const file of manifest.migrations.slice(1)){
+   if(file===chatCapacity)break;
+   await db.exec(await read(file));
+ }
  const migration=await read('modules/company-storage-controls.sql');
  await db.exec(migration);
  const run=async(sql,...args)=>(await db.query(sql,args)).rows[0];
@@ -85,6 +91,7 @@ test('founder storage controls isolate reservations, preserve billing, and inher
  assert.equal(high.plan.storageBytes,120);
  assert.equal((await get()).usedBytes,240);
  await db.exec(migration);
+ await db.exec(await read(chatCapacity));
  assert.deepEqual((await get()).storageControls,high.storageControls);
  const calls=await rpc('limits.set',{workspaceId,callControls:{enabled:false,version:0,voiceMinutes:null,videoMinutes:0}});
  assert.deepEqual(calls.storageControls,high.storageControls);
@@ -107,7 +114,8 @@ test('founder storage controls isolate reservations, preserve billing, and inher
  for(const reserve of [reserveFile,reserveChat,reserveGallery])await assert.rejects(reserve(),/STORAGE_LIMIT_REACHED/);
  assert.equal((await get()).usedBytes,bytes);
  await set(6,null,240);
- for(const reserve of [reserveFile,reserveChat,reserveGallery])await assert.rejects(reserve(),/INVALID_STORAGE_QUOTA/);
+ for(const reserve of [reserveFile,reserveGallery])await assert.rejects(reserve(),/INVALID_STORAGE_QUOTA/);
+ await assert.rejects(reserveChat(),{message:'STORAGE_LIMIT_REACHED'});
  assert.equal((await get()).usedBytes,bytes);
  await run('delete from auth.sessions where id=$1',founder.sessionId);
  await assert.rejects(set(7,300,240),/ACCESS_DENIED/);

@@ -143,3 +143,14 @@ test('only explicit TEAM_BUSY at claim retries with a bounded budget',async()=>{
     if(stage==='open')assert.equal(f.actions().at(-1),logout);
   }
 });
+test('team activation accepts a distinct employee phone only at the authenticated open step',async()=>{
+  const f=fixture(),employeePhone='7'.repeat(64);
+  for(const value of [redeem.phone,redeem.installationProof,redeem.tokenHash,[],null,'bad']){
+    assert.equal((await f.send({...redeem,employeePhone:value})).status,400);
+  }
+  const response=await f.send({...redeem,employeePhone});
+  assert.equal(response.status,200);
+  assert.equal(f.calls[0].body.p_data.employeePhoneHash,undefined);
+  assert.equal(f.calls[5].body.p_data.employeePhoneHash,sha(employee+':employee-phone:'+employeePhone));
+  assert.equal(JSON.stringify([response.body,f.calls]).includes(employeePhone),false);
+});

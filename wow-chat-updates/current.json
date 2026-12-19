@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 48,
-  "versionName": "1.0.47",
-  "size": 16036448,
-  "sha256": "38b05d0aead856f24671566c3e5be162f85c8f2787577a08df92e4c12f263364",
+  "versionCode": 49,
+  "versionName": "1.0.48",
+  "size": 16056928,
+  "sha256": "9c74ddfacf6cdeb8b05a3fe2c9d1fe57e679dd70a51562795c728bea58511314",
   "notes": {
-    "en": "Attach large files offline and follow their progress. Transfers resume when you reconnect. Open saved files without downloading again, subject to available space and access.",
-    "ar": "أرفق الملفات الكبيرة دون إنترنت وتابع تقدّمها. يُستأنف النقل عند عودة الاتصال، وتفتح الملفات المحفوظة دون تنزيل جديد حسب المساحة والصلاحيات.",
-    "tr": "Büyük dosyaları çevrimdışıyken ekleyin ve ilerlemeyi izleyin. Bağlantı geri geldiğinde aktarım sürer. Alan ve izinler elverdiğinde kayıtlı dosyalar yeniden indirilmeden açılır.",
-    "fr": "Joignez de gros fichiers hors ligne et suivez leur progression. Le transfert reprend à la reconnexion. Rouvrez les fichiers enregistrés sans les retélécharger, selon l’espace et les droits disponibles.",
-    "ru": "Прикрепляйте большие файлы без сети и следите за ходом передачи. Она возобновится при подключении. При наличии места и прав доступа сохранённые файлы открываются без повторной загрузки."
+    "en": "Pause and resume large downloads in the conversation. Open saved files offline while space and access allow. Updated apps share one employee device slot.",
+    "ar": "أوقف تنزيل الملف الكبير واستأنفه من الرسالة وافتح المحفوظ دون إنترنت حسب المساحة والصلاحيات. تُحتسب التطبيقات المحدّثة على هاتف الموظف كجهاز واحد.",
+    "tr": "Sohbette büyük indirmeleri duraklatıp sürdürün. Alan ve izinler uygunsa kayıtlı dosyaları çevrimdışı açın. Güncel uygulamalar tek cihaz sayılır.",
+    "fr": "Suspendez et reprenez les gros téléchargements dans le chat. Ouvrez les fichiers enregistrés hors ligne selon l’espace et vos droits. Les applis à jour comptent pour un appareil.",
+    "ru": "Приостанавливайте и продолжайте загрузку в чате. Открывайте сохранённые файлы офлайн при наличии места и доступа. Обновлённые приложения считаются одним устройством."
   }
 }

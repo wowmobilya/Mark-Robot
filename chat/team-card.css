@@ -41,6 +41,8 @@
 .wf-team-card button{flex:1 1 118px;cursor:pointer;overflow-wrap:anywhere;font-weight:700}
 .wf-team-card button:first-child,.wf-team-card button.wf-team-issue,
 #wfSubscriptionDialog .wf-team-card button:is(:first-child,.wf-team-issue){background:var(--wow-primary,#09746e);color:#fff;border-color:transparent;font-weight:700}
+.wf-team-actions button:first-child:nth-last-child(3){flex-basis:100%}
+.wf-team-actions button:where(:nth-child(2),:nth-child(3)){flex-basis:96px}
 .wf-team-card button:disabled{opacity:.6;cursor:wait}
 .wf-team-card button:active{filter:brightness(.88)}
 .wf-team-card :is(button,input):focus-visible{outline:3px solid var(--team-ink);outline-offset:3px}

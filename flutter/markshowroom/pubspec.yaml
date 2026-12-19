@@ -1,6 +1,6 @@
 name: markshowroom
 publish_to: none
-version: 1.0.57+58
+version: 1.0.58+59
 environment:
   sdk: ^3.14.0
 dependencies:

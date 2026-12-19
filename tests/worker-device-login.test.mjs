@@ -37,6 +37,7 @@ test('password login with owner approval never returns a pending session or inva
   const join=createCompanyJoin({moduleRpc:remote.moduleRpc,auth,origins:[origin]}),use=createRequire(import.meta.url);
   const handle=createHandler({origins:[origin],policy:use('../accounts-policy.js'),dataPolicy:use('../accounts-data-policy.js'),
     costCore:use('../product-cost-core.js'),auth,rpc:remote.rpc,deviceSession:remote.deviceSession,
+    loginVersion:async id=>(await db.query('select public.wow_password_login_version($1) as version',[id])).rows[0].version,
     moduleActions:join.actions,publicActions:join.publicActions});
   async function call(body,key,expected=200){
     const res=await handle(new Request(origin+'/wow-cloud',{method:'POST',headers:{origin,
@@ -73,6 +74,13 @@ test('password login with owner approval never returns a pending session or inva
   await call({...policy,mode:'single',expectedMode:'approval'},owner.key);
   assert.equal((await call(other,null,403)).error.code,'DEVICE_SINGLE_ONLY');
   assert.equal((await call({action:'session.snapshot'},worker.key)).identity.currentAccount.id,worker.id);
+  const employeePhone=proof(),original=await call({...worker.body,employeePhone});
+  assert.equal(JSON.stringify(original).includes(employeePhone),false);
+  const siblings=await Promise.all([proof(),proof()].map(installationProof=>call({...worker.body,employeePhone,installationProof})));
+  const keys=[original,...siblings].map(r=>r.session.access_token);
+  assert.equal(new Set(keys).size,3);
+  for(const key of keys)assert.equal((await call({action:'session.snapshot'},key)).identity.currentAccount.id,worker.id);
+  assert.equal((await call({...other,employeePhone:proof()},null,403)).error.code,'DEVICE_SINGLE_ONLY');
   const enable={action:'workerRewards.enable',requestId:uuid(),confirmed:true,enabled:true};
   await call(enable,owner.key);
   const award={action:'workerRewards.award',accountId:worker.id,delta:150,note:'Teamwork',confirmed:true,requestId:uuid()};

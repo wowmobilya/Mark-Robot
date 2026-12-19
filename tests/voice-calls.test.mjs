@@ -150,7 +150,8 @@ test('WOW familiar chat UI, in-chat events, customer signup and release source p
  assert.match(workspace,/wf-chat-bubble/);assert.match(ui,/wf-chat-call-chip/);
  assert.match(manager,/WFCallManager/);assert.match(channel,/config:\{private:true/);
  const schema=JSON.parse(manifest);
- assert.equal(schema.version,244);
+ assert.equal(schema.version,245);
+ assert.deepEqual(schema.migrations.slice(-2),['modules/chat-capacity-767.sql','modules/employee-phone-767.sql']);
  assert.ok(schema.migrations.indexOf('modules/chat-parts-766.sql')>schema.migrations.indexOf('modules/offline-pages-765.sql'));
  assert.ok(schema.migrations.indexOf('modules/offline-pages-765.sql')>schema.migrations.indexOf('modules/company-storage-controls.sql'));
  assert.ok(schema.migrations.indexOf('modules/rewards-guide.sql')>schema.migrations.indexOf('modules/chat-status.sql'));

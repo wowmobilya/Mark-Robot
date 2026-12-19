@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.57",
-  "versionCode": 58,
-  "sha256": "a0d93f9024245346c7067ba13dcab056809ee4b18b1a422f94816325eb288d11",
-  "size": 93631109,
-  "url": "/business-updates/releases/mark-showroom-58.apk",
+  "versionName": "1.0.58",
+  "versionCode": 59,
+  "sha256": "390560d0c0e30bca70db902512dcfb4eac38d36615f5a03b9e6ed77a93fcc674",
+  "size": 93655417,
+  "url": "/business-updates/releases/mark-showroom-59.apk",
   "channel": "test",
   "notes": {
-    "en": "Browse the first products while the rest load. Saved photos are reused until they change.",
-    "ar": "تصفّح أول المنتجات أثناء تحميل الباقي. تُفتح الصور المحفوظة من الجهاز حتى تتغيّر.",
-    "tr": "Diğerleri yüklenirken ilk ürünlere göz atın. Kayıtlı fotoğraflar değişene kadar cihazdan açılır.",
-    "fr": "Consultez les premiers produits pendant le chargement des autres. Les photos enregistrées sont réutilisées tant qu’elles restent identiques.",
-    "ru": "Первые товары доступны, пока загружаются остальные. Сохранённые фото используются повторно до их изменения."
+    "en": "Open Showroom on your approved phone without counting it as another device. Update Accounting, Showroom and Chat together.",
+    "ar": "افتح المعرض على هاتف الموظف المعتمد من دون احتسابه جهازًا إضافيًا. حدّث المحاسبة والمعرض والشات معًا.",
+    "tr": "Mağazayı onaylı telefonunuzda ek cihaz sayılmadan açın. Muhasebe, Mağaza ve Sohbet’i birlikte güncelleyin.",
+    "fr": "Ouvrez le showroom sur votre téléphone approuvé sans ajouter un appareil. Mettez à jour la comptabilité, le showroom et le chat ensemble.",
+    "ru": "Откройте салон на одобренном телефоне без учёта дополнительного устройства. Обновите бухгалтерию, салон и чат вместе."
   }
 }

@@ -8,8 +8,11 @@ const read=name=>readFile(new URL('../supabase/'+name,import.meta.url),'utf8');
 
 test('real chat feed, poll creation, retry-safe vote changes, access rules and deletion',async t=>{
   const db=await createProviderTestDatabase();t.after(()=>db.close());
-  for(const file of JSON.parse(await read('release.json')).migrations.slice(1).filter(f=>f!=='modules/chat-polls.sql'))await db.exec(await read(file));
+  // Exercise the historical upgrade twice before applying the later quota replacement.
+  const capacity='modules/chat-capacity-767.sql';
+  for(const file of JSON.parse(await read('release.json')).migrations.slice(1).filter(f=>f!==capacity&&f!=='modules/chat-polls.sql'))await db.exec(await read(file));
   const migration=await read('modules/chat-polls.sql');await db.exec(migration);await db.exec(migration);
+  await db.exec(await read(capacity));
   const q=async(sql,args=[])=>(await db.query(sql,args)).rows;
   const actions=createChatActions({moduleRpc:async(name,action,data)=>{
     assert.equal(name,'wow_chat_service');return (await q('select public.wow_chat_service($1,$2::jsonb) result',[action,JSON.stringify(data)]))[0].result;

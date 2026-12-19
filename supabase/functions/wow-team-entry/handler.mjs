@@ -111,7 +111,8 @@ export function createTeamEntry({url,apikey,serviceKey,fetcher=fetch,sleep=wait}
           issued.apps.length>0&&issued.apps.every(app=>apps.includes(app))&&new Set(issued.apps).size===issued.apps.length);
         return reply({ok:true,tokenHash,workspaceId:issued.workspaceId,companyName:issued.companyName,apps:issued.apps});
       }
-      requireValue(body.action==='team.redeem'&&exact(body,['action','app','tokenHash','phone','installationProof'])&&
+      requireValue(body.action==='team.redeem'&&exact(body,['action','app','tokenHash','phone','installationProof',...(Object.hasOwn(body,'employeePhone')?['employeePhone']:[])])&&
+        (!Object.hasOwn(body,'employeePhone')||hex(body.employeePhone)&&![body.phone,body.tokenHash,body.installationProof].includes(body.employeePhone))&&
         apps.includes(body.app)&&hex(body.tokenHash)&&hex(body.phone)&&hex(body.installationProof),'INVALID_REQUEST');
       requireValue(!request.headers.has('authorization')&&nativeRequest(request,body.app)&&
         new Set([body.tokenHash,body.phone,body.installationProof]).size===3);
@@ -140,6 +141,7 @@ export function createTeamEntry({url,apikey,serviceKey,fetcher=fetch,sleep=wait}
         const {userId,sessionId,expiresAt}=verifiedClaims(user,token);
         requireValue(typeof session.refresh_token==='string'&&session.refresh_token.length>0);
         const opened=await rpc('open',{...binding,userId,sessionId,claimId:claim.claimId,
+          ...(body.employeePhone?{employeePhoneHash:await digest(userId+':employee-phone:'+body.employeePhone)}:{}),
           installationHash:await digest(userId+':'+body.installationProof)});
         const identity=opened?.identity,account=identity?.currentAccount;
         requireValue(opened?.workspaceId===claim.workspaceId&&account?.id===userId&&account.sessionVersion===claim.version&&

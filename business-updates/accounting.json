@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.61",
-  "versionCode": 62,
-  "sha256": "7afc98c341c6c7397b8e576bacbf148eced03fa9639af466e0d2c24af09c4fd7",
-  "size": 93648777,
-  "url": "/business-updates/releases/mark-accounting-62.apk",
+  "versionName": "1.0.62",
+  "versionCode": 63,
+  "sha256": "49fb7e2d26002a57391cea176bbae9799d7ab9a6e0c8efeba2b30412cd9d07ac",
+  "size": 93673085,
+  "url": "/business-updates/releases/mark-accounting-63.apk",
   "channel": "test",
   "notes": {
-    "en": "Reports reuse their first page. A saved page shows its date, and eligible file previews stay on the device.",
-    "ar": "تفتح التقارير دون إعادة طلب الصفحة الأولى. يظهر تاريخ البيانات المحفوظة، وتبقى معاينات الملفات المسموح بها على الجهاز.",
-    "tr": "Raporlarda ilk sayfa yeniden istenmez. Kayıtlı verilerin tarihi görünür. İzin verilen dosya önizlemeleri cihazda kalır.",
-    "fr": "Les rapports réutilisent la première page. La date des données conservées apparaît et les aperçus autorisés restent sur l’appareil.",
-    "ru": "Отчёты используют уже загруженную первую страницу. Видна дата сохранённых данных. Разрешённые предпросмотры файлов остаются на устройстве."
+    "en": "Use your employee account in Accounting, Showroom and Chat on the same phone. Each permitted app keeps its own session. Update all three apps.",
+    "ar": "افتح المحاسبة والمعرض والشات بحساب الموظف نفسه على هاتف واحد. لكل تطبيق مسموح جلسة مستقلة. حدّث التطبيقات الثلاثة.",
+    "tr": "Aynı telefonda Muhasebe, Mağaza ve Sohbet için tek çalışan hesabı kullanın. Her izinli uygulamanın oturumu ayrıdır. Üçünü de güncelleyin.",
+    "fr": "Utilisez votre compte employé pour la comptabilité, le showroom et le chat sur le même téléphone. Chaque appli autorisée garde sa session. Mettez à jour les trois applis.",
+    "ru": "Войдите в бухгалтерию, салон и чат на одном телефоне с одним аккаунтом сотрудника. У каждого разрешённого приложения отдельный сеанс. Обновите все три приложения."
   }
 }

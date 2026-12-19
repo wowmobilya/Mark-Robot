@@ -20,24 +20,30 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.AtomicFile;
 import android.view.WindowManager;
+import android.webkit.ValueCallback;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** An approved, short-lived employee invitation. No session or account data crosses packages. */
 public final class WowTeamLink extends ContentProvider {
     private static final String PREFIX = "https://markrobot.wowfurniture.com.tr/wow/team/#";
     private static final String METHOD = "acceptTeamLink";
     private static final String LOOKUP = "knownTeamPhone";
+    private static final String PHONE_READ = "readEmployeePhone", PHONE_CREATE = "createEmployeePhone";
+    private static final long PHONE_MS = 4000;
     private static final String PERMISSION = ".permission.TEAM_PAIRING";
     private static final String[] PACKAGES = {"tr.com.wowfurniture.wowchat",
             "tr.com.wowfurniture.markaccounting", "tr.com.wowfurniture.markshowroom"};
@@ -45,6 +51,7 @@ public final class WowTeamLink extends ContentProvider {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean confirming = new AtomicBoolean();
+    private static final AtomicBoolean phoneBusy = new AtomicBoolean();
     private static Activity foreground;
     private static Runnable onGrant;
 
@@ -334,6 +341,98 @@ public final class WowTeamLink extends ContentProvider {
         return "null";
     }
 
+    // This random installation-group identifier is independent of invitation receipts and logins.
+    // Never hold the file lock across an IPC. No caller can supply a value for a peer to write.
+    private static synchronized String phoneFile(Context context, boolean create, String adopt) throws IOException {
+        if (!WowOwnerDiscovery.unlocked(context)) throw new IOException();
+        AtomicFile file = new AtomicFile(new File(context.getNoBackupFilesDir(), "wow-employee-phone-v1"));
+        try (DataInputStream in = new DataInputStream(file.openRead())) {
+            String saved = in.readUTF();
+            if (!hex(saved) || in.read() != -1 || (adopt != null && !saved.equals(adopt))) throw new IOException();
+            return saved;
+        } catch (FileNotFoundException missing) {
+            if (file.getBaseFile().exists()) throw missing;
+            if (!create) return "";
+        }
+        String value = adopt == null ? nonce() : adopt;
+        if (!hex(value)) throw new IOException();
+        FileOutputStream out = file.startWrite();
+        try {
+            new DataOutputStream(out).writeUTF(value);
+            file.finishWrite(out);
+        } catch (IOException | RuntimeException failure) {
+            file.failWrite(out);
+            throw failure;
+        }
+        // Only return a committed value, even on storage exhaustion.
+        if (!value.equals(phoneFile(context, false, null))) throw new IOException();
+        return value;
+    }
+
+    // Earlier releases support invitations only. Do not mistake a failed read for an empty store.
+    @SuppressWarnings("deprecation")
+    private static boolean phoneVersion(Context context, String name) {
+        int min = PACKAGES[0].equals(name) ? 49 : PACKAGES[1].equals(name) ? 63 : PACKAGES[2].equals(name) ? 59 : 0;
+        if (min == 0) return false;
+        try {
+            return context.getPackageManager().getPackageInfo(name, 0).versionCode >= min;
+        } catch (PackageManager.NameNotFoundException absent) {
+            return false;
+        }
+    }
+
+    private static String phoneForGroup(Context context, long started) throws IOException {
+        String app = context.getPackageName();
+        if (!phoneVersion(context, app)) return null;
+        String known = phoneFile(context, false, null);
+        if (hex(known)) return known;
+        // All callers use the same order. First recover an existing installation's nonce, even
+        // when a newly installed app now comes first. Only one provider can mint on cold start.
+        String first = null;
+        for (String target : PACKAGES) {
+            if (!app.equals(target) && (!phoneVersion(context, target)
+                    || !peer(context, app, Process.myUid(), target))) continue;
+            if (first == null) first = target;
+            if (app.equals(target)) continue;
+            if (SystemClock.elapsedRealtime() - started >= PHONE_MS) return null;
+            Bundle result = exchange(context, target, PHONE_READ, Bundle.EMPTY, started);
+            String value = result == null ? null : result.getString("nonce");
+            if ("".equals(value)) continue;
+            if (!hex(value)) return null;
+            return phoneFile(context, true, value);
+        }
+        if (SystemClock.elapsedRealtime() - started >= PHONE_MS) return null;
+        if (app.equals(first)) return phoneFile(context, true, null);
+        Bundle result = exchange(context, first, PHONE_CREATE, Bundle.EMPTY, started);
+        String value = result == null ? null : result.getString("nonce");
+        return hex(value) ? phoneFile(context, true, value) : null;
+    }
+
+    /** At most one background lookup per process. Expire the frame even if a provider stalls. */
+    public static void requestPhone(Context source, ValueCallback<String> callback) {
+        Context context = source.getApplicationContext();
+        if (!phoneBusy.compareAndSet(false, true)) return;
+        long started = SystemClock.elapsedRealtime();
+        AtomicReference<ValueCallback<String>> pending = new AtomicReference<>(callback);
+        Runnable expire = () -> pending.set(null);
+        MAIN.postDelayed(expire, PHONE_MS);
+        new Thread(() -> {
+            try {
+                String value = phoneForGroup(context, started);
+                MAIN.post(() -> {
+                    MAIN.removeCallbacks(expire);
+                    ValueCallback<String> frame = pending.getAndSet(null);
+                    if (frame != null && hex(value) && SystemClock.elapsedRealtime() - started < PHONE_MS
+                            && WowOwnerDiscovery.unlocked(context)) frame.onReceiveValue(value);
+                });
+            } catch (IOException | RuntimeException unavailable) {
+                pending.set(null);
+            } finally {
+                phoneBusy.set(false);
+            }
+        }, "wow-employee-phone").start();
+    }
+
     // Pin the provider and verify the actual calling UID. The sibling package is never an IPC parameter.
     private static boolean peer(Context context, String caller, int uid, String target) {
         int sourceVersion = WowOwnerDiscovery.minimum(caller);
@@ -379,12 +478,20 @@ public final class WowTeamLink extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
     @Override public Bundle call(String method, String arg, Bundle extras) {
-        if ((!METHOD.equals(method) && !LOOKUP.equals(method)) || arg != null || extras == null || confirming.get()) return null;
+        boolean phoneRequest = PHONE_READ.equals(method) || PHONE_CREATE.equals(method);
+        if (arg != null || extras == null || (!phoneRequest && (confirming.get()
+                || (!METHOD.equals(method) && !LOOKUP.equals(method))))) return null;
         try {
             Context context = getContext();
             if (context == null || !WowOwnerDiscovery.unlocked(context)
                     || context.checkCallingPermission(context.getPackageName() + PERMISSION) != PackageManager.PERMISSION_GRANTED
                     || !peer(context, getCallingPackage(), Binder.getCallingUid(), context.getPackageName())) return null;
+            if (phoneRequest) {
+                if (!extras.isEmpty() || !phoneVersion(context, getCallingPackage())) return null;
+                Bundle result = new Bundle();
+                result.putString("nonce", phoneFile(context, PHONE_CREATE.equals(method), null));
+                return result;
+            }
             if (LOOKUP.equals(method)) {
                 if (extras.size() != 1 || !hex(extras.getString("digest"))) return null;
                 Phone phone = previous(context, extras.getString("digest"));
@@ -399,7 +506,7 @@ public final class WowTeamLink extends ContentProvider {
                     extras.getLong("started", -1), SIBLING)) return null;
             notifyReady(context, null);
             return Bundle.EMPTY;
-        } catch (RuntimeException denied) {
+        } catch (IOException | RuntimeException denied) {
             return null;
         }
     }

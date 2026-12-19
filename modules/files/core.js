@@ -88,7 +88,7 @@
       if(!alive||e?.name==='AbortError')return;
       const code=e?.code||e?.message||'ERROR';
       const key=({NETWORK:'offline',OFFLINE_NOT_CACHED:'uncached',ACCESS_DENIED:'denied',PERMISSION_DENIED:'denied',AUTH_REQUIRED:'denied',SESSION_REVOKED:'denied',
-        INVALID_STORAGE_QUOTA:'quotaError',INVALID_MEDIA:'invalid',MEDIA_TOO_LARGE:'limit',RATE_LIMITED:'rate',CONFLICT:'conflict'})[code]||'failed';
+        INVALID_STORAGE_QUOTA:'quotaError',CHAT_STORAGE_LIMIT_REACHED:'quotaError',STORAGE_LIMIT_REACHED:'quotaError',INVALID_MEDIA:'invalid',MEDIA_TOO_LARGE:'limit',RATE_LIMITED:'rate',CONFLICT:'conflict'})[code]||'failed';
       api.notify?.(t(key),'error');
     }
     function run(fn){return async(...args)=>{try{await fn(...args);}catch(e){notice(e);}};}

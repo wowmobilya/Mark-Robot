@@ -308,3 +308,28 @@ for(const app of ['accounting','showroom','chat'])for(const staff of [false,true
     assert.deepEqual(f.posts,['discover',staff?'team':'discover']);
   });
 }
+test('a busy native phone store never consumes a team invitation',async()=>{
+ for(const data of ['', 'malformed', '7'.repeat(64)]){
+  const f=fixture('chat',{reply:team,handle:employee,setup:scope=>{
+   scope.WowEmployeePhone={postMessage(){this.onmessage({data});}};
+  }});
+  const value=await f.client.ready;
+  assert.equal(value.authenticated,data.length===64);
+  if(data.length===64)assert.equal(f.calls[0].body.employeePhone,data);
+  else assert.deepEqual(f.actions(),[]);
+ }
+});
+test('employee phone stays in the native sign-in request, isolated from owner and untrusted surfaces',async()=>{
+ for(const app of ['chat','accounting','showroom','management','web','embedded','badReply']){
+  const f=fixture(['web','embedded','badReply'].includes(app)?'chat':app);
+  const phone='7'.repeat(64),posted=[];
+  const bridge=f.scope.WowEmployeePhone={postMessage(text){posted.push(text);bridge.onmessage({data:app==='badReply'?'bad':phone});}};
+  if(app==='web')f.scope.navigator.userAgent='Browser';
+  if(app==='embedded')f.scope.top={};
+  await f.login();
+  const enabled=['chat','accounting','showroom'].includes(app);
+  assert.deepEqual(posted,enabled||app==='badReply'?['phone']:[],app);
+  assert.equal(f.calls.find(c=>c.body.action==='auth.signIn').body.employeePhone,enabled?phone:undefined,app);
+  assert.equal(f.local.values().includes(phone),false);
+ }
+});
