@@ -644,10 +644,21 @@ html body #mainContent #page-chat .wf-chat-send-tools textarea:focus-visible {ou
 #page-chat .wf-chat .wf-chat-emoji-search {box-sizing:border-box;inline-size:100%;min-block-size:44px;padding:.5rem .65rem;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit}
 #page-chat .wf-chat .wf-chat-emoji-categories {display:flex;gap:.2rem;overflow-x:auto;scrollbar-width:thin;scroll-padding-inline:.25rem}
 #page-chat .wf-chat .wf-chat-emoji-categories button {flex:0 0 44px;font-size:1.15rem}
+/* WebKit splits emoji sequences under the shell's optimizeSpeed setting. */
+#page-chat .wf-chat :is(.wf-chat-emoji-categories,.wf-chat-emoji-grid,.wf-chat-emoji-quick) button {text-rendering:auto}
 #page-chat .wf-chat .wf-chat-emoji-label,#page-chat .wf-chat .wf-chat-emoji-status {margin:0;padding:.12rem .35rem;color:var(--text2);font-size:.82rem}
+#page-chat .wf-chat .wf-chat-emoji-heading {display:flex;align-items:center;justify-content:space-between;gap:4px;min-inline-size:0}
+#page-chat .wf-chat .wf-chat-emoji-label {overflow-wrap:anywhere;line-height:1.2;font-weight:600}
+#page-chat .wf-chat .wf-chat-emoji-quick {display:flex;flex:none;background:var(--mark-chat-soft);border-radius:16px}
+#page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] .wf-chat-emoji-quick>button {
+  display:grid;place-items:center;inline-size:44px;block-size:44px;padding:0;border-radius:14px;
+  touch-action:manipulation;cursor:pointer;line-height:1;transform:none;scale:none
+}
+#page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] .wf-chat-emoji-quick>button:is(:active,:focus-visible) {background:var(--card)}
+@media(hover:hover){#page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] .wf-chat-emoji-quick>button:hover:not(:disabled) {background:var(--card)}}
 #page-chat .wf-chat .wf-chat-emoji-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:.15rem;max-block-size:min(26dvh,12rem);overflow:auto;scrollbar-width:thin}
-#page-chat .wf-chat .wf-chat-emoji-grid button {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.45rem}
-#page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] :is(.wf-chat-emoji-grid,.wf-chat-emoji-categories,.wf-chat-emoji-pager)>button,
+#page-chat .wf-chat :is(.wf-chat-emoji-grid,.wf-chat-emoji-quick) button {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.45rem}
+#page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] :is(.wf-chat-emoji-grid,.wf-chat-emoji-quick,.wf-chat-emoji-categories,.wf-chat-emoji-pager)>button,
 #page-chat .wf-chat .wf-chat-emoji-menu[data-catalog]>.wf-chat-emoji-retry {box-sizing:border-box;min-block-size:44px;min-inline-size:44px;padding:.2rem .4rem;border:0;border-radius:10px;background:transparent;text-align:center}
 #page-chat .wf-chat .wf-chat-emoji-menu[data-catalog]>.wf-chat-emoji-retry {inline-size:auto;block-size:auto;justify-self:start;font-size:.85rem}
 #page-chat .wf-chat .wf-chat-emoji-menu[data-catalog] .wf-chat-emoji-categories button[aria-pressed=true] {background:var(--mark-chat-soft);color:var(--mark-chat-accent)}

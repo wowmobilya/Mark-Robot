@@ -45,11 +45,27 @@ async function prices(locator,count) {
 async function resize(page,width,height) {
   await page.setViewportSize({width,height});
   // WebKit can still be laying out the dialog when the new media query first matches.
-  await page.waitForFunction(([w,h])=>Math.abs(innerWidth-w)<24&&Math.abs(innerHeight-h)<24,[width,height]);
+  await page.waitForFunction(([w,h])=>Math.abs(innerWidth-w)<24&&Math.abs(innerHeight-h)<24&&
+    (!visualViewport||Math.abs(visualViewport.width-w)<24&&Math.abs(visualViewport.height-h)<24),[width,height]);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 }
 async function tap(button) {
   await button.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  // A WebKit viewport change may still be moving the toolbar or scroll anchor.
+  // Exercise a single real tap only once its center actually hits the control.
+  await button.evaluate(async n=>{
+    let last='',stable=0;
+    for(let i=0;i<90;i++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const r=n.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      const point=Math.round(x)+','+Math.round(y);
+      const hits=n.contains(document.elementFromPoint(x,y));
+      if(hits&&point===last){if(++stable>=3)return;}else stable=0;
+      if(!hits&&i%6===5)n.scrollIntoView({block:'center',behavior:'instant'});
+      last=point;
+    }
+    throw Error('Control did not settle at a tappable position');
+  });
   const box=await button.boundingBox();
   assert.ok(box?.width>=44&&box.height>=44,'touch target '+await button.textContent());
   await button.tap();

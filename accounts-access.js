@@ -395,9 +395,12 @@
     if(!appGate.open)appGate.showModal();
     return pendingGate;
   }
-  function can(key){
+  // Only a synchronous UI pass supplies a snapshot. Public checks, clicks and
+  // writes always read the live session, even if callers pass extra arguments.
+  function can(key){return canWithSnapshot(key);}
+  function canWithSnapshot(key,state){
     if(checking||resumeChecking||explicitLockPending)return false;
-    const state=snapshot();if(!inScope(state,key))return false;
+    state=state||snapshot();if(!inScope(state,key))return false;
     if(key==='@personal:device')return root.WFLocationShare?.canOpenDeviceSettings?.()===true;
     return !state.configured||(key==='@route:notifications'?policy.canNotifications?.(state.currentAccount)===true:['@route:workflows','@route:cad'].includes(key)?policy.canRoute(state.currentAccount,key.slice(7)):policy.can(state.currentAccount,key));
   }
@@ -1090,15 +1093,16 @@
     '#wfAccountStatementNav':'payments.view','#wfShowroomCardsNav':'products.print',
     '#wfCartNav,#qblCartFab':'invoices.edit'
   };
-  function requiredForElement(element){
+  function requiredForElement(element){return controlRequirement(element);}
+  function controlRequirement(element,state){
     if(management||separateChat){
       const route=element.dataset?.page||element.dataset?.wfModuleRoute||element.dataset?.quickRoute||
         element.getAttribute?.('onclick')?.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
       if(separateChat&&(route==='chat'||route==='#chat'||element.getAttribute?.('href')==='#chat'))return '@route:chat';
-      if(management&&route&&!routeAllowed(snapshot(),route.replace(/^#/,'')))return '@edition:blocked';
+      if(management&&route&&!routeAllowed(state||snapshot(),route.replace(/^#/,'')))return '@edition:blocked';
     }
     const explicit=element.dataset?.wfPermission;if(explicit)return explicit;
-    if(element.id==='headerSettingsBtn'&&!can('settings.view')&&can('@personal:device'))return '@personal:device';
+    if(element.id==='headerSettingsBtn'&&!canWithSnapshot('settings.view',state)&&canWithSnapshot('@personal:device',state))return '@personal:device';
     for(const [selector,key]of Object.entries(selectorPermissions))if(element.matches?.(selector))return key;
     const handler=element.getAttribute?.('onclick')||'';
     const route=element.dataset?.page||handler.match(/showPage\(\s*['"]([^'"]+)['"]/)?.[1];
@@ -1125,8 +1129,8 @@
       }
     }
   }
-  function applyControl(element){
-    const required=requiredForElement(element);
+  function applyControl(element,state){
+    const required=controlRequirement(element,state);
     if(element.id==='headerSettingsBtn'){
       const personal=required==='@personal:device';
       if(element.hasAttribute('data-wf-personal-device')!==personal){
@@ -1135,18 +1139,22 @@
       }
     }
     if(!required){if(hiddenDisplays.has(element))setPermissionHidden(element,false);return;}
-    setPermissionHidden(element,!can(required));
+    setPermissionHidden(element,!canWithSnapshot(required,state));
   }
   // Newly rendered record actions must have their grants applied before
   // the first paint, even if a full navigation sync is scheduled for later.
   function syncRecordControls(card){
     if(checking||resumeChecking||!card?.isConnected)return;
-    card.querySelectorAll('[data-wf-permission],[onclick],[data-page]').forEach(applyControl);
+    const controls=card.querySelectorAll('[data-wf-permission],[onclick],[data-page]');
+    if(!controls.length)return;
+    const state=snapshot();
+    controls.forEach(element=>applyControl(element,state));
   }
   function syncControls(){
     controlsQueued=false;if(checking||resumeChecking)return;
     const selectors=[...(management||separateChat?['[data-wf-module-route]','[data-quick-route]']:[]),...(separateChat?['a[href="#chat"]']:[]),'[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
-    doc.querySelectorAll(selectors).forEach(applyControl);
+    const state=snapshot();
+    doc.querySelectorAll(selectors).forEach(element=>applyControl(element,state));
     for(const group of doc.querySelectorAll('.wf-destination,.wf-destination-row')){
       const trigger=group.querySelector('[data-page]');setPermissionHidden(group,!!trigger?.hasAttribute('data-wf-access-hidden'));
     }
@@ -1154,7 +1162,7 @@
       const destinations=Array.from(group.querySelectorAll('.nav-item'));
       setPermissionHidden(group,destinations.length>0&&destinations.every(item=>item.hasAttribute('data-wf-access-hidden')));
     }
-    const role=snapshot().currentAccount?.role||'';
+    const role=state.currentAccount?.role||'';
     if(doc.documentElement.dataset.wfAccountRole!==role)doc.documentElement.dataset.wfAccountRole=role;
   }
   function scheduleControls(){if(!controlsQueued){controlsQueued=true;root.requestAnimationFrame(syncControls);}}

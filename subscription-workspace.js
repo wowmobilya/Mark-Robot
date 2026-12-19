@@ -10,6 +10,10 @@
   const languages=['ar','en','tr','fr','ru'];
   const lang=()=>languages.includes(html.lang)?html.lang:'ar';
   const words={
+    staffLogin:['الدخول','Login','Giriş','Identité','Вход'],
+    staffJob:['الوظيفة','Job','Görev','Poste','Работа'],
+    staffAccess:['الصلاحيات','Access','Yetkiler','Accès','Права'],
+    staffReview:['المراجعة','Review','Özet','Résumé','Итог'],
     conversation:['الشات والتنبيهات','Chat and alerts','Sohbet ve bildirimler','Discussion et alertes','Чат и уведомления'],
     people:['الفريق','Team','Ekip','Équipe','Команда'],
     planLink:['الاشتراك','Plan','Abonelik','Abonnement','Подписка'],
@@ -82,6 +86,7 @@
   const name=app=>app===surface&&root.WFAndroidEdition?root.WFAndroidEdition.name():app==='mark'?(globalThis.WOWChatBrand?.standalone?(lang()==='ar'?'واو روبوت':'WOW Robot'):(lang()==='ar'?'مارك روبوت':'Mark Robot')):app==='chat'?'WOW CHAT':
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
+    checkList:'M10 6h11M10 12h11M10 18h11M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16',
     install:'M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3',
     openApp:'M14 4h6v6m0-6L10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4',
     mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 6 9-6',
@@ -793,6 +798,65 @@
     }
     root.WFTurn?.enter?.(dialog);
     const signal=stop.signal;
+    // The same owner route hosts the live accounts form. These links only
+    // move focus inside it; validation, grants and submission stay in WFAccounts.
+    if(section){
+      const jumps=node('nav','wf-staff-jumps');
+      jumps.setAttribute('aria-label',t('add'));
+      const parts=[
+        ['staffLogin','card','.wf-account-form-grid'],
+        ['staffJob','users','.wf-staff-job'],
+        ['staffAccess','sliders','.wf-account-permissions'],
+        ['staffReview','checkList','.wf-account-preview']
+      ];
+      let editor=null,links=[],frame=0,selected=null;
+      function trackSection(){
+        frame=0;
+        if(!editor?.isConnected||!links.length)return;
+        const edge=slot.getBoundingClientRect().top+Math.min(92,slot.clientHeight*.26);
+        let active=links[0];
+        for(const link of links)if(link.target.getBoundingClientRect().top<=edge)active=link;
+        if(slot.scrollHeight>slot.clientHeight&&slot.scrollTop+slot.clientHeight>=slot.scrollHeight-2)active=links[links.length-1];
+        if(active===selected)return;
+        selected?.control.removeAttribute('aria-current');
+        active.control.setAttribute('aria-current','location');
+        selected=active;
+      }
+      function queueTrack(){
+        if(editor&&!frame)frame=requestAnimationFrame(trackSection);
+      }
+      function syncStaffPage(){
+        if(editor?.isConnected&&!slot.hidden)return;
+        const currentForm=slot.hidden?null:slot.querySelector('form.wf-staff-create');
+        if(editor===currentForm)return;
+        jumps.remove();jumps.replaceChildren();links=[];selected=null;
+        editor=currentForm;
+        dialog.toggleAttribute('data-staff-page',!!editor);
+        if(!editor){
+          if(['add','users'].includes(dialog.dataset.team))heading.textContent=t('users');
+          return;
+        }
+        heading.textContent=t('add');
+        for(const [key,glyph,selector] of parts){
+          const target=editor.querySelector(selector);if(!target)continue;
+          if(!target.id)target.id='wfOwner-'+key;
+          const control=button(key,glyph,()=>{
+            if(!target.isConnected||!editor?.contains(target))return;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:'start',behavior:'instant'});
+            queueTrack();
+          });
+          control.setAttribute('aria-controls',target.id);
+          jumps.append(control);links.push({target,control});
+        }
+        if(links.length)header.append(jumps);
+        queueTrack();
+      }
+      root.addEventListener('wf-settings-actions-change',syncStaffPage,{signal});
+      slot.addEventListener('scroll',queueTrack,{passive:true,signal});
+      root.addEventListener('resize',queueTrack,{passive:true,signal});
+      signal.addEventListener('abort',()=>cancelAnimationFrame(frame),{once:true});
+    }
     const resume=async()=>{
       if(doc.hidden){orderMail?.pause();clearTimeout(timer);return;}
       await root.WFAccountAccess.whenRevalidated?.();
@@ -833,6 +897,8 @@
       if(!updateDashboard)updateDashboard=root.WFManagementDashboard?.mount({
         brief,company:companyButton,session,canManage,open,lang,t,icon,node
       });
+      const actions=brief.querySelector('.wf-owner-actions');
+      if(actions&&root.WOWRobot&&!actions.querySelector('[data-wow-robot]'))actions.append(root.WOWRobot.entry(true));
       if(!brief.contains(companyButton))brief.insertBefore(companyButton,brief.querySelector('.mk-identity'));
       return true;
     };
@@ -892,6 +958,12 @@
     nav?.append(shortcut);
     doc.getElementById('wf-settings-tab-accounts')?.before(tab);
     if(!tab.isConnected)tabs?.append(tab);
+    if(!management&&root.WOWRobot&&tabs){
+      const robot=root.WOWRobot.entry(false);
+      const syncTools=()=>{robot.hidden=!root.WFAccountAccess?.can?.('settings.view')||!root.WFAccountAccess?.appAllowed?.(surface);};
+      tabs.append(robot);syncTools();
+      root.addEventListener('wf-account-access-change',syncTools);
+    }
   }
   root.addEventListener('wf-account-access-change',reflect);
   root.addEventListener('wf-cloud-session-change',reflect);

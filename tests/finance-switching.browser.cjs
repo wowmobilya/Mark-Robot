@@ -38,8 +38,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
  });
  for(const file of ['core.js','workspace.js'])await p.addScriptTag({path:source(file)});
  const open=(route,tab)=>p.evaluate(([r,s])=>enter(r,s),[route,tab]);
- const dialog=p.locator('dialog[open]'),buttons=p.locator('.wf-fin-actions > button');
- const close=async()=>{await dialog.locator('header button').tap();await dialog.waitFor({state:'hidden'});};
+ const dialog=p.locator('dialog[open],.wf-staff-create'),buttons=p.locator('.wf-fin-actions > button');
+ const close=async()=>{await dialog.locator('header > button').tap();await dialog.waitFor({state:'hidden'});};
  await t.test('a cancelled attachment or archived row cannot replace a new draft',async()=>{
   for(const [tab,key] of [['ledger','finance.attachment'],['legacy','finance.legacy.detail']]){
    await open('finance',tab);await p.evaluate(k=>window.hold=k,key);
@@ -120,6 +120,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
       // Production sections open a page and can precede the attendance dialogs.
       const trigger=typeof action==='string'?buttons.and(p.getByRole('button',{name:action,exact:true})):buttons.nth(action);
       await trigger.tap();await dialog.waitFor();
+      if(route==='payroll'&&tab==='resources')assert.equal(await dialog.evaluate(el=>el.matches('section.wf-staff-create')),true);
       await p.context().setOffline(false);
       await p.evaluate(()=>connection({online:true}));
       await close();opened++;

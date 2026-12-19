@@ -44,14 +44,17 @@ function entryFirst(html, read, files, generated, release, chat) {
   const css=['accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
     'install-guide.css','app-permissions.css','modules/business-apps/apps.css'];
   const critical=css.map(file=>{
-    const source=read(file).toString();
+    // Normalize the way the HTML parser does, so Windows checkouts share the same entry budget.
+    const source=read(file).toString().replaceAll('\r\n','\n');
     if(/<\/style/i.test(source))throw Error('Unexpected entry style');
     return file.startsWith('chat/')?source.replaceAll('url("./','url("/chat/'):source;
   }).join('\n');
   const source=html.replace(/<script src="([^"]+)"( defer)?><\/script>/g,(tag,url,defer)=>{
     const key=url.replace(/^\.\//,''),file=key.split('?')[0];
     if(!auth.delete(file))return tag;
-    const js=compactLoginScript(read(file).toString());
+    const raw=read(file).toString();
+    // Keep the configuration verbatim for deployments that substitute this exact block.
+    const js=compactLoginScript(file.endsWith('/wow-cloud-config.js')?raw:raw.replaceAll('\r\n','\n'));
     if(/<\/script|document\.currentScript/i.test(js))throw Error('Review inline entry script '+file);
     files.delete(key);
     if(!defer)return '<script>'+js+'</script>';
@@ -174,7 +177,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=773',
+  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=774',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
     'modules/finance/core.js?v=760','modules/files/core.js?v=760','modules/files/device-tools.css?v=656']){
@@ -182,7 +185,8 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
       throw Error('Review changed offline dependency '+url);
     files.add(url);
   }
-  if(chat)for(const url of ['assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
+  if(chat)for(const url of ['assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
+    'assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
     'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',
     'chat/icon-512.png?v=624','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
     'app-icon-192.png?v=224','app-icon-512.png?v=224','favicon-32.png?v=224','manifest.json?v=276',

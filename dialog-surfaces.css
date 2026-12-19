@@ -980,3 +980,36 @@
     html:not([data-wf-motion=reduced]) body #poCurrencyPanel summary svg {transition:transform 150ms ease}
   }
 }
+/* Keep short payroll actions in reach while the user reads and edits the form. */
+@media screen and (max-width: 640px) and (min-height: 521px) {
+  html body .wf-fin[data-finance-desk] dialog.wf-fin-dialog[open]:has(> form[data-pay-entry]) {
+    --pay-sheet-end:max(9px,env(safe-area-inset-bottom));
+    margin-block:auto var(--pay-sheet-end);
+    margin-inline:auto;
+    inline-size:min(32rem,calc(100vw - 16px));
+    max-block-size:calc(100dvh - var(--pay-sheet-end) - max(14px,env(safe-area-inset-top)));
+    scroll-padding-block:96px 84px;
+    box-shadow:var(--dialog-shadow);
+    border-radius:23px;
+    overscroll-behavior:contain;
+  }
+  html body .wf-fin[data-finance-desk] dialog.wf-fin-dialog:has(> form[data-pay-entry]) > header {
+    z-index:3;
+    border-bottom:1px solid var(--wow-edge,var(--border));
+    margin-block-end:10px;
+  }
+  html body .wf-fin[data-finance-desk] dialog.wf-fin-dialog > form[data-pay-entry] > button[type=submit] {
+    position:sticky;inset-block-end:-6px;z-index:2;
+    outline-offset:3px;
+    box-shadow:0 0 0 9px var(--card),0 -12px 20px -10px rgb(8 31 44 / .18)!important;
+  }
+  html body .wf-fin[data-finance-desk] dialog.wf-fin-dialog > form[data-pay-entry] .wf-fin-form-error:not(:empty) {
+    scroll-margin-block:92px;
+  }
+}
+@media screen and (max-width:640px) and (min-height:521px) and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) body .wf-fin dialog[open].wf-fin-dialog:has(> form[data-pay-entry]) {
+    animation:wowPayFormIn .15s cubic-bezier(.2,.75,.3,1);
+  }
+}
+@keyframes wowPayFormIn{from{opacity:.6;translate:0 8px}to{opacity:1;translate:0 0}}

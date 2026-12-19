@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 26,
-  "versionName": "1.0.25",
-  "sha256": "dcd3ac0de2f0fffa14a43e0b02f228beac8a3b081ac84fceaaa39b70a64cc215",
+  "versionCode": 27,
+  "versionName": "1.0.26",
+  "sha256": "c4ec6cc4e0122182a0905eece4bff13640bc4470116c085d65c6792cf1db50b6",
   "size": 3735995,
   "notes": {
-    "en": "Keep the employee heading and back action visible in landscape. Return to the team after saving, with separate confirmation for permanent account deletion.",
-    "ar": "بقاء عنوان الموظف والرجوع ظاهرين بالوضع الأفقي. يعود الحفظ إلى الفريق ويتطلب حذف حساب الدخول نهائيًا تأكيدًا مستقلًا.",
-    "tr": "Yatay ekranda başlık ve geri düğmesi görünür kalır. Kayıt sonrası ekibe dönüş ve kalıcı hesap silme için ayrı onay.",
-    "fr": "En paysage, le titre et le retour restent visibles. Retour à l’équipe après enregistrement et confirmation distincte de suppression du compte.",
-    "ru": "В альбомном режиме видны заголовок и кнопка возврата. Возврат в команду после сохранения, отдельное подтверждение удаления учётной записи."
+    "en": "Create employee access on one page. 75 Arabic WOW Robot tools for staffing and service planning, with fewer repeated permission reads. Fair countdowns with official links.",
+    "ar": "أضف موظفًا من صفحة واحدة للدخول والوظيفة والصلاحيات والمراجعة. ٧٥ أداة في واو روبوت لتخطيط الفريق والخدمة، وقراءات أقل للصلاحيات. عدّادات للمعارض بمصادر رسمية.",
+    "tr": "Çalışan erişimi tek sayfada. Ekip ve hizmet planlaması için 75 Arapça araç. Daha az yinelenen izin okuması. Resmî bağlantılı fuar sayaçları.",
+    "fr": "Accès des employés sur une page. 75 outils en arabe pour planifier les équipes et le service. Moins de lectures des droits. Salons avec décompte et liens officiels.",
+    "ru": "Доступ сотрудника на одной странице. 75 инструментов на арабском для команды и поддержки. Меньше повторных чтений прав. Выставки с отсчётом и ссылками."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-26.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-27.apk"
 }

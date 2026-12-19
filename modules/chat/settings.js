@@ -39,6 +39,8 @@
             onSelect:()=>language.mount(dialog(language.title(),'language').body,false)});
           const subscription=root.WFSubscriptionWorkspace?.chatItem();
           if(subscription)items.unshift(subscription);
+          const robot=root.WOWRobot;
+          if(robot?.surface==='chat')items.push({id:'wow-robot',title:robot.label(),icon:'direct',onSelect:robot.open});
         }
         const makeRow=item=>{
           const row=el('button',null,'wf-chat-settings-row');row.type='button';row.dataset.setting=item.id;

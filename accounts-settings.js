@@ -15,6 +15,7 @@
     staffName:['اسم الموظف','Employee name','Çalışanın adı','Nom de l’employé','Имя сотрудника'],
     staffSaved:['تمت إضافة الموظف','Employee added','Çalışan eklendi','Employé ajouté','Сотрудник добавлен'],
     accountInfo:['عن الحسابات','About accounts','Hesaplar hakkında','À propos des comptes','Об учётных записях'],
+    passwordsMatch:['كلمتا المرور متطابقتان','Passwords match','Parolalar eşleşiyor','Les mots de passe correspondent','Пароли совпадают'],
     credentials:['بيانات الدخول','Sign-in details','Giriş bilgileri','Identifiants','Данные для входа'],
     job:['الدور والقسم','Role and department','Rol ve bölüm','Rôle et service','Роль и отдел'],
     useLogin:['استخدم','Use','Kullan','Utiliser','Использовать'],
@@ -232,6 +233,8 @@
     const paths = {
       users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
       lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>',
+      shield:'<path d="M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6zM9 12l2 2 4-4"/>',
+      eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
       check:'<path d="m5 12 4 4L19 6"/>',
       plus:'<path d="M12 5v14M5 12h14"/>'
     };
@@ -303,6 +306,8 @@
     root.WFAppUpdates?.registerGuard?.('accounts', () => busy || dirty());
   };
   function clearSecrets() {
+    const feedback=form?.querySelector('#wfStaffPasswordStatus');
+    if(feedback) feedback.hidden=true;
     for (const input of secrets) {
       input.value = ''; input.type = 'password'; input.setCustomValidity?.('');
       const toggle=input.parentElement?.querySelector('button'),caption=toggle?.firstElementChild;
@@ -485,6 +490,32 @@
     baseline=JSON.stringify(draft); originalRecord=fingerprint(account);
     render(); fields.name?.focus({preventScroll:true}); announce();
   }
+  function staffCaption(container,key,icon) {
+    const heading=make('h4','wf-account-wide wf-staff-caption');
+    heading.id='wfStaff-'+key;
+    heading.append(symbol(icon),label('span',key));
+    container.tabIndex=-1;
+    container.setAttribute('aria-labelledby',heading.id);
+    container.append(heading);
+  }
+  function staffPasswords(grid,hint) {
+    hint.id='wfStaffPasswordHint';
+    const status=make('p','wf-account-wide wf-staff-password-status');
+    status.id='wfStaffPasswordStatus';status.hidden=true;status.setAttribute('role','status');
+    grid.append(status);
+    const password=fields.newPassword,confirmation=fields.confirmPassword;
+    function feedback(){
+      const length=Array.from(password.value).length;
+      const key=!confirmation.value?'':length<12||length>128?'passwordLength':password.value===confirmation.value?'passwordsMatch':'passwordMismatch';
+      if(!key){status.hidden=true;return;}
+      if(!status.hidden&&status.dataset.wfAccountText===key)return;
+      status.dataset.wfAccountText=key;status.textContent=t(key);status.hidden=false;
+    }
+    for(const input of [password,confirmation]){
+      input.setAttribute('aria-describedby',hint.id);
+      input.addEventListener('input',feedback);
+    }
+  }
   function renderEditor(bootstrap = false) {
     if (!draft) {
       draft={name:'',username:''}; baseline=JSON.stringify(draft); view='bootstrap';
@@ -493,10 +524,13 @@
     if (bootstrap) head.append(label('p','firstHint','wf-account-muted'));
     else head.append(button(selectedId?'backDetails':'back',cancelEditor));
     panel.append(head); form=make('form','wf-account-editor'); form.id='wfAccountEditor'; form.autocomplete='on';
-    const grid=make('div','wf-account-form-grid'); form.append(grid); panel.append(form);
+    const teamForm=!!companyHost&&!bootstrap&&!addingDevice,creatingStaff=teamForm&&!selectedId;
+    const grid=make(creatingStaff?'section':'div','wf-account-form-grid'); form.append(grid); panel.append(form);
     if(addingDevice)grid.append(label('p','addLinkedDeviceHint','wf-account-muted wf-account-wide'));
-    const teamForm=!!companyHost&&!bootstrap&&!addingDevice;
-    if(teamForm){
+    if(creatingStaff){
+      form.classList.add('wf-staff-form','wf-staff-create');
+      staffCaption(grid,'credentials','lock');
+    }else if(teamForm){
       form.classList.add('wf-staff-form');
       const intro=label('h4','credentials','wf-account-wide wf-staff-caption');
       intro.prepend(symbol('lock'));grid.append(intro);
@@ -512,22 +546,30 @@
     fields.username.minLength=3; fields.username.autocapitalize='none'; fields.username.spellcheck=false;
     if (bootstrap || !selectedId) {
       grid.append(passwordField('newPassword','password'),passwordField('confirmPassword','confirmPassword'));
-      grid.append(label('p','passwordHint','wf-account-muted wf-account-wide'));
+      const hint=label('p','passwordHint','wf-account-muted wf-account-wide');
+      grid.append(hint);
+      if(creatingStaff)staffPasswords(grid,hint);
     }
     if (!bootstrap) {
-      if(teamForm){
+      const jobGrid=creatingStaff?make('section','wf-account-form-grid wf-staff-job'):grid;
+      if(creatingStaff){
+        form.append(jobGrid);staffCaption(jobGrid,'job','users');
+      }else if(teamForm){
         const job=label('h4','job','wf-account-wide wf-staff-caption');job.prepend(symbol('users'));grid.append(job);
       }
-      grid.append(field('role','role',{tag:'select',hint:'presetHint'}),field('department','department',{max:80,value:draft.department}));
+      jobGrid.append(field('role','role',{tag:'select',hint:'presetHint'}),field('department','department',{max:80,value:draft.department}));
       for (const role of roles()) {
         if(addingDevice&&role.id==='owner')continue;
         const option=translatedPolicy('option',role,'','Role'); option.value=role.id; fields.role.append(option);
       }
       fields.role.value=draft.role;
       if (selectedId===current()?.id && draft.role==='owner') fields.role.disabled=true;
-      grid.append(field('expiresAt','expiry',{type:'date',value:draft.expiresAt,hint:'expiryHint'}),field('note','note',{tag:'textarea',max:1000,value:draft.note}));
+      jobGrid.append(field('expiresAt','expiry',{type:'date',value:draft.expiresAt,hint:'expiryHint'}),field('note','note',{tag:'textarea',max:1000,value:draft.note}));
       fields.expiresAt.disabled=draft.role==='owner';
-      const permissions=make('section','wf-account-permissions'); permissions.append(label('h3','permissions'),label('p',companyHost?'permissionStart':'permissionsHint','wf-account-muted'));
+      const permissions=make('section','wf-account-permissions');
+      if(creatingStaff)staffCaption(permissions,'permissions','shield');
+      else permissions.append(label('h3','permissions'));
+      permissions.append(label('p',companyHost?'permissionStart':'permissionsHint','wf-account-muted'));
       if(companyHost&&current()?.role==='owner'&&find(selectedId)?.role!=='customer'){
         const choice=make('div','wf-account-device-card');
         const keys=['chat.view','products.view','tasks.view'];
@@ -568,6 +610,7 @@
       fields[key].addEventListener(key==='expiresAt'?'change':'input',() => { draft[key]=fields[key].value;changed(); });
     }
     editorFooter(bootstrap?'createOwner':addingDevice?'prepareDevice':'save');
+    if(creatingStaff)formSave.prepend(symbol('check'));
   }
   function changed() { if (message && !stale) { message='';error=false;noticeText(); } announce(); }
   function filterPermissions() {
@@ -647,7 +690,8 @@
   function renderPermissionPreview(container,role,permissions) {
     const expanded=container.querySelector('.wf-account-chat-rights')?.open===true;
     const granted=normalize(role,permissions); container.replaceChildren();
-    container.append(label('h3','preview'));
+    if(container===preview&&form?.classList.contains('wf-staff-create'))staffCaption(container,'preview','eye');
+    else container.append(label('h3','preview'));
     const metrics=make('div','wf-account-preview-metrics');
     for (const action of actions()) {
       const count=sections().filter(section=>granted.includes(section.id+'.'+action.id)).length;

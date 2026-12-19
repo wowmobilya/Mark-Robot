@@ -24,3 +24,15 @@ dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions>button{
 @media (max-width:480px){
   dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions>button{flex:1 1 auto}
 }
+/* Small confirmation sheets leave room for the system navigation gesture. */
+@media (max-width:560px) and (min-height:420px){
+  dialog.wf-app-dialog[open]:not(.wow-sign-out){
+    margin-block:auto max(10px,env(safe-area-inset-bottom));
+    border-radius:22px;
+    max-block-size:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+    padding:clamp(16px,4.6vw,22px)
+  }
+  dialog.wf-app-dialog:not(.wow-sign-out)>.wf-app-dialog-actions{
+    padding-block-start:12px;border-block-start:1px solid var(--border,#dce5eb)
+  }
+}

@@ -29,7 +29,7 @@
 .wf-fin-reward-choice:has(input:checked){background:var(--wow-soft,var(--bg2))}
 .wf-fin .wf-fin-dialog .wf-fin-reward-choice input[type=checkbox]{order:-1;flex:none;width:22px;height:22px;min-block-size:0;margin:0;padding:0;accent-color:var(--wow-accent,var(--gold))}
 .wf-fin .wf-fin-reward-choice span{min-inline-size:0;overflow-wrap:anywhere}
-.wf-fin-attention{border-inline-start:3px solid var(--danger,currentColor)}
+.wf-fin-attention{outline:1px solid var(--danger,currentColor);outline-offset:-1px}
 .wf-fin-summary:empty,.wf-fin-status:empty,.wf-fin-sync:empty,.wf-fin-pending:empty{display:none}
 .wf-fin-summary>span,.wf-fin-restore>span{display:grid;gap:.25rem;padding:.8rem 1rem;min-inline-size:7rem;background:var(--ops-panel,var(--bg2));border:1px solid var(--ops-line,var(--bdr));border-radius:var(--ops-radius,12px)}
 .wf-fin-summary strong{color:var(--ops-accent,var(--gold));font-variant-numeric:tabular-nums}
@@ -620,5 +620,63 @@
  @media(max-width:700px){
   html[data-mark-app=accounting] body #mainContent #page-payroll .wf-fin .wf-fin-actions>.btn[data-pay-tool]{font-size:12px!important;gap:3px!important;flex:1 1 20%!important;min-width:44px!important;padding:6px 3px!important}
   html[data-mark-app=accounting] body #mainContent #page-payroll .wf-fin .wf-fin-actions>.btn[data-pay-batch=all]{flex-basis:100%!important}
+ }
+}
+
+/* The employee editor is a payroll subpage. Keep the existing workspace mounted
+   so returning never clears a filter or the production section underneath. */
+@media screen {
+ html body #mainContent #page-payroll:has(.wf-fin[data-creating-staff]) > header.sct-sticky-header,
+ .wf-fin[data-creating-staff] > :not(.wf-staff-create){display:none!important}
+ .wf-fin .wf-staff-create{max-inline-size:1060px;margin-inline:auto;min-inline-size:0;box-sizing:border-box}
+ .wf-fin .wf-staff-create>header{
+  position:sticky;inset-block-start:0;z-index:4;background:var(--wow-paper,var(--card));
+  border:1px solid var(--wow-edge,var(--bdr));padding:8px 12px;border-radius:20px;grid-template-columns:46px minmax(0,1fr)
+ }
+ .wf-fin .wf-staff-create>header [data-production-back]{background:var(--section-soft)}
+ @media(max-width:900px){
+  html:not(.wf-section-mode) .wf-fin .wf-staff-create>header{inset-block-start:var(--nav-h,72px)}
+ }
+ .wf-fin .wf-staff-create .wf-staff-discard{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ .wf-fin .wf-staff-create .wf-staff-discard[hidden]{display:none}
+ .wf-fin .wf-staff-create .wf-staff-discard strong{flex:1 0 100%}
+ .wf-fin .wf-staff-create .wf-staff-discard .btn-p{background:var(--pay-accent,var(--mk-fill,#445e77));color:var(--pay-ink,#fff)}
+ .wf-fin .wf-staff-create>.wf-fin-form{padding:0;border:none;background:transparent;gap:12px}
+ .wf-fin .wf-staff-create .wf-fin-form>.wf-fin-grid{grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}
+ .wf-staff-create .wf-staff-block{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;align-items:end;
+  min-inline-size:0;padding:clamp(14px,2vw,22px);border-radius:22px;
+  background:var(--wow-paper,var(--card));border:1px solid var(--wow-edge,var(--bdr));color:var(--section-ink)
+ }
+ .wf-staff-block>h3,.wf-staff-block>.wf-staff-photo-editor,.wf-staff-block>.wf-fin-guide,
+ .wf-staff-block>.wf-fin-field:has([name=name],[name=cycleDay],[name=active],[name=notes],[name=rewardAccountId],[name=selfPiecework]){grid-column:1/-1}
+ .wf-staff-block h3{display:flex;align-items:center;gap:10px;margin:0;font-size:1.05rem;line-height:1.4}
+ .wf-staff-block h3 svg{flex:none;width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:13px;background:var(--section-soft);color:var(--section-ink)}
+ .wf-staff-block>.wf-staff-photo-editor{background:var(--wow-soft,var(--bg2));border:none;padding:12px;border-radius:17px}
+ .wf-staff-block .wf-staff-face>svg{width:30px;height:30px}
+ .wf-staff-block .wf-fin-field{align-content:start;color:var(--section-ink);line-height:1.45}
+ .wf-staff-block .wf-fin-field>span:first-child{color:var(--wow-muted,var(--text2))}
+ .wf-staff-block .wf-fin-field:has(:required)>span:first-child::after{content:' *';font-weight:800}
+ .wf-staff-block .wf-fin-cycle-hint{font-size:.84rem}
+ .wf-fin .wf-staff-block .fc{scroll-margin-block:100px;min-height:46px;line-height:1.5;font-size:16px}
+ .wf-fin .wf-staff-block .wf-fin-field:has([name=active]) input{width:22px;height:22px;min-block-size:22px;margin:0;accent-color:var(--pay-accent)}
+ .wf-staff-create .wf-fin-form>footer{
+  display:grid;gap:8px;position:sticky;inset-block-end:0;z-index:3;padding-block:10px max(10px,env(safe-area-inset-bottom));
+  background:var(--wow-paper,var(--card));border-radius:21px;border:1px solid var(--wow-edge,var(--bdr));
+  padding-inline:12px;box-shadow:0 -4px 16px rgb(15 32 50/.06)
+ }
+ .wf-staff-create .wf-fin-form-error{margin:0;color:var(--danger,var(--wow-text))}
+ .wf-fin .wf-staff-create .wf-fin-form>footer>.btn{min-height:49px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:15px;font-size:1rem;font-weight:750}
+ @media(max-width:560px){
+  .wf-staff-create .wf-staff-block{grid-template-columns:minmax(0,1fr);gap:12px}
+  .wf-staff-create .wf-staff-photo-editor>.wf-staff-face{height:56px;font-size:23px}
+ }
+ @media(min-width:561px){
+  .wf-staff-block>.wf-fin-field:has([name=phone]){grid-column:1/-1}
+ }
+ @media(min-width:960px){
+  .wf-fin .wf-staff-create .wf-fin-form>.wf-fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wf-staff-block[data-staff-block=staffContact]{grid-column:1/-1}
+  .wf-fin .wf-staff-create .wf-fin-form>footer>.btn{justify-self:end;min-inline-size:260px}
  }
 }

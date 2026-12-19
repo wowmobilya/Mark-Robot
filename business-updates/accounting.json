@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.68",
-  "versionCode": 69,
-  "sha256": "7d8eb72486c11dd62cfd8860fd28c170ebc22c4f341284a8fe0c7e428c18ff82",
-  "size": 97979069,
-  "url": "/business-updates/releases/mark-accounting-69.apk",
+  "versionName": "1.0.69",
+  "versionCode": 70,
+  "sha256": "8a0c8d529821f5c2db1967cd168616aa37188ce41a66a12172ff624d1fb22f62",
+  "size": 98051525,
+  "url": "/business-updates/releases/mark-accounting-70.apk",
   "channel": "test",
   "notes": {
-    "en": "Record advances, reserve an amount or days of pay and confirm the final payout from the employee card. Clearer selections and statement settings. Search longer lists and spot your selection. Choose the month and year before confirming the date.",
-    "ar": "سجّل سلفة من بطاقة الموظف أو احجز مبلغًا أو أجر أيام، وراجع الأمانات عند الاستقالة أو إنهاء الخدمة قبل تأكيد الصرف. تحديد أوضح وإعدادات محسّنة لكشف الحساب. ابحث في القوائم الطويلة وتعرّف إلى اختيارك بعلامة واضحة. اختر السنة والشهر ثم أكّد التاريخ.",
-    "tr": "Çalışan kartında avans kaydı, tutar veya gün üzerinden emanet ve işten ayrılırken onaylı ödeme. Seçimler ve ekstre ayarları daha net. Uzun listelerde arama yapın ve seçiminizi görün. Tarihi onaylamadan önce yıl ve ayı seçin.",
-    "fr": "Enregistrez les avances, réservez une somme ou des jours de salaire et confirmez le versement au départ. Sélection et réglages du relevé plus clairs. Recherchez dans les longues listes et repérez votre choix. Choisissez le mois et l’année avant de valider la date.",
-    "ru": "В карточке сотрудника можно выдать аванс, отложить сумму или оплату за дни и подтвердить выплату при увольнении. Уточнены настройки выписки. Поиск по длинным спискам и отметка выбранного варианта. Выберите год и месяц и подтвердите дату."
+    "en": "75 Arabic WOW Robot tools give local estimates. Employee setup on one page and compact dates with swipe or text. Fewer repeated access reads. Fair countdowns with official links.",
+    "ar": "٧٥ أداة تقدير محلية في واو روبوت. إضافة الموظف بصفحة واحدة وتقويم مدمج بالسحب والكتابة، مع تقليل قراءات الصلاحيات المتكررة. عدّادات للمعارض بمصادر رسمية.",
+    "tr": "WOW Robot ile 75 Arapça yerel hesaplama. Tek sayfada çalışan ekleme, kaydırma ve metinle tarih, daha az yinelenen izin okuması. Resmî bağlantılı fuar sayaçları.",
+    "fr": "75 outils d’estimation en arabe, ajout sur une page, dates par glissement ou saisie. Moins de lectures des autorisations. Salons avec décompte et liens officiels.",
+    "ru": "75 инструментов оценки на арабском, сотрудник на одной странице и компактный календарь с вводом. Меньше повторных чтений прав. Выставки с отсчётом и ссылками."
   }
 }

@@ -21,8 +21,8 @@
   .wf-account-scope { display:flex; align-items:flex-start; gap:10px; margin-block-end:20px; padding:12px 14px; border:1px solid var(--border); border-radius:13px; background:var(--input); }
   .wf-account-scope p { margin:0; color:var(--text2); font-size:13px; }
   .wf-account-scope .wf-account-icon { inline-size:20px; block-size:20px; margin-block-start:2px; }
-  .wf-account-notice { margin:0 0 16px; padding:12px 14px; border:1px solid var(--border); border-inline-start:3px solid var(--brand-primary,var(--gold2)); border-radius:11px; background:var(--card); font-size:14px; }
-  .wf-account-notice[data-error="true"] { border-inline-start-color:var(--red,var(--text)); }
+  .wf-account-notice { margin:0 0 16px; padding:12px 14px; border:1px solid var(--border); border-radius:11px; background:var(--card); font-size:14px; }
+  .wf-account-notice[data-error="true"] { border-color:var(--red,var(--text)); }
   .wf-account-muted { display:block; color:var(--text2); font-size:12px; line-height:1.7; }
   .wf-account-toolbar { display:grid; grid-template-columns:minmax(180px,1fr) minmax(140px,.48fr) auto; align-items:end; gap:12px; }
   .wf-account-device-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; margin-block:16px; padding:16px; border:1px solid var(--border); border-radius:15px; background:var(--card); }
@@ -125,7 +125,7 @@
   .wf-account-inline-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-block-start:14px; }
   .wf-accounts .wf-account-danger { color:var(--red,var(--text)); }
   .wf-account-lifecycle > small { margin-block-start:12px; }
-  .wf-account-confirmation { padding:16px; margin-block-start:16px; border:1px solid var(--border); border-inline-start:3px solid var(--brand-primary,var(--gold2)); border-radius:12px; background:var(--input); }
+  .wf-account-confirmation { padding:16px; margin-block-start:16px; border:1px solid var(--border); border-radius:12px; background:var(--input); }
   .wf-account-confirmation > p { margin:0 0 14px; font-size:13px; }
   .wf-account-events { list-style:none; display:grid; margin:14px 0 0; padding:0; }
   .wf-account-events > li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:5px 12px; padding:14px 0; border-block-end:1px solid var(--border); }
@@ -228,4 +228,63 @@
 }
 @media print {
   #stab-accounts,.wf-account-password { display:none!important; }
+}
+
+/* One continuous staff form. All controls retain the same submit and permission handlers. */
+@media screen {
+  .wf-accounts .wf-staff-create {min-inline-size:0;grid-template-columns:minmax(0,1fr);gap:12px}
+  .wf-accounts .wf-staff-create > section {
+    min-inline-size:0;padding:clamp(10px,3vw,18px);border-radius:18px;
+    scroll-margin-block-start:3px;
+  }
+  .wf-accounts .wf-staff-create > section:focus-visible {outline:2px solid var(--sub-ink);outline-offset:2px}
+  .wf-accounts .wf-staff-create .wf-staff-caption {
+    padding-block-end:9px;border-block-end:1px solid color-mix(in srgb,var(--border) 75%,transparent)
+  }
+  .wf-accounts .wf-staff-create :is(.wf-account-permissions,.wf-account-preview) > h4.wf-staff-caption {margin-block-end:12px}
+  .wf-staff-create .wf-account-field > span:first-child {color:var(--text);font-size:clamp(14px,.89rem,18px)}
+  .wf-staff-create .wf-account-field:focus-within > span:first-child {color:var(--sub-ink)}
+  .wf-staff-create .wf-account-field:has(:required) > span:first-child::after {
+    content:"";display:inline-block;inline-size:6px;block-size:6px;border-radius:50%;
+    background:var(--sub-ink);vertical-align:middle;margin-inline-start:6px
+  }
+  .wf-accounts .wf-staff-create .wf-account-password > .btn {
+    color:var(--sub-ink);background:color-mix(in srgb,var(--sub-accent) 9%,var(--card));
+    border-radius:0;max-inline-size:46%;min-inline-size:48px;padding-inline:12px;
+    border-inline-start:1px solid var(--border);font-weight:700;
+  }
+  .wf-staff-create .wf-account-password > .btn:focus-visible {outline:2px solid var(--sub-ink);outline-offset:-3px}
+  .wf-staff-create .wf-account-password > .btn[aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
+  .wf-staff-create .wf-staff-password-status {
+    padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.5;
+    color:color-mix(in srgb,#d53338 54%,var(--text));background:color-mix(in srgb,#d53338 8%,var(--card))
+  }
+  .wf-staff-create .wf-staff-password-status[data-wf-account-text=passwordsMatch] {
+    color:color-mix(in srgb,#008264 60%,var(--text));background:color-mix(in srgb,#008264 10%,var(--card))
+  }
+  .wf-staff-create .wf-account-permission-name strong {font-size:clamp(13px,.87rem,17px)}
+  .wf-staff-create .wf-account-preview-metrics strong {color:var(--sub-ink)}
+  .wf-staff-create .wf-account-preview-metrics span {font-size:clamp(12px,.79rem,16px)}
+  .wf-accounts .wf-staff-create .wf-account-editor-actions {
+    gap:7px;grid-template-columns:minmax(0,1fr) minmax(0,1.85fr);padding:7px;
+    margin-block-start:0;background:var(--card);
+  }
+  .wf-accounts .wf-staff-create .wf-account-editor-actions .btn {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    border-radius:12px;padding:8px 6px;font-size:clamp(14px,.94rem,19px);
+    white-space:normal;line-height:1.4;
+  }
+  .wf-staff-create .wf-account-editor-actions .wf-account-icon {inline-size:20px;block-size:20px}
+  .wf-staff-create .wf-account-editor-actions .btn-p {font-weight:750}
+  @media(min-height:530px){
+    .wf-staff-create .wf-account-editor-actions::after {
+      content:"";position:absolute;inset-inline:-1px;inset-block-start:calc(100% + 1px);
+      block-size:calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg,var(--card));pointer-events:none;
+    }
+  }
+  @media(prefers-reduced-motion:no-preference){
+    html:not([data-wf-motion=reduced]) .wf-staff-create .wf-account-field > span:first-child {transition:color .14s}
+    html:not([data-wf-motion=reduced]) .wf-staff-create .wf-account-editor-actions .btn {transition:transform .12s}
+    html:not([data-wf-motion=reduced]) .wf-staff-create .wf-account-editor-actions .btn:active:not(:disabled) {transform:scale(.98)}
+  }
 }
