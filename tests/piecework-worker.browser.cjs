@@ -15,6 +15,7 @@ async function mount(browser,app,locale,mode,width=320,config={}){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
+    if(url.protocol==='blob:'&&url.origin==='https://worker.invalid')return route.continue();
     if(url.origin!=='https://worker.invalid')return route.abort();
     if(url.pathname.startsWith('/storage/v1/object/sign/'))return route.fulfill({contentType:'image/webp',body:Buffer.from(sampleImage.split(',')[1],'base64')});
     if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:
@@ -96,10 +97,11 @@ async function mount(browser,app,locale,mode,width=320,config={}){
       }
     };
   },{app,mode,config,sampleImage});
-  for(const name of ['ui-identity.css','subscription-workspace.css','modules/finance/piecework-worker.css'])
+  for(const name of ['ui-identity.css','subscription-workspace.css','modules/finance/piecework-worker.css','modules/finance/cnc-reader.css'])
     await page.addStyleTag({path:path.join(base,name)});
   await page.addScriptTag({url:'https://worker.invalid/modules/finance/entry.js'});
-  await page.addScriptTag({path:path.join(base,'modules/finance/piecework-worker.js')});
+  for(const file of ['cnc-dxf','cnc-reader','piecework-worker'])
+    await page.addScriptTag({path:path.join(base,'modules/finance/'+file+'.js')});
   assert.equal(await page.evaluate(()=>{
     const body=document.createElement('div');
     WFPieceworkWorker.connect({surface:'management'});
@@ -133,6 +135,52 @@ async function layout(box){
 }
 for(const engine of [chromium,webkit])test(engine.name()+' personal piecework',async t=>{
   const browser=await engine.launch();t.after(()=>browser.close());
+  await t.test('CNC reads the original DXF locally, isolates models, records only actual panels',async()=>{
+    const fields={model:'required',photo:true,materials:'hidden',note:'optional',extra:[]};
+    const {page,errors,box,qty,save,output}=await mount(browser,'accounting','ar','cnc',360,{fields,productsAvailable:true,productRequired:true});
+    const select=async n=>{
+      await box.locator('.pw-choose').tap();
+      await page.locator('#wfPieceworkPicker').getByText('Model '+n,{exact:true}).tap();
+      await box.locator('.pw-model').getByText('Model '+n,{exact:true}).waitFor();
+    };
+    await select(2);
+    const tool=box.locator('.wf-cnc-reader');
+    const input=tool.locator('[data-cnc-file]'),svg=tool.locator('[data-cnc-stage]');
+    const pairs=[0,'SECTION',2,'HEADER',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES',
+      0,'LWPOLYLINE',8,'OUTER',90,4,70,1,10,100,20,30,10,1300,20,30,10,1300,20,830,10,100,20,830,
+      0,'CIRCLE',8,'CUT',10,215,20,500,40,30,0,'ENDSEC',0,'EOF'];
+    const dxf={name:'model2.dxf',mimeType:'application/octet-stream',buffer:Buffer.from(pairs.join('\n')+'\n')};
+    await input.setInputFiles(dxf);await svg.waitFor();
+    assert.match(await tool.locator('[data-cnc-dimensions]').textContent(),/1[,. ]?200.*800/);
+    assert.equal(await svg.locator('[data-cnc-layer]').count(),2);
+    assert.equal(await qty.inputValue(),'');
+    const view=await svg.getAttribute('viewBox');
+    await tool.locator('[data-cnc-action=in]').tap();
+    assert.notEqual(await svg.getAttribute('viewBox'),view);
+    await tool.locator('[data-cnc-action=fit]').tap();
+    await layout(box);await snap(page,engine.name()+'-cnc-reader');
+    const original=await input.elementHandle();
+    await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));});
+    await page.waitForTimeout(240);await svg.waitFor();
+    assert.equal(await original.evaluate(el=>el===document.querySelector('[data-cnc-file]')),true);
+    await tool.locator('[data-cnc-action=remove]').tap();await svg.waitFor({state:'detached'});
+    await input.setInputFiles({...dxf,buffer:Buffer.from('wrong format')});
+    await tool.locator('[data-cnc-status]').filter({hasText:/\S/}).waitFor();
+    assert.equal(await svg.count(),0);
+    await input.setInputFiles(dxf);await svg.waitFor();
+    await select(3);assert.equal(await svg.count(),0);
+    assert.equal(await page.evaluate(()=>f.writes.length),0);
+    await input.setInputFiles(dxf);await svg.waitFor();
+    await qty.fill('٢');assert.equal(await output.textContent(),'24.7 TRY');
+    await save.tap();await box.locator('.pw-by-model').waitFor();
+    const writes=await page.evaluate(()=>f.writes);
+    assert.equal(writes.length,1);assert.equal(Number(writes[0].quantity),2);
+    assert.equal(writes[0].productId,3);assert(!JSON.stringify(writes).includes('.dxf'));
+    assert.equal(await svg.count(),0);
+    await box.locator('.pw-by-model summary').tap();
+    assert.match(await box.locator('.pw-by-model').textContent(),/Model 3/);
+    await layout(box);assert.deepEqual(errors,[]);await page.close();
+  });
   await t.test('the owner can require a model even with an empty company catalog',async()=>{
     const fields={model:'required',photo:true,materials:'optional',note:'optional',extra:[]};
     const {page,errors,qty,save,box}=await mount(browser,'accounting','ar','cnc',320,{fields,productRequired:true,productsAvailable:false});

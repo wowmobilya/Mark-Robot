@@ -200,18 +200,24 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
       const context=JSON.stringify({view,width,height,top,end,outer,back});
       assert.ok(await slot.evaluate(el=>el.scrollTop>0&&el.scrollWidth<=el.clientWidth+1),context);
       assert.ok(Math.abs(top.y-end.y)<1&&Math.abs(outer.y-back.y)<1,context);
-      assert.ok(end.y>=back.y+back.height&&end.y+end.height<=height-64,context);
+      if(view==='editor'){
+        // Creation uses one persistent page header, including in landscape.
+        assert.ok(back.y>=end.y&&back.y+back.height<=end.y+end.height+1,context);
+        assert.ok(end.y>=0&&end.y+end.height<=height-64,context);
+        assert.equal(await dialog.locator('form.wf-staff-create').count(),1);
+        assert.equal(await dialog.locator('.wf-account-editor-head').isVisible(),false);
+      }else assert.ok(end.y>=back.y+back.height&&end.y+end.height<=height-64,context);
       assert.ok(await bar.locator('button').first().evaluate(el=>{
         const r=el.getBoundingClientRect();
         return r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       }),context);
     }
-    await bar.locator('button').first().tap();
+    if(view==='editor')await dialog.locator('#wfAccountCancel').tap();else await bar.locator('button').first().tap();
     await dialog.locator('.wf-account-row').first().waitFor();
   };
   await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
   await dialog.locator('[data-command=add]').tap();
-  await checkPinned('editor','.wf-account-editor-head');
+  await checkPinned('editor','.wf-sub-head');
   await dialog.locator('.wf-account-row > button').first().tap();
   await checkPinned('details','.wf-account-detail-head');
   await close.tap();await dialog.locator('[data-command=add]').waitFor();

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.65",
-  "versionCode": 66,
-  "sha256": "ad43e838bf0395cd83d744ad97de216fce297674fe7382e9cbef83217bc03073",
-  "size": 98033861,
-  "url": "/business-updates/releases/mark-showroom-66.apk",
+  "versionName": "1.0.66",
+  "versionCode": 67,
+  "sha256": "7db051b01aa679122d33c13158274b232794c890ed2e95248bed1f675b712aaf",
+  "size": 98047481,
+  "url": "/business-updates/releases/mark-showroom-67.apk",
   "channel": "test",
   "notes": {
-    "en": "75 Arabic tools for quotes, dimensions and delivery. Swipe or type dates and use adaptive lists. Fewer repeated permission reads. Fair countdowns with official links.",
-    "ar": "٧٥ أداة عربية للعروض والمقاسات والتوصيل في واو روبوت. تقويم مدمج وقوائم تتكيف مع المساحة وقراءات أقل للصلاحيات. عدّادات للمعارض بمصادر رسمية.",
-    "tr": "Teklif, ölçü ve teslimat için 75 Arapça araç. Kompakt takvim, uyarlanır listeler ve daha az izin okuması. Resmî bağlantılı fuar sayaçları.",
-    "fr": "75 outils en arabe pour devis, mesures et livraison. Calendrier compact, listes adaptatives et moins de lectures des droits. Salons avec décompte et liens officiels.",
-    "ru": "75 инструментов на арабском для предложений, размеров и доставки. Компактный календарь, адаптивные списки и меньше чтений прав. Выставки с отсчётом и ссылками."
+    "en": "Read CNC drawings locally from DXF and enter actual sheets per model. Search fairs, swipe dates and use 75 Arabic tools for quotes and dimensions.",
+    "ar": "عاين مخطط DXF محليًا وسجّل عدد الألواح الفعلي لكل موديل. بحث المعارض وتقويم بالسحب و٧٥ أداة عربية للمقاسات وعروض الأسعار.",
+    "tr": "DXF çizimlerini cihazda inceleyin ve modele göre levha sayısını girin. Fuar arama, kaydırmalı takvim ve 75 Arapça araç.",
+    "fr": "Consultez le DXF en local et saisissez les panneaux utilisés par modèle. Recherche de salons, calendrier tactile et 75 outils en arabe.",
+    "ru": "Локальный просмотр DXF и ввод числа листов по моделям. Поиск выставок, календарь с жестами и 75 инструментов на арабском."
   }
 }

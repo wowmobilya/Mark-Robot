@@ -1,0 +1,49 @@
+/* Compact subscription analysis inside the existing founder follow-up card. */
+#content .ac-follow .mc-commercial {
+  min-inline-size:0; color:var(--mc-ink); border:1px solid var(--mc-line);
+  border-radius:15px; background:var(--mc-soft); overflow-wrap:anywhere
+}
+#content .mc-commercial[hidden] { display:none!important }
+#content .mc-commercial summary {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 10px; cursor:pointer;
+  min-height:48px; padding:8px 12px; list-style:none; font-size:.9rem
+}
+#content .mc-commercial summary::-webkit-details-marker { display:none }
+#content .mc-commercial summary strong { display:flex; align-items:center; gap:6px }
+#content .mc-commercial summary span { font-size:.8rem; color:var(--mc-sub) }
+#content .mc-commercial summary::after {
+  content:''; grid-area:1/2/3/3; margin-inline-start:auto; width:7px; height:7px; border:solid currentColor;
+  border-width:0 2px 2px 0; transform:rotate(45deg); flex-shrink:0
+}
+#content .mc-commercial[open] summary::after { transform:rotate(225deg) }
+#content .mc-commercial-body,#content .mc-commercial-list,#content .mc-commercial-filters {
+  display:grid; gap:7px; min-inline-size:0; grid-template-columns:minmax(0,1fr)
+}
+#content .mc-commercial-body { padding:8px 10px 10px; container-type:inline-size }
+#content .mc-commercial-body :is(p,small) {
+  margin:0; color:var(--mc-sub); line-height:1.65; font-size:.8rem; font-weight:500
+}
+#content .mc-commercial-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#content .mc-commercial-filters button:last-child { grid-column:1/-1 }
+#content #platform-page-home .mc-commercial button[data-insight=prices] {
+  grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto; align-items:center
+}
+#content #platform-page-home .mc-commercial :is(button,a) {
+  display:grid; gap:3px; color:var(--mc-ink); background:var(--mc-panel); border:1px solid var(--mc-line);
+  border-radius:11px; text-align:start; padding:8px 10px; min-width:0; min-height:46px; line-height:1.5;
+  white-space:normal; font-size:.83rem; text-decoration:none; font-weight:600; font-variant-numeric:tabular-nums
+}
+#content #platform-page-home .mc-commercial button { grid-template-rows:1fr auto; width:100% }
+#content .mc-commercial button bdi { font-size:1.16rem; font-weight:750; justify-self:start }
+@container (min-width:450px) {
+  #content #platform-page-home .mc-commercial button {
+    grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto; align-items:center
+  }
+}
+#content #platform-page-home .mc-commercial button[aria-pressed=true] {
+  background:var(--mc-strong); color:var(--mc-on); border-color:var(--mc-strong)
+}
+#content #platform-page-home .mc-commercial :is(button,a):is(:focus-visible,:hover) { border-color:var(--mc-focus) }
+#content .mc-commercial-list a bdi:last-child { color:var(--mc-meter); font-weight:600 }
+#content .mc-commercial-list a small bdi { font-variant-numeric:tabular-nums }
+#content .mc-commercial-list:empty { display:none }

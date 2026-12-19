@@ -2133,7 +2133,8 @@
     subscriptionClocks=window.WFPlatformSubscriptionClocks?.mount({cards:clockCards,request,language:lang.value})||null;
     window.WFPlatformShell?.mount({state,companies,menu,links,preferences:preferred,home:panels.home,nav,companyRows,
       titles:{manufacturing:manufacturingTitle.textContent,'server-guide':guideTitle.textContent}});
-    analytics=window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,
+    analytics=window.WFPlatformAnalytics?.mount({host:panels.home,state,request,language:lang.value,clocks:subscriptionClocks,
+      current:()=>ticket===generation&&epoch===authEpoch&&activeAccount===adminUserId&&!!token&&!sessionPaused,
       billingNotice:()=>hostingBilling?.notice?.(),noticePreferences:()=>serverRobot?.noticePreferences?.()});
     const serviceLabels={
       ar:['الخدمات والموارد','قاعدة البيانات والتخزين','استهلاك المزوّدين','خادم المكالمات'],

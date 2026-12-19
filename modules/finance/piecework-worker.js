@@ -46,6 +46,8 @@
     piece:'قطعة|piece|parça|pièce|деталь',
     panels:'عدد الألواح|Panels cut|Levha sayısı|Nombre de panneaux|Количество листов',
     pieces:'عدد القطع|Pieces painted|Parça sayısı|Nombre de pièces|Количество деталей',
+    byModel:'الألواح المسجّلة حسب اسم الموديل · آخر 30 تسجيلًا|Panels by model name · last 30 records|Model adına göre levhalar · son 30 kayıt|Panneaux par nom de modèle · 30 dernières saisies|Листы по названию модели · последние 30 записей',
+    actualPanels:'عدد الألواح الفعلي|Actual panels used|Kullanılan gerçek levha sayısı|Panneaux réellement utilisés|Фактическое число листов',
     quantity:'الكمية|Quantity|Miktar|Quantité|Количество',
     rate:'سعر الوحدة|Unit rate|Birim ücret|Tarif unitaire|Ставка за единицу',
     earned:'قيمة العمل|Earnings|Kazanç|Montant|Начисление',
@@ -224,6 +226,57 @@
     group.append(node('summary',null,t('materials')+' ('+items.length+')'),names);
     return group;
   }
+  // The data file is sent as a File, never interpolated into code. Only the
+  // bundled parser runs in the worker. The text and raw bytes stay off the UI thread.
+  function dxfWorker(create){
+    const parser=create();
+    self.onmessage=async({data:file})=>{
+      try{
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(!bytes.length)throw {code:'DXF_EMPTY'};
+        if(bytes.includes(0))throw {code:'DXF_BINARY'};
+        let text;
+        try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+        catch{
+          const head=new TextDecoder('windows-1252').decode(bytes.subarray(0,8192));
+          const code=head.match(/\$DWGCODEPAGE\s+3\s+ANSI_(125[0-8])\b/i)?.[1];
+          if(!code)throw {code:'DXF_INVALID'};
+          text=new TextDecoder('windows-'+code,{fatal:true}).decode(bytes);
+        }
+        self.postMessage({data:parser.parse(text)});
+      }catch(e){self.postMessage({code:e?.code||'DXF_INVALID'});}
+    };
+  }
+  function parseDrawing(file,signal){
+    const fail=code=>Object.assign(new Error(code),{code});
+    if(!/\.dxf$/i.test(file?.name||''))return Promise.reject(fail('DXF_INVALID'));
+    if(file.size>12*1024*1024)return Promise.reject(fail('DXF_LIMIT'));
+    return new Promise((resolve,reject)=>{
+      let url,worker,timeout;
+      const cancel=()=>end('DXF_UNAVAILABLE');
+      function end(code,value){
+        clearTimeout(timeout);signal.removeEventListener('abort',cancel);
+        worker?.terminate();if(url)URL.revokeObjectURL(url);
+        if(code)reject(fail(code));else resolve(value);
+      }
+      if(signal.aborted)return cancel();
+      try{
+        const source='('+String(dxfWorker)+')('+String(root.WOWCncDXF.create)+');';
+        url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+        worker=new Worker(url);
+        worker.onmessage=({data})=>end(data.code,data.data);
+        worker.onerror=e=>{e.preventDefault();cancel();};
+        worker.onmessageerror=cancel;
+        signal.addEventListener('abort',cancel,{once:true});
+        timeout=setTimeout(()=>end('DXF_LIMIT'),20000);
+        worker.postMessage(file);
+      }catch{cancel();}
+    });
+  }
+  function clearDrawing(s){
+    s.draft.drawing?.flight?.abort();
+    delete s.draft.drawing;
+  }
   function productCard(s,data){
     const card=node('div','product'),selected=s.draft.product;
     if(!s.data.productsAvailable&&!selected){
@@ -253,7 +306,7 @@
     }
     if(selected&&!data.productRequired&&!s.pending){
       const remove=node('button','unselect',t('clearModel'));
-      remove.onclick=()=>{if(current(s)&&!s.pending){s.draft.product=null;render();page.querySelector('.pw-choose')?.focus();}};
+      remove.onclick=()=>{if(current(s)&&!s.pending){clearDrawing(s);s.draft.product=null;render();page.querySelector('.pw-choose')?.focus();}};
       card.append(remove);
     }
     return card;
@@ -370,6 +423,7 @@
         if(!allowed(s))throw Error();
         if(detail){
           if(!validModel(response,id))throw Error();
+          if(s.draft.product?.id!==id||s.draft.product?.productVersion!==response.productVersion)clearDrawing(s);
           s.draft.product={id,name:response.name,productVersion:response.productVersion,
             materials:s.data.fields.materials==='hidden'?[]:response.materials,
             image:s.data.fields.photo?imageSource(response.image,s.workspaceId):''};
@@ -403,7 +457,7 @@
       }catch(error){
         if(!active())return;
         if(denied(error)){clear();return;}
-        if(error?.code==='CONFLICT'){finish();s.draft.product=null;s.notice='changed';read(s);return;}
+        if(error?.code==='CONFLICT'){finish();clearDrawing(s);s.draft.product=null;s.notice='changed';read(s);return;}
         status.textContent=t(error?.code==='OFFLINE_MISSING'?'notCached':navigator.onLine===false?'offline':'error');
         retry.hidden=false;retry.onclick=()=>load(start,id);
       }
@@ -536,6 +590,7 @@
   function close(restore=false){
     if(!page)return;
     scope?.preparing?.abort();
+    if(scope?.draft)clearDrawing(scope);
     root.WFTeamLedger?.close();
     root.WFPieceworkScan?.close?.();
     picker?.();
@@ -588,6 +643,7 @@
   }
   function clear(){
     if(scope){
+      if(scope.draft)clearDrawing(scope);
       stopPreparing(scope);
       clearTimeout(scope.refreshTimer);scope.unsubscribe?.();
     }
@@ -687,7 +743,7 @@
           JSON.stringify(s.data.fields)!==JSON.stringify(data.fields))){
         picker?.();stopPreparing(s);
         if(!s.pending){
-          s.draft.product=null;
+          clearDrawing(s);s.draft.product=null;
           if(data.fields.materials==='hidden')delete s.draft.usage;
           if(data.fields.note==='hidden')s.draft.note='';
           if(JSON.stringify(s.data.fields.extra)!==JSON.stringify(data.fields.extra))delete s.draft.extra;
@@ -718,6 +774,7 @@
     });
   }
   function done(s){
+    clearDrawing(s);
     s.pending=null;s.draft={qty:'',note:''};s.notice='saved';
   }
   async function save(s,quantity){
@@ -736,6 +793,7 @@
       if(fields.materials!=='hidden'&&usage?.length){
         command.materialsUsed=usage.map(({name,kg})=>({name:name.trim().normalize('NFC'),kgPerPiece:cleanWeight(s.core,weight(s.core,kg))}));
       }
+      s.draft.drawing?.flight?.abort();
       s.pending={command,terms:{...s.data,items:[],_offline:undefined}};
     }
     const {command,terms}=s.pending;
@@ -766,7 +824,7 @@
       }else if(error?.code==='CONFLICT'){
         if(terms.selfPiecework!==s.data.selfPiecework||section(terms)!==section(s.data)||unit(terms)!==unit(s.data))
           s.draft={qty:'',note:''};
-        s.draft.product=null;s.pending=null;s.notice='changed';refresh=true;
+        clearDrawing(s);s.draft.product=null;s.pending=null;s.notice='changed';refresh=true;
       }else if(['INVALID_PAID_PERIOD','INVALID_ATTENDANCE','INVALID_FINANCE_INPUT','IDEMPOTENCY_MISMATCH'].includes(error?.code)){
         s.pending=null;s.notice='rejected';refresh=true;
       }else s.notice='unknown';
@@ -901,8 +959,14 @@
     heading.prepend(mark);area.append(heading);
     localHistory(s,area);
     if(!data.items.length){if(!area.querySelector('.pw-local'))area.append(node('p',null,t('empty')));return area;}
+    const panelsByName=new Map();
     let total=0n,number=0;
     for(const item of data.items){
+      if(data.selfPiecework==='cnc'&&item.selfPiecework==='cnc'&&data.fields.model!=='hidden'&&
+          typeof item.productName==='string'&&item.productName.trim()){
+        const name=item.productName.trim();
+        panelsByName.set(name,(panelsByName.get(name)||0)+Number(item.quantity));
+      }
       const row=node('li'),head=node('div','pair'),detail=node('div','pair');
       const when=node('time',null,dateLabel(item.day));when.dateTime=item.day;
       head.append(node('bdi',null,section(item)),when);
@@ -943,6 +1007,17 @@
         node('strong',null,amount(s,core.fixed(total),data.currency)));
       area.append(stats);
     }
+    if(panelsByName.size){
+      const summary=node('details','materials');
+      summary.classList.add('pw-by-model');
+      summary.append(node('summary',null,t('byModel')));
+      for(const [name,panels] of panelsByName){
+        const line=node('div','pair');
+        line.append(node('bdi',null,name),node('bdi',null,core.amount(String(panels),options.lang())+' '+unit(data)));
+        summary.append(line);
+      }
+      area.append(summary);
+    }
     area.append(list);return area;
   }
   function editor(s){
@@ -954,7 +1029,7 @@
     const rate=node('div','pair');
     rate.append(node('span',null,t('rate')),node('bdi',null,amount(s,data.rate,data.currency)+' / '+unit(data)));
     const quantity=node('label'),input=node('input'),details=node('label'),note=node('textarea');
-    const label=data.selfPiecework==='custom'?t('quantity')+' · '+unit(data):t(data.selfPiecework==='cnc'?'panels':'pieces');
+    const label=data.selfPiecework==='custom'?t('quantity')+' · '+unit(data):t(data.selfPiecework==='cnc'?'actualPanels':'pieces');
     input.type='text';input.name='quantity';input.inputMode='numeric';input.autocomplete='off';input.dir='ltr';
     input.value=s.draft.qty;input.placeholder='0';input.required=true;
     quantity.append(labelFor(label,true),input);
@@ -990,6 +1065,21 @@
     form.prepend(workerBadge(session().actor));
     form.append(pair,rate);
     if(fields.model!=='hidden'&&(s.data.productsAvailable||data.productRequired||s.draft.product)&&(!s.pending||s.pending.command.productId!=null))form.append(productCard(s,data));
+    if(data.selfPiecework==='cnc'&&!s.pending&&root.WOWCncReader&&root.WOWCncDXF){
+      const host=node('div','layout');
+      const state=s.draft.drawing??={};
+      root.WOWCncReader.mount(host,{
+        model:fields.model!=='hidden'?s.draft.product?.name||'':'',
+        lang:options.lang(),state,
+        isCurrent:()=>host.isConnected&&current(s)&&state===s.draft.drawing&&!s.pending&&allowed(s),
+        parse:file=>{
+          if(!current(s)||!allowed(s)||s.pending||!host.isConnected||s.draft.drawing!==state)return Promise.reject(Error());
+          state.flight?.abort();state.flight=new AbortController();
+          return parseDrawing(file,state.flight.signal);
+        }
+      });
+      form.append(host);
+    }
     form.append(quantity,error);
     if(usage)form.append(usage.group);
     const extrasOk=additionalInputs(s,form);

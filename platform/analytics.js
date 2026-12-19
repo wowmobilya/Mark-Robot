@@ -185,7 +185,128 @@
     const event='wow-admin-notices-changed';host.addEventListener(event,render);
     return {panel,update(snapshot,relay,calls){current={snapshot,relay,calls};render();},render,dispose(){host.removeEventListener(event,render);panel.remove();}};
   }
-  function mount({host,state,request,language='ar',billingNotice,noticePreferences}){
+  // Only the founder's current directory page and the existing subscription clock.
+  // A paid plan describes its terms. This API has no ledger of money received.
+  function commercialInsights({host,rows,clocks,current,language}){
+    const follow=host.querySelector('.ac-follow');
+    if(!follow||!rows.length||!clocks?.snapshot||!clocks.subscribe||!current)return;
+    const labels={
+      title:['تحليل اشتراكات الشركات النشطة','Active company subscriptions','Etkin şirket abonelikleri','Abonnements des sociétés actives','Подписки активных компаний'],
+      scope:['الشركات النشطة في الصفحة','Active companies on this page','Sayfadaki etkin şirketler','Sociétés actives de cette page','Активные компании на странице'],
+      due:['تنتهي خلال ٧ أيام','Due in 7 days','7 gün içinde','Sous 7 jours','В ближайшие 7 дней'],
+      expired:['منتهية','Expired','Süresi dolanlar','Expirés','Истекли'],
+      trials:['تجارب سارية','Live trials','Aktif denemeler','Essais en cours','Активные пробные'],
+      missing:['بلا اشتراك','No plan','Abonelik yok','Sans abonnement','Без подписки'],
+      checked:['أقدم قراءة','Oldest reading','En eski ölçüm','Relevé le plus ancien','Первый замер'],
+      unknown:['تعذّر التحقق','Unverified','Doğrulanamadı','Non vérifiées','Нет данных'],
+      undated:['بلا تاريخ انتهاء','No expiry date','Bitiş tarihi yok','Sans date de fin','Без даты окончания'],
+      trial:['تجريبي','Trial','Deneme','Essai','Пробная'],
+      paid:['باقة مدفوعة','Paid plan','Ücretli plan','Offre payante','Платный тариф'],
+      prices:['أسعار الباقات الحالية','Current plan prices','Güncel paket fiyatları','Prix actuels des forfaits','Текущие цены тарифов'],
+      pricesHint:['راجع سعر كل باقة بعملتها قبل تقديم عرض التجديد.','Check each plan’s price and currency before quoting renewal.','Yenilemeden önce fiyatı ve para birimini kontrol edin.','Vérifiez les tarifs et devises avant le renouvellement.','Перед продлением проверьте цены и валюты.'],
+      rate:['سعر الباقة الحالي','Current list price','Güncel fiyat','Tarif actuel','Текущая цена'],
+      accounts:['حسابات','Accounts','Hesaplar','Comptes','Аккаунты'],
+      receipt:['الإيراد المحصّل غير متاح هنا. نوع الباقة لا يؤكّد استلام دفعة.','Collections unavailable. Plan type cannot verify a payment.','Tahsilat bilgisi yok. Paket türü ödemeyi doğrulamaz.','Encaissements indisponibles. Le forfait ne confirme aucun paiement.','Данных о поступлениях нет. Тариф не подтверждает оплату.'],
+      empty:['لا توجد نتائج ضمن البيانات المتحقَّق منها.','No matches among verified records.','Doğrulanan kayıtlarda sonuç yok.','Aucun résultat parmi les données vérifiées.','Нет совпадений в проверенных данных.'],
+      dueHint:['ابدأ بالأقرب انتهاءً وراجع التجديد مع الشركة.','Review the nearest expirations first.','Önce süresi en yakın olanları inceleyin.','Examinez les échéances les plus proches.','Начните с ближайших продлений.'],
+      expiredHint:['راجع أحدث الاشتراكات المنتهية وتحقق من التجديد.','Check the most recent lapses for renewal.','Son biten aboneliklerin yenilenmesini kontrol edin.','Vérifiez les derniers abonnements expirés.','Проверьте продление недавно истёкших подписок.'],
+      trialsHint:['راجع التجربة مع الشركة قبل انتهائها واعرض الباقة المناسبة.','Review the trial before it ends and discuss a suitable plan.','Deneme bitmeden uygun paketi görüşün.','Proposez une offre adaptée avant la fin de l’essai.','Обсудите тариф до конца пробного периода.'],
+      missingHint:['تحقّق من احتياج الشركة قبل اقتراح باقة.','Check company needs before offering a plan.','Paket önermeden önce ihtiyacı kontrol edin.','Vérifiez les besoins avant de proposer un forfait.','Уточните потребности перед предложением тарифа.']
+    };
+    const lang=['ar','en','tr','fr','ru'].indexOf(language),t=k=>labels[k][lang]||labels[k][1];
+    const num=n=>fmt(language,n),date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'});
+    const active=rows.filter(c=>c.status==='active'),box=make('details','mc-commercial');
+    const head=make('summary'),title=make('strong','',t('title')),lead=make('span'),body=make('div','mc-commercial-body');
+    const filters=make('div','mc-commercial-filters'),note=make('small'),hint=make('p'),list=make('div','mc-commercial-list');
+    const keys=['due','expired','trials','missing','prices'],buttons=new Map();
+    let selected=null,last='';
+    window.WFAdminEmoji?.mark(title,'chart');
+    filters.setAttribute('role','group');filters.setAttribute('aria-label',t('title'));
+    hint.setAttribute('role','status');
+    for(const key of keys){
+      const button=make('button'),amount=make('bdi');
+      button.type='button';button.dataset.insight=key;button.append(make('span','',t(key)),amount);
+      button.onclick=()=>{selected=key;draw();window.WFNavigationMotion?.reveal?.(list);};
+      filters.append(button);buttons.set(key,{button,amount});
+    }
+    head.append(title,lead);body.append(note,filters,hint,list,make('small','',t('receipt')));
+    box.append(head,body);follow.insertBefore(box,follow.querySelector('.ac-queue'));
+    box.ontoggle=()=>{if(box.open){draw();window.WFNavigationMotion?.reveal?.(body);}};
+    function clear(){
+      last='';selected=null;box.open=false;box.hidden=true;
+      lead.textContent=note.textContent=hint.textContent='';list.replaceChildren();
+      for(const {amount} of buttons.values())amount.textContent='';
+    }
+    function draw(){
+      if(!box.isConnected||!current()){clear();return;}
+      const snapshot=clocks.snapshot();
+      const groups={due:[],expired:[],trials:[],missing:[],prices:[]};
+      let unknown=0,undated=0,checked=Infinity;
+      for(const company of active){
+        const item=snapshot.items.get(company.id),s=item?.subscription;
+        if(!s||s.workspaceId!==company.id||!Number.isFinite(item.checkedAt)||typeof s.hasSubscription!=='boolean'){unknown++;continue;}
+        const end=s.expiresAt==null?null:Date.parse(s.expiresAt);
+        if(s.hasSubscription&&end!==null&&!Number.isFinite(end)){unknown++;continue;}
+        checked=Math.min(checked,item.checkedAt);
+        const row={company,end:s.hasSubscription?end:null,plan:s.hasSubscription?s.planName:'',type:s.hasSubscription?s.subscriptionType:null};
+        if(s.hasSubscription){
+          // Preserve all four fractional digits without a floating-point conversion.
+          if(typeof s.planPrice==='string'&&/^\d{1,12}(?:\.\d{1,4})?$/.test(s.planPrice)&&
+            typeof s.planCurrency==='string'&&/^[A-Z]{3}$/.test(s.planCurrency)){
+            row.price=s.planPrice.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')+' '+s.planCurrency;
+          }
+          groups.prices.push(row);
+        }
+        if(!s.hasSubscription)groups.missing.push(row);
+        else if(end===null)undated++;
+        else if(end<=snapshot.now)groups.expired.push(row);
+        else{
+          if(end-snapshot.now<=7*86400000)groups.due.push(row);
+          if(row.type==='trial')groups.trials.push(row);
+        }
+      }
+      const priority=keys.find(k=>k!=='prices'&&groups[k].length)||'due',key=selected||priority;
+      const stamp=JSON.stringify([groups,unknown,undated,checked,key,snapshot.busy]);
+      if(stamp===last)return;
+      last=stamp;box.hidden=false;
+      const scope=[t('scope')+' · '+num(active.length)];
+      if(unknown)scope.push(t('unknown')+' · '+num(unknown));
+      if(undated)scope.push(t('undated')+' · '+num(undated));
+      if(Number.isFinite(checked))scope.push(t('checked')+' · '+date.format(checked));
+      note.textContent=scope.join('  •  ');
+      const unseen=unknown===active.length&&unknown>0;
+      lead.textContent=snapshot.busy?'…':unseen?t('unknown'):t(priority)+' · '+num(groups[priority].length);
+      for(const [k,{button,amount}] of buttons){
+        button.setAttribute('aria-pressed',String(k===key));
+        amount.textContent=snapshot.busy?'…':unseen?'—':num(groups[k].length);
+      }
+      const matches=groups[key];
+      if(key!=='prices')matches.sort((a,b)=>key==='expired'?b.end-a.end:a.end-b.end);
+      hint.textContent=snapshot.busy?'…':matches.length?t(key+'Hint'):unseen?t('unknown'):t('empty');
+      const focus=list.contains(document.activeElement)?document.activeElement.href:null;
+      list.replaceChildren();
+      if(!snapshot.busy)for(const {company,end,plan,type,price} of matches){
+        const link=make('a'),facts=[];
+        if(type==='trial'||type==='paid')facts.push(t(type));
+        if(plan)facts.push(plan);
+        if(Number.isSafeInteger(company.accounts)&&company.accounts>=0)facts.push(t('accounts')+' · '+num(company.accounts));
+        link.href='#company/'+encodeURIComponent(company.id)+'/subscription';
+        link.append(make('bdi','',company.name),make('small','',facts.join(' • ')));
+        if(price||key==='prices'){
+          const rate=make('small','',t('rate')+' · '),value=make('bdi','',price||(catalog[language]||catalog.en).unknown);
+          if(price)value.dir='ltr';
+          rate.append(value);link.append(rate);
+        }
+        if(end!==null)link.append(make('bdi','',date.format(end)));
+        list.append(link);
+      }
+      if(focus)([...list.children].find(a=>a.href===focus)||buttons.get(key).button).focus({preventScroll:true});
+    }
+    const unsubscribe=clocks.subscribe(draw);
+    draw();
+    return {draw,dispose(){unsubscribe();clear();box.remove();}};
+  }
+  function mount({host,state,request,language='ar',billingNotice,noticePreferences,clocks,current}){
     if(!host||!Array.isArray(state?.companies)||host.querySelector('.platform-analytics'))return;
     const t=catalog[language]||catalog.ar;
     const words=relayWords[language]||relayWords.ar;
@@ -359,11 +480,13 @@
     const readings=alertSettings?.closest('.platform-server-readings');
     if(readings)readings.before(notices.panel);else if(alertSettings)alertSettings.after(notices.panel);else section.append(notices.panel);
     notices.render();
+    const commercial=commercialInsights({host,rows,clocks,current,language});
     // Schedule once per visible home. Coalesce manual, resume and periodic reads.
     let timer;
     function autoRefresh(event){
       clearTimeout(timer);
       if(!section.isConnected){dispose();return;}
+      commercial?.draw();
       if(document.hidden||section.closest('[hidden],[inert]')||disposed)return;
       if(navigator.onLine===false){drawMonthly(null);unavailable(wordsLive[11]);lastAttempt=0;return;}
       const now=Date.now(),month=utcMonth(now);
@@ -389,6 +512,7 @@
       document.removeEventListener('visibilitychange',autoRefresh);
       for(const name of ['online','offline','pageshow'])window.removeEventListener(name,autoRefresh);
       notices.dispose();
+      commercial?.dispose();
     }
     const observer=new MutationObserver(()=>autoRefresh());
     for(let parent=section;parent;parent=parent.parentElement){

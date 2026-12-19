@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 56,
-  "versionName": "1.0.55",
-  "size": 18776672,
-  "sha256": "562fa50246af4203e8064a91873593595d1ccb122ecbc86c61966a9b5d90b294",
+  "versionCode": 57,
+  "versionName": "1.0.56",
+  "size": 18809440,
+  "sha256": "691ca8696b3030b25aca207bc892bb2cf765d23e79a33e7dccb7ca3d510f5f4c",
   "notes": {
-    "en": "75 Arabic WOW Robot drafts to review and copy locally, animated quick emoji and furniture fair countdowns with official links.",
-    "ar": "٧٥ مسودة عربية في واو روبوت للمراجعة والنسخ محليًا دون إرسال تلقائي، وشريط رموز متحركة وعدّاد معارض الأثاث بمصادر رسمية.",
-    "tr": "WOW Robot ile 75 Arapça taslak, yerel inceleme ve kopyalama, hareketli emoji şeridi ve resmî bağlantılı mobilya fuarı sayaçları.",
-    "fr": "75 brouillons arabes à relire et copier dans WOW Robot, barre d’émojis animés et décompte des salons avec liens officiels.",
-    "ru": "75 арабских шаблонов WOW Robot для просмотра и копирования, панель анимированных эмодзи и отсчёт до выставок с официальными ссылками."
+    "en": "CNC workers can open DXF locally and enter the sheet count by model. Animated emoji strip, fair countdowns and 75 Arabic drafts to review and copy.",
+    "ar": "لعامل CNC فتح ملف DXF على الجهاز وتسجيل عدد الألواح لكل موديل. شريط رموز متحركة وعدّاد معارض و٧٥ مسوّدة عربية للمراجعة والنسخ.",
+    "tr": "CNC çalışanları DXF açıp modele göre levha sayısını girer. Hareketli emoji, fuar sayacı ve 75 Arapça taslak.",
+    "fr": "Ouverture locale des DXF et saisie du nombre de panneaux par modèle. Émojis animés, décompte des salons et 75 brouillons en arabe.",
+    "ru": "Просмотр DXF и ввод количества листов по моделям. Анимированные эмодзи, выставки и 75 шаблонов на арабском."
   }
 }

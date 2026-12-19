@@ -446,6 +446,106 @@
     }
     return {box,record};
   }
+  // Derived from the last two authorized reports on this screen only. No background request or storage.
+  function projectInsights({report,language,t,endpoint,format,clockFormat}){
+    const strings={
+      ar:['قراءة مارك','أين الضغط؟','هل تأخّر الإرسال؟','ما الذي تغيّر؟','فتح مشروع Supabase','المستخدم من الذاكرة','المستخدم من القرص','المتاح من الاتصالات','راجع الاتصالات الطويلة قبل زيادة السعة.','راجع مساحة القرص والنسخ الاحتياطية قبل أي تنظيف.','قارن الذاكرة بالفحص التالي قبل اتخاذ قرار.','لا يظهر ضغط مرتفع على الاتصالات.','انتظر فحصًا آخر للمقارنة.','منذ','لا توجد إشعارات متأخرة في هذه القراءة.','الإرسال خلال ٢٤ ساعة · محاولات فاشلة','القياس غير مكتمل. حدّث حالة الخادم.','الجهاز غير متصل. أعد الفحص بعد الاتصال.','قياسات المضيف غير مكتملة.','بين آخر فحصين','افتح تشخيص السيرفر لمراجعة الأعطال.'],
+      en:['Mark insights','Where is the load?','Any delays?','What changed?','Open Supabase project','Memory used','Disk used','Remaining connections','Check long-lived connections before scaling.','Review disk space and backups before cleanup.','Compare memory with the next reading before acting.','Connection load is below the warning level.','Wait for another reading to compare.','Since','No overdue notifications in this reading.','Failed sends in 24 hours','Reading incomplete. Refresh server status.','Offline. Check again when connected.','Host measurements incomplete.','Last two checks','Open server diagnostics to review failures.'],
+      tr:['Mark özeti','Yük nerede?','Gecikme var mı?','Ne değişti?','Supabase projesini aç','Bellek kullanımı','Disk kullanımı','Kalan bağlantılar','Yükseltmeden önce uzun bağlantıları inceleyin.','Temizlikten önce alanı ve yedekleri inceleyin.','Belleği sonraki ölçümle karşılaştırın.','Bağlantılar uyarı düzeyinin altında.','Karşılaştırma için yeni ölçümü bekleyin.','Başlangıç','Bu ölçümde geciken bildirim yok.','24 saatte başarısız gönderimler','Ölçüm eksik. Durumu yenileyin.','Çevrimdışı. Bağlanınca tekrar deneyin.','Sunucu ölçümleri eksik.','Son iki kontrol','Hatalar için sunucu tanılamasını açın.'],
+      fr:['Analyse de Mark','Quelle charge ?','Des retards ?','Quels écarts ?','Ouvrir le projet Supabase','Mémoire utilisée','Disque utilisé','Connexions restantes','Vérifiez les connexions longues avant de changer de capacité.','Vérifiez le disque et les sauvegardes avant tout nettoyage.','Comparez la mémoire à la prochaine mesure.','Les connexions sont sous le seuil d’alerte.','Attendez la prochaine mesure pour comparer.','Depuis','Aucune notification en retard selon cette mesure.','Envois échoués sur 24 h','Mesure incomplète. Actualisez l’état du serveur.','Hors ligne. Réessayez après la reconnexion.','Mesures de l’hôte incomplètes.','Deux derniers contrôles','Ouvrez le diagnostic pour consulter les échecs.'],
+      ru:['Анализ Марка','Где нагрузка?','Есть задержки?','Что изменилось?','Открыть проект Supabase','Занято памяти','Занято на диске','Осталось подключений','Проверьте длительные подключения перед расширением.','Проверьте место и резервные копии перед очисткой.','Сравните память со следующим замером.','Подключения ниже порога предупреждения.','Дождитесь следующего замера для сравнения.','С','В этом отчёте нет просроченных уведомлений.','Неудачные отправки за 24 ч','Неполные данные. Обновите статус.','Нет сети. Повторите после подключения.','Неполные данные узла.','Две последние проверки','Откройте диагностику для проверки ошибок.']
+    };
+    const words=strings[language]||strings.en;
+    const count=v=>Number.isSafeInteger(v)&&v>=0;
+    const percent=new Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:1});
+    const signed=new Intl.NumberFormat(language,{signDisplay:'exceptZero'});
+    const box=make('details','mc-insight'),summary=make('summary'),headline=make('strong');
+    const body=make('div','mc-insight-body'),stamp=make('time'),questions=make('div','mc-insight-questions');
+    const answer=make('div','mc-insight-answer'),project=make('a','mc-insight-project',words[4]+' ↗');
+    const configured=endpoint==='https://sldthbnigivpsqixccah.supabase.co/functions/v1/wow-cloud';
+    project.href='https://supabase.com/dashboard/project/sldthbnigivpsqixccah';
+    project.rel='noopener noreferrer';project.target='_blank';project.referrerPolicy='no-referrer';
+    project.hidden=true;
+    summary.append(titled('span','',words[0]+' · Supabase','pulse'),headline);
+    questions.setAttribute('role','group');questions.setAttribute('aria-label',words[0]);
+    answer.setAttribute('aria-live','polite');answer.setAttribute('aria-atomic','true');
+    body.append(stamp,questions,answer);if(configured)body.append(project);box.append(summary,body);
+    let active=0,sample=null,previous=null,ageTimer;
+    const buttons=[1,2,3].map((key,i)=>{
+      const b=make('button','',words[key]);b.type='button';
+      b.onclick=()=>{active=i;draw();};
+      questions.append(b);return b;
+    });
+    const headroom=(used,total)=>count(used)&&count(total)&&total>0&&used<=total?used/total:null;
+    function draw(){
+      const now=Date.now(),valid=sample&&navigator.onLine!==false&&current(sample.at,now);
+      const state=report.dataset.state;
+      project.hidden=!valid;questions.hidden=!valid;stamp.hidden=!valid;
+      answer.replaceChildren();delete box.dataset.level;
+      if(!valid){
+        headline.textContent=navigator.onLine===false?words[17]:state==='checking'||state==='idle'?t.checking:
+          state==='staleState'||sample?t.outdated:words[16];
+        stamp.textContent='';stamp.removeAttribute('datetime');return;
+      }
+      const {connections,limit,queue,overdue,failures,pushOff,schedulerOff,stale,review,security,at}=sample;
+      const host=current(sample.hostAt,now)?sample.host:null;
+      const used=v=>count(v?.available)&&count(v.total)?headroom(v.total-v.available,v.total):null;
+      const memory=used(host?.memory),disk=used(host?.disk),load=headroom(connections,limit);
+      const pressure=load>=.85?t.connections+' '+percent.format(load)+' · '+words[8]:
+        disk>=.9?words[6]+' '+percent.format(disk)+' · '+words[9]:
+        memory>=.9?words[5]+' '+percent.format(memory)+' · '+words[10]:'';
+      const delivery=pushOff?t.pushOff:count(overdue)&&overdue>0?t.overdue+' · '+format(overdue)+' — '+t.backlog:
+        schedulerOff?t.schedulerOff:count(stale)&&stale>0?t.staleJobs:'';
+      const problem=security?t.rls:delivery||pressure||(review?words[20]:'');
+      const incomplete=report.hasAttribute('data-incomplete')||load===null||!count(overdue);
+      headline.textContent=problem||(incomplete?words[16]:words[11]);
+      if(problem)box.dataset.level='review';
+      stamp.dateTime=at.toISOString();stamp.textContent=t.updated+' · '+clockFormat.format(at);
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(active===i)));
+      const row=(name,value)=>{
+        const line=make('div');line.append(make('span','',name),make('bdi','',value));answer.append(line);
+      };
+      const info=message=>answer.append(make('p','',message));
+      if(active===0){
+        row(t.connections,load===null?t.unknown:percent.format(load));
+        if(load!==null)row(words[7],format(limit-connections));
+        if(memory!==null)row(words[5],percent.format(memory));
+        if(disk!==null)row(words[6],percent.format(disk));
+        if(memory===null||disk===null)info(words[18]);
+        if(pressure&&problem!==pressure)info(pressure);
+      }else if(active===1){
+        row(t.pending,format(queue));row(t.overdue,format(overdue));row(words[15],format(failures));
+        info(delivery||(overdue===0?words[14]:words[16]));
+      }else if(!previous||!current(previous.at,now)||previous.at>=at){
+        info(words[12]);
+      }else{
+        info(words[19]+' · '+words[13]+' '+clockFormat.format(previous.at));
+        for(const [name,key] of [[t.connections,'connections'],[t.pending,'queue'],[t.overdue,'overdue'],[t.incidents,'incidents']]){
+          row(name,count(sample[key])&&count(previous[key])?signed.format(sample[key]-previous[key]):t.unknown);
+        }
+      }
+    }
+    function update(data){
+      clearTimeout(ageTimer);
+      if(!data||navigator.onLine===false){previous=sample=null;draw();return;}
+      const stamp=parseTime(data.checkedAt);
+      if(sample&&stamp>sample.at)previous=sample;
+      else if(sample&&stamp<sample.at)previous=null;
+      sample={at:stamp,hostAt:parseTime(data.host?.checkedAt),host:data.host,
+        connections:data.database?.clientConnections,limit:data.database?.maxConnections,
+        incidents:data.activeIncidents,queue:data.push?.pending,overdue:count(data.push?.overdue)?data.push.overdue:null,
+        failures:count(data.push?.failed24h)?data.push.failed24h:null,
+        pushOff:data.push?.configured===false,schedulerOff:data.scheduler?.configured===false,stale:data.scheduler?.staleWorkspaces,
+        review:needsReview(data),security:Array.isArray(data.incidents)&&data.incidents.some(i=>i?.active===true&&i.code==='RLS_DISABLED')};
+      if(current(sample.hostAt)&&sample.hostAt<stamp)ageTimer=setTimeout(draw,Math.max(1,sample.hostAt.getTime()+maxAge-Date.now()));
+      draw();
+    }
+    function disconnect(){update(null);}
+    box.ontoggle=()=>{if(box.open)draw();};
+    window.addEventListener('offline',disconnect);
+    draw();
+    return {box,update,dispose(){clearTimeout(ageTimer);window.removeEventListener('offline',disconnect);previous=sample=null;}};
+  }
   function mount({host,state,request,language='ar',endpoint,createCompany,onRefreshAll}){
     if(!host||typeof request!=='function'||host.querySelector('.platform-server-robot'))return;
     const t=copy[language]||copy.ar;
@@ -833,9 +933,11 @@
       automatic=!automatic;reflectAuto();
       if(automatic){nextReading=0;refreshVisible();}
     };
-    if(window.WFAdminControls){
+    const insights=window.WFAdminControls?projectInsights({report,language,t,endpoint,format,clockFormat}):null;
+    if(insights){
       title.append(paused);header.append(strip,detail,feedback);
       readings.querySelector('summary')?.after(auto);
+      report.insertBefore(insights.box,readings);
       report.insertBefore(journal.box,readings);
     }
     const readingListeners=new Set();
@@ -844,6 +946,7 @@
     const count=value=>Number.isSafeInteger(value)&&value>=0;
     function publishReading(reading,data=null){
       latest=data;
+      insights?.update(data);
       for(const [key,row] of signals){
         const value=key==='queue'?data?.push?.pending:reading[key];
         row.available=key==='latency'?quantity(value):count(value);
@@ -912,8 +1015,8 @@
             if(!report.isConnected)return;
             report.setAttribute('data-incomplete','');
             if(!feedback.textContent){feedbackFromCheck=true;feedback.textContent=journalText[10];}
-            publishReading({latency:null,incidents:null,connections:null,checkedAt:null});
             if(['ready','attention','partial'].includes(report.dataset.state))setState('staleState');
+            publishReading({latency:null,incidents:null,connections:null,checkedAt:null});
             showOperations(null,null);
             serverData.prepend(make('p','platform-server-robot-notice',t.outdated));
           };
@@ -1057,6 +1160,7 @@
       readingListeners.add(listener);if(lastReading)listener(lastReading);return ()=>readingListeners.delete(listener);
     },noticePreferences:()=>({provider:alertOptions.provider,billing:alertOptions.billing}),dispose(){
       readingListeners.clear();
+      insights?.dispose();
       stopBriefing?.();
       observer?.disconnect();panelVisibility.disconnect();clearTimeout(ageTimer);clearTimeout(refreshTimer);
       document.removeEventListener('visibilitychange',refreshVisible);

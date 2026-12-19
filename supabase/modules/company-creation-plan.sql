@@ -57,11 +57,12 @@ begin
   if p_workspaces is null or cardinality(p_workspaces)>50 or array_position(p_workspaces,null) is not null then
     raise exception using message='INVALID_REQUEST',errcode='P0001';end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-    'workspaceId',q.id,'planId',q.plan_id,'planName',q.plan_name,'durationDays',q.duration_days,
+    'workspaceId',q.id,'planId',q.plan_id,'planName',q.plan_name,'planPrice',q.plan_price,'planCurrency',q.plan_currency,'durationDays',q.duration_days,
     'subscriptionType',q.subscription_type,'startsAt',q.starts_at,'expiresAt',q.expires_at,'version',q.version,'hasSubscription',q.plan_id is not null)
     order by q.name,q.id),'[]'::jsonb) into result
   from (
     select w.id,w.name,s.plan_id,s.expires_at,s.version,p.name as plan_name,
+      p.price::text as plan_price,p.currency as plan_currency,
       case when s.creation_terms->>'planId'=s.plan_id::text and (s.creation_terms->>'expiresAt')::timestamptz=s.expires_at then s.creation_terms->>'mode' end as subscription_type,
       case when s.creation_terms->>'planId'=s.plan_id::text and (s.creation_terms->>'expiresAt')::timestamptz=s.expires_at then s.creation_terms->>'startsAt' end as starts_at,
       case when s.creation_terms->>'planId'=s.plan_id::text and (s.creation_terms->>'expiresAt')::timestamptz=s.expires_at then (s.creation_terms->>'durationDays')::integer else p.duration_days end as duration_days

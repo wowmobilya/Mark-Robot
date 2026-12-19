@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.69",
-  "versionCode": 70,
-  "sha256": "8a0c8d529821f5c2db1967cd168616aa37188ce41a66a12172ff624d1fb22f62",
-  "size": 98051525,
-  "url": "/business-updates/releases/mark-accounting-70.apk",
+  "versionName": "1.0.70",
+  "versionCode": 71,
+  "sha256": "b1f2e5960ed9bbb258ace4f21a450303384ebfd51f17ebf3a453f68fd6b26db3",
+  "size": 98065145,
+  "url": "/business-updates/releases/mark-accounting-71.apk",
   "channel": "test",
   "notes": {
-    "en": "75 Arabic WOW Robot tools give local estimates. Employee setup on one page and compact dates with swipe or text. Fewer repeated access reads. Fair countdowns with official links.",
-    "ar": "٧٥ أداة تقدير محلية في واو روبوت. إضافة الموظف بصفحة واحدة وتقويم مدمج بالسحب والكتابة، مع تقليل قراءات الصلاحيات المتكررة. عدّادات للمعارض بمصادر رسمية.",
-    "tr": "WOW Robot ile 75 Arapça yerel hesaplama. Tek sayfada çalışan ekleme, kaydırma ve metinle tarih, daha az yinelenen izin okuması. Resmî bağlantılı fuar sayaçları.",
-    "fr": "75 outils d’estimation en arabe, ajout sur une page, dates par glissement ou saisie. Moins de lectures des autorisations. Salons avec décompte et liens officiels.",
-    "ru": "75 инструментов оценки на арабском, сотрудник на одной странице и компактный календарь с вводом. Меньше повторных чтений прав. Выставки с отсчётом и ссылками."
+    "en": "Open an existing DXF on your device and enter actual CNC sheet counts by model. Employee page, fairs, compact dates and 75 Arabic WOW Robot tools.",
+    "ar": "افتح مخطط DXF الجاهز على جهازك وسجّل عدد ألواح CNC الفعلي لكل موديل. صفحة للموظف ومواعيد المعارض وتقويم مدمج و٧٥ أداة عربية.",
+    "tr": "Cihazınızda DXF açın, modele göre gerçek CNC levha sayısını girin. Çalışan sayfası, fuarlar, takvim ve 75 Arapça araç.",
+    "fr": "Ouvrez un DXF sur votre appareil et saisissez le nombre réel de panneaux par modèle. Fiche employé, salons, calendrier et 75 outils en arabe.",
+    "ru": "Просмотр DXF на устройстве и ввод числа листов для каждой модели. Сотрудники, выставки, календарь и 75 инструментов на арабском."
   }
 }
