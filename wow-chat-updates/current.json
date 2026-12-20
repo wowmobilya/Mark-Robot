@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 59,
-  "versionName": "1.0.58",
-  "size": 18866784,
-  "sha256": "2385083737c1d05a2034283d2febe4de898ffb101eb8728a79cdc85320a0bffc",
+  "versionCode": 60,
+  "versionName": "1.0.59",
+  "size": 18879072,
+  "sha256": "40dbe1a72eb3013d51b9db3b70baa01afbfb4238695009cb5381800bcc51940d",
   "notes": {
-    "en": "Tap a chat or clear search filters on the first try. The furniture fair countdown stays in place while you search.",
-    "ar": "افتح المحادثة أو امسح فلاتر البحث من أول لمسة. يبقى عدّاد المعرض ثابتًا أثناء البحث.",
-    "tr": "Sohbeti açmak veya arama filtrelerini temizlemek için bir kez dokunun. Arama sırasında fuar sayacı yerinde kalır.",
-    "fr": "Un seul appui suffit pour ouvrir une discussion ou effacer les filtres. Le compte à rebours du salon reste en place pendant la recherche.",
-    "ru": "Открывайте чат и сбрасывайте фильтры одним нажатием. При поиске таймер выставки остаётся на месте."
+    "en": "Smoother menus and selection feedback. Rapid taps keep their targets in place. Reduced motion is respected.",
+    "ar": "قوائم أكثر سلاسة واستجابة أوضح للاختيار. تبقى أماكن الأزرار ثابتة عند النقر السريع مع مراعاة خيار تقليل الحركة.",
+    "tr": "Menüler ve seçim geri bildirimi daha akıcı. Hızlı dokunuşlarda düğmeler yerinde kalır. Hareket azaltma ayarı korunur.",
+    "fr": "Menus plus fluides et sélection plus visible. Les boutons restent en place pendant les appuis rapides. La réduction des animations est respectée.",
+    "ru": "Меню открываются плавнее, а выбор стал нагляднее. При быстрых нажатиях кнопки остаются на месте. Учитывается настройка уменьшения движения."
   }
 }

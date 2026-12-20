@@ -314,13 +314,16 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']]){
     await brief.waitFor();
     // Issue the session at the test time. Rewinding a live session invalidates it.
     await p.clock.setFixedTime(new Date('2026-12-18T08:25:00Z'));
-    // A guest dashboard doesn't show the three shortcuts that used to paint
-    // over the prayer face. Use an actual owner in this local test workspace.
+    // Use a local owner to show both business shortcuts. Chat has its own app.
     await p.evaluate(()=>WFAccountAccess.service.bootstrapOwner({
       name:'Demo',username:'demo_account',password:'Local-Owner-Test-657'
     }));
     await tools.waitFor();
-    await p.waitForFunction(()=>document.querySelectorAll('#wfHomeQuickTools > button:not([hidden])').length===3);
+    const expected=app==='accounting'?['cashboxes','manufacturing']:['select-invoice-type','cart'];
+    const shown=tools.locator(':scope > button:visible');
+    await shown.nth(1).waitFor();
+    assert.deepEqual(await shown.evaluateAll(items=>items.map(b=>b.dataset.quickRoute)),expected);
+    assert.equal(await tools.locator('#wfMarkChatButton').isVisible(),false);
     await p.context().setOffline(true);
     await p.emulateMedia({reducedMotion:'reduce'});
     const prayer=brief.locator('.wf-smart-page[aria-controls=wfPrayer]');

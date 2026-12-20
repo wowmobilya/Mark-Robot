@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.73",
-  "versionCode": 74,
-  "sha256": "774f5a889d3a51b6b006f176a8e038badec131736024ccb63cbffb6013b63550",
-  "size": 98090097,
-  "url": "/business-updates/releases/mark-accounting-74.apk",
+  "versionName": "1.0.74",
+  "versionCode": 75,
+  "sha256": "1169b1c3a1be3a64f63744cfb783b3686d333615970ff6b91c839894c6175bce",
+  "size": 98089689,
+  "url": "/business-updates/releases/mark-accounting-75.apk",
   "channel": "test",
   "notes": {
-    "en": "Open each company online once after updating. Owners and staff can reopen saved accounts on this device during long outages. Changes sync separately after access is verified.",
-    "ar": "افتح كل شركة مرة بالإنترنت بعد التحديث. يستطيع المالك والموظف إعادة فتح البيانات المحفوظة على هذا الجهاز مهما طال الانقطاع. تتزامن حركات كل شركة تلقائيًا بعد التحقق من الصلاحيات.",
-    "tr": "Güncellemeden sonra her şirketi bir kez çevrimiçi açın. İşletme sahibi ve çalışanlar uzun kesintilerde kayıtlı verileri bu cihazda yeniden açabilir. Yetki kontrolünden sonra her şirket ayrı eşitlenir.",
-    "fr": "Après la mise à jour, ouvrez chaque société une fois en ligne. Propriétaire et employés peuvent rouvrir les données enregistrées sur cet appareil même après une longue coupure. Chaque société se synchronise séparément après vérification des droits.",
-    "ru": "После обновления откройте каждую компанию один раз онлайн. Владелец и сотрудники смогут открывать сохранённые данные даже после долгого отключения. После проверки прав каждая компания синхронизируется отдельно."
+    "en": "Reopen saved companies during long outages. A small status cue shows when entries sync or need review, without shifting the buttons.",
+    "ar": "أعد فتح الشركتين المحفوظتين مهما طال الانقطاع. تتغيّر إشارة المزامنة عند التأكيد أو الحاجة للمراجعة، وتبقى الأزرار ثابتة.",
+    "tr": "Uzun kesintilerde kayıtlı şirketlerinizi yeniden açın. Düğmeler yerinde kalırken simge kayıtların eşitlendiğini veya inceleme gerektiğini gösterir.",
+    "fr": "Rouvrez les sociétés enregistrées même après une longue coupure. Une icône indique si les écritures sont synchronisées ou à vérifier, sans déplacer les boutons.",
+    "ru": "Открывайте сохранённые компании даже после долгого отключения. Значок показывает, что записи синхронизированы или требуют проверки. Кнопки остаются на месте."
   }
 }

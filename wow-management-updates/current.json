@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 29,
-  "versionName": "1.0.28",
-  "sha256": "c53b9c825d9b1261ef6f04bde61ac31b1a8446f4813bb41021d492b869a75590",
+  "versionCode": 30,
+  "versionName": "1.0.29",
+  "sha256": "4ee0f83e9b84a3ab0047fec361b35b9345ee9722b2a6eecec09d09de0f1de4e6",
   "size": 3752379,
   "notes": {
-    "en": "Open Manage companies to create a blank company, change its logo or name, hide it and set employee access and transfer rights.",
-    "ar": "افتح إدارة الشركات لإنشاء شركة فارغة وتعديل اسمها وشعارها وإخفائها، وحدّد لكل موظف صلاحيات الدخول والتسجيل والحوالات.",
-    "tr": "Şirket yönetiminden boş bir şirket oluşturun. Adı, logoyu, görünürlüğü ve çalışanların kayıt ve transfer yetkilerini yönetin.",
-    "fr": "Créez une société vide. Gérez le nom, le logo, la visibilité et les droits de saisie et de transfert de chacun.",
-    "ru": "Создайте пустую компанию. Настройте название, логотип, видимость и права сотрудников на записи и переводы."
+    "en": "Clearer feedback on dashboard actions and menu choices. Effects briefly quiet down when frames are delayed.",
+    "ar": "استجابة أوضح لاختيارات لوحة الإدارة والقوائم، مع تخفيف المؤثرات مؤقتًا عند تأخر العرض.",
+    "tr": "Yönetim panelindeki işlemler ve menü seçimleri daha belirgin. Görüntü gecikince efektler kısa süreliğine azalır.",
+    "fr": "Les actions du tableau de bord et les choix de menu sont plus visibles. Les effets s’allègent en cas de retard d’affichage.",
+    "ru": "Действия на панели управления и выбор в меню стали нагляднее. При задержках отображения эффекты временно упрощаются."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-29.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-30.apk"
 }

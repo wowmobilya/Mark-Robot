@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.67",
-  "versionCode": 68,
-  "sha256": "5a90e46f339448b9457ad9b5a9cdc997a42ec16d9e8bb33fb02aa1d867a6a39b",
-  "size": 98066957,
-  "url": "/business-updates/releases/mark-showroom-68.apk",
+  "versionName": "1.0.68",
+  "versionCode": 69,
+  "sha256": "decb29634c917c64e2c38c77905eb7a0097689eb591f66875ab65374a3130cb9",
+  "size": 98072025,
+  "url": "/business-updates/releases/mark-showroom-69.apk",
   "channel": "test",
   "notes": {
-    "en": "Account changes now keep showroom data and notification history separate from accounts limited to the second company.",
-    "ar": "عزل بيانات المعرض وسجل تنبيهاته عن الحسابات المخصّصة للشركة الثانية عند تبديل الصلاحيات.",
-    "tr": "Yalnızca ikinci şirkete yetkili hesaplar galeri bilgilerine veya bildirim geçmişine erişemez.",
-    "fr": "Les comptes limités à la deuxième société ne voient ni les données ni les alertes du showroom.",
-    "ru": "Данные и уведомления салона скрыты от пользователей с доступом только ко второй компании."
+    "en": "Icons respond to selection. Motion eases off during rapid navigation and when the device is busy.",
+    "ar": "تستجيب الأيقونات للاختيار وتخفّ الحركة عند التنقّل السريع أو انشغال الجهاز.",
+    "tr": "Seçimde simgeler tepki verir. Hızlı gezinirken veya cihaz meşgulken hareketler azalır.",
+    "fr": "Les icônes réagissent à la sélection. Les animations s’allègent en navigation rapide ou lorsque l’appareil est occupé.",
+    "ru": "Значки реагируют на выбор. При быстрой навигации или высокой нагрузке анимаций становится меньше."
   }
 }
