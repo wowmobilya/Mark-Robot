@@ -437,6 +437,12 @@
     return text.toLocaleLowerCase(document.documentElement.lang || 'ar').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
   }
   const nav = document.getElementById('wf-nav-main');
+  // Keep keyboard navigation, category filters and reading order identical.
+  if(window.WFBusinessApp==='accounting'&&nav.dataset.wfDirectory==='true'){
+    const finance=nav.querySelector('.wf-nav-group[data-wf-section="finance"]');
+    const sales=nav.querySelector('.wf-nav-group[data-wf-section="sales"]');
+    if(finance&&sales&&finance.parentElement===sales.parentElement)sales.before(finance);
+  }
   const groups=[...document.querySelectorAll('#wf-nav-main .wf-nav-group')].filter(group=>nav.dataset.wfDirectory!=='true'||group.dataset.wfSection);
   const pager = document.getElementById('wfSidebarPager');
   const previous = document.getElementById('wfSidebarPrev');
@@ -906,6 +912,7 @@
     const termsUsed=query.split(/\s+/);
     const focusedWords=directory&&termsUsed.length>1?termsUsed.filter(word=>!['في','من','عن','الى','the','in','my','de','la','le','les','в'].includes(word)):termsUsed;
     const words=focusedWords.length?focusedWords:termsUsed;
+    const payroll=directory&&window.WFBusinessApp==='accounting'?terms(window.WFBusinessHome?.payrollKeywords||''):'';
     const matches=[];
     for(const item of items){
       const caption=item.children[1]?.textContent.trim()||item.getAttribute('aria-label')||item.textContent.trim();
@@ -917,8 +924,10 @@
         entry={item,caption,section,key,id:item.id,lang:root.lang,name,keywords};searchIndex.set(item,entry);
       }
       if(sectionFilter?.value&&sectionFilter.value!==group?.dataset.wfSection)continue;
-      if(!words.every(word=>entry.keywords.includes(word))||!permitted(item))continue;
-      const score=entry.name===query?5:entry.name.startsWith(query)?4:entry.name.includes(query)?3:words.every(word=>entry.name.includes(word))?2:1;
+      const staff=key==='payroll'&&payroll;
+      if(!words.every(word=>entry.keywords.includes(word)||staff&&staff.includes(word))||!permitted(item))continue;
+      const direct=staff&&query.length>=3&&words.every(word=>staff.includes(word));
+      const score=direct?6:entry.name===query?5:entry.name.startsWith(query)?4:entry.name.includes(query)?3:words.every(word=>entry.name.includes(word))?2:1;
       matches.push({entry,score});
     }
     matches.sort((a,b)=>b.score-a.score);

@@ -43,11 +43,35 @@ for(const [engine,app] of [[chromium,'accounting'],[webkit,'showroom']])test('In
   await card.locator('.wf-business-card-toggle').waitFor();
   assert.equal(await card.evaluate(c=>c.scrollWidth<=c.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1),true);
   const heightBefore=(await card.boundingBox()).height;
-  const toggle=card.locator('.wf-business-card-toggle');
-  await toggle.tap();
-  assert.ok(Math.abs((await card.boundingBox()).height-heightBefore)<1);
-  await page.keyboard.press('Escape');
+  const toggle=card.locator('.wf-business-card-toggle'),tray=card.locator('.inv-card-actions');
+  assert.equal(await toggle.getAttribute('aria-controls'),await tray.getAttribute('id'));
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.ok(await tray.isHidden());
+  await toggle.tap();
+  await tray.waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  assert.ok(await tray.evaluate(el=>!el.hidden&&!el.inert));
+  const label=app+' '+width+'×'+height;
+  const layout=await card.evaluate(c=>{
+    const tray=c.querySelector('.inv-card-actions'),r=tray.getBoundingClientRect(),b=c.getBoundingClientRect();
+    const buttons=[...tray.querySelectorAll('button')].filter(el=>el.getClientRects().length);
+    const clipped=buttons.filter(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.width<43.9||rect.height<43.9||rect.left<r.left-1||rect.right>r.right+1||
+        rect.top<r.top-1||rect.bottom>r.bottom+1||el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1;
+    }).map(el=>el.innerText);
+    return {buttons:buttons.length,clipped,inside:r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1,
+      overflow:[c,tray].some(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1),height:b.height};
+  });
+  assert.ok(layout.buttons>0&&!layout.clipped.length&&layout.inside&&!layout.overflow,label+' '+JSON.stringify(layout));
+  assert.ok(layout.height>heightBefore+1,label+' expanded actions must grow the card');
+  await tray.locator('button:visible:enabled').last().focus();
+  await page.keyboard.press('Escape');
+  await tray.waitFor({state:'hidden'});
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.ok(await tray.evaluate(el=>el.hidden&&el.inert));
+  assert.ok(await toggle.evaluate(el=>document.activeElement===el));
+  assert.ok(Math.abs((await card.boundingBox()).height-heightBefore)<1,label+' collapse restores card height');
  }
  await page.evaluate(()=>{S.payments[0].amount=S.payments[0].amountUSD=10;renderInvList()});
  await card.locator('[onclick^="openPaymentMgmt"]').tap();

@@ -166,7 +166,7 @@
     'global-search':['بحث','Search','Ara','Chercher','Поиск'],
     'select-invoice-type':['فاتورة','Invoice','Fatura','Facture','Счёт'],
     'add-product':['منتج','Product','Ürün','Produit','Товар'],
-    addInvoice:['فاتورة جديدة','New invoice','Yeni fatura','Nouvelle facture','Новый счёт'],
+    addInvoice:['بروفورما جديدة','New proforma','Yeni proforma','Nouvelle pro forma','Новая проформа'],
     addProduct:['إضافة منتج','Add product','Ürün ekle','Ajouter un produit','Добавить товар']
   };
   const can=route=>window.WFBusinessRoutes?.directory(route)&&window.WFAccountAccess?.canRoute(route)===true;
@@ -175,16 +175,25 @@
   function dockFor(sales){
     const add=sales?'select-invoice-type':'add-product';
     const routes=sales?['companies','products',add,'cart','global-search']:['cashboxes','reports',add,'invoices','global-search'];
-    const tools=sales?['select-invoice-type','select-client-type','quick-barcode','calculator','daily-tasks','cart']:
-      ['purchase','operating','piece','advance','custody','boxes','add-product','calculator','finance','payroll'];
-    return {add,routes,tools};
+    const sections=sales?[
+      ['saleActions',['select-client-type','select-invoice-type','quick-barcode','cart']],
+      ['dailyTools',['calculator','daily-tasks']]
+    ]:[
+      ['moneyActions',['purchase','operating','custody','boxes']],
+      ['staffActions',['piece','advance','payroll']],
+      ['dailyTools',['add-product','calculator','finance']]
+    ];
+    const tools=sections.flatMap(([,keys])=>keys);
+    return {add,routes,tools,sections};
   }
   let profile=app||'accounting';
-  let {add,routes,tools}=dockFor(profile==='showroom');
+  let {add,routes,tools,sections}=dockFor(profile==='showroom');
   const tasks={
     custody:['finance','ledger'],purchase:['finance','ledger'],operating:['finance','ledger'],
     piece:['payroll','attendance'],advance:['payroll','attendance']
   };
+  // The account guard checks a page route, while several commands share that page.
+  const toolRoute=key=>tasks[key]?.[0]||(key==='boxes'?'finance':key==='calculator'?'exchange':key);
   Object.assign(copy,{
     quick:['إضافة سريعة','Quick actions','Hızlı işlemler','Actions rapides','Быстрые действия'],
     create:['إضافة','Add','Ekle','Ajouter','Создать'],
@@ -202,6 +211,10 @@
     piece:['إنتاج بالقطعة','Piecework','Parça başı iş','Travail à la pièce','Сдельная работа'],
     advance:['سلفة عامل','Pay advance','Avans','Avance sur salaire','Аванс'],
     finance:['سجل الحركات','Ledger','Hesap hareketleri','Journal','Операции'],
+    saleActions:['العملاء والمبيعات','Customers and sales','Müşteriler ve satış','Clients et ventes','Клиенты и продажи'],
+    moneyActions:['الدفعات والمصروفات','Payments and expenses','Ödemeler ve giderler','Paiements et dépenses','Платежи и расходы'],
+    staffActions:['العمال والرواتب','Staff and payroll','Personel ve bordro','Personnel et paie','Сотрудники и зарплата'],
+    dailyTools:['أدوات اليوم','Daily tools','Günlük araçlar','Outils du jour','Ежедневные задачи'],
     payroll:['كشف الرواتب','Payroll','Bordro','Paie','Зарплата']
   });
   const label=key=>copy[key][['ar','en','tr','fr','ru'].indexOf(root.lang)]||copy[key][1];
@@ -227,12 +240,11 @@
     return paths[key]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+paths[key]+'"/></svg>':window.WFMarkSectionIcons?.svg(key)||'';
   }
   const allowedTool=key=>{
-    if(key==='boxes')return can('finance')&&window.WFModules?.can('finance.view')===true;
-    if(key==='calculator')return can('exchange')&&typeof window.openCurrCalc==='function';
-    const task=tasks[key];
-    if(!task)return can(key);
-    const owner=task[0],registry=window.WFModules;
-    return can(owner)&&registry?.can(owner+'.view')===true&&registry.can(owner+'.edit')===true;
+    const owner=toolRoute(key),registry=window.WFModules;
+    if(!can(owner))return false;
+    if(key==='calculator')return typeof window.openCurrCalc==='function';
+    if(key==='boxes')return registry?.can('finance.view')===true;
+    return !tasks[key]||registry?.can(owner+'.view')===true&&registry.can(owner+'.edit')===true;
   };
   const sheet=document.createElement('dialog'),head=document.createElement('header'),heading=document.createElement('h2');
   const exit=document.createElement('button'),grid=document.createElement('div');
@@ -251,11 +263,11 @@
     }
   });
   grid.addEventListener('click',event=>{
-    const target=event.target.closest('button[data-quick-route]');
+    const target=event.target.closest('button[data-quick-action]');
     if(!sheet.open||!target)return;
-    const key=target.dataset.quickRoute;
+    const key=target.dataset.quickAction;
     // Re-check at activation too. A role or session may change while reading.
-    const ok=available()&&tools.includes(key)&&allowedTool(key);
+    const ok=available()&&tools.includes(key)&&target.dataset.quickRoute===toolRoute(key)&&allowedTool(key);
     dismiss();
     if(!ok)return;
     if(key==='calculator')return window.openCurrCalc('usd-try');
@@ -269,12 +281,24 @@
     const choices=tools.filter(allowedTool);
     if(!choices.length){sync();return;}
     heading.textContent=label('quick');exit.setAttribute('aria-label',label('close'));
-    grid.replaceChildren(...choices.map(key=>{
-      const button=document.createElement('button'),symbol=document.createElement('span');
-      button.type='button';button.dataset.quickRoute=key;symbol.innerHTML=icon(key);
-      button.append(symbol,document.createTextNode(label(names[key]||key)));
-      return button;
-    }));
+    const content=document.createDocumentFragment();
+    for(const [group,keys] of sections){
+      const visible=keys.filter(key=>choices.includes(key));
+      if(!visible.length)continue;
+      const title=document.createElement('h3');
+      title.textContent=label(group);
+      content.append(title);
+      for(const key of visible){
+        const button=document.createElement('button'),symbol=document.createElement('span');
+        button.type='button';button.dataset.quickAction=key;button.dataset.quickRoute=toolRoute(key);
+        symbol.innerHTML=icon(key);symbol.setAttribute('aria-hidden','true');
+        button.append(symbol,document.createTextNode(label(names[key]||key)));
+        if(visible.length%2&&key===visible.at(-1))button.dataset.quickWide='';
+        content.append(button);
+      }
+    }
+    grid.replaceChildren(content);
+    sheet.scrollTop=0;
     sheet.showModal();
     window.WFNavigationMotion?.reveal(sheet);
   }
@@ -344,12 +368,12 @@
     if(workspace&&profile!==workspace){
       if(sheet.open)dismiss();
       profile=workspace;
-      ({add,routes,tools}=dockFor(profile==='showroom'));
+      ({add,routes,tools,sections}=dockFor(profile==='showroom'));
       buttons=routes.map(makeButton);
       dock.replaceChildren(...buttons,jump);
     }
     const ready=available()&&!!workspace;
-    if(sheet.open&&(!ready||[...grid.children].some(b=>!allowedTool(b.dataset.quickRoute))))dismiss();
+    if(sheet.open&&(!ready||[...grid.querySelectorAll('button[data-quick-action]')].some(b=>!allowedTool(b.dataset.quickAction))))dismiss();
     dock.setAttribute('aria-label',label('dock'));
     let count=0;
     for(const button of buttons){

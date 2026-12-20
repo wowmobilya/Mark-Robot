@@ -38,7 +38,7 @@ for(const [engine,app,width] of [[chromium,'showroom',390],[webkit,'accounting',
         {id:'3',name:'أحمد خالد',type:'internal_retail'}
       ];
       S.invoices=[
-        {id:'a',companyId:'1',date:'2026-01-12',grandTotalUSD:2400,depositUSD:1200,depositDate:'2026-01-12',currency:'USD',status:'approved'},
+        {id:'a',companyId:'1',date:'2026-01-12',grandTotalUSD:2400,depositUSD:1100,depositDate:'2026-01-12',currency:'USD',status:'approved'},
         {id:'b',companyId:'2',date:'2026-01-12',grandTotalUSD:340,depositUSD:360,depositDate:'2026-01-12',currency:'USD'},
         {id:'c',companyId:'3',date:'2026-01-12',currency:'USD'}
       ];
@@ -46,40 +46,91 @@ for(const [engine,app,width] of [[chromium,'showroom',390],[webkit,'accounting',
       showPage('companies');
     });
     const cards=p.locator('#coGrid .co-card'),first=cards.first();
-    const toggle=first.locator('.wf-business-card-toggle'), quick=first.locator('.co-card-actions');
+    const toggle=first.locator('.wow-client-quick .wf-business-card-toggle'), quick=first.locator('.co-card-actions');
+    const statement=card=>card.locator('.wow-client-quick .wow-client-statement[data-wf-statement-client]');
+    const settle=()=>first.evaluate(async card=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await Promise.all(card.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
+        .map(a=>a.finished.catch(()=>{})));
+    });
+    const checkOpen=async()=>{
+      await settle();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+      assert.ok(await quick.isVisible());
+      assert.deepEqual(await quick.evaluate(tray=>{
+        const card=tray.closest('.co-card').getBoundingClientRect();
+        return [tray,...tray.querySelectorAll('button,.co-info,.co-fin-row')].filter(el=>{
+          if(!el.getClientRects().length)return false;
+          const b=el.getBoundingClientRect();
+          return b.top<card.top-1||b.bottom>card.bottom+1||b.left<card.left-1||b.right>card.right+1||
+            el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2;
+        }).map(el=>el.className);
+      }),[],'the full action panel fits inside the card without its own scrollbar');
+    };
     const shot=async suffix=>{
       if(process.env.MARK_PREVIEW)await p.screenshot({path:path.join(base,'work','customer-'+suffix+app+'.png'),animations:'disabled'});
     };
     await toggle.waitFor();
+    // WebKit may lay out the button a frame before the card text becomes visible.
+    await p.waitForFunction(()=>!!document.querySelector('#coGrid .co-card')?.innerText.trim());
     assert.equal(await quick.isVisible(),false);
     assert.match(await first.innerText(),/\+90 555 000 0000/);
-    assert.match(await first.innerText(),/\$1,200\.00/);
-    assert.match(await cards.nth(1).innerText(),/\$20\.00/);
+    assert.match(await first.innerText(),/تركيا/);
+    const summary=first.locator('.wow-client-amounts');
+    assert.ok(await summary.getByText('1',{exact:true}).isVisible(),'invoice count is shown separately from amounts');
+    assert.match(await summary.innerText(),/\$1,100\.00/);
+    assert.match(await summary.innerText(),/\$1,300\.00/);
+    assert.match(await cards.nth(1).locator('.wow-client-amounts').innerText(),/\$20\.00/);
     assert.ok(await cards.nth(2).locator('.wow-client-review').isVisible());
     await shot('');
+    // The second client's ID proves the shortcut didn't fall back to the default client.
+    await statement(cards.nth(1)).tap();
+    await p.locator('#wfsaClient').waitFor();
+    assert.equal(await p.locator('#wfsaClient').inputValue(),'2');
+    assert.match(await p.locator('#wfsa .wsa-client').innerText(),/معرض الواحة/);
+    assert.equal(await p.locator('#coGrid .co-card.is-open').count(),0);
+    await p.locator('#wfsa [data-action=close]').tap();
+    await p.locator('#wfsa').waitFor({state:'hidden'});
+    await settle();
     const size=await first.boundingBox();
     await first.locator('.co-name').tap();
-    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-    assert.equal((await first.boundingBox()).height,size.height);
+    await checkOpen();
     assert.equal(await quick.locator('[data-wf-statement-client]:visible').count(),1);
     assert.equal(await quick.locator('button[onclick^="editCo("]:visible,button[onclick^="useCoInInvoice("]:visible,button[onclick^="deleteCo("]:visible').count(),3);
     assert(await first.locator('.wow-face-head button').last().isVisible());
     assert.match(await quick.innerText(),/hello@example\.test/);
     assert.match(await quick.innerText(),/\$2,400\.00/);
     await shot('open-');
+    await first.locator('.wow-face-head button').last().tap();
+    await settle();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.ok(Math.abs((await first.boundingBox()).height-size.height)<=1,'closing restores the original card height');
+    await toggle.tap();
+    await checkOpen();
     await cards.nth(1).locator('.wf-business-card-toggle').tap();
     assert.equal(await quick.isVisible(),false);
     await toggle.press('Enter');
     assert.equal(await p.locator('#coGrid .co-card.is-open').count(),1);
     await p.keyboard.press('Escape');
     assert.ok(await toggle.evaluate(el=>document.activeElement===el));
+    for(const w of [320,768,1440]){
+      await p.setViewportSize({width:w,height:760});
+      await settle();
+      assert.ok((await statement(first).boundingBox()).height>=44);
+      const height=(await first.boundingBox()).height;
+      await toggle.tap();await checkOpen();
+      await p.keyboard.press('Escape');await settle();
+      assert.ok(Math.abs((await first.boundingBox()).height-height)<=1,'restores height at '+w);
+    }
     await p.evaluate(()=>{
       const original=window.WFAccountAccess;
       window.WFAccountAccess={...original,can:key=>key!=='payments.view'&&original.can(key),
         canRoute:route=>route!=='add-company'&&original.canRoute(route)};
       window.dispatchEvent(new Event('wf-account-access-change'));
     });
+    assert.equal(await cards.locator('.wow-client-statement:visible,.wow-client-amounts:visible').count(),0);
     await toggle.tap();
+    assert.equal(await quick.locator('[data-wf-statement-client]:visible').count(),0);
     assert.equal(await quick.locator('[onclick^="editCo("]').isVisible(),false);
     assert.equal(await first.locator('[data-wf-permission="payments.view"]:visible').count(),0);
     await p.evaluate(()=>document.documentElement.dataset.theme='dark');

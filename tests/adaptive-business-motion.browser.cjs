@@ -83,6 +83,22 @@ for(const engine of [chromium,webkit])test('adaptive business motion · '+engine
     assert.equal(await choice.evaluate(b=>document.activeElement===b),true);
     await rest();
 
+    // A new press interrupts feedback before lifting, without changing layout.
+    await page.evaluate(()=>{
+      const b=document.querySelector('#other');
+      b.removeAttribute('aria-pressed');b.setAttribute('aria-current','page');
+    });
+    await page.locator('#other').tap();
+    assert.equal((await take()).at(-1).feedback,true);
+    await page.evaluate(()=>{
+      const b=document.querySelector('#other');
+      b.removeAttribute('aria-current');b.setAttribute('aria-pressed','false');
+      document.querySelector('#choice').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true}));
+    });
+    assert.equal(await page.locator('[data-wf-choice-feedback]').count(),0);
+    await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:17})));
+    await take();await rest();await page.waitForTimeout(185);
+
     // A burst settles the previous glyph without losing any commands.
     const burst=await page.evaluate(()=>{
       const a=document.querySelector('#choice'),b=document.querySelector('#other');

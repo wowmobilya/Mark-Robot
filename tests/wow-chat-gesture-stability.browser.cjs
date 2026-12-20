@@ -169,6 +169,29 @@ if(engine===chromium)for(const lang of ['ar','en'])test('WOW Chat '+lang+' lets 
   assert.equal(retreat.screen,'room');
   assert.ok(Math.abs(retreat.x)>90,'the thread followed the drag before returning');
   assert.equal((await sweep([28,132],'touchCancel')).screen,'room');
+  // While the finger is still down, changing either motion preference must
+  // remove the live drag offset without losing the user's back gesture.
+  for(const source of ['app','system']){
+    await thread.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    await send('touchStart',0);
+    for(const dx of [32,76,116])await send('touchMove',dx);
+    assert.ok(Math.abs(await thread.evaluate(el=>parseFloat(el.style.translate)))>90);
+    if(source==='app')await page.evaluate(()=>document.documentElement.dataset.wfMotion='reduced');
+    else await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>!document.querySelector('.wf-chat-thread')?.style.translate,null,{timeout:1000});
+    await send('touchMove',203);
+    assert.equal(await thread.evaluate(el=>el.style.translate),'',source+' stops an in-progress drag');
+    assert.deepEqual(await header.boundingBox(),fixed);
+    await send(source==='app'?'touchCancel':'touchEnd');
+    if(source==='app'){
+      assert.equal(await page.locator('.wf-chat').getAttribute('data-screen'),'room');
+      await page.evaluate(()=>delete document.documentElement.dataset.wfMotion);
+    }else{
+      await page.locator('.wf-chat[data-screen=rooms]').waitFor();
+      await page.locator('.wf-chat-room').first().tap();
+      await page.locator('[data-msg="64"]').waitFor();
+    }
+  }
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.deepEqual(await sweep([30,110,196,124,129]),{screen:'room',x:0});
   assert.equal((await sweep([30,110,196,124,161])).screen,'rooms');

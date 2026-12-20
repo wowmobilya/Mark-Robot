@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 61,
-  "versionName": "1.0.60",
-  "size": 18883168,
-  "sha256": "ad03efaa17887b1ee16f289de57bb8eb8435559a79db819408e54b1fdfb7ffd5",
+  "versionCode": 62,
+  "versionName": "1.0.61",
+  "size": 18924128,
+  "sha256": "49af5cae13ccf320d9a0a9aea35c19eb2d354c48fc282adb558c5c16d1739a68",
   "notes": {
-    "en": "Menu feedback now follows your input. Internal app actions no longer cause the next tap to lose its animation.",
-    "ar": "تستجيب القوائم للمستك مباشرة، وتبقى حركة الاختيار متاحة بعد التنقّل التلقائي داخل التطبيق.",
-    "tr": "Menüler dokunuşunuza tepki verir. Otomatik geçişler sonraki dokunuşun animasyonunu artık kapatmaz.",
-    "fr": "Les menus répondent au toucher. La navigation automatique ne désactive plus l’animation de votre prochain appui.",
-    "ru": "Меню реагирует на касание. Автоматические переходы больше не отключают анимацию следующего нажатия."
+    "en": "Changing the search clears old contacts immediately, even offline. Reduced motion stops the animation during a back swipe.",
+    "ar": "تختفي نتائج البحث السابقة فور تغيير الاسم حتى عند انقطاع الاتصال. يوقف تقليل الحركة تأثير السحب أثناء الرجوع.",
+    "tr": "Arama değiştiğinde eski kişiler çevrimdışıyken bile hemen temizlenir. Azaltılmış hareket geri kaydırma animasyonunu durdurur.",
+    "fr": "Les anciens contacts disparaissent dès que la recherche change, même hors ligne. La réduction des animations interrompt le mouvement du retour par balayage.",
+    "ru": "При изменении запроса старые результаты сразу исчезают даже без сети. Уменьшение движения останавливает анимацию жеста возврата."
   }
 }

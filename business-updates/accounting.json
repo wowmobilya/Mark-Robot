@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.76",
-  "versionCode": 77,
-  "sha256": "576e12a238eaf3860d1a55624cb6447043c452ef30afda5871e59c74a78d6d8a",
-  "size": 98094001,
-  "url": "/business-updates/releases/mark-accounting-77.apk",
+  "versionName": "1.0.77",
+  "versionCode": 78,
+  "sha256": "07b4f074ef269d714eec29eb8d27d47a82beebd9d29dc9aa6bf460eb6a3dd022",
+  "size": 98118673,
+  "url": "/business-updates/releases/mark-accounting-78.apk",
   "channel": "test",
   "notes": {
-    "en": "Search for a city in your customer record or walk-in invoice. Type a city first to see its country, or select the country to narrow the list.",
-    "ar": "ابحث عن المدينة بأول حرفين في ملف الزبون أو الفاتورة. في فاتورة الزبون العابر اختر المدينة أولًا لتُملأ الدولة، أو حدّد الدولة لحصر النتائج.",
-    "tr": "Müşteri kartında ve faturada ilk iki harfle şehir arayın. Tek seferlik satışta şehir seçince ülke de doldurulur. Önce ülke seçerek listeyi daraltabilirsiniz.",
-    "fr": "Trouvez la ville dès deux lettres dans une fiche client ou une facture. Pour un client de passage, choisir une ville renseigne aussi le pays.",
-    "ru": "Введите две буквы города в карточке клиента или счёте. Для разовой продажи выбор города заполнит страну. Чтобы сузить список, сначала укажите страну."
+    "en": "Open a buyer’s statement from the card. Find employees by name or phone. Tap Actions for attendance and pay, Tools to print. Use the full-screen camera.",
+    "ar": "افتح كشف المشتري من بطاقته وابحث عن الموظف بالاسم أو الهاتف. اضغط «إجراءات» للحضور والراتب، و«أدوات» للطباعة. صوّر بكاميرا بملء الشاشة.",
+    "tr": "Alıcı kartından ekstreyi açın. Personeli ad veya telefonla bulun. Devam ve bordro için İşlemler, yazdırmak için Araçlar. Kamera tam ekran açılır.",
+    "fr": "Ouvrez le relevé depuis la fiche client. Cherchez les salariés par nom ou téléphone. Actions donne accès aux présences et à la paie, Outils à l’impression. Appareil photo plein écran.",
+    "ru": "Выписка открывается из карточки клиента. Поиск сотрудника по имени и телефону. «Действия» для учёта времени и зарплаты, «Инструменты» для печати. Камера на весь экран."
   }
 }

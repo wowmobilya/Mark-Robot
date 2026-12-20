@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 31,
-  "versionName": "1.0.30",
-  "sha256": "921ee4bd55b3cd23a44e16cb49e612d59910754d53e8645bc7a0923b1d98834a",
+  "versionCode": 32,
+  "versionName": "1.0.31",
+  "sha256": "0de4b727ac9fb81e5709143840617accbf75c6d0aa56776d7016e820610d480e",
   "size": 3752379,
   "notes": {
-    "en": "Menu feedback follows your touch or keyboard input. Automatic page actions no longer suppress the next transition.",
-    "ar": "تستجيب القوائم للمس ولوحة المفاتيح، وتحافظ على الانتقال التالي بعد إجراءات الصفحة التلقائية.",
-    "tr": "Menüler dokunma ve klavye girişine tepki verir. Otomatik işlemler artık sonraki geçişi engellemez.",
-    "fr": "Les menus répondent au toucher et au clavier. Les actions automatiques ne désactivent plus la transition suivante.",
-    "ru": "Меню реагирует на касания и клавиши. Автоматические действия больше не отключают следующий переход."
+    "en": "Quick actions now open the permitted advance, piecework, expense and cashbox screens. Employee profiles and salary statements are easier to find.",
+    "ar": "تفتح الاختصارات نماذج السلفة والإنتاج والمصروف والصناديق بحسب الصلاحية. يسهل الوصول إلى ملفات الموظفين وكشوف الرواتب.",
+    "tr": "Yetkinize göre avans, üretim, gider ve kasa ekranlarını kısayollardan açın. Çalışan profillerine ve bordrolara daha kolay ulaşın.",
+    "fr": "Les raccourcis ouvrent avances, production, dépenses et caisses selon vos droits. Retrouvez les fiches du personnel et les bulletins de paie.",
+    "ru": "Быстрые команды открывают авансы, выработку, расходы и кассы согласно правам доступа. Проще найти карточки сотрудников и расчётные листки."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-31.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-32.apk"
 }

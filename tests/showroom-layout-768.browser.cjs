@@ -7,6 +7,9 @@ async function open(browser,width,height=740,lang='ar'){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:width<600,reducedMotion:'reduce',serviceWorkers:'block'});
   page.setDefaultTimeout(18000);
   await seen(page);
+  // Keep the actual quantity field focused for keyboard insertion and selection
+  // instead of opening the separate tablet keyboard overlay.
+  await page.addInitScript(()=>localStorage.setItem('wf_touch_keyboard_mode','device'));
   await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'light':'dark');},lang);
   await page.route('**/*',async r=>{
     const u=new URL(r.request().url());
@@ -84,6 +87,14 @@ for(const engine of [chromium,webkit]) {
       const product=page.locator('#prGrid .pr-card-new').filter({hasText:'TW60048772726473188678BROWN'}).first();
       const details=product.locator('.wf-product-details-toggle');
       const sheet=page.locator('dialog.wow-basket-sheet[open]');
+      const errors=[];
+      page.on('pageerror',err=>errors.push(err.message));
+      await page.evaluate(()=>{
+        window.quantityEvents=[];
+        for(const type of ['click','focusin','close','resize'])window.addEventListener(type,event=>{
+          if(event.isTrusted)window.quantityEvents.push([type,event.target.className||'',innerWidth]);
+        },true);
+      });
       await tap(details);
       assert.equal(await details.getAttribute('aria-expanded'),'true');
       for(const [width,height] of [start,other]) {
@@ -99,10 +110,38 @@ for(const engine of [chromium,webkit]) {
         await shot('quantity');
         await tap(sheet.locator('header button'));
         await sheet.waitFor({state:'detached'});
+        await page.waitForFunction(()=>document.activeElement?.matches('.wow-options'));
       }
       await resize(page,...start);
       await tap(product.locator('.wow-options'));
       await sheet.waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.quantityEvents.filter(([type,key])=>type==='click'&&key==='wow-options').map(e=>e[2])),[start[0],other[0],start[0]]);
+      const qty=sheet.locator('.wow-step input'),submit=sheet.locator('.wow-add-cart');
+      const insert=async text=>{
+        await qty.fill('');
+        await qty.focus();
+        await page.keyboard.insertText(text);
+      };
+      for(const [typed,expected] of [['١٢','12'],['۱۲','12'],['1٢۳','123']]){
+        await insert(typed);
+        assert.equal(await qty.inputValue(),expected,'normalized quantity '+typed);
+        assert.equal(await submit.isEnabled(),true);
+      }
+      await qty.evaluate(el=>el.setSelectionRange(1,2));
+      await page.keyboard.insertText('۴');
+      assert.deepEqual(await qty.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd]),['143',2,2]);
+      for(const invalid of ['1e3','١E۲','1.5','٢٫٥','-2','٠','9007199254740992','9007199254740991']){
+        await insert(invalid);
+        assert.equal(await submit.isDisabled(),true,'invalid, unsafe or excessive total '+invalid);
+        assert.match(await sheet.locator('output').textContent(),/—/);
+        await qty.press('Enter');
+        assert.equal(await sheet.isVisible(),true);
+      }
+      assert.equal(await page.evaluate(()=>QBL_CART.items.length),0);
+      await insert('٢');
+      await qty.press('ArrowDown');
+      assert.equal(await qty.inputValue(),'1');
+      await qty.blur();
       await resize(page,680,320);
       await prices(sheet.locator('fieldset bdi'),3);
       await tap(sheet.locator('fieldset button').nth(1));
@@ -110,6 +149,9 @@ for(const engine of [chromium,webkit]) {
       assert.equal(await sheet.locator('input').inputValue(),'2');
       assert.match(await sheet.locator('output').textContent(),/21,579\.04/);
       await tap(sheet.locator('fieldset button').first());
+      assert.match(await sheet.locator('output').textContent(),/246,913\.56/);
+      await insert('۲');
+      await qty.blur();
       assert.match(await sheet.locator('output').textContent(),/246,913\.56/);
       await shot('landscape');
       const add=sheet.locator('.wow-add-cart');
@@ -125,6 +167,7 @@ for(const engine of [chromium,webkit]) {
       assert.match(await cart.locator('dd.wf-cart-grand-total').textContent(),/246,913\.56/);
       assert.ok(await cart.locator('dl').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'cart summary overflow');
       await shot('cart');
+      assert.deepEqual(errors,[]);
     });
   }
 }

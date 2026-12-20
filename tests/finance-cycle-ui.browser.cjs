@@ -5,6 +5,7 @@ const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 const file=name=>path.resolve(__dirname,'../modules/finance',name);
 const C=require(file('core.js'));
+const {rowAction,tools}=require('./fixtures/payroll-actions.cjs');
 test('cycle dates match the server on both boundaries, year rollover and short months',()=>{
  assert.deepEqual(C.payCycle('2026-12',10),{from:'2026-12-10',to:'2027-01-09'});
  assert.equal(C.cycleMonth('2027-01-09',10),'2026-12');
@@ -54,9 +55,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' payroll from contract
  await p.evaluate(()=>enter('payroll','slips'));
  assert.equal(await p.evaluate(()=>calls.find(c=>c.tab==='slips').period),'2026-12');
  assert.match(await p.locator('.wf-fin-cycle').innerText(),/2026-12-10.*2027-01-09/);
- await p.locator('.wf-fin-row-actions button').nth(1).tap();await submit();
+ await rowAction(p.locator('.wf-fin-row-actions'),'pay');await submit();
  assert.equal(await p.evaluate(()=>writes.at(-1).data.employees[0].cycleDay),10);
- await p.locator('[data-finance-action="piece"]').tap();
+ await tools(p);await p.locator('[data-finance-action="piece"]').tap();
  assert.equal(await input('employee').locator('option').count(),2);
  await input('employee').selectOption({index:1});await input('quantity').fill('٢');
  assert.equal(await input('day').inputValue(),'2027-01-05');await submit();
@@ -68,7 +69,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' payroll from contract
  assert.equal(await p.locator('.wf-fin-day').first().getAttribute('title'),'2026-12-10');
  assert.equal(await p.locator('.wf-fin-day').last().getAttribute('title'),'2027-01-09');
  await p.evaluate(()=>enter('payroll','resources'));
- await p.locator('.wf-fin-row-actions button').first().tap();
+ await rowAction(p.locator('.wf-fin-row-actions').first(),'edit');
  assert.equal(await input('cycleDay').inputValue(),'10');assert(await input('cycleDay').isDisabled());
  await p.keyboard.press('Escape');
  await p.evaluate(()=>enter('finance','boxes'));

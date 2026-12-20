@@ -9,8 +9,24 @@ const C=require('../modules/finance/core.js');
 const payrollTool=(page,key)=>page.locator('#page-payroll .wf-fin-actions').getByRole('button',{
   name:key==='printPDF'?'طباعة أو حفظ PDF':C.t('ar',key),exact:true
 });
+const toolsToggle=page=>page.locator('#page-payroll .wf-fin-actions button[data-fin-tools]');
+const rowToggle=row=>row.locator('.wf-fin-row-actions button[data-fin-actions]');
+async function expand(toggle,act=button=>button.tap()){
+  if(await toggle.getAttribute('aria-expanded')==='false'){
+    await toggle.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await act(toggle);
+  }
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+}
+async function revealRow(row){
+  const cell=row.locator('.wf-fin-row-actions');
+  const buttons=cell.locator('button:not([data-fin-actions])'),count=await buttons.count();
+  if(count>=2)await expand(rowToggle(row));
+  else assert.equal(await rowToggle(row).count(),0,'a single action stays directly available');
+  assert.equal(await cell.locator('button:not([data-fin-actions]):visible').count(),count);
+}
 
-async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
+async function loadPayroll(page,{advanceFixture=false,holdFixture=false,directory=false,layoutLanguage}={}){
   // Real shell, CSS and workspace. Every request stays inside the fixture.
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -24,6 +40,7 @@ async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
     return route.fulfill({path:file}).catch(()=>route.fulfill({status:404,body:''}));
   });
   await seen(page);
+  if(layoutLanguage)await page.addInitScript(lang=>localStorage.setItem('wf_lang',lang),layoutLanguage);
   await page.goto('https://desk.test/accounting/');
   await page.locator('#mkWork').waitFor({timeout:25000});
   await page.locator('#wfStartupCover').waitFor({state:'hidden',timeout:25000});
@@ -34,7 +51,7 @@ async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
     window.WFFinanceEntry={provide(mount){window.mountPayroll=mount;}};
   });
   await page.addScriptTag({path:path.join(root,'modules/finance/workspace.js')});
-  return page.evaluate(async ({advanceFixture,holdFixture})=>{
+  return page.evaluate(async ({advanceFixture,holdFixture,directory,layoutLanguage})=>{
     const employees=[
       ['نور علي','USD','125.75','25.50','100.25'],
       ['نور سعد','TRY','650','610.25','39.75'],
@@ -52,11 +69,16 @@ async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
       employees[4]=['زيد منصور','USD','333.33','10.00','323.33',{frozen:true}];
       employees[6]=['نور محمد','USD','4.75','1.00','3.75'];
     }
+    if(layoutLanguage)employees[0][0]=layoutLanguage==='ar'?'محمد محمود عبد الوهاب علي السعيد العامل في قسم الأثاث':'Alexandra de la Cruz, Furniture Department';
     const boxes=['USD','TRY'].map(currency=>({id:'main:'+currency,currency,system:true,balance:'5000'}));
     const resources=employees.map(([name,currency],i)=>({
       id:'00000000-0000-4000-8000-00000000000'+(i+1),kind:'employee',name,currency,
       box:'main:'+currency,model:'monthly',rate:'50',cycleDay:10,status:'active'
     }));
+    if(directory)for(let i=8;i<=151;i++){
+      resources.push({...resources[0],id:'roster-'+i,name:'سليم '+i,phone:'0535 444 '+String(i).padStart(4,'0')});
+    }
+    if(layoutLanguage)Object.assign(resources[0],{phone:'+90 555 123 45 67',email:'worker.accounts.international.department2027@test.invalid'});
     if(holdFixture){
       const held={heldTotal:'47.90',heldVersion:'00000000-0000-4000-8000-000000000099',heldThrough:'2027-01-02'};
       Object.assign(resources[4],held,{active:false,status:'terminated'});
@@ -76,6 +98,10 @@ async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
     const api={getSession:()=>({role:'owner'}),can:key=>key!==window.denied,request:async(action,data)=>{
       if(action.endsWith('.list')){
         reads.push({...data});
+        if(directory&&data.tab==='resources'){
+          const start=data.offset||0,limit=data.limit||100;
+          return {items:resources.slice(start,start+limit),more:start+limit<resources.length,currencyCodes:['USD','TRY']};
+        }
         return {items:data.tab==='slips'?slips(data):({resources,boxes}[data.tab]||[]),currencyCodes:['USD','TRY']};
       }
       if(action==='finance.attachment'){
@@ -101,9 +127,9 @@ async function loadPayroll(page,{advanceFixture=false,holdFixture=false}={}){
     document.querySelectorAll('.page.active').forEach(el=>el.classList.remove('active'));
     const area=document.querySelector('#page-payroll');
     area.classList.add('active');
-    await mountPayroll({api,container:area.querySelector('.wf-ops-body'),lang:'ar',route:'payroll',params:{tab:'slips'}});
+    await mountPayroll({api,container:area.querySelector('.wf-ops-body'),lang:layoutLanguage||'ar',route:'payroll',params:{tab:'slips'}});
     return resources.map(e=>e.id);
-  },{advanceFixture,holdFixture});
+  },{advanceFixture,holdFixture,directory,layoutLanguage});
 }
 
 for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles, local filters and scoped batch payments',async t=>{
@@ -146,7 +172,11 @@ for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles
     assert.equal(await checks.count(),4,'no checkbox for settled, zero remainder or ineligible slips');
     assert.ok(await selected.isDisabled());
     assert.ok(await all.isEnabled());
-    for(const control of [step(-1),step(1),due,selected,all,search]){
+    const tools=toolsToggle(page);
+    assert.equal(await tools.getAttribute('aria-expanded'),'false');
+    assert.ok(await all.isHidden()&&await selected.isHidden());
+    await expand(tools,act);
+    for(const control of [step(-1),step(1),due,selected,all,search,tools]){
       const box=await control.boundingBox();
       assert.ok(box&&box.width>=44&&box.height>=44&&box.x>=-1&&box.x+box.width<=width+1,
         width+'px control '+control+' '+JSON.stringify(box));
@@ -183,6 +213,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles
       path:path.join(process.env.WOW_PAYROLL_SHOTS,engine.name()+'-payroll-'+width+'.png')
     });
     const dialogWorkers=()=>dialog.locator('select[name^=box_]').evaluateAll(fields=>fields.map(f=>f.name.slice(4)));
+    await expand(tools,act);
     await act(selected);
     await dialog.waitFor();
     assert.deepEqual(await dialogWorkers(),[ids[0],ids[1]]);
@@ -210,6 +241,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' Arabic payroll cycles
     await search.fill('نور');
     assert.ok(await all.isEnabled());
     assert.equal(await page.evaluate(()=>reads.length),callsBefore,'no remote requests during local filtering');
+    await expand(tools,act);
     await act(all);
     await dialog.waitFor();
     assert.deepEqual(await dialogWorkers(),[ids[0],ids[1],ids[6]]);
@@ -260,6 +292,24 @@ for(const engine of [chromium,webkit])test(engine.name()+' RTL payroll selection
   const mark=row.locator('td[data-wage-state=due] > .wf-fin-selection-mark');
   const selected=desk.locator('[data-pay-batch=selected]');
   const tool=key=>payrollTool(page,key);
+  const tools=toolsToggle(page),first=rowToggle(row),next=rowToggle(rows.filter({hasText:'نور سعد'}));
+  async function disclosure(trigger,expanded){
+    assert.equal(await trigger.getAttribute('aria-expanded'),String(expanded));
+    assert.ok(await trigger.evaluate((button,expanded)=>{
+      const ids=(button.getAttribute('aria-controls')||'').split(/\s+/);
+      return ids.length>0&&ids.every(id=>{
+        const el=document.getElementById(id);
+        return el&&el.parentElement===button.parentElement&&el.hidden===!expanded&&Boolean(el.getClientRects().length)===expanded;
+      });
+    },expanded),'controlled actions must belong to this trigger and match its state');
+  }
+  async function escapeFrom(child,trigger){
+    await child.focus();
+    await page.keyboard.press('Escape');
+    await disclosure(trigger,false);
+    assert.ok(await child.isHidden());
+    assert.ok(await trigger.evaluate(el=>document.activeElement===el),'Escape returns focus to the disclosure');
+  }
   const center=control=>control.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   async function state(checked){
     assert.equal(await check.isChecked(),checked);
@@ -300,6 +350,17 @@ for(const engine of [chromium,webkit])test(engine.name()+' RTL payroll selection
     const style=()=>row.evaluate(el=>getComputedStyle(el).backgroundColor);
     const clear=await style();
     await center(desk.locator('.wf-fin-actions'));
+    for(const toggle of [tools,first,next]){
+      await target(toggle,width);
+      await disclosure(toggle,false);
+      assert.match(await toggle.evaluate(el=>el.getAttribute('aria-label')||el.innerText),/[ء-ي]/);
+    }
+    assert.equal(await desk.locator('.wf-fin-actions button:visible').count(),2);
+    assert.ok(await tool('hideAmounts').isVisible()&&await selected.isHidden());
+    assert.ok(await check.isVisible());
+    assert.equal(await row.locator('.wf-fin-row-actions button:visible').count(),1);
+    await shot('collapsed');
+    await expand(tools);
     await shot('tools');
     for(const key of ['refresh','hideAmounts','printPDF','csv']){
       const button=tool(key);
@@ -314,10 +375,21 @@ for(const engine of [chromium,webkit])test(engine.name()+' RTL payroll selection
       assert.ok(await caption.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=11&&el.scrollWidth<=el.clientWidth+1));
       assert.ok(await button.locator('svg[aria-hidden=true]').isVisible(),key+' icon');
     }
+    await revealRow(row);
+    await disclosure(first,true);
+    await disclosure(tools,true);
+    assert.ok(await check.isVisible()&&await selected.isVisible(),'toolbar and row expand independently');
     for(const button of [selected,desk.locator('[data-pay-batch=all]'),row.locator('[data-pay-action=slip]'),row.locator('[data-pay-action=pay]')]){
       await target(button,width);
       assert.ok(await button.locator('svg[aria-hidden=true]').isVisible(),String(button));
     }
+    await expand(next);
+    assert.equal(await first.getAttribute('aria-expanded'),'false');
+    assert.equal(await rows.locator('[data-fin-actions][aria-expanded=true]').count(),1);
+    assert.ok(await row.locator('[data-pay-action=pay]').isHidden());
+    await escapeFrom(rows.filter({hasText:'نور سعد'}).locator('[data-pay-action=slip]'),next);
+    assert.equal(await tools.getAttribute('aria-expanded'),'true');
+    await escapeFrom(tool('refresh'),tools);
     for(const wage of ['due','paid','none']){
       const label=rows.locator('td[data-wage-state='+wage+'] > .wf-fin-wage-label').first();
       assert.match(await label.innerText(),/[ء-ي]/);
@@ -341,8 +413,16 @@ for(const engine of [chromium,webkit])test(engine.name()+' RTL payroll selection
     assert.ok(await check.evaluate(el=>document.activeElement===el));
     await check.tap();
     await state(true);
+    await expand(first);
+    await tools.focus();
+    await page.keyboard.press('Enter');
+    await disclosure(tools,true);
+    await state(true);
     await tool('hideAmounts').tap();
     await tool('showAmounts').waitFor();
+    assert.equal(await tools.getAttribute('aria-expanded'),'false');
+    assert.equal(await first.getAttribute('aria-expanded'),'false');
+    assert.ok(await row.locator('[data-pay-action=pay]').isHidden());
     assert.equal(await check.isChecked(),true);
     assert.ok(await mark.isVisible());
     assert.equal(await desk.locator('.wf-fin-checked bdi').count(),0);
@@ -377,6 +457,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' salary advance from a
       path:path.join(process.env.WOW_PAYROLL_SHOTS,engine.name()+'-advance-'+label+'.png')});
   };
   async function open(name,currency){
+    await revealRow(rows.filter({hasText:name}));
     const button=advance(name);
     await button.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const bounds=await button.boundingBox();
@@ -400,8 +481,9 @@ for(const engine of [chromium,webkit])test(engine.name()+' salary advance from a
     assert.equal(await page.evaluate(()=>writes.length),0);
   }
   for(const name of ['نور عادل','زيد منصور','نور إياد','نور محمد']){
+    await revealRow(rows.filter({hasText:name}));
     const button=advance(name);
-    assert.ok(!await button.isVisible()||await button.isDisabled(),name+' has a locked or ineligible cycle');
+    assert.ok(!await button.count()||await button.isDisabled(),name+' has a locked or ineligible cycle');
   }
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   await open('نور سعد','TRY');
@@ -474,6 +556,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' salary holds from a c
       path:path.join(process.env.WOW_PAYROLL_SHOTS,engine.name()+'-hold-'+label+'.png')});
   };
   async function open(name,mode='hold'){
+    await revealRow(row(name));
     const action=button(name,mode);
     await action.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const size=await action.boundingBox();
@@ -566,6 +649,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' salary holds from a c
   await capture('360-light-days-total');
   const days=await save('payroll.hold',ids[1]);
   assert.deepEqual([days.days,days.dailyRate,days.amount,days.expected,days.currency],['1.25','12.1500','15.19','39.75','TRY']);
+  await revealRow(row(former));
   await button(former,'releaseHold').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await capture('360-light-card');
   await open(former,'releaseHold');
@@ -673,6 +757,8 @@ for(const engine of [chromium,webkit])test(engine.name()+' employee profile keep
     await page.evaluate(()=>window.fakeCamera=true);
     await camera.tap();
     await editor.locator('video').waitFor();
+    const screen=editor.locator('.wf-staff-camera[open]');
+    assert(await screen.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=innerWidth-1&&r.height>=innerHeight-1;}));
     if(process.env.WOW_PAYROLL_SHOTS)await page.screenshot({
       path:path.join(process.env.WOW_PAYROLL_SHOTS,'chromium-employee-camera.png')
     });
@@ -745,5 +831,166 @@ for(const engine of [chromium,webkit])test(engine.name()+' employee profile keep
   assert.equal(await search.inputValue(),'نور');
   assert.equal(await page.locator('[data-due-only]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.wf-fin-body tbody tr').count(),3);
+  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' payroll employee layout, contact direction and touch',async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  for(const lang of ['ar','en']){
+    const page=await browser.newPage({viewport:{width:320,height:780},hasTouch:true,isMobile:true,locale:lang,
+      timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'});
+    page.setDefaultTimeout(6500);
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await loadPayroll(page,{layoutLanguage:lang});
+    const desk=page.locator('#page-payroll .wf-fin').first();
+    const row=desk.locator('tbody tr').first(),profile=desk.locator('.wf-staff-page'),add=desk.locator('.wf-staff-create');
+    async function check(view,expanded=false){
+      for(const width of [320,360,820]){
+        await page.setViewportSize({width,height:780});
+        if(view==='add'){
+          const status=add.locator('[name=status]');
+          assert.equal(await status.evaluate(el=>{
+            el.scrollIntoView({block:'center',behavior:'instant'});
+            const r=el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          }),true,lang+' '+width+' status reachable between sticky bars');
+        }
+        const failures=await desk.evaluate((desk,{view,lang,expanded})=>{
+          const problems=[],bounds=el=>el.getBoundingClientRect();
+          const shown=el=>bounds(el).height>0&&getComputedStyle(el).visibility!=='hidden';
+          const area=view==='list'?desk.querySelector('tbody tr'):desk.querySelector(view==='profile'?'.wf-staff-page':'.wf-staff-create');
+          if(getComputedStyle(area).direction!==(lang==='ar'?'rtl':'ltr'))problems.push('direction');
+          for(const el of [document.documentElement,desk,area])if(el.scrollWidth>el.clientWidth+1)problems.push('overflow '+el.className);
+          const controls=[...area.querySelectorAll('button,input:not([type=checkbox]),select,textarea')].filter(shown);
+          if(view==='list')controls.push(...[...desk.querySelectorAll('.wf-fin-actions button,.wf-fin-tabs button')].filter(shown));
+          for(const [i,el] of controls.entries()){
+            const rect=bounds(el),label=el.dataset.payAction||el.name||el.innerText;
+            if(rect.width<43.9||rect.height<43.9||rect.left< -1||rect.right>innerWidth+1)problems.push('target '+label);
+            if(el.matches('button')&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1))problems.push('cropped '+label);
+            for(const other of controls.slice(i+1)){
+              // Sticky form bars cover scrolling fields transiently. Check each layer separately.
+              if(view==='add'&&el.closest('header,footer')!==other.closest('header,footer'))continue;
+              const b=bounds(other);
+              if(Math.min(rect.bottom,b.bottom)>Math.max(rect.top,b.top)+1&&Math.min(rect.right,b.right)>Math.max(rect.left,b.left)+1)
+                problems.push('overlap '+label+' / '+other.innerText);
+            }
+          }
+          if(view==='list'){
+            for(const text of ['+90 555 123 45 67','worker.accounts.international.department2027@test.invalid']){
+              const value=[...area.querySelectorAll('bdi')].find(e=>e.textContent.trim()===text);
+              if(!value||!shown(value)||getComputedStyle(value).direction!=='ltr')problems.push('contact direction '+text);
+              const cell=value?.closest('td');
+              if(cell&&cell.scrollWidth>cell.clientWidth+1)problems.push('cropped contact '+text);
+            }
+            for(const selector of ['button[data-fin-actions]','button[data-fin-tools]']){
+              const toggle=(selector.includes('tools')?desk:area).querySelector(selector);
+              if(!toggle||!shown(toggle)||toggle.getAttribute('aria-expanded')!==String(expanded))problems.push('disclosure '+selector);
+            }
+            const tools=[...desk.querySelectorAll('.wf-fin-actions button')].filter(shown);
+            if(!tools.some(el=>el.dataset.payAction==='employee')||tools.length!==(expanded?5:2))problems.push('toolbar actions');
+            const actions=[...area.querySelectorAll('.wf-fin-row-actions button:not([data-fin-actions])')].filter(shown).map(bounds);
+            if(actions.length!==(expanded?4:0))problems.push('row actions');
+            if(expanded&&innerWidth<=360&&(actions.length!==4||actions.some(r=>Math.abs(r.width-actions[0].width)>1)||
+              Math.abs(actions[0].top-actions[1].top)>1||actions[2].top<actions[0].bottom-1||
+              Math.abs(actions[2].top-actions[3].top)>1))problems.push('unbalanced row actions');
+          }else if(view==='profile'&&innerWidth<=360){
+            const name=bounds(area.querySelector('h2')),edit=bounds(area.querySelector('[data-pay-action=edit]'));
+            if(name.width<bounds(area).width*.65||Math.min(name.bottom,edit.bottom)>Math.max(name.top,edit.top)+1)problems.push('name squeezed by edit');
+          }
+          return problems;
+        },{view,lang,expanded});
+        assert.deepEqual(failures,[],lang+' '+width+' '+view+' expanded='+expanded+' '+failures.join(', '));
+      }
+      await page.setViewportSize({width:320,height:780});
+    }
+    const employees=desk.locator('.wf-fin-tabs [data-pay-action=resources]');
+    if(lang==='ar')assert.equal((await employees.innerText()).trim(),'الموظفون');
+    await employees.tap();
+    await row.getByText('+90 555 123 45 67',{exact:true}).waitFor();
+    await check('list');
+    await expand(toolsToggle(page));
+    await revealRow(row);
+    await check('list',true);
+    await rowToggle(row).tap();
+    assert.equal(await rowToggle(row).getAttribute('aria-expanded'),'false');
+    assert.ok(await desk.locator('.wf-fin-actions [data-pay-tool=csv]').isVisible());
+    await toolsToggle(page).tap();
+    assert.equal(await toolsToggle(page).getAttribute('aria-expanded'),'false');
+    await row.locator('.wf-staff-link').tap();
+    await profile.waitFor();await check('profile');
+    await profile.locator('[data-pay-action=sectionBack]').tap();
+    const create=desk.locator('.wf-fin-actions [data-pay-action=employee]');
+    if(lang==='ar')assert.equal((await create.innerText()).trim(),'إضافة موظف');
+    await create.tap();
+    await add.waitFor();await check('add');
+    await add.locator('input[name=name]').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await add.locator('input[name=name]').tap();
+    assert.equal(await add.locator('input[name=name]').evaluate(el=>document.activeElement===el),true);
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    assert.deepEqual(await page.evaluate(()=>writes),[]);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' employee directory searches the whole roster, preserves the search and validates camera return',async t=>{
+  const browser=await engine.launch();t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:360,height:790},hasTouch:true,isMobile:true,
+    locale:'ar',serviceWorkers:'block',userAgent:'Mozilla/5.0 (Linux; Android 15) AndroidBusiness/1 BusinessEmployeeCamera/1'});
+  page.setDefaultTimeout(8500);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await loadPayroll(page,{directory:true});
+  const desk=page.locator('#page-payroll .wf-fin'),lookup=desk.locator('.wf-staff-search input');
+  const rows=desk.locator('tbody tr');
+  await desk.locator('.wf-fin-tabs [data-pay-action=resources]').tap();
+  await lookup.waitFor();
+  assert.equal(await rows.count(),48);
+  await desk.locator('.wf-fin-body > button').tap();
+  assert.equal(await rows.count(),96);
+  const count=await page.evaluate(()=>reads.length);
+  await lookup.fill('٠٥٣٥ ٤٤٤ ٠١٥١');
+  assert.equal(await rows.count(),1);
+  assert.match(await rows.first().innerText(),/151/);
+  await rows.first().locator('.wf-staff-link').tap();
+  await desk.locator('.wf-staff-page [data-pay-action=sectionBack]').tap();
+  await lookup.waitFor();
+  assert.equal(await lookup.inputValue(),'٠٥٣٥ ٤٤٤ ٠١٥١');
+  await lookup.fill('سَلِيم 151');
+  assert.equal(await rows.count(),1);
+  assert(await page.evaluate(n=>reads.length<=n+3,count));
+  await desk.locator('.wf-fin-actions [data-pay-action=employee]').tap();
+  const editor=desk.locator('.wf-staff-create');
+  const name=editor.locator('input[name=name]'),camera=editor.locator('[data-pay-action=photoCamera]');
+  const preview=editor.locator('.wf-staff-photo-editor img');
+  await name.fill('تجربة مؤقتة');
+  await page.evaluate(()=>{
+    window.camRequests=[];
+    window.flutter_inappwebview={callHandler:async method=>{camRequests.push(method);return window.allowPhoto===true;}};
+  });
+  await camera.tap();
+  await editor.locator('.wf-staff-photo-editor output:not(:empty)').waitFor();
+  assert.deepEqual(await page.evaluate(()=>camRequests),['businessEmployeeCamera']);
+  await page.evaluate(()=>window.allowPhoto=true);
+  async function pick(){
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),camera.tap()]);
+    assert.equal(await chooser.element().getAttribute('capture'),'environment');
+    assert.equal(await chooser.element().getAttribute('accept'),'image/*');
+    return chooser;
+  }
+  await (await pick()).setFiles([]);
+  assert.equal(await name.inputValue(),'تجربة مؤقتة');
+  assert.equal(await preview.count(),0);
+  const file={name:'test.png',mimeType:'image/png',buffer:Buffer.from(await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]),'base64')};
+  const stale=await pick();
+  await page.evaluate(()=>window.denied='payroll.edit');
+  await stale.setFiles(file);
+  assert.equal(await preview.count(),0);
+  await page.evaluate(()=>window.denied='');
+  await (await pick()).setFiles(file);await preview.waitFor();
+  const prior=await preview.getAttribute('src');
+  await (await pick()).setFiles([]);
+  assert.equal(await preview.getAttribute('src'),prior);
+  assert.equal(await name.inputValue(),'تجربة مؤقتة');
+  assert.deepEqual(await page.evaluate(()=>writes),[]);
   assert.deepEqual(errors,[]);
 });

@@ -680,3 +680,181 @@
   .wf-fin .wf-staff-create .wf-fin-form>footer>.btn{justify-self:end;min-inline-size:260px}
  }
 }
+
+/* Keep the payroll directory, actions and balances readable in the actual
+   content column, even when a persistent navigation rail is open. */
+@media screen {
+ #page-payroll .wf-fin[data-finance-desk=payroll]{
+  container:payroll / inline-size;gap:8px;
+ }
+ #page-payroll .wf-fin[data-finance-desk=payroll] :is(.wf-fin-tabs,.wf-fin-groups,.wf-fin-actions,.wf-staff-page nav){
+  min-inline-size:0;align-items:stretch
+ }
+ #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-tabs{
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;overflow:visible
+ }
+ #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-tabs:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-tabs .btn{min-width:0;white-space:normal;line-height:1.45}
+ #page-payroll .wf-staff-search{position:relative;display:grid;align-items:center;min-width:0}
+ #page-payroll .wf-staff-search svg{position:absolute;inset-inline-start:15px;z-index:1;color:var(--wow-muted);width:19px;height:19px;pointer-events:none}
+ html body #mainContent #page-payroll .wf-staff-search input.fc[type=search]{
+  width:100%;min-width:0;min-height:48px;border-radius:24px!important;padding-inline:44px 12px!important;font:inherit;
+  color:var(--wow-text);background:var(--card);border:1px solid var(--wow-edge);text-align:start
+ }
+ #page-payroll .wf-fin[data-finance-desk=payroll][data-finance-tab=resources] .wf-fin-body .wf-fin-table{
+  & td[data-contact][data-empty]{display:none}
+  & td[data-contact]{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+  & td[data-contact]::before{flex:none}
+  & td[data-contact] bdi{min-inline-size:0;text-align:end;overflow-wrap:anywhere;line-height:1.55;font-weight:550;font-size:.93em;font-variant-numeric:tabular-nums}
+  & td[data-contact=phone] bdi{word-spacing:.08em}
+  & td[data-contact=email]{flex-wrap:wrap;row-gap:2px}
+  & td[data-contact=email] bdi{margin-inline-end:auto}
+  & .wf-fin-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:7px}
+  & .wf-fin-row-actions .btn[data-pay-action]{width:100%;min-inline-size:0;min-height:46px;flex-direction:row;flex-wrap:wrap;font-size:13px;padding:7px 4px;gap:6px}
+  & .wf-fin-row-actions .btn:last-child:nth-child(odd){grid-column:1/-1}
+  & .wf-fin-row-actions:empty{display:none}
+ }
+ #page-payroll .wf-fin[data-finance-desk] .wf-fin-body td:has(.wf-staff-link){align-content:center}
+ #page-payroll .wf-staff-link bdi{min-inline-size:0;overflow-wrap:anywhere;line-height:1.55}
+ #page-payroll .wf-pay-totals{width:100%;min-width:0;border:1px solid var(--wow-edge);background:var(--card);border-radius:17px}
+ #page-payroll .wf-pay-totals summary{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-height:48px;padding:7px 11px;cursor:pointer;color:var(--wow-text);font-weight:650;font-size:.9rem}
+ #page-payroll .wf-pay-totals summary::-webkit-details-marker{display:none}
+ #page-payroll .wf-pay-totals summary::after{content:"";margin-inline-start:auto;inline-size:8px;block-size:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+ #page-payroll .wf-pay-totals[open] summary::after{transform:translateY(2px) rotate(225deg)}
+ #page-payroll .wf-pay-totals bdi{padding:4px 8px;border-radius:10px;background:var(--wow-soft);font-size:.86rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ #page-payroll .wf-pay-totals>div{padding:8px;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
+ #page-payroll .wf-pay-totals>div>span{display:grid;gap:4px;background:var(--wow-soft);border-radius:13px;padding:9px;overflow-wrap:anywhere}
+ #page-payroll .wf-pay-totals small{color:var(--wow-muted)}
+ #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-actions{gap:6px}
+ #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-actions>.btn[data-pay-tool]{min-width:0;min-height:46px}
+ #page-payroll .wf-fin-calendar b{min-width:0;overflow-wrap:anywhere}
+ @container payroll (max-width:600px) {
+  #page-payroll .wf-staff-wide{display:none}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-tabs:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-tabs:not(:has(>:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] :is(.wf-fin-tabs,.wf-fin-groups) .btn{
+   min-width:0!important;width:100%;height:auto;padding:5px 3px!important;white-space:normal!important;line-height:1.45!important;gap:3px!important
+  }
+  #page-payroll .wf-fin[data-finance-desk=payroll]:is([data-finance-tab=resources],[data-finance-tab=slips],[data-finance-tab=attendance]) .wf-fin-actions{
+   display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;
+   &>.wf-fin-quick{grid-column:1/-1;grid-auto-flow:column;grid-template-columns:none}
+   &>.wf-fin-quick:has(+[data-sections-open]){grid-column:span 8;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+   &>.btn{grid-column:span 6}
+   &>.wf-fin-quick+[data-sections-open]{grid-column:span 4}
+   &>.btn[data-pay-tool]{grid-column:span 3}
+   &:not(:has([data-pay-tool]~[data-pay-tool]~[data-pay-tool]~[data-pay-tool]))>.btn[data-pay-tool]{grid-column:span 4}
+   &:not(:has([data-pay-tool]~[data-pay-tool]~[data-pay-tool]))>.btn[data-pay-tool]{grid-column:span 6}
+   &:not(:has([data-pay-tool]~[data-pay-tool]))>.btn[data-pay-tool]{grid-column:1/-1}
+   &>.btn[data-pay-action=employee]:not(:has(+[data-sections-open])){grid-column:1/-1}
+  }
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-actions :is(.wf-fin-quick .btn,.btn[data-sections-open]){
+   font-size:13px!important;gap:4px!important;line-height:1.4!important;padding:6px 2px!important;min-height:46px;justify-content:center;flex-direction:column;white-space:normal!important
+  }
+  #page-payroll .wf-fin-actions .wf-fin-quick .btn svg{padding:0;background:none;border-radius:0}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-actions>.btn:is([data-pay-batch],[data-pay-action=attendance],[data-pay-action=bulk]){
+   flex:1 1 40%!important;min-width:0!important;font-size:13px!important;line-height:1.45!important;padding:6px!important;white-space:normal!important;min-height:46px;height:auto
+  }
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll][data-finance-tab=resources] .wf-fin-actions>.btn[data-pay-action=employee]{flex:1 1 45%!important}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk=payroll] .wf-fin-actions>.btn[data-pay-tool]{flex:1 1 21%!important;min-width:44px!important;max-width:100%;padding:5px 2px!important;min-height:48px}
+  #page-payroll .wf-fin[data-finance-desk] .wf-fin-cycle{padding:7px;gap:7px}
+  #page-payroll .wf-fin-pay-search{flex-wrap:nowrap}
+  html body #mainContent #page-payroll .wf-fin[data-finance-desk] .wf-fin-pay-search .btn[data-due-only]{flex:0 1 auto!important;min-width:44px;max-width:46%!important}
+  #page-payroll .wf-fin[data-finance-desk] .wf-fin-cycle>.btn[data-pay-action=cycleToday]{flex:0 0 44px;min-width:44px;padding:0!important}
+  #page-payroll .wf-fin[data-finance-desk] .wf-fin-cycle-steps{flex:1 1 172px;gap:2px}
+  #page-payroll .wf-fin[data-finance-desk] .wf-fin-cycle-steps bdi{line-height:1.45}
+  #page-payroll .wf-staff-page{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;padding:12px}
+  #page-payroll .wf-staff-page>:is(.wf-staff-face,.wf-staff-link){justify-self:center}
+  #page-payroll .wf-staff-page>div{grid-area:2/1/3/-1;text-align:center}
+  #page-payroll .wf-staff-page>[data-pay-action=edit]{grid-area:1/3;padding:0!important;width:44px;height:44px}
+  #page-payroll .wf-staff-page>nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #page-payroll .wf-staff-page .wf-staff-face{height:56px;font-size:23px}
+ }
+}
+
+@media screen {
+ #page-payroll .wf-fin-table td[data-staff-state]{justify-items:start}
+ #page-payroll .wf-fin-table td[data-staff-state] bdi{border-radius:22px;padding:4px 11px;font-size:.89rem;background:var(--wow-soft);color:var(--wow-text)}
+ #page-payroll .wf-fin-table td[data-staff-state=active] bdi{background:color-mix(in srgb,#1fab82 15%,var(--card))}
+ #page-payroll .wf-staff-meta{color:var(--wow-muted);padding-inline-start:54px;font-size:.87rem}
+ #page-payroll .wf-staff-camera[open]{
+  position:fixed!important;inset:0!important;box-sizing:border-box;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  display:grid!important;grid-template-rows:minmax(0,1fr) auto;gap:0;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:#10181d;color:white;overflow:hidden;overscroll-behavior:contain
+ }
+ #page-payroll .wf-staff-camera::backdrop{background:#10181d}
+ #page-payroll .wf-staff-camera video:not([hidden]){display:block;object-fit:contain;width:100%;height:100%;min-height:0;max-block-size:none;border-radius:0}
+ #page-payroll .wf-staff-camera>div{display:flex;grid-row:2;padding:12px 18px max(14px,env(safe-area-inset-bottom));gap:12px;align-items:center;justify-content:center}
+ #page-payroll .wf-staff-camera>div .btn{min-height:54px;border-radius:30px;max-width:240px;display:inline-flex;align-items:center;gap:7px}
+ #page-payroll .wf-staff-camera>div .btn-p{background:white;color:#152b40}
+ #page-payroll .wf-staff-camera>div .wf-fin-secondary{background:#263540;color:white;border:1px solid #566b79}
+ #page-payroll .wf-fin-day{display:grid;place-items:center;align-content:center;min-width:0;gap:2px;line-height:1.3}
+ #page-payroll .wf-fin-day small,#page-payroll .wf-shift-label{font-size:.75em}
+ @container payroll (max-width:480px){
+  #page-payroll .wf-fin-calendar{gap:3px}
+  #page-payroll .wf-fin-day{padding-inline:0}
+  #page-payroll .wf-shift-label{overflow-wrap:normal;font-size:10px;overflow-wrap:anywhere}
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-wf-motion=reduced]) #page-payroll .wf-fin .wf-pay-totals[open]>div,
+ html:not([data-wf-motion=reduced]) #page-payroll .wf-fin tr[data-fin-expanded]>td[data-fin-extra]{
+  animation:wf-pay-detail-in 145ms cubic-bezier(.2,.65,.25,1)
+ }
+ html:not([data-wf-motion=reduced]) #page-payroll .wf-fin :is(.wf-staff-link,.wf-fin-table .btn,.wf-fin-tabs button,.wf-staff-photo-editor button,.wf-pay-totals summary)>:is(svg,.wf-staff-face,bdi){
+  transition:scale .14s ease-out,background-color .14s ease-out
+ }
+ html:not([data-wf-motion=reduced]) #page-payroll .wf-fin :is(.wf-staff-link,.wf-fin-table .btn,.wf-fin-tabs button,.wf-staff-photo-editor button,.wf-pay-totals summary):active>:is(svg,.wf-staff-face,bdi){scale:.92}
+ @keyframes wf-pay-detail-in{from{opacity:.55;translate:0 -3px}to{opacity:1;translate:0 0}}
+}
+
+/* In-place payroll commands, shared across employee cards, payslips and timekeeping. */
+@media screen{
+ #mainContent #page-payroll .wf-fin[data-finance-desk] [data-fin-tray]{
+  &>[data-fin-option][hidden]{display:none!important}
+  &>.wf-fin-toggle.btn{
+   display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;min-width:0;
+   padding:7px 10px;border:1px solid var(--wow-edge);border-radius:15px;
+   font:inherit;font-weight:650;font-size:14px;line-height:1.4;color:var(--wow-text);background:var(--wow-soft);
+   scroll-margin-block:90px 16px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation
+  }
+  &>.wf-fin-toggle>svg{width:19px;height:19px;flex:none;padding:0;color:var(--wow-accent,currentColor);background:none}
+  &>.wf-fin-toggle>svg:last-child{width:16px;height:16px}
+  &>.wf-fin-toggle[aria-expanded=true]{color:var(--wow-accent,var(--wow-text));background:var(--card);border-color:currentColor}
+  &>.wf-fin-toggle[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+  &>.wf-fin-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ }
+ @container payroll (max-width:840px){
+  #mainContent #page-payroll .wf-fin[data-finance-desk] [data-fin-tray=row]{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:stretch;
+   &>.wf-fin-toggle{grid-column:1/-1;width:100%}
+   &>.wf-fin-toggle>svg:last-child{margin-inline-start:auto}
+   &>input.wf-fin-pay-check{grid-area:1/1;justify-self:start}
+   &>input+.wf-fin-toggle{grid-row:1;margin-inline-start:52px;width:auto}
+   &>[data-fin-option].btn{grid-area:auto;margin:0;min-width:0;width:100%;height:auto;line-height:1.45;white-space:normal;flex-wrap:wrap;flex-direction:row}
+   &>[data-fin-option].btn:last-child:nth-child(even):not(input~*),
+   &>input~[data-fin-option].btn:last-child:nth-child(odd){grid-column:1/-1}
+  }
+  #mainContent #page-payroll .wf-fin[data-finance-desk] [data-fin-tray=tools]{
+   display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;
+   &>.btn{grid-column:span 6;min-width:0;height:auto;white-space:normal;line-height:1.45;justify-content:center}
+   &>.wf-fin-toggle:first-child{grid-column:1/-1}
+   &>.btn[data-fin-pinned][data-pay-tool]{flex-direction:row;grid-column:span 5}
+   &>.btn[data-pay-tool]+.wf-fin-toggle{grid-column:span 7}
+   &>.btn[data-pay-action=attendance]{grid-column:span 5}
+   &>.btn[data-pay-action=attendance]+.btn[data-pay-tool]{grid-column:span 3;flex-direction:column}
+   &>.btn[data-pay-action=attendance]~.wf-fin-toggle{grid-column:span 4;gap:3px;padding-inline:3px}
+   &>.btn[data-pay-action=attendance]~.wf-fin-toggle>svg:first-child{display:none}
+   &>.btn[data-pay-tool][data-fin-option]{grid-column:span 4}
+   &:not(:has([data-fin-option][data-pay-tool]~[data-pay-tool]~[data-pay-tool]))>.btn[data-pay-tool][data-fin-option]{grid-column:span 6}
+   &:not(:has([data-fin-option][data-pay-tool]~[data-pay-tool]))>.btn[data-pay-tool][data-fin-option]{grid-column:1/-1}
+   &>.wf-fin-quick{grid-column:1/-1;grid-auto-flow:column;grid-template-columns:none}
+   &>.wf-fin-quick:has(+[data-sections-open]){grid-column:span 8;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+   &>.wf-fin-quick+[data-sections-open]{grid-column:span 4}
+   &>.btn[data-pay-action=bulk]{grid-column:1/-1}
+  }
+ }
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) #page-payroll .wf-fin-toggle>svg:last-child{transition:transform .16s ease-out}
+ html:not([data-wf-motion=reduced]) #page-payroll [data-fin-tray]>[data-fin-option]:not([hidden]){animation:wf-pay-detail-in .14s ease-out}
+}

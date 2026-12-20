@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- InAppWebView creates the temporary photo in getExternalFilesDir(null).
+         Share individual content URIs within the app's files only. -->
+    <external-files-path name="camera" path="." />
+</paths>

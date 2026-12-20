@@ -16,6 +16,7 @@ part 'src/resume_guard.dart';
 part 'src/alerts.dart';
 part 'src/document_share.dart';
 part 'src/history_sheet.dart';
+part 'src/employee_camera.dart';
 
 const site = 'markrobot.wowfurniture.com.tr';
 
@@ -457,6 +458,11 @@ class _BusinessPageState extends State<BusinessPage>
     );
     if (widget.app == MarkApp.accounting) {
       c.addJavaScriptHandler(
+        handlerName: 'businessEmployeeCamera',
+        callback: (JavaScriptHandlerFunctionData data) =>
+            _employeeCamera(c, data),
+      );
+      c.addJavaScriptHandler(
         handlerName: 'businessPrint',
         callback: (JavaScriptHandlerFunctionData data) async {
           final route = financePrintRoute(
@@ -677,7 +683,15 @@ class _BusinessPageState extends State<BusinessPage>
           }
           // launch.js replaces the initial document; its listeners do not
           // survive document.open(). Bind only to the verified, ready shell.
-          if (Platform.isAndroid) unawaited(evaluate(_locationGuard + _shareGuard));
+          if (Platform.isAndroid) {
+            unawaited(
+              evaluate(
+                _locationGuard +
+                    _shareGuard +
+                    (widget.app == MarkApp.accounting ? _employeeCameraGuard : ''),
+              ),
+            );
+          }
         } else {
           if (_quickProbesLeft > 0) _quickProbesLeft--;
           final recheck = _recheckDocument == id;
@@ -751,6 +765,57 @@ class _BusinessPageState extends State<BusinessPage>
   }
 
   bool _locating = false, _scanning = false;
+
+  Future<bool> _employeeCamera(
+    InAppWebViewController controller,
+    JavaScriptHandlerFunctionData data,
+  ) async {
+    if (_scanning || _locating) return false;
+    final page = document;
+    bool active() =>
+        foreground &&
+        !loading &&
+        !failed &&
+        !_recovering &&
+        !updating &&
+        !deciding &&
+        web == controller &&
+        page == document;
+    _scanning = true;
+    try {
+      return await prepareEmployeeCamera(
+        widget.app,
+        mainFrame: data.isMainFrame,
+        origin: data.origin,
+        request: data.requestUrl,
+        args: data.args,
+        validTap: (finish) async =>
+            active() &&
+            await evaluate('window.__wowEmployeeCameraTap?.($finish)') ==
+                true &&
+            active(),
+        resume: () async {
+          await _awaitPermissionResume();
+          // Returning from Android's dialog can trigger account revalidation.
+          // Wait for that check before consuming the original button tap.
+          if (active() &&
+              await evaluate('window.WFAccountAccess?.isRevalidating?.()') ==
+                  true &&
+              active()) {
+            await controller
+                .callAsyncJavaScript(
+                  functionBody:
+                      'await window.WFAccountAccess?.whenRevalidated?.();',
+                )
+                .timeout(const Duration(seconds: 3));
+          }
+        },
+      );
+    } finally {
+      _scanning = false;
+    }
+  }
+
   Future<GeolocationPermissionShowPromptResponse> locationPermission(
     InAppWebViewController controller,
     String origin,
@@ -1018,6 +1083,7 @@ class _BusinessPageState extends State<BusinessPage>
                         useShouldOverrideUrlLoading: true,
                         applicationNameForUserAgent: Platform.isAndroid
                             ? 'MarkBusiness/1.1 AndroidBusiness/1 BusinessShare/1'
+                                  '${widget.app == MarkApp.accounting ? ' BusinessEmployeeCamera/1' : ''}'
                             : 'MarkBusiness/1.1',
                         useOnDownloadStart: true,
                         useOnRenderProcessGone: true,

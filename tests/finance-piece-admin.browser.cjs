@@ -72,7 +72,12 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  const dlg=p.locator('.wf-fin-dialog,.wf-fin-production:not(:has(~ dialog[open]))'),actions=p.locator('.wf-fin-row-actions'),submit=dlg.locator('[type=submit]');
  const field=key=>dlg.locator('[name="'+key+'"]');
  const account=field('rewardAccountId'),section=field('selfPiecework'),price=field('rate');
- const edit=async (n=0)=>{await actions.nth(n).locator('button').first().tap();await dlg.waitFor();};
+ const {rowAction,tools}=require('./fixtures/payroll-actions.cjs');
+ const edit=async (n=0)=>{
+  const row=actions.nth(n);
+  await rowAction(row,await row.locator('[data-pay-action=workerReview]').count()?'workerReview':'edit');
+  await dlg.waitFor();
+ };
  const send=async()=>{const expanded=await settingsPage.isVisible();await submit.tap();await submit.waitFor({state:'hidden'});if(expanded)await list.waitFor();return p.evaluate(()=>writes.at(-1));};
  const snap=async(name,el=dlg)=>{
   if(!process.env.PIECE_PREVIEW)return;
@@ -110,10 +115,11 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  await edit(1);await section.selectOption('');const off=(await send()).data.profile;
  assert.equal(off.selfPiecework,null);assert.equal(off.rewardAccountId,uuid(7));
  const sections=p.locator('[data-sections-open]');
- const openList=async()=>{if(!await p.locator('.wf-fin[data-production]').count())await sections.tap();await list.waitFor();};
+ const showSections=async()=>{await tools(p);await sections.waitFor();};
+ const openList=async()=>{if(!await p.locator('.wf-fin[data-production]').count()){await showSections();await sections.tap();}await list.waitFor();};
  const card=id=>dlg.locator('[data-section="'+id+'"]');
  const remove=async id=>{await openList();await card(id).locator('.wf-fin-section-actions button').last().tap();};
- await sections.tap();assert.equal(await dlg.locator('[data-section]').count(),3);
+ await openList();assert.equal(await dlg.locator('[data-section]').count(),3);
  assert.equal(await list.locator('header [data-production-back] svg,.wf-fin-section-search svg').count(),2);
  assert.equal(await card('custom').locator('.wf-fin-initial[aria-hidden=true]').count(),3);
  const accountsButton=list.locator('[data-team-accounts]');
@@ -157,7 +163,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  assert.equal(await p.locator('dialog[open]').count(),0);
  await p.goBack();await list.waitFor();assert.equal(await search.inputValue(),'cnc');
  await p.goForward();await settingsPage.waitFor();await p.keyboard.press('Escape');await list.waitFor();
- await list.locator('[data-production-back]').tap();await sections.waitFor();assert(!(await page.isVisible()));
+ await list.locator('[data-production-back]').tap();await showSections();assert(!(await page.isVisible()));
  await p.evaluate(()=>{document.documentElement.dataset.markApp='mark';});
  await openList();await search.fill('فادي');await accountsButton.tap();await checkLedger('mark');
  await p.evaluate(()=>{window.handle.dispose();document.documentElement.dataset.markApp='accounting';window.WFTeamLedger=window.originalLedger;});
@@ -185,7 +191,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  await enter();
  await openList();assert(await p.locator('#page-payroll > header').isHidden());
  assert(await p.evaluate(()=>!document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))));
- await sections.waitFor();assert(await p.locator('#page-payroll > header').isVisible());
+ await showSections();assert(await p.locator('#page-payroll > header').isVisible());
  await openList();
  assert.equal(await dlg.locator('.wf-fin-sections').evaluate(el=>getComputedStyle(el).display),'grid');
  await layout();await snap('sections');
@@ -231,7 +237,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  assert(!Object.hasOwn(team.data.fields,'teamLeaderId'));
  await configureTeam();await lead.selectOption('');await field('model').selectOption('required');
  const individual=(await send()).data;assert.equal(individual.teamLeaderId,null);assert.equal(individual.fields.model,'required');
- await list.locator('[data-production-back]').tap();await sections.waitFor();
+ await list.locator('[data-production-back]').tap();await showSections();
  await edit(3);assert(await section.isDisabled());assert(await account.isDisabled());
  assert(await field('start').evaluate(el=>{el.value='2099-01-01';return el.max&&el.max<el.value;}));
  const beforeStart=await p.evaluate(()=>writes.length);await submit.tap();
@@ -268,7 +274,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  assert.equal(await dlg.locator('[data-materials-used]').count(),0);
  assert.equal(await dlg.locator('.wf-fin-hint bdi[dir=ltr]').textContent(),'3 × 5.25 = 15.75 USD');
  await snap('review');await p.keyboard.press('Escape');
- await actions.first().locator('button').nth(1).tap();
+ await rowAction(actions.first(),'edit');
  assert(await field('kind').isDisabled());assert(await field('unit').evaluate(el=>el.readOnly));assert.equal(await field('unit').inputValue(),'5.25');
  await field('quantity').fill('1.5');assert.equal(await field('quantity').evaluate(el=>el.validity.valid),false);
  await field('quantity').fill('4');const saved=await send();
@@ -280,7 +286,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  assert.equal(await records.locator('strong.wf-fin-team-entry').count(),1);
  await records.nth(1).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  await snap('team-entry',records.nth(1));
- await p.locator('[data-finance-action=piece]').tap();
+ await tools(p);await p.locator('[data-finance-action=piece]').tap();
  for(const id of [uuid(4),uuid(18)]){
   await field('employee').selectOption(id);assert(await submit.isDisabled());assert.match(await dlg.innerText(),/يسجل رئيس الفريق/);
   assert(await field('kind').locator('option[value=piece]').isDisabled());
@@ -289,7 +295,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  assert(await field('kind').locator('option[value=piece]').isDisabled());
  await field('employee').selectOption(uuid(2));assert(!(await field('kind').locator('option[value=piece]').isDisabled()));
  await p.keyboard.press('Escape');
- await actions.nth(1).locator('button').nth(1).tap();assert(!(await submit.isDisabled()));await p.keyboard.press('Escape');
+ await rowAction(actions.nth(1),'edit');assert(!(await submit.isDisabled()));await p.keyboard.press('Escape');
  const paintRow=records.nth(2),actual='[data-materials-used]',weights='[data-material-weight]';
  assert.match(await paintRow.innerText(),/خزانة 808/);assert.match(await paintRow.innerText(),/مواد الموديل المقترحة/);
  assert.match(await paintRow.innerText(),/عدد القطع/);assert.match(await paintRow.innerText(),/ورنيش مقترح/);
@@ -310,7 +316,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
  for(const key of ['materialsUsed','materials','productId','productVersion','productName'])assert(!Object.hasOwn(updated,key));
  await records.last().locator('summary').tap();await records.last().locator(weights).last().waitFor();
  assert.equal(await records.last().locator(weights).count(),30);
- await actions.last().locator('button').nth(1).tap();await field('quantity').fill('999999');
+ await rowAction(actions.last(),'edit');await field('quantity').fill('999999');
  assert.equal(await preview.locator(weights).count(),30);
  assert.match((await preview.locator(weights).last().innerText()).replace(/,/g,''),/999998999000\.001/);
  await p.keyboard.press('Escape');
@@ -326,7 +332,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' owner-managed piecewo
    await openList();
    await layout();await snap('sections-'+lang+'-'+width);await card('paint').locator('button').first().tap();
    assert.equal(await field('materials').inputValue(),'required');await layout();await snap('fields-'+lang+'-'+width);await p.keyboard.press('Escape');await list.waitFor();
-   await p.keyboard.press('Escape');await sections.waitFor();
+   await p.keyboard.press('Escape');await showSections();
    await enter('owner','attendance',lang);await edit(2);await layout();await snap('paint-'+lang+'-'+width);await p.keyboard.press('Escape');
   }
  }

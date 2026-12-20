@@ -104,7 +104,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
   };
   const operations={
    'finance.boxes':[0,2],'finance.ledger':[0,1,2],'finance.quotes':[0,1],'finance.resources':[0,1],
-   'finance.barcodes':[0],'finance.reports':[0],'payroll.attendance':['الحضور','حضور جماعي'],'payroll.resources':['الموظف'],
+   'finance.barcodes':[0],'finance.reports':[0],'payroll.attendance':['الحضور','حضور جماعي'],'payroll.resources':['إضافة موظف'],
    'metals.holdings':[0,1,2],'metals.quotes':[0,1],'metals.ledger':[0,1]
   };
   let visited=0,opened=0;
@@ -117,6 +117,13 @@ for(const engine of [chromium,webkit])test(engine.name()+' finance touch, deferr
      await p.waitForFunction(name=>document.querySelector('[data-finance-desk]').dataset.financeTab===name,tab);
      visited++;
      for(const action of operations[route+'.'+tab]||[]){
+      if(route==='payroll'&&action==='حضور جماعي'){
+       // Reconnection repaints the toolbar after the previous dialog closes.
+       await p.waitForFunction(()=>calls.filter(key=>key==='attendance').length>=2&&
+        document.querySelector('.wf-fin-body').getAttribute('aria-busy')==='false');
+       assert.equal(await p.locator('[data-fin-tools]').getAttribute('aria-expanded'),'false');
+       await require('./fixtures/payroll-actions.cjs').tools(p);
+      }
       // Production sections open a page and can precede the attendance dialogs.
       const trigger=typeof action==='string'?buttons.and(p.getByRole('button',{name:action,exact:true})):buttons.nth(action);
       await trigger.tap();await dialog.waitFor();

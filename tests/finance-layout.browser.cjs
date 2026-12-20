@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,webkit}=require('playwright');
 const seen=require('./fixtures/seen-shell-prompts.cjs');
+const {tools}=require('./fixtures/payroll-actions.cjs');
 const base=path.resolve(__dirname,'..');
 
 for(const engine of [chromium,webkit])test(engine.name()+' accounting controls remain reachable across screen sizes',async t=>{
@@ -59,11 +60,23 @@ for(const engine of [chromium,webkit])test(engine.name()+' accounting controls r
     for(const [route,tab,actions] of [['finance','ledger',['purchase','operating','custody']],['payroll','slips',['piece','advance']]]){
       await page.evaluate(args=>displayDesk(args),[route,tab]);
       if(tab==='slips'){
+        const menu=page.locator('[data-fin-tools]'),row=page.locator('[data-fin-actions]');
+        assert.equal(await menu.getAttribute('aria-expanded'),'false');
+        assert.equal(await row.getAttribute('aria-expanded'),'false');
+        assert.equal(await page.locator('[data-fin-option]:visible').count(),0);
         const box=await page.locator('.wf-fin-row-actions input').boundingBox();
         assert(box.width>=44&&box.width<=46&&box.height>=44);
+        await tools(page);
+        assert.equal(await row.getAttribute('aria-expanded'),'false');
+        await row.tap();
+        assert.equal(await page.locator('.wf-fin-row-actions [data-pay-action]:visible').count(),2);
+        assert.equal(await menu.getAttribute('aria-expanded'),'true');
+        await row.tap();
+        assert.equal(await page.locator('.wf-fin-row-actions [data-pay-action]:visible').count(),0);
         if(theme==='dark')assert(await page.locator('.wf-fin-summary strong').first().evaluate(e=>getComputedStyle(e).color===getComputedStyle(e).getPropertyValue('--wow-text').trim()||getComputedStyle(e).color===getComputedStyle(e.closest('.wf-fin').querySelector('.wf-fin-quick button')).color));
       }
       for(const action of actions){
+        if(route==='payroll')await tools(page);
         const opener=page.locator('[data-finance-action="'+action+'"]');
         const box=await opener.boundingBox();
         assert(box.height>=44&&box.x>=0&&box.x+box.width<=width+1,action);

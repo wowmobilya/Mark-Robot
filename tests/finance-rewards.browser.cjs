@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const path=require('node:path');
 const seen=require('./fixtures/seen-shell-prompts.cjs');
+const {rowAction,tools}=require('./fixtures/payroll-actions.cjs');
 const root=path.resolve(__dirname,'..');
 const C=require('../modules/finance/core.js');
 const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -52,7 +53,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
  await p.addScriptTag({path:path.join(root,'modules/finance/workspace.js')});
  const enter=(role='owner',tab='slips',lang='ar',paid=false)=>p.evaluate(opts=>enter(opts),{role,tab,lang,paid});
  const dlg=p.locator('.wf-fin-dialog'),cards=p.locator('.wf-fin-reward'),actions=p.locator('.wf-fin-row-actions');
- const submit=dlg.locator('[type=submit]'),pay=actions.first().locator('button').nth(1),reward=dlg.locator('input[name^=reward_]');
+ const submit=dlg.locator('[type=submit]'),pay=()=>rowAction(actions.first(),'pay'),reward=dlg.locator('input[name^=reward_]');
  const send=async()=>{await submit.tap();await dlg.waitFor({state:'hidden'});return p.evaluate(()=>writes.at(-1).data);};
  const capture=async(el,name)=>{
   if(process.env.WOW_REWARD_TEST_DIR&&engine===chromium){
@@ -69,7 +70,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
   const list=p.locator('.wf-fin-rewards');
   assert(await list.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   if(lang==='ar'||lang==='en')await capture(list,lang);
-  await pay.tap();await dlg.waitFor();
+  await pay();await dlg.waitFor();
   assert.equal(await reward.count(),1);assert.equal(await reward.isChecked(),false);
   assert(await dlg.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert((await dlg.locator('.wf-fin-reward-choice').boundingBox()).height>=44);
@@ -87,31 +88,31 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
  const linked=await send();
  assert.equal(linked.id,uuid(2));assert.equal(linked.profile.rewardAccountId,uuid(4));assert.equal(linked.version,3);
  assert.equal(linked.profile.notes,'Keep me');assert.equal(linked.profile.cycleDay,5);
- await enter('owner','resources');await actions.first().locator('button').first().tap();
+ await enter('owner','resources');await rowAction(actions.first(),'edit');
  const account=dlg.locator('select[name=rewardAccountId]');
  assert.equal(await account.inputValue(),uuid(3));assert.equal((await send()).profile.rewardAccountId,uuid(3));
- await actions.last().locator('button').first().tap();await account.selectOption(uuid(4));
+ await rowAction(actions.last(),'edit');await account.selectOption(uuid(4));
  assert.equal((await send()).profile.rewardAccountId,uuid(4));
- await enter('editor','resources');await actions.first().locator('button').first().tap();
+ await enter('editor','resources');await rowAction(actions.first(),'edit');
  assert.equal(await account.count(),0);assert(!Object.hasOwn((await send()).profile,'rewardAccountId'));
- await enter('self');await pay.tap();await dlg.waitFor();assert.equal(await reward.count(),0);await p.keyboard.press('Escape');
+ await enter('self');await pay();await dlg.waitFor();assert.equal(await reward.count(),0);await p.keyboard.press('Escape');
  await enter('viewer');assert.equal(await cards.count(),0);
  assert.doesNotMatch(await p.locator('.wf-fin-table thead').textContent(),/USD/);
  assert.doesNotMatch(await p.locator('.wf-fin').innerText(),/طلب سليم/);
  await enter('editor');assert.equal(await cards.count(),2);assert.equal(await link.count(),0);
  await p.locator('.wf-fin-actions').getByRole('button',{name:C.t('ar','hideAmounts'),exact:true}).tap();
  assert.doesNotMatch(await cards.first().innerText(),/USD|500|٥٠٠/);
- await enter();await pay.tap();
+ await enter();await pay();
  const amount=dlg.locator('[name=amount]'),day=dlg.locator('[name=day]');
  await reward.check();await amount.fill('50');assert(await amount.evaluate(e=>!e.checkValidity()));
  await reward.uncheck();assert(await amount.evaluate(e=>e.checkValidity()));
  const partial=(await send()).employees[0];
  assert.equal(partial.amount,'50');assert(!Object.hasOwn(partial,'rewardClaimId'));assert(!Object.hasOwn(partial,'rewardUsd'));
- await pay.tap();await reward.check();const today=await day.inputValue();
+ await pay();await reward.check();const today=await day.inputValue();
  await day.fill('2020-01-01');assert(await day.evaluate(e=>!e.checkValidity()));
  await day.fill(today);const full=(await send()).employees[0];
  assert.equal(full.rewardClaimId,uuid(5));assert.equal(full.rewardUsd,25);assert.equal(full.box,'main:TRY');
- await p.locator('.wf-fin-actions').getByText(C.t('ar','payAll'),{exact:true}).tap();
+ await tools(p);await p.locator('.wf-fin-actions').getByText(C.t('ar','payAll'),{exact:true}).tap();
  assert.equal(await reward.count(),1);await reward.check();
  const group=(await send()).employees;
  assert.equal(group.length,2);assert.equal(group[0].rewardUsd,25);assert(!Object.hasOwn(group[1],'rewardUsd'));
@@ -135,7 +136,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' WOW payroll links, co
   assert.match(totals,masked?/••••/:/45 USD/);
   if(!masked){assert.match(totals,/100 TRY/);assert.match(totals,/100 EUR/);assert.match(table,/25 USD/);}
   await p.evaluate(()=>{window.exported=null;window.printed=null;});
-  await action(C.t('en','csv'));await action('Print / PDF');await submit.tap();
+  await tools(p);await action(C.t('en','csv'));await action('Print / PDF');await submit.tap();
   await p.waitForFunction(()=>window.exported&&window.printed);
   const [csv,print]=await p.evaluate(()=>[window.exported,window.printed]);
   assert.match(csv,/WOW reward \(USD\)/);assert.match(print,/WOW reward \(USD\)/);

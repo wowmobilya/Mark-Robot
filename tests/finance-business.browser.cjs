@@ -67,7 +67,7 @@ for(const engine of [chromium,webkit])test(engine.name()+' accounting workflows,
  await field('toBox').selectOption('00000000-0000-4000-8000-000000000003');await field('amount').fill('130');await save();
  assert.deepEqual(await p.evaluate(()=>[writes[4].action,writes[4].data.toBox]),['finance.transfer','00000000-0000-4000-8000-000000000003']);
  await p.evaluate(()=>enter('payroll','slips'));
- await p.locator('.wf-fin-row-actions button').first().tap();
+ await require('./fixtures/payroll-actions.cjs').rowAction(p.locator('.wf-fin-row-actions'),'slip');
  const print=p.getByRole('dialog').getByText(/PDF/);
  await p.evaluate(()=>window.denied='payroll.print');await print.tap();
  assert.equal(await p.evaluate(()=>receipts.length),0);

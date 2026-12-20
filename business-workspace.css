@@ -637,3 +637,77 @@
     grid-column:1/-1!important;
   }
 }
+/* Keep the buyer and ledger commands in a consistent reading order. */
+@media screen {
+ html[data-mark-app] body #mainContent #coGrid .wow-client {
+  & .wow-client-quick{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;min-width:0}
+  & .wow-client-quick>button{
+   position:static;display:flex;flex:1 0 42%;align-items:center;justify-content:center;gap:6px;
+   min-width:0;min-height:46px;block-size:auto;inline-size:auto;padding:8px 5px;
+   font:inherit;font-weight:650;font-size:13px;line-height:1.45;white-space:normal;
+   overflow-wrap:anywhere;border:1px solid var(--wow-edge);border-radius:14px;
+   background:var(--wow-paper,var(--card));color:var(--wow-text);cursor:pointer;touch-action:manipulation
+  }
+  & .wow-client-quick>button>svg{flex:none}
+  & .wow-client-quick button.wf-business-card-toggle{gap:6px!important;padding:6px 4px!important}
+  & .wow-client-quick button.wf-business-card-toggle>span:last-child{inline-size:auto;width:auto;flex:none}
+  & .wow-client-quick button.wf-business-card-toggle>span:first-child{
+   position:static;clip-path:none;inline-size:auto;block-size:auto;overflow:visible;
+   max-width:100%;white-space:normal;display:inline;font:inherit;overflow-wrap:normal;word-break:normal;min-inline-size:min-content
+  }
+  & .wow-client-statement:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  & .wow-client-amounts:not(.wow-client-review){grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:5px 10px}
+  & .wow-client-amounts .wow-client-balance{
+   grid-column:1/-1;padding:6px 0 0;border:0;border-top:1px solid var(--wow-edge)
+  }
+  & .wow-client-balance .co-fin-val{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+  & .co-fin-val{font-variant-numeric:tabular-nums}
+ }
+ html[data-mark-app] body #mainContent #coGrid[data-no-payments] .wow-client [data-wf-permission="payments.view"]{display:none!important}
+ /* The open face grows with the actual buttons. Only the page scrolls. */
+ html[data-mark-app] body #mainContent :is(#coGrid,#invListContainer,#prGrid) :is(.wow-client,.wow-record)[data-wow-face]{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto!important;max-height:none!important;height:auto!important;
+  align-content:stretch!important;container-type:normal!important;
+  &>:not(.wow-face-head){grid-area:1/1;min-width:0}
+  &>[data-wow-tray]:not([hidden]){
+   position:relative!important;inset:auto!important;align-self:stretch!important;
+   margin:var(--face-bar) 0 0!important;overflow:visible!important;
+   align-content:start!important;grid-auto-rows:auto!important;
+   container-type:normal!important;touch-action:pan-y pinch-zoom!important
+  }
+  &>[data-wow-tray]>button{flex-wrap:wrap;white-space:normal!important;overflow-wrap:anywhere;max-height:none!important}
+  &>[data-wow-tray]>button>svg{flex:none}
+ }
+}
+
+@media screen {
+ html[data-mark-app] body #mainContent #invListContainer .wow-record[data-wow-face] [data-wow-tray] .wf-mark-invoice{
+   min-inline-size:0!important;grid-template-columns:minmax(0,1fr)!important;
+   &>button{transform:none!important;transition:none!important;animation:none!important;margin:0!important;min-width:0!important;width:100%!important;max-width:100%!important;
+    white-space:normal!important;line-height:1.42!important;overflow-wrap:anywhere;block-size:auto!important;min-block-size:44px}
+ }
+ html[data-mark-app] body #mainContent #coGrid .wow-client {
+  & .co-card-body {gap:6px!important;padding:10px 12px!important}
+  & .co-hdr>div:not(.co-logo) {display:flex;flex-wrap:wrap;column-gap:8px;align-items:center}
+  & .co-hdr .co-name {margin:0;line-height:1.4}
+  & .co-hdr .co-logo {width:42px;height:42px;font-size:18px}
+  & .wow-client-contacts{gap:3px 11px}
+  & .co-info{font-size:12px;gap:4px}
+  & .wow-client-contacts svg{width:15px;height:15px}
+  & .wow-client-amounts:not(.wow-client-review){
+    display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr) minmax(0,1.26fr);
+    align-items:stretch;gap:0;padding:7px 3px
+  }
+  & .wow-client-amounts .co-fin-row{
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+    gap:2px;min-inline-size:0;padding:0 4px;border:0;line-height:1.4
+  }
+  & .wow-client-amounts .co-fin-row+.co-fin-row{border-inline-start:1px solid var(--wow-edge)}
+  & .wow-client-amounts .wow-client-balance{grid-column:auto}
+  & .wow-client-amounts .co-fin-val{font-size:13px;max-inline-size:100%;line-height:1.4}
+  & .wow-client-amounts .co-fin-lbl{font-size:12px;max-inline-size:100%;white-space:normal}
+  & .wow-client-amounts .wow-client-balance .co-fin-val{font-size:14px}
+  & .wow-client-quick button.wf-business-card-toggle>span:first-child{min-inline-size:0;overflow-wrap:anywhere}
+ }
+}

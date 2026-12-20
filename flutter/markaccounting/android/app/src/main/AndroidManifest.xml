@@ -14,6 +14,13 @@
         android:label="واو للمحاسبة"
         android:name="tr.com.wowfurniture.businessupdates.BusinessApplication"
         android:icon="@mipmap/ic_launcher">
+        <provider
+            android:name="com.pichillilorenzo.flutter_inappwebview_android.InAppWebViewFileProvider"
+            android:authorities="${applicationId}.flutter_inappwebview_android.fileprovider"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/employee_camera_paths" />
+        </provider>
         <provider android:name="tr.com.wowfurniture.businessupdates.WowTeamLink"
             android:authorities="${applicationId}.team"
             android:exported="true" android:grantUriPermissions="false"
@@ -68,6 +75,9 @@
         <package android:name="tr.com.wowfurniture.wowmanagement" />
         <package android:name="tr.com.wowfurniture.wowchat" />
         <package android:name="tr.com.wowfurniture.markshowroom" />
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

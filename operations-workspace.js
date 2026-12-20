@@ -133,7 +133,12 @@
     const back = make('button', 'sct-back-btn'); back.type = 'button';
     const backIcon=make('span','wf-ui-icon');backIcon.dataset.wfBackIcon='';backIcon.dataset.wfUiIcon='back';backIcon.setAttribute('aria-hidden','true');
     const backCaption=make('span');back.append(backIcon,backCaption);
-    back.addEventListener('click', () => root.showPage(definition.parent || 'dashboard'));
+    back.addEventListener('click', () => {
+      if(current()!==id)return;
+      const parent=definition.parent||'dashboard';
+      if(root.WFAccountAccess?.canRoute?.(parent)===false)return root.goBack();
+      root.showPage(parent);
+    });
     const heading = make('div', 'sct-sticky-title wf-centered-heading');
     const title = make('h1'); title.id = 'wfOpsTitle-' + id; title.tabIndex = -1;
     page.setAttribute('aria-labelledby', title.id);

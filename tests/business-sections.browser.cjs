@@ -66,8 +66,38 @@ async function check(engine,app){
      await page.setViewportSize({width,height:844});
      await page.evaluate(l=>setLang(l),lang);
      await toggle.waitFor();
-     if(await toggle.getAttribute('aria-expanded')==='false')await toggle.tap();
+     if(await toggle.getAttribute('aria-expanded')==='true')await toggle.press('Escape');
+     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+     const closed=(await card.boundingBox()).height;
+     const tray=card.locator(kind==='products'?'.pr-card-new-actions':'.inv-card-actions');
+     assert.equal(await toggle.getAttribute('aria-controls'),await tray.getAttribute('id'));
+     await toggle.tap();
+     await secondary.waitFor();
+     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
      assert(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),app+' '+kind+' '+width+' overflow');
+     const label=app+' '+kind+' '+width+' '+lang;
+     const issue=await tray.evaluate(async el=>{
+       await Promise.allSettled(el.getAnimations().filter(a=>['wow-record-open','wow-face-in'].includes(a.animationName)).map(a=>a.finished));
+       const box=el.getBoundingClientRect(),card=el.closest('.wow-record'),outer=card.getBoundingClientRect();
+       const header=card.querySelector('.wow-face-head')?.getBoundingClientRect();
+       if(!header||header.bottom>box.top+1)return 'actions overlap header';
+       if(box.top<outer.top-1||box.bottom>outer.bottom+1||box.left<outer.left-1||box.right>outer.right+1)return 'card clips tray';
+       if(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)return 'tray needs internal scrolling';
+       for(const button of el.querySelectorAll('button')){
+         if(!button.getClientRects().length)continue;
+         const r=button.getBoundingClientRect();
+         if(r.top<box.top-1||r.bottom>box.bottom+1||r.left<box.left-1||r.right>box.right+1||
+           r.height<43.9||r.width<43.9||button.scrollHeight>button.clientHeight+1||button.scrollWidth>button.clientWidth+1)
+           return 'cropped or undersized '+button.innerText+' '+r.width+'×'+r.height;
+       }
+       return '';
+     });
+     assert.equal(issue,'',label+' '+issue);
+     // A tall product picture may already leave enough space for the menu.
+     await toggle.press('Escape');
+     await secondary.waitFor({state:'hidden'});
+     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+     assert.ok(Math.abs((await card.boundingBox()).height-closed)<1,label+' collapse restores card height');
    }
    await page.setViewportSize({width:390,height:844});
    await page.evaluate(()=>setLang('ar'));

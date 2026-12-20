@@ -152,7 +152,9 @@ test(engine.name()+' '+surface+' views hand offline saves to sync once',async t=
   }});
  });
  const payLabels=await page.evaluate(()=>['attendance','bulk'].map(k=>WFFinanceCore.t('en',k)));
- await button(payLabels[0]).first().click();await button(payLabels[1]).first().click();
+ await button(payLabels[0]).first().click();
+ if(surface==='accounting')await require('./fixtures/payroll-actions.cjs').tools(page);
+ await button(payLabels[1]).first().click();
  await page.locator('dialog [name=day]').fill('2026-12-06');
  await submit.click();
  await page.waitForFunction(()=>document.querySelector('dialog [role=alert]').textContent.includes('No saved copy'));

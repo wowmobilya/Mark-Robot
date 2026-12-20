@@ -30,6 +30,62 @@ async function open(t,engine,app,width,reduce) {
 }
 
 
+for(const [app,engine] of [['accounting',chromium],['accounting',webkit],['showroom',chromium]]){
+  test(engine.name()+' '+app+' · staff search uses only an authorized payroll destination',async t=>{
+    const {p,errors}=await open(t,engine,app,390,true);
+    await p.context().setOffline(true);
+    const accounting=app==='accounting',expected=accounting?['payroll']:[];
+    const home=p.locator('#mkWork .mk-tool-search input'),shortcuts=p.locator('#mkWork .mk-shortcuts button:visible');
+    const search=p.locator('#wfSidebarSearch'),results=p.locator('#wfSearchResults button');
+    const queries=['موظف','الموظفون','موظفين','رواتب','راتب','الحضور','الرواتب والحضور','رواتب الموظفين',
+      'employee','salaries','attendance','çalışanlar','maaş','paie','salaires','сотрудники','зарплата'];
+    const routes=buttons=>buttons.evaluateAll(list=>list.map(el=>el.dataset.mkRoute||el.dataset.page));
+    await home.waitFor();
+    for(const q of queries){
+      await home.fill(q);
+      assert.deepEqual(await routes(shortcuts),expected,'home '+q);
+    }
+    await home.fill('حسابات الموظفين');
+    assert.ok(!(await routes(shortcuts)).includes('payroll'));
+    if(accounting){
+      await home.fill('المالية');
+      assert.ok((await routes(shortcuts)).includes('cashboxes'));
+      await p.locator('#mkWork .mk-tabs [data-tab=factory]').tap();
+      await home.fill('الحضور');
+      assert.deepEqual(await routes(shortcuts),expected);
+      await home.press('Enter');
+      await p.locator('#page-payroll.active').waitFor();
+      await p.evaluate(()=>showPage('dashboard'));
+    }
+    await p.evaluate(()=>toggleSidebar());
+    await p.locator('#wfSidebarSearchToggle').tap();
+    for(const q of queries){
+      await search.fill(q);
+      const found=await routes(results);
+      assert.deepEqual(found.filter(id=>id==='payroll'),expected,'drawer '+q);
+      if(accounting)assert.equal(found[0],'payroll','leading result '+q);
+    }
+    await search.fill('حسابات الموظفين');
+    assert.ok(!(await routes(results)).includes('payroll'));
+    if(accounting){
+      await search.fill('موظفين');await search.press('Enter');
+      await p.locator('#page-payroll.active').waitFor();
+      await p.evaluate(()=>{
+        showPage('dashboard');
+        const allowed=WFAccountAccess.canRoute;
+        WFAccountAccess.canRoute=key=>key!=='payroll'&&allowed(key);
+        dispatchEvent(new Event('wf-account-access-change'));
+      });
+      await home.fill('رواتب');
+      assert.deepEqual(await routes(shortcuts),[]);
+      await p.evaluate(()=>toggleSidebar());
+      await p.locator('#wfSidebarSearchToggle').tap();
+      await search.fill('موظف');assert.ok(!(await routes(results)).includes('payroll'));
+    }
+    assert.deepEqual(errors,[]);
+  });
+}
+
 for(const [app,engine] of [['showroom',chromium],['accounting',webkit]]){
   test(app+' shortcuts have a compact default group, live search and reachable touch controls offline',async t=>{
     const {p,errors}=await open(t,engine,app,390,false);

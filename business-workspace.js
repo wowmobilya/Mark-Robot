@@ -189,11 +189,25 @@
     const header = card.querySelector('.co-hdr');
     if (!header) return;
     card.classList.add('wow-client');
-    header.append(toggle);
     const badge = header.querySelector('.badge');
     if (badge) badge.textContent = badge.textContent.replace(/^(?:🌍|🏠|📦)\s*/u,'');
     const statement = actions.querySelector('[data-wf-statement-client]');
-    if (statement) statement.dataset.wfPermission = 'payments.view';
+    const quick=document.createElement('div');
+    quick.className='wow-client-quick';
+    if(statement){
+      statement.dataset.wfPermission='payments.view';
+      const open=document.createElement('button');
+      open.type='button';open.className='wow-client-statement';
+      open.dataset.wfPermission='payments.view';
+      // Use the same delegated, permission-checked command as the detail face.
+      open.dataset.wfStatementClient=statement.dataset.wfStatementClient;
+      const name=header.querySelector('.co-name')?.textContent.trim();
+      const title=window.wfStatementLabel();
+      open.setAttribute('aria-label',name?title+' · '+name:title);
+      open.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h4"/></svg>';
+      open.append(document.createTextNode(title));quick.append(open);
+    }
+    quick.append(toggle);header.parentElement.append(quick);
     const body = card.querySelector('.co-details-body');
     if (!body) return;
     const contacts = document.createElement('div');
@@ -232,9 +246,11 @@
         preview.textContent = warning.textContent;
       } else if (rows.length >= 4) {
         // Invoice count and credit (if any), otherwise the amount due.
-        preview.append(rows[0],rows[rows.length-1]);
+        const current=rows[rows.length-1];
+        preview.append(rows[0],rows[2].cloneNode(true),current);
+        current.classList.add('wow-client-balance');
       }
-      if (preview.textContent) header.parentElement.append(preview);
+      if (preview.textContent) quick.before(preview);
     }
     // The disclosure controls the full set of actions and remaining fields.
     card.querySelector('.co-details-toggle')?.remove();

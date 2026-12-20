@@ -1,7 +1,9 @@
 package tr.com.wowfurniture.markaccounting
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +13,7 @@ import tr.com.wowfurniture.businessupdates.WowTeamLink
 class MainActivity : FlutterActivity() {
     private var business: BusinessChannel? = null
     private var cameraResult: MethodChannel.Result? = null
+    private var scanChannel: MethodChannel? = null
     private var locationResult: MethodChannel.Result? = null
     private var locationChannel: MethodChannel? = null
 
@@ -42,14 +45,25 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        MethodChannel(engine.dartExecutor.binaryMessenger, "mark/scan").setMethodCallHandler { call, result ->
+        scanChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "mark/scan")
+        scanChannel?.setMethodCallHandler { call, result ->
+            val employeePhoto = call.method == "employeeCamera" && call.arguments == null
             when {
-                call.method != "camera" -> result.notImplemented()
+                !employeePhoto && call.method != "camera" -> result.notImplemented()
+                cameraResult != null || locationResult != null -> result.success(false)
+                // WebView won't deliver a chooser result when IMAGE_CAPTURE has no handler.
+                employeePhoto && (!hasWindowFocus() || isFinishing || isDestroyed ||
+                    !packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) ||
+                    Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(packageManager) == null) -> result.success(false)
                 checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> result.success(true)
-                cameraResult != null -> result.success(false)
                 else -> {
                     cameraResult = result
-                    requestPermissions(arrayOf(Manifest.permission.CAMERA), 426)
+                    try {
+                        requestPermissions(arrayOf(Manifest.permission.CAMERA), 426)
+                    } catch (_: RuntimeException) {
+                        cameraResult = null
+                        result.success(false)
+                    }
                 }
             }
         }
@@ -79,6 +93,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(engine: FlutterEngine) {
+        scanChannel?.setMethodCallHandler(null)
+        scanChannel = null
+        cameraResult?.success(false)
+        cameraResult = null
         locationChannel?.setMethodCallHandler(null)
         locationChannel = null
         locationResult?.success(false)
@@ -99,8 +117,13 @@ class MainActivity : FlutterActivity() {
             )
         }
         if (code == 426) {
-            cameraResult?.success(grants.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            val pending = cameraResult
             cameraResult = null
+            pending?.success(
+                names.singleOrNull() == Manifest.permission.CAMERA &&
+                    grants.singleOrNull() == PackageManager.PERMISSION_GRANTED &&
+                    checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            )
         }
     }
 }
