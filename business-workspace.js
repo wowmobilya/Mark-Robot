@@ -78,7 +78,9 @@
       return;
     }
     if (face?.card === card) return;
-    face?.close(false);
+    if(face?.card.matches('.is-open,.wow-actions-open'))face.close(false);
+    else if(face&&cards.has(face.card))syncCard(face.card);
+    else face?.dispose();
     const title = card.querySelector('.co-name,.inv-card-num,.wf-product-card-heading > div')?.textContent.trim();
     const head = document.createElement('div'), label = document.createElement('bdi');
     head.className='wow-face-head';
@@ -92,7 +94,9 @@
       b.onclick=run;head.append(b);return b;
     };
     head.onclick=e=>e.stopPropagation();
-    const more=key(text('nextPart'),'M6 9l6 6 6-6',()=>{
+    // Grid actions grow with their card. Measuring them here forces a synchronous layout.
+    const natural=card.matches('.wow-client,.wow-record')&&card.closest('#coGrid,#invListContainer,#prGrid');
+    const more=!natural&&key(text('nextPart'),'M6 9l6 6 6-6',()=>{
       const next=tray.scrollTop+tray.clientHeight;
       const row=[...tray.children].find(el=>el.offsetHeight&&el.offsetTop+el.offsetHeight>next+2);
       const top=more.dataset.end==='true'?0:row&&row.offsetTop>tray.scrollTop+20?row.offsetTop-3:next-10;
@@ -105,7 +109,7 @@
     for(const el of front) el.inert=true;
     completeActionIcons(tray);
     tray.dataset.wowTray='';
-    tray.scrollTop=0;
+    if(!natural)tray.scrollTop=0;
     const refresh=()=>{
       if(!card.isConnected){dispose();return;}
       if(!card.closest('.page.active')){close(false);return;}
@@ -115,9 +119,11 @@
       more.title=text(end?'firstPart':'nextPart');
       more.setAttribute('aria-label',more.title);
     };
-    const observer=typeof ResizeObserver==='function'?new ResizeObserver(refresh):null;
-    observer?.observe(tray);
-    for(const el of tray.children)observer?.observe(el);
+    const observer=!natural&&typeof ResizeObserver==='function'?new ResizeObserver(refresh):null;
+    if(observer){
+      observer.observe(tray);
+      for(const el of tray.children)observer.observe(el);
+    }
     const outside=e=>{if(!card.contains(e.target))close(false);};
     const escape=e=>{
       if(e.key!=='Escape'||document.querySelector('dialog[open],.modal-ov.open'))return;
@@ -150,13 +156,14 @@
       }
     }
     const events=['wf-account-access-change','wf-cloud-session-change','wf-page-change','pagehide'];
-    face={card,close,dispose};
+    face={card,tray,close,dispose};
     for(const type of events)window.addEventListener(type,reset);
     document.addEventListener('pointerdown',outside,true);
     document.addEventListener('keydown',escape,true);
-    tray.addEventListener('scroll',refresh,{passive:true});
+    if(!natural)tray.addEventListener('scroll',refresh,{passive:true});
     tray.addEventListener('click',command,true);
-    refresh();
+    if(!natural)refresh();
+    else if(!card.isConnected||!card.closest('.page.active')){close(false);return;}
     if(face?.card===card)back.focus({preventScroll:true});
   }
 
@@ -169,8 +176,8 @@
     set(item.toggle, 'aria-expanded', open);
     const name = card.querySelector('.co-name,.inv-card-num')?.textContent.trim() || '';
     set(item.toggle, 'aria-label', name ? caption + ' · ' + name : caption);
-    item.actions.hidden = !open;
-    item.actions.inert = !open;
+    if(item.actions.hidden === open)item.actions.hidden = !open;
+    if(item.actions.inert === open)item.actions.inert = !open;
     actionFace(card,item.toggle,item.actions,open);
   }
   function syncDetails(body) {
@@ -316,6 +323,7 @@
     grids.push(grid);
     grid.querySelectorAll('.co-card,.inv-card').forEach(enhanceCard);
     new MutationObserver(records => {
+      if(face&&(!face.card.isConnected||!face.card.contains(face.tray)))face.dispose();
       for (const record of records) {
         if (record.type === 'childList' && record.target === grid) {
           for (const node of record.addedNodes) if (node.nodeType === 1 && node.matches('.co-card,.inv-card')) enhanceCard(node);

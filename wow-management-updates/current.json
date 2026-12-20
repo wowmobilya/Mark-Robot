@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 32,
-  "versionName": "1.0.31",
-  "sha256": "0de4b727ac9fb81e5709143840617accbf75c6d0aa56776d7016e820610d480e",
+  "versionCode": 33,
+  "versionName": "1.0.32",
+  "sha256": "e3fe2cd76cbae465e70222027ae306aa4bcfbceb7761eaaf00891a5f4c21953d",
   "size": 3752379,
   "notes": {
-    "en": "Quick actions now open the permitted advance, piecework, expense and cashbox screens. Employee profiles and salary statements are easier to find.",
-    "ar": "تفتح الاختصارات نماذج السلفة والإنتاج والمصروف والصناديق بحسب الصلاحية. يسهل الوصول إلى ملفات الموظفين وكشوف الرواتب.",
-    "tr": "Yetkinize göre avans, üretim, gider ve kasa ekranlarını kısayollardan açın. Çalışan profillerine ve bordrolara daha kolay ulaşın.",
-    "fr": "Les raccourcis ouvrent avances, production, dépenses et caisses selon vos droits. Retrouvez les fiches du personnel et les bulletins de paie.",
-    "ru": "Быстрые команды открывают авансы, выработку, расходы и кассы согласно правам доступа. Проще найти карточки сотрудников и расчётные листки."
+    "en": "Rapid selections keep their own feedback. Linked controls no longer replay the same animation.",
+    "ar": "استجابة أوضح عند التحديد المتتالي، من دون تكرار الحركة عند انتقال الأمر إلى زر آخر.",
+    "tr": "Hızlı seçimlerde dokunma tepkisi korunur. Bağlı düğmeler aynı animasyonu tekrarlamaz.",
+    "fr": "Les sélections rapides conservent leur retour visuel. Les commandes liées ne rejouent plus la même animation.",
+    "ru": "При быстрых нажатиях отклик сохраняется. Связанные кнопки не повторяют анимацию."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-32.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-33.apk"
 }

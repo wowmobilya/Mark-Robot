@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.71",
-  "versionCode": 72,
-  "sha256": "a91d93665a7aa3831514723d8c6c0b98cea2ff7115bced9d4c41e9989121d0d8",
-  "size": 98100585,
-  "url": "/business-updates/releases/mark-showroom-72.apk",
+  "versionName": "1.0.72",
+  "versionCode": 73,
+  "sha256": "92d49f09d71fbe6b06dce83e2917a9c5faecaabfc4b9500bc1ca7376a4c0b69e",
+  "size": 98101093,
+  "url": "/business-updates/releases/mark-showroom-73.apk",
   "channel": "test",
   "notes": {
-    "en": "Buyer cards show balances and open statements in one tap. Product quantities accept Arabic, Persian and Western digits. Expanded actions fit the card.",
-    "ar": "تعرض بطاقة المشتري رصيده وتفتح الكشف بلمسة. تقبل الكمية الأرقام العربية والفارسية والغربية، وتتسع البطاقة لأزرارها عند الفتح.",
-    "tr": "Alıcı kartında bakiye ve tek dokunuşla ekstre. Miktar için Arap, Fars ve Batı rakamları kullanılabilir. Kart düğmelere göre genişler.",
-    "fr": "Solde et relevé en un geste sur la fiche client. Saisissez les quantités en chiffres arabes, persans ou occidentaux. La fiche s’adapte aux boutons.",
-    "ru": "Баланс и выписка в одно касание в карточке клиента. Количество можно вводить арабскими, персидскими и западными цифрами. Все кнопки помещаются в раскрытой карточке."
+    "en": "Product buttons stay responsive after resizing. Switching between buyer cards takes less time.",
+    "ar": "تستجيب أزرار المنتجات بعد تغيير حجم الشاشة، والتنقل بين بطاقات المشترين أسرع.",
+    "tr": "Ekran boyutu değişince ürün düğmeleri çalışmaya devam eder. Müşteri kartları arasında geçiş hızlandı.",
+    "fr": "Les boutons des produits restent actifs après redimensionnement. Le passage entre les fiches clients est plus rapide.",
+    "ru": "Кнопки товаров работают после изменения размера экрана. Переход между карточками клиентов ускорен."
   }
 }

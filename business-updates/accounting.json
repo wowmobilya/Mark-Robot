@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.77",
-  "versionCode": 78,
-  "sha256": "07b4f074ef269d714eec29eb8d27d47a82beebd9d29dc9aa6bf460eb6a3dd022",
-  "size": 98118673,
-  "url": "/business-updates/releases/mark-accounting-78.apk",
+  "versionName": "1.0.78",
+  "versionCode": 79,
+  "sha256": "0aef1c252f0bfae6b367514f83e178043b505ce07a6ce89760240e3c6212bc27",
+  "size": 98119181,
+  "url": "/business-updates/releases/mark-accounting-79.apk",
   "channel": "test",
   "notes": {
-    "en": "Open a buyer’s statement from the card. Find employees by name or phone. Tap Actions for attendance and pay, Tools to print. Use the full-screen camera.",
-    "ar": "افتح كشف المشتري من بطاقته وابحث عن الموظف بالاسم أو الهاتف. اضغط «إجراءات» للحضور والراتب، و«أدوات» للطباعة. صوّر بكاميرا بملء الشاشة.",
-    "tr": "Alıcı kartından ekstreyi açın. Personeli ad veya telefonla bulun. Devam ve bordro için İşlemler, yazdırmak için Araçlar. Kamera tam ekran açılır.",
-    "fr": "Ouvrez le relevé depuis la fiche client. Cherchez les salariés par nom ou téléphone. Actions donne accès aux présences et à la paie, Outils à l’impression. Appareil photo plein écran.",
-    "ru": "Выписка открывается из карточки клиента. Поиск сотрудника по имени и телефону. «Действия» для учёта времени и зарплаты, «Инструменты» для печати. Камера на весь экран."
+    "en": "Open buyer and invoice actions faster. Required fields stay marked without slowing down other cards.",
+    "ar": "فتح أسرع لإجراءات المشترين والفواتير، مع بقاء الحقول المطلوبة واضحة.",
+    "tr": "Müşteri ve fatura işlemleri daha hızlı açılır. Zorunlu alanlar belirgin kalır.",
+    "fr": "Accès plus rapide aux actions des clients et des factures. Les champs obligatoires restent visibles.",
+    "ru": "Действия с клиентами и счетами открываются быстрее. Обязательные поля по-прежнему отмечены."
   }
 }

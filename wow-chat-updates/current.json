@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 62,
-  "versionName": "1.0.61",
+  "versionCode": 63,
+  "versionName": "1.0.62",
   "size": 18924128,
-  "sha256": "49af5cae13ccf320d9a0a9aea35c19eb2d354c48fc282adb558c5c16d1739a68",
+  "sha256": "1fd79ca52aed844bb88bd383f8189f5c84b5b9e2facd706edcb25b613e20594d",
   "notes": {
-    "en": "Changing the search clears old contacts immediately, even offline. Reduced motion stops the animation during a back swipe.",
-    "ar": "تختفي نتائج البحث السابقة فور تغيير الاسم حتى عند انقطاع الاتصال. يوقف تقليل الحركة تأثير السحب أثناء الرجوع.",
-    "tr": "Arama değiştiğinde eski kişiler çevrimdışıyken bile hemen temizlenir. Azaltılmış hareket geri kaydırma animasyonunu durdurur.",
-    "fr": "Les anciens contacts disparaissent dès que la recherche change, même hors ligne. La réduction des animations interrompt le mouvement du retour par balayage.",
-    "ru": "При изменении запроса старые результаты сразу исчезают даже без сети. Уменьшение движения останавливает анимацию жеста возврата."
+    "en": "A second touch no longer clears the first press. A shortcut routed inside the app gives one visual response.",
+    "ar": "لمس الشاشة بإصبع ثانٍ لا يلغي أثر الضغطة الأولى. يظهر تأكيد واحد للاختصار عند تنفيذه.",
+    "tr": "İkinci dokunuş ilk basışın geri bildirimini silmez. Kısayollarda tek bir görsel yanıt gösterilir.",
+    "fr": "Un second doigt ne coupe plus le retour du premier appui. Les raccourcis donnent une seule confirmation visuelle.",
+    "ru": "Второе касание не прерывает отклик на первое. Для одной команды отображается одно подтверждение."
   }
 }

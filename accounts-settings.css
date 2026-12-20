@@ -244,8 +244,10 @@
   .wf-accounts .wf-staff-create :is(.wf-account-permissions,.wf-account-preview) > h4.wf-staff-caption {margin-block-end:12px}
   .wf-staff-create .wf-account-field > span:first-child {color:var(--text);font-size:clamp(14px,.89rem,18px)}
   .wf-staff-create .wf-account-field:focus-within > span:first-child {color:var(--sub-ink)}
-  .wf-staff-create .wf-account-field:has(:required) > span:first-child::after {
-    content:"";display:inline-block;inline-size:6px;block-size:6px;border-radius:50%;
+  .wf-staff-create .wf-account-field {--wf-required-dot:none}
+  .wf-staff-create .wf-account-field:has(:required) {--wf-required-dot:""}
+  .wf-staff-create .wf-account-field > span:first-child::after {
+  content:var(--wf-required-dot);display:inline-block;inline-size:6px;block-size:6px;border-radius:50%;
     background:var(--sub-ink);vertical-align:middle;margin-inline-start:6px
   }
   .wf-accounts .wf-staff-create .wf-account-password > .btn {

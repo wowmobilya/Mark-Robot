@@ -99,6 +99,23 @@ for(const engine of [chromium,webkit])test('adaptive business motion · '+engine
     await page.evaluate(()=>window.dispatchEvent(new PointerEvent('pointercancel',{pointerId:17})));
     await take();await rest();await page.waitForTimeout(185);
 
+    // A second finger must not release an ongoing primary press.
+    const held=await choice.evaluate(b=>{
+      const send=(type,id)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:id===31}));
+      send('pointerdown',31);send('pointerdown',32);send('pointerup',32);
+      const first=b.hasAttribute('data-wf-pressed');send('pointercancel',31);
+      return [first,b.hasAttribute('data-wf-pressed')];
+    });
+    assert.deepEqual(held,[true,false]);
+    // An internal activation still executes but cannot replay the touch cue.
+    await take();
+    await page.evaluate(()=>document.getElementById('choice').addEventListener('click',()=>document.getElementById('other').click(),{once:true}));
+    await choice.tap();
+    const routed=await take();
+    assert.equal(routed.filter(e=>e.type==='click').length,2);
+    assert.equal(routed.find(e=>e.id==='other').feedback,false);
+    await page.evaluate(()=>{for(const id of ['choice','other'])document.getElementById(id).setAttribute('aria-pressed','false');});
+    await rest();await page.waitForTimeout(185);
     // A burst settles the previous glyph without losing any commands.
     const burst=await page.evaluate(()=>{
       const a=document.querySelector('#choice'),b=document.querySelector('#other');

@@ -171,3 +171,26 @@ for(const engine of [chromium,webkit]) {
     });
   }
 }
+
+for(const engine of [chromium,webkit]){
+  test('Product sync keeps a pressed card only for an identical page / '+engine.name(),async t=>{
+    const browser=await engine.launch();
+    t.after(()=>browser.close());
+    const page=await open(browser,1280,840,'en');
+    const result=await page.evaluate(async()=>{
+      const selector='#prGrid .pr-card-new',first=document.querySelector(selector);
+      const product=S.products.find(p=>p.id==='test-2');
+      const sync=async()=>{
+        const delivered=new Promise(resolve=>window.addEventListener('wf-cloud-data-change',resolve,{once:true}));
+        wfApplyCloudChanges({stores:['products'],delay:0});
+        await delivered;
+      };
+      await sync();
+      const unchanged=document.querySelector(selector)===first;
+      await dbPut('products',{...product,name:'Updated product fixture'});
+      await sync();
+      return [unchanged,document.querySelector(selector)!==first,document.getElementById('prGrid').textContent.includes('Updated product fixture')];
+    });
+    assert.deepEqual(result,[true,true,true]);
+  });
+}
