@@ -40,12 +40,13 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
   }
   const staffRoles=new Set(['owner','manager','sales','carpentry','assembly','warehouse','custom']);
   const bundled=['mark','chat','showroom','accounting'];
-  async function principal(actor,remote,apps,bookAccess){
+  async function principal(actor,remote,apps,bookAccess,accounting){
     const identity=await rpc('session.snapshot',{userId:actor.userId,sessionId:actor.sessionId}),a=identity?.identity?.currentAccount;
     const snapshot=identity?.identity;
     const list=snapshot?.allowedApps,denied=snapshot?.restrictedApps;
     check((list===undefined||Array.isArray(list))&&(denied===undefined||Array.isArray(denied)),'APP_ACCESS_DENIED',403);
     const granted=bundled.filter(id=>(list===undefined||list.includes(id))&&!denied?.includes(id));
+    if(accounting)check(remote&&Array.isArray(list)&&granted.includes('accounting')&&a?.bookAccess===bookAccess,'APP_ACCESS_DENIED',403);
     if(apps){
       check(remote&&Array.isArray(list)&&granted.length>0&&granted.length<bundled.length&&
         JSON.stringify(granted)===JSON.stringify(apps),'APP_ACCESS_DENIED',403);
@@ -75,10 +76,13 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
     const scoped=remote&&body.scopeVersion===2;
     check(scoped?Array.isArray(body.apps)&&body.apps.length>0&&body.apps.length<bundled.length:
       body.scopeVersion===undefined&&body.apps===undefined);
-    const apps=scoped?body.apps:null;
-    const initial=await principal(actor,remote,apps,body.bookAccess);
+    const apps=scoped?body.apps:null,accounting=body.accountingOffline===true;
+    check(body.accountingOffline===undefined||remote&&accounting);
+    const initial=await principal(actor,remote,apps,body.bookAccess,accounting);
     const device=publicPart(deviceJwk),deviceId=await sha(JSON.stringify(device));
-    const proof=JSON.stringify(scoped?['mark-robot-offline-remote-v2',origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at,apps]:remote?['mark-robot-offline-remote-v1',origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at]:['mark-robot-offline-device-v1',origin,endpoint,localOwner,localEpoch,localFence,deviceId,at]);
+    const proof=JSON.stringify(remote?[accounting?'mark-robot-offline-accounting-v3':scoped?'mark-robot-offline-remote-v2':'mark-robot-offline-remote-v1',
+      origin,endpoint,initial.identity.workspaceId,actor.userId,initial.a.sessionVersion,continuationId,deviceId,at,
+      ...(accounting?[apps,body.bookAccess??null]:scoped?[apps]:[])]:['mark-robot-offline-device-v1',origin,endpoint,localOwner,localEpoch,localFence,deviceId,at]);
     let valid=false;try{
       const key=await crypto.subtle.importKey('jwk',device,policy,false,['verify']);
       valid=await crypto.subtle.verify(signature,key,unpack(deviceProof),te.encode(proof));
@@ -92,7 +96,7 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
       sessionDeadline=Math.floor(Math.min(Date.parse(times?.started_at)+8*3600000,Date.parse(times?.last_active_at)+30*60000)/1000);
       check(Number.isFinite(sessionDeadline),'ACCESS_DENIED',403);
     }
-    const {identity,a}=await principal(actor,remote,apps,body.bookAccess),issuedAt=Math.floor(now()/1000);
+    const {identity,a}=await principal(actor,remote,apps,body.bookAccess,accounting),issuedAt=Math.floor(now()/1000);
     if(remote)check(a.role===initial.a.role&&a.sessionVersion===initial.a.sessionVersion&&a.bookAccess===initial.a.bookAccess&&identity.workspaceId===initial.identity.workspaceId,'ACCESS_DENIED',403);
     const expires=a.expiresAt?Math.floor(Date.parse(a.expiresAt)/1000):Infinity;
     const exp=Math.min(issuedAt+(remote&&a.role!=='owner'?1800:86400),expires,sessionDeadline);check(exp>issuedAt,'ACCESS_DENIED',403);
@@ -104,8 +108,15 @@ export function createOfflineGrantActions({rpc,offlineSessionTimes,origins=[],en
         ...(body.bookAccess?{bookAccess:a.bookAccess}:{}),
         name:String(a.name||'').slice(0,160),username:String(a.username||'').slice(0,160)
       }:{purpose:'module-saved-copies',localOwner,localEpoch,localFence})};
-    const input=header+'.'+json(claims);
-    return {publicKey,grant:input+'.'+encode(await crypto.subtle.sign(signature,key,te.encode(input)))};
+    async function sign(value){
+      const input=header+'.'+json(value);
+      return input+'.'+encode(await crypto.subtle.sign(signature,key,te.encode(input)));
+    }
+    // Keep the ordinary timed credential independent. A saved accounting
+    // projection does not authorize another app or an online API request.
+    const grant=await sign(claims);
+    if(!accounting)return {publicKey,grant};
+    return {publicKey,grant,accountingGrant:await sign({...claims,v:3,purpose:'accounting-saved-copies',exp:Number.isFinite(expires)?expires:null})};
   }
   return {'offline.ownerGrant':ctx=>issue(ctx,false),'offline.memberGrant':ctx=>issue(ctx,true)};
 }

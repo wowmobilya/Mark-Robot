@@ -386,6 +386,139 @@ test('a signed offline employee reopens only the completed scoped projection and
   h.engine.stop();
 });
 
+function accountingHost(t){
+  const events=new EventTarget();
+  for(const [name,value] of Object.entries({WFBusinessApp:'accounting',WFAccountAccess:undefined,
+    addEventListener:events.addEventListener.bind(events),removeEventListener:events.removeEventListener.bind(events)})){
+    const prior=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});
+    t.after(()=>{if(prior)Object.defineProperty(globalThis,name,prior);else delete globalThis[name];});
+  }
+  return type=>events.dispatchEvent(new Event(type));
+}
+
+test('primary accounting resumes its signed completed copy after 400 days and replays a durable sale once',async t=>{
+  accountingHost(t);
+  const h=harness({}, {mode:'remote'});
+  h.remote.put('products','p',{id:'p',name:'Primary stock'});
+  await h.engine.start({initialPull:true});h.engine.stop();
+  const before=h.remote.calls.length;
+  h.advance(400*86400000);h.setOnline(false);
+  h.setIdentity({authenticated:false,offlineVerified:true,offlineAccounting:true,offlineExpiresAt:null,grantSeal:'signed-accounting',
+    currentAccount:{bookAccess:'both'}});
+  await h.engine.start({initialPull:true});
+  assert.equal(h.get('products','p').name,'Primary stock');
+  assert.equal(h.engine.canWriteLocally(),true);
+  await localBatch(h,[record('invoices','sale',{total:115}),record('payments','receipt',{invoice:'sale',amount:115})]);
+  const queued=h.rows(sync.STORES[0])[0];
+  h.engine.stop();h.advance(400*86400000);
+  await h.engine.start({initialPull:true});h.setOnline(true);await h.engine.syncNow();
+  assert.equal(h.remote.calls.length,before);
+  assert.equal(h.rows(sync.STORES[0])[0].batchId,queued.batchId);
+  h.setIdentity({authenticated:true,offlineVerified:false,connection:'online'});
+  await h.engine.syncNow();await h.engine.syncNow();
+  assert.deepEqual(h.remote.calls.filter(x=>x.action==='sync.push').map(x=>x.payload.batchId),[queued.batchId]);
+  assert.equal(h.remote.rows.get(key('invoices','sale')).value.total,115);
+  assert.equal(h.remote.rows.get(key('payments','receipt')).value.amount,115);
+  assert.equal(h.rows(sync.STORES[0]).length,0);
+  h.engine.stop();
+});
+
+test('primary durable grant requires the accounting surface, seal, verified marker, explicit null expiry and primary access',async t=>{
+  accountingHost(t);
+  const h=harness({}, {mode:'remote'});
+  await h.engine.start({initialPull:true});h.engine.stop();
+  const before=h.remote.calls.length;
+  h.advance(400*86400000);
+  for(const patch of [{grantSeal:''},{offlineVerified:false},{offlineAccounting:false},{offlineExpiresAt:undefined},
+    {offlineExpiresAt:20000},{currentAccount:{bookAccess:'second'}},{currentAccount:{bookAccess:'none'}},{app:'showroom'}]){
+    globalThis.WFBusinessApp=patch.app||'accounting';
+    h.setIdentity({authenticated:false,offlineVerified:true,offlineAccounting:true,offlineExpiresAt:null,grantSeal:'signed-accounting',
+      currentAccount:{bookAccess:'first'},...patch});
+    await assert.rejects(h.engine.start({initialPull:true}));
+    assert.equal(h.engine.canWriteLocally(),false);
+    h.engine.stop();
+  }
+  assert.equal(h.remote.calls.length,before);
+});
+
+test('warm primary reconnect waits for one shared permission check before upload and respects revoked access',async t=>{
+  const emit=accountingHost(t);
+  for(const access of ['both','second','none','showroom-only']){
+    const h=harness({}, {mode:'remote'});
+    let pending=false,checks=0,release;
+    const check=new Promise(resolve=>{release=resolve;});
+    globalThis.WFAccountAccess={service:h.client,isRevalidating:()=>pending,
+      refresh(){checks++;return check;},whenRevalidated:()=>check};
+    await h.engine.start({initialPull:true});
+    const before=h.remote.calls.length;
+    h.setOnline(false);emit('offline');h.advance(400*86400000);
+    await localBatch(h,[record('invoices','order',{total:62})]);h.engine.afterCommit();
+    pending=true;h.setOnline(true);emit('online');
+    const [[id,wake]]=h.scheduled;
+    assert.equal(wake.ms,0);
+    h.scheduled.delete(id);wake.fn();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(checks,1);assert.equal(h.remote.calls.length,before);
+    const first=h.engine.syncNow(),second=h.engine.syncNow();
+    if(access==='showroom-only')h.client.appAllowed=app=>app==='showroom';
+    h.setIdentity({lastVerifiedAt:20000,connection:'online',currentAccount:{bookAccess:access==='showroom-only'?'both':access}});
+    pending=false;release();await Promise.all([first,second]);await h.engine.syncNow();
+    if(access==='both'){
+      assert.equal(h.remote.calls.filter(x=>x.action==='sync.push').length,1);
+      assert.equal(h.rows(sync.STORES[0]).length,0);
+    }else{
+      assert.equal(h.remote.calls.length,before);
+      assert.equal(h.rows(sync.STORES[0]).length,1);
+      assert.equal(h.engine.canWriteLocally(),false);
+    }
+    h.engine.stop();
+  }
+});
+
+test('primary reconnect reuses the batch ID if the network changed while a sale acknowledgement was in flight',async t=>{
+  const emit=accountingHost(t);
+  const h=harness({}, {mode:'remote'});
+  await h.engine.start({initialPull:true});
+  await localBatch(h,[record('invoices','sale',{total:72}),record('payments','receipt',{amount:72})]);
+  const id=h.rows(sync.STORES[0])[0].batchId;
+  const release=h.remote.pause(),first=h.engine.syncNow();
+  while(!h.remote.calls.some(x=>x.action==='sync.push'))await new Promise(resolve=>setImmediate(resolve));
+  h.setOnline(false);emit('offline');
+  release();await first;
+  assert.equal(h.remote.batches.size,1);
+  assert.equal(h.rows(sync.STORES[0])[0].batchId,id);
+  let checks=0;
+  h.client.refresh=async()=>{checks++;h.setIdentity({lastVerifiedAt:30000,connection:'online'});};
+  h.setOnline(true);emit('online');emit('focus');await h.engine.syncNow();
+  assert.equal(checks,1);
+  assert.deepEqual(h.remote.calls.filter(x=>x.action==='sync.push').map(x=>x.payload.batchId),[id,id]);
+  assert.equal(h.remote.rows.get(key('invoices','sale')).revision,1);
+  assert.equal(h.remote.rows.get(key('payments','receipt')).revision,1);
+  assert.equal(h.rows(sync.STORES[0]).length,0);h.engine.stop();
+});
+
+test('temporary primary permission check failure keeps the queue writable and retries automatically',async t=>{
+  const emit=accountingHost(t);
+  const h=harness({}, {mode:'remote'});
+  await h.engine.start({initialPull:true});
+  const before=h.remote.calls.length;
+  h.setOnline(false);emit('offline');await localBatch(h,[record('payments','p1',{amount:21})]);
+  h.client.refresh=async()=>{throw Object.assign(Error('NETWORK'),{code:'NETWORK'});};
+  h.setOnline(true);emit('online');await h.engine.syncNow();
+  assert.equal(h.remote.calls.length,before);assert.equal(h.engine.canWriteLocally(),true);
+  assert.equal(h.rows(sync.STORES[0]).length,1);
+  const retry=[...h.scheduled.values()].find(task=>task.ms===2000);
+  assert.ok(retry);
+  await localBatch(h,[record('payments','p2',{amount:34})]);
+  h.client.refresh=async()=>h.setIdentity({lastVerifiedAt:30000,connection:'online'});
+  retry.fn();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.client.getSnapshot().lastVerifiedAt,30000);
+  await h.engine.syncNow();
+  assert.equal(h.remote.calls.filter(x=>x.action==='sync.push').length,2);
+  assert.equal(h.rows(sync.STORES[0]).length,0);h.engine.stop();
+});
+
 test('offline employee startup rejects missing, incomplete and changed cached bindings without modifying data',async()=>{
   for(const condition of ['missing','incomplete','epoch','identity','expired']){
     const h=harness({products:[{id:'private',name:'Keep existing bytes'}]},{mode:'remote'});

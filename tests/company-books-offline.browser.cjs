@@ -14,7 +14,7 @@ async function until(fn,description,timeout=15000){
  do{if(await fn())return;await delay(80);}while(Date.now()<deadline);
  assert.fail(description);
 }
-async function accounts(db,engine){
+async function accounts(db,engine,now){
  const {createBookActions}=await import('../supabase/functions/wow-cloud/modules/company-books.mjs');
  const {createOfflineGrantActions}=await import('../supabase/functions/wow-cloud/modules/offline-grant.mjs');
  const {permissionKeys}=require('../accounts-policy.js');
@@ -23,7 +23,7 @@ async function accounts(db,engine){
  const signingKey=await webcrypto.subtle.exportKey('jwk',pair.privateKey);
  const {crv,kty,x,y}=signingKey;
  const pin=createHash('sha256').update(JSON.stringify({crv,kty,x,y})).digest('base64url');
- const config={origin,endpoint,permissionKeys,pin};
+ const config={origin,endpoint,permissionKeys,pin,accountingOffline:true};
  const continuations=new Map();
  const q=async(sql,...args)=>(await db.query(sql,args)).rows[0];
  const gateway=createBookActions({moduleRpc:async(fn,action,data)=>{
@@ -45,11 +45,11 @@ async function accounts(db,engine){
   const binding={workspace:workspaceId,user:userId,serverEpoch:sessionVersion,role:currentAccount.role,
    continuationId:continuations.get(userId),bookAccess:currentAccount.bookAccess};
   const issue=createOfflineGrantActions({rpc:session,origins:[origin],endpoint,permissionKeys,signingKey,
-    offlineSessionTimes:async()=>({started_at:new Date(),last_active_at:new Date()})})['offline.memberGrant'];
+    now,offlineSessionTimes:async()=>({started_at:new Date(now()),last_active_at:new Date(now())})})['offline.memberGrant'];
   const sign=body=>issue({actor,body,request:new Request(endpoint,{headers:{origin}})});
   const dispatch=(action,fields={})=>gateway[action]({actor,body:{action,expectedSessionVersion:sessionVersion,...fields}});
   const save=(key,fields={})=>dispatch('books.'+key,{commandId:uuid(),...fields});
-  return {snapshot:{currentAccount,userId,workspaceId,sessionVersion,mode:'remote',allowedApps,lastVerifiedAt:Date.now()},dispatch,save,binding,config,sign};
+  return {snapshot:{currentAccount,userId,workspaceId,sessionVersion,mode:'remote',allowedApps,lastVerifiedAt:now()},dispatch,save,binding,config,sign};
  }
  async function person(workspace,role){
   const uid=uuid(),email=uid+'@fixture.invalid',name=role+'_'+engine+'_'+uid.slice(0,8);
@@ -77,7 +77,10 @@ async function accounts(db,engine){
    events:()=>q('select count(*)::int n from wow_books.alert_events where workspace=$1',workspace)};
 }
 async function exercise(db,engine){
- const {owner,outside,worker,login,grant,primary,events}=await accounts(db,engine.name());
+ let offset=0;
+ const now=()=>Date.now()+offset;
+ const advance=()=>{offset+=400*86400000;};
+ const {owner,outside,worker,login,grant,primary,events}=await accounts(db,engine.name(),now);
  const real=()=>owner.dispatch('books.read');
  const browser=await engine.launch(),errors=[],writes=[],calls=[];
  let drop='',dropped=null,page;
@@ -87,6 +90,7 @@ async function exercise(db,engine){
   route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl" data-wf-account-state="ready" data-mark-app="accounting"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font-family:Arial}</style><body><main id="mainContent"><div id="page-dashboard" class="page active"><div id="mkWork"><div class="mk-brief"></div></div></div></main></body></html>'}):route.abort());
  async function boot(actor,online=true){
   const p=await context.newPage();
+  await p.addInitScript(offset=>{const real=Date.now;Date.now=()=>real()+offset;},offset);
   p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(7000);
   await p.exposeFunction('fixtureSend',async(action,data)=>{
    calls.push(action);
@@ -113,7 +117,9 @@ async function exercise(db,engine){
     window.retireGrant=()=>copies.retire(binding);
     const grant=await copies.read(binding,()=>{});
     if(!grant)throw Error('Missing signed offline grant');
-    const offline={authenticated:false,offlineVerified:true,connection:'offline',offlineExpiresAt:grant.claims.exp*1000,
+    if(!online&&(grant.claims.v!==3||grant.claims.exp!==null))throw Error('No durable accounting grant');
+    const offline={authenticated:false,offlineVerified:true,connection:'offline',
+     offlineAccounting:grant.claims.v===3,offlineExpiresAt:grant.claims.exp===null?null:grant.claims.exp*1000,
      currentAccount:grant.account,grantSeal:grant.seal};
     const service={
      getConfig:()=>config,
@@ -187,12 +193,15 @@ async function exercise(db,engine){
   assert.equal((await outside.dispatch('books.read')).boxes.length,0);
   // Close and reopen offline under the original grant. Return to the primary
   // view before reconnecting. The queue still has to be uploaded.
+  advance();
   page=await boot(owner,false);await open(page);
   assert.match(await balance(page).innerText(),/875 TRY/);
   assert.equal(await page.locator('.cb-list .cb-row').count(),3);
   await tap('first');await page.locator('.wf-books-launch').waitFor();
+  const beforeReplay=calls.length;
   drop='books.box';await network(page,true);
   await until(()=>dropped,'No automatic replay while in the primary company');
+  assert.ok(calls.slice(beforeReplay,calls.lastIndexOf('books.box')).includes('books.read'));
   assert.equal((await real()).boxes.length,1);
   const boxId=dropped;
   await page.close();
@@ -265,12 +274,16 @@ async function exercise(db,engine){
   assert.doesNotMatch(await page.locator('.cb-page').innerText(),/Transfer 1/);
   await network(page,false);await submit('sale','1.50','Private pending');
   await page.close();
+  advance();
   page=await boot(worker,false);await open(page,worker);
   assert.match(await page.locator('.cb-page').innerText(),/Private pending/);
   await grant('none');
   const before=calls.length;await network(page,true);
   await until(()=>calls.length>before,'Missing authorization check after reconnection');
   await page.locator('.cb-balance').first().waitFor({state:'detached'});
+  // A rejected badge refresh can revoke access before the ledger preflight.
+  assert.ok(calls.slice(before).every(a=>a==='books.badge'||a==='books.read'));
+  assert.equal(calls.slice(before).includes('books.sale'),false,'Revoked employee submitted a pending sale');
   assert.equal((await real()).entries.length,6);
   assert.equal((await events()).n,8);
   await page.close();

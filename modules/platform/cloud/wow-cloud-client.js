@@ -265,10 +265,12 @@
     let employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
     let memberTag=null,memberRecovery=null,resumedDevice=false;
     const copyPolicy=root.WFAccountPolicy;
+    const accountingOffline=root.WFBusinessApp==='accounting'&&!root.WFMarkChatApp&&!root.WFAndroidEdition?.management&&
+      /^\/accounting(?:\/index\.html|\/)?$/.test(root.location?.pathname||'');
     const copies=mode==='remote'&&root.WFOfflineOwnerGrant?.remoteCopies&&root.WFModuleStore&&copyPolicy&&
       /^[A-Za-z0-9_-]{43}$/.test(config.offlineGrantPin||'')&&root.location?.origin?.startsWith('https://')?
       root.WFOfflineOwnerGrant.remoteCopies({store:root.WFModuleStore.create({now}),now,config:{endpoint:config.endpoint,
-        origin:root.location.origin,pin:config.offlineGrantPin,permissionKeys:copyPolicy.permissionKeys}}):null;
+        origin:root.location.origin,pin:config.offlineGrantPin,permissionKeys:copyPolicy.permissionKeys,accountingOffline}}):null;
     let enrolledCopy=null,savedAccess=null,enrolling=null,nextEnrollment=0,savedTimer=null;
     function rememberedScope(){
       const row=ownerEntry?currentRemoteOwner():memberTag?readMember():null;
@@ -306,6 +308,13 @@
         live&&(copyBlocked()||d.bookAccess!==identity.currentAccount?.bookAccess||d.scope!==JSON.stringify(scopeOf(identity))||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
         throw Object.assign(failure('SESSION_REVOKED',401),{local:true});
     }
+    function armSavedExpiry(){
+      clearTimeout(savedTimer);savedTimer=null;
+      const end=savedAccess?.claims.exp;
+      if(end==null)return;
+      savedTimer=setTimeout(()=>{expire();if(savedAccess)armSavedExpiry();},Math.max(1,Math.min(2147483647,end*1000-now())));
+      savedTimer?.unref?.();
+    }
     async function restoreCopies(expected){
       const d=rememberedScope();if(!d||!copies)return;
       const guard=()=>guardCopy(expected,d,false);
@@ -313,9 +322,7 @@
         const result=await copies.read(d,guard);guard();
         if(!result){if(savedAccess)lockSavedCopy('ACCESS_DENIED');return;}
         savedAccess={...result,scope:d};lastVerifiedAt=result.claims.iat*1000;
-        if(savedTimer!==null)clearTimeout(savedTimer);
-        savedTimer=setTimeout(()=>expire(),Math.max(1,result.claims.exp*1000-now()));
-        savedTimer?.unref?.();emit();
+        armSavedExpiry();emit();
       }catch(_){if(savedAccess&&expected===generation)lockSavedCopy('ACCESS_DENIED');}
     }
     async function recoveryFailed(error,expected){
@@ -331,6 +338,8 @@
       const d=rememberedScope(),a=identity.currentAccount;
       if(!d||!a||a.role==='customer')return;
       d.scope=JSON.stringify(scopeOf(identity));
+      // Legacy snapshots without a positive application list keep the timed policy.
+      d.timedOnly=!identity.allowedApps?.includes('accounting');
       const expected=generation,guard=()=>guardCopy(expected,d,true);
       const task=copies.enroll(d,a,lastVerifiedAt,(payload,guard)=>request('offline.memberGrant',payload,{assertAuthorized:guard}),guard)
         .then(exp=>{guard();enrolledCopy={tag:d.continuationId,exp};nextEnrollment=Math.max(now()+60000,exp-(d.role==='owner'?4*3600000:5*60000));})
@@ -542,10 +551,10 @@
     function snapshot(){
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
-      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:saved.claims.allowedApps||bundledApps}:identity;
+      const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:saved.claims.v===3?['accounting']:saved.claims.allowedApps||bundledApps}:identity;
       return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
         workspaceId:saved?.claims.workspace||workspaceId||link?.workspaceId||workspaceHint||null,userId:account?.id||link?.userId||null,
-        sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineExpiresAt:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
+        sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineAccounting:saved.claims.v===3,offlineExpiresAt:saved.claims.exp===null?null:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
         connection:saved?'offline':connection,lastError,lastVerifiedAt,linkedOwner:mode==='local'&&!!link});
     }
     function emit(){const state=snapshot();for(const listener of listeners){try{listener(state);}catch(_){}}
@@ -559,7 +568,7 @@
     function expire(){reconcileLocal();reconcileRemote();reconcileMember();
       if(savedAccess){
         const t=now();
-        if(t>=savedAccess.claims.exp*1000||t<savedAccess.lastSeen-1000){
+        if(savedAccess.claims.exp!==null&&t>=savedAccess.claims.exp*1000||t<savedAccess.lastSeen-1000){
           lockSavedCopy('OFFLINE_GRANT_EXPIRED');return;
         }
         savedAccess.lastSeen=Math.max(t,savedAccess.lastSeen);
@@ -1287,7 +1296,7 @@
       catch(error){if(expected===generation&&terminalAuth(error))invalidateSession(error.code);throw error;}
     }
     function touch(){expire();if(!session)return false;lastActiveAt=now();pendingActivity=true;return true;}
-    function appAllowed(app){expire();return session&&identity.currentAccount?permits(identity,app):!!savedAccess&&bundledApps.includes(app)&&permits(savedAccess.claims,app);}
+    function appAllowed(app){expire();return session&&identity.currentAccount?permits(identity,app):!!savedAccess&&(savedAccess.claims.v===3?app==='accounting':bundledApps.includes(app))&&permits(savedAccess.claims,app);}
     function can(key){
       expire();const account=identity.currentAccount;if(!session||!account||typeof key!=='string')return false;
       const app=sections.get(key.split('.')[0]);if(app&&!permits(identity,app))return false;

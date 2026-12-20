@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.72",
-  "versionCode": 73,
-  "sha256": "c79b052f06d4337e0b2e75e8aeb0064877aa61819818912b6edbdf8f416e8814",
-  "size": 98097845,
-  "url": "/business-updates/releases/mark-accounting-73.apk",
+  "versionName": "1.0.73",
+  "versionCode": 74,
+  "sha256": "774f5a889d3a51b6b006f176a8e038badec131736024ccb63cbffb6013b63550",
+  "size": 98090097,
+  "url": "/business-updates/releases/mark-accounting-74.apk",
   "channel": "test",
   "notes": {
-    "en": "Open the second company online once. Save cashboxes, sales, purchases and transfers offline. They sync when the app reconnects. Check any declined entries in the review list.",
-    "ar": "افتح الشركة الثانية مرة أولى مع الإنترنت. بعدها احفظ الصناديق والمبيعات والمشتريات والحوالات دون اتصال. تتزامن الحركات عند اتصال التطبيق وتبقى الحركات المرفوضة للمراجعة.",
-    "tr": "İkinci şirketi ilk kez çevrimiçi açın. Kasaları, satışları, alışları ve transferleri çevrimdışı kaydedin. Bağlantı gelince uygulama eşitler. Reddedilen işlemleri inceleyin.",
-    "fr": "Ouvrez la deuxième société une première fois en ligne. Enregistrez caisses, ventes, achats et virements hors ligne. La synchronisation reprend à la reconnexion. Vérifiez les opérations refusées.",
-    "ru": "Сначала откройте вторую компанию с интернетом. Сохраняйте кассы, продажи, покупки и переводы офлайн. При подключении приложение синхронизирует записи, а отклонённые оставит для проверки."
+    "en": "Open each company online once after updating. Owners and staff can reopen saved accounts on this device during long outages. Changes sync separately after access is verified.",
+    "ar": "افتح كل شركة مرة بالإنترنت بعد التحديث. يستطيع المالك والموظف إعادة فتح البيانات المحفوظة على هذا الجهاز مهما طال الانقطاع. تتزامن حركات كل شركة تلقائيًا بعد التحقق من الصلاحيات.",
+    "tr": "Güncellemeden sonra her şirketi bir kez çevrimiçi açın. İşletme sahibi ve çalışanlar uzun kesintilerde kayıtlı verileri bu cihazda yeniden açabilir. Yetki kontrolünden sonra her şirket ayrı eşitlenir.",
+    "fr": "Après la mise à jour, ouvrez chaque société une fois en ligne. Propriétaire et employés peuvent rouvrir les données enregistrées sur cet appareil même après une longue coupure. Chaque société se synchronise séparément après vérification des droits.",
+    "ru": "После обновления откройте каждую компанию один раз онлайн. Владелец и сотрудники смогут открывать сохранённые данные даже после долгого отключения. После проверки прав каждая компания синхронизируется отдельно."
   }
 }

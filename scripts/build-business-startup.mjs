@@ -6,12 +6,18 @@ import {fileURLToPath} from 'node:url';
 import {parse} from 'acorn';
 
 // Compact indentation and horizontal whitespace around delimiters between real JS tokens.
-// Preserve ASI, comments, directives, template strings and escaped newlines.
+// Keep line breaks, directives, template strings and licenses intact.
 function compactLoginScript(source){
   if(source.length<10000)return source;
   let start=0,previousEnd=0;
   const parts=[];
-  parse(source,{ecmaVersion:'latest',onToken(token){
+  parse(source,{ecmaVersion:'latest',onComment(block,text,from,to){
+    // Strip standalone prose only. The newline remains an ASI boundary.
+    if(block || /[!@#©]|licen[cs]e|copyright|SPDX/i.test(text))return;
+    const line=source.lastIndexOf('\n',from-1)+1;
+    if(line<start||!/^[ \t]*$/.test(source.slice(line,from)))return;
+    parts.push(source.slice(start,line));start=to;
+  },onToken(token){
     const end=token.start,boundary=previousEnd;
     previousEnd=token.end;
     if(end<=start||source.charCodeAt(end-1)!==32&&source.charCodeAt(end-1)!==9)return;
