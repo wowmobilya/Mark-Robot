@@ -6,7 +6,7 @@
   const city=by('coCity'),country=by('coCountry'),province=by('coProvince'),address=by('stAddress');
   if(!api||!city||!country||!province||window.WFTurkeyAddress)return;
   const labels={
-    region:['المحافظة','Province','İl','Province','Область'],
+    region:['المحافظة','Province','İl','Région','Область'],
     district:['المدينة','City or district','Şehir veya ilçe','Ville ou district','Город или район'],
     city:['المدينة','City','Şehir','Ville','Город'],
     search:['ابحث بالاسم أو برقم المحافظة','Search by name or plate','Ad veya plaka ara','Nom ou code de province','Название или номер региона'],

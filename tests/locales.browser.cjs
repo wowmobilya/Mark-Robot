@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1280,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const base=process.env.TEST_URL||'http://127.0.0.1:3010/';await page.goto(base,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof setLang==='function'&&typeof WOWStatementUI==='object');await page.waitForTimeout(600);
+ const base=process.env.TEST_URL||'http://127.0.0.1:3010/';await page.goto(base,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof setLang==='function'&&typeof WOWStatementUI==='object');await page.locator('#wfStartupCover').waitFor({state:'hidden'});
  await page.evaluate(()=>{
   wfBackupCloseRestoreModal();
   S.products=[{id:4242,name:'منتج العميل TEST-4242',type:'coffee_table',barcode:'TEST-4242',desc:'SET',dimensions:'40×30×20',color:'STANDARD',cbm:.1,packets:1,weight:1,priceUSD:10,priceA:10,priceB:8,priceC:7}];
@@ -44,7 +44,7 @@ const assert=require('node:assert/strict');
   await page.locator('#wfsa [data-action="close"]').click();
   const print=await page.evaluate(()=>{const html=buildInvoiceHTML(S.invoices[0],S.lang,S.printOpts);return {html,want:PDF_TR[S.lang].proforma}});
   assert(print.html.includes(print.want));assert(!print.html.includes('undefined'));
-  await page.reload({waitUntil:'domcontentloaded'});await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>S.lang),lang);
+  await page.reload({waitUntil:'domcontentloaded'});await page.locator('#wfStartupCover').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>S.lang),lang);
   // Repopulate only in memory after reloading; no application records are saved.
   await page.evaluate(()=>{wfBackupCloseRestoreModal();S.products=[{id:4242,name:'منتج العميل TEST-4242',type:'coffee_table',barcode:'TEST-4242',desc:'SET',dimensions:'40×30×20',color:'STANDARD',cbm:.1,packets:1,weight:1,priceUSD:10,priceA:10,priceB:8,priceC:7}];S.companies=[{id:7001,name:'CLIENT-TEST',type:'external'}];S.invoices=[{id:9001,invNo:'A9001',companyId:7001,companyName:'CLIENT-TEST',type:'external',date:'2026-11-16',regDate:'2026-11-16',currency:'USD',grandTotal:10,subtotal:10,depositUSD:0,items:[]}];S.payments=[]});
   console.log('PASS',lang,': all pages, barcode search/tier/cart, quantity preservation, statement, print, persistence');

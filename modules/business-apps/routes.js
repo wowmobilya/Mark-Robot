@@ -58,5 +58,5 @@
     return url.href;
   }
   root.WFBusinessRoutes=Object.freeze({management,name,summaryName,directory,initial,available,href});
-  if(app)root.WFAccountAccess?.prepareBusinessEntry?.();
+  if(app||management)root.WFAccountAccess?.prepareBusinessEntry?.();
 })(window);

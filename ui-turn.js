@@ -17,11 +17,20 @@
   function transform(offset, axis = 'y') {
     return axis==='x'?`translateX(${offset}px)`:`translateY(${offset}px)`;
   }
-  function enter(panel, offset = current().offset, axis = 'y') {
-    return panel.animate?.([
+  const opening = new WeakMap();
+  function enter(panel, offset, axis = 'y') {
+    opening.get(panel)?.cancel?.();
+    opening.delete(panel);
+    const root = document.documentElement;
+    if (document.hidden || root.dataset.wfMotion === 'reduced' || root.hasAttribute?.('data-wf-calm') ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
+    if (offset === undefined) offset = current().offset;
+    const active = panel.animate?.([
       {opacity: current().opacity, transform: transform(offset,axis)},
       {opacity: 1, transform: 'none'}
     ], current().timing) || null;
+    if (active) opening.set(panel, active);
+    return active;
   }
   window.WFTurn = Object.freeze({current, transform, enter});
 })();

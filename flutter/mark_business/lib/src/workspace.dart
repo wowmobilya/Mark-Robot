@@ -8,7 +8,9 @@ const _readWorkspace = r'''(()=>{
   const ready=state==='locked'?any('#wfAccountLock button,#wfAccountLock input:not([type=hidden])'):
      state==='ready'&&!window.WFAccountAccess?.isRevalidating?.()&&any('.page.active');
   const recovery=any('#wfStartupRetry:not([hidden]),main #retry:not([hidden])');
-  return {ready:recovery||(!root.dataset.wfStartup&&ready),
+  return {legacy:!!ready&&!document.querySelector('[data-wow-pack="1"]')&&
+      navigator.serviceWorker?.controller?.scriptURL===location.origin+'/sw.js',
+    ready:recovery||(!root.dataset.wfStartup&&ready),
     lang:document.querySelector('#wfAccountLock:not([hidden])')?.lang||root.lang,
     dark:root.dataset.theme==='dark',teal:root.dataset.mkTone==='teal',
     reduced:root.dataset.wfMotion==='reduced'||!!matchMedia('(prefers-reduced-motion:reduce)').matches};
@@ -74,12 +76,22 @@ const _dismissSurface = r'''(()=>{
   return false;
 })()''';
 
-const _safeWorkspace = r'''(()=>{
+String _safeWorkspace(bool manual) =>
+    '''(()=>{
   const s=window.WFAppUpdates?.getSafety?.(),root=document.documentElement;
+  if(!s||root.dataset.wfStartup||!s.visible||document.hidden||
+     window.WFAccountAccess?.isRevalidating?.()||s.dirty||s.editing||s.busy||s.speech||s.camera||s.downloading)return false;
+  // A locked page is itself an aria-modal dialog. Only the shell's explicit
+  // clean login signal may substitute for authenticated route/session checks.
+  if(root.dataset.wfAccountState==='locked'){
+    const lock=document.querySelector('#wfAccountLock:not([hidden])');
+    return s.loginUpdateSafe===true&&($manual||s.idle===true)&&!!lock?.getClientRects().length&&
+      !lock.contains(document.activeElement?.closest?.('input,textarea,select,[contenteditable="true"]'));
+  }
   const home=window.WFBusinessRoutes?.initial?.('dashboard')||'dashboard';
-  return !!s&&root.dataset.wfAccountState==='ready'&&!root.dataset.wfStartup&&s.visible&&
+  return root.dataset.wfAccountState==='ready'&&
     (s.route===home||s.route==='settings')&&window.WFAccountAccess?.canRoute?.(s.route)===true&&
-    !window.WFAccountAccess?.isRevalidating?.()&&!(s.dirty||s.editing||s.dialog||s.sessionUnsafe||s.busy||s.speech||s.camera||s.downloading||s.waitForChatInbox);
+    !(s.dialog||s.sessionUnsafe||s.waitForChatInbox);
 })()''';
 
 // A live login form, an active section or the shell's own retry view.
@@ -96,4 +108,41 @@ const _resumeSurface = r'''(()=>{
     return true;
   };
   return [...document.querySelectorAll('#wfAccountLock:not([hidden]) input:not([type=hidden]),#wfAccountLock:not([hidden]) button, .page.active > *, dialog[open], #wfStartupRetry:not([hidden]), main #retry:not([hidden])')].some(visible);
+})()''';
+
+// An old root worker can serve a cached login before the signed entry runs.
+// Retire that worker only. Never clear cookies, local data or queued changes.
+const _retireLegacyShell = r'''(()=>{
+  const url=location.href, origin=location.origin, sw=navigator.serviceWorker;
+  if(top!==self||!sw||sw.controller?.scriptURL!==origin+'/sw.js'||
+     !['/showroom/','/accounting/'].includes(location.pathname)||url!==origin+location.pathname||
+     document.querySelector('[data-wow-pack="1"]'))return false;
+  let touched=!!navigator.userActivation?.hasBeenActive;
+  const stop=()=>{touched=true};
+  const events=['pointerdown','input','keydown','submit','visibilitychange','pagehide'];
+  const clean=()=>{
+    if(touched||document.hidden||location.href!==url||document.documentElement.dataset.wfAccountState!=='locked'||
+       document.documentElement.dataset.wfStartup||document.querySelector('[data-wow-pack="1"]')||
+       window.WFAccountAccess?.isRevalidating?.())return false;
+    const lock=document.querySelector('#wfAccountLock:not([hidden])');
+    const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+    if(!lock||!visible(lock)||!lock.querySelector('form')||lock.contains(document.activeElement)||
+       lock.querySelector('[aria-busy="true"],button[type="submit"]:disabled')||
+       [...document.querySelectorAll('[aria-modal=true],[role=dialog],dialog[open]')].some(e=>e!==lock&&visible(e))||
+       [...lock.querySelectorAll('input:not([type=hidden],[type=checkbox],[type=radio]),textarea,[contenteditable=true]')]
+         .some(e=>visible(e)&&(e.isContentEditable?e.textContent:e.value)))return false;
+    const s=window.WFAppUpdates?.getSafety?.();
+    return !(s&&(s.busy||s.dirty||s.editing||s.camera||s.speech||s.downloading));
+  };
+  for(const event of events)window.addEventListener(event,stop,true);
+  (async()=>{
+    const reg=await sw.getRegistration('/');
+    if(reg?.scope!==origin+'/'||reg.active?.scriptURL!==origin+'/sw.js'||
+       [reg.waiting,reg.installing].some(w=>w&&w.scriptURL!==origin+'/sw.js'))return;
+    const idle=clean();
+    if(await reg.unregister()&&idle&&clean())location.replace(url);
+  })().catch(()=>{}).finally(()=>{
+    for(const event of events)window.removeEventListener(event,stop,true);
+  });
+  return true;
 })()''';

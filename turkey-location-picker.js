@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const words={
-    province:['الولاية','Province','İl','Province','Провинция'],
+    province:['الولاية','Province','İl','Région','Провинция'],
     district:['المدينة','City','Şehir','Ville','Город'],
     search:['ابحث بالاسم','Search by name','Ada göre ara','Rechercher par nom','Поиск по названию'],
     empty:['لا توجد نتائج','No matches','Sonuç yok','Aucun résultat','Нет результатов'],

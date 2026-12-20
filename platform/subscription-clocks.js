@@ -20,16 +20,16 @@
     const texts=copy[language]||copy.ar,entries=new Map();
     let disposed=false,clockAdjustment=0,interval=null,busy=false;
     const listeners=new Set(),pendingChanges=new Set();
-    const date=value=>{
-      try{return new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
-      catch{return String(value||'');}
-    };
+    // The directory also repaints on resume and half-minute ticks. Avoid
+    // replacing unchanged text nodes or waking observers for the same state.
+    const text=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+    const stateOf=(e,state)=>{if(e.wrapper.dataset.state!==state)e.wrapper.dataset.state=state;};
     const label=(e,state,headline,detail='')=>{
-      e.wrapper.dataset.state=state;
-      e.header.textContent=headline;
-      e.value.textContent='';
-      e.end.removeAttribute('datetime');
-      e.end.textContent=detail;
+      stateOf(e,state);
+      text(e.header,headline);
+      text(e.value,'');
+      if(e.end.hasAttribute('datetime'))e.end.removeAttribute('datetime');
+      text(e.end,detail);
     };
     for(const {id,host} of cards){
       if(typeof id!=='string'||!host)continue;
@@ -46,6 +46,13 @@
     }
     function paint(){
       if(disposed)return;
+      // A new formatter per pass picks up time zone changes after resume.
+      let formatter;
+      const now=Date.now()+clockAdjustment;
+      const date=value=>{
+        try{formatter??=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'});return formatter.format(value);}
+        catch{return String(value||'');}
+      };
       for(const e of entries.values()){
         const s=e.subscription;
         const trialPrefix=s?.subscriptionType==='trial'?(trial[language]||trial.ar)+' · ':'';
@@ -53,15 +60,15 @@
         if(!s.hasSubscription){label(e,'missing',texts.missing);continue;}
         const deadline=Date.parse(s.expiresAt||'');
         if(!Number.isFinite(deadline)){label(e,'undated',texts.undated,s.planName||'');continue;}
-        const diff=deadline-Date.now()-clockAdjustment;
+        const diff=deadline-now;
         if(diff<=0){label(e,'expired',trialPrefix+texts.expired,texts.ends+' · '+date(deadline));continue;}
         const totalMinutes=Math.ceil(diff/60000),days=Math.floor(totalMinutes/1440),
           hours=Math.floor(totalMinutes%1440/60),minutes=totalMinutes%60;
-        e.wrapper.dataset.state=diff<3*86400000?'soon':'active';
-        e.header.textContent=trialPrefix+(diff<3*86400000?texts.soon:texts.remaining);
-        e.value.textContent=days+' '+texts.days+' · '+hours+' '+texts.hours+' · '+minutes+' '+texts.minutes;
-        e.end.textContent=(s.planName?s.planName+' · ':'')+texts.ends+' · '+date(deadline);
-        e.end.dateTime=s.expiresAt;
+        stateOf(e,diff<3*86400000?'soon':'active');
+        text(e.header,trialPrefix+(diff<3*86400000?texts.soon:texts.remaining));
+        text(e.value,days+' '+texts.days+' · '+hours+' '+texts.hours+' · '+minutes+' '+texts.minutes);
+        text(e.end,(s.planName?s.planName+' · ':'')+texts.ends+' · '+date(deadline));
+        if(e.end.dateTime!==s.expiresAt)e.end.dateTime=s.expiresAt;
       }
     }
     const visibility=()=>{if(document.visibilityState==='visible'){paint();notify(true);}};

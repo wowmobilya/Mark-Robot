@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -23,6 +25,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -31,8 +34,10 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.net.ssl.HttpsURLConnection;
+import static tr.com.wowfurniture.businessupdates.Release.hex;
 import static tr.com.wowfurniture.businessupdates.Release.invalid;
 
 /** WOW CHAT update flow shared by the two independent business applications. */
@@ -41,17 +46,22 @@ public final class BusinessUpdates {
     private static final int MAX_METADATA = 8192;
     private static final long CHECK_INTERVAL_MS = 5 * 60 * 1000L;
     private static final long CHECK_RETRY_MS = 30_000L;
+    private static final String VERIFIED_MANIFEST = "verifiedManifest";
     private static final long REMIND_AFTER_MS = 24 * 60 * 60 * 1000L;
     private final Activity activity;
-    private final Consumer<Consumer<Boolean>> safety;
+    private final BiConsumer<Boolean, Consumer<Boolean>> safety;
     private final Consumer<Boolean> visible;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final String feed;
     private final String current;
     private final int installed;
-    private boolean busy, checking, manualCheck, quietDownload, openingSettings;
+    private boolean busy, checking, manualCheck, failedDownload;
     private boolean resumed, pending;
+    private boolean checkFailed, checkQueued;
+    private final Runnable retryCheck = () -> check(false);
+    private final Runnable restore = this::restoreOffer;
+    private int restoreAttempts;
     private int epoch;
     private volatile boolean closed;
     private long nextCheckAt;
@@ -61,7 +71,7 @@ public final class BusinessUpdates {
     private UpdateSheet panel;
 
     public BusinessUpdates(Activity activity, String current, int installed,
-                           Consumer<Consumer<Boolean>> safety, Consumer<Boolean> visible) {
+                           BiConsumer<Boolean, Consumer<Boolean>> safety, Consumer<Boolean> visible) {
         this.activity = activity;
         this.current = current;
         this.installed = installed;
@@ -70,10 +80,23 @@ public final class BusinessUpdates {
         feed = Release.app(activity.getPackageName()) + ".json";
     }
 
-    public void resume() { resumed = true; }
+    public void resume() {
+        if (closed || resumed) return;
+        resumed = true;
+        if (active != null) {
+            // Rejoin the process worker before a network check can race its completion.
+            active.owner = new WeakReference<>(this);
+            available = active.release;
+            verified = null;
+        }
+        if (available != null) scheduleRestore();
+    }
 
     public void pause() {
         resumed = false;
+        checkQueued = false;
+        main.removeCallbacks(retryCheck);
+        main.removeCallbacks(restore);
         pending = false;
         epoch++;
         if (dialog != null) dialog.dismiss();
@@ -82,6 +105,26 @@ public final class BusinessUpdates {
 
     private boolean foreground() {
         return resumed && !closed && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    // The live page can be revalidating its session during the first resumed
+    // frames. Retry only presentation, never a positive tap or a transfer.
+    private void scheduleRestore() {
+        main.removeCallbacks(restore);
+        if (!foreground()) return;
+        restoreAttempts = 0;
+        main.postDelayed(restore, 250);
+    }
+
+    private void restoreOffer() {
+        if (!foreground() || available == null || dialog != null || busy || postponed()) return;
+        if (active != null && active.quiet) return;
+        if (restoreAttempts < 4) main.postDelayed(restore, 1000L << restoreAttempts++);
+        whenSafe(false, () -> {
+            if (busy || dialog != null || available == null) return;
+            main.removeCallbacks(restore);
+            offerDownload(false);
+        });
     }
 
     // Dismissing the sheet returns focus asynchronously. A positive tap never
@@ -100,7 +143,7 @@ public final class BusinessUpdates {
             main.postDelayed(() -> sample(id, manual, action), 80);
             return;
         }
-        safety.accept(ok -> finish(id, Boolean.TRUE.equals(ok), manual, action));
+        safety.accept(manual, ok -> finish(id, Boolean.TRUE.equals(ok), manual, action));
     }
 
     private void finish(int id, boolean ok, boolean manual, Runnable action) {
@@ -114,7 +157,12 @@ public final class BusinessUpdates {
 
     public boolean check(boolean manual) {
         if (!foreground() || dialog != null || pending) return false;
+        if (active != null) {
+            if (manual) whenSafe(true, () -> offerDownload(true));
+            return true;
+        }
         if (busy) {
+            if (!manual && checking) checkQueued = true;
             if (manual && checking) { manualCheck = true; notice(R.string.app_update_checking); }
             else if (manual) notice(R.string.app_update_already_downloading);
             return true;
@@ -128,15 +176,15 @@ public final class BusinessUpdates {
     }
 
     private void beginCheck(boolean manual) {
-        if (openingSettings) {
-            openingSettings = false;
-            if (!canInstall()) postpone();
-            else if (verified != null && verified.exists()) { offerInstallation(); return; }
-        }
-        if (!manual && SystemClock.elapsedRealtime() < nextCheckAt) {
+        if (active != null) { offerDownload(manual); return; }
+        long remaining = nextCheckAt - SystemClock.elapsedRealtime();
+        if (!manual && remaining > 0) {
+            if (checkFailed) queueRetry(remaining);
             offerDownload(false);
             return;
         }
+        main.removeCallbacks(retryCheck);
+        checkQueued = false;
         busy = checking = true;
         manualCheck = manual;
         if (manual) notice(R.string.app_update_checking);
@@ -153,25 +201,44 @@ public final class BusinessUpdates {
                     }
                 } finally { conn.disconnect(); }
                 Release next = found.version > installed ? found : null;
+                File cached = next == null ? null : cachedPackage(next);
+                // Invalidate a superseded local offer even if the next launch is offline.
+                rememberVerified(activity, cached == null ? null : next);
                 activity.runOnUiThread(() -> {
                     busy = checking = false;
                     if (closed) return;
+                    checkFailed = false;
                     nextCheckAt = SystemClock.elapsedRealtime() + CHECK_INTERVAL_MS;
-                    if (available == null || next == null || !available.hash.equals(next.hash)
-                            || available.version != next.version || !available.label.equals(next.label)
-                            || available.bytes != next.bytes) verified = null;
+                    if (active != null) return;
+                    verified = cached;
                     available = next;
+                    failedDownload = false;
                     boolean requested = manualCheck;
-                    if (available != null) whenSafe(requested, () -> offerDownload(requested));
+                    if (available != null) {
+                        if (requested && foreground()) whenSafe(true, () -> offerDownload(true));
+                        else scheduleRestore();
+                    }
                     else if (requested && foreground()) notice(R.string.app_update_current);
                 });
             } catch (Exception failure) {
+                // Never fall back after a rejected feed, HTTP status or TLS error.
+                Release offline = failure instanceof java.net.UnknownHostException ||
+                        failure instanceof java.net.ConnectException ||
+                        failure instanceof java.net.NoRouteToHostException ||
+                        failure instanceof java.net.SocketTimeoutException ? lastVerified() : null;
+                File cached = offline == null ? null : cachedPackage(offline);
                 activity.runOnUiThread(() -> {
                     busy = checking = false;
-                    available = null;
-                    verified = null;
+                    if (closed || active != null) return;
+                    available = cached == null ? null : offline;
+                    verified = cached;
+                    checkFailed = true;
                     nextCheckAt = SystemClock.elapsedRealtime() + CHECK_RETRY_MS;
-                    if (manualCheck && foreground()) whenSafe(true, () -> {
+                    if (checkQueued && foreground()) queueRetry(CHECK_RETRY_MS);
+                    if (cached != null) {
+                        if (manualCheck && foreground()) whenSafe(true, () -> offerDownload(true));
+                        else scheduleRestore();
+                    } else if (manualCheck && foreground()) whenSafe(true, () -> {
                         // A check failure must never suggest that the app is current.
                         notice(R.string.app_update_check_failed);
                     });
@@ -179,6 +246,14 @@ public final class BusinessUpdates {
             }
         });
     }
+
+    // A reconnect during an in-flight failure or its cooldown must not be
+    // dropped until the next five-minute tick. Coalesce it into a single retry.
+    private void queueRetry(long delay) {
+        main.removeCallbacks(retryCheck);
+        main.postDelayed(retryCheck, delay);
+    }
+
     private static HttpsURLConnection connect(String relative) throws IOException {
         HttpsURLConnection conn = (HttpsURLConnection)new URL(ORIGIN + relative).openConnection();
         conn.setInstanceFollowRedirects(false);
@@ -201,91 +276,158 @@ public final class BusinessUpdates {
     }
 
     private void postpone() {
+        main.removeCallbacks(restore);
         if (available != null) activity.getSharedPreferences("android-updates", 0).edit()
                 .putLong("postponedVersion", available.version)
                 .putLong("postponedAt", System.currentTimeMillis()).apply();
     }
 
-    private void offerDownload(boolean manual) {
-        if (available == null || dialog != null || !foreground()) return;
-        android.content.SharedPreferences prefs = activity.getSharedPreferences("android-updates", 0);
+    private boolean postponed() {
+        SharedPreferences prefs = activity.getSharedPreferences("android-updates", 0);
         long age = System.currentTimeMillis() - prefs.getLong("postponedAt", 0);
-        if (!manual && prefs.getLong("postponedVersion", -1) == available.version &&
-                age >= 0 && age < REMIND_AFTER_MS) return;
+        return prefs.getLong("postponedVersion", -1) == available.version &&
+                age >= 0 && age < REMIND_AFTER_MS;
+    }
+
+    private void clearPostponement() {
+        activity.getSharedPreferences("android-updates", 0).edit()
+                .remove("postponedVersion").remove("postponedAt").apply();
+    }
+
+    private void offerDownload(boolean manual) {
+        if (available == null || dialog != null || !foreground() || busy) return;
+        if (!manual && postponed()) return;
         Release choice = available;
+        if (active != null) {
+            if (manual) active.quiet = false;
+            showProgress(active);
+            return;
+        }
         if (verified != null && verified.exists()) {
             offerInstallation();
             return;
         }
         UpdateSheet choicePanel = new UpdateSheet(activity, current, choice.label, choice.bytes);
-        choicePanel.message(R.string.app_update_size, true);
+        choicePanel.message(failedDownload ? R.string.app_update_verify_failed : R.string.app_update_size, true);
         choicePanel.whatsNew(choice.notes);
-        show(choicePanel, R.string.app_update_download, () -> download(choice), R.string.app_update_later, this::postpone);
+        show(choicePanel, failedDownload ? R.string.app_update_retry : R.string.app_update_download,
+                () -> download(choice), R.string.app_update_later, this::postpone);
     }
 
     private void show(UpdateSheet sheet, int positive, Runnable accept, int negative, Runnable later) {
         if (closed || !foreground()) return;
+        main.removeCallbacks(restore);
         panel = sheet;
         AlertDialog current = sheet.dialog(positive, () -> whenSafe(true, accept), negative, later);
         dialog = current;
         current.setOnCancelListener(d -> later.run());
         current.setOnDismissListener(d -> {
-            if (dialog == d) { dialog = null; panel = null; }
-            visible.accept(false);
+            if (dialog == d) { dialog = null; panel = null; visible.accept(false); }
         });
         current.show();
         visible.accept(true);
         sheet.fit(current);
     }
 
-    private void progress(Release release, int bytes, boolean verifying) {
-        activity.runOnUiThread(() -> {
-            if (closed || !busy || release != available || quietDownload || panel == null) return;
-            panel.progress(bytes, release.bytes, verifying);
-        });
+    // One accepted transfer per application process. The worker owns no Activity
+    // or Flutter engine. A fresh screen can rejoin without fetching the APK twice.
+    private static Download active;
+
+    private static void rememberVerified(Context context, Release release) {
+        SharedPreferences prefs = context.getSharedPreferences("android-updates", 0);
+        String value = release == null ? "" : release.manifest;
+        if (!prefs.contains("requestedRelease") && value.equals(prefs.getString(VERIFIED_MANIFEST, ""))) return;
+        prefs.edit().remove("requestedRelease").remove("requestedAt")
+                .putString(VERIFIED_MANIFEST, value).apply();
+    }
+
+    private Release lastVerified() {
+        String value = activity.getSharedPreferences("android-updates", 0).getString(VERIFIED_MANIFEST, "");
+        if (value.isEmpty()) return null;
+        try {
+            Release saved = new Release(activity.getPackageName(), new JSONObject(value));
+            return saved.version > installed ? saved : null;
+        } catch (Exception invalid) {
+            return null;
+        }
+    }
+
+    private static final class Download implements Runnable {
+        final Context app;
+        final Release release;
+        int loaded;
+        boolean validating, quiet;
+        final Handler main = new Handler(Looper.getMainLooper());
+        WeakReference<BusinessUpdates> owner;
+
+        Download(BusinessUpdates updates, Release release) {
+            this.release = release;
+            app = updates.activity.getApplicationContext();
+            owner = new WeakReference<>(updates);
+        }
+
+        void progress(int bytes, boolean verifying) {
+            main.post(() -> {
+                loaded = bytes;
+                validating = verifying;
+                BusinessUpdates target = owner.get();
+                if (active == this && target != null && target.foreground()
+                        && !quiet && target.panel != null) {
+                    target.panel.progress(bytes, release.bytes, verifying);
+                }
+            });
+        }
+
+        @Override public void run() {
+            try {
+                File file = fetchAndVerify(this);
+                rememberVerified(app, release);
+                main.post(() -> complete(file));
+            } catch (Exception failure) {
+                main.post(() -> complete(null));
+            }
+        }
+
+        void complete(File file) {
+            if (active != this) return;
+            active = null;
+            BusinessUpdates target = owner.get();
+            if (target != null && !target.closed) target.downloadFinished(release, file);
+        }
     }
 
     private void download(Release release) {
-        if (busy || closed) return;
-        busy = true;
-        quietDownload = false;
-        activity.getWindow().getDecorView().post(() -> {
-            if (!busy || closed || !foreground() || quietDownload) return;
-            UpdateSheet downloading = new UpdateSheet(activity, current, release.label, release.bytes);
-            downloading.progress(0, release.bytes, false);
-            show(downloading, 0, null, R.string.app_update_background, () -> { quietDownload = true; postpone(); });
-        });
-        io.execute(() -> {
-            try {
-                File file = fetchAndVerify(release);
-                activity.runOnUiThread(() -> {
-                    busy = false;
-                    if (closed) return;
-                    verified = file;
-                    if (dialog != null) dialog.dismiss();
-                    if (!quietDownload) whenSafe(false, this::offerInstallation);
-                });
-            } catch (Exception failure) {
-                activity.runOnUiThread(() -> {
-                    busy = false;
-                    if (closed) return;
-                    postpone();
-                    if (dialog != null) dialog.dismiss();
-                    if (!quietDownload) whenSafe(true, () -> {
-                        UpdateSheet retry = new UpdateSheet(activity, current, release.label, release.bytes);
-                        retry.message(R.string.app_update_verify_failed, false);
-                        show(retry, R.string.app_update_retry, () -> download(release),
-                                R.string.app_update_later, this::postpone);
-                    });
-                });
-            }
-        });
+        if (busy || !foreground() || active != null || available != release) return;
+        clearPostponement();
+        failedDownload = false;
+        Download transfer = new Download(this, release);
+        active = transfer;
+        showProgress(transfer);
+        io.execute(transfer);
     }
 
-    private File fetchAndVerify(Release release) throws Exception {
-        File dir = new File(activity.getCacheDir(), "verified-android-updates");
+    private void showProgress(Download transfer) {
+        if (transfer != active || transfer.quiet || !foreground() || dialog != null) return;
+        transfer.owner = new WeakReference<>(this);
+        Release release = available = transfer.release;
+        UpdateSheet downloading = new UpdateSheet(activity, current, release.label, release.bytes);
+        downloading.progress(transfer.loaded, release.bytes, transfer.validating);
+        show(downloading, 0, null, R.string.app_update_background, () -> transfer.quiet = true);
+    }
+
+    private void downloadFinished(Release release, File file) {
+        if (dialog != null) dialog.dismiss();
+        available = release;
+        verified = file;
+        failedDownload = file == null;
+        scheduleRestore();
+    }
+
+    private static File fetchAndVerify(Download transfer) throws Exception {
+        Release release = transfer.release;
+        File dir = new File(transfer.app.getCacheDir(), "verified-android-updates");
         if (!dir.mkdirs() && !dir.isDirectory()) throw invalid();
-        File staging = new File(activity.getCacheDir(), "staged-android-updates");
+        File staging = new File(transfer.app.getCacheDir(), "staged-android-updates");
         if (!staging.mkdirs() && !staging.isDirectory()) throw invalid();
         File temp = File.createTempFile("mark-update-", ".apk", staging);
         try {
@@ -300,19 +442,19 @@ public final class BusinessUpdates {
                     byte[] buffer = new byte[64 * 1024];
                     long lastPaint = 0;
                     for (int n; (n = input.read(buffer)) >= 0;) {
-                        if (closed || (total += n) > release.bytes) throw invalid();
+                        if (Thread.currentThread().isInterrupted() || (total += n) > release.bytes) throw invalid();
                         digest.update(buffer, 0, n);
                         out.write(buffer, 0, n);
                         long now = SystemClock.elapsedRealtime();
-                        if (now - lastPaint >= 100 || total == release.bytes) { progress(release, total, false); lastPaint = now; }
+                        if (now - lastPaint >= 100 || total == release.bytes) { transfer.progress(total, false); lastPaint = now; }
                     }
                     out.getFD().sync();
                 }
             } finally { conn.disconnect(); }
-            progress(release, total, true);
+            transfer.progress(total, true);
             if (total != release.bytes || !hex(digest.digest()).equals(release.hash)) throw invalid();
-            verifyPackage(temp, release);
-            File result = new File(dir, release.version + "-" + release.hash + ".apk");
+            verifyPackage(transfer.app, temp, release);
+            File result = release.cacheFile(dir);
             android.system.Os.rename(temp.getAbsolutePath(), result.getAbsolutePath());
             return result;
         } finally { if (temp.exists()) temp.delete(); }
@@ -334,11 +476,11 @@ public final class BusinessUpdates {
     }
 
     @SuppressWarnings("deprecation")
-    private void verifyPackage(File file, Release release) throws Exception {
-        PackageManager pm = activity.getPackageManager();
+    private static void verifyPackage(Context app, File file, Release release) throws Exception {
+        PackageManager pm = app.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo archive = pm.getPackageArchiveInfo(file.getAbsolutePath(), flags);
-        PackageInfo installed = pm.getPackageInfo(activity.getPackageName(), flags);
+        PackageInfo installed = pm.getPackageInfo(app.getPackageName(), flags);
         if (archive == null || !installed.packageName.equals(archive.packageName) ||
                 code(archive) != release.version || !release.label.equals(archive.versionName) ||
                 code(archive) <= code(installed)) throw invalid();
@@ -361,14 +503,56 @@ public final class BusinessUpdates {
         return values;
     }
 
-    private static String hex(byte[] bytes) {
-        char[] chars = new char[bytes.length * 2];
-        final String alphabet = "0123456789abcdef";
-        for (int i = 0; i < bytes.length; i++) {
-            chars[i * 2] = alphabet.charAt((bytes[i] & 255) >>> 4);
-            chars[i * 2 + 1] = alphabet.charAt(bytes[i] & 15);
+    private File cachedPackage(Release release) {
+        File candidate = release.cacheFile(new File(activity.getCacheDir(), "verified-android-updates"));
+        try {
+            if (!release.matchesBytes(candidate)) return null;
+            verifyPackage(activity, candidate, release);
+            return candidate;
+        } catch (Exception invalidCache) {
+            return null;
         }
-        return new String(chars);
+    }
+
+    private void prepareInstaller(Release release) {
+        if (!foreground() || busy || release != available) return;
+        busy = true;
+        int accepted = epoch;
+        io.execute(() -> {
+            File checked = cachedPackage(release);
+            activity.runOnUiThread(() -> {
+                busy = false;
+                if (closed || release != available) return;
+                verified = checked;
+                if (accepted != epoch || !foreground()) {
+                    scheduleRestore();
+                    return;
+                }
+                if (checked == null) {
+                    notice(R.string.app_update_verify_failed);
+                    failedDownload = true;
+                    scheduleRestore();
+                    return;
+                }
+                // Revalidate the live document after disk I/O. A pause or a
+                // draft opened meanwhile must cancel this tap.
+                whenSafe(true, () -> openInstaller(checked));
+            });
+        });
+    }
+
+    private void openInstaller(File checked) {
+        if (!foreground() || verified != checked) return;
+        try {
+            if (!canInstall() || !checked.isFile()) { notice(R.string.app_update_install_failed); return; }
+            Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".updates", checked);
+            Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.setClipData(ClipData.newRawUri(activity.getTitle(), uri));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException | IllegalArgumentException failure) {
+            notice(R.string.app_update_install_failed);
+        }
     }
 
     private void offerInstallation() {
@@ -380,22 +564,15 @@ public final class BusinessUpdates {
         show(ready, allowed ? R.string.app_update_install : R.string.app_update_settings,
                      () -> {
                         if (!foreground()) return;
+                        clearPostponement();
                         try {
                             if (allowed) {
-                                Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".updates", verified);
-                                Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive");
-                                intent.setClipData(ClipData.newRawUri(activity.getTitle(), uri));
-                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                postpone();
-                                activity.startActivity(intent);
+                                prepareInstaller(available);
                             } else {
-                                openingSettings = true;
                                 activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                         Uri.fromParts("package", activity.getPackageName(), null)));
                             }
                         } catch (ActivityNotFoundException | SecurityException | IllegalArgumentException failure) {
-                            openingSettings = false;
-                            postpone();
                             notice(R.string.app_update_install_failed);
                         }
                      }, R.string.app_update_later, this::postpone);
@@ -410,6 +587,9 @@ public final class BusinessUpdates {
         closed = true;
         pause();
         main.removeCallbacksAndMessages(null);
-        io.shutdownNow();
+        // A verified download may complete after the UI closes while Android
+        // keeps this process alive. Never start an installer in the background.
+        if (active != null && active.owner.get() == this) active.owner.clear();
+        io.shutdown();
     }
 }

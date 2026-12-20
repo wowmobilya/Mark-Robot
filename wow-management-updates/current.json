@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 33,
-  "versionName": "1.0.32",
-  "sha256": "e3fe2cd76cbae465e70222027ae306aa4bcfbceb7761eaaf00891a5f4c21953d",
+  "versionCode": 34,
+  "versionName": "1.0.33",
+  "sha256": "d4d9ceade5aa474b86f50057368ebf2bea69f9613524693823193701f0aa766f",
   "size": 3752379,
   "notes": {
-    "en": "Rapid selections keep their own feedback. Linked controls no longer replay the same animation.",
-    "ar": "استجابة أوضح عند التحديد المتتالي، من دون تكرار الحركة عند انتقال الأمر إلى زر آخر.",
-    "tr": "Hızlı seçimlerde dokunma tepkisi korunur. Bağlı düğmeler aynı animasyonu tekrarlamaz.",
-    "fr": "Les sélections rapides conservent leur retour visuel. Les commandes liées ne rejouent plus la même animation.",
-    "ru": "При быстрых нажатиях отклик сохраняется. Связанные кнопки не повторяют анимацию."
+    "en": "Update before login or return to a verified download. Employee controls stay in place during permission checks. Large teams open in smaller groups.",
+    "ar": "حدّث قبل الدخول أو ارجع إلى التنزيل المُتحقَّق منه. تبقى أزرار الموظفين في مكانها أثناء فحص الصلاحيات، وتُعرض الفرق الكبيرة على دفعات.",
+    "tr": "Giriş öncesi güncelleyin veya doğrulanan indirmeye dönün. Yetki denetiminde personel düğmeleri yerinde kalır. Büyük ekipler sayfalar hâlinde açılır.",
+    "fr": "Mettez à jour avant la connexion ou reprenez le fichier vérifié. Les commandes du personnel restent en place pendant la vérification des droits. Les grandes équipes sont paginées.",
+    "ru": "Обновите приложение до входа или вернитесь к проверенной загрузке. Кнопки сотрудников остаются на месте при проверке прав. Большие списки разбиты на страницы."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-33.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-34.apk"
 }

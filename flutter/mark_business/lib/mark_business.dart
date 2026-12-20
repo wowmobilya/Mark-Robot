@@ -200,6 +200,21 @@ class _BusinessPageState extends State<BusinessPage>
   final _resume = BusinessResumeGuard();
   final _updateInterval = Stopwatch();
   bool _recovering = false;
+  bool _checking = false;
+  bool _retiredLegacy = false;
+
+  // The plugin can wrap the same platform controller again for each callback.
+  bool _ownsView(InAppWebViewController c) =>
+      web != null && identical(web!.platform, c.platform);
+
+  Future<void> _retireLegacy(int page) async {
+    if (_retiredLegacy || !await _pack.prepare()) return;
+    if (!foreground || failed || page != document || _retiredLegacy) return;
+    _retiredLegacy = true;
+    await evaluate(_retireLegacyShell);
+  }
+
+  Future<void> _updateVisibility = Future<void>.value();
   Timer? _probe, _watch, _checks, _firstCheck;
   HeadlessInAppWebView? _report;
   bool _preparingReport = false;
@@ -338,42 +353,62 @@ class _BusinessPageState extends State<BusinessPage>
 
   Future<dynamic> _fromAndroid(MethodCall call) async {
     if (call.method == 'safeToUpdate') {
-      if (!foreground ||
-          loading ||
-          _recovering ||
-          failed ||
-          deciding ||
-          _preparingReport ||
-          _report != null) {
-        return false;
-      }
-      final safe = await evaluate(_safeWorkspace);
-      return safe == true &&
+      final page = document;
+      bool active() =>
           foreground &&
+          page == document &&
           !loading &&
+          !failed &&
+          !deciding &&
+          !_preparingReport &&
           !_recovering &&
-          !deciding;
+          _report == null;
+      // A native dialog dismisses before its button can proceed. Ensure the
+      // page has observed that dismissal before reading its login guard.
+      await _updateVisibility;
+      if (!active() || updating) return false;
+      final safe = await evaluate(_safeWorkspace(call.arguments == true));
+      return safe == true && active() && !updating;
     }
     if (call.method == 'updateVisible') {
-      updating = call.arguments == true;
-      await evaluate(
-        "document.documentElement.toggleAttribute('data-mark-native-update-open',$updating);window.dispatchEvent(new CustomEvent('wf-native-update-visibility',{detail:{open:$updating}}));",
-      );
+      final shown = updating = call.arguments == true;
+      _updateVisibility = _updateVisibility.then((_) async {
+        if (!mounted || shown != updating) return;
+        await evaluate(
+          "document.documentElement.toggleAttribute('data-mark-native-update-open',$shown);window.dispatchEvent(new CustomEvent('wf-native-update-visibility',{detail:{open:$shown}}));",
+        );
+      });
+      await _updateVisibility;
     }
   }
 
   Future<bool> check(bool manual) async {
-    if (!Platform.isAndroid ||
-        !foreground ||
-        _recovering ||
-        loading ||
-        failed ||
-        deciding ||
-        updating) {
+    if (_checking || _recovering) return false;
+    _checking = true;
+    try {
+      return await _checkUpdate(manual);
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<bool> _checkUpdate(bool manual) async {
+    final page = document;
+    final controller = web;
+    bool valid() =>
+        foreground &&
+        page == document &&
+        controller == web &&
+        !loading &&
+        !failed &&
+        !_recovering &&
+        !deciding &&
+        !updating;
+    if (!Platform.isAndroid || !valid()) {
       return false;
     }
     final state = await evaluate(_readWorkspace);
-    if (!foreground || state is! Map || state['ready'] != true) return false;
+    if (!valid() || state is! Map || state['ready'] != true) return false;
     appearance(state);
     try {
       await _native.invokeMethod('appearance', {
@@ -382,7 +417,7 @@ class _BusinessPageState extends State<BusinessPage>
         'teal': look.teal,
         'reduced': look.reduced,
       });
-      if (!foreground || deciding || loading) return false;
+      if (!valid()) return false;
       return await _native.invokeMethod<bool>('checkUpdate', manual) == true;
     } on PlatformException {
       return false;
@@ -678,6 +713,7 @@ class _BusinessPageState extends State<BusinessPage>
           });
           scheduleChecks();
           if (Platform.isAndroid) {
+            if (state['legacy'] == true) unawaited(_retireLegacy(id));
             unawaited(evaluate(_installNoticeSignal));
             _alerts.request();
           }
@@ -779,7 +815,7 @@ class _BusinessPageState extends State<BusinessPage>
         !_recovering &&
         !updating &&
         !deciding &&
-        web == controller &&
+        _ownsView(controller) &&
         page == document;
     _scanning = true;
     try {
@@ -832,7 +868,7 @@ class _BusinessPageState extends State<BusinessPage>
         foreground &&
         !loading &&
         !failed &&
-        web == controller &&
+        _ownsView(controller) &&
         id == document;
     Future<bool> validTap(bool finish) async =>
         active() &&
@@ -884,7 +920,7 @@ class _BusinessPageState extends State<BusinessPage>
         !failed &&
         !updating &&
         !deciding &&
-        web == controller &&
+        _ownsView(controller) &&
         page == document;
     Future<bool> validPage() async {
       if (!active()) return false;
@@ -937,7 +973,10 @@ class _BusinessPageState extends State<BusinessPage>
     final revision = document;
     final active = await controller.getUrl();
     bool currentDownload() =>
-        foreground && controller == web && document == revision && !failed;
+        foreground &&
+        _ownsView(controller) &&
+        document == revision &&
+        !failed;
     if (active == null || !widget.app.contains(active) || !currentDownload()) {
       return;
     }
@@ -1132,7 +1171,7 @@ class _BusinessPageState extends State<BusinessPage>
                           fail(run, renderer: true),
                       onLoadStart: (c, url) => started(run),
                       onPageCommitVisible: (c, url) {
-                        if (current(run) && c == web && loading) {
+                        if (current(run) && _ownsView(c) && loading) {
                           probe(document, immediate: true);
                         }
                       },

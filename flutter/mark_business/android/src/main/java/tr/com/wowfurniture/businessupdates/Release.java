@@ -1,6 +1,9 @@
 package tr.com.wowfurniture.businessupdates;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.security.MessageDigest;
 import java.util.Locale;
 import org.json.JSONObject;
 
@@ -14,6 +17,7 @@ final class Release {
     final int bytes;
     final JSONObject notes;
     final String file;
+    final String manifest;
 
     static String app(String packageName) {
         if ((BASE + "accounting").equals(packageName)) return "accounting";
@@ -35,6 +39,7 @@ final class Release {
                 || !label.matches("[0-9A-Za-z][0-9A-Za-z._+-]{0,39}")
                 || !hash.matches("[0-9a-f]{64}")) throw invalid();
         notes = json.optJSONObject("notes");
+        manifest = json.toString();
     }
 
     private static int integer(Object value, int maximum) throws IOException {
@@ -42,6 +47,36 @@ final class Release {
         long n = ((Number) value).longValue();
         if (n < 1 || n > maximum) throw invalid();
         return (int)n;
+    }
+
+    File cacheFile(File directory) {
+        return new File(directory, version + "-" + hash + ".apk");
+    }
+
+    // The filename is an index, not proof. Recheck the entire private file
+    // against the current channel manifest before verifying its Android signer.
+    boolean matchesBytes(File candidate) throws Exception {
+        if (!candidate.isFile() || candidate.length() != bytes) return false;
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buffer = new byte[64 * 1024];
+        int total = 0;
+        try (FileInputStream input = new FileInputStream(candidate)) {
+            for (int n; (n = input.read(buffer)) >= 0;) {
+                if (Thread.currentThread().isInterrupted() || (total += n) > bytes) return false;
+                digest.update(buffer, 0, n);
+            }
+        }
+        return total == bytes && hex(digest.digest()).equals(hash);
+    }
+
+    static String hex(byte[] bytes) {
+        char[] chars = new char[bytes.length * 2];
+        final String alphabet = "0123456789abcdef";
+        for (int i = 0; i < bytes.length; i++) {
+            chars[i * 2] = alphabet.charAt((bytes[i] & 255) >>> 4);
+            chars[i * 2 + 1] = alphabet.charAt(bytes[i] & 15);
+        }
+        return new String(chars);
     }
 
     static IOException invalid() {

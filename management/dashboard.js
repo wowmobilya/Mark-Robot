@@ -27,7 +27,7 @@
   const descriptions={accounting:'books',showroom:'sales',chat:'rooms'};
   const access=()=>root.WFAccountAccess;
   const canOpen=key=>key==='chat'?access().canRoute(key)&&access().appAllowed(key):root.WFBusinessRoutes?.available(key);
-  let returnToApps;
+  let returnToApps,canKeepPicker;
   function mount({brief,company,session,canManage,open,lang,t,icon,node}){
     const identity=brief.querySelector('.mk-identity'),home=doc.getElementById('page-dashboard');
     const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())]||labels[k][1];
@@ -154,6 +154,7 @@
     const alerts=control('alerts','bell',()=>{if(access().canRoute('notifications'))root.WFNotifications?.open();});
     const actions=node('div','wf-owner-actions');
     const devices=control('devices','device',()=>{if(canManage())open('management',true);});
+    company.onclick=()=>act(()=>{if(canManage())open();},company);
     for(const entry of [company,devices]){
       entry.removeAttribute('aria-haspopup');
       entry.setAttribute('aria-controls','wfSubscriptionDialog');
@@ -214,6 +215,7 @@
     }
     function counts(snapshot){
       const allowed=scope&&scope===owner();
+      if(allowed&&access().isRevalidating())return;
       hide(inbox,!allowed||!contact);
       hide(alerts,!allowed||!access().canRoute('notifications'));
       let unread=0;
@@ -230,7 +232,7 @@
       hide(back,!selected);hide(brand,!!selected);
       caption(company.lastChild,selected?text('manage')+' '+text(selected):t('company'));
     }
-    // The shared home replaces the picker on data refresh. Remember only a
+    // A changed workspace or set of grants replaces the picker. Remember only a
     // logical key, never a detached button, and never take focus from a dialog.
     let pickerFocus=null;
     doc.addEventListener('focusin',event=>{
@@ -262,8 +264,14 @@
       }
       bar.scrollIntoView({block:'nearest',behavior:'instant'});
     }
+    // Keep live controls (and a touch or keyboard focus in progress) when
+    // refreshing records. Rebuild on changes to any input used to make rows.
+    let pickerKey;
+    const rowKey=()=>JSON.stringify([scope,lang(),html.dataset.markWorkspace,
+      apps.map(canOpen),access().appAllowed('chat'),canManage()]);
+    canKeepPicker=picker=>!!picker&&picker===currentPicker&&ready()&&pickerKey===rowKey();
     function decorate(){
-      if(!scope||scope!==owner()||!home.classList.contains('active'))return;
+      if(!ready())return;
       let picker=identity.querySelector('.mk-workspace-picker');
       if(picker&&picker===currentPicker)return;
       if(!picker){
@@ -317,6 +325,7 @@
         rows.push(row);
       }
       picker.replaceChildren(...rows);
+      pickerKey=rowKey();
       if(selected)selected=html.dataset.markWorkspace||'';
       mode();restorePicker();
       // The shared picker may focus the new workspace just before its
@@ -327,17 +336,25 @@
       }
     }
     function update(){
-      const next=owner();
+      const candidate=owner(),checking=access()?.isRevalidating();
+      const next=checking&&candidate!==scope?'':candidate;
       if(!home.classList.contains('active')||doc.hidden||next!==scope){clearWaiting();intent++;pickerFocus=null;}
-      if(next!==scope){scope=next;selected='';title.removeAttribute('aria-expanded');}
+      // A resume check temporarily denies commands. Keep only this already
+      // verified owner's layout. All taps still pass through act() and live grants.
+      if(next&&checking)return;
+      if(next!==scope){
+        currentPicker?.remove();currentPicker=null;
+        scope=next;selected='';title.removeAttribute('aria-expanded');
+      }
       connectContact();
       for(const item of nativeMenu){
         const label=text(item.dataset.ownerAction);
         if(item.lastChild.textContent!==label)item.lastChild.textContent=label;
         if(item.dataset.wfNavUnavailable!==String(!scope))item.dataset.wfNavUnavailable=String(!scope);
       }
-      hide(bar,!scope);hide(actions,!scope||!canManage());
-      hide(devices,!root.WFWorkerDevices?.available?.());
+      const allowed=!!scope&&canManage();
+      hide(bar,!scope);hide(actions,!allowed);hide(company,!allowed);
+      if(!allowed||!doc.hidden)hide(devices,!allowed||!root.WFWorkerDevices?.available?.());
       const actor=scope&&session()?.actor;
       const name=actor?.name||actor?.username||root.WFAndroidEdition.name();
       if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;}
@@ -371,5 +388,5 @@
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();
     update();return update;
   }
-  root.WFManagementDashboard=Object.freeze({mount,artwork,back:()=>returnToApps?.()});
+  root.WFManagementDashboard=Object.freeze({mount,artwork,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
 })(window);

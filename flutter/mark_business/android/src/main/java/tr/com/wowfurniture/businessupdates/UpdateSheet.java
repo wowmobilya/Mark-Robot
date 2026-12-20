@@ -19,15 +19,15 @@ final class UpdateSheet {
     private final Activity activity;
     private final Context localized;
     private final LinearLayout card;
-    private final ImageView mark;
     private final int accent;
     private final TextView phase, detail;
     private final ProgressBar meter;
     private final NumberFormat percentFormat;
-    private final boolean dark;
+    private final boolean dark, reduced;
     private final int brand;
-    private final int total;
     private final Typeface font;
+    private final String sizeLabel;
+    private final android.text.BidiFormatter bidi;
     static Context localized(Activity activity) {
         Configuration config = new Configuration(activity.getResources().getConfiguration());
         android.content.SharedPreferences appearance = activity.getSharedPreferences("mark.appearance",0);
@@ -54,7 +54,7 @@ final class UpdateSheet {
     }
 
     UpdateSheet(Activity activity, String current, String next, int total) {
-        this.activity = activity; this.total = total;
+        this.activity = activity;
         localized = localized(activity);
         Configuration config = localized.getResources().getConfiguration();
         percentFormat = NumberFormat.getPercentInstance(config.getLocales().get(0));
@@ -62,50 +62,85 @@ final class UpdateSheet {
         font = brandFont(activity, config);
         dark = appearance.getBoolean("dark",
                 (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+        reduced = appearance.getBoolean("reduced", false) ||
+                (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled());
+        bidi = android.text.BidiFormatter.getInstance(config.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+        sizeLabel = bidi.unicodeWrap(bytes(total));
         boolean accounting = activity.getPackageName().equals("tr.com.wowfurniture.markaccounting");
         boolean teal = accounting && appearance.getBoolean("teal", false);
-        accent = teal ? 0xff0b756e : accounting ? 0xff445e77 : 0xff3e7c95;
+        accent = teal ? 0xff0b756e : accounting ? 0xff445e77 : 0xff356f86;
         brand = dark ? (teal ? 0xff82c9c3 : accounting ? 0xffccdae9 : 0xff8fcce5) : accent;
         card = new LinearLayout(activity); card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(config.getLayoutDirection());
-        card.setGravity(Gravity.CENTER_HORIZONTAL); card.setPadding(dp(24),dp(24),dp(24),dp(12));
-        mark = new ImageView(activity);
+        boolean compact = config.screenHeightDp < 480 || config.screenWidthDp < 365;
+        int pad = dp(compact ? 14 : 20);
+        card.setPadding(pad, pad, pad, dp(10));
+        LinearLayout header = new LinearLayout(activity);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark = new ImageView(activity);
         mark.setImageResource(activity.getApplicationInfo().icon);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = dp(config.screenHeightDp < 480 ? 54 : 86);
-        card.addView(mark, size, size);
-        TextView title = text(20,true);
+        int size = dp(compact ? 44 : 54);
+        header.addView(mark, size, size);
+        LinearLayout labels = new LinearLayout(activity);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPaddingRelative(dp(12), 0, 0, 0);
+        TextView title = text(compact ? 17 : 19, true);
         title.setText(localized.getString(R.string.app_update_title, appName(activity, localized)));
         if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
-        title.setPadding(0,dp(12),0,dp(5)); card.addView(title);
-        TextView versions = text(15,true);
-        android.text.BidiFormatter bidi = android.text.BidiFormatter.getInstance(config.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);
+        labels.addView(title);
+        TextView versions = text(13, true);
         versions.setText(localized.getString(R.string.app_update_versions,bidi.unicodeWrap(current),bidi.unicodeWrap(next)));
-        versions.setTextColor(brand);card.addView(versions);
-        phase = text(16,false);phase.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        phase.setPadding(0,dp(16),0,dp(4));card.addView(phase);
+        versions.setTextColor(brand);
+        labels.addView(versions);
+        header.addView(labels, new LinearLayout.LayoutParams(0, -2, 1f));
+        card.addView(header, -1, -2);
+        LinearLayout status = new LinearLayout(activity);
+        status.setOrientation(LinearLayout.VERTICAL);
+        status.setPadding(dp(14), dp(10), dp(14), dp(10));
+        status.setBackground(surface(18, (brand & 0xffffff) | (dark ? 0x1f000000 : 0x14000000)));
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
+        layout.topMargin = dp(compact ? 10 : 16);
+        card.addView(status, layout);
+        phase = text(15, true);
+        phase.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.addView(phase);
         meter = new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);
         meter.setProgressTintList(ColorStateList.valueOf(brand));meter.setMax(100);
-        card.addView(meter,-1,dp(12));detail=text(14,false);card.addView(detail);
+        meter.setProgressBackgroundTintList(ColorStateList.valueOf((brand & 0xffffff) | 0x33000000));
+        status.addView(meter,-1,dp(16));
+        detail = text(14, true);
+        detail.setTextColor(brand);
+        status.addView(detail);
     }
     static String appName(Activity activity, Context localized) {
         return localized.getString(activity.getPackageName().equals("tr.com.wowfurniture.markaccounting")
                 ? R.string.accounting_label : R.string.showroom_label);
     }
     private int dp(int px){return Math.round(px*activity.getResources().getDisplayMetrics().density);}
+    private GradientDrawable surface(int radius, int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(radius));
+        shape.setColor(color);
+        return shape;
+    }
     private TextView text(float size, boolean bold) {
-        TextView view=new TextView(activity);view.setGravity(Gravity.CENTER);view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);view.setTextSize(size);view.setTextColor(dark?0xfff1f4f6:0xff20313c);
+        TextView view = new TextView(activity);
+        view.setGravity(Gravity.START);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        view.setTextSize(size);
         view.setTypeface(font, bold ? Typeface.BOLD : Typeface.NORMAL);
         if (android.os.Build.VERSION.SDK_INT >= 26) view.setFontVariationSettings(bold ? "'wght' 730" : "'wght' 450");
         view.setTextColor(dark ? (bold ? 0xfff1f5f7 : 0xffb8c9d1) : (bold ? 0xff172b35 : 0xff536b76));
         return view;
     }
-    private String bytes(int value) { return android.text.format.Formatter.formatShortFileSize(localized,value); }
+    private String bytes(int value) { return android.text.format.Formatter.formatFileSize(localized,value); }
     void message(int label, boolean showSize) {
         meter.setVisibility(View.GONE);
         phase.setText(localized.getString(label, appName(activity, localized)));
-        detail.setVisibility(showSize?View.VISIBLE:View.GONE);if(showSize)detail.setText(bytes(total));
+        detail.setVisibility(showSize ? View.VISIBLE : View.GONE);
+        if (showSize) detail.setText(sizeLabel);
     }
     // Untrusted metadata is rendered only as bounded, non-clickable plain text.
     static String noteText(Object value) {
@@ -137,8 +172,11 @@ final class UpdateSheet {
     void progress(int loaded,int expected,boolean verifying) {
         String label=localized.getString(verifying?R.string.app_update_verifying:R.string.app_update_downloading);
         if(!android.text.TextUtils.equals(phase.getText(),label))phase.setText(label);
-        meter.setVisibility(View.VISIBLE);int percent=(int)((long)loaded*100/expected);meter.setProgress(percent);
-        detail.setText(bytes(loaded)+" / "+bytes(expected)+"   "+percentFormat.format((double)loaded/expected));
+        int percent = (int)((long)loaded * 100 / expected);
+        meter.setVisibility(View.VISIBLE);
+        meter.setProgress(percent, !reduced && !verifying && meter.isAttachedToWindow());
+        String counts = bidi.unicodeWrap(bytes(loaded)) + " / " + sizeLabel;
+        detail.setText(counts + "   ·   " + bidi.unicodeWrap(percentFormat.format(percent / 100.0)));
     }
     AlertDialog dialog(int positive,Runnable accept,int negative,Runnable later) {
         ScrollView scroll=new ScrollView(activity);scroll.addView(card);
@@ -149,10 +187,8 @@ final class UpdateSheet {
     }
     void fit(AlertDialog dialog) {
         Window window=dialog.getWindow();if(window==null)return;
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(28));
-        shape.setColor(dark ? 0xff222328 : Color.WHITE);
-        window.setBackgroundDrawable(shape);window.getDecorView().setLayoutDirection(card.getLayoutDirection());
+        window.setBackgroundDrawable(surface(28, dark ? 0xff222328 : Color.WHITE));
+        window.getDecorView().setLayoutDirection(card.getLayoutDirection());
         int width = activity.getWindow().getDecorView().getWidth();
         if (width <= dp(24)) width = activity.getResources().getDisplayMetrics().widthPixels;
         window.setLayout(Math.min(dp(500), width-dp(24)), -2);
@@ -168,14 +204,12 @@ final class UpdateSheet {
             button.setSingleLine(false);
             button.setMaxLines(4);
             button.setPadding(dp(14),dp(8),dp(14),dp(8));
-            if (id == AlertDialog.BUTTON_POSITIVE) {
-                GradientDrawable fill = new GradientDrawable();
-                fill.setCornerRadius(dp(18));
-                fill.setColor(accent);
-                button.setTextColor(Color.WHITE);
-                button.setBackground(new android.graphics.drawable.RippleDrawable(
-                        ColorStateList.valueOf(0x55ffffff), fill, null));
-            }
+            boolean primary = id == AlertDialog.BUTTON_POSITIVE;
+            if (primary) button.setTextColor(Color.WHITE);
+            int tint = (brand & 0xffffff) | 0x18000000;
+            button.setBackground(new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf(primary ? 0x55ffffff : tint),
+                    surface(16, primary ? accent : Color.TRANSPARENT), null));
         }
     }
 }

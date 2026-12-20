@@ -81,7 +81,7 @@
       function unavailable(reason){
         version++;busy=false;value=undefined;paint(t(reason),true);
         if(key==='status'&&reason==='denied'){
-          panel.hidden=true;pendingMembers=null;list.replaceChildren();search.value='';
+          panel.hidden=true;pendingMembers=null;clearMembers();search.value='';
         }
       }
       async function run(operation,source='read'){
@@ -136,25 +136,43 @@
     }
     submit.type='submit';hours.oninput=refresh;
     search.type='search';search.placeholder=t('search');search.setAttribute('aria-label',t('search'));
-    const memberSearchNames=new WeakMap();
-    let searchTimer;
-    const filterMembers=()=>{
+    // Page only the editors, never the search. Keep confirmed permissions
+    // with the current response, without retaining detached select elements.
+    const page=el('select','wsc-member-page'),size=96;
+    page.setAttribute('aria-label',t('group'));
+    let members=[],matches=[],rendered=[];
+    function clearMembers(){
+      members=[];matches=[];rendered=[];
+      page.remove();page.replaceChildren();list.replaceChildren();
+    }
+    function displayPage(){
+      const start=Number(page.value)||0,next=matches.slice(start,start+size);
+      if(next.length===rendered.length&&next.every((item,i)=>item===rendered[i]))return;
+      rendered=next;
+      list.replaceChildren(...next.map(memberRow));list.scrollTop=0;
+    }
+    function filterMembers(){
       const term=search.value.trim().toLocaleLowerCase(language);
-      let found=false;
-      for(const row of list.children){
-        const hide=!memberSearchNames.get(row).includes(term);
-        if(row.hidden!==hide)row.hidden=hide;
-        if(!hide)found=true;
+      const oldCount=matches.length;
+      matches=term?members.filter(item=>item.name.includes(term)):members;
+      none.hidden=matches.length!==0;
+      if(oldCount!==matches.length)page.replaceChildren();
+      if(matches.length<=size)page.remove();
+      else if(!page.length){
+        const num=new Intl.NumberFormat(language).format;
+        for(let i=0;i<matches.length;i+=size){
+          const range=num(i+1)+' – '+num(Math.min(i+size,matches.length))+' / '+num(matches.length);
+          page.add(new Option(range,String(i)));
+        }
+        page.disabled=locked;
+        list.before(page);
       }
-      none.hidden=found;
-    };
-    signal.addEventListener('abort',()=>clearTimeout(searchTimer),{once:true});
-    search.oninput=event=>{
-      clearTimeout(searchTimer);
-      if(event?.isComposing)return;
-      if(event&&search.value&&list.children.length>=80)searchTimer=setTimeout(filterMembers,100);
-      else filterMembers();
-    };
+      if(page.length)page.selectedIndex=0;
+      displayPage();
+    }
+    page.onchange=displayPage;
+    search.oninput=event=>{if(!event?.isComposing)filterMembers();};
+    search.oncompositionend=filterMembers;
     form.append(duration,presets,submit);panel.append(form,editorMessage,title,hint,limited,search,list,none);
     panel.hidden=true;
 
@@ -180,38 +198,41 @@
     }
     async function loadSettings(call){
       const p=await readSettings(call);
-      applySettings(p);pendingMembers=p.members;renderMembers();
+      applySettings(p);pendingMembers=p.members;
+      if(details.open)renderMembers();else clearMembers();
       return p.enabled;
     }
     function renderMembers(){
       if(!details.open||!pendingMembers)return;
       search.hidden=pendingMembers.length<6;
       if(search.hidden)search.value='';
-      list.replaceChildren();
-      for(const member of pendingMembers){
-        const row=el('label','wsc-person'),name=el('bdi','',member.name),mode=el('select');
-        mode.disabled=locked;
-        let access=member.canView?(member.canPost&&member.canEdit!==false?'both':'read'):'none';
-        for(const k of ['both','read','none']){
-          if(k==='both'&&member.canEdit===false)continue;
-          mode.add(new Option(t(k),k,false,access===k));
-        }
-        mode.onchange=()=>{
-          const selected=mode.value;
-          mode.value=access;
-          if(locked||selected===access)return;
-          status.run(async call=>{
-            const next={id:member.id,canView:selected!=='none',canPost:selected==='both'};
-            const r=await call('restrict',next);
-            if(r.id!==member.id||r.canView!==next.canView||r.canPost!==next.canPost)throw Error('INVALID_RESPONSE');
-            mode.value=access=selected;
-            return settings.enabled;
-          },'editor');
-        };
-        memberSearchNames.set(row,name.textContent.toLocaleLowerCase(language));
-        row.append(name,mode);list.append(row);
+      members=pendingMembers.map(member=>({member,
+        name:String(member.name??'').toLocaleLowerCase(language),
+        access:member.canView?(member.canPost&&member.canEdit!==false?'both':'read'):'none'}));
+      pendingMembers=null;
+      filterMembers();
+    }
+    function memberRow(item){
+      const {member}=item;
+      const row=el('label','wsc-person'),name=el('bdi','',member.name),mode=el('select');
+      mode.disabled=locked;
+      for(const k of ['both','read','none']){
+        if(k==='both'&&member.canEdit===false)continue;
+        mode.add(new Option(t(k),k,false,item.access===k));
       }
-      pendingMembers=null;search.oninput();
+      mode.onchange=()=>{
+        const selected=mode.value;
+        mode.value=item.access;
+        if(locked||!list.contains(mode)||selected===item.access)return;
+        status.run(async call=>{
+          const next={id:member.id,canView:selected!=='none',canPost:selected==='both'};
+          const r=await call('restrict',next);
+          if(r.id!==member.id||r.canView!==next.canView||r.canPost!==next.canPost)throw Error('INVALID_RESPONSE');
+          mode.value=item.access=selected;
+          return settings.enabled;
+        },'editor');
+      };
+      row.append(name,mode);return row;
     }
     async function configure(call,patch){
       // The server requires a full configuration. Read the other fields immediately before writing.

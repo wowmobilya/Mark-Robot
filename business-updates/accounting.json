@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.78",
-  "versionCode": 79,
-  "sha256": "0aef1c252f0bfae6b367514f83e178043b505ce07a6ce89760240e3c6212bc27",
-  "size": 98119181,
-  "url": "/business-updates/releases/mark-accounting-79.apk",
+  "versionName": "1.0.79",
+  "versionCode": 80,
+  "sha256": "a63eb7741993ae93cc730a6688900957df07752417e46f24946a9d452a62497c",
+  "size": 98122425,
+  "url": "/business-updates/releases/mark-accounting-80.apk",
   "channel": "test",
   "notes": {
-    "en": "Open buyer and invoice actions faster. Required fields stay marked without slowing down other cards.",
-    "ar": "فتح أسرع لإجراءات المشترين والفواتير، مع بقاء الحقول المطلوبة واضحة.",
-    "tr": "Müşteri ve fatura işlemleri daha hızlı açılır. Zorunlu alanlar belirgin kalır.",
-    "fr": "Accès plus rapide aux actions des clients et des factures. Les champs obligatoires restent visibles.",
-    "ru": "Действия с клиентами и счетами открываются быстрее. Обязательные поля по-прежнему отмечены."
+    "en": "Check for updates before signing in. Return to a verified download after screen lock. Customer balances open faster.",
+    "ar": "افحص التحديث قبل تسجيل الدخول، وارجع للملف المُتحقَّق منه بعد قفل الشاشة. عرض أرصدة العملاء أسرع.",
+    "tr": "Girişten önce güncellemeleri denetleyin. Ekran kilidi sonrası doğrulanan indirmeye dönün. Müşteri bakiyeleri daha hızlı açılır.",
+    "fr": "Vérifiez les mises à jour avant la connexion et retrouvez le téléchargement vérifié après verrouillage. Les soldes clients s’affichent plus vite.",
+    "ru": "Проверяйте обновления до входа и возвращайтесь к проверенному файлу после блокировки. Остатки клиентов открываются быстрее."
   }
 }

@@ -116,3 +116,7 @@
 @media screen {
   html[data-mark-app] :is(#wfAppUpdate .wf-app-update-refresh,dialog.wf-release-notes .wf-release-done) {background:var(--mk-fill,#3e7c95);color:white}
 }
+#wfAccountLock .wow-entry-nav:has(#wfLoginUpdate){flex-wrap:wrap}
+#wfAccountLock .wow-entry-nav #wfLoginUpdate{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;color:var(--entry-blue,var(--login-ink))}
+#wfAccountLock [data-options=true] #wfLoginUpdate{display:none!important}
+@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfLoginUpdate:disabled svg{animation:wf-check-cycle .85s ease-in-out 2}@keyframes wf-check-cycle{to{transform:rotate(-360deg)}}}

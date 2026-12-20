@@ -492,7 +492,13 @@ window.addEventListener('pagehide', event => {
   captureJob?.cancel();room.stop();
   if (!event.persisted) { version++; clearMedia(); discard(loading); discard(current); current = loading = null; }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) {captureJob?.cancel();if(room.streaming())room.stop();} else updateAR(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    captureJob?.cancel();
+    // Invalidate pending camera permission too, so a late stream is stopped before attachment.
+    room.stop();
+  } else updateAR();
+});
 
 get('record').onclick = async () => {
   if(guest)return;

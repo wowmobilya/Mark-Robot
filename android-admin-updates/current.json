@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 21,
-  "versionName": "1.0.20",
-  "sha256": "97bc00c565d89e35b198c2941a145fc526c571944ca9eaf0833a8349e8f8a1e2",
+  "versionCode": 22,
+  "versionName": "1.0.21",
+  "sha256": "d7ca68e57f9373d216bddf52d28af67aa2a97920fa62efe84f2852ea5909225d",
   "size": 979690,
   "releaseNotes": {
-    "ar": "افتح اللوحة داخل التطبيق أو انتقل إلى تشغيل الخادم من الرئيسية. إذا توقّف المتصفح، يفتح التطبيق لوحة بديلة بتسجيل دخول مستقل. يمكنك إعادة المحاولة حتى عند تكبير النص أو تدوير الهاتف.",
-    "en": "Open the dashboard inside the app or use the server shortcut. If the browser stalls, the app offers a separate sign-in. Retry works in landscape and with larger text.",
-    "tr": "Paneli uygulamada açın veya sunucu kısayolunu kullanın. Tarayıcı yanıt vermezse ayrı oturum açma ekranı açılır. Büyük metin ve yatay ekranda tekrar deneyebilirsiniz.",
-    "fr": "Ouvrez le tableau de bord dans l’application ou accédez au suivi du serveur. Si le navigateur se bloque, une connexion distincte est proposée. Réessayez aussi en mode paysage ou avec du texte agrandi.",
-    "ru": "Откройте панель в приложении или перейдите к работе сервера. Если браузер зависнет, появится отдельный вход. Повтор доступен в альбомном режиме и при крупном шрифте."
+    "ar": "تظهر حالة التحديث عند العودة من لوحة الإدارة أو إعدادات الهاتف. تعرض النافذة الجديدة حجم التنزيل وتقدّمه، ويمكنك إعادة المحاولة عند الانقطاع أو تثبيت الملف بعد التحقق منه.",
+    "en": "Check update status when returning from the dashboard or phone settings. The new dialog shows download size and progress. Retry an interrupted download or install the verified file.",
+    "tr": "Yönetim panelinden veya telefon ayarlarından döndüğünüzde güncelleme durumunu görebilirsiniz. Yeni pencere indirme boyutunu ve ilerlemeyi gösterir. İndirme kesilirse yeniden deneyebilir veya doğrulanan dosyayı yükleyebilirsiniz.",
+    "fr": "Retrouvez l’état de la mise à jour au retour du tableau de bord ou des réglages du téléphone. La nouvelle fenêtre indique la taille et la progression du téléchargement. Réessayez en cas d’interruption ou installez le fichier vérifié.",
+    "ru": "После возврата из панели управления или настроек телефона виден статус обновления. В новом окне показаны размер файла и ход загрузки. После сбоя можно повторить загрузку или установить проверенный файл."
   }
 }

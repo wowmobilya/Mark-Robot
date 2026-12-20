@@ -7,13 +7,14 @@
   const businessEntry=['accounting','showroom'].includes(root.WFBusinessApp);
   // Invitation, pairing and activation URLs need all of their handlers before
   // opening a panel. Accelerate only an ordinary launch of the app.
-  const earlySurface=businessEntry||root.WFMarkChatApp===true;
+  const earlySurface=businessEntry||root.WFMarkChatApp===true||root.WFAndroidEdition?.management===true;
   const quickEntry=earlySurface&&!root.location?.search&&!root.location?.hash;
   const workspaceEntry=businessEntry||root.WFWorkspaceUI==='mark';
   const sharedEntry=workspaceEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
     switchBooks:['تبديل الشركة','Switch company','Şirket değiştir','Changer de société','Сменить компанию'],
+    loginUpdate:['تحديث التطبيق','Update app','Uygulamayı güncelle','Mettre à jour','Обновить'],
     linkManagement:['ربط بالإدارة','Link Management','Yönetime bağla','Lier à Gestion','Связать с управлением'],
     connectingDevice:['جارٍ التحقق من الربط…','Checking this device…','Cihaz kontrol ediliyor…','Vérification de cet appareil…','Проверяем устройство…'],
     openManagement:['افتح تطبيق الإدارة وسجّل الدخول كصاحب الشركة، ثم ارجع واضغط «ربط بالإدارة».','Sign in as the owner in Management, then come back and tap Link Management.','Yönetim uygulamasında şirket sahibi olarak oturum açın. Ardından buraya dönüp Yönetime bağla’ya dokunun.','Connectez-vous en tant que propriétaire dans Gestion, puis revenez et touchez « Lier à Gestion ».','Войдите как владелец в приложении управления, вернитесь и нажмите «Связать с управлением».'],
@@ -802,6 +803,15 @@
       options.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m11-5v5h-5M8 8h2v2H8zm6 0h2v2h-2zm-6 6h2v2H8zm6 0v2h2"/></svg>';
       setup.id='wowEntrySetup';utilities.id='wowEntryUtilities';
       options.append(symbol('arrow'),make('span','wow-entry-caption'));nav.append(options,install);shell.append(nav);
+      // Put the native update action in the first signed parcel, even if the
+      // remaining workspace is still parsing. Keep the same button and focus.
+      if((businessEntry&&/\bAndroidBusiness\/1\b/.test(root.navigator?.userAgent||''))||
+          root.WowAppUpdatesPort?.postMessage||root.WowChatUpdatesPort?.postMessage){
+        const update=make('button'),label=make('span','',text('loginUpdate'));
+        update.id='wfLoginUpdate';update.type='button';update.disabled=true;
+        label.setAttribute('aria-live','polite');update.innerHTML=icon('retry');update.append(label);nav.append(update);
+        root.WFAppUpdates?.attachLoginUpdate?.();
+      }
       if(root.WowOwnerLogin?.postMessage&&remoteMode&&service?.pairOnDevice){
         pairButton=make('button','wow-link-management');pairButton.type='button';pairButton.hidden=true;
         pairCaption=make('span');pairButton.append(symbol('retry'),pairCaption);nav.insertBefore(pairButton,install);

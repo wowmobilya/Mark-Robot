@@ -31,7 +31,7 @@ public final class BusinessChannel {
             throw new IllegalStateException(impossible);
         }
         updates = new BusinessUpdates(activity, info.versionName, info.versionCode,
-                answer -> channel.invokeMethod("safeToUpdate", null, new MethodChannel.Result() {
+                (manual, answer) -> channel.invokeMethod("safeToUpdate", manual, new MethodChannel.Result() {
                     public void success(Object result) { answer.accept(Boolean.TRUE.equals(result)); }
                     public void error(String code, String message, Object details) { answer.accept(false); }
                     public void notImplemented() { answer.accept(false); }

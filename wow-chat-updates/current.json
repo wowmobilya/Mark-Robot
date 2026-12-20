@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 63,
-  "versionName": "1.0.62",
-  "size": 18924128,
-  "sha256": "1fd79ca52aed844bb88bd383f8189f5c84b5b9e2facd706edcb25b613e20594d",
+  "versionCode": 64,
+  "versionName": "1.0.63",
+  "size": 18936416,
+  "sha256": "3420c123e4f995e0d31d679c9752cba0b90d7923acd65643f8c34ea76975f68e",
   "notes": {
-    "en": "A second touch no longer clears the first press. A shortcut routed inside the app gives one visual response.",
-    "ar": "لمس الشاشة بإصبع ثانٍ لا يلغي أثر الضغطة الأولى. يظهر تأكيد واحد للاختصار عند تنفيذه.",
-    "tr": "İkinci dokunuş ilk basışın geri bildirimini silmez. Kısayollarda tek bir görsel yanıt gösterilir.",
-    "fr": "Un second doigt ne coupe plus le retour du premier appui. Les raccourcis donnent une seule confirmation visuelle.",
-    "ru": "Второе касание не прерывает отклик на первое. Для одной команды отображается одно подтверждение."
+    "en": "Check for updates before signing in. Locking the screen no longer postpones installation for a day. Conversation search does less repeated work.",
+    "ar": "تحقّق من التحديث قبل الدخول. قفل الشاشة لا يؤجل التثبيت ليوم كامل، والبحث في المحادثات أسرع.",
+    "tr": "Giriş öncesinde güncellemeleri denetleyin. Ekran kilidi kurulumu bir gün ertelemez. Sohbet aramasında tekrarlanan işlemler azaldı.",
+    "fr": "Vérifiez les mises à jour avant la connexion. Le verrouillage ne reporte plus l’installation d’une journée. La recherche évite les traitements répétés.",
+    "ru": "Проверяйте обновления до входа. Блокировка экрана больше не откладывает установку на день. Поиск в чатах выполняет меньше повторных операций."
   }
 }

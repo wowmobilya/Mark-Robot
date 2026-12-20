@@ -15,6 +15,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     name:'Fixture Employee Name',username:'fixture_login',status:'active',sessionVersion:1,
     permissions:['chat.view','chat.edit','invoices.view','products.view','finance.view','reports.view']};
   const identity={currentAccount:actor,accounts:[actor],audit:[],revision:1,allowedApps:['management','accounting','showroom','chat']};
+  let verification;
   await page.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
     if(u.origin!==origin)return route.abort();
@@ -26,6 +27,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
         name:i===83?'آخر عضو':('Name'.repeat(12)+' '+i),canView:true,canPost:true,canEdit:true}))}});
     if(u.pathname==='/wow-cloud'||u.pathname==='/mark-subscriptions'){
       const {action}=req.postDataJSON();
+      if(verification&&(action==='session.snapshot'||action==='session.touch'))await verification;
       if(action==='auth.signIn'||action==='session.snapshot'||action==='session.touch')
         return route.fulfill({json:{ok:true,workspaceId,identity,session:{access_token:'fixture',refresh_token:'fixture',expires_at:Date.now()/1000+3600}}});
       if(action==='subscription.status')return route.fulfill({json:{ok:true,subscription:{plan:'Fixture',expiresAt:'2027-01-05T18:30:00Z',active:true,hasAccess:true},requests:[]}});
@@ -38,10 +40,35 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   await page.addInitScript(lang=>{localStorage.setItem('wf_lang',lang);localStorage.setItem('wf_theme',lang==='ar'?'dark':'light');},lang);
   await page.goto(origin+'/?wf-cloud=employee&workspace='+workspaceId,{waitUntil:'domcontentloaded'});
   await page.locator('#wfAccountLoginUsername').fill('fixture_login');
+  assert.equal(await page.locator('.wf-owner-actions button:visible,[data-manage]:visible').count(),0);
   await page.locator('#wfAccountLoginPassword').fill('Fixture-only-secret');
   await page.locator('#wfAccountLoginForm [type=submit]').tap();
   await page.locator('html[data-owner-view=apps] #wfCompanyApps').waitFor();
   await page.evaluate(()=>document.fonts.ready);
+  // Record the real element handles, not just text. A new button between
+  // pointerdown and click loses the tap even if a screenshot looks unchanged.
+  const resume=async(selector,check,revoked=false)=>{
+    const buttons=await page.locator(selector).elementHandles();
+    assert.ok(buttons.length>=2);
+    const stable=async()=>{
+      for(const button of buttons)assert.ok(await button.evaluate(b=>b.isConnected&&b.getClientRects().length>0));
+    };
+    let release;
+    verification=new Promise(resolve=>{release=resolve;});
+    try{
+      await page.evaluate(()=>{
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('wf-cloud-session-change'));
+      });
+      assert.equal(await page.evaluate(()=>WFAccountAccess.isRevalidating()&&!WFAccountAccess.can('accounts.edit')),true);
+      await stable();
+      if(check)await check();
+    }finally{release();verification=null;}
+    await page.evaluate(()=>WFAccountAccess.whenRevalidated());
+    if(!revoked)await stable();
+  };
+  const dashboardButtons='.wf-owner-actions>button,[data-manage]';
+  await resume(dashboardButtons);
   const settle=async()=>{
     // Measure once the layout transitions on the affected ancestors finish.
     // Reading two consecutive bounding boxes mid-rotation mixes different frames.
@@ -216,10 +243,23 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     await dialog.locator('.wf-account-row').first().waitFor();
   };
   await dialog.locator('.wf-owner-jumps [aria-controls=wfOwnerGroup-team]').tap();
+  await resume('.wf-sub-team [data-command=add],.wf-sub-team [data-command=users]',async()=>{
+    await dialog.locator('[data-command=add]').tap();
+    assert.equal(await dialog.locator('form.wf-staff-create').count(),0);
+  });
   await dialog.locator('[data-command=add]').tap();
   await checkPinned('editor','.wf-sub-head');
   await dialog.locator('.wf-account-row > button').first().tap();
   await checkPinned('details','.wf-account-detail-head');
   await close.tap();await dialog.locator('[data-command=add]').waitFor();
   await close.tap();await dialog.waitFor({state:'detached'});
+  await resume(dashboardButtons,async()=>{
+    await page.locator('#wfCompanyApps').tap();
+    assert.equal(await dialog.count(),0);
+    identity.allowedApps=identity.allowedApps.filter(app=>app!=='management');
+    identity.revision++;
+  },true);
+  await page.locator('.wf-app-restricted[open]').waitFor();
+  assert.equal(await dialog.count(),0);
+  assert.equal(await page.locator('.wf-owner-actions button:visible,[data-manage]:visible').count(),0);
 });

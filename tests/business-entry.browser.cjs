@@ -85,6 +85,22 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
     assert.equal(await page.locator('.wf-login-face .wow-lid').evaluate(node=>getComputedStyle(node).animationName),dark?'none':'wow-lid');
     const install=page.locator('#wfAccountLock [data-wf-install-guide]');
     assert.equal(await install.isVisible(),!native);
+    if(native){
+      const loginUpdate=page.locator('#wfLoginUpdate');
+      await fits(loginUpdate);
+      await page.evaluate(()=>document.activeElement?.blur());
+      assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().loginUpdateSafe),true,'idle login allows a native prompt');
+      assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().dialog),true,'login still prevents page reload');
+      await activate(loginUpdate);
+      await page.waitForFunction(()=>nativeMessages.some(msg=>msg[0]==='businessUpdate'&&msg.length===1),undefined,{timeout:3000});
+      await page.evaluate(()=>{nativeMessages.length=0;});
+      await user.fill('unsent');
+      await page.evaluate(()=>document.activeElement.blur());
+      assert.equal(await page.evaluate(()=>WFAppUpdates.getSafety().loginUpdateSafe),false);
+      await user.fill('');
+      await page.evaluate(()=>document.activeElement.blur());
+      assert.equal(await page.evaluate(()=>document.querySelectorAll('#wfLoginUpdate').length),1);
+    }
     if(device==='android'){
       await activate(install);
       const dialog=page.locator('#wfInstallGuide');await dialog.waitFor();
@@ -161,13 +177,23 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
     assert.equal(ticket.pathname,'/');assert.ok(ticket.searchParams.has('reviewJoin'));
     if(native){
       await activate(reader.locator('.wf-entry-sheet-close'));await user.waitFor();
+      assert.equal(await page.evaluate(()=>{
+        window.dispatchEvent(new Event('online'));
+        return nativeMessages.filter(row=>row[0]==='businessUpdate').at(-1)?.join('/');
+      }),'businessUpdate/ready','locked reconnect requests only a guarded check');
       await user.fill('fixture_ok');await password.fill('Fixture-only-secret');
       await activate(page.locator('#wfAccountLoginForm [type=submit]'));
       await page.locator('html[data-wf-account-state=ready]').waitFor();
       await page.waitForFunction(()=>window.nativeMessages.some(row=>row[0]==='businessUpdate'&&row[1]==='ready'));
-      const safety=require('node:fs').readFileSync(path.join(root,'flutter/mark_business/lib/src/workspace.dart'),'utf8').split("r'''")[3].split("'''")[0];
+      const safety=require('node:fs').readFileSync(path.join(root,'flutter/mark_business/lib/src/workspace.dart'),'utf8').split("String _safeWorkspace(bool manual) =>")[1].split("'''")[1].replaceAll("$manual","false");
       await page.locator('html:not(.wf-booting) .page.active').first().waitFor();
       await page.waitForFunction(safety,undefined,{timeout:10000});
+      assert.deepEqual(await page.evaluate(()=>{
+        const before=nativeMessages.length;
+        window.dispatchEvent(new Event('online'));
+        return nativeMessages.slice(before).filter(row=>row[0]==='businessUpdate');
+      }),[['businessUpdate','ready']],'reconnect schedules a guarded check, never a manual download');
+      await page.waitForFunction(()=>document.querySelector('#wfSidebarReleaseNotes:enabled')?.onclick,undefined,{timeout:4300});
       await page.evaluate(()=>document.getElementById('wfSidebarReleaseNotes').click());
       const update=page.locator('dialog.wf-release-notes[open]');
       await update.waitFor();

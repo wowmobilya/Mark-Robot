@@ -938,7 +938,7 @@
       !context.client.getSnapshot().offlineVerified;
     if(surface!=='chat')attachOwnerBadge(doc.querySelector('#wfAccountSession strong')?.parentElement);
     badge.hidden=!verified;
-    if(companyButton)companyButton.hidden=!verified||!canManage();
+    if(companyButton&&!updateDashboard)companyButton.hidden=!verified||!canManage();
     updateDashboard?.();
     if(surface==='chat')return;
     if(shortcut.dataset.wfNavUnavailable!==String(!visible))shortcut.dataset.wfNavUnavailable=String(!visible);

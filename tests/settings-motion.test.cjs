@@ -39,3 +39,16 @@ test('app and operating-system reduced motion keep the editor response immediate
  f.media.matches=false;f.window.switchTab('company');assert.equal(f.calls.animations.length,1);
  f.page.active=false;f.dialog.open=false;f.closeEvent();assert.equal(f.calls.focus.length,0);
 });
+
+test('shared window transitions cancel the previous effect and respect calm and reduced motion',()=>{
+ const root={dataset:{}},media={matches:false},window={matchMedia:()=>media};
+ const document={documentElement:root};let played=0,cancelled=0;
+ const panel={animate(){played++;return {cancel(){cancelled++;}};}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../ui-turn.js'),'utf8'),{window,document,getComputedStyle:()=>({getPropertyValue:()=>''})});
+ const enter=()=>window.WFTurn.enter(panel);enter();enter();
+ root.dataset.wfMotion='reduced';assert.equal(enter(),null);delete root.dataset.wfMotion;
+ media.matches=true;assert.equal(enter(),null);media.matches=false;
+ root.hasAttribute=name=>name==='data-wf-calm';assert.equal(enter(),null);
+ root.hasAttribute=()=>false;document.hidden=true;assert.equal(enter(),null);
+ assert.equal(played,2);assert.equal(cancelled,2);
+});
