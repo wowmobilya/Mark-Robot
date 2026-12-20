@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 58,
-  "versionName": "1.0.57",
-  "size": 18862688,
-  "sha256": "ddbfbf04896f8d8f15bf5b0e41f3090593f37ebed14650abbc17351704f44231",
+  "versionCode": 59,
+  "versionName": "1.0.58",
+  "size": 18866784,
+  "sha256": "2385083737c1d05a2034283d2febe4de898ffb101eb8728a79cdc85320a0bffc",
   "notes": {
-    "en": "Chat respects updated access. Second-company-only accounts stay in Accounting and receive no primary worker workspace.",
-    "ar": "يتحقق الشات من صلاحيات الشركة عند الدخول. يبقى حساب الشركة الثانية فقط ضمن المحاسبة ولا يفتح مساحة عمال الأولى.",
-    "tr": "Sohbet güncel erişimi denetler. Yalnızca ikinci şirket hesapları Muhasebe’de kalır.",
-    "fr": "Le chat respecte les droits d’accès. Les comptes limités à la deuxième société restent dans Comptabilité.",
-    "ru": "Чат учитывает новые права. Пользователи только второй компании работают в приложении учёта."
+    "en": "Tap a chat or clear search filters on the first try. The furniture fair countdown stays in place while you search.",
+    "ar": "افتح المحادثة أو امسح فلاتر البحث من أول لمسة. يبقى عدّاد المعرض ثابتًا أثناء البحث.",
+    "tr": "Sohbeti açmak veya arama filtrelerini temizlemek için bir kez dokunun. Arama sırasında fuar sayacı yerinde kalır.",
+    "fr": "Un seul appui suffit pour ouvrir une discussion ou effacer les filtres. Le compte à rebours du salon reste en place pendant la recherche.",
+    "ru": "Открывайте чат и сбрасывайте фильтры одним нажатием. При поиске таймер выставки остаётся на месте."
   }
 }
