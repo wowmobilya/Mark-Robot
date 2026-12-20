@@ -275,7 +275,10 @@
       if(!row||(!ownerEntry&&row.tag!==memberTag))return null;
       const continuationId=ownerEntry?row.continuationId:row.tag;
       if(!uuid(continuationId))return null;
-      return {workspace:workspaceHint,user:row.userId,role:ownerEntry?'owner':row.role,serverEpoch:row.cloudVersion,continuationId};
+      // A local hint only narrows acceptance. Access itself comes from the
+      // device-bound, signed grant and must match the remembered scope exactly.
+      return {workspace:workspaceHint,user:row.userId,role:ownerEntry?'owner':row.role,serverEpoch:row.cloudVersion,continuationId,
+        bookAccess:ownerEntry?undefined:row.bookAccess};
     }
     function discardCopies(scope){
       if(savedTimer!==null)clearTimeout(savedTimer);
@@ -289,13 +292,18 @@
     // Only a positive server list can enable a partially scoped cold start.
     const scopeOf=s=>bundledApps.filter(id=>permits(s,id));
     const isolatedAccount=()=>['second','none'].includes(identity.currentAccount?.bookAccess);
-    const copyBlocked=()=>isolatedAccount()||!scopeOf(identity).length||(!identity.allowedApps&&scopeOf(identity).length!==bundledApps.length);
+    const copyBlocked=()=>{
+      const a=identity.currentAccount;
+      if(isolatedAccount())return a.bookAccess!=='second'||a.role!=='custom'||a.permissions.length!==0||
+        identity.allowedApps?.length!==1||!permits(identity,'accounting');
+      return !scopeOf(identity).length||(!identity.allowedApps&&scopeOf(identity).length!==bundledApps.length);
+    };
     function guardCopy(expected,d,live){
       checkGeneration(expected);
       const latest=rememberedScope();
       if(!latest||latest.continuationId!==d.continuationId||latest.user!==d.user||latest.workspace!==d.workspace||
-        latest.role!==d.role||latest.serverEpoch!==d.serverEpoch||!!session!==live||
-        live&&(copyBlocked()||d.scope!==JSON.stringify(scopeOf(identity))||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
+        latest.role!==d.role||latest.serverEpoch!==d.serverEpoch||latest.bookAccess!==d.bookAccess||!!session!==live||
+        live&&(copyBlocked()||d.bookAccess!==identity.currentAccount?.bookAccess||d.scope!==JSON.stringify(scopeOf(identity))||identity.currentAccount?.id!==d.user||workspaceId!==d.workspace||identity.currentAccount?.sessionVersion!==d.serverEpoch))
         throw Object.assign(failure('SESSION_REVOKED',401),{local:true});
     }
     async function restoreCopies(expected){
@@ -379,7 +387,7 @@
       retirePreviousEntry();
       const account=identity.currentAccount,tag=root.crypto.randomUUID();
       try{
-        root.localStorage.setItem(memberKey,JSON.stringify({kind:'member',tag,userId:account.id,role:account.role,cloudVersion:account.sessionVersion,
+        root.localStorage.setItem(memberKey,JSON.stringify({kind:'member',tag,userId:account.id,role:account.role,cloudVersion:account.sessionVersion,bookAccess:account.bookAccess,
           refreshToken:session.refresh_token,started:signedAt,active:lastActiveAt}));
         memberTag=tag;root.localStorage.setItem(memberHome,workspaceHint);
       }catch{}
@@ -409,7 +417,7 @@
         // only schedule that verification and cannot prolong a signed offline grant.
         const renewed=renewLease||leaseExpired(latest.started,latest.active);
         const active=renewed?now():Math.max(latest.active,session?lastActiveAt:0);
-        const saved={...latest,started:renewed?active:latest.started,active,
+        const saved={...latest,started:renewed?active:latest.started,active,bookAccess:account.bookAccess,
           refreshToken:latest.refreshToken===row.refreshToken?next.refresh_token:latest.refreshToken};
         try{root.localStorage.setItem(memberKey,JSON.stringify(saved));}catch{throw failure('SESSION_STORAGE_UNAVAILABLE',503);}
         const pending=pendingActivity;
@@ -569,12 +577,14 @@
       if(!value||!account||typeof account.id!=='string'||!account.id||!roles.has(account.role)||account.status!=='active'||
         !Array.isArray(account.permissions)||!account.permissions.every(key=>typeof key==='string')||
         !Number.isSafeInteger(account.sessionVersion)||account.sessionVersion<1||!Array.isArray(value.accounts)||!Array.isArray(value.audit))throw failure('INVALID_RESPONSE',502);
+      if(account.bookAccess!==undefined&&!['first','second','both','none'].includes(account.bookAccess))throw failure('SESSION_REVOKED',401);
       if(account.expiresAt!=null&&(!Number.isFinite(Date.parse(account.expiresAt))||Date.parse(account.expiresAt)<=now()))throw failure('ACCOUNT_UNAVAILABLE',403);
       for(const key of ['restrictedApps','allowedApps']){
         const list=value[key];
         if(list===undefined?identity[key]!==undefined:!Array.isArray(list)||!list.every(validApp))throw failure('SESSION_REVOKED',401);
       }
       const result=copy(value);result.configured=true;
+      if(result.currentAccount.bookAccess==='first')delete result.currentAccount.bookAccess;
       delete result.currentAccount.offlineApps;
       const apps=scopeOf(result);
       if(result.allowedApps&&apps.length&&apps.length<bundledApps.length)result.currentAccount.offlineApps=apps;
@@ -641,9 +651,19 @@
         session={access_token:value.access_token,refresh_token:value.refresh_token,expires_at:value.expires_at};
         signedAt=memberClock?.started??now();lastActiveAt=memberClock?.active??signedAt;pendingActivity=false;
       }
-      const changedScope=!stale&&JSON.stringify(scopeOf(next))!==JSON.stringify(scopeOf(savedAccess?.claims||identity));
+      const changedBooks=!stale&&next.currentAccount.bookAccess!==(savedAccess?.account||previous)?.bookAccess;
+      const changedScope=changedBooks||!stale&&JSON.stringify(scopeOf(next))!==JSON.stringify(scopeOf(savedAccess?.claims||identity));
       if(savedAccess||changedScope)discardCopies(null);
       if(!stale){identity=next;lastVerifiedAt=now();}
+      // Hiding a company may change "both" to first-only without rotating the
+      // session. Reject the prior signed scope before attempting to renew it.
+      if(changedBooks&&memberTag){
+        const row=readMember(),account=next.currentAccount;
+        if(row?.tag===memberTag&&row.userId===account.id&&row.bookAccess!==account.bookAccess){
+          try{root.localStorage.setItem(memberKey,JSON.stringify({...row,bookAccess:account.bookAccess}));}
+          catch{discardCopies(rememberedScope());}
+        }
+      }
       workspaceId=result.workspaceId;connection='online';lastError='';
       if(mode==='local'&&next.currentAccount.role==='owner')link={workspaceId,userId:next.currentAccount.id};
       rememberOwner();
@@ -876,7 +896,9 @@
           throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
         if(action.startsWith('app.')&&Object.hasOwn(payload||{},'appId')&&payload.appId!==apps[0])
           throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
-        if(isolatedAccount()&&!action.startsWith('books.')&&!['session.snapshot','session.touch','auth.signOut'].includes(action))
+        const isolatedGrant=action==='offline.memberGrant'&&identity.currentAccount?.bookAccess==='second'&&!copyBlocked()&&
+          payload?.scopeVersion===2&&payload.bookAccess==='second'&&Array.isArray(payload.apps)&&payload.apps.length===1&&payload.apps[0]==='accounting';
+        if(isolatedAccount()&&!isolatedGrant&&!action.startsWith('books.')&&!['session.snapshot','session.touch','auth.signOut'].includes(action))
           throw Object.assign(failure(action.endsWith('.catchup')?'RECOVERY_DENIED':'ACCESS_DENIED',403),{local:true});
         const allowed=app=>permits(identity,app);
         if(!apps.every(id=>id==='@business'?businessApps.some(allowed):id==='@files'?bundledApps.some(allowed):allowed(id)))
@@ -1275,6 +1297,7 @@
       if(mode==='local')return 'WowFurnitureDB';
       expire();const account=identity.currentAccount||savedAccess?.account,tenant=workspaceId||savedAccess?.claims.workspace;
       if(!account||!tenant||(!session&&!savedAccess))throw failure('AUTH_REQUIRED',401);
+      if(['second','none'].includes(account.bookAccess))throw failure('ACCESS_DENIED',403);
       // Partial access starts with an isolated projection. Keep pending drafts
       // in the previous scope and never open it using a narrower grant.
       const partition=account.offlineApps?'_v2_'+account.offlineApps.join('-'):'';

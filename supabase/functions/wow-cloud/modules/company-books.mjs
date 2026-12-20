@@ -9,7 +9,7 @@ const uuid=/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const check=value=>{if(!value)throw Object.assign(Error('INVALID_FINANCE_INPUT'),{status:422,code:'INVALID_FINANCE_INPUT'});};
 function sanitize(key,v){
  if(key==='through'||key==='after'){check(typeof v==='string'&&/^(0|[1-9][0-9]{0,18})$/.test(v));return v;}
- if(['commandId','accountId','box'].includes(key)){check(typeof v==='string'&&uuid.test(v));return v.toLowerCase();}
+ if(['commandId','accountId','box','expectedCompanyId'].includes(key)){check(typeof v==='string'&&uuid.test(v));return v.toLowerCase();}
  if(key==='fromBox'||key==='toBox'){check(typeof v==='string'&&(uuid.test(v)||/^main:(TRY|EUR|USD|SYP)$/.test(v)));return v;}
  if(['muted','manageOnly','writeSecond','transfer','hidden','trade'].includes(key))check(typeof v==='boolean');
  else if(key==='version'||key==='expectedSessionVersion')check(Number.isSafeInteger(v)&&v>0);
@@ -32,6 +32,7 @@ export function createBookActions({moduleRpc}){
      const alert=['badge','alerts','seen','mute'].includes(id);
      const allowed=alert||id==='read'?[...keys]:[...keys,'commandId'];
      if(id==='alerts'&&Object.hasOwn(body,'after'))allowed.push('after');
+     if(['box','sale','purchase','transfer','seen','mute'].includes(id)&&Object.hasOwn(body,'expectedCompanyId'))allowed.push('expectedCompanyId');
      if(alert)check(!Object.hasOwn(body,'manageOnly'));
      check(body?.action===action&&Object.keys(body).every(k=>k==='action'||k==='expectedSessionVersion'||k==='manageOnly'||allowed.includes(k)));
      const data={userId:actor.userId,sessionId:actor.sessionId};

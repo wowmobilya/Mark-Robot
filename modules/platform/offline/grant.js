@@ -61,6 +61,12 @@
       requireValue(!!expected.continuationId&&Array.isArray(c.allowedApps)&&c.allowedApps.length>0&&
         c.allowedApps.length<bundledApps.length&&JSON.stringify(c.allowedApps)===JSON.stringify(bundledApps.filter(id=>c.allowedApps.includes(id))));
     }else requireValue(c.v===1&&c.allowedApps===undefined);
+    if(c.bookAccess!==undefined){
+      requireValue(!!expected.continuationId&&['second','both'].includes(c.bookAccess));
+      if(c.bookAccess==='second')requireValue(c.role==='custom'&&!c.permissions.length&&
+        c.v===2&&c.allowedApps.length===1&&c.allowedApps[0]==='accounting');
+    }
+    if(Object.hasOwn(expected,'bookAccess'))requireValue(c.bookAccess===expected.bookAccess);
     requireValue(c.aud===cfg.origin&&c.iss===cfg.endpoint&&
       uid.test(c.workspace||'')&&uid.test(c.sub||'')&&Number.isSafeInteger(c.serverEpoch)&&c.serverEpoch>0&&
       Number.isSafeInteger(c.iat)&&Number.isSafeInteger(c.exp)&&c.exp>c.iat&&c.exp-c.iat<=86400&&c.iat<=now+30&&now<c.exp&&
@@ -94,7 +100,8 @@
     const owner=JSON.stringify([endpoint,workspace,a.id,'remote',true,local.id]),version=a.sessionVersion;
     const permissions=a.role==='owner'?'*':a.permissions.slice().sort();
     const localPermissions=local.role==='owner'?'*':local.permissions.slice().sort();
-    const scope=JSON.stringify([owner,version,a.role,a.expiresAt||'',permissions,local.sessionVersion,local.role,local.expiresAt||'',localPermissions,...(a.offlineApps?[a.offlineApps]:[])]);
+    const scope=JSON.stringify([owner,version,a.role,a.expiresAt||'',permissions,local.sessionVersion,local.role,local.expiresAt||'',localPermissions,
+      ...(a.offlineApps?[a.offlineApps]:[]),...(a.bookAccess==='second'?['second']:[])]);
     return {remoteBinding:true,owner,scope,cloudVersion:version,localVersion:local.sessionVersion,verifiedAt};
   }
   function remoteCopies({store,config,now=Date.now,crypto=root.crypto}) {
@@ -106,7 +113,7 @@
       const claims=await verify(record.envelope,config,device,d,crypto,now);guard();
       const account={id:claims.sub,role:claims.role,status:'active',permissions:claims.permissions,
         sessionVersion:claims.serverEpoch,expiresAt:claims.cloudExpiresAt,name:claims.name,username:claims.username,
-        ...(claims.v===2?{offlineApps:claims.allowedApps}:{})};
+        ...(claims.v===2?{offlineApps:claims.allowedApps}:{}),...(claims.bookAccess?{bookAccess:claims.bookAccess}:{})};
       const binding=remoteBinding(config.endpoint,claims.workspace,account,claims.iat*1000);
       requireValue(binding.owner===record.owner&&binding.scope===record.scope);
       return {claims,account,seal:record.seal,lastSeen:Math.max(record.lastSeen,now())};
@@ -114,15 +121,16 @@
     async function enroll(d,account,verifiedAt,send,guard) {
       const binding=await store.bind(remoteBinding(config.endpoint,d.workspace,account,verifiedAt),guard);
       const old=await read(d,guard).catch(()=>null);guard();
-      if(old&&old.claims.exp*1000-now()>(d.role==='owner'?4*3600000:5*60000))return old.claims.exp*1000;
+      if(old&&old.claims.bookAccess===account.bookAccess&&old.claims.exp*1000-now()>(d.role==='owner'?4*3600000:5*60000))return old.claims.exp*1000;
       const device=await deviceFor(store,crypto,true,guard);guard();
       const at=Math.floor(now()/1000),deviceId=await thumb(crypto,device.publicJwk);
       const apps=account.offlineApps;
       const proof=te.encode(JSON.stringify(apps?['mark-robot-offline-remote-v2',config.origin,config.endpoint,d.workspace,d.user,d.serverEpoch,d.continuationId,deviceId,at,apps]:['mark-robot-offline-remote-v1',config.origin,config.endpoint,d.workspace,d.user,d.serverEpoch,d.continuationId,deviceId,at]));
-      const body={at,...(apps?{scopeVersion:2,apps}:{}),continuationId:d.continuationId,deviceJwk:device.publicJwk,deviceProof:encode(await crypto.subtle.sign(sig,device.privateKey,proof))};
+      const body={at,...(apps?{scopeVersion:2,apps}:{}),...(account.bookAccess?{bookAccess:account.bookAccess}:{}),
+        continuationId:d.continuationId,deviceJwk:device.publicJwk,deviceProof:encode(await crypto.subtle.sign(sig,device.privateKey,proof))};
       guard();const envelope=await send(body,guard);guard();
       const c=await verify(envelope,config,device,d,crypto,now);guard();
-      requireValue(JSON.stringify(c.allowedApps)===JSON.stringify(apps));
+      requireValue(JSON.stringify(c.allowedApps)===JSON.stringify(apps)&&c.bookAccess===account.bookAccess);
       requireValue((account.role==='owner'||JSON.stringify([...account.permissions].sort())===JSON.stringify(c.permissions))&&
         (account.expiresAt||null)===(c.cloudExpiresAt||null));
       await store.saveGrant(binding,slot(d),{grant:envelope.grant,publicKey:part(envelope.publicKey)},guard);

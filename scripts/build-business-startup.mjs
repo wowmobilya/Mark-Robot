@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 import {parse} from 'acorn';
 
-// Compact indentation and horizontal whitespace after separators between real JS tokens.
+// Compact indentation and horizontal whitespace around delimiters between real JS tokens.
 // Preserve ASI, comments, directives, template strings and escaped newlines.
 function compactLoginScript(source){
   if(source.length<10000)return source;
@@ -17,7 +17,7 @@ function compactLoginScript(source){
     if(end<=start||source.charCodeAt(end-1)!==32&&source.charCodeAt(end-1)!==9)return;
     let i=end;
     while(i>boundary&&(source.charCodeAt(i-1)===32||source.charCodeAt(i-1)===9))i--;
-    const separator=i===boundary&&i>0&&',;:'.includes(source[i-1]);
+    const separator=i===boundary&&i>0&&(',;:({[='.includes(source[i-1])||['=', '=>', ';', ',', ')', ']', '{', '}'].includes(token.type.label));
     if(separator||i>boundary&&source.charCodeAt(i-1)===10){
       parts.push(source.slice(start,i));
       start=end;

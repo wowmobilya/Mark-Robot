@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.71",
-  "versionCode": 72,
-  "sha256": "a88b22ec9c8e33aeff62565b52d18e9ea0c109d15bf14e457b76765f17cf2ca3",
-  "size": 98084621,
-  "url": "/business-updates/releases/mark-accounting-72.apk",
+  "versionName": "1.0.72",
+  "versionCode": 73,
+  "sha256": "c79b052f06d4337e0b2e75e8aeb0064877aa61819818912b6edbdf8f416e8814",
+  "size": 98097845,
+  "url": "/business-updates/releases/mark-accounting-73.apk",
   "channel": "test",
   "notes": {
-    "en": "Separate cashboxes, sales, purchases and in-app notifications. Review both sides of each transfer or paid trade before confirming.",
-    "ar": "صناديق ومبيعات ومشتريات وإشعارات مستقلة داخل التطبيق. راجع طرفي الحوالة أو البيع النقدي بين الشركتين قبل التأكيد.",
-    "tr": "Ayrı kasalar, satışlar, alımlar ve uygulama içi bildirimler. Transferlerin veya peşin işlemlerin iki tarafını da onaydan önce inceleyin.",
-    "fr": "Caisses, ventes, achats et notifications séparés dans l’application. Vérifiez les deux côtés du virement ou de la vente au comptant avant de confirmer.",
-    "ru": "Раздельные кассы, продажи, покупки и уведомления в приложении. Проверяйте обе стороны перевода или сделки с оплатой перед подтверждением."
+    "en": "Open the second company online once. Save cashboxes, sales, purchases and transfers offline. They sync when the app reconnects. Check any declined entries in the review list.",
+    "ar": "افتح الشركة الثانية مرة أولى مع الإنترنت. بعدها احفظ الصناديق والمبيعات والمشتريات والحوالات دون اتصال. تتزامن الحركات عند اتصال التطبيق وتبقى الحركات المرفوضة للمراجعة.",
+    "tr": "İkinci şirketi ilk kez çevrimiçi açın. Kasaları, satışları, alışları ve transferleri çevrimdışı kaydedin. Bağlantı gelince uygulama eşitler. Reddedilen işlemleri inceleyin.",
+    "fr": "Ouvrez la deuxième société une première fois en ligne. Enregistrez caisses, ventes, achats et virements hors ligne. La synchronisation reprend à la reconnexion. Vérifiez les opérations refusées.",
+    "ru": "Сначала откройте вторую компанию с интернетом. Сохраняйте кассы, продажи, покупки и переводы офлайн. При подключении приложение синхронизирует записи, а отклонённые оставит для проверки."
   }
 }

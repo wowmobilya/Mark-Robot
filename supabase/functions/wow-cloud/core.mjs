@@ -432,9 +432,13 @@ export function createHandler(deps) {
     const actor=await verifyToken(token);
     // A restricted account can open its isolated ledger and manage its session.
     // Check using the verified principal. Never accept a tenant or role from the body.
+    // The signer rechecks the exact accounting-only membership before and after
+    // verifying device possession. Never grant this account general file access.
+    const isolatedGrant=action==='offline.memberGrant'&&body.scopeVersion===2&&body.bookAccess==='second'&&
+      Array.isArray(body.apps)&&body.apps.length===1&&body.apps[0]==='accounting';
     if(deps.booksScope&&!['session.snapshot','session.touch','auth.signOut'].includes(action)&&!action.startsWith('books.')){
       const scope=await deps.booksScope(actor);
-      requireValue(scope?.restricted===false,'ACCESS_DENIED',403);
+      requireValue(isolatedGrant?scope?.restricted===true:scope?.restricted===false,'ACCESS_DENIED',403);
     }
     // High-volume chat, gallery, workflow, finance and sync RPCs enforce access in SQL.
     // New app.<manifest-id>.* handlers and cross-module operations use a trusted server namespace.
@@ -446,7 +450,7 @@ export function createHandler(deps) {
       /^(cad\.|chat\.production\.)/.test(action)||action==='chat.send'&&own(body,'productionRef')?'accounting':
       /^(operations\.|assistant\.)/.test(action)?'mark':
       // v2 requests also prove and re-check the exact set against the server snapshot.
-      action==='offline.memberGrant'&&body.scopeVersion===2?'@files':
+      isolatedGrant?'accounting':action==='offline.memberGrant'&&body.scopeVersion===2?'@files':
       ['offline.ownerGrant','offline.memberGrant'].includes(action)?'@offline':
       /^(offline\.|communications\.|statement\.|invoice\.)/.test(action)?'@business':null);
     if(feature){

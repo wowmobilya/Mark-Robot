@@ -9,7 +9,7 @@ test('isolated cashbooks and company transfers on the installed schema',async t=
  const db=await createProviderTestDatabase();
  t.after(()=>db.close());
  const file='modules/company-books.sql';
- for(const name of JSON.parse(await read('release.json')).migrations.slice(1))if(name!==file&&name!=='modules/company-book-notifications.sql')await db.exec(await read(name));
+ for(const name of JSON.parse(await read('release.json')).migrations.slice(1))if(name!=='modules/company-books-offline.sql'&&name!==file&&name!=='modules/company-book-notifications.sql')await db.exec(await read(name));
  await db.exec(await read(file));
  await db.exec(await read(file));
  const query=async(sql,...values)=>(await db.query(sql,values)).rows[0];

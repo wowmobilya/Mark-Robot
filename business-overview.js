@@ -198,6 +198,7 @@
   if (typeof document === 'undefined') return;
 
   async function readCommitted() {
+    if (root.WFAccountAccess?.ledgerLanding?.()) throw new Error('ACCESS_DENIED');
     if (root.WF_RESTORE_WRITE_LOCK) throw new Error('RESTORE_IN_PROGRESS');
     if (typeof initDB !== 'function') throw new Error('DATA_UNAVAILABLE');
     const connection = await initDB();
@@ -412,7 +413,7 @@
   }
   function syncScope() {
     const accountState = document.documentElement.dataset.wfAccountState;
-    const locked = accountState === 'locked' || accountState === 'checking';
+    const locked = accountState === 'locked' || accountState === 'checking' || root.WFAccountAccess?.ledgerLanding?.();
     const cloud = locked ? null : root.WFCloud?.getSnapshot?.();
     const actor = locked ? null : root.WFAccountAccess?.actor?.();
     const scope = locked || (cloud?.mode === 'remote' && !actor) ? null

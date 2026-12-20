@@ -13,6 +13,7 @@
   const sharedEntry=workspaceEntry||root.WFMarkChatApp===true;
   const locales=['ar','en','tr','fr','ru'];
   const words={
+    switchBooks:['تبديل الشركة','Switch company','Şirket değiştir','Changer de société','Сменить компанию'],
     linkManagement:['ربط بالإدارة','Link Management','Yönetime bağla','Lier à Gestion','Связать с управлением'],
     connectingDevice:['جارٍ التحقق من الربط…','Checking this device…','Cihaz kontrol ediliyor…','Vérification de cet appareil…','Проверяем устройство…'],
     openManagement:['افتح تطبيق الإدارة وسجّل الدخول كصاحب الشركة، ثم ارجع واضغط «ربط بالإدارة».','Sign in as the owner in Management, then come back and tap Link Management.','Yönetim uygulamasında şirket sahibi olarak oturum açın. Ardından buraya dönüp Yönetime bağla’ya dokunun.','Connectez-vous en tant que propriétaire dans Gestion, puis revenez et touchez « Lier à Gestion ».','Войдите как владелец в приложении управления, вернитесь и нажмите «Связать с управлением».'],
@@ -303,7 +304,8 @@
   }
   function canStartSession(state){
     const account=state.currentAccount;
-    if(remoteMode&&['second','both'].includes(account?.bookAccess)&&surface==='accounting'&&state.authenticated&&appAllowed(surface,state))return true;
+    if(remoteMode&&['second','both'].includes(account?.bookAccess)&&surface==='accounting'&&
+      (state.authenticated||state.offlineVerified===true)&&appAllowed(surface,state))return true;
     // An employee without any module grants can still reach the restricted
     // dialog. beforeInit waits at that dialog until the server allows entry.
     return !!policy.safeHome(account)||!!(remoteMode&&state.authenticated&&entryRoutes.has(surface)&&
@@ -1160,10 +1162,32 @@
     const state=snapshot();
     controls.forEach(element=>applyControl(element,state));
   }
+  // Employees can hold finance permissions in both companies without the
+  // reports permission needed to see the dashboard's regular switcher.
+  function syncBookShortcut(state){
+    if(!remoteMode||surface!=='accounting'||management)return;
+    let button=doc.getElementById('wfCompanyBooksNav');
+    if(state.currentAccount?.bookAccess!=='both'||!appAllowed(surface,state)||ledgerLanding()||
+        policy.canRoute(state.currentAccount,'dashboard')||!root.WOWBookSwitch?.open){
+      button?.remove();return;
+    }
+    if(!button){
+      const group=doc.querySelector('#wf-nav-main [data-wf-section="finance"]');
+      if(!group)return;
+      button=make('button','nav-item');button.type='button';button.id='wfCompanyBooksNav';
+      const icon=make('span','nav-icon');icon.setAttribute('aria-hidden','true');
+      icon.innerHTML=root.WFMarkSectionIcons?.svg('companies')||'';
+      button.append(icon,make('span'));
+      button.onclick=()=>{root.closeSidebar?.();root.WOWBookSwitch.open();};
+      group.append(button);
+    }
+    if(button.lang!==locale()){button.lang=locale();button.lastElementChild.textContent=text('switchBooks');}
+  }
   function syncControls(){
     controlsQueued=false;if(checking||resumeChecking)return;
     const selectors=[...(management||separateChat?['[data-wf-module-route]','[data-quick-route]']:[]),...(separateChat?['a[href="#chat"]']:[]),'[data-wf-permission]','[data-page]','[onclick]','.bnav-btn',...Object.keys(selectorPermissions)].join(',');
     const state=snapshot();
+    syncBookShortcut(state);
     doc.querySelectorAll(selectors).forEach(element=>applyControl(element,state));
     for(const group of doc.querySelectorAll('.wf-destination,.wf-destination-row')){
       const trigger=group.querySelector('[data-page]');setPermissionHidden(group,!!trigger?.hasAttribute('data-wf-access-hidden'));
@@ -1399,7 +1423,7 @@
     scheduleControls();
   },{once:true});
   else observeControls();
-  new MutationObserver(()=>{translateLock();updateSession();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(()=>{translateLock();updateSession();scheduleControls();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   doc.addEventListener('visibilitychange',()=>{
     if(doc.visibilityState==='visible')verifyResume();
     else if(touchChat()&&lockSurface?.contains(doc.activeElement)&&doc.activeElement.matches('input,textarea'))doc.activeElement.blur();

@@ -112,7 +112,8 @@
     "modules/team-entry-status.sql",
     "modules/employee-purge.sql",
     "modules/company-books.sql",
-    "modules/company-book-notifications.sql"
+    "modules/company-book-notifications.sql",
+    "modules/company-books-offline.sql"
   ],
   "liveAcceptanceRequired": [
     "authorized-target-inventory-and-backup",

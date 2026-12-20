@@ -9,7 +9,7 @@ test('second-company notification privacy, delivery and independent cursors',asy
  const db=await createProviderTestDatabase();
  t.after(()=>db.close());
  const file='modules/company-book-notifications.sql';
- for(const name of JSON.parse(await read('release.json')).migrations.slice(1))if(name!==file)await db.exec(await read(name));
+ for(const name of JSON.parse(await read('release.json')).migrations.slice(1))if(name!=='modules/company-books-offline.sql'&&name!==file)await db.exec(await read(name));
  const query=async(sql,...values)=>(await db.query(sql,values)).rows[0];
  const value=async(sql,...values)=>(await query('select (select '+sql+') as val',...values)).val;
  const here=uuid(),there=uuid(),day='2026-12-19';
@@ -48,6 +48,7 @@ test('second-company notification privacy, delivery and independent cursors',asy
  let book,a,b,z,second,both;
  await db.exec(await read(file));
  await db.exec(await read(file));
+ for(let i=0;i<2;i++)await db.exec(await read('modules/company-books-offline.sql'));
  await t.test('service grants only and no backfill or first-ledger access',async()=>{
    for(const role of ['anon','authenticated','service_role']){
      assert.equal(await value("has_function_privilege($1,'public.wow_book_alerts_service(text,jsonb)','execute')",role),role==='service_role');
@@ -63,6 +64,10 @@ test('second-company notification privacy, delivery and independent cursors',asy
    const creation={...company,commandId:uuid()};
    book=(await save(owner,'create',creation)).company;
    await save(owner,'create',creation);
+   await denied(()=>save(owner,'box',{name:'Wrong company',currency:'TRY',expectedCompanyId:other.id}));
+   await denied(()=>alert(owner,'mute',{muted:true,expectedCompanyId:other.id}));
+   await alert(owner,'mute',{muted:false,expectedCompanyId:book.id});
+   assert.deepEqual((await call(owner)).boxes,[]);
    const initial=await alert(owner);
    assert.equal(initial.latest,'1');
    assert.equal(initial.items[0].action,'books.create');
