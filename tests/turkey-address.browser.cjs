@@ -133,7 +133,7 @@ test('customer and company address picker keeps native data, drafts, phone and e
   assert.equal(await value('coCity'),'Königsstadt');
   await page.fill('#coCity','Paris');
   await page.fill('#coPhone','+447777777777');await page.selectOption('#coCountry','TR',{force:true});
-  assert.equal(await value('coPhone'),'+447777777777');assert.equal(await value('coCity'),'Paris');
+  assert.equal(await value('coPhone'),'+447777777777');assert.equal(await value('coCity'),'');
   await page.evaluate(()=>{S.companies[0]={...S.companies[0],type:'internal_retail',city:'Legacy street 8',province:'Legacy region',address:'PO 54',phone:'05321234567'};editCo('customer');});
   await page.waitForFunction(()=>document.getElementById('coCity').value==='Legacy street 8');
   assert.equal(await locate.isVisible(),false);assert.equal(await value('coProvince'),'Legacy region');

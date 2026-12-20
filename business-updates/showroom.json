@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.69",
-  "versionCode": 70,
-  "sha256": "e213f2225d22d1cb917449f3f96b2015bd17ebbdc834eb3acd7ec88e2c36e2de",
-  "size": 98073249,
-  "url": "/business-updates/releases/mark-showroom-70.apk",
+  "versionName": "1.0.70",
+  "versionCode": 71,
+  "sha256": "8c2f36c4bf317e6062471b4d843e5888999465fbc663666c55e9bce91b875613",
+  "size": 98076333,
+  "url": "/business-updates/releases/mark-showroom-71.apk",
   "channel": "test",
   "notes": {
-    "en": "Search countries offline in Arabic, Turkish or English. Changing the country clears the previous city on a walk-in invoice.",
-    "ar": "ابحث عن الدولة بالعربية أو التركية أو الإنجليزية دون إنترنت. عند تغيير الدولة في فاتورة الزبون العابر تُمسح المدينة السابقة.",
-    "tr": "Ülkeyi Türkçe, Arapça veya İngilizce çevrimdışı arayın. Tek seferlik satışta ülke değişince önceki şehir temizlenir.",
-    "fr": "Trouvez un pays hors ligne en arabe, turc ou anglais. Changer de pays efface la ville précédente sur la facture de passage.",
-    "ru": "Ищите страну без интернета на арабском, турецком или английском. При смене страны в разовом счёте прежний город очищается."
+    "en": "Find cities by local names and common spellings, even offline. Switching country clears the previous city and ignores late results.",
+    "ar": "تظهر المدن من أول حرفين بالتهجئات الشائعة حتى دون إنترنت. عند تبديل الدولة تُمسح المدينة السابقة وتُستبعد نتائج البلد القديم.",
+    "tr": "Çevrimdışıyken de ilk iki harfle şehirleri bulun. Ülke değiştiğinde önceki şehir temizlenir ve geç gelen eski sonuçlar gösterilmez.",
+    "fr": "Recherchez une ville par ses premières lettres, même hors ligne. Changer de pays efface l’ancienne ville et écarte les réponses tardives.",
+    "ru": "Ищите города по первым буквам даже без интернета. При смене страны прежний город и устаревшие подсказки убираются."
   }
 }

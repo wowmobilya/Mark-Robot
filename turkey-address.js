@@ -153,6 +153,11 @@
       input.removeAttribute('aria-activedescendant');
       for(const n of [input,toggle])n.setAttribute('aria-expanded','false');
     }
+    function changeCountry(){
+      if(lastCode===getCountry())return;
+      close();choice=null;savedName='';input.value='';
+      if(region.value){region.value='';notify(region);}
+    }
     function options(code){
       if(!code)return [];
       const choices=api.cityOptions?.(code);
@@ -212,20 +217,22 @@
       const prior=refresh&&index>=0?rows[index]:null,scroll=refresh?list.scrollTop:0;
       close();wanted=true;browsing=browse;limit=refresh?limit:30;
       if(!getCountry())return;
-      const query=browse?'':norm(input.value.trim());
-      const selected=getCountry()==='TR'&&region.value?api.match(region.value):null;
-      const match=query&&getCountry()==='TR'?api.match(input.value.trim()):null;
-      const tokens=browse?[]:input.value.split(/\s+/).map(norm).filter(Boolean);
-      rows=data().filter(row=>(!selected||row.province===selected.province)&&
-        (match&&row.province===match.province||tokens.every(word=>row.key.includes(word))));
+      const code=getCountry(),text=input.value,query=browse?'':norm(text);
+      if(query.length===1&&!/^\d$/.test(query))return;
+      const selected=code==='TR'&&region.value?api.match(region.value):null;
+      const source=data();
+      if(query&&api.searchCities&&api.cityOptions(code)===source){
+        rows=api.searchCities(code,text,{province:selected?.province});
+      }else{
+        // Browsing retains catalog order. Older offline directories can also
+        // provide their own rows until both shared scripts have been updated.
+        const match=query&&code==='TR'?api.match(text):null;
+        const tokens=browse?[]:text.split(/\s+/).map(norm).filter(Boolean);
+        rows=source.filter(row=>(!selected||row.province===selected.province)&&
+          (match&&row.province===match.province||tokens.every(word=>row.key.includes(word))));
+      }
       notice.textContent=loading?t('loading'):!rows.length?t('manual'):'';
       if(!rows.length)return;
-      if(query){
-        const exact=row=>(row.exact||row.key)===query||norm(display(row))===query;
-        const first=[],rest=[];
-        for(const row of rows)(exact(row)?first:rest).push(row);
-        rows=first.concat(rest);
-      }
       if(prior)index=rows.slice(0,limit).findIndex(row=>row.name===prior.name&&row.region===prior.region&&row.province===prior.province);
       const append=start=>{
         const frag=document.createDocumentFragment();
@@ -240,7 +247,7 @@
           const caption=[label!==row.name?row.name:'',regionName!==label?regionName:''].filter(Boolean).join(' · ');
           if(caption)el('bdi','wf-address-region',place).textContent=caption;
           if(index===i){option.setAttribute('aria-selected','true');input.setAttribute('aria-activedescendant',option.id);}
-          option.onclick=()=>choose(row);
+          option.onclick=()=>{if(option.isConnected&&getCountry()===code&&text===input.value)choose(row);};
         }
         if(rows.length>limit){
           const more=el('button','wf-country-picker-choice',frag);more.textContent=t('more');
@@ -275,13 +282,15 @@
       }
       input.placeholder=getCountry()==='TR'?t('search'):t('type');
     }
-    input.addEventListener('input',()=>{
+    input.addEventListener('input',event=>{
       if(writing)return;
       choice=null;savedName='';
-      if(input.value.trim())render();else close();
+      if(!event.isComposing&&input.value.trim())render();else close();
     });
+    input.addEventListener('compositionend',()=>{if(input.value.trim())render();});
     input.addEventListener('change',infer);
     input.addEventListener('keydown',e=>{
+      if(e.isComposing)return;
       if(e.key==='Escape'&&wanted){e.stopPropagation();e.preventDefault();close();return;}
       if(e.key==='Enter'&&!list.hidden&&index>=0){e.preventDefault();choose(rows[index]);return;}
       if(!['ArrowDown','ArrowUp'].includes(e.key))return;
@@ -302,7 +311,7 @@
       const row=data().find(r=>r.name===point.district&&r.province===point.province);
       show(row||{name:point.district,province:point.province},true);close();
     }
-    return {sync,close,infer,detected,value};
+    return {sync,close,infer,detected,value,changeCountry};
   }
   const customer=suggestions(city,province,()=>isTurkey()?'TR':country.value);
   const tools=el('div','wf-address-tools',city.closest('.fg'));
@@ -334,7 +343,7 @@
   };
   for(const field of [city,province])field.addEventListener('input',changed);
   province.addEventListener('change',changed);
-  country.addEventListener('change',refresh);
+  country.addEventListener('change',()=>{customer.changeCountry();refresh();});
   const page=by('page-add-company');
   if(page)new MutationObserver(()=>{if(!page.classList.contains('active')){cancel();customer.close();}}).observe(page,{attributes:true,attributeFilter:['class']});
   window.addEventListener('wf-account-access-change',()=>{cancel();customer.close();resetCompany();});
@@ -354,7 +363,7 @@
       if(region.nextElementSibling?.matches('.wf-country-picker-trigger'))region.nextElementSibling.hidden=nation.value!=='TR';
       picker.sync();
     }
-    nation.onchange=()=>{region.value='';notify(region);sync();companyPhone(nation.value);};
+    nation.onchange=()=>{picker.changeCountry();sync();companyPhone(nation.value);};
     append.onclick=()=>{
       picker.infer();
       const value=[input.value.trim(),nation.value==='TR'&&region.value?region.selectedOptions[0].text:'',nation.value? nation.selectedOptions[0].text.replace(/^\p{Regional_Indicator}{2}\s*/u,''):''];

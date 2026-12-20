@@ -111,7 +111,7 @@
             if(i&&i%400===0)await new Promise(resolve=>setTimeout(resolve,0));
             const [code,name,aliases,labels]=rows[i];
             if(!codeOk(code))continue;
-            const keys=[name,...aliases.split('|'),...labels.split('|')].filter(Boolean).map(norm);
+            const keys=[name,...aliases.split('|'),...labels.split('|'),...(geo().cityAliases?.(code,name)||[])].filter(Boolean).map(norm);
             for(const key of [...keys])if(key.startsWith('ال'))keys.push(key.slice(2));
             const row={name,code,labels,keys};
             for(const prefix of new Set(keys.map(k=>k.slice(0,2)))){
@@ -137,24 +137,50 @@
       return {code:row.code,score};
     }).filter(item=>item.score<3).sort((a,b)=>a.score-b.score).slice(0,10);
   }
-  function cityMatches(query,country){
-    const api=geo(),found=[],seen=new Set();
-    if(!api)return found;
-    const rows=country?api.cityOptions(country):world?.get(query.slice(0,2))||[];
-    for(const row of rows){
-      if(row.keys?!row.keys.some(key=>key.startsWith(query)):!row.key.includes(query))continue;
-      const code=country||row.code;
+  function cityMatches(raw,country){
+    const api=geo(),found=[],seen=new Set(),query=norm(raw);
+    if(!api||query.length<2)return found;
+    const add=(row,code)=>{
       const city=api.cityLabel?.(row,S.lang)||row.name;
-      const region=country&&(api.regionLabel?.(row,S.lang)??row.province??'');
-      const key=code+'|'+city+'|'+region;
-      if(seen.has(key))continue;
-      seen.add(key);
-      const label=norm(city);
-      const score=query.length>2&&label===query?0:label.startsWith(query)||norm(row.name).startsWith(query)?1:2;
-      found.push({code,city,region,score});
-      if(found.length>=60)break;
+      const region=api.regionLabel?.(row,S.lang)??row.province??'';
+      const key=code+'|'+norm(city)+(country?'|'+norm(region):'');
+      if(seen.has(key))return;
+      seen.add(key);found.push({code,city,region});
+    };
+    // Keep the country picker's ordering. A district may contain the
+    // province in its search text but should not outrank the province itself.
+    if(country){
+      const ordered=api.searchCities?.(country,raw,{limit:60});
+      const rows=ordered||api.cityOptions(country).filter(row=>row.key.includes(query))
+        .sort((a,b)=>Number(norm(b.name).startsWith(query))-Number(norm(a.name).startsWith(query)));
+      for(const row of rows){add(row,country);if(found.length===10)break;}
+      return found;
     }
-    return found.sort((a,b)=>a.score-b.score).slice(0,10);
+    // Before a country is selected use the compact offline world index
+    // plus Turkish provinces and districts already on this device.
+    const filter=ui.country.input.value.trim();
+    const allowed=filter?new Set(countryMatches(filter).map(row=>row.code)):null;
+    const local=!allowed||allowed.has('TR')?api.searchCities?.('TR',raw,{limit:12,prefixOnly:true})||[]:[];
+    const matches=world?.get(query.slice(0,2))||[];
+    const full=[],prefix=[],other=[];
+    for(const row of matches){
+      if(allowed&&!allowed.has(row.code)||!row.keys.some(key=>key.startsWith(query)))continue;
+      if(row.keys.includes(query))full.push(row);
+      else if(norm(api.cityLabel?.(row,S.lang)||row.name).startsWith(query)||norm(row.name).startsWith(query))prefix.push(row);
+      else other.push(row);
+    }
+    // The compact world list sometimes spells a Turkish district without
+    // accents or a translated label. Use its matching local directory record.
+    const addWorld=row=>{
+      const localRow=row.code==='TR'&&local.find(item=>item.exact===norm(row.name));
+      add(localRow||row,row.code);
+    };
+    for(const row of full)addWorld(row);
+    // Reserve room for international matches on ambiguous short prefixes.
+    for(const row of local.slice(0,3))add(row,'TR');
+    for(const row of [...prefix,...other]){if(found.length>=10)break;addWorld(row);}
+    for(const row of local.slice(3)){if(found.length>=10)break;add(row,'TR');}
+    return found.slice(0,10);
   }
   const make=(tag,cls,text)=>{
     const node=document.createElement(tag);
@@ -205,12 +231,17 @@
     const query=norm(field.input.value);
     close();
     if(query.length<2||ui.panel.hidden)return;
-    const ticket=turn;
+    const ticket=turn,raw=field.input.value,scopeCountry=chosen;
+    let lastRows;
     active=field;
     const isCountry=field===ui.country;
     const render=()=>{
-      if(ticket!==turn||active!==field)return;
-      const matches=isCountry?countryMatches(field.input.value):cityMatches(query,chosen);
+      if(ticket!==turn||active!==field||raw!==field.input.value||chosen!==scopeCountry)return;
+      const matches=isCountry?countryMatches(raw):cityMatches(raw,scopeCountry);
+      // A resolved cache lookup must not replace a list under the finger.
+      if(lastRows&&matches.length===lastRows.length&&matches.every((row,i)=>
+        row.code===lastRows[i].code&&row.city===lastRows[i].city&&row.region===lastRows[i].region))return;
+      lastRows=matches;
       const list=field.list;
       list.replaceChildren();field.index=-1;field.input.removeAttribute('aria-activedescendant');
       const add=(choice,title,detail)=>{
@@ -220,7 +251,7 @@
         if(choice)item.append(flag(choice.code));
         item.append(make('bdi','',title));
         if(detail)item.append(make('bdi','wf-sale-hint',detail));
-        item.addEventListener('click',()=>chooseLocation(field,choice));list.append(item);
+        item.addEventListener('click',()=>{if(ticket===turn&&raw===field.input.value&&chosen===scopeCountry&&item.parentNode===list)chooseLocation(field,choice);});list.append(item);
       };
       for(const choice of matches){
         const name=countryName(choice.code);
@@ -253,7 +284,7 @@
       }
       sync();
       if(!event.isComposing)renderMatches(field);
-      else if(field===ui.country)close();
+      else close();
     });
     input.addEventListener('compositionend',()=>renderMatches(field));
     input.addEventListener('keydown',event=>{

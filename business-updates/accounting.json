@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.75",
-  "versionCode": 76,
-  "sha256": "2f6784dfeb19f3fe5455e77e2ac719e2c62287f466512c23cb551c756c423896",
-  "size": 98090913,
-  "url": "/business-updates/releases/mark-accounting-76.apk",
+  "versionName": "1.0.76",
+  "versionCode": 77,
+  "sha256": "576e12a238eaf3860d1a55624cb6447043c452ef30afda5871e59c74a78d6d8a",
+  "size": 98094001,
+  "url": "/business-updates/releases/mark-accounting-77.apk",
   "channel": "test",
   "notes": {
-    "en": "Type the first two letters in a customer record or a walk-in invoice. Local results prioritize names and dialing codes, even offline.",
-    "ar": "اكتب أول حرفين في ملف الزبون أو فاتورة زبون عابر. تظهر أسماء الدول الأقرب فورًا، ويمكنك البحث بمفتاح الاتصال حتى دون إنترنت.",
-    "tr": "Müşteri kartında veya tek seferlik satışta ilk iki harfi yazın. Ülkeleri adıyla veya telefon koduyla çevrimdışı da bulun.",
-    "fr": "Saisissez deux lettres dans la fiche client ou sur une facture de passage. Recherchez aussi par indicatif, même hors ligne.",
-    "ru": "Введите первые две буквы в карточке клиента или счёте разового покупателя. Поиск по названию и коду страны работает без интернета."
+    "en": "Search for a city in your customer record or walk-in invoice. Type a city first to see its country, or select the country to narrow the list.",
+    "ar": "ابحث عن المدينة بأول حرفين في ملف الزبون أو الفاتورة. في فاتورة الزبون العابر اختر المدينة أولًا لتُملأ الدولة، أو حدّد الدولة لحصر النتائج.",
+    "tr": "Müşteri kartında ve faturada ilk iki harfle şehir arayın. Tek seferlik satışta şehir seçince ülke de doldurulur. Önce ülke seçerek listeyi daraltabilirsiniz.",
+    "fr": "Trouvez la ville dès deux lettres dans une fiche client ou une facture. Pour un client de passage, choisir une ville renseigne aussi le pays.",
+    "ru": "Введите две буквы города в карточке клиента или счёте. Для разовой продажи выбор города заполнит страну. Чтобы сузить список, сначала укажите страну."
   }
 }
