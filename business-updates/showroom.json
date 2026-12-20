@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.68",
-  "versionCode": 69,
-  "sha256": "decb29634c917c64e2c38c77905eb7a0097689eb591f66875ab65374a3130cb9",
-  "size": 98072025,
-  "url": "/business-updates/releases/mark-showroom-69.apk",
+  "versionName": "1.0.69",
+  "versionCode": 70,
+  "sha256": "e213f2225d22d1cb917449f3f96b2015bd17ebbdc834eb3acd7ec88e2c36e2de",
+  "size": 98073249,
+  "url": "/business-updates/releases/mark-showroom-70.apk",
   "channel": "test",
   "notes": {
-    "en": "Icons respond to selection. Motion eases off during rapid navigation and when the device is busy.",
-    "ar": "تستجيب الأيقونات للاختيار وتخفّ الحركة عند التنقّل السريع أو انشغال الجهاز.",
-    "tr": "Seçimde simgeler tepki verir. Hızlı gezinirken veya cihaz meşgulken hareketler azalır.",
-    "fr": "Les icônes réagissent à la sélection. Les animations s’allègent en navigation rapide ou lorsque l’appareil est occupé.",
-    "ru": "Значки реагируют на выбор. При быстрой навигации или высокой нагрузке анимаций становится меньше."
+    "en": "Search countries offline in Arabic, Turkish or English. Changing the country clears the previous city on a walk-in invoice.",
+    "ar": "ابحث عن الدولة بالعربية أو التركية أو الإنجليزية دون إنترنت. عند تغيير الدولة في فاتورة الزبون العابر تُمسح المدينة السابقة.",
+    "tr": "Ülkeyi Türkçe, Arapça veya İngilizce çevrimdışı arayın. Tek seferlik satışta ülke değişince önceki şehir temizlenir.",
+    "fr": "Trouvez un pays hors ligne en arabe, turc ou anglais. Changer de pays efface la ville précédente sur la facture de passage.",
+    "ru": "Ищите страну без интернета на арабском, турецком или английском. При смене страны в разовом счёте прежний город очищается."
   }
 }

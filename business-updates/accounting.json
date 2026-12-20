@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.74",
-  "versionCode": 75,
-  "sha256": "1169b1c3a1be3a64f63744cfb783b3686d333615970ff6b91c839894c6175bce",
-  "size": 98089689,
-  "url": "/business-updates/releases/mark-accounting-75.apk",
+  "versionName": "1.0.75",
+  "versionCode": 76,
+  "sha256": "2f6784dfeb19f3fe5455e77e2ac719e2c62287f466512c23cb551c756c423896",
+  "size": 98090913,
+  "url": "/business-updates/releases/mark-accounting-76.apk",
   "channel": "test",
   "notes": {
-    "en": "Reopen saved companies during long outages. A small status cue shows when entries sync or need review, without shifting the buttons.",
-    "ar": "أعد فتح الشركتين المحفوظتين مهما طال الانقطاع. تتغيّر إشارة المزامنة عند التأكيد أو الحاجة للمراجعة، وتبقى الأزرار ثابتة.",
-    "tr": "Uzun kesintilerde kayıtlı şirketlerinizi yeniden açın. Düğmeler yerinde kalırken simge kayıtların eşitlendiğini veya inceleme gerektiğini gösterir.",
-    "fr": "Rouvrez les sociétés enregistrées même après une longue coupure. Une icône indique si les écritures sont synchronisées ou à vérifier, sans déplacer les boutons.",
-    "ru": "Открывайте сохранённые компании даже после долгого отключения. Значок показывает, что записи синхронизированы или требуют проверки. Кнопки остаются на месте."
+    "en": "Type the first two letters in a customer record or a walk-in invoice. Local results prioritize names and dialing codes, even offline.",
+    "ar": "اكتب أول حرفين في ملف الزبون أو فاتورة زبون عابر. تظهر أسماء الدول الأقرب فورًا، ويمكنك البحث بمفتاح الاتصال حتى دون إنترنت.",
+    "tr": "Müşteri kartında veya tek seferlik satışta ilk iki harfi yazın. Ülkeleri adıyla veya telefon koduyla çevrimdışı da bulun.",
+    "fr": "Saisissez deux lettres dans la fiche client ou sur une facture de passage. Recherchez aussi par indicatif, même hors ligne.",
+    "ru": "Введите первые две буквы в карточке клиента или счёте разового покупателя. Поиск по названию и коду страны работает без интернета."
   }
 }

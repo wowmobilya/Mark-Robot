@@ -86,7 +86,7 @@
     return {...company,name,buyerName:name,city,province:city,country:clean(buyer.country),phone:clean(buyer.phone,40)};
   }
 
-  let countryIndex,world,worldLoad;
+  let countryIndex,searchCountries,world,worldLoad;
   function countries(){
     if(!countryIndex)countryIndex=countryRows().filter(row=>codeOk(row.val)).map(row=>{
       const keys=[row.val,geo()?.dial(row.val)?.replace(/^\+/,''),...Object.keys(fields).map(lang=>visibleName(row[lang]||''))];
@@ -125,7 +125,13 @@
     return worldLoad;
   }
   function countryMatches(query){
-    const q=query.replace(/^\+/,'');
+    if(root.WFCountryPicker?.createCountrySearch){
+      searchCountries??=root.WFCountryPicker.createCountrySearch(countryRows().filter(row=>codeOk(row.val))
+        .map(({val})=>({code:val,dial:geo()?.dial(val)})));
+      return searchCountries(query).slice(0,10);
+    }
+    // Older cached shells can still offer their original prefix matches.
+    const q=norm(query).replace(/^(?:\+|00)/,'');
     return countries().map(row=>{
       const score=row.keys.includes(q)?0:row.keys.some(key=>key.startsWith(q))?1:row.words.some(word=>word.startsWith(q))?2:3;
       return {code:row.code,score};
@@ -204,7 +210,7 @@
     const isCountry=field===ui.country;
     const render=()=>{
       if(ticket!==turn||active!==field)return;
-      const matches=isCountry?countryMatches(query):cityMatches(query,chosen);
+      const matches=isCountry?countryMatches(field.input.value):cityMatches(query,chosen);
       const list=field.list;
       list.replaceChildren();field.index=-1;field.input.removeAttribute('aria-activedescendant');
       const add=(choice,title,detail)=>{
@@ -247,6 +253,7 @@
       }
       sync();
       if(!event.isComposing)renderMatches(field);
+      else if(field===ui.country)close();
     });
     input.addEventListener('compositionend',()=>renderMatches(field));
     input.addEventListener('keydown',event=>{

@@ -102,18 +102,33 @@ for(const engine of [chromium,webkit])test('adaptive business motion · '+engine
         ['pointerdown',false,false,false],['click',false,false,false]],id);
     }
 
-    // Delay only the next action's frame. All other frames and timers are real.
-    const quiet=await page.evaluate(async()=>{
-      const root=document.documentElement,a=document.querySelector('#choice');
+    // Internal routing via .click() must not measure the time to render
+    // a whole route as touch latency or mute the next real input.
+    assert.equal(await page.evaluate(()=>{
       const raf=window.requestAnimationFrame;
-      let finish;
-      const done=new Promise((resolve,reject)=>{
-        const timeout=setTimeout(()=>reject(new Error('Missing post-action frame')),3000);
-        finish=()=>{clearTimeout(timeout);resolve();};
-      });
-      window.requestAnimationFrame=callback=>raf.call(window,()=>setTimeout(()=>{callback(performance.now());finish();},110));
-      try{a.click();}finally{window.requestAnimationFrame=raf;}
-      await done;
+      let samples=0;
+      window.requestAnimationFrame=cb=>{samples++;return raf.call(window,cb);};
+      try {document.getElementById('choice').click();}finally{window.requestAnimationFrame=raf;}
+      return samples;
+    }),0);
+    await take();
+    await rest();
+    // Simulate one late frame, using a real keyboard command through the
+    // browser. Keep the actual keydown, button click and document listeners.
+    await choice.focus();
+    await page.evaluate(()=>{
+      window.addEventListener('click',()=>{
+        const raf=window.requestAnimationFrame;
+        window.requestAnimationFrame=cb=>{
+          window.requestAnimationFrame=raf;
+          return raf.call(window,()=>setTimeout(()=>cb(performance.now()),110));
+        };
+      },{capture:true,once:true});
+    });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.documentElement.hasAttribute('data-wf-calm'));
+    const quiet=await page.evaluate(()=>{
+      const root=document.documentElement,a=document.querySelector('#choice');
       a.click();
       WFNavigationMotion.reveal(a);
       return [root.hasAttribute('data-wf-calm'),getComputedStyle(root).getPropertyValue('--wf-turn-time').trim(),

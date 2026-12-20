@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 30,
-  "versionName": "1.0.29",
-  "sha256": "4ee0f83e9b84a3ab0047fec361b35b9345ee9722b2a6eecec09d09de0f1de4e6",
+  "versionCode": 31,
+  "versionName": "1.0.30",
+  "sha256": "921ee4bd55b3cd23a44e16cb49e612d59910754d53e8645bc7a0923b1d98834a",
   "size": 3752379,
   "notes": {
-    "en": "Clearer feedback on dashboard actions and menu choices. Effects briefly quiet down when frames are delayed.",
-    "ar": "استجابة أوضح لاختيارات لوحة الإدارة والقوائم، مع تخفيف المؤثرات مؤقتًا عند تأخر العرض.",
-    "tr": "Yönetim panelindeki işlemler ve menü seçimleri daha belirgin. Görüntü gecikince efektler kısa süreliğine azalır.",
-    "fr": "Les actions du tableau de bord et les choix de menu sont plus visibles. Les effets s’allègent en cas de retard d’affichage.",
-    "ru": "Действия на панели управления и выбор в меню стали нагляднее. При задержках отображения эффекты временно упрощаются."
+    "en": "Menu feedback follows your touch or keyboard input. Automatic page actions no longer suppress the next transition.",
+    "ar": "تستجيب القوائم للمس ولوحة المفاتيح، وتحافظ على الانتقال التالي بعد إجراءات الصفحة التلقائية.",
+    "tr": "Menüler dokunma ve klavye girişine tepki verir. Otomatik işlemler artık sonraki geçişi engellemez.",
+    "fr": "Les menus répondent au toucher et au clavier. Les actions automatiques ne désactivent plus la transition suivante.",
+    "ru": "Меню реагирует на касания и клавиши. Автоматические действия больше не отключают следующий переход."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-30.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-31.apk"
 }

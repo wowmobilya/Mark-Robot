@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 60,
-  "versionName": "1.0.59",
-  "size": 18879072,
-  "sha256": "40dbe1a72eb3013d51b9db3b70baa01afbfb4238695009cb5381800bcc51940d",
+  "versionCode": 61,
+  "versionName": "1.0.60",
+  "size": 18883168,
+  "sha256": "ad03efaa17887b1ee16f289de57bb8eb8435559a79db819408e54b1fdfb7ffd5",
   "notes": {
-    "en": "Smoother menus and selection feedback. Rapid taps keep their targets in place. Reduced motion is respected.",
-    "ar": "قوائم أكثر سلاسة واستجابة أوضح للاختيار. تبقى أماكن الأزرار ثابتة عند النقر السريع مع مراعاة خيار تقليل الحركة.",
-    "tr": "Menüler ve seçim geri bildirimi daha akıcı. Hızlı dokunuşlarda düğmeler yerinde kalır. Hareket azaltma ayarı korunur.",
-    "fr": "Menus plus fluides et sélection plus visible. Les boutons restent en place pendant les appuis rapides. La réduction des animations est respectée.",
-    "ru": "Меню открываются плавнее, а выбор стал нагляднее. При быстрых нажатиях кнопки остаются на месте. Учитывается настройка уменьшения движения."
+    "en": "Menu feedback now follows your input. Internal app actions no longer cause the next tap to lose its animation.",
+    "ar": "تستجيب القوائم للمستك مباشرة، وتبقى حركة الاختيار متاحة بعد التنقّل التلقائي داخل التطبيق.",
+    "tr": "Menüler dokunuşunuza tepki verir. Otomatik geçişler sonraki dokunuşun animasyonunu artık kapatmaz.",
+    "fr": "Les menus répondent au toucher. La navigation automatique ne désactive plus l’animation de votre prochain appui.",
+    "ru": "Меню реагирует на касание. Автоматические переходы больше не отключают анимацию следующего нажатия."
   }
 }
