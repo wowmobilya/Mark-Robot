@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v790-cloud';
+const CACHE_NAME = 'wow-furniture-v791-cloud';
 const urlsToCache = [
   './accounts-access.css?v=789', './accounts-access.css?v=788',
   './accounts-access.js?v=789', './accounts-access.js?v=788',
@@ -11,9 +11,9 @@ const urlsToCache = [
   './modules/customer-auth/workspace.js?v=788',
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
-  './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
+  './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',

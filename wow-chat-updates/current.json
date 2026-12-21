@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 69,
-  "versionName": "1.0.68",
-  "size": 19108448,
-  "sha256": "18e3610e227748c7931626c2832c4394377769007c5a2df7d5aff312399ff060",
+  "versionCode": 70,
+  "versionName": "1.0.69",
+  "size": 19108504,
+  "sha256": "99f4443ea8cd1e2f4cdbb7ccab00282182570852cce1490e49c042f00f557b4b",
   "notes": {
-    "en": "Copy or paste a six-digit code without losing your edits. If the connection drops while saving your password, the app explains how to check the result.",
-    "ar": "انسخ الرمز أو الصقه دون فقدان ما كتبته. إذا انقطع الاتصال أثناء حفظ كلمة المرور، يوضّح لك التطبيق كيف تتحقق من النتيجة.",
-    "tr": "Yazdıklarını kaybetmeden altı haneli kodu kopyala veya yapıştır. Parola kaydedilirken bağlantı kesilirse sonucu nasıl kontrol edeceğini gör.",
-    "fr": "Copiez ou collez les six chiffres sans perdre vos modifications. Si la connexion est coupée pendant l’enregistrement, l’application indique comment vérifier le résultat.",
-    "ru": "Копируйте и вставляйте шесть цифр без потери правок. Если связь прервётся при сохранении пароля, приложение подскажет, как проверить результат."
+    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
+    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
+    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
+    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
+    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.77",
-  "versionCode": 78,
-  "sha256": "11e29b498eb23977f5aa8e8de91d2fed543c384a9352bf909bdd61a8033bede5",
-  "size": 98639722,
-  "url": "/business-updates/releases/mark-showroom-78.apk",
+  "versionName": "1.0.78",
+  "versionCode": 79,
+  "sha256": "d6617cd94b7d48d26251e6e635ac19e71731659f31a142f82d30c6c2c65756d7",
+  "size": 98640710,
+  "url": "/business-updates/releases/mark-showroom-79.apk",
   "channel": "test",
   "notes": {
-    "en": "Paste six digits in Arabic, Persian or Western numerals. If the text contains extra digits, your entry stays intact.",
-    "ar": "الصق الرمز بالأرقام العربية أو الفارسية أو الغربية. إذا كان النص يحتوي على أرقام زائدة، تبقى الخانات كما كتبتها.",
-    "tr": "Altı rakamı Arap, Fars veya Batı rakamlarıyla yapıştır. Metinde fazladan rakam varsa yazdıkların korunur.",
-    "fr": "Collez six chiffres arabes, persans ou occidentaux. Si le texte en contient davantage, votre saisie reste intacte.",
-    "ru": "Вставляйте шесть цифр в арабской, персидской или западной записи. Лишние цифры не заменят ваш ввод."
+    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
+    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
+    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
+    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
+    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
   }
 }

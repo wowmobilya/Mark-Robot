@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 23,
-  "versionName": "1.0.22",
-  "sha256": "f71cf7ed5c1adf1befa69241252a01335d5ba613478ef82afab627db93808274",
-  "size": 983786,
+  "versionCode": 24,
+  "versionName": "1.0.23",
+  "sha256": "4ec00f2ac507a2e1b37497b21447cc9b82d037fb767ea288d2de23a9d38d3411",
+  "size": 987882,
   "releaseNotes": {
-    "ar": "تختار لوحة الإدارة أول لغة مدعومة من لغات هاتفك وتحافظ على اختيارك اليدوي. يطلب التطبيق سلاسة أعلى مؤقتًا أثناء التفاعل على شاشات أندرويد 15 الداعمة.",
-    "en": "The dashboard now checks supported phone languages in order and keeps your manual language choice. Brief high refresh hints during interaction on compatible Android 15+ displays.",
-    "tr": "Yönetim paneli telefonunuzdaki ilk desteklenen dili kullanır ve elle seçtiğiniz dili korur. Uyumlu Android 15 ve üzeri ekranlarda dokunurken geçici olarak yüksek yenileme hızı istenir.",
-    "fr": "Le tableau de bord suit la première langue compatible du téléphone et conserve votre choix manuel. Sur les écrans compatibles Android 15 et plus, les interactions demandent brièvement une fréquence élevée.",
-    "ru": "Панель выбирает первый поддерживаемый язык телефона и сохраняет ваш ручной выбор. На совместимых экранах Android 15 и выше при касании временно запрашивается повышенная частота."
+    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
+    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
+    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
+    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
+    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
   }
 }

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 55,
-  "versionName": "0.6.49",
-  "sha256": "ed1cab2a2f6ba4818dc375bff39a8bd4aeaef3a022ea390715a3841e709fdf6a",
-  "size": 3690641,
+  "versionCode": 56,
+  "versionName": "0.6.50",
+  "sha256": "ff3186d5084d04d357243600a66b0c05183e48f902e008ac9cf055c0e22e16a9",
+  "size": 3694793,
   "notes": {
-    "en": "Long lists open with one page transition. Buttons stay in place when tapped, and you can pick the sign-in language next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
-    "ar": "تفتح القوائم الطويلة بحركة واحدة للصفحة. تبقى الأزرار ثابتة عند الضغط، وتظهر خيارات لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
-    "tr": "Uzun listeler tek sayfa geçişiyle açılır. Dokunduğunuz düğmeler yerinde kalır. Giriş dili seçenekleri dil düğmesinin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
-    "fr": "Les longues listes s’ouvrent en une seule transition. Les boutons restent en place au toucher. Les langues de connexion apparaissent près du bouton de langue. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
-    "ru": "Длинные списки открываются одним плавным переходом. Кнопки остаются на месте при нажатии. Язык входа можно выбрать рядом с кнопкой языка. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
+    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
+    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
+    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
+    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
+    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
   }
 }
