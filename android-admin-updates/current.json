@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 25,
-  "versionName": "1.0.24",
-  "sha256": "9742b66c1e7235a7430ce9818e749672082bae668ae440eec189b67f6bcf1811",
+  "versionCode": 26,
+  "versionName": "1.0.25",
+  "sha256": "fe59589f9f3955323b0e5868dc215456b799d66aeb0f1d99597fef4d57469108",
   "size": 991978,
   "releaseNotes": {
-    "ar": "تستقر الأزرار فوق منطقة تنقّل الهاتف مباشرة. أزلنا الفراغ المكرّر ليظهر آخر محتوى الصفحة أقرب إلى القائمة. تستخدم الأزرار الرئيسية والمحدّدة لون شعار التطبيق افتراضيًا. يمكنك تغييره من المظهر.",
-    "en": "The menu sits just above the phone’s navigation area. Removing duplicate spacing leaves more room for the last items on the page. Primary and selected buttons now use the app’s logo colour by default. Change it in Appearance.",
-    "tr": "Menü, telefonun gezinme alanının hemen üzerinde durur. Çift boşluk kaldırıldığı için sayfanın son öğeleri menüye daha yakın görünür. Ana ve seçili düğmeler varsayılan olarak uygulamanın logo rengini kullanır. Görünüm bölümünden değiştirebilirsiniz.",
-    "fr": "Le menu se place juste au-dessus de la zone de navigation du téléphone. La suppression du double espacement rapproche les derniers éléments du menu. Les boutons principaux et sélectionnés reprennent la couleur du logo par défaut. Vous pouvez la changer dans Apparence.",
-    "ru": "Меню находится прямо над областью навигации телефона. Убрали двойной отступ, чтобы последние элементы страницы были ближе к меню. По умолчанию основные и выбранные кнопки окрашены в цвет логотипа. Изменить цвет можно в настройках оформления."
+    "ar": "تظهر إشارة التحميل عند فتح اللوحة داخل التطبيق قبل بدء تشغيل العارض. خفّفنا العمل عند فتح الصفحة الرئيسية والعودة إليها، وتظهر خيارات استعادة الاتصال عند الحاجة.",
+    "en": "When you open the dashboard in the app, the loading indicator appears before the viewer starts. The home screen does less work on launch and return, and recovery controls load only when needed.",
+    "tr": "Paneli uygulama içinde açtığınızda yükleme göstergesi görüntüleyici başlamadan önce görünür. Ana ekran açılışında ve geri dönüşte işlem yükü azaldı. Bağlantıyı kurtarma seçenekleri yalnızca gerektiğinde yüklenir.",
+    "fr": "Lorsque vous ouvrez le tableau de bord dans l’application, l’indicateur de chargement apparaît avant le démarrage de la visionneuse. L’accueil effectue moins de tâches à l’ouverture et au retour. Les options de reconnexion se chargent au besoin.",
+    "ru": "При открытии панели в приложении индикатор загрузки появляется до запуска средства просмотра. При запуске и возврате на главный экран выполняется меньше операций. Кнопки восстановления соединения загружаются по мере необходимости."
   }
 }

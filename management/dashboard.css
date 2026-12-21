@@ -649,3 +649,19 @@
     scroll-padding-block-end:max(96px,5.5rem);
   }
 }
+
+/* Keep company tools accessible as the list scrolls. In short windows the
+   tabs stay in flow so the keyboard cannot crowd out the active group. */
+@media screen and (min-height:530px) {
+  html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[data-app-manager] .wf-sub-body:has(>.wf-owner-jumps) {
+    padding-block-start:6px;
+    scroll-padding-block-start:min(44%,max(136px,8.5rem));
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[data-app-manager] .wf-sub-body>.wf-owner-jumps {
+    order:-1;position:sticky;inset-block-start:6px;z-index:5;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[data-app-manager] .wf-sub-body>.wf-owner-jumps::before {
+    content:"";position:absolute;inset:-8px -5px -3px;z-index:-1;pointer-events:none;
+    background:var(--card,#fff);border-block-end:1px solid var(--sub-line);
+  }
+}

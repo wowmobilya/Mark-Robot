@@ -146,15 +146,16 @@ function compact(html, read, files, generated, release) {
 export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
 
   let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  if(chat){
-    // These modules explicitly exclude the standalone Chat route. Keep shared
-    // account and permission modules, all Chat tools and their dependency order.
-    const excluded=new Set(['cad-workspace.css','cad-photo-ui.css','cad-vector-ui.css',
-      'cad-core.js','cad-recipe-core.js','cad-copy.js','cad-workspace.js','cad-cloud.js',
-      'cad-entry.js','mark-designer-entry.js','modules/cad/smart-studio-entry.js','modules/business-apps/home.js']);
-    html=html.replace(/<script src="([^"]+)" defer><\/script>|<link rel="stylesheet" href="([^"]+)">/g,
-      (tag,js,css)=>excluded.has((js||css).split('?')[0])?'':tag);
-  }
+  // Only the full Mark shell can enter the designer. Keep the template
+  // and its runtime there. A signed business/Chat document never activates
+  // those entry points, but used to allocate them on every cold launch.
+  const template=/<template id="cad-runtime-scripts">[\s\S]*?<\/template>/;
+  if (!template.test(html)) throw Error('Review designer template boundary');
+  html=html.replace(template,'');
+  const excluded=new Set(['cad-entry.js','mark-designer-entry.js','modules/cad/smart-studio-entry.js']);
+  if(chat)excluded.add('modules/business-apps/home.js');
+  html=html.replace(/<script src="([^"]+)" defer><\/script>/g,
+    (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
     throw Error('Mismatched application and worker');

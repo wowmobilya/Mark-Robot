@@ -406,7 +406,12 @@
       caption(permitted,text('permitted'));
       caption(total,scope?countLabel(apps.filter(key=>access().appAllowed(key)).length)+' / '+countLabel(apps.length):'');
       const name=actor?.name||actor?.username||root.WFAndroidEdition.name();
-      if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;measureName();}
+      if(title.textContent!==name){
+        title.removeAttribute('aria-expanded');title.textContent=name;
+        // Avoid forcing style/layout midway through the owner update. Equal
+        // box sizes can mask a new overflow from ResizeObserver.
+        if(root.ResizeObserver)root.requestAnimationFrame(measureName);
+      }
       attr(title,'dir','auto');
       caption(verified.lastChild,t('adminBadge'));
       caption(back.lastChild,text('apps'));caption(devices.lastChild,t('devices'));

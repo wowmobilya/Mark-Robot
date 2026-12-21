@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 72,
-  "versionName": "1.0.71",
-  "size": 19133080,
-  "sha256": "6dc8dee4568bb3d0ba1afda4fe2073fbbf8da62429732300580cf43e06957cd5",
+  "versionCode": 73,
+  "versionName": "1.0.72",
+  "size": 19075736,
+  "sha256": "b8187f111a3a7e6c538bf0fec4e7b80e7cba0db4628aa62ef932661bc5beac36",
   "notes": {
-    "en": "Switch conversations faster. A late denial for a different chat no longer closes the active one when the server confirms access. You can retry the access check from the inbox.",
-    "ar": "تنقّل أسرع بين المحادثات. إذا تأخّر رد برفض محادثة، تبقى المحادثة الأخرى مفتوحة عند تأكيد الخادم لصلاحيتك. يمكنك إعادة التحقّق من قائمة الدردشات.",
-    "tr": "Sohbetler arasında daha hızlı geçiş yapın. Sunucu erişiminizi doğruladığında başka bir sohbetin geciken ret yanıtı açık sohbeti kapatmaz. Erişimi sohbet listesinden tekrar doğrulayabilirsiniz.",
-    "fr": "Passez plus vite d’une discussion à l’autre. Si le serveur confirme votre accès, un refus tardif pour une autre discussion ne ferme plus celle en cours. Vous pouvez relancer la vérification depuis la liste.",
-    "ru": "Быстрее переключайтесь между чатами. Если сервер подтвердил доступ, запоздалый отказ для другого чата не закроет текущий. Проверку можно повторить из списка чатов."
+    "en": "Conversations open with fewer redraws. Date headers and message icons reuse repeated work.",
+    "ar": "خفّفنا إعادة رسم المحادثة عند فتحها وتجهيز التواريخ وأيقونات الرسائل المتكرّرة.",
+    "tr": "Sohbet açılırken yinelenen çizim, tarih biçimlendirme ve simge oluşturma işlemleri azaldı.",
+    "fr": "À l’ouverture des discussions, les dates et icônes sont réutilisées et la liste est moins souvent redessinée.",
+    "ru": "При открытии чатов повторно используются форматы дат и значки. Список сообщений реже перерисовывается."
   }
 }

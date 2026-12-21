@@ -81,6 +81,23 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
       [...el.querySelectorAll('button')].every(b=>b.offsetHeight>=44&&b.offsetWidth>=44)));
   }
   await page.setViewportSize({width:320,height:568});
+  await page.waitForFunction(()=>innerWidth===320&&innerHeight===568);
+  const menu=page.locator('#wfSubscriptionDialog .wf-owner-jumps');
+  const scrolled=await menu.evaluate(async bar=>{
+    const pane=bar.closest('.wf-sub-body'),header=pane.closest('section.wf-owner-section').querySelector('.wf-sub-head');
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    pane.scrollTop=0;await settle();
+    const y=bar.getBoundingClientRect().top;
+    pane.scrollTop=pane.scrollHeight;await settle();
+    const top=bar.getBoundingClientRect().top,offset=pane.scrollTop;
+    const reachable=[...bar.children].every(b=>{
+      const r=b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    });
+    pane.scrollTop=0;
+    return {y,top,offset,reachable,end:header.getBoundingClientRect().bottom};
+  });
+  assert.ok(scrolled.offset>0&&Math.abs(scrolled.y-scrolled.top)<=1&&scrolled.end<=scrolled.top&&scrolled.reachable,JSON.stringify(scrolled));
   assert.equal(await phone.locator('[data-status=missing]').count(),2);
   await appButton('accounting').evaluate(b=>b.click());
   assert.deepEqual(await page.evaluate(()=>phoneCalls),['status']);

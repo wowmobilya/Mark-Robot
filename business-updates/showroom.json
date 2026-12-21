@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.81",
-  "versionCode": 82,
-  "sha256": "71c93e14987e48e0fcb949d352c1c3c0bf24e4e94d417bbe8b1b4f347a87e360",
-  "size": 98557330,
-  "url": "/business-updates/releases/mark-showroom-82.apk",
+  "versionName": "1.0.82",
+  "versionCode": 83,
+  "sha256": "7e0a95c0be9cd0b1df81e970c4d2be491a5409152012c8460034801fab3145d8",
+  "size": 98270874,
+  "url": "/business-updates/releases/mark-showroom-83.apk",
   "channel": "test",
   "notes": {
-    "en": "The sign-in screen now loads just this app’s logo from the installed files. A smaller page keeps sign-in available while the workspace loads.",
-    "ar": "صغّرنا صفحة الدخول. يظهر شعار التطبيق من ملفاته المثبّتة، ويمكنك كتابة بيانات الدخول أثناء تحميل مساحة العمل.",
-    "tr": "Giriş sayfası küçültüldü. Yalnızca bu uygulamanın logosu cihazdan yüklenir. Çalışma alanı açılırken giriş bilgilerinizi yazabilirsiniz.",
-    "fr": "La page de connexion est plus légère. Seul le logo de cette application est chargé depuis le téléphone. Saisissez vos identifiants pendant le chargement de l’espace de travail.",
-    "ru": "Страница входа стала легче. С устройства загружается только логотип этого приложения. Можно вводить данные для входа, пока открывается рабочая область."
+    "en": "The Android app loads a smaller workspace and avoids an extra full-screen rendering layer when displaying pages.",
+    "ar": "خفّفنا ملفات بدء التشغيل على أندرويد وأزلنا طبقة رسم إضافية بحجم الشاشة عند عرض الصفحات.",
+    "tr": "Android’de başlangıç dosyaları küçüldü ve sayfa çizimindeki ek tam ekran katmanı kaldırıldı.",
+    "fr": "Les fichiers de démarrage Android sont plus légers et les pages se dessinent sans couche plein écran supplémentaire.",
+    "ru": "Уменьшены файлы запуска для Android. Убран дополнительный полноэкранный слой при отрисовке страниц."
   }
 }

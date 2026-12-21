@@ -67,6 +67,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     await page.evaluate(()=>WFAccountAccess.whenRevalidated());
     if(!revoked)await stable();
   };
+  assert.equal(await page.locator('#mkWork .mk-launch,#mkWork .mk-banner').count(),0,'defer the hidden workspace at login');
   const dashboardButtons='.wf-owner-actions>button,[data-manage]';
   await resume(dashboardButtons);
   const settle=async()=>{
@@ -132,13 +133,23 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     await new Promise(requestAnimationFrame);
   });
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.manage),'accounting');
+  assert.equal(await page.locator('#mkWork .mk-launch').count(),0,'a sync while in the picker must not build the ledger');
   await page.locator('.mk-workspace-choice[data-workspace=accounting]').focus();
   await page.keyboard.press('Enter');
   await page.locator('html[data-owner-view=work] .wf-owner-back').waitFor();await settle();
   assert.ok(await page.locator('.wf-owner-back').evaluate(el=>el===document.activeElement));
+  assert.ok(await page.locator('#mkWork .mk-launch').isVisible(),'the default workspace must launch on the first tap');
   assert.ok((await page.locator('#mkWork').boundingBox()).width>700);
   await page.keyboard.press('Escape');
   await page.locator('html[data-owner-view=apps]').waitFor();
+  await page.evaluate(async()=>{
+    window.dispatchEvent(new CustomEvent('wf-cloud-data-change',{detail:{stores:['invoices']}}));
+    await new Promise(requestAnimationFrame);
+  });
+  assert.equal(await page.locator('#mkWork .mk-launch').count(),0,'discard hidden workspace after refresh');
+  await page.locator('.mk-workspace-choice[data-workspace=accounting]').tap();
+  await page.locator('html[data-owner-view=work] #mkWork .mk-launch').waitFor();
+  await page.locator('.wf-owner-back').tap();
   await page.locator('.mk-workspace-choice[data-workspace=showroom]').focus();
   await page.keyboard.press('Enter');
   await page.locator('html[data-owner-view=work] .wf-owner-back').waitFor();await settle();

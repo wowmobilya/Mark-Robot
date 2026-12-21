@@ -90,3 +90,64 @@ test('inbox ranking bounds role reads per render, preserves order and rechecks l
     assert.ok(reads<=16&&permissions<=16,'session reads '+reads+', edit checks '+permissions);
   }
 });
+
+test('opening two months of daily messages publishes one batch and bounds date and icon setup',async t=>{
+  const {prepare}=require('./fixtures/chat-reentry.cjs');
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  page.setDefaultTimeout(10000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>r.abort());
+  await prepare(page,{lang:'ar',beforeOpen:()=>{
+    window.WFMarkChatApp=true;
+    document.documentElement.dataset.wfChatApp='';
+    const request=WFCloud.request.bind(WFCloud);
+    window.probe={batchSizes:[],days:0,svg:0};
+    WFCloud.request=async(action,...args)=>{
+      const result=await request(action,...args);
+      if(action==='chat.feed'){
+        for(const [i,m] of result.messages.entries())m.createdAt=new Date(Date.UTC(2025,0,i+1,12)).toISOString();
+        if(!probe.observing){
+          probe.observing=true;
+          const feed=document.querySelector('.wf-chat-feed');
+          new MutationObserver(changes=>{
+            for(const change of changes){
+              const messages=[...change.addedNodes].filter(node=>node.dataset?.msg);
+              if(messages.length)probe.batchSizes.push(messages.length);
+            }
+          }).observe(feed,{childList:true});
+          const create=document.createElementNS.bind(document);
+          document.createElementNS=(ns,tag,...rest)=>{
+            if(tag==='svg')probe.svg++;
+            return create(ns,tag,...rest);
+          };
+          Intl.DateTimeFormat=new Proxy(Intl.DateTimeFormat,{construct(target,args){
+            if(args[1]?.dateStyle==='medium')probe.days++;
+            return new target(...args);
+          }});
+        }
+      }
+      return result;
+    };
+  }});
+  await page.locator('[data-msg="64"]').waitFor();
+  const data=await page.evaluate(()=>{
+    const rows=[...document.querySelectorAll('.wf-chat-feed [data-msg]')];
+    const dates=rows.map(row=>row.previousElementSibling);
+    const glyphs=rows.map(row=>row.querySelector('.wf-chat-swipe-reply svg path'));
+    const shape=glyphs[1].getAttribute('d');
+    glyphs[0].removeAttribute('d');
+    return {...probe,length:rows.length,independent:glyphs.slice(1).every(node=>node.getAttribute('d')===shape),
+      labels:dates.every((el,i)=>el.matches('.wf-chat-day')&&el.textContent&&el.dateTime===new Date(Date.UTC(2025,0,i+1,12)).toISOString())};
+  });
+  t.diagnostic(JSON.stringify(data));
+  assert.equal(data.length,64);
+  assert.equal(data.labels,true);
+  assert.equal(data.independent,true);
+  assert.deepEqual(data.batchSizes,[64]);
+  assert.ok(data.days<=1);
+  assert.ok(data.svg<32);
+  assert.deepEqual(errors,[]);
+});

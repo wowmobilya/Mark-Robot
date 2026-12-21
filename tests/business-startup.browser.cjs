@@ -12,6 +12,10 @@ async function startup(){
   const pack=buildBusinessStartup(path.resolve(__dirname,'..'),false,lazy),base=4+pack.readUInt32BE();
   const index=JSON.parse(pack.subarray(4,base));
   assert(index['/cashboxes.mjs?v=760']);
+  assert(!Object.keys(index).some(url=>/^\/(cad-(?:workspace|core|entry|photo-ui)|mark-designer-entry)\./.test(url)),'designer is reserved for the full Mark shell');
+  const parcel=Object.keys(index).find(url=>url.startsWith('/__wow_business__/workspace-'));
+  const [,offset,size]=index[parcel];
+  assert(!pack.subarray(base+offset,base+offset+size).includes('cad-runtime-scripts'));
   for(const file of ['modules/finance/workspace.js?v=783','modules/finance/core.js?v=783',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 39,
-  "versionName": "1.0.38",
-  "sha256": "7e98aec644a400a5ebc2e312882630aacf24815cc3b3ef81d213b87c39b2faff",
+  "versionCode": 40,
+  "versionName": "1.0.39",
+  "sha256": "07640c9b4c3dfaa0f52d2fb44121ecc1be1c53b7b6383f1f76d8d8cbf8a9bb9b",
   "size": 3814346,
   "notes": {
-    "en": "See available updates and version numbers in Company apps, with Open still available. The dashboard links straight to the active team. Employee fields and download buttons fit small screens.",
-    "ar": "تظهر عبارة «تحديث متاح» ورقم الإصدار في تطبيقات الشركة، ويبقى زر الفتح متاحًا. افتح الفريق مباشرة من الرئيسية وشاهد عدد الموظفين النشطين. حسّنّا عرض حقول الموظف وأزرار التنزيل على الشاشات الصغيرة.",
-    "tr": "Şirket uygulamalarında güncellemeleri ve sürüm numaralarını görün. Aç düğmesini kullanmaya devam edin. Ana ekrandan ekibe ulaşın ve aktif çalışan sayısını görün. Çalışan alanları ve indirme düğmeleri küçük ekranlara uyar.",
-    "fr": "Voyez les mises à jour et les versions dans les applications de l’entreprise sans perdre le bouton Ouvrir. Accédez à l’équipe depuis l’accueil. Les champs et boutons s’adaptent aux petits écrans.",
-    "ru": "Просматривайте доступные обновления и номера версий в приложениях компании. Кнопка открытия остаётся доступной. На главной есть переход к команде и число активных сотрудников. Поля и кнопки адаптированы для небольших экранов."
+    "en": "Open the app list without loading the hidden workspace. Company tools stay in reach while scrolling. Download and update company apps in Management, then approve installation in Android.",
+    "ar": "تفتح قائمة التطبيقات دون تجهيز مساحة عمل مخفية. ثبّتنا قائمة أدوات الشركة أثناء التمرير عندما تسمح مساحة الشاشة. نزّل تطبيقات الشركة وحدّثها داخل الإدارة ثم أكّد التثبيت في أندرويد.",
+    "tr": "Liste açılırken gizli çalışma alanı yüklenmez. Yer varsa şirket araçları kaydırırken görünür kalır. Şirket uygulamalarını Yönetim içinden indirip güncelleyin ve kurulumu Android’de onaylayın.",
+    "fr": "La liste s’ouvre sans charger l’espace de travail masqué. Les outils restent visibles si la hauteur le permet. Téléchargez et mettez à jour les applications dans Gestion, puis confirmez sur Android.",
+    "ru": "Список открывается без загрузки скрытого рабочего пространства. При достаточной высоте меню остаётся на экране. Загружайте и обновляйте приложения в разделе управления, затем подтвердите установку в Android."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-39.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-40.apk"
 }
