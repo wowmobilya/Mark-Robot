@@ -6,6 +6,7 @@
   copy:['نسخ الرمز','Copy code','Kodu kopyala','Copier le code','Копировать код'],
   paste:['لصق الرمز','Paste code','Kodu yapıştır','Coller le code','Вставить код'],
   copied:['تم النسخ','Copied','Kopyalandı','Copié','Скопировано'],
+  invalidPaste:['انسخ الأرقام الستة فقط، ثم الصقها هنا.','Copy just the six digits, then paste here.','Yalnızca altı rakamı kopyalayıp buraya yapıştır.','Copiez uniquement les six chiffres, puis collez-les ici.','Скопируйте только шесть цифр и вставьте их сюда.'],
   manual:['اضغط مطوّلًا داخل الخانات واختر لصق.','Touch and hold the boxes to paste.','Kutulara basılı tutup yapıştır.','Appuyez longuement pour coller.','Удерживайте поле для вставки.'],
   select:['حدّد الرمز ثم اختر نسخ.','Select the code, then copy.','Kodu seç ve kopyala.','Sélectionnez le code et copiez-le.','Выделите и скопируйте код.'],
   brand:['إدارة واو','WOW Management','WOW Yönetim','WOW Gestion','WOW Управление'],
@@ -47,7 +48,19 @@
   uncertain:['لم يتأكد الحفظ. جرّب الدخول بكلمة المرور الجديدة أو تواصل مع الإدارة.','Save not confirmed. Try signing in with the new password or contact support.','Kayıt doğrulanamadı. Yeni parolayı dene ya da desteğe başvur.','Enregistrement incertain. Essayez de vous connecter ou contactez le support.','Смена не подтверждена. Попробуйте войти или обратитесь в поддержку.']
  };
  const make=(tag,name,value)=>{const n=doc.createElement(tag);if(name)n.className=name;if(value)n.textContent=value;return n;};
- const digits=value=>value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/\D/g,'').slice(0,6);
+ const normalizePin=value=>value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\s\-\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');
+ // Mirror normalizeCustomerEmail before requesting a message. The server validates it again.
+ function validEmail(value){
+  const email=value.toLowerCase();
+  if(email.length>254||!(/^[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(email)&&!email.includes('..')&&!email.endsWith('.invalid')))return false;
+  const [local,domain]=email.split('@');
+  return local.length<=64&&!local.startsWith('.')&&!local.endsWith('.')&&domain.split('.').every(label=>label.length<=63&&!label.startsWith('-')&&!label.endsWith('-'));
+ }
+ function pastedPin(value){
+  if(typeof value!=='string'||value.length>64)return '';
+  const code=normalizePin(value);
+  return /^\d{6}$/.test(code)?code:'';
+ }
  const icons={email:'M3 6h18v12H3z M3 6l9 7 9-7',username:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',check:'m4 12 5 5L20 6',send:'M22 2 9 15M22 2l-7 20-6-7-7-6Z'};
  function icon(key){
   const span=make('span','wfr-symbol');span.setAttribute('aria-hidden','true');
@@ -89,6 +102,7 @@
    input.maxLength=type==='email'?254:type==='password'?128:64;
    wrap.append(icon(type==='password'?'lock':key),input);label.append(t(key),wrap);form.append(label);return input;
   }
+  let revision=0,pending;
   function pin(){
    const row=make('div','wfr-pin'),input=make('input');row.dir='ltr';
    input.type='text';input.dir='ltr';input.inputMode='numeric';input.autocomplete='one-time-code';
@@ -98,50 +112,81 @@
     boxes.forEach((b,i)=>{b.textContent=input.value[i]||'';b.classList.toggle('current',i===Math.min(5,input.selectionStart??0));});
     if(form.querySelector('.wfr-primary'))form.querySelector('.wfr-primary').disabled=input.value.length!==6;
    }
-   input.addEventListener('input',()=>{const pos=digits(input.value.slice(0,input.selectionStart)).length;input.value=digits(input.value);input.setSelectionRange(pos,pos);error.textContent='';draw();});
-   input.addEventListener('paste',e=>{const v=digits(e.clipboardData?.getData('text')||'');if(v.length===6){e.preventDefault();input.value=v;input.dispatchEvent(new Event('input'));}});
+   let draft='';
+   input.addEventListener('input',event=>{
+    revision++;
+    const raw=input.value,value=raw.length<=64?normalizePin(raw):'';
+    if(raw.length>64||!/^\d{0,6}$/.test(value)||(event.inputType==='insertFromPaste'&&value.length!==6)){
+     input.value=draft;error.textContent=t('invalidPaste');
+    }else{
+     const pos=normalizePin(raw.slice(0,input.selectionStart)).length;
+     draft=value;input.value=value;input.setSelectionRange(pos,pos);error.textContent='';
+    }
+    draw();
+   });
+   input.addEventListener('paste',e=>{
+    if(!e.clipboardData)return;
+    e.preventDefault();
+    applyPaste(input,e.clipboardData.getData('text/plain')||e.clipboardData.getData('text'));
+   });
    input.addEventListener('click',e=>{const r=row.getBoundingClientRect(),p=Math.max(0,Math.min(input.value.length,Math.floor((e.clientX-r.left)*6/r.width)));if(e.detail&&p<input.value.length)input.setSelectionRange(p,p+1);draw();});
    for(const ev of ['select','keyup','focus'])input.addEventListener(ev,draw);
    row.append(input);form.append(row);return input;
   }
+  function applyPaste(input,text){
+   revision++;input.focus();
+   const code=pastedPin(text);
+   if(!code){error.textContent=t('invalidPaste');return;}
+   input.value=code;input.dispatchEvent(new Event('input'));
+  }
   async function work(task){
-   if(busy||!live())return;busy=true;error.textContent='';form.setAttribute('aria-busy','true');
+   if(busy||!live())return;busy=true;revision++;error.textContent='';form.setAttribute('aria-busy','true');
    const controls=Array.from(form.elements).filter(n=>!n.disabled);for(const n of controls)n.disabled=true;
    try{await task();}catch(e){
     if(!live())return;
-    const code=e?.code;
+    const uncertain=!e?.code||['NETWORK','INVALID_RESPONSE','TIMEOUT'].includes(e.code);
+    if(!reset&&stage==='code'&&uncertain&&checkAgain){destroy();checkAgain();return;}
+    const code=stage==='new'&&uncertain?'PASSWORD_RESET_UNCONFIRMED':e?.code;
     if(code==='RECOVERY_CHANGED'&&!reset){destroy();checkAgain();return;}
     if(code==='REAUTH_REQUIRED'){reauthenticate=true;stage='email';render();}
-    if(stage==='new'){ticket='';stage='email';render();}
+    if(stage==='new'){pending=null;ticket=requestId='';stage='email';render();}
     const key=({REAUTH_REQUIRED:'reauth',INVALID_CODE:'bad',INVALID_EMAIL:'check',INVALID_USERNAME:'check',RATE_LIMITED:'limited',
      INVALID_PASSWORD:'mismatch',PASSWORD_RESET_UNCONFIRMED:'uncertain',RECOVERY_UNAVAILABLE:'unavailable',UNKNOWN_ACTION:'unavailable',RECOVERY_MAIL_FAILED:'unavailable'})[code];
     error.textContent=t(key||'failed');error.scrollIntoView({block:'nearest'});
    }finally{
     busy=false;for(const n of controls)n.disabled=false;form.removeAttribute('aria-busy');
-    if(live()&&stage==='code'&&error.textContent)form.elements.otp?.select();
+    if(live()&&stage==='code'&&error.textContent){form.elements.otp?.focus();form.elements.otp?.select();}
    }
   }
   async function send(currentPassword){
+   if(reset&&pending&&pending.username===username&&pending.email===email.toLowerCase()&&pending.until>Date.now()){
+    requestId=pending.requestId;until=pending.until;stage='code';render();return;
+   }
    const data={email,locale};
    const result=reset?await client.recoveryStart({...data,username}):await client.recoverySend({...data,currentPassword});
    if(!live())return;
    if(!result?.accepted||!result.requestId)throw Error();
-   requestId=result.requestId;until=Date.now()+60000;stage='code';render();
+   requestId=result.requestId;until=Date.now()+60000;
+   if(reset)pending={username,email:email.toLowerCase(),requestId,until};
+   stage='code';render();
   }
   function render(){
    clearInterval(timer);form.replaceChildren();error.textContent='';dialog.dataset.step=stage;view.scrollTop=0;
    who.textContent=stage==='code'?email:reset?'':username;who.dir=stage==='code'?'ltr':'auto';
-   let submit,secondary,action,focus;
+   let submit,secondary,action,focus,validate;
    const footer=make('div','wfr-actions'),more=make('div','wfr-more');
    if(stage==='email'){
     title.textContent=t(reset?'forgot':'headline');sub.textContent=t(reset?'hint':'explain');
     const user=reset?field('username','text','username',username):null,mail=field('email','email','email',email);
     const pass=!reset&&reauthenticate?field('current','password','current-password'):null;
     focus=user&&!username?user:mail;
-    action=()=>{
+    validate=()=>{
      email=mail.value.trim();if(user)username=user.value.trim();
-     if(!mail.checkValidity()||!email||user&&!username){error.textContent=t('check');(!username&&user?user:mail).focus();return;}
+     if(!mail.checkValidity()||!validEmail(email)||user&&!username){error.textContent=t('check');(!username&&user?user:mail).focus();return;}
      if(pass&&!pass.value){error.textContent=t('reauth');pass.focus();return;}
+     return true;
+    };
+    action=()=>{
      const password=pass?.value;if(pass)pass.value='';return send(password);
     };
     submit='send';
@@ -150,25 +195,30 @@
     title.textContent=t('code');sub.textContent=t(reset?'private':'sent');
     const input=pin();focus=input;submit='confirm';
     const tools=make('div','wfr-clipboard');
+    const current=id=>id===revision&&live()&&input.isConnected&&!busy;
     const paste=button('paste',async()=>{
+     const id=++revision;
      try{
-      const value=(await root.navigator.clipboard.readText()).trim();
-      if(!live()||!input.isConnected||busy)return;
-      if(!/^[0-9٠-٩۰-۹\s-]{6,20}$/.test(value)||value.replace(/[\s-]/g,'').length!==6)throw Error();
-      input.value=digits(value);input.dispatchEvent(new Event('input'));input.focus();
-     }catch{if(input.isConnected){input.focus();error.textContent=t('manual');}}
+      const value=await root.navigator.clipboard.readText();
+      if(current(id))applyPaste(input,value);
+     }catch{if(current(id)){input.focus();error.textContent=t('manual');}}
     });
     const copy=button('copy',async()=>{
      if(input.value.length!==6)return;
-     try{await root.navigator.clipboard.writeText(input.value);copy.textContent=t('copied');}
-     catch{if(input.isConnected){input.focus();input.select();error.textContent=t('select');}}
+     copy.textContent=t('copy');
+     const id=++revision;
+     try{
+      await root.navigator.clipboard.writeText(input.value);
+      if(current(id)){copy.textContent=t('copied');error.textContent='';}
+     }catch{if(current(id)){input.focus();input.select();error.textContent=t('select');}}
     });
+    copy.setAttribute('aria-live','polite');
     copy.disabled=true;input.addEventListener('input',()=>{copy.disabled=input.value.length!==6;copy.textContent=t('copy');});
     tools.append(paste,copy);form.append(tools);
     form.append(make('small','wfr-timer',t('timer')));
     const edit=()=>{stage='email';render();};
     const resend=button('resend',()=>reauthenticate&&!reset?edit():work(()=>send()));
-    const tick=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));resend.disabled=left>0;resend.textContent=t('resend')+(left?' ('+left+')':'');if(!left)clearInterval(timer);};
+    const tick=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));resend.disabled=left>0||busy;resend.textContent=t('resend')+(left?' ('+left+')':'');if(!left&&!busy)clearInterval(timer);};
     tick();timer=setInterval(tick,1000);more.append(button('edit',edit),resend);
     if(reset)more.append(make('small','wfr-help',t('trouble')));
     action=async()=>{
@@ -176,7 +226,7 @@
      const data={code:input.value,requestId};
      const result=reset?await client.recoveryCode(data):await client.recoveryConfirm(data);
      if(!live())return;
-     if(reset){if(!result?.ticket)throw Error();ticket=result.ticket;stage='new';}
+     if(reset){if(!result?.ticket)throw Error();pending=null;ticket=result.ticket;stage='new';}
      else{if(!result?.verified)throw Error();finished=true;stage='done';}
      render();
     };
@@ -197,7 +247,7 @@
    if(!finished)secondary=button(reset?'back':'exit',()=>reset?destroy():work(signOut),'wfr-secondary');
    const primary=button(submit,null,'wfr-primary');primary.prepend(icon(submit==='send'?'send':'check'));primary.disabled=stage==='code';
    footer.append(primary);if(secondary)footer.append(secondary);
-   form.append(error,footer,more);form.onsubmit=e=>{e.preventDefault();work(action);};
+   form.append(error,footer,more);form.onsubmit=e=>{e.preventDefault();if(!busy&&(!validate||validate()))work(action);};
    if(!dialog.open)dialog.showModal();
    if(focus&&stage!=='email')focus.focus({preventScroll:true});
    else if(stage==='done')primary.focus({preventScroll:true});

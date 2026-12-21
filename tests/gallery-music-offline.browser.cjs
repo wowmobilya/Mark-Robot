@@ -154,7 +154,7 @@ async function fixtureFiles(){
     'platform/assistant/company-data.js', 'platform/assistant/control.js', 'platform/assistant/labels.js',
     'platform/assistant/panel.css', 'platform/assistant/panel.js', 'platform/assistant/understand.js',
     'platform/admin-controls.css', 'platform/admin-controls.js', 'platform/operations-design.css', 'platform/commercial-insights.css',
-    'platform/admin-audio.js', 'platform/admin-emoji.css', 'platform/admin-emoji.js',
+    'platform/admin-audio.js', 'platform/admin-icon-192.png', 'platform/admin-emoji.css', 'platform/admin-emoji.js',
     'platform/admin-shell.js', 'platform/analytics.js', 'platform/announcements.js',
     'platform/app-catalog.js', 'platform/app-center.css', 'platform/app-center.js',
     'platform/briefing-audio/ar.mp3', 'platform/briefing-audio/en.mp3', 'platform/briefing-audio/fr.mp3',

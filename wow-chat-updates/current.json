@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 68,
-  "versionName": "1.0.67",
-  "size": 19014240,
-  "sha256": "2db4dd6ba5fb0b19066e74210c125b68dd0504e3d4f0169c76beb3118b48987c",
+  "versionCode": 69,
+  "versionName": "1.0.68",
+  "size": 19108448,
+  "sha256": "18e3610e227748c7931626c2832c4394377769007c5a2df7d5aff312399ff060",
   "notes": {
-    "en": "Return to long chat lists faster and keep your scroll position. Resume a back swipe without a jump. The language picker opens next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
-    "ar": "رجوع أسرع إلى قائمة المحادثات الطويلة مع حفظ موضع التمرير. يمكنك متابعة السحب للرجوع دون قفزة، واختيار لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
-    "tr": "Uzun sohbet listelerine daha hızlı dönün ve kaydırma konumunuzu koruyun. Geri kaydırma hareketini sıçrama olmadan sürdürün. Dil seçenekleri düğmenin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
-    "fr": "Retrouvez plus vite votre place dans les longues listes de discussions. Reprenez le geste de retour sans à-coup. Le choix de la langue apparaît près du bouton. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
-    "ru": "Быстрее возвращайтесь к длинному списку чатов с сохранением позиции. Жест возврата можно продолжить без рывка. Выбор языка открывается рядом с кнопкой. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
+    "en": "Copy or paste a six-digit code without losing your edits. If the connection drops while saving your password, the app explains how to check the result.",
+    "ar": "انسخ الرمز أو الصقه دون فقدان ما كتبته. إذا انقطع الاتصال أثناء حفظ كلمة المرور، يوضّح لك التطبيق كيف تتحقق من النتيجة.",
+    "tr": "Yazdıklarını kaybetmeden altı haneli kodu kopyala veya yapıştır. Parola kaydedilirken bağlantı kesilirse sonucu nasıl kontrol edeceğini gör.",
+    "fr": "Copiez ou collez les six chiffres sans perdre vos modifications. Si la connexion est coupée pendant l’enregistrement, l’application indique comment vérifier le résultat.",
+    "ru": "Копируйте и вставляйте шесть цифр без потери правок. Если связь прервётся при сохранении пароля, приложение подскажет, как проверить результат."
   }
 }

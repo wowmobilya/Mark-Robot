@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.82",
-  "versionCode": 83,
-  "sha256": "d7c84fcaddab788098db1ee4f3917a3cbd31a57be56c9ef36132244cd2496bd0",
-  "size": 98648798,
-  "url": "/business-updates/releases/mark-accounting-83.apk",
+  "versionName": "1.0.83",
+  "versionCode": 84,
+  "sha256": "08d2d35df1a7d38fe803cad96c75d1c3bca10b699c281c19da200e716c71e54c",
+  "size": 98657818,
+  "url": "/business-updates/releases/mark-accounting-84.apk",
   "channel": "test",
   "notes": {
-    "en": "Long lists open with one page transition. Buttons stay in place when tapped, and you can pick the sign-in language next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
-    "ar": "تفتح القوائم الطويلة بحركة واحدة للصفحة. تبقى الأزرار ثابتة عند الضغط، وتظهر خيارات لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
-    "tr": "Uzun listeler tek sayfa geçişiyle açılır. Dokunduğunuz düğmeler yerinde kalır. Giriş dili seçenekleri dil düğmesinin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
-    "fr": "Les longues listes s’ouvrent en une seule transition. Les boutons restent en place au toucher. Les langues de connexion apparaissent près du bouton de langue. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
-    "ru": "Длинные списки открываются одним плавным переходом. Кнопки остаются на месте при нажатии. Язык входа можно выбрать рядом с кнопкой языка. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
+    "en": "Reset your password straight after verifying your email. If you go back and confirm the same address within a minute, keep using the code you received.",
+    "ar": "يمكنك استعادة كلمة المرور فور تأكيد بريدك. إذا رجعت وأبقيت البريد نفسه خلال دقيقة، يبقى الرمز الذي وصلك صالحًا.",
+    "tr": "E-postanı doğruladıktan hemen sonra parolanı sıfırlayabilirsin. Bir dakika içinde geri dönüp aynı adresi onaylarsan gelen kodu kullanabilirsin.",
+    "fr": "Réinitialisez votre mot de passe dès la validation de votre adresse. Si vous revenez en arrière et gardez la même adresse dans la minute, utilisez le code déjà reçu.",
+    "ru": "Сразу после подтверждения почты можно сменить пароль. Если в течение минуты вернуться и оставить тот же адрес, используйте уже полученный код."
   }
 }

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.76",
-  "versionCode": 77,
-  "sha256": "4dac46a4c9ea8ced283a6a56e763939adef5bc35dc9c063661162aac58a1c8bf",
-  "size": 98630706,
-  "url": "/business-updates/releases/mark-showroom-77.apk",
+  "versionName": "1.0.77",
+  "versionCode": 78,
+  "sha256": "11e29b498eb23977f5aa8e8de91d2fed543c384a9352bf909bdd61a8033bede5",
+  "size": 98639722,
+  "url": "/business-updates/releases/mark-showroom-78.apk",
   "channel": "test",
   "notes": {
-    "en": "One transition brings in the page without animating every card. Buttons stay in place and dialogs open once, even with reduced motion enabled. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
-    "ar": "تظهر الصفحة بحركة واحدة بدل تحريك كل بطاقة. تبقى الأزرار في مكانها وتفتح النوافذ دون تكرار الحركة، مع مراعاة إعداد تقليل الحركة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
-    "tr": "Her kart ayrı ayrı hareket etmeden sayfa tek geçişle açılır. Düğmeler sabit kalır, pencereler tek seferde açılır ve hareketi azaltma ayarı korunur. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
-    "fr": "Une seule transition anime la page sans déplacer chaque fiche. Les boutons restent fixes et les fenêtres s’ouvrent une seule fois. Le réglage de réduction des animations est respecté. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
-    "ru": "Страница появляется одним переходом без анимации каждой карточки. Кнопки остаются на месте, окна открываются без повтора анимации. Учитывается настройка уменьшения движения. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
+    "en": "Paste six digits in Arabic, Persian or Western numerals. If the text contains extra digits, your entry stays intact.",
+    "ar": "الصق الرمز بالأرقام العربية أو الفارسية أو الغربية. إذا كان النص يحتوي على أرقام زائدة، تبقى الخانات كما كتبتها.",
+    "tr": "Altı rakamı Arap, Fars veya Batı rakamlarıyla yapıştır. Metinde fazladan rakam varsa yazdıkların korunur.",
+    "fr": "Collez six chiffres arabes, persans ou occidentaux. Si le texte en contient davantage, votre saisie reste intacte.",
+    "ru": "Вставляйте шесть цифр в арабской, персидской или западной записи. Лишние цифры не заменят ваш ввод."
   }
 }

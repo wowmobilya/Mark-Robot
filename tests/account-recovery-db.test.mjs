@@ -88,6 +88,49 @@ test('company account recovery in isolated PostgreSQL',async t=>{
     }
   });
 
+  await t.test('first reset works right after confirming, but repeats still respect the minute limit',async()=>{
+    const {actor,lookup}=await account(company,'sales'),code=challenge();
+    assert.deepEqual(await step('verify',{...actor,emailHash:lookup.emailHash,...code}),allowed);
+    assert.deepEqual(await step('confirm',{...actor,...code}),{verified:true});
+    const first=challenge();
+    assert.deepEqual(await step('reset',{...lookup,...first}),resetOK(lookup));
+    assert.deepEqual(await step('reset',{...lookup,...challenge()}),limited);
+    assert.deepEqual(await step('redeem',{...first,ticketHash:digest()}),allowed);
+    const counts=await db.query('select total from wow_recovery.limits where bucket in ($1,$2)',
+      ['account:'+actor.userId,'address:'+lookup.emailHash]);
+    assert.deepEqual(counts.rows.map(r=>r.total),[2,2]);
+  });
+
+  await t.test('a shared address busy in a different tenant does not consume an account allowance',async()=>{
+    const first=await account(company,'sales'),second=await account(other,'sales',randomUUID(),first.lookup.emailHash);
+    await enroll(first);
+    assert.deepEqual(await step('verify',{...second.actor,emailHash:second.lookup.emailHash,...challenge()}),allowed);
+    assert.deepEqual(await step('reset',{...first.lookup,...challenge()}),limited);
+    assert.equal((await one('select total from wow_recovery.limits where bucket=$1',['account:'+first.actor.userId])).total,1);
+  });
+
+  await t.test('a shared address used elsewhere before confirmation retains its own cooldown',async()=>{
+    const first=await account(company,'sales'),second=await account(other,'sales',randomUUID(),first.lookup.emailHash);
+    const code=challenge();
+    assert.deepEqual(await step('verify',{...first.actor,emailHash:first.lookup.emailHash,...code}),allowed);
+    await cool(first);
+    assert.deepEqual(await step('verify',{...second.actor,emailHash:first.lookup.emailHash,...challenge()}),allowed);
+    assert.deepEqual(await step('confirm',{...first.actor,...code}),{verified:true});
+    assert.deepEqual(await step('reset',{...first.lookup,...challenge()}),limited);
+    assert.equal((await one('select total from wow_recovery.limits where bucket=$1',['account:'+first.actor.userId])).total,1);
+  });
+
+  await t.test('first reset cannot exceed the hourly budget even when the email is newly confirmed',async()=>{
+    const user=await account(company,'owner'),{actor,lookup}=user;
+    const last=challenge();
+    for(let i=0;i<5;i++){
+      if(i)await cool(user);
+      assert.deepEqual(await step('verify',{...actor,emailHash:lookup.emailHash,...(i===4?last:challenge())}),allowed);
+    }
+    assert.deepEqual(await step('confirm',{...actor,...last}),{verified:true});
+    assert.deepEqual(await step('reset',{...lookup,...challenge()}),limited);
+  });
+
   await t.test('verification requires the original active account session',async()=>{
     const {actor,lookup}=await account(company,'sales'),code=challenge();
     const second=await session(actor.userId);

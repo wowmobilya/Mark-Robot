@@ -52,7 +52,7 @@ declare
  uid uuid=(p_data->>'userId')::uuid; sid uuid=(p_data->>'sessionId')::uuid;
  wid uuid=(p_data->>'workspaceId')::uuid; rid uuid=(p_data->>'requestId')::uuid;
  addr text=p_data->>'emailHash'; a public.wow_accounts; r wow_recovery.proofs;
- ctx jsonb; b text; eligible boolean; enrolled boolean; matches uuid[];
+ confirmed_at timestamptz; initial_send timestamptz; ctx jsonb; b text; eligible boolean; enrolled boolean; matches uuid[];
  no_match constant jsonb='{"allowed":false}'::jsonb;
 begin
  if p_action in ('status','verify','confirm') then
@@ -94,20 +94,33 @@ begin
   return jsonb_build_object('allowed',true,'verified',enrolled,'workspaceId',wid,'username',a.username,'sessionVersion',a.session_version);
  end if;
  if p_action in ('verify','reset') then
-  if enrolled<>(p_action='reset') or addr is null or addr!~'^[0-9a-f]{64}$' or
-    (p_action='reset' and not exists(select from wow_recovery.contacts where account_id=uid and workspace_id=wid and email_hash=addr))
-    then return no_match;end if;
-  -- One outstanding code. Rotate on resend, 60s cooldown, 5/account and 5/mailbox/hour.
+  if enrolled<>(p_action='reset') or addr is null or addr!~'^[0-9a-f]{64}$' then return no_match;end if;
+  if p_action='reset' then
+   select c.verified_at into confirmed_at from wow_recovery.contacts c
+    where c.account_id=uid and c.workspace_id=wid and c.email_hash=addr;
+   if not found then return no_match;end if;
+   -- The account and address reservations for the same message share one timestamp.
+   select last_sent into initial_send from wow_recovery.limits
+    where bucket='account:'||uid and last_sent<confirmed_at;
+  end if;
+  -- The first reset after confirmation is a new purpose, not a resend.
+  -- Both hourly budgets still apply. A later send on either bucket keeps its cooldown.
   delete from wow_recovery.limits where started<now()-interval '1 day';
   delete from wow_recovery.proofs where expires_at<now();
-  foreach b in array array['account:'||uid,'address:'||addr] loop
-   insert into wow_recovery.limits as l values(b,now(),now(),1)
-   on conflict(bucket) do update set
-    started=case when l.started<=now()-interval '1 hour' then now() else l.started end,
-    total=case when l.started<=now()-interval '1 hour' then 1 else l.total+1 end,last_sent=now()
-   where l.last_sent<=now()-interval '60 seconds' and (l.total<5 or l.started<=now()-interval '1 hour');
-   if not found then return '{"limited":true}'::jsonb;end if;
-  end loop;
+  -- Roll back both reservations if the second bucket is busy.
+  begin
+   foreach b in array array['account:'||uid,'address:'||addr] loop
+    insert into wow_recovery.limits as l values(b,now(),now(),1)
+    on conflict(bucket) do update set
+     started=case when l.started<=now()-interval '1 hour' then now() else l.started end,
+     total=case when l.started<=now()-interval '1 hour' then 1 else l.total+1 end,last_sent=now()
+    where (l.last_sent<=now()-interval '60 seconds' or (p_action='reset' and l.last_sent=initial_send))
+      and (l.total<5 or l.started<=now()-interval '1 hour');
+    if not found then raise sqlstate 'P7010' using message='RECOVERY_COOLDOWN';end if;
+   end loop;
+  exception when sqlstate 'P7010' then
+   return '{"limited":true}'::jsonb;
+  end;
   insert into wow_recovery.proofs values(uid,wid,sid,a.session_version,p_action,addr,rid,p_data->>'proof',0,now()+interval '10 minutes')
    on conflict(account_id) do update set workspace_id=excluded.workspace_id,session_id=sid,epoch=a.session_version,
     purpose=p_action,email_hash=addr,request_id=rid,proof=excluded.proof,attempts=0,expires_at=excluded.expires_at;
