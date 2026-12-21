@@ -212,7 +212,7 @@ export function createHandler(deps) {
   // Only these named proof endpoints may run before bearer authentication.
   // Ordinary module registration cannot make arbitrary actions public.
   const publicActions=new Map(Object.entries(deps.publicActions||{}));
-  for(const [action,handler] of publicActions)requireValue((/^auth\.customer(?:Options|Register|Recover|Verify)$/.test(action)||(action==='auth.activateOwner'||action==='auth.platformOwnerRecovery'||action==='auth.companyJoin'||action==='auth.devicePair'))&&!moduleActions.has(action)&&typeof handler==='function','SERVER_CONFIGURATION',503);
+  for(const [action,handler] of publicActions)requireValue((/^auth\.customer(?:Options|Register|Recover|Verify)$/.test(action)||(/^auth\.recovery(?:Start|Code|Finish)$/.test(action)||action==='auth.activateOwner'||action==='auth.platformOwnerRecovery'||action==='auth.companyJoin'||action==='auth.devicePair'))&&!moduleActions.has(action)&&typeof handler==='function','SERVER_CONFIGURATION',503);
   const knownAction=action=>ACTIONS.has(action)||moduleActions.has(action)||publicActions.has(action);
   const snapshot=(actor,expectedSessionVersion) => rpc('session.snapshot',{...actor,expectedSessionVersion});
   async function verifyToken(token) {
@@ -247,7 +247,8 @@ export function createHandler(deps) {
       }
       catch(error){if(open&&!input.activationWorkspace)await auth.signOut(clean.access_token).catch(()=>{});throw error;}
     }else state=await rpc(action,{...actor,...(expectedSessionVersion===undefined?{}:{expectedSessionVersion})});
-    return {ok:true,session:clean,workspaceId:state.workspaceId,identity:state.identity};
+    const recoveryReceipt=deps.issueRecoveryReceipt&&!input.founderOnly&&open&&(passwordRequest||input.action==='auth.enrollOwner')?await deps.issueRecoveryReceipt(actor):null;
+    return {ok:true,session:clean,workspaceId:state.workspaceId,identity:state.identity,...(recoveryReceipt?{recoveryReceipt}:{})};
   }
   async function resolveMedia(actor,context,ids) {
     if(!ids.length)return [];
@@ -436,7 +437,7 @@ export function createHandler(deps) {
     // verifying device possession. Never grant this account general file access.
     const isolatedGrant=action==='offline.memberGrant'&&body.scopeVersion===2&&body.bookAccess==='second'&&
       Array.isArray(body.apps)&&body.apps.length===1&&body.apps[0]==='accounting';
-    if(deps.booksScope&&!['session.snapshot','session.touch','auth.signOut'].includes(action)&&!action.startsWith('books.')){
+    if(deps.booksScope&&!['session.snapshot','session.touch','auth.signOut','recovery.status','recovery.send','recovery.confirm'].includes(action)&&!action.startsWith('books.')){
       const scope=await deps.booksScope(actor);
       requireValue(isolatedGrant?scope?.restricted===true:scope?.restricted===false,'ACCESS_DENIED',403);
     }

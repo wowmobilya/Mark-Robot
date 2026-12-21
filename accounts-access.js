@@ -66,7 +66,6 @@
     entryScan:['مسح الرمز','Scan QR','QR tara','Scanner le QR','Сканировать QR'],
     entryApply:['طلب انضمام','Join request','Katılma isteği','Demande d’accès','Заявка'],
     entryInstall:['تثبيت','Install','Yükle','Installer','Установка'],
-    entryPermissions:['الأذونات','Permissions','İzinler','Permissions','Доступ'],
     entryKeyboard:['اللوحة','Keyboard','Klavye','Clavier','Клавиатура'],
     entrySession:['الجلسة','Session','Oturum','Session','Сеанс'],
     signIn:['دخول','Sign in','Giriş yap','Se connecter','Войти'],
@@ -429,7 +428,8 @@
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
     if(!locked){entryLayout?.closePanel(false);entryLayout?.resetAccess?.();}
     if(lockSurface)lockSurface.hidden=!locked;
-    if(locked)entryLayout?.resumeReply?.();
+    if(locked){entryLayout?.resumeReply?.();root.WFRecovery?.clear();}
+    else if(remoteMode&&appAllowed(surface,snapshot()))root.WFRecovery?.account({client:service,lang:locale(),signOut:()=>requestLock(false,true)});
     for(const node of doc.body.children){
       if(node===lockSurface||['SCRIPT','STYLE','LINK'].includes(node.tagName))continue;
       if(locked&&!node.hasAttribute('inert')){node.inert=true;node.dataset.wfAccountInert='';}
@@ -451,8 +451,9 @@
     if(!lockSurface)return;
     lockSurface.dir=locale()==='ar'?'rtl':'ltr';lockSurface.lang=locale();
     const brand=lockSurface.querySelector?.('.wf-login-brand-name');
-    if(brand&&businessEntry&&root.WFBusinessRoutes){
-      const label=root.WFBusinessRoutes.name(root.WFBusinessApp);
+    if(brand&&workspaceEntry){
+      const label=root.WFAndroidEdition?.name()||(businessEntry&&root.WFBusinessRoutes?.name(root.WFBusinessApp))||
+        (locale()==='ar'?'مارك روبوت':'Mark Robot');
       if(brand.lang!==locale()||brand.textContent!==label){
         const [first,...rest]=label.split(' ');
         brand.lang=locale();brand.dir=lockSurface.dir;
@@ -488,7 +489,7 @@
   function mountEntryLayout(shell,session){
     if(!lockSurface.getBoundingClientRect)return null;
     const gate=lockSurface,panels=[],viewport=root.visualViewport;
-    const chatHero=root.WFMarkChatApp===true?face.parentElement:null;
+    const entryHero=sharedEntry?face.parentElement:null;
     let activePanel=null,frame=0;
     function closePanel(restore=true){
       if(!activePanel)return;
@@ -534,10 +535,10 @@
       gate.dataset.entryWide=String(width>=510);
       gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
       if(sharedEntry)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
-      if(chatHero){
+      if(entryHero){
         // Keep one expression visible when the keyboard replaces the full header.
         const compact=gate.dataset.entryKeyboard==='true'||(gate.dataset.entryLayout==='mobile'&&height<545);
-        const holder=compact?loginTitle.parentElement:chatHero;
+        const holder=compact?loginTitle.parentElement:entryHero;
         if(face.parentElement!==holder)holder.prepend(face);
       }
       placePanel();
@@ -643,7 +644,7 @@
         }else if(row.intro){row.intro.textContent=loginIntro.textContent;row.product.textContent=productLine.textContent;}
         row.close.setAttribute('aria-label',text('close'));row.close.title=text('close');
       }
-      for(const [selector,key] of [['[data-wf-install-guide]','entryInstall'],['[data-wf-app-permissions]','entryPermissions'],['.wf-tk-choice-button','entryKeyboard']]){
+      for(const [selector,key] of [['[data-wf-install-guide]','entryInstall'],['.wf-tk-choice-button','entryKeyboard']]){
         const button=shell.querySelector(selector);if(button)button.dataset.entryLabel=text(key);
       }
       schedule();
@@ -701,26 +702,29 @@
     return {translate,layout,closePanel,updateAccess,resetAccess:()=>toggleAccess(false,false),clearSubscription:()=>reader?.subscription?.reset(),resumeReply:()=>reader?.subscription?.resume()};
   }
   function businessMascot(){
-    const holder=make('span','wow-mascot'),image=make('img','wf-login-chat-icon');
+    const edition=root.WFAndroidEdition;
+    const holder=make('span','wow-mascot'),image=make('img',edition?'wf-edition-face':'wf-login-chat-icon');
     holder.setAttribute('aria-hidden','true');
+    const mark=!businessEntry&&!edition?.management;
+    if(mark)holder.classList.add('wow-mark-silver');
     const localIcon=doc.getElementById('wfBusinessArtwork')?.dataset?.[root.WFBusinessApp];
-    image.src=localIcon?'data:image/png;base64,'+localIcon:
-      '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':'');
+    image.src=edition?.icon||(mark?'/android-updates/icon-192.png':localIcon?'data:image/png;base64,'+localIcon:
+      '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':''));
     image.alt='';image.width=image.height=192;
     holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');
     // The face stays in the same 192px coordinate system as the app artwork.
     const expression=make('span','wow-login-frown');
     expression.innerHTML='<svg viewBox="0 0 192 192" width="100%" height="100%" aria-hidden="true">'+
-      '<g fill="none" stroke-linecap="round">'+
+      '<g fill="none" stroke-linecap="round"'+(mark?' transform="translate(-36 -69) scale(1.36 1.32)"':'')+'>'+
       '<path stroke="var(--brow-paper)" stroke-width="8" d="M62 100 Q69 94 77 100 M95 102 Q103 98 110 105"/>'+
       '<path stroke="var(--mouth-paper)" stroke-width="8" d="M76 138 Q83 148 92 140"/>'+
       '<path stroke="#27262a" stroke-width="3.6" d="M62 102 Q70 102 76 95 M96 97 Q102 104 111 105"/>'+
       '<path stroke="#27262a" stroke-width="4.1" d="M76 143 Q83 133 92 145"/></g></svg>';
     holder.append(image,make('span','wow-lid'),expression);return holder;
   }
-  function touchChat(){
-    return root.WFMarkChatApp===true&&(root.WFTouchKeyboard?.isTouchDevice?.()||
-      root.navigator?.maxTouchPoints>0||root.matchMedia?.('(any-pointer: coarse)')?.matches===true);
+  function touchEntry(){
+    return sharedEntry&&(root.WFTouchKeyboard?.isTouchDevice?.()||
+      root.navigator?.maxTouchPoints>0||root.navigator?.msMaxTouchPoints>0||root.matchMedia?.('(any-pointer: coarse)')?.matches===true);
   }
   function buildLock(){
     if(lockSurface)return;
@@ -733,21 +737,20 @@
     lockSurface.setAttribute('role','dialog');lockSurface.setAttribute('aria-modal','true');lockSurface.setAttribute('aria-labelledby','wfAccountLoginTitle');
     const shell=make('div','wf-account-login'),hero=make('header','wf-login-hero'),wordmark=make('div','wf-login-wordmark');
     const name=root.WFAndroidEdition?root.WFAndroidEdition.name():root.WFBusinessApp&&root.WFBusinessRoutes?root.WFBusinessRoutes.name(root.WFBusinessApp):root.WFMarkChatApp?'WOW CHAT':(locale()==='ar'?'مارك ربوت':'Mark Robot');
-    const brandName=make('strong','wf-login-brand-name',name);brandName.dir='auto';
+    const brandName=make('strong','wf-login-brand-name'+(sharedEntry?' wow-wordmark':''),name);brandName.dir='auto';
     if(root.WFMarkChatApp)root.WOWChatBrand?.paint(brandName,locale());
     productLine=make('p','wf-login-product-line');wordmark.append(brandName,productLine);
     face=markFace();
-    if(root.WFAndroidEdition){
-      const image=make('img','wf-edition-face');image.src=root.WFAndroidEdition.icon;image.alt='';
-      image.width=192;image.height=192;face.replaceChildren(image);
-    }else if(businessEntry){
+    if(root.WFAndroidEdition||businessEntry){
       face.dataset.entryLogo='';face.replaceChildren(businessMascot());
     }else if(root.WFMarkChatApp){
       face.dataset.chat='true';face.dataset.entryLogo='';
       if(root.WOWChatBrand)face.replaceChildren(root.WOWChatBrand.mascot(doc,'wf-login-chat-icon'));
       else {const image=make('img','wf-login-chat-icon');image.src='/chat/icon-192.png?v=624';image.alt='';face.append(image);}
     }
-    if(root.WFWorkspaceUI==='mark')face.dataset.entryLogo='';
+    if(root.WFWorkspaceUI==='mark'&&!root.WFAndroidEdition&&!businessEntry&&!root.WFMarkChatApp){
+      face.dataset.entryLogo='';face.replaceChildren(businessMascot());
+    }
     hero.append(face,wordmark);
     const card=make('section','wf-login-card'),header=make('header','wf-account-login-header');
     loginTitle=make('h1');loginTitle.id='wfAccountLoginTitle';loginIntro=make('p','wf-login-intro');picker=languagePicker();
@@ -787,15 +790,15 @@
     retryButton=make('button','wf-login-secondary');retryButton.type='button';retryButton.hidden=true;
     retryCaption=make('span');retryButton.append(symbol('retry'),retryCaption);retryButton.addEventListener('click',()=>root.location.reload());
     const session=make('details','wf-login-session-info'),summary=make('summary');
-    sessionInfo=make('span');localNote=make('p');sessionNote=make('p');summary.append(symbol('info'),sessionInfo);
+    sessionInfo=make('span');localNote=make('p');sessionNote=make('p');summary.append(sessionInfo);
     const sessionBody=make('div');sessionBody.append(localNote,sessionNote);session.append(summary,sessionBody);
     const visitor=make('div','wf-login-visitor');card.append(header,loginIntro,loginForm,status,cancelWait,retryButton,visitor);
     const setup=make('section','wf-login-setup'),onboarding=make('div','wf-login-onboarding');setupTitle=make('h2');
     setup.append(setupTitle,onboarding);
     const utilities=make('footer','wf-login-utilities'),tools=make('div','wf-login-tools');
-    const install=make('button'),permissions=make('button');
-    install.type=permissions.type='button';install.setAttribute('data-wf-install-guide','');permissions.setAttribute('data-wf-app-permissions','');
-    tools.append(install,permissions);utilities.append(tools,session);
+    const install=make('button');
+    install.type='button';install.setAttribute('data-wf-install-guide','');
+    tools.append(install);utilities.append(tools,session);
     shell.append(hero,card,setup,utilities);
     if(sharedEntry){
       const nav=make('div','wow-entry-nav'),options=make('button','wow-entry-options');
@@ -837,14 +840,10 @@
       username.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!password.value){e.preventDefault();password.focus();}});
     }
     lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
-    function mountTools(){
-      permissions.hidden=false;
-      root.WFInstallGuide?.mount(install);root.WFAppPermissions?.mount(permissions);
-    }
-    if(workspaceEntry&&(!root.WFInstallGuide||!root.WFAppPermissions)&&doc.readyState!=='complete'){
-      install.hidden=permissions.hidden=true;
-      doc.addEventListener('DOMContentLoaded',()=>{mountTools();translateLock();},{once:true});
-    }else mountTools();
+    if(workspaceEntry&&!root.WFInstallGuide&&doc.readyState!=='complete'){
+      install.hidden=true;
+      doc.addEventListener('DOMContentLoaded',()=>{root.WFInstallGuide?.mount(install);translateLock();},{once:true});
+    }else root.WFInstallGuide?.mount(install);
     if(root.WFOwnerInvite||root.WFCompanyJoin){
       const base=new URL('./',root.location.href),cloud=root.WFCloudClient?.getClient?.();
       const workspace=new URLSearchParams(root.location.search).get('workspace')||cloud?.getSnapshot()?.workspaceId||root.WOW_CLOUD_CONFIG?.workspaceId;
@@ -856,7 +855,7 @@
     entryLayout=mountEntryLayout(shell,session);
     root.WFTouchKeyboard?.mountPreference?.(tools);
     if(remoteMode)customerAuthSurface=root.WFCustomerAuth?.mountVisitor?.({container:visitor,client:service,loginForm,lang:locale(),
-      onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;if(!touchChat())password.focus();}});
+      onComplete:(value,message)=>{username.value=value||'';feedback();status.textContent=message;if(!touchEntry())password.focus();}});
     function lockCredentials(busy){
       if(!sharedEntry)return;
       username.readOnly=password.readOnly=showPassword.disabled=busy;
@@ -868,7 +867,7 @@
       event.preventDefault();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
       for(const [field,key] of [[username,'missingUser'],[password,'missingPassword']]){
         if(field.validity&&!field.validity.valid||sharedEntry&&field===username&&!field.value.trim()){
-          feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');if(!touchChat())field.focus();return;
+          feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');if(!touchEntry())field.focus();return;
         }
         field.removeAttribute('aria-invalid');
       }
@@ -929,7 +928,7 @@
       }
       finally{
         loginBusy=false;lockCredentials(false);submit.disabled=false;loginForm.removeAttribute('aria-busy');translateLock();
-        if(!lockSurface.hidden&&!touchChat())retryField?.focus();
+        if(!lockSurface.hidden&&!touchEntry())retryField?.focus();
       }
     });
     translateLock();
@@ -968,14 +967,9 @@
         else openJoin.focus();
         return;
       }
-      // Only explicitly selected Mark keyboards open on entry to a touch screen.
-      // The mobile keyboard module may still be loading on an early business lock.
-      const touch=root.WFTouchKeyboard?.isTouchDevice?.()??((workspaceEntry||root.WFMarkChatApp===true)&&(
-        root.navigator?.maxTouchPoints>0||root.navigator?.msMaxTouchPoints>0||
-        root.matchMedia?.('(any-pointer: coarse)')?.matches));
-      let focusField=!touch;
-      try{if(root.localStorage.getItem('wf_touch_keyboard_mode')==='wow')focusField=true;}catch(_){}
-      if(focusField&&!touchChat()&&!loginForm.hidden)username.focus({preventScroll:true});
+      // Sign-in uses the system keyboard even when a workspace keypad is enabled.
+      // Touch users choose when to start typing, just as in WOW CHAT.
+      if(!touchEntry()&&!loginForm.hidden)username.focus({preventScroll:true});
     }
   }
   function fresh(){
@@ -1070,13 +1064,13 @@
     const fallback=['dashboard','invoices','products','companies','daily-tasks','package-labels','gallery','chat','finance','settings'];
     return fallback.find(canRoute)||Array.from(doc.querySelectorAll('.page[id^="page-"]'),page=>page.id.slice(5)).find(canRoute)||null;
   }
-  async function requestLock(fromGate=false){
+  async function requestLock(fromGate=false,fromRecovery=false){
     await ready;
     if(explicitLockPending)return;
     if(!snapshot().configured)return;
     if(!snapshot().currentAccount){showLogin();return;}
     const signOut=sharedEntry&&root.WFWorkspaceUI!=='mark'?root.WFMarkChatInstall?.signOutLabel?.(locale()):null;
-    const confirmed=fromGate===true&&appGate?.open?root.confirm(text('lockConfirm')):await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut,mascot:businessEntry?businessMascot:undefined}:undefined);
+    const confirmed=fromRecovery===true|| (fromGate===true&&appGate?.open?root.confirm(text('lockConfirm')):await root.WFDialog.confirm(text('lockConfirm'),signOut?{signOut,mascot:businessEntry?businessMascot:undefined}:undefined));
     if(!confirmed)return;
     explicitLockPending=true;buildLock();setLocked(true);loginBusy=true;submit.disabled=true;translateLock();
     // signOut publishes a locked session before committing its audit event.
@@ -1436,7 +1430,7 @@
   new MutationObserver(()=>{translateLock();updateSession();scheduleControls();}).observe(doc.documentElement,{attributes:true,attributeFilter:['lang']});
   doc.addEventListener('visibilitychange',()=>{
     if(doc.visibilityState==='visible')verifyResume();
-    else if(touchChat()&&lockSurface?.contains(doc.activeElement)&&doc.activeElement.matches('input,textarea'))doc.activeElement.blur();
+    else if(touchEntry()&&lockSurface?.contains(doc.activeElement)&&doc.activeElement.matches('input,textarea'))doc.activeElement.blur();
   });
   root.addEventListener('pageshow',event=>{if(event.persisted)verifyResume();});
   if(management)root.addEventListener('offline',()=>{

@@ -194,6 +194,7 @@ test('mobile PWAs offer only relevant permissions in five languages and defer pe
     assert.equal(await d.locator('[data-permission=microphone]').count(),Number(app==='chat'));
     assert.equal(await d.locator('[data-permission=camera]').count(),1);
     assert.equal(await d.locator('[data-permission=notifications] button').isVisible(),false);
+    assert.equal(await d.locator('.wf-permission-battery').count(),Number(device==='Android'));
     assert.equal(await d.evaluate(n=>n.scrollWidth<=n.clientWidth && !!n.closest('#wfAccountLock')),true);
     assert.equal(await page.evaluate(()=>requested),0);
     await d.locator('.wf-device-secondary').click();
@@ -214,7 +215,7 @@ test('signed-in installed Chat uses its own review without auto-enable or a seco
 });
 test('ordinary tabs, native hosts, deep links and fully granted installations receive no startup prompt',async t=>{
   const engine=await browser(t);
-  for(const ua of ['Android tab','Android linked','Android wv','Android MarkBusiness/1.1','Android WowPermissions/1 chat','Android signed chat oncall','iPhone granted','desktop']){
+  for(const ua of ['Android tab','Android linked','Android wv','Android MarkBusiness/1.1','Android WowPermissions/1 chat','Android MarkRobotAndroid/1','Android WowManagementAndroid/1','Android WowFullAndroid/1','Android signed chat oncall','iPhone granted','desktop']){
     const page=await fixture(engine,{setup:installedSetup,standalone:!ua.includes('tab'),ua});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     assert.equal(await page.locator(dialog+',#wfChatAccess').count(),0,ua);
@@ -227,7 +228,7 @@ const welcomeSelector='#wfPermissionWelcome[open]';
 async function startSetup(page,surface='chat'){
   await page.evaluate(surface=>{
     window.WFMarkChatApp=surface==='chat';
-    if(!WFMarkChatApp)window.WFBusinessApp=surface;
+    if(surface==='accounting'||surface==='showroom')window.WFBusinessApp=surface;
     const form=document.createElement('form');
     form.id='wfAccountLoginForm';form.innerHTML='<input name="username"><button type="button">Log in</button>';
     document.querySelector('#wfAccountLock').append(form);
@@ -247,12 +248,59 @@ function setupDevice(){
   }}});
   window.WFPush={enable:()=>calls.push('bind')};
 }
+test('Android web startup shows optional battery steps in the active language without changing grants',async t=>{
+  const engine=await browser(t);
+  for(const [lang,app,title] of [
+    ['ar','chat','البطارية والعمل في الخلفية'],
+    ['en','accounting','Battery and background activity'],
+    ['tr','mark','Pil ve arka plan etkinliği'],
+    ['fr','showroom','Batterie et activité en arrière-plan'],
+    ['ru','chat','Батарея и работа в фоне']
+  ]){
+    const page=await fixture(engine,{ua:'Android 15',lang,setup:setupDevice});
+    page.setDefaultTimeout(4500);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize({width:320,height:510});
+    const icon=app==='mark'?'apple-touch-icon.png':app+'/icon-192.png';
+    await page.route('**/'+icon+'*',route=>route.fulfill({path:require.resolve('../'+icon)}));
+    await startSetup(page,app);
+    const panel=page.locator(welcomeSelector),help=panel.locator('.wf-permission-battery');
+    const toggle=help.locator('summary');
+    assert.equal(await toggle.innerText(),title);
+    assert.equal(await panel.getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+    assert.ok((await panel.locator('h2').evaluate(n=>getComputedStyle(n,'::before').backgroundImage)).includes('/'+icon));
+    assert.equal(await help.evaluate(n=>n.open),false);
+    const selected=panel.locator('[data-welcome-select]:checked');
+    const count=await selected.count();
+    await toggle.click();
+    await help.locator('li').first().waitFor();
+    assert.equal(await help.locator('li').count(),2);
+    assert.equal(await help.locator('input,button,a,[data-state]').count(),0);
+    if(lang==='en'){
+      assert.match(await help.innerText(),/cannot read or change.*browser.*Android Settings.*force stop/s);
+    }
+    for(const size of [{width:320,height:510},{width:568,height:280}]){
+      await page.setViewportSize(size);
+      assert.ok(await panel.evaluate(n=>[n,n.querySelector('.wf-welcome-options'),n.querySelector('details')]
+        .every(el=>el.scrollWidth<=el.clientWidth+1)));
+      await help.locator('p').last().scrollIntoViewIfNeeded();
+      assert.ok(await panel.locator('[data-welcome-action=later]').evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight));
+    }
+    await toggle.press('Enter');
+    assert.equal(await help.evaluate(n=>n.open),false);
+    assert.equal(await selected.count(),count);
+    await panel.locator('[data-welcome-action=later]').click();
+    assert.deepEqual(await page.evaluate(()=>calls),[]);
+    await page.close();
+  }
+});
 test('first phone setup requests only the selected device permissions and a refusal keeps login usable',async t=>{
   const page=await fixture(await browser(t),{ua:'Android 15',lang:'ar',setup:setupDevice});
   page.setDefaultTimeout(4200);
   await startSetup(page);
   const panel=page.locator(welcomeSelector);
   await panel.waitFor();
+  assert.equal(await panel.locator('[data-welcome-action=start]').innerText(),'تفعيل جميع الأذونات');
   assert.deepEqual(await page.evaluate(()=>calls),[]);
   await panel.locator('[data-welcome-action=start]').evaluate(b=>b.click());
   assert.deepEqual(await page.evaluate(()=>calls),[],'scripted clicks never ask');
@@ -270,6 +318,7 @@ test('first phone setup requests only the selected device permissions and a refu
   await startSetup(page,'accounting');
   assert.equal(await panel.locator('[data-welcome-select]').count(),2);
   await panel.locator('[data-welcome-select=notifications]').uncheck();
+  assert.equal(await panel.locator('[data-welcome-action=start]').innerText(),'تفعيل المحدّد');
   await panel.locator('[data-welcome-action=start]').click();
   await panel.locator('[data-state=denied]').first().waitFor();
   assert.deepEqual(await page.evaluate(()=>calls),['camera']);
@@ -288,6 +337,7 @@ test('first-run cancellation stops a pending track and does not resume the queue
     await startSetup(page);
     const panel=page.locator(welcomeSelector);
     await panel.locator('[data-welcome-action=start]').click();
+    assert.equal(await panel.locator('.wf-permission-battery').count(),0);
     await page.waitForFunction(()=>!!window.finishStream);
     if(mode==='skip')await panel.locator('[data-welcome-action=later]').click();
     else await page.evaluate(()=>{document.documentElement.dataset.wfAccountState='ready';});

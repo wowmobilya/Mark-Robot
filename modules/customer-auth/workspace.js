@@ -100,7 +100,11 @@
     // Keep the customer signup entry visibly available even when outbound
     // verification email is not configured. Never open an unverified form.
     if(!root.WFCompanyJoin)actions.append(button('register',()=>openFlow('register')));
-    actions.append(button('recover',()=>openFlow('recover')));
+    actions.append(button('recover',()=>{
+     const customer=()=>openFlow('recover');
+     if(root.WFRecovery&&client.recoveryStart)root.WFRecovery.forgot({client,lang:locale,username:loginForm?.querySelector?.('[name=username]')?.value||'',customer});
+     else customer();
+    }));
    }
    area.append(actions);if(message)area.append(note());if(!mode)return;
    const form=el('form');form.className='wf-customer-auth-form';form.autocomplete='on';

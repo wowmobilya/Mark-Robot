@@ -155,6 +155,7 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
   }
   html[data-wow-edition=management][data-mark-app][data-theme=dark] body {--card:#292627}
   html:root[data-wow-edition=management][data-mark-app] #wfAccountLock {
+    --wow-primary:var(--owner-copper);--wow-on-primary:#fff;--wow-brand-ink:var(--owner-ink);
     --wow-ink-blue:var(--mk-ink);
     --wow-ink-sky:var(--mk-ink);
     --login-fine:var(--owner-copy);
@@ -174,7 +175,6 @@ html[data-wow-owner-only] #wfHomeLayout > :not(#mkWork){display:none!important}
   html[data-wow-edition=management] #wfAccountSession .wf-company-badge .wf-sub-icon,
   html[data-wow-edition=management] .wf-company-badge .wf-sub-icon {background:var(--mk-fill)}
   html[data-wow-edition=management] #sidebar .nav-item.active .nav-icon {background:var(--mk-fill)!important}
-  html[data-wow-edition=management] #wfAccountLock .wf-account-login-submit:active,
   html[data-wow-edition=management] #mkWork #wfCompanyApps:active {background:var(--mk-active)}
 }
 

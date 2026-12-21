@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.80",
-  "versionCode": 81,
-  "sha256": "59c33b54fcb4419a9f1c43903031ba8a6a125a277dc83e1924cb74a6dd849e8c",
-  "size": 98138385,
-  "url": "/business-updates/releases/mark-accounting-81.apk",
+  "versionName": "1.0.81",
+  "versionCode": 82,
+  "sha256": "a93edcad0540e51a60f1f7197fb764f6cb4eb224b56bd419deb516faed3f0000",
+  "size": 98653582,
+  "url": "/business-updates/releases/mark-accounting-82.apk",
   "channel": "test",
   "notes": {
-    "en": "Use the first supported phone language, or open the installed app in the language you chose on the download site. Find overlapping furniture, fabric and machinery fairs with local hours, maps and links to the organisers. Plan visits with Google Maps, optional distance estimates and alerts starting a week before the fair. Effects adapt to frame timing.",
-    "ar": "يفتح التطبيق بأول لغة يدعمها من لغات هاتفك. بعد التثبيت، افتحه بلغة موقع التنزيل من الزر المخصّص. اكتشف معارض الأثاث والأقمشة والماكينات المتزامنة مع التوقيت المحلي والخريطة وروابط المنظّمين. خطّط لزيارتك مع خرائط Google وتقدير اختياري للمسافة وتذكيرات تبدأ قبل المعرض بأسبوع. تتكيّف المؤثرات مع سرعة عرض الإطارات.",
-    "tr": "Telefonunuzda desteklenen ilk dil kullanılır. Kurulumdan sonra indirme sitesindeki düğmeyle uygulamayı seçtiğiniz dilde açın. Aynı tarihteki mobilya, kumaş ve makine fuarlarını yerel saat, harita ve resmî bağlantılarla inceleyin. Google Haritalar, isteğe bağlı mesafe tahmini ve bir hafta önce başlayan hatırlatmalarla ziyaretinizi planlayın. Efektler kare hızına uyum sağlar.",
-    "fr": "La première langue prise en charge du téléphone est utilisée. Après installation, ouvrez l’application dans la langue choisie sur le site. Repérez les salons du meuble, des tissus et des machines qui se chevauchent, avec horaires locaux, carte et liens officiels. Préparez votre visite avec Google Maps, une estimation facultative de la distance et des rappels dès une semaine avant le salon. Effets adaptés au rythme de l’écran.",
-    "ru": "При запуске используется первый поддерживаемый язык телефона. После установки можно открыть приложение на языке сайта загрузки. Сравнивайте даты выставок мебели, тканей и оборудования, местное время, карты и ссылки на организаторов. Планируйте поездку с Google Картами, оценкой расстояния по желанию и напоминаниями за неделю до выставки. Эффекты учитывают частоту кадров."
+    "en": "The sign-in form stays compact when the keyboard opens. Android now explains battery limits without changing them. Company owners and staff with cloud accounts can verify a recovery email after sign-in and reset a password with a six-digit code.",
+    "ar": "يتقلّص نموذج الدخول عند فتح لوحة المفاتيح. يشرح التطبيق قيود بطارية أندرويد دون تغييرها. يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة بعد الدخول، ثم إعادة تعيين كلمة المرور برمز من ستة أرقام.",
+    "tr": "Klavye açıldığında giriş formu küçülür. Android pil kısıtlamaları ayarlar değiştirilmeden açıklanır. Bulut hesabı olan şirket sahipleri ve çalışanlar girişten sonra kurtarma e-postasını doğrulayabilir ve altı haneli kodla şifrelerini yenileyebilir.",
+    "fr": "Le formulaire de connexion se réduit à l’ouverture du clavier. L’aide explique les limites de batterie Android sans les modifier. Les propriétaires et employés avec un compte cloud peuvent confirmer leur adresse de récupération après connexion, puis réinitialiser leur mot de passe avec un code à six chiffres.",
+    "ru": "При открытии клавиатуры форма входа становится компактнее. Справка объясняет ограничения батареи Android без изменения настроек. Владельцы и сотрудники с облачным аккаунтом компании могут подтвердить почту после входа и сбросить пароль по шестизначному коду."
   }
 }

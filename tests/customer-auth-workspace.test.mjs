@@ -28,6 +28,9 @@ test('sign-in waits for an explicit email action, coalesces taps and supports re
  const recover=p.button('Forgot password'),pending=recover.fire('click');
  await recover.fire('click');assert.equal(calls,1);assert(!p.form());
  rejectCheck(Error('private diagnostic'));await pending;
+ // A DOM click may launch the company chooser or dispatch its asynchronous customer fallback.
+ // Flush the pending service check independently of the listener's return value.
+ await new Promise(resolve=>setImmediate(resolve));
  assert(p.tree().some(x=>x.textContent.includes('Could not check email service')));
  assert(!p.tree().some(x=>/private diagnostic|could not be confirmed/i.test(x.textContent)));
  assert(!p.form());assert.equal(p.loginForm.hidden,false);

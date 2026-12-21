@@ -263,7 +263,7 @@
     const keyForMember=workspace=>'wf_wow_member_v1:'+JSON.stringify([config.endpoint,workspace]);
     let memberKey=keyForMember(workspaceHint);
     let employeeEntry=mode==='remote'&&!ownerEntry&&uuid(workspaceHint);
-    let memberTag=null,memberRecovery=null,resumedDevice=false;
+    let memberTag=null,memberRecovery=null,resumedDevice=false,recoveryReceipt=null;
     const copyPolicy=root.WFAccountPolicy;
     const accountingOffline=root.WFBusinessApp==='accounting'&&!root.WFMarkChatApp&&!root.WFAndroidEdition?.management&&
       /^\/accounting(?:\/index\.html|\/)?$/.test(root.location?.pathname||'');
@@ -563,7 +563,7 @@
       requireManualLogin();
       let prior=savedAccess?.scope;
       if(!prior)try{prior=rememberedScope();}catch{}
-      discardCopies(prior);clearMember();resumedDevice=false;generation++;refreshing=null;linkedRecovering=null;session=null;identity=empty();pendingActivity=false;lastVerifiedAt=0;lastError=String(reason);connection=configured?'signed-out':'unconfigured';clearStored();if(mode==='remote')clearRemoteStored();return emit();
+      discardCopies(prior);clearMember();resumedDevice=false;recoveryReceipt=null;generation++;refreshing=null;linkedRecovering=null;session=null;identity=empty();pendingActivity=false;lastVerifiedAt=0;lastError=String(reason);connection=configured?'signed-out':'unconfigured';clearStored();if(mode==='remote')clearRemoteStored();return emit();
     }
     function expire(){reconcileLocal();reconcileRemote();reconcileMember();
       if(savedAccess){
@@ -735,7 +735,7 @@
           for(const k of ['requestId','caption','category'])content.append(k,payload[k]||'');
           content.append('file',payload.file,'status');
         }else content=JSON.stringify({...payload,action});
-        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action.startsWith('recovery.')||action.startsWith('auth.recovery')||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
@@ -907,7 +907,7 @@
           throw Object.assign(failure('APP_ACCESS_DENIED',403),{local:true});
         const isolatedGrant=action==='offline.memberGrant'&&identity.currentAccount?.bookAccess==='second'&&!copyBlocked()&&
           payload?.scopeVersion===2&&payload.bookAccess==='second'&&Array.isArray(payload.apps)&&payload.apps.length===1&&payload.apps[0]==='accounting';
-        if(isolatedAccount()&&!isolatedGrant&&!action.startsWith('books.')&&!['session.snapshot','session.touch','auth.signOut'].includes(action))
+        if(isolatedAccount()&&!isolatedGrant&&!action.startsWith('books.')&&!['session.snapshot','session.touch','auth.signOut','recovery.status','recovery.send','recovery.confirm'].includes(action))
           throw Object.assign(failure(action.endsWith('.catchup')?'RECOVERY_DENIED':'ACCESS_DENIED',403),{local:true});
         const allowed=app=>permits(identity,app);
         if(!apps.every(id=>id==='@business'?businessApps.some(allowed):id==='@files'?bundledApps.some(allowed):allowed(id)))
@@ -987,6 +987,7 @@
         if(result.pendingApproval===true&&(action==='auth.enrollOwner'||action==='auth.signIn'&&input.approvalToken&&result.workspaceId===input.workspaceId)){
           invalidateSession('');return {pendingApproval:true,workspaceId:result.workspaceId};
         }
+        recoveryReceipt=['auth.signIn','auth.enrollOwner'].includes(action)&&typeof result.recoveryReceipt==='string'?result.recoveryReceipt:null;
         return adopt(result,expected,{authentication:true});
       }
       catch(error){if(expected===generation){invalidateSession(error.code);if(error.code==='NETWORK'){connection='offline';emit();}}throw error;}
@@ -1433,6 +1434,12 @@
       canRememberMember,canResumeAfterReload,isConfigured:()=>configured,isRemote:()=>mode==='remote',isRemoteMode:()=>mode==='remote',isLinkedOwner:()=>mode==='local'&&!!link,
       recheckSavedAccess(){enrolledCopy=null;nextEnrollment=0;if(savedAccess)restoreCopies(generation).catch(()=>{});},
       localIdentityChanged,lockLocalAccess,invalidateSession,cacheName,entryUrl,can,appAllowed,touch,refresh,signIn,signOut,enrollOwner,bootstrapOwner:enrollOwner,
+      recoveryStatus:()=>request('recovery.status',{loginReceipt:recoveryReceipt}),
+      recoverySend:input=>request('recovery.send',{...input,loginReceipt:recoveryReceipt}),
+      recoveryConfirm:input=>request('recovery.confirm',input),
+      recoveryStart:input=>customerAuth('auth.recoveryStart',input),
+      recoveryCode:input=>customerAuth('auth.recoveryCode',input),
+      recoveryFinish:input=>customerAuth('auth.recoveryFinish',input),
       customerAuthOptions:()=>customerAuth('auth.customerOptions'),
       customerRegister:input=>customerAuth('auth.customerRegister',input),
       customerRecover:input=>customerAuth('auth.customerRecover',input),

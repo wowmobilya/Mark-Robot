@@ -14,6 +14,27 @@
 .wf-permission-feedback:empty{display:none}
 #wfAppPermissions[data-initial] .wf-permission-row{padding-block:12px}
 #wfAppPermissions[data-initial] .wf-device-secondary{flex-shrink:0;touch-action:manipulation}
+.wf-device-dialog .wf-permission-battery{
+  border-radius:15px;background:var(--device-soft);color:var(--device-muted);
+  font-size:.86rem;line-height:1.55;min-width:0;align-self:start;width:100%;box-sizing:border-box
+}
+.wf-permission-battery summary{
+  display:flex;align-items:center;gap:9px;min-height:46px;padding:7px 12px;box-sizing:border-box;
+  color:var(--welcome-accent,var(--device-action));font-weight:700;list-style:none;cursor:pointer;
+  border-radius:inherit;touch-action:manipulation
+}
+.wf-permission-battery summary::-webkit-details-marker{display:none}
+.wf-permission-battery summary:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.wf-permission-battery summary svg{flex:none;width:21px;height:21px}
+.wf-permission-battery summary::after{
+  content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(45deg);margin-inline-start:auto;margin-block-end:4px
+}
+.wf-permission-battery[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+.wf-permission-battery p{padding:0 12px 11px;margin:0}
+.wf-permission-battery ol{margin:0;padding-block-end:11px;padding-inline:2.2em 12px;color:var(--device-ink)}
+.wf-permission-battery li+li{margin-block-start:8px}
+.wf-permission-battery li::marker{font-weight:700;color:var(--welcome-accent,var(--device-action))}
 
 /* The pre-login permission sheet inherits the active app’s sign-in palette. */
 #wfPermissionWelcome{
@@ -27,8 +48,11 @@
 #wfPermissionWelcome .wf-device-title{
   display:flex;align-items:center;gap:9px;padding-inline-end:48px;min-height:44px;flex:none;font-size:clamp(1.06rem,5vw,1.3rem)
 }
-html[data-wf-chat-app] #wfPermissionWelcome .wf-device-title::before{
-  content:"";flex:0 0 42px;height:42px;background:url("./chat/icon-192.png?v=600") center / contain no-repeat
+#wfPermissionWelcome[data-welcome-app=chat]{--welcome-icon:url("./chat/icon-192.png?v=624")}
+#wfPermissionWelcome[data-welcome-app=accounting]{--welcome-icon:url("./accounting/icon-192.png?v=626")}
+#wfPermissionWelcome[data-welcome-app=showroom]{--welcome-icon:url("./showroom/icon-192.png")}
+#wfPermissionWelcome .wf-device-title::before{
+  content:"";flex:0 0 42px;height:42px;background:var(--welcome-icon,url("./apple-touch-icon.png?v=224")) center / contain no-repeat
 }
 #wfPermissionWelcome .wf-device-close{inset-block-start:var(--welcome-gap);inset-inline-end:var(--welcome-gap);background:var(--device-soft)}
 #wfPermissionWelcome :is(.wf-device-description,.wf-welcome-status){font-size:.88rem;line-height:1.45}
@@ -75,7 +99,7 @@ html[data-wf-chat-app] #wfPermissionWelcome .wf-device-title::before{
   #wfPermissionWelcome .wf-device-panel{display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px 16px}
   #wfPermissionWelcome .wf-device-close{grid-area:1/1;justify-self:end;position:static;z-index:1}
   #wfPermissionWelcome .wf-device-title{grid-area:1/1}
-  html[data-wf-chat-app] #wfPermissionWelcome .wf-device-title::before{display:none}
+  #wfPermissionWelcome .wf-device-title::before{display:none}
   #wfPermissionWelcomeIntro{grid-area:2/1;overflow:auto}
   .wf-welcome-options{grid-area:1/2/4/3;align-content:center;align-content:safe center}
   .wf-welcome-footer{grid-area:3/1}
@@ -84,6 +108,7 @@ html[data-wf-chat-app] #wfPermissionWelcome .wf-device-title::before{
   #wfPermissionWelcomeIntro{max-height:23dvh;overflow:auto}
 }
 @media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .wf-permission-battery summary::after{transition:transform 160ms ease}
   html:not([data-wf-motion=reduced]) .wf-welcome-row{transition:background-color 150ms ease,border-color 150ms ease}
   html:not([data-wf-motion=reduced]) .wf-welcome-row[data-selected=true] .wf-permission-icon{animation:wfWelcomeSelect .23s ease-out}
   html:not([data-wf-motion=reduced]) .wf-welcome-row[data-state=granted] .wf-permission-icon{animation:wfWelcomeReady .3s ease-out}

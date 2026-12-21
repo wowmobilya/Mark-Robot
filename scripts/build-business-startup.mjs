@@ -37,7 +37,7 @@ function compactLoginScript(source){
 // before it has a second parcel containing the noncritical workspace.
 function entryFirst(html, read, files, generated, release, chat) {
   const auth=new Set([
-    'chat/brand.js','modules/customer-auth/workspace.js','accounts-policy.js',
+    'chat/brand.js','modules/account-recovery/dialog.js','modules/customer-auth/workspace.js','accounts-policy.js',
     'accounts-data-policy.js','accounts-core.js','accounts-local-provider.js',
     'modules/platform/cloud/wow-cloud-config.js','company-install.js',
     'modules/platform/cloud/installation.js','modules/platform/offline/store.js',
@@ -47,7 +47,7 @@ function entryFirst(html, read, files, generated, release, chat) {
     'install-identity.js','device-dialog.js','install-guide.js','app-permissions.js'
   ]);
   const first=[];
-  const css=['accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
+  const css=['modules/account-recovery/dialog.css','accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
     'install-guide.css','app-permissions.css','modules/business-apps/apps.css'];
   const critical=css.map(file=>{
     // Normalize the way the HTML parser does, so Windows checkouts share the same entry budget.
@@ -191,6 +191,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
       throw Error('Review changed offline dependency '+url);
     files.add(url);
   }
+  files.add('management/icon-192.png');
   if(chat)for(const url of ['assets/country-flags/sy.svg','assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
     'assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
     'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',

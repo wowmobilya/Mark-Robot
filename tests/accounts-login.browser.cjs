@@ -23,6 +23,13 @@ async function app(context,remote,options={}){
       body:'window.WOW_CLOUD_CONFIG='+JSON.stringify({enabled:true,endpoint:origin+'/service',workspaceId:workspace,publishableKey:'test'})});
     if(url.pathname==='/service'){
       const action=route.request().postDataJSON()?.action;
+      if(options.verifyRecovery&&action.startsWith('recovery.')){
+        const data=route.request().postDataJSON();
+        if(action==='recovery.status')return route.fulfill({json:{ok:true,configured:true,required:true,reauthenticate:false}});
+        if(action==='recovery.send'&&data.email==='tester@example.org')return route.fulfill({json:{ok:true,accepted:true,requestId:'fixture-enroll'}});
+        if(action==='recovery.confirm'&&data.requestId==='fixture-enroll'&&data.code==='021345')return route.fulfill({json:{ok:true,verified:true}});
+        return route.fulfill({status:422,json:{ok:false,error:{code:'INVALID_CODE'}}});
+      }
       if(options.designerEmployee&&['auth.signIn','auth.refresh','session.snapshot','session.touch'].includes(action)){
         const actor=options.designerEmployee,body=route.request().postDataJSON();
         if(action==='auth.signIn'&&(body.username!==actor.username||body.password!=='Design-Employee-Test-393'))return route.fulfill({status:401,json:{ok:false,error:{code:'BAD_CREDENTIALS'}}});
@@ -110,8 +117,10 @@ test('actual main shell presents Mark, five translated flag choices and accessib
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
   const {page}=await app(context,false);
   assert.equal(await page.locator(face+' svg rect').count(),0);
-  assert.equal(await page.locator(face+' ellipse[rx="34"][ry="50"]').count(),2);
-  assert.equal(await page.locator(face+' .wf-login-smile').getAttribute('d'),'M 274 252.72 Q 300 273.72 326 252.72');
+  const mark=page.locator(face+' .wow-mark-silver');
+  assert.equal(await mark.locator('img').getAttribute('src'),'/android-updates/icon-192.png');
+  assert.equal(await mark.evaluate(node=>getComputedStyle(node).filter),'grayscale(1)');
+  assert.equal(await mark.locator('.wow-login-frown path').count(),4);
   assert.equal(await page.locator('.wf-login-onboarding > details[data-qr-type=company]').count(),1);
   assert.equal(await page.locator('#wowEntryOptions').getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator(user).getAttribute('autocomplete'),'username');
@@ -143,9 +152,9 @@ test('actual main shell presents Mark, five translated flag choices and accessib
     }
   }
   await page.locator('html').evaluate(n=>{n.dataset.theme='dark';n.dataset.wfMotion='reduced';});
-  assert.equal(await page.locator('.wf-login-blink').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await page.locator('.wf-login-face .wow-lid').first().evaluate(n=>getComputedStyle(n).animationName),'none');
   await page.emulateMedia({reducedMotion:'reduce'});await page.locator('html').evaluate(n=>n.dataset.wfMotion='auto');
-  assert.equal(await page.locator('.wf-login-blink').first().evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await page.locator('.wf-login-face .wow-lid').first().evaluate(n=>getComputedStyle(n).animationName),'none');
   await choose(page,'ar');
   if(process.env.ENTRY_SCREENSHOTS){await page.setViewportSize({width:320,height:568});await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'login-ar-dark.png')});}
   await page.locator(submit).click();
@@ -364,6 +373,7 @@ test('the recovery form and a pending approval with cancellation stay reachable 
   const context=await browser.newContext({viewport:{width:568,height:320},hasTouch:true,serviceWorkers:'block'});
   const {page}=await app(context,true,{recovery:true,pending:true});await choose(page,'fr');
   const recover=page.locator('.wf-login-visitor .wf-customer-auth-actions button').last();await recover.tap();
+  await page.locator('#wowRecovery .wfr-more button').tap();
   await page.locator('.wf-customer-auth-form input[type=email]').waitFor();
   await assertEntryFits(page);await page.locator('.wf-login-visitor .wf-customer-auth-actions button').tap();
   await page.locator(user).fill('fixture-worker');await page.locator(pass).fill('fixture-secret');await page.locator(submit).tap();
@@ -889,4 +899,27 @@ test('phone drawer reverses rapidly and resources retain their original actions'
   await drawer.locator('#wfDevCredit').tap();
   assert.ok(await page.locator('#wfDevDialog').isVisible());
   await page.locator('#wfDevDialog [data-dialog-close]').tap();
+});
+
+test('company recovery is modal after an actual cloud login and clipboard operations require a user tap',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const actor={id:'b50c7170-2922-423a-bdeb-7c3eddfd7c40',role:'custom',name:'مصمم تجريبي',username:'design_employee',status:'active',sessionVersion:1,
+    permissions:['reports.view','manufacturing.view','invoices.view']};
+  const {page}=await app(context,true,{designerEmployee:actor,verifyRecovery:true});
+  await page.locator(user).fill(actor.username);await page.locator(pass).fill('Design-Employee-Test-393');await page.locator(submit).click();
+
+  const dialog=page.locator('#wowRecovery');await dialog.waitFor({timeout:5000});
+  await page.keyboard.press('Escape');assert.ok(await dialog.isVisible());
+  await dialog.locator('input[name=email]').fill('tester@example.org');
+  await dialog.locator('button[type=submit]').tap();await dialog.locator('.wfr-pin').waitFor({timeout:3000});
+  await page.evaluate(()=>{window.pasteReads=0;Object.defineProperty(navigator,'clipboard',{value:{
+    readText:async()=>{pasteReads++;return '٠٢١ ٣٤٥';},writeText:async code=>{window.fixtureCopy=code;}
+  }});});
+  await dialog.locator('.wfr-clipboard button').first().tap();
+  assert.equal(await page.evaluate(()=>pasteReads),1);
+  assert.equal(await dialog.locator('input[name=otp]').inputValue(),'021345');
+  await dialog.locator('.wfr-clipboard button').last().tap();assert.equal(await page.evaluate(()=>fixtureCopy),'021345');
+  await dialog.locator('button[type=submit]').tap();await page.locator('#wowRecovery[data-step=done]').waitFor({timeout:3000});
+  await dialog.locator('button[type=submit]').tap();await dialog.waitFor({state:'detached'});
 });

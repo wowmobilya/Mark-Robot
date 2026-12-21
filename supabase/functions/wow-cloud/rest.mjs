@@ -119,6 +119,7 @@ export function createRestDependencies({url,serviceKey,fetch:fetcher=globalThis.
     operationsReport:actor=>call('/rest/v1/rpc/wow_platform_operations_report',{body:{p_user:actor.userId,p_session:actor.sessionId},kind:'rpc'}),
     requirePlatformFounder:actor=>call('/rest/v1/rpc/wow_platform_require',{body:{p_user:actor.userId,p_session:actor.sessionId},kind:'rpc'}),
     loginVersion:userId=>call('/rest/v1/rpc/wow_password_login_version',{body:{p_user:userId},kind:'rpc'}),
+    recoveryStep:(action,data)=>call('/rest/v1/rpc/wow_recovery_step',{body:{p_action:action,p_data:data},kind:'rpc'}),
     completePasswordReset:(actor,target,outcome)=>call('/rest/v1/rpc/wow_password_rotation_complete',{body:{
       p_actor:actor.userId,p_workspace:target.workspaceId,p_account:target.accountId,p_operation:target.operationId,p_outcome:outcome},kind:'rpc'}),
     accountPasswordReset:(actor,workspaceId,accountId)=>call('/rest/v1/rpc/wow_platform_account_password',{

@@ -1,7 +1,25 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v787-cloud';
+const CACHE_NAME = 'wow-furniture-v788-cloud';
 const urlsToCache = [
+  './accounts-access.css?v=788',
+  './accounts-access.js?v=788',
+  './chat/brand.css?v=788',
+  './subscription-workspace.css?v=788',
+  './modules/platform/cloud/wow-cloud-client.js?v=788',
+  './modules/business-apps/apps.css?v=788',
+  './modules/customer-auth/workspace.js?v=788',
+  './app-permissions.css?v=788',
+  './app-permissions.js?v=788',
+  './install-guide.js?v=788',
+  './app-updates.js?v=788',
+  './release-notes-browser.js?v=788',
+  './modules/account-recovery/dialog.css?v=788',
+  './modules/account-recovery/dialog.js?v=788',
+  './platform/login-experience.js?v=788',
+  './platform/login-experience.css?v=788',
+  './platform/admin-icon-192.png',
+  './platform/admin-icon-192.png?v=624',
   './digits.css?v=760',
   './wow-language.css?v=722', './wow-language.js?v=722',
   './context-nav.js?v=783', './context-nav.js?v=719', './modules/business-apps/navigation.css?v=786', './modules/business-apps/navigation.css?v=783', './modules/business-apps/navigation.css?v=752',

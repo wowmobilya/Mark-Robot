@@ -41,6 +41,7 @@ import {createStorageMaintenance} from './modules/maintenance.mjs';
 import {createCustomerAuthActions,createCustomerAuthProvider} from './modules/customer-auth.mjs';
 import {createPublicShareActions,createPublicShareAPI} from './modules/public-share.mjs';
 import {createCommunications} from './modules/communications.mjs';
+import {createAccountRecovery} from './modules/account-recovery.mjs';
 import {createMailProvider} from './modules/mail-provider.mjs';
 import {createOwnerActivationActions} from './modules/owner-activation.mjs';
 
@@ -113,7 +114,10 @@ const relay=turnConfiguration(voiceTurn);
 const relayActions=createRelayActions({...remote,managed:relay.managed,coturn:Boolean(relay.secret&&relay.urls.length),
   accountId:Deno.env.get('WOW_CF_ACCOUNT_ID'),
   analyticsToken:Deno.env.get('WOW_CF_ANALYTICS_TOKEN')});
-const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote),...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...customerAutomation.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...withContactRelay(createFounderContactActions(remote),{voiceTurn,relayEnabled:remote.relayEnabled}),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createChatProformaActions(remote),...createFilesActions(remote),
+const accountRecovery=createAccountRecovery({...remote,origins,enabled:Deno.env.get('WOW_RECOVERY_EMAIL_ENABLED')==='true',
+  apiKey:Deno.env.get('RESEND_API_KEY'),otpKey:Deno.env.get('WOW_RECOVERY_OTP_KEY'),
+  background:(task:Promise<unknown>)=>(globalThis as unknown as {EdgeRuntime?:{waitUntil:(task:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(task)});
+const moduleActions={...accountRecovery.actions,...workflow.actions,...createPlatformWorkflowActions(remote),...createLabelActions({...remote,provider:assistantProvider}),...createHostingBillingActions(remote),...createLocationActions(remote),...relayActions,...createCentralBankActions(remote),...companyJoin.actions,...founderActivation.actions,...orderSms.actions,...statements.actions,...customerAutomation.actions,...markInvoice.actions,...createPlatformActions(remote),...createSupportActions(remote),...withContactRelay(createFounderContactActions(remote),{voiceTurn,relayEnabled:remote.relayEnabled}),...createAnnouncementActions(remote),...createBrandActions(remote),...createGalleryActions(remote),...createChatActions({...remote,voiceTurn}),...createChatProformaActions(remote),...createFilesActions(remote),
   ...customerAuth.actions,...ownerActivation.actions,...createPublicShareActions(publicShareOptions),...communications.actions,
   ...createBookActions(remote),
   ...createFinanceActions({...remote,quoteProvider:createQuoteProvider({goldApiKey:Deno.env.get('GOLDAPI_KEY')})}),
@@ -126,7 +130,7 @@ const moduleActions={...workflow.actions,...createPlatformWorkflowActions(remote
     signingKey:Deno.env.get('WOW_OFFLINE_OWNER_SIGNING_JWK'),loadSigningKey:remote.offlineSigningKey})};
 const unifiedPushOrigin=Deno.env.get('WOW_UNIFIEDPUSH_ORIGIN');
 const androidFcm=createAndroidFcm({serviceAccount:Deno.env.get('WOW_FCM_SERVICE_ACCOUNT_JSON')});
-const app=createHandler({...remote,fcmConfigured:androidFcm.configured,unifiedPushOrigin,origins,moduleActions,publicActions:{...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
+const app=createHandler({...remote,fcmConfigured:androidFcm.configured,unifiedPushOrigin,origins,moduleActions,issueRecoveryReceipt:accountRecovery.issue,publicActions:{...accountRecovery.publicActions,...companyJoin.publicActions,...founderActivation.publicActions,...customerAuth.publicActions,...ownerActivation.publicActions},policy,dataPolicy:globals.WFAccountDataPolicy,costCore:globals.WFCostCore});
 let worker: ((req:Request)=>Promise<Response>)|undefined;
 Deno.serve(async(req:Request)=>{
   if(/^\/(?:functions\/v1\/)?wow-cloud\/company\.webmanifest$/.test(new URL(req.url).pathname))return companyManifest(req,origins);

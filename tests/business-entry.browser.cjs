@@ -136,12 +136,8 @@ for(const [engine,app,width,height,lang,dark,device] of cases){
     await activate(page.locator('.wf-login-session-info > summary'));
     const help=page.locator('#wfEntrySheet-entrySession');await fits(help);
     await activate(help.locator('.wf-entry-sheet-close'));await reader.waitFor();
-    if(width===393){
-      await activate(page.locator('#wfAccountLock [data-wf-app-permissions]'));
-      await page.locator('#wfAppPermissions').waitFor();
-      assert.equal(await page.evaluate(()=>cameraRequests),0);
-      await page.keyboard.press('Escape');await page.locator('#wfAppPermissions').waitFor({state:'hidden'});
-    }
+    assert.equal(await page.locator('#wfAccountLock [data-wf-app-permissions]').count(),0);
+    assert.equal(await page.evaluate(()=>cameraRequests),0);
     await activate(reader.locator('.wf-entry-camera'));
     await reader.locator(':scope >[role=status]').waitFor();
     assert.equal(await page.evaluate(()=>cameraRequests),1);

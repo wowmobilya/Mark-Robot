@@ -115,8 +115,8 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 .wf-login-utilities{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:6px 22px;min-width:0}
 .wf-login-tools{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;min-width:0}
 #wfAccountLock .wf-login-tools > button:empty{display:none}
-#wfAccountLock .wf-login-tools :is(.wf-install-trigger,.wf-permissions-trigger),.wf-login-session-info > summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-block-size:44px;padding:5px 5px;border:0;border-radius:8px;background:transparent;color:var(--login-copy);font:inherit;font-size:13px;font-weight:600;line-height:1.45;text-align:start;white-space:normal}
-.wf-login-tools :is(.wf-install-trigger,.wf-permissions-trigger) svg,.wf-login-session-info .wf-login-icon{width:17px;height:17px}
+#wfAccountLock .wf-login-tools .wf-install-trigger,.wf-login-session-info > summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-block-size:44px;padding:5px 5px;border:0;border-radius:8px;background:transparent;color:var(--login-copy);font:inherit;font-size:13px;font-weight:600;line-height:1.45;text-align:start;white-space:normal}
+.wf-login-tools .wf-install-trigger svg,.wf-login-session-info .wf-login-icon{width:17px;height:17px}
 .wf-login-session-info{min-width:0;text-align:end}.wf-login-session-info>summary{list-style:none;cursor:pointer}
 .wf-login-session-info>summary::-webkit-details-marker{display:none}
 #wfAccountLock .wf-login-session-info p{margin:4px 0 0;max-inline-size:37em;color:var(--login-copy);font-size:13px;line-height:1.55}
@@ -324,12 +324,12 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
  #wfAccountLock .wf-login-dialog-head{margin-block-end:5px}
 }
 @media(prefers-reduced-motion:reduce){#wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:none}}
-/* Compact translated labels keep all three help actions on one mobile row. */
+/* Keep help controls together, without a separate permissions shortcut. */
 #wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
 #wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) :is(.wf-login-tools,.wf-login-session-info){display:contents}
-#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities :is(.wf-install-trigger,.wf-permissions-trigger,summary){display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;gap:3px;inline-size:100%;padding:3px;text-align:center}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities :is(.wf-install-trigger,summary){display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;gap:3px;inline-size:100%;padding:3px;text-align:center}
 #wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) .wf-login-utilities [data-entry-label]::before{content:attr(data-entry-label);order:2;font-size:11px;font-weight:600;line-height:1.2}
-#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) :is(.wf-install-trigger>span,.wf-permissions-trigger>span,.wf-login-session-info>summary>span:not(.wf-login-symbol)){position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wfAccountLock:is([data-entry-layout=mobile],[data-entry-layout=landscape]) :is(.wf-install-trigger>span,.wf-login-session-info>summary>span:not(.wf-login-symbol)){position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #wfAccountLock[data-entry-keyboard=true] .wf-login-utilities{display:none}
 @media(max-height:620px){#wfAccountLock[data-entry-layout=mobile] .wf-login-card{padding:10px 12px}#wfAccountLock[data-entry-layout=mobile] .wf-login-hero{padding:2px 0}#wfAccountLock[data-entry-layout=mobile] .wf-login-face{inline-size:54px}}
 @media(max-height:620px){
@@ -392,14 +392,14 @@ html[data-theme=dark] .wf-login-onboarding > details[data-qr-type=device] > summ
 
 html[data-wf-motion=reduced] #wfAccountLock[data-entry-layout] :is(button,summary):active:not(:disabled){transform:none}
 
-/* WOW CHAT takes its neutral surfaces and ink from the 3D face. */
-html[data-wf-chat-app] #wfAccountLock{
+/* Keep the WOW CHAT sign-in palette independent of each signed-in workspace. */
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock{
   --login-paper:#f5f6f8;--login-card:#fff;--login-ink:#24252b;--login-copy:#54565f;
   --login-line:#d6d8df;--login-field:#fafafc;--login-accent:#383942;--login-button:var(--wow-primary);--login-on-button:var(--wow-on-primary);
   --login-soft:#edeef2;--login-fine:#858692;--login-luster:#d8dce599;--login-amber:#fff;
   --login-shadow:0 18px 66px -38px #24263350,0 2px 8px -5px #24263322;
 }
-html[data-wf-chat-app][data-theme=dark] #wfAccountLock{
+html:is([data-wf-chat-app],[data-mark-app])[data-theme=dark] #wfAccountLock{
   --login-paper:#17181c;--login-card:#222328;--login-ink:#f5f6f8;--login-copy:#c5c7d0;
   --login-line:#464851;--login-field:#1b1c21;--login-accent:#eceef4;--login-button:var(--wow-primary);--login-on-button:var(--wow-on-primary);
   --login-soft:#34353e;--login-fine:#777987;--login-luster:#36374455;--login-amber:#24262c66;--login-shadow:0 18px 66px -38px #000a;
@@ -440,7 +440,6 @@ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=lan
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=landscape]{padding-inline:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=landscape] .wf-login-utilities{grid-row:2}
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=landscape] .wf-login-setup{grid-row:2}
-html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-login-utilities:has(.wf-permissions-trigger[hidden]){grid-template-columns:1fr}
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wf-login-field{border-radius:14px}
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-account-login-submit{border-radius:16px}
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=desktop] .wf-account-login{row-gap:18px}
@@ -559,7 +558,7 @@ html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock [data-options=true] .
 html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock [data-options=true] .wf-login-utilities{
   display:flex;align-items:center;justify-content:center;gap:6px;min-width:0
 }
-html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock [data-options=true] .wf-login-utilities :is(summary,.wf-permissions-trigger){
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock [data-options=true] .wf-login-utilities summary{
   width:auto;min-block-size:44px;font-size:13px;flex-direction:row;gap:6px;padding:5px 10px;
   background:var(--login-card);border:1px solid var(--login-line);border-radius:14px;line-height:1.25
 }
@@ -648,7 +647,7 @@ html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-entry-logo] {
   aspect-ratio:1;display:grid;place-items:center;isolation:isolate;
   border-radius:50%;background:var(--login-card,#fff);
 }
-html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-entry-logo] svg {width:76%;height:auto}
+html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-entry-logo] > svg {width:76%;height:auto}
 html[data-mark-app=mark] #wfAccountLock .wf-login-face[data-rejected] .wf-login-smile {
   transform-box:fill-box;transform-origin:center;transform:scaleY(-1);
 }
@@ -689,6 +688,53 @@ dialog.wf-activation-dialog[open]{
 
 @media(max-height:600px){
   #wfAccountLock[data-entry-layout=mobile]:has(.wow-link-management:not([hidden])):has(.wf-account-login-status:not(:empty)) .wf-login-hero{display:none}
+}
+
+/* Pair related entry actions while the original guide is closed. Keep the full
+   width of the opened guide and the separate rail in short landscape windows. */
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wow-entry-nav{
+  align-items:stretch;min-inline-size:0;gap:8px
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wow-entry-nav button{
+  flex:1 1 0;min-inline-size:0;min-block-size:46px;padding-inline:8px;gap:6px;
+  border-radius:16px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock .wow-entry-nav button>span{min-inline-size:0}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=false] .wow-entry-nav:has(.wow-link-management:not([hidden])) button{
+  flex-direction:column;gap:4px;padding:7px 4px;font-size:12px
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] .wf-account-login[data-options=true]:not([data-wow-panel=entrySession]){
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile] [data-options=true] .wf-login-hero{grid-column:1/-1}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] [data-options=true]:not([data-wow-panel=entrySession])>:is(.wf-login-utilities,.wow-entry-nav){
+  grid-column:auto;inline-size:100%;align-self:stretch
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=desktop][data-entry-keyboard=false] [data-options=true]:not([data-wow-panel=entrySession])>:is(.wf-login-utilities,.wow-entry-nav){
+  grid-row:2;inline-size:calc(50% - 4px);justify-self:start;align-self:stretch
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=desktop][data-entry-keyboard=false] [data-options=true]:not([data-wow-panel=entrySession])>.wow-entry-nav{
+  justify-self:end
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=landscape][data-entry-keyboard=false] .wf-account-login[data-options=true]>.wf-login-hero{display:none}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true]:not([data-wow-panel=entrySession]) .wf-login-utilities{gap:0}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] .wf-login-tools:has(>.wf-tk-choice:only-child),
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] [data-options=true] .wf-login-tools:empty{display:none}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-login-session-info:not([open]),
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-login-session-info:not([open])>summary{
+  inline-size:100%;min-inline-size:0
+}
+html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-login-session-info:not([open])>summary{
+  min-block-size:46px;padding-inline:6px;justify-content:center;
+  border-radius:16px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;box-sizing:border-box
+}
+@media(max-width:375px){
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout] .wf-account-login .wow-entry-nav button{
+    font-size:12px;padding-inline:5px;gap:4px
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile] .wf-account-login-header h1{
+    font-size:clamp(19px,6.35vw,23px)
+  }
 }
 
 /* Keep the sign-in picker and its full-screen backdrop stable on constrained renderers. */

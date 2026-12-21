@@ -109,13 +109,27 @@ test('actual founder entry keeps native credentials visible in full page and key
   return file.startsWith(root+path.sep)&&fs.statSync(file,{throwIfNoEntry:false})?.isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});
  });
  const page=await context.newPage();await page.goto(origin+'/platform/');await page.locator('.platform-login').waitFor();
- for(const [width,height,lang]of [[320,568,'ar'],[390,844,'en'],[430,932,'ar'],[1024,768,'fr']]){
+ for(const [width,height,lang]of [[320,568,'ar'],[390,844,'en'],[430,932,'ar'],[820,1060,'ru'],[1024,768,'fr'],[1280,860,'tr']]){
+  await page.emulateMedia({colorScheme:width>=820?'dark':'light',reducedMotion:'reduce'});
   await page.setViewportSize({width,height});await page.locator('.platform-auth-language').click();await page.locator('[data-lang-choice="'+lang+'"]').click();
   const form=page.locator('.platform-login');await form.waitFor();
-  const inputs=form.locator('input:not([type=checkbox])');await inputs.first().fill('native-founder');await inputs.last().fill('Fixture-Native-282');
+  const inputs=form.locator('input:not([type=checkbox])');
+  if(width!==320){
+    assert.equal(await inputs.first().inputValue(),'native-founder');
+    assert.equal(await inputs.last().inputValue(),'');
+  }
+  await inputs.first().fill('native-founder');await inputs.last().fill('Fixture-Native-282');
   const fit=await form.evaluate(f=>({controls:[...f.querySelectorAll('input:not([type=checkbox]),button')].map(n=>n.getBoundingClientRect().toJSON()),docWidth:document.documentElement.scrollWidth}));
   assert.ok(fit.docWidth<=width+1);for(const r of fit.controls)assert.ok(r.left>=0&&r.right<=width&&r.top>=0&&r.bottom<=height,JSON.stringify({width,fit}));
   assert.equal(await inputs.first().getAttribute('autocomplete'),'username');assert.equal(await inputs.last().getAttribute('autocomplete'),'current-password');
+  assert.equal(await form.locator('.platform-auth-field .platform-auth-symbol svg').count(),2);
+  assert.equal(await form.locator('button[type=submit]').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(9, 116, 110)');
+  assert.equal(await page.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+  const eye=form.locator('.platform-password button');
+  await eye.tap();assert.equal(await inputs.last().getAttribute('type'),'text');
+  await eye.focus();await page.keyboard.press('Enter');assert.equal(await inputs.last().getAttribute('type'),'password');
+  assert.equal(await inputs.last().inputValue(),'Fixture-Native-282');
+  assert.equal(await page.locator('.platform-auth-stage').getAttribute('data-art'),'ready');
   if(process.env.ENTRY_SCREENSHOTS)await page.screenshot({path:path.join(process.env.ENTRY_SCREENSHOTS,'actual-admin-'+width+'-'+lang+'.png')});
  }
  await page.setViewportSize({width:390,height:844});
@@ -136,9 +150,9 @@ test('first phone visit keeps permissions optional and separate from account reg
  page.on('pageerror',e=>failures.push(e.message));
  await page.addInitScript(()=>{
    window.counts={camera:0,tracks:0,push:0,accounts:0};
-   const status=new EventTarget();status.state='prompt';
+   const status=new EventTarget();status.state=location.search==='?blocked'?'denied':'prompt';
    Object.defineProperty(navigator,'permissions',{value:{query:async()=>status}});
-   Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async opt=>{
+   Object.defineProperty(navigator,'mediaDevices',{value:location.search==='?unsupported'?{}:{getUserMedia:async opt=>{
      if(opt.audio!==false||!opt.video)throw Error('Unexpected media capture');
      counts.camera++;
      if(location.search==='?delay')await new Promise(resolve=>window.complete=resolve);
@@ -146,7 +160,11 @@ test('first phone visit keeps permissions optional and separate from account reg
    }}});
    window.PushManager=function(){};
    Object.defineProperty(window,'Notification',{configurable:true,value:{
-     permission:'default',requestPermission:async()=>{counts.push++;return 'denied';}
+     permission:location.search==='?unsupported'?'granted':'default',requestPermission:async()=>{
+       counts.push++;
+       if(location.search==='?pending')await new Promise(resolve=>window.complete=resolve);
+       return 'denied';
+     }
    }});
    window.WFPush={subscribe:()=>{counts.accounts++;}};
  });
@@ -186,5 +204,33 @@ test('first phone visit keeps permissions optional and separate from account reg
  await page.evaluate(()=>{entry.dispose();window.complete();});
  await page.waitForFunction(()=>counts.tracks===1);
  assert.equal(await dialog.count(),0);
+ const all=loc('.ma-device-all');
+ for(const scenario of ['batch','pending','blocked','unsupported']){
+   await page.evaluate(()=>localStorage.clear());
+   await page.goto('https://phone.example/?'+scenario);
+   if(scenario==='unsupported'){
+     await loc('.ma-device-access').tap();
+     await loc('[data-permission=camera][data-state=missing]').waitFor();
+     assert.equal(await all.isVisible(),false);
+     assert.deepEqual(await page.evaluate(()=>counts),{camera:0,tracks:0,push:0,accounts:0});
+     continue;
+   }
+   await dialog.waitFor();
+   assert.equal(await all.textContent(),'تفعيل جميع الأذونات');
+   await all.tap();
+   if(scenario==='pending'){
+     await page.waitForFunction(()=>window.complete);
+     assert.equal(await all.isDisabled(),true);
+     await loc('.ma-device-later').tap();await loc('.ma-device-access').tap();
+     await page.evaluate(()=>window.complete());
+     assert.equal(await all.isEnabled(),true);
+   }else{
+     await loc('[data-permission=notifications][data-state=denied]').waitFor();
+     assert.equal(await all.isVisible(),false);
+   }
+   const enabled=scenario==='batch'?1:0;
+   assert.deepEqual(await page.evaluate(()=>counts),{camera:enabled,tracks:enabled,push:1,accounts:0});
+   await loc('.ma-device-continue').tap();
+ }
  assert.deepEqual(failures,[]);
 });

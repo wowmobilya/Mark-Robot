@@ -2,16 +2,42 @@
 (() => {
   'use strict';
   const messages={
-    ar:{eyebrow:'إدارة مارك',heading:'مرحباً بك في مركز السيرفر',intro:'تابع الشركات واشتراكاتها، واضبط التطبيقات والصلاحيات لكل شركة.',idle:'تهيئة واجهة السيرفر',checking:'جارٍ فحص استجابة السيرفر…',ready:'السيرفر يستجيب',unavailable:'السيرفر أبلغ عن عدم الجاهزية',unreachable:'لا يمكن الوصول إلى السيرفر',unverified:'تعذّر التحقق من حالة السيرفر',verifying:'جارٍ التحقق من بيانات الدخول…',denied:'راجع رسالة تسجيل الدخول أدناه'},
-    en:{eyebrow:'Mark Admin',heading:'Welcome to your server',intro:'Review subscriptions and manage apps and access for each company.',idle:'Preparing server interface',checking:'Checking server response…',ready:'Server responded',unavailable:'Server reported unavailable',unreachable:'Cannot reach server',unverified:'Could not verify server status',verifying:'Verifying your sign-in…',denied:'Review the sign-in message below'},
-    tr:{eyebrow:'Mark Yönetimi',heading:'Sunucu kontrol merkezine hoş geldiniz',intro:'Abonelikleri takip edin, her şirket için uygulamaları ve erişimi yönetin.',idle:'Sunucu arayüzü hazırlanıyor',checking:'Sunucu yanıtı denetleniyor…',ready:'Sunucu yanıt verdi',unavailable:'Sunucu kullanılamıyor',unreachable:'Sunucuya ulaşılamıyor',unverified:'Sunucu durumu doğrulanamadı',verifying:'Giriş doğrulanıyor…',denied:'Aşağıdaki giriş bildirimini inceleyin'},
-    fr:{eyebrow:'Administration Mark',heading:'Bienvenue sur votre serveur',intro:'Suivez les abonnements et gérez les applications et les accès de chaque entreprise.',idle:'Préparation de l’interface',checking:'Vérification du serveur…',ready:'Le serveur répond',unavailable:'Serveur indisponible',unreachable:'Serveur inaccessible',unverified:'État du serveur non vérifié',verifying:'Vérification de la connexion…',denied:'Consultez le message de connexion ci-dessous'},
-    ru:{eyebrow:'Администрирование Марк',heading:'Добро пожаловать на сервер',intro:'Отслеживайте подписки и управляйте приложениями и правами каждой компании.',idle:'Подготовка интерфейса',checking:'Проверка сервера…',ready:'Сервер отвечает',unavailable:'Сервер сообщил о недоступности',unreachable:'Сервер недоступен',unverified:'Статус сервера не подтверждён',verifying:'Проверка входа…',denied:'Проверьте сообщение о входе ниже'}
+    ar:{eyebrow:'إدارة مارك',heading:'تسجيل الدخول',intro:'استخدم حساب المؤسس لإدارة شركاتك.',idle:'تهيئة واجهة السيرفر',checking:'جارٍ فحص استجابة السيرفر…',ready:'السيرفر يستجيب',unavailable:'السيرفر أبلغ عن عدم الجاهزية',unreachable:'لا يمكن الوصول إلى السيرفر',unverified:'تعذّر التحقق من حالة السيرفر',verifying:'جارٍ التحقق من بيانات الدخول…',denied:'راجع رسالة تسجيل الدخول أدناه'},
+    en:{eyebrow:'Mark Admin',heading:'Sign in',intro:'Use your founder account to manage your companies.',idle:'Preparing server interface',checking:'Checking server response…',ready:'Server responded',unavailable:'Server reported unavailable',unreachable:'Cannot reach server',unverified:'Could not verify server status',verifying:'Verifying your sign-in…',denied:'Review the sign-in message below'},
+    tr:{eyebrow:'Mark Yönetimi',heading:'Oturum aç',intro:'Şirketlerinizi yönetmek için kurucu hesabınızı kullanın.',idle:'Sunucu arayüzü hazırlanıyor',checking:'Sunucu yanıtı denetleniyor…',ready:'Sunucu yanıt verdi',unavailable:'Sunucu kullanılamıyor',unreachable:'Sunucuya ulaşılamıyor',unverified:'Sunucu durumu doğrulanamadı',verifying:'Giriş doğrulanıyor…',denied:'Aşağıdaki giriş bildirimini inceleyin'},
+    fr:{eyebrow:'Administration Mark',heading:'Connexion',intro:'Gérez vos entreprises avec votre compte fondateur.',idle:'Préparation de l’interface',checking:'Vérification du serveur…',ready:'Le serveur répond',unavailable:'Serveur indisponible',unreachable:'Serveur inaccessible',unverified:'État du serveur non vérifié',verifying:'Vérification de la connexion…',denied:'Consultez le message de connexion ci-dessous'},
+    ru:{eyebrow:'Администрирование Марк',heading:'Войти',intro:'Войдите как основатель для управления компаниями.',idle:'Подготовка интерфейса',checking:'Проверка сервера…',ready:'Сервер отвечает',unavailable:'Сервер сообщил о недоступности',unreachable:'Сервер недоступен',unverified:'Статус сервера не подтверждён',verifying:'Проверка входа…',denied:'Проверьте сообщение о входе ниже'}
   };
   const node=(tag,cls,txt)=>{
     const n=document.createElement(tag);if(cls)n.className=cls;
     if(txt!=null)n.textContent=txt;return n;
   };
+  // Match the local WOW entry glyphs without loading the employee identity client.
+  const icons={
+    user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/>',
+    key:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2.5"/>',
+    eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff:'<path d="M3 3l18 18M10.6 5.1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3.5 4.5M6 6.8A19 19 0 0 0 2 12s3.5 7 10 7c1.6 0 3-.4 4.3-1M10 10a3 3 0 0 0 4.1 4.1"/>',
+    arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',down:'<path d="m7 10 5 5 5-5"/>',
+  };
+  const glyph=name=>'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
+  function decorateFields(form){
+    const user=form.querySelector('input[autocomplete=username]'),secret=form.querySelector('.platform-password');
+    if(!user||!secret)return;
+    user.autocapitalize='none';user.spellcheck=false;user.enterKeyHint='next';
+    const username=node('span','platform-auth-field');
+    user.before(username);username.append(user);
+    secret.classList.add('platform-auth-field');
+    secret.querySelector('input').enterKeyHint='go';
+    for(const [field,id] of [[username,'user'],[secret,'key']]){
+      const badge=node('span','platform-auth-symbol');
+      badge.innerHTML=glyph(id);field.prepend(badge);
+    }
+    // The existing controller updates button text/aria-pressed and owns both actions.
+    for(const key of ['eye','eyeOff','arrow']){
+      form.style.setProperty('--auth-'+key,'url("data:image/svg+xml,'+encodeURIComponent(glyph(key).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")');
+    }
+  }
   // The original Mark face is drawn as features only: no image background, frame or body.
   function face(){
     const el=node('div','platform-auth-face');
@@ -65,14 +91,18 @@
     modal.setAttribute('aria-describedby','ma-device-intro');intro.id='ma-device-intro';
     modal.dataset.markMotion='dialog';
     const header=node('div','ma-device-heading'),brand=node('img');
-    brand.src='admin-icon-192.png?v=624';brand.alt='';brand.width=52;brand.height=52;
+    brand.src='admin-icon-192.png?v=625';brand.alt='';brand.width=52;brand.height=52;
     const caption=node('div');caption.append(node('small','',t[0]),title);
     header.append(brand,caption);modal.append(header,intro);
     const safe=window.isSecureContext,cam=safe&&!!navigator.mediaDevices?.getUserMedia;
     const push=safe&&!!window.Notification?.requestPermission&&'serviceWorker' in navigator&&!!window.PushManager;
     const hint=node('p','ma-device-note');hint.setAttribute('role','status');
     const proceed=node('button','ma-device-continue',t[11]),later=node('button','ma-device-later',t[12]);
-    proceed.type=later.type='button';
+    const allWords={ar:'تفعيل جميع الأذونات',en:'Enable all permissions',tr:'Tüm izinleri etkinleştir',fr:'Activer toutes les autorisations',ru:'Включить все разрешения'};
+    const all=node('button','ma-device-all',allWords[language]||allWords.en);
+    all.type=proceed.type=later.type='button';
+    // Notifications require the click's user activation. Camera follows, only while still open.
+    all.onclick=()=>request('notifications','camera');
     let autoTimer,disposed=false,busy='',generation=0,cameraPermission=null;
     const seen=()=>{try{return phoneSeen||localStorage.getItem(phoneKey)==='1';}catch{return phoneSeen;}};
     function remember(){
@@ -95,7 +125,7 @@
       button.onclick=()=>request(key);
       row.append(svg,text,button);modal.append(row);
     }
-    header.append(later);modal.append(hint,proceed);
+    header.append(later);modal.append(hint,all,proceed);
     title.tabIndex=-1;
     function draw(error=false){
       if(disposed)return;
@@ -107,7 +137,8 @@
         btn.setAttribute('aria-label',t[key==='camera'?3:5]+' · '+t[label]);
       }
       hint.textContent=error?t[14]:Object.values(states).includes('denied')?t[13]:'';
-      later.hidden=!Object.values(states).some(s=>s==='default'||s==='prompt');
+      all.disabled=!!busy;
+      all.hidden=later.hidden=!Object.values(states).some(s=>s==='default'||s==='prompt');
     }
     function refresh(){
       if(disposed||busy)return;
@@ -115,32 +146,37 @@
       if(cameraPermission)states.camera=cameraPermission.state;
       draw();
     }
-    async function request(key){
-      if(disposed||!modal.open||busy||buttons[key].disabled)return;
+    async function request(...keys){
+      if(disposed||!modal.open||busy)return;
       const current=++generation;
-      busy=key;draw();
       let error=false;
-      try{
-        if(key==='camera'){
-          const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
-          // The preflight never displays, stores or uploads a frame, even after dismissal.
-          for(const track of stream.getTracks())track.stop();
+      for(const key of keys){
+        if(disposed||current!==generation||!modal.open)return;
+        // A permission may have changed in settings during the preceding system dialog.
+        if(key==='camera'&&cameraPermission&&states.camera==='prompt')states.camera=cameraPermission.state;
+        if(states[key]!=='default'&&states[key]!=='prompt')continue;
+        busy=key;draw();
+        try{
+          if(key==='camera'){
+            const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+            // The preflight never displays, stores or uploads a frame, even after dismissal.
+            for(const track of stream.getTracks())track.stop();
+            if(disposed||current!==generation)return;
+            states.camera='granted';
+          }else{
+            const result=await Notification.requestPermission();
+            if(disposed||current!==generation)return;
+            states.notifications=result;
+          }
+        }catch(e){
           if(disposed||current!==generation)return;
-          states.camera='granted';
-        }else{
-          const result=await Notification.requestPermission();
-          if(disposed||current!==generation)return;
-          states.notifications=result;
+          if(key==='camera'&&e.name==='NotFoundError')states.camera='missing';
+          else if(key==='camera'&&cameraPermission?.state==='denied')states.camera='denied';
+          else if(key==='notifications'&&Notification.permission==='denied')states.notifications='denied';
+          else error=true;
         }
-      }catch(e){
-        if(disposed||current!==generation)return;
-        if(key==='camera'&&e.name==='NotFoundError')states.camera='missing';
-        else if(key==='camera'&&cameraPermission?.state==='denied')states.camera='denied';
-        else if(key==='notifications'&&Notification.permission==='denied')states.notifications='denied';
-        else error=true;
-      }finally{
-        if(!disposed&&current===generation){busy='';draw(error);}
       }
+      if(!disposed&&current===generation){busy='';draw(error);}
     }
     function open(){
       if(disposed||modal.open||!form.isConnected||document.querySelector('dialog[open]'))return;
@@ -148,7 +184,7 @@
       try{modal.showModal();title.focus({preventScroll:true});}catch{return;}
     }
     function finish(){
-      remember();modal.close();trigger.focus({preventScroll:true});
+      generation++;busy='';remember();modal.close();trigger.focus({preventScroll:true});
     }
     trigger.onclick=open;proceed.onclick=later.onclick=finish;
     modal.addEventListener('cancel',e=>{e.preventDefault();finish();});
@@ -160,10 +196,11 @@
       if(!disposed&&!seen()&&!form.contains(document.activeElement)&&
           Object.values(states).some(s=>s==='prompt'||s==='default'))open();
     }
-    // The login module appends the submit button in the current task.
     queueMicrotask(()=>{
       if(disposed||!form.isConnected)return;
-      form.append(trigger);draw();
+      const bar=form.closest('main')?.querySelector(':scope>header');
+      if(bar)bar.prepend(trigger);else form.append(trigger);
+      draw();
       if(!seen())autoTimer=setTimeout(firstVisit,cam&&navigator.permissions?.query?300:0);
     });
     if(cam&&navigator.permissions?.query){
@@ -202,37 +239,63 @@
     function scheduleLayout(){if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);}
     window.addEventListener('resize',scheduleLayout);viewport?.addEventListener('resize',scheduleLayout);viewport?.addEventListener('scroll',scheduleLayout);
     content.addEventListener('focusin',scheduleLayout);content.addEventListener('focusout',scheduleLayout);layout();
-    let languageButton=null;
+    const titleRow=node('div','platform-auth-title');
+    const title=node('h2','',msg.heading);
+    title.id='platform-entry-title';titleRow.append(title);
+    if(form){
+      decorateFields(form);
+      form.setAttribute('aria-labelledby',title.id);
+      form.prepend(titleRow,node('p','platform-auth-intro',msg.intro));
+    }
+    // Dashboard rebuilds the form on language changes. Carry only the current name
+    // to the replacement field in this task. Never store it or copy a password.
+    const languageSelect=document.getElementById('lang');
+    function retainUsername(){
+      const field=form?.querySelector('input[autocomplete=username]');
+      if(!field?.value||field.readOnly||!field.isConnected)return;
+      const value=field.value;
+      queueMicrotask(()=>{
+        const next=content.querySelector('.platform-login input[autocomplete=username]');
+        if(next&&next!==field&&!next.value)next.value=value;
+      });
+    }
+    languageSelect?.addEventListener('change',retainUsername,true);
     if(window.WFPlatformPreferences?.openLanguageDialog){
       const names={ar:'لغة الدخول',en:'Sign-in language',tr:'Giriş dili',fr:'Langue de connexion',ru:'Язык входа'};
-      languageButton=node('button','platform-language-open platform-auth-language');languageButton.type='button';
-      languageButton.setAttribute('aria-label',names[language]||names.en);languageButton.title=names[language]||names.en;
+      const languageButton=node('button','platform-language-open platform-auth-language');languageButton.type='button';
+      languageButton.title=names[language]||names.en;
       languageButton.setAttribute('aria-haspopup','dialog');
-      const icon=window.WFPlatformPreferences.flag?.(language);if(icon)languageButton.append(icon);
-      languageButton.append(node('span','',language.toUpperCase()));
+      window.WFPlatformPreferences.showLanguage(languageButton);
+      languageButton.setAttribute('aria-label',languageButton.title+' · '+languageButton.textContent);
+      const chevron=node('span','platform-language-down');chevron.innerHTML=glyph('down');languageButton.append(chevron);
       languageButton.addEventListener('click',()=>window.WFPlatformPreferences.openLanguageDialog(languageButton));
-      document.querySelector('main>header .platform-preferences')?.prepend(languageButton);
+      titleRow.append(languageButton);
     }
     const hero=node('section','platform-auth-experience');
     hero.setAttribute('aria-label',msg.eyebrow);
-    const head=node('div','platform-auth-overline',msg.eyebrow),stage=node('div','platform-auth-stage');
-    const orbit=node('span','platform-auth-orbit'),spark=node('span','platform-auth-ring');
-    orbit.setAttribute('aria-hidden','true');spark.setAttribute('aria-hidden','true');
-    const expression=face();stage.append(orbit,spark,expression);
+    const stage=node('div','platform-auth-stage wf-login-face');
+    const expression=face(),mascot=node('span','wow-mascot');
+    const art=node('img'),lid=node('span','wow-lid');
+    mascot.setAttribute('aria-hidden','true');
+    art.alt='';art.width=art.height=192;
+    art.onload=()=>{stage.dataset.art='ready';};
+    art.src='admin-icon-192.png?v=625';
+    mascot.append(art,lid);stage.append(mascot,expression);
     const copy=node('div','platform-auth-description');
-    copy.append(node('h2','',msg.heading),node('p','',msg.intro));
+    const name=node('strong','platform-auth-name'),[first,...rest]=msg.eyebrow.split(' ');
+    name.append(node('span','',first),' '+rest.join(' '));
     const stateRow=node('div','platform-auth-state'),light=node('i','platform-auth-state-light');
     const stateMessage=node('strong','',msg.idle);
     stateRow.setAttribute('role','status');stateRow.setAttribute('aria-live','polite');
-    stateRow.append(light,stateMessage);
-    const network=node('div','platform-auth-network'),terminal=node('span','platform-auth-terminal','>_');
-    const route=node('span','platform-auth-route'),rack=node('span','platform-auth-rack');
-    network.setAttribute('aria-hidden','true');
-    network.dir='ltr';
-    for(let tier=0;tier<3;tier++)rack.append(node('i'));
-    network.append(terminal,route,rack);
-    hero.append(head,stage,copy,network,stateRow);
+    stateRow.append(light,stateMessage);copy.append(name,stateRow);
+    hero.append(stage,copy);
     content.prepend(hero);
+    // Keep the same live node near the controls, restoring its place on leaving sign-in.
+    const feedbackAnchor=feedback&&form?document.createComment('platform status'):null;
+    if(feedbackAnchor){
+      feedback.before(feedbackAnchor);
+      queueMicrotask(()=>{if(!disposed&&form.isConnected)form.append(feedback);});
+    }
     const removePhoneSetup=phoneSetup(form,language);
     let disposed=false,pending=false,controller=null,phase='idle';
     const mouth=expression.querySelector('.platform-auth-mouth');
@@ -301,7 +364,9 @@
       document.removeEventListener('visibilitychange',resume);
       removePhoneSetup?.();
       window.removeEventListener('online',online);window.removeEventListener('offline',offline);
-      hero.remove();languageButton?.remove();
+      languageSelect?.removeEventListener('change',retainUsername,true);
+      if(feedbackAnchor)feedbackAnchor.replaceWith(feedback);
+      hero.remove();titleRow.remove();
       if(layoutFrame)cancelAnimationFrame(layoutFrame);
       window.removeEventListener('resize',scheduleLayout);viewport?.removeEventListener('resize',scheduleLayout);viewport?.removeEventListener('scroll',scheduleLayout);
       content.removeEventListener('focusin',scheduleLayout);content.removeEventListener('focusout',scheduleLayout);

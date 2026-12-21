@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 53,
-  "versionName": "0.6.47",
-  "sha256": "1049c56e53820ede6bffefba79b77271af945ddbf3998d512352a96ba8359086",
-  "size": 3686545,
+  "versionCode": 54,
+  "versionName": "0.6.48",
+  "sha256": "c2f68a32c270c51937ca7493f302009ce3223de1c264c216029f792ac2900277",
+  "size": 3690641,
   "notes": {
-    "ar": "تتبع شاشة الدخول لغة الهاتف إن لم تختر لغة داخل التطبيق. خفّفنا إعادة حساب تنسيق الواجهة عند التنقّل. يطلب التطبيق سلاسة أعلى مؤقتًا أثناء التفاعل على شاشات أندرويد 15 الداعمة.",
-    "en": "The sign-in screen follows your phone language unless you have chosen a language in the app. Switching between pages requires fewer layout updates. Brief high refresh hints during interaction on compatible Android 15+ displays.",
-    "tr": "Uygulamada dil seçmediyseniz giriş ekranı telefon dilini izler. Gezinirken daha az yerleşim güncellemesi yapılır. Uyumlu Android 15 ve üzeri ekranlarda dokunurken geçici olarak yüksek yenileme hızı istenir.",
-    "fr": "Sans choix manuel, la connexion suit la langue du téléphone. La navigation nécessite moins de recalculs de la mise en page. Sur les écrans compatibles Android 15 et plus, les interactions demandent brièvement une fréquence élevée.",
-    "ru": "Без ручного выбора экран входа использует язык телефона. При навигации реже пересчитывается разметка. На совместимых экранах Android 15 и выше при касании временно запрашивается повышенная частота."
+    "ar": "تتكيّف شاشة دخول مارك مع لوحة المفاتيح. يمكنك فتح شرح قيود البطارية في أندرويد. يستطيع مالك الشركة والموظفون بحسابات سحابية تأكيد بريد الاستعادة بعد الدخول ثم إعادة تعيين كلمة المرور برمز من ستة أرقام.",
+    "en": "The Mark sign-in screen adapts to the keyboard. Open the Android battery guide when needed. Company owners and staff with cloud accounts can verify a recovery email after sign-in and reset their password with a six-digit code.",
+    "tr": "Mark giriş ekranı klavyeye uyum sağlar. Android pil kısıtlamaları için yardım alabilirsiniz. Bulut hesabı olan şirket sahipleri ve çalışanlar girişten sonra kurtarma e-postasını doğrulayıp altı haneli kodla şifrelerini sıfırlayabilir.",
+    "fr": "L’écran de connexion de Mark s’adapte au clavier. Une aide explique les restrictions de batterie sous Android. Les propriétaires et employés avec un compte cloud peuvent vérifier leur adresse de récupération après connexion et réinitialiser leur mot de passe avec un code à six chiffres.",
+    "ru": "Экран входа в Марк подстраивается под клавиатуру. Добавлена справка об ограничениях расхода батареи Android. Владельцы и сотрудники компаний с облачными аккаунтами могут подтвердить почту после входа и сбросить пароль с помощью шестизначного кода."
   }
 }

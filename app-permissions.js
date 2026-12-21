@@ -3,11 +3,42 @@
   const ui = window.WFDeviceUI, languages = ['ar','en','tr','fr','ru'];
   const copy = {
     welcomeTitle:['جهّز جهازك','Set up your device','Cihazınızı hazırlayın','Préparez votre appareil','Настройте устройство'],
+    batteryTitle:['البطارية والعمل في الخلفية','Battery and background activity','Pil ve arka plan etkinliği','Batterie et activité en arrière-plan','Батарея и работа в фоне'],
+    batteryIntro:[
+      'أذونات الموقع منفصلة عن إعدادات البطارية. لا يمكن لهذه الصفحة قراءة تلك الإعدادات أو تغييرها.',
+      'Site permissions are separate from battery settings. This page cannot read or change them.',
+      'Site izinleri pil ayarlarından ayrıdır. Bu sayfa pil ayarlarınızı okuyamaz veya değiştiremez.',
+      'Les autorisations du site sont distinctes des réglages de batterie. Cette page ne peut ni lire ni modifier ces réglages.',
+      'Разрешения сайта и настройки батареи действуют отдельно. Эта страница не может проверить или изменить настройки батареи.'
+    ],
+    batteryAlerts:[
+      'إذا تأخرت التنبيهات بعد تسجيل الدخول، تحقّق من تفعيلها في حسابك ولهذا الموقع في المتصفح.',
+      'If alerts are late after sign-in, check notifications in your account and for this site in the browser.',
+      'Girişten sonra bildirimler gecikirse hesabınızdaki bildirimleri ve tarayıcıda bu sitenin bildirim iznini kontrol edin.',
+      'Si les alertes tardent après connexion, vérifiez les notifications du compte et celles du site dans le navigateur.',
+      'Если оповещения приходят с задержкой после входа, проверьте уведомления в аккаунте и для этого сайта в браузере.'
+    ],
+    batterySteps:[
+      'في إعدادات أندرويد، افتح «التطبيقات»، ثم اختر المتصفح أو تطبيق الويب المثبّت. ضمن «البطارية»، اسمح بالنشاط في الخلفية إذا كان مقيّدًا.',
+      'In Android Settings, open Apps and choose your browser or installed web app. Under Battery, allow background activity if restricted.',
+      'Android ayarlarında Uygulamalar bölümünden tarayıcınızı veya yüklü web uygulamasını seçin. Pil bölümünde kısıtlıysa arka plan etkinliğine izin verin.',
+      'Dans les paramètres Android, ouvrez Applications et choisissez le navigateur ou l’appli web installée. Sous Batterie, autorisez l’activité en arrière-plan si elle est limitée.',
+      'В настройках Android откройте «Приложения» и выберите браузер или установленное веб-приложение. В разделе «Батарея» разрешите работу в фоне, если она ограничена.'
+    ],
+    batteryNote:[
+      'رفع القيود قد يزيد استهلاك البطارية ولا يضمن وصول كل تنبيه. بعد فرض الإيقاف، افتح التطبيق أو المتصفح من جديد.',
+      'Removing limits may use more battery and cannot guarantee delivery. After a force stop, reopen the app or browser.',
+      'Kısıtlamaları kaldırmak pil tüketimini artırabilir ve bildirim garantisi vermez. Zorla durdurduktan sonra uygulamayı veya tarayıcıyı yeniden açın.',
+      'Lever les restrictions peut consommer plus de batterie sans garantir la réception. Après un arrêt forcé, rouvrez l’appli ou le navigateur.',
+      'Снятие ограничений может увеличить расход заряда и не гарантирует доставку. После принудительной остановки снова откройте приложение или браузер.'
+    ],
+    browserBlocked:['راجع إذن هذا الموقع في المتصفح وأذونات المتصفح في إعدادات الهاتف.','Check site permissions in your browser and browser permissions in phone settings.','Tarayıcıda site izinlerini, telefon ayarlarında tarayıcı izinlerini kontrol edin.','Vérifiez les autorisations du site dans le navigateur et celles du navigateur dans les réglages du téléphone.','Проверьте разрешения сайта в браузере и разрешения браузера в настройках телефона.'],
     optional:['كل الأذونات اختيارية. حدّد ما تريد وسيطلب جهازك موافقتك لكل إذن على حدة.','All permissions are optional. Choose what to allow. Your device will ask for each permission separately.','Tüm izinler isteğe bağlıdır. Seçtiğiniz her izin için cihazınız ayrı onay ister.','Tout est facultatif. Votre appareil demandera votre accord pour chaque autorisation choisie.','Все разрешения необязательны. Устройство отдельно запросит каждое из выбранных разрешений.'],
     scanUse:['لمسح رموز QR.','Scan QR codes.','QR kodlarını taramak için.','Pour scanner les codes QR.','Для сканирования QR-кодов.'],
     alertsUse:['لتلقّي تنبيهات الحساب بعد الدخول.','Get account alerts after signing in.','Giriş yaptıktan sonra hesap bildirimleri için.','Pour recevoir les alertes après connexion.','Для уведомлений после входа.'],
     alertsLater:['راجع إعدادات الإشعارات بعد الدخول على جهاز متوافق.','Check notification settings after signing in on a supported device.','Uyumlu bir cihazda giriş yaptıktan sonra bildirim ayarlarına bakın.','Consultez les réglages des notifications après connexion sur un appareil compatible.','Проверьте настройки уведомлений после входа на совместимом устройстве.'],
-    askSelected:['طلب المحدّد','Request selected','Seçilenleri iste','Demander la sélection','Запросить выбранные'],
+    askAll:['تفعيل جميع الأذونات','Enable all permissions','Tüm izinleri etkinleştir','Activer toutes les autorisations','Включить все разрешения'],
+    askSelected:['تفعيل المحدّد','Enable selected','Seçilenleri etkinleştir','Activer la sélection','Включить выбранные'],
     allowOne:['سماح','Allow','İzin ver','Autoriser','Разрешить'],
     again:['إعادة المحاولة','Retry','Tekrar dene','Réessayer','Повторить'],
     next:['متابعة','Continue','Devam','Continuer','Далее'],
@@ -56,6 +87,22 @@
   const mounted = new WeakMap(), pending = new Map();
   let active = null, bridgeBusy = false, chatOffer = false;
   const business = () => ['accounting','showroom'].includes(window.WFBusinessApp);
+  const wrapper = () => window.WowChatAccess || window.flutter_inappwebview || window.MarkDeviceFiles ||
+    /\b(?:wv|WowPermissions|WowChatIOS|AndroidBusiness|BusinessPermissions|MarkBusiness|WowChatAndroid|MarkRobotAndroid|WowManagementAndroid|WowFullAndroid)\b/i.test(navigator.userAgent);
+  function batteryHelp(parent,t) {
+    if (window !== window.top || ui.device(navigator) !== 'android' || wrapper()) return;
+    const help = ui.element('details','wf-permission-battery');
+    const summary = ui.element('summary');
+    summary.tabIndex = 0; // Include the disclosure in the device dialog's keyboard focus loop.
+    summary.append(ui.icon('android'),ui.element('span','',t('batteryTitle')));
+    const steps = ui.element('ol');
+    steps.append(ui.element('li','',t('batteryAlerts')),ui.element('li','',t('batterySteps')));
+    help.append(summary,ui.element('p','',t('batteryIntro')),steps,ui.element('p','',t('batteryNote')));
+    help.addEventListener('toggle',()=>{
+      if (help.open) summary.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    parent.append(help);
+  }
   function mediaPurpose(kind, cameraOnly = false) {
     if (window.WFAndroidEdition?.management || business()) return kind === 'camera' ? 'scanUse' : 'voiceMessageUse';
     return kind === 'camera' && cameraOnly ? 'scanUse' : kind + 'Use';
@@ -193,6 +240,7 @@
     });
     if (initial) {
       dialog.node.dataset.initial = '';
+      batteryHelp(dialog.panel,t);
       const later = ui.element('button','wf-device-secondary',t('later'));
       later.type = 'button'; later.addEventListener('click',dialog.dismiss);
       dialog.panel.append(later);
@@ -235,8 +283,6 @@
   function offerInstalled() {
     const chat = window.WFMarkChatApp === true, app = chat ? 'chat' : window.WFBusinessApp;
     const home = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
-    const wrapper = () => window.WowChatAccess || window.flutter_inappwebview || window.MarkDeviceFiles ||
-      /\b(?:wv|WowPermissions|WowChatIOS|AndroidBusiness|BusinessPermissions|MarkBusiness|WowChatAndroid)\b/i.test(navigator.userAgent);
     const linked = () => !!location.search || !!location.hash ||
       !['/'+app,'/'+app+'/','/'+app+'/index.html'].includes(location.pathname);
     if ((!chat && !business()) || !home || window !== window.top || ui.device(navigator) === 'desktop' ||
@@ -305,12 +351,13 @@
     const available=[...new Set(kinds)].filter(key=>['camera','microphone','notifications'].includes(key));
     const rows=[], lock=document.getElementById('wfAccountLock');
     let closed=false,running=false,disposed=false;
-    const trigger=lock?.querySelector('[data-wf-app-permissions]')||lock;
+    const trigger=lock?.querySelector('#wfAccountLanguage')||lock;
     const dialog=ui.dialog(trigger,'wfPermissionWelcome',lang,t('close'),()=>{
       closed=true;welcome=null;delete dialog.node.dataset.welcomeActive;
       if(!disposed)done?.();
     });
     welcome={dispose(){disposed=true;dialog.dismiss();}};
+    dialog.node.dataset.welcomeApp=window.WFMarkChatApp?'chat':business()?window.WFBusinessApp:'mark';
     dialog.title.textContent=t('welcomeTitle');
     const section=ui.element('div','wf-welcome-options');
     const intro=ui.element('p','wf-device-description',t('optional'));
@@ -343,9 +390,10 @@
       info.append(ui.element('strong','',t(kind)),description,status);
       label.append(glyph,info,pick);row.append(label,one);section.append(row);rows.push(item);
     }
-    const blocked=ui.element('p','wf-device-description',t('permissionsOff'));
+    const blocked=ui.element('p','wf-device-description',t(wrapper()?'permissionsOff':'browserBlocked'));
     const configure=button('deviceSettings','wf-device-secondary','settings');
     section.append(blocked,configure);
+    batteryHelp(section,t);
     const footer=ui.element('div','wf-welcome-footer'),feedback=ui.element('p','wf-welcome-status');
     feedback.setAttribute('role','status');
     const start=button('askSelected','wf-device-primary','start'),later=button('later','wf-device-secondary','later');
@@ -372,12 +420,14 @@
         if(r.kind==='notifications')r.description.textContent=t(r.state==='unsupported'?'alertsLater':'alertsUse');
       }
       const denied=rows.some(r=>r.state==='denied');
-      const remaining=rows.some(r=>eligible(r.state));
+      const remaining=rows.filter(r=>eligible(r.state)).length;
+      const count=selected().length;
       configure.hidden=!denied||typeof settings!=='function';
       configure.disabled=running;
       blocked.hidden=!denied||!configure.hidden;
       start.hidden=!remaining;
-      start.disabled=running||!selected().length;
+      start.textContent=t(count===remaining?'askAll':'askSelected');
+      start.disabled=running||!count;
       later.textContent=t(remaining||running?'later':'next');
       later.className=start.hidden?'wf-device-primary':'wf-device-secondary';
     }

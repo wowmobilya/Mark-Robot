@@ -1,0 +1,57 @@
+/* Shared WOW Management account surface. Native dialog owns focus and modality. */
+dialog#wowRecovery{
+ --wr-title:#392a26;--wr-text:#6a5952;--wr-action:#a3593d;--wr-ink:#80442f;--wr-soft:#f8ebe4;--wr-border:#e6d4c9;--wr-field:#fff;--wr-paper:#fffdfa;--wr-error:#a32b30;
+ position:fixed;inset:0;margin:auto;box-sizing:border-box;inline-size:min(440px,calc(100vw - 24px));max-inline-size:none;
+ padding:0;overflow:hidden;max-block-size:none;isolation:isolate;overscroll-behavior:contain;
+ border:1px solid var(--wr-border);border-radius:26px;background:var(--wr-paper);color:var(--wr-title);
+ box-shadow:0 20px 80px #1d11154d,0 2px 6px #30170e0d;font:500 15px/1.55 "WOW Alexandria","WOW Manrope",system-ui,sans-serif;
+ text-align:center;text-transform:none;letter-spacing:normal
+}
+#wowRecovery::backdrop{background:rgba(25,20,23,.55);backdrop-filter:blur(10px) saturate(.72);-webkit-backdrop-filter:blur(10px) saturate(.72)}
+html[data-theme=dark] dialog#wowRecovery{--wr-title:#fff5ef;--wr-text:#d4c5bd;--wr-soft:#392c29;--wr-action:#934e35;--wr-ink:#f5b596;--wr-border:#52423b;--wr-field:#211f20;--wr-paper:#292627;--wr-error:#ffaba8;color-scheme:dark}
+#wowRecovery *{box-sizing:border-box}
+#wowRecovery .wfr-view{overflow:auto;max-height:calc(100dvh - max(32px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));overscroll-behavior:contain;padding:0 clamp(16px,5vw,28px) 20px}
+#wowRecovery .wfr-head{display:flex;align-items:center;gap:12px;justify-content:center;position:relative;isolation:isolate;overflow:hidden;
+ margin:0 calc(0px - clamp(16px,5vw,28px)) 20px;padding:17px 12px;background:radial-gradient(ellipse at 24% 5%,#c9876233,transparent 60%),linear-gradient(120deg,var(--wr-soft),var(--wr-paper),var(--wr-soft));border-bottom:1px solid var(--wr-border)}
+#wowRecovery .wfr-head img{width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 5px 4px #803c1d20)}
+#wowRecovery .wfr-brand{font-size:21px;color:var(--wr-ink);font-weight:800}
+#wowRecovery .wfr-symbol{display:grid;place-items:center;flex:none;pointer-events:none}
+#wowRecovery svg{width:20px;height:20px;display:block;overflow:visible}
+#wowRecovery .wfr-head .wfr-symbol{position:absolute;inset-inline-start:8%;top:5%;opacity:.1;transform:rotate(-20deg);color:var(--wr-ink);z-index:-1}
+#wowRecovery .wfr-head .wfr-symbol:nth-child(2){inset-inline-start:auto;inset-inline-end:9%;top:46%;transform:rotate(15deg)}
+#wowRecovery .wfr-head svg{width:48px;height:48px;stroke-width:1.3}
+#wowRecovery h2{font:inherit;font-weight:800;font-size:clamp(21px,5.5vw,26px);line-height:1.45;color:inherit;margin:0}
+#wowRecovery p{font:inherit;font-size:14px;color:var(--wr-text);margin:6px auto 0;max-width:35ch}
+#wowRecovery .wfr-who{display:inline-block;overflow-wrap:anywhere;max-width:100%;border-radius:8px;padding:3px 10px;background:var(--wr-soft);color:var(--wr-ink);font-size:14px;margin:10px auto 0}
+#wowRecovery form{display:grid;gap:12px;margin-top:18px}
+#wowRecovery .wfr-field{display:grid;gap:6px;font:inherit;font-weight:600;font-size:14px;text-align:start;color:var(--wr-title)}
+#wowRecovery .wfr-field>span{position:relative;display:flex;align-items:center}
+#wowRecovery .wfr-field .wfr-symbol{position:absolute;inset-inline-start:14px;color:var(--wr-ink)}
+#wowRecovery .wfr-field input{display:block;width:100%;min-width:0;min-height:49px;font:inherit;font-size:16px;margin:0;border:1px solid var(--wr-border);border-radius:14px;background:var(--wr-field);color:var(--wr-title);padding:8px 42px;box-shadow:none}
+#wowRecovery .wfr-field input:focus,#wowRecovery button:focus-visible,#wowRecovery .wfr-pin:focus-within .current{outline:2px solid var(--wr-ink);outline-offset:2px}
+#wowRecovery .wfr-clipboard{display:flex;justify-content:center;align-items:center;gap:6px;margin:-8px 0}
+#wowRecovery .wfr-clipboard button{font-size:13px;min-height:44px;padding-inline:13px}
+#wowRecovery .wfr-clipboard button:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+#wowRecovery .wfr-pin{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,1.7vw,10px);margin:3px 0}
+#wowRecovery .wfr-pin span{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;color:var(--wr-ink);background:var(--wr-soft);border:1px solid var(--wr-border);font:700 clamp(21px,6vw,28px)/1 "WOW Manrope",system-ui,sans-serif}
+#wowRecovery .wfr-pin span:empty{background:var(--wr-field)}
+#wowRecovery .wfr-pin input{position:absolute;inset:0;opacity:.01;border:none;background:transparent;outline:none;caret-color:transparent;color:transparent;width:100%;height:100%;font-size:18px;cursor:text;letter-spacing:2em}
+#wowRecovery small{font-size:12px;color:var(--wr-text);line-height:1.55}
+#wowRecovery .wfr-actions,#wowRecovery .wfr-more{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center}
+#wowRecovery button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;font:inherit;font-weight:700;font-size:14px;text-align:center;line-height:1.4;cursor:pointer;padding:8px 10px;border:0;border-radius:13px;color:var(--wr-ink);background:transparent;touch-action:manipulation;box-shadow:none}
+#wowRecovery button:disabled{opacity:.62;cursor:default}
+#wowRecovery .wfr-primary{flex:1.6 1 118px;background:var(--wr-action);color:white}
+#wowRecovery .wfr-secondary{flex:1 1 80px;background:var(--wr-soft)}
+#wowRecovery .wfr-more{margin-top:-6px;gap:0 8px}
+#wowRecovery .wfr-more button{font-size:13px;flex:1;min-height:44px}
+#wowRecovery .wfr-help{flex:1 0 100%}
+#wowRecovery .wfr-error{font-size:13px;color:var(--wr-error);text-align:start}
+#wowRecovery :is(.wfr-error,.wfr-more,.wfr-who,p):empty{display:none}
+#wowRecovery form[aria-busy=true] .wfr-primary:after{content:"…"}
+@media(max-height:550px){#wowRecovery .wfr-head{margin-bottom:10px;padding:6px 12px}#wowRecovery .wfr-head img{width:38px;height:38px}#wowRecovery form{gap:8px;margin-top:10px}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion=reduced]) #wowRecovery[open]{animation:wr-enter .2s ease-out}
+ html:not([data-wf-motion=reduced]) #wowRecovery :is(button,.wfr-pin span){transition:transform .14s ease,background-color .16s ease}
+ #wowRecovery button:active:not(:disabled){transform:scale(.975)}
+ @keyframes wr-enter{from{opacity:0;transform:translateY(9px) scale(.985)}}
+}

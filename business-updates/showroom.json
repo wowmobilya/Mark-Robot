@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.74",
-  "versionCode": 75,
-  "sha256": "d1a19440fb0fc35275ba270399322c3c5f462e3b2eb569a76fd426fecd5d4f97",
-  "size": 98120277,
-  "url": "/business-updates/releases/mark-showroom-75.apk",
+  "versionName": "1.0.75",
+  "versionCode": 76,
+  "sha256": "bde8ac3272b199f5c5e31039b628b963615c9349690ffede6bee4dc7aa5c22cb",
+  "size": 98635490,
+  "url": "/business-updates/releases/mark-showroom-76.apk",
   "channel": "test",
   "notes": {
-    "en": "Use the first supported phone language, or open the installed app in the language you chose on the download site. Find overlapping furniture, fabric and machinery fairs with local hours, maps and links to the organisers. Plan visits with Google Maps, optional distance estimates and alerts starting a week before the fair. Effects adapt to frame timing.",
-    "ar": "يفتح التطبيق بأول لغة يدعمها من لغات هاتفك. بعد التثبيت، افتحه بلغة موقع التنزيل من الزر المخصّص. اكتشف معارض الأثاث والأقمشة والماكينات المتزامنة مع التوقيت المحلي والخريطة وروابط المنظّمين. خطّط لزيارتك مع خرائط Google وتقدير اختياري للمسافة وتذكيرات تبدأ قبل المعرض بأسبوع. تتكيّف المؤثرات مع سرعة عرض الإطارات.",
-    "tr": "Telefonunuzda desteklenen ilk dil kullanılır. Kurulumdan sonra indirme sitesindeki düğmeyle uygulamayı seçtiğiniz dilde açın. Aynı tarihteki mobilya, kumaş ve makine fuarlarını yerel saat, harita ve resmî bağlantılarla inceleyin. Google Haritalar, isteğe bağlı mesafe tahmini ve bir hafta önce başlayan hatırlatmalarla ziyaretinizi planlayın. Efektler kare hızına uyum sağlar.",
-    "fr": "La première langue prise en charge du téléphone est utilisée. Après installation, ouvrez l’application dans la langue choisie sur le site. Repérez les salons du meuble, des tissus et des machines qui se chevauchent, avec horaires locaux, carte et liens officiels. Préparez votre visite avec Google Maps, une estimation facultative de la distance et des rappels dès une semaine avant le salon. Effets adaptés au rythme de l’écran.",
-    "ru": "При запуске используется первый поддерживаемый язык телефона. После установки можно открыть приложение на языке сайта загрузки. Сравнивайте даты выставок мебели, тканей и оборудования, местное время, карты и ссылки на организаторов. Планируйте поездку с Google Картами, оценкой расстояния по желанию и напоминаниями за неделю до выставки. Эффекты учитывают частоту кадров."
+    "en": "Sign-in now follows the WOW Chat layout. The joining guide no longer repeats the permissions shortcut. Android battery help is optional. Owners and staff with company cloud accounts can verify their recovery email and request a six-digit reset code.",
+    "ar": "أصبح ترتيب شاشة الدخول مثل واو شات. أزلنا اختصار الأذونات المكرّر من دليل الانضمام وأضفنا شرحًا اختياريًا لبطارية أندرويد. يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة وطلب رمز من ستة أرقام لتغيير كلمة المرور.",
+    "tr": "Giriş ekranı artık WOW Sohbet düzenini kullanıyor. Katılım rehberindeki yinelenen izin kısayolu kaldırıldı. Android pil yardımı isteğe bağlıdır. Şirket bulut hesabı olan işletme sahipleri ve çalışanlar kurtarma e-postasını doğrulayıp altı haneli şifre sıfırlama kodu isteyebilir.",
+    "fr": "La connexion reprend la présentation de WOW Chat. Le raccourci des autorisations en double a disparu du guide. Une aide explique la batterie Android. Les propriétaires et employés avec un compte cloud d’entreprise peuvent vérifier leur adresse et demander un code de réinitialisation à six chiffres.",
+    "ru": "Экран входа теперь оформлен как в WOW Чате. Убрана повторная кнопка разрешений в инструкции. Добавлена справка о батарее Android. Владельцы и сотрудники с облачным аккаунтом компании могут подтвердить почту и запросить шестизначный код сброса пароля."
   }
 }

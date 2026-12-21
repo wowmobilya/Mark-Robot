@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 66,
-  "versionName": "1.0.65",
-  "size": 19018336,
-  "sha256": "3d48407be5f8a4cfec4765fc74325fa0671c2240bf12957ebd1fca33bfe8041a",
+  "versionCode": 67,
+  "versionName": "1.0.66",
+  "size": 19087968,
+  "sha256": "6adb9a22b7753584edd26516ee5b4afac32239ddb5284044f9470afc65ba4cfb",
   "notes": {
-    "en": "The Arabic flag is available without a connection. The language picker animates the selection instead of moving the whole panel.",
-    "ar": "يتوفّر عَلَم العربية دون إنترنت. عند فتح قائمة اللغة تتحرّك علامة الاختيار وحدها لتخفيف عبء الرسم.",
-    "tr": "Arapça dil bayrağı çevrimdışıyken de görünür. Dil paneli açılırken yalnızca seçim işareti hareket eder.",
-    "fr": "Le drapeau de la langue arabe reste disponible hors connexion. Seule la coche s’anime à l’ouverture du sélecteur.",
-    "ru": "Флаг арабского языка доступен без сети. При открытии меню анимируется только отметка выбора."
+    "en": "The sign-in screen adapts to small screens and the keyboard. Expand Android battery help when needed. After first sign-in, owners and staff with company cloud accounts can confirm their recovery email in a frosted glass window. A six-digit code lets them reset their password.",
+    "ar": "تتكيّف شاشة الدخول مع الهاتف ولوحة المفاتيح. افتح شرح بطارية أندرويد عند الحاجة. بعد أول دخول، يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة في نافذة زجاجية، ثم استخدام رمز من ستة أرقام لإعادة تعيين كلمة المرور.",
+    "tr": "Giriş ekranı küçük ekranlara ve klavyeye uyum sağlar. Android pil yardımını gerektiğinde açın. Şirket bulut hesabı olan sahipler ve çalışanlar ilk girişten sonra buzlu cam görünümlü pencerede kurtarma e-postasını doğrulayabilir. Altı haneli kodla şifre yenilenebilir.",
+    "fr": "La connexion s’adapte aux petits écrans et au clavier. Consultez l’aide sur la batterie Android au besoin. Après la première connexion, les propriétaires et employés avec un compte cloud d’entreprise peuvent vérifier leur adresse de récupération dans une fenêtre en verre dépoli. Un code à six chiffres permet de réinitialiser le mot de passe.",
+    "ru": "Экран входа учитывает размер дисплея и клавиатуры. Справку о батарее Android можно раскрыть при необходимости. После первого входа владельцы и сотрудники с облачным аккаунтом компании могут подтвердить почту в окне с эффектом матового стекла и сбросить пароль по шестизначному коду."
   }
 }
