@@ -91,10 +91,15 @@
   content.append(products,summary);page.append(content);main.append(page);
   const destination=node('button','nav-item');destination.type='button';destination.id='wfCartNav';destination.dataset.page='cart';
   const navIcon=icon('cart');navIcon.classList.add('nav-icon');const navLabel=textNode('span','','title'),badge=node('span','nav-badge');badge.id='wfCartNavCount';destination.append(navIcon,navLabel,badge);destination.onclick=()=>root.qblOpenCart();group.append(destination);
-  // The dashboard shortcut shares the wordmark's existing slot. The reading
-  // player already hides that slot when it needs the toolbar's full width.
+  // Showroom keeps one stable control next to the bell, including before
+  // the first sale. The other editions retain their wordmark shortcut.
+  const showroom=root.WFBusinessApp==='showroom';
   const wordmark=document.querySelector('.navbar .wf-nav-wordmark'),headerLink=node('button','wf-cart-header-link'),headerCount=node('span');
-  headerLink.id='wfCartHeaderButton';headerLink.type='button';headerLink.hidden=true;headerLink.append(icon('cart'),headerCount);headerLink.addEventListener('click',()=>root.qblOpenCart());wordmark?.append(headerLink);
+  headerLink.id='wfCartHeaderButton';headerLink.type='button';headerLink.hidden=true;
+  if(showroom)headerLink.dataset.wfPermission='invoices.edit';
+  headerLink.append(icon('cart'),headerCount);
+  headerLink.addEventListener('click',()=>root.qblOpenCart());
+  (showroom?document.querySelector('.navbar .wf-header-controls'):wordmark)?.append(headerLink);
   const rows=new Map();let lastState='',restoring=false;
   try{restoring=!state().items.length&&JSON.parse(root.localStorage.getItem(root.WFAccountAccess?.cartKey?.()||'wf_qbl_cart')||'[]')?.length>0;}catch(_){/* Existing restoration owns invalid stored data. */}
   function closeLegacy(){
@@ -129,8 +134,12 @@
     page.dataset.cartState=pending?'restoring':hasItems?'filled':'empty';
     create.disabled=clear.disabled=!hasItems;badge.textContent=number(data.quantity);count.textContent=number(data.rows.length);
     lineCount.textContent=number(data.rows.length);quantity.textContent=number(data.quantity);total.textContent=money(data.total);
-    headerLink.hidden=!hasItems;headerCount.textContent=number(data.quantity);headerLink.title=word('title')+' · '+number(data.quantity);headerLink.setAttribute('aria-label',headerLink.title);headerLink.setAttribute('aria-controls',page.id);
-    if(wordmark)wordmark.dataset.cart=String(hasItems);
+    headerLink.hidden=!showroom&&!hasItems;
+    headerCount.hidden=!hasItems;
+    headerCount.textContent=showroom&&data.quantity>99?'99+':number(data.quantity);
+    headerLink.title=word('title')+(hasItems?' · '+number(data.quantity):'');
+    headerLink.setAttribute('aria-label',headerLink.title);headerLink.setAttribute('aria-controls',page.id);
+    if(wordmark&&!showroom)wordmark.dataset.cart=String(hasItems);
     for(const [item,row]of rows)if(!cart.items.includes(item)){row.el.remove();rows.delete(item);}
     data.rows.forEach(({item,unit:unitPrice,total:rowTotal},index)=>{
       const row=rowFor(item),product=item.product||{};

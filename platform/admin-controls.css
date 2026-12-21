@@ -2,7 +2,8 @@
 html[data-wf-mark-admin]{
   --mc-ink:var(--text);--mc-sub:var(--text2);--mc-panel:var(--card);--mc-soft:var(--sh-panel);
   --mc-line:color-mix(in srgb,var(--mc-ink) 12%,var(--mc-panel));
-  --mc-strong:var(--sh-ink);--mc-on:var(--sh-paper);
+  /* Mark Admin enamel and illuminated rim, sampled from mark_admin.png. */
+  --ma-day:#17334e;--ma-night:#8dbcdd;--mc-strong:var(--ma-day);--mc-on:#fff;
   --mc-nav-fill:var(--mc-strong);--mc-nav-ink:var(--mc-on);--mc-nav-edge:transparent;
   --mc-lit:color-mix(in srgb,var(--mc-ink) 6%,var(--mc-soft));
   --mc-surface:linear-gradient(155deg,var(--mc-soft),var(--mc-panel) 56%);
@@ -17,10 +18,16 @@ html[data-wf-mark-admin][data-theme=dark]{
   --mark-night-selection:#242f3e;--mark-night-line:#323b48;
   --mark-night-ink:#f3f6fb;--mark-night-muted:#aebccc;--mark-night-accent:#c6dcf7;
   --mc-sub:#b9c6d7;--mc-line:#27303c;--mc-focus:#b0d6ff;--mc-stop:#ffb1b7;
-  --mc-nav-fill:#263f59;--mc-nav-ink:#f5f9ff;--mc-nav-edge:#6492bf;
+  --mc-strong:var(--ma-night);--mc-on:#0a2038;
   --mc-meter:#abcff6;--mc-lit:#262f3d;--mc-lift:inset 0 1px 0 #ffffff0e,0 2px 5px #03071328;
   --mc-surface:linear-gradient(155deg,#161d27,var(--mc-panel) 54%);
 }
+html[data-wf-mark-admin][data-admin-accent=blue],.platform-accent-picker [data-admin-accent=blue]{--ma-day:#155a96;--ma-night:#90caff}
+html[data-wf-mark-admin][data-admin-accent=teal],.platform-accent-picker [data-admin-accent=teal]{--ma-day:#00675f;--ma-night:#75dbc9}
+html[data-wf-mark-admin][data-admin-accent=green],.platform-accent-picker [data-admin-accent=green]{--ma-day:#35643d;--ma-night:#a2d79b}
+html[data-wf-mark-admin][data-admin-accent=amber],.platform-accent-picker [data-admin-accent=amber]{--ma-day:#874c18;--ma-night:#f2b978}
+html[data-wf-mark-admin][data-admin-accent=slate],.platform-accent-picker [data-admin-accent=slate]{--ma-day:#42536a;--ma-night:#becde0}
+.platform-accent-picker [data-admin-accent=logo]{--ma-day:#17334e;--ma-night:#8dbcdd}
 html[data-wf-mark-admin] body,html[data-wf-mark-admin] :is(main,.platform-side-drawer,dialog) :is(a,button,summary,input,select,textarea,h1,h2,h3,h4,label){
   font-family:var(--mc-font)!important;letter-spacing:normal
 }
@@ -58,7 +65,7 @@ html body #content :is(.platform-page,.platform-login,dialog) :is(
   .platform-company-shortcuts .platform-company-page-link,.mc-check:first-child,.mc-read-refresh,
   .ps-tools [aria-pressed=true],.platform-density-choice[aria-pressed=true],.ac-tool-bar button[aria-expanded=true]
 ):not([hidden]):not(:disabled){
-  background:linear-gradient(172deg,color-mix(in srgb,var(--mc-strong) 94%,white),color-mix(in srgb,var(--mc-strong) 91%,var(--mc-on)))!important;
+  background:linear-gradient(172deg,var(--mc-strong),color-mix(in srgb,var(--mc-strong) 94%,black))!important;
   color:var(--mc-on)!important;border-color:transparent!important;box-shadow:0 2px 5px #0001,inset 0 1px 0 #fff4!important;
   font-weight:750
 }
@@ -191,11 +198,6 @@ html body .platform-side-drawer .platform-drawer-link[aria-current=page],html bo
   #content[data-mc-rail] .mc-rail-button::before{margin:0}
 }
 @media(max-width:1024px){
-  html body #content>.platform-section-menu{
-    padding:5px max(env(safe-area-inset-right),5px) calc(5px + env(safe-area-inset-bottom)) max(env(safe-area-inset-left),5px);
-    height:calc(74px + env(safe-area-inset-bottom));background:var(--mc-panel);border-top:1px solid var(--mc-line);
-    box-shadow:0 -8px 22px #0001;gap:3px;align-items:stretch
-  }
   html body #content>.platform-section-menu :is(.platform-nav-surface,.platform-nav-orbit){display:none!important}
   html body #content>.platform-section-menu>.platform-section-link{
     flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 0!important;
@@ -547,6 +549,27 @@ html body #content #platform-page-settings [data-mc-folded]>:not(h3,.hosting-bil
 }
 #content #platform-page-settings .platform-audio-widget .wf-workflow-settings{border-radius:16px;padding:12px;background:var(--mc-soft)}
 #content #platform-page-settings :is(.platform-preference-fields,.platform-density-buttons,.platform-audio-controls){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px}
+#content #platform-page-settings .platform-preference-fields{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:stretch
+}
+#content .platform-preference-fields .platform-language-settings-trigger{padding-inline:8px;gap:7px}
+#content .platform-accent-picker{grid-column:1/-1;min-width:0;margin:4px 0 0;border:0;padding:0}
+#content .platform-accent-picker legend{color:var(--mc-sub);font-weight:650;margin:0 0 7px;padding:0}
+#content .platform-accent-picker>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.1rem),1fr));gap:7px}
+#content .platform-accent-picker label{
+  --swatch:var(--ma-day);position:relative;display:flex;align-items:center;gap:8px;min-width:0;
+  border-radius:14px;min-height:48px;padding:6px 10px;box-sizing:border-box;
+  background:var(--mc-soft);color:var(--mc-ink);font-size:.88rem;font-weight:600;line-height:1.42;
+  overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+html[data-theme=dark] #content .platform-accent-picker label{--swatch:var(--ma-night)}
+#content .platform-accent-picker label::before{content:"";flex:0 0 17px;height:17px;border-radius:50%;background:var(--swatch)}
+#content .platform-accent-picker label:has(:checked){background:var(--swatch);color:var(--mc-on)}
+#content .platform-accent-picker label:has(:checked)::before{
+  background:currentColor;border-radius:0;clip-path:polygon(3% 54%,15% 42%,39% 65%,86% 15%,99% 28%,39% 90%)
+}
+#content .platform-accent-picker input[type=radio]{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+#content .platform-accent-picker label:has(:focus-visible){outline:3px solid var(--mc-focus);outline-offset:2px}
 #content #platform-page-settings .platform-password-settings summary{text-align:start}
 #content #platform-page-settings .platform-password-settings form{margin-block-start:8px}
 #content #platform-page-settings .hosting-billing-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
@@ -815,14 +838,25 @@ html body #content #platform-page-home .mc-services .platform-server-robot-panel
 html body #content #platform-page-home .mc-services .platform-server-robot-jumps .platform-server-robot-jump{border:0;background:var(--mc-button);font-size:.85rem}
 html body #content #platform-page-home .mc-services .platform-server-alert-settings{border-radius:15px;border-color:var(--mc-line)}
 @media(max-width:1024px){
+  /* The fixed bar and the last scrollable row share one reservation. Do
+     not stack the dashboard's old main padding with the content gutter. */
+  html[data-wf-mark-admin]:has(#content>.platform-section-menu){
+    --mc-dock-bottom:max(2px,env(safe-area-inset-bottom,0px));
+    --mc-dock-height:calc(clamp(64px,4rem,81px) + 2px + var(--mc-dock-bottom));
+    --mc-dock-space:calc(var(--mc-dock-height) + var(--mc-gap));
+    scroll-padding-bottom:var(--mc-dock-space)
+  }
+  html body main:has(>#content>.platform-section-menu){padding-bottom:var(--mc-dock-space)}
+  html body #content:has(>.platform-section-menu){margin-bottom:0;padding-bottom:0!important}
+  html body #content:has(>.platform-section-menu)~#status:empty{margin-block:0}
+  html body #content>.platform-section-menu~#platform-page-home.sh-home{padding-bottom:0}
   /* Five equally sized, stable tap targets. Only the selected tile changes. */
   html body #content>.platform-section-menu{
-    --mc-dock:clamp(64px,4rem,81px);
     box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    height:calc(var(--mc-dock) + 10px + env(safe-area-inset-bottom))!important;
+    height:var(--mc-dock-height)!important;align-items:stretch;
     border-radius:20px 20px 0 0;border:1px solid var(--mc-line);border-block-end:0;
     background:var(--mc-panel);box-shadow:0 -5px 22px #0209150c;gap:3px;
-    padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))
+    padding:2px max(6px,env(safe-area-inset-right)) var(--mc-dock-bottom) max(6px,env(safe-area-inset-left))
   }
   html body #content>.platform-section-menu>.platform-section-link{
     display:grid;grid-template-rows:30px auto;align-content:center;justify-items:center;align-items:center;
@@ -847,8 +881,6 @@ html body #content #platform-page-home .mc-services .platform-server-alert-setti
   html body #content>.platform-section-menu>.platform-section-link .platform-nav-icon[data-ma-art]::before{
     width:26px;height:26px;margin:0!important
   }
-  html body #content:has(>.platform-section-menu){padding-bottom:calc(max(96px,6rem) + env(safe-area-inset-bottom))!important}
-  html{scroll-padding-bottom:calc(max(88px,5.7rem) + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){
   html body #content>.platform-section-menu{gap:1px;padding-inline:max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-right))}

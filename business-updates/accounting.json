@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.85",
-  "versionCode": 86,
-  "sha256": "69ad2b01d7fa4df84f0cd7c640bfd43a6aaab59f45d9f1f6027f34de286a6817",
-  "size": 98660582,
-  "url": "/business-updates/releases/mark-accounting-86.apk",
+  "versionName": "1.0.86",
+  "versionCode": 87,
+  "sha256": "939b17123810c8f2d6390abf9d67e11c24085a4108e2bab5cffaff93ea9a9429",
+  "size": 98665870,
+  "url": "/business-updates/releases/mark-accounting-87.apk",
   "channel": "test",
   "notes": {
-    "en": "The customer email link takes you straight to choosing a new password. You see a single confirmation after saving, with guidance if the connection drops.",
-    "ar": "يوضّح رابط بريد الزبون كيف تختار كلمة المرور الجديدة. يظهر تأكيد واحد عند نجاح الحفظ، وإرشاد للعودة إلى الحساب إذا انقطع الاتصال.",
-    "tr": "Müşteri e-postasındaki bağlantıda yeni parola adımı daha açık. Kayıt sonrası tek bir onay gösterilir. Bağlantı kesilirse ne yapacağınızı görebilirsiniz.",
-    "fr": "Le lien envoyé au client explique comment choisir son mot de passe. Un seul message confirme la modification ou indique la marche à suivre en cas de coupure.",
-    "ru": "Ссылка в письме клиенту подскажет, как выбрать новый пароль. После сохранения появится одно подтверждение, а при обрыве связи — подсказка."
+    "en": "The menu button now tells screen readers whether the sidebar is open. The theme button describes the next mode in your selected language. Primary and selected buttons now use the app’s logo colour by default. Change it in Appearance. The bottom bar now fits smaller screens.",
+    "ar": "يعلن قارئ الشاشة إن كانت القائمة مفتوحة أو مغلقة، ويوضّح زر المظهر الوضع الذي سينتقل إليه بلغتك. تستخدم الأزرار الرئيسية والمحدّدة لون شعار التطبيق افتراضيًا. يمكنك تغييره من المظهر. تكيّف الشريط السفلي مع الشاشات الصغيرة.",
+    "tr": "Ekran okuyucu menünün açık mı kapalı mı olduğunu bildirir. Tema düğmesi geçeceğiniz modu seçtiğiniz dilde açıklar. Ana ve seçili düğmeler varsayılan olarak uygulamanın logo rengini kullanır. Görünüm bölümünden değiştirebilirsiniz. Alt çubuk küçük ekranlara uyum sağlar.",
+    "fr": "Le lecteur d’écran indique si le menu est ouvert ou fermé. Le bouton du thème précise le prochain mode dans votre langue. Les boutons principaux et sélectionnés reprennent la couleur du logo par défaut. Vous pouvez la changer dans Apparence. La barre inférieure s’adapte aux petits écrans.",
+    "ru": "Программа чтения с экрана сообщает, открыто ли меню. Кнопка темы указывает на вашем языке, какой режим включится. По умолчанию основные и выбранные кнопки окрашены в цвет логотипа. Изменить цвет можно в настройках оформления. Нижняя панель адаптирована для небольших экранов."
   }
 }

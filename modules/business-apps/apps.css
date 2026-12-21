@@ -9,11 +9,31 @@
   html[data-mark-app][data-wf-motion=reduced] body #wfAccountLock,
   html[data-mark-app][data-wf-motion=reduced] body #wfAccountLock * {transition:none!important}
   html[data-mark-app=mark] {--mk-app-art:url("/assets/mark-face.svg")}
+  /* Mark's shell shares the sign-in controls but keeps its own muted ink. */
+  html[data-mark-app=mark]:not([data-wow-edition=management]):not([data-wf-chat-app]),
+  html[data-mark-app=mark]:not([data-wow-edition=management]):not([data-wf-chat-app]) body #wfAccountLock {
+    --wow-primary:var(--mk-fill,#344e67);--wow-on-primary:#fff;
+    --wow-brand-ink:var(--mk-ink,#344e67);
+  }
+  html[data-mark-app=mark]:not([data-wow-edition=management]):not([data-wf-chat-app])[data-theme=dark] body #wfAccountLock {
+    --wow-brand-ink:#ccdae9;
+  }
   html[data-wow-edition=management] {--mk-app-art:url("/management/icon-192.png")}
   html:is([data-wow-edition=management],[data-mark-app=accounting],[data-mark-app=showroom]) {--wow-edition-icon:var(--mk-app-art)}
   html[data-wow-edition=management] .wf-push-inbox li::before {background:var(--mk-app-art) center / contain no-repeat}
   html[data-mark-app=showroom] {--mk-app-art:url("/showroom/icon-192.png")}
   html[data-mark-app=accounting] {--mk-app-art:url("/accounting/icon-192.png?v=626")}
+  /* The common login draws its own palette. Resolve its tokens here so
+     each business edition keeps its selected tone before and after unlock. */
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wow-edition=management]) body #wfAccountLock {
+    --wow-primary:var(--wow-accent,var(--mk-fill,#3e7c95));
+    --wow-brand-ink:var(--wow-text,var(--mk-ink,#2b647b));
+    --entry-icon:var(--wow-brand-ink);
+    --wow-ink-blue:var(--wow-brand-ink);
+  }
+  html:is([data-mark-app=accounting],[data-mark-app=showroom]):not([data-wow-edition=management]) body #wfAccountLock .wow-entry-nav #wfLoginUpdate {
+    color:var(--wow-brand-ink);
+  }
   html:is([data-mark-app=accounting],[data-mark-app=showroom]:where([data-mk-tone]),[data-mark-app=mark][data-mark-workspace=accounting]) {
     /* Midtone sampled from the top rim of the original CAD face (141,19 in cad.webp). */
     --mk-fill:#445e77;--mk-ink:#384d60;--mk-tint:#e8edf3;--mk-line:#c6d1dc;

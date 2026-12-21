@@ -42,6 +42,15 @@
   };
   const media=window.matchMedia('(prefers-color-scheme: dark)');
   const key='wow.platform.theme';
+  const accentKey='wow.platform.accent', nativeAccentKey='wow.platform.nativeAccent';
+  const accents=['logo','blue','teal','green','amber','slate'];
+  const accentNames={
+    en:["Button color","Logo color","Blue","Teal","Green","Amber","Slate"],
+    ar:["لون الأزرار","لون الشعار","أزرق","فيروزي","أخضر","كهرماني","رمادي"],
+    fr:["Couleur des boutons","Logo","Bleu","Turquoise","Vert","Ambre","Ardoise"],
+    tr:["Düğme rengi","Logo rengi","Mavi","Turkuaz","Yeşil","Kehribar","Arduvaz"],
+    ru:["Цвет кнопок","Цвет логотипа","Синий","Бирюзовый","Зелёный","Янтарный","Серый"]
+  };
   let languageDialog=null,lastTrigger=null,returnToSettings=false;
   // A language change remounts Settings after an asynchronous directory read.
   // Do not steal focus after the user has already moved on.
@@ -56,7 +65,19 @@
   const launchURL=new URL(location.href);
   const launcherLanguage=launchURL.searchParams.get('adminLang');
   const launcherTheme=launchURL.searchParams.get('adminTheme');
-  if(launchURL.searchParams.has('adminLang')||launchURL.searchParams.has('adminTheme')){
+  const launcherAccent=launchURL.searchParams.get('adminAccent');
+  const revision=launchURL.searchParams.get('adminAccentRev');
+  const selection=/^[1-9]\d{0,15}$/.test(revision||'')?launcherAccent+'@'+revision:launcherAccent;
+  // Only a new launcher choice should replace a color chosen later in this browser.
+  let accent=read(accentKey);
+  if(/^[1-9]\d{0,7}$/.test(launchURL.searchParams.get('adminNative')||'')&&accents.includes(launcherAccent)&&
+      (selection!==read(nativeAccentKey)||!accents.includes(accent))){
+    accent=launcherAccent;save(accentKey,accent);save(nativeAccentKey,selection);
+  }
+  if(!accents.includes(accent))accent='logo';
+  if(launchURL.searchParams.has('adminLang')||launchURL.searchParams.has('adminTheme')||launcherAccent!==null||revision!==null){
+    launchURL.searchParams.delete('adminAccent');
+    launchURL.searchParams.delete('adminAccentRev');
     launchURL.searchParams.delete('adminLang');
     launchURL.searchParams.delete('adminTheme');
     history.replaceState(history.state,'',launchURL.pathname+launchURL.search+launchURL.hash);
@@ -75,12 +96,24 @@
   const primaryTheme=read('wf_theme'),savedTheme=themes.includes(launcherTheme)?launcherTheme:read(key);
   let theme=themes.includes(savedTheme)?savedTheme:['light','dark'].includes(primaryTheme)?primaryTheme:'system';
   if(['dark','light'].includes(parentShell?.dataset.theme))theme=parentShell.dataset.theme;
+  function syncAccent(scope){
+    html.dataset.adminAccent=accent;
+    const [title,...names]=accentNames[locale];
+    for(const group of scope.querySelectorAll('.platform-accent-picker')){
+      group.querySelector('legend').textContent=title;
+      for(const input of group.querySelectorAll('input')){
+        input.checked=input.value===accent;
+        input.nextElementSibling.textContent=names[accents.indexOf(input.value)];
+      }
+    }
+  }
   function sync(scope=doc){
     html.lang=locale;html.dir=locale==='ar'?'rtl':'ltr';language.value=locale;
     const strings=labels[locale];
     language.setAttribute('aria-label',strings[0]);
     const effective=theme==='system'?(media.matches?'dark':'light'):theme;
     html.dataset.theme=effective;html.style.colorScheme=effective;
+    syncAccent(scope);
     const browserBar=doc.querySelector('meta[name="theme-color"]');
     const background=getComputedStyle(html).getPropertyValue('--bg').trim();
     if(browserBar&&background)browserBar.content=background;
@@ -149,6 +182,19 @@
       }
       fields.append(row);
     }
+    const colors=make('fieldset','platform-accent-picker'),tiles=make('div');
+    colors.append(make('legend'),tiles);
+    for(const value of accents){
+      const choice=make('label'),input=make('input');
+      choice.dataset.adminAccent=value;
+      input.type='radio';input.name='platform-button-color';input.value=value;
+      input.addEventListener('change',()=>{
+        if(!input.checked)return;
+        accent=value;save(accentKey,accent);syncAccent(doc);
+      });
+      choice.append(input,make('span'));tiles.append(choice);
+    }
+    fields.append(colors);
     // The dashboard may still be assembling a detached settings page.
     host.append(fields);sync(host.isConnected?doc:host);
   }

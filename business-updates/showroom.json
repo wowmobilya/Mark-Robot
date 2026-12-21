@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.79",
-  "versionCode": 80,
-  "sha256": "29d966ec44b55a601d9a8a8e60517607db026382de7faf228d51324b098d54e2",
-  "size": 98642482,
-  "url": "/business-updates/releases/mark-showroom-80.apk",
+  "versionName": "1.0.80",
+  "versionCode": 81,
+  "sha256": "bd4b1f32c4a463f94640468b353e8231afef19e7197a5688596ab8e346d03059",
+  "size": 98647770,
+  "url": "/business-updates/releases/mark-showroom-81.apk",
   "channel": "test",
   "notes": {
-    "en": "The customer email link takes you straight to choosing a new password. You see a single confirmation after saving, with guidance if the connection drops.",
-    "ar": "يوضّح رابط بريد الزبون كيف تختار كلمة المرور الجديدة. يظهر تأكيد واحد عند نجاح الحفظ، وإرشاد للعودة إلى الحساب إذا انقطع الاتصال.",
-    "tr": "Müşteri e-postasındaki bağlantıda yeni parola adımı daha açık. Kayıt sonrası tek bir onay gösterilir. Bağlantı kesilirse ne yapacağınızı görebilirsiniz.",
-    "fr": "Le lien envoyé au client explique comment choisir son mot de passe. Un seul message confirme la modification ou indique la marche à suivre en cas de coupure.",
-    "ru": "Ссылка в письме клиенту подскажет, как выбрать новый пароль. После сохранения появится одно подтверждение, а при обрыве связи — подсказка."
+    "en": "The cart now sits with the other buttons in the top bar. Check the item count and open the cart with one tap. Primary and selected buttons now use the app’s logo colour by default. Change it in Appearance. The bottom bar now fits smaller screens.",
+    "ar": "ثبّتنا السلة بجانب الأزرار في الشريط العلوي. يظهر عدد القطع على الزر، وتفتح السلة بلمسة واحدة. تستخدم الأزرار الرئيسية والمحدّدة لون شعار التطبيق افتراضيًا. يمكنك تغييره من المظهر. تكيّف الشريط السفلي مع الشاشات الصغيرة.",
+    "tr": "Sepet artık üst çubukta diğer düğmelerin yanında. Ürün adedini görebilir ve sepeti tek dokunuşla açabilirsiniz. Ana ve seçili düğmeler varsayılan olarak uygulamanın logo rengini kullanır. Görünüm bölümünden değiştirebilirsiniz. Alt çubuk küçük ekranlara uyum sağlar.",
+    "fr": "Le panier se trouve désormais près des autres boutons de la barre supérieure. Consultez le nombre d’articles et ouvrez le panier en un geste. Les boutons principaux et sélectionnés reprennent la couleur du logo par défaut. Vous pouvez la changer dans Apparence. La barre inférieure s’adapte aux petits écrans.",
+    "ru": "Корзина теперь рядом с другими кнопками на верхней панели. На кнопке видно количество товаров. Одно касание открывает корзину. По умолчанию основные и выбранные кнопки окрашены в цвет логотипа. Изменить цвет можно в настройках оформления. Нижняя панель адаптирована для небольших экранов."
   }
 }

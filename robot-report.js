@@ -345,8 +345,9 @@
     const workspace=document.querySelector('#mainContent');
     if(!workspace)return;
     const styles=getComputedStyle(workspace);
-    for(const token of ['paper','wash','canvas','hairline','ink']){
-      const value=styles.getPropertyValue?.('--'+token).trim();
+    // Read the live style once before any inherited body property changes.
+    const palette=['paper','wash','canvas','hairline','ink'].map(token=>[token,styles.getPropertyValue?.('--'+token).trim()]);
+    for(const [token,value] of palette){
       if(value&&document.body.style.getPropertyValue('--wf-reader-'+token)!==value)document.body.style.setProperty('--wf-reader-'+token,value);
     }
   }

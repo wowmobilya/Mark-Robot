@@ -51,7 +51,49 @@
   html body .wf-cart-header-link {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 8px;border:1px solid var(--border);border-radius:12px;background:var(--paper,var(--card));color:var(--ui-accent);font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation;}
   html body .wf-cart-header-link[hidden] {display:none!important;}
   html body .wf-cart-header-link>span:last-child {min-width:16px;font-variant-numeric:tabular-nums;}
-  @media(hover:hover) {#page-cart button:not(:disabled):hover,.wf-cart-header-link:hover {background:var(--wash,var(--ui-soft));}}
+  /* Showroom uses the same fixed-size track as the bell. The count never
+     changes the title width or moves the neighbouring touch targets. */
+  html[data-mark-app=showroom] body #wfCartHeaderButton {
+    display:none;position:relative;align-self:center;justify-self:center;grid-area:1/var(--wf-cart-track,-4);pointer-events:auto;
+    width:var(--wf-header-button,var(--wf-workspace-control,48px));height:var(--wf-header-button,var(--wf-workspace-control,48px));
+    padding:0;margin:0;box-sizing:border-box;border-radius:var(--wow-control-radius,14px);
+    border:1px solid var(--mk-nav-line,var(--border));background:var(--card);color:var(--mk-nav-ink,var(--ui-accent));
+  }
+  html[data-mark-app=showroom] :is(nav.navbar,.wf-heading-row):has(#wfNotificationsButton[data-wf-access-hidden]) {
+    --wf-cart-controls:2;--wf-cart-track:-3;
+  }
+  html[data-mark-app=showroom] #wfCartHeaderButton .wf-cart-icon {color:inherit;}
+  html[data-mark-app=showroom] #wfCartHeaderButton > span:last-child:not([hidden]) {
+    position:absolute;inset-block-start:1px;inset-inline-end:1px;pointer-events:none;
+    display:grid;place-items:center;direction:ltr;box-sizing:border-box;min-width:16px;height:16px;
+    padding-inline:3px;border-radius:10px;box-shadow:0 0 0 1px var(--card);
+    background:var(--mk-nav-ink,var(--ui-accent));color:var(--card);font-size:10px;font-weight:700;line-height:1;
+  }
+  html[data-mark-app=showroom]:not(.wf-speech-toolbar-active).wf-notifications-enabled:not(.wf-section-mode) body nav.navbar:has(#wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) {
+    grid-template-columns:var(--wf-header-button,48px) minmax(0,1fr) repeat(var(--wf-cart-controls,3),var(--wf-header-button,48px))!important;
+  }
+  html[data-mark-app=showroom]:not(.wf-speech-toolbar-active).wf-notifications-enabled:not(.wf-section-mode) body nav.navbar:has(#wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) #wfNotificationsButton {grid-column:-3!important;}
+  html[data-mark-app=showroom]:not(.wf-speech-toolbar-active).wf-notifications-enabled:not(.wf-section-mode) body nav.navbar:has(#wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) #desktopSidebarToggle {grid-column:-2!important;}
+  html[data-mark-app=showroom]:not(.wf-speech-toolbar-active).wf-notifications-enabled:not(.wf-section-mode) body nav.navbar #wfCartHeaderButton:not([hidden],[data-wf-access-hidden]) {display:inline-flex;}
+  html[data-mark-app=showroom].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-heading-row.wf-notifications-slot:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) {
+    grid-template-columns:var(--wf-workspace-control) minmax(0,1fr) repeat(var(--wf-cart-controls,3),var(--wf-workspace-control))!important;
+  }
+  html[data-mark-app=showroom].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-heading-row.wf-notifications-slot:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) > #wfNotificationsButton {grid-column:-3!important;}
+  html[data-mark-app=showroom].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-heading-row.wf-notifications-slot:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) > .wf-section-menu {grid-column:-2!important;}
+  html[data-mark-app=showroom].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-heading-row.wf-notifications-slot > #wfCartHeaderButton:not([hidden],[data-wf-access-hidden]) {display:inline-flex;align-self:start;}
+  @media(min-width:760px) {
+    html[data-mark-app=showroom].wf-section-mode:not(.wf-speech-toolbar-active) body #mainContent .page:not(#page-dashboard):not(#page-settings) .wf-heading-row.wf-notifications-slot:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])):has(> .wf-ops-actions > :not([hidden])) {
+      grid-template-columns:var(--wf-workspace-control) minmax(0,1fr) minmax(0,42%) repeat(var(--wf-cart-controls,3),var(--wf-workspace-control))!important;
+    }
+  }
+  @media(max-width:380px) {
+    html[data-mark-app=showroom] body #mainContent .page .wf-heading-row:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) {
+      --wf-workspace-control:44px;
+    }
+    html[data-mark-app=showroom] body #mainContent .page .wf-heading-row:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) .wf-centered-heading .wf-ui-icon,
+    html[data-mark-app=showroom] body #mainContent .page .wf-heading-row:has(> #wfCartHeaderButton:not([hidden],[data-wf-access-hidden])) [data-wf-section-title]::before {display:none!important;}
+  }
+  @media(hover:hover) {#page-cart button:not(:disabled):hover,.wf-cart-header-link:hover,html[data-mark-app=showroom] body #wfCartHeaderButton:hover {background:var(--wash,var(--ui-soft));}}
   @media(max-width:900px) {#page-cart .wf-cart-content {grid-template-columns:minmax(0,1fr);}#page-cart .wf-cart-summary {position:static;}}
   @media(max-width:600px) {
     html body nav.navbar .wf-nav-wordmark[data-cart="true"]>bdi,html body nav.navbar .wf-nav-wordmark[data-cart="true"]>.wf-page-position {display:none;}

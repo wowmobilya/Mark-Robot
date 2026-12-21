@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 71,
-  "versionName": "1.0.70",
-  "size": 19112600,
-  "sha256": "a99e2f2ee4a59647a572426abd78154e9c46c842cabb2cec19b39ba59f0aca12",
+  "versionCode": 72,
+  "versionName": "1.0.71",
+  "size": 19133080,
+  "sha256": "6dc8dee4568bb3d0ba1afda4fe2073fbbf8da62429732300580cf43e06957cd5",
   "notes": {
-    "en": "The customer email link takes you straight to choosing a new password. You see a single confirmation after saving, with guidance if the connection drops.",
-    "ar": "يوضّح رابط بريد الزبون كيف تختار كلمة المرور الجديدة. يظهر تأكيد واحد عند نجاح الحفظ، وإرشاد للعودة إلى الحساب إذا انقطع الاتصال.",
-    "tr": "Müşteri e-postasındaki bağlantıda yeni parola adımı daha açık. Kayıt sonrası tek bir onay gösterilir. Bağlantı kesilirse ne yapacağınızı görebilirsiniz.",
-    "fr": "Le lien envoyé au client explique comment choisir son mot de passe. Un seul message confirme la modification ou indique la marche à suivre en cas de coupure.",
-    "ru": "Ссылка в письме клиенту подскажет, как выбрать новый пароль. После сохранения появится одно подтверждение, а при обрыве связи — подсказка."
+    "en": "Switch conversations faster. A late denial for a different chat no longer closes the active one when the server confirms access. You can retry the access check from the inbox.",
+    "ar": "تنقّل أسرع بين المحادثات. إذا تأخّر رد برفض محادثة، تبقى المحادثة الأخرى مفتوحة عند تأكيد الخادم لصلاحيتك. يمكنك إعادة التحقّق من قائمة الدردشات.",
+    "tr": "Sohbetler arasında daha hızlı geçiş yapın. Sunucu erişiminizi doğruladığında başka bir sohbetin geciken ret yanıtı açık sohbeti kapatmaz. Erişimi sohbet listesinden tekrar doğrulayabilirsiniz.",
+    "fr": "Passez plus vite d’une discussion à l’autre. Si le serveur confirme votre accès, un refus tardif pour une autre discussion ne ferme plus celle en cours. Vous pouvez relancer la vérification depuis la liste.",
+    "ru": "Быстрее переключайтесь между чатами. Если сервер подтвердил доступ, запоздалый отказ для другого чата не закроет текущий. Проверку можно повторить из списка чатов."
   }
 }

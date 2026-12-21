@@ -29,6 +29,17 @@
   // company records, permissions, URLs or the installed application identifiers.
   const standalone=root.WFMarkChatApp===true||root.WFBusinessApp==='accounting'||
     root.WFBusinessApp==='showroom'||root.WFAndroidEdition?.management===true;
+
+  // Read only the installed application's device preference before the login view paints.
+  if(root.document?.documentElement?.dataset){
+    const app=root.WFMarkChatApp===true?'chat':root.WFAndroidEdition?.management===true?'management':'';
+    if(app)try{
+      const tone=root.localStorage?.getItem('wf.'+app+'.tone.v1');
+      if(['cad','teal','management','ocean','cobalt','forest'].includes(tone)){
+        root.document.documentElement.dataset[app==='chat'?'wowChatTone':'ownerTone']=tone;
+      }
+    }catch{}
+  }
   const appIcon=root.WFMarkChatApp===true?'/chat/icon-192.png?v=624':
     root.WFBusinessApp==='accounting'?'/accounting/icon-192.png':
     root.WFBusinessApp==='showroom'?'/showroom/icon-192.png':

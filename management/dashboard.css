@@ -262,3 +262,31 @@
   }
 }
 @media screen{@container brief (max-width: 420px){html[data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true]){flex-wrap:wrap;justify-content:flex-end}html[data-owner-view=apps] #mkWork .wf-owner-brand:has(strong[aria-expanded=true]){flex-basis:100%}}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip):not([hidden]){display:flex;flex-wrap:wrap}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip)>button{flex:1 0 max-content;max-inline-size:100%;box-sizing:border-box}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,50% - 4px)),1fr))}}
+
+/* The owner edition keeps its own palette while switching workspaces. */
+@media screen {
+  html:root[data-wow-edition=management] {
+    --wow-primary:var(--mk-fill);--wow-on-primary:#fff;--wow-brand-ink:var(--mk-ink);
+  }
+  html[data-wow-edition=management] .wf-calling-button.wf-calling-accept {--wow-primary:#09746e}
+  html[data-wow-edition=management][data-owner-tone=cad] {--owner-copper:#445e77;--tone-day:#384d60;--tone-night:#ccdae9}
+  html[data-wow-edition=management][data-owner-tone=teal] {--owner-copper:#0b756e;--tone-day:#09655f;--tone-night:#8fe1df}
+  html[data-wow-edition=management][data-owner-tone=ocean] {--owner-copper:#3e7c95;--tone-day:#2b647b;--tone-night:#afe0ee}
+  html[data-wow-edition=management][data-owner-tone=cobalt] {--owner-copper:#285a9d;--tone-day:#244d83;--tone-night:#b4d4ff}
+  html[data-wow-edition=management][data-owner-tone=forest] {--owner-copper:#32634c;--tone-day:#255540;--tone-night:#aae3c0}
+  html[data-wow-edition=management][data-owner-tone]:not([data-owner-tone=management]) {
+    --owner-ink:var(--tone-day);
+    --owner-tint:color-mix(in srgb,var(--owner-copper) 12%,white);
+    --owner-line:color-mix(in srgb,var(--owner-copper) 26%,white);
+    --mk-hover:color-mix(in srgb,var(--owner-copper) 90%,black)!important;
+    --mk-active:color-mix(in srgb,var(--owner-copper) 78%,black)!important;
+  }
+  html[data-wow-edition=management][data-theme=dark][data-owner-tone]:not([data-owner-tone=management]) {
+    --owner-ink:var(--tone-night);
+    --owner-tint:color-mix(in srgb,var(--owner-copper) 34%,#1c2024);
+    --owner-line:color-mix(in srgb,var(--owner-ink) 32%,#1c2024);
+  }
+  html[data-wow-edition=management] #page-settings .mk-palette label:has(input:checked) {
+    background:var(--mk-fill);border-color:var(--mk-fill);color:white;
+  }
+}

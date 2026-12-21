@@ -966,18 +966,22 @@ html[data-theme=dark] #page-chat .wf-chat-receipt[data-read=true] {color:#70ceff
 @media(max-width:719px),(max-width:950px) and (max-height:500px){
   #page-chat .wf-chat-side .wf-call-directory-entry,
   #page-chat .wf-chat .wf-chat-sections {display:none}
-  #page-chat .wf-chat:not([data-native-chat-presented],[data-screen=room]) {--chat-dock-space:calc(68px + env(safe-area-inset-bottom,0px))}
+  #page-chat .wf-chat:not([data-native-chat-presented],[data-screen=room]) {
+    --chat-dock-height:60px;
+    --chat-dock-gap:max(2px,env(safe-area-inset-bottom,0px));
+    --chat-dock-space:calc(var(--chat-dock-height) + var(--chat-dock-gap));
+  }
   #page-chat .wf-chat:not([data-native-chat-presented],[data-screen=room]) .wf-chat-dock {
     position:fixed;
     left:max(14px,env(safe-area-inset-left,0px));
     right:max(14px,env(safe-area-inset-right,0px));
-    inset-block-end:calc(8px + env(safe-area-inset-bottom,0px));
+    inset-block-end:var(--chat-dock-gap);
     z-index:125;
     display:flex;
     align-items:stretch;
     justify-content:space-evenly;
     gap:4px;
-    height:60px;
+    height:var(--chat-dock-height);
     padding:4px;
     box-sizing:border-box;
     background:var(--card);
@@ -1305,4 +1309,24 @@ html[data-wf-chat-app] .wow-tone-status {margin:0;text-align:center;color:var(--
 @media(prefers-reduced-motion:no-preference){
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-tone-dot {transition:transform .14s var(--wow-move,ease-out)}
   html[data-wf-chat-app]:not([data-wf-motion=reduced]) .wow-tone-options label:active .wow-tone-dot {transform:scale(.9)}
+}
+
+/* Keep the dock text and icon legible while the sliding marker travels. */
+@media screen {
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] {
+    --wow-tab-ink:var(--tone-ink,#075f59);
+  }
+  html[data-wf-chat-app][data-theme=dark] #page-chat .wf-chat .wf-chat-dock[data-active] {
+    --wow-tab-ink:var(--tone-night,#8fe1df);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] button[aria-current=page] {
+    background:var(--wow-primary);color:var(--wow-on-primary);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] button[aria-current=page] [data-wow-glyph] {color:inherit}
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock[data-active] button[aria-current=page]:focus-visible {
+    outline:2px solid currentColor;outline-offset:-3px
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button[aria-current=page] {
+    background:var(--wow-primary);color:var(--wow-on-primary);
+  }
 }

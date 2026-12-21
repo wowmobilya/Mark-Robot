@@ -141,11 +141,8 @@
   const dock=document.createElement('nav');
   dock.id='wowHomeDock';
   dock.hidden=true;
-  // Flutter already sizes this WebView inside SafeArea. Some Android WebViews
-  // report the system navigation bar again in env(safe-area-inset-bottom).
-  // Keep the dock, its backdrop and the scroll reserve on the same gap.
+  // The dock and scroll reserve share the CSS gap. Flutter sets data-wow-safe-frame.
   if(app==='accounting'||app==='showroom'){
-    if(/\bAndroidBusiness\/1\b/.test(navigator.userAgent))root.style.setProperty('--wow-dock-gap','10px');
     // WebView text scaling can enlarge glyphs without changing CSS breakpoints.
     // Base the layout on the unwrapped capacity, independent of the current rows.
     if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{

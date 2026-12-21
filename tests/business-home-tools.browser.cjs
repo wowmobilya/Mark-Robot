@@ -54,10 +54,11 @@ for(const [,app,,routes] of apps)test(app+' dock applies Android navigation inse
   const gap=()=>dock.evaluate(el=>Math.round(innerHeight-el.getBoundingClientRect().bottom));
   await home(p,app,routes);
   await p.setViewportSize({width:390,height:778});
+  // Android already reserves system navigation outside the WebView. Keep only the 2 px minimum.
   await inset(48);
   await p.locator('#wowJump').tap();
   await p.waitForFunction(()=>scrollY>100&&document.getElementById('wowJump').dataset.direction==='up');
-  assert.equal(await gap(),10);
+  assert.equal(await gap(),2);
   assert.equal(await dock.evaluate(el=>getComputedStyle(el).direction),'rtl');
   assert.ok(await dock.locator('button:visible').evaluateAll(nodes=>nodes.every(node=>{
     const box=node.getBoundingClientRect();
@@ -75,14 +76,15 @@ for(const [,app,,routes] of apps)test(app+' dock applies Android navigation inse
   await p.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
   await dock.waitFor();
   assert.equal(await p.locator('#accountingDockDraft').inputValue(),'مسودة');
-  assert.equal(await gap(),10);
+  assert.equal(await gap(),2);
   await inset(0);
   await p.setViewportSize({width:778,height:390});
-  assert.equal(await gap(),10);
+  assert.equal(await gap(),2);
   await cdp.send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/137.0 Mobile Safari/537.36'});
   await p.reload();await home(p,app,routes);
   await inset(34);
-  assert.equal(await gap(),44);
+  // In a browser the safe area replaces the minimum gap instead of adding to it.
+  assert.equal(await gap(),34);
   assert.deepEqual(errors,[]);
 });
 
@@ -812,4 +814,26 @@ for(const engine of [chromium,webkit])test(engine.name()+' offline accounting ca
  await p.locator('#wfsaClient').waitFor();
  assert.equal(await p.locator('#wfsaClient').inputValue(),'peer');
  assert.deepEqual(errors,[]);
+});
+
+for(const engine of [chromium,webkit])test(engine.name()+' keeps the sign-in action visible before business preferences load',async t=>{
+  const browser=await engine.launch();
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:620},hasTouch:true,reducedMotion:'reduce'});
+  await page.route('**/*',route=>route.abort());
+  await page.setContent('<!doctype html><html lang="ar" dir="rtl" data-mark-app="showroom"><body><div id="wfAccountLock" data-entry-layout="mobile"><button class="wf-account-login-submit">دخول</button></div></body></html>');
+  // Only styles available in the startup pack, before the home page mounts.
+  for(const file of ['accounts-access.css','chat/brand.css','chat/access.css','modules/business-apps/apps.css']){
+    await page.addStyleTag({path:path.join(base,file)});
+  }
+  for(const [app,colour] of [['showroom','rgb(62, 124, 149)'],['accounting','rgb(68, 94, 119)']]){
+    for(const theme of ['light','dark']){
+      const bg=await page.evaluate(({app,theme})=>{
+        const html=document.documentElement;
+        html.dataset.markApp=app;html.dataset.theme=theme;
+        return getComputedStyle(document.querySelector('.wf-account-login-submit')).backgroundColor;
+      },{app,theme});
+      assert.equal(bg,colour,app+' '+theme+' before tone hydration');
+    }
+  }
 });

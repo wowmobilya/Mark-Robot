@@ -12,7 +12,7 @@ const offlineCopy={
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 function isAdminLaunch(url){
-  const rules={v:/^[1-9]\d{0,7}$/,adminNative:/^[1-9]\d{0,7}$/,adminTheme:/^(?:dark|light|system)$/,adminLang:/^(?:ar|en|fr|tr|ru)$/};
+  const rules={adminAccent:/^(?:logo|blue|teal|green|amber|slate)$/,adminAccentRev:/^[1-9]\d{0,15}$/,v:/^[1-9]\d{0,7}$/,adminNative:/^[1-9]\d{0,7}$/,adminTheme:/^(?:dark|light|system)$/,adminLang:/^(?:ar|en|fr|tr|ru)$/};
   return [...url.searchParams].every(([key,value])=>Object.hasOwn(rules,key)&&rules[key].test(value)&&url.searchParams.getAll(key).length===1);
 }
 self.addEventListener('fetch',event=>{
