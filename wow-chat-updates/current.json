@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 65,
-  "versionName": "1.0.64",
-  "size": 19014240,
-  "sha256": "139bdd284fbac6e837a7af69e3f9dbe97b3ebeeeab6b06338a5b69f607900131",
+  "versionCode": 66,
+  "versionName": "1.0.65",
+  "size": 19018336,
+  "sha256": "3d48407be5f8a4cfec4765fc74325fa0671c2240bf12957ebd1fca33bfe8041a",
   "notes": {
-    "en": "Use the first supported phone language, or open the installed app in the language you chose on the download site. Find overlapping furniture, fabric and machinery fairs with local hours, maps and links to the organisers. Plan visits with Google Maps, optional distance estimates and alerts starting a week before the fair. Effects adapt to frame timing.",
-    "ar": "يفتح التطبيق بأول لغة يدعمها من لغات هاتفك. بعد التثبيت، افتحه بلغة موقع التنزيل من الزر المخصّص. اكتشف معارض الأثاث والأقمشة والماكينات المتزامنة مع التوقيت المحلي والخريطة وروابط المنظّمين. خطّط لزيارتك مع خرائط Google وتقدير اختياري للمسافة وتذكيرات تبدأ قبل المعرض بأسبوع. تتكيّف المؤثرات مع سرعة عرض الإطارات.",
-    "tr": "Telefonunuzda desteklenen ilk dil kullanılır. Kurulumdan sonra indirme sitesindeki düğmeyle uygulamayı seçtiğiniz dilde açın. Aynı tarihteki mobilya, kumaş ve makine fuarlarını yerel saat, harita ve resmî bağlantılarla inceleyin. Google Haritalar, isteğe bağlı mesafe tahmini ve bir hafta önce başlayan hatırlatmalarla ziyaretinizi planlayın. Efektler kare hızına uyum sağlar.",
-    "fr": "La première langue prise en charge du téléphone est utilisée. Après installation, ouvrez l’application dans la langue choisie sur le site. Repérez les salons du meuble, des tissus et des machines qui se chevauchent, avec horaires locaux, carte et liens officiels. Préparez votre visite avec Google Maps, une estimation facultative de la distance et des rappels dès une semaine avant le salon. Effets adaptés au rythme de l’écran.",
-    "ru": "При запуске используется первый поддерживаемый язык телефона. После установки можно открыть приложение на языке сайта загрузки. Сравнивайте даты выставок мебели, тканей и оборудования, местное время, карты и ссылки на организаторов. Планируйте поездку с Google Картами, оценкой расстояния по желанию и напоминаниями за неделю до выставки. Эффекты учитывают частоту кадров."
+    "en": "The Arabic flag is available without a connection. The language picker animates the selection instead of moving the whole panel.",
+    "ar": "يتوفّر عَلَم العربية دون إنترنت. عند فتح قائمة اللغة تتحرّك علامة الاختيار وحدها لتخفيف عبء الرسم.",
+    "tr": "Arapça dil bayrağı çevrimdışıyken de görünür. Dil paneli açılırken yalnızca seçim işareti hareket eder.",
+    "fr": "Le drapeau de la langue arabe reste disponible hors connexion. Seule la coche s’anime à l’ouverture du sélecteur.",
+    "ru": "Флаг арабского языка доступен без сети. При открытии меню анимируется только отметка выбора."
   }
 }

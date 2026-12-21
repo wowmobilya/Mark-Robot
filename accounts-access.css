@@ -690,3 +690,17 @@ dialog.wf-activation-dialog[open]{
 @media(max-height:600px){
   #wfAccountLock[data-entry-layout=mobile]:has(.wow-link-management:not([hidden])):has(.wf-account-login-status:not(:empty)) .wf-login-hero{display:none}
 }
+
+/* Keep the sign-in picker and its full-screen backdrop stable on constrained renderers. */
+html body dialog#wfAccountLanguageDialog.wf-login-language-dialog{
+  transition:none!important;animation:none!important;translate:none!important;opacity:1!important
+}
+html body dialog#wfAccountLanguageDialog.wf-login-language-dialog::backdrop{
+  animation:none!important;transition:none!important;backdrop-filter:none!important
+}
+@keyframes wf-language-selected{from{transform:scale(.77)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-wf-motion="reduced"]):not([data-wf-calm]) #wfAccountLanguageDialog[open] .wf-login-language-option[aria-pressed=true] .wf-login-symbol{
+  animation:wf-language-selected 105ms ease-out
+ }
+}

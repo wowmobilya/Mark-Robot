@@ -191,7 +191,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
       throw Error('Review changed offline dependency '+url);
     files.add(url);
   }
-  if(chat)for(const url of ['assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
+  if(chat)for(const url of ['assets/country-flags/sy.svg','assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
     'assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
     'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',
     'chat/icon-512.png?v=624','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
