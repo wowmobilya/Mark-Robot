@@ -279,6 +279,8 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     identity.revision++;
   },true);
   await page.locator('.wf-app-restricted[open]').waitFor();
+  // An explicit removal is not a connectivity warning.
+  assert.match(await page.locator('.wf-app-restricted[open] p').first().innerText(),lang==='ar'?/الوصول إلى هذا التطبيق متوقف/:/Access to this app is disabled/);
   assert.equal(await dialog.count(),0);
   assert.equal(await page.locator('.wf-owner-actions button:visible,[data-manage]:visible').count(),0);
 });

@@ -3,7 +3,7 @@ importScripts('./modules/platform/push/wow-push-sw.js?v=691');
 const CACHE_NAME = 'wow-furniture-v798-cloud';
 const urlsToCache = [
   './accounts-access.css?v=789', './accounts-access.css?v=788',
-  './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
+  './accounts-access.js?v=798', './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
   './chat/brand.css?v=788',
   './subscription-workspace.css?v=788',
   './modules/platform/cloud/wow-cloud-client.js?v=789', './modules/platform/cloud/wow-cloud-client.js?v=788',

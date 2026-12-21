@@ -411,7 +411,9 @@
     const names={...(management?{management:root.WFAndroidEdition.name()}:{}),mark:root.WOWChatBrand?.standalone?(locale()==='ar'?'واو روبوت':'WOW Robot'):(locale()==='ar'?'مارك روبوت':'Mark Robot'),chat:'WOW CHAT',
       showroom:root.WFBusinessRoutes?.name('showroom')||'WOW Sales',accounting:root.WFBusinessRoutes?.name('accounting')||'WOW Accounting'};
     const title=make('h2','',names[paused]||paused);title.id='wf-app-restricted-title';
-    appGate.replaceChildren(title,make('p','',text('appPaused')));
+    const reconnecting=management&&state.currentAccount?.role==='owner'&&state.currentAccount?.status==='active'&&
+      state.allowedApps?.includes?.('management')&&(needsVerification||root.navigator?.onLine===false);
+    appGate.replaceChildren(title,make('p','',text(reconnecting?'businessNetwork':'appPaused')));
     for(const [key,name] of Object.entries(names)){
       // A paused submodule can still offer a return to this app's own authorized home.
       if(management||businessEntry&&key!==surface)continue;
@@ -1006,7 +1008,13 @@
     buildLock();setLocked(true);entryLayout?.layout();
     if(arriving&&sharedEntry)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
     retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
-    if(error){loginForm.hidden=true;feedback(error?.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage','error');pose('error');}
+    if(error){
+      loginForm.hidden=true;
+      const problem=error.code==='MANAGEMENT_BOOTSTRAP_UNAVAILABLE'
+        ?(root.navigator?.onLine===false?'chatOffline':'businessNetwork')
+        :error.code==='CLOUD_UNCONFIGURED'?'cloudUnavailable':remoteMode?'network':'storage';
+      feedback(problem,'error');pose('error');
+    }
     else{
       loginForm.hidden=false;updatePairButton();customerAuthSurface?.updateLanguage?.(locale());
       const notice=service?.pairingNotice?.();
@@ -1429,6 +1437,17 @@
   }
   try{
     if(!policy||!dataPolicy)throw new Error('IDENTITY_MODULES');
+    // A cached Management document can arrive without its cloud bootstrap.
+    // Keep it at the sign-in boundary, never initialize a local company here.
+    if(management&&(!remoteMode||!root.WFCloudClient?.getClient?.()?.isConfigured?.())){
+      const reconnect=()=>{
+        if(reloading||root.navigator?.onLine===false)return;
+        reloading=true;
+        root.location.reload();
+      };
+      root.addEventListener('online',reconnect);
+      throw Object.assign(new Error('MANAGEMENT_BOOTSTRAP_UNAVAILABLE'),{code:'MANAGEMENT_BOOTSTRAP_UNAVAILABLE'});
+    }
     if(remoteMode){
       // This entry is a separate cloud identity, including when a browser clones
       // sessionStorage from an owner tab. It must not carry the local owner back.
