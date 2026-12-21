@@ -31,25 +31,37 @@
   if(typeof document.addEventListener!=='function'||typeof window.matchMedia!=='function'||
     (!document.getElementById('bottomNav')&&!document.getElementById('wfContextNav')))return;
   const root=document.documentElement,view=window.visualViewport;
-  // Keep the generic .open class out of document-wide :has() selectors.
-  // Only a legacy modal can cover a dock. Native dialogs stay CSS-driven.
+  // Global :has(...:not([hidden])) forced WebKit to revisit the entire
+  // document on every unrelated card, button or panel visibility change.
+  // Reconcile the actual layers once per mutation batch, before paint.
   const layers='.modal-ov,.deliver-modal-ov,.delete-modal-ov,.wf-restore-ov,#wfUnifiedShareOverlay';
+  const surfaces='dialog,#wfHomeDock,#wfAppUpdate';
+  const watched=layers+','+surfaces;
+  const modalSelector=window.CSS?.supports?.('selector(:modal)')?'dialog:modal':'dialog[open]';
   const shown=':is('+layers+').open:not([hidden]):not([aria-hidden=true])';
   function syncLayers(){
     root.toggleAttribute('data-wf-dock-layer',!!document.querySelector(shown));
+    let home=false,modal=false;
+    for(const surface of document.querySelectorAll('body :is(dialog[open],#wfHomeDock[open],#wfAppUpdate)')){
+      if(surface.hidden||surface.getAttribute('aria-hidden')==='true')continue;
+      home=true;
+      if(surface.id!=='wfSettingsDialog'&&surface.matches(modalSelector)){modal=true;break;}
+    }
+    root.toggleAttribute('data-wf-home-covered',home);
+    root.toggleAttribute('data-wf-dock-modal',modal);
   }
-  const touchesLayer=node=>node.nodeType===1&&(node.matches(layers)||node.querySelector(layers));
+  const touchesLayer=node=>node.nodeType===1&&(node.matches(watched)||node.querySelector(watched));
   new MutationObserver(records=>{
     for(const record of records){
       if(record.type==='attributes'
-         ?record.target.matches(layers)
+         ?record.target.matches(record.attributeName==='class'?layers:watched)
          :Array.prototype.some.call(record.addedNodes,touchesLayer)||
           Array.prototype.some.call(record.removedNodes,touchesLayer)){
         syncLayers();
         return;
       }
     }
-  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden']});
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','open']});
   syncLayers();
   const compact=window.matchMedia('(max-width:1024px)');
   const touch=()=>window.navigator.maxTouchPoints>0||window.matchMedia('(pointer:coarse)').matches;

@@ -1,6 +1,58 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-mark-app="showroom"><head>
 <meta charset="utf-8">
+<script id="wf-device-locale">
+(()=>{
+  // Re-run after document.write. Never store a device fallback as a user choice.
+  const supported=['ar','en','tr','fr','ru'], valid=value=>supported.includes(value);
+  const html=document.documentElement;
+  const device=()=>[...(navigator.languages||[]),navigator.language]
+    .map(v=>String(v||'').toLowerCase().split(/[-_]/)[0]).find(valid)||'ar';
+  let current;
+  const remember=value=>{
+    if(!valid(value))return false;
+    current=value;
+    try{localStorage.setItem('wf_lang',value);}catch{}
+    return true;
+  };
+  const display=value=>{
+    html.lang=value;
+    html.dir=value==='ar'?'rtl':'ltr';
+  };
+  function receive(value){
+    if(!valid(value))return false;
+    delete window.__wowPortalLanguage;
+    if(typeof window.__wowPortalRequest==='string')window.__wowConsumedPortalRequest=window.__wowPortalRequest;
+    delete window.__wowPortalRequest;
+    const changed=value!==html.lang;
+    remember(value);
+    if(changed){
+      display(value);
+      if(window.WFStartupCover)window.WFStartupCover.lang=value;
+      window.dispatchEvent(new CustomEvent('wf-portal-language',{detail:value}));
+    }
+    return true;
+  }
+  let hint=window.__wowPortalLanguage;
+  delete window.__wowPortalLanguage;
+  const langQuery=/^\?lang=(ar|tr|fr|en|ru)$/.exec(location.search);
+  if(langQuery&&!location.hash&&/^\/(chat|accounting|showroom)\/?$/.test(location.pathname)){
+    hint=langQuery[1];
+    try{history.replaceState(history.state,'',location.pathname);}catch{}
+  }
+  if(valid(hint)&&typeof window.__wowPortalRequest==='string'){
+    window.__wowConsumedPortalRequest=window.__wowPortalRequest;
+  }
+  delete window.__wowPortalRequest;
+  if(!remember(hint)){
+    try{current=localStorage.getItem('wf_lang');}catch{}
+    if(!valid(current))current=window.WFDeviceLocale?.current?.()||device();
+  }
+  display(current);
+  window.WFDeviceLocale=Object.freeze({current:()=>current,receive,remember,device});
+})();
+</script>
+
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +72,7 @@ window.wowBusinessEntryRequest=(()=>{
 <link rel="manifest" href="/showroom/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/showroom/icon-180.png?v=626">
 <link rel="icon" href="/showroom/icon-192.png?v=626">
-<script src="/modules/business-apps/launch.js?v=660" defer></script>
+<script src="/modules/business-apps/launch.js?v=786" defer></script>
 <style>
 html{--brand:#3e7c95;background:#f5f6f8;color:#172b35}
 @font-face{font-family:Alexandria;src:url(/chat/fonts/alexandria.woff2) format('woff2');font-display:swap}
@@ -41,8 +93,7 @@ i:nth-child(2){color:#e85d55;--d:155ms}i:nth-child(3){color:#e6ac20;--d:310ms}i:
   const retry=document.getElementById('retry');
   function recover(){
     if(!window.wowBusinessEntryRequest||!retry.isConnected||!retry.hidden)return;
-    let lang='ar';
-    try{lang=localStorage.getItem('wf_lang')||lang}catch{}
+    let lang=window.WFDeviceLocale.current();
     const labels={ar:['تعذّر بدء التطبيق. تحقّق من الاتصال وحاول مجددًا.','إعادة المحاولة'],en:['Unable to start. Check your connection.','Retry'],tr:['Uygulama açılamadı. Bağlantınızı kontrol edin.','Tekrar dene'],fr:['Démarrage impossible. Vérifiez votre connexion.','Réessayer'],ru:['Не удалось запустить приложение. Проверьте подключение.','Повторить']};
     if(!Object.prototype.hasOwnProperty.call(labels,lang))lang='ar';
     document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';

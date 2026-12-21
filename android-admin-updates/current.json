@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 22,
-  "versionName": "1.0.21",
-  "sha256": "d7ca68e57f9373d216bddf52d28af67aa2a97920fa62efe84f2852ea5909225d",
-  "size": 979690,
+  "versionCode": 23,
+  "versionName": "1.0.22",
+  "sha256": "f71cf7ed5c1adf1befa69241252a01335d5ba613478ef82afab627db93808274",
+  "size": 983786,
   "releaseNotes": {
-    "ar": "تظهر حالة التحديث عند العودة من لوحة الإدارة أو إعدادات الهاتف. تعرض النافذة الجديدة حجم التنزيل وتقدّمه، ويمكنك إعادة المحاولة عند الانقطاع أو تثبيت الملف بعد التحقق منه.",
-    "en": "Check update status when returning from the dashboard or phone settings. The new dialog shows download size and progress. Retry an interrupted download or install the verified file.",
-    "tr": "Yönetim panelinden veya telefon ayarlarından döndüğünüzde güncelleme durumunu görebilirsiniz. Yeni pencere indirme boyutunu ve ilerlemeyi gösterir. İndirme kesilirse yeniden deneyebilir veya doğrulanan dosyayı yükleyebilirsiniz.",
-    "fr": "Retrouvez l’état de la mise à jour au retour du tableau de bord ou des réglages du téléphone. La nouvelle fenêtre indique la taille et la progression du téléchargement. Réessayez en cas d’interruption ou installez le fichier vérifié.",
-    "ru": "После возврата из панели управления или настроек телефона виден статус обновления. В новом окне показаны размер файла и ход загрузки. После сбоя можно повторить загрузку или установить проверенный файл."
+    "ar": "تختار لوحة الإدارة أول لغة مدعومة من لغات هاتفك وتحافظ على اختيارك اليدوي. يطلب التطبيق سلاسة أعلى مؤقتًا أثناء التفاعل على شاشات أندرويد 15 الداعمة.",
+    "en": "The dashboard now checks supported phone languages in order and keeps your manual language choice. Brief high refresh hints during interaction on compatible Android 15+ displays.",
+    "tr": "Yönetim paneli telefonunuzdaki ilk desteklenen dili kullanır ve elle seçtiğiniz dili korur. Uyumlu Android 15 ve üzeri ekranlarda dokunurken geçici olarak yüksek yenileme hızı istenir.",
+    "fr": "Le tableau de bord suit la première langue compatible du téléphone et conserve votre choix manuel. Sur les écrans compatibles Android 15 et plus, les interactions demandent brièvement une fréquence élevée.",
+    "ru": "Панель выбирает первый поддерживаемый язык телефона и сохраняет ваш ручной выбор. На совместимых экранах Android 15 и выше при касании временно запрашивается повышенная частота."
   }
 }

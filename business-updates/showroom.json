@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.73",
-  "versionCode": 74,
-  "sha256": "f4a445d8bde56f7832d1c24b9e3dd7f99b8837cbfd2ab87f29b2eeccbd40b571",
-  "size": 98104341,
-  "url": "/business-updates/releases/mark-showroom-74.apk",
+  "versionName": "1.0.74",
+  "versionCode": 75,
+  "sha256": "d1a19440fb0fc35275ba270399322c3c5f462e3b2eb569a76fd426fecd5d4f97",
+  "size": 98120277,
+  "url": "/business-updates/releases/mark-showroom-75.apk",
   "channel": "test",
   "notes": {
-    "en": "Update from the sign-in screen. After leaving the app, return to the verified file without downloading it again. Buyer cards load faster.",
-    "ar": "حدّث من شاشة الدخول. عند العودة يمكنك تثبيت الملف السليم دون تنزيله مجددًا. بطاقات المشترين تفتح أسرع.",
-    "tr": "Giriş ekranından güncelleyin. Döndüğünüzde doğrulanan dosyayı tekrar indirmeden kurun. Alıcı kartları daha hızlı açılır.",
-    "fr": "Lancez la mise à jour avant connexion. À votre retour, installez le fichier vérifié sans le télécharger à nouveau. Les fiches clients s’ouvrent plus vite.",
-    "ru": "Обновляйте с экрана входа. При возврате установите проверенный файл без повторной загрузки. Карточки покупателей открываются быстрее."
+    "en": "Use the first supported phone language, or open the installed app in the language you chose on the download site. Find overlapping furniture, fabric and machinery fairs with local hours, maps and links to the organisers. Plan visits with Google Maps, optional distance estimates and alerts starting a week before the fair. Effects adapt to frame timing.",
+    "ar": "يفتح التطبيق بأول لغة يدعمها من لغات هاتفك. بعد التثبيت، افتحه بلغة موقع التنزيل من الزر المخصّص. اكتشف معارض الأثاث والأقمشة والماكينات المتزامنة مع التوقيت المحلي والخريطة وروابط المنظّمين. خطّط لزيارتك مع خرائط Google وتقدير اختياري للمسافة وتذكيرات تبدأ قبل المعرض بأسبوع. تتكيّف المؤثرات مع سرعة عرض الإطارات.",
+    "tr": "Telefonunuzda desteklenen ilk dil kullanılır. Kurulumdan sonra indirme sitesindeki düğmeyle uygulamayı seçtiğiniz dilde açın. Aynı tarihteki mobilya, kumaş ve makine fuarlarını yerel saat, harita ve resmî bağlantılarla inceleyin. Google Haritalar, isteğe bağlı mesafe tahmini ve bir hafta önce başlayan hatırlatmalarla ziyaretinizi planlayın. Efektler kare hızına uyum sağlar.",
+    "fr": "La première langue prise en charge du téléphone est utilisée. Après installation, ouvrez l’application dans la langue choisie sur le site. Repérez les salons du meuble, des tissus et des machines qui se chevauchent, avec horaires locaux, carte et liens officiels. Préparez votre visite avec Google Maps, une estimation facultative de la distance et des rappels dès une semaine avant le salon. Effets adaptés au rythme de l’écran.",
+    "ru": "При запуске используется первый поддерживаемый язык телефона. После установки можно открыть приложение на языке сайта загрузки. Сравнивайте даты выставок мебели, тканей и оборудования, местное время, карты и ссылки на организаторов. Планируйте поездку с Google Картами, оценкой расстояния по желанию и напоминаниями за неделю до выставки. Эффекты учитывают частоту кадров."
   }
 }

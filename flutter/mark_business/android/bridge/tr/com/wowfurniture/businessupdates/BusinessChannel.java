@@ -20,7 +20,9 @@ public final class BusinessChannel {
     private long downloadUntil;
 
     @SuppressWarnings("deprecation")
-    public BusinessChannel(Activity activity, FlutterEngine engine) {
+    private final WowPortalLanguage portal;
+    public BusinessChannel(Activity activity, FlutterEngine engine, WowPortalLanguage portal) {
+        this.portal = portal;
         channel = new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), "mark/business");
         ownerLogin = new BusinessOwnerLogin(activity);
         documents = new DocumentShare(activity, ownerLogin);
@@ -39,9 +41,13 @@ public final class BusinessChannel {
                 shown -> { if (!closed) channel.invokeMethod("updateVisible", shown); });
         channel.setMethodCallHandler((call, result) -> {
             switch (call.method) {
+                case "portalReady":
+                    if (!closed) portal.ready();
+                    result.success(null);
+                    break;
                 case "bindOwnerLogin":
                     result.success(call.arguments instanceof Integer && ownerLogin.bind(
-                            engine.getPlatformViewsControllerDelegator().getPlatformViewById((int) call.arguments)));
+                            engine.getPlatformViewsControllerDelegator().getPlatformViewById((int) call.arguments), portal));
                     break;
                 case "documentShareScope":
                     if (closed || downloading) result.success(false);
@@ -92,7 +98,11 @@ public final class BusinessChannel {
                     result.success(info.versionCode);
                     break;
                 case "readAppearance":
-                    result.success(activity.getSharedPreferences("mark.appearance", 0).getAll());
+                    Map<String, Object> saved = new java.util.HashMap<>(
+                            activity.getSharedPreferences("mark.appearance", 0).getAll());
+                    String pendingLanguage = portal.pendingLanguage();
+                    if (pendingLanguage != null) saved.put("language", pendingLanguage);
+                    result.success(saved);
                     break;
                 case "appearance":
                     if (!(call.arguments instanceof Map)) { result.success(false); break; }
@@ -138,6 +148,8 @@ public final class BusinessChannel {
         }, "wow-business-export").start();
     }
 
+    public void onInteraction() { ownerLogin.onInteraction(); }
+    public void onPermissionResult(int code) { ownerLogin.onNotificationPermission(code); }
     public void teamApproved() { ownerLogin.teamApproved(); }
     public void focused() { ownerLogin.focused(); }
     public void resume() { ownerLogin.resume(); updates.resume(); }
@@ -145,6 +157,7 @@ public final class BusinessChannel {
     public void close() {
         closed = true;
         documents.invalidate();
+        portal.attach(null);
         ownerLogin.close();
         channel.setMethodCallHandler(null);
         updates.close();

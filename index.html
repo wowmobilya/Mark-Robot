@@ -97,13 +97,63 @@ html[data-wf-chat-app] #wfStartupCover strong{font:800 clamp(20px,6vw,22px)/1.4 
 html[data-mark-app] #wfStartupRetry{background:var(--mk-fill,#3e7c95)}
 @media print{#wfStartupCover{display:none!important}}
 </style>
+<script id="wf-device-locale">
+(()=>{
+  // Re-run after document.write. Never store a device fallback as a user choice.
+  const supported=['ar','en','tr','fr','ru'], valid=value=>supported.includes(value);
+  const html=document.documentElement;
+  const device=()=>[...(navigator.languages||[]),navigator.language]
+    .map(v=>String(v||'').toLowerCase().split(/[-_]/)[0]).find(valid)||'ar';
+  let current;
+  const remember=value=>{
+    if(!valid(value))return false;
+    current=value;
+    try{localStorage.setItem('wf_lang',value);}catch{}
+    return true;
+  };
+  const display=value=>{
+    html.lang=value;
+    html.dir=value==='ar'?'rtl':'ltr';
+  };
+  function receive(value){
+    if(!valid(value))return false;
+    delete window.__wowPortalLanguage;
+    if(typeof window.__wowPortalRequest==='string')window.__wowConsumedPortalRequest=window.__wowPortalRequest;
+    delete window.__wowPortalRequest;
+    const changed=value!==html.lang;
+    remember(value);
+    if(changed){
+      display(value);
+      if(window.WFStartupCover)window.WFStartupCover.lang=value;
+      window.dispatchEvent(new CustomEvent('wf-portal-language',{detail:value}));
+    }
+    return true;
+  }
+  let hint=window.__wowPortalLanguage;
+  delete window.__wowPortalLanguage;
+  const langQuery=/^\?lang=(ar|tr|fr|en|ru)$/.exec(location.search);
+  if(langQuery&&!location.hash&&/^\/(chat|accounting|showroom)\/?$/.test(location.pathname)){
+    hint=langQuery[1];
+    try{history.replaceState(history.state,'',location.pathname);}catch{}
+  }
+  if(valid(hint)&&typeof window.__wowPortalRequest==='string'){
+    window.__wowConsumedPortalRequest=window.__wowPortalRequest;
+  }
+  delete window.__wowPortalRequest;
+  if(!remember(hint)){
+    try{current=localStorage.getItem('wf_lang');}catch{}
+    if(!valid(current))current=window.WFDeviceLocale?.current?.()||device();
+  }
+  display(current);
+  window.WFDeviceLocale=Object.freeze({current:()=>current,receive,remember,device});
+})();
+</script>
 <script id="wf-startup-cover-bootstrap">
 (() => {
   const root=document.documentElement;
   let mode='opening';
-  let lang='ar';
+  const lang=window.WFDeviceLocale.current();
   try{
-    lang=localStorage.getItem('wf_lang')||lang;
     if(localStorage.getItem('wf_motion_preference')==='reduced')root.dataset.wfMotion='reduced';
     const guard=JSON.parse(sessionStorage.getItem('wf_app_update_reload_v1')||'null');
     const age=Date.now()-guard?.at;
@@ -167,7 +217,7 @@ html[data-wf-chat-app] #mainContent{margin:0!important;padding:0!important}
 html[data-wf-chat-app] #page-chat{margin:0!important}
 html[data-wf-chat-app] #wf-mark-chat-access{max-width:32rem;margin:10dvh auto;padding:1.4rem;font:inherit;color:var(--text);text-align:center}</style>
 
-<script src="chat/brand.js?v=764"></script>
+<script src="chat/brand.js?v=786"></script>
 <script src="./modules/customer-auth/workspace.js?v=760"></script>
 <link rel="stylesheet" href="mark-night.css?v=453"><link rel="stylesheet" href="./modules/customer-auth/styles.css?v=1">
 <!-- WOW V22: read-only statement model and scoped UI; no database migration. -->
@@ -6635,7 +6685,7 @@ button,.btn,.icon-btn,.nav-item,.tab-btn,.tg-opt,.pay-method-card{touch-action:m
 <script src="owner-invite.js?v=771" defer></script>
 <script src="company-join.js?v=771" defer></script>
 <script src="subscription-entry.js?v=760" defer></script>
-<script src="accounts-access.js?v=785" defer></script>
+<script src="accounts-access.js?v=786" defer></script>
 <script src="cart-page.js?v=760" defer></script>
 <script src="mark-section-icons.js?v=751" defer></script>
 <script src="modules/finance/piecework-scan.js?v=768" defer></script>
@@ -6656,12 +6706,12 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 #page-cad>.wf-cad-route-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);margin:0!important;padding:0!important;white-space:nowrap}
 #page-cad.active .wf-ops-body{padding:0}
 </style><template id="cad-runtime-scripts"><link rel="stylesheet" href="cad-workspace.css?v=614"><link rel="stylesheet" href="cad-photo-ui.css?v=441"><link rel="stylesheet" href="cad-vector-ui.css?v=326"><script src="cad-core.js?v=610" defer></script><script src="cad-recipe-core.js?v=271" defer></script><script src="cad-copy.js?v=591" defer></script><script src="cad-workspace.js?v=763" defer></script><script src="cad-cloud.js?v=272" defer></script></template><script src="cad-entry.js?v=709" defer></script><script src="mark-designer-entry.js?v=709" defer></script><script src="modules/cad/smart-studio-entry.js?v=709" defer></script>
-<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=785" defer></script>
+<script src="vendor/motion-15.0.2/dom-mini.js" defer></script><script src="ui-navigation-motion.js?v=786" defer></script>
 <script src="modules/business-apps/routes.js?v=785" defer></script>
 <script src="ui-navigation.js?v=783" defer></script>
-<script src="bottomnav-fit.js?v=740" defer></script>
+<script src="bottomnav-fit.js?v=786" defer></script>
 <script src="context-nav.js?v=783" defer></script>
-<link rel="stylesheet" href="bottomnav-fit.css?v=656">
+<link rel="stylesheet" href="bottomnav-fit.css?v=786">
      <script src="ui-logo.js?v=4" defer></script>
 <script src="ui-settings.js?v=2" defer></script>
 <script src="label-translation-core.js?v=269" defer></script>
@@ -6675,7 +6725,7 @@ body:has(#page-cad.active) #mainContent{margin:0!important;padding:0!important;m
 <link rel="stylesheet" href="app-permissions.css?v=703">
 <link rel="stylesheet" href="location-share.css?v=391">
 <script src="device-dialog.js?v=268" defer></script>
-<script src="install-guide.js?v=785" defer></script>
+<script src="install-guide.js?v=786" defer></script>
 <script src="app-permissions.js?v=723" defer></script>
 <script src="modules/platform/permission-welcome.js?v=703" defer></script>
 <link rel="stylesheet" href="wow-language.css?v=722">
@@ -6712,7 +6762,7 @@ if(window.WFAndroidEdition?.management){
 <script src="management/status-settings.js?v=785" defer></script>
 <link rel="stylesheet" href="modules/communications/customer-automation.css?v=738">
 <script src="modules/communications/customer-automation.js?v=738" defer></script>
-<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=777"><script src="modules/business-apps/furniture-fairs.js?v=775" defer></script><script src="modules/business-apps/robot.js?v=774" defer></script><script src="modules/business-apps/robot-catalog.js?v=774" defer></script><script src="subscription-workspace.js?v=785" defer></script>
+<link rel="stylesheet" href="modules/business-apps/robot.css?v=775"><link rel="stylesheet" href="modules/business-apps/furniture-fairs.css?v=786"><script src="modules/business-apps/furniture-fairs.js?v=786" defer></script><script src="modules/business-apps/robot.js?v=774" defer></script><script src="modules/business-apps/robot-catalog.js?v=774" defer></script><script src="subscription-workspace.js?v=785" defer></script>
 <script src="modules/platform/cloud/wow-cloud-settings.js?v=760" defer></script>
 <script src="support-settings.js?v=760" defer></script>
 <link rel="stylesheet" href="modules/platform/cloud/wow-cloud-settings.css?v=1">
@@ -6907,9 +6957,9 @@ if(window.WFAndroidEdition?.management){
 <script src="barcode-workspace.js?v=1" defer></script>
 <script src="touch-keyboard.js?v=754" defer></script>
 <script src="developer-profile.js?v=764" defer></script>
-<script src="app-updates.js?v=785" defer data-release="785"></script>
+<script src="app-updates.js?v=786" defer data-release="786"></script>
 <link rel="stylesheet" href="release-notes.css?v=521">
-<script src="release-notes-browser.js?v=785" defer data-surface="main" data-release="785"></script>
+<script src="release-notes-browser.js?v=786" defer data-surface="main" data-release="786"></script>
 <link rel="stylesheet" href="currency-calculator.css?v=656">
 <link rel="stylesheet" href="business-ui.css?v=1">
 <link rel="stylesheet" href="smart-select.css?v=774">
@@ -6975,7 +7025,7 @@ if(window.WFAndroidEdition?.management){
 <link rel="stylesheet" href="review-center.css?v=1">
 <link rel="stylesheet" href="global-search.css?v=495">
 <link rel="stylesheet" href="modules/business-apps/apps.css?v=768">
-<link rel="stylesheet" href="modules/business-apps/navigation.css?v=783">
+<link rel="stylesheet" href="modules/business-apps/navigation.css?v=786">
 <link rel="stylesheet" href="modules/business-apps/sections.css?v=784">
 <link rel="stylesheet" href="modules/business-apps/home-workspace.css?v=784">
 <script src="modules/business-apps/ledger.js?v=771" defer></script>
@@ -11679,7 +11729,7 @@ const WF_DEFAULT_PRINT_OPTS=Object.freeze({
 });
 const S={
   companies:[],products:[],invoices:[],payments:[],
-  lang:'ar',theme:'light',
+  lang:window.WFDeviceLocale.current(),theme:'light',
   clientType:'external',invType:'external',
   invTier:'A',invPayMethod:'cash',
   prType:'coffee_table',prActiveTier:'A',
@@ -14033,6 +14083,13 @@ function applyTr(renderPage = true){
 
 
 
+window.addEventListener('wf-portal-language',({detail})=>{
+  if(S.lang===detail)return;
+  S.lang=detail;
+  if(document.documentElement.dataset.wfAccountState==='checking'||document.getElementById('wfAccountLock')?.hidden===false)return;
+  // Translate in place. The active editor, call and draft must stay mounted.
+  applyTr(false);updateQblTexts();
+});
 function setLang(l){
   if(!['ar','tr','en','fr','ru'].includes(l))return;
   S.lang=l;
@@ -14041,7 +14098,7 @@ function setLang(l){
   document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
   const btn=document.querySelector(`.lang-btn[onclick="setLang('${l}')"]`);
   if(btn)btn.classList.add('active');
-  try{localStorage.setItem('wf_lang',l);}catch(_){}
+  window.WFDeviceLocale.remember(l);
   try{if(typeof wfDriveMarkDirty==='function')wfDriveMarkDirty('language');}catch(_){}
   applyTr();
 
@@ -22201,7 +22258,7 @@ async function init(){
   // load data
   Object.assign(S,{companies,products,invoices,payments});
   // apply lang
-  let savedLang='ar';try{savedLang=localStorage.getItem('wf_lang')||'ar';}catch(_){}
+  const savedLang=window.WFDeviceLocale?.current()||document.documentElement?.lang||'ar';
   S.lang=savedLang;
   document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
   const activeLangBtn=document.querySelector(`.lang-btn[onclick="setLang('${savedLang}')"]`);

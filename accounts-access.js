@@ -147,7 +147,7 @@
       button.append(languageFlag(lang),name,symbol('check'));list.append(button);choices.set(lang,button);
       button.addEventListener('click',()=>{
         doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
-        try{root.localStorage.setItem('wf_lang',lang);}catch(_){}
+        try{if(!root.WFDeviceLocale?.remember(lang))root.localStorage.setItem('wf_lang',lang);}catch(_){}
         translateLock();dialog.close();
       });
     }
@@ -725,7 +725,7 @@
   function buildLock(){
     if(lockSurface)return;
     try{
-      const saved=root.localStorage.getItem('wf_lang');
+      const saved=root.WFDeviceLocale?.current()||root.localStorage.getItem('wf_lang');
       if(locales.includes(saved)){doc.documentElement.lang=saved;doc.documentElement.dir=saved==='ar'?'rtl':'ltr';}
     }catch(_){}
     lockSurface=make('section');lockSurface.id='wfAccountLock';lockSurface.hidden=true;

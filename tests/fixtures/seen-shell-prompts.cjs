@@ -9,6 +9,7 @@ const release = shell.match(/data-surface="main" data-release="(\d+)"/)[1];
 // Keep every application dialog, route and account check enabled.
 module.exports = function markShellPromptsSeen(target) {
   return target.addInitScript(key => {
+    if(window.top!==window)return;
     localStorage.setItem('wf_drive_setup_seen_v21', '1');
     localStorage.setItem(key, '1');
   }, seenKey('main', release));

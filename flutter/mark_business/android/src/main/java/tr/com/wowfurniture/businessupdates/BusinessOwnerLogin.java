@@ -25,6 +25,7 @@ public final class BusinessOwnerLogin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Activity activity;
+    private final WowFairReminders.Bridge fairReminders;
     private final BusinessLoginPolicy policy;
     private WebView bound;
     private boolean resumed, pendingTeam;
@@ -35,10 +36,12 @@ public final class BusinessOwnerLogin {
 
     public BusinessOwnerLogin(Activity activity) {
         this.activity = activity;
+        fairReminders = new WowFairReminders.Bridge(activity, this::trusted, this::visible);
         policy = new BusinessLoginPolicy(activity.getPackageName());
     }
 
-    public boolean bind(View platformView) {
+    public boolean bind(View platformView, WowPortalLanguage portal) {
+        portal.attach(null);
         unbind();
         if (!policy.supported() || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             return false;
@@ -56,6 +59,7 @@ public final class BusinessOwnerLogin {
             }
         }
         if (target == null) return false;
+        portal.attach(target);
         WebViewCompat.addWebMessageListener(target, NAME, Collections.singleton(BusinessLoginPolicy.ORIGIN),
                 (view, message, origin, mainFrame, proxy) -> {
                     if (!BusinessLoginPolicy.trustedFrame(mainFrame, origin.toString()) || !trusted(view)
@@ -86,6 +90,8 @@ public final class BusinessOwnerLogin {
                     main.postDelayed(expirePhone, FOCUS_GRACE_MS);
                     if (visible(view)) startPhone();
                 });
+        WebViewCompat.addWebMessageListener(target, WowFairReminders.PORT,
+                Collections.singleton(BusinessLoginPolicy.ORIGIN), fairReminders);
         bound = target;
         return true;
     }
@@ -202,6 +208,8 @@ public final class BusinessOwnerLogin {
         request.run();
     }
 
+    public boolean onNotificationPermission(int code) { return fairReminders.permissionResult(code); }
+
     public void teamApproved() {
         pendingTeam = true;
         focused();
@@ -217,14 +225,18 @@ public final class BusinessOwnerLogin {
     }
 
     public void resume() { resumed = true; focused(); }
-    public void pause() { resumed = false; cancelRequest(); }
+    private final WowFrameHint frames = new WowFrameHint();
+    public void onInteraction() { if (resumed) frames.onInteraction(bound); }
+    public void pause() { frames.reset(); resumed = false; cancelRequest(); }
 
     private void unbind() {
+        frames.reset();
         cancelRequest();
         if (bound == null) return;
         try {
             WebViewCompat.removeWebMessageListener(bound, NAME);
             WebViewCompat.removeWebMessageListener(bound, PHONE_NAME);
+            WebViewCompat.removeWebMessageListener(bound, WowFairReminders.PORT);
         } catch (RuntimeException detached) {
             // Disposed Flutter platform view.
         }

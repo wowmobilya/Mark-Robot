@@ -1,0 +1,95 @@
+{
+  "revision": 20261221,
+  "events": [
+    {
+      "id": "iiff",
+      "from": "01-19",
+      "until": "01-23",
+      "start": "10:00",
+      "daily": "19:00",
+      "final": "18:00",
+      "source": "https://www.istanbulfurniturefair.com/tr/fuar-hakkinda"
+    },
+    {
+      "id": "kff",
+      "from": "01-23",
+      "until": "01-27",
+      "start": "10:00",
+      "daily": "18:00",
+      "final": "17:00",
+      "source": "https://kayserifurniturefair.com/ziyaretci/"
+    },
+    {
+      "id": "salone",
+      "from": "04-13",
+      "until": "04-18",
+      "start": "09:30",
+      "daily": "18:30",
+      "final": "18:30",
+      "source": "https://www.salonemilano.it/en/exhibitions"
+    },
+    {
+      "id": "anamob",
+      "from": "10-06",
+      "until": "10-10",
+      "start": "10:00",
+      "daily": "18:00",
+      "final": "17:00",
+      "source": "https://nobelanamob.com/ziyaretci/"
+    },
+    {
+      "id": "heimtextil",
+      "from": "01-12",
+      "until": "01-15",
+      "source": "https://heimtextil.messefrankfurt.com/frankfurt/en/planning-preparation/visitors/faq.html",
+      "start": "09:00",
+      "daily": "18:00",
+      "final": "17:00"
+    },
+    {
+      "id": "ligna",
+      "from": "05-10",
+      "until": "05-14",
+      "source": "https://www.ligna.de/en/services/dates-opening-hours/",
+      "start": "09:00",
+      "daily": "18:00",
+      "final": "18:00"
+    },
+    {
+      "id": "interzum",
+      "from": "05-11",
+      "until": "05-14",
+      "source": "https://www.interzum.com/en/trade-fair/interzum/facts-figures/",
+      "start": "09:00",
+      "daily": "18:00",
+      "final": "17:00"
+    },
+    {
+      "id": "itma",
+      "from": "09-16",
+      "until": "09-22",
+      "source": "https://itma.com/faqs",
+      "start": "10:00",
+      "daily": "18:00",
+      "final": "16:00"
+    },
+    {
+      "id": "intermob",
+      "from": "09-30",
+      "until": "10-03",
+      "source": "https://intermobistanbul.com/en/exhibitor-faq",
+      "start": "10:00",
+      "daily": "18:00",
+      "final": "17:00"
+    },
+    {
+      "id": "woodtech",
+      "from": "10-09",
+      "until": "10-13",
+      "source": "https://woodtechistanbul.com/en/exhibitor-faq",
+      "start": "10:00",
+      "daily": "18:00",
+      "final": "17:00"
+    }
+  ]
+}

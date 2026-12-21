@@ -4,7 +4,7 @@
   const names=Object.freeze({ar:'واو شات',en:'WOW CHAT',tr:'WOW SOHBET',fr:'WOW TCHAT',ru:'ВАУ ЧАТ'});
   function language(value){
     if(!value){
-      try{value=root.localStorage?.getItem('wf_lang');}catch{}
+      try{value=root.WFDeviceLocale?.current()||root.localStorage?.getItem('wf_lang');}catch{}
     }
     const key=String(value||root.navigator?.language||'en').toLowerCase().split(/[-_]/)[0];
     return Object.prototype.hasOwnProperty.call(names,key)?key:'en';

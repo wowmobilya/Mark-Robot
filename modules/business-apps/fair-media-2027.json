@@ -1,0 +1,283 @@
+{
+  "vifaexpo": {
+    "source": "https://vifaexpo.com/image-gallery-vifa-expo-2026/",
+    "credit": "VIFA EXPO",
+    "kind": "gallery"
+  },
+  "efemy": {
+    "source": "https://www.efe.my/photo-gallery/",
+    "credit": "Export Furniture Exhibition Malaysia",
+    "kind": "gallery"
+  },
+  "hawaexpo": {
+    "source": "https://www.hawaexpo.com/media-hawaexpo/",
+    "credit": "HawaExpo",
+    "kind": "gallery"
+  },
+  "kofurn": {
+    "source": "https://eng.kofurn.or.kr/Gallery",
+    "credit": "KOFURN",
+    "kind": "gallery"
+  },
+  "spogagafa": {
+    "source": "https://www.spogagafa.com/en/trade-fair/review/",
+    "credit": "Koelnmesse · spoga+gafa",
+    "kind": "gallery"
+  },
+  "orgatectokyo": {
+    "source": "https://www.orgatec-tokyo.com/report2026/photo-gallery",
+    "credit": "ORGATEC Tokyo",
+    "kind": "gallery"
+  },
+  "indexblr": {
+    "source": "https://indexplus.in/photos",
+    "credit": "INDEXPLUS",
+    "kind": "gallery"
+  },
+  "indexdelhi": {
+    "source": "https://indexplus.in/photos",
+    "credit": "INDEXPLUS",
+    "kind": "gallery"
+  },
+  "miff": {
+    "source": "https://miff.com.my/event-highlights-gallery/",
+    "credit": "MIFF",
+    "kind": "gallery"
+  },
+  "indexsaudi": {
+    "source": "https://www.index-saudi.com/gallery/",
+    "credit": "INDEX Saudi Arabia",
+    "kind": "gallery"
+  },
+  "findasia": {
+    "source": "https://www.designfairasia.com/gallery/",
+    "credit": "FIND – Design Fair Asia",
+    "kind": "gallery"
+  },
+  "mopremier": {
+    "source": "https://www.maison-objet.com/en/press",
+    "credit": "Maison&Objet",
+    "kind": "gallery"
+  },
+  "mopulse": {
+    "source": "https://www.maison-objet.com/en/press",
+    "credit": "Maison&Objet",
+    "kind": "gallery"
+  },
+  "lvwinter": {
+    "source": "https://www.lasvegasmarket.com/en/Press-Center/Media-Resources",
+    "credit": "Las Vegas Market",
+    "kind": "gallery"
+  },
+  "lvsummer": {
+    "source": "https://www.lasvegasmarket.com/en/Press-Center/Media-Resources",
+    "credit": "Las Vegas Market",
+    "kind": "gallery"
+  },
+  "sff": {
+    "source": "https://stockholmfurniturefair.se/en/for-exhibitors/confirmed-exhibitors/",
+    "credit": "Stockholm Furniture Fair",
+    "kind": "preview",
+    "photo": "https://stockholmfurniturefair.se/wp-content/uploads/2024/04/FF24_lores-9-1024x683.jpg",
+    "year": 2024
+  },
+  "hpspring": {
+    "source": "https://media.highpointmarket.org/images",
+    "credit": "High Point Market Authority",
+    "kind": "gallery"
+  },
+  "hpfall": {
+    "source": "https://media.highpointmarket.org/images",
+    "credit": "High Point Market Authority",
+    "kind": "gallery"
+  },
+  "mow": {
+    "source": "https://www.mow.de/en/press/press-photografs",
+    "credit": "© M.O.W.",
+    "kind": "editorial",
+    "photo": "https://www.mow.de/fileadmin/_processed_/0/6/csm_20260922_MOW_FD_038_7072bb8c66.jpg",
+    "year": 2026
+  },
+  "decorexct": {
+    "source": "https://www.decorex.co.za/global/en-gb/cape-town-event-gallery.html",
+    "credit": "Decorex Cape Town",
+    "kind": "gallery"
+  },
+  "decorexjoburg": {
+    "source": "https://www.decorex.co.za/global/en-gb/joburg-event-gallery.html",
+    "credit": "Decorex Joburg",
+    "kind": "gallery"
+  },
+  "habitatvalencia": {
+    "source": "https://www.feriahabitatvalencia.com/prensa/",
+    "credit": "Feria Hábitat València",
+    "kind": "gallery"
+  },
+  "sicam": {
+    "source": "https://www.exposicam.it/it/p-703/photogallery/",
+    "credit": "SICAM",
+    "kind": "gallery"
+  },
+  "icff": {
+    "source": "https://icff.com/stories/discovering-common-ground-at-icff-2026/",
+    "credit": "ICFF · Jenna Bascom Photography",
+    "kind": "gallery"
+  },
+  "meble": {
+    "source": "https://meblepolska.pl/en",
+    "credit": "MEBLE POLSKA · Grupa MTP",
+    "kind": "gallery"
+  },
+  "brussels": {
+    "source": "https://www.meubelbeurs.be/en/news/relive-brussels-furniture-fair-2026",
+    "credit": "Brussels Furniture Fair",
+    "kind": "gallery"
+  },
+  "mobitex": {
+    "source": "https://www.bvv.cz/mobitex/aktuality/na-brnenskem-vystavisti-zacal-veletrh-nabytku-a-interieroveho-designu",
+    "credit": "MOBITEX · BVV",
+    "kind": "preview",
+    "photo": "https://www.bvv.cz/veletrhy/mobitex/2024/zaciname-JGZ_0010-Edit.webp",
+    "year": 2024
+  },
+  "indx": {
+    "source": "https://indxshows.co.uk/shows/furniture",
+    "credit": "INDX Furniture",
+    "kind": "preview",
+    "photo": "https://indxshows.co.uk/img/asset/c29jaWFsX2ltYWdlcy9pbmR4LWZ1cm5pdHVyZS1qYW4tMjYtKDUpLmpwZw/indx-furniture-jan-26-%285%29.jpg?w=1200&h=630&fit=crop&s=e9ab14c32b1ad37487045dfc1c756ac1",
+    "year": 2026
+  },
+  "forinterior": {
+    "source": "https://forinterior.cz/",
+    "credit": "FOR INTERIOR",
+    "kind": "preview",
+    "photo": "https://forinterior.cz/wp-content/uploads/2026/04/20260326_28_for_interior_20.jpg",
+    "year": 2026
+  },
+  "inprojecta": {
+    "source": "https://exponor.pt/inprojecta/",
+    "credit": "INPROJECTA · Exponor",
+    "kind": "preview",
+    "photo": "https://exponor.pt/wp-content/uploads/2026/04/DSC00534-2.jpg"
+  },
+  "dongguan3f": {
+    "source": "https://www.gde3f.net/news/the-55th-international-famous-furniture-fair-dongguan-kicked-off-at-guangdong-modern-international-exhibition-center/",
+    "credit": "International Famous Furniture Fair (Dongguan)",
+    "kind": "preview",
+    "photo": "https://ecdn6.globalso.com/upload/p/1544/image_other/2026-04/55th-international-famous-furniture-fair-dongguan-kicked-off.jpg",
+    "year": 2026
+  },
+  "szcw": {
+    "source": "https://szcwexpo.com/highlights/",
+    "credit": "Shenzhen Creative Week",
+    "kind": "gallery"
+  },
+  "movelbrasil": {
+    "source": "https://movelbrasil.com.br/imprensa/feira-abre-com-inovacoes-e-prospeccao-de-negocios/",
+    "credit": "Móvel Brasil",
+    "kind": "preview",
+    "photo": "https://movelbrasil.com.br/wp-content/uploads/2025/05/MB_estande2-1024x768.jpg",
+    "year": 2025
+  },
+  "iiff": {
+    "source": "https://www.istanbulfurniturefair.com/en/gallery",
+    "credit": "IIFF · İstanbul Furniture Fair",
+    "kind": "og",
+    "photo": "https://www.istanbulfurniturefair.com/assets/front-face/img/og/iiff2027-en.jpg",
+    "year": 2027
+  },
+  "kff": {
+    "source": "https://kayserifurniturefair.com/medya/",
+    "credit": "Kayseri Furniture Fair · Nobel Expo",
+    "kind": "gallery"
+  },
+  "anamob": {
+    "source": "https://nobelanamob.com/medya-yeni/",
+    "credit": "ANAMOB · Nobel Expo",
+    "kind": "gallery"
+  },
+  "modef": {
+    "source": "https://modef.com.tr/blog/54-modef-inegol-mobilya-fuari-basladi/",
+    "credit": "MODEF · İnegöl",
+    "kind": "og",
+    "photo": "https://modef.com.tr/blog/wp-content/uploads/2026/04/Ekran-goruntusu-2026-04-24-174750.png",
+    "year": 2026
+  },
+  "floragarden": {
+    "source": "https://floragarden.com.tr/?page_id=52",
+    "credit": "Flora & Garden",
+    "kind": "gallery"
+  },
+  "izfurnex": {
+    "source": "https://www.izfurnex.com/galeri.html",
+    "credit": "İZFURNEX · EFR Fuarcılık",
+    "kind": "gallery"
+  },
+  "fdi": {
+    "source": "https://fdistanbul.com/galeri/",
+    "credit": "Furnishings & Design İstanbul",
+    "kind": "gallery"
+  },
+  "intermob": {
+    "source": "https://intermobistanbul.com/en/photo-gallery",
+    "credit": "Intermob · TÜYAP",
+    "kind": "gallery"
+  },
+  "woodtech": {
+    "source": "https://woodtechistanbul.com/en/photo-gallery",
+    "credit": "WoodTech · TÜYAP",
+    "kind": "gallery"
+  },
+  "texmart": {
+    "source": "https://www.texhibitionist.com/en/photo-video",
+    "credit": "Texhibition Istanbul",
+    "kind": "gallery"
+  },
+  "texsept": {
+    "source": "https://www.texhibitionist.com/en/photo-video",
+    "credit": "Texhibition Istanbul",
+    "kind": "gallery"
+  },
+  "hometex": {
+    "source": "https://hometex.com.tr/trend-alanlari",
+    "credit": "HOMETEX · Trend Alanları",
+    "kind": "feature"
+  },
+  "salone": {
+    "source": "https://www.salonemilano.it/en/press/2026",
+    "credit": "Salone del Mobile.Milano",
+    "kind": "press"
+  },
+  "ciff1": {
+    "source": "https://www.ciff-gz.com/en/gallery",
+    "credit": "CIFF Guangzhou",
+    "kind": "gallery"
+  },
+  "ciff2": {
+    "source": "https://www.ciff-gz.com/en/gallery",
+    "credit": "CIFF Guangzhou",
+    "kind": "gallery"
+  },
+  "heimtextil": {
+    "source": "https://heimtextil.messefrankfurt.com/frankfurt/en/press/photos.html",
+    "credit": "Heimtextil · Messe Frankfurt",
+    "kind": "press"
+  },
+  "ligna": {
+    "source": "https://www.ligna.de/en/discover/exhibition-topics/",
+    "credit": "LIGNA · © Deutsche Messe AG",
+    "kind": "og",
+    "photo": "https://www.ligna.de/files-fs/live/2594231/media/bilder/01-ausstellungsbereiche-neu-2560-inkl-metadescr-/saegewerkstechnik-25-/microtec-sawmill.jpg?lc=1794901036575",
+    "year": 2025
+  },
+  "interzum": {
+    "source": "https://www.interzum.com/en/trade-fair/review-2025/impressions/",
+    "credit": "Koelnmesse · interzum",
+    "kind": "gallery"
+  },
+  "itma": {
+    "source": "https://itma.com/for-media/media",
+    "credit": "ITMA · CEMATEX",
+    "kind": "press"
+  }
+}

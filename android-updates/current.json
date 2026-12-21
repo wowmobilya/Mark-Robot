@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 52,
-  "versionName": "0.6.46",
-  "sha256": "43f2e35ce879385b03069352a47ea91d79a5bf02e397019b0c01d87d5da99dfa",
+  "versionCode": 53,
+  "versionName": "0.6.47",
+  "sha256": "1049c56e53820ede6bffefba79b77271af945ddbf3998d512352a96ba8359086",
   "size": 3686545,
   "notes": {
-    "ar": "يمكنك التحقق من التحديث من شاشة الدخول. تعرض النافذة الجديدة حجم التنزيل وتقدّمه. بعد فتح الشاشة أو إلغاء التثبيت، يمكنك متابعة تثبيت الملف الذي تم التحقق منه أو اختيار «لاحقًا».",
-    "en": "Check for updates from the sign-in screen. The new dialog shows download size and progress. After unlocking your phone or cancelling installation, you can install the verified file or choose Later.",
-    "tr": "Giriş ekranından güncellemeleri kontrol edin. Yeni pencere indirme boyutunu ve ilerlemeyi gösterir. Ekran kilidini açtıktan veya kurulumu iptal ettikten sonra doğrulanan dosyayı yükleyebilir ya da Daha sonra seçeneğini kullanabilirsiniz.",
-    "fr": "Recherchez des mises à jour dès l’écran de connexion. La nouvelle fenêtre indique la taille et la progression du téléchargement. Après le déverrouillage ou l’annulation, installez le fichier vérifié ou choisissez « Plus tard ».",
-    "ru": "Проверьте обновления на экране входа. В новом окне видны размер файла и ход загрузки. После разблокировки или отмены установки можно установить проверенный файл или выбрать «Позже»."
+    "ar": "تتبع شاشة الدخول لغة الهاتف إن لم تختر لغة داخل التطبيق. خفّفنا إعادة حساب تنسيق الواجهة عند التنقّل. يطلب التطبيق سلاسة أعلى مؤقتًا أثناء التفاعل على شاشات أندرويد 15 الداعمة.",
+    "en": "The sign-in screen follows your phone language unless you have chosen a language in the app. Switching between pages requires fewer layout updates. Brief high refresh hints during interaction on compatible Android 15+ displays.",
+    "tr": "Uygulamada dil seçmediyseniz giriş ekranı telefon dilini izler. Gezinirken daha az yerleşim güncellemesi yapılır. Uyumlu Android 15 ve üzeri ekranlarda dokunurken geçici olarak yüksek yenileme hızı istenir.",
+    "fr": "Sans choix manuel, la connexion suit la langue du téléphone. La navigation nécessite moins de recalculs de la mise en page. Sur les écrans compatibles Android 15 et plus, les interactions demandent brièvement une fréquence élevée.",
+    "ru": "Без ручного выбора экран входа использует язык телефона. При навигации реже пересчитывается разметка. На совместимых экранах Android 15 и выше при касании временно запрашивается повышенная частота."
   }
 }

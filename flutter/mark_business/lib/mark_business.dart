@@ -221,11 +221,14 @@ class _BusinessPageState extends State<BusinessPage>
   Timer? _reportTimeout;
   BusinessLook? prefs;
   bool get arabic => look.language == 'ar';
+  static const _supportedLanguages = {'ar', 'en', 'tr', 'fr', 'ru'};
   BusinessLook get look =>
       prefs ??
       BusinessLook(
         widget.app,
-        View.of(context).platformDispatcher.locale.languageCode,
+        View.of(context).platformDispatcher.locales
+            .map((locale) => locale.languageCode)
+            .firstWhere(_supportedLanguages.contains, orElse: () => 'ar'),
         dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
       );
   bool get foreground => mounted && !background;
@@ -257,8 +260,13 @@ class _BusinessPageState extends State<BusinessPage>
       final data = await _native.invokeMapMethod<String, dynamic>(
         'readAppearance',
       );
-      if (!mounted || prefs != null || data == null) return;
-      setState(() => appearance({...data, 'lang': data['language'] ?? 'ar'}));
+      if (!mounted ||
+          prefs != null ||
+          data == null ||
+          !_supportedLanguages.contains(data['language'])) {
+        return;
+      }
+      setState(() => appearance({...data, 'lang': data['language']}));
     } on MissingPluginException {
       return;
     } on PlatformException {
@@ -642,7 +650,7 @@ class _BusinessPageState extends State<BusinessPage>
 
   void appearance(Map state) {
     final lang = state['lang'];
-    if (lang is! String || !['ar', 'en', 'tr', 'fr', 'ru'].contains(lang)) {
+    if (lang is! String || !_supportedLanguages.contains(lang)) {
       return;
     }
     prefs = BusinessLook(
@@ -1176,6 +1184,9 @@ class _BusinessPageState extends State<BusinessPage>
                         }
                       },
                       onLoadStop: (c, url) {
+                        if (current(run)) {
+                          unawaited(_native.invokeMethod<void>('portalReady').catchError((_) {}));
+                        }
                         if (current(run) && loading) {
                           probe(document, immediate: true);
                         }

@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import tr.com.wowfurniture.businessupdates.WowPortalLanguage
 import tr.com.wowfurniture.businessupdates.BusinessChannel
 import tr.com.wowfurniture.businessupdates.WowTeamLink
 
@@ -17,14 +18,16 @@ class MainActivity : FlutterActivity() {
     private var locationResult: MethodChannel.Result? = null
     private var locationChannel: MethodChannel? = null
 
+    private val portal = WowPortalLanguage()
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        if (savedInstanceState == null) portal.accept(packageName, intent)
         WowTeamLink.accept(this, intent) { business?.teamApproved() }
         super.onCreate(savedInstanceState)
     }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        business = BusinessChannel(this, engine)
+        business = BusinessChannel(this, engine, portal)
         locationChannel = MethodChannel(engine.dartExecutor.binaryMessenger, "mark/location").apply {
             setMethodCallHandler { call, result ->
                 val permission = Manifest.permission.ACCESS_COARSE_LOCATION
@@ -70,9 +73,15 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
+        portal.accept(packageName, intent)
         WowTeamLink.accept(this, intent) { business?.teamApproved() }
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("wow.business.history", false)) setIntent(intent)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        business?.onInteraction()
     }
 
     override fun onResume() {
@@ -108,6 +117,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(code: Int, names: Array<out String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, names, grants)
+        business?.onPermissionResult(code)
         if (code == 427) {
             val pending = locationResult
             locationResult = null

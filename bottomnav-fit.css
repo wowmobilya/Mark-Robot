@@ -12,7 +12,7 @@
     A separate overlay, drawer or keyboard takes focus above the other docks. */
  html:root:is(.wf-mobile-menu-open,.wf-touch-keyboard-open,[data-wf-dock-keyboard]) body :is(#bottomNav,#wfContextNav),
  html:root[data-wf-dock-layer] body :is(#bottomNav,#wfContextNav),
- html:root body:has(dialog[open]:modal:not(#wfSettingsDialog):not([hidden]):not([aria-hidden=true])) :is(#bottomNav,#wfContextNav),
+ html:root[data-wf-dock-modal] body :is(#bottomNav,#wfContextNav),
  html:root body:has(#wfSettingsDialog[open]) :is(#bottomNav:not(#wfSettingsDialog #bottomNav),#wfContextNav) {
    --wf-dock-covered:1;
    visibility:hidden!important;
