@@ -148,13 +148,36 @@
         doc.documentElement.lang=lang;doc.documentElement.dir=lang==='ar'?'rtl':'ltr';
         try{if(!root.WFDeviceLocale?.remember(lang))root.localStorage.setItem('wf_lang',lang);}catch(_){}
         translateLock();dialog.close();
+        // WebKit can leave focus on the previous field until the asynchronous close event.
+        if(!lockSurface.hidden&&doc.activeElement!==trigger)trigger.focus({preventScroll:true});
       });
     }
     trigger.append(symbol('globe'),current,symbol('down'));dialog.append(list);
-    trigger.addEventListener('click',()=>{if(!dialog.open){dialog.showModal();choices.get(locale()).focus();}});
+    // Keep the choice next to the control. The browser owns focus containment,
+    // Escape, Android Back and the rest of the modal lifecycle.
+    function anchor(){
+      const box=trigger.getBoundingClientRect();
+      dialog.style.setProperty('--wf-choice-y',Math.round(box.bottom+6)+'px');
+      dialog.style.setProperty('--wf-choice-x',Math.round(box.left+box.width/2)+'px');
+    }
+    function open(){
+      if(dialog.open)return;
+      anchor();
+      for(const [lang,option] of choices)option.toggleAttribute('autofocus',lang===locale());
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded','true');
+      root.addEventListener('resize',anchor);
+    }
+    trigger.setAttribute('aria-expanded','false');
+    trigger.addEventListener('click',open);
     close.addEventListener('click',()=>dialog.close());
     dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
-    dialog.addEventListener('close',()=>{if(!lockSurface.hidden)trigger.focus({preventScroll:true});});
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      root.removeEventListener('resize',anchor);
+      trigger.setAttribute('aria-expanded','false');
+      if(!lockSurface.hidden&&doc.activeElement===doc.body)trigger.focus({preventScroll:true});
+    });
     function translate(){
       const lang=locale();current.textContent=languageNames[lang];current.lang=lang;
       trigger.setAttribute('aria-label',text('language')+' · '+languageNames[lang]);
@@ -427,6 +450,7 @@
     if(!locked){ownerInvite?.stop();companyJoin?.stop();companyJoin?.signedIn?.();entryLayout?.clearSubscription?.();deviceCode?.stop();if(picker?.dialog.open)picker.dialog.close();}
     doc.documentElement.dataset.wfAccountState=locked?'locked':'ready';
     if(!locked){entryLayout?.closePanel(false);entryLayout?.resetAccess?.();}
+    if(!locked)maskLoginPassword();
     if(lockSurface)lockSurface.hidden=!locked;
     if(locked){entryLayout?.resumeReply?.();root.WFRecovery?.clear();}
     else if(remoteMode&&appAllowed(surface,snapshot()))root.WFRecovery?.account({client:service,lang:locale(),signOut:()=>requestLock(false,true)});
@@ -435,6 +459,28 @@
       if(locked&&!node.hasAttribute('inert')){node.inert=true;node.dataset.wfAccountInert='';}
       else if(!locked&&node.hasAttribute('data-wf-account-inert')){node.inert=false;node.removeAttribute('data-wf-account-inert');}
     }
+  }
+  let passwordHideTimer;
+  function updatePasswordButton(){
+    const visible=password.type==='text';
+    if(!showPassword.firstElementChild||showPassword.getAttribute('aria-pressed')!==String(visible)){
+      showPassword.innerHTML=icon(visible?'eyeOff':'eye');
+      showPassword.setAttribute('aria-pressed',String(visible));
+    }
+    showPassword.title=text(visible?'hide':'show');
+    showPassword.setAttribute('aria-label',showPassword.title);
+  }
+  function maskLoginPassword(){
+    clearTimeout(passwordHideTimer);
+    if(password?.type==='text'){
+      password.type='password';
+      updatePasswordButton();
+    }
+  }
+  function refreshPasswordTimer(){
+    if(password.type!=='text')return;
+    clearTimeout(passwordHideTimer);
+    passwordHideTimer=setTimeout(maskLoginPassword,30000);
   }
   function translateLock(){
     if(sessionButton){
@@ -472,9 +518,7 @@
     })[locale()]||'WOW Management':text(businessEntry?root.WFBusinessApp+'Product':root.WFMarkChatApp?'chatProduct':'productLine');setupTitle.textContent=text('setup');sessionInfo.textContent=text(sharedEntry?'entryHelp':'sessionInfo');
     updatePairButton();
     submitCaption.textContent=text(loginBusy?(face.dataset.pose==='success'?'entered':'entering'):'signIn');
-    showPassword.innerHTML=icon(password.type==='password'?'eye':'eyeOff');
-    showPassword.title=text(password.type==='password'?'show':'hide');
-    showPassword.setAttribute('aria-label',showPassword.title);
+    updatePasswordButton();
     localNote.textContent=text(remoteMode?'cloud':'local');
     sessionNote.textContent=remoteMode?'':text('session');
     cancelCaption.textContent=text('cancelWait');retryCaption.textContent=text('retry');picker.translate();
@@ -763,10 +807,22 @@
     const userField=make('div','wf-login-field'),passField=make('div','wf-login-field wf-login-password');
     userField.append(symbol('user'),username);showPassword=make('button','wf-login-visibility');showPassword.type='button';
     showPassword.setAttribute('aria-controls',password.id);showPassword.setAttribute('aria-pressed','false');
-    showPassword.addEventListener('click',()=>{
-      password.type=password.type==='password'?'text':'password';
-      showPassword.setAttribute('aria-pressed',String(password.type==='text'));translateLock();
+    showPassword.addEventListener('pointerdown',event=>{
+      if(event.button===0&&doc.activeElement===password)event.preventDefault();
     });
+    showPassword.addEventListener('click',()=>{
+      if(loginBusy||doc.hidden)return;
+      const start=password.selectionStart,end=password.selectionEnd,direction=password.selectionDirection;
+      if(password.type==='password'){
+        password.type='text';updatePasswordButton();refreshPasswordTimer();
+      }else maskLoginPassword();
+      if(start!=null&&end!=null&&doc.activeElement===password)password.setSelectionRange(start,end,direction||'none');
+    });
+    password.addEventListener('input',refreshPasswordTimer);
+    username.addEventListener('focus',maskLoginPassword);
+    doc.addEventListener('visibilitychange',()=>{if(doc.hidden)maskLoginPassword();});
+    root.addEventListener('pagehide',maskLoginPassword);
+    loginForm.addEventListener('reset',maskLoginPassword);
     passField.append(symbol('key'),password,showPassword);
     const userGroup=make('div','wf-login-field-group'),passGroup=make('div','wf-login-field-group');
     userGroup.append(userLabel,userField);passGroup.append(passwordLabel,passField);loginForm.append(userGroup,passGroup);
@@ -864,7 +920,7 @@
       for(const action of visitor.querySelectorAll('.wf-customer-auth-actions button'))action.inert=busy;
     }
     loginForm.addEventListener('submit',async event=>{
-      event.preventDefault();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
+      event.preventDefault();maskLoginPassword();if(loginBusy||lockSurface.dataset.unavailable==='true')return;
       for(const [field,key] of [[username,'missingUser'],[password,'missingPassword']]){
         if(field.validity&&!field.validity.valid||sharedEntry&&field===username&&!field.value.trim()){
           feedback(key,'error');pose('error');field.setAttribute('aria-invalid','true');if(!touchEntry())field.focus();return;
@@ -873,7 +929,7 @@
       }
       let retryField;
       loginBusy=true;lockCredentials(true);submit.disabled=true;loginForm.setAttribute('aria-busy','true');feedback();pose('checking');
-      const value=password.value;password.value='';password.type='password';showPassword.setAttribute('aria-pressed','false');translateLock();
+      const value=password.value;password.value='';translateLock();
       try{
         const credentials={username:username.value,password:value,...(rememberMember?{rememberDevice:rememberMember.checked}:{})};
         const approvalToken=remoteMode&&root.crypto?.getRandomValues

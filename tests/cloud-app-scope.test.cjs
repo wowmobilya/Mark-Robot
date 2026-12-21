@@ -19,6 +19,37 @@ function fixture(policy={}){
   }});
   return {client,state,calls,handle(fn){handler=fn;},login:()=>client.signIn({username:'user',password:'fixture',workspaceId:workspace})};
 }
+test('reads reuse only immutable records and immediately reflect fresh permissions and server denials',async()=>{
+  for(const policy of [{allowedApps:['chat','showroom']},{restrictedApps:[]}]){
+    const f=fixture(policy);await f.login();
+    const first=f.client.getSnapshot(),second=f.client.getSnapshot();
+    assert.notEqual(first,second);
+    assert.equal(first.accounts,second.accounts);
+    assert.equal(first.audit,second.audit);
+    assert.throws(()=>first.accounts[0].permissions.push('accounts.edit'),TypeError);
+    assert.throws(()=>first.currentAccount.name='changed',TypeError);
+    const renamed='New directory entry';
+    f.state.identity.currentAccount.name=renamed;
+    await f.client.refresh();
+    const fresh=f.client.getSnapshot();
+    assert.notEqual(fresh.accounts,first.accounts);
+    assert.notEqual(first.currentAccount.name,renamed);
+    assert.equal(fresh.currentAccount.name,renamed);
+    f.handle(()=>({ok:false,status:403,json:async()=>({ok:false,error:{code:'APP_ACCESS_DENIED'}})}));
+    await assert.rejects(f.client.request('chat.rooms'),{code:'APP_ACCESS_DENIED'});
+    const denied=f.client.getSnapshot();
+    assert.equal(f.client.appAllowed('chat'),false);
+    assert.equal(f.client.appAllowed('showroom'),true);
+    assert.equal(denied.lastError,'APP_ACCESS_DENIED');
+    if(policy.allowedApps){
+      assert.deepEqual(fresh.allowedApps,['chat','showroom']);
+      assert.deepEqual(denied.allowedApps,['showroom']);
+    }else{
+      assert.deepEqual(fresh.restrictedApps,[]);
+      assert.deepEqual(denied.restrictedApps,['chat']);
+    }
+  }
+});
 test('a new app needs an explicit grant and cannot inherit permissions from another app',async()=>{
   for(const policy of [{},{restrictedApps:[]},{allowedApps:bundled},{allowedApps:['stock-v2'],restrictedApps:['stock-v2']}]){
     const f=fixture(policy);await f.login();

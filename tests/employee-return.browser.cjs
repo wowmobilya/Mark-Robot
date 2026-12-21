@@ -76,8 +76,17 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   const item=s=>section.locator(s);
   const tap=async s=>item(s).tap();
   await tap('[aria-controls=wfOwnerGroup-team]');
+  await item('.wf-sub-slot').evaluate(slot=>{
+    window.directoryBuilds=0;
+    window.directoryWatch=new MutationObserver(changes=>{
+      for(const change of changes)for(const node of change.addedNodes)
+        if(node.id==='wfAccountsList')window.directoryBuilds++;
+    });
+    window.directoryWatch.observe(slot,{childList:true,subtree:true});
+  });
   await tap('[data-command=add]');
   await item('#wfAccountEditor').waitFor();
+  assert.equal(await page.evaluate(()=>window.directoryBuilds),0);
   const fill=(key,v)=>item('#wfAccount-'+key).fill(v);
   await fill('name','ليان أحمد');
   await fill('username','FIXTURE_LOGIN');
@@ -86,9 +95,18 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'ar'],[chromium,'fr'],[webk
   await tap('#wfUseLogin');assert.equal(await item('#wfAccount-username').inputValue(),'fixture_login_2');
   await fill('newPassword','Fixture-only-123');await fill('confirmPassword','Fixture-only-123');
   await shot('create');
+  // Deliver a second submit in the same turn, before the service replies.
+  await item('#wfAccountSave').evaluate(button=>button.addEventListener('click',()=>{
+    window.saveLocked=button.disabled&&window.WFAccounts.saving;
+    button.closest('form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+  },{once:true}));
   await tap('#wfAccountSave');
   const receipt=item('.wf-staff-receipt');
   await receipt.waitFor();
+  assert.deepEqual(await page.evaluate(()=>{
+    window.directoryWatch.disconnect();
+    return [window.saveLocked,window.directoryBuilds];
+  }),[true,0]);
   assert.equal(await item('#wfAccountEditor').count(),0);
   assert.equal(await item('[aria-controls=wfOwnerGroup-team]').getAttribute('aria-pressed'),'true');
   assert.match(await receipt.innerText(),/fixture_login_2/);

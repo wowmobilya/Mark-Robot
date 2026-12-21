@@ -448,7 +448,7 @@
       const task=verify().then(()=>{checkGeneration(expected);resumedDevice=true;return emit();}).catch(error=>recoveryFailed(error,expected)).finally(()=>{if(memberRecovery===task)memberRecovery=null;});
       memberRecovery=task;return task;
     }
-    const empty=()=>({configured:true,revision:0,currentAccount:null,accounts:[],audit:[]});
+    const empty=()=>freeze({configured:true,revision:0,currentAccount:null,accounts:[],audit:[]});
     let identity=empty(),session=null,workspaceId='',link=null,generation=0,connection=configured?'idle':'unconfigured',lastError='',refreshing=null;
     let signedAt=0,lastActiveAt=0,pendingActivity=false,lastVerifiedAt=0,storeUsable=true,linkedRecovering=null;
     const listeners=new Set();
@@ -552,7 +552,10 @@
       expire();
       const saved=session?null:savedAccess,account=identity.currentAccount||saved?.account;
       const view=saved?{configured:true,revision:0,currentAccount:account,accounts:[account],audit:[],allowedApps:saved.claims.v===3?['accounting']:saved.claims.allowedApps||bundledApps}:identity;
-      return freeze({...copy(view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
+      // Recheck the session on every read. The normalized online identity is
+      // detached and deeply frozen on adoption, so permission checks need not
+      // clone the entire directory and audit trail. Offline grants stay private.
+      return freeze({...(saved?copy(view):view),configured:true,mode,authenticated:!!(session&&account),resumedDevice:!!saved||!!(session&&resumedDevice),
         workspaceId:saved?.claims.workspace||workspaceId||link?.workspaceId||workspaceHint||null,userId:account?.id||link?.userId||null,
         sessionVersion:account?.sessionVersion||null,authGeneration:saved?'saved-'+generation+'-'+saved.seal:generation,...(saved?{offlineVerified:true,offlineAccounting:saved.claims.v===3,offlineExpiresAt:saved.claims.exp===null?null:saved.claims.exp*1000,grantSeal:saved.seal}:{}),role:account?.role||null,status:account?.status||'signed-out',
         connection:saved?'offline':connection,lastError,lastVerifiedAt,linkedOwner:mode==='local'&&!!link});
@@ -663,7 +666,7 @@
       const changedBooks=!stale&&next.currentAccount.bookAccess!==(savedAccess?.account||previous)?.bookAccess;
       const changedScope=changedBooks||!stale&&JSON.stringify(scopeOf(next))!==JSON.stringify(scopeOf(savedAccess?.claims||identity));
       if(savedAccess||changedScope)discardCopies(null);
-      if(!stale){identity=next;lastVerifiedAt=now();}
+      if(!stale){identity=freeze(next);lastVerifiedAt=now();}
       // Hiding a company may change "both" to first-only without rotating the
       // session. Reject the prior signed scope before attempting to renew it.
       if(changedBooks&&memberTag){
@@ -966,8 +969,9 @@
               // An explicit server rejection supersedes an earlier snapshot.
               // Never infer which app was refused for a multi-app operation.
               if(apps.length===1&&validApp(apps[0])){
-                if(identity.allowedApps)identity.allowedApps=identity.allowedApps.filter(id=>id!==apps[0]);
-                else identity.restrictedApps=[...new Set([...(identity.restrictedApps||[]),apps[0]])];
+                identity=freeze(identity.allowedApps
+                  ?{...identity,allowedApps:identity.allowedApps.filter(id=>id!==apps[0])}
+                  :{...identity,restrictedApps:[...new Set([...(identity.restrictedApps||[]),apps[0]])]});
               }
               if(copies&&apps.some(id=>!validApp(id)||bundledApps.includes(id)))discardCopies(rememberedScope());
             }

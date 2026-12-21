@@ -438,6 +438,13 @@ html[data-theme=dark] {
   min-height:76px;padding:.55rem .625rem;gap:.7rem;border:0;border-radius:16px;
   align-items:center;box-shadow:none;background:transparent;touch-action:manipulation;
 }
+/* Keep ordinary offscreen rows out of the first mobile layout. The first
+   screen and variable-height follow-up rows retain their natural geometry. */
+@media (max-width:719px) and (min-height:501px) {
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms > .wf-chat-room[data-room-id]:nth-child(n+16):not(:has(.wf-chat-stage)) {
+    content-visibility:auto;contain-intrinsic-block-size:auto 76px;
+  }
+}
 #page-chat .wf-chat .wf-chat-rooms .wf-chat-room.active {
   background:var(--chat-tint);background:color-mix(in srgb,var(--room-ink) 12%,var(--card));
 }

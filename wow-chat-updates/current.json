@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 67,
-  "versionName": "1.0.66",
-  "size": 19087968,
-  "sha256": "6adb9a22b7753584edd26516ee5b4afac32239ddb5284044f9470afc65ba4cfb",
+  "versionCode": 68,
+  "versionName": "1.0.67",
+  "size": 19014240,
+  "sha256": "2db4dd6ba5fb0b19066e74210c125b68dd0504e3d4f0169c76beb3118b48987c",
   "notes": {
-    "en": "The sign-in screen adapts to small screens and the keyboard. Expand Android battery help when needed. After first sign-in, owners and staff with company cloud accounts can confirm their recovery email in a frosted glass window. A six-digit code lets them reset their password.",
-    "ar": "تتكيّف شاشة الدخول مع الهاتف ولوحة المفاتيح. افتح شرح بطارية أندرويد عند الحاجة. بعد أول دخول، يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة في نافذة زجاجية، ثم استخدام رمز من ستة أرقام لإعادة تعيين كلمة المرور.",
-    "tr": "Giriş ekranı küçük ekranlara ve klavyeye uyum sağlar. Android pil yardımını gerektiğinde açın. Şirket bulut hesabı olan sahipler ve çalışanlar ilk girişten sonra buzlu cam görünümlü pencerede kurtarma e-postasını doğrulayabilir. Altı haneli kodla şifre yenilenebilir.",
-    "fr": "La connexion s’adapte aux petits écrans et au clavier. Consultez l’aide sur la batterie Android au besoin. Après la première connexion, les propriétaires et employés avec un compte cloud d’entreprise peuvent vérifier leur adresse de récupération dans une fenêtre en verre dépoli. Un code à six chiffres permet de réinitialiser le mot de passe.",
-    "ru": "Экран входа учитывает размер дисплея и клавиатуры. Справку о батарее Android можно раскрыть при необходимости. После первого входа владельцы и сотрудники с облачным аккаунтом компании могут подтвердить почту в окне с эффектом матового стекла и сбросить пароль по шестизначному коду."
+    "en": "Return to long chat lists faster and keep your scroll position. Resume a back swipe without a jump. The language picker opens next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
+    "ar": "رجوع أسرع إلى قائمة المحادثات الطويلة مع حفظ موضع التمرير. يمكنك متابعة السحب للرجوع دون قفزة، واختيار لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
+    "tr": "Uzun sohbet listelerine daha hızlı dönün ve kaydırma konumunuzu koruyun. Geri kaydırma hareketini sıçrama olmadan sürdürün. Dil seçenekleri düğmenin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
+    "fr": "Retrouvez plus vite votre place dans les longues listes de discussions. Reprenez le geste de retour sans à-coup. Le choix de la langue apparaît près du bouton. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
+    "ru": "Быстрее возвращайтесь к длинному списку чатов с сохранением позиции. Жест возврата можно продолжить без рывка. Выбор языка открывается рядом с кнопкой. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
   }
 }

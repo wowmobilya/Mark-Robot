@@ -782,13 +782,16 @@
         selectedId=id || createdId || result.currentAccount?.id || null;
         if(forDevice)deviceHandoffId=createdId||null;
         clearEditor();view=selectedId?'detail':'list';message=operation==='password'?'passwordSaved':'saved';error=false;
+      },()=>{
+        // A confirmed employee can go straight to the receipt. Building the
+        // directory here would sort every account just to discard it again.
+        if(!added||!afterEmployee||caller!==current()?.id||host!==companyHost||!isOpen()||!canManage())return false;
+        const finish=afterEmployee;afterEmployee=null;
+        return finish(added);
       });
       if(ok&&added&&caller===current()?.id&&host===companyHost&&isOpen()&&canManage()){
-        const finish=afterEmployee;afterEmployee=null;
-        if(!finish?.(added)){
-          const row=panel.querySelector('[data-recent]');
-          highlight(row||notice);if(row)root.WFNavigationMotion?.reveal?.(row);
-        }
+        const row=panel.querySelector('[data-recent]');
+        highlight(row||notice);if(row)root.WFNavigationMotion?.reveal?.(row);
       }else if(!ok&&edited===form&&isOpen()){
         if(message==='duplicate'&&fields.username){
           checkLogin(true);fields.username.focus();fields.username.scrollIntoView?.({block:'center'});
@@ -803,7 +806,7 @@
     } else {for(const [node,wasDisabled] of disabledBeforeBusy)node.disabled=wasDisabled;disabledBeforeBusy.clear();}
     panel.setAttribute('aria-busy',String(value));announce();
   }
-  async function perform(action,success) {
+  async function perform(action,success,handoff) {
     if(busy)return false;busy=true;message='';error=false;noticeText();busyState(true);
     let completed=false;
     try {
@@ -811,7 +814,13 @@
     } catch(cause) {message=errorKeys[cause?.code || cause?.message] || 'failed';error=true;}
     finally {
       busy=false;busyState(false);
-      if(completed||renderAfterOperation)render();else noticeText();
+      // The host can only leave after the write guard is released. If it
+      // declines, keep the normal list and its saved-account feedback.
+      if(completed||renderAfterOperation){
+        let handled=false;
+        try{handled=completed&&!renderAfterOperation&&handoff?.()===true;}
+        finally{if(!handled)render();}
+      }else noticeText();
       announce();
     }
     return completed;
@@ -1116,7 +1125,7 @@
     get saving(){return busy;},
     // Standalone chat cannot navigate to the settings page. Lend the live
     // editor to the company dialog without creating a second account store.
-    mountCompany(host,{employeeId,onEmployeeCreated}={}){
+    mountCompany(host,{employeeId,onEmployeeCreated,addEmployee=false}={}){
       const access=root.WFAccountAccess, state=service?.getSnapshot();
       if(!host?.isConnected||companyHost||isOpen()||busy||dirty()||!loaded||
         !state?.authenticated||state.mode!=='remote'||state.currentAccount?.role==='customer'||
@@ -1126,6 +1135,7 @@
       snapshot=state;query='';statusFilter='current';view='list';selectedId=null;recentEmployee=null;afterEmployee=onEmployeeCreated||null;
       const employee=employeeId&&current()?.role==='owner'&&find(employeeId);
       if(employee&&employee.id!==current().id&&!['owner','customer'].includes(employee.role))openDetails(employee.id);
+      else if(addEmployee&&!employeeId&&canManage())openEditor();
       else render();
       return ()=>{
         if(companyHost!==host)return;

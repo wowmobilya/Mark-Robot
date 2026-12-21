@@ -3,6 +3,7 @@ html[data-wf-mark-admin]{
   --mc-ink:var(--text);--mc-sub:var(--text2);--mc-panel:var(--card);--mc-soft:var(--sh-panel);
   --mc-line:color-mix(in srgb,var(--mc-ink) 12%,var(--mc-panel));
   --mc-strong:var(--sh-ink);--mc-on:var(--sh-paper);
+  --mc-nav-fill:var(--mc-strong);--mc-nav-ink:var(--mc-on);--mc-nav-edge:transparent;
   --mc-lit:color-mix(in srgb,var(--mc-ink) 6%,var(--mc-soft));
   --mc-surface:linear-gradient(155deg,var(--mc-soft),var(--mc-panel) 56%);
   --mc-button:linear-gradient(177deg,var(--mc-lit),var(--mc-soft));
@@ -16,6 +17,7 @@ html[data-wf-mark-admin][data-theme=dark]{
   --mark-night-selection:#242f3e;--mark-night-line:#323b48;
   --mark-night-ink:#f3f6fb;--mark-night-muted:#aebccc;--mark-night-accent:#c6dcf7;
   --mc-sub:#b9c6d7;--mc-line:#27303c;--mc-focus:#b0d6ff;--mc-stop:#ffb1b7;
+  --mc-nav-fill:#263f59;--mc-nav-ink:#f5f9ff;--mc-nav-edge:#6492bf;
   --mc-meter:#abcff6;--mc-lit:#262f3d;--mc-lift:inset 0 1px 0 #ffffff0e,0 2px 5px #03071328;
   --mc-surface:linear-gradient(155deg,#161d27,var(--mc-panel) 54%);
 }
@@ -173,7 +175,7 @@ html body .platform-side-drawer :is(button,a){scroll-margin-block:6px}
 html body .platform-side-drawer :is(.platform-drawer-icon,.platform-drawer-identity img){--ma-size:26px;background:none;box-shadow:none;border:0}
 html body .platform-side-drawer :is(.platform-drawer-theme,.platform-drawer-developer){background:var(--mc-soft);border:0;color:var(--mc-ink)}
 html body .platform-side-drawer .platform-drawer-link[aria-current=page],html body #content>.platform-section-menu>.platform-section-link[aria-current=page]{
-  color:var(--mc-on);background:var(--mc-strong);border:0;box-shadow:var(--mc-lift)
+  color:var(--mc-nav-ink);background:var(--mc-nav-fill);border:0;box-shadow:inset 0 0 0 1px var(--mc-nav-edge),var(--mc-lift)
 }
 #content .mc-rail-button{display:none}
 @media(min-width:1025px){
@@ -325,7 +327,7 @@ html body #content #platform-page-home .ac-meters .ac-meter{
   #content #platform-page-home .sh-toolbar select.sh-profile:not([hidden]){padding-block:3px;font-size:.85rem;width:100%}
   #content #platform-page-home .sh-welcome .sh-mark{max-height:135px}
   #content #platform-page-home.sh-home .sh-controls{justify-content:center}
-  #content .ma-ticker .ma-control{max-width:5rem}
+  #content .ma-ticker .ma-control{max-width:5.7rem;padding-inline:3px;line-height:1.35;text-wrap:balance}
 }
 @media(max-width:352px){
   #content #platform-page-home.sh-home .sh-controls .sh-dots{margin:0}
@@ -336,7 +338,31 @@ html body #content #platform-page-home .ac-meters .ac-meter{
 }
 #content .sh-home :is(.ac-launch-grid,.ac-company-links,.ac-queue,.platform-home-directory-list,.sh-tools-grid){gap:8px}
 #content #platform-page-home :is(.ac-launch-grid,.ac-queue,.platform-home-directory-list) :is(bdi,strong){font-size:.94rem;font-weight:650}
-#content .sh-home .ac-launch .ac-logo{width:43px;height:43px;background:none;object-fit:contain}
+/* Keep logos and their labels on shared rails in both writing directions. */
+#content #platform-page-home .ac-launch-grid>.ac-app{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-items:start;
+  text-align:start;gap:8px;padding:8px 10px
+}
+#content #platform-page-home .ac-launch-grid>.ac-app:last-child:nth-child(odd){grid-column:1/-1}
+#content #platform-page-home .ac-launch-grid .ac-logo{width:40px;height:40px;background:none;object-fit:contain;box-shadow:none}
+#content #platform-page-home .ac-launch-grid bdi{min-width:0;line-height:1.45;text-wrap:balance;overflow-wrap:anywhere}
+#content #platform-page-home .ac-launch .ac-company-links .ac-shortcut{
+  display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;justify-items:start;gap:8px;
+  --ma-size:21px;text-align:start;padding-inline:12px
+}
+html body #content #platform-page-home .ac-company-links .ac-shortcut[data-ma-icon]::before{margin:0}
+@media(max-width:600px){
+  #content #platform-page-home .ac-launch-grid>.ac-app{grid-template-columns:auto minmax(0,1fr);gap:6px;padding:7px 8px}
+  #content #platform-page-home .ac-launch-grid .ac-logo{width:36px;height:36px}
+  #content #platform-page-home .ac-launch-grid .ac-app bdi{font-size:.85rem}
+  #content #platform-page-home .ac-launch .ac-company-links .ac-shortcut{padding-inline:9px;gap:6px}
+  #content #platform-page-home .sh-toolbar :is(.cm-launch,.sh-edit) .sh-icon[data-ma-art]{width:21px;height:21px;--ma-size:21px}
+}
+@media(max-width:352px){
+  #content #platform-page-home .ac-launch-grid{grid-template-columns:minmax(0,1fr)}
+  #content #platform-page-home .ac-launch-grid>.ac-app::after{display:block}
+  #content #platform-page-home .ac-launch-grid>.ac-app{grid-template-columns:auto minmax(0,1fr) auto}
+}
 #content #platform-page-home .ac-launch .ac-shortcut{font-size:.83rem;min-height:48px;padding:.46rem .36rem}
 #content #platform-page-home .ac-follow .ac-issue small{font-size:.78rem;padding:4px 6px}
 
@@ -359,9 +385,9 @@ html body :is(#content,#platform-page-home)>.platform-account-bar:has(.ac-search
 }
 @media(max-width:1024px){
   html body #content>.platform-section-menu>.platform-section-link[aria-current=page]{
-    background:var(--mc-strong)!important;color:var(--mc-on)!important;box-shadow:var(--mc-lift)
+    background:var(--mc-nav-fill)!important;color:var(--mc-nav-ink)!important;box-shadow:inset 0 0 0 1px var(--mc-nav-edge),var(--mc-lift)
   }
-  html body #content>.platform-section-menu>.platform-section-link[aria-current=page] .platform-nav-label{color:var(--mc-on)!important;background:none!important;padding:0!important}
+  html body #content>.platform-section-menu>.platform-section-link[aria-current=page] .platform-nav-label{color:var(--mc-nav-ink)!important;background:none!important;padding:0!important}
 }
 html body #content .platform-page :is(button,a)[data-ma-icon]::before{margin-inline-end:.42em}
 html body #content .platform-page :is(.sh-pause,.sh-prior,.sh-next,.ma-control)[data-ma-icon]::before{margin-inline-end:0}
@@ -533,7 +559,6 @@ html.platform-auth-screen #content>.platform-login{
   box-shadow:inset 0 1px 0 #ffffff12,0 14px 45px #0001;padding:clamp(16px,2vw,28px)
 }
 html.platform-auth-screen #content>.platform-login label{font-size:.92rem;font-weight:600}
-html.platform-auth-screen #content>.platform-login .platform-password button:not([hidden]){min-height:48px;font-size:.88rem;color:var(--mc-ink);padding-inline:.8rem}
 html.platform-auth-screen #content>.platform-login>button.platform-submit:not([hidden]){min-height:52px;gap:.3rem;font-size:1rem;border-radius:16px}
 html.platform-auth-screen #content>.platform-login>button.platform-submit[data-ma-icon]::before{margin-inline-end:.3em}
 html.platform-auth-screen #content .platform-auth-description h2{font-weight:720;font-size:clamp(1.16rem,2.35vw,1.86rem);line-height:1.52}
@@ -812,7 +837,7 @@ html body #content #platform-page-home .mc-services .platform-server-alert-setti
     font-size:clamp(.69rem,3vw,.84rem);font-weight:630;opacity:1!important;text-decoration:none!important
   }
   html body #content>.platform-section-menu>.platform-section-link[aria-current=page]{
-    transform:none!important;background:var(--mc-strong)!important;color:var(--mc-on)!important
+    transform:none!important;box-shadow:inset 0 0 0 1px var(--mc-nav-edge),var(--mc-lift)
   }
   html body #content>.platform-section-menu>.platform-section-link[aria-current=page] .platform-nav-label{font-weight:770}
   html body #content>.platform-section-menu>.platform-section-link .platform-nav-icon[data-ma-art]{

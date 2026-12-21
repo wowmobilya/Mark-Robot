@@ -349,8 +349,40 @@
     // The input already has a real label; do not duplicate it on the wrapper.
     passLabel.after(row);row.append(pass,toggle);
     toggle.setAttribute('aria-label',visibility[0]+' '+t(2));toggle.setAttribute('aria-controls',pass.id);toggle.setAttribute('aria-pressed','false');
-    toggle.onclick=()=>{const show=pass.type==='password';pass.type=show?'text':'password';
-      toggle.setAttribute('aria-pressed',String(show));toggle.textContent=visibility[show?1:0];toggle.setAttribute('aria-label',toggle.textContent+' '+t(2));};
+    // The field remains the only copy of the password. Only an explicit edit
+    // enables a preview. Never reveal a browser-filled credential.
+    let edited=false,maskTimer,lifecycle;
+    function preview(show){
+      clearTimeout(maskTimer);lifecycle?.abort();lifecycle=null;
+      pass.type=show?'text':'password';
+      toggle.setAttribute('aria-pressed',String(show));toggle.textContent=visibility[show?1:0];
+      toggle.setAttribute('aria-label',toggle.textContent+' '+t(2));
+      if(!show)return;
+      lifecycle=new AbortController();
+      const options={signal:lifecycle.signal};
+      window.addEventListener('blur',mask,options);
+      document.addEventListener('visibilitychange',mask,options);
+      window.addEventListener('pagehide',mask,options);
+      resetMaskTimer();
+    }
+    function resetMaskTimer(){clearTimeout(maskTimer);maskTimer=setTimeout(mask,30000);}
+    function mask(){if(pass.type!=='password')preview(false);}
+    const filled=()=>pass.matches(':is(:autofill, :-webkit-autofill)');
+    pass.addEventListener('input',e=>{
+      edited=!!(e.isTrusted&&e.inputType&&pass.value.length&&!filled());
+      if(!edited)mask();else if(pass.type==='text')resetMaskTimer();
+    });
+    toggle.addEventListener('pointerdown',e=>{if(document.activeElement===pass)e.preventDefault();});
+    toggle.onclick=()=>{
+      if(pass.type!=='password'){mask();return;}
+      if(!edited||!pass.value.length||filled()){pass.focus({preventScroll:true});return;}
+      preview(true);
+    };
+    form.addEventListener('invalid',mask,true);
+    form.addEventListener('reset',()=>{edited=false;mask();});
+    form.addEventListener('focusin',e=>{if(!row.contains(e.target))mask();});
+    row.addEventListener('keydown',e=>{if(e.key==='Escape')mask();});
+
     email.required=pass.required=true;email.autocomplete='username';pass.autocomplete='current-password';content.append(form);
     const remember=el('input');remember.type='checkbox';remember.checked=rememberChoice();
     if(canRemember()){
@@ -365,7 +397,7 @@
       const epoch=++authEpoch;
       const current=()=>epoch===authEpoch&&form.isConnected;
       failureIndex=null;status.textContent='';
-      if(pass.type!=='password')toggle.click();
+      edited=false;mask();
       email.readOnly=pass.readOnly=toggle.disabled=remember.disabled=true;
       enter.textContent=busyLabel[lang.value]||busyLabel.en;
       try{

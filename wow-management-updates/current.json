@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 36,
-  "versionName": "1.0.35",
-  "sha256": "15920f52fff0fa236820dbee2e11f8b870f76b8691efe0464239f63b348721e1",
-  "size": 3756475,
+  "versionCode": 37,
+  "versionName": "1.0.36",
+  "sha256": "ed762d8fbc23f6fa29cf4006a142d13d35c172eafdcb310895f068d7aab24aca",
+  "size": 3760571,
   "notes": {
-    "en": "The new sign-in layout includes optional Android battery guidance. Company owners and staff with cloud accounts can verify their recovery email. Look for the six-digit code in the copper-accented WOW Management email. This recovery option excludes platform founders, customers and local accounts.",
-    "ar": "شاشة دخول موحّدة مع شرح اختياري لبطارية أندرويد. يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة. ستجد الرمز المكوّن من ستة أرقام في رسالة «إدارة واو» بتصميمها النحاسي. لا يشمل هذا الخيار حساب المؤسس أو العملاء أو الحسابات المحلية.",
-    "tr": "Yeni giriş ekranında isteğe bağlı Android pil yardımı var. Şirket bulut hesabı olan sahipler ve çalışanlar kurtarma adresini doğrulayabilir. Altı haneli kod bakır tonlarındaki WOW Yönetim e-postasında yer alır. Bu seçenek platform kurucusu, müşteriler ve yerel hesaplar için geçerli değildir.",
-    "fr": "Le nouvel écran de connexion propose une aide sur la batterie Android. Les propriétaires et employés avec un compte cloud d’entreprise peuvent vérifier leur adresse de récupération. Le code à six chiffres figure dans le courriel aux tons cuivrés de WOW Gestion. Cette option exclut le fondateur de la plateforme, les clients et les comptes locaux.",
-    "ru": "На новом экране входа доступна справка о батарее Android. Владельцы и сотрудники с облачным аккаунтом компании могут подтвердить адрес восстановления. Шестизначный код придёт в письме WOW Управление в медных тонах. Этот способ недоступен основателю платформы, клиентам и локальным аккаунтам."
+    "en": "Open Add employee without rebuilding hidden cards. Repeated taps on Save submit once, and the confirmation appears directly after saving. The menu and theme icons sit together. Dark mode improves icon contrast. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
+    "ar": "يفتح نموذج إضافة موظف دون إعادة تجهيز البطاقات المخفية. الضغط المتكرر على حفظ يرسل الطلب مرة واحدة، ويظهر تأكيد الحفظ مباشرة بعد نجاحه. يتجاور زرّا القائمة والمظهر، وتظهر الرموز بتباين أوضح في الوضع الليلي. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
+    "tr": "Çalışan ekleme sayfası gizli kartları yeniden oluşturmadan açılır. Kaydet düğmesine art arda dokunsanız da tek istek gönderilir ve kayıt tamamlanınca onay gösterilir. Menü ve görünüm düğmeleri yan yana. Koyu modda simgeler daha belirgin. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
+    "fr": "L’ajout d’un employé s’ouvre sans recréer les fiches masquées. Plusieurs appuis sur Enregistrer ne lancent qu’un seul envoi. La confirmation apparaît dès la réussite. Les boutons du menu et du thème sont regroupés. Les icônes sont plus lisibles en mode sombre. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
+    "ru": "Форма добавления сотрудника открывается без пересоздания скрытых карточек. При повторных нажатиях запрос отправляется один раз. Подтверждение появляется сразу после сохранения. Кнопки меню и темы расположены рядом. В тёмном режиме значки контрастнее. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-36.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-37.apk"
 }

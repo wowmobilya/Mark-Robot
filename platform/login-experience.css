@@ -132,12 +132,19 @@ html.platform-auth-screen body #content>.platform-login input:not([type=checkbox
 }
 html.platform-auth-screen body #content>.platform-login .platform-auth-field input{padding-inline:45px}
 html.platform-auth-screen body #content>.platform-login .platform-password button:not([hidden]){
- position:absolute;inset-inline-end:3px;display:grid;place-items:center;
+ position:absolute;inset-inline-end:3px;display:grid;place-items:center;touch-action:manipulation;line-height:0;
  inline-size:44px;min-inline-size:44px;block-size:44px;min-block-size:44px;
  padding:0;border-radius:9px;border:none;box-shadow:none;background:none;
  font-size:0;color:var(--auth-copy)
 }
-.platform-password button[aria-pressed=true]{--auth-eye:var(--auth-eyeOff)}
+html.platform-auth-screen #content>.platform-login .platform-password input::-ms-reveal{display:none}
+html.platform-auth-screen body #content>.platform-login .platform-password button[aria-pressed=true]{
+ --auth-eye:var(--auth-eyeOff);color:var(--auth-glow);background:color-mix(in srgb,var(--auth-glow) 11%,transparent)
+}
+html.platform-auth-screen body #content>.platform-login .platform-password button:focus-visible{
+ outline:2px solid var(--auth-glow);outline-offset:-2px
+}
+.platform-auth-screen .platform-password button::after{position:absolute;inset:0;margin:auto}
 .platform-auth-screen .platform-password button::after,
 .platform-auth-screen #content>.platform-login button[type=submit]::after{
  content:"";width:20px;height:20px;background:currentColor;

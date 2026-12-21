@@ -64,10 +64,36 @@
     html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {gap:4px;font-size:12px}
   }
   @container brief (max-width:295px) {
-    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage>.wf-owner-label {display:none}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {flex-direction:column;gap:1px;padding:4px 6px;max-inline-size:33%;font-size:11px}
   }
   html[data-owner-view=apps] body:has(#page-dashboard.active) {--wow-dock-height:0px}
   html[data-owner-view=apps] body:has(#page-dashboard.active) #wfNotificationsButton {display:none!important}
+  /* The company bar owns the bell here. Remove its empty column, including in RTL. */
+  html[data-wow-edition=management][data-owner-view=apps].wf-notifications-enabled:not(.wf-section-mode,.wf-speech-toolbar-active) body:has(#page-dashboard.active) nav.navbar {
+    grid-template-columns:var(--wf-header-button) minmax(0,1fr) repeat(2,var(--wf-header-button))!important;
+    --mk-nav-line:var(--owner-line);
+    --mk-nav-surface:var(--owner-field);
+  }
+  html[data-wow-edition=management][data-owner-view=apps].wf-notifications-enabled:not(.wf-section-mode,.wf-speech-toolbar-active) body:has(#page-dashboard.active) nav.navbar #desktopSidebarToggle {
+    grid-column:4!important;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] nav.navbar .wf-nav-wordmark:not([data-cart=true]) > .wf-page-position {
+    grid-area:2/1;justify-self:start;color:var(--owner-copy);background:var(--mk-tint);border-color:var(--mk-line);
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-actions>button:not(#wfCompanyApps):not(:hover,:active) {
+    color:var(--owner-ink);border-color:var(--owner-line);background:var(--wow-paper);
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-actions>button .wf-sub-icon,
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage .wf-sub-icon {
+    inline-size:20px;block-size:20px;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy small {color:var(--owner-copy)}
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open .wf-sub-icon svg {
+    inline-size:16px;block-size:16px;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage:focus-visible {
+    outline-color:currentColor;
+  }
   @container brief (max-width:315px){
     html[data-owner-view] #mkWork .wf-owner-actions>button {flex-basis:100%}
   }
@@ -130,7 +156,7 @@
   html[data-owner-view=apps] #mkWork .wf-owner-name {font-size:17px;line-height:1.45;font-weight:750}
   html[data-owner-view] #mkWork .wf-owner-copy small {font-size:12px;font-weight:500;display:block;margin-block-start:3px;color:var(--owner-copy);line-height:1.6}
   html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {background:var(--mk-tint);border-color:transparent;font-size:13px}
-  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage svg {width:17px;height:17px}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage svg {width:20px;height:20px}
   @container brief (max-width:352px){
     html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {padding-inline:9px}
     html[data-owner-view=apps] #mkWork .wf-owner-row .mk-workspace-choice {gap:8px}

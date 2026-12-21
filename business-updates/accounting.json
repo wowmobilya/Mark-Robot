@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.81",
-  "versionCode": 82,
-  "sha256": "a93edcad0540e51a60f1f7197fb764f6cb4eb224b56bd419deb516faed3f0000",
-  "size": 98653582,
-  "url": "/business-updates/releases/mark-accounting-82.apk",
+  "versionName": "1.0.82",
+  "versionCode": 83,
+  "sha256": "d7c84fcaddab788098db1ee4f3917a3cbd31a57be56c9ef36132244cd2496bd0",
+  "size": 98648798,
+  "url": "/business-updates/releases/mark-accounting-83.apk",
   "channel": "test",
   "notes": {
-    "en": "The sign-in form stays compact when the keyboard opens. Android now explains battery limits without changing them. Company owners and staff with cloud accounts can verify a recovery email after sign-in and reset a password with a six-digit code.",
-    "ar": "يتقلّص نموذج الدخول عند فتح لوحة المفاتيح. يشرح التطبيق قيود بطارية أندرويد دون تغييرها. يمكن للمالك والموظفين بحسابات شركة سحابية تأكيد بريد الاستعادة بعد الدخول، ثم إعادة تعيين كلمة المرور برمز من ستة أرقام.",
-    "tr": "Klavye açıldığında giriş formu küçülür. Android pil kısıtlamaları ayarlar değiştirilmeden açıklanır. Bulut hesabı olan şirket sahipleri ve çalışanlar girişten sonra kurtarma e-postasını doğrulayabilir ve altı haneli kodla şifrelerini yenileyebilir.",
-    "fr": "Le formulaire de connexion se réduit à l’ouverture du clavier. L’aide explique les limites de batterie Android sans les modifier. Les propriétaires et employés avec un compte cloud peuvent confirmer leur adresse de récupération après connexion, puis réinitialiser leur mot de passe avec un code à six chiffres.",
-    "ru": "При открытии клавиатуры форма входа становится компактнее. Справка объясняет ограничения батареи Android без изменения настроек. Владельцы и сотрудники с облачным аккаунтом компании могут подтвердить почту после входа и сбросить пароль по шестизначному коду."
+    "en": "Long lists open with one page transition. Buttons stay in place when tapped, and you can pick the sign-in language next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
+    "ar": "تفتح القوائم الطويلة بحركة واحدة للصفحة. تبقى الأزرار ثابتة عند الضغط، وتظهر خيارات لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
+    "tr": "Uzun listeler tek sayfa geçişiyle açılır. Dokunduğunuz düğmeler yerinde kalır. Giriş dili seçenekleri dil düğmesinin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
+    "fr": "Les longues listes s’ouvrent en une seule transition. Les boutons restent en place au toucher. Les langues de connexion apparaissent près du bouton de langue. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
+    "ru": "Длинные списки открываются одним плавным переходом. Кнопки остаются на месте при нажатии. Язык входа можно выбрать рядом с кнопкой языка. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
   }
 }

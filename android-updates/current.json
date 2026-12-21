@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot",
-  "versionCode": 54,
-  "versionName": "0.6.48",
-  "sha256": "c2f68a32c270c51937ca7493f302009ce3223de1c264c216029f792ac2900277",
+  "versionCode": 55,
+  "versionName": "0.6.49",
+  "sha256": "ed1cab2a2f6ba4818dc375bff39a8bd4aeaef3a022ea390715a3841e709fdf6a",
   "size": 3690641,
   "notes": {
-    "ar": "تتكيّف شاشة دخول مارك مع لوحة المفاتيح. يمكنك فتح شرح قيود البطارية في أندرويد. يستطيع مالك الشركة والموظفون بحسابات سحابية تأكيد بريد الاستعادة بعد الدخول ثم إعادة تعيين كلمة المرور برمز من ستة أرقام.",
-    "en": "The Mark sign-in screen adapts to the keyboard. Open the Android battery guide when needed. Company owners and staff with cloud accounts can verify a recovery email after sign-in and reset their password with a six-digit code.",
-    "tr": "Mark giriş ekranı klavyeye uyum sağlar. Android pil kısıtlamaları için yardım alabilirsiniz. Bulut hesabı olan şirket sahipleri ve çalışanlar girişten sonra kurtarma e-postasını doğrulayıp altı haneli kodla şifrelerini sıfırlayabilir.",
-    "fr": "L’écran de connexion de Mark s’adapte au clavier. Une aide explique les restrictions de batterie sous Android. Les propriétaires et employés avec un compte cloud peuvent vérifier leur adresse de récupération après connexion et réinitialiser leur mot de passe avec un code à six chiffres.",
-    "ru": "Экран входа в Марк подстраивается под клавиатуру. Добавлена справка об ограничениях расхода батареи Android. Владельцы и сотрудники компаний с облачными аккаунтами могут подтвердить почту после входа и сбросить пароль с помощью шестизначного кода."
+    "en": "Long lists open with one page transition. Buttons stay in place when tapped, and you can pick the sign-in language next to its button. The eye button hides the password again when you leave the app or stop typing for 30 seconds.",
+    "ar": "تفتح القوائم الطويلة بحركة واحدة للصفحة. تبقى الأزرار ثابتة عند الضغط، وتظهر خيارات لغة الدخول بجانب زر اللغة. يخفي زر العين كلمة المرور عند مغادرة التطبيق أو بعد ٣٠ ثانية من دون كتابة.",
+    "tr": "Uzun listeler tek sayfa geçişiyle açılır. Dokunduğunuz düğmeler yerinde kalır. Giriş dili seçenekleri dil düğmesinin yanında açılır. Uygulamadan çıkınca veya 30 saniye yazmayınca parola yeniden gizlenir.",
+    "fr": "Les longues listes s’ouvrent en une seule transition. Les boutons restent en place au toucher. Les langues de connexion apparaissent près du bouton de langue. Le mot de passe se masque à la sortie de l’application ou après 30 secondes sans saisie.",
+    "ru": "Длинные списки открываются одним плавным переходом. Кнопки остаются на месте при нажатии. Язык входа можно выбрать рядом с кнопкой языка. Пароль снова скрывается при выходе из приложения или через 30 секунд без ввода."
   }
 }

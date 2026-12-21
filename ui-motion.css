@@ -61,23 +61,25 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
  html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)):not([data-wf-motion-entry]) {
   animation:wf-page-fade-in var(--wf-turn-time) ease-out!important;
  }
- /* Animate a few stable sections without moving the route, sticky bars or scroll container. */
+ /* A managed route already has one fade. Bound the CSS fallback and
+    dashboard accents independently of list length, even on older WebViews.
+    Rapid entries skip creation of per-card animations altogether. */
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active .wf-greeting-flip,
-  #page-dashboard.active .stats-grid > .stat-card,
-  :is(.page.active,.platform-page:not([hidden])) > :is(.card,[data-mark-motion="card"]),
-  .page.active .co-toolbar-row > .co-toolbar-title,
-  #platform-page-home:not([hidden]) .platform-home-shortcut
+  #page-dashboard.active:not([data-wf-rapid-entry]) .wf-greeting-flip,
+  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card:nth-child(-n+4),
+  :is(.page.active,.platform-page:not([hidden])):not([data-wf-motion-entry],[data-wf-rapid-entry]) > :is(.card,[data-mark-motion="card"]):nth-child(-n+3),
+  .page.active:not([data-wf-rapid-entry]) .co-toolbar-row > .co-toolbar-title,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut:nth-child(-n+4)
  ) {animation:wf-content-appear var(--wf-appearance-time) var(--wf-turn-ease) backwards;}
  .page.active .co-toolbar-row > .co-toolbar-title {--wf-appearance-shift:6px;}
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active .stats-grid > .stat-card,
-  #platform-page-home:not([hidden]) .platform-home-shortcut
+  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut
  ):nth-child(2) {animation-delay:var(--wf-appearance-step);}
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active .stats-grid > .stat-card,
-  #platform-page-home:not([hidden]) .platform-home-shortcut
- ):nth-child(n+3) {animation-delay:calc(2 * var(--wf-appearance-step));}
+  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut
+ ):is(:nth-child(3),:nth-child(4)) {animation-delay:calc(2 * var(--wf-appearance-step));}
  html:not([data-wf-motion="reduced"]) body :is(
    .wf-business-details:not([hidden]),.wf-search-pane:not([hidden]),.wf-context-actions:not([hidden]),
    .dash-visibility[open] .dash-dock-panel,.wf-robot-report-sheet:not([hidden]) > .wf-report-header
@@ -238,11 +240,11 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
    :where(input:not([type="range"],[type="checkbox"],[type="radio"],[type="file"],[type="hidden"]),select,textarea) {
    transition:border-color 140ms ease,background-color 140ms ease;
  }
- html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+ html:not([data-wf-motion="reduced"]):not([data-wf-chat-app],[data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
    :where(button.btn,.wf-product-profile-link,.wf-group-toggle) {
    transition:translate 125ms var(--wf-turn-ease),scale 125ms var(--wf-turn-ease);
  }
- html:not([data-wf-motion="reduced"]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
+ html:not([data-wf-motion="reduced"]):not([data-wf-chat-app],[data-mark-app=accounting],[data-mark-app=showroom],[data-wow-edition=management]) :where(.page,.platform-page,#sidebar,.platform-side-drawer,dialog,.modal,.wf-share-panel)
    :where(button.btn:not(:disabled):active,.wf-product-profile-link:not(:disabled):active,.wf-group-toggle:not(:disabled):active) {
    translate:0 1px;
    scale:.98;
@@ -604,7 +606,8 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
 }
 /* End of motion curves */
 
-/* Selected commands settle independently from the anchored button. */
+/* In the four apps only the artwork settles. Buttons and their labels
+   keep the same hit area for touch, mouse, and keyboard. */
 @keyframes wf-choice-confirm {
  from {scale:.88;opacity:.76}
  to {scale:1;opacity:1}
@@ -620,13 +623,13 @@ html[data-wf-motion="reduced"] .wf-emoji-glyph[data-wf-emoji-playing] > span { v
  }
  html:not([data-wf-motion=reduced]):not([data-wf-calm]) :where(.page.active,.platform-page:not([hidden]),#sidebar,dialog[open])
   :where(button:enabled,summary,[role=button]):not(:disabled,[aria-disabled=true],[data-action=voice],[data-action=shutter],[data-wf-own-press],[draggable=true])
-  > :where(svg:only-child,.wf-section-icon,.wf-stat-icon,.wf-action-icon) {
+  > :where(svg:only-child,:is(.btn,.wf-product-profile-link,.wf-group-toggle) > svg:only-of-type,.wf-section-icon,.wf-stat-icon,.wf-action-icon) {
     transition:scale 165ms var(--wf-return-curve,var(--wf-turn-ease));
     transform-origin:center;
  }
  html:not([data-wf-motion=reduced]):not([data-wf-calm]) :where(.page.active,.platform-page:not([hidden]),#sidebar,dialog[open])
-  :where(button:enabled,summary,[role=button])[data-wf-pressed]:not([data-step])
-  > :where(svg:only-child,.wf-section-icon,.wf-stat-icon,.wf-action-icon) {
+  :where(button:enabled,summary,[role=button]):is([data-wf-pressed],:is(.btn,.wf-product-profile-link,.wf-group-toggle):active):not([data-step],[aria-disabled=true],[data-wf-own-press],[draggable=true],[data-action=voice],[data-action=shutter])
+  > :where(svg:only-child,:is(.btn,.wf-product-profile-link,.wf-group-toggle) > svg:only-of-type,.wf-section-icon,.wf-stat-icon,.wf-action-icon) {
     scale:.94;
     transition-duration:50ms;
     transition-timing-function:ease-out;

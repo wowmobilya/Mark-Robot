@@ -87,6 +87,7 @@
     root.WFBusinessRoutes?.name(app)||(app==='showroom'?'WOW Sales':'WOW Accounting');
   const paths={
     checkList:'M10 6h11M10 12h11M10 18h11M3 5l1.5 1.5L7 4M3 11l1.5 1.5L7 10M3 17l1.5 1.5L7 16',
+    apps:'M4 3h5q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Zm11 0h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1V4q0-1 1-1ZM4 14h5q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1Zm11 0h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1v-5q0-1 1-1Z',
     install:'M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3',
     openApp:'M14 4h6v6m0-6L10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4',
     mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 7l9 6 9-6',
@@ -364,6 +365,7 @@
       root.WFNavigationMotion?.reveal?.(card);
       return true;
     }
+    let syncVisibleStaff;
     function team(mode,employeeId){
       if(!valid()||!canManage()||accountDispose||writing||orderMail?.saving())return;
       orderMail?.pause();
@@ -371,15 +373,22 @@
         if(actor.role!=='owner')return;
         accountDispose=root.WFWorkerDevices?.mount({slot,client,key,icon,button,t,employeeId});
       }else accountDispose=mode==='alerts'?alerts():mode==='pair'?pairing(employeeId):root.WFAccounts.mountCompany(slot,{
-        employeeId,onEmployeeCreated:section&&mode==='add'?employeeSaved:null
+        employeeId,addEmployee:mode==='add',onEmployeeCreated:section&&mode==='add'?employeeSaved:null
       });
       if(!accountDispose){feedback.textContent=t('unavailable');return;}
       body.querySelector('.wf-staff-receipt')?.remove();
       const invites=body.querySelector('.wf-company-join-owner');if(invites)invites.open=false;
       clearTimeout(timer);request?.abort();review='';body.hidden=true;slot.hidden=false;
       dialog.dataset.team=mode;heading.textContent=t(['pair','devices','alerts'].includes(mode)?mode:'users');back.hidden=false;
+      // The first form announcement ran while its host was still hidden.
+      if(mode==='add')syncVisibleStaff?.();
       slot.scrollTop=0;heading.focus();
-      if(mode==='add')slot.querySelector('#wfAccountsAdd')?.click();
+      if(mode==='add'){
+        // The editor was mounted in a hidden slot. Focus once it is visible.
+        const nameField=slot.querySelector('#wfAccount-name');
+        if(nameField)nameField.focus({preventScroll:true});
+        else slot.querySelector('#wfAccountsAdd')?.click();
+      }
     }
     const back=button('back','back',()=>leave(false),true);back.hidden=!section;
     const close=button('close','close',()=>leave(true),true);
@@ -853,6 +862,7 @@
         if(links.length)header.append(jumps);
         queueTrack();
       }
+      syncVisibleStaff=syncStaffPage;
       root.addEventListener('wf-settings-actions-change',syncStaffPage,{signal});
       slot.addEventListener('scroll',queueTrack,{passive:true,signal});
       root.addEventListener('resize',queueTrack,{passive:true,signal});
@@ -886,7 +896,7 @@
     if(host&&!host.contains(badge))host.append(badge);
   }
   let updateDashboard;
-  const companyButton=management?button('company','users',()=>{
+  const companyButton=management?button('company','apps',()=>{
     if(session()?.actor.role==='owner'&&canManage())open();
   }):null;
   if(companyButton){

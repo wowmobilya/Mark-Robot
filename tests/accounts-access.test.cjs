@@ -74,7 +74,7 @@ function runtime({initial=identity(),readFailure=false,missingPolicy=false,tabSt
   document.createElement=tag=>new Element(tag);document.getElementById=id=>document.querySelector('#'+id);document.visibilityState='visible';
   for(const id of ['sidebar','mainContent','bottomNav']){const node=new Element();node.id=id;document.body.append(node);}
   const page=new Element('section');page.id='page-manufacturing';page.className='page active';document.getElementById('mainContent').append(page);
-  const context={document,crypto:webcrypto,console,URL,Date,TextEncoder,Promise,Map,Set,
+  const context={document,crypto:webcrypto,console,URL,Date,TextEncoder,Promise,Map,Set,setTimeout,clearTimeout,
     WFAccountPolicy:missingPolicy?null:policy,WFAccountDataPolicy:dataPolicy,WFCostCore:costCore,
     WFAccountsCore:{createService:options=>core.createService({...options,now:()=>clock})},WFAccountsLocalProvider:{create:()=>adapter},
     MutationObserver,BroadcastChannel:class{constructor(){channels.push(this);}postMessage(){}},

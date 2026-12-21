@@ -112,6 +112,26 @@ test('mobile startup paints the verified route and its permitted dock together o
     await context.close();
   }
 });
+test('mobile password control preserves input, selection and masks on leaving or inactivity',async t=>{
+  const browser=await launch();t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:360,height:740},hasTouch:true,serviceWorkers:'block'});
+  const {page}=await app(context,false);await choose(page,'ar');
+  const field=page.locator(pass),eye=page.locator('#wfAccountLoginForm .wf-login-visibility');
+  await field.fill('abc12');await field.evaluate(el=>el.setSelectionRange(2,4));
+  const rect=await eye.boundingBox();assert.ok(rect.width>=44&&rect.height>=44);
+  await eye.tap();assert.equal(await field.getAttribute('type'),'text');
+  assert.equal(await eye.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await field.evaluate(el=>[el.selectionStart,el.selectionEnd]),[2,4]);
+  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+  assert.equal(await field.getAttribute('type'),'password');assert.equal(await field.inputValue(),'abc12');
+  assert.equal(await eye.getAttribute('aria-pressed'),'false');
+  await page.clock.install();await eye.tap();await page.clock.fastForward(20000);
+  await field.fill('abc123');await page.clock.fastForward(15000);
+  assert.equal(await field.getAttribute('type'),'text');
+  await page.clock.fastForward(16000);
+  assert.equal(await field.getAttribute('type'),'password');assert.equal(await field.inputValue(),'abc123');
+  assert.equal(await eye.getAttribute('aria-pressed'),'false');await context.close();
+});
 test('actual main shell presents Mark, five translated flag choices and accessible entry controls across viewports',async t=>{
   const browser=await launch();t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
