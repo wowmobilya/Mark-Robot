@@ -109,3 +109,25 @@ test('owner controls use revision checks and show accepted requests separately f
  surface.dispose();const before=p.container.children.length;
  p.win.WFCustomerAuth.mountOwner({container:p.container,api:{can:()=>false,request(){assert.fail('staff cannot read control');}},lang:'en'});assert.equal(p.container.children.length,before);
 });
+
+test('customer email recovery names the current step and avoids retry after uncertain completion',async()=>{
+ for(const mode of ['saved','lost','empty']){
+  const p=page('https://customer-auth.invalid/?wf-cloud=employee&workspace='+randomUUID()+'&wf-customer=recover&request='+randomUUID()+'#challenge='+'q'.repeat(43)+'&token_hash='+'b'.repeat(64));
+  const notices=[];let writes=0;
+  p.client.customerVerify=async()=>{writes++;if(mode==='lost')throw Object.assign(Error(),{code:'NETWORK'});
+   return mode==='saved'?{completed:true,username:'customer'}:{};};
+  const surface=p.win.WFCustomerAuth.mountVisitor({container:p.container,loginForm:p.loginForm,client:p.client,lang:'en',onComplete:(...args)=>notices.push(args)});
+  await surface.ready;
+  assert(p.tree().some(n=>n.textContent.includes('Choose a new password')));
+  p.input('password').value=p.input('repeat').value='fixture-new-password';
+  await p.form().fire('submit');
+  assert.equal(writes,1);assert(!p.form());assert.equal(p.loginForm.hidden,false);
+  if(mode==='saved'){
+   assert.equal(notices.length,1);assert.equal(notices[0][0],'customer');
+   assert(!p.tree().some(n=>n.textContent===notices[0][1]));
+  }else{
+   assert.equal(notices.length,0);assert(p.tree().some(n=>n.textContent.includes('could not confirm')));
+  }
+  surface.dispose();
+ }
+});

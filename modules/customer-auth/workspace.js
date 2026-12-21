@@ -15,6 +15,8 @@
   sending:['جارٍ معالجة الطلب…','Processing request…','İstek işleniyor…','Traitement de la demande…','Обработка запроса…'],
   sent:['قُبل الطلب. إذا كان البريد مؤهلًا، تحقق من صندوق الوارد والرسائل غير المرغوبة. قبول الطلب لا يؤكد وصول الرسالة.','Request accepted. If the address is eligible, check your inbox and spam folder. Acceptance does not confirm email delivery.','İstek alındı. Adres uygunsa gelen kutunuzu ve spam klasörünü kontrol edin. İsteğin alınması e-postanın teslim edildiğini doğrulamaz.','Demande acceptée. Si l’adresse est admissible, vérifiez la réception et les indésirables. L’acceptation ne confirme pas la livraison du courriel.','Запрос принят. Если адрес подходит, проверьте входящие и спам. Принятие запроса не подтверждает доставку письма.'],
   intro:['أكّد ملكيتك للبريد أولًا، ثم اختر كلمة مرور من رابط التأكيد. الحساب مخصص لمشترياتك ومحادثتك مع المالك وملفاتك.','Verify your email first, then choose a password using the confirmation link. Your account covers your purchases, owner conversation and files.','Önce e-postanızı doğrulayın, ardından bağlantıdan parola belirleyin. Hesap satın alımlarınıza, işletme sahibiyle sohbetinize ve dosyalarınıza özeldir.','Vérifiez d’abord votre adresse, puis choisissez un mot de passe depuis le lien. Le compte donne accès à vos achats, votre conversation avec le propriétaire et vos fichiers.','Сначала подтвердите почту, затем задайте пароль по ссылке. Аккаунт предназначен для ваших покупок, общения с владельцем и файлов.'],
+  choosePassword:['اختر كلمة مرور جديدة وأعد كتابتها للتأكيد.','Choose a new password and enter it again to confirm.','Yeni parolanı seç ve doğrulamak için tekrar yaz.','Choisissez un nouveau mot de passe et saisissez-le à nouveau pour confirmer.','Выберите новый пароль и повторите его для подтверждения.'],
+  saveUnknown:['تعذّر تأكيد الحفظ. جرّب الدخول بكلمة المرور الجديدة. إذا لم تنجح، اطلب رابطًا جديدًا.','We could not confirm the save. Try signing in with your new password. If that fails, request a new link.','Kayıt doğrulanamadı. Yeni parolanla giriş yapmayı dene. Olmazsa yeni bağlantı iste.','Enregistrement non confirmé. Essayez de vous connecter avec le nouveau mot de passe. En cas d’échec, demandez un nouveau lien.','Не удалось подтвердить сохранение. Попробуйте войти с новым паролем. Если не получится, запросите новую ссылку.'],
   recoveryIntro:['أدخل البريد الذي أكّدته عند إنشاء حساب الزبون.','Enter the email verified when you registered your customer account.','Müşteri hesabınızı açarken doğruladığınız e-postayı girin.','Saisissez l’adresse vérifiée à la création du compte client.','Введите адрес, подтверждённый при регистрации аккаунта покупателя.'],
   password:['كلمة مرور جديدة، 12 محرفًا على الأقل','New password, at least 12 characters','Yeni parola, en az 12 karakter','Nouveau mot de passe, 12 caractères minimum','Новый пароль, не менее 12 символов'],
   repeat:['أعد كتابة كلمة المرور','Repeat password','Parolayı tekrar girin','Répéter le mot de passe','Повторите пароль'],
@@ -58,7 +60,7 @@
   }catch(_){return {invalid:true};}
  }
  let incoming=captureProof();
- function mountVisitor({container,client,lang='ar',loginForm,onComplete=()=>{}}){
+ function mountVisitor({container,client,lang='ar',loginForm,onComplete}){
   if(!container||!client?.isRemote?.())return {updateLanguage(){},dispose(){}};
   const doc=container.ownerDocument||root.document,area=doc.createElement('section');area.className='wf-customer-auth';container.append(area);
   let locale=langOf(lang),disposed=false,busy=false,mode='',message='',proof=incoming;incoming=null;
@@ -115,7 +117,7 @@
     if(Object.hasOwn(draft,key))input.addEventListener('input',()=>{draft[key]=input.value;});return input;
    }
    if(mode==='verify'){
-    form.append(el('p',t(proof?.kind==='recover'?'recoveryIntro':'intro')));
+    form.append(el('p',t('choosePassword')));
     const password=field('password',{type:'password',max:128,auto:'new-password'}),repeat=field('repeat',{type:'password',max:128,auto:'new-password'});
     password.minLength=repeat.minLength=12;
    }else{
@@ -149,14 +151,24 @@
      if(flow==='verify'){
       if(!proof||proof.invalid)throw Object.assign(Error(),{code:'INVALID_EMAIL_LINK'});
       const result=await client.customerVerify({requestId:proof.requestId,tokenHash:proof.tokenHash,challenge:proof.challenge,password:input.password});
-      if(!disposed){proof=null;mode='';message=t('complete');render();onComplete(result.username,message);}
+      if(disposed)return;
+      if(result?.completed!==true||!result.username)throw Object.assign(Error(),{code:'INVALID_RESPONSE'});
+      proof=null;mode='';
+      // The shared sign-in form already announces completion in its own status region.
+      if(onComplete){render();onComplete(result.username,t('complete'));}
+      else message=t('complete');
      }else{
       const requestId=root.crypto.randomUUID();let captchaToken;
       if(typeof root.WOWAuthCaptcha?.execute==='function')captchaToken=await root.WOWAuthCaptcha.execute(flow);
       await client[flow==='register'?'customerRegister':'customerRecover']({...input,requestId,...(captchaToken?{captchaToken}:{})});
       if(!disposed){mode='';message=t('sent');}
      }
-    }catch(error){if(!disposed){message=errorMessage(error);if(['INVALID_EMAIL_LINK','CUSTOMER_REGISTRATION_CONFLICT'].includes(error?.code)){proof=null;mode='';}}}
+    }catch(error){
+     if(disposed)return;
+     const uncertain=flow==='verify'&&['NETWORK','TIMEOUT','INVALID_RESPONSE','PASSWORD_RESET_UNCONFIRMED'].includes(error?.code);
+     message=uncertain?t('saveUnknown'):errorMessage(error);
+     if(uncertain||['INVALID_EMAIL_LINK','CUSTOMER_REGISTRATION_CONFLICT'].includes(error?.code)){proof=null;mode='';}
+    }
     finally{if(!disposed){busy=false;render();}}
    });
   }

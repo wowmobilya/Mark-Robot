@@ -1293,6 +1293,13 @@
     fr:['Modifier le mot de passe','Mot de passe actuel','Nouveau mot de passe (12–128 caractères)','Confirmer le nouveau mot de passe','Les nouveaux mots de passe ne correspondent pas.','Le mot de passe actuel est incorrect.','Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.'],
     ru:['Изменить пароль','Текущий пароль','Новый пароль (12–128 символов)','Подтвердите новый пароль','Новые пароли не совпадают.','Неверный текущий пароль.','Пароль изменён. Войдите с новым паролем.']
   };
+  const passwordUncertain={
+    ar:'تعذّر تأكيد الحفظ. جرّب الدخول بكلمة المرور الجديدة. إذا لم تنجح، تواصل مع الدعم.',
+    en:'Save not confirmed. Try signing in with your new password. If that fails, contact support.',
+    tr:'Kayıt doğrulanamadı. Yeni parolanla giriş yapmayı dene. Olmazsa destekle iletişime geç.',
+    fr:'Enregistrement non confirmé. Essayez de vous connecter avec le nouveau mot de passe. En cas d’échec, contactez l’assistance.',
+    ru:'Не удалось подтвердить сохранение. Попробуйте войти с новым паролем. Если не получится, обратитесь в службу поддержки.'
+  };
   function passwordSettings(account){
     const words=passwordWords[lang.value],section=el('details'),toggle=el('summary',words[0]),form=el('form'),note=el('p');
     section.className='platform-password-settings';note.setAttribute('role','status');
@@ -1306,24 +1313,42 @@
       if(Array.from(next.value).length<12||Array.from(next.value).length>128){note.textContent=words[2];next.focus();return;}
       if(next.value!==confirm.value){note.textContent=words[4];confirm.focus();return;}
       const epoch=authEpoch,actor=adminUserId,remember=rememberedId;save.disabled=true;note.textContent='';
+      let pending=false,deadline;
+      const finish=message=>{
+        form.reset();
+        if(epoch!==authEpoch||actor!==adminUserId)return;
+        forget(remember);clear();login();status.textContent=message;
+        content.querySelector('[autocomplete=username]')?.focus();
+      };
       try{
         if(rememberedId&&(sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry-10000))await resume(true);
         if(epoch!==authEpoch||actor!==adminUserId||!form.isConnected)return;
         if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
-        const active=token,sent=bearerContinuation;
-        const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+        if(navigator.onLine===false)throw failure(2);
+        const active=token,sent=bearerContinuation,controller=new AbortController();
+        deadline=setTimeout(()=>controller.abort(),30000);
+        pending=true;
+        const reply=await platformFetch(config.endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,
           headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},
           body:JSON.stringify({action:'accounts.changePassword',founderOnly:true,reauthenticate:true,currentPassword:current.value,newPassword:next.value})});
         const result=await reply.json();
         if(epoch!==authEpoch||actor!==adminUserId)return;
+        if(!result||typeof result!=='object')throw Error();
+        // A lost response can follow a completed change. Never replay that write.
+        pending=false;
         if([401,403].includes(reply.status)&&supersededDenial(active,sent))return;
         if(reply.status===401){if(!await retireDenied(active,sent,epoch,actor))return;throw failure(4);}
         if(reply.status===429)throw failure(1);
         if(result.error?.code==='CURRENT_PASSWORD_INCORRECT'){current.value='';note.textContent=words[5];current.focus();return;}
-        if(!reply.ok||result.ok!==true)throw Error();
-        form.reset();forget(remember);clear();login();status.textContent=words[6];content.querySelector('[autocomplete=username]')?.focus();
-      }catch(error){if(save.isConnected)note.textContent=error.index==null?t(15):word(error.index);else if(error.index===4)fail(error);}
-      finally{save.disabled=false;}
+        if(result.error?.code==='PASSWORD_RESET_UNCONFIRMED'||reply.status>=500||(reply.ok&&result.ok!==true)){
+          finish(passwordUncertain[lang.value]);return;
+        }
+        if(!reply.ok)throw Error();
+        finish(words[6]);
+      }catch(error){
+        if(pending){finish(passwordUncertain[lang.value]);return;}
+        if(save.isConnected)note.textContent=error.index==null?t(15):word(error.index);else if(error.index===4)fail(error);
+      }finally{clearTimeout(deadline);save.disabled=false;}
     };
     return section;
   }

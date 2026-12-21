@@ -234,3 +234,28 @@ test('a deliberate founder remember opt-out persists as a preference and never w
     assert.equal(await page.locator('.platform-remember input').isChecked(),false);assert.equal(f.state.events.some(row=>row.action==='auth.refresh'),false);
   }finally{await browser.close();}
 });
+
+for(const reply of ['dropped','unconfirmed','malformed'])test('founder password save returns to sign-in once when '+reply,async()=>{
+  const browser=await engine.launch(launchOptions);
+  try{
+    const context=await browser.newContext({serviceWorkers:'block'}),f=await fixture(context),page=await open(context);
+    await signIn(page);
+    f.state.passwordHook=route=>reply==='dropped'?route.abort():reply==='unconfirmed'?
+      route.fulfill({status:503,json:{ok:false,error:{code:'PASSWORD_RESET_UNCONFIRMED'}}}):
+      route.fulfill({status:200,contentType:'application/json',body:'null'});
+    await page.evaluate(()=>{location.hash='settings';});
+    const form=page.locator('.platform-password-settings');
+    await form.locator('summary').click();
+    await form.getByLabel('Current password',{exact:true}).fill('fixture-password-only');
+    await form.getByLabel('New password (12–128 characters)',{exact:true}).fill('fixture-test-new-password');
+    await form.getByLabel('Confirm new password',{exact:true}).fill('fixture-test-new-password');
+    const secrets=await form.locator('input[type=password]').elementHandles();
+    assert.equal(secrets.length,3);
+    await form.getByRole('button',{name:'Change password',exact:true}).click();
+    await page.locator('.platform-login').waitFor();
+    for(const handle of secrets)assert.equal(await handle.evaluate(n=>n.value===''&&!n.isConnected),true);
+    assert.equal(await continuation(page),null);
+    assert.match(await page.locator('#status').innerText(),/Save not confirmed/);
+    assert.equal(f.state.events.filter(row=>row.action==='accounts.changePassword').length,1);
+  }finally{await browser.close();}
+});

@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.78",
-  "versionCode": 79,
-  "sha256": "d6617cd94b7d48d26251e6e635ac19e71731659f31a142f82d30c6c2c65756d7",
-  "size": 98640710,
-  "url": "/business-updates/releases/mark-showroom-79.apk",
+  "versionName": "1.0.79",
+  "versionCode": 80,
+  "sha256": "29d966ec44b55a601d9a8a8e60517607db026382de7faf228d51324b098d54e2",
+  "size": 98642482,
+  "url": "/business-updates/releases/mark-showroom-80.apk",
   "channel": "test",
   "notes": {
-    "en": "Tap Minimize or Back during an update to keep working. Tap the bar at the top to see download progress, verification or installation options. Returning to the app shows the current state. You choose when to install.",
-    "ar": "أثناء تنزيل التحديث، اضغط «تصغير» أو زر الرجوع لتواصل عملك. اضغط الشريط العلوي لمتابعة التنزيل أو التحقق من الملف أو الانتقال للتثبيت. عند العودة إلى التطبيق تظهر الحالة الحالية، وأنت تختار وقت التثبيت.",
-    "tr": "Güncellemeyi indirirken Küçült veya Geri düğmesine dokunarak çalışmaya devam edin. İndirme, doğrulama ve kurulum seçenekleri için üst çubuğa dokunun. Uygulamaya döndüğünüzde güncel durum görünür. Kurulumu siz başlatırsınız.",
-    "fr": "Pendant le téléchargement, appuyez sur Réduire ou Retour pour continuer à travailler. Touchez la barre en haut pour suivre le téléchargement, la vérification ou lancer l’installation. L’état est actualisé à votre retour. Vous choisissez quand installer.",
-    "ru": "Во время загрузки обновления нажмите «Свернуть» или «Назад» и продолжайте работу. Нажмите на верхнюю панель, чтобы увидеть ход загрузки, проверку файла или перейти к установке. При возврате отображается текущее состояние. Вы сами решаете, когда установить обновление."
+    "en": "The customer email link takes you straight to choosing a new password. You see a single confirmation after saving, with guidance if the connection drops.",
+    "ar": "يوضّح رابط بريد الزبون كيف تختار كلمة المرور الجديدة. يظهر تأكيد واحد عند نجاح الحفظ، وإرشاد للعودة إلى الحساب إذا انقطع الاتصال.",
+    "tr": "Müşteri e-postasındaki bağlantıda yeni parola adımı daha açık. Kayıt sonrası tek bir onay gösterilir. Bağlantı kesilirse ne yapacağınızı görebilirsiniz.",
+    "fr": "Le lien envoyé au client explique comment choisir son mot de passe. Un seul message confirme la modification ou indique la marche à suivre en cas de coupure.",
+    "ru": "Ссылка в письме клиенту подскажет, как выбрать новый пароль. После сохранения появится одно подтверждение, а при обрыве связи — подсказка."
   }
 }

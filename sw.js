@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v791-cloud';
+const CACHE_NAME = 'wow-furniture-v792-cloud';
 const urlsToCache = [
   './accounts-access.css?v=789', './accounts-access.css?v=788',
   './accounts-access.js?v=789', './accounts-access.js?v=788',
@@ -8,12 +8,12 @@ const urlsToCache = [
   './subscription-workspace.css?v=788',
   './modules/platform/cloud/wow-cloud-client.js?v=789', './modules/platform/cloud/wow-cloud-client.js?v=788',
   './modules/business-apps/apps.css?v=788',
-  './modules/customer-auth/workspace.js?v=788',
+  './modules/customer-auth/workspace.js?v=792', './modules/customer-auth/workspace.js?v=788',
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
-  './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
+  './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',
@@ -605,6 +605,7 @@ const urlsToCache = [
   './wow-dialog.js?v=623',
   './wow-dialog.css?v=774', './wow-dialog.css?v=768', './wow-dialog.css?v=1',
   './platform/index.html',
+  './platform/dashboard.js?v=792',
   './platform/commercial-insights.css?v=775',
   './mark-help-copy.js?v=326',
   './mark-help.js?v=405',
