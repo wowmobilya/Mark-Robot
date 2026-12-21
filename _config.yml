@@ -168,3 +168,65 @@ exclude:
   - business-updates/releases/mark-accounting-52.apk
   - business-updates/releases/mark-showroom-46.apk
   - business-updates/releases/mark-showroom-48.apk
+  # WOW 798: keep linked installers and the ten latest builds of each business app.
+  # Older signed binaries stay in Git. Avoid redeploying them with every web change.
+  - business-updates/releases/mark-accounting-49.apk
+  - business-updates/releases/mark-accounting-51.apk
+  - business-updates/releases/mark-accounting-53.apk
+  - business-updates/releases/mark-accounting-54.apk
+  - business-updates/releases/mark-accounting-55.apk
+  - business-updates/releases/mark-accounting-56.apk
+  - business-updates/releases/mark-accounting-57.apk
+  - business-updates/releases/mark-accounting-58.apk
+  - business-updates/releases/mark-accounting-59.apk
+  - business-updates/releases/mark-accounting-60.apk
+  - business-updates/releases/mark-accounting-61.apk
+  - business-updates/releases/mark-accounting-62.apk
+  - business-updates/releases/mark-accounting-63.apk
+  - business-updates/releases/mark-accounting-64.apk
+  - business-updates/releases/mark-accounting-65.apk
+  - business-updates/releases/mark-accounting-66.apk
+  - business-updates/releases/mark-accounting-67.apk
+  - business-updates/releases/mark-accounting-68.apk
+  - business-updates/releases/mark-accounting-69.apk
+  - business-updates/releases/mark-accounting-70.apk
+  - business-updates/releases/mark-accounting-71.apk
+  - business-updates/releases/mark-accounting-72.apk
+  - business-updates/releases/mark-accounting-73.apk
+  - business-updates/releases/mark-accounting-74.apk
+  - business-updates/releases/mark-accounting-75.apk
+  - business-updates/releases/mark-accounting-76.apk
+  - business-updates/releases/mark-accounting-77.apk
+  - business-updates/releases/mark-accounting-78.apk
+  - business-updates/releases/mark-accounting-79.apk
+  - business-updates/releases/mark-accounting-80.apk
+  - business-updates/releases/mark-accounting-81.apk
+  - business-updates/releases/mark-showroom-45.apk
+  - business-updates/releases/mark-showroom-47.apk
+  - business-updates/releases/mark-showroom-49.apk
+  - business-updates/releases/mark-showroom-50.apk
+  - business-updates/releases/mark-showroom-51.apk
+  - business-updates/releases/mark-showroom-52.apk
+  - business-updates/releases/mark-showroom-53.apk
+  - business-updates/releases/mark-showroom-54.apk
+  - business-updates/releases/mark-showroom-55.apk
+  - business-updates/releases/mark-showroom-56.apk
+  - business-updates/releases/mark-showroom-57.apk
+  - business-updates/releases/mark-showroom-58.apk
+  - business-updates/releases/mark-showroom-59.apk
+  - business-updates/releases/mark-showroom-60.apk
+  - business-updates/releases/mark-showroom-61.apk
+  - business-updates/releases/mark-showroom-62.apk
+  - business-updates/releases/mark-showroom-63.apk
+  - business-updates/releases/mark-showroom-64.apk
+  - business-updates/releases/mark-showroom-65.apk
+  - business-updates/releases/mark-showroom-66.apk
+  - business-updates/releases/mark-showroom-67.apk
+  - business-updates/releases/mark-showroom-68.apk
+  - business-updates/releases/mark-showroom-69.apk
+  - business-updates/releases/mark-showroom-70.apk
+  - business-updates/releases/mark-showroom-71.apk
+  - business-updates/releases/mark-showroom-72.apk
+  - business-updates/releases/mark-showroom-73.apk
+  - business-updates/releases/mark-showroom-74.apk
+  - business-updates/releases/mark-showroom-75.apk
