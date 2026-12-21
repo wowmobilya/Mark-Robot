@@ -53,7 +53,7 @@
       return scores.filter(x=>x.score>=7&&x.score>=scores[0].score*.45).slice(0,4).map(x=>x.key);
     };
   }
-  function mount({panels,root,profile,userId,access,language,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics}){
+  function mount({panels,root,profile,userId,access,language,t,node,mark,live,authorized=live,route,snapshot,navigate,value,stamp,metrics}){
     const settings=panels.settings,home=panels.home;
     const optionKey='wow.admin.helper.v1.'+userId;
     const prefs={home:true,suggest:true};
@@ -89,7 +89,7 @@
     function openGuide(){
       if(!available||!live()||guideDialog.open||control?.busy())return;
       if(dialog.open)dismiss();
-      const visible=()=>live()&&guideDialog.open&&guideDialog.isConnected;
+      const visible=()=>authorized()&&guideDialog.open&&guideDialog.isConnected;
       root.append(guideDialog);guideDialog.showModal();
       try{
         mounted=window.WFMarkGuide.mount({host:guideHost,language,active:visible,local,
@@ -116,7 +116,7 @@
       history.replaceState(history.state,'',location.pathname+location.search+'#home');
       openGuide();
     }
-    function leaveGuide(){if(guideDialog.open&&document.hidden&&!mounted?.awaitingPermission?.())closeGuide();}
+    function leaveGuide(){if(guideDialog.open&&document.hidden&&!mounted?.awaitingPermission?.()&&!mounted?.allowBackground?.())closeGuide();}
     if(available){
       guideDialog.append(guideClose,guideHost);
       guideLink.setAttribute('aria-haspopup','dialog');guideLink.onclick=openGuide;head.after(guideLink);

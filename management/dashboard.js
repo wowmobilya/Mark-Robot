@@ -5,6 +5,9 @@
   if(!root.WFAndroidEdition?.management)return;
   const doc=root.document,html=doc.documentElement;
   const labels={
+    pin:['إضافة إلى الشاشة الرئيسية','Add to Home screen','Ana ekrana ekle','Ajouter à l’accueil','На главный экран'],
+    pinRequest:['راجع طلب الإضافة على هاتفك.','Review the prompt on your phone.','Telefondaki isteği inceleyin.','Vérifiez la demande sur le téléphone.','Проверьте запрос на телефоне.'],
+    pinUnavailable:['تعذّرت إضافة الاختصار.','Shortcut unavailable.','Kısayol eklenemedi.','Raccourci indisponible.','Ярлык недоступен.'],
     guide:['واو ربوت','WOW Robot','WOW Robot','WOW Robot','WOW Robot'],
     close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
     calculators:['أدوات الفريق','Team tools','Ekip araçları','Outils d’équipe','Инструменты команды'],
@@ -34,7 +37,7 @@
   const descriptions={accounting:'books',showroom:'sales',chat:'rooms'};
   const access=()=>root.WFAccountAccess;
   const canOpen=key=>key==='chat'?access().canRoute(key)&&access().appAllowed(key):root.WFBusinessRoutes?.available(key);
-  let returnToApps,canKeepPicker,currentGuide;
+  let returnToApps,canKeepPicker,currentGuide,openShortcut;
   function mount({brief,company,session,canManage,open,lang,t,icon,node}){
     const identity=brief.querySelector('.mk-identity'),home=doc.getElementById('page-dashboard');
     const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())]||labels[k][1];
@@ -132,14 +135,62 @@
     function closeGuide(view=guide){
       if(!view||guide!==view)return;
       guide=null;
-      view.handle?.dispose();
+      view.stopPin?.();view.handle?.dispose();
       if(view.dialog.open)view.dialog.close();
       view.dialog.remove();
     }
     function checkGuide(){
       if(guide&&guide.scope!==guideScope())closeGuide();
     }
+    // Native launcher only requests the existing guide. Never enqueue a
+    // conversation, speech command or login. A newer user gesture wins.
+    let shortcutTicket=0;
+    const cancelShortcut=()=>{shortcutTicket++;};
+    for(const event of ['pointerdown','keydown','visibilitychange'])doc.addEventListener(event,cancelShortcut,true);
+    root.addEventListener('pagehide',cancelShortcut);
+    openShortcut=()=>{
+      const account=access(),key=session()?.key;
+      if(doc.hidden||account?.isRevalidating?.()||!scope||scope!==key)return false;
+      const busy=()=>guide||doc.querySelector('dialog[open],#sidebar.open,.modal-ov.open,.delete-modal-ov.open,.wf-restore-ov.open');
+      if(busy()||!canManage()||!account?.appAllowed?.('management'))return true;
+      const ticket=++shortcutTicket,deadline=Date.now()+15000;
+      const valid=()=>ticket===shortcutTicket&&Date.now()<deadline&&!doc.hidden&&!busy()&&
+        key===scope&&session()?.key===key&&account===access()&&!account.isRevalidating()&&
+        account.appAllowed('management')&&canManage();
+      // The client coalesces this verification with an in-flight login or
+      // foreground refresh. Do not reuse cached grants when the server fails.
+      Promise.resolve().then(()=>valid()?account.refresh():Promise.reject()).then(()=>{
+        if(!valid())return;
+        if(!home.classList.contains('active')&&root.showPage?.('dashboard',false)===false)return;
+        if(valid()&&guideScope())showGuide();
+      }).catch(()=>{ /* Use the application's existing access and connectivity feedback. */ });
+      return true;
+    };
+    function pinControl(host,view,active){
+      const port=root.WowRobotShortcut,intro=host.querySelector('.mg-intro');
+      if(!port?.postMessage||!intro)return;
+      const pin=node('button','mg-btn');pin.type='button';pin.dataset.ownerPin='';
+      pin.setAttribute('aria-label',text('pin'));pin.title=text('pin');
+      pin.append(icon('install'),node('span','mg-label',text('pin')));
+      const state=node('span','mg-note');state.hidden=true;state.setAttribute('role','status');
+      let timer;
+      const reply=event=>{
+        if(!active()||!['requested','unavailable'].includes(event.data))return;
+        clearTimeout(timer);pin.disabled=false;
+        caption(state,text(event.data==='requested'?'pinRequest':'pinUnavailable'));state.hidden=false;
+      };
+      port.onmessage=reply;
+      pin.onclick=event=>{
+        if(!event.isTrusted||!active()||pin.disabled||doc.hidden)return;
+        state.hidden=true;pin.disabled=true;
+        timer=setTimeout(()=>{if(active())pin.disabled=false;},3000);
+        try{port.postMessage('pin');}catch{reply({data:'unavailable'});}
+      };
+      view.stopPin=()=>{clearTimeout(timer);if(port.onmessage===reply)port.onmessage=null;};
+      intro.append(pin,state);
+    }
     function showGuide(){
+      cancelShortcut();
       const key=guideScope();
       if(!key||guide||doc.hidden||!root.WFMarkGuide?.mount||!root.WOWOwnerGuide)return;
       const dialog=node('dialog','ms-dialog mg-window'),host=node('div','mg-host');
@@ -168,6 +219,7 @@
             assertAuthorized();
             return {answer:result?.answer,...(result?.draft?{draft:result.draft}:{})};
           }});
+        pinControl(host,view,active);
         // Existing offline tools remain reachable without a duplicate launcher.
         if(root.WOWRobot?.open){
           const tools=node('button','mg-btn');tools.type='button';tools.dataset.ownerTools='';
@@ -519,5 +571,5 @@
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();
     update();return update;
   }
-  root.WFManagementDashboard=Object.freeze({mount,artwork,guideActive:()=>currentGuide?.()===true,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
+  root.WFManagementDashboard=Object.freeze({mount,artwork,openRobotShortcut:()=>openShortcut?.()===true,guideActive:()=>currentGuide?.()===true,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
 })(window);

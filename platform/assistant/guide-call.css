@@ -13,21 +13,10 @@
   position:relative;display:block;flex:none;width:52px;aspect-ratio:1;
   isolation:isolate;pointer-events:none;
 }
-.mg-guide .mg-avatar .mg-mark{display:block;object-fit:contain;inline-size:100%;block-size:100%;border:0}
-.mg-guide .mg-face,.mg-guide .mg-avatar::before,.mg-guide .mg-avatar::after{
-  display:none;position:absolute;inset:0;inline-size:100%;block-size:100%;pointer-events:none;
-}
+.mg-guide .mg-avatar{aspect-ratio:480/322;color:var(--mc-ink)}
+.mg-guide .mg-face{display:block;width:100%;height:100%;overflow:visible}
 .mg-guide.mg-in-call .mg-head{gap:clamp(6px,2vw,14px)}
 .mg-guide.mg-in-call .mg-avatar{width:clamp(82px,min(27vw,15dvh),116px)}
-.mg-guide.mg-in-call .mg-avatar::before{
-  content:"";display:block;z-index:-1;border-radius:50%;
-  background:radial-gradient(circle at 50% 45%,var(--mg-fill),transparent 76%);
-  box-shadow:inset 0 0 0 1px var(--mk-edge);transform:scale(1.04);
-}
-.mg-guide.mg-in-call .mg-loaded::after{
-  content:"";display:block;background:radial-gradient(ellipse 24% 21.5% at 44% 63.7%,#f3f3f5 0%,#eeedf0 86%,transparent 100%);
-}
-.mg-guide.mg-in-call .mg-loaded .mg-face{display:block;z-index:1}
 .mg-guide.mg-in-call .mg-brows,.mg-guide.mg-in-call .mg-gaze{transform-box:fill-box;transform-origin:center}
 .mg-guide[data-phase=listening] .mg-brows{transform:translateY(-8px)}
 .mg-guide[data-phase=listening] .mg-gaze{transform:scale(1.04)}
@@ -198,3 +187,62 @@
 .mg-guide .mg-credit,.mg-guide .mg-answer[data-credit]::before{display:block;color:var(--mc-sub);font-size:.76rem;line-height:1.5;font-weight:600}
 .mg-guide .mg-credit{text-align:center}
 .mg-guide .mg-answer[data-credit]::before{content:attr(data-credit);margin-block-end:.28rem}
+
+/* The same lightweight drawing as the WOW Chat wallpaper, using the current brand palette. */
+:is(#content,body) .mg-window .mg-stage{
+  background-color:color-mix(in srgb,var(--mc-meter) 5%,var(--mc-panel));
+  background-image:linear-gradient(color-mix(in srgb,var(--mc-panel) 93%,transparent),color-mix(in srgb,var(--mc-panel) 96%,transparent)),url("/assets/mark-chat-doodles.svg?v=293");
+  background-size:auto,272px;scroll-padding-block:12px;
+}
+:is(#content,body) .mg-window .mg-guide .mg-intro{gap:8px}
+:is(#content,body) .mg-window .mg-intro .mg-avatar{
+  inline-size:clamp(118px,min(52vw,27dvh),202px);margin-block-end:4px;
+}
+
+:is(#content,body) .mg-window .mg-guide .mg-note{font-size:.79rem;max-width:27rem;padding:4px 8px 6px}
+:is(#content,body) .mg-window .mg-guide .mg-row{padding:10px 15px;border-radius:21px;box-shadow:0 2px 4px #00000006}
+:is(#content,body) .mg-window .mg-guide .mg-answer{border-start-start-radius:6px}
+:is(#content,body) .mg-window .mg-guide .mg-question{border-end-end-radius:6px}
+:is(#content,body) .mg-window .mg-guide .mg-form{gap:7px}
+:is(#content,body) .mg-window .mg-guide .mg-form input{padding-inline:16px;line-height:1.5}
+:is(#content,body) .mg-window .mg-guide .mg-shortcuts button.mg-btn:not([hidden]){background:var(--mc-panel);border-color:var(--mc-line);border-radius:16px}
+.mg-guide .mg-shortcuts svg{color:var(--mc-meter)}
+:is(#content,body) .mg-window .mg-guide .mg-btn[data-owner-pin]:not([hidden]){font-size:.83rem;background:var(--mg-fill);margin-top:2px}
+.mg-guide .mg-blink{transform-box:fill-box;transform-origin:center}
+.mg-guide .mg-face{transform-origin:50% 58%}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-blink{animation:mgBlink 5.8s ease-in-out infinite}
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-intro .mg-face{animation:mgBreathe 4.6s ease-in-out infinite}
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-row{animation:mgMessage .16s cubic-bezier(.2,.85,.3,1)}
+}
+@keyframes mgBlink{0%,32%,35%,85%,88%,100%{transform:scaleY(1)}33.5%,86.5%{transform:scaleY(.08)}}
+@keyframes mgBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-2deg)}}
+@keyframes mgMessage{from{transform:translateY(5px);opacity:.65}to{transform:none;opacity:1}}
+@media(max-height:480px){:is(#content,body) .mg-window .mg-guide .mg-intro .mg-avatar{inline-size:88px;max-height:62px}}
+
+:is(#content,body) .mg-window .mg-guide .mg-choices{
+  flex-basis:100%;max-inline-size:34rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+  overflow:auto;max-height:min(30dvh,166px);overscroll-behavior:contain;padding:2px;
+}
+:is(#content,body) .mg-window .mg-guide .mg-choices button.mg-btn:not([hidden]){max-width:none;justify-content:flex-start;background:var(--mg-fill);border-radius:15px}
+:is(#content,body) .mg-window .mg-guide .mg-shortcuts .mg-quick[aria-expanded=true]:not([hidden]){background:var(--mg-fill);border-color:var(--mc-meter)}
+@media(min-width:660px){:is(#content,body) .mg-window .mg-guide .mg-choices{grid-template-columns:repeat(4,minmax(0,1fr));max-inline-size:none}}
+@media(prefers-reduced-motion:no-preference){html:not([data-wf-motion=reduced]) .mg-guide .mg-choices:not([hidden]){animation:mgMessage .15s ease-out}}
+
+.mg-guide .mg-info-box{background:var(--mc-panel);border:1px solid var(--mc-line);border-radius:18px;text-align:center;padding:12px}
+.mg-guide .mg-info-box:not([hidden])+.mg-intro:has(.mg-avatar){min-height:60%}
+:is(#content,body) .mg-window .mg-guide .mg-head button.mg-info:not([hidden]){background:transparent;border-color:transparent;min-width:44px}
+@media(max-width:380px){:is(#content,body) .mg-window .mg-guide .mg-head button.mg-call:not([hidden]){min-width:46px;padding:8px}:is(#content,body) .mg-window .mg-head .mg-call .mg-label{display:none}}
+
+/* Keep the face clear. Chat artwork appears only behind an active transcript. */
+:is(#content,body) .mg-window .mg-guide .mg-stage:has(.mg-intro .mg-avatar),
+:is(#content,body) .mg-window .mg-guide.mg-in-call .mg-stage{background-image:none}
+:is(#content,body) .mg-window .mg-guide .mg-intro:has(.mg-avatar):has([data-owner-pin]){
+  grid-template-rows:minmax(0,1fr) auto auto;align-content:stretch
+}
+:is(#content,body) .mg-window .mg-guide .mg-intro .mg-avatar{align-self:center}
+
+.mg-guide button.mg-tone[aria-pressed=false] svg{opacity:.68}
+.mg-guide button.mg-tone[aria-pressed=false] .mg-label{text-decoration:line-through}
+.mg-guide .mg-info-box .mg-tone{align-self:start;min-block-size:44px;margin-block-start:6px}
+.mg-guide button.mg-tone[aria-pressed=true] svg{color:var(--mc-meter)}

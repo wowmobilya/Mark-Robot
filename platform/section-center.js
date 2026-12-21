@@ -74,7 +74,8 @@
     function route(){
       return !profile.hidden?'profile':routes.find(id=>!panels[id].hidden)||'home';
     }
-    const live=()=>!disposed&&current()&&root.isConnected&&!root.hidden&&!root.inert&&!document.hidden;
+    const authorized=()=>!disposed&&current()&&root.isConnected&&!root.hidden&&!root.inert;
+    const live=()=>authorized()&&!document.hidden;
     const section=(id,k)=>panels[id].querySelector(k);
     function subscriptions(){
       const r=clocks?.snapshot?.();
@@ -205,7 +206,7 @@
       else if(id==='plans'&&find('.ms-retry-plans'))find('.ms-retry-plans').click();
       else panels[id].dispatchEvent(request());
     }
-    const helper=window.WFAdminAssistant?.mount({panels,root,profile,userId,access,language,t,node,mark,live,route,snapshot,navigate,value,stamp,metrics});
+    const helper=window.WFAdminAssistant?.mount({panels,root,profile,userId,access,language,t,node,mark,live,authorized,route,snapshot,navigate,value,stamp,metrics});
     function create(id){
       const page=panels[id],heading=page.querySelector(':scope > h2,:scope > .mc-heading');
       if(!heading)return;

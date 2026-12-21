@@ -262,7 +262,10 @@ test('owner quick drafts are local, editable offline and preserve composer text 
   const input=p.locator('.mg-input');
   await input.fill('سؤال سابق');await input.press('Enter');await p.locator('.mg-answer').waitFor();
   await p.evaluate(()=>fake.online=false);
-  await input.fill('نص لم يُرسل');await action(p,'proforma');
+  assert.equal(await p.locator('.mg-proforma').isVisible(),false);
+  await action(p,'quick');assert.equal(await p.locator('.mg-choices button').count(),4);
+  await p.keyboard.press('Escape');assert.equal(await p.locator('.mg-proforma').isVisible(),false);
+  await input.fill('نص لم يُرسل');await action(p,'quick');await action(p,'proforma');
   await p.locator('.fixture-edit').fill('draft content');
   assert.equal(await input.isVisible(),false);
   assert.equal(await p.locator('.mg-log .mg-answer').count(),1);
@@ -270,7 +273,7 @@ test('owner quick drafts are local, editable offline and preserve composer text 
   await p.keyboard.press('Escape');await p.locator('.mg-review').waitFor({state:'detached'});
   assert.equal(await input.inputValue(),'نص لم يُرسل');
   assert.equal(await p.evaluate(()=>fake.isOpen()),false);
-  await action(p,'message');assert.equal(await p.locator('.fixture-edit').inputValue(),'');
+  await action(p,'quick');await action(p,'employee');assert.equal(await p.locator('.fixture-edit').inputValue(),'');
   await action(p,'dismiss');
   assert.deepEqual(await p.evaluate(()=>[fake.sent.length,fake.drafts[1].draft.kind,fake.removed]),[1,'message',2]);
   assert.equal(await p.locator('.mg-log .mg-answer').count(),1);
@@ -291,7 +294,7 @@ test('voice draft stops native input before mounting, never sends edits or draft
   await p.locator('.mg-answer').nth(1).waitFor();
   assert.deepEqual(await p.evaluate(()=>fake.sent[1].history),[]);
   assert.equal(await p.evaluate(()=>fake.native.filter(x=>x.action==='listen').length),1);
-  await action(p,'message');await p.evaluate(()=>fake.active=false);
+  await action(p,'quick');await action(p,'employee');await p.evaluate(()=>fake.active=false);
   await p.locator('.mg-guide').waitFor({state:'detached'});
   assert.deepEqual(await p.evaluate(()=>[fake.removed,fake.isOpen()]),[2,false]);
 });
@@ -309,7 +312,7 @@ test('owner drafts reject unknown kinds and remain inaccessible in admin mode',a
 test('real owner editor is scrollable at 320px, shows no saved text after dismissal',async t=>{
   const p=await fixture(t,'ownerReal','ar',320);
   await p.setViewportSize({width:320,height:436});
-  await action(p,'proforma');
+  await action(p,'quick');await action(p,'proforma');
   const field=key=>p.locator('[data-draft-field="'+key+'"]');
   await field('recipient').fill('عميل');
   await field('currency').selectOption('USD');
@@ -323,6 +326,62 @@ test('real owner editor is scrollable at 320px, shows no saved text after dismis
   await field('text').waitFor();
   assert.equal(await field('text').inputValue(),'نص للتحرير');
   await field('text').fill('تغيير خاص');await action(p,'dismiss');
-  await action(p,'message');assert.equal(await field('text').inputValue(),'');
+  await action(p,'quick');await action(p,'employee');assert.equal(await field('text').inputValue(),'');
   assert.equal(await p.evaluate(()=>fake.sent.length),1);
+});
+
+test('only a native-approved call survives screen lock, end and stale callbacks are fenced',async t=>{
+  const p=await fixture(t,'ownerVoice','tr',390);
+  await p.evaluate(()=>window.WowRobotCalls={postMessage(){}});
+  await action(p,'call');
+  const begin=await p.evaluate(()=>fake.native[0]);
+  assert.equal(begin.action,'begin');
+  assert.deepEqual(await p.evaluate(key=>[view.awaitingPermission(),WFMarkGuide.callActive(key),WFMarkGuide.callActive('stale'),fake.native.length],begin.requestId),[true,true,false,1]);
+  await p.evaluate(key=>{
+    window.dispatchEvent(new Event('blur'));
+    fake.reply('begun',{background:true},key);
+    fake.reply('begun',{background:true},key);
+    fake.reply('listening');
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('blur'));
+    fake.reply('transcript',{text:'active turn'});
+  },begin.requestId);
+  await p.waitForFunction(()=>fake.native.filter(x=>x.action==='listen').length===2);
+  assert.deepEqual(await p.evaluate(key=>[fake.sent.length,view.allowBackground(),WFMarkGuide.callActive(key)],begin.requestId),[1,true,true]);
+  await p.evaluate(key=>{
+    const turn=fake.native.at(-1).requestId;
+    fake.reply('ended',{},key);fake.reply('transcript',{text:'late'},turn);fake.reply('begun',{background:true},key);
+    delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+  },begin.requestId);
+  assert.deepEqual(await p.evaluate(key=>[fake.sent.length,view.allowBackground(),WFMarkGuide.callActive(key),fake.native.at(-1).end],begin.requestId),[1,false,false,true]);
+  await action(p,'call');
+  await p.evaluate(old=>{fake.reply('begun',{background:true},old);fake.reply('begun',{background:false});fake.reply('listening');Object.defineProperty(document,'hidden',{value:true});document.dispatchEvent(new Event('visibilitychange'));},begin.requestId);
+  assert.equal(await p.evaluate(()=>fake.native.at(-1).end),true);
+});
+test('background draft releases the mic, waits for return and opens once',async t=>{
+  const p=await fixture(t,'ownerVoice','tr',390);
+  await p.evaluate(()=>window.WowRobotCalls={postMessage(){}});
+  await action(p,'call');
+  await p.evaluate(()=>{
+    fake.reply('begun',{background:true});fake.reply('listening');
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    fake.draft={kind:'message',text:'visible on return'};fake.reply('transcript',{text:'private'});
+  });
+  await p.waitForFunction(()=>fake.native.at(-1).end);
+  assert.deepEqual(await p.evaluate(()=>[fake.drafts.length,view.allowBackground()]),[0,false]);
+  await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));document.dispatchEvent(new Event('visibilitychange'));});
+  assert.equal(await p.locator('.fixture-edit').inputValue(),'visible on return');
+  assert.equal(await p.evaluate(()=>fake.drafts.length),1);
+});
+test('chime only on a completed answer and switch off without another submission',async t=>{
+  const p=await fixture(t,'ownerVoice','ar',390);
+  await p.evaluate(()=>{
+    fake.tones=0;
+    AudioContext.prototype.createOscillator=new Proxy(AudioContext.prototype.createOscillator,{apply(fn,obj,args){fake.tones++;return Reflect.apply(fn,obj,args);}});
+  });
+  const send=async text=>{await p.locator('.mg-input').fill(text);await action(p,'send');};
+  await send('test');assert.equal(await p.evaluate(()=>fake.tones),2);
+  await action(p,'tone');await send('again');
+  assert.deepEqual(await p.evaluate(()=>[fake.tones,fake.sent.length]),[2,2]);
 });

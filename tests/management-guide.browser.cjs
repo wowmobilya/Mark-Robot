@@ -61,7 +61,10 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   assert.equal(await page.evaluate(()=>WOWOwnerGuide.isActive()),true);
   const input=dialog.locator('.mg-input');
   await input.fill(lang==='ar'?'مين علمك؟':'Who made you?');await input.press('Enter');
+  assert.equal(await dialog.locator('.mg-note').isVisible(),false);
+  await dialog.locator('.mg-info').tap();
   assert.match(await dialog.locator('.mg-credit').innerText(),lang==='ar'?/معتز بالله حاج شعبان/:/Haj Shaaban/);
+  await dialog.locator('.mg-info').tap();
   await dialog.locator('.mg-answer').filter({hasText:lang==='ar'?/المهندس معتز/:/Moataz Bellah/}).waitFor({timeout:2500});
   assert.equal(turns.length,0);
   const bounds=await dialog.evaluate(el=>[...el.querySelectorAll('button:not([hidden]),input')].filter(x=>x.getClientRects().length).every(x=>{

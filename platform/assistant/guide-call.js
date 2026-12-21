@@ -26,8 +26,18 @@
   const locales=['ar','en','tr','fr','ru'];
   const labels={
     creatorCredit:['تطوير المهندس معتز بالله حاج شعبان','Developed by engineer Moataz Billah Haj Shaaban','Geliştiren mühendis Moataz Billah Haj Shaaban','Développé par l’ingénieur Moataz Billah Haj Shaaban','Разработчик — инженер Муатаз Биллах Хадж Шаабан'],
+    info:['عن واو ربوت والخصوصية','About WOW Robot and privacy','WOW Robot ve gizlilik','À propos et confidentialité','О помощнике и конфиденциальности'],
     title:['واو ربوت','WOW Robot','WOW Robot','WOW Robot','WOW Robot'],
+    quick:['خيارات سريعة','Quick actions','Hızlı işlemler','Actions rapides','Быстрые действия'],
+    team:['تعليمات للفريق','Team instructions','Ekip talimatı','Consignes','Указания'],
+    employee:['رسالة لموظف','Employee','Çalışana yaz','Employé','Сотруднику'],
+    group:['رسالة لمجموعة','Group','Gruba yaz','Groupe','Группе'],
+    teamName:['الفريق','Team','Ekip','Équipe','Команда'],
+    teamHint:['اسم الفريق','Team name','Ekip adı','Nom de l’équipe','Название команды'],
+    employeeHint:['اسم الموظف','Employee name','Çalışan adı','Nom de l’employé','Имя сотрудника'],
+    groupHint:['اسم المجموعة','Group name','Grup adı','Nom du groupe','Название группы'],
     proforma:['بروفرما','Proforma','Proforma','Proforma','Проформа'],
+    tone:['نغمة الإنجاز','Ready chime','Tamamlanma sesi','Son de fin','Сигнал готовности'],
     message:['رسالة','Message','Mesaj','Message','Сообщение'],
     review:['راجع المسودة','Review draft','Taslağı inceleyin','Relire le brouillon','Проверьте черновик'],
     unsaved:['هذه مسودة مؤقتة تُحذف عند إغلاقها.','This draft is discarded when closed.','Bu taslak kapatıldığında silinir.','Ce brouillon est supprimé à la fermeture.','Черновик удалится при закрытии.'],
@@ -53,13 +63,19 @@
     ended:['انتهت المكالمة','Call ended','Arama bitti','Appel terminé','Звонок завершён'],
     local:['إجابة محلية','Local answer','Yerel yanıt','Réponse locale','Локальный ответ'],
     error:['تعذّر الرد. حاول مجددًا.','No reply. Please retry.','Yanıt alınamadı. Tekrar deneyin.','Aucune réponse. Réessayez.','Нет ответа. Повторите попытку.'],
-    note:['في المكالمة يُرسل سؤالك كنص تلقائيًا. عند الحاجة نشارك مع OpenAI السؤال وآخر تبادلين فقط. لا تذكر أسرارًا.','Calls send your question as text automatically. When needed, only your question and the last two exchanges go to OpenAI. Omit secrets.','Aramada soru otomatik olarak metne çevrilip gönderilir. Gerektiğinde OpenAI’a sadece soru ve son iki konuşma iletilir. Gizli bilgi vermeyin.','En appel, la question est envoyée automatiquement par écrit. Au besoin, seuls la question et les deux derniers échanges sont transmis à OpenAI. Évitez les secrets.','При звонке вопрос отправляется текстом автоматически. При необходимости в OpenAI передаются только вопрос и два последних обмена. Не сообщайте секреты.'],
+    note:["قد يُعالَج سؤالك وآخر تبادلين سحابيًا. تجنّب المعلومات الحسّاسة.","Your question and last two exchanges may be processed in the cloud. Avoid sensitive information.","Sorunuz ve son iki konuşma bulutta işlenebilir. Hassas bilgi paylaşmayın.","Votre question et les deux derniers échanges peuvent être traités dans le cloud. Évitez les données sensibles.","Вопрос и два последних обмена могут обрабатываться в облаке. Не указывайте конфиденциальные данные."],
     provider:['التعرّف المحلي غير متاح. قد يرسل جهازك الصوت إلى مزوّد خدمة التعرّف على الكلام. هل تسمح لهذه المكالمة فقط؟','Local recognition unavailable. Your device may send audio to a speech provider. Allow for this call only?','Yerel tanıma yok. Cihaz sesi konuşma sağlayıcısına gönderebilir. Sadece bu arama için izin verilsin mi?','Reconnaissance locale indisponible. Votre appareil peut transmettre le son au fournisseur vocal. Autoriser cet appel uniquement ?','Локальное распознавание недоступно. Устройство может передать звук службе распознавания. Разрешить только этот звонок?'],
     allow:['أسمح لهذه المكالمة','Allow this call','Bu aramaya izin ver','Autoriser cet appel','Разрешить звонок'],
     cancel:['الكتابة فقط','Text only','Yalnızca yazı','Texte uniquement','Только текст']
   };
   const paths={
+    info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.5',
+    quick:'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM17 13v8M13 17h8',
+    employee:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21v-2a6 6 0 0 1 6-6h3M15 17h7M18.5 13.5v7',
+    team:'M9 5h6V3H9ZM8 4H5v17h14V4h-3M8 11l2 2 5-5M9 17h6',
+    group:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 6',
     proforma:'M5 3h9l5 5v13H5ZM14 3v5h5M9 12h6M9 16h4',
+    tone:'M5 10a7 7 0 0 1 14 0c0 6 2 6 2 7H3c0-1 2-1 2-7ZM10 21h4M12 3V2',
     message:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5',
     call:'M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 2-2 2A17 17 0 0 1 3 5q0-2 2-2Z',
     end:'M3 16q-2 0-1-4 9-8 20 0 1 4-1 4h-4l-1-4q-4-2-8 0l-1 4Z',
@@ -72,33 +88,30 @@
     if(text)item.textContent=text;
     return item;
   };
-  // The native badge supplies the original shield, sliders and bubble. Only
-  // the eyes and smile on its white faceplate change with the conversation.
+  // Match the eye spacing and smile in assets/mark-face.svg. No bitmap or badge.
   function markPortrait(){
-    const avatar=node('span','mg-avatar'),badge=node('img','mg-mark');
+    const avatar=node('span','mg-avatar');
     avatar.setAttribute('aria-hidden','true');
     const vector=(tag,attrs)=>{
       const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
       for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
       return el;
     };
-    const face=vector('svg',{class:'mg-face',viewBox:'0 0 512 512',fill:'#222327'});
+    const face=vector('svg',{class:'mg-face',viewBox:'60 16 480 322',fill:'currentColor'});
     const gaze=vector('g',{class:'mg-gaze'});
-    for(const [x,y] of [[179,315],[271,326]]){
-      const eye=vector('g',{transform:'translate('+x+' '+y+') rotate(5)'});
-      eye.append(vector('ellipse',{rx:24,ry:36}),
-        vector('ellipse',{cx:-6,cy:-15,rx:7,ry:10,fill:'#fff'}),
-        vector('circle',{cx:11,cy:13,r:3.5,fill:'#fff'}));
-      gaze.append(eye);
+    const brows=vector('g',{class:'mg-brows'});
+    for(const x of [174,426]){
+      const eye=vector('g',{transform:'translate('+x+' 147.84)'});
+      const blink=vector('g',{class:'mg-blink'});
+      blink.append(vector('ellipse',{rx:34,ry:50}),vector('ellipse',{cx:-10,cy:-18,rx:10,ry:13,fill:'var(--mc-panel)'}),
+        vector('circle',{cx:13,cy:19,r:4,fill:'var(--mc-panel)'}));
+      eye.append(blink);gaze.append(eye);
+      brows.append(vector('path',{d:'M -29 -70 Q 0 -80 29 -70',transform:'translate('+x+' 147.84)',fill:'none',stroke:'currentColor','stroke-width':8,'stroke-linecap':'round'}));
+      face.append(vector('ellipse',{cx:x+(x<300?-35:35),cy:215,rx:26,ry:10,fill:'var(--mc-meter)',opacity:'.25'}));
     }
-    const brows=vector('path',{class:'mg-brows',d:'M163 263 Q181 250 201 264 M255 270 Q273 259 295 276',
-      fill:'none',stroke:'#232427','stroke-width':10,'stroke-linecap':'round'});
-    const smile='M201 369 Q222 394 245 374 Q222 397 201 369Z';
-    const mouth=vector('path',{class:'mg-mouth',d:smile,stroke:'#202127','stroke-width':9,'stroke-linejoin':'round'});
-    face.append(brows,gaze,mouth);
-    badge.onload=()=>avatar.classList.add('mg-loaded');
-    badge.src='/platform/admin-icon-180.png';badge.alt='';badge.width=46;badge.height=46;
-    avatar.append(badge,face);
+    const smile='M274 252.72 Q300 273.72 326 252.72';
+    const mouth=vector('path',{class:'mg-mouth',d:smile,fill:'none',stroke:'currentColor','stroke-width':10,'stroke-linecap':'round'});
+    face.append(brows,gaze,mouth);avatar.append(face);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const still=()=>reduced.matches||document.documentElement.dataset.wfMotion==='reduced';
     let frame=0,analyser=null,output=null;
@@ -126,7 +139,7 @@
             for(const byte of samples)sum+=(byte-128)**2;
             const level=Math.max(0,Math.min(12,Math.round((Math.sqrt(sum/samples.length)-1)*1.05)));
             if(level!==previous){
-              mouth.setAttribute('d',level?'M201 369 Q222 '+(394-level*2)+' 245 374 Q222 '+(397+level*4)+' 201 369Z':smile);
+              mouth.setAttribute('d',level?'M274 252.72 Q300 '+(273.72-level*2.5)+' 326 252.72 Q300 '+(273.72+level*3.4)+' 274 252.72Z':smile);
               previous=level;
             }
           }
@@ -137,6 +150,7 @@
     }
     return {avatar,track,rest};
   }
+  let activeSession=null;
   function mount({host,language,active,ask,local,mode}){
     const owner=mode==='owner';
     const code=String(typeof language==='function'?language():language).split('-')[0];
@@ -166,7 +180,12 @@
     let generation=0,request=null,recognizer=null,timeout,guard,nativeId='',silent=0,permissionPending=false;
     const mounted=()=>!disposed&&root.isConnected&&(!dialog||dialog.open)&&
       (typeof active==='function'?active():active!==false);
-    const live=()=>mounted()&&!document.hidden;
+    let callId='',background=false,startingCall=false;
+    const ongoing=key=>!!(key&&inCall&&callId===key&&mounted());
+    const inBackground=()=>background&&ongoing(callId);
+    const live=()=>mounted()&&(!document.hidden||inBackground());
+    // Text responses can finish in memory without holding the microphone.
+    const allowBackground=()=>inBackground()||!!(!inCall&&request&&mounted());
     const warm=new AbortController(),voice=window.WFMarkVoice,Engine=window.AudioContext||window.webkitAudioContext;
     const prefs=()=>window.WFVoiceLoudness?.markPreferences?.();
     const enabled=()=>prefs()?.speechEnabled!==false&&prefs()?.speechVolume!==0;
@@ -184,6 +203,33 @@
       })().catch(()=>{});
     }
     const id=()=>crypto.randomUUID();
+    let bell=null,chimeOn=true;
+    try{chimeOn=localStorage.getItem('wow.guide.chime')!=='off';}catch{}
+    const chime=button('tone',()=>{
+      chimeOn=!chimeOn;chime.setAttribute('aria-pressed',String(chimeOn));
+      try{localStorage.setItem('wow.guide.chime',chimeOn?'on':'off');}catch{}
+      if(chimeOn){prepareBell();ring();}
+    });
+    chime.setAttribute('aria-pressed',String(chimeOn));
+    function prepareBell(){
+      if(!Engine?.prototype?.createOscillator||!chimeOn||!enabled()||document.hidden)return;
+      try{bell??=new Engine();void bell.resume().catch(()=>{});}catch{}
+    }
+    function ring(){
+      if(!bell||!chimeOn||!enabled()||!mounted()||(inCall&&(!audio||muted)))return;
+      try{
+        const start=bell.currentTime;
+        for(const [pitch,offset] of [[660,0],[988,.065]]){
+          const note=bell.createOscillator(),level=bell.createGain(),at=start+offset;
+          note.frequency.value=pitch;
+          level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(.035,at+.012);
+          level.gain.exponentialRampToValueAtTime(.0001,at+.14);
+          note.connect(level);level.connect(bell.destination);
+          note.onended=()=>{note.disconnect();level.disconnect();};
+          note.start(at);note.stop(at+.15);
+        }
+      }catch{}
+    }
     const call=button('call',()=>start(false)),end=button('end',()=>finish('ended'));
     const mute=button('mute',()=>{
       muted=!muted;mute.setAttribute('aria-pressed',String(muted));
@@ -202,24 +248,57 @@
     log.setAttribute('role','log');log.setAttribute('aria-live','polite');log.tabIndex=0;
     const stage=node('div','mg-stage'),intro=node('div','mg-intro');
     const drafts=owner&&window.WOWRobotDrafts?.mount?window.WOWRobotDrafts:null;
-    let editor=null,shortcuts;
-    name.append(node('strong','',t('title')),status);head.append(name,meter,call);
+    let pendingDraft=null,editor=null,shortcuts,closeQuick=()=>false;
+    const credit=node('small','mg-credit',t('creatorCredit')),details=node('div','mg-info-box');
+    details.id='mg-robot-info-'+(owner?'owner':'founder');details.hidden=true;
+    details.append(credit,notice);
+    const info=button('info',()=>{details.hidden=!details.hidden;info.setAttribute('aria-expanded',String(!details.hidden));if(!details.hidden)stage.scrollTop=0;},true);
+    info.setAttribute('aria-controls',details.id);info.setAttribute('aria-expanded','false');
+    name.append(node('strong','',t('title')),status);head.append(name,meter,info,call);
     controls.append(mute,sound,stop,end);
     consent.append(node('span','',t('provider')),allow,cancel);consent.hidden=true;
     input.type='text';input.maxLength=400;input.placeholder=t('hint');input.dir='auto';
     input.setAttribute('aria-label',t('hint'));input.autocomplete='off';input.enterKeyHint='send';
-    intro.append(portrait.avatar,node('small','mg-credit',t('creatorCredit')),notice,consent);stage.append(intro,log);
+    intro.append(portrait.avatar,consent);stage.append(details,intro,log);
     form.append(input,send);root.append(head,stage,controls,form);host.append(root);
     if(drafts){
       shortcuts=node('div','mg-shortcuts');
-      for(const kind of ['proforma','message']){
-        const launch=button(kind,()=>review({kind},launch));
-        shortcuts.append(launch);
+      const panel=node('div','mg-choices');
+      const toggle=button('quick',()=>setQuick(panel.hidden));
+      panel.id='wowOwnerQuickChoices';panel.hidden=true;
+      toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);
+      function setQuick(open){
+        panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+        if(open&&document.activeElement===input)input.blur();
       }
+      closeQuick=()=>{
+        if(panel.hidden)return false;
+        setQuick(false);return true;
+      };
+      for(const key of ['proforma','team','group','employee']){
+        const choice=button(key,()=>{
+          setQuick(false);
+          const draft=key==='proforma'?{kind:key}:{kind:'message',recipient:key==='team'?t('teamName'):''};
+          review(draft,toggle);
+          if(key!=='proforma'){
+            const who=editor?.review.querySelector('input');
+            if(who)who.placeholder=t(key+'Hint');
+          }
+        });
+        panel.append(choice);
+      }
+      input.addEventListener('focus',closeQuick);
+      stage.addEventListener('pointerdown',closeQuick);
+      shortcuts.append(panel,toggle,chime);
       root.insertBefore(shortcuts,form);
       dialog?.addEventListener('cancel',cancelReview,true);
     }
+    if(!drafts)details.append(chime);
     function cancelReview(event){
+      if(event.target===dialog&&closeQuick()){
+        event.preventDefault();event.stopImmediatePropagation();
+        shortcuts.querySelector('.mg-quick').focus({preventScroll:true});return;
+      }
       if(!editor||event.target!==dialog)return;
       event.preventDefault();event.stopImmediatePropagation();
       closeReview();
@@ -271,21 +350,25 @@
     function phase(key){
       root.classList.toggle('mg-in-call',inCall);root.dataset.phase=key;status.textContent=t(written&&key==='listening'?'written':key);
       const busy=key==='thinking',talking=key==='speaking';
+      if(editor||busy||inCall||!consent.hidden)closeQuick();
       if(shortcuts)shortcuts.hidden=!!editor||busy||inCall||!consent.hidden;
       call.hidden=!!editor||inCall||!available||!consent.hidden;call.disabled=busy;
-      notice.hidden=inCall;meter.hidden=!inCall;
-      intro.hidden=!!editor||!!log.childElementCount&&inCall;
+      info.hidden=inCall||!!editor||!consent.hidden;
+      if(info.hidden||busy){details.hidden=true;info.setAttribute('aria-expanded','false');}
+      meter.hidden=!inCall;
+      intro.hidden=!!editor||!!log.childElementCount&&consent.hidden;
       controls.hidden=!inCall&&!busy;
+      mute.disabled=startingCall;input.disabled=startingCall;
       mute.hidden=end.hidden=!inCall;sound.hidden=!inCall||lang!=='ar'||!Engine;
       // Keep End and Mute in place between spoken turns.
-      stop.hidden=!inCall&&!busy;stop.disabled=!busy&&!talking;send.disabled=busy;
+      stop.hidden=!inCall&&!busy;stop.disabled=!busy&&!talking;send.disabled=busy||startingCall;
       mute.setAttribute('aria-pressed',String(muted));sound.setAttribute('aria-pressed',String(audio));
     }
     function line(kind,text){
       const row=node('div','mg-row mg-'+kind,text);row.dir='auto';
       if(kind==='answer')row.dataset.credit=t('creatorCredit');
       log.append(row);while(log.childElementCount>6)log.firstChild.remove();
-      placePortrait();intro.hidden=inCall;stage.scrollTop=stage.scrollHeight;
+      placePortrait();intro.hidden=consent.hidden;stage.scrollTop=stage.scrollHeight;
     }
     function post(action,options={}){
       bridge.postMessage(JSON.stringify({action,lang:locale,requestId:nativeId||id(),...options}));
@@ -344,6 +427,8 @@
     }
     function finish(reason){
       cancelTurn(inCall||disposed);clearInterval(guard);inCall=muted=cloudVoice=false;
+      if(activeSession===ongoing)activeSession=null;
+      callId='';background=startingCall=false;
       consent.hidden=true;phase(reason);
     }
     function watch(){
@@ -351,7 +436,7 @@
       guard=setInterval(()=>{if(!mounted())dispose();},400);
     }
     function next(){
-      if(!live())return finish('ended');
+      if(!mounted()||inCall&&!live())return finish('ended');
       if(!inCall){clearInterval(guard);phase(available?'ready':'text');return;}
       if(muted){phase('muted');return;}
       phase('starting');
@@ -371,7 +456,8 @@
       consent.hidden=false;phase('ready');allow.focus();
     }
     function start(remote){
-      if(!live()||editor||inCall||request||!available)return;
+      if(document.hidden||!live()||editor||inCall||request||!available||activeSession)return;
+      prepareBell();
       if(!remote)greeted=false;
       if(!bridge&&!remote&&!('processLocally' in Recognition.prototype)){
         if(navigator.onLine===false)return finish('text');
@@ -379,11 +465,21 @@
       }
       consent.hidden=true;cloudVoice=remote;inCall=true;written=false;silent=0;permissionPending=!!bridge;
       watch();
+      if(bridge&&window.WowRobotCalls?.postMessage){
+        startingCall=true;callId=id();activeSession=ongoing;phase('starting');
+        timeout=setTimeout(()=>{if(startingCall)finish('ended');},60000);
+        try{post('begin',{requestId:callId});}catch{finish('ended');}
+        return;
+      }
+      beginListening();
+    }
+    function beginListening(){
+      if(!inCall||!live())return finish('ended');
       if(bytes&&!greeted&&audio&&enabled()){greeted=true;void playRecording(true);}else listen();
       if(inCall)mute.focus({preventScroll:true});
     }
     function listen(){
-      if(!live()||!inCall||muted)return;
+      if(!live()||!inCall||muted||startingCall)return;
       phase('starting');
       const mark=++generation;
       timeout=setTimeout(()=>{if(mark===generation)finish('ended');},45000);
@@ -414,7 +510,7 @@
     }
     async function submit(value){
       const question=String(value||'').trim().slice(0,400);
-      if(!question||editor||request||!live())return;
+      if(!question||editor||request||!live()||startingCall)return;
       cancelTurn();consent.hidden=true;phase('thinking');watch();
       line('question',question);
       const mark=generation,controller=request=new AbortController();
@@ -430,12 +526,17 @@
           }
         }
       }catch{/* Never expose server errors or request details. */}
-      if(mark!==generation||!live())return;
+      if(mark!==generation)return;
       clearTimeout(timeout);request=null;
+      if(!mounted())return dispose();
+      if(document.hidden&&inCall&&!inBackground())return finish('ended');
       if(draft){
         if(!Array.isArray(draft)&&['proforma','message'].includes(draft.kind)){
           if(answer)line('answer',answer.slice(0,800));
-          review(draft);
+          if(document.hidden){
+            // Stop capture now, display the private editor only after return.
+            finish('review');pendingDraft=draft;watch();ring();
+          }else{review(draft);if(editor)ring();}
         }else finish('draftError');
         return;
       }
@@ -446,7 +547,7 @@
       answer=answer.slice(0,800);line('answer',offline?t('local')+' · '+answer:answer);
       if(!offline){history.push({question,answer});if(history.length>2)history.shift();}
       const calls=!owner&&lang==='ar'&&(clip==='calls'||answer===callsText);
-      written=true;
+      written=true;ring();
       if(inCall&&audio&&enabled()&&calls&&Engine){
         if(!answer.includes(callsText))line('answer','شرح واو ربوت · '+callsText);
         written=false;void playRecording(false);
@@ -454,24 +555,38 @@
     }
     form.onsubmit=e=>{
       e.preventDefault();if(editor||request||!live()||!input.value.trim())return;
-      const text=input.value;input.value='';void submit(text);
+      prepareBell();const text=input.value;input.value='';void submit(text);
     };
     function message(event){
       let msg;try{msg=JSON.parse(event.data);}catch{return;}
-      if(!mounted()||!inCall||!nativeId||msg?.requestId!==nativeId)return;
-      if(document.hidden){finish('ended');return;}
+      if(!mounted()||!inCall)return;
+      if(callId&&msg?.requestId===callId){
+        if(msg.type==='ended')return finish('ended');
+        if(msg.type!=='begun'||!startingCall)return;
+        clearTimeout(timeout);startingCall=permissionPending=false;
+        background=msg.background===true;
+        return beginListening();
+      }
+      if(!nativeId||msg?.requestId!==nativeId)return;
+      if(!live())return finish('ended');
       if(msg.type==='listening'){permissionPending=false;phase('listening');}
       if(msg.type==='transcript'){nativeId='';hear(msg.text);}
       if(msg.type==='error')failure(msg.code);
     }
-    const awaitingPermission=()=>!!(inCall&&permissionPending&&nativeId&&root.dataset.phase==='starting');
+    const awaitingPermission=()=>!!(inCall&&permissionPending&&(startingCall||nativeId)&&root.dataset.phase==='starting');
     function blur(){
-      // Android's first device permission prompt blurs the WebView. The
-      // native host owns that prompt and stops audio when its activity pauses.
-      if(awaitingPermission())return;
+      // Android permission dialogs blur the WebView before the service starts.
+      if(awaitingPermission()||allowBackground())return;
       if(inCall||!consent.hidden||request)finish(inCall?'ended':'ready');
     }
-    function hidden(){if(document.hidden&&!awaitingPermission()&&!editor)finish('ended');}
+    function hidden(){
+      if(!mounted())return dispose();
+      if(document.hidden){
+        if(!awaitingPermission()&&!editor&&!allowBackground())finish('ended');
+      }else if(pendingDraft){
+        const draft=pendingDraft;pendingDraft=null;review(draft);
+      }
+    }
     function preferencesChanged(){
       if(!enabled()&&audio){audio=false;sound.setAttribute('aria-pressed','false');
         if(root.dataset.phase==='speaking'){cancelTurn();next();}
@@ -479,6 +594,7 @@
     }
     function dispose(){
       if(disposed)return;
+      if(bell){void bell.close().catch(()=>{});bell=null;}pendingDraft=null;
       disposed=true;finish('ended');closeReview();warm.abort();bytes=null;history.length=0;input.value='';log.replaceChildren();root.remove();
       dialog?.removeEventListener('cancel',cancelReview,true);
       if(bridge?.onmessage===message)bridge.onmessage=null;
@@ -491,7 +607,7 @@
     window.addEventListener('blur',blur);window.addEventListener('pagehide',dispose);
     window.addEventListener('wf-robot-preferences',preferencesChanged);
     document.addEventListener('visibilitychange',hidden);dialog?.addEventListener('close',dispose);
-    phase(available?'ready':'text');return {dispose,awaitingPermission};
+    phase(available?'ready':'text');return {dispose,awaitingPermission,allowBackground};
   }
-  window.WFMarkGuide=Object.freeze({mount,callsText});
+  window.WFMarkGuide=Object.freeze({mount,callsText,callActive:key=>activeSession?.(key)===true});
 })();
