@@ -36,19 +36,21 @@ function compactLoginScript(source){
 // Only the initial APK GET uses this path. The parser can display the form
 // before it has a second parcel containing the noncritical workspace.
 function entryFirst(html, read, files, generated, release, chat) {
+  // Keep device identity proof and offline grants in the first parcel.
+  // The business record sync engine, install guide and permission UI belong
+  // to the workspace. Preserve their original deferred order before init.
   const auth=new Set([
     'chat/brand.js','modules/account-recovery/dialog.js','modules/customer-auth/workspace.js','accounts-policy.js',
     'accounts-data-policy.js','accounts-core.js','accounts-local-provider.js',
     'modules/platform/cloud/wow-cloud-config.js','company-install.js',
     'modules/platform/cloud/installation.js','modules/platform/offline/store.js',
     'modules/platform/offline/grant.js','modules/platform/cloud/wow-cloud-client.js',
-    'modules/platform/cloud/wow-cloud-sync.js','wow-dialog.js','owner-invite.js',
-    'company-join.js','subscription-entry.js','accounts-access.js','modules/business-apps/routes.js',
-    'install-identity.js','device-dialog.js','install-guide.js','app-permissions.js'
+    'wow-dialog.js','owner-invite.js','company-join.js','subscription-entry.js',
+    'accounts-access.js','modules/business-apps/routes.js'
   ]);
   const first=[];
   const css=['modules/account-recovery/dialog.css','accounts-access.css','subscription-entry.css','chat/brand.css','chat/access.css','wow-dialog.css',
-    'install-guide.css','app-permissions.css','modules/business-apps/apps.css'];
+    'modules/business-apps/apps.css'];
   const critical=css.map(file=>{
     // Normalize the way the HTML parser does, so Windows checkouts share the same entry budget.
     const source=read(file).toString().replaceAll('\r\n','\n');
@@ -158,6 +160,14 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
   if(chat)excluded.add('modules/business-apps/home.js');
   html=html.replace(/<script src="([^"]+)" defer><\/script>/g,
     (tag,url)=>excluded.has(url.split('?')[0])?'':tag);
+  // Owner guidance ships in the signed Management workspace only, after login assets.
+  if(management){
+    const anchor='<script src="management/dashboard.js?v=800" defer></script>';
+    if(!html.includes(anchor))throw Error('Missing WOW Management entry');
+    html=html.replace(anchor,'<link rel="stylesheet" href="platform/assistant/guide-call.css?v=800">'+
+      '<script src="platform/assistant/guide-call.js?v=800" defer></script>'+
+      '<link rel="stylesheet" href="management/robot-drafts.css?v=800"><script src="management/robot-drafts.js?v=800" defer></script><script src="management/guide.js?v=800" defer></script>'+anchor);
+  }
   const release=html.match(/src="app-updates\.js\?v=(\d+)" defer data-release="\1"/)?.[1];
   if (!release || !fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('wow-furniture-v'+release+'-cloud'))
     throw Error('Mismatched application and worker');
@@ -199,6 +209,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     files.add(url);
   }
   files.add('management/icon-192.png');
+  if(management)for(const n of [1,2,3])files.add('assets/mark-server-guide/ar-'+n+'.mp3');
   // These files are normally inserted by the owner shell as it is parsed.
   // Keep the management login independent of the browser cache and the network.
   if(management)for(const file of ['messages.css','calls.css','display.js','calls.js','messages.js']){
@@ -212,7 +223,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map(), managemen
     'assets/mark-face.svg','vendor/motion-15.0.2/dom-mini.js'])files.add(url);
   const generated=new Map();
   generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat)));
-  const types={'.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+  const types={'.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
   // Flutter resolves these assets locally on first use, even without a connection.
   // Match by file so every version alias shares the same immutable payload.

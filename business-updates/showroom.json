@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.85",
-  "versionCode": 86,
-  "sha256": "47e1048afb11619c714f4605c93638306f21e79d18c0fa51300aaaa699375785",
-  "size": 98305320,
-  "url": "/business-updates/releases/mark-showroom-86.apk",
+  "versionName": "1.0.86",
+  "versionCode": 87,
+  "sha256": "6ed4b3c4bd32688221625a6ef4d83e034edc291a4ca92cc1c523468837ff9ed4",
+  "size": 98304504,
+  "url": "/business-updates/releases/mark-showroom-87.apk",
   "channel": "test",
   "notes": {
-    "en": "Fewer checks hold up sign-in. Short feedback on the sign-in arrow keeps the fields and buttons still.",
-    "ar": "خفّفنا فحوص الجاهزية عند الفتح وأضفنا استجابة قصيرة لسهم الدخول مع ثبات الحقول والأزرار.",
-    "tr": "Açılışta daha az kontrol yapılır. Giriş okunun kısa hareketi sırasında alanlar ve düğmeler yerinde kalır.",
-    "fr": "Moins de contrôles au démarrage. La flèche de connexion réagit brièvement sans déplacer les champs ni les boutons.",
-    "ru": "При запуске меньше проверок. Стрелка входа плавно реагирует на нажатие, поля и кнопки остаются на месте."
+    "en": "You can start typing while the catalog workspace loads. App setup and permission prompts wait until the workspace is ready.",
+    "ar": "يمكنك الكتابة أثناء تجهيز المعرض. تظهر أدوات الإعداد وطلبات الأذونات عند جهوزية مساحة العمل.",
+    "tr": "Katalog yüklenirken giriş bilgilerinizi yazabilirsiniz. Kurulum araçları ve izin istemleri çalışma alanı hazır olunca açılır.",
+    "fr": "Vous pouvez saisir vos identifiants pendant le chargement du catalogue. Les outils de configuration et les demandes d’autorisation attendent que l’espace soit prêt.",
+    "ru": "Данные для входа можно вводить, пока загружается каталог. Настройки и запросы разрешений появляются после загрузки рабочей области."
   }
 }

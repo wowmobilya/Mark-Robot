@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 28,
-  "versionName": "1.0.27",
-  "sha256": "185d1ba9f7aa66b867d13a6cf7d19cb92ba077b03ae2e905d270eaa54cc6aa40",
-  "size": 996074,
+  "versionCode": 30,
+  "versionName": "1.0.29",
+  "sha256": "8926f785415bdcb0a7fd8d355161ba3595ddef367c12445e5105f1deaa6323aa",
+  "size": 1594880,
   "releaseNotes": {
-    "ar": "تستجيب الصفحة الرئيسية قبل بدء الفحوص التلقائية. عند فتح لوحة الإدارة يعمل فحص المتصفح في الخلفية، ويمكنك الرجوع دون أن تُفتح اللوحة لاحقًا من تلقاء نفسها.",
-    "en": "The home screen draws before automatic checks begin. Browser checks now run in the background, and going back cancels a pending dashboard launch.",
-    "tr": "Otomatik kontroller başlamadan önce ana ekran görünür. Tarayıcı denetimi arka planda yapılır. Geri dönmek bekleyen panel açılışını iptal eder.",
-    "fr": "L’accueil apparaît avant les contrôles automatiques. La vérification du navigateur se fait en arrière-plan. Revenir en arrière annule l’ouverture du tableau de bord en attente.",
-    "ru": "Главный экран появляется до автоматических проверок. Проверка браузера идёт в фоне. Нажатие «Назад» отменяет ожидающий запуск панели управления."
+    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. اسأل «واو ربوت» كتابةً أو بصوتك بعد موافقتك. يُشغَّل التسجيل الأصلي للإجابة إن توفّر، وإلا تظهر الإجابة نصيًا.",
+    "en": "Introducing Mark’s assistant, WOW Robot, developed by engineer Moataz Billah Haj Shaaban. Ask WOW Robot by text or enable voice input. Replies use original recordings when available and appear as text otherwise.",
+    "tr": "Mühendis Moataz Billah Haj Shaaban tarafından geliştirilen Mark asistanı WOW Robot eklendi. WOW Robot’a yazın veya sesli soru sormayı onaylayın. Varsa yanıtın özgün ses kaydı çalınır, yoksa yanıt metin olarak gösterilir.",
+    "fr": "Découvrez WOW Robot, l’assistant de Mark développé par l’ingénieur Moataz Billah Haj Shaaban. Écrivez à WOW Robot ou activez la saisie vocale. Si un enregistrement original de la réponse existe, il est diffusé. Sinon, la réponse s’affiche en texte.",
+    "ru": "Добавлен помощник Mark под именем WOW Robot, разработанный инженером Муатазом Биллахом Хадж Шаабаном. Напишите WOW Robot или включите голосовой ввод. Если доступна оригинальная запись ответа, она воспроизводится. В остальных случаях ответ отображается текстом."
   }
 }

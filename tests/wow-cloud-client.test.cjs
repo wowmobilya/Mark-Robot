@@ -393,3 +393,47 @@ test('business recovery uses the signed-in cloud session with an isolated endpoi
   }),/page left/);
   assert.equal(h.calls.length,before);
 });
+
+test('foreground rechecks collapse a concurrent burst but never cache the result',async()=>{
+  const h=harness({mode:'remote',role:'sales'});await login(h.client);
+  const rows=await Promise.all(Array.from({length:8},()=>h.client.refresh()));
+  assert(rows.every(x=>x.authenticated&&x.currentAccount.role==='sales'));
+  assert.equal(h.calls.filter(c=>c.body.action==='session.snapshot').length,1);
+  await h.client.refresh();
+  assert.equal(h.calls.filter(c=>c.body.action==='session.snapshot').length,2);
+});
+
+test('an activity touch is never consumed by a pending foreground read',async()=>{
+  const h=harness({mode:'remote',role:'sales'});await login(h.client);
+  let answer;
+  h.handle(body=>body.action==='session.snapshot'?new Promise(resolve=>{answer=resolve}):response({ok:true,workspaceId:'workspace-1',identity:identity('sales')}));
+  const recheck=h.client.refresh();await new Promise(resolve=>setImmediate(resolve));
+  h.client.touch();await h.client.refresh();
+  assert.equal(h.calls.filter(c=>c.body.action==='session.touch').length,1);
+  answer(response({ok:true,workspaceId:'workspace-1',identity:identity('sales')}));await recheck;
+});
+
+test('a failed burst releases its slot and a new check still applies a server revocation',async()=>{
+  const h=harness({mode:'remote',role:'sales'});await login(h.client);
+  h.fail(new Error('network error'));
+  const failed=await Promise.allSettled([h.client.refresh(),h.client.refresh()]);
+  assert(failed.every(x=>x.status==='rejected'));
+  h.fail(null);h.handle(()=>response({ok:false,error:{code:'SESSION_REVOKED',message:'Session revoked'}},401));
+  await assert.rejects(h.client.refresh(),{code:'SESSION_REVOKED'});
+  assert.equal(h.client.getSnapshot().authenticated,false);
+  assert.equal(h.calls.filter(c=>c.body.action==='session.snapshot').length,2);
+});
+
+test('a later check after dispatch is independent, and an old reply cannot revive access',async()=>{
+  const h=harness({mode:'remote',role:'sales'});await login(h.client);
+  const answers=[];
+  h.handle(()=>new Promise(resolve=>{answers.push(resolve)}));
+  const burst=Promise.allSettled([h.client.refresh(),h.client.refresh()]);
+  await new Promise(resolve=>setImmediate(resolve));
+  h.handle(()=>response({ok:false,error:{code:'SESSION_REVOKED',message:'Session revoked'}},401));
+  await assert.rejects(h.client.refresh(),{code:'SESSION_REVOKED'});
+  for(const finish of answers)finish(response({ok:true,workspaceId:'workspace-1',identity:identity('sales')}));
+  const old=await burst;assert(old.every(x=>x.status==='rejected'));
+  assert.equal(h.client.getSnapshot().authenticated,false);
+  assert.equal(h.calls.filter(c=>c.body.action==='session.snapshot').length,2);
+});

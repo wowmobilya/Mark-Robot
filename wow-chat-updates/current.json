@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 76,
-  "versionName": "1.0.75",
-  "size": 19161752,
-  "sha256": "1bb2fca4edfb51e4799fdeeead8390a77499dc963bc5f1217d433cb1bdb95179",
+  "versionCode": 77,
+  "versionName": "1.0.76",
+  "size": 19165848,
+  "sha256": "5136674fa78d832a158d19b068b616f0cbdfd43035cc027ebc3d594a98d41995",
   "notes": {
-    "en": "Chat reads local files in smaller portions and prepares permission prompts only when needed. Section icons move without fading the whole screen.",
-    "ar": "يقرأ واو شات الملفات المحلية على أجزاء ويجهّز شاشة الأذونات عند الحاجة فقط. تتحرّك رموز الأقسام دون تعتيم الشاشة بالكامل.",
-    "tr": "Sohbet yerel dosyaları parçalar hâlinde okur. İzin ekranı gerektiğinde hazırlanır. Bölüm simgeleri hareket ederken ekran kararmıyor.",
-    "fr": "Le chat lit les fichiers locaux par portions et prépare les autorisations au besoin. Les icônes bougent sans assombrir tout l’écran.",
-    "ru": "Чат читает локальные файлы частями и готовит окно разрешений только при необходимости. Значки разделов движутся без затемнения экрана."
+    "en": "A smaller sign-in page loads first. Chat reuses previews when reconnecting or switching between All and Unread.",
+    "ar": "تظهر صفحة دخول أخف أولًا. يقلّ تكرار تجهيز معاينات المحادثات عند عودة الاتصال والتبديل بين «الكل» و«غير المقروءة».",
+    "tr": "Önce daha küçük bir giriş sayfası yüklenir. Yeniden bağlanırken veya Tümü ile Okunmamış arasında geçiş yaparken önizlemeler yeniden kullanılır.",
+    "fr": "Une page de connexion allégée s’affiche en premier. Les aperçus sont réutilisés à la reconnexion et lors du passage de Toutes à Non lues.",
+    "ru": "Сначала загружается облегчённая форма входа. При повторном подключении и переключении между всеми и непрочитанными чатами превью используются повторно."
   }
 }

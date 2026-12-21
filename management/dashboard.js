@@ -5,6 +5,9 @@
   if(!root.WFAndroidEdition?.management)return;
   const doc=root.document,html=doc.documentElement;
   const labels={
+    guide:['واو ربوت','WOW Robot','WOW Robot','WOW Robot','WOW Robot'],
+    close:['إغلاق','Close','Kapat','Fermer','Закрыть'],
+    calculators:['أدوات الفريق','Team tools','Ekip araçları','Outils d’équipe','Инструменты команды'],
     background:['العمل في الخلفية','Background activity','Arka planda çalışma','Activité en arrière-plan','Фоновая работа'],
     leave:['مغادرة التطبيق','Leave app','Uygulamadan ayrıl','Quitter l’application','Выйти из приложения'],
     inbox:['مراسلة المؤسس','Contact founder','Kurucuya yaz','Contacter le fondateur','Связаться с основателем'],
@@ -31,7 +34,7 @@
   const descriptions={accounting:'books',showroom:'sales',chat:'rooms'};
   const access=()=>root.WFAccountAccess;
   const canOpen=key=>key==='chat'?access().canRoute(key)&&access().appAllowed(key):root.WFBusinessRoutes?.available(key);
-  let returnToApps,canKeepPicker;
+  let returnToApps,canKeepPicker,currentGuide;
   function mount({brief,company,session,canManage,open,lang,t,icon,node}){
     const identity=brief.querySelector('.mk-identity'),home=doc.getElementById('page-dashboard');
     const text=k=>labels[k][['ar','en','tr','fr','ru'].indexOf(lang())]||labels[k][1];
@@ -113,6 +116,76 @@
       btn.append(icon(symbol),node('span','wf-owner-label'));
       btn.onclick=()=>act(action,btn);return btn;
     }
+    let guide=null;
+    // Unlike the app picker, each conversation belongs to a single verified
+    // session and grant set. Retire the whole dialog when any of them changes.
+    function guideScope(){
+      const account=access(),current=session();
+      if(!root.WFAndroidEdition?.management||html.dataset.wowEdition!=='management'||
+          html.dataset.wfAccountState!=='ready'||!home.classList.contains('active')||
+          !current?.key||current.key!==scope||current.actor?.role!=='owner'||current.actor.status!=='active'||
+          !current.workspaceId||!current.actor.id||account?.isRevalidating?.()||!canManage()||
+          !account?.appAllowed?.('management'))return '';
+      return JSON.stringify([current.key,current.workspaceId,current.actor.id,current.actor.sessionVersion,
+        current.actor.permissions,lang(),...apps.map(name=>account.appAllowed(name))]);
+    }
+    function closeGuide(view=guide){
+      if(!view||guide!==view)return;
+      guide=null;
+      view.handle?.dispose();
+      if(view.dialog.open)view.dialog.close();
+      view.dialog.remove();
+    }
+    function checkGuide(){
+      if(guide&&guide.scope!==guideScope())closeGuide();
+    }
+    function showGuide(){
+      const key=guideScope();
+      if(!key||guide||doc.hidden||!root.WFMarkGuide?.mount||!root.WOWOwnerGuide)return;
+      const dialog=node('dialog','ms-dialog mg-window'),host=node('div','mg-host');
+      const close=node('button','ms-close');
+      dialog.id='wowOwnerGuide';dialog.setAttribute('aria-label',text('guide'));
+      close.type='button';close.setAttribute('aria-label',text('close'));close.append(icon('close'));
+      dialog.append(close,host);doc.body.append(dialog);
+      const view=guide={scope:key,dialog};
+      const active=()=>guide===view&&dialog.open&&dialog.isConnected&&key===guideScope();
+      close.onclick=()=>closeGuide(view);
+      dialog.addEventListener('close',()=>closeGuide(view),{once:true});
+      dialog.addEventListener('cancel',event=>{event.preventDefault();closeGuide(view);});
+      try{
+        dialog.showModal();
+        const local=root.WOWOwnerGuide.answer;
+        view.handle=root.WFMarkGuide.mount({host,language:lang,mode:'owner',active,local,
+          async ask({question,history,lang:language,requestId},signal){
+            function assertAuthorized(){
+              if(signal?.aborted||!active())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
+            }
+            assertAuthorized();
+            const answer=local(question,language);
+            if(answer)return {answer};
+            const turn={question,lang:language,requestId,history:history.slice(-2).map(({question,answer})=>({question,answer}))};
+            const result=await session().client.request('guide.owner',turn,{signal,assertAuthorized});
+            assertAuthorized();
+            return {answer:result?.answer,...(result?.draft?{draft:result.draft}:{})};
+          }});
+        // Existing offline tools remain reachable without a duplicate launcher.
+        if(root.WOWRobot?.open){
+          const tools=node('button','mg-btn');tools.type='button';tools.dataset.ownerTools='';
+          tools.setAttribute('aria-label',text('calculators'));tools.title=text('calculators');
+          tools.append(icon('sliders'));
+          tools.onclick=()=>{if(active()){closeGuide(view);if(key===guideScope())root.WOWRobot.open();}};
+          host.querySelector('.mg-form')?.prepend(tools);
+        }
+      }catch(error){closeGuide(view);throw error;}
+    }
+    const robot=control('guide','messages',showGuide);
+    robot.dataset.wowRobot='management';robot.classList.add('wf-sub-button','wr-entry');
+    robot.setAttribute('aria-haspopup','dialog');
+    currentGuide=()=>!!guide&&guide.dialog.open&&guide.dialog.isConnected&&guide.scope===guideScope();
+    root.addEventListener('pagehide',()=>closeGuide());
+    root.addEventListener('wf-cloud-session-change',checkGuide);
+    root.addEventListener('wf-account-access-change',checkGuide);
+    new MutationObserver(checkGuide).observe(html,{attributes:true,attributeFilter:['data-wf-account-state','data-wow-edition','lang']});
     const bar=node('div','wf-owner-bar'),brand=node('div','wf-owner-brand'),title=node('strong');
     const verified=node('small');verified.append(icon('yes'),node('span'));
     const info=node('div');info.append(title,verified);brand.append(picture(root.WFAndroidEdition.icon),info);
@@ -203,7 +276,9 @@
     }
     const pending=node('div','wf-owner-pending');
     pending.id='wfOwnerPending';
-    actions.append(company,team,devices);bar.append(brand,back,inbox,alerts);
+    actions.append(company,team,devices);
+    if(root.WFMarkGuide?.mount&&root.WOWOwnerGuide)actions.append(robot);
+    bar.append(brand,back,inbox,alerts);
     actions.setAttribute('role','group');
     identity.before(bar,pending,section);identity.after(tools,actions);
     // Follow visual direction within the picker. Moving focus never launches
@@ -379,6 +454,7 @@
       }
     }
     function update(){
+      checkGuide();
       const candidate=owner(),checking=access()?.isRevalidating();
       const next=checking&&candidate!==scope?'':candidate;
       if(!home.classList.contains('active')||doc.hidden||next!==scope){clearWaiting();intent++;pickerFocus=null;}
@@ -400,6 +476,7 @@
       if(!allowed||!doc.hidden)hide(devices,!allowed||!root.WFWorkerDevices?.available?.());
       const current=scope&&session(),actor=current?.actor;
       refreshTeam(allowed?current:null);
+      hide(robot,!allowed||!guideScope());caption(robot.lastChild,text('guide'));
       hide(section,!scope);hide(tools,!allowed);
       caption(desk,text('desk'));caption(tools,text('tools'));
       attr(actions,'aria-label',text('tools'));
@@ -442,5 +519,5 @@
     if(doc.readyState==='loading'||!root.WFPush)doc.addEventListener('DOMContentLoaded',connect,{once:true});else connect();
     update();return update;
   }
-  root.WFManagementDashboard=Object.freeze({mount,artwork,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
+  root.WFManagementDashboard=Object.freeze({mount,artwork,guideActive:()=>currentGuide?.()===true,back:()=>returnToApps?.(),canKeepPicker:picker=>canKeepPicker?.(picker)});
 })(window);

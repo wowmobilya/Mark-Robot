@@ -197,7 +197,7 @@
       dialog.panel.append(apk);
     }else if(window.WFMarkChatApp&&device==='android'){
       const apk=ui.element('a','wf-device-secondary',t('apk'));
-      apk.href='/wow-chat-updates/releases/wow-chat-76.apk';apk.download='WOW-CHAT-1.0.75.apk';
+      apk.href='/wow-chat-updates/releases/wow-chat-77.apk';apk.download='WOW-CHAT-1.0.76.apk';
       chatInstaller = apk;
       dialog.panel.append(apk);
     }

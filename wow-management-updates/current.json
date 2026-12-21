@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 43,
-  "versionName": "1.0.42",
-  "sha256": "b081f2211453a9aabbff68c0113a3c0bfd404491d207c1bd83ce677da5d598ee",
-  "size": 21242897,
+  "versionCode": 44,
+  "versionName": "1.0.43",
+  "sha256": "5cf86cdcce954f7e3fdbfe018b9a86cd023352efc5cf05cd5ebd2d13e1299cd4",
+  "size": 21550097,
   "notes": {
-    "en": "The Android app includes the sign-in screen so it can open without downloading the interface. Account and company permissions are still checked.",
-    "ar": "تتضمّن نسخة أندرويد شاشة الدخول لفتحها دون انتظار تنزيل الواجهة. يبقى التحقق من الحساب وصلاحيات الشركة قائمًا.",
-    "tr": "Android uygulamasında giriş ekranı yerleşiktir. Arayüzün indirilmesi beklenmez. Hesap ve şirket izinleri denetlenmeye devam eder.",
-    "fr": "L’écran de connexion est intégré à l’application Android. Il s’ouvre sans télécharger l’interface. Le compte et les autorisations restent vérifiés.",
-    "ru": "Экран входа встроен в приложение Android и открывается без загрузки интерфейса. Проверки аккаунта и прав компании сохранены."
+    "en": "Introducing Mark’s assistant, WOW Robot, developed by engineer Moataz Billah Haj Shaaban. Owners can ask by voice or text and review proformas and team messages before sharing.",
+    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. اسأل كتابةً أو بصوتك، وراجع مسودة البروفرما ورسائل الموظفين والفِرق قبل مشاركتها.",
+    "tr": "Mühendis Moataz Billah Haj Shaaban tarafından geliştirilen Mark asistanı WOW Robot eklendi. Yazarak veya sesle sorun. Proforma ve ekip mesajlarını paylaşmadan önce inceleyin.",
+    "fr": "Découvrez WOW Robot, l’assistant de Mark développé par l’ingénieur Moataz Billah Haj Shaaban. Posez vos questions à l’écrit ou à voix haute. Relisez les pro forma et les messages d’équipe avant le partage.",
+    "ru": "Добавлен помощник Mark под именем WOW Robot, разработанный инженером Муатазом Биллахом Хадж Шаабаном. Задавайте вопросы голосом или текстом. Проверьте проформы и сообщения команде перед отправкой."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-43.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-44.apk"
 }

@@ -905,7 +905,7 @@
       username.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!password.value){e.preventDefault();password.focus();}});
     }
     lockSurface.append(shell,picker.dialog);doc.body.append(lockSurface);
-    if(workspaceEntry&&!root.WFInstallGuide&&doc.readyState!=='complete'){
+    if(sharedEntry&&!root.WFInstallGuide&&doc.readyState!=='complete'){
       install.hidden=true;
       doc.addEventListener('DOMContentLoaded',()=>{root.WFInstallGuide?.mount(install);translateLock();},{once:true});
     }else root.WFInstallGuide?.mount(install);

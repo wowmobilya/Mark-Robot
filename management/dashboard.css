@@ -665,3 +665,21 @@
     background:var(--card,#fff);border-block-end:1px solid var(--sub-line);
   }
 }
+/* Dedicated owner guide reuses management theme tokens and the shared guide layout. */
+html[data-wow-edition=management] #wowOwnerGuide {
+  --mc-panel:var(--wow-paper,#fff);--mc-soft:var(--mk-tint,#eef4fb);
+  --mc-ink:var(--owner-title,var(--mk-ink,#13253a));--mc-sub:var(--mk-ink,#3c5166);
+  --mc-line:var(--mk-line,#c4d2df);--mc-meter:var(--mk-ink,#185382);
+  --mc-strong:var(--mk-fill,#185382);--mc-on:#fff;
+  --mc-focus:var(--mk-ink,#185382);--mc-stop:#ae293e;--mk-edge:var(--mc-line);
+  color:var(--mc-ink);font:inherit;
+}
+#wowOwnerGuide .ms-close {
+  display:grid;place-items:center;cursor:pointer;
+  color:var(--mc-ink);background:var(--mc-soft);border:1px solid var(--mc-line);
+}
+#wowOwnerGuide .mg-form:has([data-owner-tools]){grid-template-columns:auto minmax(0,1fr) auto}
+#wowOwnerGuide :is(.ms-close,[data-owner-tools]) .wf-sub-icon {display:grid;place-items:center}
+#wowOwnerGuide :is(.ms-close,[data-owner-tools]) svg {width:22px;height:22px}
+#wowOwnerGuide [data-owner-tools] {inline-size:46px;min-block-size:46px;border-radius:50%;padding:0}
+#wowOwnerGuide button:focus-visible {outline:2px solid var(--mc-focus);outline-offset:2px}

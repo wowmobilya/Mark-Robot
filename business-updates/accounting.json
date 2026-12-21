@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.91",
-  "versionCode": 92,
-  "sha256": "6026bc25a9a031f5ebf85e50c4a1df56478f6b437000ab3cf629474158b53855",
-  "size": 98323416,
-  "url": "/business-updates/releases/mark-accounting-92.apk",
+  "versionName": "1.0.92",
+  "versionCode": 93,
+  "sha256": "0f1e0348a7cc47656d6719d8e80bef4c897766431b8fd0d5971e16c715e5b73d",
+  "size": 98322600,
+  "url": "/business-updates/releases/mark-accounting-93.apk",
   "channel": "test",
   "notes": {
-    "en": "The app detects the sign-in form earlier. Opening the keyboard avoids repeated layout work and leaves your input in place.",
-    "ar": "يتعرّف التطبيق على جاهزية نموذج الدخول أبكر. قلّلنا إعادة ترتيب الحقول عند فتح لوحة المفاتيح مع بقاء ما كتبته.",
-    "tr": "Uygulama giriş formunun hazır olduğunu daha erken algılar. Klavye açılırken gereksiz yerleşim işlemleri azalır ve yazdıklarınız korunur.",
-    "fr": "Le formulaire de connexion est détecté plus tôt. Ouvrir le clavier demande moins de recalculs et conserve votre saisie.",
-    "ru": "Приложение раньше распознаёт готовность формы входа. При открытии клавиатуры меньше пересчётов, введённый текст сохраняется."
+    "en": "The sign-in form loads before sync tools. Simultaneous checks for the same account now share a request before it is sent.",
+    "ar": "يظهر نموذج الدخول قبل تحميل أدوات المزامنة. نجمع طلبات التحقق المتزامنة للحساب نفسه قبل إرسالها.",
+    "tr": "Giriş formu eşitleme araçlarından önce yüklenir. Aynı hesap için eşzamanlı kontroller gönderilmeden önce birleştirilir.",
+    "fr": "Le formulaire de connexion se charge avant les outils de synchronisation. Les vérifications simultanées du même compte sont regroupées avant envoi.",
+    "ru": "Форма входа загружается до средств синхронизации. Одновременные проверки одного аккаунта объединяются до отправки."
   }
 }

@@ -265,7 +265,8 @@
   async function platformFetch(url,init){
     try{return await fetch(url,init);}catch{throw failure(2);}
   }
-  async function request(action,params={},canSend){
+  async function request(action,params={},canSend,callerSignal){
+    if(action==='guide.ask')return performRequest(action,params,callerSignal,canSend);
     // Reporting must release its refresh controls when a connection hangs.
     const monitoring=action==='billingPush'||action==='billingWatch'||action==='tilawaAdmin'||['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set','plans.list','support.list','company.subscriptionSummaries','company.inspect'].includes(action)||action==='operationsReport'||action==='limits.get'||action==='relay.get'||action==='hostingBilling.get';
     const controller=monitoring||typeof canSend==='function'||action==='company.list'||action==='relay.set'||action==='company.setAccountPassword'||action.startsWith('company.apps.')?new AbortController():null;
@@ -280,7 +281,7 @@
     if(epoch!==authEpoch||actor!==adminUserId)throw failure(-1);
     if(!token||sessionPaused||sessionExpiry&&Date.now()>=sessionExpiry)throw failure(2);
     if(typeof canSend==='function'&&!canSend())throw failure(-1);
-    const endpoint=action==='billingPush'?new URL('/rest/v1/rpc/wow_billing_push',config.endpoint).href:action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
+    const endpoint=action==='guide.ask'?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-admin-guide'):action==='billingPush'?new URL('/rest/v1/rpc/wow_billing_push',config.endpoint).href:action==='billingWatch'?new URL('/rest/v1/rpc/wow_billing_watch',config.endpoint).href:action==='tilawaAdmin'?new URL('/rest/v1/rpc/tilawa_admin',config.endpoint).href
       :['subscriptionRequests.list','subscriptionRequests.review','subscriptionRequests.provision','memberApps.list','memberApps.set'].includes(action)
       ?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
     const active=token,sent=bearerContinuation,reply=await platformFetch(endpoint,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',signal,headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+active},body:JSON.stringify(action==='billingPush'?{p_device:params.device,p_enabled:params.enabled}:action==='billingWatch'?{}:{...params,action:['push.config','push.subscribe','push.unsubscribe'].includes(action)?action:'platform.'+action})});

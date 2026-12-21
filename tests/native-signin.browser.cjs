@@ -10,6 +10,7 @@ for(const [edition,engine,locale] of [['management',chromium,'ar'],['chat',chrom
     const admin=edition==='management';
     const pack=buildBusinessStartup(root,!admin,new Map(),admin);
     const start=pack.readUInt32BE()+4,index=JSON.parse(pack.subarray(4,start));
+    assert(index['/index.html'][2]<750000,'Keep the unlocked workspace tools out of the sign-in parcel');
     for(const f of ['messages.css','calls.css','display.js','messages.js','calls.js'])
       assert.equal(Boolean(index['/modules/founder-contact/'+f+'?v=760']),admin);
     const browser=await engine.launch();t.after(()=>browser.close());
@@ -43,8 +44,14 @@ for(const [edition,engine,locale] of [['management',chromium,'ar'],['chat',chrom
     await user.tap();await page.keyboard.type('wow799');
     const original=await user.elementHandle();
     assert.equal(await page.evaluate(()=>document.readyState),'loading');
+    const tools=()=>page.evaluate(()=>[!!window.WFCloudSync,!!window.WFAppPermissions,!!window.WFInstallGuide]);
+    const install=page.locator('#wfAccountLock [data-wf-install-guide]');
+    assert.deepEqual(await tools(),[false,false,false]);
+    assert.equal(await install.evaluate(button=>button.hidden),true);
     release();
     await page.waitForLoadState('load');
+    assert.deepEqual(await tools(),[true,true,true]);
+    assert.equal(await install.evaluate(button=>button.hidden),true);
     assert.equal(await original.evaluate(n=>n===document.querySelector('#wfAccountLoginUsername')),true);
     assert.equal(await user.inputValue(),'wow799');
     assert.equal(await page.locator('#wfAccountLock').count(),1);

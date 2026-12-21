@@ -1,0 +1,200 @@
+/* Use Admin controls and local logo. No external fonts or continuous idle motion. */
+.mg-guide{
+  --mg-fill:color-mix(in srgb,var(--mc-meter) 12%,var(--mc-panel));
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;
+  inline-size:100%;min-width:0;min-height:0;line-height:1.55;color:var(--mc-ink);
+  overflow-wrap:anywhere;text-align:start;isolation:isolate;
+}
+.mg-guide [hidden],.mg-guide .mg-log:empty{display:none!important}
+.mg-guide .mg-head{display:flex;align-items:center;gap:10px;padding:2px 0;margin:0}
+.mg-guide .mg-name{display:grid;flex:1;min-inline-size:0;gap:1px}
+.mg-guide .mg-status,.mg-guide .mg-note{display:block;color:var(--mc-sub);font-size:.8rem;font-weight:500;line-height:1.6}
+.mg-guide .mg-avatar{
+  position:relative;display:block;flex:none;width:52px;aspect-ratio:1;
+  isolation:isolate;pointer-events:none;
+}
+.mg-guide .mg-avatar .mg-mark{display:block;object-fit:contain;inline-size:100%;block-size:100%;border:0}
+.mg-guide .mg-face,.mg-guide .mg-avatar::before,.mg-guide .mg-avatar::after{
+  display:none;position:absolute;inset:0;inline-size:100%;block-size:100%;pointer-events:none;
+}
+.mg-guide.mg-in-call .mg-head{gap:clamp(6px,2vw,14px)}
+.mg-guide.mg-in-call .mg-avatar{width:clamp(82px,min(27vw,15dvh),116px)}
+.mg-guide.mg-in-call .mg-avatar::before{
+  content:"";display:block;z-index:-1;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,var(--mg-fill),transparent 76%);
+  box-shadow:inset 0 0 0 1px var(--mk-edge);transform:scale(1.04);
+}
+.mg-guide.mg-in-call .mg-loaded::after{
+  content:"";display:block;background:radial-gradient(ellipse 24% 21.5% at 44% 63.7%,#f3f3f5 0%,#eeedf0 86%,transparent 100%);
+}
+.mg-guide.mg-in-call .mg-loaded .mg-face{display:block;z-index:1}
+.mg-guide.mg-in-call .mg-brows,.mg-guide.mg-in-call .mg-gaze{transform-box:fill-box;transform-origin:center}
+.mg-guide[data-phase=listening] .mg-brows{transform:translateY(-8px)}
+.mg-guide[data-phase=listening] .mg-gaze{transform:scale(1.04)}
+.mg-guide[data-phase=thinking] .mg-gaze{transform:translate(8px,-7px)}
+.mg-guide[data-phase=thinking] .mg-brows{transform:translateY(-5px) rotate(-8deg)}
+.mg-guide[data-phase=muted] .mg-gaze{transform:scaleY(.78)}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-brows,
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-gaze{transition:transform .19s ease-out}
+  html:not([data-wf-motion=reduced]) .mg-guide.mg-in-call .mg-avatar{animation:mg-guide-arrive .24s ease-out}
+}
+@keyframes mg-guide-arrive{from{transform:scale(.93) rotate(-3deg)}to{transform:none}}
+@media(max-height:480px){
+  .mg-guide.mg-in-call .mg-avatar{width:60px}
+  .mg-guide.mg-in-call .mg-meter{display:none}
+}
+@media(max-width:380px){.mg-guide.mg-in-call .mg-meter{display:none}}
+.mg-guide .mg-meter{display:flex;align-items:center;gap:3px;height:32px;padding-inline:6px}
+.mg-guide .mg-meter i{height:8px;width:4px;background:var(--mc-meter);border-radius:6px;transform-origin:center}
+.mg-guide .mg-meter i:nth-child(even){height:17px;animation-delay:-.36s!important}
+.mg-guide .mg-meter i:nth-child(3){height:23px;animation-delay:-.16s!important}
+.mg-guide .mg-controls,.mg-guide .mg-consent{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.mg-guide .mg-consent{background:var(--mg-fill);border-radius:16px;padding:12px;font-size:.875rem}
+.mg-guide .mg-consent>span{flex-basis:100%}
+.mg-guide .mg-log{
+  display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:min(38dvh,22rem);min-height:0;
+  padding:4px;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.mg-guide .mg-row{
+  max-inline-size:94%;padding:10px 14px;border-radius:17px;align-self:flex-start;white-space:pre-wrap;
+  font-size:.92rem;flex:none;background:var(--mc-soft);color:var(--mc-ink);border:1px solid var(--mc-line);
+}
+.mg-guide .mg-question{align-self:flex-end;background:var(--mg-fill)}
+.mg-guide .mg-form{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
+  padding:0;margin:0;border:0;background:none;box-shadow:none;
+}
+.mg-guide .mg-form input.mg-input{
+  width:100%;min-width:0;border:1px solid var(--mc-line);border-radius:16px;min-height:48px;
+  background:var(--mc-soft);color:var(--mc-ink);font:inherit;font-size:1rem;padding:9px 13px;
+}
+.mg-guide .mg-form input.mg-input:placeholder-shown:dir(ltr):lang(ar){text-align:right}
+.mg-guide .mg-form input.mg-input::placeholder{color:var(--mc-sub);opacity:1}
+:is(#content,body) dialog .mg-guide button.mg-btn:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:24px;
+  min-width:46px;min-height:46px;margin:0;padding:8px 13px;border:1px solid var(--mc-line);
+  background:var(--mc-soft);color:var(--mc-ink);font:inherit;font-size:.88rem;
+  font-weight:650;box-shadow:none;white-space:normal;line-height:1.5;touch-action:manipulation;
+}
+:is(#content,body) dialog .mg-guide .mg-btn:has(>svg:only-child):not([hidden]){padding:8px}
+:is(#content,body) dialog .mg-guide button.mg-btn:is(.mg-send,.mg-call,.mg-allow):not([hidden]){
+  color:var(--mc-on);background:var(--mc-strong);border-color:transparent;
+}
+:is(#content,body) dialog .mg-guide button.mg-btn:is(.mg-end,.mg-mute[aria-pressed=true]):not([hidden]){
+  background:color-mix(in srgb,var(--mc-stop) 11%,var(--mc-panel));color:var(--mc-stop);
+}
+:is(#content,body) dialog .mg-guide button.mg-btn.mg-audio[aria-pressed=true]:not([hidden]){background:var(--mg-fill);color:var(--mc-meter)}
+.mg-guide .mg-btn:disabled{opacity:.55}
+.mg-guide .mg-btn svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;flex:none}
+.mg-guide .mg-btn:is(.mg-mute[aria-pressed=true],.mg-audio[aria-pressed=false]){position:relative}
+.mg-guide .mg-btn:is(.mg-mute[aria-pressed=true],.mg-audio[aria-pressed=false])::after{
+  content:"";position:absolute;inline-size:2px;block-size:28px;transform:rotate(-44deg);background:currentColor;
+}
+.mg-guide :focus-visible{outline:3px solid var(--mc-focus);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-wf-motion=reduced]) .mg-guide:is([data-phase=listening],[data-phase=speaking],[data-phase=thinking]) .mg-meter i{
+    animation:mg-guide-pulse .76s ease-in-out alternate infinite;
+  }
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-btn{transition:transform .11s ease-out}
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-btn:active:not(:disabled){transform:scale(.96)}
+}
+@keyframes mg-guide-pulse{from{transform:scaleY(.52)}to{transform:scaleY(1.24)}}
+@media(max-height:480px){
+  .mg-guide{gap:8px}.mg-guide .mg-log{max-height:29dvh}
+}
+
+#content dialog.ms-dialog .mg-entry:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:15px;margin:0;
+ background:var(--mc-meter);color:var(--mc-panel);font-weight:700;line-height:1.4;padding:10px 14px
+}
+/* The guide uses the dialog's native focus trap and Back handling but
+   occupies its own screen. Only the conversation scrolls under the header. */
+:is(#content,body) dialog.ms-dialog.mg-window[open]{
+  --mg-pad:clamp(12px,3vw,24px);--mg-inset:max(var(--mg-pad),calc((100vw - 46rem)/2));
+  --mg-top:max(10px,env(safe-area-inset-top));
+  position:fixed;inset:var(--mg-offset,0px) 0 auto;display:block;
+  box-sizing:border-box;margin:0;padding:0;border:0;box-shadow:none;border-radius:0;
+  width:100vw;max-width:100vw;height:var(--mg-height,100dvh);max-height:none;
+  overflow:hidden;background:var(--mc-panel);
+}
+:is(#content,body) .mg-window .ms-close:not([hidden]){
+  position:absolute;inset-inline-end:max(var(--mg-inset),env(safe-area-inset-right));
+  inset-block-start:calc(var(--mg-top) + 5px);z-index:2;margin:0;
+  width:46px;height:46px;min-width:46px;padding:0;border-radius:50%;
+}
+:is(#content,body) .mg-window .mg-host{height:100%;margin:0;min-width:0}
+:is(#content,body) .mg-window .mg-guide{
+  height:100%;margin:0;gap:0;grid-template-rows:auto minmax(0,1fr) auto auto;align-content:stretch;
+}
+:is(#content,body) .mg-window .mg-guide>:is(.mg-head,.mg-stage,.mg-form,.mg-controls){
+  padding-inline:max(var(--mg-inset),env(safe-area-inset-left),env(safe-area-inset-right));
+}
+:is(#content,body) .mg-window .mg-guide>.mg-head{
+  padding-block:var(--mg-top) 10px;
+  padding-inline-end:calc(max(var(--mg-inset),env(safe-area-inset-right)) + 54px);
+  min-height:calc(66px + var(--mg-top));gap:9px;border-block-end:1px solid var(--mc-line);
+}
+:is(#content,body) .mg-window .mg-stage{
+  min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding-block:16px;scrollbar-width:thin;background:color-mix(in srgb,var(--mc-soft) 46%,var(--mc-panel));
+}
+:is(#content,body) .mg-window .mg-intro{display:grid;justify-items:center;gap:14px}
+:is(#content,body) .mg-window .mg-intro:has(.mg-avatar){min-height:100%;align-content:center}
+:is(#content,body) .mg-window .mg-intro .mg-avatar{inline-size:clamp(82px,min(42vw,25dvh),182px)}
+:is(#content,body) .mg-window .mg-note{max-width:34rem;text-align:center;padding:6px 8px 14px}
+:is(#content,body) .mg-window .mg-log{max-height:none;overflow:visible;gap:12px;padding:0 1px}
+:is(#content,body) .mg-window .mg-row{max-inline-size:min(90%,34rem);background:var(--mc-panel);line-height:1.7}
+:is(#content,body) .mg-window .mg-question{background:color-mix(in srgb,var(--mc-meter) 17%,var(--mc-panel));border-color:var(--mk-edge)}
+:is(#content,body) .mg-window .mg-controls{grid-row:3;padding-block:9px 0;gap:10px}
+:is(#content,body) .mg-window .mg-form{
+  grid-row:4;padding-block:11px max(12px,env(safe-area-inset-bottom));
+  align-items:center;gap:10px;box-shadow:none;
+}
+:is(#content,body) .mg-window .mg-form .mg-input{border-radius:24px;margin:0}
+:is(#content,body) .mg-window .mg-head .mg-avatar{inline-size:48px}
+:is(#content,body) .mg-window .mg-in-call .mg-head .mg-avatar{inline-size:68px}
+@media(max-width:400px){
+  :is(#content,body) .mg-window .mg-guide:not(.mg-in-call) .mg-head .mg-avatar{display:none}
+  :is(#content,body) .mg-window .mg-head{gap:6px}
+  :is(#content,body) .mg-window .mg-name .mg-status{line-height:1.35;font-size:.74rem}
+}
+@media(max-height:480px){
+  :is(#content,body) .mg-window .mg-head .mg-avatar{max-width:46px}
+  :is(#content,body) .mg-window .mg-intro .mg-avatar{max-width:68px}
+  :is(#content,body) .mg-window .mg-stage{padding-block:8px}
+  :is(#content,body) .mg-window .mg-form{padding-block:7px max(7px,env(safe-area-inset-bottom))}
+  :is(#content,body) .mg-window .mg-controls{padding-block-start:5px}
+}
+#content dialog.ms-dialog:has(.mk-panel:not([hidden])) .mg-entry{display:none!important}
+/* Owner-only creation and review share the call control row. The editor
+   stays inside the scrollable conversation, outside the question form. */
+:is(#content,body) .mg-window .mg-guide :is(.mg-shortcuts,.mg-draft-bar){
+  grid-row:3;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  padding:9px max(var(--mg-inset),env(safe-area-inset-left),env(safe-area-inset-right)) 0;
+}
+:is(#content,body) .mg-window .mg-guide .mg-shortcuts button.mg-btn:not([hidden]){
+  min-height:44px;flex:1 1 0;min-width:0;max-width:13rem;
+  padding:7px 8px;background:var(--mg-fill);border-color:var(--mk-edge);
+}
+:is(#content,body) .mg-window .mg-guide .mg-draft-bar{
+  grid-row:4;border-block-start:1px solid var(--mc-line);
+  padding-block:8px max(8px,env(safe-area-inset-bottom));
+}
+:is(#content,body) .mg-window .mg-guide .mg-review{
+  min-width:0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr);
+  margin:0;text-align:start;color:var(--mc-ink);
+}
+:is(#content,body) .mg-window .mg-guide .mg-log:not(:empty)+.mg-review{
+  margin-block-start:16px;padding-block-start:14px;border-block-start:1px solid var(--mc-line);
+}
+.mg-guide .mg-review{scroll-margin-top:16px}
+.mg-guide .mg-warning{color:var(--mc-sub);font-size:.81rem;line-height:1.6}
+.mg-guide .mg-editor{min-width:0}
+@media(max-height:480px){
+  :is(#content,body) .mg-window .mg-guide .mg-shortcuts{padding-block-start:5px}
+}
+
+.mg-guide .mg-credit,.mg-guide .mg-answer[data-credit]::before{display:block;color:var(--mc-sub);font-size:.76rem;line-height:1.5;font-weight:600}
+.mg-guide .mg-credit{text-align:center}
+.mg-guide .mg-answer[data-credit]::before{content:attr(data-credit);margin-block-end:.28rem}

@@ -73,6 +73,65 @@
     // Keep the assistant outside any card it can navigate or scroll.
     root.append(dialog);
     const control=window.WFMarkPanel?.mount({node,mark,dialog,head,explain,close,notice,box,results,options,dismiss,update,live,language,t,access});
+    // Keep help strictly separate from action selection, command previews and writes.
+    const guideTitle=['محادثة مع واو ربوت','Talk to WOW Robot','WOW Robot ile konuş','Parler à WOW Robot','Поговорить с WOW Robot'][['ar','en','tr','fr','ru'].indexOf(language)]||'Talk to WOW Robot';
+    const guideDialog=node('dialog','ms-dialog mg-window'),guideHost=node('div','mg-host');
+    const guideClose=mark(node('button','ms-close'),'close'),guideLink=mark(node('button','mg-entry',guideTitle),'sparkles');
+    guideClose.setAttribute('aria-label',t('close'));guideDialog.setAttribute('aria-label',guideTitle);
+    const available=!!(window.WFMarkGuide?.mount&&window.WFMarkGuideHelp?.answer&&access?.request);
+    let mounted=null;
+    const local=(q,lang)=>window.WFMarkGuideHelp.answer(q,lang);
+    function closeGuide(){
+      mounted?.dispose();mounted=null;
+      if(guideDialog.open)guideDialog.close();
+      guideHost.replaceChildren();guideDialog.remove();
+    }
+    function openGuide(){
+      if(!available||!live()||guideDialog.open||control?.busy())return;
+      if(dialog.open)dismiss();
+      const visible=()=>live()&&guideDialog.open&&guideDialog.isConnected;
+      root.append(guideDialog);guideDialog.showModal();
+      try{
+        mounted=window.WFMarkGuide.mount({host:guideHost,language,active:visible,local,
+          async ask(turn,signal){
+            if(!visible()||signal.aborted)throw Error('INACTIVE');
+            const {question,lang}=turn;
+            if(lang==='ar'&&/(?:استهلاك|تكلفة|تكلفه|حدود|دقائق|دقايق|تمرير).{0,16}(?:مكالم|اتصال)|(?:مكالم|اتصال).{0,20}(?:دقائق|دقايق|استهلاك|تمرير)/u.test(question)){
+              return {answer:window.WFMarkGuide.callsText,clip:'calls'};
+            }
+            const answer=local(question,lang);
+            const short=question.trim().split(/\s+/u).length<=6;
+            if(answer&&(short||window.WFMarkGuideHelp.topics(lang).some(t=>t.title===question||(t.id==='creator'&&t.answer===answer))))return {answer};
+            const reply=await access.request('guide.ask',turn,()=>visible()&&!signal.aborted,signal);
+            if(!visible()||signal.aborted||typeof reply?.answer!=='string'||reply.answer.length>800)throw Error('NO_ANSWER');
+            return {answer:reply.answer};
+          }
+        });
+        guideClose.focus({preventScroll:true});
+        window.WFNavigationMotion?.reveal(guideDialog);
+      }catch{closeGuide();}
+    }
+    function voiceLink(){
+      if(location.hash!=='#ask-mark'||!available||!live())return;
+      history.replaceState(history.state,'',location.pathname+location.search+'#home');
+      openGuide();
+    }
+    function leaveGuide(){if(guideDialog.open&&document.hidden&&!mounted?.awaitingPermission?.())closeGuide();}
+    if(available){
+      guideDialog.append(guideClose,guideHost);
+      guideLink.setAttribute('aria-haspopup','dialog');guideLink.onclick=openGuide;head.after(guideLink);
+      guideClose.onclick=closeGuide;
+      guideDialog.addEventListener('close',()=>{if(!guideDialog.open)closeGuide();});
+      guideDialog.addEventListener('cancel',e=>{e.preventDefault();closeGuide();});
+      window.addEventListener('hashchange',voiceLink);
+      document.addEventListener('visibilitychange',leaveGuide);
+      requestAnimationFrame(voiceLink);
+    }
+    function releaseGuide(){
+      window.removeEventListener('hashchange',voiceLink);
+      document.removeEventListener('visibilitychange',leaveGuide);
+      closeGuide();guideDialog.remove();
+    }
     const homeAsk=mark(node('button','ms-home-ask',t('ask')),'sparkles');
     const greeting=home.querySelector('.sh-hello');
     if(greeting)greeting.after(homeAsk);
@@ -189,7 +248,7 @@
     input.onkeydown=e=>{
       if(!e.isComposing&&['Enter','ArrowDown'].includes(e.key)){e.preventDefault();results.querySelector('button')?.focus();}
     };
-    return {open,update,close:dismiss,dispose(){dismiss();dialog.remove();homeAsk.remove();preferences.remove();profileAsk.remove();}};
+    return {open,update,close:dismiss,dispose(){releaseGuide();dismiss();dialog.remove();homeAsk.remove();preferences.remove();profileAsk.remove();}};
   }
   window.WFAdminAssistant=Object.freeze({mount});
 })();

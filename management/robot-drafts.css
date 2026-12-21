@@ -1,0 +1,64 @@
+/* Keep the owner guide's controls, contrast, motion and touch targets. */
+.mg-guide .mg-draft,
+.mg-guide .mg-draft-lines,
+.mg-guide .mg-draft-review {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;
+}
+.mg-guide .mg-draft {
+  container-type:inline-size;box-sizing:border-box;padding:clamp(10px,2.7vw,20px);
+  border-radius:20px;border:1px solid var(--mc-line);background:var(--mc-panel);
+  color:var(--mc-ink);font-size:.93rem;overflow-wrap:anywhere;
+}
+.mg-guide .mg-draft > .mg-status:empty {display:none}
+.mg-guide .mg-draft [hidden]{display:none!important}
+.mg-guide .mg-draft-head,
+.mg-guide .mg-draft-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.mg-guide .mg-draft-actions {justify-content:flex-end}
+.mg-guide .mg-draft-actions > .mg-btn {flex:1 1 auto;max-width:100%}
+.mg-guide .mg-draft-actions > .mg-btn span {min-inline-size:0;overflow-wrap:anywhere}
+.mg-guide .mg-draft-actions[aria-busy=true] {opacity:.6}
+.mg-guide .mg-draft-item,.mg-guide .mg-draft-party {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:end;
+}
+.mg-guide .mg-draft-party {grid-template-columns:minmax(0,1fr) minmax(6rem,28%)}
+.mg-guide .mg-draft-party > :only-child {grid-column:1/-1}
+.mg-guide .mg-draft-item {
+  padding:11px;border:1px solid var(--mc-line);border-radius:16px;background:var(--mg-fill);
+  grid-template-areas:"name name" "qty price" "remove amount";
+}
+.mg-guide .mg-draft-item [data-part=name] {grid-area:name}
+.mg-guide .mg-draft-item [data-part=qty] {grid-area:qty}
+.mg-guide .mg-draft-item [data-part=price] {grid-area:price}
+.mg-guide .mg-draft-item [data-draft-action=remove] {grid-area:remove;justify-self:start}
+.mg-guide .mg-draft-amount {grid-area:amount;text-align:end;align-self:center}
+.mg-guide .mg-draft-total,.mg-guide .mg-draft-amount {font-variant-numeric:tabular-nums;font-weight:750}
+.mg-guide .mg-draft-total {font-size:1.04rem}
+.mg-guide .mg-draft label.mg-draft-field {
+  min-inline-size:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+  color:var(--mc-sub);font-weight:600;font-size:.84rem;margin:0;
+}
+.mg-guide .mg-draft :is(input,textarea,select) {
+  margin:0;border:1px solid var(--mc-line);border-radius:13px;background:var(--mc-panel);color:var(--mc-ink);
+  width:100%;min-width:0;max-width:100%;min-height:46px;padding:9px 10px;
+  font:inherit;font-size:1rem;font-weight:500;line-height:1.5;box-sizing:border-box;
+}
+.mg-guide .mg-draft textarea {resize:vertical;height:auto;max-height:38dvh}
+.mg-guide .mg-draft select {padding-inline-end:24px}
+.mg-guide .mg-draft [aria-invalid=true] {outline:2px solid var(--mc-stop)}
+.mg-guide .mg-draft-review {padding:12px;border-radius:16px;background:var(--mg-fill)}
+.mg-guide .mg-draft-preview {margin:0;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.mg-guide .mg-draft-paper {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:none}
+@container (min-width:32rem) {
+  .mg-guide .mg-draft-item {
+    grid-template-columns:minmax(0,1fr) minmax(5rem,16%) minmax(7rem,24%) auto;
+    grid-template-areas:"name qty price remove" "amount amount amount amount";
+  }
+}
+@container (max-width:15rem) {
+  .mg-guide .mg-draft-party,.mg-guide .mg-draft-item {grid-template-columns:minmax(0,1fr)}
+  .mg-guide .mg-draft-item {grid-template-areas:"name" "qty" "price" "amount" "remove"}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]) .mg-guide .mg-draft-item {animation:mg-draft-in .14s ease-out}
+}
+@keyframes mg-draft-in {from{transform:translateY(3px);opacity:.65}}

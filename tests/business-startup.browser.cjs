@@ -62,7 +62,7 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert.match(gate,/html\[data-mark-app\] \.wf-startup-face\{inline-size/);
     assert.doesNotMatch(gate,/#wfStartupCover\{background:#212930/);
     assert.ok(gate.includes(config),'the real cloud configuration is preserved');
-    assert.ok(gate.length<900000,'sign-in document stays within the startup budget');
+    assert.ok(Buffer.byteLength(gate)<750000,'sign-in document stays within the startup byte budget');
     assert(!gate.includes('wfBusinessArtwork'),'no duplicate inline brand payloads');
     const expectedIcon='/'+app+'/icon-192.png'+(app==='accounting'?'?v=626':'');
     assert.equal(get(expectedIcon).contentType,'image/png');

@@ -21,6 +21,7 @@
   function actionApps(action,payload){
     if(action.startsWith('books.'))return payload?.manageOnly===true?['management','accounting']:['accounting'];
     if(action.startsWith('workerPiecework.'))return [payload?.app];
+    if(action==='guide.owner')return ['management'];
     if(action==='workerRewards.guide')return ['chat'];
     if(['accounts.purgeEmployee','chat.status.settings','chat.status.configure','chat.status.restrict'].includes(action))return ['management'];
     if(action.startsWith('app.')){
@@ -729,8 +730,9 @@
         const subscriptions=['subscription.apply','subscription.reply','subscription.request','subscription.status','subscription.members.list','subscription.members.set','subscription.orderMail.get','subscription.orderMail.set'].includes(action);
         const recovery=action==='app.accounting.catchup'||action==='app.showroom.catchup';
         const team=action==='team.issue'||action==='team.redeem';
-        const endpoint=team?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-team-entry'):status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
-        if((team||action==='workerRewards.guide')&&endpoint===config.endpoint)throw failure('CLOUD_UNCONFIGURED');
+        const robot=action==='guide.owner';
+        const endpoint=robot?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-admin-guide'):team?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-team-entry'):status?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-chat-status'):recovery?config.endpoint.replace(/\/wow-cloud\/?$/,'/wow-business-catchup'):subscriptions?config.endpoint.replace(/\/wow-cloud\/?$/,'/mark-subscriptions'):config.endpoint;
+        if((team||robot||action==='workerRewards.guide')&&endpoint===config.endpoint)throw failure('CLOUD_UNCONFIGURED');
         let content;
         if(publishing){
           delete headers['Content-Type'];
@@ -738,7 +740,7 @@
           for(const k of ['requestId','caption','category'])content.append(k,payload[k]||'');
           content.append('file',payload.file,'status');
         }else content=JSON.stringify({...payload,action});
-        response=await fetcher(endpoint,{...(status||subscriptions||recovery||team||action.startsWith('recovery.')||action.startsWith('auth.recovery')||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
+        response=await fetcher(endpoint,{...(robot||status||subscriptions||recovery||team||action.startsWith('recovery.')||action.startsWith('auth.recovery')||action==='accounts.purgeEmployee'||action==='auth.devicePair'||action==='device.issuePairing'?{redirect:'error'}:{}),method:'POST',headers,body:content,signal:controller?.signal,credentials:'omit',cache:'no-store'});
         try{body=await response.json();}catch(error){
           if(response.status===401||response.status===403)throw failure(response.status===401?'AUTH_REQUIRED':'ACCESS_DENIED',response.status);
           if(error?.name!=='SyntaxError'||controller?.signal.aborted)throw error;
@@ -885,6 +887,7 @@
       const assertNotCancelled=()=>{if(options.signal?.aborted)throw requestCancelled();};
       assertNotCancelled();
       expire();const expected=generation;
+      if(action==='guide.owner'&&(options.authenticated===false||identity?.currentAccount?.role!=='owner'||!uuid(workspaceId)||root.WFAndroidEdition?.management!==true))throw failure('ACCESS_DENIED',403);
       if(action==='accounts.purgeEmployee'&&options.purge!==purgeIntent)throw failure('CONFIRMATION_REQUIRED',403);
       if(action==='team.redeem'||action==='team.issue'&&(options.authenticated===false||!uuid(payload?.accountId)||Object.keys(payload).length!==1))
         throw failure('ACCESS_DENIED',403);
@@ -901,6 +904,7 @@
         await options.assertAuthorized?.();
         assertNotCancelled();
         checkGeneration(expected);
+        if(action==='guide.owner'&&(!session||identity?.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||!uuid(workspaceId)||expected===signingOutGeneration))throw failure('ACCESS_DENIED',403);
         if(action==='team.issue'&&(!session||identity.currentAccount?.role!=='owner'||identity.currentAccount.status!=='active'||
           identity.currentAccount.id===payload.accountId||expected===signingOutGeneration||!uuid(workspaceId)))
           throw Object.assign(failure('ACCESS_DENIED',403),{local:true});
@@ -935,7 +939,7 @@
       }
       const send=async token=>{
         if(pairing)reservePairing();
-        const result=await transport(action,payload,token,{signal:options.signal,quiet:action==='app.accounting.catchup'||action==='app.showroom.catchup'});checkGeneration(expected);await authorize();
+        const result=await transport(action,action==='guide.owner'?{...payload,workspaceId}:payload,token,{signal:options.signal,quiet:action==='guide.owner'||action==='app.accounting.catchup'||action==='app.showroom.catchup'});checkGeneration(expected);await authorize();
         if(!platform&&result.workspaceId!=null&&result.workspaceId!==workspaceId)throw failure('SESSION_REVOKED',401);
         if(automatic&&action==='session.snapshot'){
           if(!uuid(result.workspaceId)||result.workspaceId!==workspaceId)throw failure('INVALID_RESPONSE',502);
@@ -1244,11 +1248,33 @@
       if(token)await transport('auth.signOut',{},token,{quiet:true});
       return snapshot();
     }
+    // Focus, pageshow and sync can ask for the same snapshot during startup.
+    // Only join reads queued for the same identity before authorization sends
+    // the request. Once sent, a fresh permission check must get a fresh reply.
+    let queuedCheck=null;
     async function refresh(){
       await ready;expire();if(!session)return ownerEntry?recoverOwner():mode==='local'?recoverLinkedOwner():recoverMember();
-      const expected=generation,touched=pendingActivity;pendingActivity=false;
-      try{const value=adopt(await request(touched?'session.touch':'session.snapshot'),expected);if(touched)saveMemberActivity();unconfirmedGeneration=-1;enrollCopies();return value;}
-      catch(error){if(expected===generation){if(touched)pendingActivity=true;if(terminalAuth(error))invalidateSession(error.code);}throw error;}
+      const expected=generation,touched=pendingActivity;
+      if(!touched&&queuedCheck&&queuedCheck.generation===expected&&queuedCheck.session===session&&
+        queuedCheck.identity===identity&&queuedCheck.workspaceId===workspaceId&&expected!==signingOutGeneration)return queuedCheck.promise;
+      pendingActivity=false;
+      const ticket=touched?null:{generation:expected,session,identity,workspaceId};
+      queuedCheck=ticket;
+      const release=()=>{if(queuedCheck===ticket)queuedCheck=null;};
+      const task=checkIdentity();
+      if(ticket)ticket.promise=task;
+      return task;
+      async function checkIdentity(){
+        try{
+          const result=await request(touched?'session.touch':'session.snapshot',{},{assertAuthorized:release});
+          const value=adopt(result,expected);
+          if(touched)saveMemberActivity();
+          unconfirmedGeneration=-1;enrollCopies();return value;
+        }catch(error){
+          if(expected===generation){if(touched)pendingActivity=true;if(terminalAuth(error))invalidateSession(error.code);}
+          throw error;
+        }finally{release();}
+      }
     }
     const purgeIntent=Symbol('purgeEmployee');
     let purging=false,unconfirmedGeneration=-1;
