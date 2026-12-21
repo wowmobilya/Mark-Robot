@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.82",
-  "versionCode": 83,
-  "sha256": "7e0a95c0be9cd0b1df81e970c4d2be491a5409152012c8460034801fab3145d8",
-  "size": 98270874,
-  "url": "/business-updates/releases/mark-showroom-83.apk",
+  "versionName": "1.0.83",
+  "versionCode": 84,
+  "sha256": "b33b73e73c4de72f797792d0e8bfaac808e6e56d0be39344c1695def35be95c5",
+  "size": 98286604,
+  "url": "/business-updates/releases/mark-showroom-84.apk",
   "channel": "test",
   "notes": {
-    "en": "The Android app loads a smaller workspace and avoids an extra full-screen rendering layer when displaying pages.",
-    "ar": "خفّفنا ملفات بدء التشغيل على أندرويد وأزلنا طبقة رسم إضافية بحجم الشاشة عند عرض الصفحات.",
-    "tr": "Android’de başlangıç dosyaları küçüldü ve sayfa çizimindeki ek tam ekran katmanı kaldırıldı.",
-    "fr": "Les fichiers de démarrage Android sont plus légers et les pages se dessinent sans couche plein écran supplémentaire.",
-    "ru": "Уменьшены файлы запуска для Android. Убран дополнительный полноэкранный слой при отрисовке страниц."
+    "en": "PDF and barcode tools are now loaded from your device when needed. Fewer animations run together when switching sections.",
+    "ar": "تُقرأ أدوات PDF والباركود من الجهاز عند الحاجة، وقلّلنا تداخل الحركات عند التنقّل بين الأقسام.",
+    "tr": "PDF ve barkod araçları gerektiğinde cihazınızdan yüklenir. Bölümler arasında geçiş yaparken daha az animasyon aynı anda çalışır.",
+    "fr": "Les outils PDF et de codes-barres se chargent depuis votre appareil à la demande. Moins d’animations se superposent entre deux rubriques.",
+    "ru": "Инструменты PDF и штрихкодов загружаются с устройства по мере необходимости. При переходах между разделами меньше одновременных анимаций."
   }
 }

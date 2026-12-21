@@ -187,10 +187,11 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     return bytes;
   }
   // Modules loaded after permission checks, rather than in the initial HTML.
-  for(const url of ['cashboxes.mjs?v=760','modules/finance/workspace.js?v=783',
+  const secondary=['cashboxes.mjs?v=760','modules/finance/workspace.js?v=783',
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs',
-    'modules/finance/core.js?v=783','modules/files/core.js?v=760','modules/files/device-tools.css?v=656']){
+    'modules/finance/core.js?v=783','modules/files/core.js?v=760','modules/files/device-tools.css?v=656'];
+  for(const url of secondary){
     if(!fs.readFileSync(path.join(root,'sw.js'),'utf8').includes("'./"+url+"'"))
       throw Error('Review changed offline dependency '+url);
     files.add(url);
@@ -206,14 +207,29 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
   generated.set('index.html',Buffer.from(entryFirst(html,read,files,generated,release,chat)));
   const types={'.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.css':'text/css','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
   const data=[],index={},offsets=new Map();
+  // Flutter resolves these assets locally on first use, even without a connection.
+  // Match by file so every version alias shares the same immutable payload.
+  // The native Chat reader expects numeric offsets for its entire pack.
+  const onDemand=new Set([...secondary.map(url=>url.split('?')[0]),
+    'developer-portrait.jpg','accounting/icon-512.png','showroom/icon-512.png']);
+  function storeAsset(file,ext,bytes){
+    if(bytes.length>16*1024*1024)throw Error('Oversized secondary asset '+file);
+    const key='wow-static/'+createHash('sha256').update(bytes).digest('hex')+ext;
+    lazy.set(key,bytes);
+    return key;
+  }
   let offset=0;
   for(const url of files){
     const file=url.split('?')[0],type=types[path.extname(file)];
     if(!type)throw Error('Unknown asset type '+file);
     if(!offsets.has(file)){
       const bytes=generated.get(file)||read(file);
-      offsets.set(file,[type,offset,bytes.length]);
-      data.push(bytes);offset+=bytes.length;
+      if(!chat&&onDemand.has(file)&&!generated.has(file)){
+        offsets.set(file,[type,storeAsset(file,path.extname(file),bytes),bytes.length]);
+      }else{
+        offsets.set(file,[type,offset,bytes.length]);
+        data.push(bytes);offset+=bytes.length;
+      }
     }
     index['/'+url]=offsets.get(file);
   }
@@ -233,9 +249,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
       const urls=[file,...versions.map(v=>file+'?v='+v)].map(x=>'/'+x).filter(x=>!Object.hasOwn(index,x));
       if(!urls.length)continue;
       const bytes=read(file);
-      if(bytes.length>16*1024*1024)throw Error('Oversized secondary asset '+file);
-      const key='wow-static/'+createHash('sha256').update(bytes).digest('hex')+ext;
-      lazy.set(key,bytes);
+      const key=storeAsset(file,ext,bytes);
       for(const url of urls)index[url]=[mime[ext],key,bytes.length];
     }
   }

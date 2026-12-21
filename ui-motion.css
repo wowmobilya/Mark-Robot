@@ -58,27 +58,26 @@ html:is([data-mark-app="showroom"],[data-mark-app="accounting"],[data-wow-editio
   --wf-appearance-time:80ms;
   --wf-appearance-step:0ms;
  }
- html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)):not([data-wf-motion-entry]) {
+ html:not([data-wf-motion="reduced"]) body :is(.page.active,.platform-page:not([hidden],#platform-page-settings)):not([data-wf-motion-entry],[data-wf-rapid-entry]) {
   animation:wf-page-fade-in var(--wf-turn-time) ease-out!important;
  }
- /* A managed route already has one fade. Bound the CSS fallback and
-    dashboard accents independently of list length, even on older WebViews.
-    Rapid entries skip creation of per-card animations altogether. */
+ /* Use the card accents only as a fallback. Managed routes already have
+    a fade and a heading cue. Rapid entries settle without another layer. */
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active:not([data-wf-rapid-entry]) .wf-greeting-flip,
-  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card:nth-child(-n+4),
+  #page-dashboard.active:not([data-wf-rapid-entry],[data-wf-motion-entry]) .wf-greeting-flip,
+  #page-dashboard.active:not([data-wf-rapid-entry],[data-wf-motion-entry]) .stats-grid > .stat-card:nth-child(-n+4),
   :is(.page.active,.platform-page:not([hidden])):not([data-wf-motion-entry],[data-wf-rapid-entry]) > :is(.card,[data-mark-motion="card"]):nth-child(-n+3),
-  .page.active:not([data-wf-rapid-entry]) .co-toolbar-row > .co-toolbar-title,
-  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut:nth-child(-n+4)
+  .page.active:not([data-wf-rapid-entry],[data-wf-motion-entry]) .co-toolbar-row > .co-toolbar-title,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry],[data-wf-motion-entry]) .platform-home-shortcut:nth-child(-n+4)
  ) {animation:wf-content-appear var(--wf-appearance-time) var(--wf-turn-ease) backwards;}
  .page.active .co-toolbar-row > .co-toolbar-title {--wf-appearance-shift:6px;}
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card,
-  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut
+  #page-dashboard.active:not([data-wf-rapid-entry],[data-wf-motion-entry]) .stats-grid > .stat-card,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry],[data-wf-motion-entry]) .platform-home-shortcut
  ):nth-child(2) {animation-delay:var(--wf-appearance-step);}
  html:not([data-wf-motion="reduced"]) :is(
-  #page-dashboard.active:not([data-wf-rapid-entry]) .stats-grid > .stat-card,
-  #platform-page-home:not([hidden],[data-wf-rapid-entry]) .platform-home-shortcut
+  #page-dashboard.active:not([data-wf-rapid-entry],[data-wf-motion-entry]) .stats-grid > .stat-card,
+  #platform-page-home:not([hidden],[data-wf-rapid-entry],[data-wf-motion-entry]) .platform-home-shortcut
  ):is(:nth-child(3),:nth-child(4)) {animation-delay:calc(2 * var(--wf-appearance-step));}
  html:not([data-wf-motion="reduced"]) body :is(
    .wf-business-details:not([hidden]),.wf-search-pane:not([hidden]),.wf-context-actions:not([hidden]),

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 26,
-  "versionName": "1.0.25",
-  "sha256": "fe59589f9f3955323b0e5868dc215456b799d66aeb0f1d99597fef4d57469108",
+  "versionCode": 27,
+  "versionName": "1.0.26",
+  "sha256": "6e94d23cda1a961120ec401f0017bfc2f6a3e5c21e7eca4292db94ce5888cf38",
   "size": 991978,
   "releaseNotes": {
-    "ar": "تظهر إشارة التحميل عند فتح اللوحة داخل التطبيق قبل بدء تشغيل العارض. خفّفنا العمل عند فتح الصفحة الرئيسية والعودة إليها، وتظهر خيارات استعادة الاتصال عند الحاجة.",
-    "en": "When you open the dashboard in the app, the loading indicator appears before the viewer starts. The home screen does less work on launch and return, and recovery controls load only when needed.",
-    "tr": "Paneli uygulama içinde açtığınızda yükleme göstergesi görüntüleyici başlamadan önce görünür. Ana ekran açılışında ve geri dönüşte işlem yükü azaldı. Bağlantıyı kurtarma seçenekleri yalnızca gerektiğinde yüklenir.",
-    "fr": "Lorsque vous ouvrez le tableau de bord dans l’application, l’indicateur de chargement apparaît avant le démarrage de la visionneuse. L’accueil effectue moins de tâches à l’ouverture et au retour. Les options de reconnexion se chargent au besoin.",
-    "ru": "При открытии панели в приложении индикатор загрузки появляется до запуска средства просмотра. При запуске и возврате на главный экран выполняется меньше операций. Кнопки восстановления соединения загружаются по мере необходимости."
+    "ar": "تفتح الصفحة الرئيسية دون انتظار فحص الإشعارات والبطارية. عند العودة تتحدّث الحالات المتغيّرة فقط، وتحتاج الأزرار إلى عمل أقل لترتيب النصوص عند تغيير عرض الشاشة.",
+    "en": "The home screen opens without waiting for notification and battery checks. Only changed status labels refresh when you return, and resizing the window takes fewer steps to fit button text.",
+    "tr": "Ana ekran, bildirim ve pil kontrollerini beklemeden açılır. Geri döndüğünüzde yalnızca değişen durumlar güncellenir. Pencere boyutu değişince düğme metinleri daha az işlemle yerleşir.",
+    "fr": "L’accueil s’ouvre sans attendre la vérification des notifications et de la batterie. Au retour, seuls les états modifiés sont actualisés. Le texte des boutons s’adapte en moins d’étapes à la largeur de la fenêtre.",
+    "ru": "Главный экран открывается, не дожидаясь проверки уведомлений и батареи. При возврате обновляются только изменившиеся статусы. При изменении ширины окна текст кнопок размещается за меньшее число шагов."
   }
 }

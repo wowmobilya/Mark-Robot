@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 40,
-  "versionName": "1.0.39",
-  "sha256": "07640c9b4c3dfaa0f52d2fb44121ecc1be1c53b7b6383f1f76d8d8cbf8a9bb9b",
+  "versionCode": 41,
+  "versionName": "1.0.40",
+  "sha256": "1d6303c051e1a6cab004e28e83ab489f0390f69266e703c561d70cd9bb2c3565",
   "size": 3814346,
   "notes": {
-    "en": "Open the app list without loading the hidden workspace. Company tools stay in reach while scrolling. Download and update company apps in Management, then approve installation in Android.",
-    "ar": "تفتح قائمة التطبيقات دون تجهيز مساحة عمل مخفية. ثبّتنا قائمة أدوات الشركة أثناء التمرير عندما تسمح مساحة الشاشة. نزّل تطبيقات الشركة وحدّثها داخل الإدارة ثم أكّد التثبيت في أندرويد.",
-    "tr": "Liste açılırken gizli çalışma alanı yüklenmez. Yer varsa şirket araçları kaydırırken görünür kalır. Şirket uygulamalarını Yönetim içinden indirip güncelleyin ve kurulumu Android’de onaylayın.",
-    "fr": "La liste s’ouvre sans charger l’espace de travail masqué. Les outils restent visibles si la hauteur le permet. Téléchargez et mettez à jour les applications dans Gestion, puis confirmez sur Android.",
-    "ru": "Список открывается без загрузки скрытого рабочего пространства. При достаточной высоте меню остаётся на экране. Загружайте и обновляйте приложения в разделе управления, затем подтвердите установку в Android."
+    "en": "Fewer redraws when you reopen the app. Pressing Back as an update starts now keeps the download in progress.",
+    "ar": "قلّلنا إعادة الرسم عند العودة للتطبيق. عند الضغط على الرجوع في بداية التحديث يستمر التنزيل.",
+    "tr": "Uygulamaya dönerken ekran daha az yeniden çizilir. Güncelleme başlarken Geri’ye bastığınızda indirme devam eder.",
+    "fr": "Au retour dans l’application, l’écran se redessine moins souvent. Le téléchargement continue si vous appuyez sur Retour au début de la mise à jour.",
+    "ru": "При возврате в приложение экран перерисовывается реже. Если в начале обновления нажать «Назад», загрузка продолжится."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-40.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-41.apk"
 }

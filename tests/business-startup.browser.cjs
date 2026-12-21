@@ -20,6 +20,16 @@ async function startup(){
     'assets/wow-reward-50.jpg','assets/wow-reward-100.jpg','assets/wow-reward-ivory.webp','assets/wow-furniture-logo.svg',
     'vendor/zxing-browser.min.js?v=26','vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'])assert(index['/'+file],file);
   assert(lazy.size>500);
+  assert(pack.length<13400000,'Keep deferred tools out of the Flutter startup buffer');
+  for(const url of ['/vendor/pdfjs/pdf.worker.min.mjs','/vendor/pdfjs/pdf.min.mjs',
+    '/vendor/zxing-browser.min.js?v=26','/assets/wow-reward-100.jpg','/developer-portrait.jpg',
+    '/accounting/icon-512.png','/showroom/icon-512.png','/modules/finance/workspace.js?v=783']){
+    const file=url.split('?')[0],body=fs.readFileSync(path.join(__dirname,'..',file));
+    const key='wow-static/'+require('node:crypto').createHash('sha256').update(body).digest('hex')+path.extname(file);
+    assert.equal(index[url][1],key,url);
+    assert(lazy.get(key)?.equals(body),url);
+    if(file.endsWith('/icon-512.png'))assert.deepEqual(index[file+'?v=626'],index[file]);
+  }
   for(const url of ['/assets/mark-face.svg','/app-icon-192.png?v=224','/assets/mark-section/chat.webp',
     '/product-labels.css?v=733','/modules/chat/emoji-data-18.json','/assets/gallery/wow-ambient-v1.mp3',
     '/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf','/vendor/mediapipe-call-1/vision_bundle.mjs']){
