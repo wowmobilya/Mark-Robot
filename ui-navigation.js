@@ -405,8 +405,9 @@
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
  });
+ // Let the guarded route select its page before updating the header.
  const original=window.showPage;
- if(typeof original==='function')window.showPage=function(...args){const section=args[0]!=='dashboard';if(root.classList.contains('wf-section-mode')!==section)root.classList.toggle('wf-section-mode',section);if(root.classList.contains('wf-header-hidden'))root.classList.remove('wf-header-hidden');const value=original.apply(this,args);reveal();return value;};
+ if(typeof original==='function')window.showPage=function(...args){const value=original.apply(this,args);reveal();return value;};
  let lastSidebarOpen=compact.matches&&sidebar.classList.contains('open');
  if(sidebar)new MutationObserver(()=>{
   const open=compact.matches&&sidebar.classList.contains('open');

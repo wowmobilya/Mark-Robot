@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.83",
-  "versionCode": 84,
-  "sha256": "b33b73e73c4de72f797792d0e8bfaac808e6e56d0be39344c1695def35be95c5",
-  "size": 98286604,
-  "url": "/business-updates/releases/mark-showroom-84.apk",
+  "versionName": "1.0.84",
+  "versionCode": 85,
+  "sha256": "5a783b37d3144791860c696edeb3c3372f1f6fd8227b458ed0755e1db771ee13",
+  "size": 98287356,
+  "url": "/business-updates/releases/mark-showroom-85.apk",
   "channel": "test",
   "notes": {
-    "en": "PDF and barcode tools are now loaded from your device when needed. Fewer animations run together when switching sections.",
-    "ar": "تُقرأ أدوات PDF والباركود من الجهاز عند الحاجة، وقلّلنا تداخل الحركات عند التنقّل بين الأقسام.",
-    "tr": "PDF ve barkod araçları gerektiğinde cihazınızdan yüklenir. Bölümler arasında geçiş yaparken daha az animasyon aynı anda çalışır.",
-    "fr": "Les outils PDF et de codes-barres se chargent depuis votre appareil à la demande. Moins d’animations se superposent entre deux rubriques.",
-    "ru": "Инструменты PDF и штрихкодов загружаются с устройства по мере необходимости. При переходах между разделами меньше одновременных анимаций."
+    "en": "The cart and notification bell move together to the current toolbar. Rapid page changes share one placement check.",
+    "ar": "تنتقل السلة والجرس معًا إلى شريط الصفحة الحالية، ويُحسب موضعهما مرة واحدة عند التنقّل السريع.",
+    "tr": "Sepet ve bildirim zili etkin sayfanın çubuğuna birlikte taşınır. Hızlı geçişlerde konumları tek seferde hesaplanır.",
+    "fr": "Le panier et la cloche rejoignent ensemble la barre de la page active. Leur position est calculée une seule fois lors des transitions rapides.",
+    "ru": "Корзина и колокольчик вместе перемещаются на панель текущей страницы. При быстрых переходах их положение проверяется один раз."
   }
 }

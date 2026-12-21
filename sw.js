@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v797-cloud';
+const CACHE_NAME = 'wow-furniture-v798-cloud';
 const urlsToCache = [
   './accounts-access.css?v=789', './accounts-access.css?v=788',
   './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
@@ -11,9 +11,9 @@ const urlsToCache = [
   './modules/customer-auth/workspace.js?v=792', './modules/customer-auth/workspace.js?v=788',
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
-  './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './install-guide.js?v=798', './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
+  './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',
@@ -40,7 +40,7 @@ const urlsToCache = [
   './modules/platform/offline/grant.js?v=779', './modules/platform/offline/grant.js?v=778', './modules/platform/offline/grant.js?v=687', './modules/platform/offline/transport.js?v=793', './modules/platform/offline/transport.js?v=773', './modules/platform/offline/transport.js?v=768', './modules/platform/offline/transport.js?v=767', './modules/platform/offline/transport.js?v=766', './modules/platform/offline/transport.js?v=765', './modules/platform/offline/transport.js?v=726', './app-updates.js?v=695', './release-notes-browser.js?v=695',
   './modules/platform/offline/grant.js?v=686', './modules/platform/cloud/wow-cloud-client.js?v=715', './accounts-access.js?v=709', './app-updates.js?v=686', './release-notes-browser.js?v=686',
   './accounts-access.css?v=688', './subscription-entry.css?v=685', './member-apps.css?v=685', './subscription-workspace.css?v=711', './modules/platform/cloud/wow-cloud-client.js?v=685', './owner-invite.js?v=685', './company-join.js?v=771', './company-join.js?v=767', './company-join.js?v=760', './subscription-entry.js?v=693', './accounts-access.js?v=685', './accounts-settings.js?v=789', './accounts-settings.js?v=774', './accounts-settings.js?v=772', './accounts-settings.js?v=771', './accounts-settings.js?v=762', './accounts-settings.js?v=760', './member-apps.js?v=685', './order-mail.js?v=711', './subscription-workspace.js?v=711', './modules/platform/cloud/wow-cloud-settings.js?v=760', './modules/chat/settings.js?v=693', './app-updates.js?v=685', './release-notes-browser.js?v=685',
-  './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=783', './modules/business-apps/home.js?v=796', './modules/business-apps/home.js?v=793', './modules/business-apps/home.js?v=785', './modules/business-apps/home.js?v=783', './modules/business-apps/home.js?v=771', './modules/business-apps/home.js?v=764', './modules/business-apps/home.js?v=763', './modules/business-apps/home.js?v=762', './modules/business-apps/home.js?v=760', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=784', './modules/business-apps/sections.css?v=768', './modules/business-apps/sections.css?v=764', './modules/business-apps/sections.css?v=756', './modules/business-apps/home-workspace.css?v=793', './modules/business-apps/home-workspace.css?v=784', './modules/business-apps/home-workspace.css?v=773', './modules/business-apps/home-workspace.css?v=768', './modules/business-apps/home-workspace.css?v=764', './modules/business-apps/home-workspace.css?v=763', './modules/business-apps/home-workspace.css?v=762', './modules/business-apps/home-workspace.css?v=756', './modules/business-apps/sections.js?v=785', './modules/business-apps/sections.js?v=784', './modules/business-apps/sections.js?v=783', './modules/business-apps/sections.js?v=756',
+  './app-updates.js?v=684', './release-notes-browser.js?v=684', './context-nav.js?v=682', './ui-navigation.js?v=798', './modules/business-apps/home.js?v=796', './modules/business-apps/home.js?v=793', './modules/business-apps/home.js?v=785', './modules/business-apps/home.js?v=783', './modules/business-apps/home.js?v=771', './modules/business-apps/home.js?v=764', './modules/business-apps/home.js?v=763', './modules/business-apps/home.js?v=762', './modules/business-apps/home.js?v=760', './modules/business-apps/navigation.css?v=659', './modules/business-apps/sections.css?v=784', './modules/business-apps/sections.css?v=768', './modules/business-apps/sections.css?v=764', './modules/business-apps/sections.css?v=756', './modules/business-apps/home-workspace.css?v=793', './modules/business-apps/home-workspace.css?v=784', './modules/business-apps/home-workspace.css?v=773', './modules/business-apps/home-workspace.css?v=768', './modules/business-apps/home-workspace.css?v=764', './modules/business-apps/home-workspace.css?v=763', './modules/business-apps/home-workspace.css?v=762', './modules/business-apps/home-workspace.css?v=756', './modules/business-apps/sections.js?v=785', './modules/business-apps/sections.js?v=784', './modules/business-apps/sections.js?v=783', './modules/business-apps/sections.js?v=756',
   './app-updates.js?v=641', './release-notes-browser.js?v=641', './accounts-access.js?v=682', './modules/business-apps/routes.js?v=785', './modules/business-apps/routes.js?v=771', './modules/business-apps/routes.js?v=709',
   './app-updates.js?v=639', './release-notes-browser.js?v=639',
   './modules/chat/sticker-catalog.js?v=646', './modules/chat/stickers.js?v=754',
@@ -588,7 +588,7 @@ const urlsToCache = [
   './product-labels.css?v=733',
   './business-workspace.js?v=784', './business-workspace.js?v=783',
   './internal-workspace.css?v=2',
-  './notifications-workspace.js?v=793', './notifications-workspace.js?v=674',
+  './notifications-workspace.js?v=798', './notifications-workspace.js?v=793', './notifications-workspace.js?v=674',
   './notifications-workspace.css?v=2',
   './unified-workspaces.css?v=747',
   './product-workspace.css?v=471',
@@ -997,7 +997,7 @@ const urlsToCache = [
   './nabra-phonemizer.js?v=1',
   './robot-settings.js?v=760',
   './robot-settings.css?v=5',
-  './robot-report.js?v=793', './robot-report.js?v=760',
+  './robot-report.js?v=798', './robot-report.js?v=793', './robot-report.js?v=760',
   './robot-report.css?v=453',
   './developer-profile.js?v=487', './developer-profile.js?v=764', './developer-profile.js?v=754',
   './developer-profile.css?v=595', './developer-profile.css?v=656',

@@ -336,7 +336,7 @@
   let materialFrame=0;
   function materialSignature(){
     const root=document.documentElement;
-    const style=(root.getAttribute('style')||'').split(';').map(value=>value.trim()).filter(value=>value&&!/^--wf-scroll-progress\s*:/.test(value)).join(';');
+    const style=(root.getAttribute('style')||'').split(';').map(value=>value.trim()).filter(value=>value&&!/^--(?:wf-scroll-progress|wow-section-inset|wow-visible-height|wow-visible-top|wow-dock-height)\s*:/.test(value)).join(';');
     return (root.getAttribute('data-theme')||'')+'|'+style;
   }
   let lastMaterialSignature=materialSignature();

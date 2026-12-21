@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.89",
-  "versionCode": 90,
-  "sha256": "6eabe601451e15bf316084d37e885172381a9a82f524d3b4bbb1e624d8887d74",
-  "size": 98304704,
-  "url": "/business-updates/releases/mark-accounting-90.apk",
+  "versionName": "1.0.90",
+  "versionCode": 91,
+  "sha256": "40bff9b9388c5f834b16c3dc117ffdfc4ce38351632af06474cd42a7a789c486",
+  "size": 98305456,
+  "url": "/business-updates/releases/mark-accounting-91.apk",
   "channel": "test",
   "notes": {
-    "en": "PDF and barcode tools are now loaded from your device when needed. Fewer animations run together when switching sections.",
-    "ar": "تُقرأ أدوات PDF والباركود من الجهاز عند الحاجة، وقلّلنا تداخل الحركات عند التنقّل بين الأقسام.",
-    "tr": "PDF ve barkod araçları gerektiğinde cihazınızdan yüklenir. Bölümler arasında geçiş yaparken daha az animasyon aynı anda çalışır.",
-    "fr": "Les outils PDF et de codes-barres se chargent depuis votre appareil à la demande. Moins d’animations se superposent entre deux rubriques.",
-    "ru": "Инструменты PDF и штрихкодов загружаются с устройства по мере необходимости. При переходах между разделами меньше одновременных анимаций."
+    "en": "Moving between customers, products and the home screen avoids extra layout work. A new section still starts at the top.",
+    "ar": "خفّفنا حساب مواضع العناصر عند التنقّل بين العملاء والمنتجات والرئيسية. يظل القسم الجديد يفتح من أعلى الصفحة.",
+    "tr": "Müşteriler, ürünler ve ana ekran arasında geçişte gereksiz düzen hesaplamaları azaltıldı. Yeni bölüm yine en üstten açılır.",
+    "fr": "Moins de calculs de mise en page entre les clients, les produits et l’accueil. Chaque nouvelle rubrique s’ouvre toujours en haut.",
+    "ru": "При переходах между клиентами, товарами и главным экраном стало меньше пересчётов разметки. Новый раздел открывается сверху."
   }
 }

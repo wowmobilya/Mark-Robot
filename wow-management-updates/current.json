@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 41,
-  "versionName": "1.0.40",
-  "sha256": "1d6303c051e1a6cab004e28e83ab489f0390f69266e703c561d70cd9bb2c3565",
+  "versionCode": 42,
+  "versionName": "1.0.41",
+  "sha256": "9ef5a64ef13fcd3d9638235acabfb8b1c17b6b65da9214c855d5e2a3da8899ab",
   "size": 3814346,
   "notes": {
-    "en": "Fewer redraws when you reopen the app. Pressing Back as an update starts now keeps the download in progress.",
-    "ar": "قلّلنا إعادة الرسم عند العودة للتطبيق. عند الضغط على الرجوع في بداية التحديث يستمر التنزيل.",
-    "tr": "Uygulamaya dönerken ekran daha az yeniden çizilir. Güncelleme başlarken Geri’ye bastığınızda indirme devam eder.",
-    "fr": "Au retour dans l’application, l’écran se redessine moins souvent. Le téléchargement continue si vous appuyez sur Retour au début de la mise à jour.",
-    "ru": "При возврате в приложение экран перерисовывается реже. Если в начале обновления нажать «Назад», загрузка продолжится."
+    "en": "The header now follows the section that actually opened, avoiding unnecessary layout changes on a blocked or delayed transition.",
+    "ar": "يرتبط الشريط العلوي بالقسم الذي فُتح فعليًا لتجنّب تغيّر الواجهة عند تأجيل الانتقال أو منعه.",
+    "tr": "Üst çubuk gerçekten açılan bölümü izler. Geçiş gecikir veya engellenirse gereksiz düzen değişiklikleri yapılmaz.",
+    "fr": "La barre supérieure suit la rubrique réellement ouverte, ce qui évite des changements de présentation quand une transition est différée ou refusée.",
+    "ru": "Верхняя панель следует за открытым разделом. При задержке или запрете перехода интерфейс не перестраивается заранее."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-41.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-42.apk"
 }
