@@ -201,11 +201,13 @@
   function updatePairButton(){
     if(!pairButton)return;
     const busy=pairChecking&&!loginBusy;
-    pairButton.hidden=loginBusy||!!username.value||!!password.value||lockSurface.hidden||
+    const hidden=loginBusy||!!username.value||!!password.value||lockSurface.hidden||
       loginForm.hidden||(!busy&&!service?.canPairOnDevice?.());
-    pairButton.disabled=busy;
-    pairCaption.textContent=text(busy?'connectingDevice':'linkManagement');
-    pairButton.setAttribute('aria-busy',String(busy));
+    const caption=text(busy?'connectingDevice':'linkManagement');
+    if(pairButton.hidden!==hidden)pairButton.hidden=hidden;
+    if(pairButton.disabled!==busy)pairButton.disabled=busy;
+    if(pairCaption.textContent!==caption)pairCaption.textContent=caption;
+    if(pairButton.getAttribute('aria-busy')!==String(busy))pairButton.setAttribute('aria-busy',String(busy));
   }
   let statusKey='',translatedLanguage='',deviceCode;
   let approvalMatch='';
@@ -213,12 +215,15 @@
   function feedback(key='',tone='',matchCode=''){
     const wasBound=statusKey==='deviceBound';
     approvalMatch=key==='devicePending'&&/^[A-F0-9]{6}$/.test(matchCode)?matchCode:'';
-    statusKey=key;status.dataset.tone=tone;status.textContent=statusMessage();
+    statusKey=key;
+    const message=statusMessage();
+    if(status.dataset.tone!==tone)status.dataset.tone=tone;
+    if(status.textContent!==message)status.textContent=message;
     if(wasBound!==(key==='deviceBound'))entryLayout?.updateAccess?.();
   }
   function pose(next,rejected=false){
     if(!face)return;
-    face.dataset.pose=next;
+    if(face.dataset.pose!==next)face.dataset.pose=next;
     if(workspaceEntry)face.toggleAttribute('data-rejected',rejected);
   }
   let rememberMember,rememberCaption,waitingForApproval=false,cancelWait;
@@ -567,8 +572,11 @@
       const bottom=editing?edge-gap:Math.min(edge-gap,Math.max(triggerBox.top-gap,box.top+gap+required));
       panel.style.setProperty('--entry-sheet-bottom',(root.innerHeight-bottom)+'px');
     }
+    function setMode(key,value){
+      if(gate.dataset[key]!==value)gate.dataset[key]=value;
+    }
     function layout(){
-      frame=0;
+      if(frame){root.cancelAnimationFrame?.(frame);frame=0;}
       const width=Math.round(viewport?.width||root.innerWidth),height=Math.round(viewport?.height||root.innerHeight);
       if(!width||!height)return;
       gate.style.setProperty('--entry-vw',width+'px');gate.style.setProperty('--entry-vh',height+'px');
@@ -576,11 +584,11 @@
       // Native fields remain the only editors. Adapt to the visible area without
       // reserving space for a second keyboard or hiding overflowed form controls.
       const focused=gate.contains(doc.activeElement)&&doc.activeElement?.matches('input:not([type=checkbox]),textarea');
-      gate.dataset.entryKeyboard=String(height+100<root.innerHeight||(focused&&height<540));
-      gate.dataset.entryFit=height<490?'mini':width<900||height<750?'compact':'roomy';
-      gate.dataset.entryWide=String(width>=510);
-      gate.dataset.entryLayout=width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile';
-      if(sharedEntry)gate.dataset.chatHeight=height<315?'tiny':height<545?'short':height<806?'compact':'tall';
+      setMode('entryKeyboard',String(height+100<root.innerHeight||(focused&&height<540)));
+      setMode('entryFit',height<490?'mini':width<900||height<750?'compact':'roomy');
+      setMode('entryWide',String(width>=510));
+      setMode('entryLayout',width>=900&&height>=650?'desktop':width>=540&&height<520?'landscape':'mobile');
+      if(sharedEntry)setMode('chatHeight',height<315?'tiny':height<545?'short':height<806?'compact':'tall');
       if(entryHero){
         // Keep one expression visible when the keyboard replaces the full header.
         const compact=gate.dataset.entryKeyboard==='true'||(gate.dataset.entryLayout==='mobile'&&height<545);
@@ -589,7 +597,7 @@
       }
       placePanel();
     }
-    function schedule(){if(!frame)frame=root.requestAnimationFrame(layout);}
+    function schedule(){if(!frame)frame=root.requestAnimationFrame(()=>{frame=0;layout();});}
     function openPanel(row){
       if(sharedEntry&&activePanel===row)return;
       if(activePanel!==row)closePanel(false);
@@ -1006,7 +1014,7 @@
   function showLogin(error){
     const arriving=!lockSurface||lockSurface.hidden;
     buildLock();setLocked(true);entryLayout?.layout();
-    if(arriving&&sharedEntry)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
+    if(arriving&&sharedEntry&&!earlySurface)root.WFNavigationMotion?.reveal(lockSurface.querySelector('.wf-login-card'));
     retryButton.hidden=!error;lockSurface.dataset.unavailable=String(!!error);
     if(error){
       loginForm.hidden=true;

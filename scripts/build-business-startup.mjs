@@ -91,9 +91,9 @@ function entryFirst(html, read, files, generated, release, chat) {
     // The signed pack already contains both icons. Preload just the matching
     // one on this origin so the form can reuse it before the workspace arrives.
     (chat?'':'<script>(()=>{const app=location.pathname.split("/")[1];'+
-      'if(app!=="accounting"&&app!=="showroom")return;'+
+      'if(app!=="accounting"&&app!=="showroom"&&!window.WFAndroidEdition?.management)return;'+
       'const logo=document.createElement("link");logo.rel="preload";logo.as="image";'+
-      'logo.href="/"+app+"/icon-192.png"+(app==="accounting"?"?v=626":"");document.head.append(logo)})();</script>')+
+      'logo.href=window.WFAndroidEdition?.management?"/management/icon-192.png":"/"+app+"/icon-192.png"+(app==="accounting"?"?v=626":"");document.head.append(logo)})();</script>')+
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
   const cover=source.slice(body,end);
@@ -143,7 +143,9 @@ function compact(html, read, files, generated, release) {
 }
 
 // APK assets only. Do not mirror the project tree, a WebView cache or a logged-in session.
-export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
+export function buildBusinessStartup(root, chat=false, lazy=new Map(), management=false) {
+  if(chat&&management)throw Error("Choose one signed workspace");
+  const native=chat||management;
 
   let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   // Only the full Mark shell can enter the designer. Keep the template
@@ -197,7 +199,12 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     files.add(url);
   }
   files.add('management/icon-192.png');
-  if(chat)for(const url of ['assets/country-flags/sy.svg','assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
+  // These files are normally inserted by the owner shell as it is parsed.
+  // Keep the management login independent of the browser cache and the network.
+  if(management)for(const file of ['messages.css','calls.css','display.js','calls.js','messages.js']){
+    files.add('modules/founder-contact/'+file+'?v=760');
+  }
+  if(native)for(const url of ['assets/country-flags/sy.svg','assets/noto-animated-emoji/thumbs-up.webp','assets/noto-animated-emoji/red-heart.webp','assets/noto-animated-emoji/tears-of-joy.webp','assets/noto-animated-emoji/party-popper.webp',
     'assets/mark-robot-logo.svg','assets/mark-section/designer.webp','assets/mark-section/cad.webp','assets/mark-section/chat.webp',
     'chat/manifest.webmanifest?v=624','chat/icon-180.png?v=624','chat/icon-192.png?v=624',
     'chat/icon-512.png?v=624','chat/wow-faces.svg?v=610','chat/login-sad.svg?v=1','management/icon-192.png',
@@ -224,7 +231,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
     if(!type)throw Error('Unknown asset type '+file);
     if(!offsets.has(file)){
       const bytes=generated.get(file)||read(file);
-      if(!chat&&onDemand.has(file)&&!generated.has(file)){
+      if(!native&&onDemand.has(file)&&!generated.has(file)){
         offsets.set(file,[type,storeAsset(file,path.extname(file),bytes),bytes.length]);
       }else{
         offsets.set(file,[type,offset,bytes.length]);
@@ -235,7 +242,7 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
   }
   // Keep secondary assets out of the resident bootstrap. Each allowlisted URL
   // points to an immutable APK asset. No directory scanning or session cache.
-  if(!chat){
+  if(!native){
     const extras=JSON.parse(fs.readFileSync(path.join(root,'scripts/business-local-assets.json'),'utf8'));
     const mime={...types,'.ttf':'font/ttf','.pfb':'application/octet-stream','.wasm':'application/wasm',
       '.mp3':'audio/mpeg','.tflite':'application/octet-stream','.bcmap':'application/octet-stream',
@@ -261,10 +268,11 @@ export function buildBusinessStartup(root, chat=false, lazy=new Map()) {
 if (process.argv[1] && fs.realpathSync(process.argv[1])===fs.realpathSync(fileURLToPath(import.meta.url))) {
   const root=process.env.WOW_BUSINESS_PUBLIC_ROOT||path.resolve(path.dirname(process.argv[1]),'..');
   const chat=process.argv[3]==='chat';
-  const out=chat?path.resolve(process.argv[2],'wow-workspace.pack'):path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
+  const management=process.argv[3]==='management';
+  const out=chat||management?path.resolve(process.argv[2],'wow-workspace.pack'):path.resolve(process.argv[2],'flutter_assets','wow-business.pack');
   const lazy=new Map();
-  const pack=buildBusinessStartup(root,chat,lazy);
-  if(!chat){
+  const pack=buildBusinessStartup(root,chat,lazy,management);
+  if(!chat&&!management){
     const dir=path.join(path.dirname(out),'wow-static');
     fs.mkdirSync(dir,{recursive:true});
     for(const [name,bytes] of lazy)fs.writeFileSync(path.join(path.dirname(out),name),bytes);

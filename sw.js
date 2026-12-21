@@ -1,9 +1,9 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v798-cloud';
+const CACHE_NAME = 'wow-furniture-v799-cloud';
 const urlsToCache = [
-  './accounts-access.css?v=789', './accounts-access.css?v=788',
-  './accounts-access.js?v=798', './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
+  './accounts-access.css?v=799', './accounts-access.css?v=789', './accounts-access.css?v=788',
+  './accounts-access.js?v=799', './accounts-access.js?v=798', './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
   './chat/brand.css?v=788',
   './subscription-workspace.css?v=788',
   './modules/platform/cloud/wow-cloud-client.js?v=789', './modules/platform/cloud/wow-cloud-client.js?v=788',
@@ -11,9 +11,9 @@ const urlsToCache = [
   './modules/customer-auth/workspace.js?v=792', './modules/customer-auth/workspace.js?v=788',
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
-  './install-guide.js?v=798', './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './install-guide.js?v=799', './install-guide.js?v=798', './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
+  './app-updates.js?v=799', './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=799', './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',
@@ -50,7 +50,7 @@ const urlsToCache = [
   './chat-automation.js?v=666', './chat-automation.css?v=666',
   './modules/chat/phone-files.js?v=768', './modules/chat/phone-files.js?v=766', './modules/chat/phone-files.js?v=672', './modules/chat/camera.js?v=684', './modules/chat/camera.css?v=684', './modules/chat/workspace.js?v=709', './modules/chat/emoji-picker.js?v=774', './modules/chat/emoji-picker.js?v=760',
   './app-updates.js?v=637', './release-notes-browser.js?v=637', './accounts-access.js?v=637', './chat/brand.css?v=756',
-  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=768', './modules/business-apps/apps.css?v=764', './modules/business-apps/apps.css?v=747', './ui-navigation-motion.js?v=797', './ui-navigation-motion.js?v=789', './ui-navigation-motion.js?v=786', './ui-navigation-motion.js?v=785', './ui-navigation-motion.js?v=784', './ui-navigation-motion.js?v=783', './ui-navigation-motion.js?v=781', './ui-navigation-motion.js?v=780', './ui-navigation-motion.js?v=764', './ui-navigation-motion.js?v=763', './ui-navigation-motion.js?v=760', './ui-motion.css?v=636', './greeting-carousel.js?v=771', './greeting-carousel.js?v=764', './greeting-carousel.js?v=760',
+  './accounts-access.js?v=636', './modules/business-apps/apps.css?v=768', './modules/business-apps/apps.css?v=764', './modules/business-apps/apps.css?v=747', './ui-navigation-motion.js?v=799', './ui-navigation-motion.js?v=797', './ui-navigation-motion.js?v=789', './ui-navigation-motion.js?v=786', './ui-navigation-motion.js?v=785', './ui-navigation-motion.js?v=784', './ui-navigation-motion.js?v=783', './ui-navigation-motion.js?v=781', './ui-navigation-motion.js?v=780', './ui-navigation-motion.js?v=764', './ui-navigation-motion.js?v=763', './ui-navigation-motion.js?v=760', './ui-motion.css?v=636', './greeting-carousel.js?v=771', './greeting-carousel.js?v=764', './greeting-carousel.js?v=760',
   './app-updates.js?v=636', './release-notes-browser.js?v=636', './modules/business-apps/launch.js?v=786', './modules/business-apps/launch.js?v=660', './modules/business-apps/launch.js?v=659',
   './app-updates.js?v=635', './release-notes-browser.js?v=635', './accounts-access.js?v=635', './chat/brand.css?v=635', './chat/login-sad.svg?v=1',
   './app-updates.js?v=633', './release-notes-browser.js?v=633',

@@ -230,6 +230,7 @@ exclude:
   - business-updates/releases/mark-showroom-73.apk
   - business-updates/releases/mark-showroom-74.apk
   - business-updates/releases/mark-showroom-75.apk
+  - android-admin-updates/releases/mark-robot-26.apk
   - android-admin-updates/releases/mark-robot-25.apk
   - android-admin-updates/releases/mark-robot-24.apk
   - android-admin-updates/releases/mark-robot-23.apk
@@ -295,6 +296,7 @@ exclude:
   - android-updates/releases/mark-robot-8.apk
   - android-updates/releases/mark-robot-7.apk
   - android-updates/releases/mark-robot-6.apk
+  - business-updates/releases/mark-accounting-90.apk
   - business-updates/releases/mark-accounting-89.apk
   - business-updates/releases/mark-accounting-88.apk
   - business-updates/releases/mark-accounting-87.apk
@@ -303,6 +305,7 @@ exclude:
   - business-updates/releases/mark-accounting-84.apk
   - business-updates/releases/mark-accounting-83.apk
   - business-updates/releases/mark-accounting-82.apk
+  - business-updates/releases/mark-showroom-84.apk
   - business-updates/releases/mark-showroom-83.apk
   - business-updates/releases/mark-showroom-82.apk
   - business-updates/releases/mark-showroom-81.apk
@@ -311,6 +314,7 @@ exclude:
   - business-updates/releases/mark-showroom-78.apk
   - business-updates/releases/mark-showroom-77.apk
   - business-updates/releases/mark-showroom-76.apk
+  - wow-chat-updates/releases/wow-chat-74.apk
   - wow-chat-updates/releases/wow-chat-73.apk
   - wow-chat-updates/releases/wow-chat-72.apk
   - wow-chat-updates/releases/wow-chat-71.apk
@@ -351,6 +355,7 @@ exclude:
   - wow-chat-updates/releases/wow-chat-36.apk
   - wow-chat-updates/releases/wow-chat-35.apk
   - wow-chat-updates/releases/wow-chat-34.apk
+  - wow-management-updates/releases/wow-management-41.apk
   - wow-management-updates/releases/wow-management-40.apk
   - wow-management-updates/releases/wow-management-39.apk
   - wow-management-updates/releases/wow-management-38.apk

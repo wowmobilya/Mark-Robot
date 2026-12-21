@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.90",
-  "versionCode": 91,
-  "sha256": "40bff9b9388c5f834b16c3dc117ffdfc4ce38351632af06474cd42a7a789c486",
-  "size": 98305456,
-  "url": "/business-updates/releases/mark-accounting-91.apk",
+  "versionName": "1.0.91",
+  "versionCode": 92,
+  "sha256": "6026bc25a9a031f5ebf85e50c4a1df56478f6b437000ab3cf629474158b53855",
+  "size": 98323416,
+  "url": "/business-updates/releases/mark-accounting-92.apk",
   "channel": "test",
   "notes": {
-    "en": "Moving between customers, products and the home screen avoids extra layout work. A new section still starts at the top.",
-    "ar": "خفّفنا حساب مواضع العناصر عند التنقّل بين العملاء والمنتجات والرئيسية. يظل القسم الجديد يفتح من أعلى الصفحة.",
-    "tr": "Müşteriler, ürünler ve ana ekran arasında geçişte gereksiz düzen hesaplamaları azaltıldı. Yeni bölüm yine en üstten açılır.",
-    "fr": "Moins de calculs de mise en page entre les clients, les produits et l’accueil. Chaque nouvelle rubrique s’ouvre toujours en haut.",
-    "ru": "При переходах между клиентами, товарами и главным экраном стало меньше пересчётов разметки. Новый раздел открывается сверху."
+    "en": "The app detects the sign-in form earlier. Opening the keyboard avoids repeated layout work and leaves your input in place.",
+    "ar": "يتعرّف التطبيق على جاهزية نموذج الدخول أبكر. قلّلنا إعادة ترتيب الحقول عند فتح لوحة المفاتيح مع بقاء ما كتبته.",
+    "tr": "Uygulama giriş formunun hazır olduğunu daha erken algılar. Klavye açılırken gereksiz yerleşim işlemleri azalır ve yazdıklarınız korunur.",
+    "fr": "Le formulaire de connexion est détecté plus tôt. Ouvrir le clavier demande moins de recalculs et conserve votre saisie.",
+    "ru": "Приложение раньше распознаёт готовность формы входа. При открытии клавиатуры меньше пересчётов, введённый текст сохраняется."
   }
 }

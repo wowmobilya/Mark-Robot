@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 75,
-  "versionName": "1.0.74",
-  "size": 19157656,
-  "sha256": "bb1475da2cf27e940caa9b208e4ee4213448ec094b64300ad75c2e9f5d6d9423",
+  "versionCode": 76,
+  "versionName": "1.0.75",
+  "size": 19161752,
+  "sha256": "1bb2fca4edfb51e4799fdeeead8390a77499dc963bc5f1217d433cb1bdb95179",
   "notes": {
-    "en": "The shared interface skips redundant scroll and color checks when the view is already at the top or only its dimensions change.",
-    "ar": "تتجنب الواجهة المشتركة التمرير الزائد عند بداية الصفحة وإعادة فحص الألوان عند تغيّر أبعاد العرض وحدها.",
-    "tr": "Ortak arayüz sayfanın başında gereksiz kaydırmayı ve yalnızca boyut değiştiğinde renklerin tekrar kontrol edilmesini önler.",
-    "fr": "L’interface commune évite le défilement inutile en haut de page et la relecture des couleurs quand seules les dimensions changent.",
-    "ru": "Общий интерфейс не прокручивает страницу повторно вверху и не проверяет цвета при изменении только размеров."
+    "en": "Chat reads local files in smaller portions and prepares permission prompts only when needed. Section icons move without fading the whole screen.",
+    "ar": "يقرأ واو شات الملفات المحلية على أجزاء ويجهّز شاشة الأذونات عند الحاجة فقط. تتحرّك رموز الأقسام دون تعتيم الشاشة بالكامل.",
+    "tr": "Sohbet yerel dosyaları parçalar hâlinde okur. İzin ekranı gerektiğinde hazırlanır. Bölüm simgeleri hareket ederken ekran kararmıyor.",
+    "fr": "Le chat lit les fichiers locaux par portions et prépare les autorisations au besoin. Les icônes bougent sans assombrir tout l’écran.",
+    "ru": "Чат читает локальные файлы частями и готовит окно разрешений только при необходимости. Значки разделов движутся без затемнения экрана."
   }
 }

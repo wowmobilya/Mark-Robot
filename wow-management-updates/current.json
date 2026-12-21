@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 42,
-  "versionName": "1.0.41",
-  "sha256": "9ef5a64ef13fcd3d9638235acabfb8b1c17b6b65da9214c855d5e2a3da8899ab",
-  "size": 3814346,
+  "versionCode": 43,
+  "versionName": "1.0.42",
+  "sha256": "b081f2211453a9aabbff68c0113a3c0bfd404491d207c1bd83ce677da5d598ee",
+  "size": 21242897,
   "notes": {
-    "en": "The header now follows the section that actually opened, avoiding unnecessary layout changes on a blocked or delayed transition.",
-    "ar": "يرتبط الشريط العلوي بالقسم الذي فُتح فعليًا لتجنّب تغيّر الواجهة عند تأجيل الانتقال أو منعه.",
-    "tr": "Üst çubuk gerçekten açılan bölümü izler. Geçiş gecikir veya engellenirse gereksiz düzen değişiklikleri yapılmaz.",
-    "fr": "La barre supérieure suit la rubrique réellement ouverte, ce qui évite des changements de présentation quand une transition est différée ou refusée.",
-    "ru": "Верхняя панель следует за открытым разделом. При задержке или запрете перехода интерфейс не перестраивается заранее."
+    "en": "The Android app includes the sign-in screen so it can open without downloading the interface. Account and company permissions are still checked.",
+    "ar": "تتضمّن نسخة أندرويد شاشة الدخول لفتحها دون انتظار تنزيل الواجهة. يبقى التحقق من الحساب وصلاحيات الشركة قائمًا.",
+    "tr": "Android uygulamasında giriş ekranı yerleşiktir. Arayüzün indirilmesi beklenmez. Hesap ve şirket izinleri denetlenmeye devam eder.",
+    "fr": "L’écran de connexion est intégré à l’application Android. Il s’ouvre sans télécharger l’interface. Le compte et les autorisations restent vérifiés.",
+    "ru": "Экран входа встроен в приложение Android и открывается без загрузки интерфейса. Проверки аккаунта и прав компании сохранены."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-42.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-43.apk"
 }

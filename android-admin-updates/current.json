@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 27,
-  "versionName": "1.0.26",
-  "sha256": "6e94d23cda1a961120ec401f0017bfc2f6a3e5c21e7eca4292db94ce5888cf38",
-  "size": 991978,
+  "versionCode": 28,
+  "versionName": "1.0.27",
+  "sha256": "185d1ba9f7aa66b867d13a6cf7d19cb92ba077b03ae2e905d270eaa54cc6aa40",
+  "size": 996074,
   "releaseNotes": {
-    "ar": "تفتح الصفحة الرئيسية دون انتظار فحص الإشعارات والبطارية. عند العودة تتحدّث الحالات المتغيّرة فقط، وتحتاج الأزرار إلى عمل أقل لترتيب النصوص عند تغيير عرض الشاشة.",
-    "en": "The home screen opens without waiting for notification and battery checks. Only changed status labels refresh when you return, and resizing the window takes fewer steps to fit button text.",
-    "tr": "Ana ekran, bildirim ve pil kontrollerini beklemeden açılır. Geri döndüğünüzde yalnızca değişen durumlar güncellenir. Pencere boyutu değişince düğme metinleri daha az işlemle yerleşir.",
-    "fr": "L’accueil s’ouvre sans attendre la vérification des notifications et de la batterie. Au retour, seuls les états modifiés sont actualisés. Le texte des boutons s’adapte en moins d’étapes à la largeur de la fenêtre.",
-    "ru": "Главный экран открывается, не дожидаясь проверки уведомлений и батареи. При возврате обновляются только изменившиеся статусы. При изменении ширины окна текст кнопок размещается за меньшее число шагов."
+    "ar": "تستجيب الصفحة الرئيسية قبل بدء الفحوص التلقائية. عند فتح لوحة الإدارة يعمل فحص المتصفح في الخلفية، ويمكنك الرجوع دون أن تُفتح اللوحة لاحقًا من تلقاء نفسها.",
+    "en": "The home screen draws before automatic checks begin. Browser checks now run in the background, and going back cancels a pending dashboard launch.",
+    "tr": "Otomatik kontroller başlamadan önce ana ekran görünür. Tarayıcı denetimi arka planda yapılır. Geri dönmek bekleyen panel açılışını iptal eder.",
+    "fr": "L’accueil apparaît avant les contrôles automatiques. La vérification du navigateur se fait en arrière-plan. Revenir en arrière annule l’ouverture du tableau de bord en attente.",
+    "ru": "Главный экран появляется до автоматических проверок. Проверка браузера идёт в фоне. Нажатие «Назад» отменяет ожидающий запуск панели управления."
   }
 }

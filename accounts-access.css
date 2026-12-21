@@ -787,3 +787,32 @@ html body #wfAccountLock #wfAccountLoginForm .wf-login-visibility[aria-pressed=t
 html body #wfAccountLock #wfAccountLoginForm .wf-login-visibility:focus-visible {
   outline:2px solid var(--login-accent);outline-offset:-2px
 }
+
+/* Don't lay out the hidden workspace behind the real, interactive sign-in.
+   Keep startup/retry, update and permission surfaces in the document. */
+html:is([data-wf-chat-app],[data-mark-app])[data-wf-account-state=locked] body > main#mainContent {
+  display:none!important
+}
+/* Keep focus geometry stable. Only the brand and the action glyph move. */
+#wfAccountLock #wfAccountLoginForm button { touch-action:manipulation }
+#wfAccountLock #wfAccountLoginForm .wf-account-login-submit:active:not(:disabled) {
+  background:color-mix(in srgb,var(--login-button) 91%,var(--login-on-button))
+}
+@keyframes wf-entry-greeting {
+  from {transform:translateY(4px) scale(.94)}
+  to {transform:translateY(0) scale(1)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLock[data-entry-keyboard=false] .wf-login-hero>.wf-login-face[data-entry-logo] {
+    animation:wf-entry-greeting 180ms cubic-bezier(.2,.8,.24,1)
+  }
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLoginForm .wf-account-login-submit>.wf-login-symbol {
+    transition:translate 145ms cubic-bezier(.2,.8,.24,1)
+  }
+  html:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLoginForm .wf-account-login-submit:active:not(:disabled)>.wf-login-symbol {
+    translate:3px 0;transition-duration:65ms
+  }
+  html[dir=rtl]:not([data-wf-motion=reduced]):not([data-wf-calm]) #wfAccountLoginForm .wf-account-login-submit:active:not(:disabled)>.wf-login-symbol {
+    translate:-3px 0
+  }
+}
