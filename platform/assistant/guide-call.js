@@ -150,8 +150,8 @@
     }
     return {avatar,track,rest};
   }
-  let activeSession=null;
-  function mount({host,language,active,ask,local,mode}){
+  let activeSession=null,pausedSession=null;
+  function mount({host,language,active,ask,local,mode,retaining}){
     const owner=mode==='owner';
     const code=String(typeof language==='function'?language():language).split('-')[0];
     const lang=locales.includes(code)?code:'en',idx=locales.indexOf(lang);
@@ -180,7 +180,9 @@
     let generation=0,request=null,recognizer=null,timeout,guard,nativeId='',silent=0,permissionPending=false;
     const mounted=()=>!disposed&&root.isConnected&&(!dialog||dialog.open)&&
       (typeof active==='function'?active():active!==false);
-    let callId='',background=false,startingCall=false;
+    let callId='',background=false,startingCall=false,checking=false,resumeTurn=false;
+    const held=()=>!disposed&&checking&&retaining?.()===true;
+    const paused=key=>!!(key&&callId===key&&inCall&&held());
     const ongoing=key=>!!(key&&inCall&&callId===key&&mounted());
     const inBackground=()=>background&&ongoing(callId);
     const live=()=>mounted()&&(!document.hidden||inBackground());
@@ -427,13 +429,31 @@
     }
     function finish(reason){
       cancelTurn(inCall||disposed);clearInterval(guard);inCall=muted=cloudVoice=false;
-      if(activeSession===ongoing)activeSession=null;
+      resumeTurn=false;
+      if(activeSession===ongoing)activeSession=pausedSession=null;
       callId='';background=startingCall=false;
       consent.hidden=true;phase(reason);
     }
     function watch(){
       clearInterval(guard);
-      guard=setInterval(()=>{if(!mounted())dispose();},400);
+      guard=setInterval(()=>{if(!mounted()&&!held())dispose();},400);
+    }
+    function setChecking(block){
+      if(disposed||checking===block)return;
+      checking=block;
+      if(block){
+        if(!held())return dispose();
+        // A dialog may temporarily take focus for microphone permission.
+        // Never replay a submitted question or invent a new call on return.
+        if(startingCall)return;
+        resumeTurn=inCall&&!muted;
+        if(request&&!input.value)input.value=log.querySelector('.mg-question:last-child')?.textContent||'';
+        if(request||inCall){cancelTurn();phase(inCall?'starting':'ready');}
+        return;
+      }
+      if(!mounted())return dispose();
+      if(resumeTurn&&inCall&&!startingCall){resumeTurn=false;next();}
+      else if(pendingDraft&&!document.hidden)hidden();
     }
     function next(){
       if(!mounted()||inCall&&!live())return finish('ended');
@@ -466,7 +486,7 @@
       consent.hidden=true;cloudVoice=remote;inCall=true;written=false;silent=0;permissionPending=!!bridge;
       watch();
       if(bridge&&window.WowRobotCalls?.postMessage){
-        startingCall=true;callId=id();activeSession=ongoing;phase('starting');
+        startingCall=true;callId=id();activeSession=ongoing;pausedSession=paused;phase('starting');
         timeout=setTimeout(()=>{if(startingCall)finish('ended');},60000);
         try{post('begin',{requestId:callId});}catch{finish('ended');}
         return;
@@ -559,6 +579,7 @@
     };
     function message(event){
       let msg;try{msg=JSON.parse(event.data);}catch{return;}
+      if(held()&&msg?.requestId===callId&&callId&&msg.type==='ended')return finish('ended');
       if(!mounted()||!inCall)return;
       if(callId&&msg?.requestId===callId){
         if(msg.type==='ended')return finish('ended');
@@ -576,10 +597,11 @@
     const awaitingPermission=()=>!!(inCall&&permissionPending&&(startingCall||nativeId)&&root.dataset.phase==='starting');
     function blur(){
       // Android permission dialogs blur the WebView before the service starts.
-      if(awaitingPermission()||allowBackground())return;
+      if(held()||awaitingPermission()||allowBackground())return;
       if(inCall||!consent.hidden||request)finish(inCall?'ended':'ready');
     }
     function hidden(){
+      if(held())return;
       if(!mounted())return dispose();
       if(document.hidden){
         if(!awaitingPermission()&&!editor&&!allowBackground())finish('ended');
@@ -607,7 +629,7 @@
     window.addEventListener('blur',blur);window.addEventListener('pagehide',dispose);
     window.addEventListener('wf-robot-preferences',preferencesChanged);
     document.addEventListener('visibilitychange',hidden);dialog?.addEventListener('close',dispose);
-    phase(available?'ready':'text');return {dispose,awaitingPermission,allowBackground};
+    phase(available?'ready':'text');return {dispose,awaitingPermission,allowBackground,setChecking};
   }
-  window.WFMarkGuide=Object.freeze({mount,callsText,callActive:key=>activeSession?.(key)===true});
+  window.WFMarkGuide=Object.freeze({mount,callsText,callActive:key=>activeSession?.(key)===true,callPaused:key=>pausedSession?.(key)===true});
 })();

@@ -1,15 +1,15 @@
 {
   "packageName": "tr.com.wowfurniture.wowmanagement",
-  "versionCode": 45,
-  "versionName": "1.0.44",
-  "sha256": "01dcb816f4f3f406a2653e98becc4f8dce23cf1d63271f1bee6169c0f31b4cc5",
-  "size": 21505041,
+  "versionCode": 46,
+  "versionName": "1.0.45",
+  "sha256": "c47a038e5fe2582144037d57428f6ff6fc23e87181a0a0d1cf4fc32a3fde3d68",
+  "size": 21509137,
   "notes": {
-    "en": "Introducing WOW Robot, the Mark assistant developed by Engineer Moataz Bellah Haj Shaban. Add it to Home. With permission, your call continues with the screen off. End it from the notification. Quick actions prepare pro formas and messages for review with an optional chime.",
-    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. أضف اختصاره إلى الشاشة الرئيسية. بموافقتك تستمر المكالمة عند إطفاء الشاشة وتنهيها من الإشعار. حضّر البروفرما والرسائل من «خيارات سريعة» وراجعها قبل المشاركة، مع نغمة إنجاز اختيارية.",
-    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark asistanı WOW Robot’u ana ekrana ekleyin. İzninizle görüşme ekran kapalıyken sürer, bildirimden bitirebilirsiniz. Hızlı seçeneklerden proforma ve mesaj hazırlayıp inceleyin. Tamamlanma sesini açabilirsiniz.",
-    "fr": "Ajoutez à l’accueil WOW Robot, l’assistant Mark développé par l’ingénieur Moataz Bellah Haj Shaban. Avec votre accord, l’appel continue écran éteint. Raccrochez depuis la notification. Préparez et relisez vos pro forma et messages avec les actions rapides et un son facultatif.",
-    "ru": "Добавьте на главный экран WOW Robot, помощника Mark от инженера Моатаза Беллаха Хадж Шаабана. С вашего согласия разговор продолжается при выключенном экране. Завершите его из уведомления. Быстрые действия помогут подготовить и проверить проформы и сообщения. Сигнал готовности можно отключить."
+    "en": "WOW Robot, the Mark assistant developed by Engineer Moataz Bellah Haj Shaban, now keeps your conversation on return. Voice pauses while your account is checked. End calls from the notification. Review drafts in Quick actions.",
+    "ar": "إضافة مساعد مارك باسم «واو ربوت»، من تطوير المهندس معتز بالله حاج شعبان. تبقى المحادثة عند العودة لنفس الحساب ويتوقف الاستماع مؤقتًا أثناء التحقق. أنهِ المكالمة من الإشعار، وراجع البروفرما والرسائل من «خيارات سريعة» مع نغمة إنجاز اختيارية.",
+    "tr": "Mühendis Moataz Bellah Haj Shaban’ın geliştirdiği Mark asistanı WOW Robot aynı hesaba dönünce konuşmayı korur. Doğrulama sırasında dinleme durur. Bildirimden aramayı bitirin. Hızlı seçeneklerden proforma ve mesajları inceleyin.",
+    "fr": "WOW Robot, l’assistant Mark développé par l’ingénieur Moataz Bellah Haj Shaban, conserve la conversation au retour sur le même compte. L’écoute est suspendue pendant la vérification. Raccrochez depuis la notification et relisez vos brouillons dans les actions rapides.",
+    "ru": "WOW Robot, помощник Mark от инженера Моатаза Беллаха Хадж Шаабана, сохраняет разговор при возврате в тот же аккаунт. Во время проверки микрофон приостановлен. Завершайте вызов из уведомления и проверяйте черновики в быстрых действиях."
   },
-  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-45.apk"
+  "url": "https://markrobot.wowfurniture.com.tr/wow-management-updates/releases/wow-management-46.apk"
 }

@@ -1,6 +1,6 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v801-cloud';
+const CACHE_NAME = 'wow-furniture-v802-cloud';
 const urlsToCache = [
   './accounts-access.css?v=799', './accounts-access.css?v=789', './accounts-access.css?v=788',
   './accounts-access.js?v=800', './accounts-access.js?v=799', './accounts-access.js?v=798', './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
@@ -12,8 +12,8 @@ const urlsToCache = [
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
   './install-guide.js?v=800', './install-guide.js?v=799', './install-guide.js?v=798', './install-guide.js?v=797', './install-guide.js?v=796', './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=801', './app-updates.js?v=800', './app-updates.js?v=799', './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=801', './release-notes-browser.js?v=800', './release-notes-browser.js?v=799', './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './app-updates.js?v=802', './app-updates.js?v=801', './app-updates.js?v=800', './app-updates.js?v=799', './app-updates.js?v=798', './app-updates.js?v=797', './app-updates.js?v=796', './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=802', './release-notes-browser.js?v=801', './release-notes-browser.js?v=800', './release-notes-browser.js?v=799', './release-notes-browser.js?v=798', './release-notes-browser.js?v=797', './release-notes-browser.js?v=796', './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',
@@ -34,7 +34,7 @@ const urlsToCache = [
   './app-updates.js?v=712', './release-notes-browser.js?v=712',
   './modules/founder-contact/messages.css?v=760','./modules/founder-contact/calls.css?v=760','./modules/founder-contact/display.js?v=760','./modules/founder-contact/calls.js?v=760','./modules/founder-contact/messages.js?v=760',
   './modules/founder-contact/messages.css?v=725','./modules/founder-contact/calls.css?v=725','./modules/founder-contact/display.js?v=725','./modules/founder-contact/calls.js?v=725','./modules/founder-contact/messages.js?v=725',
-  './management/dashboard.js?v=801', './management/dashboard.js?v=800', './management/dashboard.js?v=796', './management/dashboard.js?v=794', './management/dashboard.js?v=785', './management/dashboard.js?v=760', './management/dashboard.css?v=800', './management/dashboard.css?v=796', './management/dashboard.css?v=794', './management/dashboard.css?v=793', './management/dashboard.css?v=789', './management/dashboard.css?v=776', './management/dashboard.css?v=768', './management/dashboard.css?v=751',
+  './management/dashboard.js?v=802', './management/dashboard.js?v=801', './management/dashboard.js?v=800', './management/dashboard.js?v=796', './management/dashboard.js?v=794', './management/dashboard.js?v=785', './management/dashboard.js?v=760', './management/dashboard.css?v=800', './management/dashboard.css?v=796', './management/dashboard.css?v=794', './management/dashboard.css?v=793', './management/dashboard.css?v=789', './management/dashboard.css?v=776', './management/dashboard.css?v=768', './management/dashboard.css?v=751',
   './management/icon-192.png', './android-updates/icon-192.png',
   './worker-devices.css?v=726', './worker-reward-entry.css?v=703', './worker-devices.js?v=771', './worker-devices.js?v=760', './worker-reward-entry.js?v=760',
   './modules/platform/offline/grant.js?v=779', './modules/platform/offline/grant.js?v=778', './modules/platform/offline/grant.js?v=687', './modules/platform/offline/transport.js?v=793', './modules/platform/offline/transport.js?v=773', './modules/platform/offline/transport.js?v=768', './modules/platform/offline/transport.js?v=767', './modules/platform/offline/transport.js?v=766', './modules/platform/offline/transport.js?v=765', './modules/platform/offline/transport.js?v=726', './app-updates.js?v=695', './release-notes-browser.js?v=695',
@@ -608,7 +608,7 @@ const urlsToCache = [
   './platform/dashboard.js?v=800',
   './platform/assistant/guide-call.css?v=801',
   './platform/assistant/guide-help.js?v=800',
-  './platform/assistant/guide-call.js?v=801',
+  './platform/assistant/guide-call.js?v=802',
   './platform/commercial-insights.css?v=775',
   './mark-help-copy.js?v=326',
   './mark-help.js?v=405',

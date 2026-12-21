@@ -122,12 +122,13 @@
     let guide=null;
     // Unlike the app picker, each conversation belongs to a single verified
     // session and grant set. Retire the whole dialog when any of them changes.
-    function guideScope(){
+    function guideScope(retain=false){
       const account=access(),current=session();
       if(!root.WFAndroidEdition?.management||html.dataset.wowEdition!=='management'||
           html.dataset.wfAccountState!=='ready'||!home.classList.contains('active')||
           !current?.key||current.key!==scope||current.actor?.role!=='owner'||current.actor.status!=='active'||
-          !current.workspaceId||!current.actor.id||account?.isRevalidating?.()||!canManage()||
+          !current.workspaceId||!current.actor.id||
+          (!(retain&&account?.isRevalidating?.())&&(account?.isRevalidating?.()||!canManage()))||
           !account?.appAllowed?.('management'))return '';
       return JSON.stringify([current.key,current.workspaceId,current.actor.id,current.actor.sessionVersion,
         current.actor.permissions,lang(),...apps.map(name=>account.appAllowed(name))]);
@@ -135,12 +136,30 @@
     function closeGuide(view=guide){
       if(!view||guide!==view)return;
       guide=null;
-      view.stopPin?.();view.handle?.dispose();
+      clearTimeout(view.deadline);view.stopPin?.();view.handle?.dispose();
       if(view.dialog.open)view.dialog.close();
       view.dialog.remove();
     }
     function checkGuide(){
-      if(guide&&guide.scope!==guideScope())closeGuide();
+      const view=guide;
+      if(!view)return;
+      if(view.scope!==guideScope(true))return closeGuide(view);
+      const pending=access().isRevalidating();
+      if(pending===view.paused)return;
+      view.paused=pending;
+      view.host.inert=pending;
+      view.host.style.visibility=pending?'hidden':'';
+      view.dialog.setAttribute('aria-busy',String(pending));
+      clearTimeout(view.deadline);
+      if(pending){
+        // Keep only the same owner's layout. No commands, visible history,
+        // audio capture or response delivery while the grant is rechecked.
+        view.deadline=setTimeout(()=>closeGuide(view),5000);
+        access().whenRevalidated?.().then(()=>{
+          if(guide===view&&!access().isRevalidating())checkGuide();
+        },()=>closeGuide(view));
+      }
+      view.handle?.setChecking?.(pending);
     }
     // Native launcher only requests the existing guide. Never enqueue a
     // conversation, speech command or login. A newer user gesture wins.
@@ -198,7 +217,7 @@
       dialog.id='wowOwnerGuide';dialog.setAttribute('aria-label',text('guide'));
       close.type='button';close.setAttribute('aria-label',text('close'));close.append(icon('close'));
       dialog.append(close,host);doc.body.append(dialog);
-      const view=guide={scope:key,dialog};
+      const view=guide={scope:key,dialog,host,paused:false};
       const active=()=>guide===view&&dialog.open&&dialog.isConnected&&key===guideScope();
       close.onclick=()=>closeGuide(view);
       dialog.addEventListener('close',()=>closeGuide(view),{once:true});
@@ -207,6 +226,7 @@
         dialog.showModal();
         const local=root.WOWOwnerGuide.answer;
         view.handle=root.WFMarkGuide.mount({host,language:lang,mode:'owner',active,local,
+          retaining:()=>guide===view&&view.paused&&dialog.open&&dialog.isConnected&&key===guideScope(true),
           async ask({question,history,lang:language,requestId},signal){
             function assertAuthorized(){
               if(signal?.aborted||!active())throw Object.assign(Error('ACCESS_DENIED'),{code:'ACCESS_DENIED'});
@@ -235,6 +255,7 @@
     robot.setAttribute('aria-haspopup','dialog');
     currentGuide=()=>!!guide&&guide.dialog.open&&guide.dialog.isConnected&&guide.scope===guideScope();
     root.addEventListener('pagehide',()=>closeGuide());
+    root.addEventListener('focus',checkGuide);
     root.addEventListener('wf-cloud-session-change',checkGuide);
     root.addEventListener('wf-account-access-change',checkGuide);
     new MutationObserver(checkGuide).observe(html,{attributes:true,attributeFilter:['data-wf-account-state','data-wow-edition','lang']});

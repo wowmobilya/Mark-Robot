@@ -78,6 +78,22 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Owner guide, 
   await input.fill('General workflow help');await input.press('Enter');
   await dialog.getByText(/remote fixture/).waitFor({timeout:3000});
   assert.equal(turns.length,1);assert.ok(!JSON.stringify(turns[0]).includes('fixture_login'));
+  // Returning to a verified owner may pause commands but never wipes the
+  // conversation, starts input, or resubmits a question.
+  const pause=await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+    const view=document.getElementById('wowOwnerGuide');
+    return [view?.open,view?.getAttribute('aria-busy'),view?.querySelector('.mg-host')?.inert,WOWOwnerGuide.isActive()];
+  });
+  assert.deepEqual(pause,[true,'true',true,false]);
+  await page.waitForFunction(()=>WOWOwnerGuide.isActive(),null,{timeout:4500});
+  await dialog.getByText(/remote fixture/).waitFor({timeout:1500});
+  assert.equal(await dialog.locator('.mg-host').evaluate(el=>el.inert),false);
+  assert.equal(turns.length,1);
   // Simulate a changed identity between a response and the dashboard listener.
   // Every stale decision must fail synchronously even before the event arrives.
   const rejected=await page.evaluate(()=>{
