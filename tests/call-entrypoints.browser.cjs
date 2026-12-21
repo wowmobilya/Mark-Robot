@@ -109,8 +109,15 @@ test('Calls has a distinct page, personal missed filter, safe one-tap redial and
  const calls=page.getByRole('button',{name:'Calls',exact:true}),view=page.getByRole('region',{name:'Calls'}),rows=view.locator('.wf-directory-row');
  const dock=page.locator('.wf-chat-dock');
  const dockBounds=await dock.boundingBox();
- const expectedDockBottom=page.viewportSize().height-8;
+ // The floating dock now sits two pixels from the edge, or above a larger OS inset.
+ const expectedDockBottom=page.viewportSize().height-2;
  assert.ok(dockBounds&&Math.abs(dockBounds.y+dockBounds.height-expectedDockBottom)<=1);
+ const device=await page.context().newCDPSession(page);
+ await device.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:24}});
+ const insetDock=await dock.boundingBox();
+ assert.ok(insetDock&&Math.abs(insetDock.y+insetDock.height-(page.viewportSize().height-24))<=1);
+ await device.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:0}});
+ await device.detach();
  await dock.locator('[data-tab=more]').click();
  await page.locator('.wf-chat-settings-page').waitFor();assert.equal(await dock.locator('[data-tab=more]').getAttribute('aria-current'),'page');
  assert.deepEqual(await dock.boundingBox(),dockBounds);

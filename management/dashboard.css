@@ -121,16 +121,10 @@
     grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:12px;background:none;
     box-shadow:none;border:0;padding:0;min-width:0;
   }
-  .wf-owner-row[data-app=accounting] {--app-tone:#547697}
-  .wf-owner-row[data-app=showroom] {--app-tone:#3085b0}
-  .wf-owner-row[data-app=chat] {--app-tone:#008e7c}
   .wf-owner-row {min-width:0;display:flex;align-items:center;gap:6px;box-sizing:border-box;position:relative;
     border:1px solid var(--mk-line);background:var(--wow-paper);border-radius:21px;
     box-shadow:0 6px 18px -12px rgba(83,45,31,.24);padding:10px;
-    --app-x:12%;--app-y:50%;
-    background-image:radial-gradient(ellipse 38% 120% at var(--app-x) var(--app-y),color-mix(in srgb,var(--app-tone) 16%,transparent),transparent);
   }
-  [dir=rtl] .wf-owner-row {--app-x:88%}
   html[data-owner-view=apps] #mkWork .wf-owner-open {
     display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:1.5;margin-block-start:5px;font-weight:700;color:var(--mk-ink);
   }
@@ -168,7 +162,7 @@
     html[data-owner-view=apps] #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {
       flex-direction:column;justify-content:center;text-align:center;gap:14px;padding:12px 0;
     }
-    #mkWork .wf-owner-row {--app-x:50%;--app-y:10%;background-image:radial-gradient(ellipse 72% 50% at var(--app-x) var(--app-y),color-mix(in srgb,var(--app-tone) 15%,transparent),transparent)}
+
     .wf-owner-row img {width:clamp(84px,12cqi,116px)}
     html[data-owner-view=apps] #mkWork .wf-owner-copy {min-height:79px}
     html[data-owner-view=apps] #mkWork .wf-owner-name {font-size:19px}
@@ -261,7 +255,27 @@
     transition:transform 140ms ease-out;
   }
 }
-@media screen{@container brief (max-width: 420px){html[data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true]){flex-wrap:wrap;justify-content:flex-end}html[data-owner-view=apps] #mkWork .wf-owner-brand:has(strong[aria-expanded=true]){flex-basis:100%}}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip):not([hidden]){display:flex;flex-wrap:wrap}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip)>button{flex:1 0 max-content;max-inline-size:100%;box-sizing:border-box}html[data-owner-view] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,50% - 4px)),1fr))}}
+
+/* Owner controls keep each translated word intact as the text scale increases. */
+@media screen {
+  @container brief (max-width: 420px) {
+    html[data-owner-view=apps] #mkWork .wf-owner-bar:has(strong[aria-expanded=true]) {
+      flex-wrap:wrap;justify-content:flex-end;
+    }
+    html[data-owner-view=apps] #mkWork .wf-owner-brand:has(strong[aria-expanded=true]) {
+      flex-basis:100%;
+    }
+  }
+  html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip):not([hidden]) {
+    display:flex;flex-wrap:wrap;
+  }
+  html[data-owner-view] #wfSubscriptionDialog[data-app-manager] :is(.wf-owner-jumps,.wf-sub-app-strip)>button {
+    flex:1 0 max-content;max-inline-size:100%;box-sizing:border-box;
+  }
+  html[data-owner-view] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,50% - 4px)),1fr));
+  }
+}
 
 /* The owner edition keeps its own palette while switching workspaces. */
 @media screen {
@@ -288,5 +302,350 @@
   }
   html[data-wow-edition=management] #page-settings .mk-palette label:has(input:checked) {
     background:var(--mk-fill);border-color:var(--mk-fill);color:white;
+  }
+}
+
+/* The verified owner desk. Shared actions retain the same nodes when the active desk changes. */
+@media screen {
+  #mkWork :is(.wf-owner-heading,.wf-owner-tools)[hidden],
+  html:not([data-owner-view=apps]) #mkWork :is(.wf-owner-heading,.wf-owner-tools,.wf-owner-team) {display:none!important}
+  html[data-wow-edition=management][data-owner-view=apps] body:has(#page-dashboard.active) #mainContent {
+    --mk-paper:none!important;background-image:none!important;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard.active #mkWork .mk-brief {
+    gap:12px;padding-block-start:2px;align-content:start;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-brand img {width:clamp(44px,13cqi,56px);object-fit:contain}
+  html[data-owner-view=apps] #mkWork .wf-owner-brand strong {font-size:clamp(16px,4.5cqi,21px)}
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-bar {
+    padding:13px;gap:8px;border-radius:20px;
+    background:color-mix(in srgb,var(--mk-tint) 68%,var(--wow-paper));
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-bar button {border-radius:15px}
+  html[data-owner-view=apps] #mkWork .wf-owner-heading {
+    display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding-inline:3px;
+    color:var(--owner-copy);font-weight:550;font-size:12px;
+  }
+  html[data-owner-view=apps] #mkWork :is(.wf-owner-heading h2,.wf-owner-tools) {
+    margin:0;margin-inline-end:auto;color:var(--owner-title);
+    font:inherit;font-size:16px;font-weight:750;line-height:1.5;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-tools {padding-inline:3px}
+  html[data-owner-view=apps] #mkWork :is(.wf-owner-heading bdi,.wf-owner-total) {
+    display:inline-grid;place-items:center;min-inline-size:24px;min-block-size:24px;box-sizing:border-box;
+    background:var(--mk-tint);border-radius:20px;padding-inline:8px;
+    color:var(--mk-ink);font-size:13px;line-height:1.4;font-weight:750;font-variant-numeric:tabular-nums;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .mk-workspace-picker {
+    gap:10px;align-items:stretch;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row {
+    padding:11px;gap:8px;min-block-size:0;
+    border-color:color-mix(in srgb,var(--mk-line) 68%,var(--wow-paper));border-radius:18px;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {
+    padding:2px;gap:10px;min-height:56px;align-self:stretch;white-space:normal;box-sizing:border-box;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-row img {width:clamp(44px,13cqi,58px)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {min-height:0;display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy small {flex-basis:100%;order:3;margin:0;line-height:1.5}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {margin:0;gap:4px;font-size:12px;font-weight:600;padding:1px 6px;border-radius:7px;background:var(--mk-tint)}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-name {font-size:16px}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {padding-inline:12px;font-size:13px}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions:not([hidden]) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0;
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button {
+    display:flex;grid-column:auto;align-items:center;justify-content:start;text-align:start;
+    box-sizing:border-box;padding:10px 12px;gap:8px;min-height:58px;font-size:14px;line-height:1.4;font-weight:650;
+    border-radius:16px;border:1px solid var(--owner-line);white-space:normal;overflow-wrap:anywhere;
+    touch-action:manipulation;cursor:pointer;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-actions .wf-owner-total {margin-inline-start:auto}
+  html[data-owner-view=apps] #mkWork .wf-owner-actions button span:not(.wf-sub-icon) {min-width:0}
+  html[data-owner-view=apps] #mkWork .wf-owner-actions button:not(#wfCompanyApps) .wf-sub-icon {color:var(--mk-ink)}
+  html[data-owner-view=apps] #mkWork .wf-owner-actions .wf-owner-team {background:var(--wow-paper);color:var(--owner-ink);font:inherit}
+  html[data-owner-view=apps] #wfHomeLayout button.wf-books-launch {margin-block:0;border-radius:16px;min-height:60px}
+  html[data-owner-view=apps] #wfHomeLayout button.wf-books-launch .wf-books-label small {color:var(--owner-copy)}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row:focus-within {border-color:var(--mk-ink)}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button:not([hidden]) {justify-content:center}
+  html[data-owner-view=apps] #mkWork .wf-owner-actions button .wf-owner-total {margin-inline-start:0}
+  @container brief (max-width:359px) {
+    html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-bar {padding:9px;gap:6px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {column-gap:6px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {padding-inline:8px;gap:4px}
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button {
+      padding:7px;gap:5px;min-height:50px;font-size:13px;
+    }
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row {padding:7px}
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {gap:6px}
+  }
+  @container brief (min-width:640px) {
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row {
+      padding:16px;gap:12px;
+    }
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {justify-content:center}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-name {font-size:18px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row img {width:clamp(62px,9cqi,86px)}
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions:not([hidden]) {
+      grid-template-columns:repeat(auto-fit,minmax(min(22%,180px),1fr));
+    }
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button {
+      min-height:66px;
+    }
+  }
+}
+@media screen and (max-height:650px) {
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard.active #mkWork .mk-brief,
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .mk-workspace-picker {gap:7px}
+  html[data-wow-edition=management][data-owner-view=apps] #mkWork .wf-owner-bar {padding-block:5px}
+  html[data-owner-view=apps] #mkWork .wf-owner-tools {display:none}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row {padding:6px;gap:5px}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row :is(.mk-workspace-choice,.wf-owner-unavailable) {min-height:50px}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button {min-height:46px;padding:6px;gap:5px;font-size:13px}
+}
+@media screen and (max-height:500px) {
+  html[data-owner-view=apps] #mkWork .wf-owner-heading {display:none}
+  @container brief (min-width:495px) {
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions:not([hidden]) {
+      grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+    }
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {justify-content:start}
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-owner-view=apps]:not([data-wf-motion=reduced]) #mkWork .wf-owner-actions button {transition:background-color .13s ease,transform .13s ease}
+  html[data-owner-view=apps]:not([data-wf-motion=reduced]) #mkWork .wf-owner-actions button:active {transform:scale(.98)}
+}
+/* Compact app list on phones, three balanced cards on landscape and tablet. */
+@media screen {
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork {
+    --owner-edge:color-mix(in srgb,var(--mk-line) 58%,var(--wow-paper));
+    --owner-elevation:0 3px 10px -6px rgb(40 31 22 / 14%);
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-bar {
+    background:linear-gradient(145deg,color-mix(in srgb,var(--mk-tint) 74%,var(--wow-paper)),var(--wow-paper));
+    border:1px solid var(--owner-edge);box-shadow:var(--owner-elevation);
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-bar button {
+    border-color:var(--owner-edge);color:var(--mk-ink)
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-brand img {flex:none}
+  html[data-owner-view=apps] #mkWork .wf-owner-brand>div {flex:auto}
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button:not(#wfCompanyApps) {
+    border-color:var(--owner-edge);box-shadow:var(--owner-elevation);
+  }
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-actions>button#wfCompanyApps {
+    border-color:var(--mk-fill)
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {
+    padding-inline:0;border-radius:0;background:none;gap:4px;
+  }
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {column-gap:13px}
+  html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {border-radius:13px}
+  @container brief (max-width:639px) {
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .mk-workspace-picker {
+      background:var(--wow-paper);border-radius:20px;gap:0;
+      box-shadow:var(--owner-elevation);border:1px solid var(--owner-edge);
+    }
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .wf-owner-row {
+      background:none;box-shadow:none;border:0;border-radius:0;padding:13px;
+    }
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row+.wf-owner-row::before {
+      content:"";position:absolute;inset-inline:14px;inset-block-start:0;block-size:1px;background:var(--owner-edge);pointer-events:none;
+    }
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy small {margin-block-start:1px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {display:inline-flex}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-name {font-size:17px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row img {width:clamp(40px,14cqi,58px)}
+  }
+  @container brief (max-width:330px) {
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .wf-owner-row {padding:8px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-manage {flex:0 0 auto;max-inline-size:43%;gap:4px;padding-inline:7px;min-height:46px}
+    html[data-owner-view=apps]:lang(ar) #mkWork .wf-owner-row .wf-owner-manage {flex-direction:row}
+    html[data-owner-view=apps]:not(:lang(ar)) #mkWork .wf-owner-row .wf-owner-manage {flex-direction:column;padding-block:4px;gap:1px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-name {font-size:15px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-copy {column-gap:6px}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {font-size:0;gap:0}
+  }
+}
+@media screen and (max-height:650px) {
+  html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .mk-identity .wf-owner-row {padding:6px 8px}
+}
+@media screen and (max-height:500px) {
+  @container brief (min-width:495px) {
+    html[data-wow-edition=management][data-owner-view=apps] #page-dashboard #mkWork .wf-owner-row+.wf-owner-row::before {display:none}
+    html[data-owner-view=apps] #mkWork .wf-owner-row .wf-owner-open {display:none}
+  }
+}
+@media screen {
+  html[data-owner-view=apps] #mkWork .wf-owner-total {white-space:nowrap;flex:none}
+  @container brief (max-width:340px) {
+    html[data-owner-view=apps] #mkWork .wf-owner-team {flex-wrap:wrap}
+    html[data-owner-view=apps] #mkWork .wf-owner-team .wf-owner-label {flex:0 0 max-content;max-width:100%}
+    html[data-owner-view=apps] #mkWork .wf-owner-brand small:lang(ru) {font-size:11px;display:block}
+    html[data-owner-view=apps] #mkWork .wf-owner-brand small:lang(ru) .wf-sub-icon {display:none}
+    html[data-owner-view=apps] #mkWork .wf-owner-team:lang(ru) .wf-sub-icon {display:none}
+  }
+  @container owner-panel (max-width:16.5rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group[data-group=team] .wf-sub-team,
+    html[data-wow-edition=management] #wfSubscriptionDialog.wf-owner-section[data-app-manager] .wf-sub-body .wf-owner-jumps.wf-with-phone:not([hidden]) {
+      grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group[data-group=team] .wf-sub-team>.wf-sub-button {
+      display:flex;justify-content:center;align-items:center;flex-wrap:wrap;flex-direction:row;
+    }
+  }
+}
+@media screen {
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade:not([hidden]) {
+    display:flex;flex:1 1 100%;gap:8px;align-items:center;justify-content:flex-start;box-sizing:border-box;
+    width:100%;min-height:46px;background:var(--mk-tint);border:1px solid var(--mk-line);
+    padding:8px 10px;color:var(--mk-ink);font:inherit;font-weight:650;font-size:.85rem;line-height:1.45;text-align:start;
+    border-radius:13px;cursor:pointer;touch-action:manipulation;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade strong {
+    margin-inline-start:auto;flex:none;max-width:48%;padding:5px 9px;
+    border-radius:9px;background:var(--mk-fill);color:#fff;text-align:center;overflow-wrap:anywhere;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade span {overflow-wrap:anywhere}
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade bdi {white-space:nowrap}
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade:active {background:var(--owner-line)}
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-version {color:var(--owner-copy);text-align:center}
+  @container owner-panel (max-width:20rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog .wf-phone-upgrade .wf-sub-icon {display:none}
+  }
+}
+/* Owner workspace. Keep related actions aligned without changing their order or focus behavior. */
+@media screen {
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-sub-body {
+    container:owner-panel / inline-size;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-sub-identity {
+    gap:2px 9px;line-height:1.36;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-sub-identity bdi {
+    text-wrap:balance;overflow-wrap:anywhere;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps:not([hidden]) {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone:not([hidden]) {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps button {
+    padding:6px 3px;text-align:center;line-height:1.35;min-height:46px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps button[aria-pressed=false]:not(:active):not(:focus-visible) {
+    background:transparent;border-color:transparent;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team {
+    grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team>.wf-sub-button {
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;justify-items:center;
+    align-items:center;text-align:center;gap:5px;padding:8px 5px;line-height:1.4;
+    font-size:.84rem;font-weight:650;text-wrap:balance;border-radius:15px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team>[data-command=add] {
+    background:var(--mk-tint);border-color:var(--mk-line);color:var(--mk-ink);
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team .wf-sub-icon {
+    inline-size:32px;block-size:32px;border-radius:11px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-owner-invite {
+    margin-block:0;align-self:stretch;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps summary {
+    display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:10px 14px;
+    min-block-size:54px;cursor:pointer;touch-action:manipulation;list-style:none;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps summary::-webkit-details-marker {display:none}
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps summary::after {
+    content:'';inline-size:8px;block-size:8px;flex:none;margin-inline-start:auto;margin-inline-end:5px;
+    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps[open] summary::after {transform:rotate(225deg)}
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps :is(button.wma-tile[data-effective=true],button.wma-primary) {
+    color:var(--wow-on-primary,#fff)!important;background:var(--sub-accent)!important;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps .wma-tile small {
+    margin-inline-start:0;text-wrap:balance;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row {
+    padding:9px;gap:8px;border-radius:16px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row>div {
+    flex:1 1 6.2rem;gap:2px;font-size:.94rem;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row img {
+    width:40px;height:40px;
+  }
+  html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row .wf-sub-button[aria-label] {
+    flex:0 0 max-content;min-inline-size:min(100%,8rem);max-inline-size:100%;
+    padding:8px;gap:5px;font-size:.875rem;line-height:1.35;
+  }
+  @container owner-panel (max-width:38rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-group .wf-sub-team {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+  }
+  @container owner-panel (max-width:29rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone button {
+      flex-direction:column;gap:3px;font-size:.8rem;
+    }
+  }
+  /* Longer localizations keep whole words without a stranded fourth tab. */
+  @container owner-panel (max-width:26rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone:is(:lang(fr),:lang(tr),:lang(ru)):not([hidden]) {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone:is(:lang(fr),:lang(tr),:lang(ru)) button {
+      flex-direction:row;gap:6px;
+    }
+  }
+  @container owner-panel (max-width:21rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone:not([hidden]) {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-owner-jumps.wf-with-phone button {
+      flex-direction:row;gap:6px;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row .wf-sub-button[aria-label] {
+      flex:1 0 100%;
+    }
+  }
+  @container owner-panel (min-width:18rem) and (max-width:21rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row:is(:lang(ar),:lang(en)) {
+      padding:7px;gap:6px;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row:is(:lang(ar),:lang(en)) img {
+      width:34px;height:34px;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row:is(:lang(ar),:lang(en))>div {
+      flex-basis:5.65rem;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-phone-row:is(:lang(ar),:lang(en)) .wf-sub-button[aria-label] {
+      flex:0 0 max-content;min-inline-size:6.7rem;padding-inline:5px;
+    }
+  }
+  @container (max-width:20rem) {
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps .wma-tiles {
+      grid-template-columns:minmax(0,1fr);
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps button.wma-tile {
+      display:grid!important;grid-template-columns:32px minmax(0,1fr);gap:2px 10px!important;padding:8px 10px!important;
+      text-align:start;justify-items:start;
+    }
+    html[data-wow-edition=management] #wfSubscriptionDialog[data-app-manager] .wf-member-apps button.wma-tile img {
+      grid-row:span 2;
+    }
+  }
+}
+
+/* Reserve the sticky employee actions when the browser scrolls a field into focus. */
+@media screen and (min-height:530px) {
+  html[data-wow-edition=management] #wfSubscriptionDialog .wf-sub-slot:has(.wf-staff-form) {
+    scroll-padding-block-end:max(96px,5.5rem);
   }
 }

@@ -158,6 +158,14 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
   await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement?.dataset.manage==='chat');
+  const team=page.locator('.wf-owner-team');
+  assert.equal(await team.locator('.wf-owner-total').innerText(),'0');
+  assert.equal(await page.locator('.wf-owner-heading bdi').innerText(),'3 / 3');
+  await team.focus();await page.keyboard.press('Enter');
+  await dialog.locator('#wfOwnerGroup-team:visible').waitFor();
+  assert.equal(await dialog.locator('#wfOwnerGroup-team [data-command=add]:visible').count(),1);
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+  await page.waitForFunction(()=>document.activeElement?.classList.contains('wf-owner-team'));
   const devices=page.locator('.wf-owner-devices');
   await devices.focus();await page.keyboard.press('Space');
   await page.locator('section#wfSubscriptionDialog[open][data-team=devices]').waitFor();
@@ -254,7 +262,7 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
   await close.tap();await dialog.locator('[data-command=add]').waitFor();
   await close.tap();await dialog.waitFor({state:'detached'});
   await resume(dashboardButtons,async()=>{
-    await page.locator('#wfCompanyApps').tap();
+    await page.locator(engine===chromium?'.wf-owner-team':'#wfCompanyApps').tap();
     assert.equal(await dialog.count(),0);
     identity.allowedApps=identity.allowedApps.filter(app=>app!=='management');
     identity.revision++;

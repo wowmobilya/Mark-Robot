@@ -9,6 +9,10 @@
     leave:['مغادرة التطبيق','Leave app','Uygulamadan ayrıl','Quitter l’application','Выйти из приложения'],
     inbox:['مراسلة المؤسس','Contact founder','Kurucuya yaz','Contacter le fondateur','Связаться с основателем'],
     alerts:['الإشعارات','Notifications','Bildirimler','Notifications','Уведомления'],
+    desk:['مساحات العمل','Workspaces','Çalışma alanları','Espaces de travail','Рабочие области'],
+    permitted:['المتاح','Available','Kullanılabilir','Disponibles','Доступно'],
+    staff:['الموظفون النشطون','Active employees','Aktif çalışanlar','Employés actifs','Активные сотрудники'],
+    tools:['أدوات الشركة','Company tools','Şirket araçları','Outils de l’entreprise','Инструменты компании'],
     apps:['التطبيقات','Apps','Uygulamalar','Applications','Приложения'],
     showName:['عرض الاسم الكامل','Show full name','Tam adı göster','Afficher le nom complet','Показать полное имя'],
     hideName:['طيّ الاسم','Collapse name','Adı daralt','Réduire le nom','Свернуть имя'],
@@ -103,7 +107,7 @@
         nativeMenu.push(item);group.append(item);
       }
     }
-    const picture=src=>{const el=node('img');el.src=src;el.alt='';el.decoding='async';return el;};
+    const picture=src=>{const el=node('img');el.width=el.height=64;el.src=src;el.alt='';el.decoding='async';return el;};
     function control(id,symbol,action){
       const btn=node('button','wf-owner-'+id);btn.type='button';
       btn.append(icon(symbol),node('span','wf-owner-label'));
@@ -154,15 +158,54 @@
     const alerts=control('alerts','bell',()=>{if(access().canRoute('notifications'))root.WFNotifications?.open();});
     const actions=node('div','wf-owner-actions');
     const devices=control('devices','device',()=>{if(canManage())open('management',true);});
+    const team=control('team','users',()=>{if(canManage())open('management',false,'team');});
+    const badge=node('bdi','wf-owner-total');
+    badge.dir='ltr';team.append(badge);
+    const section=node('div','wf-owner-heading'),desk=node('h2'),permitted=node('span'),total=node('bdi');
+    total.dir='ltr';section.append(desk,permitted,total);
+    const tools=node('h2','wf-owner-tools');
+    let expiry;
+    function refreshTeam(current){
+      clearTimeout(expiry);
+      const snapshot=current?.client.getSnapshot();
+      const members=snapshot?.accounts;
+      const visible=!!current&&current.key===scope&&current.actor.role==='owner';
+      hide(team,!visible);
+      caption(team.querySelector('.wf-owner-label'),t('people'));
+      // The cloud identity already supplies the owner's accounts. Device approvals
+      // and app installations have separate owners and must not be inferred here.
+      const known=visible&&Array.isArray(members)&&snapshot.workspaceId===current.workspaceId;
+      let count=0,next=Infinity;
+      if(known){
+        const now=Date.now();
+        for(const account of members){
+          if(!account?.id||account.id===current.actor.id||account.status!=='active'||
+              !account.role||account.role==='owner'||account.role==='customer')continue;
+          if(account.expiresAt){
+            const until=Date.parse(account.expiresAt);
+            if(!(until>now))continue;
+            next=Math.min(next,until);
+          }
+          count++;
+        }
+        if(Number.isFinite(next)&&!doc.hidden&&home.classList.contains('active'))
+          expiry=setTimeout(update,Math.max(1,Math.min(2147483647,next-Date.now()+10)));
+      }
+      const amount=known?countLabel(count):'';
+      caption(badge,amount);hide(badge,!known);
+      const label=known?t('people')+' · '+text('staff')+' '+amount:t('people');
+      attr(team,'aria-label',label);attr(team,'title',label);
+    }
     company.onclick=()=>act(()=>{if(canManage())open();},company);
-    for(const entry of [company,devices]){
+    for(const entry of [company,team,devices]){
       entry.removeAttribute('aria-haspopup');
       entry.setAttribute('aria-controls','wfSubscriptionDialog');
     }
     const pending=node('div','wf-owner-pending');
     pending.id='wfOwnerPending';
-    actions.append(company,devices);bar.append(brand,back,inbox,alerts);
-    identity.before(bar,pending);identity.after(actions);
+    actions.append(company,team,devices);bar.append(brand,back,inbox,alerts);
+    actions.setAttribute('role','group');
+    identity.before(bar,pending,section);identity.after(tools,actions);
     // Follow visual direction within the picker. Moving focus never launches
     // an application, submits a change, or suppresses the normal Tab order.
     identity.addEventListener('keydown',event=>{
@@ -355,9 +398,15 @@
       const allowed=!!scope&&canManage();
       hide(bar,!scope);hide(actions,!allowed);hide(company,!allowed);
       if(!allowed||!doc.hidden)hide(devices,!allowed||!root.WFWorkerDevices?.available?.());
-      const actor=scope&&session()?.actor;
+      const current=scope&&session(),actor=current?.actor;
+      refreshTeam(allowed?current:null);
+      hide(section,!scope);hide(tools,!allowed);
+      caption(desk,text('desk'));caption(tools,text('tools'));
+      attr(actions,'aria-label',text('tools'));
+      caption(permitted,text('permitted'));
+      caption(total,scope?countLabel(apps.filter(key=>access().appAllowed(key)).length)+' / '+countLabel(apps.length):'');
       const name=actor?.name||actor?.username||root.WFAndroidEdition.name();
-      if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;}
+      if(title.textContent!==name){title.removeAttribute('aria-expanded');title.textContent=name;measureName();}
       attr(title,'dir','auto');
       caption(verified.lastChild,t('adminBadge'));
       caption(back.lastChild,text('apps'));caption(devices.lastChild,t('devices'));
@@ -366,7 +415,7 @@
       const host=scope&&home.classList.contains('active')?pending:doc.body;
       if(notice&&notice.parentElement!==host)host.append(notice);
       mode();decorate();counts();
-      if(scope&&!selected)measureName();
+      if(scope&&!selected&&!root.ResizeObserver)measureName();
     }
     // Only watch the workspace slot. Its children are replaced on route or permission changes.
     new MutationObserver(decorate).observe(identity,{childList:true});

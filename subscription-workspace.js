@@ -73,6 +73,10 @@
     untrusted:['تعذّر التحقّق من النسخة','Could not verify this copy','Sürüm doğrulanamadı','Version non vérifiée','Не удалось проверить версию'],
     downloadApp:['تنزيل','Download','İndir','Télécharger','Скачать'],
     openApp:['فتح','Open','Aç','Ouvrir','Открыть'],
+    newer:['تحديث متاح','Update available','Güncelleme var','Mise à jour disponible','Доступно обновление'],
+    latest:['محدّث','Up to date','Güncel','À jour','Обновлено'],
+    noVersion:['تعذّر فحص التحديث','Update check unavailable','Güncelleme denetlenemedi','Vérification impossible','Не удалось проверить обновление'],
+    updateNow:['تحديث','Update','Güncelle','Mettre à jour','Обновить'],
     checkApps:['التحقق من التطبيقات','Check apps','Uygulamaları denetle','Vérifier les applications','Проверить приложения'],
     checkFailed:['تعذّر التحقق. اضغط زر التحديث.','Could not check. Tap refresh.','Kontrol edilemedi. Yenileyin.','Échec de vérification. Actualisez.','Ошибка проверки. Обновите список.'],
     tryAgainApp:['تعذّر الفتح. أعد المحاولة.','Could not open. Try again.','Açılamadı. Tekrar deneyin.','Ouverture impossible. Réessayez.','Не удалось открыть. Повторите попытку.'],
@@ -141,7 +145,7 @@
   const date=value=>value&&Number.isFinite(Date.parse(value))?
     new Intl.DateTimeFormat(lang(),{numberingSystem:'latn',dateStyle:'medium'}).format(new Date(value)):'';
   let live=null;
-  function open(app=surface,showDevices=false){
+  function open(app=surface,showDevices=false,initialGroup=''){
     const context=session();
     const companyHome=management&&app===surface&&!showDevices;
     const activated=!management||root.WFAccountAccess.appAllowed(surface);
@@ -664,7 +668,79 @@
       const check=button('checkApps','refresh',e=>{if(e.isTrusted)refreshPhone();},true);
       note.setAttribute('role','status');count.dir='ltr';
       summary.append(logo,total,check);panel.append(summary);
-      let responseTimer,pending='',attempts=0;
+      let responseTimer,pending='',attempts=0,versionCheck;
+      const feeds={
+        chat:['/wow-chat-updates/current.json','wowchat'],
+        accounting:['/business-updates/accounting.json','markaccounting'],
+        showroom:['/business-updates/showroom.json','markshowroom'],
+        management:['/wow-management-updates/current.json','wowmanagement']
+      };
+      // Installation is independent from update metadata. Keep Open available even on a slow connection.
+      function updateButton(id){
+        const control=node('button','wf-phone-upgrade');
+        control.type='button';control.hidden=true;
+        control.onclick=e=>{
+          if(!e.isTrusted||!active()||pending||control.hidden||control.disabled)return;
+          if(id==='management'){
+            try{root.WowAppUpdatesPort.postMessage('check');}
+            catch{finish(t('checkFailed'));}
+          }else if(rows.get(id)?.command==='open')send('download:'+id);
+        };
+        return control;
+      }
+      const ownUpdate=updateButton('management');
+      const ownState=node('small','wf-phone-version');ownState.hidden=true;
+      panel.append(ownState);
+      function cancelVersions(){
+        versionCheck?.abort();versionCheck=null;
+        ownState.hidden=true;ownUpdate.hidden=true;ownUpdate.remove();
+        for(const item of rows.values()){item.update.hidden=true;item.update.remove();}
+      }
+      async function verifyVersion(id,code,scan){
+        const item=rows.get(id),label=item?.state||ownState,offer=item?.update||ownUpdate;
+        const [file,suffix]=feeds[id];
+        const validScan=()=>versionCheck===scan&&active()&&(!item||item.command==='open');
+        const current=id==='management'?root.WFAndroidEdition.name():t(id);
+        try{
+          const response=await root.fetch(file+'?check='+Date.now(),{
+            cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:scan.signal
+          });
+          if(!response.ok||response.redirected||Number(response.headers.get('content-length'))>65536)throw Error();
+          const info=await response.json();
+          if(info?.packageName!=='tr.com.wowfurniture.'+suffix||!Number.isSafeInteger(info.versionCode)||info.versionCode<=0||
+              !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(info.versionName)||!Number.isSafeInteger(info.size)||info.size<=0||
+              !/^[0-9a-f]{64}$/i.test(info.sha256))throw Error();
+          if(!validScan())return;
+          const newer=info.versionCode>code;
+          if(item)label.textContent=newer?t('installed'):info.versionCode===code?t('latest')+' · '+info.versionName:t('installed');
+          if(!newer)return;
+          const wording=(item?'':current+' · ')+t('newer')+' ';
+          const line=node('span','',wording);line.append(node('bdi','',info.versionName));
+          offer.replaceChildren(icon('install'),line,node('strong','',t('updateNow')));
+          offer.setAttribute('aria-label',[t('updateNow'),current,info.versionName].join(' · '));
+          if(item)item.row.append(offer);else ownState.before(offer);
+          offer.hidden=false;
+        }catch{
+          if(!validScan())return;
+          label.textContent=(item?'':current+' · ')+t('noVersion');label.hidden=false;
+        }
+      }
+      function checkVersions(data){
+        cancelVersions();
+        const scan=versionCheck=new AbortController(),checks=[];
+        for(const id of Object.keys(feeds)){
+          const item=rows.get(id);
+          if(item?item.command!=='open':!root.WowAppUpdatesPort?.postMessage)continue;
+          const code=data.versions?.[id];
+          if(!Number.isSafeInteger(code)||code<=0){
+            if(item&&data.versions)item.state.textContent=t('noVersion');
+            continue;
+          }
+          checks.push(verifyVersion(id,code,scan));
+        }
+        const timer=setTimeout(()=>scan.abort(),6000);
+        Promise.allSettled(checks).then(()=>clearTimeout(timer));
+      }
       const active=()=>!stop.signal.aborted&&valid()&&!doc.hidden&&!body.hidden&&
         !panel.parentElement?.hidden&&session()?.actor.role==='owner'&&canManage();
       function finish(message){
@@ -690,7 +766,8 @@
           const command=rows.get(id).command;
           if(event.isTrusted&&command&&!action.disabled)send(command+':'+id);
         };
-        row.append(img,info,action);panel.append(row);rows.set(id,{row,state,action,command:''});
+        const update=updateButton(id);
+        row.append(img,info,action);panel.append(row);rows.set(id,{row,state,action,update,command:''});
       }
       panel.append(note);body.append(panel);
       const receive=event=>{
@@ -715,14 +792,17 @@
         count.textContent=installed+' / '+rows.size;
         progress.max=rows.size;progress.value=installed;progress.hidden=false;
         finish(missing?t('setupHelp'):'');
+        checkVersions(data);
       };
       port.onmessage=receive;
       refreshPhone=()=>{
         if(!active())return;
+        cancelVersions();
+        for(const item of rows.values())if(item.command==='open')item.state.textContent=t('installed');
         clearTimeout(responseTimer);pending='';attempts=0;send('status');
       };
       stop.signal.addEventListener('abort',()=>{
-        clearTimeout(responseTimer);if(port.onmessage===receive)port.onmessage=null;
+        cancelVersions();clearTimeout(responseTimer);if(port.onmessage===receive)port.onmessage=null;
       },{once:true});
       return panel;
     }
@@ -803,7 +883,8 @@
         place('plan',t('planLink'),t('accessPlan'),'card',[plan,mail]);
         identity.after(links,sections);
         placeTeamRewards();
-        selectGroup(companyHome&&refreshPhone?'apps':app==='chat'?'chat':'plan',false);
+        const teamStart=companyHome&&initialGroup==='team'&&managerAvailable&&canManage()&&team;
+        selectGroup(teamStart?'team':companyHome&&refreshPhone?'apps':app==='chat'?'chat':'plan',false);
       }
     }
     root.WFTurn?.enter?.(dialog);
