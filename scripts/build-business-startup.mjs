@@ -88,11 +88,14 @@ function entryFirst(html, read, files, generated, release, chat) {
   generated.set(name,Buffer.from('if(document.readyState==="loading"&&document.currentScript?.id==="wfWorkspaceParcel")document.write('+JSON.stringify(markup)+');'));
   files.add(name);
   const warm='<link rel="preload" as="font" href="/chat/fonts/alexandria.woff2" type="font/woff2" crossorigin>'+
-    (chat?'':'<meta id="wfBusinessArtwork" data-accounting="'+read('accounting/icon-192.png').toString('base64')+
-    '" data-showroom="'+read('showroom/icon-192.png').toString('base64')+'">')+
+    // The signed pack already contains both icons. Preload just the matching
+    // one on this origin so the form can reuse it before the workspace arrives.
+    (chat?'':'<script>(()=>{const app=location.pathname.split("/")[1];'+
+      'if(app!=="accounting"&&app!=="showroom")return;'+
+      'const logo=document.createElement("link");logo.rel="preload";logo.as="image";'+
+      'logo.href="/"+app+"/icon-192.png"+(app==="accounting"?"?v=626":"");document.head.append(logo)})();</script>')+
     '<script>(()=>{document.documentElement.classList.add("wf-booting");'+
     'document.addEventListener("DOMContentLoaded",()=>document.getElementById("wfEarlyLook")?.remove(),{once:true});})();</script>';
-  // The embedded artwork is reserved for the actual sign-in form.
   const cover=source.slice(body,end);
   return head+warm+'<style id="wfEarlyLook">*{box-sizing:border-box}body{margin:0}'+critical+
     '</style></head>'+cover+first.join('\n')+

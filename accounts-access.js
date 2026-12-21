@@ -751,8 +751,7 @@
     holder.setAttribute('aria-hidden','true');
     const mark=!businessEntry&&!edition?.management;
     if(mark)holder.classList.add('wow-mark-silver');
-    const localIcon=doc.getElementById('wfBusinessArtwork')?.dataset?.[root.WFBusinessApp];
-    image.src=edition?.icon||(mark?'/android-updates/icon-192.png':localIcon?'data:image/png;base64,'+localIcon:
+    image.src=edition?.icon||(mark?'/android-updates/icon-192.png':
       '/'+root.WFBusinessApp+'/icon-192.png'+(root.WFBusinessApp==='accounting'?'?v=626':''));
     image.alt='';image.width=image.height=192;
     holder.style.setProperty('--wow-mascot-image','url("'+image.src+'")');

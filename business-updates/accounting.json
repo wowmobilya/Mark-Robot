@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markaccounting",
-  "versionName": "1.0.86",
-  "versionCode": 87,
-  "sha256": "939b17123810c8f2d6390abf9d67e11c24085a4108e2bab5cffaff93ea9a9429",
-  "size": 98665870,
-  "url": "/business-updates/releases/mark-accounting-87.apk",
+  "versionName": "1.0.87",
+  "versionCode": 88,
+  "sha256": "573df0bfd8af3a242131ebb118d0dea44a3a6e0a02665ac6a5ed578cdb533658",
+  "size": 98575430,
+  "url": "/business-updates/releases/mark-accounting-88.apk",
   "channel": "test",
   "notes": {
-    "en": "The menu button now tells screen readers whether the sidebar is open. The theme button describes the next mode in your selected language. Primary and selected buttons now use the app’s logo colour by default. Change it in Appearance. The bottom bar now fits smaller screens.",
-    "ar": "يعلن قارئ الشاشة إن كانت القائمة مفتوحة أو مغلقة، ويوضّح زر المظهر الوضع الذي سينتقل إليه بلغتك. تستخدم الأزرار الرئيسية والمحدّدة لون شعار التطبيق افتراضيًا. يمكنك تغييره من المظهر. تكيّف الشريط السفلي مع الشاشات الصغيرة.",
-    "tr": "Ekran okuyucu menünün açık mı kapalı mı olduğunu bildirir. Tema düğmesi geçeceğiniz modu seçtiğiniz dilde açıklar. Ana ve seçili düğmeler varsayılan olarak uygulamanın logo rengini kullanır. Görünüm bölümünden değiştirebilirsiniz. Alt çubuk küçük ekranlara uyum sağlar.",
-    "fr": "Le lecteur d’écran indique si le menu est ouvert ou fermé. Le bouton du thème précise le prochain mode dans votre langue. Les boutons principaux et sélectionnés reprennent la couleur du logo par défaut. Vous pouvez la changer dans Apparence. La barre inférieure s’adapte aux petits écrans.",
-    "ru": "Программа чтения с экрана сообщает, открыто ли меню. Кнопка темы указывает на вашем языке, какой режим включится. По умолчанию основные и выбранные кнопки окрашены в цвет логотипа. Изменить цвет можно в настройках оформления. Нижняя панель адаптирована для небольших экранов."
+    "en": "The sign-in screen now loads just this app’s logo from the installed files. A smaller page keeps sign-in available while the workspace loads.",
+    "ar": "صغّرنا صفحة الدخول. يظهر شعار التطبيق من ملفاته المثبّتة، ويمكنك كتابة بيانات الدخول أثناء تحميل مساحة العمل.",
+    "tr": "Giriş sayfası küçültüldü. Yalnızca bu uygulamanın logosu cihazdan yüklenir. Çalışma alanı açılırken giriş bilgilerinizi yazabilirsiniz.",
+    "fr": "La page de connexion est plus légère. Seul le logo de cette application est chargé depuis le téléphone. Saisissez vos identifiants pendant le chargement de l’espace de travail.",
+    "ru": "Страница входа стала легче. С устройства загружается только логотип этого приложения. Можно вводить данные для входа, пока открывается рабочая область."
   }
 }

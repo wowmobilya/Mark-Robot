@@ -1,9 +1,9 @@
 importScripts('./install-identity.js?v=683');
 importScripts('./modules/platform/push/wow-push-sw.js?v=691');
-const CACHE_NAME = 'wow-furniture-v794-cloud';
+const CACHE_NAME = 'wow-furniture-v795-cloud';
 const urlsToCache = [
   './accounts-access.css?v=789', './accounts-access.css?v=788',
-  './accounts-access.js?v=789', './accounts-access.js?v=788',
+  './accounts-access.js?v=795', './accounts-access.js?v=789', './accounts-access.js?v=788',
   './chat/brand.css?v=788',
   './subscription-workspace.css?v=788',
   './modules/platform/cloud/wow-cloud-client.js?v=789', './modules/platform/cloud/wow-cloud-client.js?v=788',
@@ -12,8 +12,8 @@ const urlsToCache = [
   './app-permissions.css?v=788',
   './app-permissions.js?v=788',
   './install-guide.js?v=793', './install-guide.js?v=792', './install-guide.js?v=791', './install-guide.js?v=790', './install-guide.js?v=789', './install-guide.js?v=788',
-  './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
-  './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
+  './app-updates.js?v=795', './app-updates.js?v=794', './app-updates.js?v=793', './app-updates.js?v=792', './app-updates.js?v=791', './app-updates.js?v=790', './app-updates.js?v=789', './app-updates.js?v=788',
+  './release-notes-browser.js?v=795', './release-notes-browser.js?v=794', './release-notes-browser.js?v=793', './release-notes-browser.js?v=792', './release-notes-browser.js?v=791', './release-notes-browser.js?v=790', './release-notes-browser.js?v=789', './release-notes-browser.js?v=788',
   './modules/account-recovery/dialog.css?v=788',
   './modules/account-recovery/dialog.js?v=790', './modules/account-recovery/dialog.js?v=788',
   './platform/login-experience.js?v=788',

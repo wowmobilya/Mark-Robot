@@ -47,7 +47,11 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     assert.match(gate,/face\.replaceChildren\(image\)/);
     assert.match(gate,/html\[data-mark-app\] \.wf-startup-face\{inline-size/);
     assert.doesNotMatch(gate,/#wfStartupCover\{background:#212930/);
-    assert.ok(gate.includes(config)&&gate.length<900000);
+    assert.ok(gate.includes(config),'the real cloud configuration is preserved');
+    assert.ok(gate.length<900000,'sign-in document stays within the startup budget');
+    assert(!gate.includes('wfBusinessArtwork'),'no duplicate inline brand payloads');
+    const expectedIcon='/'+app+'/icon-192.png'+(app==='accounting'?'?v=626':'');
+    assert.equal(get(expectedIcon).contentType,'image/png');
     assert.doesNotMatch(gate,/<link rel="stylesheet"/,'no render-blocking section styles on the sign-in path');
     // Pause the private database after sign-in. Opening it can take several
     // frames on a phone, while the dashboard is still deliberately hidden.
@@ -85,6 +89,11 @@ for(const [app,engine] of [['accounting',chromium],['showroom',webkit]]){
     await p.goto(origin+'/'+app+'/',{waitUntil:'commit'});
     const user=p.locator('#wfAccountLoginUsername'),pass=p.locator('#wfAccountLoginPassword');
     const submit=p.locator('#wfAccountLoginForm [type=submit]');
+    const logo=p.locator('#wfAccountLock .wow-mascot img').first();
+    await logo.waitFor({state:'attached'});
+    const drawn=await logo.evaluate(async img=>{await img.decode();return [img.src,img.naturalWidth,img.naturalHeight]});
+    assert.deepEqual(drawn,[origin+expectedIcon,192,192]);
+    assert.deepEqual(await p.locator('link[rel=preload][as=image][href*="icon-192.png"]').evaluateAll(els=>els.map(e=>e.href)),[origin+expectedIcon]);
     await p.locator('#wowEntryOptions').tap();
     await p.locator('#wfSubscriptionTab').tap();
     await p.locator('#wfSubscriptionEntry [name=companyName]').waitFor();

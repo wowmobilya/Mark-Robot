@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.80",
-  "versionCode": 81,
-  "sha256": "bd4b1f32c4a463f94640468b353e8231afef19e7197a5688596ab8e346d03059",
-  "size": 98647770,
-  "url": "/business-updates/releases/mark-showroom-81.apk",
+  "versionName": "1.0.81",
+  "versionCode": 82,
+  "sha256": "71c93e14987e48e0fcb949d352c1c3c0bf24e4e94d417bbe8b1b4f347a87e360",
+  "size": 98557330,
+  "url": "/business-updates/releases/mark-showroom-82.apk",
   "channel": "test",
   "notes": {
-    "en": "The cart now sits with the other buttons in the top bar. Check the item count and open the cart with one tap. Primary and selected buttons now use the app’s logo colour by default. Change it in Appearance. The bottom bar now fits smaller screens.",
-    "ar": "ثبّتنا السلة بجانب الأزرار في الشريط العلوي. يظهر عدد القطع على الزر، وتفتح السلة بلمسة واحدة. تستخدم الأزرار الرئيسية والمحدّدة لون شعار التطبيق افتراضيًا. يمكنك تغييره من المظهر. تكيّف الشريط السفلي مع الشاشات الصغيرة.",
-    "tr": "Sepet artık üst çubukta diğer düğmelerin yanında. Ürün adedini görebilir ve sepeti tek dokunuşla açabilirsiniz. Ana ve seçili düğmeler varsayılan olarak uygulamanın logo rengini kullanır. Görünüm bölümünden değiştirebilirsiniz. Alt çubuk küçük ekranlara uyum sağlar.",
-    "fr": "Le panier se trouve désormais près des autres boutons de la barre supérieure. Consultez le nombre d’articles et ouvrez le panier en un geste. Les boutons principaux et sélectionnés reprennent la couleur du logo par défaut. Vous pouvez la changer dans Apparence. La barre inférieure s’adapte aux petits écrans.",
-    "ru": "Корзина теперь рядом с другими кнопками на верхней панели. На кнопке видно количество товаров. Одно касание открывает корзину. По умолчанию основные и выбранные кнопки окрашены в цвет логотипа. Изменить цвет можно в настройках оформления. Нижняя панель адаптирована для небольших экранов."
+    "en": "The sign-in screen now loads just this app’s logo from the installed files. A smaller page keeps sign-in available while the workspace loads.",
+    "ar": "صغّرنا صفحة الدخول. يظهر شعار التطبيق من ملفاته المثبّتة، ويمكنك كتابة بيانات الدخول أثناء تحميل مساحة العمل.",
+    "tr": "Giriş sayfası küçültüldü. Yalnızca bu uygulamanın logosu cihazdan yüklenir. Çalışma alanı açılırken giriş bilgilerinizi yazabilirsiniz.",
+    "fr": "La page de connexion est plus légère. Seul le logo de cette application est chargé depuis le téléphone. Saisissez vos identifiants pendant le chargement de l’espace de travail.",
+    "ru": "Страница входа стала легче. С устройства загружается только логотип этого приложения. Можно вводить данные для входа, пока открывается рабочая область."
   }
 }
