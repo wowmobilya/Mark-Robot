@@ -105,6 +105,15 @@ for (const [engine,lang] of [[chromium,'ar'],[webkit,'en']]) test('Management ow
     const home=await page.locator('#wfHomeLayout').boundingBox();
     assert.ok(box.width>=Math.min(1018,home.width-(cutout?70:2)),'No empty greeting lane at '+width);
     if(cutout)assert.ok(box.x>=42&&box.x+box.width<=width-22);
+    if(width===768){
+      const actions=await page.locator('#mkWork .wf-owner-actions>button:visible').evaluateAll(nodes=>nodes.map(node=>{
+        const r=node.getBoundingClientRect();
+        return [Math.round(r.y),r.width,r.height,node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))];
+      }));
+      assert.equal(actions.length,4);
+      assert.equal(new Set(actions.map(row=>row[0])).size,2);
+      assert.ok(actions.every(([,w,h,hit])=>w>280&&h>=48&&hit),JSON.stringify(actions));
+    }
     const cards=await page.locator('.wf-owner-row').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
     assert.equal(cards.length,3);
     assert.equal(new Set(cards).size,width===320?3:1);

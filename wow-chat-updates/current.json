@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.wowchat",
-  "versionCode": 82,
-  "versionName": "1.0.81",
-  "size": 19505816,
-  "sha256": "eb5f8a9be924df2914b1c3fdf7de921ed36e28f27fc01cdaabcb51d411a06d39",
+  "versionCode": 83,
+  "versionName": "1.0.82",
+  "size": 19509912,
+  "sha256": "f8afcd1ccb56a903710712bd26f1245e7548e1a4828ed1b86005da64f3959c67",
   "notes": {
-    "en": "The sign-in form gets priority at startup. Bundled files share one reader where supported, without reopening the app package for each file. Navigation and update checks skip redundant page scans.",
-    "ar": "تأخذ شاشة الدخول الأولوية عند الفتح، ويقرأ التطبيق الملفات المحلية دون إعادة فتح الحزمة لكل ملف على الأجهزة المدعومة. خفّفنا فحوص الصفحة المتكرّرة عند التنقّل والتحقّق من التحديثات.",
-    "tr": "Açılışta giriş ekranına öncelik verilir. Desteklenen cihazlarda her dosya için uygulama paketi yeniden açılmaz. Gezinme ve güncelleme kontrolleri sırasında gereksiz sayfa taramaları azaltıldı.",
-    "fr": "Le formulaire de connexion est prioritaire. Sur les appareils compatibles, une seule ouverture du paquet suffit pour lire les fichiers locaux. La navigation et la recherche de mises à jour évitent les vérifications répétées de la page.",
-    "ru": "При запуске приоритет получает экран входа. На совместимых устройствах пакет открывается один раз для чтения локальных файлов. При навигации и поиске обновлений стало меньше повторных проверок страницы."
+    "en": "More writing space with large text. Scroll chats independently of the message box on tablets, even in short windows.",
+    "ar": "مساحة أوسع لكتابة الرسالة عند تكبير الخط. مرّر قائمة الدردشات مع بقاء حقل الكتابة في مكانه حتى في النوافذ القصيرة.",
+    "tr": "Büyük yazıda daha geniş mesaj alanı. Kısa pencerelerde bile sohbet listesini mesaj alanından bağımsız kaydırın.",
+    "fr": "Plus de place pour écrire en gros caractères. La liste défile sans déplacer le champ de saisie, même dans une fenêtre basse.",
+    "ru": "Больше места для ввода при крупном шрифте. Список чатов прокручивается независимо от поля сообщения даже при малой высоте окна."
   }
 }

@@ -90,6 +90,18 @@ for(const engine of [chromium,webkit])test(engine.name()+' shared touch login',a
       document.documentElement.dataset.wowEdition||window.WFWorkspaceUI),app);
     assert.equal(await page.evaluate(()=>document.activeElement.matches('input,textarea')),false);
     const face=await page.locator('#wfAccountLock .wf-login-face').elementHandle();
+    if(['management','accounting','showroom','chat'].includes(app)){
+      // A tablet may change orientation while a form is partly filled.
+      await checkLayout(page,face,768,1024,false,false);
+      const nameBox=await user.boundingBox();
+      assert.ok(nameBox.width>=445&&nameBox.height>=52,app+' tablet field '+JSON.stringify(nameBox));
+      await user.fill('qa_tablet');
+      await user.evaluate(node=>node.blur());
+      await checkLayout(page,face,1180,820,false,false);
+      assert.equal(await user.inputValue(),'qa_tablet');
+      await user.fill('');
+      await user.evaluate(node=>node.blur());
+    }
     await checkLayout(page,face,390,844,false,false);
     await page.locator('#wfAccountLoginForm [type=submit]').tap();
     await page.locator('#wfAccountLoginStatus:not(:empty)').waitFor();

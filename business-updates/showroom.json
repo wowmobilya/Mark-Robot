@@ -1,16 +1,16 @@
 {
   "packageName": "tr.com.wowfurniture.markshowroom",
-  "versionName": "1.0.92",
-  "versionCode": 93,
-  "sha256": "3a4245e073257eb147148108060eabef6d71a427051aba4ce0e02e9f82a6f676",
-  "size": 98409656,
-  "url": "/business-updates/releases/mark-showroom-93.apk",
+  "versionName": "1.0.93",
+  "versionCode": 94,
+  "sha256": "2a34192b7866068c399b3bbe95b47db790b90d48cc5b08c117c056e6d73a38b6",
+  "size": 98410824,
+  "url": "/business-updates/releases/mark-showroom-94.apk",
   "channel": "test",
   "notes": {
-    "en": "The app prepares its large local file index in the background and skips unnecessary checks behind the opening screen. Back and dialog closing skip repeated full-page searches in long lists.",
-    "ar": "صار التطبيق يجهّز فهرس الملفات المحلية الكبيرة في الخلفية ويتخطّى الفحوص غير الضرورية أثناء ظهور شاشة البداية. خفّفنا فحص القوائم الطويلة عند الرجوع وإغلاق النوافذ.",
-    "tr": "Uygulama büyük yerel dosya dizinini arka planda hazırlar ve açılış ekranının arkasındaki gereksiz kontrolleri atlar. Geri dönerken ve pencereleri kapatırken uzun listeler tekrar tekrar taranmaz.",
-    "fr": "L’application prépare le grand index de fichiers locaux en arrière-plan et évite les vérifications inutiles au démarrage. Le retour et la fermeture des fenêtres nécessitent moins de recherches dans les longues listes.",
-    "ru": "Большой индекс локальных файлов готовится в фоне. При запуске выполняется меньше лишних проверок. При возврате и закрытии окон сократилось число проверок длинных списков."
+    "en": "Roomier tablet sign-in. Preview, print and export buttons share the available space in account statements.",
+    "ar": "حقول دخول أوسع على التابلت. تتوزع أزرار معاينة كشف الحساب وطباعته وتصديره حسب طول النص في كل لغة.",
+    "tr": "Tablette daha geniş giriş alanları. Ekstre önizleme, yazdırma ve dışa aktarma düğmeleri metnin uzunluğuna uyum sağlar.",
+    "fr": "Connexion plus aérée sur tablette. Les boutons d’aperçu, d’impression et d’export du relevé s’adaptent à leur libellé.",
+    "ru": "Увеличены поля входа на планшетах. Ширина кнопок просмотра, печати и экспорта выписки зависит от длины подписи."
   }
 }

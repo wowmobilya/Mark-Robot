@@ -816,3 +816,30 @@ html:is([data-wf-chat-app],[data-mark-app])[data-wf-account-state=locked] body >
     translate:-3px 0
   }
 }
+/* Tablet entry uses the space left by the keyboard and the current pane.
+   Never expand the invitation reader or a compressed phone layout. */
+@media screen and (min-width:600px) and (min-height:740px) and (pointer:coarse) {
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] .wf-account-login[data-options=false] {
+    inline-size:min(100%,clamp(460px,68vw,540px));
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout]:not([data-entry-layout=landscape])[data-entry-keyboard=false] [data-options=false] .wow-entry-nav button {
+    min-height:52px;padding-inline:10px;line-height:1.4;text-wrap:balance
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout][data-entry-keyboard=false] [data-options=false] :is(.wf-login-language,.wf-login-visibility,.wf-login-tools button) {
+    min-block-size:48px;min-inline-size:48px
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout][data-entry-keyboard=false] [data-options=false] :is(.wf-account-remember,.wf-login-language,.wf-login-tools button) {
+    font-size:max(.9375rem,14px);line-height:1.4
+  }
+}
+@media screen and (min-width:600px) and (min-height:960px) and (pointer:coarse) {
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] [data-options=false] .wf-login-card {
+    padding:clamp(24px,4vw,36px)
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] [data-options=false] #wfAccountLoginForm {
+    gap:16px
+  }
+  html:is([data-wf-chat-app],[data-mark-app]) #wfAccountLock[data-entry-layout=mobile][data-entry-keyboard=false] [data-options=false] #wfAccountLoginForm :is(.fi,.wf-account-login-submit) {
+    min-block-size:56px
+  }
+}

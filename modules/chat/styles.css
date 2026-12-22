@@ -1104,6 +1104,19 @@ html:is([data-wf-chat-app],[data-mark-app]) .wf-device-dialog .wf-device-panel .
 html[data-wf-chat-app] #page-chat .wf-chat-inbox-heading {min-inline-size:0}
 html[data-wf-chat-app] #page-chat .wf-chat-brand {overflow:hidden;text-overflow:ellipsis}
 html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-sections button {padding-inline:clamp(6px,1vw,16px);overflow-wrap:anywhere}
+/* The rem-based inbox must leave writing space when tablet users enlarge text. */
+@media (min-width:720px) and (min-height:501px), (min-width:951px) {
+  html[data-wf-chat-app] #page-chat .wf-chat {
+    grid-template-columns:min(clamp(19rem,32%,25rem),max(320px,40%)) minmax(0,1fr);
+  }
+  html[data-wf-chat-app] #page-chat .wf-chat-sidebar-tools {
+    grid-template-columns:minmax(0,1fr);padding-inline:min(1rem,1.5vw);gap:min(.7rem,1.25vh)
+  }
+  /* Short windows and the software keyboard can leave less than one row.
+     Let the sidebar scroll independently without moving the composer. */
+  html[data-wf-chat-app] #page-chat .wf-chat-side {overflow-y:auto;overscroll-behavior:contain}
+  html[data-wf-chat-app] #page-chat .wf-chat-rooms {min-block-size:max(90px,4.5rem);overscroll-behavior-y:auto}
+}
 @media(max-width:719px),(max-width:950px) and (max-height:500px){
   html[data-wf-chat-app] #page-chat .wf-chat .wf-chat-dock:has([data-tab=status]) button {
     font-size:clamp(11px,min(.82rem,3.45vw),17px);padding-inline:1px

@@ -1,14 +1,14 @@
 {
   "packageName": "tr.com.wowfurniture.markrobot.admin",
-  "versionCode": 35,
-  "versionName": "1.0.34",
-  "sha256": "26bc471be90b673359ef262b8509a48ad2addcdf4677c7d1fd5c464613edf7ed",
-  "size": 1628152,
+  "versionCode": 36,
+  "versionName": "1.0.35",
+  "sha256": "534904463691af2fe006b0989c588b2478424250a915cf563af9a2a8a24b477b",
+  "size": 1632248,
   "releaseNotes": {
-    "ar": "يفتح اختصار مارك ربوت المساعد مباشرةً، وتظهر الرئيسية عند الرجوع. قلّلنا فحوص البطاقة المتكرّرة عند التنقّل، وصارت نسبة التنزيل أدقّ ولا تصل إلى 100٪ قبل اكتماله.",
-    "en": "The Mark Robot shortcut opens the assistant directly. Go back to see Home. Returning now triggers fewer widget checks, and download progress only shows 100% once all bytes arrive.",
-    "tr": "Mark Robot kısayolu doğrudan asistanı açar. Geri dönünce ana ekran görünür. Dönüşte yinelenen widget kontrolleri azaldı. İndirme tamamlanmadan %100 gösterilmez.",
-    "fr": "Le raccourci Mark Robot ouvre directement l’assistant. Au retour, l’accueil vérifie moins souvent le widget. La progression affiche 100 % uniquement à la fin du téléchargement.",
-    "ru": "Ярлык Mark Robot сразу открывает помощника. При возврате на главный экран приложение реже проверяет виджет. Теперь индикатор показывает 100 % только после завершения загрузки."
+    "ar": "تظهر أدوات الإدارة والإعدادات جنبًا إلى جنب عند اتساع النافذة. تتكيّف الأزرار مع عرض كل عمود وحجم الخط، ويبقى شريط التحديث في المنتصف على الأجهزة اللوحية.",
+    "en": "Admin tools and settings appear side by side in wide windows. Buttons adapt to column width and text size, and the update bar stays centered on tablets.",
+    "tr": "Geniş pencerelerde yönetim araçları ve ayarlar yan yana görünür. Düğmeler sütun genişliğine ve yazı boyutuna uyum sağlar. Tabletlerde güncelleme çubuğu ortalanır.",
+    "fr": "Les outils et les réglages apparaissent côte à côte dans les fenêtres larges. Les boutons s’adaptent à la largeur des colonnes et à la taille du texte. La barre de mise à jour reste centrée sur tablette.",
+    "ru": "В широком окне инструменты управления и настройки видны рядом. Кнопки подстраиваются под ширину столбца и размер текста. На планшете панель обновления остаётся по центру."
   }
 }

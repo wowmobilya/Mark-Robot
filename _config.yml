@@ -168,7 +168,7 @@ exclude:
   - business-updates/releases/mark-accounting-52.apk
   - business-updates/releases/mark-showroom-46.apk
   - business-updates/releases/mark-showroom-48.apk
-  # WOW 811: keep all linked installers plus the current and previous builds of each app.
+  # WOW 812: keep all linked installers plus the current and previous builds of each app.
   - business-updates/releases/mark-accounting-95.apk
   - business-updates/releases/mark-showroom-89.apk
   - wow-chat-updates/releases/wow-chat-78.apk
@@ -179,6 +179,11 @@ exclude:
   - wow-chat-updates/releases/wow-chat-79.apk
   - wow-management-updates/releases/wow-management-51.apk
   - android-admin-updates/releases/mark-robot-33.apk
+  - business-updates/releases/mark-accounting-97.apk
+  - business-updates/releases/mark-showroom-91.apk
+  - wow-chat-updates/releases/wow-chat-80.apk
+  - wow-management-updates/releases/wow-management-52.apk
+  - android-admin-updates/releases/mark-robot-34.apk
   # Older signed binaries stay in Git. Avoid redeploying them with every web change.
   - business-updates/releases/mark-accounting-49.apk
   - business-updates/releases/mark-accounting-51.apk
